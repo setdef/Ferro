@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT
 
-//! The native half of ferro-rfd: Ruby bindings for rfd 0.17.2.
+//! The native half of ferro-rfd: Ruby bindings for rfd 0.18.0.
 //!
 //! Ruby owns the public API (`lib/ferro/rfd`). The Ruby builders keep the
 //! arguments their setters received, and each terminal method hands them
@@ -120,7 +120,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // keeps no Ruby value in a static except magnus's class lookups, and
     // classes are shareable (extension.rdoc:2239-2240). Its one wrapped
     // type, `Future`, holds a `Mutex` over a `Send` future and is never
-    // made shareable. rfd's builders are `Send` (rfd src/file_dialog.rs:30-33,
+    // made shareable. rfd's builders are `Send` (rfd src/file_dialog.rs:32-35,
     // src/message_dialog.rs:24-26) and each call builds its own, so a call
     // from any thread touches only its own values; the macOS thread rules
     // are checked in `platform`. Every other value a function touches is

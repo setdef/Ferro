@@ -29,13 +29,14 @@ module Ferro
     type native_display = [:Windows] | [:Xlib, Integer?, Integer] | [:Xcb, Integer?, Integer] | [:AppKit]
     type native_parent = [native_window?, native_display?]
     type native_filter = [String, Array[String]]
-    type native_file_settings = [Array[native_filter], String?, String?, String?, native_parent?, bool?]
+    type native_file_settings = [Array[native_filter], String?, String?, String?, native_parent?, bool?, bool?, String?]
     type native_message_settings = [Symbol, String?, String?, Array[Symbol | String], native_parent?]
     type native_result = Array[Symbol | String]
     type native_outcome = [:handle, String?] | [:handles, Array[String]?] | [:result, native_result]
                         | [:bytes, String] | [:written, nil] | [:raise, Exception]
 
     private def self.string: (Object value) -> String
+    private def self.bool: (Object value) -> bool
     private def self.bytes: (Object value) -> String
     private def self.filter: (Object name, Object extensions) -> native_filter
     HANDLE_KINDS: Array[String]

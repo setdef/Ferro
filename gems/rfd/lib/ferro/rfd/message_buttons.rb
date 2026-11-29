@@ -13,7 +13,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2022 Bartłomiej Maryńczak
-    # SPDX-SnippetComment: MessageButtons and set_buttons' docs from rfd 0.17.2
+    # SPDX-SnippetComment: MessageButtons and set_buttons' docs from rfd 0.18.0
     #   src/message_dialog.rs:56-65, 161-177
     #++
 

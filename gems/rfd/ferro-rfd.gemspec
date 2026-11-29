@@ -24,7 +24,7 @@ Gem::Specification.new do |spec|
   spec.metadata["source_code_uri"] = "https://github.com/setdef/Ferro/tree/trunk/gems/rfd"
   spec.metadata["changelog_uri"] = "https://github.com/setdef/Ferro/blob/trunk/gems/rfd/CHANGELOG.md"
   spec.metadata["rubygems_mfa_required"] = "true"
-  spec.metadata["rfd_version"] = "0.17.2"
+  spec.metadata["rfd_version"] = "0.18.0"
 
   # Ship what an installed app loads, what compiles the native extension
   # against its pinned dependencies, and the license texts.

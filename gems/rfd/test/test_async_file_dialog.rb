@@ -9,7 +9,7 @@ require "test_helper"
 require_relative "test_file_dialog"
 
 # AsyncFileDialog wraps a FileDialog, as rfd's does
-# (src/file_dialog.rs:182-185), and rfd's Debug shows it.
+# (src/file_dialog.rs:209-212), and rfd's Debug shows it.
 class TestAsyncFileDialog < Minitest::Test
   include RfdSuite
 
@@ -28,11 +28,14 @@ class TestAsyncFileDialog < Minitest::Test
       .set_file_name("notes.txt")
       .set_title("Open notes")
       .set_can_create_directories(false)
+      .set_show_hidden_files(true)
+      .set_format_label("Save as:")
       .set_parent(Parent.new(nil, nil))
 
     assert_equal 'AsyncFileDialog { file_dialog: FileDialog { filters: [Filter { name: "text", extensions: ' \
       '["txt"] }], starting_directory: Some("docs"), file_name: Some("notes.txt"), title: Some("Open notes"), ' \
-      "parent: None, parent_display: None, can_create_directories: Some(false) } }", configured.debug
+      "parent: None, parent_display: None, can_create_directories: Some(false), show_hidden_files: Some(true), " \
+      'format_label: Some("Save as:") } }', configured.debug
   end
 
   def test_each_setter_returns_the_dialog
@@ -43,6 +46,8 @@ class TestAsyncFileDialog < Minitest::Test
     assert_same subject, subject.set_file_name("f")
     assert_same subject, subject.set_title("t")
     assert_same subject, subject.set_can_create_directories(true)
+    assert_same subject, subject.set_show_hidden_files(false)
+    assert_same subject, subject.set_format_label("l")
     assert_same subject, subject.set_parent(Parent.new(nil, nil))
   end
 
@@ -60,6 +65,8 @@ class TestAsyncFileDialog < Minitest::Test
     [dialog.set_title("kept").freeze, dialog.set_title("kept").clone(freeze: true)].each do |frozen|
       assert_raises(FrozenError) { frozen.set_title("changed") }
       assert_raises(FrozenError) { frozen.add_filter("text", ["txt"]) }
+      assert_raises(FrozenError) { frozen.set_show_hidden_files(true) }
+      assert_raises(FrozenError) { frozen.set_format_label("l") }
       assert_includes frozen.debug, 'title: Some("kept")'
     end
   end
@@ -80,7 +87,7 @@ class TestAsyncFileDialog < Minitest::Test
     assert_match(/\A#<Ferro::Rfd::AsyncFileDialog:0x\h+ /, dialog.inspect)
   end
 
-  # rfd's async terminal methods take self (src/file_dialog.rs:266-330).
+  # rfd's async terminal methods take self (src/file_dialog.rs:315-382).
   # On Windows and Linux they start nothing until the Future is polled,
   # so the Future here is dropped unopened; on macOS a Ruby thread with
   # no running app is refused before rfd runs, which uses the dialog up
@@ -106,6 +113,8 @@ class TestAsyncFileDialog < Minitest::Test
     assert_raises(IOError) { subject.set_file_name("f") }
     assert_raises(IOError) { subject.set_parent(Parent.new(nil, nil)) }
     assert_raises(IOError) { subject.set_can_create_directories(true) }
+    assert_raises(IOError) { subject.set_show_hidden_files(true) }
+    assert_raises(IOError) { subject.set_format_label("l") }
   end
 
   def test_a_frozen_dialog_refuses_its_terminal_methods

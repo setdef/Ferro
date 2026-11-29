@@ -16,8 +16,8 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2022 Bartłomiej Maryńczak
-    # SPDX-SnippetComment: AsyncFileDialog and its docs from rfd 0.17.2
-    #   src/file_dialog.rs:177-331, src/lib.rs:79-86, examples/async.rs
+    # SPDX-SnippetComment: AsyncFileDialog and its docs from rfd 0.18.0
+    #   src/file_dialog.rs:203-383, src/lib.rs:79-86, examples/async.rs
     #++
 
     # A file dialog you start now and wait for later.
@@ -57,7 +57,7 @@ module Ferro
     # dialog works once: a terminal method uses it up, and any later call
     # on it raises +IOError+, as rfd's terminal methods take the builder.
     #
-    # Mirrors rfd's +AsyncFileDialog+ (<tt>src/file_dialog.rs:177-331</tt>),
+    # Mirrors rfd's +AsyncFileDialog+ (<tt>src/file_dialog.rs:203-383</tt>),
     # which wraps a +FileDialog+ as this one does.
     #
     # === Examples
@@ -80,7 +80,7 @@ module Ferro
       # Creates a dialog with rfd's defaults, as FileDialog.new does.
       #
       # Mirrors rfd's <tt>AsyncFileDialog::new</tt>
-      # (<tt>src/file_dialog.rs:188-191</tt>).
+      # (<tt>src/file_dialog.rs:215-218</tt>).
       #
       # === Example
       #
@@ -93,8 +93,8 @@ module Ferro
       # A dialog with rfd's defaults, the same as +new+ gives.
       #
       # Mirrors rfd's derived +Default+ for +AsyncFileDialog+
-      # (<tt>src/file_dialog.rs:182</tt>), which <tt>AsyncFileDialog::new</tt> calls
-      # (<tt>src/file_dialog.rs:188-191</tt>).
+      # (<tt>src/file_dialog.rs:209</tt>), which <tt>AsyncFileDialog::new</tt> calls
+      # (<tt>src/file_dialog.rs:215-218</tt>).
       #
       # === Example
       #
@@ -112,7 +112,7 @@ module Ferro
       # standard error.
       #
       # Mirrors rfd's <tt>AsyncFileDialog::add_filter</tt>
-      # (<tt>src/file_dialog.rs:193-205</tt>).
+      # (<tt>src/file_dialog.rs:220-235</tt>).
       #
       # === Example
       #
@@ -127,7 +127,7 @@ module Ferro
       # FileDialog#set_directory.
       #
       # Mirrors rfd's <tt>AsyncFileDialog::set_directory</tt>
-      # (<tt>src/file_dialog.rs:207-214</tt>).
+      # (<tt>src/file_dialog.rs:237-244</tt>).
       #
       # === Example
       #
@@ -142,7 +142,7 @@ module Ferro
       # See FileDialog#set_file_name.
       #
       # Mirrors rfd's <tt>AsyncFileDialog::set_file_name</tt>
-      # (<tt>src/file_dialog.rs:216-224</tt>).
+      # (<tt>src/file_dialog.rs:246-254</tt>).
       #
       # === Example
       #
@@ -157,7 +157,7 @@ module Ferro
       # FileDialog#set_title.
       #
       # Mirrors rfd's <tt>AsyncFileDialog::set_title</tt>
-      # (<tt>src/file_dialog.rs:226-234</tt>).
+      # (<tt>src/file_dialog.rs:256-264</tt>).
       #
       # === Example
       #
@@ -173,7 +173,7 @@ module Ferro
       # handles each platform takes.
       #
       # Mirrors rfd's <tt>AsyncFileDialog::set_parent</tt>
-      # (<tt>src/file_dialog.rs:236-247</tt>).
+      # (<tt>src/file_dialog.rs:266-277</tt>).
       #
       # === Example
       #
@@ -188,7 +188,7 @@ module Ferro
       # See FileDialog#set_can_create_directories.
       #
       # Mirrors rfd's <tt>AsyncFileDialog::set_can_create_directories</tt>
-      # (<tt>src/file_dialog.rs:249-254</tt>).
+      # (<tt>src/file_dialog.rs:279-284</tt>).
       #
       # === Example
       #
@@ -199,11 +199,41 @@ module Ferro
         self
       end
 
+      # Shows or hides hidden files. Returns the dialog. See
+      # FileDialog#set_show_hidden_files.
+      #
+      # Mirrors rfd's <tt>AsyncFileDialog::set_show_hidden_files</tt>
+      # (<tt>src/file_dialog.rs:286-294</tt>).
+      #
+      # === Example
+      #
+      #   Ferro::Rfd::AsyncFileDialog.new.set_show_hidden_files(true)
+      def set_show_hidden_files(show)
+        live!
+        @file_dialog = @file_dialog.dup.set_show_hidden_files(show)
+        self
+      end
+
+      # Labels the format picker of #save_file. Returns the dialog. See
+      # FileDialog#set_format_label.
+      #
+      # Mirrors rfd's <tt>AsyncFileDialog::set_format_label</tt>
+      # (<tt>src/file_dialog.rs:296-302</tt>).
+      #
+      # === Example
+      #
+      #   Ferro::Rfd::AsyncFileDialog.new.set_format_label("Save as:")
+      def set_format_label(label)
+        live!
+        @file_dialog = @file_dialog.dup.set_format_label(label)
+        self
+      end
+
       # Starts asking for one file. Returns a Future of a FileHandle, or of
       # +nil+ if the user cancels.
       #
       # Mirrors rfd's <tt>AsyncFileDialog::pick_file</tt>
-      # (<tt>src/file_dialog.rs:267-270</tt>).
+      # (<tt>src/file_dialog.rs:315-318</tt>).
       #
       # === Example
       #
@@ -216,7 +246,7 @@ module Ferro
       # of FileHandle objects, or of +nil+ if the user cancels.
       #
       # Mirrors rfd's <tt>AsyncFileDialog::pick_files</tt>
-      # (<tt>src/file_dialog.rs:272-275</tt>).
+      # (<tt>src/file_dialog.rs:320-323</tt>).
       #
       # === Example
       #
@@ -229,7 +259,7 @@ module Ferro
       # of +nil+ if the user cancels.
       #
       # Mirrors rfd's <tt>AsyncFileDialog::pick_folder</tt>
-      # (<tt>src/file_dialog.rs:277-283</tt>).
+      # (<tt>src/file_dialog.rs:325-331</tt>).
       #
       # === Example
       #
@@ -242,7 +272,7 @@ module Ferro
       # of FileHandle objects, or of +nil+ if the user cancels.
       #
       # Mirrors rfd's <tt>AsyncFileDialog::pick_folders</tt>
-      # (<tt>src/file_dialog.rs:285-291</tt>).
+      # (<tt>src/file_dialog.rs:333-339</tt>).
       #
       # === Example
       #
@@ -256,7 +286,7 @@ module Ferro
       # describes how each platform treats filters here.
       #
       # Mirrors rfd's <tt>AsyncFileDialog::save_file</tt>
-      # (<tt>src/file_dialog.rs:309-330</tt>).
+      # (<tt>src/file_dialog.rs:357-382</tt>).
       #
       # === Example
       #
@@ -271,7 +301,7 @@ module Ferro
       # the window up as the dialog would, and from another thread waits
       # for the main thread's run loop, uninterruptibly (FileDialog#debug).
       #
-      # Mirrors rfd's derived +Debug+ (<tt>src/file_dialog.rs:182</tt>).
+      # Mirrors rfd's derived +Debug+ (<tt>src/file_dialog.rs:209</tt>).
       #
       # === Example
       #

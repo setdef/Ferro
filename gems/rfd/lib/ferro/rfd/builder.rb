@@ -8,7 +8,7 @@
 module Ferro
   module Rfd
     # What the four dialogs share as rfd's builders: rfd's terminal methods
-    # take +self+ (<tt>src/file_dialog.rs:121-174</tt>, <tt>:266-330</tt>,
+    # take +self+ (<tt>src/file_dialog.rs:144-201</tt>, <tt>:315-382</tt>,
     # <tt>src/message_dialog.rs:81-84</tt>, <tt>:147-150</tt>), so a
     # builder works once, and here any call on a builder a terminal method
     # has used raises +IOError+, as a closed IO does

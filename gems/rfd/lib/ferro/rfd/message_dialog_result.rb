@@ -13,7 +13,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2022 Bartłomiej Maryńczak
-    # SPDX-SnippetComment: MessageDialogResult and its Display from rfd 0.17.2
+    # SPDX-SnippetComment: MessageDialogResult and its Display from rfd 0.18.0
     #   src/message_dialog.rs:179-203
     #++
 

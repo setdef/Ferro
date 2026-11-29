@@ -14,7 +14,7 @@ class TestFileDialog < Minitest::Test
   include RfdSuite
 
   DEFAULT = "FileDialog { filters: [], starting_directory: None, file_name: None, title: None, parent: None, " \
-    "parent_display: None, can_create_directories: None }"
+    "parent_display: None, can_create_directories: None, show_hidden_files: None, format_label: None }"
 
   private def dialog
     Ferro::Rfd::FileDialog.new
@@ -25,7 +25,7 @@ class TestFileDialog < Minitest::Test
   end
 
   # rfd derives Default for both file builders, and new is it
-  # (src/file_dialog.rs:19, :38-40, :182, :189-191).
+  # (src/file_dialog.rs:19, :38-42, :209, :215-218).
   def test_default_is_a_new_dialog
     [Ferro::Rfd::FileDialog, Ferro::Rfd::AsyncFileDialog].each do |builder|
       assert_instance_of builder, builder.default
@@ -41,10 +41,13 @@ class TestFileDialog < Minitest::Test
       .set_file_name("notes.txt")
       .set_title("Open notes")
       .set_can_create_directories(true)
+      .set_show_hidden_files(false)
+      .set_format_label("Save as:")
 
     assert_equal 'FileDialog { filters: [Filter { name: "text", extensions: ["txt", "rs"] }], ' \
       'starting_directory: Some("docs"), file_name: Some("notes.txt"), title: Some("Open notes"), parent: None, ' \
-      "parent_display: None, can_create_directories: Some(true) }", configured.debug
+      "parent_display: None, can_create_directories: Some(true), show_hidden_files: Some(false), " \
+      'format_label: Some("Save as:") }', configured.debug
   end
 
   def test_each_setter_returns_the_dialog
@@ -55,6 +58,8 @@ class TestFileDialog < Minitest::Test
       -> { subject.set_file_name("f") },
       -> { subject.set_title("t") },
       -> { subject.set_can_create_directories(false) },
+      -> { subject.set_show_hidden_files(true) },
+      -> { subject.set_format_label("l") },
       -> { subject.set_parent(Parent.new(nil, nil)) },
     ]
 
@@ -110,13 +115,13 @@ class TestFileDialog < Minitest::Test
   def test_the_native_layer_refuses_a_nul_byte_in_a_filter_on_linux
     skip_unless_platform(:linux)
     native = Ferro::Rfd.const_get(:Native)
-    settings = [[["te\0xt", ["txt"]]], nil, nil, nil, nil, nil]
+    settings = [[["te\0xt", ["txt"]]], nil, nil, nil, nil, nil, nil, nil]
 
     error = assert_raises(ArgumentError) { native.file_dialog_debug(settings) }
     assert_equal "called `Result::unwrap()` on an `Err` value: NulError(2, [116, 101, 0, 120, 116])", error.message
   end
 
-  # rfd clears the directory for an empty path (src/file_dialog.rs:63-71).
+  # rfd clears the directory for an empty path (src/file_dialog.rs:68-76).
   def test_an_empty_directory_clears_it_as_rfd_does
     assert_includes dialog.set_directory("docs").set_directory("").debug, "starting_directory: None"
   end
@@ -129,12 +134,14 @@ class TestFileDialog < Minitest::Test
     assert_includes dialog.set_title("first").set_title("second").debug, 'title: Some("second")'
   end
 
-  def test_titles_and_file_names_must_be_strings
+  def test_titles_file_names_and_format_labels_must_be_strings
     assert_raises(TypeError) { dialog.set_title(nil) }
     assert_raises(TypeError) { dialog.set_file_name(42) }
+    error = assert_raises(TypeError) { dialog.set_format_label(:Format) }
+    assert_equal "no implicit conversion of Symbol into String", error.message
   end
 
-  # rfd takes a bool (src/file_dialog.rs:105-110), and Rust's type
+  # rfd takes a bool (src/file_dialog.rs:110-115), and Rust's type
   # checker would refuse anything else.
   def test_can_create_directories_takes_true_or_false
     assert_includes dialog.set_can_create_directories(false).debug, "can_create_directories: Some(false)"
@@ -146,6 +153,26 @@ class TestFileDialog < Minitest::Test
         assert_equal "no implicit conversion of #{named} into true or false", error.message
       end
     end
+  end
+
+  # rfd takes a bool here too (src/file_dialog.rs:117-125, :286-294).
+  def test_show_hidden_files_takes_true_or_false
+    assert_includes dialog.set_show_hidden_files(true).debug, "show_hidden_files: Some(true)"
+    assert_includes dialog.set_show_hidden_files(false).debug, "show_hidden_files: Some(false)"
+    [nil, "yes", 1].each do |value|
+      [dialog, Ferro::Rfd::AsyncFileDialog.new].each do |subject|
+        error = assert_raises(TypeError) { subject.set_show_hidden_files(value) }
+        named = value.nil? ? "nil" : value.class
+        assert_equal "no implicit conversion of #{named} into true or false", error.message
+      end
+    end
+  end
+
+  # rfd keeps the label as given, whatever the platform does with it
+  # (src/file_dialog.rs:127-133).
+  def test_a_format_label_reaches_rfd_as_given
+    assert_includes dialog.set_format_label("").debug, 'format_label: Some("")'
+    assert_includes dialog.set_format_label("Save \"as\":").debug, 'format_label: Some("Save \"as\":")'
   end
 
   # rfd's builder is Clone; a copy's setters leave the original alone.
@@ -163,6 +190,8 @@ class TestFileDialog < Minitest::Test
 
     assert_raises(FrozenError) { frozen.set_title("changed") }
     assert_raises(FrozenError) { frozen.add_filter("text", ["txt"]) }
+    assert_raises(FrozenError) { frozen.set_show_hidden_files(true) }
+    assert_raises(FrozenError) { frozen.set_format_label("l") }
     assert_includes frozen.debug, 'title: Some("kept")'
   end
 
@@ -175,7 +204,7 @@ class TestFileDialog < Minitest::Test
     refute_includes subject.inspect, "FileDialog {"
   end
 
-  # rfd's terminal methods take self (src/file_dialog.rs:121-174), so a
+  # rfd's terminal methods take self (src/file_dialog.rs:144-201), so a
   # dialog works once. On macOS a Ruby thread with no running app is
   # refused before rfd runs; the refusal still uses the dialog up, as
   # Rust's move would. Every terminal call runs on that thread, so one the
@@ -206,6 +235,8 @@ class TestFileDialog < Minitest::Test
     assert_raises(IOError) { subject.set_file_name("f") }
     assert_raises(IOError) { subject.set_parent(Parent.new(nil, nil)) }
     assert_raises(IOError) { subject.set_can_create_directories(true) }
+    assert_raises(IOError) { subject.set_show_hidden_files(true) }
+    assert_raises(IOError) { subject.set_format_label("l") }
     assert_raises(IOError) { subject.dup.debug }
   end
 

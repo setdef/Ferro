@@ -9,8 +9,8 @@
 use crate::handles::WindowSpec;
 
 /// The platform rfd was built for, as Ruby reads it: Linux and the BSDs
-/// rfd serves through the XDG desktop portal (rfd `src/backend.rs:8-18`),
-/// Windows (`:35-36`), or macOS (`:31-32`).
+/// rfd serves through the XDG desktop portal (rfd `src/backend.rs:8-22`),
+/// Windows (`:19-20`), or macOS (`:15-16`).
 pub const NAME: &str = if cfg!(target_os = "macos") {
     "macos"
 } else if cfg!(windows) {
@@ -20,7 +20,7 @@ pub const NAME: &str = if cfg!(target_os = "macos") {
 };
 
 /// Whether rfd's XDG desktop portal backend serves this platform: Linux
-/// and the BSDs, as `NAME` has it (rfd `src/backend.rs:8-18`).
+/// and the BSDs, as `NAME` has it (rfd `src/backend.rs:8-22`).
 pub const PORTAL: bool = cfg!(not(any(target_os = "macos", windows)));
 
 /// Whether making a future can block. On macOS it can run a whole modal,
@@ -33,7 +33,7 @@ pub const CREATION_BLOCKS: bool = cfg!(target_os = "macos");
 // SPDX-SnippetBegin
 // SPDX-SnippetCopyrightText: 2022 Bartłomiej Maryńczak
 // SPDX-License-Identifier: MIT
-// SPDX-SnippetComment: rfd 0.17.2's panic messages, verbatim, from
+// SPDX-SnippetComment: rfd 0.18.0's panic messages, verbatim, from
 //   src/backend/macos/utils.rs:29, modal_future.rs:117
 
 /// The message rfd panics with when a dialog starts on another thread
@@ -56,7 +56,7 @@ pub const FALLBACK_OFF_MAIN: &str = "Fallback Sync Dialog Must Be Spawned On Mai
 pub const WAIT_ON_MAIN: &str = "waiting on the main thread would deadlock: this dialog finishes on the main thread's run loop, so start it on the main thread and wait for it on another (rfd src/lib.rs:79-86)";
 
 /// What rfd panics with for a window handle it cannot use here: on
-/// Windows, any but Win32 (`src/backend/win_cid/file_dialog/dialog_ffi.rs:157`,
+/// Windows, any but Win32 (`src/backend/win_cid/file_dialog/dialog_ffi.rs:171`,
 /// `:169`, `win_cid/message_dialog.rs:56`); on macOS, any but `AppKit`
 /// (`src/backend/macos/utils.rs:43`). The portal backend ignores a handle
 /// it cannot use (`window_identifier/mod.rs:41`), so Linux refuses none.
@@ -77,8 +77,8 @@ pub const fn refused_handle(window: &WindowSpec) -> Option<&'static str> {
 // SPDX-SnippetBegin
 // SPDX-SnippetCopyrightText: 2022 Bartłomiej Maryńczak
 // SPDX-License-Identifier: MIT
-// SPDX-SnippetComment: rfd 0.17.2's unreachable! messages, verbatim, from
-//   src/backend/macos/utils.rs:43, win_cid/file_dialog/dialog_ffi.rs:157,
+// SPDX-SnippetComment: rfd 0.18.0's unreachable! messages, verbatim, from
+//   src/backend/macos/utils.rs:43, win_cid/file_dialog/dialog_ffi.rs:171,
 //   as std's unreachable! words the panic
 
 /// rfd's panic for a handle other than `AppKit` on macOS.
@@ -344,7 +344,7 @@ mod tests {
     // SPDX-SnippetBegin
     // SPDX-SnippetCopyrightText: 2022 Bartłomiej Maryńczak
     // SPDX-License-Identifier: MIT
-    // SPDX-SnippetComment: rfd 0.17.2's unreachable! messages, pinned
+    // SPDX-SnippetComment: rfd 0.18.0's unreachable! messages, pinned
     #[test]
     fn each_platform_refuses_what_rfd_panics_on() {
         let windows = Some(

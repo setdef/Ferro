@@ -73,7 +73,7 @@ enum DisplaySpec {
 
 /// A parent as Ruby described it: the window and display, each absent
 /// where the Ruby parent answered `nil` (rfd keeps a handle only if
-/// reading it succeeds, `src/file_dialog.rs:100-101`).
+/// reading it succeeds, `src/file_dialog.rs:105-106`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ParentSpec {
     window: Option<WindowSpec>,
@@ -140,7 +140,7 @@ impl HasWindowHandle for Parent {
         let raw = self.window.ok_or(HandleError::Unavailable)?;
         // SAFETY: `borrow_raw` asks that the handle stay valid while the
         // borrow lives. rfd only copies the raw handle out
-        // (`src/file_dialog.rs:100`), and every kind `window` holds is
+        // (`src/file_dialog.rs:105`), and every kind `window` holds is
         // either never dereferenced (module docs: Windows checks an
         // `HWND` it is given, and an X11 ID becomes text) or, for
         // `AppKit`, the content view of a window `AppKit` looked up, which
@@ -602,7 +602,7 @@ mod tests {
     /// dialog converts its parent on the calling thread before it builds
     /// anything (`src/backend/macos/file_dialog.rs:50-51`); on Windows the
     /// sync dialog converts it after creating the COM dialog object and
-    /// before showing it (`win_cid/file_dialog/dialog_ffi.rs:151-161`). So
+    /// before showing it (`win_cid/file_dialog/dialog_ffi.rs:165-175`). So
     /// neither opens a dialog. The portal backend panics on none.
     #[cfg(any(target_os = "macos", windows))]
     #[test]

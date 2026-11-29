@@ -10,7 +10,7 @@ require_relative "file_dialog"
 require_relative "async_file_dialog"
 require_relative "handles"
 
-# rfd compiles these only for macOS (src/file_dialog.rs:141-155, :293-307),
+# rfd compiles these only for macOS (src/file_dialog.rs:164-178, :341-355),
 # an AppKitWindowHandle names a view only there, and the native extension
 # reports which platform it was built for.
 return unless Ferro::Rfd.const_get(:PLATFORM) == :macos
@@ -21,8 +21,8 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2022 Bartłomiej Maryńczak
-    # SPDX-SnippetComment: the macOS pickers from rfd 0.17.2
-    #   src/file_dialog.rs:141-155, 293-307
+    # SPDX-SnippetComment: the macOS pickers from rfd 0.18.0
+    #   src/file_dialog.rs:164-178, 293-307
     #++
 
     class FileDialog
@@ -32,7 +32,7 @@ module Ferro
       # Defined only on macOS, whose open panel can offer both at once.
       #
       # Mirrors rfd's <tt>FileDialog::pick_file_or_folder</tt>
-      # (<tt>src/file_dialog.rs:141-147</tt>).
+      # (<tt>src/file_dialog.rs:164-170</tt>).
       #
       # === Example
       #
@@ -48,7 +48,7 @@ module Ferro
       # Defined only on macOS.
       #
       # Mirrors rfd's <tt>FileDialog::pick_files_or_folders</tt>
-      # (<tt>src/file_dialog.rs:149-155</tt>).
+      # (<tt>src/file_dialog.rs:172-178</tt>).
       #
       # === Example
       #
@@ -66,7 +66,7 @@ module Ferro
       # Defined only on macOS.
       #
       # Mirrors rfd's <tt>AsyncFileDialog::pick_file_or_folder</tt>
-      # (<tt>src/file_dialog.rs:293-299</tt>).
+      # (<tt>src/file_dialog.rs:341-347</tt>).
       #
       # === Example
       #
@@ -81,7 +81,7 @@ module Ferro
       # Defined only on macOS.
       #
       # Mirrors rfd's <tt>AsyncFileDialog::pick_files_or_folders</tt>
-      # (<tt>src/file_dialog.rs:301-307</tt>).
+      # (<tt>src/file_dialog.rs:349-355</tt>).
       #
       # === Example
       #

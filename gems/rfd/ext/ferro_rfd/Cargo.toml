@@ -14,7 +14,7 @@ crate-type = ["cdylib"]
 [dependencies]
 # rfd's defaults (xdg-portal and wayland) and file-handle-inner. gtk3 and
 # common-controls-v6 stay off; plan 002, decision 7 says why.
-rfd = { version = "=0.17.2", features = ["file-handle-inner"] }
+rfd = { version = "=0.18.0", features = ["file-handle-inner"] }
 # rfd's own, to hand rfd a parent window (plan 002, decision 6).
 raw-window-handle = "0.6.2"
 magnus = { version = "0.9.3", features = ["bytes", "rb-sys"] }

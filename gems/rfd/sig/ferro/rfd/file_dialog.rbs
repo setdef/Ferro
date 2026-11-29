@@ -13,6 +13,8 @@ module Ferro
       @title: String?
       @parent: native_parent?
       @can_create_directories: bool?
+      @show_hidden_files: bool?
+      @format_label: String?
 
       def self.default: () -> FileDialog
 
@@ -23,6 +25,8 @@ module Ferro
       def set_title: (String title) -> self
       def set_parent: (_Parent parent) -> self
       def set_can_create_directories: (bool can) -> self
+      def set_show_hidden_files: (bool show) -> self
+      def set_format_label: (String label) -> self
       def pick_file: () -> String?
       def pick_files: () -> Array[String]?
       def pick_folder: () -> String?

@@ -13,7 +13,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2022 Bartłomiej Maryńczak
-    # SPDX-SnippetComment: MessageLevel and set_level's docs from rfd 0.17.2
+    # SPDX-SnippetComment: MessageLevel and set_level's docs from rfd 0.18.0
     #   src/message_dialog.rs:33-40, 153-159
     #++
 

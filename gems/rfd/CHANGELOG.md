@@ -12,6 +12,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `FileDialog#set_show_hidden_files` and `#set_format_label`, and their `AsyncFileDialog` twins, from rfd 0.18.0.
+
+### Changed
+
+- Binds rfd 0.18.0, up from 0.17.2. On macOS, `save_file` with two or more filters shows them by name in a format picker, and `set_directory` holds when `set_file_name` is also set. On Linux, zenity starts in the dialog's directory, keeps a path with `|` or with spaces at either end whole, matches every file for an extension of `*` or `""`, and a custom OK button answers `MessageDialogResult::Custom` with its label, where it answered `Ok`.
+- rfd's `Debug` text for `FileDialog` and `AsyncFileDialog`, which `debug` answers, ends with `show_hidden_files` and `format_label`.
+
 ## [0.1.0] - 2026-11-05
 
 ### Added

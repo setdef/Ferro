@@ -191,7 +191,7 @@ fn wait_for(ruby: &Ruby, pending: &mut Pending, needs_main_loop: bool) -> Result
 
 /// The Ruby `Ferro::Rfd::Native::Future`, which `Ferro::Rfd::Future` holds.
 ///
-/// rfd's futures are `Send` (rfd `src/backend.rs:89-90`), and a Ruby
+/// rfd's futures are `Send` (rfd `src/backend.rs:64-65`), and a Ruby
 /// object may be reached from several threads, so the future sits behind
 /// a `Mutex`. Ruby's `Future#value` lets one thread wait at a time.
 #[magnus::wrap(class = "Ferro::Rfd::Native::Future", free_immediately, size)]

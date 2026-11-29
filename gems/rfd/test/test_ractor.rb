@@ -7,7 +7,7 @@
 
 require "test_helper"
 
-# rfd's builders are Send (src/file_dialog.rs:30-33,
+# rfd's builders are Send (src/file_dialog.rs:32-35,
 # src/message_dialog.rs:24-26), so the extension is marked Ractor-safe and
 # a shareable builder or FileHandle may cross Ractors (plan 002, decision
 # 12). Without rb_ext_ractor_safe, every native call from a non-main

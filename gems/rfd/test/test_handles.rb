@@ -33,13 +33,13 @@ class TestHandles < Minitest::Test
   end
 
   # What rfd panics with for a handle it cannot use here
-  # (src/backend/win_cid/file_dialog/dialog_ffi.rs:157,
+  # (src/backend/win_cid/file_dialog/dialog_ffi.rs:171,
   # src/backend/macos/utils.rs:43), verbatim, as std's unreachable! words
   # it; a Rust test in handles.rs drives the real panic.
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2022 Bartłomiej Maryńczak
   # SPDX-License-Identifier: MIT
-  # SPDX-SnippetComment: rfd 0.17.2's unreachable! messages, verbatim
+  # SPDX-SnippetComment: rfd 0.18.0's unreachable! messages, verbatim
   REFUSED = {
     windows: "internal error: entered unreachable code: unsupported window handle, expected: Windows",
     macos: "internal error: entered unreachable code: unsupported window handle, expected: MacOS",

@@ -5,7 +5,8 @@
 //! (plan 002, decision 1), and their terminal calls.
 //!
 //! A file dialog's settings arrive as `[filters, directory, file_name,
-//! title, parent, can_create_directories]`, and a message dialog's as
+//! title, parent, can_create_directories, show_hidden_files,
+//! format_label]`, and a message dialog's as
 //! `[level, title, description, buttons, parent]`, each `nil` where the
 //! Ruby builder's setter never ran, so rfd's default stays.
 
@@ -32,6 +33,8 @@ type FileArgs = (
     Option<String>,
     Option<ParentPair>,
     Option<bool>,
+    Option<bool>,
+    Option<String>,
 );
 
 /// A message dialog's settings as the Ruby builder passes them.
@@ -51,12 +54,14 @@ struct FileSettings {
     title: Option<String>,
     parent: Option<ParentSpec>,
     can_create_directories: Option<bool>,
+    show_hidden_files: Option<bool>,
+    format_label: Option<String>,
 }
 
 // SPDX-SnippetBegin
 // SPDX-SnippetCopyrightText: 2022 Bartłomiej Maryńczak
 // SPDX-License-Identifier: MIT
-// SPDX-SnippetComment: the CString conversions of rfd 0.17.2's
+// SPDX-SnippetComment: the CString conversions of rfd 0.18.0's
 //   From<&Filter> for portal::FileFilter (src/backend/xdg_desktop_portal.rs:47-65)
 
 /// The text rfd's portal backend panics with for a filter named `name`
@@ -100,7 +105,16 @@ pub fn check_filter(ruby: &Ruby, name: String, extensions: Vec<String>) -> Resul
 }
 
 fn file_settings(ruby: &Ruby, args: FileArgs) -> Result<FileSettings, Error> {
-    let (filters, directory, file_name, title, parent, can_create_directories) = args;
+    let (
+        filters,
+        directory,
+        file_name,
+        title,
+        parent,
+        can_create_directories,
+        show_hidden_files,
+        format_label,
+    ) = args;
     for filter in &filters {
         refuse_filter(ruby, filter)?;
     }
@@ -111,12 +125,14 @@ fn file_settings(ruby: &Ruby, args: FileArgs) -> Result<FileSettings, Error> {
         title,
         parent: parent.map(|pair| handles::parent(ruby, pair)).transpose()?,
         can_create_directories,
+        show_hidden_files,
+        format_label,
     })
 }
 
 /// rfd's `FileDialog` with these settings and `parent`, the one
 /// `settings` describes, set through rfd's own setters
-/// (rfd `src/file_dialog.rs:35-111`).
+/// (rfd `src/file_dialog.rs:37-134`).
 fn file_dialog_of(settings: &FileSettings, parent: Option<&Parent>) -> FileDialog {
     let mut dialog = FileDialog::new();
     for (name, extensions) in &settings.filters {
@@ -137,11 +153,17 @@ fn file_dialog_of(settings: &FileSettings, parent: Option<&Parent>) -> FileDialo
     if let Some(can) = settings.can_create_directories {
         dialog = dialog.set_can_create_directories(can);
     }
+    if let Some(show) = settings.show_hidden_files {
+        dialog = dialog.set_show_hidden_files(show);
+    }
+    if let Some(label) = &settings.format_label {
+        dialog = dialog.set_format_label(label);
+    }
     dialog
 }
 
 /// rfd's `AsyncFileDialog` with these settings and `parent` (rfd
-/// `src/file_dialog.rs:187-255`).
+/// `src/file_dialog.rs:214-303`).
 fn async_file_dialog_of(settings: &FileSettings, parent: Option<&Parent>) -> AsyncFileDialog {
     let mut dialog = AsyncFileDialog::new();
     for (name, extensions) in &settings.filters {
@@ -161,6 +183,12 @@ fn async_file_dialog_of(settings: &FileSettings, parent: Option<&Parent>) -> Asy
     }
     if let Some(can) = settings.can_create_directories {
         dialog = dialog.set_can_create_directories(can);
+    }
+    if let Some(show) = settings.show_hidden_files {
+        dialog = dialog.set_show_hidden_files(show);
+    }
+    if let Some(label) = &settings.format_label {
+        dialog = dialog.set_format_label(label);
     }
     dialog
 }
@@ -227,7 +255,7 @@ impl FileOp {
     /// The call `name` names, or the `ArgumentError` for one this
     /// platform's rfd lacks (`pick_file_or_folder` and
     /// `pick_files_or_folders` exist only on macOS, rfd
-    /// `src/file_dialog.rs:141-155`).
+    /// `src/file_dialog.rs:164-178`).
     fn parse(ruby: &Ruby, name: Symbol) -> Result<Self, Error> {
         let name = name.name()?;
         match name.as_ref() {
@@ -260,7 +288,7 @@ enum Picked {
 }
 
 impl Picked {
-    /// Runs `op` on `dialog` (rfd `src/file_dialog.rs:120-175`).
+    /// Runs `op` on `dialog` (rfd `src/file_dialog.rs:143-202`).
     fn run(op: FileOp, dialog: FileDialog) -> Self {
         match op {
             FileOp::PickFile => Self::One(dialog.pick_file()),
@@ -329,7 +357,7 @@ pub fn file_dialog(ruby: &Ruby, op: Symbol, args: FileArgs) -> Result<Value, Err
     Ok(picked.into_ruby(ruby))
 }
 
-/// Starts rfd's future for `op` (rfd `src/file_dialog.rs:266-331`). The
+/// Starts rfd's future for `op` (rfd `src/file_dialog.rs:314-383`). The
 /// call to rfd happens here, not when the future is first polled, since
 /// on macOS that call opens the dialog (plan 002, decision 3).
 fn start(op: FileOp, dialog: AsyncFileDialog) -> crate::future::Pending {

@@ -18,6 +18,8 @@ module Ferro
       def set_title: (String title) -> self
       def set_parent: (_Parent parent) -> self
       def set_can_create_directories: (bool can) -> self
+      def set_show_hidden_files: (bool show) -> self
+      def set_format_label: (String label) -> self
       def pick_file: () -> Future
       def pick_files: () -> Future
       def pick_folder: () -> Future

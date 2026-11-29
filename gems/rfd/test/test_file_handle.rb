@@ -38,7 +38,7 @@ class TestFileHandle < Minitest::Test
     assert_equal path, Ferro::Rfd::FileHandle.new(Pathname.new(path)).path
   end
 
-  # rfd's Debug is the path's (src/file_handle/native.rs:173-177);
+  # rfd's Debug is the path's (src/file_handle/native.rs:99-103);
   # inspect stays Ruby's.
   def test_debug_is_rfds_debug
     handle = Ferro::Rfd::FileHandle.new("/tmp/report.csv")
@@ -48,7 +48,7 @@ class TestFileHandle < Minitest::Test
   end
 
   # rfd's file_name is empty without a final component or for a name that
-  # is not UTF-8 (src/file_handle/native.rs:124-131).
+  # is not UTF-8 (src/file_handle/native.rs:20-27).
   def test_file_name_is_empty_where_rfd_has_none
     assert_equal "", Ferro::Rfd::FileHandle.new("/").file_name
     skip "Windows paths are UTF-8 here" if PLATFORM == :windows
@@ -61,8 +61,8 @@ class TestFileHandle < Minitest::Test
     assert_equal "hello", File.read(Ferro::Rfd::FileHandle.new(path))
   end
 
-  # rfd's read and write borrow the handle (src/file_handle/native.rs:145,
-  # :154), so one handle serves both, and again.
+  # rfd's read and write borrow the handle (src/file_handle/native.rs:41,
+  # :65), so one handle serves both, and again.
   def test_write_then_read_round_trips_bytes
     handle = Ferro::Rfd::FileHandle.new(path)
     bytes = [0, 255, 10, 13].pack("C*")
@@ -75,7 +75,7 @@ class TestFileHandle < Minitest::Test
     assert_equal bytes, handle.read.value
   end
 
-  # rfd unwraps the read (src/file_handle/native.rs:51), so a missing file
+  # rfd unwraps the read (src/file_handle/native.rs:57), so a missing file
   # panics inside rfd; the panic arrives as Ferro::Rfd::Error, and uses
   # the Future up, as a panic ends an .await.
   def test_reading_a_missing_file_raises_rfds_panic

@@ -3,7 +3,7 @@
 
 //! rfd's `FileHandle`, rebuilt from its path for each call (plan 002,
 //! decision 10). On native platforms it wraps only a path (rfd
-//! `src/file_handle/native.rs:112-114`), so the Ruby `FileHandle` keeps the
+//! `src/file_handle/native.rs:8-10`), so the Ruby `FileHandle` keeps the
 //! path and these functions run rfd's code on it.
 
 use magnus::{Error, RString, Ruby, Value};
@@ -17,22 +17,23 @@ fn handle(path: Value) -> Result<FileHandle, Error> {
 }
 
 /// `Native.file_name`: rfd's `FileHandle::file_name`, empty when the last
-/// component is missing or not UTF-8 (`native.rs:124-131`).
+/// component is missing or not UTF-8 (`native.rs:20-27`).
 pub fn file_name(ruby: &Ruby, path: Value) -> Result<String, Error> {
     let handle = handle(path)?;
     settle(ruby, capture(|| handle.file_name()))
 }
 
-/// `Native.file_handle_debug`: rfd's `Debug`, the path's (`native.rs:173-177`).
+/// `Native.file_handle_debug`: rfd's `Debug`, the path's (`native.rs:99-103`).
 pub fn debug(ruby: &Ruby, path: Value) -> Result<String, Error> {
     let handle = handle(path)?;
     settle(ruby, capture(|| format!("{handle:?}")))
 }
 
 /// `Native.read`: rfd's `FileHandle::read`, as a `Future` of the bytes
-/// (`native.rs:140-147`). It reads on a thread rfd starts when the future
-/// is first polled, and panics there if the file cannot be read
-/// (`native.rs:51`); `Future#value` raises that as `Ferro::Rfd::Error`.
+/// (`native.rs:36-58`). When the future is first polled, rfd starts a
+/// thread that reads the file, and the future unwraps what it read, so a
+/// file that cannot be read panics in the poll (`native.rs:57`);
+/// `Future#value` raises that as `Ferro::Rfd::Error`.
 pub fn read(path: Value) -> Result<Future, Error> {
     let handle = handle(path)?;
     Ok(Future::new(
@@ -42,7 +43,7 @@ pub fn read(path: Value) -> Result<Future, Error> {
 }
 
 /// `Native.write`: rfd's `FileHandle::write`, as a `Future` that finishes
-/// once the bytes are written (`native.rs:149-156`).
+/// once the bytes are written (`native.rs:60-82`).
 pub fn write(path: Value, data: RString) -> Result<Future, Error> {
     let handle = handle(path)?;
     let bytes = data.to_bytes().to_vec();

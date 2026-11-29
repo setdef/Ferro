@@ -20,7 +20,7 @@ class TestThreads < Minitest::Test
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2022 Bartłomiej Maryńczak
   # SPDX-License-Identifier: MIT
-  # SPDX-SnippetComment: rfd 0.17.2's panic messages, verbatim, from
+  # SPDX-SnippetComment: rfd 0.18.0's panic messages, verbatim, from
   #   src/backend/macos/utils.rs:29 and modal_future.rs:117
   NON_WINDOWED = "You are running RFD in NonWindowed environment, it is impossible to spawn dialog from thread " \
     "different than main in this env."

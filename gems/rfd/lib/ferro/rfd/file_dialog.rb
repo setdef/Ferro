@@ -15,8 +15,8 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2022 Bartłomiej Maryńczak
-    # SPDX-SnippetComment: FileDialog and its docs from rfd 0.17.2
-    #   src/file_dialog.rs:15-175, and the crate docs in src/lib.rs:38-86
+    # SPDX-SnippetComment: FileDialog and its docs from rfd 0.18.0
+    #   src/file_dialog.rs:15-202, and the crate docs in src/lib.rs:38-86
     #++
 
     # The system's dialog for opening and saving files.
@@ -70,7 +70,7 @@ module Ferro
     # either, the dialog returns +nil+ at once. If you package an app, ship
     # a portal backend and +zenity+ with it.
     #
-    # Mirrors rfd's +FileDialog+ (<tt>src/file_dialog.rs:15-175</tt>).
+    # Mirrors rfd's +FileDialog+ (<tt>src/file_dialog.rs:15-202</tt>).
     #
     # === Examples
     #
@@ -94,7 +94,7 @@ module Ferro
       # directory or file name, the system's title, and no parent.
       #
       # Mirrors rfd's <tt>FileDialog::new</tt>
-      # (<tt>src/file_dialog.rs:36-40</tt>), which is its +Default+.
+      # (<tt>src/file_dialog.rs:38-42</tt>), which is its +Default+.
       #
       # === Example
       #
@@ -108,13 +108,15 @@ module Ferro
         @title = nil
         @parent = nil
         @can_create_directories = nil
+        @show_hidden_files = nil
+        @format_label = nil
       end
 
       # A dialog with rfd's defaults, the same as +new+ gives.
       #
       # Mirrors rfd's derived +Default+ for +FileDialog+
       # (<tt>src/file_dialog.rs:19</tt>), which <tt>FileDialog::new</tt> calls
-      # (<tt>src/file_dialog.rs:36-40</tt>).
+      # (<tt>src/file_dialog.rs:38-42</tt>).
       #
       # === Example
       #
@@ -127,18 +129,20 @@ module Ferro
       # in +extensions+ (without the dot, such as <tt>"txt"</tt>). Returns
       # the dialog.
       #
-      # Windows and Linux show the filter's name. Platforms without filter
-      # names (macOS) merge every filter into one. Each element of
-      # +extensions+ becomes a String with +to_s+, as Rust's +ToString+
-      # formats any value. On Linux, a NUL byte in the name or an extension
-      # raises +ArgumentError+ with the text rfd's portal backend would
-      # panic with; elsewhere rfd takes it. AsyncFileDialog#add_filter
+      # Windows and Linux show the filter's name. macOS shows the names
+      # only in #save_file with two or more filters, in a format picker;
+      # everywhere else there it merges every filter into one list of
+      # file types. Each element of +extensions+ becomes a String with
+      # +to_s+, as Rust's +ToString+ formats any value. On Linux, a NUL
+      # byte in the name or an extension raises +ArgumentError+ with the
+      # text rfd's portal backend would panic with; elsewhere rfd takes
+      # it. AsyncFileDialog#add_filter
       # refuses the same way, although rfd's async portal dialog panics on
       # a thread of its own and its future then resolves to +nil+: no Ruby
       # input may panic the crate, and that panic prints to standard error.
       #
       # Mirrors rfd's <tt>FileDialog::add_filter</tt>
-      # (<tt>src/file_dialog.rs:42-57</tt>).
+      # (<tt>src/file_dialog.rs:44-62</tt>).
       #
       # === Example
       #
@@ -155,7 +159,7 @@ module Ferro
       # Supported on Linux, Windows, and macOS.
       #
       # Mirrors rfd's <tt>FileDialog::set_directory</tt>
-      # (<tt>src/file_dialog.rs:59-71</tt>).
+      # (<tt>src/file_dialog.rs:64-76</tt>).
       #
       # === Example
       #
@@ -171,7 +175,7 @@ module Ferro
       # Supported on Windows, Linux, and macOS.
       #
       # Mirrors rfd's <tt>FileDialog::set_file_name</tt>
-      # (<tt>src/file_dialog.rs:73-80</tt>).
+      # (<tt>src/file_dialog.rs:78-85</tt>).
       #
       # === Example
       #
@@ -188,7 +192,7 @@ module Ferro
       # panel's message).
       #
       # Mirrors rfd's <tt>FileDialog::set_title</tt>
-      # (<tt>src/file_dialog.rs:82-89</tt>).
+      # (<tt>src/file_dialog.rs:87-94</tt>).
       #
       # === Example
       #
@@ -245,7 +249,7 @@ module Ferro
       # the dialog closes.
       #
       # Mirrors rfd's <tt>FileDialog::set_parent</tt>
-      # (<tt>src/file_dialog.rs:91-103</tt>).
+      # (<tt>src/file_dialog.rs:96-108</tt>).
       #
       # === Example
       #
@@ -268,19 +272,59 @@ module Ferro
       # forbid it.
       #
       # Mirrors rfd's <tt>FileDialog::set_can_create_directories</tt>
-      # (<tt>src/file_dialog.rs:105-110</tt>).
+      # (<tt>src/file_dialog.rs:110-115</tt>).
       #
       # === Example
       #
       #   Ferro::Rfd::FileDialog.new.set_can_create_directories(false).pick_folder
       def set_can_create_directories(can)
         live!
-        unless can == true || can == false
-          named = [nil, true, false].include?(can) ? can.inspect : can.class
-          raise TypeError, "no implicit conversion of #{named} into true or false"
-        end
+        @can_create_directories = Rfd.__send__(:bool, can)
+        self
+      end
 
-        @can_create_directories = can
+      # Shows hidden files in the dialog when +show+ is +true+, or hides
+      # them when +false+. Returns the dialog. Anything else raises
+      # +TypeError+, as Rust's type checker refuses anything but a +bool+.
+      #
+      # Supported on Windows, macOS, and Linux with the GTK3 backend. The
+      # XDG portal and GTK4 backends ignore it. On Windows only +true+ has
+      # an effect: it adds +FOS_FORCESHOWHIDDEN+, and +false+ leaves the
+      # setting as Windows has it
+      # (<tt>src/backend/win_cid/file_dialog/dialog_ffi.rs:290-297</tt>).
+      #
+      # Mirrors rfd's <tt>FileDialog::set_show_hidden_files</tt>
+      # (<tt>src/file_dialog.rs:117-125</tt>).
+      #
+      # === Example
+      #
+      #   Ferro::Rfd::FileDialog.new.set_show_hidden_files(true).pick_file
+      def set_show_hidden_files(show)
+        live!
+        @show_hidden_files = Rfd.__send__(:bool, show)
+        self
+      end
+
+      # Labels the format picker that #save_file shows when two or more
+      # filters are added. Returns the dialog. The label is
+      # <tt>"Format:"</tt> unless you set one.
+      #
+      # Supported on macOS, the only platform with the picker; elsewhere
+      # rfd ignores it.
+      #
+      # Mirrors rfd's <tt>FileDialog::set_format_label</tt>
+      # (<tt>src/file_dialog.rs:127-133</tt>).
+      #
+      # === Example
+      #
+      #   Ferro::Rfd::FileDialog.new
+      #     .add_filter("PNG", ["png"])
+      #     .add_filter("JPEG", ["jpg", "jpeg"])
+      #     .set_format_label("Save as:")
+      #     .save_file
+      def set_format_label(label)
+        live!
+        @format_label = Rfd.__send__(:string, label)
         self
       end
 
@@ -288,7 +332,7 @@ module Ferro
       # cancels.
       #
       # Mirrors rfd's <tt>FileDialog::pick_file</tt>
-      # (<tt>src/file_dialog.rs:121-124</tt>).
+      # (<tt>src/file_dialog.rs:144-147</tt>).
       #
       # === Example
       #
@@ -303,7 +347,7 @@ module Ferro
       # if the user cancels.
       #
       # Mirrors rfd's <tt>FileDialog::pick_files</tt>
-      # (<tt>src/file_dialog.rs:126-129</tt>).
+      # (<tt>src/file_dialog.rs:149-152</tt>).
       #
       # === Example
       #
@@ -317,7 +361,7 @@ module Ferro
       # user cancels.
       #
       # Mirrors rfd's <tt>FileDialog::pick_folder</tt>
-      # (<tt>src/file_dialog.rs:131-134</tt>).
+      # (<tt>src/file_dialog.rs:154-157</tt>).
       #
       # === Example
       #
@@ -331,7 +375,7 @@ module Ferro
       # +nil+ if the user cancels.
       #
       # Mirrors rfd's <tt>FileDialog::pick_folders</tt>
-      # (<tt>src/file_dialog.rs:136-139</tt>).
+      # (<tt>src/file_dialog.rs:159-162</tt>).
       #
       # === Example
       #
@@ -346,10 +390,13 @@ module Ferro
       #
       # Filters work differently here on each platform:
       #
-      # - On macOS, with a filter set, every file is grayed out, whatever
-      #   its extension. If the user types no extension, macOS appends the
-      #   first one from the filters. If they type one the filters lack,
-      #   macOS says so.
+      # - On macOS, with one filter, every other file type is grayed out,
+      #   whatever its extension. With two or more, a picker in the panel,
+      #   labelled <tt>"Format:"</tt> unless you call
+      #   #set_format_label, lists each filter by name, and choosing one
+      #   sets the types allowed. If the user types no extension, macOS
+      #   appends the first one of the chosen filter. If they type one it
+      #   lacks, macOS says so.
       # - On Linux, filters only choose which existing files show. No
       #   extension is appended, and the user may type any.
       # - On Windows, a name without an extension gets the selected
@@ -358,7 +405,7 @@ module Ferro
       #   <tt>test.png.txt</tt>.
       #
       # Mirrors rfd's <tt>FileDialog::save_file</tt>
-      # (<tt>src/file_dialog.rs:157-174</tt>).
+      # (<tt>src/file_dialog.rs:180-201</tt>).
       #
       # === Example
       #
@@ -391,7 +438,7 @@ module Ferro
 
       # The options, in the order the native layer takes them.
       private def settings
-        [@filters, @directory, @file_name, @title, @parent, @can_create_directories]
+        [@filters, @directory, @file_name, @title, @parent, @can_create_directories, @show_hidden_files, @format_label]
       end
     end
 

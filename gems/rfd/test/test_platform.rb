@@ -8,7 +8,7 @@
 require "test_helper"
 
 # rfd compiles pick_file_or_folder and pick_files_or_folders only for
-# macOS (src/file_dialog.rs:141-155, :293-307), so respond_to? answers
+# macOS (src/file_dialog.rs:164-178, :341-355), so respond_to? answers
 # truthfully.
 class TestPlatform < Minitest::Test
   include RfdSuite
@@ -28,7 +28,7 @@ class TestPlatform < Minitest::Test
   def test_the_native_layer_refuses_the_macos_pickers_elsewhere
     skip "macOS has them" if PLATFORM == :macos
     native = Ferro::Rfd.const_get(:Native)
-    settings = [[], nil, nil, nil, nil, nil]
+    settings = [[], nil, nil, nil, nil, nil, nil, nil]
 
     MACOS_ONLY.each do |name|
       error = assert_raises(ArgumentError) { native.file_dialog(name, settings) }

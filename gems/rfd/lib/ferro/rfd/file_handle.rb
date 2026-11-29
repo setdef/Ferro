@@ -13,8 +13,8 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2022 Bartłomiej Maryńczak
-    # SPDX-SnippetComment: FileHandle and its docs from rfd 0.17.2
-    #   src/file_handle/mod.rs:1-6, src/file_handle/native.rs:112-195
+    # SPDX-SnippetComment: FileHandle and its docs from rfd 0.18.0
+    #   src/file_handle/mod.rs:1-6, src/file_handle/native.rs:8-121
     #++
 
     # A file an async dialog returned.
@@ -35,7 +35,7 @@ module Ferro
     # with #to_path as often as you like; each Future they return works
     # once, as Future explains.
     #
-    # Mirrors rfd's +FileHandle+ (<tt>src/file_handle/native.rs:112-195</tt>).
+    # Mirrors rfd's +FileHandle+ (<tt>src/file_handle/native.rs:8-121</tt>).
     #
     # === Examples
     #
@@ -52,7 +52,7 @@ module Ferro
       # Wraps +path+, a String or an object with +to_path+.
       #
       # Mirrors rfd's <tt>From<PathBuf> for FileHandle</tt>
-      # (<tt>src/file_handle/native.rs:179-183</tt>).
+      # (<tt>src/file_handle/native.rs:105-109</tt>).
       #
       # === Example
       #
@@ -66,7 +66,7 @@ module Ferro
       # final component or the name is not valid UTF-8.
       #
       # Mirrors rfd's <tt>FileHandle::file_name</tt>
-      # (<tt>src/file_handle/native.rs:124-131</tt>).
+      # (<tt>src/file_handle/native.rs:20-27</tt>).
       #
       # === Example
       #
@@ -78,7 +78,7 @@ module Ferro
       # The file's path.
       #
       # Mirrors rfd's <tt>FileHandle::path</tt>
-      # (<tt>src/file_handle/native.rs:133-138</tt>).
+      # (<tt>src/file_handle/native.rs:29-34</tt>).
       #
       # === Example
       #
@@ -91,7 +91,7 @@ module Ferro
       # for code that reads the file itself. The same as #path.
       #
       # Mirrors rfd's <tt>FileHandle::inner</tt>
-      # (<tt>src/file_handle/native.rs:158-170</tt>).
+      # (<tt>src/file_handle/native.rs:84-96</tt>).
       #
       # === Example
       #
@@ -103,12 +103,12 @@ module Ferro
       # Starts reading the whole file. Returns a Future of its bytes, a
       # binary String.
       #
-      # rfd reads on a thread of its own and unwraps the result, so a file
+      # rfd reads on a thread it starts and unwraps the result, so a file
       # that cannot be read panics inside rfd; Future#value raises that as
       # Error (<tt>rfd panicked: ...</tt>).
       #
       # Mirrors rfd's <tt>FileHandle::read</tt>
-      # (<tt>src/file_handle/native.rs:140-147</tt>).
+      # (<tt>src/file_handle/native.rs:36-58</tt>).
       #
       # === Example
       #
@@ -126,7 +126,7 @@ module Ferro
       # +IOError+ with Rust's message.
       #
       # Mirrors rfd's <tt>FileHandle::write</tt>
-      # (<tt>src/file_handle/native.rs:149-156</tt>).
+      # (<tt>src/file_handle/native.rs:60-82</tt>).
       #
       # === Example
       #
@@ -139,7 +139,7 @@ module Ferro
       # +inspect+ stays Ruby's.
       #
       # Mirrors rfd's <tt>impl Debug for FileHandle</tt>
-      # (<tt>src/file_handle/native.rs:173-177</tt>).
+      # (<tt>src/file_handle/native.rs:99-103</tt>).
       #
       # === Example
       #
@@ -152,7 +152,7 @@ module Ferro
       # that take a path accept the handle.
       #
       # Mirrors rfd's <tt>From<FileHandle> for PathBuf</tt>
-      # (<tt>src/file_handle/native.rs:185-195</tt>).
+      # (<tt>src/file_handle/native.rs:111-121</tt>).
       #
       # === Example
       #

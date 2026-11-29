@@ -10,8 +10,8 @@ require "test_helper"
 # Real Linux dialogs, answered by a stand-in for zenity.
 #
 # rfd's portal backend asks the XDG desktop portal over D-Bus and, when
-# that fails, runs zenity (src/backend/xdg_desktop_portal.rs:98-113); its
-# message dialogs always run zenity (:297-341). With D-Bus pointed at a
+# that fails, runs zenity (src/backend/xdg_desktop_portal.rs:97-112); its
+# message dialogs always run zenity (:298-342). With D-Bus pointed at a
 # socket that does not exist and a fake zenity first on PATH, every
 # terminal method runs rfd's own code end to end: rfd builds zenity's
 # arguments, the fake records them and answers as zenity would, and rfd
@@ -22,7 +22,8 @@ class TestLinuxDialogs < Minitest::Test
 
   FAKE_ZENITY = <<~SH
     #!/bin/sh
-    printf '%s\\n' "$@" > "$FAKE_ZENITY_LOG"
+    printf '%s\\0' "$@" > "$FAKE_ZENITY_LOG"
+    pwd > "$FAKE_ZENITY_LOG.pwd"
     [ -z "$FAKE_ZENITY_GATE" ] || cat "$FAKE_ZENITY_GATE" > /dev/null
     sleep "${FAKE_ZENITY_SLEEP:-0}"
     printf '%s' "$FAKE_ZENITY_OUTPUT"
@@ -59,7 +60,7 @@ class TestLinuxDialogs < Minitest::Test
       "FAKE_ZENITY_GATE" => gate,
     }
     value, = in_child(script, env)
-    [value, File.exist?(@log) ? File.read(@log).lines(chomp: true) : nil]
+    [value, File.exist?(@log) ? File.read(@log).split("\0") : nil]
   end
 
   def test_pick_file_passes_the_options_and_returns_the_path
@@ -70,19 +71,21 @@ class TestLinuxDialogs < Minitest::Test
     assert_equal "/home/me/notes one.txt", path
     assert_equal [
       "--no-markup",
-      "--file-selection",
       "--file-filter",
       "text | *.txt *.rs",
       "--filename",
       "notes.txt",
+      "--file-selection",
 ], args
   end
 
+  # rfd asks zenity for one path per line when it may get several
+  # (src/backend/linux/zenity.rs:105-143).
   def test_each_file_dialog_call_asks_zenity_for_its_kind
     {
-      "pick_files" => [%w[--file-selection --multiple], "/a|/b", %w[/a /b]],
+      "pick_files" => [["--file-selection", "--multiple", "--separator=\n"], "/a\n/b", %w[/a /b]],
       "pick_folder" => [%w[--file-selection --directory], "/a\n", "/a"],
-      "pick_folders" => [%w[--file-selection --directory --multiple], "/a|/b\n", %w[/a /b]],
+      "pick_folders" => [["--file-selection", "--directory", "--multiple", "--separator=\n"], "/a\n/b\n", %w[/a /b]],
       "save_file" => [%w[--file-selection --save --confirm-overwrite], "/a.txt\n", "/a.txt"],
     }.each do |call, (flags, output, expected)|
       result, args = answer("Ferro::Rfd::FileDialog.new.#{call}", output:)
@@ -92,15 +95,36 @@ class TestLinuxDialogs < Minitest::Test
     end
   end
 
+  # rfd strips only the newline zenity prints after its answer, and splits
+  # several paths at newlines, so a name with a bar or with spaces at
+  # either end stays whole (zenity.rs:89-115).
+  def test_a_path_keeps_its_bars_and_spaces
+    assert_equal "/notes | draft ", answer("Ferro::Rfd::FileDialog.new.pick_file", output: "/notes | draft \n").first
+    assert_equal ["/a|b ", "/ c"], answer("Ferro::Rfd::FileDialog.new.pick_files", output: "/a|b \n/ c\n").first
+  end
+
+  # rfd runs zenity in the starting directory (zenity.rs:69-71), and asks
+  # for every file where an extension is "*" or empty (:53-59).
+  def test_zenity_starts_in_the_directory_and_takes_a_match_all_filter
+    folder = File.join(@dir, "start")
+    Dir.mkdir(folder)
+    _, args = answer(<<~RUBY)
+      Ferro::Rfd::FileDialog.new.set_directory(#{folder.dump}).add_filter("All", ["*", ""]).pick_file
+    RUBY
+
+    assert_equal ["--no-markup", "--file-filter", "All | * *", "--file-selection"], args
+    assert_equal File.realpath(folder), File.read("#{@log}.pwd").chomp
+  end
+
   # zenity exits 1 when the user cancels. rfd returns None for one path,
-  # and an empty list for several (zenity.rs:95-109).
+  # and an empty list for several (zenity.rs:94-115).
   def test_a_cancelled_dialog_returns_nil_or_an_empty_list
     assert_nil answer("Ferro::Rfd::FileDialog.new.pick_file", status: 1).first
     assert_equal [], answer("Ferro::Rfd::FileDialog.new.pick_files", status: 1).first
   end
 
   # Without the portal or zenity, rfd logs and returns None
-  # (xdg_desktop_portal.rs:105-112) or Cancel (:313-316).
+  # (xdg_desktop_portal.rs:104-111) or Cancel (:314-317).
   def test_without_zenity_a_dialog_answers_nothing_at_once
     empty = File.join(@dir, "empty")
     Dir.mkdir(empty)
@@ -109,7 +133,7 @@ class TestLinuxDialogs < Minitest::Test
     assert_equal "Cancel", answer("Ferro::Rfd::MessageDialog.new.show.to_s", path: empty).first
   end
 
-  # rfd's terminal methods take self (src/file_dialog.rs:121-174,
+  # rfd's terminal methods take self (src/file_dialog.rs:144-201,
   # src/message_dialog.rs:81-84), so a dialog works once: the second call
   # raises IOError, and zenity runs once.
   def test_a_terminal_method_uses_the_dialog_up
@@ -138,10 +162,11 @@ class TestLinuxDialogs < Minitest::Test
     assert_equal ["--no-markup", "--warning", "--title", "Careful", "--text", "Disk almost full"], args
   end
 
-  # rfd's mapping of zenity's answers (zenity.rs:157-242).
+  # rfd's mapping of zenity's answers (zenity.rs:156-244). A custom OK
+  # button answers with its label (:182-185).
   def test_each_set_of_buttons_maps_zenitys_answer_to_rfds_result
     cases = [
-      ["OkCustom.new('Got it')", 0, "", "Ok", %w[--info --title t --text d --ok-label Got\ it]],
+      ["OkCustom.new('Got it')", 0, "", "Custom(Got it)", %w[--info --title t --text d --ok-label Got\ it]],
       ["OkCancel", 1, "", "Cancel", %w[--question --title t --text d --ok-label Ok --cancel-label Cancel]],
       ["YesNo", 0, "", "Yes", %w[--question --title t --text d]],
       ["YesNo", 1, "", "No", %w[--question --title t --text d]],

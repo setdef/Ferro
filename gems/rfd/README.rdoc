@@ -7,7 +7,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 {rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
 
-Native file and message dialogs for Ruby, through rfd 0.17.2.
+Native file and message dialogs for Ruby, through rfd 0.18.0.
 
 A program that asks the user for a file, or tells them something, looks
 foreign unless it uses the system's own dialogs: the open panel the user
@@ -23,7 +23,7 @@ raises for a <tt>std::io::Error</tt>; and Future, Ruby's stand-in for a
 Rust future. Use it to let the user open a document, choose where to
 save an export, pick a folder, or answer a yes-or-no question.
 
-ferro-rfd binds rfd 0.17.2. The gem's version follows its own API; its
+ferro-rfd binds rfd 0.18.0. The gem's version follows its own API; its
 +rfd_version+ metadata names the rfd release.
 
 == Install
@@ -80,7 +80,7 @@ dialogs' fallback. Ship all three with an app you package.
 SPDX-SnippetBegin
 SPDX-SnippetCopyrightText: 2022 Bartłomiej Maryńczak
 SPDX-License-Identifier: MIT
-SPDX-SnippetComment: Translated from rfd 0.17.2 examples/simple.rs, examples/save.rs, and examples/msg.rs
+SPDX-SnippetComment: Translated from rfd 0.18.0 examples/simple.rs, examples/save.rs, and examples/msg.rs
 ++
 
   require "ferro/rfd"
@@ -237,7 +237,7 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-Wayland handles are pointers rfd follows, and rfd 0.17.2 takes a Wayland
+Wayland handles are pointers rfd follows, and rfd 0.18.0 takes a Wayland
 parent no other way, so they are not bound and raise +TypeError+. A handle
 rfd would panic on (on Windows anything but Win32, on macOS anything but
 AppKit) raises +ArgumentError+ with rfd's panic text.

@@ -30,10 +30,10 @@ module Ferro
   # SPDX-SnippetBegin
   # SPDX-License-Identifier: MIT
   # SPDX-SnippetCopyrightText: 2022 Bartłomiej Maryńczak
-  # SPDX-SnippetComment: the crate overview from rfd 0.17.2 src/lib.rs:1-86
+  # SPDX-SnippetComment: the crate overview from rfd 0.18.0 src/lib.rs:1-86
   #++
 
-  # Native file and message dialogs, through rfd 0.17.2.
+  # Native file and message dialogs, through rfd 0.18.0.
   #
   # A program that asks the user for a file, or tells them something,
   # looks foreign unless it uses the system's own dialogs. Each system
@@ -85,6 +85,18 @@ module Ferro
       -string
     end
     private_class_method :string
+
+    # +value+ if it is +true+ or +false+; otherwise raises +TypeError+, as
+    # Rust's type checker refuses anything but a +bool+ where rfd takes
+    # one.
+    def self.bool(value) # :nodoc:
+      return true if true.equal?(value)
+      return false if false.equal?(value)
+
+      named = value.nil? ? "nil" : value.class
+      raise TypeError, "no implicit conversion of #{named} into true or false"
+    end
+    private_class_method :bool
 
     # A binary copy of +value+, a String (or one that converts
     # implicitly), for a <tt>&[u8]</tt> argument; otherwise raises
