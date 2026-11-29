@@ -110,7 +110,68 @@ run_gate() {
     *) mise x -- bundle exec rake ;;
   esac
 }
-run_gate || exit $?
+
+# Ferro supports Ruby 4.0 as well as the 4.1 the gate runs on, and only CI
+# ran 4.0, after the push, so tests that assumed 4.1 reached trunk. Beside
+# the gate the hook runs the tests that leave the desktop alone (rake test)
+# on Ruby 4.0, with mise.ruby40.toml laid over mise.toml by MISE_ENV=ruby40.
+# The two Rubies compile each gem's extension into the gem's own lib folder,
+# and into the target folder, so one checkout cannot hold both builds:
+# the run on 4.0 has a checkout of its own, tmp/ruby-4.0, at the same
+# commit. It stays between pushes, with its build, and moves to the commit
+# pushed. The desktop tests are the gate's alone: they use the session's
+# clipboard and windows, which a second run at the same time would race for.
+# The gate's own setup is done by now, so what this installs (Ruby 4.0.9)
+# is all that is left, and the two runs share nothing that is still being
+# installed. What it prints goes to a log, and its end to you if it fails.
+ruby40=tmp/ruby-4.0
+ruby40_log=tmp/pre-push-ruby-4.0.log
+
+run_ruby40() {
+  if ! { [ -e "$ruby40/.git" ] && git -C "$ruby40" checkout -q --force --detach "$head"; }; then
+    rm -rf "$ruby40"
+    git worktree prune
+    git worktree add -q --detach "$ruby40" "$head" || return $?
+  fi
+  cd "$ruby40" || return 1
+  MISE_ENV=ruby40
+  export MISE_ENV
+  # The desktop tests run only where FERRO_DESKTOP is 1.
+  unset FERRO_DESKTOP
+  mise trust -q mise.toml || return $?
+  mise trust -q mise.ruby40.toml || return $?
+  mise x -- ruby tasks/setup.rb --gate || return $?
+  if [ "${OS:-}" = Windows_NT ]; then
+    A=--verbose
+    export A
+    mise x -- ruby bin/windows-env bundle exec rake test
+    return
+  fi
+  case "$(uname -s)" in
+    Linux)
+      unset WAYLAND_DISPLAY
+      mise x -- bin/linux-env bundle exec rake test ;;
+    *) mise x -- bundle exec rake test ;;
+  esac
+}
+
+# Both run at once, so the push waits for the slower, and the gate's
+# output stays on this terminal while the other's goes to its log. The push
+# waits for both, a failed gate too, so nothing still runs in a checkout
+# the next push would move.
+mkdir -p tmp || exit 1
+run_ruby40 > "$ruby40_log" 2>&1 &
+ruby40_pid=$!
+run_gate
+gate_status=$?
+wait "$ruby40_pid"
+ruby40_status=$?
+if [ "$ruby40_status" -ne 0 ]; then
+  tail -n 60 "$ruby40_log" >&2
+  echo "pre-push: the tests on Ruby 4.0 failed with status $ruby40_status; all they printed is in $ruby40_log." >&2
+fi
+[ "$gate_status" -eq 0 ] || exit "$gate_status"
+[ "$ruby40_status" -eq 0 ] || exit "$ruby40_status"
 
 # A ref that moved while the gate ran would push a commit it did not test.
 while read -r ref sha; do

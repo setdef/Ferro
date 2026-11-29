@@ -29,12 +29,15 @@ class TestPrePushHook < Minitest::Test
   # "[ruby40] " first, keeps its environment in a file of its own, says
   # something, and exits with RUBY40_STATUS instead. With RENDEZVOUS set,
   # bundle waits for the other run's bundle, so a hook that ran the two
-  # one after the other would fail here. (On Linux the gate's xvfb-run
+  # one after the other would fail here. Each call is one write to the log,
+  # since the two runs append to it at once. (On Linux the gate's xvfb-run
   # stands where bundle does elsewhere.)
-  LOGGER = <<~'SH'
+  LOGGER = <<~SH
     #!/bin/sh
     dir=$(dirname "$0")
-    { [ -z "$MISE_ENV" ] || printf '[%s] ' "$MISE_ENV"; printf '%s' "$(basename "$0")"; for a in "$@"; do printf ' %s' "$a"; done; printf '\n'; } >> "$dir/log"
+    line=$(basename "$0"); [ -z "$MISE_ENV" ] || line="[$MISE_ENV] $line"
+    for a in "$@"; do line="$line $a"; done
+    echo "$line" >> "$dir/log"
     env > "$dir/env$MISE_ENV"
     if [ -n "$RENDEZVOUS" ] && { [ "$(basename "$0")" = bundle ] || [ "$(basename "$0")" = xvfb-run ]; }; then
       : > "$dir/met$MISE_ENV"
@@ -62,9 +65,11 @@ class TestPrePushHook < Minitest::Test
 
   # A mise that logs its arguments and runs what mise x is given, as the
   # real one does once its tools are installed.
-  MISE = <<~'SH'
+  MISE = <<~SH
     #!/bin/sh
-    { [ -z "$MISE_ENV" ] || printf '[%s] ' "$MISE_ENV"; printf mise; for a in "$@"; do printf ' %s' "$a"; done; printf '\n'; } >> "$(dirname "$0")/log"
+    line=mise; [ -z "$MISE_ENV" ] || line="[$MISE_ENV] $line"
+    for a in "$@"; do line="$line $a"; done
+    echo "$line" >> "$(dirname "$0")/log"
     [ "$1" = x ] && [ "$2" = -- ] || exit 0
     shift 2
     exec "$@"
@@ -128,7 +133,7 @@ class TestPrePushHook < Minitest::Test
   end
 
   private def env(extra = {})
-    GIT_ALONE.merge("PATH" => "#{@bin}#{File::PATH_SEPARATOR}#{ENV.fetch('PATH')}", "OS" => nil, "LOG" => File.join(@bin, "log"))
+    GIT_ALONE.merge("PATH" => "#{@bin}#{File::PATH_SEPARATOR}#{ENV.fetch('PATH')}", "OS" => nil, "MISE_ENV" => nil, "LOG" => File.join(@bin, "log"))
       .merge(extra)
   end
 
@@ -198,8 +203,14 @@ class TestPrePushHook < Minitest::Test
     else
       "mise x -- #{'bin/linux-env ' if LINUX}bundle exec rake test"
     end
-    ["mise trust -q mise.toml", "mise trust -q mise.ruby40.toml", "mise x -- ruby tasks/setup.rb --gate", "setup --gate",
-     command, windows ? "windows-env bundle exec rake test" : "bundle exec rake test"]
+    [
+      "mise trust -q mise.toml",
+      "mise trust -q mise.ruby40.toml",
+      "mise x -- ruby tasks/setup.rb --gate",
+      "setup --gate",
+      command,
+      windows ? "windows-env bundle exec rake test" : "bundle exec rake test",
+]
   end
 
   private def ci_step(name)
@@ -343,6 +354,7 @@ class TestPrePushHook < Minitest::Test
 
     assert_equal own, File.realpath(gate_env("envruby40").fetch("PWD"))
     assert_equal @repo, File.realpath(gate_env.fetch("PWD"))
+    assert_equal own, File.realpath(git("rev-parse", "--show-toplevel", chdir: own))
     assert_equal @first, git("rev-parse", "HEAD", chdir: own)
   end
 
@@ -357,6 +369,7 @@ class TestPrePushHook < Minitest::Test
     output, status = push("refs/heads/trunk #{second} refs/heads/trunk #{@first}")
 
     assert_predicate status, :success?, output
+    assert_equal own, File.realpath(git("rev-parse", "--show-toplevel", chdir: own))
     assert_equal second, git("rev-parse", "HEAD", chdir: own)
     assert_path_exists File.join(own, "tmp/kept")
   end
@@ -371,7 +384,7 @@ class TestPrePushHook < Minitest::Test
   end
 
   def test_only_the_run_on_ruby_4_0_has_mise_s_ruby40_environment
-    output, status = push("refs/heads/trunk #{@first} refs/heads/trunk #{ZERO}", extra: { "MISE_ENV" => nil })
+    output, status = push("refs/heads/trunk #{@first} refs/heads/trunk #{ZERO}")
 
     assert_predicate status, :success?, output
     assert_equal "ruby40", gate_env("envruby40")["MISE_ENV"]

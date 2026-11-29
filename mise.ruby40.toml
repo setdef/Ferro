@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Ruby 4.0, which Ferro supports besides the 4.1 that mise.toml pins,
+# laid over mise.toml when MISE_ENV=ruby40. Before a push,
+# .githooks/pre-push runs the tests under it, in a checkout of their own
+# beside the gate's, so a test or code that assumed Ruby 4.1 fails there
+# and not on CI after the push (plan 017). It is the last patch of 4.0 that
+# CI's Ruby 4.0 picks; it changes when a newer one is released. Everything
+# else mise.toml pins, the Rust toolchain and the MSYS2 that compiles on
+# Windows, stays.
+#
+#   MISE_ENV=ruby40 bin/setup --gate
+#   MISE_ENV=ruby40 mise x -- bundle exec rake test
+
+[tools]
+# mise.toml limits its Ruby to Linux and macOS, since RubyInstaller builds
+# no 4.1 preview; Ruby 4.0 has a RubyInstaller build, which mise installs on
+# Windows.
+ruby = "4.0.9"
+# The head build is Ruby 4.1's on Windows. No system is named "none", so
+# mise installs it nowhere, and 4.0.9 is the Ruby on the path.
+"http:rubyinstaller-head" = { version = "20261110", os = ["none"] }
