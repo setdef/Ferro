@@ -44,141 +44,277 @@ module Ferro
     #++
 
     class Error
-      # The macOS notification center refused: mac-notification-sys's
-      # error, inside notify-rust's. Each of its kinds is a subclass under
-      # the kind of error it is, Application or Notification. Defined only
-      # on macOS.
+      # The macOS notification center refused: notify-rust's error around
+      # mac-notification-sys's. notify-rust keeps that error in a private
+      # field, so neither Rust nor Ruby code can take it out; the message
+      # is its text, and #debug shows it. NotifyRust.set_application
+      # raises mac-notification-sys's own error instead, a MacOsError.
+      # Defined only on macOS.
       #
       # === Example
       #
       #   begin
-      #     Ferro::NotifyRust.set_application("com.apple.Safari")
+      #     Ferro::NotifyRust::Notification.new.summary("too late").schedule(::Time.now - 60)
       #   rescue Ferro::NotifyRust::Error::MacNotificationSys => e
-      #     warn e.message
+      #     e.message # => "Can not schedule notification in the past"
       #   end
       class MacNotificationSys < Error
-        # Setting the application that sends notifications failed.
-        #
-        # === Example
-        #
-        #   rescue Ferro::NotifyRust::Error::MacNotificationSys::Application => e
-        #     warn e.name
-        class Application < MacNotificationSys
-          # The bundle identifier that could not be set, a String.
-          attr_reader :name
+      end
+    end
 
-          # The application was already set: it can be set only once per
-          # process, and sending a notification first sets the default.
-          #
-          # === Example
-          #
-          #   Ferro::NotifyRust.set_application("com.apple.Safari")
-          #   Ferro::NotifyRust.set_application("com.apple.Safari")
-          #   # raises Ferro::NotifyRust::Error::MacNotificationSys::Application::AlreadySet
-          class AlreadySet < Application
-            # Creates the error, with mac-notification-sys's message around
-            # +name+.
-            #
-            # [name] String, the bundle identifier.
-            #
-            # === Example
-            #
-            #   Ferro::NotifyRust::Error::MacNotificationSys::Application::AlreadySet.new("a.b").message
-            #   # => "Application 'a.b' can only be set once."
-            def initialize(name = "")
-              @name = name
-              super("Application '#{name}' can only be set once.")
-            end
-          end
+    # mac-notification-sys's error, which notify-rust re-exports as
+    # <tt>error::MacOsError</tt> and NotifyRust.set_application raises.
+    #
+    # It is one of two variants: Application, for setting the application
+    # notifications come from, holding an ApplicationError, and
+    # Notification, for delivering or scheduling one, holding a
+    # NotificationError. The error a variant holds is its one field, by
+    # position, as Rust's pattern <tt>MacOsError::Application(error)</tt>
+    # reaches it: +to_a+ gives it, and
+    # <tt>in MacOsError::Application[ApplicationError::AlreadySet[name]]</tt>
+    # matches it. The message is that error's. This tree is
+    # mac-notification-sys's, apart from notify-rust's Error, as
+    # notify-rust keeps the two types apart. #debug answers the +Debug+
+    # text Rust formats; +inspect+ stays Ruby's. Defined only on macOS.
+    #
+    # Mirrors mac-notification-sys's +Error+ (mac-notification-sys
+    # <tt>src/error.rs:69-101</tt>).
+    #
+    # === Example
+    #
+    #   begin
+    #     Ferro::NotifyRust.set_application("com.apple.Safari")
+    #   rescue Ferro::NotifyRust::MacOsError::Application => e
+    #     e => Ferro::NotifyRust::MacOsError::Application[Ferro::NotifyRust::ApplicationError::AlreadySet[name]]
+    #     warn "#{name} was set first"
+    #   end
+    class MacOsError < StandardError
+      # The error the variant holds, its one field, for Ruby's array
+      # patterns.
+      def deconstruct
+        [@error]
+      end
 
-          # No application has that bundle identifier. notify-rust then
-          # sends as Terminal.
-          #
-          # === Example
-          #
-          #   Ferro::NotifyRust.set_application("no.such.bundle")
-          #   # raises Ferro::NotifyRust::Error::MacNotificationSys::Application::CouldNotSet
-          class CouldNotSet < Application
-            # Creates the error, with mac-notification-sys's message around
-            # +name+.
-            #
-            # [name] String, the bundle identifier.
-            #
-            # === Example
-            #
-            #   Ferro::NotifyRust::Error::MacNotificationSys::Application::CouldNotSet.new("a.b").message
-            #   # => "Could not set application 'a.b', using default \"com.apple.Terminal\""
-            def initialize(name = "")
-              @name = name
-              super("Could not set application '#{name}', using default \"com.apple.Terminal\"")
-            end
-          end
+      # The error the variant holds, as #deconstruct gives it.
+      def to_a
+        deconstruct
+      end
+
+      # mac-notification-sys's derived +Debug+ text for this error,
+      # formatted by Rust, such as
+      # <tt>Application(AlreadySet("com.apple.Safari"))</tt>.
+      #
+      # === Example
+      #
+      #   Ferro::NotifyRust::MacOsError::Notification.new(Ferro::NotifyRust::NotificationError::UnableToDeliver.new).debug
+      #   # => "Notification(UnableToDeliver)"
+      def debug
+        outer, leaf, name = MacOsError.__send__(:tag_of, self)
+        Native.mac_os_error_debug(outer, leaf, name)
+      end
+
+      # The error for the native layer's tag: the variant's name, the
+      # inner error's, and the bundle identifier an ApplicationError holds.
+      def self.from_native(outer, leaf, name) # :nodoc:
+        if outer == :Application
+          Application.new(ApplicationError.const_get(leaf, false).new(name.to_s))
+        else
+          Notification.new(NotificationError.const_get(leaf, false).new)
         end
+      end
+      private_class_method :from_native
 
-        # Delivering or scheduling a notification failed.
+      # The native layer's tag for +error+, a MacOsError, an
+      # ApplicationError, or a NotificationError: the variant's name, or
+      # +nil+ for an inner error alone, the inner error's name, and its
+      # bundle identifier, or +nil+.
+      def self.tag_of(error) # :nodoc:
+        inner = error.is_a?(MacOsError) ? (_ = error).to_a.first : error
+        outer = (error.class.name || "").split("::").last.to_sym if error.is_a?(MacOsError)
+        leaf = (inner.class.name || "").split("::").last.to_sym
+        [outer, leaf, inner.is_a?(ApplicationError) ? (_ = inner).to_a.first : nil]
+      end
+      private_class_method :tag_of
+
+      # Setting the application that sends notifications failed.
+      #
+      # === Example
+      #
+      #   Ferro::NotifyRust::MacOsError::Application.new(Ferro::NotifyRust::ApplicationError::CouldNotSet.new("a.b")).message
+      #   # => "Could not set application 'a.b', using default \"com.apple.Terminal\""
+      class Application < MacOsError
+        # Creates the variant around +error+.
         #
-        # === Example
+        # [error] ApplicationError; anything else raises +TypeError+.
+        def initialize(error)
+          @error = Field.of(ApplicationError, error)
+          super(error.message)
+        end
+      end
+
+      # Delivering or scheduling a notification failed.
+      #
+      # === Example
+      #
+      #   Ferro::NotifyRust::MacOsError::Notification.new(Ferro::NotifyRust::NotificationError::ScheduleInThePast.new).message
+      #   # => "Can not schedule notification in the past"
+      class Notification < MacOsError
+        # Creates the variant around +error+.
         #
-        #   rescue Ferro::NotifyRust::Error::MacNotificationSys::Notification => e
-        #     warn e.message
-        class Notification < MacNotificationSys
-          # A notification cannot be scheduled in the past.
-          #
-          # === Example
-          #
-          #   Ferro::NotifyRust::Notification.new.schedule(::Time.now - 60)
-          #   # raises Ferro::NotifyRust::Error::MacNotificationSys::Notification::ScheduleInThePast
-          class ScheduleInThePast < Notification
-            # Creates the error. Without a +message+, or with +nil+, the
-            # message is mac-notification-sys's.
-            #
-            # [message] String, the error message.
-            #
-            # === Example
-            #
-            #   raise Ferro::NotifyRust::Error::MacNotificationSys::Notification::ScheduleInThePast
-            def initialize(message = nil)
-              super(message || "Can not schedule notification in the past")
-            end
-          end
+        # [error] NotificationError; anything else raises +TypeError+.
+        def initialize(error)
+          @error = Field.of(NotificationError, error)
+          super(error.message)
+        end
+      end
+    end
 
-          # Scheduling the notification failed.
-          #
-          # === Example
-          #
-          #   raise Ferro::NotifyRust::Error::MacNotificationSys::Notification::UnableToSchedule
-          class UnableToSchedule < Notification
-            # Creates the error. Without a +message+, or with +nil+, the
-            # message is mac-notification-sys's.
-            #
-            # [message] String, the error message.
-            #
-            # === Example
-            #
-            #   raise Ferro::NotifyRust::Error::MacNotificationSys::Notification::UnableToSchedule
-            def initialize(message = nil)
-              super(message || "Could not schedule notification")
-            end
-          end
+    # Setting the application that sends notifications failed, as
+    # mac-notification-sys's +ApplicationError+, which notify-rust
+    # re-exports, reports it. Each kind is a subclass with
+    # mac-notification-sys's message, and holds the bundle identifier by
+    # position, as Rust's <tt>AlreadySet(name)</tt> does: +to_a+ gives it.
+    # MacOsError::Application holds one. Defined only on macOS.
+    #
+    # Mirrors mac-notification-sys's +ApplicationError+
+    # (<tt>src/error.rs:9-36</tt>).
+    #
+    # === Example
+    #
+    #   Ferro::NotifyRust::ApplicationError::AlreadySet.new("a.b").to_a # => ["a.b"]
+    class ApplicationError < StandardError
+      # Creates the error for the bundle identifier +name+, with
+      # mac-notification-sys's message. This class itself, which is no
+      # variant, takes +name+ as its message.
+      #
+      # [name] String, the bundle identifier.
+      def initialize(name = "")
+        @name = Field.string(name)
+        super(text)
+      end
 
-          # Delivering the notification failed.
-          #
-          # === Example
-          #
-          #   raise Ferro::NotifyRust::Error::MacNotificationSys::Notification::UnableToDeliver
-          class UnableToDeliver < Notification
-            # Creates the error. Without a +message+, or with +nil+, the
-            # message is mac-notification-sys's.
-            #
-            # [message] String, the error message.
-            #
-            # === Example
-            #
-            #   raise Ferro::NotifyRust::Error::MacNotificationSys::Notification::UnableToDeliver
-            def initialize(message = nil)
-              super(message || "Could not deliver notification")
-            end
-          end
+      # The message for the bundle identifier the error holds.
+      private def text
+        @name
+      end
+
+      # The bundle identifier, the variant's one field, for Ruby's array
+      # patterns.
+      def deconstruct
+        [@name]
+      end
+
+      # The bundle identifier, as #deconstruct gives it.
+      def to_a
+        deconstruct
+      end
+
+      # mac-notification-sys's derived +Debug+ text for this error,
+      # formatted by Rust.
+      #
+      # === Example
+      #
+      #   Ferro::NotifyRust::ApplicationError::AlreadySet.new("a.b").debug # => "AlreadySet(\"a.b\")"
+      def debug
+        outer, leaf, name = MacOsError.__send__(:tag_of, self)
+        Native.mac_os_error_debug(outer, leaf, name)
+      end
+
+      # The application was already set: it can be set only once per
+      # process, and sending a notification first sets the default.
+      #
+      # === Example
+      #
+      #   Ferro::NotifyRust::ApplicationError::AlreadySet.new("a.b").message
+      #   # => "Application 'a.b' can only be set once."
+      class AlreadySet < ApplicationError
+        private def text
+          "Application '#{@name}' can only be set once."
+        end
+      end
+
+      # No application has that bundle identifier. notify-rust then
+      # sends as Terminal.
+      #
+      # === Example
+      #
+      #   Ferro::NotifyRust::ApplicationError::CouldNotSet.new("a.b").message
+      #   # => "Could not set application 'a.b', using default \"com.apple.Terminal\""
+      class CouldNotSet < ApplicationError
+        private def text
+          "Could not set application '#{@name}', using default \"com.apple.Terminal\""
+        end
+      end
+    end
+
+    # Delivering or scheduling a notification failed, as
+    # mac-notification-sys's +NotificationError+, which notify-rust
+    # re-exports, reports it. Each kind is a subclass with
+    # mac-notification-sys's message. MacOsError::Notification holds one.
+    # Defined only on macOS.
+    #
+    # Mirrors mac-notification-sys's +NotificationError+
+    # (<tt>src/error.rs:38-66</tt>).
+    #
+    # === Example
+    #
+    #   Ferro::NotifyRust::NotificationError::UnableToDeliver.new.message # => "Could not deliver notification"
+    class NotificationError < StandardError
+      # Creates the error. Without a +message+, or with +nil+, the message
+      # is mac-notification-sys's.
+      #
+      # [message] String, the error message.
+      def initialize(message = nil)
+        super(message || text)
+      end
+
+      # mac-notification-sys's derived +Debug+ text for this error,
+      # formatted by Rust.
+      #
+      # === Example
+      #
+      #   Ferro::NotifyRust::NotificationError::ScheduleInThePast.new.debug # => "ScheduleInThePast"
+      def debug
+        outer, leaf, name = MacOsError.__send__(:tag_of, self)
+        Native.mac_os_error_debug(outer, leaf, name)
+      end
+
+      # The message mac-notification-sys gives this kind; Ruby's default,
+      # the class name, for this class itself, which is no variant.
+      private def text
+        nil
+      end
+
+      # A notification cannot be scheduled in the past.
+      #
+      # === Example
+      #
+      #   raise Ferro::NotifyRust::NotificationError::ScheduleInThePast
+      class ScheduleInThePast < NotificationError
+        private def text
+          "Can not schedule notification in the past"
+        end
+      end
+
+      # Scheduling the notification failed.
+      #
+      # === Example
+      #
+      #   raise Ferro::NotifyRust::NotificationError::UnableToSchedule
+      class UnableToSchedule < NotificationError
+        private def text
+          "Could not schedule notification"
+        end
+      end
+
+      # Delivering the notification failed.
+      #
+      # === Example
+      #
+      #   raise Ferro::NotifyRust::NotificationError::UnableToDeliver
+      class UnableToDeliver < NotificationError
+        private def text
+          "Could not deliver notification"
         end
       end
     end
@@ -190,11 +326,13 @@ module Ferro
     #
     # It works by replacing what <tt>NSBundle.mainBundle</tt> reports as its
     # bundle identifier, once per process. The first call wins: a second
-    # raises Error::MacNotificationSys::Application::AlreadySet, and so does
-    # a call after the first notification, which sets the default
-    # (<tt>com.apple.Finder</tt>). An identifier no installed application
-    # has raises Error::MacNotificationSys::Application::CouldNotSet, and
-    # notifications then come from Terminal. No other library in the
+    # raises MacOsError::Application holding ApplicationError::AlreadySet,
+    # and so does a call after the first notification, which sets the
+    # default (<tt>com.apple.Finder</tt>). An identifier no installed
+    # application has raises MacOsError::Application holding
+    # ApplicationError::CouldNotSet, and notifications then come from
+    # Terminal. These are mac-notification-sys's errors, which
+    # +set_application+ returns as they are. No other library in the
     # process may link notify-rust or mac-notification-sys, since a second
     # copy would undo this. Defined only on macOS. Mirrors
     # mac-notification-sys's +set_application+ (<tt>src/lib.rs:146-158</tt>).
@@ -205,7 +343,13 @@ module Ferro
     #
     #   Ferro::NotifyRust.set_application(Ferro::NotifyRust.get_bundle_identifier_or_default("Safari"))
     def self.set_application(bundle_ident)
-      Native.set_application(NotifyRust.__send__(:string, bundle_ident))
+      failure = Native.set_application(NotifyRust.__send__(:string, bundle_ident))
+      if failure
+        outer, leaf, name = failure
+        raise MacOsError.__send__(:from_native, outer, leaf, name)
+      end
+
+      nil
     end
 
     # The bundle identifier of the application named +app_name+, found by
@@ -237,8 +381,9 @@ module Ferro
       # the second, and returns a NotificationHandle holding no
       # notification, as notify-rust's does, whose first wait returns at
       # once without calling its block and uses it up. Raises
-      # Error::MacNotificationSys::Notification::ScheduleInThePast for a
-      # time in the past. Defined only on macOS. Mirrors
+      # Error::MacNotificationSys, with the message <tt>Can not schedule
+      # notification in the past</tt>, for a time in the past. Defined
+      # only on macOS. Mirrors
       # <tt>Notification::schedule</tt> (<tt>src/notification.rs:521-528</tt>),
       # which takes a chrono <tt>DateTime</tt>.
       #

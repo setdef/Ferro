@@ -13,8 +13,8 @@
 use std::sync::{Mutex, PoisonError};
 
 use magnus::{
-    function, method, prelude::*, typed_data::Obj, Error, RArray, RClass, RModule, Ruby, TypedData,
-    Value,
+    function, method, prelude::*, typed_data::Obj, Error, RArray, RClass, RModule, RString, Ruby,
+    Symbol, TypedData, Value,
 };
 use notify_rust::NotificationResponse;
 
@@ -216,56 +216,110 @@ pub fn define_notification(_ruby: &Ruby, class: RClass) -> Result<(), Error> {
     Ok(())
 }
 
-/// `Native.set_application` (mac-notification-sys `src/lib.rs:146-158`).
-fn set_application(ruby: &Ruby, bundle_ident: String) -> Result<(), Error> {
+/// `Native.set_application` (mac-notification-sys `src/lib.rs:146-158`):
+/// `nil`, or the tag of the mac-notification-sys error it returned, which
+/// Ruby raises as `MacOsError` (plan 023, decision 5).
+fn set_application(ruby: &Ruby, bundle_ident: String) -> Result<Option<RArray>, Error> {
     let outcome = crate::capture(move || notify_rust::set_application(&bundle_ident));
-    match crate::settle(ruby, outcome)? {
-        Ok(()) => Ok(()),
-        Err(failure) => {
-            // The exception keeps the Debug text of what set_application
-            // returned: mac-notification-sys's error, not notify-rust's.
-            let target = typed_raise(&failure);
-            Err(error::raise(
-                ruby,
-                &target.path,
-                &target.arguments,
-                Some(format!("{failure:?}")),
-            ))
+    Ok(crate::settle(ruby, outcome)?
+        .err()
+        .map(|failure| mac_os_error_tag(ruby, &failure)))
+}
+
+/// The tag Ruby builds a `MacOsError` from: the variant's name, the inner
+/// error's, and the bundle identifier an `ApplicationError` holds
+/// (mac-notification-sys 0.6.15 `src/error.rs:9-79`).
+fn mac_os_error_tag(ruby: &Ruby, failure: &notify_rust::error::MacOsError) -> RArray {
+    use notify_rust::error::MacOsError;
+
+    let (outer, leaf, name) = match failure {
+        MacOsError::Application(inner) => {
+            let (leaf, name) = application_parts(inner);
+            ("Application", leaf, Some(name))
         }
+        MacOsError::Notification(inner) => ("Notification", notification_leaf(inner), None),
+    };
+    let name = name.map_or_else(
+        || ruby.qnil().as_value(),
+        |name| ruby.str_new(name).as_value(),
+    );
+    ruby.ary_new_from_values(&[
+        ruby.to_symbol(outer).as_value(),
+        ruby.to_symbol(leaf).as_value(),
+        name,
+    ])
+}
+
+/// An `ApplicationError`'s variant name and the bundle identifier it holds.
+const fn application_parts(error: &notify_rust::error::ApplicationError) -> (&'static str, &str) {
+    use notify_rust::error::ApplicationError;
+
+    match error {
+        ApplicationError::AlreadySet(name) => ("AlreadySet", name.as_str()),
+        ApplicationError::CouldNotSet(name) => ("CouldNotSet", name.as_str()),
     }
 }
 
-/// The class for mac-notification-sys's error, read from its typed
-/// variant, which `set_application` returns as it is (plan 003,
-/// decision 10).
-fn typed_raise(failure: &notify_rust::error::MacOsError) -> error::Raise {
+/// A `NotificationError`'s variant name.
+const fn notification_leaf(error: &notify_rust::error::NotificationError) -> &'static str {
+    use notify_rust::error::NotificationError;
+
+    match error {
+        NotificationError::ScheduleInThePast => "ScheduleInThePast",
+        NotificationError::UnableToSchedule => "UnableToSchedule",
+        NotificationError::UnableToDeliver => "UnableToDeliver",
+    }
+}
+
+/// The mac-notification-sys error a Ruby `MacOsError`, `ApplicationError`,
+/// or `NotificationError` stands for, as its `Debug` text: `outer` names
+/// the `MacOsError` variant, or is `None` for an inner error alone. `None`
+/// for a name mac-notification-sys has no variant of, such as the base
+/// classes'.
+fn mac_os_error_text(outer: Option<&str>, leaf: &str, name: Option<&str>) -> Option<String> {
     use notify_rust::error::{ApplicationError, MacOsError, NotificationError};
 
-    let application = |leaf: &'static str, name: &str| error::Raise {
-        path: vec!["Error", "MacNotificationSys", "Application", leaf],
-        arguments: vec![name.to_owned()],
+    let application = || match leaf {
+        "AlreadySet" => Some(ApplicationError::AlreadySet(
+            name.unwrap_or_default().to_owned(),
+        )),
+        "CouldNotSet" => Some(ApplicationError::CouldNotSet(
+            name.unwrap_or_default().to_owned(),
+        )),
+        _ => None,
     };
-    let notification = |leaf: &'static str| error::Raise {
-        path: vec!["Error", "MacNotificationSys", "Notification", leaf],
-        arguments: vec![],
+    let notification = || match leaf {
+        "ScheduleInThePast" => Some(NotificationError::ScheduleInThePast),
+        "UnableToSchedule" => Some(NotificationError::UnableToSchedule),
+        "UnableToDeliver" => Some(NotificationError::UnableToDeliver),
+        _ => None,
     };
-    match failure {
-        MacOsError::Application(ApplicationError::AlreadySet(name)) => {
-            application("AlreadySet", name)
+    match outer {
+        Some("Application") => application().map(|inner| format!("{:?}", MacOsError::from(inner))),
+        Some("Notification") => {
+            notification().map(|inner| format!("{:?}", MacOsError::from(inner)))
         }
-        MacOsError::Application(ApplicationError::CouldNotSet(name)) => {
-            application("CouldNotSet", name)
-        }
-        MacOsError::Notification(NotificationError::ScheduleInThePast) => {
-            notification("ScheduleInThePast")
-        }
-        MacOsError::Notification(NotificationError::UnableToSchedule) => {
-            notification("UnableToSchedule")
-        }
-        MacOsError::Notification(NotificationError::UnableToDeliver) => {
-            notification("UnableToDeliver")
-        }
+        Some(_) => None,
+        None => application()
+            .map(|inner| format!("{inner:?}"))
+            .or_else(|| notification().map(|inner| format!("{inner:?}"))),
     }
+}
+
+/// `Native.mac_os_error_debug`: the `Debug` text `mac_os_error_text`
+/// builds, from the tag Ruby's `MacOsError.tag_of` makes.
+fn mac_os_error_debug(
+    outer: Option<Symbol>,
+    leaf: Symbol,
+    name: Option<RString>,
+) -> Result<Option<String>, Error> {
+    let outer = outer.map(Symbol::name).transpose()?;
+    let name = name.map(RString::to_string).transpose()?;
+    Ok(mac_os_error_text(
+        outer.as_deref(),
+        &leaf.name()?,
+        name.as_deref(),
+    ))
 }
 
 /// `Native.get_bundle_identifier_or_default` (mac-notification-sys
@@ -295,6 +349,7 @@ pub fn define(ruby: &Ruby, notify_rust: RModule, native: RModule) -> Result<(), 
     handle.define_private_method("native_on_close", method!(Handle::on_close, 0))?;
 
     native.define_singleton_method("set_application", function!(set_application, 1))?;
+    native.define_singleton_method("mac_os_error_debug", function!(mac_os_error_debug, 3))?;
     native.define_singleton_method(
         "get_bundle_identifier_or_default",
         function!(get_bundle_identifier_or_default, 1),
@@ -302,23 +357,54 @@ pub fn define(ruby: &Ruby, notify_rust: RModule, native: RModule) -> Result<(), 
     Ok(())
 }
 
+// SPDX-SnippetBegin
+// SPDX-SnippetCopyrightText: Felix Döring <development@felixdoering.com>, Hendrik Sollich <hendrik@hoodie.de>
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-SnippetComment: mac-notification-sys 0.6.15's error variants and
+//   their derived Debug texts (src/error.rs:9-79), which these tests pin
+
 #[cfg(test)]
 mod tests {
-    use super::typed_raise;
-    use notify_rust::error::{ApplicationError, MacOsError, NotificationError};
+    use super::{application_parts, mac_os_error_text, notification_leaf};
+    use notify_rust::error::{ApplicationError, NotificationError};
 
     #[test]
     fn set_applications_errors_keep_their_name_as_it_is() {
-        let raise = typed_raise(&MacOsError::from(ApplicationError::CouldNotSet(
-            "it's".into(),
-        )));
+        let quoted = ApplicationError::CouldNotSet("it's".into());
+        assert_eq!(application_parts(&quoted), ("CouldNotSet", "it's"));
         assert_eq!(
-            raise.path,
-            ["Error", "MacNotificationSys", "Application", "CouldNotSet"]
+            notification_leaf(&NotificationError::UnableToDeliver),
+            "UnableToDeliver"
         );
-        assert_eq!(raise.arguments, ["it's"]);
-        let raise = typed_raise(&MacOsError::from(NotificationError::UnableToDeliver));
-        assert_eq!(raise.path.last(), Some(&"UnableToDeliver"));
-        assert_eq!(raise.arguments, Vec::<String>::new());
+    }
+
+    #[test]
+    fn each_error_debugs_as_mac_notification_sys_derives() {
+        let text = mac_os_error_text;
+        assert_eq!(
+            text(Some("Application"), "AlreadySet", Some("a.b")).as_deref(),
+            Some(r#"Application(AlreadySet("a.b"))"#)
+        );
+        assert_eq!(
+            text(Some("Notification"), "ScheduleInThePast", None).as_deref(),
+            Some("Notification(ScheduleInThePast)")
+        );
+        assert_eq!(
+            text(None, "CouldNotSet", Some("it's")).as_deref(),
+            Some(r#"CouldNotSet("it's")"#)
+        );
+        assert_eq!(
+            text(None, "UnableToSchedule", None).as_deref(),
+            Some("UnableToSchedule")
+        );
+        assert_eq!(
+            text(None, "UnableToDeliver", None).as_deref(),
+            Some("UnableToDeliver")
+        );
+        assert_eq!(text(Some("MacOsError"), "NilClass", None), None);
+        assert_eq!(text(None, "ApplicationError", Some("x")), None);
+        assert_eq!(text(Some("Application"), "UnableToDeliver", None), None);
     }
 }
+
+// SPDX-SnippetEnd

@@ -59,8 +59,7 @@ module Ferro
     #   end
     class Error < StandardError
       # The +Debug+ text of the Rust error this exception was raised for,
-      # formatted by Rust: notify-rust's <tt>Error { kind: ... }</tt>, or,
-      # from NotifyRust.set_application, mac-notification-sys's own error.
+      # formatted by Rust: notify-rust's <tt>Error { kind: ... }</tt>.
       # +nil+ when there is no such value: for a panic, and for most
       # exceptions Ruby code makes, though a subclass whose variant holds
       # only text builds the value notify-rust would. Mirrors

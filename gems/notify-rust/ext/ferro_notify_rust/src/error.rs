@@ -136,9 +136,6 @@ pub fn classify(debug: &str, display: &str) -> Raise {
             arguments: message,
         };
     };
-    if kind == "MacNotificationSys" {
-        return mac_raise(debug, display);
-    }
     let path = KINDS
         .iter()
         .find(|known| **known == kind)
@@ -163,57 +160,6 @@ pub fn classify(debug: &str, display: &str) -> Raise {
 /// What `ErrorKind::Conversion`'s `Display` writes before its reason
 /// (`src/error.rs:68`).
 const CONVERSION_PREFIX: &str = "Conversion Error: ";
-
-/// mac-notification-sys's error, inside notify-rust's: a class per leaf
-/// under the variant it sits in (plan 003, decision 10).
-fn mac_raise(debug: &str, display: &str) -> Raise {
-    let outer = variant_after(debug, "Error { kind: MacNotificationSys(").unwrap_or_default();
-    let prefix = format!("Error {{ kind: MacNotificationSys({outer}(");
-    let leaf = variant_after(debug, &prefix).unwrap_or_default();
-    mac_leaf(outer, leaf, display)
-}
-
-/// The class for one of mac-notification-sys's errors, named by its outer
-/// variant (`Application`, `Notification`) and leaf. An application
-/// error's name is read back from its `Display` text, which quotes it
-/// (mac-notification-sys 0.6.15 `src/error.rs:21-33`).
-pub fn mac_leaf(outer: &str, leaf: &str, display: &str) -> Raise {
-    const APPLICATION: &[&str] = &["AlreadySet", "CouldNotSet"];
-    const NOTIFICATION: &[&str] = &["ScheduleInThePast", "UnableToSchedule", "UnableToDeliver"];
-    let known = match outer {
-        "Application" => APPLICATION.iter().find(|name| **name == leaf),
-        "Notification" => NOTIFICATION.iter().find(|name| **name == leaf),
-        _ => None,
-    };
-    let outer_path = match outer {
-        "Application" => Some("Application"),
-        "Notification" => Some("Notification"),
-        _ => None,
-    };
-    match (outer_path, known) {
-        (Some("Application"), Some(leaf)) => Raise {
-            path: vec!["Error", "MacNotificationSys", "Application", leaf],
-            arguments: vec![quoted_name(display)],
-        },
-        (Some(outer), Some(leaf)) => Raise {
-            path: vec!["Error", "MacNotificationSys", outer, leaf],
-            arguments: vec![],
-        },
-        _ => Raise {
-            path: vec!["Error", "MacNotificationSys"],
-            arguments: vec![display.to_owned()],
-        },
-    }
-}
-
-/// The text between the first pair of single quotes in `display`.
-fn quoted_name(display: &str) -> String {
-    display
-        .split_once('\'')
-        .and_then(|(_, rest)| rest.rsplit_once('\''))
-        .map(|(name, _)| name.to_owned())
-        .unwrap_or_default()
-}
 
 /// The Ruby exception for one of notify-rust's errors, keeping its
 /// `Debug` text.
@@ -258,7 +204,7 @@ pub fn error_debug(kind: Symbol, text: Option<String>) -> Result<Option<String>,
 
 #[cfg(test)]
 mod tests {
-    use super::{classify, mac_leaf, rebuilt, variant_after, Raise};
+    use super::{classify, rebuilt, variant_after, Raise};
     use notify_rust::error::{Error, ErrorKind};
 
     fn target(error: &Error) -> Raise {
@@ -342,36 +288,35 @@ mod tests {
         );
     }
 
+    /// notify-rust's error around mac-notification-sys's raises its own
+    /// variant's class, with the inner error's text: notify-rust keeps the
+    /// inner error private, so no class is chosen by it (plan 023,
+    /// decision 5).
     #[cfg(target_os = "macos")]
     #[test]
-    fn mac_notification_sys_errors_raise_their_leaf_classes() {
+    fn a_mac_notification_sys_error_raises_notify_rusts_variant() {
         use notify_rust::error::{ApplicationError, MacOsError, NotificationError};
 
         let already = MacOsError::from(ApplicationError::AlreadySet("com.apple.Safari".into()));
         assert_eq!(
             target(&Error::from(ErrorKind::MacNotificationSys(already))),
-            Raise {
-                path: vec!["Error", "MacNotificationSys", "Application", "AlreadySet"],
-                arguments: vec!["com.apple.Safari".into()],
-            }
+            message(
+                &["Error", "MacNotificationSys"],
+                "Application 'com.apple.Safari' can only be set once."
+            )
         );
         let past = MacOsError::from(NotificationError::ScheduleInThePast);
         let past = Error::from(ErrorKind::MacNotificationSys(past));
         assert_eq!(
-            past.to_string(),
-            "Can not schedule notification in the past"
+            format!("{past:?}"),
+            "Error { kind: MacNotificationSys(Notification(ScheduleInThePast)) }"
         );
         assert_eq!(
             target(&past),
-            Raise {
-                path: vec![
-                    "Error",
-                    "MacNotificationSys",
-                    "Notification",
-                    "ScheduleInThePast"
-                ],
-                arguments: vec![],
-            }
+            message(
+                &["Error", "MacNotificationSys"],
+                "Can not schedule notification in the past"
+            )
         );
     }
 
@@ -396,20 +341,9 @@ mod tests {
             NotificationError::UnableToDeliver.to_string(),
             "Could not deliver notification"
         );
-    }
-
-    #[test]
-    fn an_application_error_keeps_a_name_with_quotes_in_it() {
         assert_eq!(
-            mac_leaf(
-                "Application",
-                "CouldNotSet",
-                "Could not set application 'it's', using default \"com.apple.Terminal\""
-            ),
-            Raise {
-                path: vec!["Error", "MacNotificationSys", "Application", "CouldNotSet"],
-                arguments: vec!["it's".into()],
-            }
+            NotificationError::ScheduleInThePast.to_string(),
+            "Can not schedule notification in the past"
         );
     }
 
@@ -448,10 +382,6 @@ mod tests {
         assert_eq!(
             classify("Error { kind: Conversion(\"x\") }", "unexpected"),
             message(&["Error", "Conversion"], "unexpected")
-        );
-        assert_eq!(
-            mac_leaf("Other", "Thing", "text"),
-            message(&["Error", "MacNotificationSys"], "text")
         );
     }
 }

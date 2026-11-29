@@ -6,38 +6,87 @@ module Ferro
     def self.set_application: (String bundle_ident) -> nil
     def self.get_bundle_identifier_or_default: (String app_name) -> String
 
+    type mac_os_error_tag = [(:Application | :Notification), Symbol, String?]
+
     module Native
-      def self.set_application: (String bundle_ident) -> nil
+      def self.set_application: (String bundle_ident) -> mac_os_error_tag?
       def self.get_bundle_identifier_or_default: (String app_name) -> String
+      def self.mac_os_error_debug: (Symbol? outer, Symbol leaf, String? name) -> String?
     end
 
     class Error
       class MacNotificationSys < Error
-        class Application < MacNotificationSys
-          attr_reader name: String
+      end
+    end
 
-          class AlreadySet < Application
-            def initialize: (?String name) -> void
-          end
+    class MacOsError < StandardError
+      @error: ApplicationError | NotificationError
 
-          class CouldNotSet < Application
-            def initialize: (?String name) -> void
-          end
-        end
+      def deconstruct: () -> Array[ApplicationError | NotificationError]
+      def to_a: () -> Array[ApplicationError | NotificationError]
+      def debug: () -> String?
 
-        class Notification < MacNotificationSys
-          class ScheduleInThePast < Notification
-            def initialize: (?String? message) -> void
-          end
+      private def self.from_native: (Symbol outer, Symbol leaf, String? name) -> MacOsError
+      private def self.tag_of: (MacOsError | ApplicationError | NotificationError error) -> [Symbol?, Symbol, String?]
 
-          class UnableToSchedule < Notification
-            def initialize: (?String? message) -> void
-          end
+      class Application < MacOsError
+        def initialize: (ApplicationError error) -> void
+      end
 
-          class UnableToDeliver < Notification
-            def initialize: (?String? message) -> void
-          end
-        end
+      class Notification < MacOsError
+        def initialize: (NotificationError error) -> void
+      end
+    end
+
+    class ApplicationError < StandardError
+      @name: String
+
+      def initialize: (?String name) -> void
+      def deconstruct: () -> [String]
+      def to_a: () -> [String]
+      def debug: () -> String?
+
+      private
+
+      def text: () -> String
+
+      class AlreadySet < ApplicationError
+        private
+
+        def text: () -> String
+      end
+
+      class CouldNotSet < ApplicationError
+        private
+
+        def text: () -> String
+      end
+    end
+
+    class NotificationError < StandardError
+      def initialize: (?String? message) -> void
+      def debug: () -> String?
+
+      private
+
+      def text: () -> String?
+
+      class ScheduleInThePast < NotificationError
+        private
+
+        def text: () -> String
+      end
+
+      class UnableToSchedule < NotificationError
+        private
+
+        def text: () -> String
+      end
+
+      class UnableToDeliver < NotificationError
+        private
+
+        def text: () -> String
       end
     end
 

@@ -24,19 +24,20 @@ class TestMacOS < Minitest::Test
       first = Ferro::NotifyRust.set_application("com.apple.finder")
       second = begin
         Ferro::NotifyRust.set_application("com.apple.finder")
-      rescue Ferro::NotifyRust::Error::MacNotificationSys::Application::AlreadySet => e
-        [e.class.name, e.message, e.name, e.debug]
+      rescue Ferro::NotifyRust::MacOsError::Application => e
+        [e.class.name, e.message, e.to_a.first.class.name, e.to_a.first.to_a, e.debug]
       end
       [first, second]
     RUBY
 
     assert_nil outcome.first
-    # set_application returns mac-notification-sys's own error, and the
-    # exception keeps its Debug text.
+    # set_application returns mac-notification-sys's own error, whose tree
+    # is apart from notify-rust's, and Rust formats its Debug text.
     assert_equal [
-      "Ferro::NotifyRust::Error::MacNotificationSys::Application::AlreadySet",
+      "Ferro::NotifyRust::MacOsError::Application",
       "Application 'com.apple.finder' can only be set once.",
-      "com.apple.finder",
+      "Ferro::NotifyRust::ApplicationError::AlreadySet",
+      ["com.apple.finder"],
       'Application(AlreadySet("com.apple.finder"))',
 ], outcome.last
   end
@@ -45,13 +46,14 @@ class TestMacOS < Minitest::Test
     outcome, = in_child(<<~RUBY)
       begin
         Ferro::NotifyRust.set_application("no.such.bundle.ferro")
-      rescue Ferro::NotifyRust::Error::MacNotificationSys::Application => e
-        [e.class.name, e.message, e.name]
+      rescue Ferro::NotifyRust::MacOsError => e
+        e => Ferro::NotifyRust::MacOsError::Application[Ferro::NotifyRust::ApplicationError::CouldNotSet[name]]
+        [e.class.name, e.message, name]
       end
     RUBY
 
     assert_equal [
-      "Ferro::NotifyRust::Error::MacNotificationSys::Application::CouldNotSet",
+      "Ferro::NotifyRust::MacOsError::Application",
       %(Could not set application 'no.such.bundle.ferro', using default "com.apple.Terminal"),
       "no.such.bundle.ferro",
 ],
@@ -65,12 +67,12 @@ class TestMacOS < Minitest::Test
 
   def test_scheduling_in_the_past_raises_mac_notification_sys_error
     notification = NotifyRust::Notification.new.summary("too late")
-    error = assert_raises(NotifyRust::Error::MacNotificationSys::Notification::ScheduleInThePast) do
+    error = assert_raises(NotifyRust::Error::MacNotificationSys) do
       notification.schedule_raw(0.0)
     end
 
     assert_equal "Can not schedule notification in the past", error.message
-    assert_raises(NotifyRust::Error::MacNotificationSys::Notification) { notification.schedule(Time.now - 60) }
+    assert_raises(NotifyRust::Error::MacNotificationSys) { notification.schedule(Time.now - 60) }
     assert_raises(TypeError) { notification.schedule(0) }
   end
 

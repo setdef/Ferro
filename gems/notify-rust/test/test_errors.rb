@@ -76,26 +76,70 @@ class TestErrors < Minitest::Test
     assert_nil error::Zbus.new("no bus").debug if PLATFORM == :linux
   end
 
-  def test_mac_notification_sys_errors_nest_under_their_kind
+  # notify-rust re-exports mac-notification-sys's three error types
+  # (src/error.rs:9-10), so they keep a tree of their own, apart from
+  # notify-rust's Error (doc/contributors/design/translation.md): a
+  # MacOsError variant holds an ApplicationError or a NotificationError by
+  # position, as Rust's pattern MacOsError::Application(error) reaches it.
+  def test_mac_notification_sys_errors_keep_their_own_tree
     skip_unless_platform(:macos)
-    mac = NotifyRust::Error::MacNotificationSys
+    application = NotifyRust::ApplicationError
+    notification = NotifyRust::NotificationError
+    mac = NotifyRust::MacOsError
 
-    assert_operator mac::Application::AlreadySet, :<, mac::Application
-    assert_operator mac::Notification::UnableToDeliver, :<, mac::Notification
-    assert_equal "Application 'a.b' can only be set once.", mac::Application::AlreadySet.new("a.b").message
-    assert_equal "a.b", mac::Application::CouldNotSet.new("a.b").name
-    assert_equal "Could not schedule notification", mac::Notification::UnableToSchedule.new.message
-    assert_equal "Could not deliver notification", mac::Notification::UnableToDeliver.new.message
+    assert_operator mac, :<, StandardError
+    refute_operator mac, :<, NotifyRust::Error
+    assert_operator application::AlreadySet, :<, application
+    assert_operator notification::UnableToDeliver, :<, notification
+    refute_respond_to application::CouldNotSet.new("a.b"), :name
+    assert_equal ["a.b"], application::CouldNotSet.new("a.b").to_a
+    assert_equal "Application 'a.b' can only be set once.", application::AlreadySet.new("a.b").message
+    assert_equal %(Could not set application 'a.b', using default "com.apple.Terminal"),
+      application::CouldNotSet.new("a.b").message
+    assert_equal "Can not schedule notification in the past", notification::ScheduleInThePast.new.message
+    assert_equal "Could not schedule notification", notification::UnableToSchedule.new.message
+    assert_equal "Could not deliver notification", notification::UnableToDeliver.new.message
+    held = application::AlreadySet.new("a.b")
+    error = mac::Application.new(held)
+
+    assert_equal held.message, error.message
+    assert_same held, error.to_a.first
+    error => NotifyRust::MacOsError::Application[NotifyRust::ApplicationError::AlreadySet[name]]
+    assert_equal "a.b", name
+    assert_equal "Could not deliver notification", mac::Notification.new(notification::UnableToDeliver.new).message
+    assert_raises(TypeError) { mac::Application.new(notification::UnableToDeliver.new) }
+    assert_raises(TypeError) { mac::Notification.new("Could not deliver notification") }
+    assert_raises(TypeError) { application::AlreadySet.new(:x) }
+  end
+
+  # Each debugs as mac-notification-sys derives Debug, which Rust formats
+  # from the value it rebuilds, since every one holds only text.
+  def test_mac_notification_sys_errors_debug_as_mac_notification_sys_derives
+    skip_unless_platform(:macos)
+    application = NotifyRust::ApplicationError
+    notification = NotifyRust::NotificationError
+    mac = NotifyRust::MacOsError
+
+    assert_equal 'Application(AlreadySet("a.b"))', mac::Application.new(application::AlreadySet.new("a.b")).debug
+    assert_equal "Notification(UnableToSchedule)", mac::Notification.new(notification::UnableToSchedule.new).debug
+    assert_equal %(CouldNotSet("it's")), application::CouldNotSet.new("it's").debug
+    assert_equal "ScheduleInThePast", notification::ScheduleInThePast.new.debug
+    assert_equal "UnableToDeliver", notification::UnableToDeliver.new.debug
+    assert_nil mac.new("other").debug
+    assert_nil application.new("x").debug
   end
 
   # Raised by schedule_raw, the error is notify-rust's, wrapping
-  # mac-notification-sys's, and keeps that Debug text.
+  # mac-notification-sys's, which notify-rust keeps private: its variant's
+  # class, its text, and the Debug text notify-rust formats.
   def test_a_mac_notification_sys_error_keeps_its_debug_text
     skip_unless_platform(:macos)
-    error = assert_raises(NotifyRust::Error::MacNotificationSys::Notification::ScheduleInThePast) do
+    error = assert_raises(NotifyRust::Error::MacNotificationSys) do
       NotifyRust::Notification.new.summary("too late").schedule_raw(0.0)
     end
 
+    assert_equal NotifyRust::Error::MacNotificationSys, error.class
+    assert_equal "Can not schedule notification in the past", error.message
     assert_equal "Error { kind: MacNotificationSys(Notification(ScheduleInThePast)) }", error.debug
   end
 end
