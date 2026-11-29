@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-29
+
 ### Added
 
 - time's deprecated `Convert` module, `FormatDescription.parse`, and `Util.days_in_year_month`, bound again. Naming `Convert` or calling either method warns when Ruby's deprecation warnings are on (`ruby -W:deprecated`), with time's note on what to use instead.
@@ -125,7 +127,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `UtcOffset.current_local_offset`, `.local_offset_at`, `OffsetDateTime.now_local`, and `Util` with `refresh_tz`.
 - `Error` with a class for each of time's error types and variants, and time's messages. Inputs time panics on raise `RangeError` with time's message instead of ending the process.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-time/v0.2.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-time/v0.3.0...HEAD
+[0.3.0]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.3.0
 [0.2.0]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.2.0
 [0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.1.0
 [0.1.0.pre.4]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.1.0.pre.4
