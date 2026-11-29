@@ -259,13 +259,8 @@ Report a security problem privately, as [SECURITY.md](SECURITY.md) says, never o
 
 Ferro's rules for people and agents alike are in [AGENTS.md](AGENTS.md),
 which also names the design records behind them. To build and check
-every gem, install [mise](https://mise.jdx.dev) and run `bin/setup`. It
-installs the toolchains `mise.toml` pins, the
-[REUSE tool](https://reuse.software), the bundle, and a git hook that
-sets the checkout up and runs every check on a commit before you push it.
-On Debian or Ubuntu, `bin/linux-env` brings the packages CI installs
-without root, and runs a command with them; the hook runs the checks
-through it:
+every gem, install git and [mise](https://mise.jdx.dev), then run these
+two lines in the checkout, from sh, cmd.exe, or PowerShell alike:
 
 <!-- SPDX-SnippetBegin -->
 <!--
@@ -273,10 +268,32 @@ through it:
   SPDX-License-Identifier: MIT-0
 -->
 ```sh
-bin/setup
+mise trust -q mise.toml
+mise x -- ruby tasks/setup.rb
+```
+<!-- SPDX-SnippetEnd -->
+
+`bin/setup`, and `bin\setup.cmd` on Windows, run the same two lines. The
+first run installs Ruby, Rust, and Python, and takes minutes. Setup
+installs the toolchains `mise.toml` pins, the
+[REUSE tool](https://reuse.software), the bundle, and a git hook that
+sets the checkout up and runs every check on a commit before you push it.
+On Debian or Ubuntu, `bin/linux-env` brings the packages CI installs
+without root, and runs a command with them; the hook runs the checks
+through it. On Windows, `bin/windows-env` sets what Rust needs to build
+the gems for RubyInstaller's Ruby, and the hook runs the checks through
+it. With mise's tools on your `PATH`:
+
+<!-- SPDX-SnippetBegin -->
+<!--
+  SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+  SPDX-License-Identifier: MIT-0
+-->
+```sh
 bundle exec rake                # every check, across every gem
 bundle exec rake gate:arboard   # one gem's checks
 bin/linux-env xvfb-run --auto-servernum bundle exec rake   # on Linux
+ruby bin/windows-env bundle exec rake                      # on Windows
 bundle exec rake test           # every test that leaves your desktop alone
 ```
 <!-- SPDX-SnippetEnd -->
