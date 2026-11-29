@@ -282,16 +282,15 @@ What differs from calling usage-lib from Rust:
   words, reached with a global flag, panics in usage's
   <tt>shell_words::split(..).expect(..)</tt> (<tt>src/spec/cmd.rs:1168-1169</tt>
   in usage-lib 7.4.1), and raises Error.
-* Reading a spec and parsing release Ruby's global VM lock, since usage may
-  read files and run a mount's or a <tt>choices run=</tt> command; other
-  threads run meanwhile. Without Parser#with_env, usage reads the process
+* Reading a spec, parsing, and Sh.sh release Ruby's global VM lock, since
+  usage may read files and run a mount's or a <tt>choices run=</tt>
+  command; other threads run meanwhile. Without Parser#with_env, usage reads the process
   environment, which another thread changing +ENV+ meanwhile would race
   with.
 * A reader answers a frozen copy, which raises +FrozenError+ when changed,
   where Rust's <tt>spec.cmd.help = ...</tt> changes the field in place.
 * Not bound yet: the +config+ model, the Markdown and man page
-  renderers, completions, the SDK and Go generators, +help_template+, and
-  <tt>sh</tt>.
+  renderers, completions, and the SDK and Go generators.
 
 usage-lib's default features are built, with the Markdown, man page, and
 terminal help renderers. Its +validation+ and +unstable_choices_env+

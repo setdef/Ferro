@@ -38,9 +38,12 @@ module Ferro
       #
       # #debug is usage's +Debug+ text, which renders the diagnostic, with
       # the line and a marker under the place, where the error has one.
-      # Only usage builds one: +new+ is private.
       #
-      # Mirrors usage's <tt>miette::Error</tt> (<tt>src/miette.rs:121-170</tt>).
+      # Build one around another error with Error.new, Error.msg, or
+      # Error.from, as Rust code does to return its own errors where usage
+      # returns this one.
+      #
+      # Mirrors usage's <tt>miette::Error</tt> (<tt>src/miette.rs:121-176</tt>).
       #
       # === Example
       #
@@ -51,7 +54,48 @@ module Ferro
       #     warn "no flag #{flag.token}" if flag
       #   end
       class Error < StandardError
-        private_class_method :new
+        # An error holding +error+, any exception, as Rust's boxes any
+        # <tt>std::error::Error</tt>. Its message is +error+'s, and
+        # #downcast_ref answers +error+. Mirrors <tt>Error::new</tt>
+        # (<tt>src/miette.rs:125-127</tt>).
+        #
+        # #debug renders the diagnostic of one of usage's errors, as Rust's
+        # does, from the error's fields; for an error whose fields hold no
+        # Rust value, such as Error::UsageErr::KdlError, whose KDL error
+        # Ruby cannot hold, #debug raises +TypeError+. For any other
+        # exception, #debug is its message, then a <tt>Caused by:</tt> line
+        # for each exception in its chain of +cause+, Ruby's counterpart of
+        # Rust's +source+.
+        #
+        # [error] Exception.
+        def self.new(error)
+          raise TypeError, "wrong argument type #{error.class} (expected Exception)" unless error.is_a?(Exception)
+
+          message, debug = Error.__send__(:texts_of, error)
+          made = allocate
+          made.__send__(:hold, error, debug)
+          Exception.instance_method(:initialize).bind_call(made, message)
+          made
+        end
+
+        # An error holding a MietteError with +message+. Mirrors
+        # <tt>Error::msg</tt> (<tt>src/miette.rs:129-131</tt>).
+        #
+        # [message] String.
+        def self.msg(message)
+          new(MietteError.new(message))
+        end
+
+        # An error holding +error+, an Error::UsageErr, as Error.new does.
+        # Mirrors <tt>From<UsageErr> for Error</tt> (<tt>src/miette.rs:172-176</tt>).
+        #
+        # [error] Error::UsageErr.
+        def self.from(error)
+          raise TypeError, "wrong argument type #{error.class} (expected Ferro::Usage::Error::UsageErr)" unless
+            error.is_a?(Usage::Error::UsageErr)
+
+          new(error)
+        end
 
         # The error this one holds if it is a +klass+, or +nil+. Mirrors
         # usage's <tt>Error::downcast_ref::<T></tt>, the Rust type given as
@@ -69,9 +113,30 @@ module Ferro
         end
 
         # usage's +Debug+ text for this error, formatted by Rust: the
-        # rendered diagnostic. +inspect+ stays Ruby's.
+        # rendered diagnostic. +inspect+ stays Ruby's. Raises +TypeError+
+        # for an error Error.new built around one of usage's errors whose
+        # fields hold no Rust value.
         def debug
-          @debug
+          @debug or raise TypeError, "#{@inner.class} has no Rust value for these fields"
+        end
+
+        # The +Display+ and +Debug+ texts of an Error holding +error+, the
+        # +Debug+ text +nil+ when the native layer cannot make the Rust
+        # value: one of usage's errors from its fields, any other from the
+        # messages of it and its causes.
+        private_class_method def self.texts_of(error)
+          if error.class.is_a?(ErrorVariant)
+            texts = Native.miette_texts(Arguments.path_of(error.class), error.__send__(:native_fields))
+            return texts || [error.message, nil]
+          end
+
+          messages = [] #: Array[String]
+          cause = error #: Exception?
+          while cause
+            messages << Arguments.string(cause.message)
+            cause = cause.cause
+          end
+          Native.miette_chain_texts(messages)
         end
 
         # An error the native layer raised, holding +fields+' one error.

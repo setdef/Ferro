@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SpecFlagBuilder`, `SpecArgBuilder`, and `SpecCommandBuilder`, with every builder method usage has, and `SpecFlag.builder`, `SpecArg.builder`, and `SpecCommand.builder`; `build` uses a builder up.
 - `Spec.parse_spec`, which usage deprecates, warning in Ruby's `:deprecated` category.
 - usage's builder methods on `SpecExample` (`header`, `help`, `lang`), `SpecComplete` (`run`, `delegate`, `descriptions`), `SpecOutput` (`framing`, `media_type`, `help`, `schema`, `default_output`), and `SpecUnknownEnv` (`allow`), each called with an argument; without one, each reads its field.
+- `HelpTemplate::SECTIONS` and `STYLES`, and `HelpTemplate.is_set`, `check`, `substitute`, and `check_style`.
+- `Sh.sh` and `Sh.sh_with_env`, which run a `run=` script without holding the GVL.
+- `Miette::Error.new`, `msg`, and `from`, which build an error around another.
 
 ### Changed
 

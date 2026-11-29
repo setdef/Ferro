@@ -117,6 +117,37 @@ class TestFuzz < Minitest::Test
     end
   end
 
+  def test_random_help_templates_reach_no_panic
+    random = Random.new(26)
+    pieces = ["{{", "}}", "{$", "{/$}", "{$$", "{/$$}", "}", "usage", "about", " ", "\n", "red", "+", "bold", "é", "\u0000"]
+    500.times do
+      text = Array.new(random.rand(1..10)) { pieces.sample(random:) }.join
+      without_panic(text) { U::HelpTemplate.is_set(text) }
+      without_panic(text) { refused(RuntimeError) { U::HelpTemplate.check(text) } }
+      without_panic(text) { refused(RuntimeError) { U::HelpTemplate.check_style(text) } }
+      without_panic(text) { U::HelpTemplate.substitute(text) { |name| name.empty? ? nil : "#{name}\n\n" } }
+    end
+  end
+
+  def test_errors_of_random_specs_wrap_with_no_panic
+    random = Random.new(27)
+    200.times do
+      text = random_spec(random)
+      error = without_panic(text) { refused(U::Error::UsageErr) { U::Spec.from_str(text) && nil } }
+      # A KdlError holds no Rust value for its diagnostic, so its debug
+      # raises TypeError.
+      without_panic(text) { refused(TypeError) { U::Miette::Error.from(error).debug } } if error
+    end
+  end
+
+  # Runs +block+, answering the +klass+ it raises, or +nil+.
+  private def refused(klass)
+    yield
+    nil
+  rescue klass => e
+    e
+  end
+
   def test_random_flag_and_arg_forms_reach_no_panic
     random = Random.new(7)
     alphabet = ["-", "--", "<", ">", "[", "]", "...", " ", "a", "é", "=", "|", ":", "\u0000"]

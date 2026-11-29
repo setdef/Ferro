@@ -33,6 +33,8 @@ require_relative "usage/spec/builder"
 require_relative "usage/warn"
 require_relative "usage/parse"
 require_relative "usage/docs"
+require_relative "usage/help_template"
+require_relative "usage/sh"
 
 # Gems that bind Rust crates to Ruby one to one.
 #

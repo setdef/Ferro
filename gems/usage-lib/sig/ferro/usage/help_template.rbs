@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    module HelpTemplate
+      SECTIONS: Array[String]
+      STYLES: Array[String]
+      def self.is_set: (String template) -> bool
+      def self.check: (String template) -> nil
+      def self.substitute: (String template, ?_Section? section) ?{ (String name) -> String? } -> String
+      def self.check_style: (String specification) -> nil
+      private def self.callable: (_Section? section, Proc? block) -> _Section
+
+      interface _Section
+        def call: (String name) -> String?
+      end
+    end
+
+    module Native
+      def self.help_template_sections: () -> Array[String]
+      def self.help_template_styles: () -> Array[String]
+      def self.help_template_is_set: (String template) -> bool
+      def self.help_template_check: (String template) -> String?
+      def self.help_template_check_style: (String specification) -> String?
+      def self.help_template_substitute: (String template, HelpTemplate::_Section section) -> String
+    end
+  end
+end

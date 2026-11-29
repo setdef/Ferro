@@ -5,10 +5,14 @@ module Ferro
   module Usage
     module Miette
       class Error < StandardError
+        def self.new: (Exception error) -> Error
+        def self.msg: (String message) -> Error
+        def self.from: (Usage::Error::UsageErr error) -> Error
         def downcast_ref: (Module klass) -> Exception?
         def debug: () -> String
+        private def self.texts_of: (Exception error) -> [String, String?]
         private def self.from_native: (String message, String debug, Array[native_field] fields) -> Error
-        private def hold: (Exception? inner, String debug) -> void
+        private def hold: (Exception? inner, String? debug) -> void
       end
 
       Report: singleton(Error)
@@ -55,6 +59,11 @@ module Ferro
         def ==: (Object other) -> bool
         def debug: () -> String
       end
+    end
+
+    module Native
+      def self.miette_texts: (String path, Array[native_field] fields) -> [String, String]?
+      def self.miette_chain_texts: (Array[String] messages) -> [String, String]
     end
   end
 end

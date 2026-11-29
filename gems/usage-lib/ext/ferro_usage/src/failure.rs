@@ -321,7 +321,7 @@ fn field_from(value: Value) -> Result<Field, Error> {
 }
 
 /// Fields Ruby gave, read back.
-fn fields_from(fields: RArray) -> Result<Vec<Field>, Error> {
+pub fn fields_from(fields: RArray) -> Result<Vec<Field>, Error> {
     fields.into_iter().map(field_from).collect()
 }
 

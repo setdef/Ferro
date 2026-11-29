@@ -80,7 +80,7 @@ class TestError < Minitest::Test
     assert_raises(TypeError) { E::UsageErr.new }
     assert_raises(TypeError) { E::UsageErr::TeraError.new(nil) }
     assert_raises(TypeError) { E::UsageErr::KdlError.new(nil) }
-    assert_raises(NoMethodError) { M::Error.new }
+    assert_raises(ArgumentError) { M::Error.new }
   end
 
   def test_no_error_class_of_usages_is_the_gems_base

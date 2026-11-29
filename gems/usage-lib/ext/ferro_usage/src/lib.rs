@@ -29,8 +29,11 @@ mod failure;
 mod from_ruby;
 mod gvl;
 mod held;
+mod help_template;
+mod miette;
 mod model;
 mod parse;
+mod sh;
 mod spec;
 
 use std::any::Any;
@@ -132,6 +135,9 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     builder::init(ruby, usage)?;
     parse::init(ruby, usage, native)?;
     docs::init(native)?;
+    help_template::init(native)?;
+    sh::init(native)?;
+    miette::init(native)?;
     Ok(())
 }
 
