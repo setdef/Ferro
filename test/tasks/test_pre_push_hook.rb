@@ -29,6 +29,7 @@ class TestPrePushHook < Minitest::Test
     #!/bin/sh
     { printf '%s' "$(basename "$0")"; for a in "$@"; do printf ' %s' "$a"; done; printf '\n'; } >> "$(dirname "$0")/log"
     env > "$(dirname "$0")/env"
+    [ -z "$GATE_COMMITS" ] || git -c user.name=ferro -c user.email=ferro@localhost -c commit.gpgSign=false commit --quiet --allow-empty --message "made while the gate ran"
     exit "${GATE_STATUS:-0}"
   SH
 
@@ -218,8 +219,8 @@ class TestPrePushHook < Minitest::Test
   def test_the_hook_runs_the_gate_as_ci_runs_it_on_linux_and_elsewhere_with_mise_s_tools
     hook = File.read(HOOK)
 
-    assert_includes hook, "    exec mise x -- bin/linux-env #{ci_step('Run the gate under X11')} ;;\n"
-    assert_includes hook, "  *) exec mise x -- #{ci_step('Run the gate')} ;;\n"
+    assert_includes hook, "      mise x -- bin/linux-env #{ci_step('Run the gate under X11')} ;;\n"
+    assert_includes hook, "    *) mise x -- #{ci_step('Run the gate')} ;;\n"
   end
 
   # Windows sets OS for every process, and MSYS2's bash passes it on. There
@@ -297,6 +298,31 @@ class TestPrePushHook < Minitest::Test
     refute_predicate status, :success?
     assert_includes output, "pre-push: refs/heads/other would get #{@first}, but the working tree is at #{second}."
     assert_empty calls
+  end
+
+  # git hands a hook the commit a ref has when the push starts, but a
+  # remote helper (https) resolves a name such as HEAD again once the
+  # hook has passed, and sends what it names then. A commit made while
+  # the gate ran would land unchecked, so the hook refuses it.
+  def test_a_commit_made_while_the_gate_ran_refuses_the_push_it_would_ride_on
+    ["HEAD", "refs/heads/trunk"].each do |local_ref|
+      output, status = push("#{local_ref} #{git('rev-parse', 'HEAD')} refs/heads/trunk #{ZERO}", extra: { "GATE_COMMITS" => "1" })
+
+      refute_predicate status, :success?, local_ref
+      assert_includes output, "pre-push: #{local_ref} was #{@first[0, 12]} when the gate began and is #{git('rev-parse', 'HEAD')[0, 12]} now"
+      assert_equal gate, calls.last(gate.size)
+      File.delete(File.join(@bin, "log"))
+      git("reset", "--quiet", "--hard", @first)
+    end
+  end
+
+  # Where the hook runs on a copy of the commit that has no such ref, as a
+  # build machine's workspace does, there is nothing to look up again.
+  def test_a_ref_the_checkout_does_not_have_is_not_looked_up_again
+    output, status = push("refs/heads/elsewhere #{@first} refs/heads/trunk #{ZERO}")
+
+    assert_predicate status, :success?, output
+    assert_equal gate, calls
   end
 
   def test_uncommitted_changes_are_refused_before_the_gate_staged_or_not

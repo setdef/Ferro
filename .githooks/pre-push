@@ -10,6 +10,13 @@
 #
 # The gate tests the working tree, so the push is refused unless that is
 # the commit being pushed, with nothing uncommitted and nothing untracked.
+# git gives the hook the commit each ref has when the push starts, but a
+# push over https hands its remote helper the ref's name (HEAD) and the
+# helper resolves it again once the hook has passed. A commit made while
+# the gate runs would then be pushed unchecked, so the hook looks each ref
+# up again after the gate and refuses the push if one has moved. Where the
+# hook runs on a copy of the commit without the ref, as a build machine's
+# workspace is, there is nothing to look up and nothing to guard.
 # Then the hook sets Ferro up itself, so it needs nothing run before it,
 # not even in a fresh checkout: only mise. On Linux the gate runs as CI's
 # first pass runs it (.github/workflows/ci.yml), on an Xvfb display of its
@@ -26,7 +33,8 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR
 zero=0000000000000000000000000000000000000000
 head=$(git rev-parse HEAD) || exit 1
 gate=no
-while read -r _local_ref local_sha remote_ref _remote_sha; do
+gated=
+while read -r local_ref local_sha remote_ref _remote_sha; do
   # Only a branch that moves needs the gate: not a tag, and not a deletion.
   case "$remote_ref" in
     refs/heads/*) ;;
@@ -39,6 +47,8 @@ while read -r _local_ref local_sha remote_ref _remote_sha; do
     exit 1
   fi
   gate=yes
+  gated="$gated$local_ref $local_sha
+"
 done
 [ "$gate" = yes ] || exit 0
 
@@ -83,17 +93,34 @@ mkdir -p tmp || exit 1
 # bindgen, and A is the gate step's own: each test prints its name and
 # time, so the last name a stopped run printed names the test it stopped
 # in.
-if [ "${OS:-}" = Windows_NT ]; then
-  A=--verbose
-  export A
-  exec mise x -- ruby bin/windows-env bundle exec rake
-fi
-case "$(uname -s)" in
-  Linux)
-    # arboard takes a Wayland desktop before the X display xvfb-run gives
-    # it, and the tests would then write the desktop's own clipboard.
-    unset WAYLAND_DISPLAY
-    # bin/linux-env brings ci.yml's packages where they are missing.
-    exec mise x -- bin/linux-env xvfb-run --auto-servernum bundle exec rake ;;
-  *) exec mise x -- bundle exec rake ;;
-esac
+run_gate() {
+  if [ "${OS:-}" = Windows_NT ]; then
+    A=--verbose
+    export A
+    mise x -- ruby bin/windows-env bundle exec rake
+    return
+  fi
+  case "$(uname -s)" in
+    Linux)
+      # arboard takes a Wayland desktop before the X display xvfb-run gives
+      # it, and the tests would then write the desktop's own clipboard.
+      unset WAYLAND_DISPLAY
+      # bin/linux-env brings ci.yml's packages where they are missing.
+      mise x -- bin/linux-env xvfb-run --auto-servernum bundle exec rake ;;
+    *) mise x -- bundle exec rake ;;
+  esac
+}
+run_gate || exit $?
+
+# A ref that moved while the gate ran would push a commit it did not test.
+while read -r ref sha; do
+  [ -n "$ref" ] || continue
+  now=$(git rev-parse --verify --quiet "$ref^{commit}") || continue
+  if [ "$now" != "$sha" ]; then
+    echo "pre-push: $ref was $(printf %.12s "$sha") when the gate began and is $(printf %.12s "$now") now," >&2
+    echo "pre-push: and a push of $ref sends the commit it names at the end. Push again." >&2
+    exit 1
+  fi
+done <<EOF
+$gated
+EOF
