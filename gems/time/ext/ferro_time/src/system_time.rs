@@ -257,6 +257,14 @@ mod tests {
     use crate::{capture, Failure, Panic};
     use time::{OffsetDateTime, UtcDateTime};
 
+    /// Seconds from the epoch past the last date this build holds: past
+    /// the year 9999, or past 999,999 with large-dates.
+    const FAR: i64 = if cfg!(feature = "large-dates") {
+        40_000_000_000_000
+    } else {
+        400_000_000_000
+    };
+
     fn panic_of<T: std::fmt::Debug>(operation: impl FnOnce() -> T) -> String {
         match capture(operation) {
             Err(Panic(message)) => message,
@@ -314,7 +322,7 @@ mod tests {
 
     #[test]
     fn from_system_time_refuses_what_time_panics_on() {
-        let far = system_time(400_000_000_000, 0).unwrap();
+        let far = system_time(FAR, 0).unwrap();
         assert_eq!(
             refusal(offset_from(far)),
             panic_of(|| OffsetDateTime::from(far))
@@ -342,12 +350,13 @@ mod tests {
     #[cfg(not(windows))]
     #[test]
     fn from_system_time_refuses_what_time_panics_on_before_the_minimum() {
-        let early = system_time(-400_000_000_000, 0).unwrap();
+        let early = system_time(-FAR, 0).unwrap();
         assert_eq!(
             refusal(offset_from(early)),
             panic_of(|| OffsetDateTime::from(early))
         );
-        for seconds in [-377_705_116_800, -377_705_116_801, -377_705_203_200] {
+        let first = UtcDateTime::MIN.unix_timestamp();
+        for seconds in [first, first - 1, first - 86_400] {
             let time = system_time(seconds, 0).unwrap();
             match capture(|| OffsetDateTime::from(time)) {
                 Ok(value) => assert_eq!(offset_from(time).unwrap(), value),

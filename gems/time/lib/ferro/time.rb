@@ -62,8 +62,9 @@ module Ferro
   # Weekday, the iterators of Iter, the units of time in Unit, the format
   # descriptions in every version with the format items they parse into,
   # the well-known formats, Parsing::Parsed, every error, Util, and the
-  # extension traits of Ext, as refinements. time's +large-dates+ feature is off, as Tauri builds it, so
-  # years run from -9999 to 9999.
+  # extension traits of Ext, as refinements. Years run from -9999 to 9999,
+  # or to -999,999 and 999,999 with time's +large-dates+ feature, which an
+  # installer chooses (FEATURES).
   #
   # Ferro::Time::Time and Ferro::Time::Date are time's types, not Ruby's.
   # Inside the Ferro namespace a bare +Time+ now names this module, so code
@@ -85,6 +86,31 @@ module Ferro
   #   # raises Ferro::Time::Error::Parse::ParseFromDescription::UnexpectedTrailingCharacters
   module Time
     private_constant :Native, :Arguments
+
+    # The Cargo features this extension was compiled with, a frozen Array
+    # of Strings in the order of the gem's <tt>[features]</tt> table: empty
+    # for <tt>gem install</tt>'s build, which is time's default, or
+    # <tt>["large-dates"]</tt> when installed with
+    # <tt>gem install ferro-time -- --features=large-dates</tt>.
+    #
+    # With +large-dates+, years run from -999,999 to 999,999 instead of
+    # -9999 to 9999, so Date::MIN and Date::MAX and every type's range
+    # widen; +to_s+ writes a <tt>+</tt> before a year of five or more
+    # digits; RFC 2822 refuses such a year; and format descriptions
+    # accept and produce the extended year range. One process loads one
+    # build of the gem, so the choice is the app's, made when it installs;
+    # a precompiled gem carries the default. Code that needs one range
+    # checks this when it loads.
+    #
+    # Mirrors how a Rust program's <tt>Cargo.toml</tt> chooses time's
+    # features (time <tt>Cargo.toml</tt>, <tt>[features]</tt>;
+    # doc/contributors/design/cargo-features.md).
+    #
+    # === Example
+    #
+    #   large = Ferro::Time::FEATURES.include?("large-dates")
+    #   large == (Ferro::Time::Date::MAX.year == 999_999) # => true
+    FEATURES = Native.features.map(&:-@).freeze
 
     # A PlainDateTime under its original name.
     #

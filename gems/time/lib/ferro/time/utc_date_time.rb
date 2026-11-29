@@ -635,7 +635,7 @@ module Ferro
       #
       #   datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789).as_utc
       #   datetime.replace_year(2020).year # => 2020
-      #   datetime.replace_year(10_000) # raises Ferro::Time::Error::ComponentRange
+      #   datetime.replace_year(1_000_000_000) # raises Ferro::Time::Error::ComponentRange
       def replace_year(year)
         Native.utc_replace(self, :replace_year, year)
       end

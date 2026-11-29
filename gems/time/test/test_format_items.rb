@@ -20,6 +20,15 @@ class TestFormatItems < Minitest::Test
   B = FD::BorrowedFormatItem
   O = FD::OwnedFormatItem
 
+  # The component time's parser builds for <tt>[year]</tt> in versions 1
+  # and 2: the extended-range year with +large-dates+, and the
+  # standard-range one without it
+  # (<tt>src/format_description/parse/format_item.rs:496-600</tt>).
+  FULL_YEAR = LARGE_DATES ? C::CalendarYearFullExtendedRange : C::CalendarYearFullStandardRange
+
+  # FULL_YEAR's name, which its modifier and Rust's Debug text share.
+  FULL_YEAR_NAME = FULL_YEAR.name.delete_prefix("#{C.name}::")
+
   def test_modifiers_are_built_only_from_their_defaults
     assert_raises(NoMethodError) { M::Day.new(padding: M::Padding::Zero) }
     assert_raises(NoMethodError) { M::Padding.new(0, :Zero) }
@@ -122,9 +131,9 @@ class TestFormatItems < Minitest::Test
 
   def test_a_pattern_reads_as_rusts_does
     matched = case FD.parse_owned(2, "[year]-[month]")
-    in O::Compound[[O::Component[C::CalendarYearFullStandardRange[year]], O::StringLiteral["-"], *]] then year
+    in O::Compound[[O::Component[FULL_YEAR[year]], O::StringLiteral["-"], *]] then year
     end
-    assert_equal M::CalendarYearFullStandardRange.default, matched
+    assert_equal M.const_get(FULL_YEAR_NAME).default, matched
   end
 
   def test_a_variant_is_a_frozen_value
@@ -192,7 +201,7 @@ class TestFormatItems < Minitest::Test
       assert_equal "[Hour24(Hour24 { padding: Zero }),  , Hour12(Hour12 { padding: Zero }),  , " \
         "MonthNumerical(MonthNumerical { padding: Zero }),  , MonthLong(MonthLong { case_sensitive: true }),  , " \
         "WeekdayLong(WeekdayLong { case_sensitive: true }),  , WeekNumberIso(WeekNumberIso { padding: Zero }),  , " \
-        "CalendarYearFullStandardRange(CalendarYearFullStandardRange { padding: Zero, sign_is_mandatory: false }),  , " \
+        "#{FULL_YEAR_NAME}(#{FULL_YEAR_NAME} { padding: Zero, sign_is_mandatory: false }),  , " \
         "CalendarYearLastTwo(CalendarYearLastTwo { padding: Zero }),  , " \
         "UnixTimestampMillisecond(UnixTimestampMillisecond { sign_is_mandatory: false })]",
         FD.parse_owned(version, description).debug, "version #{version}"

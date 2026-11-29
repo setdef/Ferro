@@ -594,6 +594,11 @@ mod tests {
             .unwrap()
     }
 
+    /// The first and last years this build holds: -9999 and 9999, or
+    /// -999,999 and 999,999 with large-dates (time `src/date.rs:33-43`).
+    const FIRST: i32 = time::Date::MIN.year();
+    const LAST: i32 = time::Date::MAX.year();
+
     fn is_refusal<T>(result: Result<T, Failure>) -> bool {
         matches!(result, Err(Failure::Range(message)) if message == LOCAL_OUT_OF_RANGE)
     }
@@ -601,8 +606,8 @@ mod tests {
     #[test]
     fn the_refusal_matches_times_panic_at_both_ends() {
         for parsed in [
-            local(9999, Month::December, 31, 23, -5),
-            local(-9999, Month::January, 1, 0, 5),
+            local(LAST, Month::December, 31, 23, -5),
+            local(FIRST, Month::January, 1, 0, 5),
         ] {
             assert_eq!(
                 capture(|| UtcDateTime::try_from(parsed)).err(),
@@ -611,9 +616,9 @@ mod tests {
             assert!(is_refusal(UtcDateTime::checked_try_from(parsed)));
         }
         for parsed in [
-            local(9999, Month::December, 31, 23, 5),
-            local(-9999, Month::January, 1, 0, -5),
-            local(9999, Month::December, 31, 18, -5),
+            local(LAST, Month::December, 31, 23, 5),
+            local(FIRST, Month::January, 1, 0, -5),
+            local(LAST, Month::December, 31, 18, -5),
         ] {
             assert_eq!(
                 UtcDateTime::checked_try_from(parsed).ok(),
@@ -623,6 +628,9 @@ mod tests {
         }
     }
 
+    /// RFC 3339 writes four-digit years, so only without large-dates does
+    /// the last one it can write end the range.
+    #[cfg(not(feature = "large-dates"))]
     #[test]
     fn a_leap_second_past_the_range_is_refused_too() {
         let input = "9999-12-31T23:59:60-05:00";
@@ -650,8 +658,8 @@ mod tests {
     #[test]
     fn a_timestamp_is_refused_where_its_utc_date_time_panics() {
         for parsed in [
-            local(9999, Month::December, 31, 23, -5),
-            local(-9999, Month::January, 1, 0, 5),
+            local(LAST, Month::December, 31, 23, -5),
+            local(FIRST, Month::January, 1, 0, 5),
         ] {
             assert_eq!(
                 capture(|| Timestamp::try_from(parsed)).err(),
@@ -660,9 +668,9 @@ mod tests {
             assert!(is_refusal(Timestamp::checked_try_from(parsed)));
         }
         for parsed in [
-            local(9999, Month::December, 31, 23, 5),
-            local(-9999, Month::January, 1, 0, -5),
-            local(9999, Month::December, 31, 18, -5),
+            local(LAST, Month::December, 31, 23, 5),
+            local(FIRST, Month::January, 1, 0, -5),
+            local(LAST, Month::December, 31, 18, -5),
         ] {
             assert_eq!(
                 Timestamp::checked_try_from(parsed).ok(),

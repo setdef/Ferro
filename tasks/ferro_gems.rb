@@ -410,13 +410,22 @@ FERRO_GEMS = [
     native_namespace: "Ferro::Time",
     platform_sigs: {},
     platform_probe: %(require "ferro/time"; print "any"),
+    # time's wider years, which change Display and RFC 2822 (plan 022).
+    option_sets: { "large-dates" => %w[--features=large-dates] },
     smoke: <<~RUBY),
       require "ferro/time"
       # time is pure computation over its own types, so the smoke test runs
-      # it: a parse with time's ISO 8601 parser, a format with a version 3
-      # description, time's own parse error, and an overflow refused before
-      # time would panic.
+      # it: the features it was built with (FERRO_OPTIONS names the option
+      # set the check installed) and the last year they allow, a parse with
+      # time's ISO 8601 parser, a format with a version 3 description,
+      # time's own parse error, and an overflow refused before time would
+      # panic.
       t = Ferro::Time
+      chosen = ENV.fetch("FERRO_OPTIONS", "")[/(?<=time:)[^,]+/]
+      features = { nil => [], "large-dates" => %w[large-dates] }.fetch(chosen)
+      abort "built with \#{t::FEATURES}, not \#{features}" unless t::FEATURES == features
+      last = features.empty? ? 9999 : 999_999
+      abort "years end at \#{t::Date::MAX.year}, not \#{last}" unless t::Date::MAX.year == last
       at = t::OffsetDateTime.parse("2026-10-26T12:00:00.000Z", t::FormatDescription::WellKnown::Iso8601::DEFAULT)
       abort "time did not parse the date: \#{at}" unless at.unix_timestamp == 1_793_016_000
       day = t::FormatDescription.parse_owned(3, "[year]-[month]-[day]")

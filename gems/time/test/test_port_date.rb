@@ -16,8 +16,9 @@ require "test_helper"
 
 # time's own tests in <tt>tests/integration/date.rs</tt>, ported: each
 # method is the Rust test of the same name, with its cases. Cases that
-# need a feature this gem leaves off (large-dates) or a type it defers
-# (std's Duration) are left out, as the comments say.
+# need time's large-dates run only when the extension was built with it
+# (TimeSuite::LARGE_DATES); cases that need a type the gem defers (std's
+# Duration) are left out, as the comments say.
 class TestPortDate < Minitest::Test
   include TimeSuite
 
@@ -959,12 +960,12 @@ class TestPortDate < Minitest::Test
   # <tt>date.rs:893</tt>, +to_julian_day+.
   def test_to_julian_day
     [
+      *(LARGE_DATES ? [[date(-999_999, 1, 1), -363_521_074]] : []),
       [date(-9999, 1, 1), -1_930_999],
       [date(-4713, 11, 24), 0],
       [date(2000, 1, 1), 2_451_545],
       [date(2019, 1, 1), 2_458_485],
       [date(2019, 12, 31), 2_458_849],
-      # left out: large-dates year -999_999
     ].each do |date, expected|
       assert_case expected, date.to_julian_day
     end
@@ -973,13 +974,13 @@ class TestPortDate < Minitest::Test
   # <tt>date.rs:904</tt>, +from_julian_day+.
   def test_from_julian_day
     [
+      *(LARGE_DATES ? [[-363_521_074, date(-999_999, 1, 1)]] : []),
       [-1_930_999, date(-9999, 1, 1)],
       [0, date(-4713, 11, 24)],
       [2_451_545, date(2000, 1, 1)],
       [2_458_485, date(2019, 1, 1)],
       [2_458_849, date(2019, 12, 31)],
       [((2 ** 31) - 1), nil],
-      # left out: large-dates year -999_999
     ].each do |julian_day, expected|
       if expected.nil?
         assert_raises(T::Error::ComponentRange) { T::Date.from_julian_day(julian_day) }
@@ -1343,23 +1344,27 @@ class TestPortDate < Minitest::Test
     end
   end
 
+  # The last year a Date can hold in this build: 999,999 with
+  # large-dates, as time's tests run, and 9999 without it.
+  LAST_YEAR = LARGE_DATES ? 999_999 : 9999
+
   # <tt>date.rs:1286</tt>, +next_occurrence_overflow_test+: Rust's panic is
-  # RangeError here. Year +999999 needs large-dates, so the case moves to
-  # the same week before Date::MAX, 9999-12-25.
+  # RangeError here. It runs at +999999-12-25 with large-dates; without
+  # it, the case moves to the same week before Date::MAX, 9999-12-25.
   def test_next_occurrence_overflow_test
-    assert_raises(RangeError) { date(9999, 12, 25).next_occurrence(Weekday::Saturday) }
+    assert_raises(RangeError) { date(LAST_YEAR, 12, 25).next_occurrence(Weekday::Saturday) }
   end
 
-  # <tt>date.rs:1292</tt>, +prev_occurrence_overflow_test+, at -9999-01-07
-  # for -999999-01-07.
+  # <tt>date.rs:1292</tt>, +prev_occurrence_overflow_test+, at
+  # -999999-01-07 with large-dates and -9999-01-07 without it.
   def test_prev_occurrence_overflow_test
-    assert_raises(RangeError) { date(-9999, 1, 7).prev_occurrence(Weekday::Sunday) }
+    assert_raises(RangeError) { date(-LAST_YEAR, 1, 7).prev_occurrence(Weekday::Sunday) }
   end
 
   # <tt>date.rs:1298</tt>, +nth_next_occurrence_overflow_test+, at
-  # 9999-12-25 for +999999-12-25.
+  # +999999-12-25 with large-dates and 9999-12-25 without it.
   def test_nth_next_occurrence_overflow_test
-    assert_raises(RangeError) { date(9999, 12, 25).nth_next_occurrence(Weekday::Saturday, 1) }
+    assert_raises(RangeError) { date(LAST_YEAR, 12, 25).nth_next_occurrence(Weekday::Saturday, 1) }
   end
 
   # <tt>date.rs:1304</tt>, +nth_next_occurence_zeroth_occurence_test+.
@@ -1373,9 +1378,9 @@ class TestPortDate < Minitest::Test
   end
 
   # <tt>date.rs:1316</tt>, +nth_prev_occurrence_overflow_test+, at
-  # -9999-01-07 for -999999-01-07.
+  # -999999-01-07 with large-dates and -9999-01-07 without it.
   def test_nth_prev_occurrence_overflow_test
-    assert_raises(RangeError) { date(-9999, 1, 7).nth_prev_occurrence(Weekday::Sunday, 1) }
+    assert_raises(RangeError) { date(-LAST_YEAR, 1, 7).nth_prev_occurrence(Weekday::Sunday, 1) }
   end
 end
 

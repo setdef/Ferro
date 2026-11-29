@@ -568,7 +568,7 @@ module Ferro
       # === Example
       #
       #   datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
-      #   datetime.replace_date(Ferro::Time::Date::MIN).to_s # => "-9999-01-01 12:30:45.123456789"
+      #   datetime.replace_date(Ferro::Time::Date.from_calendar_date(2020, Ferro::Time::Month::January, 30)).to_s # => "2020-01-30 12:30:45.123456789"
       def replace_date(date)
         Native.plain_replace_date(self, date)
       end
@@ -585,7 +585,7 @@ module Ferro
       #
       #   datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
       #   datetime.replace_year(2020).year # => 2020
-      #   datetime.replace_year(10_000) # raises Ferro::Time::Error::ComponentRange
+      #   datetime.replace_year(1_000_000_000) # raises Ferro::Time::Error::ComponentRange
       def replace_year(year)
         Native.plain_replace(self, :replace_year, year)
       end

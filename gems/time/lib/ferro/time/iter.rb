@@ -331,7 +331,8 @@ module Ferro
         #
         #   t = Ferro::Time
         #   jan = ->(day) { t::Date.from_calendar_date(2019, t::Month::January, day) }
-        #   jan[1].iter_to(t::Date::MAX).reverse_each.first(2).map(&:to_s) # => ["9999-12-31", "9999-12-30"]
+        #   last = t::Date.from_calendar_date(9999, t::Month::December, 31)
+        #   jan[1].iter_to(last).reverse_each.first(2).map(&:to_s) # => ["9999-12-31", "9999-12-30"]
         def reverse_each
           return enum_for(:reverse_each) { len } unless block_given?
 

@@ -377,6 +377,25 @@ class TestErrors < Minitest::Test
     refute_equal E::Parse::ParseFromDescription.new("a"), E::Parse::ParseFromDescription.new("b")
   end
 
+  # With large-dates, time 0.3.55 gives every version 3 year a range of its
+  # own making (src/format_description/parse/format_item.rs:203-210), then
+  # refuses any range beside repr:last_two (:579-582, :591-594), so it
+  # refuses [year repr:last_two] at a byte index it never had. The gem
+  # answers as time does; a time release that changes it fails here.
+  def test_version_3_last_two_years_parse_as_time_parses_them
+    ["[year repr:last_two]", "[year base:iso_week repr:last_two]"].each do |description|
+      if LARGE_DATES
+        error = assert_raises(E::InvalidFormatDescription::InvalidModifierCombination, description) do
+          T::FormatDescription.parse_owned(3, description)
+        end
+        assert_equal "the `range` modifier is not valid at byte index 4294967295 when `repr:last_two` is used",
+          error.message
+      else
+        assert_equal "26", date(2026, 10, 26).format(T::FormatDescription.parse_owned(3, description)), description
+      end
+    end
+  end
+
   def test_a_wrong_version_is_refused
     [0, 4].each do |version|
       error = assert_raises(TypeError) { T::FormatDescription.parse_owned(version, "[year]") }

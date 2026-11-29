@@ -16,6 +16,14 @@ require "open3"
 class TestTimestamp < Minitest::Test
   include TimeSuite
 
+  # The last year this build holds: 999,999 with large-dates, 9999
+  # without it.
+  LAST_YEAR = LARGE_DATES ? 999_999 : 9999
+
+  # Seconds from 1970 to a ::Time past LAST_YEAR: about 1,270,000 years
+  # with large-dates, and 12,700 without it.
+  PAST_LAST_YEAR = LARGE_DATES ? 40_000_000_000_000 : 400_000_000_000
+
   # A Timestamp at +seconds+ and +nanoseconds+.
   private def ts(seconds, nanoseconds = 0)
     T::Timestamp.new(seconds, nanoseconds)
@@ -149,7 +157,7 @@ class TestTimestamp < Minitest::Test
     west = T::PlainDateTime::MAX.assume_offset(offset(-1))
     error = assert_raises(RangeError) { T::Timestamp.from(west) }
     assert_equal "local datetime out of valid range for `Timestamp`: ComponentRange { name: \"seconds\", is_conditional: false }", error.message
-    error = assert_raises(RangeError) { T::Timestamp.from(::Time.at(400_000_000_000)) }
+    error = assert_raises(RangeError) { T::Timestamp.from(::Time.at(PAST_LAST_YEAR)) }
     assert_equal "SystemTime value is out of valid range: ComponentRange { name: \"seconds\", is_conditional: false }", error.message
     assert_raises(RangeError) { T::Timestamp.from(::Time.at(-(2 ** 63), 5, :nsec)) }
     converting = "overflow converting `std::time::Duration` to `time::SignedDuration`: ConversionRange"
@@ -220,7 +228,7 @@ class TestTimestamp < Minitest::Test
         replace_nanosecond: [0, 7, 999_999_999, 1_000_000_000],
         replace_day: [1, 28, 31, 32],
         replace_ordinal: [1, 365, 366, 367],
-        replace_year: [-9999, 2000, 9999, 10_000],
+        replace_year: [-LAST_YEAR, 2000, LAST_YEAR, LAST_YEAR + 1],
       }.each do |name, values|
         values.each do |value|
           expected = begin
@@ -323,7 +331,7 @@ class TestTimestamp < Minitest::Test
 
   def test_try_from_refuses_a_local_date_time_whose_instant_leaves_the_range
     parsed = T::Parsing::Parsed.new
-    parsed.set_year(9999)
+    parsed.set_year(LAST_YEAR)
     parsed.set_month(Month::December)
     parsed.set_day(31)
     parsed.set_hour_24(23)

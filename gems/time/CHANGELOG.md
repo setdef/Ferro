@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `debug` on every error, answering time's `Debug` text for the error value it stands for, as Rust formats it, whether time raised it or Ruby built it; `nil` where no time value stands behind it, such as a panic or `Error::Format::StdIo`.
 - `eql?` and `hash` on `Error::ComponentRange`, the one error type time derives `Hash` on.
+- time's `large-dates` feature, chosen at install with Cargo's flag: `gem install ferro-time -- --features=large-dates`, or Bundler's `build.ferro-time` setting. Years then run from -999,999 to 999,999. `--features` without a list fails the install with a message saying how to write it.
+- `Ferro::Time::FEATURES`, the Cargo features the extension was built with: `[]` by default, `["large-dates"]` with it.
 
 ### Changed
 

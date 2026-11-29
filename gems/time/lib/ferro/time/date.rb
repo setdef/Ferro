@@ -20,8 +20,9 @@ module Ferro
     # carries a calendar reform setting, and accepts dates far outside the
     # range a Rust service will read back. A date you hand to a Rust program,
     # or read from one, follows time's rules instead: years from -9999 to
-    # 9999, every day in the proleptic Gregorian calendar, and errors that
-    # name the component out of range.
+    # 9999 (or -999,999 to 999,999 when installed with time's +large-dates+,
+    # Ferro::Time::FEATURES), every day in the proleptic Gregorian calendar,
+    # and errors that name the component out of range.
     #
     # A Date is time's +Date+, made and checked by time itself. Build one with
     # Date.from_calendar_date, Date.from_ordinal_date, Date.from_iso_week_date,
@@ -34,8 +35,9 @@ module Ferro
     # has no such conversion. Ruby's has its own uses; reach for this one when
     # the answer must match time's.
     #
-    # Mirrors time's +Date+ (<tt>src/date.rs</tt>). time's +large-dates+
-    # feature is off (plan 007, decision 2), so years run from -9999 to 9999.
+    # Mirrors time's +Date+ (<tt>src/date.rs</tt>). Years run from -9999 to
+    # 9999, or from -999,999 to 999,999 with time's +large-dates+ feature
+    # (<tt>src/date.rs:33-43</tt>), which an installer chooses (plan 022).
     #
     # === Examples
     #
@@ -165,11 +167,13 @@ module Ferro
         end
       end
 
-      # The minimum valid Date, January 1 of -9999. Mirrors time's
+      # The minimum valid Date, January 1 of -9999, or of -999,999 with
+      # +large-dates+. Mirrors time's
       # <tt>Date::MIN</tt> (<tt>src/date.rs:80-80</tt>).
       MIN = Native.date_constant(:MIN)
 
-      # The maximum valid Date, December 31 of 9999. Mirrors time's
+      # The maximum valid Date, December 31 of 9999, or of 999,999 with
+      # +large-dates+. Mirrors time's
       # <tt>Date::MAX</tt> (<tt>src/date.rs:86-88</tt>).
       MAX = Native.date_constant(:MAX)
 
@@ -571,7 +575,7 @@ module Ferro
       #
       #   date = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1)
       #   date.replace_year(2020).year # => 2020
-      #   date.replace_year(10_000) # raises Ferro::Time::Error::ComponentRange
+      #   date.replace_year(1_000_000_000) # raises Ferro::Time::Error::ComponentRange
       def replace_year(year)
         Native.date_replace(self, :replace_year, year)
       end

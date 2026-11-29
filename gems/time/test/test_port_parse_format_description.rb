@@ -23,10 +23,12 @@ require "test_helper"
 # FormatDescription.parse_borrowed(1, ...) here.
 #
 # time's tests run with every feature, +large-dates+ included; this gem
-# builds without it (plan 007, decision 2), and then time's parser builds
-# the standard-range year for <tt>[year]</tt> and for
-# <tt>range:extended</tt> alike (<tt>src/format_description/parse/format_item.rs:496-600</tt>).
-# Those cases expect the standard-range twin, which +STANDARD+ names.
+# builds without it unless installed with it (Ferro::Time::FEATURES), and
+# without it time's parser builds the standard-range year for
+# <tt>[year]</tt> and for <tt>range:extended</tt> alike
+# (<tt>src/format_description/parse/format_item.rs:496-600</tt>). Those
+# cases expect the extended-range year with large-dates, as time's tests
+# do, and its standard-range twin, which +STANDARD+ names, without it.
 class TestPortParseFormatDescription < Minitest::Test
   include TimeSuite
 
@@ -57,14 +59,20 @@ class TestPortParseFormatDescription < Minitest::Test
   IGNORE_COUNT = [1, 2, 3, 10, 100, 1_000].map { |count| [count, "count:#{count}"] }.freeze
   TRAILING_INPUT = [[M::TrailingInput::Prohibit, "trailing_input:prohibit"], [M::TrailingInput::Discard, "trailing_input:discard"]].freeze
 
-  # The year component time's parser builds without +large-dates+ for
-  # each extended-range one.
-  STANDARD = {
+  # The year component time's parser builds for each extended-range one
+  # in this build: itself with +large-dates+, and without it the
+  # standard-range twin each pair names.
+  STANDARD = (LARGE_DATES ? {} : {
     "CalendarYearFullExtendedRange" => "CalendarYearFullStandardRange",
     "IsoYearFullExtendedRange" => "IsoYearFullStandardRange",
     "CalendarYearCenturyExtendedRange" => "CalendarYearCenturyStandardRange",
     "IsoYearCenturyExtendedRange" => "IsoYearCenturyStandardRange",
-  }.freeze
+  }).freeze
+
+  # The component time's parser builds for <tt>[year]</tt> in versions 1
+  # and 2: CalendarYearFullExtendedRange, as time's tests expect, with
+  # +large-dates+, and CalendarYearFullStandardRange without it.
+  FULL_YEAR = STANDARD.fetch("CalendarYearFullExtendedRange", "CalendarYearFullExtendedRange")
 
   # Rust's +parse_with_modifiers!+ (<tt>parse_format_description.rs:176-190</tt>):
   # asserts that every combination of +axes+, written after +name+,
@@ -116,8 +124,7 @@ class TestPortParseFormatDescription < Minitest::Test
       ["[unix_timestamp]", C::UnixTimestampSecond.new(M::UnixTimestampSecond.default)],
       ["[weekday]", C::WeekdayLong.new(M::WeekdayLong.default)],
       ["[week_number]", C::WeekNumberIso.new(M::WeekNumberIso.default)],
-      # Rust: CalendarYearFullExtendedRange, with large-dates.
-      ["[year]", C::CalendarYearFullStandardRange.new(M::CalendarYearFullStandardRange.default)],
+      ["[year]", C.const_get(FULL_YEAR).new(M.const_get(FULL_YEAR).default)],
     ].each do |description, component|
       assert_equal [B::Component.new(component)], FD.parse_borrowed(2, description), description
     end
@@ -330,8 +337,7 @@ class TestPortParseFormatDescription < Minitest::Test
   end
 
   private def year
-    # Rust: CalendarYearFullExtendedRange, with large-dates.
-    O::Component.new(C::CalendarYearFullStandardRange.new(M::CalendarYearFullStandardRange.default))
+    O::Component.new(C.const_get(FULL_YEAR).new(M.const_get(FULL_YEAR).default))
   end
 
   # <tt>parse_format_description.rs:642</tt>, +optional+.
@@ -470,8 +476,7 @@ class TestPortParseFormatDescription < Minitest::Test
     component = -> (component) { B::Component.new(component) }
     literal = -> (text) { B::StringLiteral.new(text) }
     expected = [
-      # Rust: CalendarYearFullExtendedRange, with large-dates.
-      component[C::CalendarYearFullStandardRange.new(M::CalendarYearFullStandardRange.default.with_padding(M::Padding::Zero).with_sign_is_mandatory(false))],
+      component[C.const_get(FULL_YEAR).new(M.const_get(FULL_YEAR).default.with_padding(M::Padding::Zero).with_sign_is_mandatory(false))],
       literal["-"],
       component[C::MonthNumerical.new(M::MonthNumerical.default.with_padding(M::Padding::Zero))],
       literal["-"],

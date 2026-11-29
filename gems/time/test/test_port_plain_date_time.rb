@@ -16,8 +16,9 @@ require "test_helper"
 
 # time's own tests in <tt>tests/integration/plain_date_time.rs</tt>, ported: each
 # method is the Rust test of the same name, with its cases. Cases that
-# need a feature this gem leaves off (large-dates) or a type it defers
-# (std's Duration) are left out, as the comments say.
+# need time's large-dates run only when the extension was built with it
+# (TimeSuite::LARGE_DATES); cases that need a type the gem defers (std's
+# Duration) are left out, as the comments say.
 class TestPortPlainDateTime < Minitest::Test
   include TimeSuite
 
@@ -196,11 +197,11 @@ class TestPortPlainDateTime < Minitest::Test
   # <tt>plain_date_time.rs:128</tt>, +to_julian_day+.
   def test_to_julian_day
     [
+      *(LARGE_DATES ? [[datetime(-999_999, 1, 1), -363_521_074]] : []),
       [date(-4713, 11, 24).with_hms_nano(0, 0, 0, 0), 0],
       [date(2000, 1, 1).with_hms_nano(0, 0, 0, 0), 2_451_545],
       [date(2019, 1, 1).with_hms_nano(0, 0, 0, 0), 2_458_485],
       [date(2019, 12, 31).with_hms_nano(0, 0, 0, 0), 2_458_849],
-      # left out: large-dates year -999_999
     ].each do |datetime, expected|
       assert_case expected, datetime.to_julian_day
     end

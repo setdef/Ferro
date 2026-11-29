@@ -67,7 +67,7 @@ class TestRactor < Minitest::Test
 
     assert_equal [true] * 12, result.first
     assert_equal [
-      "-9999-01-01",
+      LARGE_DATES ? "-999999-01-01" : "-9999-01-01",
       "1d",
       "1970",
       "this Iso8601 configuration formats date components, but this type cannot provide them",

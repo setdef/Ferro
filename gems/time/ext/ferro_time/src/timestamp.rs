@@ -679,7 +679,11 @@ mod tests {
         let max = instant(Timestamp::MAX.as_seconds(), 999_999_999).expect("held");
         assert_eq!(
             timestamp_from_system(max).expect("in range").as_seconds(),
-            253_402_300_799
+            if cfg!(feature = "large-dates") {
+                time::UtcDateTime::MAX.unix_timestamp()
+            } else {
+                253_402_300_799
+            }
         );
         let past = instant(Timestamp::MAX.as_seconds() + 1, 0).expect("held");
         assert!(timestamp_from_system(past).is_err());

@@ -16,8 +16,9 @@ require "test_helper"
 
 # time's own tests in <tt>tests/integration/offset_date_time.rs</tt>, ported: each
 # method is the Rust test of the same name, with its cases. Cases that
-# need a feature this gem leaves off (large-dates) or a type it defers
-# (std's Duration) are left out, as the comments say.
+# need time's large-dates run only when the extension was built with it
+# (TimeSuite::LARGE_DATES); cases that need a type the gem defers (std's
+# Duration) are left out, as the comments say.
 class TestPortOffsetDateTime < Minitest::Test
   include TimeSuite
 
@@ -135,12 +136,11 @@ class TestPortOffsetDateTime < Minitest::Test
   end
 
   # <tt>offset_date_time.rs:112</tt>, +checked_to_utc+. The years past
-  # ±9999 need large-dates:
-  #   datetime!(+999999-12-31 23:59:59 -1), None
-  #   datetime!(-999999-01-01 00:00:00 +1), None
+  # ±9999 run only with large-dates.
   def test_checked_to_utc
     [
       [odt(2000, 1, 1, 0, 0, 0, 0, offset(1)), 1999],
+      *(LARGE_DATES ? [[odt(999_999, 12, 31, 23, 59, 59, 0, offset(-1)), nil], [odt(-999_999, 1, 1, 0, 0, 0, 0, offset(1)), nil]] : []),
       [T::PlainDateTime::MAX.assume_offset(offset(-1)), nil],
       [T::PlainDateTime::MIN.assume_offset(offset(1)), nil],
     ].each do |input, expected|
@@ -344,11 +344,11 @@ class TestPortOffsetDateTime < Minitest::Test
   # <tt>offset_date_time.rs:270</tt>, +to_julian_day+.
   def test_to_julian_day
     [
+      *(LARGE_DATES ? [[odt(-999_999, 1, 1, 0, 0, 0, 0, T::UtcOffset::UTC), -363_521_074]] : []),
       [date(-4713, 11, 24).with_hms_nano(0, 0, 0, 0).assume_offset(T::UtcOffset::UTC), 0],
       [date(2000, 1, 1).with_hms_nano(0, 0, 0, 0).assume_offset(T::UtcOffset::UTC), 2_451_545],
       [date(2019, 1, 1).with_hms_nano(0, 0, 0, 0).assume_offset(T::UtcOffset::UTC), 2_458_485],
       [date(2019, 12, 31).with_hms_nano(0, 0, 0, 0).assume_offset(T::UtcOffset::UTC), 2_458_849],
-      # left out: large-dates year -999_999
     ].each do |input, expected|
       assert_case expected, input.to_julian_day
     end
@@ -760,7 +760,7 @@ class TestPortOffsetDateTime < Minitest::Test
       [date(2019, 1, 1).with_hms_nano(0, 0, 0, 0).assume_offset(T::UtcOffset::UTC), date(2019, 1, 2).with_hms_nano(0, 0, 0, 0).assume_offset(T::UtcOffset::UTC), Duration.days(-1)],
       [date(2020, 1, 1).with_hms_nano(0, 0, 0, 0).assume_offset(T::UtcOffset::UTC), date(2019, 12, 31).with_hms_nano(0, 0, 0, 0).assume_offset(T::UtcOffset::UTC), Duration.days(1)],
       [date(2019, 12, 31).with_hms_nano(0, 0, 0, 0).assume_offset(T::UtcOffset::UTC), date(2020, 1, 1).with_hms_nano(0, 0, 0, 0).assume_offset(T::UtcOffset::UTC), Duration.days(-1)],
-      # left out: large-dates year +999_999
+      *(LARGE_DATES ? [[odt(999_999, 12, 31, 23, 59, 59, 999_999_999, offset(-23, -59, -59)), odt(-999_999, 1, 1, 0, 0, 0, 0, offset(23, 59, 59)), Duration.new(63_113_872_550_397, 999_999_999)]] : []),
     ].each do |a, b, expected|
       assert_case expected, a - b
     end
@@ -864,6 +864,45 @@ class TestPortOffsetDateTime < Minitest::Test
     end
   end
 
+  # The large-dates cases of <tt>offset_date_time.rs:1114-1129</tt>
+  # (+checked_add_duration+) for a +sign+ of 1, and of
+  # <tt>offset_date_time.rs:1159-1174</tt> (+checked_sub_duration+), whose
+  # durations are the same negated, for -1: each steps past ±999,999 and
+  # is +None+, and a zero duration at either end leaves the value as it
+  # is.
+  private def large_checked_cases(sign)
+    first = odt(-999_999, 1, 1, 0, 0, 0, 0, T::UtcOffset::UTC)
+    last = odt(999_999, 12, 31, 23, 59, 59, 999_999_999, T::UtcOffset::UTC)
+    first_ten = odt(-999_999, 1, 1, 0, 0, 0, 0, offset(10))
+    last_ten = odt(999_999, 12, 31, 23, 59, 59, 999_999_999, offset(-10))
+    [
+      [first, Duration.nanoseconds(-sign), nil],
+      [first, sign.positive? ? Duration::MIN : Duration::MAX, nil],
+      [odt(-999_990, 1, 1, 0, 0, 0, 0, T::UtcOffset::UTC), Duration.weeks(-530 * sign), nil],
+      [last, Duration.nanoseconds(sign), nil],
+      [last, sign.positive? ? Duration::MAX : Duration::MIN, nil],
+      [odt(999_990, 12, 31, 23, 59, 59, 999_999_999, T::UtcOffset::UTC), Duration.weeks(530 * sign), nil],
+      [last_ten, Duration::ZERO, last_ten],
+      [first_ten, Duration::ZERO, first_ten],
+    ]
+  end
+
+  # The large-dates cases of <tt>offset_date_time.rs:1186-1197</tt>
+  # (+saturating_add_duration+) for a +sign+ of 1, and of
+  # <tt>offset_date_time.rs:1209-1220</tt> (+saturating_sub_duration+),
+  # whose durations are the same negated, for -1: at ±999,999 each
+  # saturates to the value it started from.
+  private def large_saturating_cases(sign)
+    first = odt(-999_999, 1, 1, 0, 0, 0, 0, offset(10))
+    last = odt(999_999, 12, 31, 23, 59, 59, 999_999_999, offset(10))
+    [
+      [first, Duration.days(-10 * sign), first],
+      [last, Duration.days(10 * sign), last],
+      [first, Duration::ZERO, first],
+      [last, Duration::ZERO, last],
+    ]
+  end
+
   # <tt>offset_date_time.rs:1130</tt>, +checked_add_duration+.
   def test_checked_add_duration
     [
@@ -875,14 +914,7 @@ class TestPortOffsetDateTime < Minitest::Test
       [date(2021, 10, 25).with_hms_nano(14, 1, 53, 450000000).assume_offset(T::UtcOffset::UTC), Duration.seconds(-4), date(2021, 10, 25).with_hms_nano(14, 1, 49, 450000000).assume_offset(T::UtcOffset::UTC)],
       [date(2021, 10, 25).with_hms_nano(14, 1, 53, 450000000).assume_offset(T::UtcOffset::UTC), Duration.days(-2), date(2021, 10, 23).with_hms_nano(14, 1, 53, 450000000).assume_offset(T::UtcOffset::UTC)],
       [date(2021, 10, 25).with_hms_nano(14, 1, 53, 450000000).assume_offset(T::UtcOffset::UTC), Duration.weeks(-1), date(2021, 10, 18).with_hms_nano(14, 1, 53, 450000000).assume_offset(T::UtcOffset::UTC)],
-      # left out: large-dates year -999_999
-      # left out: large-dates year -999_999
-      # left out: large-dates year -999_990
-      # left out: large-dates year +999_999
-      # left out: large-dates year +999_999
-      # left out: large-dates year +999_990
-      # left out: large-dates year +999_999
-      # left out: large-dates year -999_999
+      *(LARGE_DATES ? large_checked_cases(1) : []),
     ].each do |input, duration, expected|
       assert_case expected, input.checked_add(duration)
     end
@@ -899,14 +931,7 @@ class TestPortOffsetDateTime < Minitest::Test
       [date(2021, 10, 25).with_hms_nano(14, 1, 53, 450000000).assume_offset(T::UtcOffset::UTC), Duration.seconds(4), date(2021, 10, 25).with_hms_nano(14, 1, 49, 450000000).assume_offset(T::UtcOffset::UTC)],
       [date(2021, 10, 25).with_hms_nano(14, 1, 53, 450000000).assume_offset(T::UtcOffset::UTC), Duration.days(2), date(2021, 10, 23).with_hms_nano(14, 1, 53, 450000000).assume_offset(T::UtcOffset::UTC)],
       [date(2021, 10, 25).with_hms_nano(14, 1, 53, 450000000).assume_offset(T::UtcOffset::UTC), Duration.weeks(1), date(2021, 10, 18).with_hms_nano(14, 1, 53, 450000000).assume_offset(T::UtcOffset::UTC)],
-      # left out: large-dates year -999_999
-      # left out: large-dates year -999_999
-      # left out: large-dates year -999_990
-      # left out: large-dates year +999_999
-      # left out: large-dates year +999_999
-      # left out: large-dates year +999_990
-      # left out: large-dates year +999_999
-      # left out: large-dates year -999_999
+      *(LARGE_DATES ? large_checked_cases(-1) : []),
     ].each do |input, duration, expected|
       assert_case expected, input.checked_sub(duration)
     end
@@ -917,10 +942,7 @@ class TestPortOffsetDateTime < Minitest::Test
     [
       [date(2021, 11, 12).with_hms_nano(17, 47, 0, 0).assume_offset(offset(10, 0, 0)), Duration.days(2), date(2021, 11, 14).with_hms_nano(17, 47, 0, 0).assume_offset(offset(10, 0, 0))],
       [date(2021, 11, 12).with_hms_nano(17, 47, 0, 0).assume_offset(offset(10, 0, 0)), Duration.days(-2), date(2021, 11, 10).with_hms_nano(17, 47, 0, 0).assume_offset(offset(10, 0, 0))],
-      # left out: large-dates year -999999
-      # left out: large-dates year +999999
-      # left out: large-dates year -999999
-      # left out: large-dates year +999999
+      *(LARGE_DATES ? large_saturating_cases(1) : []),
     ].each do |input, duration, expected|
       assert_case expected, input.saturating_add(duration)
     end
@@ -931,10 +953,7 @@ class TestPortOffsetDateTime < Minitest::Test
     [
       [date(2021, 11, 12).with_hms_nano(17, 47, 0, 0).assume_offset(offset(10, 0, 0)), Duration.days(2), date(2021, 11, 10).with_hms_nano(17, 47, 0, 0).assume_offset(offset(10, 0, 0))],
       [date(2021, 11, 12).with_hms_nano(17, 47, 0, 0).assume_offset(offset(10, 0, 0)), Duration.days(-2), date(2021, 11, 14).with_hms_nano(17, 47, 0, 0).assume_offset(offset(10, 0, 0))],
-      # left out: large-dates year -999999
-      # left out: large-dates year +999999
-      # left out: large-dates year -999999
-      # left out: large-dates year +999999
+      *(LARGE_DATES ? large_saturating_cases(-1) : []),
     ].each do |input, duration, expected|
       assert_case expected, input.saturating_sub(duration)
     end

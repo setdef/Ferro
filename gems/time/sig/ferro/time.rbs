@@ -4,6 +4,7 @@
 module Ferro
   module Time
     VERSION: String
+    FEATURES: Array[String]
     PrimitiveDateTime: singleton(PlainDateTime)
     Duration: singleton(SignedDuration)
 
@@ -14,6 +15,7 @@ module Ferro
                             | [Symbol, Object]
 
     module Native
+      def self.features: () -> Array[String]
       def self.date_eq: (Date left, Date right) -> bool
       def self.date_hash: (Date value) -> Integer
       def self.date_display: (Date value) -> String

@@ -16,8 +16,9 @@ require "test_helper"
 
 # time's own tests in <tt>tests/integration/formatting.rs</tt>, ported: each
 # method is the Rust test of the same name, with its cases. Cases that
-# need a feature this gem leaves off (large-dates) or a type it defers
-# (std's Duration) are left out, as the comments say.
+# need time's large-dates run only when the extension was built with it
+# (TimeSuite::LARGE_DATES); cases that need a type the gem defers (std's
+# Duration) are left out, as the comments say.
 class TestPortFormatting < Minitest::Test
   include TimeSuite
 
@@ -118,6 +119,18 @@ class TestPortFormatting < Minitest::Test
     end
   end
 
+  # The large-dates cases of <tt>formatting.rs:79-107</tt>
+  # (+iso_8601_odt+): year -123,456 in six digits, by each date kind.
+  private def large_iso_8601_odt_cases
+    value = odt(-123_456, 1, 2, 3, 4, 5, 0, T::UtcOffset::UTC)
+    six = Iso8601::Config::DEFAULT.set_year_is_six_digits(true)
+    [
+      [value, Iso8601.new(six), "-123456-01-02T03:04:05.000000000Z"],
+      [value, Iso8601.new(Iso8601::Config::DEFAULT.set_date_kind(Iso8601::DateKind::Ordinal).set_year_is_six_digits(true)), "-123456-002T03:04:05.000000000Z"],
+      [value, Iso8601.new(Iso8601::Config::DEFAULT.set_date_kind(Iso8601::DateKind::Week).set_year_is_six_digits(true)), "-123456-W01-4T03:04:05.000000000Z"],
+    ]
+  end
+
   # <tt>formatting.rs:183</tt>, +iso_8601_odt+.
   def test_iso_8601_odt
     [
@@ -132,12 +145,20 @@ class TestPortFormatting < Minitest::Test
       [date(2021, 1, 2).with_hms_nano(3, 4, 5, 0).assume_offset(T::UtcOffset::UTC), Iso8601.new(Iso8601::Config::DEFAULT.set_date_kind(Iso8601::DateKind::Ordinal)), "2021-002T03:04:05.000000000Z"],
       [date(2021, 1, 2).with_hms_nano(3, 4, 5, 0).assume_offset(T::UtcOffset::UTC), Iso8601.new(Iso8601::Config::DEFAULT.set_date_kind(Iso8601::DateKind::Week)), "2020-W53-6T03:04:05.000000000Z"],
       [date(2026, 3, 23).with_hms_nano(9, 27, 3, 631670000).assume_offset(T::UtcOffset::UTC), Iso8601.new(Iso8601::Config::DEFAULT.set_time_precision(Iso8601::TimePrecision::Second.new(decimal_digits: 6))), "2026-03-23T09:27:03.631670Z"],
-      # left out: large-dates year -123_456
-      # left out: large-dates year -123_456
-      # left out: large-dates year -123_456
+      *(LARGE_DATES ? large_iso_8601_odt_cases : []),
     ].each do |value, format, expected|
       assert_case expected, value.format(format)
     end
+  end
+
+  # The large-dates cases of <tt>formatting.rs:192-202</tt>
+  # (+iso_8601_invalid+): year 10,000 in four digits, by each date kind.
+  private def large_iso_8601_invalid_cases
+    [
+      [date(10_000, 1, 1).midnight.assume_utc, Iso8601::DEFAULT, "year"],
+      [T::Date.from_iso_week_date(10_000, 1, Weekday::Monday).midnight.assume_utc, Iso8601.new(Iso8601::Config::DEFAULT.set_date_kind(Iso8601::DateKind::Week)), "year"],
+      [T::Date.from_ordinal_date(10_000, 1).midnight.assume_utc, Iso8601.new(Iso8601::Config::DEFAULT.set_date_kind(Iso8601::DateKind::Ordinal)), "year"],
+    ]
   end
 
   # <tt>formatting.rs:213</tt>, +iso_8601_invalid+.
@@ -145,9 +166,7 @@ class TestPortFormatting < Minitest::Test
     [
       [date(2021, 1, 2).with_hms_nano(3, 4, 5, 0).assume_offset(offset(0, 0, 1)), Iso8601::DEFAULT, "offset_second"],
       [date(2021, 1, 2).with_hms_nano(3, 4, 5, 0).assume_offset(offset(0, 1, 0)), Iso8601.new(Iso8601::Config::DEFAULT.set_offset_precision(Iso8601::OffsetPrecision::Hour)), "offset_minute"],
-      # left out: large-dates year +10_000
-      # left out: large-dates year +10_000
-      # left out: large-dates year +10_000
+      *(LARGE_DATES ? large_iso_8601_invalid_cases : []),
     ].each do |value, format, component|
       error = assert_raises(T::Error::Format::InvalidComponent) { value.format(format) }
       assert_equal component, error.to_a.first
@@ -239,41 +258,65 @@ class TestPortFormatting < Minitest::Test
     end
   end
 
-  # <tt>formatting.rs:373</tt>, +format_date+.
+  # <tt>formatting.rs:373</tt>, +format_date+, in version 1, as time's
+  # <tt>fd!</tt> makes it: with large-dates, version 3 gives
+  # <tt>[year]</tt> <tt>range:standard</tt> unless told otherwise, and
+  # then refuses <tt>[year repr:last_two]</tt> for having a +range+
+  # (<tt>src/format_description/parse/format_item.rs:203-210</tt>,
+  # <tt>579-582</tt>). The +range+ cases run only with large-dates, which
+  # the modifier needs.
   def test_format_date
     [
-      [fd("[day]"), "31"],
-      [fd("[month]"), "12"],
-      [fd("[month repr:short]"), "Dec"],
-      [fd("[month repr:long]"), "December"],
-      [fd("[ordinal]"), "365"],
-      [fd("[weekday]"), "Tuesday"],
-      [fd("[weekday repr:short]"), "Tue"],
-      [fd("[weekday repr:sunday]"), "3"],
-      [fd("[weekday repr:sunday one_indexed:false]"), "2"],
-      [fd("[weekday repr:monday]"), "2"],
-      [fd("[weekday repr:monday one_indexed:false]"), "1"],
-      [fd("[week_number]"), "01"],
-      [fd("[week_number padding:none]"), "1"],
-      [fd("[week_number padding:space]"), " 1"],
-      [fd("[week_number repr:sunday]"), "52"],
-      [fd("[week_number repr:monday]"), "52"],
-      [fd("[year]"), "2019"],
-      [fd("[year base:iso_week]"), "2020"],
-      [fd("[year sign:mandatory]"), "+2019"],
-      [fd("[year base:iso_week sign:mandatory]"), "+2020"],
-      [fd("[year repr:century]"), "20"],
-      [fd("[year repr:last_two]"), "19"],
-      [fd("[year base:iso_week repr:last_two]"), "20"],
-      # left out: large-dates range modifier
-      # left out: large-dates range modifier
-      # left out: large-dates range modifier
+      [fd1("[day]"), "31"],
+      [fd1("[month]"), "12"],
+      [fd1("[month repr:short]"), "Dec"],
+      [fd1("[month repr:long]"), "December"],
+      [fd1("[ordinal]"), "365"],
+      [fd1("[weekday]"), "Tuesday"],
+      [fd1("[weekday repr:short]"), "Tue"],
+      [fd1("[weekday repr:sunday]"), "3"],
+      [fd1("[weekday repr:sunday one_indexed:false]"), "2"],
+      [fd1("[weekday repr:monday]"), "2"],
+      [fd1("[weekday repr:monday one_indexed:false]"), "1"],
+      [fd1("[week_number]"), "01"],
+      [fd1("[week_number padding:none]"), "1"],
+      [fd1("[week_number padding:space]"), " 1"],
+      [fd1("[week_number repr:sunday]"), "52"],
+      [fd1("[week_number repr:monday]"), "52"],
+      [fd1("[year]"), "2019"],
+      [fd1("[year base:iso_week]"), "2020"],
+      [fd1("[year sign:mandatory]"), "+2019"],
+      [fd1("[year base:iso_week sign:mandatory]"), "+2020"],
+      [fd1("[year repr:century]"), "20"],
+      [fd1("[year repr:last_two]"), "19"],
+      [fd1("[year base:iso_week repr:last_two]"), "20"],
+      *(LARGE_DATES ? [[fd1("[year range:standard]"), "2019"], [fd1("[year range:standard repr:century]"), "20"], [fd1("[year range:standard repr:last_two]"), "19"]] : []),
     ].each do |description, output|
       assert_equal output, date(2019, 12, 31).format(description)
       out = +""
       date(2019, 12, 31).format_into(out, description)
       assert_equal output, out
     end
+  end
+
+  # <tt>formatting.rs:399</tt>, +format_date_err+, which needs
+  # large-dates for year 10,000 and the +range+ modifier.
+  def test_format_date_err
+    skip "year 10,000 and the range modifier need large-dates" unless LARGE_DATES
+
+    [
+      [date(10_000, 1, 1), fd1("[year range:standard]"), "year"],
+      [date(10_000, 1, 1), fd1("[year repr:century range:standard]"), "year"],
+    ].each do |value, description, component|
+      error = assert_raises(T::Error::Format::ComponentRange) { value.format(description) }
+      assert_equal component, error.to_a.first.name
+    end
+  end
+
+  # A version 1 description, as time's <tt>format_description!</tt> makes
+  # by default.
+  private def fd1(text)
+    T::FormatDescription.parse_borrowed(1, text)
   end
 
   # <tt>formatting.rs:419</tt>, +display_date+.
@@ -283,10 +326,7 @@ class TestPortFormatting < Minitest::Test
       [date(2019, 12, 31), "2019-12-31"],
       [date(-4713, 11, 24), "-4713-11-24"],
       [date(-1, 1, 1), "-0001-01-01"],
-      # left out: large-dates year +10_000
-      # left out: large-dates year +100_000
-      # left out: large-dates year -10_000
-      # left out: large-dates year -100_000
+      *(LARGE_DATES ? [[date(10_000, 1, 1), "+10000-01-01"], [date(100_000, 1, 1), "+100000-01-01"], [date(-10_000, 1, 1), "-10000-01-01"], [date(-100_000, 1, 1), "-100000-01-01"]] : []),
     ].each do |value, expected|
       assert_equal expected, value.to_s
     end

@@ -17,9 +17,10 @@ to the maintainer's later word.
 
 The sorting is built: every gem's `Cargo.toml` follows it. Choosing at
 install is built for ferro-rfd, which offers rfd's GTK backends
-([plan 021](../plan/021.md), decision 3); the repository's tasks serve any
-gem that offers a feature, and ferro-time's `large-dates` is next. Every
-other gem builds its crate's defaults plus its built-in features.
+([plan 021](../plan/021.md), decision 3), and for ferro-time, which
+offers time's `large-dates` ([plan 022](../plan/022.md)); the
+repository's tasks serve any gem that offers a feature. Every other gem
+builds its crate's defaults plus its built-in features.
 
 ## Built in, dropped, or offered
 

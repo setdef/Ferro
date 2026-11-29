@@ -15,11 +15,15 @@ class TestParsed < Minitest::Test
   Parsed = T::Parsing::Parsed
   FD = T::FormatDescription
 
+  # The last year this build holds: 999,999 with large-dates, 9999
+  # without it.
+  LAST_YEAR = LARGE_DATES ? 999_999 : 9999
+
   def test_a_setter_answers_true_or_nil
     parsed = Parsed.new
-    assert_equal true, parsed.set_year(9999)
-    assert_nil parsed.set_year(10_000), "past the year range time builds without large-dates"
-    assert_equal 9999, parsed.year
+    assert_equal true, parsed.set_year(LAST_YEAR)
+    assert_nil parsed.set_year(LAST_YEAR + 1), "past the year range of this build"
+    assert_equal LAST_YEAR, parsed.year
     assert_nil parsed.set_minute(60)
     assert_nil parsed.minute
   end
@@ -176,15 +180,19 @@ class TestParsed < Minitest::Test
   # time's TryFrom<Parsed> for UtcDateTime calls the panicking to_utc
   # (src/parsing/parsed.rs:1336-1341); the gem refuses first, with
   # to_utc's message, at both ends of the range (plan 009, decision 19).
+  # With large-dates the years run to six digits, which version 3 reads
+  # only with <tt>range:extended</tt>, and then with a sign.
   def test_a_utc_date_time_past_the_range_is_refused_with_times_message
-    fd = FD.parse_owned(3, "[year]-[month]-[day] [hour]:[minute] [offset_hour sign:mandatory]")
-    [["9999-12-31 23:00 -05", 9999, 12, 31, 23, -5], ["-9999-01-01 00:00 +05", -9999, 1, 1, 0, 5]].each do |input, year, month, day, hour, offset|
+    year_text = LARGE_DATES ? "[year range:extended]" : "[year]"
+    fd = FD.parse_owned(3, "#{year_text}-[month]-[day] [hour]:[minute] [offset_hour sign:mandatory]")
+    last = LARGE_DATES ? "+999999" : "9999"
+    [["#{last}-12-31 23:00 -05", LAST_YEAR, 12, 31, 23, -5], ["-#{LAST_YEAR}-01-01 00:00 +05", -LAST_YEAR, 1, 1, 0, 5]].each do |input, year, month, day, hour, offset|
       parsed = Parsed.new.with_year(year).with_month(Month.try_from(month)).with_day(day).with_hour_24(hour).with_minute(0).with_offset_hour(offset)
       [
         -> { T::UtcDateTime.try_from(parsed) },
         -> { T::UtcDateTime.parse(input, fd) },
         -> { T::UtcDateTime.parse_with_defaults(input, fd, Parsed.new) },
-        -> { T::UtcDateTime.parse_with_defaults(input[0..-5], FD.parse_owned(3, "[year]-[month]-[day] [hour]:[minute]"), Parsed.new.with_offset_hour(offset)) },
+        -> { T::UtcDateTime.parse_with_defaults(input[0..-5], FD.parse_owned(3, "#{year_text}-[month]-[day] [hour]:[minute]"), Parsed.new.with_offset_hour(offset)) },
       ].each do |call|
         error = assert_raises(RangeError, input) { call.call }
         assert_equal "local datetime out of valid range", error.message
@@ -192,9 +200,16 @@ class TestParsed < Minitest::Test
       assert_equal T::OffsetDateTime.try_from(parsed), T::OffsetDateTime.parse(input, fd)
     end
     rfc = FD::WellKnown::Rfc3339
-    ["9999-12-31T23:00:00-05:00", "9999-12-31T23:59:60-05:00"].each do |input|
-      error = assert_raises(RangeError, input) { T::UtcDateTime.parse(input, rfc) }
-      assert_equal "local datetime out of valid range", error.message
+    if LARGE_DATES
+      # RFC 3339 writes four-digit years, which end short of large-dates'
+      # range, so its last one converts.
+      assert_equal T::UtcDateTime.new(T::Date.from_calendar_date(10_000, Month::January, 1), T::Time.from_hms(4, 0, 0)),
+        T::UtcDateTime.parse("9999-12-31T23:00:00-05:00", rfc)
+    else
+      ["9999-12-31T23:00:00-05:00", "9999-12-31T23:59:60-05:00"].each do |input|
+        error = assert_raises(RangeError, input) { T::UtcDateTime.parse(input, rfc) }
+        assert_equal "local datetime out of valid range", error.message
+      end
     end
     assert_equal T::UtcDateTime.new(T::Date.from_calendar_date(9999, Month::December, 31), T::Time.from_hms(23, 0, 0)),
       T::UtcDateTime.parse("9999-12-31T18:00:00-05:00", rfc)
@@ -202,9 +217,14 @@ class TestParsed < Minitest::Test
     assert_equal T::UtcDateTime.parse("2016-12-31T23:59:59.999999999Z", rfc), T::UtcDateTime.parse("2016-12-31T23:59:60Z", rfc)
   end
 
+  # Without large-dates, RFC 3339's last year ends the range, and the
+  # gem refuses this leap second for the range before time's to_utc
+  # panics. With large-dates the year is in range, and time refuses the
+  # leap second itself, for not falling at the end of a UTC minute.
   def test_a_refused_leap_second_prints_no_panic
+    refusal = LARGE_DATES ? T::Error::Parse::TryFromParsed::ComponentRange : RangeError
     _, err = capture_subprocess_io do
-      assert_raises(RangeError) { T::UtcDateTime.parse("9999-12-31T23:59:60-05:00", FD::WellKnown::Rfc3339) }
+      assert_raises(refusal) { T::UtcDateTime.parse("9999-12-31T23:59:60-05:00", FD::WellKnown::Rfc3339) }
     end
     assert_empty err
   end

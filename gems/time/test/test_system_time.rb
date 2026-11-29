@@ -115,15 +115,17 @@ class TestSystemTime < Minitest::Test
   end
 
   # time's From<SystemTime> panics past its range; the gem refuses first
-  # with time's message.
+  # with time's message. About 12,700 years from 1970 passes year 9999,
+  # and about 1,270,000 years passes year 999,999 of large-dates.
   def test_a_ruby_time_past_time_s_years_raises_range_error
-    error = assert_raises(RangeError) { T::OffsetDateTime.from(::Time.at(400_000_000_000)) }
+    seconds = LARGE_DATES ? 40_000_000_000_000 : 400_000_000_000
+    error = assert_raises(RangeError) { T::OffsetDateTime.from(::Time.at(seconds)) }
     assert_equal "overflow adding duration to date", error.message
-    error = assert_raises(RangeError) { T::UtcDateTime.from(::Time.at(-400_000_000_000)) }
+    error = assert_raises(RangeError) { T::UtcDateTime.from(::Time.at(-seconds)) }
     # Before 1601 std refuses first on Windows (see above).
     expected = Gem.win_platform? ? "overflow when subtracting duration from `SystemTime`" : "overflow subtracting duration from date"
     assert_equal expected, error.message
-    assert_raises(RangeError) { T::OffsetDateTime::UNIX_EPOCH == ::Time.at(400_000_000_000) }
+    assert_raises(RangeError) { T::OffsetDateTime::UNIX_EPOCH == ::Time.at(seconds) }
     assert_raises(TypeError) { T::OffsetDateTime.from(1_546_345_845) }
   end
 

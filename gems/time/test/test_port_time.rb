@@ -16,8 +16,9 @@ require "test_helper"
 
 # time's own tests in <tt>tests/integration/time.rs</tt>, ported: each
 # method is the Rust test of the same name, with its cases. Cases that
-# need a feature this gem leaves off (large-dates) or a type it defers
-# (std's Duration) are left out, as the comments say.
+# need time's large-dates run only when the extension was built with it
+# (TimeSuite::LARGE_DATES); cases that need a type the gem defers (std's
+# Duration) are left out, as the comments say.
 class TestPortTime < Minitest::Test
   include TimeSuite
 

@@ -21,7 +21,8 @@ module Ferro
     # stores, orders, and subtracts instants, and rarely names their dates,
     # does less work than with a UtcDateTime. It ranges over the same
     # instants as UtcDateTime, from <tt>-9999-01-01 0:00</tt> to
-    # <tt>9999-12-31 23:59:59.999999999</tt>.
+    # <tt>9999-12-31 23:59:59.999999999</tt>, or over years -999,999 to
+    # 999,999 with time's +large-dates+ feature.
     #
     # Build one with Timestamp.new, a <tt>from_*</tt> constructor,
     # Timestamp.now, or Timestamp.from a UtcDateTime, an OffsetDateTime, or

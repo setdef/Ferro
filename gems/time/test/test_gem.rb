@@ -24,23 +24,41 @@ class TestGem < Minitest::Test
 
   # The features doc/contributors/design/cargo-features.md builds in are on,
   # the ones it drops (serde, rand, quickcheck) are off, and large-dates is
-  # off (plan 007, decision 2).
-  def test_the_manifest_pins_that_time_without_large_dates
+  # the gem's own feature, forwarding to time's, which an installer
+  # chooses (plan 022).
+  def test_the_manifest_pins_that_time_and_offers_large_dates
     manifest = File.read(File.join(ROOT, "ext/ferro_time/Cargo.toml"))
     time = manifest[/^time = .*$/]
+    table = manifest[/^\[features\]\n(.*?)\n\n/m, 1].lines(chomp: true)
 
     assert_includes time, %(version = "=#{locked('time')}")
     assert_includes time,
       %(features = ["std", "formatting", "parsing", "local-offset", "macros"])
     refute_includes time, "large-dates"
+    assert_equal ['large-dates = ["time/large-dates"]'], table
     refute_includes File.read(File.join(ROOT, "Cargo.lock")), %(name = "rand")
   end
 
-  # Years past 9999 are refused, as time builds without large-dates.
-  def test_years_run_from_minus_9999_to_9999
-    assert_equal [-9999, 9999], [Ferro::Time::Date::MIN.year, Ferro::Time::Date::MAX.year]
+  # The build reports what the repository's compile chose: time's default
+  # unless FERRO_OPTIONS names the gem's large-dates set
+  # (tasks/ferro_gems.rb), so a build fails here when its options leak
+  # into the default, or never reach Cargo.
+  def test_the_build_reports_the_features_it_was_compiled_with
+    set = ENV.fetch("FERRO_OPTIONS", "").split(",").map(&:strip).find { |each| each.start_with?("time:") }
+    expected = { nil => [], "time:large-dates" => %w[large-dates] }.fetch(set)
+
+    assert_equal expected, Ferro::Time::FEATURES
+    assert_predicate Ferro::Time::FEATURES, :frozen?
+    assert(Ferro::Time::FEATURES.all?(&:frozen?))
+  end
+
+  # Years run to 9999 in time's default build and to 999,999 with
+  # large-dates (src/date.rs:33-43).
+  def test_years_run_as_far_as_the_build_allows
+    limit = TimeSuite::LARGE_DATES ? 999_999 : 9999
+    assert_equal [-limit, limit], [Ferro::Time::Date::MIN.year, Ferro::Time::Date::MAX.year]
     assert_raises(Ferro::Time::Error::ComponentRange) do
-      Ferro::Time::Date.from_calendar_date(10_000, Ferro::Time::Month::January, 1)
+      Ferro::Time::Date.from_calendar_date(limit + 1, Ferro::Time::Month::January, 1)
     end
   end
 

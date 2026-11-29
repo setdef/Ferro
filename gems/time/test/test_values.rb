@@ -130,8 +130,9 @@ class TestValues < Minitest::Test
   end
 
   def test_constants_are_time_s
-    assert_equal [-9999, 1], T::Date::MIN.to_ordinal_date
-    assert_equal [9999, 365], T::Date::MAX.to_ordinal_date
+    limit = LARGE_DATES ? 999_999 : 9999
+    assert_equal [-limit, 1], T::Date::MIN.to_ordinal_date
+    assert_equal [limit, 365], T::Date::MAX.to_ordinal_date
     assert_equal [23, 59, 59, 999_999_999], T::Time::MAX.as_hms_nano
     assert_equal 0, T::UtcDateTime::UNIX_EPOCH.unix_timestamp
     assert_equal 0, T::OffsetDateTime::UNIX_EPOCH.unix_timestamp

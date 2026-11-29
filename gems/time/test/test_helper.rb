@@ -31,6 +31,11 @@ module TimeSuite
   WellKnown = Ferro::Time::FormatDescription::WellKnown
   Iso8601 = Ferro::Time::FormatDescription::WellKnown::Iso8601
 
+  # Whether the extension was built with time's large-dates, as an
+  # installer chooses it (Ferro::Time::FEATURES), which ports time's
+  # <tt>#[cfg(feature = "large-dates")]</tt> test branches.
+  LARGE_DATES = Ferro::Time::FEATURES.include?("large-dates")
+
   # The directory of the time crate Cargo unpacked to build this gem, at
   # the version its Cargo.lock pins. Cargo unpacks every crate it builds
   # under its home's <tt>registry/src</tt>; this reads it there, offline.

@@ -16,8 +16,9 @@ require "test_helper"
 
 # time's own tests in <tt>tests/integration/parsing.rs</tt>, ported: each
 # method is the Rust test of the same name, with its cases. Cases that
-# need a feature this gem leaves off (large-dates) or a type it defers
-# (std's Duration) are left out, as the comments say.
+# need time's large-dates run only when the extension was built with it
+# (TimeSuite::LARGE_DATES); cases that need a type the gem defers (std's
+# Duration) are left out, as the comments say.
 class TestPortParsing < Minitest::Test
   include TimeSuite
 
@@ -525,7 +526,9 @@ class TestPortParsing < Minitest::Test
       [fd("[year]-W[week_number repr:sunday]-[weekday repr:sunday]"), "2019-W00-3", date(2019, 1, 2)],
       [fd("[year]-W[week_number repr:sunday]-[weekday repr:sunday]"), "2018-W01-2", date(2018, 1, 2)],
       [fd("[year padding:space]-W[week_number repr:sunday padding:none]-[weekday repr:sunday]"), " 201-W01-2", date(201, 1, 6)],
-      # left out: large-dates range modifier
+      # parsing.rs:516-520, in version 1 as time's fd! makes it, since
+      # version 3 with large-dates refuses [year repr:last_two].
+      *(LARGE_DATES ? [[fd1("[year repr:century range:standard][year repr:last_two]-[month]-[day]"), "2021-01-02", date(2021, 1, 2)]] : []),
     ].each do |description, input, expected|
       assert_case expected, T::Date.parse(input, description)
     end
@@ -540,12 +543,18 @@ class TestPortParsing < Minitest::Test
     end
   end
 
-  # <tt>parsing.rs:617</tt>, +parse_date_invalid_component+.
+  # <tt>parsing.rs:617</tt>, +parse_date_invalid_component+. Its
+  # <tt>[year repr:last_two]</tt> is version 1, as time's <tt>fd!</tt>
+  # makes it: with large-dates, version 3 gives the year
+  # <tt>range:standard</tt> unless told otherwise, and then refuses
+  # <tt>repr:last_two</tt> for having a +range+
+  # (<tt>src/format_description/parse/format_item.rs:203-210</tt>,
+  # <tt>579-582</tt>).
   def test_parse_date_invalid_component
     [
       ["a", fd("[year]"), "year"],
       ["0001", fd("[year sign:mandatory]"), "year"],
-      ["0a", fd("[year repr:last_two]"), "year"],
+      ["0a", fd1("[year repr:last_two]"), "year"],
       ["2021-12-32", fd("[year]-[month]-[day]"), "day"],
       ["2021-W54-1", fd("[year base:iso_week]-W[week_number]-[weekday repr:monday]"), "week number"],
       ["2021-W54-1", fd("[year]-W[week_number repr:monday]-[weekday repr:monday]"), "week number"],
@@ -698,13 +707,18 @@ class TestPortParsing < Minitest::Test
 
   # <tt>parsing.rs:1265</tt>, +year_default_modifier_by_version_runtime+.
   # Its version 2 half reads +10000 through the extended range, which
-  # needs +large-dates+; without it, version 2's <tt>[year]</tt> is the
-  # standard range too (plan 009), and refuses the year.
+  # needs +large-dates+, as time's tests run; without it, version 2's
+  # <tt>[year]</tt> is the standard range too (plan 009), and refuses the
+  # year.
   def test_year_default_modifier_by_version_runtime
     input = "+10000-01-01"
     fd_v2 = T::FormatDescription.parse_borrowed(2, "[year]-[month]-[day]")
     fd_v3 = T::FormatDescription.parse_borrowed(3, "[year]-[month]-[day]")
-    assert_raises(T::Error::Parse::ParseFromDescription) { T::Date.parse(input, fd_v2) }
+    if LARGE_DATES
+      assert_equal date(10_000, 1, 1), T::Date.parse(input, fd_v2)
+    else
+      assert_raises(T::Error::Parse::ParseFromDescription) { T::Date.parse(input, fd_v2) }
+    end
     assert_raises(T::Error::Parse::ParseFromDescription::InvalidLiteral) { T::Date.parse(input, fd_v3) }
   end
 
