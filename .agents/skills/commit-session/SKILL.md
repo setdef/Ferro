@@ -54,8 +54,14 @@ the main clone and a branch of its own in a worktree:
 
 ```sh
 git fetch origin && git rebase origin/trunk
-git push origin HEAD:trunk
+git rev-parse HEAD
+git push origin <the 40-hex ID that printed>:trunk
 ```
+
+Push the commit by its ID, never as `HEAD:trunk`: over https git
+resolves `HEAD` again after the hook passes, so a commit made while the
+gate ran would be pushed unchecked. Make no commit in a worktree while its
+push runs.
 
 The pre-push hook (`.githooks/pre-push`, which `bin/setup` installs) runs
 the gate, `bundle exec rake`, on that commit. It refuses the push while
