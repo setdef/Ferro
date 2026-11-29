@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-//! `HotKey`, `Code`, and `Modifiers` (global-hotkey 0.9.0
+//! `HotKey`, `Code`, and `Modifiers` (global-hotkey 0.10.0
 //! `src/hotkey.rs`, keyboard-types 0.8.3 `src/code.rs` and
 //! `src/modifiers.rs`).
 //!

@@ -59,26 +59,34 @@ class TestManager < Minitest::Test
     assert_raises(TypeError) { @manager.register("ctrl+F19") }
   end
 
-  # The same hotkey twice: macOS's RegisterEventHotKey refuses it
-  # (macos/mod.rs:126-131); Windows and Linux report AlreadyRegistered
-  # (windows/mod.rs:101-111, x11/mod.rs:173-185).
+  # The same hotkey twice is AlreadyRegistered everywhere: Carbon answers
+  # eventHotKeyExistsErr for a hotkey the process holds
+  # (CarbonEventsCore.h), which 0.10.0 reports so (macos/mod.rs:129-131),
+  # as Windows and Linux do (windows/mod.rs:101-111, x11/mod.rs:173-185).
   def test_a_second_registration_is_refused
     hotkey = unusual
     register(hotkey)
 
-    if PLATFORM == :macos
-      error = assert_raises(Error::FailedToRegister) { @manager.register(hotkey) }
-      assert_equal "Unable to register hotkey: RegisterEventHotKey failed for F19", error.message
-    else
-      error = assert_raises(Error::AlreadyRegistered) { @manager.register(hotkey) }
-      assert_equal [hotkey], error.to_a
-      assert_match(/\AHotKey already registered: HotKey \{ mods: Modifiers\(/, error.message)
+    error = assert_raises(Error::AlreadyRegistered) { @manager.register(hotkey) }
+    assert_equal [hotkey], error.to_a
+    assert_match(/\AHotKey already registered: HotKey \{ mods: Modifiers\(/, error.message)
+  end
+
+  # 0.10.0 maps NumpadEnter and NumpadEqual to their keypad keysyms, and
+  # Quote to the apostrophe, where 0.9.0 had none for the first two and
+  # leftsinglequotemark for Quote (x11/mod.rs:379, :422-423). The private
+  # X server's keymap has the three new keysyms and not the old one.
+  def test_linux_registers_the_keypad_enter_and_equal_and_the_quote
+    skip_unless_platform(:linux)
+
+    [Code::NumpadEnter, Code::NumpadEqual, Code::Quote].each do |code|
+      assert_nil register(unusual(code)), code.to_s
     end
   end
 
   # A key the platform has no code for. macOS has none for F24
-  # (macos/mod.rs:412-528); Windows none for Fn (windows/mod.rs:205-350);
-  # global-hotkey's X11 keysym table none for Fn (x11/mod.rs:330-494).
+  # (macos/mod.rs:418-534); Windows none for Fn (windows/mod.rs:205-350);
+  # global-hotkey's X11 keysym table none for Fn (x11/mod.rs:330-496).
   def test_a_key_the_platform_lacks_fails_to_register
     case PLATFORM
     when :macos
@@ -91,7 +99,7 @@ class TestManager < Minitest::Test
       error = assert_raises(Error::FailedToRegister) { register(unusual(Code::Fn)) }
       assert_equal "Unable to register hotkey: Unknown scancode for key: Fn", error.message
     end
-    # The variant's String, by position (src/error.rs:23-24).
+    # The variant's String, by position (src/error.rs:17-18).
     assert_equal [error.message.delete_prefix("Unable to register hotkey: ")], error.to_a
     assert_equal "FailedToRegister(#{error.to_a.first.dump})", error.debug
   end
@@ -110,7 +118,7 @@ class TestManager < Minitest::Test
   end
 
   # Carbon refuses to install the same handler twice, so while one manager
-  # lives, a second fails to install its own (macos/mod.rs:55-69).
+  # lives, a second fails to install its own (macos/mod.rs:56-70).
   def test_macos_has_one_manager_at_a_time
     skip_unless_platform(:macos)
 

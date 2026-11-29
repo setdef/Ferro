@@ -12,7 +12,7 @@ module Ferro
     # SPDX-License-Identifier: Apache-2.0 OR MIT
     # SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
     # SPDX-SnippetComment: GlobalHotKeyManager, its platform notes, and the
-    #   crate example from global-hotkey 0.9.0 src/lib.rs:15-33, 135-163
+    #   crate example from global-hotkey 0.10.0 src/lib.rs:15-33, 135-163
     #++
 
     # Registers global hotkeys with the operating system.
@@ -76,8 +76,9 @@ module Ferro
       end
 
       # Registers +hotkey+. Raises Error::AlreadyRegistered when another
-      # registration holds it (another program's on Windows and Linux,
-      # this manager's own on Linux), and Error::FailedToRegister or
+      # registration holds it: this manager's own, or another program's
+      # (on macOS, one another app registered exclusively, as
+      # global-hotkey registers its own), and Error::FailedToRegister or
       # Error::OsError when the system refuses, such as for a key this
       # platform has no code for. Mirrors <tt>GlobalHotKeyManager::register</tt>.
       #

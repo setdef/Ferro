@@ -12,7 +12,7 @@ module Ferro
     # SPDX-License-Identifier: Apache-2.0 OR MIT
     # SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
     # SPDX-SnippetComment: GlobalHotKeyEvent, receiver, set_event_handler,
-    #   and their docs from global-hotkey 0.9.0 src/lib.rs:36-45, 73-133
+    #   and their docs from global-hotkey 0.10.0 src/lib.rs:36-45, 73-133
     #++
 
     # Describes a global hotkey event emitted when a Hotkey::HotKey is

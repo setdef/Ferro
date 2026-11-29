@@ -15,7 +15,7 @@ require "test_helper"
 # hands the application's event target a kEventClassKeyboard event of kind
 # kEventHotKeyPressed or kEventHotKeyReleased, whose direct object is the
 # EventHotKeyID registered with the key. global-hotkey's handler, which
-# GlobalHotKeyManager.new installs on that target (macos/mod.rs:44-72),
+# GlobalHotKeyManager.new installs on that target (macos/mod.rs:45-73),
 # reads that id and sends the event on (:304-339). The child builds that
 # very event with Carbon's CreateEvent and SetEventParameter, through
 # Fiddle, and dispatches it with SendEventToEventTarget, so the crate's
@@ -52,7 +52,7 @@ class TestMacosEvents < Minitest::Test
     # The four-character codes global-hotkey uses (macos/ffi.rs:63-72):
     # kEventClassKeyboard, kEventHotKeyPressed and kEventHotKeyReleased,
     # kEventParamDirectObject, and typeEventHotKeyID; and the signature it
-    # registers its hotkeys with (macos/mod.rs:102-112).
+    # registers its hotkeys with (macos/mod.rs:103-113).
     KEYBOARD = "keyb".unpack1("N")
     KINDS = { Pressed: 5, Released: 6 }.freeze
     DIRECT_OBJECT = "----".unpack1("N")
@@ -127,7 +127,7 @@ class TestMacosEvents < Minitest::Test
   end
 
   # A media key makes global-hotkey install a CGEventTap
-  # (macos/mod.rs:141-148, :197-216), which macOS refuses a process that
+  # (macos/mod.rs:147-154, :203-222), which macOS refuses a process that
   # may not watch input; global-hotkey then returns
   # FailedToWatchMediaKeyEvent. The child asks first and skips, without
   # registering, when this process may watch input, since the tap would

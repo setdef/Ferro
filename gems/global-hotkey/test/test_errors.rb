@@ -15,25 +15,19 @@ class TestErrors < Minitest::Test
   Error = GlobalHotkey::Error
   Parse = Hotkey::HotKeyParseError
 
+  # global-hotkey 0.10.0's variants (src/error.rs:12-25).
   VARIANTS = %i[
     OsError
     HotKeyParseError
-    UnrecognizedHotKeyCode
-    EmptyHotKeyToken
-    UnexpectedHotKeyFormat
     FailedToRegister
     FailedToUnRegister
     AlreadyRegistered
     FailedToWatchMediaKeyEvent
   ].freeze
 
-  # The variants whose Rust field is a String (src/error.rs:15-24,
+  # The variants whose Rust field is a String (src/error.rs:17-18,
   # src/hotkey.rs:38-46), each with its Debug name.
   TEXT_VARIANTS = {
-    Error::HotKeyParseError => "HotKeyParseError",
-    Error::UnrecognizedHotKeyCode => "UnrecognizedHotKeyCode",
-    Error::EmptyHotKeyToken => "EmptyHotKeyToken",
-    Error::UnexpectedHotKeyFormat => "UnexpectedHotKeyFormat",
     Error::FailedToRegister => "FailedToRegister",
     Parse::UnsupportedKey => "UnsupportedKey",
     Parse::EmptyToken => "EmptyToken",
@@ -93,6 +87,29 @@ class TestErrors < Minitest::Test
       assert_equal "#{name}(\"x\")", Class.new(error_class).new(nil, "x").debug
       assert_raises(TypeError) { error_class.new("no field").debug }
     end
+  end
+
+  # 0.10.0's HotKeyParseError holds the parse error (src/error.rs:15-16),
+  # and its Display is the parse error's.
+  def test_a_failure_with_a_parse_error_carries_it_by_position
+    message = "Found empty token while parsing hotkey: a++b"
+    error = assert_raises(Error::HotKeyParseError) do
+      settle([:error, "Error::HotKeyParseError", message, [:parse, "Hotkey::HotKeyParseError::EmptyToken", "a++b"]])
+    end
+
+    parse_error, = error.to_a
+    assert_instance_of Parse::EmptyToken, parse_error
+    assert_equal ["a++b"], parse_error.to_a
+    assert_equal message, error.message
+    assert_equal 'HotKeyParseError(EmptyToken("a++b"))', error.debug
+  end
+
+  def test_a_parse_error_variant_debugs_only_with_a_parse_error
+    unsupported = Parse::UnsupportedKey.new(nil, "Nope")
+
+    assert_equal 'HotKeyParseError(UnsupportedKey("Nope"))', Error::HotKeyParseError.new(nil, unsupported).debug
+    assert_raises(TypeError) { Error::HotKeyParseError.new(nil, "Nope").debug }
+    assert_raises(TypeError) { Error::HotKeyParseError.new(nil, Parse.new("bare")).debug }
   end
 
   def test_the_hotkey_variants_debug_as_global_hotkey_derives

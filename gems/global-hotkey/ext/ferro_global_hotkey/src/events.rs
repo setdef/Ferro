@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-//! global-hotkey's event channel and handler (global-hotkey 0.9.0
+//! global-hotkey's event channel and handler (global-hotkey 0.10.0
 //! `src/lib.rs:83-133`, plan 004, decisions 4 to 6).
 //!
 //! global-hotkey keeps its channel in a static whose sender never drops,

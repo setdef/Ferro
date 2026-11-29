@@ -15,7 +15,7 @@ module Ferro
       # SPDX-License-Identifier: Apache-2.0 OR MIT
       # SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
       # SPDX-SnippetComment: HotKeyParseError and its Display text from
-      #   global-hotkey 0.9.0 src/hotkey.rs:38-46
+      #   global-hotkey 0.10.0 src/hotkey.rs:38-46
       #++
 
       # A hotkey's text did not parse.

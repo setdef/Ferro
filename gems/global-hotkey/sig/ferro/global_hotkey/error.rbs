@@ -15,18 +15,8 @@ module Ferro
 
       class HotKeyParseError < Error
         include TupleVariant
-      end
 
-      class UnrecognizedHotKeyCode < Error
-        include TupleVariant
-      end
-
-      class EmptyHotKeyToken < Error
-        include TupleVariant
-      end
-
-      class UnexpectedHotKeyFormat < Error
-        include TupleVariant
+        private def native_field: () -> ([String, String] | TupleVariant::field | nil)
       end
 
       class FailedToRegister < Error

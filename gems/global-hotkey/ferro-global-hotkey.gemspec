@@ -24,7 +24,7 @@ Gem::Specification.new do |spec|
   spec.metadata["source_code_uri"] = "https://github.com/setdef/Ferro/tree/trunk/gems/global-hotkey"
   spec.metadata["changelog_uri"] = "https://github.com/setdef/Ferro/blob/trunk/gems/global-hotkey/CHANGELOG.md"
   spec.metadata["rubygems_mfa_required"] = "true"
-  spec.metadata["global_hotkey_version"] = "0.9.0"
+  spec.metadata["global_hotkey_version"] = "0.10.0"
 
   # Ship what an installed app loads, what compiles the native extension
   # against its pinned dependencies, and the license texts.

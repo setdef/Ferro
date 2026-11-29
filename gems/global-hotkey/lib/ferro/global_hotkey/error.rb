@@ -14,7 +14,7 @@ module Ferro
     # SPDX-License-Identifier: Apache-2.0 OR MIT
     # SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
     # SPDX-SnippetComment: Error, its variants, and their Display text from
-    #   global-hotkey 0.9.0 src/error.rs:9-31
+    #   global-hotkey 0.10.0 src/error.rs:9-25
     #++
 
     # Registering or unregistering a hotkey failed.
@@ -38,7 +38,7 @@ module Ferro
     # <tt>global-hotkey panicked: ...</tt>, which would otherwise end the
     # Ruby process. This class itself is no variant, so it has no +debug+.
     #
-    # Mirrors global-hotkey's +Error+ (<tt>src/error.rs:9-31</tt>).
+    # Mirrors global-hotkey's +Error+ (<tt>src/error.rs:9-25</tt>).
     #
     # === Examples
     #
@@ -87,56 +87,40 @@ module Ferro
         end
       end
 
-      # A hotkey did not parse. global-hotkey 0.9.0 never raises it:
-      # Hotkey::HotKey.from_str raises Hotkey::HotKeyParseError instead.
-      # The class exists because global-hotkey's +Error+ has the variant,
-      # whose field is a String, the message.
+      # A hotkey did not parse, the variant's field, a
+      # Hotkey::HotKeyParseError, whose message this error has.
+      #
+      # global-hotkey never raises it: Hotkey::HotKey.from_str raises the
+      # Hotkey::HotKeyParseError itself. The class exists because
+      # global-hotkey's +Error+ has the variant, so Ruby code can wrap a
+      # parse error as Rust code can.
       #
       # === Example
       #
-      #   raise Ferro::GlobalHotkey::Error::HotKeyParseError.new("bad hotkey", "bad hotkey")
+      #   parse_error = Ferro::GlobalHotkey::Hotkey::HotKeyParseError::UnsupportedKey.new(nil, "Nope")
+      #   error = Ferro::GlobalHotkey::Error::HotKeyParseError.new(nil, parse_error)
+      #   error.debug # => "HotKeyParseError(UnsupportedKey(\"Nope\"))"
       class HotKeyParseError < Error
         include TupleVariant
-      end
 
-      # A key name global-hotkey did not recognize. global-hotkey 0.9.0
-      # never raises it; the class exists because +Error+ has the variant,
-      # whose field is a String, the name.
-      #
-      # === Example
-      #
-      #   raise Ferro::GlobalHotkey::Error::UnrecognizedHotKeyCode, "no such key"
-      class UnrecognizedHotKeyCode < Error
-        include TupleVariant
-      end
+        # The parse error as the native layer rebuilds it: the path of its
+        # class and its String. Anything but a Hotkey::HotKeyParseError
+        # variant has no Rust value, so #debug raises +TypeError+ for it.
+        private def native_field
+          parse_error = @field
+          return parse_error unless parse_error.is_a?(Hotkey::HotKeyParseError) && parse_error.respond_to?(:deconstruct)
 
-      # An empty part in a hotkey's text. global-hotkey 0.9.0 never raises
-      # it; the class exists because +Error+ has the variant, whose field
-      # is a String, the text.
-      #
-      # === Example
-      #
-      #   raise Ferro::GlobalHotkey::Error::EmptyHotKeyToken, "empty token"
-      class EmptyHotKeyToken < Error
-        include TupleVariant
-      end
-
-      # A hotkey's text in the wrong shape. global-hotkey 0.9.0 never
-      # raises it; the class exists because +Error+ has the variant, whose
-      # field is a String, the text.
-      #
-      # === Example
-      #
-      #   raise Ferro::GlobalHotkey::Error::UnexpectedHotKeyFormat, "wrong shape"
-      class UnexpectedHotKeyFormat < Error
-        include TupleVariant
+          [GlobalHotkey.__send__(:variant_path, parse_error), (_ = parse_error).deconstruct.first]
+        end
       end
 
       # The system would not register the hotkey. The message is
       # <tt>Unable to register hotkey: </tt> and the reason, the variant's
       # String field, such as <tt>Unknown scancode for F24</tt> for a key
-      # macOS has no code for, or <tt>Unable to find keycode for key:
-      # F24</tt> for a key the X server's keymap lacks.
+      # macOS has no code for, <tt>Unable to find keycode for key: F24</tt>
+      # for a key the X server's keymap lacks, or, when Carbon refuses for
+      # another reason, <tt>RegisterEventHotKey failed for F19 (OSStatus
+      # -50)</tt> with Carbon's status (<tt>macos/mod.rs:132-137</tt>).
       #
       # === Example
       #
@@ -160,8 +144,9 @@ module Ferro
       end
 
       # Another registration holds the hotkey, the variant's field, a
-      # Hotkey::HotKey: another program's on Windows and Linux, or this
-      # manager's own.
+      # Hotkey::HotKey: this manager's own, or another program's. On macOS
+      # global-hotkey registers each hotkey exclusively, so Carbon refuses
+      # one another app holds exclusively (<tt>macos/mod.rs:116-131</tt>).
       #
       # === Example
       #

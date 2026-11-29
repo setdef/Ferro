@@ -12,6 +12,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `Error::HotKeyParseError` holds a `Hotkey::HotKeyParseError` as its field, where it held a String, as global-hotkey 0.10.0's variant does; its message is the parse error's.
+- Binds global-hotkey 0.10.0, up from 0.9.0. On macOS, registering a hotkey the process already holds, or one another app holds exclusively, raises `Error::AlreadyRegistered` where it raised `Error::FailedToRegister`, and any other refusal's message ends with Carbon's status, as in `(OSStatus -50)`. On Linux, `Code::NumpadEnter` and `NumpadEqual` register, and `Code::Quote` grabs the apostrophe key.
+
+### Removed
+
+- **Breaking:** `Error::UnrecognizedHotKeyCode`, `Error::EmptyHotKeyToken`, and `Error::UnexpectedHotKeyFormat`, which global-hotkey 0.10.0 removed and nothing raised.
+
 ## [0.1.0] - 2026-11-05
 
 ### Added

@@ -11,7 +11,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: Apache-2.0 OR MIT
     # SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
-    # SPDX-SnippetComment: HotKeyState and its docs from global-hotkey 0.9.0
+    # SPDX-SnippetComment: HotKeyState and its docs from global-hotkey 0.10.0
     #   src/lib.rs:63-71
     #++
 

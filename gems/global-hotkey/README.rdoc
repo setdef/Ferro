@@ -7,7 +7,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 {rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
 
-Global hotkeys for Ruby, through global-hotkey 0.9.0.
+Global hotkeys for Ruby, through global-hotkey 0.10.0.
 
 A keyboard shortcut normally reaches only the window that has focus. A
 launcher, a push-to-talk button, or a screenshot tool wants its shortcut
@@ -22,7 +22,7 @@ meaning it translates, and it adds no class of its own. Use it to give a
 tray app a summon key, toggle recording from anywhere, or read the
 shortcuts a user typed into your settings.
 
-ferro-global-hotkey binds global-hotkey 0.9.0. The gem's version follows
+ferro-global-hotkey binds global-hotkey 0.10.0. The gem's version follows
 its own API; its +global_hotkey_version+ metadata names the global-hotkey
 release.
 
@@ -177,7 +177,7 @@ global-hotkey's platform notes hold here too:
 SPDX-SnippetBegin
 SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
 SPDX-License-Identifier: Apache-2.0 OR MIT
-SPDX-SnippetComment: Adapted from global-hotkey 0.9.0 src/lib.rs:15-18
+SPDX-SnippetComment: Adapted from global-hotkey 0.10.0 src/lib.rs:15-18
 ++
 
 On Windows a win32 event loop must be running on the thread. It doesn't

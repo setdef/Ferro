@@ -13,7 +13,7 @@ module Ferro
       # SPDX-License-Identifier: Apache-2.0 OR MIT
       # SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
       # SPDX-SnippetComment: HotKey, its methods, and their docs from
-      #   global-hotkey 0.9.0 src/hotkey.rs:48-168
+      #   global-hotkey 0.10.0 src/hotkey.rs:48-168
       #++
 
       # A keyboard shortcut that consists of an optional combination of

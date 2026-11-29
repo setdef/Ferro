@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 //! The native half of ferro-global-hotkey: Ruby bindings for
-//! global-hotkey 0.9.0.
+//! global-hotkey 0.10.0.
 //!
 //! Ruby owns the public API (`lib/ferro/global_hotkey`). The functions here
 //! live on `Ferro::GlobalHotkey::Native`, a private module, beside

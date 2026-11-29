@@ -25,6 +25,11 @@ use crate::Panic;
 /// one, and its text.
 pub type OsError = (Option<i32>, String);
 
+/// What a `hotkey::HotKeyParseError` carries into Ruby: the path of its
+/// variant's class under `Ferro::GlobalHotkey`, and the `String` the
+/// variant holds.
+pub type ParseParts = (String, String);
+
 /// The value a tuple variant carries (`Error::FailedToRegister(String)`),
 /// as it crosses into Ruby.
 #[derive(Debug, PartialEq, Eq)]
@@ -37,6 +42,8 @@ pub enum Field {
     HotKey(Parts),
     /// An `io::Error`.
     Os(OsError),
+    /// A `hotkey::HotKeyParseError`, by its class path and its `String`.
+    Parse(ParseParts),
 }
 
 /// Where a failure goes in Ruby: the class path under
@@ -63,7 +70,7 @@ pub fn panicked(panic: &Panic) -> Failure {
     Failure::new("Error", format!("global-hotkey panicked: {}", panic.0))
 }
 
-/// Where one of global-hotkey's errors goes (`src/error.rs:9-31`), with
+/// Where one of global-hotkey's errors goes (`src/error.rs:9-25`), with
 /// the field its variant carries. A variant a later global-hotkey adds
 /// goes to the base class, since the enum is `#[non_exhaustive]`.
 pub fn classify(error: &global_hotkey::Error) -> Failure {
@@ -71,10 +78,7 @@ pub fn classify(error: &global_hotkey::Error) -> Failure {
     let text = |text: &String| Field::Text(text.clone());
     let (variant, field) = match error {
         E::OsError(io) => ("OsError", Field::Os((io.raw_os_error(), io.to_string()))),
-        E::HotKeyParseError(found) => ("HotKeyParseError", text(found)),
-        E::UnrecognizedHotKeyCode(found) => ("UnrecognizedHotKeyCode", text(found)),
-        E::EmptyHotKeyToken(found) => ("EmptyHotKeyToken", text(found)),
-        E::UnexpectedHotKeyFormat(found) => ("UnexpectedHotKeyFormat", text(found)),
+        E::HotKeyParseError(found) => ("HotKeyParseError", Field::Parse(parse_parts(found))),
         E::FailedToRegister(found) => ("FailedToRegister", text(found)),
         E::FailedToUnRegister(hotkey) => ("FailedToUnRegister", Field::HotKey(parts(hotkey))),
         E::AlreadyRegistered(hotkey) => ("AlreadyRegistered", Field::HotKey(parts(hotkey))),
@@ -92,18 +96,36 @@ pub fn classify(error: &global_hotkey::Error) -> Failure {
     }
 }
 
-/// Where one of `hotkey::HotKeyParseError`'s variants goes
-/// (`src/hotkey.rs:38-46`), with the `String` each carries.
-pub fn classify_parse(error: &HotKeyParseError) -> Failure {
+/// The class path and the `String` of one of `hotkey::HotKeyParseError`'s
+/// variants (`src/hotkey.rs:38-46`).
+pub fn parse_parts(error: &HotKeyParseError) -> ParseParts {
     let (variant, text) = match error {
         HotKeyParseError::UnsupportedKey(text) => ("UnsupportedKey", text),
         HotKeyParseError::EmptyToken(text) => ("EmptyToken", text),
         HotKeyParseError::InvalidFormat(text) => ("InvalidFormat", text),
     };
+    (format!("Hotkey::HotKeyParseError::{variant}"), text.clone())
+}
+
+/// The `hotkey::HotKeyParseError` whose parts `parse_parts` gave, or
+/// `None` for a path that names none of its variants.
+fn parse_error((path, text): ParseParts) -> Option<HotKeyParseError> {
+    Some(match path.as_str() {
+        "Hotkey::HotKeyParseError::UnsupportedKey" => HotKeyParseError::UnsupportedKey(text),
+        "Hotkey::HotKeyParseError::EmptyToken" => HotKeyParseError::EmptyToken(text),
+        "Hotkey::HotKeyParseError::InvalidFormat" => HotKeyParseError::InvalidFormat(text),
+        _ => return None,
+    })
+}
+
+/// Where one of `hotkey::HotKeyParseError`'s variants goes
+/// (`src/hotkey.rs:38-46`), with the `String` each carries.
+pub fn classify_parse(error: &HotKeyParseError) -> Failure {
+    let (path, text) = parse_parts(error);
     Failure {
-        path: format!("Hotkey::HotKeyParseError::{variant}"),
+        path,
         message: error.to_string(),
-        field: Field::Text(text.clone()),
+        field: Field::Text(text),
     }
 }
 
@@ -114,7 +136,7 @@ pub fn ok(ruby: &Ruby, value: impl IntoValue) -> RArray {
 }
 
 /// The field as Ruby reads it: `nil`, `[:text, string]`,
-/// `[:hotkey, parts]`, or `[:os, code, text]`.
+/// `[:hotkey, parts]`, `[:os, code, text]`, or `[:parse, path, text]`.
 fn field_value(ruby: &Ruby, field: Field) -> Value {
     let tag = |name: &str| ruby.to_symbol(name).into_value_with(ruby);
     let tagged = |values: &[Value]| ruby.ary_new_from_values(values).into_value_with(ruby);
@@ -125,6 +147,11 @@ fn field_value(ruby: &Ruby, field: Field) -> Value {
         Field::Os((code, text)) => tagged(&[
             tag("os"),
             code.into_value_with(ruby),
+            text.into_value_with(ruby),
+        ]),
+        Field::Parse((path, text)) => tagged(&[
+            tag("parse"),
+            path.into_value_with(ruby),
             text.into_value_with(ruby),
         ]),
     }
@@ -174,10 +201,15 @@ pub fn error_debug(ruby: &Ruby, path: RString, value: Option<Value>) -> Result<S
     };
     let debug = match path.to_string()?.as_str() {
         "Error::OsError" => format!("{:?}", E::OsError(io_error(OsError::try_convert(value)?))),
-        "Error::HotKeyParseError" => format!("{:?}", E::HotKeyParseError(text()?)),
-        "Error::UnrecognizedHotKeyCode" => format!("{:?}", E::UnrecognizedHotKeyCode(text()?)),
-        "Error::EmptyHotKeyToken" => format!("{:?}", E::EmptyHotKeyToken(text()?)),
-        "Error::UnexpectedHotKeyFormat" => format!("{:?}", E::UnexpectedHotKeyFormat(text()?)),
+        "Error::HotKeyParseError" => {
+            let inner = parse_error(ParseParts::try_convert(value)?).ok_or_else(|| {
+                Error::new(
+                    ruby.exception_type_error(),
+                    "the field is no variant of Hotkey::HotKeyParseError",
+                )
+            })?;
+            format!("{:?}", E::HotKeyParseError(inner))
+        }
         "Error::FailedToRegister" => format!("{:?}", E::FailedToRegister(text()?)),
         "Error::FailedToUnRegister" => format!("{:?}", E::FailedToUnRegister(rebuilt()?)),
         "Error::AlreadyRegistered" => format!("{:?}", E::AlreadyRegistered(rebuilt()?)),
@@ -219,12 +251,15 @@ fn unit_debug(path: &str) -> Option<String> {
 // SPDX-SnippetBegin
 // SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
 // SPDX-License-Identifier: Apache-2.0 OR MIT
-// SPDX-SnippetComment: the Display and Debug texts of global-hotkey 0.9.0's
-//   errors (src/error.rs:11-31, src/hotkey.rs:37-46), which these tests pin
+// SPDX-SnippetComment: the Display and Debug texts of global-hotkey 0.10.0's
+//   errors (src/error.rs:11-25, src/hotkey.rs:38-46), which these tests pin
 
 #[cfg(test)]
 mod tests {
-    use super::{classify, classify_parse, io_error, panicked, unit_debug, Failure, Field};
+    use super::{
+        classify, classify_parse, io_error, panicked, parse_error, parse_parts, unit_debug,
+        Failure, Field,
+    };
     use crate::Panic;
     use global_hotkey::hotkey::{Code, HotKey, HotKeyParseError, Modifiers};
     use global_hotkey::Error;
@@ -251,33 +286,22 @@ mod tests {
         assert_eq!(classify(&Error::OsError(os)), expected);
         let coded = classify(&Error::OsError(std::io::Error::other("no code")));
         assert_eq!(coded.field, Field::Os((None, "no code".to_owned())));
+        // 0.10.0's variant holds the parse error, and its message is the
+        // parse error's (src/error.rs:15-16).
         assert_eq!(
-            classify(&Error::HotKeyParseError("bad".to_owned())),
-            carrying("Error::HotKeyParseError", "bad", "bad")
-        );
-        assert_eq!(
-            classify(&Error::UnrecognizedHotKeyCode("Nope".to_owned())),
-            carrying(
-                "Error::UnrecognizedHotKeyCode",
-                "Couldn't recognize \"Nope\" as a valid HotKey Code, if you feel like it should be, please report this to https://github.com/tauri-apps/global-hotkey",
-                "Nope"
-            )
-        );
-        assert_eq!(
-            classify(&Error::EmptyHotKeyToken("a++b".to_owned())),
-            carrying(
-                "Error::EmptyHotKeyToken",
-                "Unexpected empty token while parsing hotkey: \"a++b\"",
-                "a++b"
-            )
-        );
-        assert_eq!(
-            classify(&Error::UnexpectedHotKeyFormat("a+b+c".to_owned())),
-            carrying(
-                "Error::UnexpectedHotKeyFormat",
-                "Unexpected hotkey string format: \"a+b+c\", a hotkey should have the modifiers first and only contain one main key",
-                "a+b+c"
-            )
+            classify(&Error::HotKeyParseError(HotKeyParseError::EmptyToken(
+                "a++b".to_owned()
+            ))),
+            Failure {
+                field: Field::Parse((
+                    "Hotkey::HotKeyParseError::EmptyToken".to_owned(),
+                    "a++b".to_owned()
+                )),
+                ..failure(
+                    "Error::HotKeyParseError",
+                    "Found empty token while parsing hotkey: a++b"
+                )
+            }
         );
         assert_eq!(
             classify(&Error::FailedToRegister(
@@ -350,7 +374,7 @@ mod tests {
     }
 
     /// An `io::Error` rebuilt from its code is the one the crate made
-    /// from `last_os_error` (`macos/mod.rs:68`, `windows/mod.rs:70`),
+    /// from `last_os_error` (`macos/mod.rs:69`, `windows/mod.rs:70`),
     /// `Debug` text included; one without a code is rebuilt from its text.
     #[test]
     fn an_os_error_rebuilds_from_its_code_or_its_text() {
@@ -405,6 +429,29 @@ mod tests {
             format!("{:?}", HotKeyParseError::EmptyToken("a++b".to_owned())),
             "EmptyToken(\"a++b\")"
         );
+        assert_eq!(
+            format!(
+                "{:?}",
+                Error::HotKeyParseError(HotKeyParseError::UnsupportedKey("Nope".to_owned()))
+            ),
+            "HotKeyParseError(UnsupportedKey(\"Nope\"))"
+        );
+    }
+
+    /// Each parse error's parts rebuild the same variant, and a path that
+    /// names no variant rebuilds none.
+    #[test]
+    fn a_parse_errors_parts_rebuild_it() {
+        let errors = [
+            HotKeyParseError::UnsupportedKey("Nope".to_owned()),
+            HotKeyParseError::EmptyToken("a++b".to_owned()),
+            HotKeyParseError::InvalidFormat("a+b+c".to_owned()),
+        ];
+        for error in errors {
+            let rebuilt = parse_error(parse_parts(&error)).expect("a variant's path");
+            assert_eq!(format!("{rebuilt:?}"), format!("{error:?}"));
+        }
+        assert!(parse_error(("Hotkey::HotKeyParseError".to_owned(), String::new())).is_none());
     }
 
     #[test]

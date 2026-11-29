@@ -24,11 +24,11 @@ module Ferro
   # SPDX-SnippetBegin
   # SPDX-License-Identifier: Apache-2.0 OR MIT
   # SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
-  # SPDX-SnippetComment: the crate overview from global-hotkey 0.9.0
+  # SPDX-SnippetComment: the crate overview from global-hotkey 0.10.0
   #   src/lib.rs:5-51
   #++
 
-  # Global hotkeys for desktop applications, through global-hotkey 0.9.0.
+  # Global hotkeys for desktop applications, through global-hotkey 0.10.0.
   #
   # A keyboard shortcut normally reaches only the window that has focus.
   # A launcher, a push-to-talk button, or a screenshot tool wants its
@@ -72,8 +72,9 @@ module Ferro
     # exception a native <tt>[:error, path, message, field]</tt> names,
     # raised. +path+ is a class path under this module, and +field+ the
     # value its variant carries: +nil+, <tt>[:text, string]</tt>,
-    # <tt>[:hotkey, parts]</tt>, or <tt>[:os, code, text]</tt> for an
-    # +OsError+'s +io::Error+.
+    # <tt>[:hotkey, parts]</tt>, <tt>[:os, code, text]</tt> for an
+    # +OsError+'s +io::Error+, or <tt>[:parse, path, text]</tt> for an
+    # Error::HotKeyParseError's parse error.
     def self.settle(result) # :nodoc:
       case result
       in [:ok, value]
@@ -84,6 +85,9 @@ module Ferro
         in nil then raise error_class, message
         in [:text, String => text] then raise error_class.new(message, text)
         in [:hotkey, parts] then raise error_class.new(message, Hotkey::HotKey.__send__(:from_parts, parts))
+        in [:parse, String => parse_path, String => text]
+          parse_class = parse_path.split("::").reduce(self) { |namespace, name| namespace.const_get(name, false) }
+          raise error_class.new(message, parse_class.new(message, text))
         in [:os, code, String => text]
           error = error_class.new(message, io_error(code, text))
           error.__send__(:raw_os_error=, code)

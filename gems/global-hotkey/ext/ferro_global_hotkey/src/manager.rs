@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-//! `GlobalHotKeyManager` (global-hotkey 0.9.0 `src/lib.rs:135-163`),
+//! `GlobalHotKeyManager` (global-hotkey 0.10.0 `src/lib.rs:135-163`),
 //! wrapped for the Ruby class of the same name (plan 004, decision 3).
 
 use global_hotkey::GlobalHotKeyManager;
@@ -47,7 +47,7 @@ unsafe impl Send for Platform {}
 ///
 /// Dropping it unregisters every macOS hotkey and removes the Carbon
 /// handler, destroys the Windows window, or ends the Linux thread
-/// (`macos/mod.rs:291-302`, `windows/mod.rs:26-30`, `x11/mod.rs:95-99`).
+/// (`macos/mod.rs:297-308`, `windows/mod.rs:26-30`, `x11/mod.rs:95-99`).
 /// On macOS and Windows that runs on the thread that made it, deferred
 /// when the garbage collector frees it elsewhere (`owned.rs`), and always
 /// under `catch_unwind`, since a panic in a sweep would abort the process.

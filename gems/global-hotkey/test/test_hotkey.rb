@@ -12,7 +12,7 @@ require "test_helper"
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
 # SPDX-SnippetComment: test_parse_hotkey, test_equality, and the module
-#   doc's examples ported from global-hotkey 0.9.0 src/hotkey.rs:11-27,
+#   doc's examples ported from global-hotkey 0.10.0 src/hotkey.rs:11-27,
 #   460-577
 #++
 

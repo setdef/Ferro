@@ -4,7 +4,7 @@
 module Ferro
   module GlobalHotkey
     module TupleVariant : Exception
-      type field = String | Hotkey::HotKey | SystemCallError | IOError
+      type field = String | Hotkey::HotKey | Hotkey::HotKeyParseError | SystemCallError | IOError
 
       @field: field?
 
@@ -13,7 +13,7 @@ module Ferro
       def to_a: () -> [field?]
       def debug: () -> String
 
-      private def native_field: () -> (String | parts | [Integer?, String?] | SystemCallError | IOError | nil)
+      private def native_field: () -> (String | parts | [Integer?, String?] | [String, String] | SystemCallError | IOError | Hotkey::HotKeyParseError | nil)
     end
 
     private def self.variant_path: (Exception error) -> String

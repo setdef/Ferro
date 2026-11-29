@@ -7,7 +7,7 @@ module Ferro
     PLATFORM: :macos | :linux | :windows
 
     type parts = [Integer, String, Integer]
-    type native_field = [:text, String] | [:hotkey, parts] | [:os, Integer?, String]
+    type native_field = [:text, String] | [:hotkey, parts] | [:os, Integer?, String] | [:parse, String, String]
     type native_error = [:error, String, String, native_field?]
     type native_result[T] = [:ok, T] | native_error
     type native_event = [Integer, :Pressed | :Released]
@@ -51,7 +51,7 @@ module Ferro
       def self.state_debug: (Symbol name) -> String
       def self.event_debug: (Integer id, Symbol state) -> String
       def self.receiver_debug: () -> String
-      def self.error_debug: (String path, (String | parts | [Integer?, String?] | SystemCallError | IOError)? field) -> String
+      def self.error_debug: (String path, (String | parts | [Integer?, String?] | [String, String] | SystemCallError | IOError | Hotkey::HotKeyParseError)? field) -> String
 
       class Manager
       end
