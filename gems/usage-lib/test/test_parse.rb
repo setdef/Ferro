@@ -16,10 +16,25 @@ class TestParse < Minitest::Test
   R = P::TokenRole
   V = P::ParseValue
 
+  UE = Ferro::Usage::Error::UsageErr
+
   PROOF = File.read(File.join(UsageSuite::FIXTURES, "proof.usage.kdl"))
 
   private def proof
     @proof ||= spec(PROOF)
+  end
+
+  # The mistakes that parsing +words+ after "ex" finds, by a spec of +kdl+
+  # under a bin.
+  private def mistakes(kdl, words, env = {})
+    explain(spec(%(bin "ex"\n#{kdl})), %w[ex] + words, env).errors
+  end
+
+  private def mistake(kdl, words, env = {})
+    found = mistakes(kdl, words, env)
+
+    assert_equal 1, found.size, found.map(&:message)
+    found.first
   end
 
   private def explain(spec, words, env = {})
@@ -141,12 +156,68 @@ class TestParse < Minitest::Test
     assert_kind_of U::Miette::MietteError, folded.downcast_ref(U::Miette::MietteError)
   end
 
+  # Each mistake a parse makes reaches Ruby as its own class, with the
+  # fields usage's variant holds (src/error.rs:21-166), from usage itself.
+  def test_each_kind_of_mistake_a_parse_makes_is_its_own_class_with_its_fields
+    duplicate = mistake(%(args_override_self #false\nflag "--verbose"), %w[--verbose --verbose])
+
+    assert_instance_of UE::DuplicateFlag, duplicate
+    assert_equal ["verbose"], duplicate.deconstruct
+    group = mistake(%(flag "--a"\nflag "--b"\ngroup "g" "--a" "--b" required=#true), [])
+
+    assert_instance_of UE::MissingGroup, group
+    assert_equal ["g", "--a, --b"], [group.group, group.members]
+    subcommand = mistake(%(subcommand_required #true\ncmd "x"\ncmd "y"), [])
+
+    assert_instance_of UE::MissingSubcommand, subcommand
+    assert_equal ["ex", "x, y"], subcommand.deconstruct
+    double_dash = mistake(%(arg "<a>" double_dash="required"), %w[1])
+
+    assert_instance_of UE::ArgRequiresDoubleDash, double_dash
+    assert_equal ["a"], double_dash.deconstruct
+    few = mistake(%(arg "<a>..." var_min=2), %w[1])
+
+    assert_instance_of UE::VarArgTooFew, few
+    assert_equal ["a", 2, 1], [few.name, few.min, few.got]
+    few_flag = mistake(%(flag "--f <v>" var=#true var_min=2), %w[--f 1])
+
+    assert_instance_of UE::VarFlagTooFew, few_flag
+    assert_equal ["f", 2, 1], [few_flag.name, few_flag.min, few_flag.got]
+    many_flag = mistake(%(flag "--f <v>" var=#true var_max=1), %w[--f 1 --f 2])
+
+    assert_instance_of UE::VarFlagTooMany, many_flag
+    assert_equal ["f", 1, 2], [many_flag.name, many_flag.max, many_flag.got]
+    unknown = mistake(%(unknown_env prefix="EX_"), [], { "EX_ZZ" => "1", "EX_YY" => "2" })
+
+    assert_instance_of UE::UnknownEnv, unknown
+    assert_equal ["EX_", %w[EX_YY EX_ZZ]], [unknown.prefix, unknown.names]
+    clauses = mistakes(%(clause "steps" separator=":::" {\n arg "<a>"\n arg "<b>"\n}), %w[1 ::: 2])
+
+    assert_equal [UE::MissingClauseArg] * 2, clauses.map(&:class)
+    assert_equal [["steps", 1, "b"], ["steps", 2, "b"]], clauses.map { |error| [error.clause, error.instance, error.arg] }
+  end
+
+  def test_a_mount_that_cannot_run_is_a_mistake_of_its_own_kind
+    spec = spec(%(bin "ex"\ncmd "m" { mount run="exit 3" }))
+    error = assert_raises(U::Miette::Error) { U::Parser.new(spec).with_env({}).parse(%w[ex m x]) }
+
+    assert_match(/exited with code 3/, error.downcast_ref(UE::ShellError).message)
+    injected = assert_raises(U::Miette::Error) { U::Parser.new(spec).with_env({}).with_mount_outputs({}).parse(%w[ex m x]) }
+
+    assert_pattern { injected.downcast_ref(UE) => UE::MissingMountOutput["exit 3"] }
+  end
+
   def test_a_value_given_to_a_flag_that_takes_none_shows_in_its_token
     output = U::Parser.new(proof).with_env({}).explain(%w[proof status --json=1])
     token = output.tokens.find { |each| each.word == "--json=1" }
 
     refute_nil token
-    assert(token.roles.any? { |role| role.is_a?(R::Refused) || role.is_a?(R::Flag) }, token.debug)
+    # usage binds the word to the flag by its spelling alone and drops the
+    # "1", so only the word itself says a value was typed, and where.
+    assert_equal ["--json"], token.roles.grep(R::Flag).map(&:spelling), token.debug
+    assert_empty token.roles.grep(R::Value), token.debug
+    assert_equal 2, token.index
+    assert_empty output.errors
   end
 
   def test_help_raises_its_page
@@ -235,6 +306,27 @@ class TestParse < Minitest::Test
 
     assert_equal [], U::Warn.retain_reached([later], "1.0")
   end
+
+  # SPDX-SnippetBegin
+  # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+  # SPDX-License-Identifier: MIT
+  # SPDX-SnippetComment: usage-lib 7.4.1 src/spec/cmd.rs:1168-1169 expects a
+  #   mount command to be valid shell syntax, once a global flag precedes it
+
+  def test_a_panic_inside_a_parse_raises_the_gems_error
+    spec = spec(<<~KDL)
+      bin "ex"
+      flag "--g" global=#true
+      cmd "m" { mount run="echo 'unterminated" }
+    KDL
+    error = assert_raises(U::Error) { U::Parser.new(spec).with_env({}).parse(%w[ex --g m]) }
+
+    assert_equal "usage panicked: mount command should be valid shell syntax: ParseError", error.message
+    # The same spec reads and parses again: nothing is left poisoned.
+    assert_equal "status", U::Parser.new(proof).with_env({}).parse(%w[proof status]).cmd.name
+  end
+
+  # SPDX-SnippetEnd
 
   def test_a_parse_runs_in_another_ractor
     Warning[:experimental] = false

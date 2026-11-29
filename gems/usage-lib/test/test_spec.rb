@@ -166,6 +166,28 @@ class TestSpec < Minitest::Test
     assert_includes U::Spec.from_str((+"bin \"caf\xE9\"").force_encoding(Encoding::ISO_8859_1)).to_s, "café"
   end
 
+  # An included file that is a named pipe blocks usage's read until another
+  # process writes it, so the read lasts as long as the test wants without a
+  # command of ours. A process writes it, not a Ruby thread, which a read
+  # holding the GVL would keep from ever running.
+  def test_reading_a_spec_releases_the_gvl_while_a_file_is_read
+    skip "named pipes need Unix" unless File.respond_to?(:mkfifo) && !Gem.win_platform?
+
+    Dir.mktmpdir do |dir|
+      pipe = File.join(dir, "shared.kdl")
+      File.mkfifo(pipe)
+      writer = Process.spawn("sh", "-c", %(sleep 1; echo 'flag "--shared"' > "$1"), "sh", pipe)
+      ticks = 0
+      ticker = Thread.new { loop { ticks += 1; sleep 0.01 } }
+      spec = U::Spec.parse_str_with_path(%(bin "ex"\ninclude file="shared.kdl"\n), File.join(dir, "ex.usage.kdl"))
+      ticker.kill
+      Process.wait(writer)
+
+      assert_equal ["shared"], spec.cmd.flags.map(&:name)
+      assert_operator ticks, :>, 5, "another thread ran #{ticks} times during a 1 s read"
+    end
+  end
+
   def test_is_true_and_is_false
     assert U::Spec.is_true(true)
     refute U::Spec.is_true(false)

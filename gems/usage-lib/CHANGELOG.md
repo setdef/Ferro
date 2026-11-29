@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A panic inside usage during a parse or a spec read raises `Error`, `usage panicked: ...`, as the README says, instead of `NoMethodError`.
+
 ## [0.1.0] - 2026-11-29
 
 ### Added

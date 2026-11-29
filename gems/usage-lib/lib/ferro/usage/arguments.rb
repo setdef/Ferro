@@ -59,9 +59,12 @@ module Ferro
 
       # The exception of a native failure, <tt>[path, message, debug,
       # fields]</tt>: the class at +path+ under Ferro::Usage, with usage's
-      # texts, holding +fields+.
+      # texts, holding +fields+. A panic inside usage is the base Error,
+      # which is no variant and holds no fields.
       def self.failure(parts)
         path, message, debug, fields = parts
+        return Error.new(message) if path == "Error"
+
         klass = path.split("::").reduce(Usage) { |namespace, name| namespace.const_get(name, false) }
         klass.__send__(:from_native, message, debug, fields)
       end
