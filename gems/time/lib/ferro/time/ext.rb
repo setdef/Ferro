@@ -30,8 +30,10 @@ module Ferro
     # raises +RangeError+; Float stands for +f64+; ::Time stands for
     # +SystemTime+, as everywhere in this gem.
     #
-    # time's +InstantExt+ extends std's +Instant+, which no Ruby class
-    # stands for, so it has no module here.
+    # std's +Instant+ is a Numeric number of seconds on the monotonic
+    # clock, as <tt>Process.clock_gettime(Process::CLOCK_MONOTONIC)</tt>
+    # reads it (doc/contributors/design/translation.md), so InstantExt
+    # refines Numeric.
     #
     # Mirrors time's <tt>ext</tt> module (<tt>src/ext/mod.rs</tt>).
     #
@@ -265,6 +267,82 @@ module Ferro
           # A std +Duration+ of this many weeks, truncated to the nanosecond.
           def std_weeks
             Arguments.seconds(Native.numerical_std_float(:std_weeks, _ = self))
+          end
+        end
+      end
+
+      # SignedDuration arithmetic on std's +Instant+, which is a Numeric
+      # number of seconds on the monotonic clock here, the reading
+      # <tt>Process.clock_gettime(Process::CLOCK_MONOTONIC)</tt> answers
+      # (doc/contributors/design/translation.md).
+      #
+      # Each method reads that clock and Rust's <tt>Instant::now()</tt>
+      # once, takes the receiver as the +Instant+ as far from Rust's
+      # reading as the receiver is from Ruby's, runs time's method on it,
+      # and answers an +Instant+ result the same distance from Ruby's
+      # reading, so the result moves from the receiver by exactly what
+      # time's method moved the +Instant+ (plan 027, decision 8). A result
+      # is a Rational, exact to the nanosecond, and a fraction of a
+      # nanosecond in the receiver is dropped, as an +Instant+ cannot hold
+      # it. What std's +Instant+ cannot hold stays unheld: the +checked_+
+      # methods answer +nil+ past its range, which on Windows begins at
+      # the counter's zero, near boot; +add_signed+ and +sub_signed+ raise
+      # +RangeError+ with time's panic text there; and a receiver too far
+      # from now to be an +Instant+ raises +RangeError+ with std's.
+      #
+      # Mirrors time's <tt>ext::InstantExt</tt>
+      # (<tt>src/ext/instant.rs:12-114</tt>).
+      #
+      # === Example
+      #
+      #   using Ferro::Time::Ext::InstantExt
+      #
+      #   start = Process.clock_gettime(Process::CLOCK_MONOTONIC, :nanosecond) / 1_000_000_000r
+      #   later = start.add_signed(Ferro::Time::Duration::SECOND)
+      #   later - start # => (1/1)
+      #   later.signed_duration_since(start) == Ferro::Time::Duration::SECOND # => true
+      #   start.signed_duration_since(later) == -Ferro::Time::Duration::SECOND # => true
+      module InstantExt
+        refine Numeric do
+          # This instant plus +duration+, raising +RangeError+ with time's
+          # text where +Instant+ cannot hold the result.
+          #
+          # [duration] SignedDuration.
+          def add_signed(duration)
+            _ = Arguments.instant_signed(_ = self, :add_signed, duration)
+          end
+
+          # This instant minus +duration+, raising +RangeError+ with time's
+          # text where +Instant+ cannot hold the result.
+          #
+          # [duration] SignedDuration.
+          def sub_signed(duration)
+            _ = Arguments.instant_signed(_ = self, :sub_signed, duration)
+          end
+
+          # This instant plus +duration+, or +nil+ where +Instant+ cannot
+          # hold the result.
+          #
+          # [duration] SignedDuration.
+          def checked_add_signed(duration)
+            Arguments.instant_signed(_ = self, :checked_add_signed, duration)
+          end
+
+          # This instant minus +duration+, or +nil+ where +Instant+ cannot
+          # hold the result.
+          #
+          # [duration] SignedDuration.
+          def checked_sub_signed(duration)
+            Arguments.instant_signed(_ = self, :checked_sub_signed, duration)
+          end
+
+          # The SignedDuration from +earlier+ to this instant, negative if
+          # +earlier+ is later, saturating at SignedDuration::MIN and MAX.
+          #
+          # [earlier] Numeric, a reading of the monotonic clock.
+          def signed_duration_since(earlier)
+            now = Process.clock_gettime(Process::CLOCK_MONOTONIC, :nanosecond)
+            Native.instant_signed_duration_since(Arguments.instant_offset(_ = self, now), Arguments.instant_offset(earlier, now))
           end
         end
       end

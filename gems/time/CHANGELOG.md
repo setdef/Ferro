@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Ferro::Time::FormatDescription::SliceConversions` and `SliceEquality`, refinements of `Array` binding time's `TryFrom` from a format item to a slice or `Vec`, and its `PartialEq` between them: under `using`, `Array.try_from(compound)` answers a `Compound`'s items, and `array == compound` compares them.
 - `Error::Format.from` takes Ruby's `IOError` or `SystemCallError`, which stand for Rust's `std::io::Error`, and answers an `Error::Format::StdIo` holding it, as time's `From<std::io::Error> for Format` does.
 - `Ferro::Time::Error::Format::IoErrorConversion`, a refinement giving `IOError` and `SystemCallError` time's `TryFrom<Format> for std::io::Error`: under `using`, `SystemCallError.try_from(format)` answers the error a `StdIo` holds.
+- `Ferro::Time::Ext::InstantExt`, time's `InstantExt`, refining `Numeric`, which stands for std's `Instant` as seconds on the monotonic clock (`Process.clock_gettime(Process::CLOCK_MONOTONIC)`): `add_signed`, `sub_signed`, `checked_add_signed`, `checked_sub_signed`, and `signed_duration_since`.
 - `Error::UnexpectedTrailingCharacters` and `Error::Parse::UnexpectedTrailingCharacters`, time's deprecated variants that no value can have: classes with no instances, for `rescue` and pattern matching, which warn when named.
 
 ### Changed

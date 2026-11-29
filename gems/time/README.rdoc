@@ -464,8 +464,9 @@ Ruby cannot do everything Rust does, so some things read differently:
   decimal text writes it: <tt>Timestamp.new(-1, 500_000_000).replace_millisecond(400).to_s</tt>
   is <tt>"-0.4"</tt>, as time answers.
 * +SystemTime+ is Ruby's +::Time+, and std's +Duration+ is a number of
-  seconds, as above. std's +Instant+ has no Ruby counterpart, so
-  +InstantExt+ is not bound. Rust's <tt>Div<std::time::Duration></tt>
+  seconds, as above. std's +Instant+ is a number of seconds on the
+  monotonic clock, as <tt>Process.clock_gettime(Process::CLOCK_MONOTONIC)</tt>
+  reads it, so Ext::InstantExt refines Numeric. Rust's <tt>Div<std::time::Duration></tt>
   has no operator, since <tt>/</tt> by a number is a count; its value is
   <tt>duration / SignedDuration.try_from(seconds)</tt>. Rust's
   <tt>*Assign</tt> operators are Ruby's <tt>+=</tt> and <tt>-=</tt>, so

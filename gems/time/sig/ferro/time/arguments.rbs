@@ -40,6 +40,8 @@ module Ferro
       def self.owned_item: (FormatDescription::item item) -> FormatDescription::OwnedFormatItem
       def self.owned_items: (Array[FormatDescription::BorrowedFormatItem] | Array[FormatDescription::OwnedFormatItem] items) -> Array[FormatDescription::OwnedFormatItem]
       def self.sink: (String output) -> void
+      def self.instant_offset: (Object instant, Integer now) -> Integer
+      def self.instant_signed: (Numeric instant, :add_signed | :sub_signed | :checked_add_signed | :checked_sub_signed name, Object duration) -> Rational?
       def self.system_time: (::Time time) -> [Integer, Integer]
       def self.ruby_time: ([Integer, Integer] parts) -> ::Time
     end

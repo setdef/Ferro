@@ -4,13 +4,16 @@
 //! time's extension traits (time 0.3.55 `src/ext/`), which Ruby brings in as
 //! refinements (`doc/contributors/design/translation.md`): `NumericalDuration`
 //! on `i64` and `f64`, `NumericalStdDuration` on `u64` and `f64`, and
-//! `SystemTimeExt` on `SystemTime`, Ruby's `::Time`. `NumericalDuration`'s `i64`
+//! `SystemTimeExt` on `SystemTime`, Ruby's `::Time`, and `InstantExt` on
+//! std's `Instant`, Ruby's monotonic seconds (plan 027, decision 8). `NumericalDuration`'s `i64`
 //! impl calls `SignedDuration`'s own constructors
 //! (`src/ext/numerical_duration.rs:79-125`), so Ruby's Integer refinement calls
 //! `Native.duration_unit`.
 
+use std::time::{Duration, Instant};
+
 use magnus::{function, prelude::*, Error, RModule, Ruby, Symbol, Value};
-use time::ext::{NumericalDuration, NumericalStdDuration, SystemTimeExt};
+use time::ext::{InstantExt, NumericalDuration, NumericalStdDuration, SystemTimeExt};
 use time::SignedDuration;
 
 use crate::calendar::unknown;
@@ -161,6 +164,112 @@ fn system_time_signed_duration_since(
     Ok(frozen(ruby, NDuration(duration)).as_value())
 }
 
+// SPDX-SnippetBegin
+// SPDX-SnippetCopyrightText: Jacob Pratt et al.
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-SnippetComment: the panic messages of time 0.3.55's InstantExt
+//   (src/ext/instant.rs:22-40), which are std's for an Instant past its range
+
+/// What `InstantExt::add_signed` panics with past `Instant`'s range.
+pub const INSTANT_ADDING: &str = "overflow when adding duration to instant";
+
+/// What `InstantExt::sub_signed` panics with past `Instant`'s range.
+pub const INSTANT_SUBTRACTING: &str = "overflow when subtracting duration from instant";
+
+// SPDX-SnippetEnd
+
+/// `nanoseconds` as a std `Duration` of their magnitude, if it holds them.
+fn magnitude(nanoseconds: i128) -> Option<Duration> {
+    let whole = nanoseconds.unsigned_abs();
+    let seconds = u64::try_from(whole / 1_000_000_000).ok()?;
+    let rest = u32::try_from(whole % 1_000_000_000).ok()?;
+    Some(Duration::new(seconds, rest))
+}
+
+/// The `Instant` `offset` nanoseconds from `base`, or what std would panic
+/// with where `Instant` cannot hold it.
+pub fn instant_at(base: Instant, offset: i128) -> Result<Instant, Failure> {
+    let span = magnitude(offset);
+    let moved = if offset >= 0 {
+        span.and_then(|span| base.checked_add(span))
+            .ok_or(INSTANT_ADDING)
+    } else {
+        span.and_then(|span| base.checked_sub(span))
+            .ok_or(INSTANT_SUBTRACTING)
+    };
+    moved.map_err(|message| Failure::Range(message.to_owned()))
+}
+
+/// `InstantExt`'s `add_signed`, `sub_signed`, `checked_add_signed`, or
+/// `checked_sub_signed` (`src/ext/instant.rs:14-50`, `:72-97`) on the
+/// `Instant` `offset` nanoseconds from `base`, as the result's offset from
+/// `base`, or `None` where a `checked_` one answers `None`. The panicking
+/// two are refused with time's text where they would panic.
+pub fn instant_signed(
+    base: Instant,
+    offset: i128,
+    name: &str,
+    duration: SignedDuration,
+) -> Result<Option<i128>, Failure> {
+    let instant = instant_at(base, offset)?;
+    let result = match name {
+        "add_signed" => Some(
+            instant
+                .checked_add_signed(duration)
+                .ok_or_else(|| Failure::Range(INSTANT_ADDING.to_owned()))?,
+        ),
+        "sub_signed" => Some(
+            instant
+                .checked_sub_signed(duration)
+                .ok_or_else(|| Failure::Range(INSTANT_SUBTRACTING.to_owned()))?,
+        ),
+        "checked_add_signed" => instant.checked_add_signed(duration),
+        "checked_sub_signed" => instant.checked_sub_signed(duration),
+        other => return Err(unknown("InstantExt", other)),
+    };
+    // A result time's method returns lies exactly `duration` from the
+    // receiver, so its offset is the receiver's moved by that much. Reading
+    // it back with `duration_since` would not do: on Windows std treats two
+    // instants within one counter tick as equal (library/std/src/sys/pal/
+    // windows/time.rs, `checked_sub_instant`), and the offset would lose
+    // up to that tick.
+    let moved = i128::from(duration.whole_seconds()) * 1_000_000_000
+        + i128::from(duration.subsec_nanoseconds());
+    let forward = matches!(name, "add_signed" | "checked_add_signed");
+    Ok(result.map(|_| {
+        if forward {
+            offset + moved
+        } else {
+            offset - moved
+        }
+    }))
+}
+
+/// `Native.instant_signed`: `instant_signed` from the `Instant` of now.
+fn instant_signed_now(
+    ruby: &Ruby,
+    offset: i128,
+    name: Symbol,
+    duration: &NDuration,
+) -> Result<Option<i128>, Error> {
+    let name = name.name()?;
+    let duration = duration.0;
+    guarded(ruby, || {
+        instant_signed(Instant::now(), offset, &name, duration)
+    })
+}
+
+/// `InstantExt::signed_duration_since` (`src/ext/instant.rs:52-70`, `:99-113`)
+/// between the `Instant`s `offset` and `earlier` nanoseconds from now,
+/// which saturates rather than fails.
+fn instant_signed_duration_since(ruby: &Ruby, offset: i128, earlier: i128) -> Result<Value, Error> {
+    let duration = guarded(ruby, || {
+        let base = Instant::now();
+        Ok(instant_at(base, offset)?.signed_duration_since(instant_at(base, earlier)?))
+    })?;
+    Ok(frozen(ruby, NDuration(duration)).as_value())
+}
+
 /// Defines the functions on `Native`.
 pub fn define(native: RModule) -> Result<(), Error> {
     native.define_singleton_method(
@@ -177,6 +286,11 @@ pub fn define(native: RModule) -> Result<(), Error> {
         "system_time_signed_duration_since",
         function!(system_time_signed_duration_since, 4),
     )?;
+    native.define_singleton_method("instant_signed", function!(instant_signed_now, 3))?;
+    native.define_singleton_method(
+        "instant_signed_duration_since",
+        function!(instant_signed_duration_since, 2),
+    )?;
     Ok(())
 }
 
@@ -185,6 +299,74 @@ mod tests {
     use super::{float_duration, float_std, integer_std, NEGATIVE};
     use crate::{capture, Failure, Panic};
     use time::ext::{NumericalDuration, NumericalStdDuration};
+
+    /// Every `InstantExt` method, run on an `Instant` mapped from its
+    /// offset, answers as time's method on that `Instant` does, and the
+    /// result maps back to the offset time's result lies at.
+    #[test]
+    fn instant_ext_answers_through_the_mapping_as_time_does() {
+        use super::{instant_at, instant_signed, INSTANT_ADDING, INSTANT_SUBTRACTING};
+        use std::time::Instant;
+        use time::ext::InstantExt;
+        use time::SignedDuration;
+        let base = Instant::now();
+        let durations = [
+            SignedDuration::ZERO,
+            SignedDuration::new(5, 7),
+            SignedDuration::seconds(-5),
+            SignedDuration::MAX,
+            SignedDuration::MIN,
+        ];
+        for offset in [0, 1, -1, 1_500_000_000, -86_400_000_000_000] {
+            let instant = instant_at(base, offset).unwrap();
+            // The result an offset names, as an `Instant`.
+            let at = |ours: Option<i128>| ours.map(|ours| instant_at(base, ours).unwrap());
+            for duration in durations {
+                assert_eq!(
+                    at(instant_signed(base, offset, "checked_add_signed", duration).unwrap()),
+                    instant.checked_add_signed(duration)
+                );
+                assert_eq!(
+                    at(instant_signed(base, offset, "checked_sub_signed", duration).unwrap()),
+                    instant.checked_sub_signed(duration)
+                );
+                for (name, text, rust) in [
+                    (
+                        "add_signed",
+                        INSTANT_ADDING,
+                        (|i: Instant, d| i.add_signed(d)) as fn(Instant, SignedDuration) -> Instant,
+                    ),
+                    ("sub_signed", INSTANT_SUBTRACTING, |i: Instant, d| {
+                        i.sub_signed(d)
+                    }),
+                ] {
+                    match capture(|| rust(instant, duration)) {
+                        Ok(result) => assert_eq!(
+                            at(instant_signed(base, offset, name, duration).unwrap()),
+                            Some(result)
+                        ),
+                        Err(Panic(message)) => {
+                            assert_eq!(message, text);
+                            match instant_signed(base, offset, name, duration) {
+                                Err(Failure::Range(refused)) => assert_eq!(refused, text),
+                                other => panic!("not refused: {other:?}"),
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        let far = instant_at(base, i128::MAX);
+        assert!(
+            matches!(far, Err(Failure::Range(ref m)) if m == INSTANT_ADDING),
+            "{far:?}"
+        );
+        let early = instant_at(base, i128::MIN + 1);
+        assert!(
+            matches!(early, Err(Failure::Range(ref m)) if m == INSTANT_SUBTRACTING),
+            "{early:?}"
+        );
+    }
 
     const NAMES: [&str; 8] = [
         "nanoseconds",

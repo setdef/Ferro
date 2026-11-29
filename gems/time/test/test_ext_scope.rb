@@ -19,6 +19,7 @@ class TestExtScope < Minitest::Test
     assert_raises(NoMethodError) { ::Time.now.signed_duration_since(::Time.now) }
     refute_respond_to 5, :seconds
     refute_respond_to ::Time.now, :checked_add_signed
+    refute_respond_to 1.5, :add_signed
   end
 
   # SliceConversions and SliceEquality too: without them, Array has no try_from and its ==

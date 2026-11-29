@@ -26,6 +26,14 @@ module Ferro
         def std_weeks: () -> Rational
       end
 
+      module InstantExt : Numeric
+        def add_signed: (SignedDuration duration) -> Rational
+        def sub_signed: (SignedDuration duration) -> Rational
+        def checked_add_signed: (SignedDuration duration) -> Rational?
+        def checked_sub_signed: (SignedDuration duration) -> Rational?
+        def signed_duration_since: (Numeric earlier) -> SignedDuration
+      end
+
       module SystemTimeExt : ::Time
         def checked_add_signed: (SignedDuration duration) -> ::Time?
         def checked_sub_signed: (SignedDuration duration) -> ::Time?

@@ -348,6 +348,24 @@ module Ferro
           raise FrozenError.new("can't modify frozen String: #{output.inspect}", receiver: output) if output.frozen?
         end
 
+        # The nanoseconds from +now+, a reading of the monotonic clock in
+        # nanoseconds, to +instant+, a reading in seconds, a fraction of a
+        # nanosecond dropped toward the past (plan 027, decision 8).
+        def instant_offset(instant, now)
+          raise TypeError, "wrong argument type #{instant.class} (expected Numeric)" unless instant.is_a?(Numeric)
+
+          (Rational(_ = instant) * NANOSECONDS).floor - now
+        end
+
+        # InstantExt's +name+ on +instant+ with +duration+: the resulting
+        # reading of the monotonic clock, as a Rational number of seconds,
+        # or +nil+ where a +checked_+ method answers +None+.
+        def instant_signed(instant, name, duration)
+          now = Process.clock_gettime(Process::CLOCK_MONOTONIC, :nanosecond)
+          offset = Native.instant_signed(instant_offset(instant, now), name, duration(_ = duration))
+          Rational(now + offset, NANOSECONDS) unless offset.nil?
+        end
+
         # The whole seconds and nanoseconds since the epoch of Ruby's
         # +time+, the parts of a +SystemTime+ (plan 007, decision 10).
         def system_time(time)
