@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-11-29
+
 ### Fixed
 
 - A value without data (`Urgency::Low`, `Timeout::Never`, `CloseReason::Expired`, `NotificationResponse::Default`, `Hint::Invalid`) equals its `dup`, `clone`, and `Marshal` copies, as Rust's `Copy` and `PartialEq` make it, so `NotificationResponse::Default.dup.is_default_action` is true and a variant holding one equals its `Marshal` copy.
@@ -99,7 +101,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Showing and waiting release Ruby's global VM lock; on Linux an interrupt ends a wait.
 - Built with notify-rust's `z` (zbus), `images`, and `chrono` features; `d`, `tokio`, `debug_namespace`, and `preview-macos-un` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify-rust/v0.2.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify-rust/v0.2.1...HEAD
+[0.2.1]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.2.1
 [0.2.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.2.0
 [0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.1.0
 [0.1.0.pre.4]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.1.0.pre.4
