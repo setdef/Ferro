@@ -119,7 +119,8 @@ During development the root Rakefile points every gem at one shared target
 directory through `RB_SYS_CARGO_TARGET_DIR`, which rb-sys's generated
 Makefile honors, so a dependency compiles once. A root check
 (`tasks/pin_check.rb`) fails the gate when two gems pin different magnus
-or rb-sys versions.
+or rb-sys versions, the two crates every gem's native layer is built on
+([ADR 003](../adr/003.md) says why).
 
 A gem that needs a change a crate has not released carries the crate,
 patched, in its own `vendor/` folder, takes it with `[patch.crates-io]`,

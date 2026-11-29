@@ -7,7 +7,7 @@
 
 ## Project
 
-Ferro is a repository of Ruby gems (Ruby >= 4.0) that bind Rust crates one to one: `ferro-arboard` binds arboard, and more follow. Each gem lives in `gems/<name>/` with its own gemspec, Cargo workspace, tests, CHANGELOG, and version. A gem adds no Ruby-isms and no functionality its crate lacks. Rust (rb-sys + magnus) is a thin native layer; the public API is Ruby, with RDoc and RBS. Ferro spun out of Tokra, a Ruby port of Tauri whose plugins build on these gems. `doc/contributors/design/repository.md` records why the bindings live here, one gem per crate, and the rest of `doc/contributors/design/` how they are carried out.
+Ferro is a repository of Ruby gems (Ruby >= 4.0) that bind Rust crates one to one: `ferro-arboard` binds arboard, and more follow. Each gem lives in `gems/<name>/` with its own gemspec, Cargo workspace, tests, CHANGELOG, and version. A gem adds no Ruby-isms and no functionality its crate lacks. Rust (rb-sys + magnus, ADR 003) is a thin native layer; the public API is Ruby, with RDoc and RBS. Ferro spun out of Tokra, a Ruby port of Tauri whose plugins build on these gems. `doc/contributors/design/repository.md` records why the bindings live here, one gem per crate, and the rest of `doc/contributors/design/` how they are carried out.
 
 Pre-1.0, zero external users. Prefer good design over backward compatibility; record every breaking change in the gem's CHANGELOG.
 
