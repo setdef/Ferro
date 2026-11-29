@@ -148,9 +148,13 @@ A gem may also be built precompiled, for one platform and one Ruby, so it
 installs with no Rust ([plan 015](../plan/015.md)). `PlatformGem`
 (`tasks/platform_gem.rb`) builds it from the source gem, not from the
 repository: it compiles the packaged extension as RubyGems would, with
-`extconf.rb` given no options, so the test hooks stay off, and packs the
-source gem's files with the extension added, no extension to compile,
-and no `rb_sys` dependency. Each platform builds its own, natively. Its
+`extconf.rb` given no options, so the test hooks stay off, then `make`
+and `make install`, and packs the source gem's files with the installed
+extension added, no extension to compile, and no `rb_sys` dependency.
+It adds the text of each license that a crate the extension links
+carries and the source gem does not ship, such as ICU4X's Unicode-3.0,
+from that crate's own license file ([plan 019](../plan/019.md)). Each
+platform builds its own, natively. Its
 platform names no darwin version and names glibc on Linux, and a gem
 built on a Ruby preview or on Ruby's master admits every prerelease of
 its release and not the release, so that one lockfile can hold every

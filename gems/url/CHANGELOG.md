@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `Url#origin` no longer overflows the stack for a URL with thousands of nested `blob:` prefixes.
 - Parsing a path of many `..` segments no longer takes time that grows with the square of their number.
+- Its precompiled gems carry `LICENSES/Unicode-3.0.txt`, the license of the ICU4X code and data compiled into them.
+- The macOS precompiled gem's extension names itself, `ferro_url.bundle`, as its install name, where it named a folder of the machine that built it.
 
 ## [0.1.2] - 2026-11-22
 

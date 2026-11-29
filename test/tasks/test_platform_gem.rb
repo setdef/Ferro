@@ -13,7 +13,9 @@ require_relative "../../tasks/platform_gem"
 # Tests the precompiled gem (plan 015) against a throwaway gem in its own
 # git repository, built with the real gem command and compiled with its own
 # extconf.rb and the real make, whose Makefile copies a file where Cargo
-# would build the extension.
+# would build the extension, and whose install rule copies it into
+# sitearchdir, marking it, as rb_sys's sets a Mac extension's install name
+# there (plan 019).
 class TestPlatformGem < Minitest::Test
   def setup
     @root = Dir.mktmpdir("platform_gem")
@@ -37,7 +39,11 @@ class TestPlatformGem < Minitest::Test
     write("fixture/ext/fixture/extconf.rb", <<~RUBY)
       require "rbconfig"
       File.write("payload", "compiled \#{ARGV.inspect} target=\#{ENV.fetch('RB_SYS_CARGO_TARGET_DIR', 'unset')}")
-      File.write("Makefile", "all:\\n\\tcp payload fixture.\#{RbConfig::CONFIG['DLEXT']}\\n")
+      dll = "fixture.\#{RbConfig::CONFIG['DLEXT']}"
+      installed = "$(DESTDIR)$(sitearchdir)/fixture"
+      File.write("Makefile", "all:\\n\\tcp payload \#{dll}\\n" \\
+        "install:\\n\\tmkdir -p \#{installed}\\n\\tcp \#{dll} \#{installed}/\#{dll}\\n" \\
+        "\\tprintf ' installed' >> \#{installed}/\#{dll}\\n")
     RUBY
     write(".gitignore", "*.so\n*.bundle\n*.dll\n*.gem\n/tmp/\n")
     git("init", "--quiet")
@@ -136,7 +142,7 @@ class TestPlatformGem < Minitest::Test
     assert_equal ["ext/fixture/extconf.rb", "lib/fixture.rb", extension], spec.files.sort
     assert_empty spec.runtime_dependencies
     assert_equal Gem::Requirement.new(">= 3.0", ">= 4.1.0.a", "< 4.1.0"), spec.required_ruby_version
-    assert_equal "compiled [] target=unset", read_file(package, extension)
+    assert_equal "compiled [] target=unset installed", read_file(package, extension)
   ensure
     ENV["RB_SYS_CARGO_TARGET_DIR"] = target
   end
@@ -158,13 +164,13 @@ class TestPlatformGem < Minitest::Test
     assert_includes @out.string, "no compiler"
   end
 
-  def test_a_make_that_builds_no_extension_stops_the_build
-    write("fixture/ext/fixture/extconf.rb", %(File.write("Makefile", "all:\\n\\ttrue\\n")\n))
+  def test_a_make_that_installs_no_extension_stops_the_build
+    write("fixture/ext/fixture/extconf.rb", %(File.write("Makefile", "all:\\n\\ttrue\\ninstall:\\n\\ttrue\\n")\n))
     git("add", ".")
 
     error = assert_raises(PlatformGem::Failure) { platform_gem.build(File.join(@root, "pkg")) }
 
-    assert_match "make built no fixture.#{RbConfig::CONFIG['DLEXT']}", error.message
+    assert_match "make install put no fixture/fixture.#{RbConfig::CONFIG['DLEXT']} in ", error.message
   end
 
   def test_a_gem_that_builds_with_warnings_does_not_build
@@ -220,6 +226,51 @@ class TestPlatformGem < Minitest::Test
     assert_match "is for every platform", error.message
     assert_match "has extensions to compile: ext/fixture/extconf.rb", error.message
     assert_match "lacks its compiled extension, lib/fixture/fixture", error.message
+  end
+
+  # cargo metadata's shape, cut to what missing_licenses reads: the
+  # extension's crate links a and b; a links c, a proc macro that reaches
+  # d; the crate builds with e.
+  private def metadata
+    crates = {
+      "ext" => ["MIT OR Apache-2.0", "lib"],
+      "a" => ["(MIT OR Apache-2.0) AND Unicode-3.0", "lib"],
+      "b" => ["Zlib/MIT", "lib"],
+      "c" => ["BSD-3-Clause", "proc-macro"],
+      "d" => ["ISC", "lib"],
+      "e" => ["Unlicense", "lib"],
+    }
+    packages = crates.map do |name, (license, kind)|
+      manifest = File.join(@root, name, "Cargo.toml")
+      package = { "id" => name, "name" => name, "version" => "1.0.0", "license" => license }
+      package.merge("manifest_path" => manifest, "targets" => [{ "kind" => [kind] }])
+    end
+    normal = [{ "kind" => nil }]
+    deps = { "ext" => [["a", normal], ["b", normal], ["e", [{ "kind" => "build" }]]], "a" => [["c", normal]] }
+    deps["c"] = [["d", normal]]
+    nodes = crates.keys.map do |name|
+      { "id" => name, "deps" => deps.fetch(name, []).map { |pkg, kinds| { "pkg" => pkg, "dep_kinds" => kinds } } }
+    end
+    { "packages" => packages, "resolve" => { "nodes" => nodes } }
+  end
+
+  def test_a_precompiled_gem_needs_the_licenses_of_what_its_extension_links_and_its_source_gem_lacks
+    missing = PlatformGem.missing_licenses(metadata, File.join(@root, "ext", "Cargo.toml"), %w[Apache-2.0 MIT])
+
+    assert_equal({ "Unicode-3.0" => "a" }, missing.transform_values { |package| package["name"] })
+    assert_empty PlatformGem.missing_licenses(metadata, File.join(@root, "ext", "Cargo.toml"),
+      %w[Apache-2.0 MIT Unicode-3.0])
+  end
+
+  def test_a_license_text_comes_from_the_crate_s_license_file
+    write("a/LICENSE", "UNICODE LICENSE V3\n")
+    package = metadata["packages"].find { |candidate| candidate["name"] == "a" }
+
+    assert_equal "UNICODE LICENSE V3\n", PlatformGem.license_text(package, "Unicode-3.0")
+    error = assert_raises(PlatformGem::Failure) do
+      PlatformGem.license_text(package.merge("manifest_path" => File.join(@root, "b", "Cargo.toml")), "Unicode-3.0")
+    end
+    assert_match "has no license file for Unicode-3.0", error.message
   end
 
   def test_the_install_path_holds_no_rust_toolchain

@@ -6,6 +6,7 @@
 #++
 
 require "fileutils"
+require "json"
 require "open3"
 require "rbconfig"
 require "rubygems/package"
@@ -24,8 +25,9 @@ require_relative "package_check"
 #
 # It starts from the source gem, not the repository: it unpacks the
 # package, compiles the extension there as RubyGems would, running
-# extconf.rb with no options and then make, and packs the same files with
-# the extension added. So it carries exactly the source gem's files, the
+# extconf.rb with no options and then make and make install, and packs the
+# same files with the installed extension added, and the license text of
+# each license the extension's crates carry that the source gem lacks. So it carries exactly the source gem's files, the
 # crate and its lockfile among them, and never the test hooks that the
 # repository's own compiles turn on (FerroGem#test_hooks). It drops the
 # source gem's rb_sys dependency, which only extconf.rb loads.
@@ -141,13 +143,14 @@ class PlatformGem
   end
 
   # The gem's specification: the source gem's, for this platform and Ruby,
-  # with the compiled extension and nothing to compile.
-  def spec
+  # with the compiled extension, the license texts in +notices+, and
+  # nothing to compile.
+  def spec(notices = [])
     source_spec.dup.tap do |spec|
       spec.platform = platform
       spec.required_ruby_version = required_ruby_version(spec.required_ruby_version)
       spec.extensions = []
-      spec.files = (spec.files + [compiled]).uniq
+      spec.files = (spec.files + [compiled] + notices).uniq
       spec.dependencies.reject! { |dependency| dependency.name == "rb_sys" }
     end
   end
@@ -160,8 +163,83 @@ class PlatformGem
       unpacked = File.join(work, "gem")
       Gem::Package.new(@source).extract_files(unpacked)
       compile(unpacked, File.join(work, "build"))
-      package(unpacked, dir)
+      package(unpacked, dir, add_notices(unpacked))
     end
+  end
+
+  # The licenses a compiled extension carries that +shipped+, the SPDX
+  # identifiers of the source gem's license texts, lacks: a Hash of each
+  # identifier to the package (from <tt>cargo metadata</tt>'s +metadata+)
+  # whose license file holds its text.
+  #
+  # A source gem holds only its own code, so it ships the texts of its own
+  # licenses. Its compiled extension also holds the code of every crate
+  # the extension links, each under its own license, and a binary
+  # distribution of most of them must carry their text: ferro-url's links
+  # ICU4X's crates, under Unicode-3.0. Those crates are the normal
+  # dependencies reachable from the extension's crate at +manifest+, less
+  # proc macros, which run in the compiler, and what only they reach. A
+  # crate under "A OR B" needs nothing when either text ships; one under
+  # "A AND B" needs both.
+  def self.missing_licenses(metadata, manifest, shipped)
+    packages = metadata.fetch("packages").to_h { |package| [package["id"], package] }
+    nodes = metadata.fetch("resolve").fetch("nodes").to_h { |node| [node["id"], node] }
+    root = packages.values.find { |package| File.expand_path(package["manifest_path"]) == File.expand_path(manifest) }
+    raise Failure, "cargo metadata names no package at #{manifest}" unless root
+
+    linked(root["id"], packages, nodes).each_with_object({}) do |id, missing|
+      package = packages.fetch(id)
+      license_terms(package["license"].to_s).each do |alternatives|
+        next if alternatives.intersect?(shipped)
+
+        missing[alternatives.first] ||= package
+      end
+    end
+  end
+
+  # The ids of the packages the extension's crate links, itself excluded.
+  def self.linked(root, packages, nodes)
+    seen = { root => true }
+    queue = [root]
+    until queue.empty?
+      nodes.fetch(queue.shift).fetch("deps").each do |dep|
+        id = dep["pkg"]
+        next if seen[id] || dep["dep_kinds"].none? { |kind| kind["kind"].nil? }
+        next if packages.fetch(id)["targets"].any? { |target| target["kind"].include?("proc-macro") }
+
+        seen[id] = true
+        queue << id
+      end
+    end
+    seen.keys - [root]
+  end
+  private_class_method :linked
+
+  # An SPDX expression as the terms all of which apply, each the licenses
+  # any one of which will do. Cargo's old "MIT/Apache-2.0" is an OR.
+  def self.license_terms(expression)
+    expression.split(/\s+AND\s+/).map do |term|
+      term.delete("()").split(%r{\s+OR\s+|/}).map(&:strip).reject(&:empty?)
+    end.reject(&:empty?)
+  end
+  private_class_method :license_terms
+
+  # The text of +license+ in +package+: its license_file, or a LICENSE file
+  # beside its manifest.
+  def self.license_text(package, license)
+    dir = File.dirname(package["manifest_path"])
+    candidates = [
+      package["license_file"],
+      "LICENSE-#{license}",
+      "LICENSE-#{license}.txt",
+      "LICENSE",
+      "LICENSE.txt",
+      "LICENSE.md",
+].compact
+    path = candidates.map { |name| File.expand_path(name, dir) }.find { |file| File.file?(file) }
+    raise Failure, "#{package['name']} #{package['version']} has no license file for #{license} in #{dir}" unless path
+
+    File.read(path)
   end
 
   # The compiled extension's path inside the gem.
@@ -169,22 +247,62 @@ class PlatformGem
     "#{@extension}.#{@dlext}"
   end
 
-  # Runs the source gem's extconf.rb with no options, then make, in +build+,
-  # and puts the extension where the gem loads it.
+  # Runs the source gem's extconf.rb with no options in +build+, then make
+  # and make install, as RubyGems runs them when it installs the source gem
+  # (Ruby 4.0.9's rubygems/ext/builder.rb:24-72): make install with an
+  # empty DESTDIR, and sitearchdir and sitelibdir naming a folder of its
+  # own. Then it puts the installed extension where the gem loads it. The
+  # install step is part of the build: rb_sys's install-so rule sets a Mac
+  # extension's install name to its file name with install_name_tool
+  # (rb_sys 0.9.130 mkmf.rb:139-143, :289-302), which otherwise stays the
+  # path Cargo linked it at, in this build's temporary folder (plan 019).
+  # RubyGems' make clean first has nothing to clean in a new folder.
   private def compile(unpacked, build)
     extconf = source_spec.extensions.first or raise Failure, "#{source_spec.full_name} has no extension to compile"
     FileUtils.mkdir_p(build)
+    site = File.join(build, "site")
+    make = ENV.fetch("MAKE", "make")
     run!(Gem.ruby, File.join(unpacked, extconf), chdir: build)
-    run!(ENV.fetch("MAKE", "make"), chdir: build)
-    built = File.join(build, File.basename(compiled))
-    raise Failure, "make built no #{File.basename(compiled)} in #{build}" unless File.file?(built)
+    run!(make, chdir: build)
+    run!(make, "DESTDIR=", "sitearchdir=#{site}", "sitelibdir=#{site}", "install", chdir: build)
+    installed = File.join(site, loaded)
+    raise Failure, "make install put no #{loaded} in #{site}" unless File.file?(installed)
 
     FileUtils.mkdir_p(File.dirname(File.join(unpacked, compiled)))
-    FileUtils.cp(built, File.join(unpacked, compiled))
+    FileUtils.cp(installed, File.join(unpacked, compiled))
   end
 
-  private def package(unpacked, dir)
-    spec = self.spec
+  # The compiled extension's path below the gem's require path, where make
+  # install puts it under sitearchdir. The raw require paths, since a gem
+  # with an extension lists its extension folder first in +require_paths+.
+  private def loaded
+    compiled.delete_prefix("#{source_spec.raw_require_paths.first}/")
+  end
+
+  # Writes the text of each license the extension needs and the source
+  # gem lacks into its LICENSES folder, and returns the files it wrote. A
+  # gem whose extension has no Cargo manifest beside its extconf.rb needs
+  # none.
+  private def add_notices(unpacked)
+    manifest = File.join(unpacked, File.dirname(source_spec.extensions.first), "Cargo.toml")
+    return [] unless File.file?(manifest)
+
+    output, errors, status = Open3.capture3(COMPILE_ENV, "cargo", "metadata", "--format-version", "1", "--locked",
+      "--offline", chdir: File.dirname(manifest))
+    raise Failure, "cargo metadata failed in #{File.dirname(manifest)}:\n#{errors}" unless status.success?
+
+    shipped = source_spec.files.grep(%r{\ALICENSES/.+\.txt\z}).map { |file| File.basename(file, ".txt") }
+    self.class.missing_licenses(JSON.parse(output), manifest, shipped).map do |license, crate|
+      file = "LICENSES/#{license}.txt"
+      FileUtils.mkdir_p(File.join(unpacked, "LICENSES"))
+      File.write(File.join(unpacked, file), self.class.license_text(crate, license))
+      @out.puts "Added #{file}, from #{crate['name']} #{crate['version']}"
+      file
+    end
+  end
+
+  private def package(unpacked, dir, notices = [])
+    spec = self.spec(notices)
     FileUtils.mkdir_p(dir)
     output = File.join(File.expand_path(dir), spec.file_name)
     messages = StringIO.new
