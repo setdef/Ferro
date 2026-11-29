@@ -100,6 +100,33 @@ class TestHotKey < Minitest::Test
     assert_raises(TypeError) { HotKey.new(Mods::ALT, Code::KeyA, "3") }
   end
 
+  # with is Rust's struct update syntax, `HotKey { id: 3, ..hotkey }`,
+  # which the compiler type-checks, so it checks its fields as the literal
+  # does and raises where the wrong one is given, not at the next call that
+  # reaches global-hotkey.
+  def test_with_checks_its_fields
+    hotkey = HotKey.new(Mods::ALT, Code::KeyQ)
+
+    assert_raises(TypeError) { hotkey.with(mods: "junk") }
+    assert_raises(TypeError) { hotkey.with(mods: nil) }
+    assert_raises(TypeError) { hotkey.with(key: 2) }
+    assert_raises(TypeError) { hotkey.with(id: "3") }
+    assert_raises(RangeError) { hotkey.with(id: 1 << 32) }
+    assert_raises(RangeError) { hotkey.with(id: -1) }
+  end
+
+  def test_with_answers_a_checked_copy_that_keeps_the_other_fields
+    hotkey = HotKey.new(Mods::ALT, Code::KeyQ)
+    changed = hotkey.with(id: 3, key: Code::KeyW)
+
+    assert_equal [Mods::ALT, Code::KeyW, 3], [changed.mods, changed.key, changed.id]
+    assert_predicate changed, :frozen?
+    assert_same hotkey, hotkey.with
+    assert_equal Mods::SHIFT, hotkey.with(mods: Mods::SHIFT).mods
+    assert_raises(ArgumentError) { hotkey.with(name: 1) }
+    assert_raises(ArgumentError) { hotkey.with(Mods::SHIFT) }
+  end
+
   def test_a_positional_field_and_keywords_together_raise
     assert_raises(ArgumentError) { HotKey.new(Mods::SHIFT, mods: Mods::ALT, key: Code::KeyA) }
     assert_raises(ArgumentError) { HotKey.new(nil, Code::KeyA, key: Code::KeyB) }

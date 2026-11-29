@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `Hotkey::Code`, `Hotkey::Modifiers`, and `HotKeyState` are `Copy` in Rust, so `dup` and `clone` answer the value itself, and `clone(freeze: false)` raises `ArgumentError`, as for an `Integer`.
+- `Hotkey::HotKey#with` checks its fields as `HotKey.new` with an `id` does, raising `TypeError` or `RangeError` for a wrong one, where it raised at the next call that reached global-hotkey.
 
 ## [0.3.0] - 2026-11-29
 

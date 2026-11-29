@@ -16,6 +16,7 @@ module Ferro
         private def self.from_parts: (parts parts) -> HotKey
         private def self.literal: (Object? mods, Object? key, Integer id) -> HotKey
 
+        def with: (?mods: Modifiers, ?key: Code, ?id: Integer) -> HotKey
         def matches: (Modifiers modifiers, Code key) -> bool
         def into_string: () -> String
         def to_s: () -> String

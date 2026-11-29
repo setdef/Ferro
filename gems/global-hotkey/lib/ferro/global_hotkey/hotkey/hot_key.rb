@@ -31,8 +31,8 @@ module Ferro
       #
       # Its three fields are public in global-hotkey, so a Rust struct
       # literal can set any id; HotKey.new with an +id+ is that literal,
-      # and #with is Rust's struct update syntax. Every
-      # method that reaches global-hotkey rebuilds the Rust value from the
+      # and #with is Rust's struct update syntax, which checks its fields
+      # as the literal does. Every method that reaches global-hotkey rebuilds the Rust value from the
       # three fields.
       #
       # Mirrors global-hotkey's <tt>hotkey::HotKey</tt>
@@ -163,6 +163,30 @@ module Ferro
             new(mods: Modifiers.from_bits_retain(bits), key: Code.from_str(key), id:)
           end
           private :from_parts
+        end
+
+        # A copy of this hotkey with the given fields changed, Rust's struct
+        # update syntax (<tt>HotKey { id: 3, ..hotkey }</tt>). Data's #with
+        # checks no field, but the Rust compiler type-checks each one, so
+        # this checks them as HotKey.new does with an +id+: a field of the
+        # wrong type raises +TypeError+, and an id outside a +u32+
+        # +RangeError+, here, not at the next call that reaches
+        # global-hotkey. Without fields it answers the hotkey itself, as
+        # Data's does.
+        #
+        # [changes] the fields to change: +mods+ (Modifiers), +key+ (Code),
+        #           and +id+ (Integer, a +u32+).
+        #
+        # === Examples
+        #
+        #   hotkey = Ferro::GlobalHotkey::Hotkey::HotKey.from_str("shift+KeyQ")
+        #   hotkey.with(id: 3).id # => 3
+        #   hotkey.with(id: 1 << 32) # raises RangeError
+        def with(**changes)
+          changed = super
+          return changed if changed.equal?(self)
+
+          self.class.__send__(:literal, changed.mods, changed.key, changed.id)
         end
 
         # Whether +modifiers+ and +key+ match this hotkey. Only Shift,
