@@ -664,7 +664,10 @@ impl Clipboard {
 
     /// `Get#file_list`: arboard's `Get::file_list` (`src/lib.rs:209-212`).
     /// The paths arboard returns come from UTF-8 on macOS and Linux, so
-    /// the conversion is exact there.
+    /// the conversion is exact there. On Windows they come from UTF-16
+    /// (clipboard-win 5.4.3 `src/raw.rs:603-638`), and a lone surrogate
+    /// becomes U+FFFD, as Ruby's `Dir` converts such a name (Ruby v4.0.9
+    /// `win32/win32.c:2193-2235`; plan 020, finding 4).
     fn native_get_file_list(
         ruby: &Ruby,
         rb_self: &Self,

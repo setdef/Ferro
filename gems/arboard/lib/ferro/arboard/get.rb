@@ -114,6 +114,12 @@ module Ferro
       # each path it sets with <tt>GetFinalPathNameByHandleW</tt>
       # (<tt>src/platform/windows.rs:923-952</tt>).
       #
+      # A Windows path is UTF-16 and may hold a lone surrogate, which no
+      # UTF-8 String can, though Rust's +PathBuf+ keeps it. Such a path
+      # comes back with U+FFFD in its place, the String Ruby's +Dir+ gives
+      # for the same name. Paths on macOS and Linux arrive as UTF-8, so
+      # they come back exactly.
+      #
       # Mirrors arboard's <tt>Get::file_list</tt>
       # (<tt>src/lib.rs:209-212</tt>).
       #
