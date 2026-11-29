@@ -39,17 +39,22 @@ jobs:
       fail-fast: false
       matrix:
         # Each gem is built natively. A Linux gem needs at least the glibc
-        # of the system it was built on, so it is built on the oldest
-        # Ubuntu runner. No musl gem: no runner runs musl, and an Alpine
-        # app compiles the source gem. No Windows gem: Ferro has no Windows
-        # build on Ruby 4.1 yet.
+        # of the system it was built on, so it is built in PyPA's
+        # manylinux_2_28 image (AlmaLinux 8, glibc 2.28), the image and
+        # digest Fledge builds its glibc runtimes in (its
+        # runtime/sources.yml, manylinux), so the gem runs wherever those
+        # do (plan 019). No musl gem: no runner runs musl, and an Alpine
+        # app compiles the source gem. No Windows gem yet: its build waits
+        # for the Windows setup CI takes from mise.toml (plan 017).
         include:
           - runner: macos-15
             platform: arm64-darwin
-          - runner: ubuntu-22.04
+          - runner: ubuntu-24.04
             platform: x86_64-linux-gnu
-          - runner: ubuntu-22.04-arm
+            image: quay.io/pypa/manylinux_2_28_x86_64@sha256:55a36963bc0504cdf004011001c1072306402f0b8b83be5a5eba7068f93eec53
+          - runner: ubuntu-24.04-arm
             platform: aarch64-linux-gnu
+            image: quay.io/pypa/manylinux_2_28_aarch64@sha256:126d9eea9d6b1717f3e17b2b3ac51da04ef159a5f935dac36fe92d621dc8f246
     defaults:
       run:
         shell: bash
@@ -78,17 +83,12 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        if: runner.os != 'Linux'
         with:
           toolchain: ${{ steps.pins.outputs.rust }}
 
-      # rb-sys's bindgen parses Ruby's headers with libclang.
-      - name: Install libclang
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends libclang-dev
-
       - uses: ruby/setup-ruby@7f797815d8adceb1c412e7abefdd1ab4abc47a5f # v1.335.0
+        if: runner.os != 'Linux'
         with:
           ruby-version: ${{ steps.pins.outputs.ruby }}
           bundler-cache: true
@@ -96,6 +96,7 @@ jobs:
       # The source gem of the tag given, or of the commit checked out, its
       # extension compiled as RubyGems would compile it.
       - name: Build the gem
+        if: runner.os != 'Linux'
         env:
           TAG: ${{ inputs.tag }}
         run: |
@@ -105,7 +106,28 @@ jobs:
       # From an empty GEM_HOME, with no Rust on PATH, then the gem's smoke
       # script (tasks/package_check.rb, #precompiled).
       - name: Install and load the gem
+        if: runner.os != 'Linux'
         run: bundle exec rake "package:deliver:$GEM"
+
+      # On Linux, mise installs jdx/ruby's Ruby, which runs on glibc 2.17,
+      # and Rust, whose toolchains do too, and the manylinux image runs
+      # them, so the gem's extension links against the image's glibc.
+      - uses: jdx/mise-action@82a612c5ab8bcda7cc5db6b7e81a8e7584c3dc6e # v5.2.3
+        if: runner.os == 'Linux'
+        env:
+          MISE_ENV: precompiled
+        with:
+          version: 2026.10.11
+          install_args: ruby rust
+
+      # Builds, installs, and loads the gem inside the image, and fails if
+      # its extension needs a glibc symbol past 2.28.
+      - name: Build, install, and load the gem in manylinux_2_28
+        if: runner.os == 'Linux'
+        env:
+          MISE_ENV: precompiled
+          TAG: ${{ inputs.tag }}
+        run: .github/scripts/manylinux-gem.sh "${{ matrix.image }}" "$GEM" "$TAG"
 
       - name: Record the gem's SHA-256
         working-directory: pkg

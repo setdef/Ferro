@@ -1,0 +1,70 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Builds a gem's precompiled Linux gem inside PyPA's manylinux_2_28 image
+# (AlmaLinux 8, glibc 2.28), so its extension runs on every glibc from 2.28
+# on, the floor of the Ruby runtimes Fledge builds (plan 019).
+#
+#   .github/scripts/manylinux-gem.sh IMAGE GEM [TAG]
+#
+# IMAGE is the image by digest, GEM a gem's short name (url), TAG a release
+# tag whose sources to build. Run it from the repository's root once mise
+# has installed the Ruby and Rust it pins. The image has neither, and both
+# run there as they are, since jdx/ruby's Ruby and Rust's toolchains are
+# built for glibc 2.17, so the container gets the checkout and the home
+# folder at their own paths, and the tools' folders first on its PATH. It
+# installs libclang and the headers the bundle compiles against from the
+# image's repositories, and the bundle into a folder of the container's,
+# where the gems' extensions compile against its glibc. The gem lands in pkg/, as rake package:native puts it, and
+# the build fails if its extension needs a glibc symbol newer than 2.28.
+# CONTAINER names the container tool: docker, unless set (podman).
+set -eu
+
+floor=GLIBC_2.28
+
+if [ "${1:-}" = --inside ]; then
+  gem=$2
+  tag=${3:-}
+  dnf install --assumeyes --quiet clang-devel libffi-devel libyaml-devel
+  # The checkout belongs to another user than the container's root.
+  git config --global --add safe.directory '*'
+  PATH="$TOOLS_PATH:$PATH"
+  BUNDLE_APP_CONFIG=/opt/bundle-config
+  BUNDLE_PATH=/opt/bundle
+  export PATH BUNDLE_APP_CONFIG BUNDLE_PATH
+  ruby -v
+  bundle install --quiet
+  bundle exec rake "package:native:$gem[$tag]"
+  bundle exec rake "package:deliver:$gem"
+  for package in pkg/ferro-"$gem"-*-linux-gnu.gem; do
+    work=$(mktemp -d)
+    tar -xOf "$package" data.tar.gz | tar -xzf - -C "$work"
+    newest=$(find "$work" -name '*.so' -exec objdump -T {} + | grep -o 'GLIBC_[0-9][0-9.]*' | sort -uV | tail -n 1)
+    rm -rf "$work"
+    echo "$package needs $newest"
+    if [ "$(printf '%s\n%s\n' "$floor" "$newest" | sort -V | tail -n 1)" != "$floor" ]; then
+      echo "$package needs $newest, newer than $floor" >&2
+      exit 1
+    fi
+  done
+  exit 0
+fi
+
+image=$1
+gem=$2
+tag=${3:-}
+tools_path=$(mise bin-paths ruby rust | paste -sd: -)
+# Rust's proxies find their toolchain through these, as mise sets them.
+eval "$(mise env --shell bash)"
+set -- --env CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" --env RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}"
+[ -n "${RUSTUP_TOOLCHAIN:-}" ] && set -- "$@" --env RUSTUP_TOOLCHAIN="$RUSTUP_TOOLCHAIN"
+# A worktree's .git is a file that names a folder elsewhere; the rake
+# tasks read git, so the container gets that folder and the common one.
+for dir in "$(git rev-parse --absolute-git-dir)" "$(git rev-parse --path-format=absolute --git-common-dir)"; do
+  set -- "$@" --volume "$dir:$dir"
+done
+exec "${CONTAINER:-docker}" run --rm \
+  --volume "$PWD:$PWD" --workdir "$PWD" --volume "$HOME:$HOME" \
+  --env HOME="$HOME" --env TOOLS_PATH="$tools_path" "$@" \
+  "$image" sh "$PWD/.github/scripts/manylinux-gem.sh" --inside "$gem" "$tag"

@@ -68,7 +68,7 @@ same string with <tt>URI::InvalidURIError</tt>.
   with: <tt>libclang-dev</tt> on Debian and Ubuntu, +clang+ from the
   Xcode command line tools on macOS, LLVM on Windows.
 [Precompiled gems] For Ruby 4.1's prereleases, on arm64 macOS
-  (+arm64-darwin+), x86_64 and arm64 Linux with glibc
+  (+arm64-darwin+), x86_64 and arm64 Linux with glibc 2.28 or later
   (+x86_64-linux-gnu+, +aarch64-linux-gnu+), and 64-bit Windows
   (+x64-mingw-ucrt+). They install with no Rust and no compiler, and
   load on the Ruby they were built on: 4.1.0-preview1 on macOS and
