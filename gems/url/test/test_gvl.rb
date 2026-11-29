@@ -94,9 +94,12 @@ class TestGvl < Minitest::Test
     releaser.join
   RUBY
 
+  # The system's resolver answers localhost with one address or with
+  # several, by its hosts file, so the addresses are checked at once: the
+  # suite counts the same assertions everywhere.
   private def assert_loopback(addresses)
     refute_empty addresses
-    addresses.each { |address| assert_predicate IPAddr.new(address), :loopback? }
+    assert_empty addresses.reject { |address| IPAddr.new(address).loopback? }, "not loopback addresses"
   end
 
   def test_socket_addrs_releases_the_lock_once
