@@ -21,7 +21,7 @@
 //! notify-rust's blocking calls, which nothing outside dbus-rs can end: an
 //! interrupt ends the Ruby wait, and dbus-rs's wait ends on that thread
 //! when the notification closes. Its async methods panic
-//! (`src/xdg/mod.rs:133-145`, `:179-188`), so the gem refuses them first.
+//! (`src/xdg/mod.rs:182-195`, `:228-238`), so the gem refuses them first.
 
 use std::future::Future;
 use std::pin::Pin;
@@ -43,7 +43,7 @@ use crate::slot::Slot;
 use crate::{error, gvl, panic_of, values, Panic};
 
 /// What notify-rust's async methods panic with on a dbus-rs handle
-/// (`src/xdg/mod.rs:141`, `:184`), as Rust's `unimplemented!` words it,
+/// (`src/xdg/mod.rs:190`, `:233`), as Rust's `unimplemented!` words it,
 /// which the gem raises as `NotImplementedError` instead.
 pub const DBUS_ASYNC: &str =
     "not implemented: async methods are not supported with the `dbus` backend";

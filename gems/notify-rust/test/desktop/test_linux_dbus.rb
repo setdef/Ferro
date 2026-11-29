@@ -111,7 +111,7 @@ class TestLinuxDbusNotifications < Minitest::Test
   end
 
   # notify-rust's async methods panic on a dbus-rs handle
-  # (src/xdg/mod.rs:133-145, :179-188); the gem refuses them first, with
+  # (src/xdg/mod.rs:182-195, :228-238); the gem refuses them first, with
   # the panic's text, and the handle stays usable, since neither takes it.
   def test_the_async_methods_are_refused_on_a_dbus_rs_handle
     handle = notification("no async").show
