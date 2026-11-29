@@ -50,7 +50,9 @@ class TestChangelog < Minitest::Test
     MARKDOWN
   end
 
-  def test_a_later_release_compares_with_the_one_before
+  # Each release links to its own page, as setdef's changelog format has
+  # it, and Unreleased compares the newest tag with HEAD.
+  def test_a_later_release_links_to_its_release_page
     content = "#{HEAD}## [Unreleased]\n\n- Second.\n\n## [0.1.0] - 2026-10-01\n\n- First.\n\n" \
       "[Unreleased]: #{REPO}/compare/ferro-demo/v0.1.0...HEAD\n[0.1.0]: #{REPO}/releases/tag/ferro-demo/v0.1.0\n"
 
@@ -58,7 +60,7 @@ class TestChangelog < Minitest::Test
 
     assert_includes written, "## [Unreleased]\n\n## [0.1.1] - 2026-10-25\n\n- Second.\n\n## [0.1.0] - 2026-10-01\n\n- First.\n"
     assert_includes written, "[Unreleased]: #{REPO}/compare/ferro-demo/v0.1.1...HEAD\n" \
-      "[0.1.1]: #{REPO}/compare/ferro-demo/v0.1.0...ferro-demo/v0.1.1\n[0.1.0]: #{REPO}/releases/tag/ferro-demo/v0.1.0\n"
+      "[0.1.1]: #{REPO}/releases/tag/ferro-demo/v0.1.1\n[0.1.0]: #{REPO}/releases/tag/ferro-demo/v0.1.0\n"
   end
 
   def test_nothing_to_release_is_refused_and_the_file_kept

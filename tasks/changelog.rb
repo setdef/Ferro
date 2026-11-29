@@ -11,9 +11,9 @@ require "date"
 #
 # Each gem keeps a Keep a Changelog file whose Unreleased section collects
 # changes since its last tag. Releasing turns that section into a dated
-# one, leaves an empty Unreleased section above it, and moves the compare
-# links at the bottom: Unreleased now starts from the new tag, and the new
-# version gets a link of its own. By hand, the links are the part that goes
+# one, leaves an empty Unreleased section above it, and moves the links at
+# the bottom: Unreleased now compares the new tag with HEAD, and the new
+# version links to its release page, as setdef's changelog format has it. By hand, the links are the part that goes
 # wrong.
 #
 # Adapted from ratatui_ruby-devtools 0.4.1
@@ -58,18 +58,16 @@ class Changelog
     body = rest[0...body_end].strip
     raise Failure, "#{@path} has nothing under Unreleased to release" unless body.match?(/^- /)
 
-    previous = rest[/^## \[([^\]]+)\]/, 1]
     released = "#{content[0...(heading.begin(0))]}## [Unreleased]\n\n## [#{version}] - #{date.iso8601}\n\n#{body}\n\n" \
       "#{rest[body_end..].sub(/\A\n+/, '')}"
-    File.write(@path, links(released, version, previous))
+    File.write(@path, links(released, version))
   end
 
-  private def links(content, version, previous)
+  private def links(content, version)
     repository = content[UNRELEASED_LINK, 1] or
       raise Failure, "#{@path} has no [Unreleased]: link to a GitHub repository to move; add one at the bottom"
 
     tag = "#{@tag_prefix}#{version}"
-    link = previous ? "#{repository}/compare/#{@tag_prefix}#{previous}...#{tag}" : "#{repository}/releases/tag/#{tag}"
-    content.sub(UNRELEASED_LINK, "[Unreleased]: #{repository}/compare/#{tag}...HEAD\n[#{version}]: #{link}")
+    content.sub(UNRELEASED_LINK, "[Unreleased]: #{repository}/compare/#{tag}...HEAD\n[#{version}]: #{repository}/releases/tag/#{tag}")
   end
 end
