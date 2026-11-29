@@ -642,6 +642,32 @@ class TestSetup < Minitest::Test
     assert_equal LIBCLANG, "libclang==#{Setup::LIBCLANG_VERSION}"
   end
 
+  # The pre-push hook runs the tests on Ruby 4.0 under MISE_ENV=ruby40,
+  # which lays mise.ruby40.toml over mise.toml, so setup's own commands
+  # (mise install, mise x) install and use that Ruby with no change of
+  # theirs. The overlay holds Ruby 4.0's last patch on every system, which
+  # mise.toml's own pin limits to Linux and macOS, and it turns off the head
+  # build that Windows would otherwise put on the path before it.
+  def test_mise_ruby40_toml_pins_ruby_4_0_on_every_system_and_not_the_head_build
+    overlay = File.read(File.join(ROOT, "mise.ruby40.toml")).lines.grep_v(/\A\s*#/).join
+
+    assert_match(/^ruby = "4\.0\.9"$/, overlay)
+    assert_match(/^"http:rubyinstaller-head" = \{ version = "20261110", os = \["none"\] \}$/, overlay)
+    refute_match(/^(python|rust|pre-commit) /, overlay)
+    assert_match(/^ruby = \{ version = "4\.1\.0-preview1"/, File.read(File.join(ROOT, "mise.toml")), "the gate's own Ruby stays 4.1")
+    head = File.read(File.join(ROOT, "mise.toml"))[/^\[tools\."http:rubyinstaller-head"\]\nversion = "([^"]*)"/, 1]
+
+    assert_equal "20261110", head, "the overlay turns off the head build mise.toml pins"
+  end
+
+  # What mise.ruby40.toml says Ruby 4.0 is, CI's matrix runs too.
+  def test_ci_runs_ruby_4_0_too
+    workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml"))
+    rubies = workflow.fetch("jobs").values.filter_map { |job| job.dig("strategy", "matrix", "ruby") }.flatten
+
+    assert_includes rubies, "4.0"
+  end
+
   # It runs before the bundle exists, so it loads what Ruby ships. The
   # list is pinned: Gem::Specification.default_gem? misleads under Bundler.
   DEFAULT_GEMS = %w[fileutils open3 shellwords].freeze
