@@ -373,6 +373,65 @@ class TestPlatformGem < Minitest::Test
     assert_includes @out.string, "Added LICENSE-DEPENDENCIES.md, for 3 crates"
   end
 
+  # A crate under MIT that derives some of its code from Apache-2.0 work
+  # (usage-lib does, from kdl-rs and heck): its NOTICE says so, and its
+  # package carries the Apache-2.0 text in a folder of its own, which no
+  # license expression names. The built gem quotes that text under the
+  # crate, as it quotes the NOTICE, and counts the crate once however many
+  # headings its NOTICE has; a license file of a test fixture, which links
+  # nothing, stays out.
+  def test_the_built_gem_carries_the_license_files_a_crate_holds_beyond_its_license_expression
+    write("fixture/ext/fixture/Cargo.toml", <<~TOML)
+      [package]
+      name = "fixture_ext"
+      version = "0.0.1"
+      edition = "2021"
+      license = "MIT"
+
+      [lib]
+      path = "lib.rs"
+
+      [dependencies]
+      derived = { path = "../derived" }
+    TOML
+    write("fixture/ext/fixture/lib.rs", "")
+    write("fixture/ext/fixture/Cargo.lock", <<~TOML)
+      version = 4
+
+      [[package]]
+      name = "derived"
+      version = "7.4.1"
+
+      [[package]]
+      name = "fixture_ext"
+      version = "0.0.1"
+      dependencies = [
+       "derived",
+      ]
+    TOML
+    crate("derived", "7.4.1", license: "MIT")
+    write("fixture/ext/derived/LICENSE", "Permission is hereby granted\n")
+    write("fixture/ext/derived/NOTICE.md", <<~TEXT)
+      # Third-party notices
+
+      ## kdl-rs and miette
+
+      Taken under Apache-2.0, in `third-party/LICENSE-APACHE-2.0`; and in `lib/third-party/LICENSE-APACHE-2.0`.
+    TEXT
+    write("fixture/ext/derived/third-party/LICENSE-APACHE-2.0", "Apache License\nVersion 2.0, January 2004\n")
+    write("fixture/ext/derived/tests/fixtures/LICENSE", "A fixture's license\n")
+    git("add", ".")
+
+    package = Gem::Package.new(platform_gem.build(File.join(@root, "pkg")))
+    notices = read_file(package, "LICENSE-DEPENDENCIES.md")
+    section = notices[/^## derived 7\.4\.1.*/m]
+
+    assert_includes section, "third-party/LICENSE-APACHE-2.0:\n\n```text\nApache License\nVersion 2.0, January 2004\n```"
+    refute_includes notices, "A fixture's license"
+    refute_includes section, "Permission is hereby granted"
+    assert_includes @out.string, "Added LICENSE-DEPENDENCIES.md, for 1 crates"
+  end
+
   # cargo metadata resolves every feature of the extension's crate, so its
   # graph keeps an optional crate whose feature is off, which Cargo never
   # compiles. The built gem names only what <tt>cargo tree</tt> reports for

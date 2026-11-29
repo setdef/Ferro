@@ -178,6 +178,12 @@ class PlatformGem
   # the copyright notice; Apache-2.0, section 4(d): the NOTICE file).
   NOTICE_FILES = /\A(LICEN[CS]E|COPYING|COPYRIGHT|NOTICE|UNLICENSE)/i
 
+  # The folders of a package whose files are not part of the code it links.
+  UNLINKED_FOLDERS = %w[tests test benches examples fuzz target].freeze
+
+  # The extensions of source files, which a file named like "licenses.rs" is.
+  SOURCE_EXTENSIONS = /\A\.(rs|rb|c|h|cc|cpp|py|js|json|toml|lock|yml|yaml)\z/i
+
   # A copyright line: it begins with "Copyright" or the symbol, as a holder's
   # notice does, not with the license's own talk of "copyright notice" or
   # "copyright license", and it is no placeholder from a license's appendix
@@ -212,7 +218,8 @@ class PlatformGem
   # links: for each, in name order, its name, version, license expression,
   # authors, and repository from +metadata+, and what its package holds:
   # the copyright lines of its LICENSE, COPYING, and COPYRIGHT files, and
-  # the whole of its NOTICE files, quoted and never supplied. A crate whose
+  # the whole of its NOTICE files and of the license files it holds below its
+  # top level (extra_license_files), quoted and never supplied. A crate whose
   # package holds no copyright line says so.
   def self.notices(metadata, manifest)
     packages = linked_packages(metadata, manifest).sort_by { |package| [package["name"], package["version"]] }
@@ -231,7 +238,6 @@ class PlatformGem
 
     linked(root["id"], packages, nodes).map { |id| packages.fetch(id) }
   end
-  private_class_method :linked_packages
 
   # One crate's section of the notices file.
   def self.notice_section(package)
@@ -252,13 +258,41 @@ class PlatformGem
     copyrights.group_by(&:first).each do |name, found|
       lines << "" << "Copyright notices, from #{name}:" << "" << found.map { |_, line| "- #{line}" }
     end
-    notices.each do |name|
+    (notices + extra_license_files(dir, notices)).each do |name|
       text = File.read(File.join(dir, name), encoding: "UTF-8").scrub.strip
-      lines << "" << "#{name}:" << "" << "```text" << text << "```"
+      fence = "`" * [3, text.scan(/`+/).map(&:size).max.to_i + 1].max
+      lines << "" << "#{name}:" << "" << "#{fence}text" << text << fence
     end
     lines.join("\n")
   end
   private_class_method :notice_section
+
+  # The license files a package at +dir+ holds below its top level, as paths
+  # relative to +dir+, in name order: a LICENSE, COPYING, UNLICENSE, or
+  # NOTICE file in a folder of its own (a crate's <tt>third-party/</tt>,
+  # <tt>LICENSES/</tt>, or the folder of code it vendors), and any file its
+  # top-level +notices+ name by its path. Its top-level files are covered by
+  # its license expression and its copyright lines, but a crate under MIT
+  # that takes some code under Apache-2.0 (usage-lib's NOTICE says so for
+  # kdl, heck, and shell-words) holds that license's text only here, and a
+  # binary distribution of that code must carry it. Folders of tests,
+  # benchmarks, and examples are not linked, so their files are left out, as
+  # are hidden ones.
+  def self.extra_license_files(dir, notices)
+    found = Dir.glob("**/*", File::FNM_DOTMATCH, base: dir).select do |path|
+      parts = path.split("/")
+      parts.size > 1 && File.file?(File.join(dir, path)) && parts.none? { |part| part.start_with?(".") } &&
+        parts[0..-2].none? { |part| UNLINKED_FOLDERS.include?(part) } && parts.last.match?(NOTICE_FILES) &&
+        !File.extname(path).match?(SOURCE_EXTENSIONS)
+    end
+    named = notices.flat_map do |name|
+      File.read(File.join(dir, name), encoding: "UTF-8").scrub.scan(%r{[\w.][\w./-]*}).select do |token|
+        token.include?("/") && File.file?(File.join(dir, token)) && !token.start_with?("../")
+      end
+    end
+    (found + named).uniq.sort
+  end
+  private_class_method :extra_license_files
 
   # <tt>cargo metadata</tt>, parsed, for the crate in +dir+, from its
   # lockfile and the crates Cargo has already downloaded, narrowed to the
@@ -435,7 +469,7 @@ class PlatformGem
     end
     text = self.class.notices(metadata, manifest)
     File.write(File.join(unpacked, NOTICES), text)
-    @out.puts "Added #{NOTICES}, for #{text.scan(/^## /).size} crates"
+    @out.puts "Added #{NOTICES}, for #{self.class.linked_packages(metadata, manifest).size} crates"
     licenses + [NOTICES]
   end
 
