@@ -48,7 +48,12 @@ class TestGem < Minitest::Test
   # its options leak into the default, or never reach Cargo.
   def test_the_build_reports_the_features_it_was_compiled_with
     set = ENV.fetch("FERRO_OPTIONS", "").split(",").map(&:strip).find { |each| each.start_with?("rfd:") }
-    expected = { nil => %w[xdg-portal wayland], "rfd:gtk3" => %w[gtk3], "rfd:gtk4" => %w[gtk4] }.fetch(set)
+    expected = {
+      nil => %w[xdg-portal wayland],
+      "rfd:gtk3" => %w[gtk3],
+      "rfd:gtk4" => %w[gtk4],
+      "rfd:xdg-portal" => %w[xdg-portal],
+    }.fetch(set)
 
     assert_equal expected, Ferro::Rfd::FEATURES
   end

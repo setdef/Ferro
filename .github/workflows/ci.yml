@@ -296,6 +296,7 @@ jobs:
         option:
           - rfd:gtk3
           - rfd:gtk4
+          - rfd:xdg-portal
           - time:large-dates
     defaults:
       run:

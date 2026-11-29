@@ -116,10 +116,12 @@ The machine you install on needs:
 * libclang, which rb-sys's bindgen reads Ruby's headers with
   (<tt>libclang-dev</tt> on Debian and Ubuntu, +clang+ with the Xcode
   command line tools on macOS, LLVM on Windows).
-* On Linux, with the default backend, +pkg-config+ and libwayland's
+* On Linux, with the default build, +pkg-config+ and libwayland's
   development files (<tt>libwayland-dev</tt> on Debian and Ubuntu,
   +wayland-devel+ on Fedora). The extension links
-  <tt>libwayland-client</tt>, so it is needed at run time too.
+  <tt>libwayland-client</tt>, so it is needed at run time too. The
+  portal built without Wayland needs neither (see Choosing a Linux
+  backend).
 
 The build runs <tt>cargo --locked</tt>, so it compiles exactly the
 dependency versions in the gem's Cargo.lock. To build against newer ones
@@ -137,11 +139,17 @@ Without either, a file dialog returns +nil+ at once, and a message
 == Choosing a Linux backend
 
 rfd has three Linux backends, and one build of the gem holds exactly one
-of them. You choose it when the gem compiles, with Cargo's flags,
-since Cargo features exist only at compile time:
+of them, and the portal comes with or without Wayland. You choose when
+the gem compiles, with Cargo's flags, since Cargo features exist only at
+compile time:
 
 [XDG portal (the default)] Asks the desktop to show its dialog, as above.
                            Builds without GTK.
+[XDG portal without Wayland] <tt>--no-default-features --features=xdg-portal</tt>.
+                             The same portal, built without libwayland, so it
+                             builds and runs without libwayland-client. rfd
+                             then hands the portal an X11 parent window
+                             only, and a Wayland parent is no parent.
 [GTK3] <tt>--no-default-features --features=gtk3</tt>. Shows GTK 3's
        dialog in your process. Needs GTK 3's development files to build
        (<tt>libgtk-3-dev</tt> on Debian and Ubuntu), and GTK 3 and a
@@ -182,8 +190,8 @@ SPDX-SnippetEnd
 ++
 
 <tt>Ferro::Rfd::FEATURES</tt> says which build loaded:
-<tt>["xdg-portal", "wayland"]</tt> by default, and <tt>["gtk3"]</tt> or
-<tt>["gtk4"]</tt> otherwise. A process loads one build of the gem, so the
+<tt>["xdg-portal", "wayland"]</tt> by default, and <tt>["xdg-portal"]</tt>,
+<tt>["gtk3"]</tt>, or <tt>["gtk4"]</tt> otherwise. A process loads one build of the gem, so the
 choice is your app's. On macOS and Windows the flags change nothing.
 
 A wrong choice fails the install, in the words of the tool that refuses
