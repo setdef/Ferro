@@ -14,8 +14,9 @@ require "test_helper"
 # Ractor raises Ractor::UnsafeError.
 #
 # On Windows the script runs in a child process, because of the Ruby 4.0
-# barrier bug plan 001 found: a GC inside a Ractor waits forever while the
-# main Ractor has a sleeping thread, and Minitest and the watchdog keep
+# barrier bug that doc/contributors/design/gems/arboard.md describes ("Ruby
+# 4.0's Ractor barrier on Windows"): a GC inside a Ractor waits forever while
+# the main Ractor has a sleeping thread, and Minitest and the watchdog keep
 # some. Elsewhere it runs in this process.
 class TestRactor < Minitest::Test
   include RfdSuite

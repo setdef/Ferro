@@ -11,8 +11,9 @@ require "rbconfig"
 
 # Calls that can block release Ruby's global VM lock; short calls keep it,
 # since releasing and retaking it costs a time slice per competing thread
-# (plan 001, decision 14). On Linux every read can block on the owning
-# program, and so can a write that waits; on macOS and Windows none does.
+# (doc/contributors/design/gems/arboard.md, "Which calls release the GVL"). On
+# Linux every read can block on the owning program, and so can a write that
+# waits; on macOS and Windows none does.
 #
 # These tests count the releases (gvl.rs RELEASES) rather than time a
 # spinning thread. A released lock does not promise another thread runs:

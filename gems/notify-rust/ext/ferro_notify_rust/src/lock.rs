@@ -40,10 +40,10 @@
 //! turn asked for afterwards, and every waiter, gets [`Retired`] instead,
 //! with the name of the call that retired the lock.
 //!
-//! This module is ferro-arboard's `lock.rs` (plan 001, Follow-up: the GVL
-//! is never held), grown from one turn to a reader-writer lock. Its
-//! author, Kerrick Long, licenses this copy as MIT OR Apache-2.0 with the
-//! rest of ferro-notify-rust.
+//! This module is ferro-arboard's `lock.rs`
+//! (`doc/contributors/design/gems/arboard.md`, "The clipboard's lock"), grown
+//! from one turn to a reader-writer lock. Its author, Kerrick Long, licenses
+//! this copy as MIT OR Apache-2.0 with the rest of ferro-notify-rust.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};

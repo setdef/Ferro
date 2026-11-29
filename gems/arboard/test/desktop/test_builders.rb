@@ -7,8 +7,8 @@
 
 require "test_helper"
 
-# Get, Set, and Clear: arboard's builders, holding their clipboard (plan
-# 001, decisions 1 and 2).
+# Get, Set, and Clear: arboard's builders, holding their clipboard
+# (doc/contributors/design/gems/arboard.md, "Builders").
 class TestBuilders < Minitest::Test
   include ClipboardSuite
 

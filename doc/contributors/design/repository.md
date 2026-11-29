@@ -150,6 +150,13 @@ Makefile honors, so a dependency compiles once. A root check
 or rb-sys versions, the two crates every gem's native layer is built on
 ([ADR 003](../adr/003.md) says why).
 
+Each gem's workspace root sets `[profile.release]` with `debug = false`
+and `strip = false`, since Cargo reads profiles only there. With the
+symbols kept, a crash or panic backtrace from an installed gem shows each
+frame's function; full debug info would add little to that and grow the
+extension: Tokra measured its Linux extension at 6 MB without it and
+94 MB with it.
+
 A gem that needs a change a crate has not released carries the crate,
 patched, in its own `vendor/` folder, takes it with `[patch.crates-io]`,
 leaves the folder out of its workspace, and ships it, since an installed

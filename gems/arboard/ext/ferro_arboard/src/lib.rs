@@ -7,19 +7,20 @@
 //! `Ferro::Arboard::Clipboard`, its constructor, and one private method per
 //! terminal operation of arboard's `Get`, `Set`, and `Clear` builders. Each
 //! private method takes the settings the Ruby builder collected, rebuilds
-//! arboard's builder, and completes it (plan 001, decision 1). Beside it,
-//! the private module `Ferro::Arboard::Native` formats arboard's `Debug`
-//! texts, so Ruby's `debug` methods cannot drift from the crate (plan 001,
-//! decision 9).
+//! arboard's builder, and completes it
+//! (`doc/contributors/design/gems/arboard.md`, "Ruby above, Rust below").
+//! Beside it, the private module `Ferro::Arboard::Native` formats arboard's
+//! `Debug` texts, so Ruby's `debug` methods cannot drift from the crate
+//! (`doc/contributors/design/gems/arboard.md`, "Debug").
 //!
 //! Two rules hold for every method:
 //!
 //! - An `arboard::Error` raises the matching `Ferro::Arboard::Error`
 //!   subclass with the crate's `Display` text.
-//! - A panic never reaches magnus, which would turn it into Ruby's
-//!   uncatchable `fatal` (magnus 0.9.3 `src/error.rs:292-296`). Every call
-//!   into arboard runs under `catch_unwind` and raises
-//!   `Ferro::Arboard::Error` instead (plan 001, decision 5).
+//! - A panic never reaches magnus, which would turn it into Ruby's uncatchable
+//!   `fatal` (magnus 0.9.3 `src/error.rs:292-296`). Every call into arboard
+//!   runs under `catch_unwind` and raises `Ferro::Arboard::Error` instead
+//!   (`doc/contributors/design/gems/arboard.md`, "Panics").
 
 mod gvl;
 mod lock;
@@ -36,12 +37,11 @@ use magnus::{
 
 /// The Ruby `Ferro::Arboard::Clipboard`: one arboard clipboard.
 ///
-/// arboard's methods take `&mut self`, and a Ruby object may be reached
-/// from several threads, so the clipboard sits behind a lock, one whose
-/// wait Ruby can interrupt (`lock.rs`).
-/// `arboard::Clipboard` is `Send` and `Sync` (arboard `src/lib.rs:510-516`),
-/// so a frozen instance may be shared between Ractors (plan 001,
-/// decision 13).
+/// arboard's methods take `&mut self`, and a Ruby object may be reached from
+/// several threads, so the clipboard sits behind a lock, one whose wait Ruby
+/// can interrupt (`lock.rs`). `arboard::Clipboard` is `Send` and `Sync`
+/// (arboard `src/lib.rs:510-516`), so a frozen instance may be shared between
+/// Ractors (`doc/contributors/design/gems/arboard.md`, "Ractors").
 ///
 /// Ruby frees it during a GC sweep, which drops arboard's clipboard there.
 /// On X11, dropping the last one hands the contents to the clipboard
@@ -140,10 +140,10 @@ fn settle<T>(ruby: &Ruby, outcome: std::thread::Result<Result<T, Failure>>) -> R
 }
 
 /// Whether arboard can draw an RGBA buffer of `len` bytes as a `width` by
-/// `height` image on Linux and Windows: both dimensions non-zero and
-/// exactly four bytes per pixel. There arboard encodes a PNG, and the
-/// image crate's encoder asserts the byte count (image 0.25.10
-/// `src/codecs/png.rs:740-746`), a panic (plan 001, decision 4).
+/// `height` image on Linux and Windows: both dimensions non-zero and exactly
+/// four bytes per pixel. There arboard encodes a PNG, and the image crate's
+/// encoder asserts the byte count (image 0.25.10 `src/codecs/png.rs:740-746`),
+/// a panic (`doc/contributors/design/gems/arboard.md`, "The image guard").
 ///
 /// This function and its three tests come from Tokra's `tokra_clipboard`
 /// binding (AGPL-3.0-or-later). Their author, Kerrick Long, relicensed them
@@ -154,13 +154,14 @@ const fn is_drawable_rgba(len: usize, width: usize, height: usize) -> bool {
 }
 
 /// Whether arboard can take an RGBA buffer of `len` bytes as a `width` by
-/// `height` image on macOS without panicking: the buffer is not empty,
-/// since arboard unwraps `CGDataProviderCreateWithData`, which fails for
-/// one (arboard `src/platform/osx.rs:58-69`), and `width * 4 * height`
-/// fits in a `usize`, since arboard computes `4 * width` unchecked
-/// (`osx.rs:86`). arboard refuses a short buffer or a zero dimension itself,
-/// with `ConversionFailure` when `CGImageCreate` fails (`osx.rs:80-95`), and
-/// draws a longer buffer from its first bytes (plan 001, decision 4).
+/// `height` image on macOS without panicking: the buffer is not empty, since
+/// arboard unwraps `CGDataProviderCreateWithData`, which fails for one
+/// (arboard `src/platform/osx.rs:58-69`), and `width * 4 * height` fits in a
+/// `usize`, since arboard computes `4 * width` unchecked (`osx.rs:86`).
+/// arboard refuses a short buffer or a zero dimension itself, with
+/// `ConversionFailure` when `CGImageCreate` fails (`osx.rs:80-95`), and draws
+/// a longer buffer from its first bytes
+/// (`doc/contributors/design/gems/arboard.md`, "The image guard").
 #[cfg(any(test, target_os = "macos"))]
 const fn is_drawable_by_core_graphics(len: usize, width: usize, height: usize) -> bool {
     len != 0
@@ -200,10 +201,10 @@ fn unavailable(ruby: &Ruby, setting: &str) -> Error {
 }
 
 /// The point `remaining` seconds after `now`, as `SetExtLinux::wait_until`
-/// takes it (plan 001, decision 6). A negative count is a deadline already
-/// past. A NaN or infinite count, or one past the clock's range, fails with
-/// the message Rust gives for it (core `Duration::try_from_secs_f64`, std
-/// `Instant + Duration`).
+/// takes it (`doc/contributors/design/gems/arboard.md`, "Deadlines"). A
+/// negative count is a deadline already past. A NaN or infinite count, or one
+/// past the clock's range, fails with the message Rust gives for it (core
+/// `Duration::try_from_secs_f64`, std `Instant + Duration`).
 #[cfg(any(
     test,
     all(
@@ -662,12 +663,13 @@ impl Clipboard {
         Ok((image.width, image.height, ruby.str_from_slice(&image.bytes)))
     }
 
-    /// `Get#file_list`: arboard's `Get::file_list` (`src/lib.rs:209-212`).
-    /// The paths arboard returns come from UTF-8 on macOS and Linux, so
-    /// the conversion is exact there. On Windows they come from UTF-16
+    /// `Get#file_list`: arboard's `Get::file_list` (`src/lib.rs:209-212`). The
+    /// paths arboard returns come from UTF-8 on macOS and Linux, so the
+    /// conversion is exact there. On Windows they come from UTF-16
     /// (clipboard-win 5.4.3 `src/raw.rs:603-638`), and a lone surrogate
     /// becomes U+FFFD, as Ruby's `Dir` converts such a name (Ruby v4.0.9
-    /// `win32/win32.c:2193-2235`; plan 020, finding 4).
+    /// `win32/win32.c:2193-2235`; `doc/contributors/design/gems/arboard.md`,
+    /// "Text and paths").
     fn native_get_file_list(
         ruby: &Ruby,
         rb_self: &Self,
@@ -718,8 +720,8 @@ impl Clipboard {
     }
 
     /// `Set#image`: arboard's `Set::image` (`src/lib.rs:248-258`), after
-    /// refusing a shape this platform's arboard would panic on (plan 001,
-    /// decision 4).
+    /// refusing a shape this platform's arboard would panic on
+    /// (`doc/contributors/design/gems/arboard.md`, "The image guard").
     fn native_set_image(
         ruby: &Ruby,
         rb_self: &Self,

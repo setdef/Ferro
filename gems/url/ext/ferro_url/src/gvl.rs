@@ -61,9 +61,10 @@
 //! release waits for each thread that wants it to use up its time slice,
 //! which Ruby warns about for short calls (`thread.c:1721-1723`).
 //!
-//! The design is ferro-arboard's (`gems/arboard`, plan 001, Follow-up: the
-//! GVL is never held). magnus 0.9.3 does not wrap
-//! `rb_thread_call_without_gvl`, so this module calls rb-sys directly.
+//! The design is ferro-arboard's (`gems/arboard`;
+//! `doc/contributors/design/gems/arboard.md`, "The GVL and the clipboard's
+//! lock"). magnus 0.9.3 does not wrap `rb_thread_call_without_gvl`, so this
+//! module calls rb-sys directly.
 
 use std::ffi::c_void;
 use std::panic::{self, AssertUnwindSafe};

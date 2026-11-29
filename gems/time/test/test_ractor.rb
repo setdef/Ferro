@@ -14,7 +14,8 @@ require "test_helper"
 # Ractor::UnsafeError.
 #
 # On Windows the script runs in a child process, because of the Ruby 4.0
-# barrier bug plan 001 found. Elsewhere it runs in this process.
+# barrier bug that doc/contributors/design/gems/arboard.md describes ("Ruby
+# 4.0's Ractor barrier on Windows"). Elsewhere it runs in this process.
 class TestRactor < Minitest::Test
   include TimeSuite
 

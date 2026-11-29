@@ -53,11 +53,12 @@
 //! work never sees a `Ruby` handle. It catches its own panics, since a
 //! panic cannot unwind out of the `extern "C"` function Ruby calls.
 //!
-//! This module is ferro-arboard's (`gems/arboard`, plan 001, Follow-up:
-//! the GVL is never held), with the future wait of ferro-rfd's (plan 002,
-//! decision 4). Their author, Kerrick Long, licenses this copy as MIT OR
-//! Apache-2.0 with the rest of ferro-notify-rust. magnus 0.9.3 does not
-//! wrap `rb_thread_call_without_gvl`, so this module calls rb-sys directly.
+//! This module is ferro-arboard's (`gems/arboard`;
+//! `doc/contributors/design/gems/arboard.md`, "The GVL and the clipboard's
+//! lock"), with the future wait of ferro-rfd's (plan 002, decision 4). Their
+//! author, Kerrick Long, licenses this copy as MIT OR Apache-2.0 with the rest
+//! of ferro-notify-rust. magnus 0.9.3 does not wrap
+//! `rb_thread_call_without_gvl`, so this module calls rb-sys directly.
 
 use std::ffi::c_void;
 use std::panic::{self, AssertUnwindSafe};

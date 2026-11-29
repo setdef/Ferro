@@ -36,13 +36,14 @@ module ClipboardSuite
   end
 
   # On X11, arboard's server thread handles a SelectionClear event when it
-  # reaches it, by dropping this process's data for that selection, and
-  # never checks whether a later write replaced the data (arboard 3.7.0
+  # reaches it, by dropping this process's data for that selection, and never
+  # checks whether a later write replaced the data (arboard 3.7.0
   # src/platform/linux/x11.rs:835-856). A clear sends this process one
-  # (x11.rs:233-242), and so does a child process that takes a selection
-  # this process owns. A test that writes the selection before the thread
-  # reaches the event then reads nothing back, so one test's clear could
-  # fail whichever test ran next (doc/contributors/plan/020.md, finding 2).
+  # (x11.rs:233-242), and so does a child process that takes a selection this
+  # process owns. A test that writes the selection before the thread reaches
+  # the event then reads nothing back, so one test's clear could fail whichever
+  # test ran next (doc/contributors/design/gems/arboard.md, "A write right
+  # after a clear, on X11").
   #
   # So after each desktop test on X11, the suite waits until the thread
   # has handled every event sent so far. X11 delivers one connection's

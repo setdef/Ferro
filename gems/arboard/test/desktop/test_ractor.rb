@@ -10,21 +10,23 @@ require "open3"
 require "rbconfig"
 require "tmpdir"
 
-# arboard's Clipboard is Send and Sync (src/lib.rs:510-516), so the
-# extension is marked Ractor-safe and a frozen clipboard may be shared
-# (plan 001, decision 13). Without rb_ext_ractor_safe, every call from a
-# non-main Ractor raises Ractor::UnsafeError.
+# arboard's Clipboard is Send and Sync (src/lib.rs:510-516), so the extension
+# is marked Ractor-safe and a frozen clipboard may be shared
+# (doc/contributors/design/gems/arboard.md, "Ractors"). Without
+# rb_ext_ractor_safe, every call from a non-main Ractor raises
+# Ractor::UnsafeError.
 #
 # Each test is a script whose last value is what it checks. On Windows the
-# script runs in a child process, because of a Ruby 4.0 bug there: a VM
-# barrier (a GC inside a Ractor starts one) waits forever while the main
-# Ractor has a thread asleep and its main thread waits in Ractor#value.
-# Ruby's Windows barrier counts a Ractor as stopped only when all its
-# threads are in blocking regions, which a sleeping thread is not
-# (thread_win32.c:932-963, ractor.c:781-790, thread.c:170-178 and :1535 at
-# v4.0.9), and Minitest and the test watchdog always keep threads asleep
-# here. A child process has only its main thread. Elsewhere the script runs
-# in this process. Plan 001 has the evidence.
+# script runs in a child process, because of a Ruby 4.0 bug there: a VM barrier
+# (a GC inside a Ractor starts one) waits forever while the main Ractor has a
+# thread asleep and its main thread waits in Ractor#value. Ruby's Windows
+# barrier counts a Ractor as stopped only when all its threads are in blocking
+# regions, which a sleeping thread is not (thread_win32.c:932-963,
+# ractor.c:781-790, thread.c:170-178 and :1535 at v4.0.9), and Minitest and the
+# test watchdog always keep threads asleep here. A child process has only its
+# main thread. Elsewhere the script runs in this process.
+# doc/contributors/design/gems/arboard.md, "Ruby 4.0's Ractor barrier on
+# Windows", has the evidence.
 class TestRactor < Minitest::Test
   include ClipboardSuite
 
@@ -87,13 +89,13 @@ class TestRactor < Minitest::Test
   end
 
   # arboard's Clipboard is Send but not Clone (src/lib.rs:510-516), so no
-  # Ractor can get a copy of an unfrozen one, and Ruby cannot move a typed
-  # data object: the send is refused, with Ruby 4.0's TypeError (the class
-  # has no allocator) or Ruby 4.1's Ractor::Error (the class has no Marshal
-  # hook to copy it with). Only a frozen clipboard crosses, as shared
-  # (plan 020, "Ractors on Ruby 4.1"). The script runs in a lambda, so its
-  # locals stay out of the binding every script shares, where another
-  # script's Ractor block would see them as outer variables.
+  # Ractor can get a copy of an unfrozen one, and Ruby cannot move a typed data
+  # object: the send is refused, with Ruby 4.0's TypeError (the class has no
+  # allocator) or Ruby 4.1's Ractor::Error (the class has no Marshal hook to
+  # copy it with). Only a frozen clipboard crosses, as shared
+  # (doc/contributors/design/gems/arboard.md, "Ractors"). The script runs in a
+  # lambda, so its locals stay out of the binding every script shares, where
+  # another script's Ractor block would see them as outer variables.
   def test_an_unfrozen_clipboard_is_refused_to_another_ractor
     refusal = run_script(<<~RUBY)
       -> do

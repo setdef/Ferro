@@ -3,7 +3,8 @@
 
 //! Runs an arboard call with Ruby's global VM lock released, for the calls
 //! that can block and for a call that waits its turn at the clipboard
-//! (plan 001, decision 14).
+//! (`doc/contributors/design/gems/arboard.md`, "The GVL and the clipboard's
+//! lock").
 //!
 //! Only some calls block for long: on Linux, a `Set` with `wait`,
 //! `wait_until`, or `wait_once` serves the clipboard until another program

@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! The clipboard's lock: a mutex whose wait Ruby can cut short (plan 001,
-//! decision 14).
+//! The clipboard's lock: a mutex whose wait Ruby can cut short
+//! (`doc/contributors/design/gems/arboard.md`, "The clipboard's lock").
 //!
 //! arboard's methods take `&mut self`, and any Ruby thread, or any Ractor
 //! given a frozen clipboard, may call them, so one call at a time holds

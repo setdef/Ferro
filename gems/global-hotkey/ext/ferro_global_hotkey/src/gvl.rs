@@ -47,11 +47,11 @@
 //! Ruby calls.
 //!
 //! The design is ferro-rfd's (`gems/rfd`, plan 002, Follow-up: the GVL is
-//! never held), itself ferro-arboard's (plan 001, Follow-up: the GVL is
-//! never held), whose author, Kerrick Long, licenses this copy as
-//! Apache-2.0 OR MIT with the rest of ferro-global-hotkey. magnus 0.9.3
-//! does not wrap `rb_thread_call_without_gvl`, so this module calls rb-sys
-//! directly.
+//! never held), itself ferro-arboard's
+//! (`doc/contributors/design/gems/arboard.md`, "The GVL and the clipboard's
+//! lock"), whose author, Kerrick Long, licenses this copy as Apache-2.0 OR MIT
+//! with the rest of ferro-global-hotkey. magnus 0.9.3 does not wrap
+//! `rb_thread_call_without_gvl`, so this module calls rb-sys directly.
 
 use std::ffi::c_void;
 use std::panic::{self, AssertUnwindSafe};

@@ -8,8 +8,9 @@
 require "test_helper"
 
 # ImageData, a value with arboard's fields. desktop/test_image_data.rb sends
-# images through a real clipboard, and the shapes ferro-arboard refuses
-# before arboard sees them (plan 001, decision 4).
+# images through a real clipboard, and the shapes ferro-arboard refuses before
+# arboard sees them (doc/contributors/design/gems/arboard.md, "The image
+# guard").
 class TestImageData < Minitest::Test
   include ClipboardSuite
 

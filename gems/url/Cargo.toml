@@ -19,11 +19,11 @@ resolver = "2"
 [patch.crates-io]
 magnus = { path = "vendor/magnus" }
 
-# Keep symbols in released builds, as the other gems do, so a crash or
-# panic backtrace from an installed gem names Ferro's and url's
-# functions. Debug info stays off (plan 001, decision 19). Profiles take
-# effect only at the workspace root, so this lives here, beside the
-# lockfile the gem ships.
+# Keep symbols in released builds, as the other gems do, so a crash or panic
+# backtrace from an installed gem names Ferro's and url's functions. Debug info
+# stays off (doc/contributors/design/repository.md, "Builds"). Profiles take
+# effect only at the workspace root, so this lives here, beside the lockfile
+# the gem ships.
 [profile.release]
 debug = false
 strip = false
