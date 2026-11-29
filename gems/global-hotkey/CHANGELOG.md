@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-29
+
 ### Added
 
 - `GlobalHotKeyEventReceiver#recv_deadline`, crossbeam's `Receiver::recv_deadline`, taking its `Instant` as a number of seconds on the monotonic clock, as `Process.clock_gettime(Process::CLOCK_MONOTONIC)` returns it.
@@ -78,7 +80,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Error` with a subclass per global-hotkey error variant, `Hotkey::HotKeyParseError` with its three, `Hotkey::UnrecognizedCodeError`, and crossbeam's receive errors. A panic inside global-hotkey raises `Error` instead of ending the process.
 - Built with global-hotkey's `serde` and `tracing` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global-hotkey/v0.2.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global-hotkey/v0.3.0...HEAD
+[0.3.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global-hotkey/v0.3.0
 [0.2.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global-hotkey/v0.2.0
 [0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global-hotkey/v0.1.0
 [0.1.0.pre.1]: https://github.com/setdef/Ferro/releases/tag/ferro-global-hotkey/v0.1.0.pre.1
