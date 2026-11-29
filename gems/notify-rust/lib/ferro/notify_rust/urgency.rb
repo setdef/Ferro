@@ -50,6 +50,8 @@ module Ferro
     #
     #   Ferro::NotifyRust::Urgency.try_from("high") # => Ferro::NotifyRust::Urgency::Critical
     class Urgency
+      include UnitVariant
+
       private_class_method :new
 
       # Creates the urgency named +name+. The three constants are the only

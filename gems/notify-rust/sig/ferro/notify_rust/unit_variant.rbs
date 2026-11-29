@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+module Ferro
+  module NotifyRust
+    module UnitVariant
+      def ==: (Object other) -> bool
+      def eql?: (Object other) -> bool
+      def hash: () -> Integer
+      def marshal_dump: () -> Symbol
+      def marshal_load: (Symbol name) -> void
+
+      private
+
+      def initialize_copy: (self original) -> void
+    end
+  end
+end

@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A value without data (`Urgency::Low`, `Timeout::Never`, `CloseReason::Expired`, `NotificationResponse::Default`, `Hint::Invalid`) equals its `dup`, `clone`, and `Marshal` copies, as Rust's `Copy` and `PartialEq` make it, so `NotificationResponse::Default.dup.is_default_action` is true and a variant holding one equals its `Marshal` copy.
+
 ## [0.2.0] - 2026-11-29
 
 ### Added

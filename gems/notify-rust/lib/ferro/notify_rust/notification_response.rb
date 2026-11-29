@@ -52,6 +52,7 @@ module Ferro
     module NotificationResponse
       # A response without data.
       class Unit # :nodoc:
+        include UnitVariant
         include NotificationResponse
 
         # [name] Symbol, the notify-rust variant's name.
@@ -170,7 +171,7 @@ module Ferro
       #
       #   Ferro::NotifyRust::NotificationResponse::Default.is_default_action # => true
       def is_default_action
-        equal?(Default)
+        self == Default
       end
 
       # notify-rust's derived +Debug+ text for this response

@@ -5,6 +5,7 @@ module Ferro
   module NotifyRust
     module CloseReason : Object
       class Unit
+        include UnitVariant
         include CloseReason
 
         @name: :Expired | :Dismissed | :CloseAction

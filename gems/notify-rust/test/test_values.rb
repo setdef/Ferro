@@ -138,9 +138,8 @@ class TestValues < Minitest::Test
       assert_predicate variant.dup, :frozen?
       assert_predicate variant.clone, :frozen?
       copy = Marshal.load(Marshal.dump(variant))
-      # A unit value (Urgency::Critical) loads as a copy, not the constant.
       assert_equal variant.to_a.map(&:class), copy.to_a.map(&:class), variant.inspect
-      assert_equal variant, copy, variant.inspect unless variant.to_a.any? { |field| field.is_a?(NotifyRust::CloseReason) || field.is_a?(urgency) }
+      assert_equal variant, copy, variant.inspect
       assert_predicate copy, :frozen?
       # notify-rust names no field, so no reader, keyword, or Hash names one.
       %i[value key text reason raw_reason to_h with members deconstruct_keys].each do |name|
@@ -311,6 +310,38 @@ class TestValues < Minitest::Test
     assert_nil hint::Custom.new("k", "v").as_str
     assert_nil hint::Invalid.as_bool
     assert_nil hint::Urgency.new(urgency::Low).as_str
+  end
+
+  # A value without data is Copy and PartialEq in Rust, so a copy of it is
+  # the value: Never == Never however it was copied, and a copy of Default
+  # is still the default action.
+  def test_a_value_without_data_equals_its_copies
+    response = NotifyRust::NotificationResponse
+    units = [
+      urgency::Low,
+      urgency::Critical,
+      NotifyRust::Timeout::Default,
+      NotifyRust::Timeout::Never,
+      NotifyRust::CloseReason::Expired,
+      NotifyRust::CloseReason::CloseAction,
+      response::Default,
+      NotifyRust::Hint::Invalid,
+    ]
+    units.each do |unit|
+      [unit.dup, unit.clone, Marshal.load(Marshal.dump(unit))].each do |copy|
+        assert_equal unit, copy, unit.debug
+        assert unit.eql?(copy), unit.debug
+        assert_equal unit.hash, copy.hash, unit.debug
+        assert_predicate copy, :frozen?, unit.debug
+      end
+    end
+    assert_predicate Marshal.load(Marshal.dump(response::Default)), :is_default_action
+    assert_predicate response::Default.dup, :is_default_action
+    refute_predicate Marshal.load(Marshal.dump(response::Action.new("default"))), :is_default_action
+    refute_equal NotifyRust::Timeout::Never, NotifyRust::Timeout::Default
+    refute_equal NotifyRust::CloseReason::Expired, NotifyRust::CloseReason::Dismissed
+    refute_equal response::Default, NotifyRust::Timeout::Default
+    refute NotifyRust::CloseReason::Expired.eql?(NotifyRust::CloseReason::Dismissed)
   end
 
   def test_hints_compare_by_value

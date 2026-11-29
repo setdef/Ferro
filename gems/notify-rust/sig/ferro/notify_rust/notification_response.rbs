@@ -5,6 +5,7 @@ module Ferro
   module NotifyRust
     module NotificationResponse : Object
       class Unit
+        include UnitVariant
         include NotificationResponse
 
         @name: :Default

@@ -5,6 +5,7 @@ module Ferro
   module NotifyRust
     module Timeout : Object
       class Unit
+        include UnitVariant
         include Timeout
 
         @name: :Default | :Never

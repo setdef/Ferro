@@ -315,6 +315,7 @@ module Ferro
 
       # The hint without data.
       class Unit # :nodoc:
+        include UnitVariant
         include Hint
 
         # [name] Symbol, the notify-rust variant's name.

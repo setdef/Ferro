@@ -44,6 +44,7 @@ module Ferro
     module Timeout
       # A timeout without data: Default or Never.
       class Unit # :nodoc:
+        include UnitVariant
         include Timeout
 
         # [name] Symbol, the notify-rust variant's name.

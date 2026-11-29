@@ -4,6 +4,8 @@
 module Ferro
   module NotifyRust
     class Urgency
+      include UnitVariant
+
       Low: Urgency
       Normal: Urgency
       Critical: Urgency

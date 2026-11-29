@@ -46,6 +46,7 @@ module Ferro
     module CloseReason
       # A close reason without data.
       class Unit # :nodoc:
+        include UnitVariant
         include CloseReason
 
         # [name] Symbol, the notify-rust variant's name.
