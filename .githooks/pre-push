@@ -6,7 +6,8 @@
 # would turn CI red stops here. It runs the gate's checks for what the
 # push changes since the commit it replaces on the remote, rake
 # gate:affected, which runs every check when the push changes the
-# tooling or anything else every gem's checks share (plan 030); CI runs
+# tooling or anything else every gem's checks share (doc/contributors/design/gate.md, "What a
+# push can affect"); CI runs
 # every check after the push. tasks/setup.rb, which a
 # person runs as bin/setup, writes a stub into the clone's hooks folder
 # that runs this file. git passes the remote's name and URL as arguments

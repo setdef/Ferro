@@ -13,7 +13,7 @@ require "tmpdir"
 require "yaml"
 require_relative "../../tasks/windows_env"
 
-# Tests tasks/windows_env.rb (plans 016 and 017): the command it runs gets
+# Tests tasks/windows_env.rb (plan 016; doc/contributors/design/setup.md, "Windows"): the command it runs gets
 # what CI's Windows job sets for Rust and bindgen
 # (.github/workflows/ci.yml), worked out from the Ruby, the Python, and the
 # Rust pin of the checkout. WindowsEnv runs in folders of its own, beside a

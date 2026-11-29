@@ -11,7 +11,7 @@ require "tmpdir"
 require_relative "../../tasks/impact"
 
 # Tests how the pre-push gate chooses its checks from the files a push
-# changes (plan 030): each rule that sorts a path, what a selection runs,
+# changes (doc/contributors/design/gate.md, "What a push can affect"): each rule that sorts a path, what a selection runs,
 # and how the base the push replaces is read from git.
 class TestImpact < Minitest::Test
   # Impact reads only a gem's short name and folder.
@@ -57,7 +57,7 @@ class TestImpact < Minitest::Test
 
   def test_documents_select_no_gem_and_run_only_the_repository_s_checks
     paths = %w[
-      doc/contributors/plan/030.md
+      doc/contributors/design/gate.md
       .agents/skills/bind-crate/SKILL.md
       .claude/skills/bind-crate
       README.md

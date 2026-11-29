@@ -10,7 +10,7 @@ require "open3"
 require "shellwords"
 
 # Ferro's development tools, from the pins in mise.toml, and its git hooks
-# (plans 012, 013, and 017). It is what bin/setup and bin/setup.cmd run, as
+# (doc/contributors/design/setup.md). It is what bin/setup and bin/setup.cmd run, as
 #
 #   mise trust -q mise.toml
 #   mise x -- ruby tasks/setup.rb [--gate]
@@ -19,8 +19,8 @@ require "shellwords"
 # before it starts. It runs before the bundle exists, so it needs what
 # Ruby ships and no gem. It asks nothing and never runs sudo. On Linux,
 # the packages CI installs (.github/workflows/ci.yml, "Install display
-# servers") come from bin/linux-env where Debian or Ubuntu lacks them
-# (plan 013); on another system, install them first.
+# servers") come from bin/linux-env where Debian or Ubuntu lacks them; on
+# another system, install them first.
 #
 # Every step does nothing when it is already satisfied, so it is quick and
 # safe to run again, and it prints a command only when the command does

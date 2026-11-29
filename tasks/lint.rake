@@ -27,7 +27,7 @@ namespace :rdoc do
 end
 
 # RuboCop judges each file alone, so the pre-push gate inspects only the
-# files a push changes (Impact, plan 030).
+# files a push changes (Impact; doc/contributors/design/gate.md, "What a push can affect").
 namespace :rubocop do
   desc "Run RuboCop on the files changed since BASE that a whole run would inspect"
   task :changed, [:base] do |_, args|

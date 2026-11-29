@@ -11,7 +11,7 @@ require "stringio"
 require "tmpdir"
 require_relative "../../tasks/linux_env"
 
-# Tests bin/linux-env (Plan 013): when it runs a command unchanged, and how
+# Tests bin/linux-env (doc/contributors/design/setup.md, "Linux packages without root"): when it runs a command unchanged, and how
 # it brings ci.yml's packages without root otherwise. Each test runs
 # LinuxEnv in folders of its own, with stand-ins for dpkg-query, apt-get,
 # dpkg-deb, and bwrap that log their arguments and do what files beside

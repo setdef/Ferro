@@ -12,7 +12,7 @@ require "tmpdir"
 require "yaml"
 require_relative "../../tasks/setup"
 
-# Tests .githooks/pre-push (plans 012, 013, and 017): which pushes run the
+# Tests .githooks/pre-push (doc/contributors/design/gate.md, "The pre-push hook"): which pushes run the
 # gate, which it refuses, that it sets Ferro up first, and that it runs the
 # gate as ci.yml does, with mise's tools. Each test hands the real hook the
 # lines git would, in a real repository, or pushes through it with a real
@@ -186,7 +186,7 @@ class TestPrePushHook < Minitest::Test
   # The calls a push that runs the gate makes: setup, which is bin/setup's
   # two lines with --gate, then the gate through mise, which runs the
   # stand-in that logs it, for what changed since +base+, the commit the
-  # push replaces (plan 030), or for everything with none.
+  # push replaces (doc/contributors/design/gate.md, "The base"), or for everything with none.
   private def gate(base = "")
     command = "#{LINUX ? 'xvfb-run --auto-servernum bundle exec rake' : 'bundle exec rake'} gate:affected[#{base}]"
     [*setup_calls, "mise x -- #{'bin/linux-env ' if LINUX}#{command}", command]

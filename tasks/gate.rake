@@ -6,8 +6,8 @@
 #++
 
 # The gate for one gem, while you work on it. The full gate (rake with no
-# arguments) still runs before a commit: it also covers the tooling, the
-# other gems, licensing, RDoc, and the pins every gem must share.
+# arguments) also covers the tooling, the other gems, licensing, RDoc, and
+# the pins every gem must share.
 namespace :gate do
   FERRO_GEMS.each do |gem|
     desc "Run every check for #{gem.name} alone, its desktop tests included"
@@ -25,7 +25,7 @@ namespace :gate do
   end
 end
 
-# The pre-push hook's gate (plan 030): the checks a push can affect, chosen
+# The pre-push hook's gate (doc/contributors/design/gate.md, "What a push can affect"): the checks a push can affect, chosen
 # by Impact from the files it changes since BASE, the commit it replaces on
 # the remote, or the whole gate when Impact cannot rule anything out.
 namespace :gate do

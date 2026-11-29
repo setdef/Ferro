@@ -9,7 +9,7 @@ require "test_helper"
 
 # Outside a desktop run, showing a notification, and starting the Linux
 # server, raise instead of reaching this session
-# (doc/contributors/plan/014.md). This reads each method's owner, so it
+# (doc/contributors/design/gate.md, "The tripwire"). This reads each method's owner, so it
 # shows nothing even where a guard is missing.
 class TestDesktopGuard < Minitest::Test
   include NotifySuite

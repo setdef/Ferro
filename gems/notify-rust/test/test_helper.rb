@@ -296,7 +296,7 @@ end
 
 # Showing a notification shows it on this session, and the Linux server
 # draws on the display the suite runs under, so only the desktop tests, in
-# test/desktop/, do either (doc/contributors/plan/014.md).
+# test/desktop/, do either (doc/contributors/design/gate.md, "The tripwire").
 NotifySuite::DESKTOP = [
   [Ferro::NotifyRust::Notification, :show, "Notification#show shows a notification on this session"],
   [Ferro::NotifyRust::Notification, :show_async, "Notification#show_async shows a notification on this session"],

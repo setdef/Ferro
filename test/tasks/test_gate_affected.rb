@@ -11,7 +11,7 @@ require "open3"
 require "rbconfig"
 require_relative "../../tasks/impact"
 
-# Tests the tasks the pre-push hook runs (plan 030) against the real
+# Tests the tasks the pre-push hook runs (doc/contributors/design/gate.md, "What a push can affect") against the real
 # Rakefile: that the gate is Impact::CHECKS, that every task a selection
 # names exists for every gem, that a gem's selection reaches each of that
 # gem's tasks the whole gate reaches, and that gate:affected and

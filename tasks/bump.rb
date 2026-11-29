@@ -29,7 +29,7 @@ require_relative "gem_version"
 # until it does. A prerelease is an opt-in preview of a coming release, so the
 # first public versions are plain 0.x releases, and a dotted
 # <tt>0.1.0.pre.4</tt> is released as <tt>0.1.0</tt> with a bump and no label
-# (plan 011, Versioning).
+# (AGENTS.md, "Committing").
 #
 # Versions are written as SemVer, <tt>1.0.0-beta.1</tt>, in version.rb, the
 # CHANGELOG, and the tag; Gemfile.lock holds RubyGems' form,

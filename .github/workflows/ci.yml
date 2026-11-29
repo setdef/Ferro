@@ -37,7 +37,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         # Each supported Ruby release, one per line, and the Ruby Fledge
-        # builds with, which mise.toml pins for the gate (plan 017).
+        # builds with, which mise.toml pins for the gate (doc/contributors/design/setup.md, "The Ruby pins").
         # setup-ruby picks the newest of each series, preferring a release to
         # a preview: 4.0's latest patch, and 4.1.0-preview1 until 4.1.0
         # ships. On Windows, 4.1 is mise.toml's RubyInstaller head build,
@@ -123,8 +123,8 @@ jobs:
       #
       # Ruby 4.1 on Windows, as setup installs it there: RubyInstaller's
       # head build, the DLLs it lacks, and the MSYS2 that compiles gems for
-      # it, at mise.toml's pins, with the environment mise.toml sets (plan
-      # 017). PATH holds the tools' own folders, not mise's shims, so
+      # it, at mise.toml's pins, with the environment mise.toml sets
+      # (doc/contributors/design/setup.md, "The Ruby pins"). PATH holds the tools' own folders, not mise's shims, so
       # ruby.exe is RubyInstaller's. mise-action unpacks mise under
       # os.tmpdir(), which is TEMP on Windows, then renames it into
       # mise_dir; a rename cannot leave its drive, so the unpacking happens
@@ -249,7 +249,7 @@ jobs:
         if: runner.os == 'Linux'
         timeout-minutes: 10
         # test:ruby is not the gate, so it runs the desktop tests only
-        # with FERRO_DESKTOP=1 (doc/contributors/plan/014.md).
+        # with FERRO_DESKTOP=1 (doc/contributors/design/gate.md, "The tasks and the variable").
         env:
           A: --verbose
           FERRO_DESKTOP: "1"
@@ -296,7 +296,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
-        # The newest Ruby the gate runs (plan 017).
+        # The newest Ruby the gate runs (doc/contributors/design/setup.md, "The Ruby pins").
         ruby: ["4.1"]
         option:
           - rfd:gtk3

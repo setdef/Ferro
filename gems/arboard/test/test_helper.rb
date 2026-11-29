@@ -11,7 +11,7 @@ require "rbconfig"
 require "tasks/desktop"
 
 # A clipboard is the session's, so only the desktop tests, in
-# test/desktop/, open one (doc/contributors/plan/014.md).
+# test/desktop/, open one (doc/contributors/design/gate.md, "The tripwire").
 Desktop.guard(Ferro::Arboard::Clipboard.singleton_class, :new, "Clipboard.new opens this session's clipboard")
 
 # The desktop tests drive the real system clipboard, so they overwrite

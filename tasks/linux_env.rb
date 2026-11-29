@@ -13,7 +13,8 @@ require "shellwords"
 require "yaml"
 
 # Runs a command with the Linux packages ci.yml installs, on a Debian or
-# Ubuntu machine where you cannot install them (Plan 013).
+# Ubuntu machine where you cannot install them (doc/contributors/design/setup.md, "Linux
+# packages without root").
 #
 # Ferro's gems compile through bindgen, which needs libclang and clang's
 # own headers to read Ruby's, and ferro-rfd links libwayland-client. Their

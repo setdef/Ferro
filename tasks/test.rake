@@ -22,8 +22,8 @@ namespace :test do
   task core: ["test:tooling", *FERRO_GEMS.map { |gem| "test:core:#{gem.short_name}" }]
 
   # The tests in each gem's test/desktop/, which use the session's desktop:
-  # the clipboard, notifications, dialogs, and hotkeys (plan 014,
-  # tasks/desktop.rb). Each gem that has them adds its own task below.
+  # the clipboard, notifications, dialogs, and hotkeys (tasks/desktop.rb;
+  # doc/contributors/design/gate.md, "The desktop tests"). Each gem that has them adds its own task below.
   desc "Run each gem's desktop tests, in this session, if #{Desktop::VARIABLE}=1 (the gate sets it)"
   task :desktop
 

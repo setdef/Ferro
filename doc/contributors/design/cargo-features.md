@@ -171,7 +171,7 @@ Every refusal comes before the gem loads, as `Gem::Ext::BuildError`:
 - A name the gem does not offer, dropped ones included, gets Cargo's
   `the package 'ferro_rfd' does not contain this feature: rand08`.
 - An exclusive pair gets the crate's own check, so it cannot drift from
-  the crate (plan 011, question 5): rfd's
+  the crate: rfd's
   ``You need to enable exactly one backend feature: `gtk3`, `gtk4` or `xdg-portal` for ...``.
   Where an exclusion lives only in a crate's docs, `extconf.rb` refuses
   before Cargo runs, naming both features. None does today.

@@ -8,8 +8,8 @@
 require "test_helper"
 
 # Outside a desktop run, making a manager in the test process raises
-# instead of registering with the session (doc/contributors/plan/014.md).
-# This reads the method's owner, so it makes nothing even where the guard
+# instead of registering with the session
+# (doc/contributors/design/gate.md, "The tripwire"). This reads the method's owner, so it makes nothing even where the guard
 # is missing.
 class TestDesktopGuard < Minitest::Test
   def test_outside_a_desktop_run_making_a_manager_is_refused

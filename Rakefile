@@ -18,9 +18,9 @@ ENV["CARGO_TARGET_DIR"] ||= ENV.fetch("RB_SYS_CARGO_TARGET_DIR")
 
 Dir.glob("tasks/*.rake").each { |file| import file }
 
-# The gate runs the desktop tests too, in the session that runs it
-# (plan 014), so its first step sets FERRO_DESKTOP=1. Its checks are
-# Impact::CHECKS, which also says how each is cut to the gems a push
-# changes (rake gate:affected, plan 030).
+# The gate runs the desktop tests too, in the session that runs it, so its
+# first step sets FERRO_DESKTOP=1. Its checks are Impact::CHECKS, which also
+# says how each is cut to the gems a push changes (rake gate:affected).
+# doc/contributors/design/gate.md explains both.
 desc "The gate: every check, across every gem, the desktop tests included"
 task default: ["test:allow_desktop", *Impact::CHECKS.keys]

@@ -8,7 +8,7 @@
 require "open3"
 
 # What a push can affect, from the files it changes, and so which of the
-# gate's checks the pre-push hook runs (doc/contributors/plan/030.md).
+# gate's checks the pre-push hook runs (doc/contributors/design/gate.md, "What a push can affect").
 #
 # The whole gate checks all of Ferro's gems, which takes minutes, and a
 # push to a busy trunk that takes minutes to check is often refused
