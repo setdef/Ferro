@@ -285,8 +285,10 @@ module Ferro
       # is a Rational, exact to the nanosecond, and a fraction of a
       # nanosecond in the receiver is dropped, as an +Instant+ cannot hold
       # it. What std's +Instant+ cannot hold stays unheld: the +checked_+
-      # methods answer +nil+ past its range, which on Windows begins at
-      # the counter's zero, near boot; +add_signed+ and +sub_signed+ raise
+      # methods answer +nil+ past its range, which std sets by system and
+      # by Rust release (Windows' once began at the counter's zero, near
+      # boot, and now begins about 146 years before it); +add_signed+ and
+      # +sub_signed+ raise
       # +RangeError+ with time's panic text there; and a receiver too far
       # from now to be an +Instant+ raises +RangeError+ with std's.
       #

@@ -517,8 +517,12 @@ module Ferro
         # Ruby's +IOError+ and +SystemCallError+ stand for Rust's
         # <tt>std::io::Error</tt>, and this holds one, positional as Rust's
         # tuple variant does: #to_a, #deconstruct, and #source answer it,
-        # and its message is the held error's, as time's +Display+ writes
-        # the <tt>io::Error</tt>'s. A String given to +new+, as +raise+
+        # and its message is the held error's, where time's +Display+ writes
+        # the <tt>io::Error</tt>'s. The two differ for a +SystemCallError+:
+        # Rust writes <tt>Broken pipe (os error 32)</tt> where Ruby's
+        # message is <tt>Broken pipe</tt>. The code Rust appends is the
+        # system's own, which on Windows is not the C +errno+ a Ruby
+        # +SystemCallError+ carries. A String given to +new+, as +raise+
         # passes one, is the message of a new +IOError+ it holds, as
         # <tt>io::Error::other</tt> makes one from a message. #debug answers
         # +nil+: Rust's +Debug+ of an <tt>io::Error</tt> names its kind and
