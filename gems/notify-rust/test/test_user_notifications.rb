@@ -41,7 +41,9 @@ class TestUserNotifications < Minitest::Test
 
         assert_equal name, value.debug
         assert_predicate value, :frozen?
-        assert_equal value, value.dup
+        assert_same value, value.dup
+        assert_same value, value.clone
+        assert_raises(ArgumentError) { value.clone(freeze: false) }
         assert_equal value, Marshal.load(Marshal.dump(value))
         assert_equal value.hash, value.clone.hash
       end

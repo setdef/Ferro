@@ -6,6 +6,7 @@ module Ferro
     module CloseReason : Object
       class Unit
         include UnitVariant
+        include CopyValue
         include CloseReason
 
         @name: :Expired | :Dismissed | :CloseAction
@@ -23,6 +24,7 @@ module Ferro
 
       class Other
         include TupleVariant
+        include CopyValue
         include CloseReason
 
         def initialize: (Integer raw_reason) -> void

@@ -552,6 +552,17 @@ that, `Marshal` loaded a copy that compared unequal, so a variant
 holding one compared unequal to its `Marshal` copy, and
 `NotificationResponse::Default.dup.is_default_action` was false.
 
+The types notify-rust derives `Copy` for (`Urgency`, `Timeout`,
+`CloseReason`, `DbusStack`, and, from mac-usernotifications,
+`InterruptionLevel`, `AuthorizationStatus`, and `NotificationSettingStatus`)
+also include `CopyValue` (`copy_value.rb`), whose `dup` and `clone`
+answer the value itself, as the `Copy` row of the translation table has
+it, and whose `clone(freeze: false)` raises `ArgumentError`. That covers
+their tuple variants too (`Timeout::Milliseconds`, `CloseReason::Other`),
+since a `Copy` type's every variant is `Copy`. `Hint`, the responses, and
+`NotificationId` derive `Clone` only, so their copies are new frozen
+values equal to the original.
+
 ### Variants with data
 
 notify-rust leaves its tuple variants' fields unnamed, so every variant

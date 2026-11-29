@@ -6,6 +6,7 @@ module Ferro
     module Timeout : Object
       class Unit
         include UnitVariant
+        include CopyValue
         include Timeout
 
         @name: :Default | :Never
@@ -22,6 +23,7 @@ module Ferro
 
       class Milliseconds
         include TupleVariant
+        include CopyValue
         include Timeout
 
         def initialize: (Integer value) -> void

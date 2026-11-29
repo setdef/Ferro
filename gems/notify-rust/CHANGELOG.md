@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `dup` and `clone` of an `Urgency`, a `Timeout`, a `CloseReason`, a `DbusStack` (Linux), and (macOS) an `InterruptionLevel`, an `AuthorizationStatus`, and a `NotificationSettingStatus` answer the value itself, as for notify-rust's `Copy` types, so a copy stays frozen and equal to its original; `clone(freeze: false)` raises `ArgumentError`.
+
 ## [0.4.1] - 2026-11-29
 
 ### Fixed

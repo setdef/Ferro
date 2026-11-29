@@ -38,6 +38,9 @@ module Ferro
     # feature, so referring to it warns when <tt>Warning[:deprecated]</tt>
     # is on.
     #
+    # Urgency is +Copy+ in notify-rust, so +dup+ and +clone+ answer the
+    # value itself, as they do for an Integer.
+    #
     # Mirrors notify-rust's +Urgency+ (<tt>src/urgency.rs:27-35</tt>).
     #
     # === Examples
@@ -51,6 +54,7 @@ module Ferro
     #   Ferro::NotifyRust::Urgency.try_from("high") # => Ferro::NotifyRust::Urgency::Critical
     class Urgency
       include UnitVariant
+      include CopyValue
 
       private_class_method :new
 

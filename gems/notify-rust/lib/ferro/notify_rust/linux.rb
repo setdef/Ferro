@@ -314,12 +314,17 @@ module Ferro
     # set, read at each show, so NotifyRust.dbus_stack then answers Dbus.
     # Defined only on Linux.
     #
+    # DbusStack is +Copy+ in notify-rust, so +dup+ and +clone+ answer the
+    # value itself, as they do for an Integer.
+    #
     # Mirrors notify-rust's +DbusStack+ (<tt>src/xdg/mod.rs:401-408</tt>).
     #
     # === Example
     #
     #   Ferro::NotifyRust.dbus_stack # => Ferro::NotifyRust::DbusStack::Zbus
     class DbusStack
+      include CopyValue
+
       private_class_method :new
 
       # Creates the stack named +name+. The two constants are the only

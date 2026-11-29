@@ -5,6 +5,7 @@ module Ferro
   module NotifyRust
     class Urgency
       include UnitVariant
+      include CopyValue
 
       Low: Urgency
       Normal: Urgency

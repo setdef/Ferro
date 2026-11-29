@@ -96,6 +96,8 @@ module Ferro
     end
 
     class DbusStack
+      include CopyValue
+
       Dbus: DbusStack
       Zbus: DbusStack
 

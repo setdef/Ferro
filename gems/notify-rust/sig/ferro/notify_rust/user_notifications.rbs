@@ -28,6 +28,7 @@ module Ferro
 
     class InterruptionLevel
       include UnitVariant
+      include CopyValue
 
       @name: Symbol
 
@@ -49,6 +50,7 @@ module Ferro
 
     class AuthorizationStatus
       include UnitVariant
+      include CopyValue
 
       @name: Symbol
 
@@ -72,6 +74,7 @@ module Ferro
 
     class NotificationSettingStatus
       include UnitVariant
+      include CopyValue
 
       @name: Symbol
 

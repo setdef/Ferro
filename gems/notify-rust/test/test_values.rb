@@ -155,6 +155,33 @@ class TestValues < Minitest::Test
     assert_equal 9, ms
   end
 
+  # notify-rust derives Copy and Clone for Urgency (src/urgency.rs:27),
+  # Timeout (src/timeout.rs:13), and CloseReason (src/response.rs:21), so a
+  # Rust copy is the value itself, as the Copy row of
+  # doc/contributors/design/translation.md has it. A tuple variant's field
+  # is a number, so its copy is the variant itself too.
+  def test_a_copy_of_a_copy_value_is_the_value
+    [
+      urgency::Low,
+      urgency::Critical,
+      NotifyRust::Timeout::Default,
+      NotifyRust::Timeout::Never,
+      NotifyRust::Timeout::Milliseconds.new(6000),
+      NotifyRust::CloseReason::Expired,
+      NotifyRust::CloseReason::Other.new(7),
+    ].each { |value| assert_a_copy_is_the_value(value) }
+  end
+
+  # Hint and the responses derive Clone but not Copy, so a copy is a
+  # frozen value equal to the original, not the original.
+  def test_a_copy_of_a_clone_only_value_is_an_equal_frozen_value
+    [NotifyRust::Hint::Invalid, NotifyRust::NotificationResponse::Default].each do |value|
+      refute_same value, value.dup
+      assert_equal value, value.dup
+      assert_predicate value.dup, :frozen?
+    end
+  end
+
   # Rust gives each variant the discriminant src/urgency.rs:27-35 declares,
   # and the gem asks Rust for it.
   def test_urgency_to_i_is_the_discriminant
@@ -410,5 +437,14 @@ class TestValues < Minitest::Test
 
     assert_equal ["Zbus", "Dbus", "Version { major: 3, minor: 14 }", "Version { major: 1, minor: 1 }"], debug.first(4)
     assert_match(/\A#<Ferro::NotifyRust::DbusStack:0x\h+ @name=:Zbus>\z/, debug.last)
+  end
+
+  private def assert_a_copy_is_the_value(value)
+    assert_same value, value.dup
+    assert_same value, value.clone
+    assert_same value, value.clone(freeze: true)
+    assert_same value, value.clone(freeze: nil)
+    error = assert_raises(ArgumentError) { value.clone(freeze: false) }
+    assert_equal "can't unfreeze #{value.class}", error.message
   end
 end

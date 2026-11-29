@@ -27,4 +27,17 @@ class TestLinuxWithoutServer < Minitest::Test
 
     assert_equal [false, 1, 1, nil], outcome
   end
+
+  # notify-rust derives Copy and Clone for DbusStack (src/xdg/mod.rs:402),
+  # so a Rust copy is the value itself, as the Copy row of
+  # doc/contributors/design/translation.md has it.
+  def test_a_copy_of_a_dbus_stack_is_the_stack
+    [Ferro::NotifyRust::DbusStack::Zbus, Ferro::NotifyRust::DbusStack::Dbus].each do |stack|
+      assert_same stack, stack.dup
+      assert_same stack, stack.clone
+      assert_same stack, stack.clone(freeze: true)
+      error = assert_raises(ArgumentError) { stack.clone(freeze: false) }
+      assert_equal "can't unfreeze Ferro::NotifyRust::DbusStack", error.message
+    end
+  end
 end

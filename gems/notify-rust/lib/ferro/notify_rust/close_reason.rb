@@ -34,6 +34,9 @@ module Ferro
     # <tt>CloseReason::Other(code)</tt> does: +to_a+ gives it, and
     # <tt>in CloseReason::Other[code]</tt> matches it.
     #
+    # CloseReason is +Copy+ in notify-rust, so +dup+ and +clone+ answer the
+    # value itself, as they do for an Integer.
+    #
     # Mirrors notify-rust's +CloseReason+ (<tt>src/response.rs:8-34</tt>).
     #
     # === Examples
@@ -47,6 +50,7 @@ module Ferro
       # A close reason without data.
       class Unit # :nodoc:
         include UnitVariant
+        include CopyValue
         include CloseReason
 
         # [name] Symbol, the notify-rust variant's name.
@@ -78,6 +82,7 @@ module Ferro
       #   Ferro::NotifyRust::CloseReason.from(4) # => Ferro::NotifyRust::CloseReason::Other.new(4)
       class Other
         include TupleVariant
+        include CopyValue
         include CloseReason
 
         # Creates the variant from its field, by position.

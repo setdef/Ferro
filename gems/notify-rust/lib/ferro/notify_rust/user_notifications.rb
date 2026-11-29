@@ -7,6 +7,7 @@
 
 require "ferro/notify_rust/ferro_notify_rust"
 require_relative "error"
+require_relative "copy_value"
 require_relative "unit_variant"
 require_relative "urgency"
 require_relative "notification_id"
@@ -45,7 +46,8 @@ module Ferro
     #
     # Builder#interruption_level sets it, and Builder#urgency maps an
     # Urgency to one. Each is a frozen constant, as Rust's +Copy+ enum
-    # values are, compared by variant. #debug answers its +Debug+ text.
+    # values are, compared by variant, and +dup+ and +clone+ answer the
+    # value itself. #debug answers its +Debug+ text.
     # Defined only on macOS, in a build with notify-rust's
     # +preview-macos-un+ feature. Mirrors mac-usernotifications's
     # +InterruptionLevel+, which notify-rust re-exports
@@ -58,6 +60,7 @@ module Ferro
     #     .interruption_level(Ferro::NotifyRust::InterruptionLevel::TimeSensitive)
     class InterruptionLevel
       include UnitVariant
+      include CopyValue
 
       private_class_method :new
 
@@ -106,7 +109,8 @@ module Ferro
     # NotDetermined until the user has been asked, then Denied or
     # Authorized; Provisional for quiet delivery without asking, Ephemeral
     # for an App Clip, and Unknown for a status macOS adds later. Each is
-    # a frozen constant, compared by variant. Defined only on macOS, in a
+    # a frozen constant, compared by variant, whose +dup+ and +clone+
+    # answer itself. Defined only on macOS, in a
     # build with +preview-macos-un+. Mirrors mac-usernotifications's
     # +AuthorizationStatus+ (mac-usernotifications
     # <tt>src/settings.rs:5-38</tt>), which notify-rust's settings return.
@@ -117,6 +121,7 @@ module Ferro
     #   settings.authorization_status == Ferro::NotifyRust::AuthorizationStatus::Authorized
     class AuthorizationStatus
       include UnitVariant
+      include CopyValue
 
       private_class_method :new
 
@@ -165,8 +170,8 @@ module Ferro
     # Whether one way of showing notifications is on: banners, badges,
     # sounds, the lock screen, or Notification Center.
     #
-    # Each is a frozen constant, compared by variant. Defined only on
-    # macOS, in a build with +preview-macos-un+. Mirrors
+    # Each is a frozen constant, compared by variant, whose +dup+ and
+    # +clone+ answer itself. Defined only on macOS, in a build with +preview-macos-un+. Mirrors
     # mac-usernotifications's +NotificationSettingStatus+
     # (mac-usernotifications <tt>src/settings.rs:40-62</tt>).
     #
@@ -176,6 +181,7 @@ module Ferro
     #   # => Ferro::NotifyRust::NotificationSettingStatus::Enabled
     class NotificationSettingStatus
       include UnitVariant
+      include CopyValue
 
       private_class_method :new
 

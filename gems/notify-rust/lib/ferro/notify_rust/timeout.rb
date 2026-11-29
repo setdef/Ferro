@@ -33,6 +33,9 @@ module Ferro
     # <tt>in Timeout::Milliseconds[ms]</tt> matches it. It compares by
     # value, as notify-rust's derived +PartialEq+ does.
     #
+    # Timeout is +Copy+ in notify-rust, so +dup+ and +clone+ answer the
+    # value itself, as they do for an Integer.
+    #
     # Mirrors notify-rust's +Timeout+ (<tt>src/timeout.rs:3-26</tt>).
     #
     # === Examples
@@ -45,6 +48,7 @@ module Ferro
       # A timeout without data: Default or Never.
       class Unit # :nodoc:
         include UnitVariant
+        include CopyValue
         include Timeout
 
         # [name] Symbol, the notify-rust variant's name.
@@ -73,6 +77,7 @@ module Ferro
       #   Ferro::NotifyRust::Timeout::Milliseconds.new(6000)
       class Milliseconds
         include TupleVariant
+        include CopyValue
         include Timeout
 
         # Creates the variant from its field, by position.

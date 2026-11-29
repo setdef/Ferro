@@ -10,10 +10,12 @@ module Ferro
     # What notify-rust's variants without data share here, such as
     # <tt>Timeout::Never</tt> or <tt>CloseReason::Expired</tt>. Each is a
     # constant of its enum, as <tt>Timeout::Never</tt> names one value in
-    # Rust, where every copy of it is that value: the type is +Copy+ and
-    # derives +PartialEq+. A Ruby copy of the constant, made by +dup+,
-    # +clone+, or +Marshal+, is therefore equal to it, hashes as it does,
-    # and is frozen, as a +Data+ value's copy is. Private to the gem.
+    # Rust, where every copy of it is that value: the type derives
+    # +PartialEq+. A Ruby copy of the constant, made by +dup+, +clone+, or
+    # +Marshal+, is therefore equal to it, hashes as it does, and is
+    # frozen, as a +Data+ value's copy is. A +Copy+ type also includes
+    # CopyValue, whose +dup+ and +clone+ answer the constant itself, so
+    # only +Marshal+ makes a copy of it. Private to the gem.
     module UnitVariant # :nodoc:
       # Whether +other+ is the same variant of the same enum.
       #
