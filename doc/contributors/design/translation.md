@@ -17,7 +17,10 @@ The first table rows came with ADR 001 on 2026-10-24. The maintainer
 settled the rows from `Display` to hidden items on 2026-11-05, after plan
 011's audit found gems translating them differently. The rows from tuple
 variants on follow from the precedence as it reads, and were recorded the
-same day. The error rule was recorded on 2026-11-05 as well.
+same day. The error rule was recorded on 2026-11-05 as well. The rows for a closure
+argument, a `Copy` type, a frozen value that is not consumed, and a value
+that crosses Ractors as a copy came on 2026-11-29, and record what the
+gems already did.
 
 ## The table
 
@@ -40,7 +43,10 @@ same day. The error rule was recorded on 2026-11-05 as well.
 | a `#[cfg(target_os)]` item or platform trait | defined only on that platform, so `respond_to?` answers |
 | `Display` | `to_s` |
 | `Debug` | `debug`, which answers the crate's `Debug` text exactly, formatted by Rust so it cannot drift; `inspect` stays Ruby's, naming the class, because Rubyists rely on what `inspect` shows |
-| a method that consumes `self` | a block form wherever Rust ties something to the end of a scope, as `File.open` takes a block, and without a block a consumed value raises on further use, as a closed `IO` does |
+| a closure argument (`Fn`, `FnMut`, `FnOnce`) | a callable, an object that answers `call`, else `TypeError`; a method whose closure is its last parameter takes a block in its place, and giving both raises `ArgumentError`, as does giving neither where Rust requires the closure (idna's `to_user_interface`, global-hotkey's `set_event_handler`, which Rust also calls with `None`, and so takes `nil`). A method that exists to hand a value to its closure (notify-rust's `wait_for_action`) takes the block alone, and a builder setter that stores the closure (url's `encoding_override` and `syntax_violation_callback`) takes the callable alone |
+| a method that consumes `self` | a block form wherever Rust ties something to the end of a scope, as `File.open` takes a block, and without a block a consumed value raises on further use, as a closed `IO` does; a frozen, shareable value is not consumed, because Rust's move of a value nothing can change cannot be told from a copy, and a frozen object cannot record that it was used up without changing ([plan 022](../plan/022.md), decision 4) |
+| a `Copy` type's value | `dup` and `clone` answer the value itself, as for an `Integer`, so a copy stays frozen, shareable, and equal to its original; `clone(freeze: false)` raises `ArgumentError`, since the value cannot be unfrozen (ferro-idna's option enums, ferro-time's `Copy` types) |
+| a value that implements `Send` and is not frozen | another Ractor gets a copy of it, as a Rust caller hands a copy to another thread. Ruby 4.0 makes the copy with `clone`, which runs `initialize_copy`. Ruby 4.1 makes it only through a Marshal hook, so the class answers private `_dump_data` and `_load_data` around a frozen, shareable snapshot of the value, which Ruby hands to the receiver as it is ([plan 022](../plan/022.md), decision 1) |
 | a method returning `impl Iterator`, or an iterator type | an `Enumerator`, or a class with Rust's `next` (+nil+ at the end, by the `Option` row), `each`, and `Enumerable`; never an `Array`, which loses laziness and cannot hold an endless iterator |
 | std's `Duration` | in, any `Numeric` number of seconds; out, a `Rational` number of seconds, exact to the nanosecond, as Ruby's own `Time#subsec` and `Time#to_r` are; never `ActiveSupport::Duration`, whose calendar arithmetic is not a `Duration`'s and whose gem a non-Rails app should not need |
 | an item `#[doc(hidden)]` or `#[deprecated]` | not part of the gem's API, and unbound, unless Tauri needs it, so Tokra does; then bound, marked `:nodoc:` and deprecated in RDoc |
