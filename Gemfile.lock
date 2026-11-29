@@ -37,7 +37,7 @@ PATH
 PATH
   remote: gems/url
   specs:
-    ferro-url (0.2.0)
+    ferro-url (0.3.0)
       rb_sys (~> 0.9.129)
 
 PATH
@@ -232,7 +232,7 @@ CHECKSUMS
   ferro-notify-rust (0.2.0)
   ferro-rfd (0.3.0)
   ferro-time (0.2.0)
-  ferro-url (0.2.0)
+  ferro-url (0.3.0)
   ferro-usage-lib (0.1.0)
   ffi (1.17.4) sha256=bcd1642e06f0d16fc9e09ac6d49c3a7298b9789bcb58127302f934e437d60acf
   ffi (1.17.4-aarch64-linux-gnu) sha256=b208f06f91ffd8f5e1193da3cae3d2ccfc27fc36fba577baf698d26d91c080df

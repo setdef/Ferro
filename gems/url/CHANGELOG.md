@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-29
+
 ### Added
 
 - `Host#to_owned`, which answers the host itself, and `FormUrlencoded::Parse#into_owned`, which answers an Enumerator of the pairs that remain, leaving the `Parse` where it was.
@@ -104,7 +106,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ParseError` with a subclass per variant, and `Error` for url's `Err(())` results. A panic inside url raises `Error` instead of ending the process.
 - Built with url's `serde` and `expose_internals` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.2.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.3.0...HEAD
+[0.3.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.3.0
 [0.2.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.2.0
 [0.1.4]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.1.4
 [0.1.3]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.1.3
