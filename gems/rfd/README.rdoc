@@ -254,11 +254,11 @@ A MessageDialog takes a level (MessageLevel::Info, +Warning+, or
 +Error+), a title, a description, and buttons, and +show+ returns a
 MessageDialogResult:
 
-[MessageButtons::Ok, +OkCancel+, +YesNo+, +YesNoCancel+] Answer
-  MessageDialogResult::Ok, +Cancel+, +Yes+, or +No+.
-[MessageButtons::OkCustom, +OkCancelCustom+, +YesNoCancelCustom+] Take
-  your labels, and answer MessageDialogResult::Custom with the label of
-  the button pressed.
+[MessageButtons::Ok, +OkCancel+, +YesNo+, +YesNoCancel+]
+  Answer MessageDialogResult::Ok, +Cancel+, +Yes+, or +No+.
+[MessageButtons::OkCustom, +OkCancelCustom+, +YesNoCancelCustom+]
+  Take your labels, and answer MessageDialogResult::Custom with the label
+  of the button pressed.
 
 A dialog closed without a button answers +Cancel+. The custom sets and
 Custom hold their labels by position, as rfd's tuple variants do, so a
