@@ -45,12 +45,29 @@ class TestDesktopTasks < Minitest::Test
   # commands it ran (each the environment, then the command) and what it
   # printed.
   private def invoke_alone(name, env = {})
-    in_rake(<<~RUBY, env)
-      task = Rake::Task[#{name.dump}]
-      task.clear_prerequisites
-      task.invoke
-      $commands
+    invoke_each_alone([name], env).fetch(name)
+  end
+
+  # Runs each task in +names+ alone, as #invoke_alone does, and returns
+  # each one's commands and output by name. One child loads the Rakefile
+  # for them all, since a load takes seconds on Windows and the watchdog
+  # gives a test a minute.
+  private def invoke_each_alone(names, env = {})
+    results, = in_rake(<<~RUBY, env)
+      require "stringio"
+      #{names.inspect}.to_h do |name|
+        out = StringIO.new
+        $stdout = out
+        task = Rake::Task[name]
+        task.clear_prerequisites
+        task.invoke
+        [name, [$commands.dup, out.string]]
+      ensure
+        $stdout = STDOUT
+        $commands.clear
+      end
     RUBY
+    results
   end
 
   # The files each Minitest task in +names+ runs, from the command its
@@ -112,9 +129,10 @@ class TestDesktopTasks < Minitest::Test
   end
 
   def test_a_desktop_task_runs_nothing_without_the_variable_and_says_why
-    gems_with_desktop_tests.each do |gem|
-      commands, printed = invoke_alone("test:ruby:desktop:#{gem}", "FERRO_DESKTOP" => nil)
+    names = gems_with_desktop_tests.map { |gem| "test:ruby:desktop:#{gem}" }
 
+    invoke_each_alone(names, "FERRO_DESKTOP" => nil).each do |name, (commands, printed)|
+      gem = name.delete_prefix("test:ruby:desktop:")
       assert_empty commands, gem
       assert_includes printed, "test:desktop:#{gem}: skipped, since its tests would use this session's desktop " \
         "(set FERRO_DESKTOP=1 to run them; the gate does)"
@@ -122,10 +140,10 @@ class TestDesktopTasks < Minitest::Test
   end
 
   def test_with_the_variable_a_desktop_task_gives_it_to_its_test_process
-    gems_with_desktop_tests.each do |gem|
-      commands, = invoke_alone("test:ruby:desktop:#{gem}", "FERRO_DESKTOP" => "1")
+    names = gems_with_desktop_tests.map { |gem| "test:ruby:desktop:#{gem}" }
 
-      assert_equal 1, commands.size, gem
+    invoke_each_alone(names, "FERRO_DESKTOP" => "1").each do |name, (commands, _)|
+      assert_equal 1, commands.size, name
       env, command = commands.first
       assert_equal({ "FERRO_DESKTOP" => "1" }, env)
       assert_includes command, "Desktop.skip_each_test_without_a_session"
@@ -142,13 +160,16 @@ class TestDesktopTasks < Minitest::Test
   end
 
   def test_the_gate_lets_the_desktop_tests_run_before_anything_else
-    first, = in_rake(<<~RUBY)
-      ["default", *Rake::Task.tasks.map(&:name).grep(/\\Agate:/)].to_h { |name| [name, Rake::Task[name].prerequisites.first] }
+    (first, set), = in_rake(<<~RUBY, "FERRO_DESKTOP" => nil)
+      first = ["default", *Rake::Task.tasks.map(&:name).grep(/\\Agate:/)].to_h do |name|
+        [name, Rake::Task[name].prerequisites.first]
+      end
+      Rake::Task["test:allow_desktop"].invoke
+      [first, ENV["FERRO_DESKTOP"]]
     RUBY
 
     first.each { |name, prerequisite| assert_equal "test:allow_desktop", prerequisite, name }
     assert_operator first.size, :>, 1
-    set, = in_rake(%(Rake::Task["test:allow_desktop"].invoke; ENV["FERRO_DESKTOP"]), "FERRO_DESKTOP" => nil)
     assert_equal "1", set
   end
 
