@@ -36,6 +36,14 @@ class TestDeprecated < Minitest::Test
     end
   end
 
+  # Version 1 escapes "[" as "[[", where versions 2 and 3 take a
+  # backslash (format_description/parse/lexer_ast.rs:339-345), so only
+  # version 1 reads this description.
+  def test_parse_reads_version_1_s_escape
+    assert_equal "a[b", date(2026, 3, 7).format(quietly { T::FormatDescription.parse("a[[b") })
+    assert_raises(T::Error::InvalidFormatDescription) { T::FormatDescription.parse_borrowed(2, "a[[b") }
+  end
+
   def test_parse_is_deprecated
     assert_deprecated(/#{Regexp.escape(__FILE__)}:\d+: warning: Ferro::Time::FormatDescription\.parse is deprecated: use `parse_borrowed` with the appropriate version for clarity/) do
       T::FormatDescription.parse("[day]")
