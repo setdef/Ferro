@@ -74,9 +74,9 @@ xn--bcher-kva.example
 |---|---|---|---|
 | [ferro-arboard](gems/arboard/README.rdoc) | [arboard](https://docs.rs/arboard/3.7.0) 3.7.0 | The system clipboard: text, HTML, images, and file lists | `ferro-arboard/v0.1.1` |
 | [ferro-rfd](gems/rfd/README.rdoc) | [rfd](https://docs.rs/rfd/0.18.0) 0.18.0 | Native file and message dialogs | `ferro-rfd/v0.2.0` |
-| [ferro-notify-rust](gems/notify-rust/README.rdoc) | [notify-rust](https://docs.rs/notify-rust/4.18.2) 4.18.2 | Desktop notifications, with action buttons | `ferro-notify-rust/v0.1.0` |
-| [ferro-global-hotkey](gems/global-hotkey/README.rdoc) | [global-hotkey](https://docs.rs/global-hotkey/0.10.0) 0.10.0 | Keyboard shortcuts that work while another app has focus | `ferro-global-hotkey/v0.1.0` |
-| [ferro-url](gems/url/README.rdoc) | [url](https://docs.rs/url/2.5.9) 2.5.9 | URLs parsed by the WHATWG URL Standard, and form-encoded query strings | `ferro-url/v0.1.3` |
+| [ferro-notify-rust](gems/notify-rust/README.rdoc) | [notify-rust](https://docs.rs/notify-rust/4.19.0) 4.19.0 | Desktop notifications, with action buttons | `ferro-notify-rust/v0.2.0` |
+| [ferro-global-hotkey](gems/global-hotkey/README.rdoc) | [global-hotkey](https://docs.rs/global-hotkey/0.10.0) 0.10.0 | Keyboard shortcuts that work while another app has focus | `ferro-global-hotkey/v0.2.0` |
+| [ferro-url](gems/url/README.rdoc) | [url](https://docs.rs/url/2.5.9) 2.5.9 | URLs parsed by the WHATWG URL Standard, and form-encoded query strings | `ferro-url/v0.1.4` |
 | [ferro-idna](gems/idna/README.rdoc) | [idna](https://docs.rs/idna/1.1.0) 1.1.0 | Internationalized domain names, to and from Punycode | `ferro-idna/v0.1.0` |
 | [ferro-time](gems/time/README.rdoc) | [time](https://docs.rs/time/0.3.55) 0.3.55 | Dates, times, offsets, and durations, parsed and formatted as Rust does | `ferro-time/v0.2.0` |
 
@@ -135,7 +135,7 @@ this repository. Add one line per gem to your Gemfile:
 -->
 ```ruby
 # Gemfile
-gem "ferro-url", git: "https://github.com/setdef/Ferro", tag: "ferro-url/v0.1.3",
+gem "ferro-url", git: "https://github.com/setdef/Ferro", tag: "ferro-url/v0.1.4",
   glob: "gems/url/*.gemspec"
 ```
 <!-- SPDX-SnippetEnd -->
@@ -215,7 +215,7 @@ Each gem's version follows the gem's API, not the crate's version. A
 release can bind a new crate version or change one gem's API with no
 change to the other gems. To upgrade, read the gem's CHANGELOG,
 change the `tag` in your Gemfile, and run `bundle install`. Before 1.0, a
-prerelease can break the API, and its CHANGELOG says how.
+minor release can break the API, and its CHANGELOG says how.
 
 ### Using Ferro with Tokra
 
