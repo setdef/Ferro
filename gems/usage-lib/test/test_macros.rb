@@ -205,6 +205,26 @@ class TestMacros < Minitest::Test
     assert_equal %w[a 1 2.5 b], U.defaults("a", 1, 2.5, :b)
   end
 
+  def test_a_flag_and_its_argument_in_one_hash_is_no_flag
+    error = assert_raises(ArgumentError) { U.spec_flag("--output" => "<file>") }
+
+    assert_equal "wrong number of arguments (given 0, expected 1..2)", error.message
+  end
+
+  def test_a_nil_arg_is_no_argument
+    assert_nil U.spec_flag("--a", arg: nil).arg
+  end
+
+  def test_the_rdoc_examples
+    flag = U.spec_flag("--all")
+
+    assert_empty flag.short
+    assert_equal ["", "1"], U.defaults(nil, 1)
+    arg = U.spec_arg("file", required: true)
+    assert_equal ["file", true], [arg.name, arg.required]
+    assert_raises(TypeError) { U.shorts("") }
+  end
+
   def test_the_empty_vectors
     assert_equal [[], [], [], []], [U.defaults, U.shorts, U.longs, U.aliases]
   end
