@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - time's deprecated `Convert` module, `FormatDescription.parse`, and `Util.days_in_year_month`, bound again. Naming `Convert` or calling either method warns when Ruby's deprecation warnings are on (`ruby -W:deprecated`), with time's note on what to use instead.
+- time's deprecated format items, bound again: the `Literal` variants of `BorrowedFormatItem` and `OwnedFormatItem`, holding raw bytes and equal to a `StringLiteral` of the same bytes; the `Month`, `Weekday`, `WeekNumber`, `Hour`, `UnixTimestamp`, and `Year` components; and the modifiers and modifier enums only they use. Each formats and parses as time does, and naming one warns when Ruby's deprecation warnings are on.
 - `Error::UnexpectedTrailingCharacters` and `Error::Parse::UnexpectedTrailingCharacters`, time's deprecated variants that no value can have: classes with no instances, for `rescue` and pattern matching, which warn when named.
 
 ## [0.2.0] - 2026-11-29

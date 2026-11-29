@@ -155,6 +155,7 @@ module Ferro
           o = FormatDescription::OwnedFormatItem
           family = item.is_a?(b) ? b : o
           case item
+          when b.const_get(:LITERALS).fetch(:Literal), o.const_get(:LITERALS).fetch(:Literal) then bytes(value)
           when b::StringLiteral, o::StringLiteral then text(value)
           when b::Component, o::Component then component(value)
           when b::Optional, o::Optional then item_of(family, value)
@@ -241,6 +242,13 @@ module Ferro
           _ = component
         end
 
+        # A frozen binary copy of the bytes of +string+.
+        def bytes(string)
+          raise TypeError, "no implicit conversion of #{string.class} into String" unless string.is_a?(String)
+
+          string.b.freeze
+        end
+
         # A frozen UTF-8 copy of +string+, refusing one that is not valid
         # UTF-8 as Rust's +str+ would.
         def text(string)
@@ -253,8 +261,7 @@ module Ferro
         end
 
         # The native form of a format item: its variant's place in time's
-        # enum (+StringLiteral+ is 1, since time's deprecated +Literal+, which
-        # the gem does not bind, is 0) and its contents.
+        # enum and its contents.
         def encode_item(item)
           b = FormatDescription::BorrowedFormatItem
           o = FormatDescription::OwnedFormatItem
@@ -264,7 +271,8 @@ module Ferro
           when b::Component, o::Component then [2, (_ = field).__send__(:encode)]
           when b::Compound, o::Compound then [3, (_ = field).map { |inner| encode_item(inner) }]
           when b::Optional, o::Optional then [4, encode_item(_ = field)]
-          else [5, (_ = field).map { |inner| encode_item(inner) }]
+          when b::First, o::First then [5, (_ = field).map { |inner| encode_item(inner) }]
+          else [0, (_ = field)]
           end
         end
 
@@ -275,6 +283,7 @@ module Ferro
 
           tag, value = encoded
           case tag
+          when 0 then b.const_get(:LITERALS).fetch(:Literal).new(value)
           when 1 then b::StringLiteral.new(value)
           when 2 then b::Component.new(decode_component(value))
           when 3 then b::Compound.new(value.map { |inner| decode_borrowed(inner) })
@@ -290,6 +299,7 @@ module Ferro
 
           tag, value = encoded
           case tag
+          when 0 then o.const_get(:LITERALS).fetch(:Literal).new(value)
           when 1 then o::StringLiteral.new(value)
           when 2 then o::Component.new(decode_component(value))
           when 3 then o::Compound.new(value.map { |inner| decode_owned(inner) })

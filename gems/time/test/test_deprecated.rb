@@ -96,4 +96,135 @@ class TestDeprecated < Minitest::Test
   ensure
     Warning[:deprecated] = deprecated
   end
+
+  FD = Ferro::Time::FormatDescription
+  B = FD::BorrowedFormatItem
+  O = FD::OwnedFormatItem
+  C = FD::Component
+  M = FD::Modifier
+
+  def test_the_deprecated_format_items_are_deprecated
+    {
+      B => %i[Literal],
+      O => %i[Literal],
+      C => %i[Month Weekday WeekNumber Hour UnixTimestamp Year],
+      M => %i[
+        MonthRepr
+        Month
+        WeekdayRepr
+        Weekday
+        WeekNumberRepr
+        WeekNumber
+        YearRepr
+        YearRange
+        Year
+        Hour
+        UnixTimestampPrecision
+        UnixTimestamp
+      ],
+    }.each do |owner, names|
+      names.each do |name|
+        assert_deprecated(/constant #{owner}::#{name} is deprecated/) { owner.const_get(name) }
+      end
+    end
+  end
+
+  # Building, formatting, and reading back a description of current items
+  # names nothing deprecated.
+  def test_the_current_format_items_warn_of_nothing
+    deprecated = Warning[:deprecated]
+    Warning[:deprecated] = true
+    assert_output(nil, "") do
+      M::Day.default.with_padding(M::Padding::Space)
+      FD.parse_owned(1, "[year] [month repr:short]").debug
+      date(2021, 2, 3).format(B::StringLiteral.new("x"))
+    end
+  ensure
+    Warning[:deprecated] = deprecated
+  end
+
+  # time keeps its deprecated components working
+  # (format_description/component.rs:87-123).
+  def test_deprecated_components_format_as_time_formats_them
+    day = date(2021, 2, 3)
+    quietly do
+      month = C::Month.new(M::Month.default.with_repr(M::MonthRepr::Long))
+      assert_equal "February", day.format(B::Component.new(month))
+      year = C::Year.new(M::Year.default.with_repr(M::YearRepr::LastTwo).with_iso_week_based(true))
+      assert_equal "21", day.format(O::Component.new(year))
+      weekday = C::Weekday.new(M::Weekday.default.with_repr(M::WeekdayRepr::Monday).with_one_indexed(false))
+      assert_equal "2", day.format(B::Component.new(weekday))
+      hour = C::Hour.new(M::Hour.default.with_is_12_hour_clock(true).with_padding(M::Padding::None))
+      assert_equal "1", clock(13, 0).format(B::Component.new(hour))
+      stamp = C::UnixTimestamp.new(M::UnixTimestamp.default.with_precision(M::UnixTimestampPrecision::Millisecond))
+      assert_equal "1000", T::OffsetDateTime::UNIX_EPOCH.replace_second(1).format(B::Component.new(stamp))
+      week = C::WeekNumber.new(M::WeekNumber.default.with_repr(M::WeekNumberRepr::Sunday))
+      assert_equal "05", day.format(B::Component.new(week))
+      assert_equal "Year(Year { padding: Zero, repr: LastTwo, range: Extended, iso_week_based: true, sign_is_mandatory: false })",
+        year.debug
+      assert_equal "Extended", M::YearRange::Extended.debug
+      assert_same M::YearRange::Extended, M::YearRange.default
+      assert_same M::YearRepr::Full, M::Year.default.repr
+    end
+  end
+
+  def test_deprecated_components_parse_as_time_parses_them
+    quietly do
+      items = [
+        B::Component.new(C::Year.new(M::Year.default)),
+        B::StringLiteral.new("-"),
+        B::Component.new(C::Month.new(M::Month.default.with_repr(M::MonthRepr::Short))),
+        B::StringLiteral.new("-"),
+        B::Component.new(C::Day.new(M::Day.default)),
+      ]
+      assert_equal date(2021, 2, 3), T::Date.parse("2021-Feb-03", items)
+    end
+  end
+
+  def test_a_deprecated_component_takes_only_its_own_modifier
+    quietly do
+      assert_raises(TypeError) { C::Hour.new(M::Hour24.default) }
+      assert_raises(TypeError) { C::Hour24.new(M::Hour.default) }
+      assert_raises(TypeError) { M::Month.default.with_repr(M::Padding::Zero) }
+    end
+  end
+
+  # time's PartialEq between a Literal and a StringLiteral compares bytes
+  # (borrowed_format_item.rs:59-78, owned_format_item.rs:57-76).
+  def test_a_literal_of_bytes_equals_the_text_of_the_same_bytes
+    quietly do
+      assert_equal B::StringLiteral.new("ab"), B::Literal.new("ab")
+      assert_equal B::Literal.new("ab"), B::StringLiteral.new("ab")
+      assert_equal O::Literal.new("é"), O::StringLiteral.new("é")
+      assert_equal O::StringLiteral.new("é"), O::Literal.new("é")
+      refute_equal B::Literal.new("ab"), O::StringLiteral.new("ab")
+      refute_equal B::Literal.new("ab"), B::StringLiteral.new("abc")
+      refute B::Literal.new("ab").eql?(B::StringLiteral.new("ab")), "eql? stays strict"
+      bytes = B::Literal.new("ab").to_a.first
+      assert_equal Encoding::BINARY, bytes.encoding
+      assert_predicate bytes, :frozen?
+      assert_raises(TypeError) { B::Literal.new(1) }
+    end
+  end
+
+  def test_a_literal_that_is_not_utf8_formats_as_time_formats_it
+    quietly do
+      literal = O::Literal.new("a\xFFb".b)
+      assert_equal "a\u{FFFD}b", T::Date::MIN.format(literal)
+      assert_equal "a\u{FFFD}b", literal.debug
+      out = +""
+      T::Date::MIN.format_into(out, literal)
+      assert_equal "a\xFFb".b, out.b
+      assert_equal O::Literal.new("a\xFFb".b), O.from(B::Literal.new("a\xFFb".b))
+      assert_raises(T::Error::DifferentVariant) { C.try_from(literal) }
+    end
+  end
+
+  def test_a_literal_parses_its_bytes
+    quietly do
+      items = [B::Literal.new("at "), B::Component.new(C::Hour24.new(M::Hour24.default))]
+      assert_equal 7, T::Parsing::Parsed.new.tap { |parsed| parsed.parse_items("at 07", items) }.hour_24
+      assert_raises(T::Error::ParseFromDescription::InvalidLiteral) { T::Parsing::Parsed.new.parse_items("on 07", items) }
+    end
+  end
 end

@@ -33,10 +33,10 @@ module Ferro
       # modifier, and also the BorrowedFormatItem::Component or
       # OwnedFormatItem::Component that holds it, as time's
       # <tt>PartialEq<Component></tt> impls have it. The six components
-      # time deprecated in 0.3.48 (+Month+, +Weekday+, +WeekNumber+,
-      # +Hour+, +UnixTimestamp+, +Year+) are not bound
-      # (doc/contributors/design/translation.md); time's parsers never
-      # return one.
+      # time deprecated in 0.3.48 (Month, Weekday, WeekNumber, Hour,
+      # UnixTimestamp, Year) still format and parse, as time keeps them
+      # working, and naming one warns when Ruby's deprecation warnings are
+      # on; time's parsers never return one.
       #
       # Mirrors time's <tt>format_description::Component</tt>
       # (<tt>src/format_description/component.rs:9-124</tt>), plan 009.
@@ -414,9 +414,95 @@ module Ferro
           include Component
         end
 
-        # Every variant by name, for the native encoding. Private to the gem.
-        CLASSES = { Day: Day, MonthShort: MonthShort, MonthLong: MonthLong, MonthNumerical: MonthNumerical, Ordinal: Ordinal, WeekdayShort: WeekdayShort, WeekdayLong: WeekdayLong, WeekdaySunday: WeekdaySunday, WeekdayMonday: WeekdayMonday, WeekNumberIso: WeekNumberIso, WeekNumberSunday: WeekNumberSunday, WeekNumberMonday: WeekNumberMonday, CalendarYearFullExtendedRange: CalendarYearFullExtendedRange, CalendarYearFullStandardRange: CalendarYearFullStandardRange, IsoYearFullExtendedRange: IsoYearFullExtendedRange, IsoYearFullStandardRange: IsoYearFullStandardRange, CalendarYearCenturyExtendedRange: CalendarYearCenturyExtendedRange, CalendarYearCenturyStandardRange: CalendarYearCenturyStandardRange, IsoYearCenturyExtendedRange: IsoYearCenturyExtendedRange, IsoYearCenturyStandardRange: IsoYearCenturyStandardRange, CalendarYearLastTwo: CalendarYearLastTwo, IsoYearLastTwo: IsoYearLastTwo, Hour12: Hour12, Hour24: Hour24, Minute: Minute, Period: Period, Second: Second, Subsecond: Subsecond, OffsetHour: OffsetHour, OffsetMinute: OffsetMinute, OffsetSecond: OffsetSecond, Ignore: Ignore, UnixTimestampSecond: UnixTimestampSecond, UnixTimestampMillisecond: UnixTimestampMillisecond, UnixTimestampMicrosecond: UnixTimestampMicrosecond, UnixTimestampNanosecond: UnixTimestampNanosecond, End: End }.freeze
+        # Month of the year.
+        #
+        # Deprecated since time 0.3.48: "use +MonthShort+, +MonthLong+, or
+        # +MonthNumeric+ instead". Its one field is a Modifier::Month,
+        # deprecated too. Naming it warns when Ruby's deprecation warnings
+        # are on (<tt>ruby -W:deprecated</tt>); time still formats and
+        # parses it.
+        #
+        # Mirrors time's deprecated <tt>Component::Month</tt>
+        # (<tt>src/format_description/component.rs:90-95</tt>).
+        class Month
+          include Component
+        end
+
+        # Day of the week.
+        #
+        # Deprecated since time 0.3.48: "use +WeekdayShort+, +WeekdayLong+,
+        # or +WeekdaySunday+, or +WeekdayMonday+ instead". Its one field is
+        # a Modifier::Weekday, deprecated too. Naming it warns when Ruby's
+        # deprecation warnings are on (<tt>ruby -W:deprecated</tt>); time
+        # still formats and parses it.
+        #
+        # Mirrors time's deprecated <tt>Component::Weekday</tt>
+        # (<tt>src/format_description/component.rs:96-101</tt>).
+        class Weekday
+          include Component
+        end
+
+        # Week within the year.
+        #
+        # Deprecated since time 0.3.48: "use +WeekNumberIso+,
+        # +WeekNumberSunday+, or +WeekNumberMonday+ instead". Its one field
+        # is a Modifier::WeekNumber, deprecated too. Naming it warns when
+        # Ruby's deprecation warnings are on (<tt>ruby -W:deprecated</tt>);
+        # time still formats and parses it.
+        #
+        # Mirrors time's deprecated <tt>Component::WeekNumber</tt>
+        # (<tt>src/format_description/component.rs:102-107</tt>).
+        class WeekNumber
+          include Component
+        end
+
+        # Hour of the day.
+        #
+        # Deprecated since time 0.3.48: "use +Hour12+ or +Hour24+ instead".
+        # Its one field is a Modifier::Hour, deprecated too. Naming it warns
+        # when Ruby's deprecation warnings are on (<tt>ruby
+        # -W:deprecated</tt>); time still formats and parses it.
+        #
+        # Mirrors time's deprecated <tt>Component::Hour</tt>
+        # (<tt>src/format_description/component.rs:108-110</tt>).
+        class Hour
+          include Component
+        end
+
+        # A Unix timestamp.
+        #
+        # Deprecated since time 0.3.48: "use +UnixTimestampSeconds+,
+        # +UnixTimestampMilliseconds+, +UnixTimestampMicroseconds+, or
+        # +UnixTimestampNanoseconds+ instead". Its one field is a
+        # Modifier::UnixTimestamp, deprecated too. Naming it warns when
+        # Ruby's deprecation warnings are on (<tt>ruby -W:deprecated</tt>);
+        # time still formats and parses it.
+        #
+        # Mirrors time's deprecated <tt>Component::UnixTimestamp</tt>
+        # (<tt>src/format_description/component.rs:111-117</tt>).
+        class UnixTimestamp
+          include Component
+        end
+
+        # Year of the date.
+        #
+        # Deprecated since time 0.3.48: "use one of the various +Year*+
+        # components instead". Its one field is a Modifier::Year, deprecated
+        # too. Naming it warns when Ruby's deprecation warnings are on
+        # (<tt>ruby -W:deprecated</tt>); time still formats and parses it.
+        #
+        # Mirrors time's deprecated <tt>Component::Year</tt>
+        # (<tt>src/format_description/component.rs:118-123</tt>).
+        class Year
+          include Component
+        end
+
+        # Every variant by name, deprecated ones included, so the gem reaches
+        # them without warning. Private to the gem.
+        CLASSES = { Day: Day, MonthShort: MonthShort, MonthLong: MonthLong, MonthNumerical: MonthNumerical, Ordinal: Ordinal, WeekdayShort: WeekdayShort, WeekdayLong: WeekdayLong, WeekdaySunday: WeekdaySunday, WeekdayMonday: WeekdayMonday, WeekNumberIso: WeekNumberIso, WeekNumberSunday: WeekNumberSunday, WeekNumberMonday: WeekNumberMonday, CalendarYearFullExtendedRange: CalendarYearFullExtendedRange, CalendarYearFullStandardRange: CalendarYearFullStandardRange, IsoYearFullExtendedRange: IsoYearFullExtendedRange, IsoYearFullStandardRange: IsoYearFullStandardRange, CalendarYearCenturyExtendedRange: CalendarYearCenturyExtendedRange, CalendarYearCenturyStandardRange: CalendarYearCenturyStandardRange, IsoYearCenturyExtendedRange: IsoYearCenturyExtendedRange, IsoYearCenturyStandardRange: IsoYearCenturyStandardRange, CalendarYearLastTwo: CalendarYearLastTwo, IsoYearLastTwo: IsoYearLastTwo, Hour12: Hour12, Hour24: Hour24, Minute: Minute, Period: Period, Second: Second, Subsecond: Subsecond, OffsetHour: OffsetHour, OffsetMinute: OffsetMinute, OffsetSecond: OffsetSecond, Ignore: Ignore, UnixTimestampSecond: UnixTimestampSecond, UnixTimestampMillisecond: UnixTimestampMillisecond, UnixTimestampMicrosecond: UnixTimestampMicrosecond, UnixTimestampNanosecond: UnixTimestampNanosecond, End: End, Month: Month, Weekday: Weekday, WeekNumber: WeekNumber, Hour: Hour, UnixTimestamp: UnixTimestamp, Year: Year }.freeze
         private_constant :CLASSES
+
+        deprecate_constant :Month, :Weekday, :WeekNumber, :Hour, :UnixTimestamp, :Year
       end
 
       #--

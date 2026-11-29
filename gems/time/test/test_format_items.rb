@@ -173,19 +173,9 @@ class TestFormatItems < Minitest::Test
 
   # time hides its +FormatItem+ alias, which is therefore outside its
   # public API and unbound (doc/contributors/design/translation.md; plan
-  # 027, item 22). The deprecated items plan 027's step 3 binds are not
-  # bound yet.
-  def test_the_hidden_alias_and_the_deprecated_items_are_unbound
+  # 027, item 22).
+  def test_the_hidden_alias_is_unbound
     refute FD.const_defined?(:FormatItem, false), "FormatItem"
-    refute B.const_defined?(:Literal, false), "BorrowedFormatItem::Literal"
-    refute O.const_defined?(:Literal, false), "OwnedFormatItem::Literal"
-    %i[Month Weekday WeekNumber Hour UnixTimestamp Year].each do |name|
-      refute C.const_defined?(name, false), "Component::#{name}"
-    end
-    modifiers = %i[MonthRepr Month WeekdayRepr Weekday WeekNumberRepr WeekNumber YearRepr YearRange Year Hour]
-    (modifiers + %i[UnixTimestampPrecision UnixTimestamp]).each do |name|
-      refute M.const_defined?(name, false), "Modifier::#{name}"
-    end
   end
 
   # time's parsers lower the old component names to the new components

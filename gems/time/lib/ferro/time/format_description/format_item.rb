@@ -24,9 +24,10 @@ module Ferro
         include TupleVariant
 
         # Checks the field's type as Rust's type checker would, and keeps a
-        # frozen copy: a UTF-8 String for +StringLiteral+ (raising
-        # +EncodingError+ when it is not valid UTF-8, as Rust's +str+ must
-        # be), and frozen Arrays of items of the same family.
+        # frozen copy: a binary String for +Literal+, a UTF-8 one for
+        # +StringLiteral+ (raising +EncodingError+ when it is not valid
+        # UTF-8, as Rust's +str+ must be), and frozen Arrays of items of the
+        # same family.
         private def check(field)
           Arguments.item_field(_ = self, _ = field)
         end
@@ -59,8 +60,8 @@ module Ferro
       #
       # Mirrors time's <tt>format_description::BorrowedFormatItem</tt>
       # (<tt>src/format_description/borrowed_format_item.rs:12-144</tt>),
-      # plan 009. time's deprecated +Literal+ variant, of raw bytes, is not
-      # bound (doc/contributors/design/translation.md): use StringLiteral.
+      # plan 009. Its +Literal+ variant, of raw bytes, is deprecated since
+      # time 0.3.48 in favor of StringLiteral, and naming it warns.
       #
       # === Example
       #
@@ -92,6 +93,34 @@ module Ferro
           end
         end
 
+        # Bytes that are formatted as-is.
+        #
+        # These bytes should be UTF-8, but need not be; time passes them
+        # through <tt>String::from_utf8_lossy</tt> when it has to, as
+        # +format+ and +debug+ do, while +format_into+ writes them as they
+        # are. Its one field is a frozen binary copy of the String given,
+        # positional as in Rust: #to_a gives it, and so does the pattern
+        # <tt>in Literal[bytes]</tt>.
+        #
+        # Deprecated since time 0.3.48: "use +StringLiteral+ instead; raw
+        # bytes are not recommended". Naming it warns when Ruby's
+        # deprecation warnings are on (<tt>ruby -W:deprecated</tt>).
+        #
+        # Mirrors time's deprecated <tt>BorrowedFormatItem::Literal</tt>
+        # (<tt>src/format_description/borrowed_format_item.rs:16-24</tt>).
+        class Literal
+          include BorrowedFormatItem
+
+          # Whether +other+ is the same item, or a StringLiteral of the same
+          # bytes, as time's +PartialEq+ has it
+          # (<tt>src/format_description/borrowed_format_item.rs:59-78</tt>).
+          #
+          # [other] Object.
+          def ==(other)
+            super || (other.is_a?(BorrowedFormatItem::StringLiteral) && deconstruct.first == (_ = other).deconstruct.first.b)
+          end
+        end
+
         # A string that is formatted as-is.
         #
         # Its one field is the text, a frozen UTF-8 String, positional as
@@ -107,6 +136,15 @@ module Ferro
         #   Ferro::Time::Date::MIN.format(dash) # => "-"
         class StringLiteral
           include BorrowedFormatItem
+
+          # Whether +other+ is the same item, or a deprecated Literal of the
+          # same bytes, as time's +PartialEq+ has it
+          # (<tt>src/format_description/borrowed_format_item.rs:59-78</tt>).
+          #
+          # [other] Object.
+          def ==(other)
+            super || (other.is_a?(LITERALS.fetch(:Literal)) && (_ = deconstruct.first).b == other.deconstruct.first)
+          end
         end
 
         # A minimal representation of a single non-literal item.
@@ -210,6 +248,13 @@ module Ferro
         class First
           include BorrowedFormatItem
         end
+
+        # The deprecated variant by name, so the gem reaches it without
+        # warning. Private to the gem.
+        LITERALS = { Literal: Literal }.freeze
+        private_constant :LITERALS
+
+        deprecate_constant :Literal
       end
 
       # A complete description of how to format and parse a type, holding
@@ -226,8 +271,8 @@ module Ferro
       #
       # Mirrors time's <tt>format_description::OwnedFormatItem</tt>
       # (<tt>src/format_description/owned_format_item.rs:12-190</tt>),
-      # plan 009. time's deprecated +Literal+ variant is not bound: use
-      # StringLiteral.
+      # plan 009. Its +Literal+ variant is deprecated since time 0.3.48 in
+      # favor of StringLiteral, and naming it warns.
       #
       # === Example
       #
@@ -261,6 +306,34 @@ module Ferro
           end
         end
 
+        # Bytes that are formatted as-is.
+        #
+        # These bytes should be UTF-8, but need not be; time passes them
+        # through <tt>String::from_utf8_lossy</tt> when it has to, as
+        # +format+ and +debug+ do, while +format_into+ writes them as they
+        # are. Its one field is a frozen binary copy of the String given,
+        # positional as in Rust: #to_a gives it, and so does the pattern
+        # <tt>in Literal[bytes]</tt>.
+        #
+        # Deprecated since time 0.3.48: "use +StringLiteral+ instead; raw
+        # bytes are not recommended". Naming it warns when Ruby's
+        # deprecation warnings are on (<tt>ruby -W:deprecated</tt>).
+        #
+        # Mirrors time's deprecated <tt>OwnedFormatItem::Literal</tt>
+        # (<tt>src/format_description/owned_format_item.rs:15-23</tt>).
+        class Literal
+          include OwnedFormatItem
+
+          # Whether +other+ is the same item, or a StringLiteral of the same
+          # bytes, as time's +PartialEq+ has it
+          # (<tt>src/format_description/owned_format_item.rs:57-76</tt>).
+          #
+          # [other] Object.
+          def ==(other)
+            super || (other.is_a?(OwnedFormatItem::StringLiteral) && deconstruct.first == (_ = other).deconstruct.first.b)
+          end
+        end
+
         # A string that is formatted as-is.
         #
         # Its one field is the text, a frozen UTF-8 String, positional as
@@ -271,6 +344,15 @@ module Ferro
         # (<tt>src/format_description/owned_format_item.rs:24-25</tt>).
         class StringLiteral
           include OwnedFormatItem
+
+          # Whether +other+ is the same item, or a deprecated Literal of the
+          # same bytes, as time's +PartialEq+ has it
+          # (<tt>src/format_description/owned_format_item.rs:57-76</tt>).
+          #
+          # [other] Object.
+          def ==(other)
+            super || (other.is_a?(LITERALS.fetch(:Literal)) && (_ = deconstruct.first).b == other.deconstruct.first)
+          end
         end
 
         # A minimal representation of a single non-literal item.
@@ -349,6 +431,13 @@ module Ferro
         class First
           include OwnedFormatItem
         end
+
+        # The deprecated variant by name, so the gem reaches it without
+        # warning. Private to the gem.
+        LITERALS = { Literal: Literal }.freeze
+        private_constant :LITERALS
+
+        deprecate_constant :Literal
       end
 
       #--
