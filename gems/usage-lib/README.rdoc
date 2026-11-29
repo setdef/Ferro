@@ -218,10 +218,11 @@ The API is usage-lib's, translated where Rust has no Ruby meaning:
   same class at the root, so Ferro::Usage::Parser is it too. The module
   <tt>usage::spec</tt> and the type +Spec+ share the name Spec, which holds
   the module's items; <tt>usage::error</tt> is Ferro::Usage::Error.
-* usage's spec model can be built in Rust only by usage itself, so its
-  classes have no +new+. Each is frozen and shareable between Ractors, and
-  +dup+ and +clone+ answer the object itself. SpecFlag and SpecArg compare
-  by name, as usage's do.
+* usage's spec model is <tt>#[non_exhaustive]</tt> or holds private fields:
+  Rust code outside usage gets one from a parse, +Default+, or a builder,
+  never from its fields. This release binds none of those, so the classes have no +new+. Each is
+  frozen and shareable between Ractors, and +dup+ and +clone+ answer the
+  object itself. SpecFlag and SpecArg compare by name, as usage's do.
 * A struct whose fields Rust can set, such as Warning or SpecChoice, is a
   +Data+ value. A fieldless enum, such as SpecCommandEffect, is a class of
   frozen constants. TokenRole, ValueOrigin, and ParseValue are modules
