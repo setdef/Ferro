@@ -13,9 +13,9 @@ crate-type = ["cdylib"]
 
 [dependencies]
 # notify-rust's default (z: zbus, with async), images, and chrono, which
-# are built in. preview-macos-un, d, d_vendored (plan 028, decision 3),
-# and debug_namespace (plan 031) are offered at install, below. tokio,
-# z-with-tokio, and env_logger are dropped (plan 023, decision 6), as
+# are built in. preview-macos-un is offered at install, below (plan 028,
+# decision 3). tokio, z-with-tokio, debug_namespace, and env_logger are
+# dropped (plan 023, decision 6), as
 # doc/contributors/design/cargo-features.md sorts them.
 notify-rust = { version = "=4.19.0", features = ["images", "chrono"] }
 magnus = { version = "0.9.3", features = ["bytes", "rb-sys"] }
@@ -54,11 +54,6 @@ preview-macos-un = ["notify-rust/preview-macos-un", "dep:mac-usernotifications",
 # futures-lite, notify-rust's own, answer from and run.
 d = ["notify-rust/d", "dep:futures-channel", "dep:futures-lite"]
 d_vendored = ["notify-rust/d_vendored", "dep:futures-channel", "dep:futures-lite"]
-# notify-rust's debug_namespace, offered at install (plan 031, decision
-# 3): every call addresses de.hoodie.Notifications on the session bus in
-# place of org.freedesktop.Notifications. Elsewhere than Linux it builds
-# nothing more, as notify-rust gates it to its XDG platforms.
-debug_namespace = ["notify-rust/debug_namespace"]
 
 # Each crate states its lints itself instead of inheriting them with
 # `workspace = true`: an installed gem ships only its own workspace.

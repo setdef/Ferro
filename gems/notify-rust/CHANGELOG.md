@@ -12,10 +12,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-
-- notify-rust's `debug_namespace` feature, chosen at install with `--features=debug_namespace`: on Linux every call then addresses `de.hoodie.Notifications` on the session bus in place of `org.freedesktop.Notifications`.
-
 ### Fixed
 
 - With `d` or `d_vendored`, the thread behind a handle ends when Ruby collects the handle, where it could, rarely, wait forever.

@@ -307,7 +307,6 @@ jobs:
           - usage-lib:unstable_choices_env
           - notify-rust:d
           - notify-rust:d_vendored
-          - notify-rust:debug_namespace
         include:
           - option: rfd:common-controls-v6
             os: windows-latest

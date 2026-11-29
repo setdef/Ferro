@@ -337,9 +337,6 @@ FERRO_GEMS = [
       # notify-rust's dbus-rs transport beside zbus (plan 028, decision 4).
       "d" => %w[--features=d],
       "d_vendored" => %w[--features=d_vendored],
-      # notify-rust's other D-Bus name, de.hoodie.Notifications (plan 031,
-      # decision 3).
-      "debug_namespace" => %w[--features=debug_namespace],
     },
     smoke: <<~RUBY),
       require "ferro/notify_rust"
@@ -350,8 +347,7 @@ FERRO_GEMS = [
       # through notify-rust's own rules, which proves the extension loads
       # and reaches the crate.
       chosen = ENV.fetch("FERRO_OPTIONS", "")[/(?<=notify-rust:)[^,]+/]
-      features = { nil => [], "preview-macos-un" => %w[preview-macos-un], "d" => %w[d], "d_vendored" => %w[d_vendored],
-                   "debug_namespace" => %w[debug_namespace] }.fetch(chosen)
+      features = { nil => [], "preview-macos-un" => %w[preview-macos-un], "d" => %w[d], "d_vendored" => %w[d_vendored] }.fetch(chosen)
       abort "built with \#{Ferro::NotifyRust::FEATURES}, not \#{features}" unless Ferro::NotifyRust::FEATURES == features
       notification = Ferro::NotifyRust::Notification.new.summary("Smoke").action("ok", "OK")
       abort "notify-rust did not see the summary: \#{notification.inspect}" unless notification.summary == "Smoke"

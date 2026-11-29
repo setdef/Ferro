@@ -131,26 +131,15 @@ Ferro::NotifyRust::Error::Zbus. macOS and Windows need nothing more.
 
 === Choosing notify-rust's features
 
-Some of notify-rust's features stay off unless you choose them when the
-gem installs:
-
-[+preview-macos-un+] Replaces its macOS backend with
-                     +UNUserNotificationCenter+.
-[+d+] Adds dbus-rs, which links the system's libdbus-1
-      (<tt>libdbus-1-dev</tt> on Debian and Ubuntu), as a second way to
-      reach the Linux notification server.
-[+d_vendored+] The same, with a libdbus compiled from the source the
-               libdbus-sys crate ships, which is libdbus's, under
-               AFL-2.1 OR GPL-2.0-or-later, and which the gem does not
-               ship.
-[+debug_namespace+] On Linux, every call addresses
-                    <tt>de.hoodie.Notifications</tt> on the session bus
-                    in place of <tt>org.freedesktop.Notifications</tt>,
-                    so only a server that owns that name answers; with
-                    none, +show+ and the server queries raise
-                    Error::Zbus.
-
-Pass Cargo's flag, with the feature's name, after <tt>--</tt>:
+Three of notify-rust's features are off unless you choose them when the
+gem installs: +preview-macos-un+ replaces its macOS backend with
++UNUserNotificationCenter+; +d+ adds dbus-rs, which links the system's
+libdbus-1 (<tt>libdbus-1-dev</tt> on Debian and Ubuntu), as a second
+way to reach the Linux notification server; and +d_vendored+ does the
+same with a libdbus compiled from the source the libdbus-sys crate
+ships, which is libdbus's own, under AFL-2.1 OR GPL-2.0-or-later, and
+which the gem does not ship. Pass Cargo's flag, with the feature's
+name, after <tt>--</tt>:
 
 --
 SPDX-SnippetBegin
@@ -469,10 +458,9 @@ Rust +Debug+ answers +debug+ with that text, formatted by Rust, while
   notify-rust deprecates there. Notification.at_bus, which notify-rust
   hides, is not bound, nor are Image's conversions from the image
   crate's types (use Image.open).
-* notify-rust's features are chosen at install: +preview-macos-un+,
-  +d+, +d_vendored+, and +debug_namespace+ are offered there,
-  notify-rust's default +z+ and the image and chrono features are always
-  built, and the tokio features, which need a Rust
+* notify-rust's features are chosen at install: +preview-macos-un+ is
+  offered there, notify-rust's default +z+ and the image and chrono
+  features are always built, and the tokio features, which need a Rust
   runtime Ruby code never runs in, are not. With +d+ or +d_vendored+,
   notify-rust's Linux handle cannot cross threads, so each lives on a
   thread of its own, which every call on it reaches.
