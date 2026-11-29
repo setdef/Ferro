@@ -153,7 +153,14 @@ and `make install`, and packs the source gem's files with the installed
 extension added, no extension to compile, and no `rb_sys` dependency.
 It adds the text of each license that a crate the extension links
 carries and the source gem does not ship, such as ICU4X's Unicode-3.0,
-from that crate's own license file ([plan 019](../plan/019.md)). Each
+from that crate's own license file ([plan 019](../plan/019.md)), and
+`LICENSE-DEPENDENCIES.md`, named as Nokogiri's precompiled gems name
+theirs, which lists every crate the extension links for that platform
+(from `cargo metadata --filter-platform`, less proc macros and build
+dependencies) with its license, authors, and repository, the copyright
+lines of its license files, and its NOTICE files, quoted from its
+package and never supplied: MIT, BSD, and Apache-2.0 ask that these
+travel with a binary. Each
 platform builds its own, natively. Its
 platform names no darwin version and names glibc on Linux, and a gem
 built on a Ruby preview or on Ruby's master admits every prerelease of

@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A precompiled gem carries `LICENSE-DEPENDENCIES.md`, which lists the crates its extension links with their licenses, copyright notices, and NOTICE files.
+
 ### Fixed
 
 - On Ruby 4.1, a `Url` that is not frozen, a `PathSegmentsMut`, or a `FormUrlencoded::Parse` passed to another Ractor arrives there as its own copy, as on Ruby 4.0, where Ruby 4.1 raised `Ractor::Error` ("can not copy").

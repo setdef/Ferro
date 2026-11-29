@@ -26,8 +26,9 @@ require_relative "package_check"
 # It starts from the source gem, not the repository: it unpacks the
 # package, compiles the extension there as RubyGems would, running
 # extconf.rb with no options and then make and make install, and packs the
-# same files with the installed extension added, and the license text of
-# each license the extension's crates carry that the source gem lacks. So it carries exactly the source gem's files, the
+# same files with the installed extension added, the license text of
+# each license the extension's crates carry that the source gem lacks, and
+# a file of those crates' copyright notices. So it carries exactly the source gem's files, the
 # crate and its lockfile among them, and never the test hooks that the
 # repository's own compiles turn on (FerroGem#test_hooks). It drops the
 # source gem's rb_sys dependency, which only extconf.rb loads.
@@ -167,6 +168,22 @@ class PlatformGem
     end
   end
 
+  # The file, at the gem's root, that lists what each crate the extension
+  # links asks to travel with a binary (see PlatformGem.notices). Nokogiri's
+  # precompiled gems name theirs the same.
+  NOTICES = "LICENSE-DEPENDENCIES.md"
+
+  # The files of a package that hold its copyright notices and NOTICE
+  # text, which a binary distribution passes on (MIT and the BSD licenses:
+  # the copyright notice; Apache-2.0, section 4(d): the NOTICE file).
+  NOTICE_FILES = /\A(LICEN[CS]E|COPYING|COPYRIGHT|NOTICE|UNLICENSE)/i
+
+  # A copyright line: it begins with "Copyright" or the symbol, as a holder's
+  # notice does, not with the license's own talk of "copyright notice" or
+  # "copyright license", and it is no placeholder from a license's appendix
+  # ("Copyright [yyyy] [name of copyright owner]").
+  COPYRIGHT_LINE = /\A(Copyright\b(?!\s+(notice|license|owner|holder|and|in|of)\b)|\u00a9)(?!.*(yyyy|<year>|\[year\]))/
+
   # The licenses a compiled extension carries that +shipped+, the SPDX
   # identifiers of the source gem's license texts, lacks: a Hash of each
   # identifier to the package (from <tt>cargo metadata</tt>'s +metadata+)
@@ -182,13 +199,7 @@ class PlatformGem
   # crate under "A OR B" needs nothing when either text ships; one under
   # "A AND B" needs both.
   def self.missing_licenses(metadata, manifest, shipped)
-    packages = metadata.fetch("packages").to_h { |package| [package["id"], package] }
-    nodes = metadata.fetch("resolve").fetch("nodes").to_h { |node| [node["id"], node] }
-    root = packages.values.find { |package| real_path(package["manifest_path"]) == real_path(manifest) }
-    raise Failure, "cargo metadata names no package at #{manifest}" unless root
-
-    linked(root["id"], packages, nodes).each_with_object({}) do |id, missing|
-      package = packages.fetch(id)
+    linked_packages(metadata, manifest).each_with_object({}) do |package, missing|
       license_terms(package["license"].to_s).each do |alternatives|
         next if alternatives.intersect?(shipped)
 
@@ -196,6 +207,58 @@ class PlatformGem
       end
     end
   end
+
+  # The notices file's text for the crates the extension at +manifest+
+  # links: for each, in name order, its name, version, license expression,
+  # authors, and repository from +metadata+, and what its package holds:
+  # the copyright lines of its LICENSE, COPYING, and COPYRIGHT files, and
+  # the whole of its NOTICE files, quoted and never supplied. A crate whose
+  # package holds no copyright line says so.
+  def self.notices(metadata, manifest)
+    packages = linked_packages(metadata, manifest).sort_by { |package| [package["name"], package["version"]] }
+    sections = packages.map { |package| notice_section(package) }
+    intro = "This gem's compiled extension links the #{packages.size} crates below. Each is listed with the " \
+      "license it declares and the copyright notices and NOTICE files its package holds, quoted as they are there."
+    ["# Third-party notices", intro, *sections].join("\n\n") << "\n"
+  end
+
+  # The packages the extension at +manifest+ links, from +metadata+.
+  def self.linked_packages(metadata, manifest)
+    packages = metadata.fetch("packages").to_h { |package| [package["id"], package] }
+    nodes = metadata.fetch("resolve").fetch("nodes").to_h { |node| [node["id"], node] }
+    root = packages.values.find { |package| real_path(package["manifest_path"]) == real_path(manifest) }
+    raise Failure, "cargo metadata names no package at #{manifest}" unless root
+
+    linked(root["id"], packages, nodes).map { |id| packages.fetch(id) }
+  end
+  private_class_method :linked_packages
+
+  # One crate's section of the notices file.
+  def self.notice_section(package)
+    lines = ["## #{package['name']} #{package['version']}", ""]
+    lines << "License: #{package['license'] || package['license_file'] || 'none declared'}"
+    authors = Array(package["authors"])
+    lines << "Authors: #{authors.join(', ')}" unless authors.empty?
+    lines << "Repository: #{package['repository']}" if package["repository"]
+    dir = File.dirname(package["manifest_path"])
+    held = Dir.children(dir).sort.grep(NOTICE_FILES).select { |name| File.file?(File.join(dir, name)) }
+    notices, others = held.partition { |name| name.match?(/\ANOTICE/i) }
+    copyrights = others.flat_map do |name|
+      File.read(File.join(dir, name), encoding: "UTF-8").scrub.lines.map(&:strip).grep(COPYRIGHT_LINE).map do |line|
+        [name, line]
+      end
+    end.uniq(&:last)
+    lines << "" << "No copyright notice is in the package's license files." if copyrights.empty?
+    copyrights.group_by(&:first).each do |name, found|
+      lines << "" << "Copyright notices, from #{name}:" << "" << found.map { |_, line| "- #{line}" }
+    end
+    notices.each do |name|
+      text = File.read(File.join(dir, name), encoding: "UTF-8").scrub.strip
+      lines << "" << "#{name}:" << "" << "```text" << text << "```"
+    end
+    lines.join("\n")
+  end
+  private_class_method :notice_section
 
   # <tt>cargo metadata</tt>, parsed, for the crate in +dir+, from its
   # lockfile and the crates Cargo has already downloaded. It covers the
@@ -315,7 +378,8 @@ class PlatformGem
   end
 
   # Writes the text of each license the extension needs and the source
-  # gem lacks into its LICENSES folder, and returns the files it wrote. A
+  # gem lacks into its LICENSES folder, and the notices of the crates it
+  # links (NOTICES), and returns the files it wrote. A
   # gem whose extension has no Cargo manifest beside its extconf.rb needs
   # none.
   private def add_notices(unpacked)
@@ -324,13 +388,17 @@ class PlatformGem
 
     shipped = source_spec.files.grep(%r{\ALICENSES/.+\.txt\z}).map { |file| File.basename(file, ".txt") }
     metadata = self.class.cargo_metadata(File.dirname(manifest))
-    self.class.missing_licenses(metadata, manifest, shipped).map do |license, crate|
+    licenses = self.class.missing_licenses(metadata, manifest, shipped).map do |license, crate|
       file = "LICENSES/#{license}.txt"
       FileUtils.mkdir_p(File.join(unpacked, "LICENSES"))
       File.write(File.join(unpacked, file), self.class.license_text(crate, license))
       @out.puts "Added #{file}, from #{crate['name']} #{crate['version']}"
       file
     end
+    text = self.class.notices(metadata, manifest)
+    File.write(File.join(unpacked, NOTICES), text)
+    @out.puts "Added #{NOTICES}, for #{text.scan(/^## /).size} crates"
+    licenses + [NOTICES]
   end
 
   private def package(unpacked, dir, notices = [])

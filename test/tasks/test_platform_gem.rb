@@ -209,6 +209,115 @@ class TestPlatformGem < Minitest::Test
     assert_includes @out.string, "Added LICENSES/Unicode-3.0.txt, from licensed 0.0.1"
   end
 
+  # The extension's crate links a crate under MIT, which asks that its
+  # copyright notice travel with a binary, one with a NOTICE file, and one
+  # with no notice at all; the built gem lists what each package holds, and a crate
+  # that only the build or a proc macro uses is left out.
+  def test_the_built_gem_carries_the_copyright_notices_of_the_crates_its_extension_links
+    write("fixture/ext/fixture/Cargo.toml", <<~TOML)
+      [package]
+      name = "fixture_ext"
+      version = "0.0.1"
+      edition = "2021"
+      license = "MIT"
+
+      [lib]
+      path = "lib.rs"
+
+      [dependencies]
+      held = { path = "../held" }
+      noticed = { path = "../noticed" }
+      bare = { path = "../bare" }
+
+      [build-dependencies]
+      build_only = { path = "../build_only" }
+    TOML
+    write("fixture/ext/fixture/lib.rs", "")
+    write("fixture/ext/fixture/build.rs", "fn main() {}\n")
+    write("fixture/ext/fixture/Cargo.lock", <<~TOML)
+      version = 4
+
+      [[package]]
+      name = "bare"
+      version = "0.3.0"
+
+      [[package]]
+      name = "build_only"
+      version = "0.4.0"
+
+      [[package]]
+      name = "fixture_ext"
+      version = "0.0.1"
+      dependencies = [
+       "bare",
+       "build_only",
+       "held",
+       "noticed",
+      ]
+
+      [[package]]
+      name = "held"
+      version = "1.2.0"
+
+      [[package]]
+      name = "noticed"
+      version = "2.0.0"
+    TOML
+    crate("held", "1.2.0", license: "MIT", extra: %(authors = ["Ada Holder <ada@example.com>"]\nrepository = "https://example.com/held"))
+    write("fixture/ext/held/LICENSE-MIT", "MIT License\n\nCopyright (c) 2020 Ada Holder\nCopyright (c) 2021 Grace Holder\n\nPermission is hereby granted\n")
+    crate("noticed", "2.0.0", license: "MIT")
+    write("fixture/ext/noticed/LICENSE", "Permission is hereby granted\n")
+    write("fixture/ext/noticed/NOTICE", "Noticed\nCopyright 2019 The Noticed Authors\n")
+    crate("bare", "0.3.0", license: "MIT")
+    write("fixture/ext/bare/LICENSE", <<~TEXT)
+      COPYRIGHT AND PERMISSION NOTICE
+      The above copyright notice and this permission notice shall be included
+      (c) You must retain, in the Source form of any Derivative Works
+      Copyright [yyyy] [name of copyright owner]
+      Permission is hereby granted
+    TEXT
+    crate("build_only", "0.4.0", license: "MIT")
+    write("fixture/ext/build_only/LICENSE", "Copyright (c) 2018 Build Holder\n")
+    git("add", ".")
+
+    package = Gem::Package.new(platform_gem.build(File.join(@root, "pkg")))
+    notices = read_file(package, "LICENSE-DEPENDENCIES.md")
+
+    assert_includes package.spec.files, "LICENSE-DEPENDENCIES.md"
+    assert_includes notices, "## held 1.2.0"
+    assert_includes notices, "License: MIT"
+    assert_includes notices, "Authors: Ada Holder <ada@example.com>"
+    assert_includes notices, "Repository: https://example.com/held"
+    assert_includes notices, "Copyright (c) 2020 Ada Holder"
+    assert_includes notices, "Copyright (c) 2021 Grace Holder"
+    refute_includes notices, "Permission is hereby granted"
+    ["COPYRIGHT AND PERMISSION", "The above copyright notice", "(c) You must retain", "[yyyy]"].each do |boilerplate|
+      refute_includes notices, boilerplate
+    end
+    assert_includes notices, "## noticed 2.0.0"
+    assert_includes notices, "Noticed\nCopyright 2019 The Noticed Authors"
+    assert_includes notices, "## bare 0.3.0"
+    assert_includes notices, "No copyright notice is in the package's license files."
+    refute_includes notices, "build_only"
+    refute_includes notices, "Build Holder"
+    assert_includes @out.string, "Added LICENSE-DEPENDENCIES.md, for 3 crates"
+  end
+
+  private def crate(name, version, license:, extra: "")
+    write("fixture/ext/#{name}/Cargo.toml", <<~TOML)
+      [package]
+      name = "#{name}"
+      version = "#{version}"
+      edition = "2021"
+      license = "#{license}"
+      #{extra}
+
+      [lib]
+      path = "lib.rs"
+    TOML
+    write("fixture/ext/#{name}/lib.rs", "")
+  end
+
   def test_a_failing_extconf_stops_the_build
     write("fixture/ext/fixture/extconf.rb", "abort 'no compiler'\n")
     git("add", ".")
