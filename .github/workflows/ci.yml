@@ -52,8 +52,8 @@ jobs:
     steps:
       # Git for Windows writes symlinks as plain files by default, and
       # CLAUDE.md and .claude/skills/ are symlinks the skill tests and REUSE
-      # check. Line endings stay converted, as on a contributor's machine:
-      # RuboCop's Layout/EndOfLine is native, so it expects CRLF there.
+      # check. Line endings stay converted, as on a contributor's machine;
+      # RuboCop leaves them to git on Windows (.rubocop.yml).
       - name: Check out symlinks as symlinks
         if: runner.os == 'Windows'
         run: git config --global core.symlinks true
