@@ -130,12 +130,12 @@ module Ferro
         # differs. On Linux the panic unwinds global-hotkey's X11 thread,
         # which drops its connection, so the X server releases every grab
         # and later +register+ calls quietly return +Ok+
-        # (<tt>x11/mod.rs:42-50, 229</tt>); here the grabs stay, and the
+        # (<tt>x11/mod.rs:33-39, 42-53, 227</tt>); here the grabs stay, and the
         # keys stay swallowed, with no event reaching anyone. On macOS a
         # panic unwinds out of a system callback and aborts the process;
         # on Windows only a panic on the press does
-        # (<tt>windows/mod.rs:147</tt>), since the release comes from a
-        # thread the crate spawns (<tt>windows/mod.rs:153-167</tt>), where
+        # (<tt>windows/mod.rs:147-176</tt>), since the release comes from a
+        # thread the crate spawns (<tt>windows/mod.rs:158-171</tt>), where
         # a panic ends only that thread. A Ruby exception never aborts
         # here. Call this from
         # the main Ractor: the handler lives on this module, which other

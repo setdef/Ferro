@@ -16,7 +16,7 @@ require "test_helper"
 # kEventHotKeyPressed or kEventHotKeyReleased, whose direct object is the
 # EventHotKeyID registered with the key. global-hotkey's handler, which
 # GlobalHotKeyManager.new installs on that target (macos/mod.rs:45-73),
-# reads that id and sends the event on (:304-339). The child builds that
+# reads that id and sends the event on (:307-338). The child builds that
 # very event with Carbon's CreateEvent and SetEventParameter, through
 # Fiddle, and dispatches it with SendEventToEventTarget, so the crate's
 # handler and the gem's delivery run for real, synchronously, and need no
