@@ -502,6 +502,77 @@ mod tests {
         }
     }
 
+    /// The variants the cases above do not reach, each from a description
+    /// that raises it, its text compared with the template its Ruby class
+    /// builds from the same fields (`lib/ferro/time/error.rb`), both forms
+    /// of `NotSupported` included.
+    #[test]
+    fn each_other_invalid_format_description_text() {
+        use error::InvalidFormatDescription as Ifd;
+        let failures = [
+            format_description::parse_owned::<3>("[optional]").unwrap_err(),
+            format_description::parse_owned::<3>("[day padding:zero padding:zero]").unwrap_err(),
+            format_description::parse_owned::<3>("[month repr:numerical case_sensitive:false]")
+                .unwrap_err(),
+            format_description::parse_strftime_owned("%O").unwrap_err(),
+            format_description::parse_owned::<2>("[optional format:false [x]]").unwrap_err(),
+        ];
+        let mut seen = Vec::new();
+        for failure in failures {
+            let template = match &failure {
+                Ifd::Expected { what, index, .. } => {
+                    seen.push("Expected");
+                    format!("expected {what} at byte index {index}")
+                }
+                Ifd::NotSupported {
+                    what,
+                    context: "",
+                    index,
+                    ..
+                } => {
+                    seen.push("NotSupported, short");
+                    format!("{what} is not supported at byte index {index}")
+                }
+                Ifd::NotSupported {
+                    what,
+                    context,
+                    index,
+                    ..
+                } => {
+                    seen.push("NotSupported, long");
+                    format!("{what} is not supported in {context} at byte index {index}")
+                }
+                Ifd::DuplicateModifier { name, index, .. } => {
+                    seen.push("DuplicateModifier");
+                    format!("duplicate modifier `{name}` at byte index {index}")
+                }
+                Ifd::InvalidModifierCombination {
+                    modifier,
+                    context,
+                    index,
+                    ..
+                } => {
+                    seen.push("InvalidModifierCombination");
+                    format!(
+                        "the `{modifier}` modifier is not valid at byte index {index} {context}"
+                    )
+                }
+                other => panic!("an unexpected variant: {other:?}"),
+            };
+            assert_eq!(failure.to_string(), template);
+        }
+        assert_eq!(
+            seen,
+            [
+                "Expected",
+                "DuplicateModifier",
+                "InvalidModifierCombination",
+                "NotSupported, short",
+                "NotSupported, long",
+            ]
+        );
+    }
+
     // SPDX-SnippetEnd
 
     #[test]
