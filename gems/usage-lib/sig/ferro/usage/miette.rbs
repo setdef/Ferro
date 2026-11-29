@@ -23,6 +23,9 @@ module Ferro
         include ErrorVariant::Methods
       end
 
+      def self.miette: (String message) -> Error
+      def self.bail: (String message) -> bot
+
       class SourceSpan
         def initialize: (SourceOffset offset, Integer len) -> void
         def self.from: ([Integer, Integer] | Range[Integer] value) -> SourceSpan

@@ -185,6 +185,43 @@ module Ferro
         undef_method :deconstruct, :to_a
       end
 
+      # An Error holding a MietteError with +message+, as usage's
+      # <tt>miette!</tt> macro builds one. Mirrors the macro
+      # (<tt>src/miette.rs:285-293</tt>), which expands to
+      # <tt>Error::msg(format!(...))</tt>, so this is Error.msg under the
+      # macro's name. The macro's format string and its arguments are
+      # Ruby's own interpolation: give the finished String. The macro's
+      # second arm, which takes an error and uses its +to_s+, is the same
+      # call with <tt>error.to_s</tt>.
+      #
+      # === Example
+      #
+      #   error = Ferro::Usage::Miette.miette("Missing required arg: <#{name}>")
+      #   error.message # => "Missing required arg: <run>"
+      #
+      # [message] String.
+      def self.miette(message)
+        Error.msg(message)
+      end
+
+      # Raises what Miette.miette builds, as usage's <tt>bail!</tt> macro
+      # returns it as an +Err+. Mirrors the macro (<tt>src/miette.rs:295-300</tt>),
+      # which expands to <tt>return Err(miette!(...))</tt>; Rust's early
+      # return is Ruby's +raise+, as the translation of a +Result+ has it.
+      #
+      # === Example
+      #
+      #   begin
+      #     Ferro::Usage::Miette.bail("stop")
+      #   rescue Ferro::Usage::Miette::Error => e
+      #     e.message # => "stop"
+      #   end
+      #
+      # [message] String.
+      def self.bail(message)
+        raise miette(message)
+      end
+
       # A place in a text: an offset and a length, in bytes.
       #
       # A frozen value, as Rust's +Copy+ type is: +dup+ and +clone+ answer

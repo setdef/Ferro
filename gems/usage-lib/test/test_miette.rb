@@ -114,6 +114,33 @@ class TestMiette < Minitest::Test
     assert_raises(TypeError) { error.debug }
   end
 
+  # SPDX-SnippetBegin
+  # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+  # SPDX-License-Identifier: MIT
+  # SPDX-SnippetComment: usage-lib 7.4.1's miette! and bail! macros,
+  #   src/miette.rs:285-303
+
+  def test_the_miette_macro_builds_what_it_expands_to
+    error = M.miette("Missing required arg: <run>")
+
+    assert_instance_of M::Error, error
+    assert_equal "Missing required arg: <run>", error.message
+    assert_equal M::Error.msg("Missing required arg: <run>").debug, error.debug
+    assert_equal "Missing required arg: <run>", error.downcast_ref(M::MietteError).message
+    assert_raises(TypeError) { M.miette(7) }
+    assert_raises(ArgumentError) { M.miette }
+  end
+
+  def test_the_bail_macro_raises_what_miette_builds
+    error = assert_raises(M::Error) { M.bail("stop at #{1 + 1}") }
+
+    assert_equal "stop at 2", error.message
+    assert_instance_of M::MietteError, error.downcast_ref(M::MietteError)
+    assert_raises(TypeError) { M.bail(7) }
+  end
+
+  # SPDX-SnippetEnd
+
   def test_it_can_be_raised
     error = assert_raises(M::Report) { raise M::Error.msg("stop") }
 
