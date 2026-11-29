@@ -364,8 +364,11 @@ UtcDateTime, and Timestamp compare with one, and subtract one, as time's
 +SystemTime+ impls do. Ruby's +::Time+ is unchanged, but its
 <tt><=></tt> asks the other value when that value is not a +::Time+, so
 <tt>time == offset_date_time</tt> and <tt>time < offset_date_time</tt>
-work too, while <tt>time - offset_date_time</tt> stays Ruby's
-+TypeError+. Nothing converts to or from Ruby's +::Date+, since time has
+work too. time's arithmetic with +SystemTime+ on the left is a
+refinement, Ferro::Time::SystemTimeArithmetic: under +using+,
+<tt>time + duration</tt> takes a SignedDuration and
+<tt>time - offset_date_time</tt> answers one. Without it, both stay
+Ruby's +TypeError+. Nothing converts to or from Ruby's +::Date+, since time has
 no such conversion.
 
 Inside <tt>module Ferro</tt>, wherever ferro-time is loaded, a bare

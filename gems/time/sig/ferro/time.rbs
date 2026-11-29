@@ -115,6 +115,10 @@ module Ferro
       def self.numerical_duration_float: (Symbol name, Float value) -> SignedDuration
       def self.numerical_std_integer: (Symbol name, Integer value) -> Integer
       def self.numerical_std_float: (Symbol name, Float value) -> Integer
+      def self.system_time_signed: (Integer seconds, Integer nanoseconds, :+ | :- operator, SignedDuration duration) -> [Integer, Integer]
+      def self.system_time_minus_utc: (Integer seconds, Integer nanoseconds, UtcDateTime value) -> SignedDuration
+      def self.system_time_minus_offset_date_time: (Integer seconds, Integer nanoseconds, OffsetDateTime value) -> SignedDuration
+      def self.system_time_minus_timestamp: (Integer seconds, Integer nanoseconds, Timestamp value) -> SignedDuration
       def self.system_time_checked_signed: (Integer seconds, Integer nanoseconds, :checked_add_signed | :checked_sub_signed name, SignedDuration duration) -> [Integer, Integer]?
       def self.system_time_signed_duration_since: (Integer seconds, Integer nanoseconds, Integer earlier_seconds, Integer earlier_nanoseconds) -> SignedDuration
 

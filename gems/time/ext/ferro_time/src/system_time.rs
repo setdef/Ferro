@@ -3,7 +3,10 @@
 
 //! Ruby's `::Time` as std's `SystemTime` (plan 007, decision 10), and
 //! time's impls with it (time 0.3.55 `src/interop/offsetdatetime_systemtime.rs`,
-//! `src/interop/utcdatetime_systemtime.rs`).
+//! `src/interop/utcdatetime_systemtime.rs`, `src/interop/systemdatetime_timestamp.rs`,
+//! and `Add` and `Sub` of `SignedDuration` for `SystemTime` in
+//! `src/signed_duration.rs:1939-2000`), on either side (plan 027,
+//! decision 5).
 //!
 //! A `::Time` crosses as its whole seconds since the epoch and its
 //! nanoseconds (`Time#to_i`, `Time#nsec`, floor and remainder), the
@@ -14,11 +17,13 @@
 use std::time::{Duration, SystemTime};
 
 use magnus::{function, prelude::*, Error, IntoValue, RModule, Ruby, Symbol, Value};
-use time::{OffsetDateTime, SignedDuration, UtcDateTime};
+use time::{OffsetDateTime, SignedDuration, Timestamp, UtcDateTime};
 
 use crate::calendar::unknown;
 use crate::datetime::OUT_OF_RANGE;
-use crate::values::{NDuration, NOffsetDateTime, NUtc};
+use crate::duration;
+use crate::timestamp::CONVERTING;
+use crate::values::{NDuration, NOffsetDateTime, NTimestamp, NUtc};
 use crate::{frozen, guarded, Failure};
 
 // SPDX-SnippetBegin
@@ -229,6 +234,110 @@ with_system_time!(
 );
 with_system_time!(utc_with_system_time, NUtc, utc_from, "UtcDateTime");
 
+/// `SystemTime + duration` or `SystemTime - duration`
+/// (`src/signed_duration.rs:1939-2000`), refusing what std panics on: each
+/// adds or subtracts the duration's magnitude as a std `Duration`.
+pub fn signed(
+    time: SystemTime,
+    operator: &str,
+    duration: SignedDuration,
+) -> Result<SystemTime, Failure> {
+    let forward = match operator {
+        "+" => !duration.is_negative(),
+        "-" => duration.is_negative(),
+        other => return Err(unknown("SystemTime", other)),
+    };
+    let span = duration.unsigned_abs();
+    let result = if forward {
+        time.checked_add(span).ok_or(ADDING)
+    } else {
+        time.checked_sub(span).ok_or(SUBTRACTING)
+    };
+    result.map_err(|message| Failure::Range(message.to_owned()))
+}
+
+/// `Sub<Timestamp> for SystemTime` (`systemdatetime_timestamp.rs:25-37`),
+/// refusing what its `SignedDuration` steps panic on: the span since the
+/// epoch, as a `SignedDuration`, less the timestamp's, or its negation
+/// before the epoch.
+pub fn minus_timestamp(time: SystemTime, value: Timestamp) -> Result<SignedDuration, Failure> {
+    let from_epoch = value - Timestamp::UNIX_EPOCH;
+    let convert = |span: Duration| {
+        SignedDuration::try_from(span).map_err(|_| Failure::Range(CONVERTING.to_owned()))
+    };
+    match time.duration_since(SystemTime::UNIX_EPOCH) {
+        Ok(after) => duration::sub(convert(after)?, from_epoch)?,
+        Err(before) => duration::neg(duration::add(convert(before.duration())?, from_epoch)?)?,
+    };
+    Ok(time - value)
+}
+
+/// `::Time#+` or `#-` with a `SignedDuration` under
+/// `SystemTimeArithmetic`, as the seconds and nanoseconds of the
+/// resulting `SystemTime`.
+fn system_time_signed(
+    ruby: &Ruby,
+    seconds: i64,
+    nanoseconds: u32,
+    operator: Symbol,
+    duration: &NDuration,
+) -> Result<(i64, u32), Error> {
+    let operator = operator.name()?;
+    let duration = duration.0;
+    guarded(ruby, || {
+        let time = system_time(seconds, nanoseconds)?;
+        Ok(since_epoch(signed(time, &operator, duration)?))
+    })
+}
+
+/// `Sub<UtcDateTime> for SystemTime` (`utcdatetime_systemtime.rs:20-31`),
+/// which converts the `SystemTime` with time's `From` first.
+fn system_time_minus_utc(
+    ruby: &Ruby,
+    seconds: i64,
+    nanoseconds: u32,
+    value: &NUtc,
+) -> Result<Value, Error> {
+    let value = value.0;
+    let span = guarded(ruby, || {
+        let time = system_time(seconds, nanoseconds)?;
+        utc_from(time)?;
+        Ok(time - value)
+    })?;
+    Ok(frozen(ruby, NDuration(span)).as_value())
+}
+
+/// `Sub<OffsetDateTime> for SystemTime` (`offsetdatetime_systemtime.rs:19-29`),
+/// which converts the `SystemTime` with time's `From` first.
+fn system_time_minus_offset_date_time(
+    ruby: &Ruby,
+    seconds: i64,
+    nanoseconds: u32,
+    value: &NOffsetDateTime,
+) -> Result<Value, Error> {
+    let value = value.0;
+    let span = guarded(ruby, || {
+        let time = system_time(seconds, nanoseconds)?;
+        offset_from(time)?;
+        Ok(time - value)
+    })?;
+    Ok(frozen(ruby, NDuration(span)).as_value())
+}
+
+/// `Sub<Timestamp> for SystemTime` (`systemdatetime_timestamp.rs:25-37`).
+fn system_time_minus_timestamp(
+    ruby: &Ruby,
+    seconds: i64,
+    nanoseconds: u32,
+    value: &NTimestamp,
+) -> Result<Value, Error> {
+    let value = value.0;
+    let span = guarded(ruby, || {
+        minus_timestamp(system_time(seconds, nanoseconds)?, value)
+    })?;
+    Ok(frozen(ruby, NDuration(span)).as_value())
+}
+
 /// Defines the functions on `Native`.
 pub fn define(native: RModule) -> Result<(), Error> {
     native.define_singleton_method(
@@ -246,6 +355,16 @@ pub fn define(native: RModule) -> Result<(), Error> {
         function!(offset_date_time_with_system_time, 4),
     )?;
     native.define_singleton_method("utc_with_system_time", function!(utc_with_system_time, 4))?;
+    native.define_singleton_method("system_time_signed", function!(system_time_signed, 4))?;
+    native.define_singleton_method("system_time_minus_utc", function!(system_time_minus_utc, 3))?;
+    native.define_singleton_method(
+        "system_time_minus_offset_date_time",
+        function!(system_time_minus_offset_date_time, 3),
+    )?;
+    native.define_singleton_method(
+        "system_time_minus_timestamp",
+        function!(system_time_minus_timestamp, 3),
+    )?;
     Ok(())
 }
 
@@ -276,6 +395,61 @@ mod tests {
         match result {
             Err(Failure::Range(message)) => message,
             other => panic!("not refused: {other:?}"),
+        }
+    }
+
+    /// `SystemTime` plus or minus a `SignedDuration` answers as time's
+    /// impls do where they answer, and refuses with the panic's text where
+    /// they panic.
+    #[test]
+    fn signed_arithmetic_answers_or_refuses_as_time_does() {
+        use time::SignedDuration;
+        let epoch = SystemTime::UNIX_EPOCH;
+        for duration in [
+            SignedDuration::ZERO,
+            SignedDuration::seconds(5),
+            SignedDuration::seconds(-5),
+            SignedDuration::new(1, 500),
+            SignedDuration::MAX,
+            SignedDuration::MIN,
+        ] {
+            for (operator, rust) in [
+                (
+                    "+",
+                    (|t: SystemTime, d| t + d) as fn(SystemTime, SignedDuration) -> SystemTime,
+                ),
+                ("-", |t: SystemTime, d| t - d),
+            ] {
+                match capture(|| rust(epoch, duration)) {
+                    Ok(time) => assert_eq!(super::signed(epoch, operator, duration).unwrap(), time),
+                    Err(Panic(message)) => {
+                        assert_eq!(refusal(super::signed(epoch, operator, duration)), message);
+                    }
+                }
+            }
+        }
+    }
+
+    /// `SystemTime - Timestamp` answers as time's impl does, and refuses
+    /// with its panic's text where it panics.
+    #[test]
+    fn subtracting_a_timestamp_answers_or_refuses_as_time_does() {
+        use time::Timestamp;
+        for (seconds, timestamp) in [
+            (0, Timestamp::UNIX_EPOCH),
+            (86_400, Timestamp::UNIX_EPOCH),
+            (-86_400, Timestamp::MAX),
+            (FAR, Timestamp::MIN),
+        ] {
+            let Ok(time) = system_time(seconds, 0) else {
+                continue;
+            };
+            match capture(|| time - timestamp) {
+                Ok(span) => assert_eq!(super::minus_timestamp(time, timestamp).unwrap(), span),
+                Err(Panic(message)) => {
+                    assert_eq!(refusal(super::minus_timestamp(time, timestamp)), message);
+                }
+            }
         }
     }
 

@@ -20,4 +20,12 @@ class TestExtScope < Minitest::Test
     refute_respond_to 5, :seconds
     refute_respond_to ::Time.now, :checked_add_signed
   end
+
+  # SystemTimeArithmetic too: without it, ::Time#+ is Ruby's, which takes
+  # no SignedDuration.
+  def test_ruby_s_time_arithmetic_is_unchanged_without_using
+    error = assert_raises(TypeError) { ::Time.at(0) + Ferro::Time::Duration::SECOND }
+    assert_equal "can't convert Ferro::Time::SignedDuration into an exact number", error.message
+    assert_raises(TypeError) { ::Time.at(0) - Ferro::Time::UtcDateTime::UNIX_EPOCH }
+  end
 end

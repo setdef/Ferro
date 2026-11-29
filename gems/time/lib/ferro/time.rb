@@ -34,6 +34,7 @@ require_relative "time/format_description/well_known/iso8601"
 require_relative "time/parsing"
 require_relative "time/util"
 require_relative "time/ext"
+require_relative "time/system_time_arithmetic"
 
 # Gems that bind Rust crates to Ruby one to one.
 #
