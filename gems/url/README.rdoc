@@ -7,100 +7,79 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 {rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
 
-URLs the way browsers read them, for Ruby, through url 2.5.9.
+Parse, resolve, and change URLs in Ruby the way a browser does, with the
+url crate's WHATWG URL parser.
 
-Browsers parse URLs by the WHATWG URL Standard. Ruby's +URI+ follows RFC
-3986, an older grammar, so the two disagree about strings people type
-every day: a backslash for a slash, a missing pair of slashes, a host in
-Unicode, a port of 99999. A Ruby program that must agree with a browser,
-or with a Tauri app, gets different answers from +URI+.
+Browsers, webviews, and Node.js read a URL by the
+{WHATWG URL Standard}[https://url.spec.whatwg.org/]. Ruby's +URI+ and the
+{addressable}[https://github.com/sporkmonger/addressable] gem read it by
+RFC 3986 and RFC 3987, so they accept and refuse different strings, and
+turn the same string into a different URL: a backslash where a slash
+belongs, a host in Unicode, a path with <tt>..</tt> in it, a port past
+65535. If your Ruby program checks a link that a browser will follow,
+reads URLs a Tauri app hands it, or must agree with JavaScript's
+<tt>new URL()</tt>, it needs the browser's parser.
 
-ferro-url binds url (https://github.com/servo/rust-url), the crate Servo,
-Firefox's Rust code, and Tauri use, one to one. It keeps url's names and
-behavior, and its form_urlencoded module. Where Rust has no Ruby meaning
-it translates: the one class it adds is Ferro::Url::Error, which stands in
-for url's <tt>Result<_, ()></tt> failures and carries a panic it caught.
-Use it to validate a link the way a webview will follow it, resolve relative
-references against a page, change a URL's parts with a browser's setters,
-or read and write query strings.
+ferro-url binds {url 2.5.9}[https://github.com/servo/rust-url], the Rust
+crate Servo and Tauri parse URLs with, and the form_urlencoded 1.2.3 it
+re-exports, one to one: the same types, the same methods, the same
+errors and their messages. It adds nothing url lacks.
 
-ferro-url binds url 2.5.9 and form_urlencoded 1.2.3. The gem's version
-follows its own API; its +url_version+ metadata names the url release.
+== A first example
 
-== Install
-
-Add the gem to your Gemfile, with a version, or let Bundler write the line:
+A URL as someone might type it, parsed and normalized:
 
 --
 SPDX-SnippetBegin
 SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
-++
-
-  gem "ferro-url", "~> 0.1"
-
-  # or, from the command line:
-  bundle add ferro-url --version "~> 0.1"
-
---
-SPDX-SnippetEnd
-++
-
-The gem needs Ruby 4.0 or newer. It compiles a Rust extension when it
-installs, so the machine that installs it needs:
-
-* Rust and Cargo, 1.88 or newer (the highest +rust-version+ among the
-  locked dependencies). On Windows, use Rust's +x86_64-pc-windows-gnu+
-  toolchain, since RubyInstaller's Ruby is a MinGW build and rb-sys
-  refuses to build it with the MSVC target.
-* libclang, which rb-sys's bindgen reads Ruby's headers with
-  (<tt>libclang-dev</tt> on Debian and Ubuntu, +clang+ with the Xcode
-  command line tools on macOS, LLVM on Windows).
-
-The build runs <tt>cargo --locked</tt>, so it compiles exactly the
-dependency versions this gem was tested with. To build against newer ones
-anyway, set +RB_SYS_EXTRA_CARGO_ARGS+ (an empty string will do); it
-replaces <tt>--locked</tt>. url's Unicode data comes from ICU4X through
-idna and is compiled in, so url links no system library, at build time or
-run time.
-
-== Use
-
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
-SPDX-License-Identifier: MIT OR Apache-2.0
-SPDX-SnippetComment: Translated from url 2.5.9 src/lib.rs:32 and :92-110
 ++
 
   require "ferro/url"
 
-  url = Ferro::Url::Url.parse("https://github.com/rust-lang/rust/issues?labels=E-easy&state=open")
-  url.scheme               # => "https"
-  url.host_str             # => "github.com"
-  url.path_segments.to_a   # => ["rust-lang", "rust", "issues"]
-  url.query_pairs.to_a     # => [["labels", "E-easy"], ["state", "open"]]
+  url = Ferro::Url::Url.parse("HTTPS://Bücher.example:443\\docs/./guide/../intro?page=2#top")
+  url.as_str       # => "https://xn--bcher-kva.example/docs/intro?page=2#top"
+  url.host_str     # => "xn--bcher-kva.example"
+  url.port         # => nil
+  url.port_or_known_default # => 443
+  url.path         # => "/docs/intro"
+  url.query_pairs.to_a # => [["page", "2"]]
 
-  Ferro::Url::Url.parse("../main.css")
-  # raises Ferro::Url::ParseError::RelativeUrlWithoutBase: relative URL without a base
-
-  page = Ferro::Url::Url.parse("http://servo.github.io/rust-url/url/index.html")
-  page.join("../main.css").as_str # => "http://servo.github.io/rust-url/main.css"
-
-  url.set_query(nil)
-  url.query_pairs_mut.append_pair("q", "café & crème")
-  url.as_str # => "https://github.com/rust-lang/rust/issues?q=caf%C3%A9+%26+cr%C3%A8me"
+  url.join("../api").as_str # => "https://xn--bcher-kva.example/api"
 
 --
 SPDX-SnippetEnd
 ++
 
-A string that is not a URL raises a subclass of Ferro::Url::ParseError
-with url's message, the text a Tauri app reports. The setters url answers
-only yes or no for, such as +set_port+ on a <tt>mailto:</tt> URL, raise
-Ferro::Url::Error instead of returning false.
+The scheme and host are lowercased, the host is converted to ASCII by
+IDNA, the backslash reads as a slash, the dot segments are resolved, and
+the default port is dropped, as a browser does. Ruby's +URI+ refuses the
+same string with <tt>URI::InvalidURIError</tt>.
 
-Setters change the URL in place, like a browser's:
+== Compatibility
+
+[Ruby] 4.0 or later.
+[Systems] macOS, Linux, and Windows.
+[Building from source] Rust and Cargo 1.88 or later, the highest
+  +rust-version+ among the locked crates; on Windows, Rust's
+  +x86_64-pc-windows-gnu+ toolchain, since RubyInstaller's Ruby is a
+  MinGW build. And libclang, which
+  {rb-sys}[https://github.com/oxidize-rb/rb-sys] reads Ruby's headers
+  with: <tt>libclang-dev</tt> on Debian and Ubuntu, +clang+ from the
+  Xcode command line tools on macOS, LLVM on Windows.
+[Precompiled gems] For Ruby 4.1's prereleases, on arm64 macOS
+  (+arm64-darwin+), x86_64 and arm64 Linux with glibc
+  (+x86_64-linux-gnu+, +aarch64-linux-gnu+), and 64-bit Windows
+  (+x64-mingw-ucrt+). They install with no Rust and no compiler, and
+  load on the Ruby they were built on: 4.1.0-preview1 on macOS and
+  Linux, and RubyInstaller's build of Ruby's master of 2026-11-10 on
+  Windows. Every other Ruby and system builds the source gem.
+
+== Installation
+
+ferro-url is published as GitHub Releases of
+{setdef/Ferro}[https://github.com/setdef/Ferro/releases], not on
+RubyGems.org. Take it from its release tag in your Gemfile:
 
 --
 SPDX-SnippetBegin
@@ -108,115 +87,301 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  url = Ferro::Url::Url.parse("https://example.com/a/b")
-  url.path_segments_mut { |segments| segments.pop.push("c d") }
-  url.set_host("example.org")
-  url.as_str # => "https://example.org/a/c%20d"
+  gem "ferro-url", git: "https://github.com/setdef/Ferro", tag: "ferro-url/v0.1.3", glob: "gems/url/*.gemspec"
 
-  Ferro::Url::Url.parse("mailto:me@example.com").set_port(80)
-  # raises Ferro::Url::Error: url::Url::set_port returned Err(())
+--
+SPDX-SnippetEnd
+++
 
-  Ferro::Url::Url.parse("http://example.com:99999")
+Bundler checks the tag out and compiles the extension, so the machine
+that runs <tt>bundle install</tt> needs Rust and libclang. The build
+runs <tt>cargo --locked</tt>, so it compiles the crate versions the
+gem's <tt>Cargo.lock</tt> pins; to let Cargo pick newer ones, set
++RB_SYS_EXTRA_CARGO_ARGS+, which replaces <tt>--locked</tt> (an empty
+string will do). The extension links no system library: url's Unicode
+data, from ICU4X, is compiled in.
+
+Each release also holds the source gem and the precompiled gems as
+files. To install one with no compiler, download the gem for your
+system and Ruby from the
+{release page}[https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.1.3],
+check its SHA-256 against the one the release notes list, and install
+it:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  gem install ./ferro-url-0.1.3-x86_64-linux-gnu.gem
+
+--
+SPDX-SnippetEnd
+++
+
+An app that vendors its gems can put the files in <tt>vendor/cache</tt>,
+where Bundler installs from them offline.
+
+== Usage
+
+Everything is in the Ferro::Url module, under url's names.
+
+=== Parse, and handle errors
+
+Url.parse raises a ParseError subclass for each of url's error
+variants, with url's message:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  Ferro::Url::Url.parse("../main.css")
+  # raises Ferro::Url::ParseError::RelativeUrlWithoutBase: relative URL without a base
+
+  Ferro::Url::Url.parse("http://example.com:99999/")
   # raises Ferro::Url::ParseError::InvalidPort: invalid port number
 
 --
 SPDX-SnippetEnd
 ++
 
-== How it maps url
+Rescue ParseError for any of them. To parse a relative reference,
+join it to a base, or give the base to ParseOptions:
 
-The API is url's, translated where Rust has no Ruby meaning:
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
 
-* <tt>url::Url</tt> is Ferro::Url::Url, beside url's other root items:
-  Host, Origin, OpaqueOrigin, ParseError, SyntaxViolation, Position,
-  ParseOptions, PathSegmentsMut, UrlQuery. url re-exports the
-  form_urlencoded crate, which is Ferro::Url::FormUrlencoded.
-* A Url changes in place, as in Rust. +dup+ copies it, a frozen Url
-  refuses every setter, and URLs compare and hash by their serialization.
-  +debug+ is url's +Debug+ text, and +inspect+ is Ruby's.
-* Host's and Origin's variants are Data classes; addresses are IPAddr, and
-  socket_addrs returns an Array of Addrinfo.
-* <tt>url[Position::BeforePath..]</tt> slices as url's +Index+ impls do,
-  with Ruby ranges of Position.
-* ParseOptions is a frozen value whose setters return a new one, as
-  Rust's +Copy+ value does. Its callbacks, and a Serializer's encoding
-  override, are any callables.
-* +path_segments_mut+ and +query_pairs_mut+ return objects that change the
-  URL with each call, where Rust's borrow the URL until dropped;
-  +query_pairs_mut+ gives the URL its <tt>?</tt> at once, as url's does.
-* +path_segments+ returns an Enumerator. +query_pairs+ and
-  FormUrlencoded's +parse+ and +byte_serialize+ return form_urlencoded's
-  iterators, with +next+, +each+, and Enumerable.
+  base = Ferro::Url::Url.parse("https://example.com/a/b/c")
+  base.join("../d?x=1").as_str                            # => "https://example.com/a/d?x=1"
+  Ferro::Url::Url.options.base_url(base).parse("//other.example/").as_str # => "https://other.example/"
+  base.make_relative(Ferro::Url::Url.parse("https://example.com/a/e")) # => "../e"
 
-What differs from calling url from Rust:
+--
+SPDX-SnippetEnd
+++
 
-* A <tt>Result<_, ()></tt> raises Ferro::Url::Error, which url does not
-  have, with a message naming the function.
-* Where Rust would panic, the gem raises instead, with Rust's message:
-  +IOError+ for a Serializer used after +finish+, +RangeError+ for a slice
-  that runs backward, +ArgumentError+ for a start position form_urlencoded
-  cannot use. Any other panic
-  inside url raises Error with <tt>url panicked: ...</tt> rather than
-  ending your Ruby process, and a Url keeps its value from before the call.
-* +socket_addrs+ resolves the host on a thread of its own and waits with
-  Ruby's global VM lock released, so other threads run, and Ctrl-C,
-  <tt>Thread#raise</tt>, and +Timeout+ end the wait at once; the lookup,
-  which nothing can cancel, then finishes alone, as Ruby's own
-  <tt>Addrinfo.getaddrinfo</tt> leaves its resolver thread. When no
-  lookup thread can start, the lookup runs on the calling thread, still
-  with the lock released. Every other call keeps the lock.
-* Nothing of Ruby's runs while a Url's native lock is held, so threads and
-  Ractors sharing one Url never wait on each other inside the VM.
-* A Serializer calls its encoding override for each name and value before
-  form_urlencoded runs, in form_urlencoded's order, rather than during.
-* Not bound, each for a reason:
-  * +serialize_internal+ and +deserialize_internal+ exist only for a serde
-    caller, and the gem does not build serde.
-  * The +quirks+ module and +check_invariants+ are hidden in url
-    (<tt>#[doc(hidden)]</tt>), and Tauri uses neither.
-  * +into_string+ is deprecated since url 2.3.0, in favor of <tt>Into<String></tt>;
-    use Url#to_s. Tauri does not use it either.
+ParseOptions can also report the input's syntax violations, the
+mistakes a browser forgives, through a callable:
 
-url's +std+ feature (its default) is built. Three others are off. +serde+
-reaches only Rust, since the string it writes is Url#as_str, which
-Url.parse reads; Ferro drops it
-(doc/contributors/design/cargo-features.md). +expose_internals+ adds only
-items to the unbound +quirks+ module. +debugger_visualizer+ names a file
-the published crate does not include, so it cannot build; it would add no
-Ruby API.
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
 
-url keeps one piece of process-wide state, the counter that numbers opaque
-origins, and nothing the operating system holds, so another library in the
-same process may link its own copy. url's host parser uses its own copy of
-idna; ferro-idna binds idna directly and locks the same release.
+  violations = []
+  Ferro::Url::Url.options.syntax_violation_callback(->(violation) { violations << violation })
+    .parse("https:\\\\example.com")
+  violations.map(&:to_s) # => ["expected //"]
 
-The extension is Ractor-safe; Host, Origin, Position, SyntaxViolation, and
-a frozen Url may cross Ractors. One caveat belongs to Ruby, not to the
-gem: on Windows, Ruby 4.0.9's scheduler can hang when a Ractor starts a
-garbage collection while the main Ractor has another thread asleep (in
-+sleep+ or Queue#pop) and its main thread waits in Ractor#value. It needs
-no URL, and Ruby 4.1 replaces the Windows scheduler involved.
-ferro-arboard's README says more.
+--
+SPDX-SnippetEnd
+++
 
-== Links
+=== Read and change a URL
 
-* Source: https://github.com/setdef/Ferro/tree/trunk/gems/url
-* Changelog: https://github.com/setdef/Ferro/blob/trunk/gems/url/CHANGELOG.md
-* The translation rules every Ferro gem follows:
-  https://github.com/setdef/Ferro/blob/trunk/doc/contributors/design/translation.md
-* url: https://github.com/servo/rust-url
-* The WHATWG URL Standard: https://url.spec.whatwg.org/
+The getters and setters are url's, and each setter changes the URL in
+place, as a browser's URL object does:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  url = Ferro::Url::Url.parse("https://user:secret@example.com/path?q=1#frag")
+  url.username   # => "user"
+  url.password   # => "secret"
+  url.fragment   # => "frag"
+  url.set_password(nil)
+  url.set_host("example.org")
+  url.set_port(8443)
+  url.set_fragment(nil)
+  url.as_str     # => "https://user@example.org:8443/path?q=1"
+
+--
+SPDX-SnippetEnd
+++
+
+A setter that url refuses with an empty error raises Ferro::Url::Error,
+with the method's name, and leaves the URL as it was:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  Ferro::Url::Url.parse("mailto:someone@example.com").set_port(25)
+  # raises Ferro::Url::Error: url::Url::set_port returned Err(())
+
+--
+SPDX-SnippetEnd
+++
+
+=== Paths and query strings
+
+path_segments_mut and query_pairs_mut encode each segment, name, and
+value for you. Give either a block, and the change ends with the block:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  url = Ferro::Url::Url.parse("https://example.com/files/")
+  url.path_segments_mut { |segments| segments.pop_if_empty.push("a b").push("c/d") }
+  url.as_str # => "https://example.com/files/a%20b/c%2Fd"
+
+  url.query_pairs_mut { |query| query.append_pair("q", "café & crème").append_key_only("raw") }
+  url.query  # => "q=caf%C3%A9+%26+cr%C3%A8me&raw"
+  url.query_pairs.to_a # => [["q", "café & crème"], ["raw", ""]]
+
+--
+SPDX-SnippetEnd
+++
+
+FormUrlencoded reads and writes <tt>application/x-www-form-urlencoded</tt>
+text, the body of an HTML form, without a URL:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  Ferro::Url::FormUrlencoded.parse("a=1&b=two+words").to_a # => [["a", "1"], ["b", "two words"]]
+  Ferro::Url::FormUrlencoded::Serializer.new(+"").extend_pairs({ "x" => "1", "y" => "é" }).finish # => "x=1&y=%C3%A9"
+
+--
+SPDX-SnippetEnd
+++
+
+=== Hosts, origins, and slices
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  url = Ferro::Url::Url.parse("http://[::1]:8080/index.html")
+  url.host               # => #<data Ferro::Url::Host::Ipv6 address=#<IPAddr: IPv6:0000:0000:0000:0000:0000:0000:0000:0001/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff>>
+  url.origin.ascii_serialization # => "http://[::1]:8080"
+  url[Ferro::Url::Position::BeforeHost...Ferro::Url::Position::AfterPort] # => "[::1]:8080"
+
+  Ferro::Url::Url.from_file_path("/tmp/notes.txt").as_str # => "file:///tmp/notes.txt"
+
+--
+SPDX-SnippetEnd
+++
+
+== How it differs from url in Rust
+
+A Ruby program sees the crate's behavior, with these translations where
+Ruby has no counterpart:
+
+* <tt>Result<_, ()></tt>, a failure with nothing in it, raises
+  Ferro::Url::Error, whose message gives the method's name. That class
+  is the one ferro-url adds.
+* <tt>Ipv4Addr</tt> and <tt>Ipv6Addr</tt> are +IPAddr+, and the socket
+  addresses of Url#socket_addrs are +Addrinfo+.
+* path_segments_mut and query_pairs_mut take a block for the scope a
+  Rust borrow has; once it ends, the value they gave you raises
+  +IOError+. FormUrlencoded::Parse and FormUrlencoded::ByteSerialize are
+  iterators with +next+, +each+, and +Enumerable+.
+* url's +Debug+ text is +debug+; +inspect+ stays Ruby's.
+* An input url would panic on raises instead, with Rust's message:
+  +RangeError+ for a slice that ends before it starts, +IOError+ for a
+  Serializer used after +finish+, and +ArgumentError+ for a Serializer
+  start inside a character that +clear+ would cut. Any other panic in url
+  raises Ferro::Url::Error, <tt>url panicked: ...</tt>, instead of ending
+  your Ruby process, and the Url keeps the value it had before the call.
+* A Serializer calls its encoding override for every name and value
+  before form_urlencoded runs, in form_urlencoded's order, rather than
+  while it runs.
+* Url#socket_addrs asks the system's resolver with Ruby's lock released,
+  so other threads run while it waits, and an interrupt such as
+  +Timeout+ ends the wait.
+* A frozen Url refuses every setter with +FrozenError+. The extension is
+  Ractor-safe, and Host, Origin, Position, SyntaxViolation, and a frozen
+  Url can cross Ractors.
+* Not bound: +serialize_internal+ and +deserialize_internal+, which only
+  a serde caller uses, since the gem builds url without its +serde+
+  feature; +check_invariants+ and the +quirks+ module, which url hides
+  from its documentation; and +into_string+, which url deprecates in
+  favor of Url#to_s. url's +expose_internals+ feature only adds to
+  +quirks+, and its +debugger_visualizer+ cannot build from the
+  published crate, so both are off.
+
+url keeps no state the operating system holds, only a counter that
+numbers opaque origins, so another library in the same process can link
+a second copy of url. On Windows with Ruby 4.0.9, Ruby's scheduler can
+hang when a Ractor starts a garbage collection while the main Ractor has
+another thread asleep and its main thread waits in Ractor#value; it needs
+no URL, and Ruby 4.1 replaces the scheduler involved.
+
+== Documentation
+
+* The API reference, with every class and method and the url source
+  each one mirrors, as RDoc in
+  {lib/ferro/url}[https://github.com/setdef/Ferro/tree/trunk/gems/url/lib/ferro/url].
+* url's documentation, for the behavior behind each method:
+  https://docs.rs/url/2.5.9/url/
+* url's source, and the URL Standard it follows:
+  https://github.com/servo/rust-url and https://url.spec.whatwg.org/
+* What changed in each release:
+  {CHANGELOG.md}[https://github.com/setdef/Ferro/blob/trunk/gems/url/CHANGELOG.md].
+* How every Ferro gem turns Rust into Ruby:
+  {translation.md}[https://github.com/setdef/Ferro/blob/trunk/doc/contributors/design/translation.md].
+
+== Reporting problems
+
+Open an issue at https://github.com/setdef/Ferro/issues, and say which
+version of ferro-url, Ruby, and your system you use, the input, what you
+expected, and what you got. Where ferro-url and url in Rust disagree,
+that is ferro-url's bug. For a security problem, follow
+{SECURITY.md}[https://github.com/setdef/Ferro/blob/trunk/SECURITY.md].
+
+== Contributing
+
+ferro-url is one of the gems in {Ferro}[https://github.com/setdef/Ferro],
+whose README and AGENTS.md say how to build, test, and change it.
 
 == License
 
-ferro-url's code is MIT OR Apache-2.0, as url's is. The Unicode data and
-the ICU4X crates that read it, which Cargo downloads to build the
-extension (url reaches them through idna, and idna through idna_adapter:
-icu_normalizer, icu_properties, their +_data+ crates, zerovec, and the
-rest), are Unicode-3.0. This gem ships none of their code, only the
-lockfile that names them, so it carries no copy of that license; a
-precompiled gem, which would contain them, would ship
-LICENSES/Unicode-3.0.txt. This README is CC-BY-SA-4.0. Its first code
-example comes from url's rustdoc and is MIT OR Apache-2.0, as url's code
-is; the other examples are MIT-0, so paste them freely. The lockfile is CC0-1.0. The
-license texts are in LICENSES/.
+ferro-url is available under the MIT license or the Apache License 2.0,
+at your choice, the same terms as url. This README is under
+CC-BY-SA-4.0, and its code examples under MIT-0, so paste them freely.
+The precompiled gems also hold the compiled code and data of the
+{ICU4X}[https://github.com/unicode-org/icu4x] crates url uses for
+international domain names, under the Unicode License v3, and each
+contains that license's text in <tt>LICENSES/Unicode-3.0.txt</tt>.
+
+== How this was made
+
+Ferro's maintainer describes the three ways code and prose come to exist
+like this:
+
+I use three words for how code and prose comes to exist. Code or prose I
+wrote, I typed by hand, with nothing generated. Code or prose I wrought,
+an AI agent generated while I iterated with it, and I reviewed every
+change before committing it, so I take responsibility for every diff.
+Code or prose I requested, an agent built with little or no review from
+me, in the style of a "dark factory."
+
+ferro-url is requested: AI agents generated its code, tests, and
+documentation, this README included, under the rules in Ferro's
+AGENTS.md. In place of review, Ferro's gate checks each commit before
+its push, and CI checks it again on Linux, macOS, and Windows: url's
+tests and web-platform-tests, ported and run against the real crate,
+with RuboCop, Steep, RBS, RDoc coverage, Clippy, REUSE, and a check
+that installs the packaged gem outside the repository.
+{declare-ai.org}[https://declare-ai.org/1.0.0/creative.html].
