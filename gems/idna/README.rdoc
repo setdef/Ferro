@@ -190,6 +190,26 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
+idna's deprecated +Config+ and +Idna+ keep working, and warn once you turn
+Ruby's deprecation warnings on:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  config = Ferro::Idna::Config.default.transitional_processing(true)
+  config.to_ascii("faß.de") # => "fass.de"
+
+  out = +"host: "
+  Ferro::Idna::Idna.new(config).to_ascii("☕.example", out)
+  out # => "host: xn--53h.example"
+
+--
+SPDX-SnippetEnd
+++
+
 == How it maps idna
 
 The API is idna's, translated where Rust has no Ruby meaning:
@@ -235,9 +255,16 @@ What differs from calling idna from Rust:
 * +verify_dns_length+ takes a non-ASCII argument without complaint and
   counts its bytes. idna checks for ASCII only in debug builds, and the
   gem's build compiles idna in release mode.
-* Not bound: idna's +Config+ and +Idna+, which idna marks deprecated. They
-  are idna's only way to ask for transitional processing (<tt>ß</tt> to
-  <tt>ss</tt>), which Firefox, Safari, and Chrome do not use.
+* idna's +Config+ and +Idna+, which idna marks <tt>#[deprecated]</tt>, are
+  bound and marked deprecated as Ruby marks a deprecated constant: naming
+  Ferro::Idna::Config or Ferro::Idna::Idna warns when
+  <tt>Warning[:deprecated]</tt> is on. A Config is a frozen value whose
+  setters return a new one, as Rust's do on a +Copy+ value, and
+  <tt>use_idna_2008_rules(true)</tt> raises +ArgumentError+, where idna
+  panics. Idna appends to a String you pass, as it does to Rust's
+  <tt>&mut String</tt>. They are idna's only way to ask for transitional
+  processing (<tt>ß</tt> to <tt>ss</tt>), which Firefox, Safari, and
+  Chrome do not use.
 
 idna's default features, +std+ and +compiled_data+, are built, with the
 +alloc+ that +std+ turns on. idna does not compile without +alloc+ or

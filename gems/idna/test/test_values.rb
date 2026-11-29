@@ -165,11 +165,6 @@ class TestValues < Minitest::Test
     end
   end
 
-  def test_the_deprecated_api_is_not_bound
-    refute Idna.const_defined?(:Config, false)
-    refute Idna.const_defined?(:Idna, false)
-  end
-
   def test_a_caught_panic_raises_the_gems_base_error_not_the_crates
     assert_operator Idna::Error, :<, StandardError
     refute_operator Idna::Errors, :<, Idna::Error
@@ -312,6 +307,57 @@ class TestValues < Minitest::Test
   def test_uts46_is_a_frozen_default
     assert_predicate Uts46::Uts46.new, :frozen?
     assert_instance_of Uts46::Uts46, Uts46::Uts46.default
+  end
+
+  def test_config_setters_return_a_new_config_and_keep_the_receiver
+    base = config_class.default
+    strict = base.use_std3_ascii_rules(true)
+
+    refute_same base, strict
+    assert_predicate strict, :frozen?
+    assert_equal "a_b.example", base.to_ascii("a_b.example")
+    assert_raises(Idna::Errors) { strict.to_ascii("a_b.example") }
+    assert_same base, base.use_idna_2008_rules(false)
+    assert_equal ["☕.example", nil], base.to_unicode("xn--53h.example")
+    assert_raises(NoMethodError) { config_class.new(false, false, false, false) }
+  end
+
+  def test_use_idna_2008_rules_true_raises_idnas_message
+    error = assert_raises(ArgumentError) { config_class.default.use_idna_2008_rules(true) }
+
+    assert_equal "IDNA 2008 rules are no longer supported", error.message
+  end
+
+  def test_idna_appends_to_out_and_checks_its_whole_length
+    out = +"host: "
+
+    assert_nil idna_class.default.to_ascii("☕.example", out)
+    assert_equal "host: xn--53h.example", out
+
+    long = +("a" * 250)
+    checking = idna_class.new(config_class.default.verify_dns_length(true))
+    assert_raises(Idna::Errors) { checking.to_ascii("ü.example", long) }
+    assert_equal "#{'a' * 250}xn--tda.example", long
+  end
+
+  def test_idna_to_unicode_marks_errors_in_out
+    out = +""
+
+    assert_raises(Idna::Errors) { idna_class.default.to_unicode("xn--a.example", out) }
+    assert_equal "�.example", out
+    assert_raises(FrozenError) { idna_class.default.to_unicode("a", "frozen") }
+    assert_raises(TypeError) { idna_class.new(:config) }
+  end
+
+  def test_the_deprecated_constants_warn
+    deprecated = Warning[:deprecated]
+    Warning[:deprecated] = true
+    _, warnings = capture_io { [Idna::Config, Idna::Idna] }
+
+    assert_match "constant Ferro::Idna::Config is deprecated", warnings
+    assert_match "constant Ferro::Idna::Idna is deprecated", warnings
+  ensure
+    Warning[:deprecated] = deprecated
   end
 
   def test_errors_defaults_to_idnas_message

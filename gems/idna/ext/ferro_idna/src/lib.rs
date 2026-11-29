@@ -15,6 +15,7 @@
 //! decisions 7, 8, and 15).
 
 mod callback;
+mod deprecated;
 mod uts46;
 
 use std::any::Any;
@@ -178,6 +179,18 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         function!(uts46::uts46_to_user_interface, 4),
     )?;
     native.define_singleton_method("uts46_process", function!(uts46::uts46_process, 6))?;
+
+    native.define_singleton_method(
+        "config_use_idna_2008_rules",
+        function!(deprecated::config_use_idna_2008_rules, 1),
+    )?;
+    native.define_singleton_method("config_to_ascii", function!(deprecated::config_to_ascii, 2))?;
+    native.define_singleton_method(
+        "config_to_unicode",
+        function!(deprecated::config_to_unicode, 2),
+    )?;
+    native.define_singleton_method("idna_to_ascii", function!(deprecated::idna_to_ascii, 3))?;
+    native.define_singleton_method("idna_to_unicode", function!(deprecated::idna_to_unicode, 3))?;
 
     native.define_singleton_method("errors_debug", function!(errors_debug, 0))?;
     native.define_singleton_method(

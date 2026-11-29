@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- idna's deprecated `Config` and `Idna`, marked deprecated as Ruby marks a deprecated constant, so naming either warns when `Warning[:deprecated]` is on. They are idna's only way to ask for transitional processing.
+
 ## [0.1.0] - 2026-11-29
 
 ### Added
