@@ -165,6 +165,35 @@ class TestRelease < Minitest::Test
     end
   end
 
+  # A worktree's branch only names its unpushed commits (AGENTS.md,
+  # Committing), so a worktree at origin's trunk may tag, whatever its
+  # branch is called, and the release commit is found from its HEAD.
+  def test_a_worktree_branch_at_origins_trunk_may_tag
+    with_origin do
+      git("switch", "--quiet", "--create", "worktree-agent")
+      release_commit = commit_release
+      git("push", "--quiet", "origin", "HEAD:trunk")
+
+      tagging_release.tag!
+
+      assert_equal ["git", "tag", "--annotate", "ferro-demo/v0.1.0", release_commit, "--message", "ferro-demo 0.1.0"],
+        @ran.first
+      assert_equal release_commit, IO.popen(["git", "rev-parse", "ferro-demo/v0.1.0^{commit}", chdir: @origin], &:read).strip
+    end
+  end
+
+  def test_a_worktree_branch_behind_origins_trunk_may_not_tag
+    with_origin do
+      git("switch", "--quiet", "--create", "worktree-agent")
+      commit_release
+
+      error = assert_raises(Release::Failure) { tagging_release.tag! }
+
+      assert_equal "trunk differs from origin's; pull or push it first", error.message
+      assert_empty @ran
+    end
+  end
+
   def test_tagging_refuses_a_trunk_out_of_step_with_origin
     with_origin do
       commit_release

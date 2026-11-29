@@ -99,11 +99,12 @@ class Release
     File.join(@root, "pkg", "#{@name}-#{GemVersion.parse(@version).rubygems}.gem")
   end
 
-  # Raises Failure unless the repository is ready: on trunk, with a clean
-  # tree, no tag for this version yet, and a CHANGELOG section for it.
-  def preflight!
+  # Raises Failure unless the repository is ready: on trunk, unless
+  # +any_branch+, with a clean tree, no tag for this version yet, and a
+  # CHANGELOG section for it.
+  def preflight!(any_branch: false)
     branch = git("rev-parse", "--abbrev-ref", "HEAD").strip
-    raise Failure, "release from #{BRANCH}, not #{branch}" unless branch == BRANCH
+    raise Failure, "release from #{BRANCH}, not #{branch}" unless any_branch || branch == BRANCH
     raise Failure, "commit or stash your changes first" unless git("status", "--porcelain").empty?
     raise Failure, "#{tag} already exists" if tagged?
 
@@ -114,16 +115,18 @@ class Release
   # Tags the commit that released this version and pushes only the tag.
   # Raises Failure, before running anything, unless #preflight! passes,
   # trunk matches origin's, origin has no such tag either, and trunk holds
-  # the commit #release_subject names.
+  # the commit #release_subject names. The checkout's branch may have any
+  # name, as a worktree's has (AGENTS.md, Committing), so long as its HEAD
+  # is origin's trunk, where the release commit is looked for.
   def tag!
-    preflight!
+    preflight!(any_branch: true)
     git("fetch", "--quiet", "origin", "refs/heads/#{BRANCH}")
     unless git("rev-parse", "HEAD") == git("rev-parse", "FETCH_HEAD")
       raise Failure, "#{BRANCH} differs from origin's; pull or push it first"
     end
     raise Failure, "origin already has #{tag}" unless git("ls-remote", "--tags", "origin", "refs/tags/#{tag}").empty?
 
-    commit = release_commit or raise Failure, "#{BRANCH} has no commit \"#{release_subject}\"; run rake bump:#{@scope}:... first"
+    commit = release_commit("HEAD") or raise Failure, "#{BRANCH} has no commit \"#{release_subject}\"; run rake bump:#{@scope}:... first"
     [
       ["git", "tag", "--annotate", tag, commit, "--message", "#{@name} #{@version}"],
       ["git", "push", "origin", "refs/tags/#{tag}"],
@@ -229,10 +232,10 @@ class Release
     raise Failure, "#{package} holds version #{built}, not #{wanted}; does the tag's version.rb say #{@version}?"
   end
 
-  # The newest commit on trunk's first-parent history with the release
-  # subject, or nil.
-  private def release_commit
-    git("log", "--first-parent", "--format=%H %s", BRANCH).lines.map { |line| line.chomp.split(" ", 2) }
+  # The newest commit on +ref+'s first-parent history, trunk's unless
+  # given, with the release subject, or nil.
+  private def release_commit(ref = BRANCH)
+    git("log", "--first-parent", "--format=%H %s", ref).lines.map { |line| line.chomp.split(" ", 2) }
       .find { |_, subject| subject == release_subject }&.first
   end
 
