@@ -20,7 +20,9 @@ module Ferro
     # SpecFlag and uses the builder up, after which any call raises
     # +IOError+, since Rust's +build+ takes the builder. +dup+ copies an
     # unused builder, as Rust's +Clone+ does. A frozen builder raises
-    # +FrozenError+. SpecFlag.builder answers a new one too. Mirrors usage's
+    # +FrozenError+ and is shareable between Ractors; an unfrozen one reaches
+    # another Ractor as a copy. SpecFlag.builder answers a new one too. Mirrors
+    # usage's
     # +SpecFlagBuilder+ (<tt>src/spec/builder.rs:41-514</tt>; plan 026,
     # decision 4).
     #
@@ -29,11 +31,18 @@ module Ferro
     #   flag = Ferro::Usage::SpecFlagBuilder.new.name("verbose").short("v").long("verbose").help("Enable verbose output").build
     #   flag.short # => ["v"]
     class SpecFlagBuilder
+      include Model::Owned
       private_class_method :allocate
 
       ##
       # :singleton-method: new
       # A builder with nothing set. Mirrors <tt>SpecFlagBuilder::new</tt>.
+
+      # usage's derived +Default+ for the builder, which +new+ answers too.
+      # Mirrors <tt>SpecFlagBuilder::default</tt>.
+      def self.default
+        new
+      end
 
       ##
       # :method: build
@@ -500,7 +509,9 @@ module Ferro
     # SpecArg and uses the builder up, after which any call raises
     # +IOError+, since Rust's +build+ takes the builder. +dup+ copies an
     # unused builder, as Rust's +Clone+ does. A frozen builder raises
-    # +FrozenError+. SpecArg.builder answers a new one too. Mirrors usage's
+    # +FrozenError+ and is shareable between Ractors; an unfrozen one reaches
+    # another Ractor as a copy. SpecArg.builder answers a new one too. Mirrors
+    # usage's
     # +SpecArgBuilder+ (<tt>src/spec/builder.rs:517-852</tt>; plan 026,
     # decision 4).
     #
@@ -509,11 +520,18 @@ module Ferro
     #   arg = Ferro::Usage::SpecArgBuilder.new.name("files").var(true).var_min(1).help("Input files").build
     #   arg.var_min # => 1
     class SpecArgBuilder
+      include Model::Owned
       private_class_method :allocate
 
       ##
       # :singleton-method: new
       # A builder with nothing set. Mirrors <tt>SpecArgBuilder::new</tt>.
+
+      # usage's derived +Default+ for the builder, which +new+ answers too.
+      # Mirrors <tt>SpecArgBuilder::default</tt>.
+      def self.default
+        new
+      end
 
       ##
       # :method: build
@@ -840,7 +858,9 @@ module Ferro
     # SpecCommand and uses the builder up, after which any call raises
     # +IOError+, since Rust's +build+ takes the builder. +dup+ copies an
     # unused builder, as Rust's +Clone+ does. A frozen builder raises
-    # +FrozenError+. SpecCommand.builder answers a new one too. Mirrors usage's
+    # +FrozenError+ and is shareable between Ractors; an unfrozen one reaches
+    # another Ractor as a copy. SpecCommand.builder answers a new one too. Mirrors
+    # usage's
     # +SpecCommandBuilder+ (<tt>src/spec/builder.rs:854-1157</tt>; plan 026,
     # decision 4).
     #
@@ -849,11 +869,18 @@ module Ferro
     #   cmd = Ferro::Usage::SpecCommandBuilder.new.name("install").aliases(%w[i add]).build
     #   cmd.aliases # => ["i", "add"]
     class SpecCommandBuilder
+      include Model::Owned
       private_class_method :allocate
 
       ##
       # :singleton-method: new
       # A builder with nothing set. Mirrors <tt>SpecCommandBuilder::new</tt>.
+
+      # usage's derived +Default+ for the builder, which +new+ answers too.
+      # Mirrors <tt>SpecCommandBuilder::default</tt>.
+      def self.default
+        new
+      end
 
       ##
       # :method: build

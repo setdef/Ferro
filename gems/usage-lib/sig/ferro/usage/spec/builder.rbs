@@ -4,7 +4,9 @@
 module Ferro
   module Usage
     class SpecFlagBuilder
+      include Model::Owned
       def self.new: () -> instance
+      def self.default: () -> instance
       def build: () -> SpecFlag
       def debug: () -> String
       def name: (String name) -> self
@@ -69,7 +71,9 @@ module Ferro
     end
 
     class SpecArgBuilder
+      include Model::Owned
       def self.new: () -> instance
+      def self.default: () -> instance
       def build: () -> SpecArg
       def debug: () -> String
       def surface: (String surface) -> self
@@ -115,7 +119,9 @@ module Ferro
     end
 
     class SpecCommandBuilder
+      include Model::Owned
       def self.new: () -> instance
+      def self.default: () -> instance
       def build: () -> SpecCommand
       def debug: () -> String
       def surface: (String surface) -> self

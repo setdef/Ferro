@@ -12,8 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `SpecFlagBuilder.default`, `SpecArgBuilder.default`, and `SpecCommandBuilder.default`, usage's derived `Default` for the builders.
+
 ### Fixed
 
+- An unfrozen builder reaches another Ractor as a copy on Ruby 4.1, where it raised `Ractor::Error`.
 - `Miette::Error.new` ends a chain of causes where it comes back to an exception already in it, where it looped until memory ran out.
 - `Miette::SourceOffset.from`, `Miette::SourceSpan.new`, and `Miette::SourceSpan.from` refuse a number above what a `usize` holds and a String, where they kept both.
 

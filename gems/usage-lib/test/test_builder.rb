@@ -172,11 +172,191 @@ class TestBuilder < Minitest::Test
     assert_raises(NoMethodError) { F.allocate }
   end
 
+  def test_default_is_a_builder_with_nothing_set
+    [F, A, C].each do |klass|
+      assert_instance_of klass, klass.default
+      refute_same klass.default, klass.default
+      assert_equal klass.new.debug, klass.default.debug
+    end
+  end
+
   def test_a_builder_refuses_what_rust_would_not_compile
     assert_raises(TypeError) { F.new.short("vv") }
     assert_raises(TypeError) { F.new.global("yes") }
     assert_raises(ArgumentError) { F.new.long }
     assert_raises(TypeError) { C.new.flag(A.new.build) }
+  end
+
+  FLAG_ARGS = {
+    name: ["n"],
+    short: ["v"],
+    shorts: [%w[v w]],
+    long: ["l"],
+    longs: [%w[l m]],
+    default_value: ["d"],
+    default_values: [%w[d e]],
+    help: ["h"],
+    help_long: ["hl"],
+    help_md: ["hm"],
+    note: ["note"],
+    warning: ["warn"],
+    surface: ["s"],
+    available_if: ["x"],
+    var: [true],
+    var_min: [3],
+    var_max: [4],
+    required: [true],
+    required_if: ["--a"],
+    required_if_any: [%w[--a --b]],
+    required_if_eq: %w[--a x],
+    required_if_eq_all: [[%w[--a x]]],
+    required_unless: ["--a"],
+    required_unless_any: [%w[--a --b]],
+    required_unless_all: [%w[--a --b]],
+    global: [true],
+    hide: [true],
+    count: [true],
+    allow_hyphen_values: [true],
+    require_equals: [true],
+    value_optional: [true],
+    bool_value: [true],
+    default_missing: ["m"],
+    arg: [U::SpecArg.from("<a>")],
+    negate: ["--no-x"],
+    override_with: ["--a"],
+    overrides_with: [%w[--a --b]],
+    require: ["--a"],
+    requires: [%w[--a --b]],
+    requires_if: %w[v --a],
+    requires_ifs: [[%w[v --a]]],
+    default_if: %w[--a v],
+    default_if_eq: %w[--a x v],
+    default_ifs: [[U::SpecDefaultIf.new("--a", "x", "v")]],
+    help_heading: ["H"],
+    action: [U::SpecFlagAction::Version],
+    env: ["E"],
+    env_fallback: ["F"],
+    deprecated_env: ["D"],
+    deprecated: ["old"],
+    deprecated_warn_at: ["1.0"],
+    deprecated_remove_at: ["2.0"],
+    usage: ["-x"],
+    help_first_line: ["first"],
+    effect: [U::SpecCommandEffect::Write],
+  }.freeze
+
+  ARG_ARGS = {
+    surface: ["s"],
+    available_if: ["x"],
+    name: ["n"],
+    sigil: ["$"],
+    value_names: [%w[a b]],
+    default_value: ["d"],
+    default_values: [%w[d e]],
+    help: ["h"],
+    help_long: ["hl"],
+    help_md: ["hm"],
+    note: ["note"],
+    warning: ["warn"],
+    var: [true],
+    var_min: [3],
+    var_max: [4],
+    required: [true],
+    requires: [%w[--a --b]],
+    required_if_any: [%w[--a --b]],
+    required_if_eq: %w[--a x],
+    required_if_eq_all: [[%w[--a x]]],
+    required_unless_any: [%w[--a --b]],
+    required_unless_all: [%w[--a --b]],
+    hide: [true],
+    help_heading: ["H"],
+    env: ["E"],
+    env_fallback: ["F"],
+    deprecated_env: ["D"],
+    double_dash: [U::SpecDoubleDashChoices::Required],
+    choices: [%w[a b]],
+    validate: ["int(value) > 0"],
+    validate_error: ["bad"],
+    choices_run: ["ls"],
+    usage: ["<x>"],
+    help_first_line: ["first"],
+    effect: [U::SpecCommandEffect::Write],
+    complete: [U::SpecComplete.new("f")],
+  }.freeze
+
+  COMMAND_ARGS = {
+    surface: ["s"],
+    available_if: ["x"],
+    name: ["n"],
+    alias: ["a"],
+    aliases: [%w[a b]],
+    hidden_alias: ["h"],
+    hidden_aliases: [%w[h i]],
+    flag: [U::SpecFlag.from_str("--f")],
+    flags: [[U::SpecFlag.from_str("--f")]],
+    arg: [U::SpecArg.from("<a>")],
+    args: [[U::SpecArg.from("<a>")]],
+    help: ["h"],
+    help_long: ["hl"],
+    help_md: ["hm"],
+    hide: [true],
+    subcommand_required: [true],
+    subcommand_help_heading: ["H"],
+    subcommand_value_name: ["V"],
+    term_width: [90],
+    max_term_width: [100],
+    external_subcommand: [true],
+    disable_help_flag: [true],
+    disable_help_subcommand: [true],
+    disable_version_flag: [true],
+    args_override_self: [false],
+    subcommand_negates_reqs: [true],
+    args_conflicts_with_subcommands: [true],
+    subcommand_precedence_over_arg: [true],
+    allow_missing_positional: [true],
+    effect: [U::SpecCommandEffect::Write],
+    deprecated: ["old"],
+    deprecated_warn_at: ["1.0"],
+    deprecated_remove_at: ["2.0"],
+    restart_token: ["--"],
+    subcommand: [U::SpecCommand.default],
+    subcommands: [[U::SpecCommand.default]],
+    before_help: ["b"],
+    before_help_long: ["bl"],
+    before_help_md: ["bm"],
+    after_help: ["a"],
+    after_help_long: ["al"],
+    after_help_md: ["am"],
+    example: ["ls"],
+    example_with_help: %w[ls H h],
+  }.freeze
+
+  def test_every_builder_method_sets_something_and_answers_the_builder
+    arg_args = U::FEATURES.include?("unstable_choices_env") ? ARG_ARGS.merge(choices_env: ["E"]) : ARG_ARGS
+    { F => FLAG_ARGS, A => arg_args, C => COMMAND_ARGS }.each do |klass, methods|
+      assert_equal methods.keys.sort, (klass.public_instance_methods(false) - %i[build debug]).sort, klass
+
+      unchanged = methods.reject do |name, args|
+        builder = klass.new
+        before = builder.debug
+        assert_same builder, builder.public_send(name, *args), "#{klass}##{name}"
+        before != builder.debug
+      end
+
+      assert_empty unchanged.keys, "#{klass} methods that changed nothing"
+    end
+  end
+
+  def test_an_unfrozen_builder_reaches_another_ractor_as_its_own_copy
+    Warning[:experimental] = false
+    [F, A, C].each do |klass|
+      builder = klass.new.name("original")
+      built = Ractor.new(builder) { |copy| copy.name("changed").build.name }.value
+
+      assert_equal "changed", built
+      assert_equal "original", builder.build.name
+      assert Ractor.new(klass.new.freeze) { |shared| Ractor.shareable?(shared) }.value
+    end
   end
 
   def test_require_and_alias_keep_usages_names
