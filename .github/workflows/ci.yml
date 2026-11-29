@@ -40,8 +40,9 @@ jobs:
         # builds with, which mise.toml pins for the gate (plan 017).
         # setup-ruby picks the newest of each series, preferring a release to
         # a preview: 4.0's latest patch, and 4.1.0-preview1 until 4.1.0
-        # ships. Add a release when it ships, and remove one only when it
-        # reaches end of life.
+        # ships. On Windows, 4.1 is mise.toml's RubyInstaller head build,
+        # the one Fledge packages Windows apps with. Add a release when it
+        # ships, and remove one only when it reaches end of life.
         ruby:
           - "4.0"
           - "4.1"
@@ -104,29 +105,86 @@ jobs:
       - name: Install the REUSE tool
         run: python -m pip install "reuse[charset-normalizer]==6.2.0"
 
+      # Ruby, and its bundle, which bundler-cache installs and caches. On
+      # Windows setup-ruby has no 4.1 it can pin, so there 4.1 is
+      # mise.toml's, which the steps below install, with its bundle.
       - uses: ruby/setup-ruby@7f797815d8adceb1c412e7abefdd1ab4abc47a5f # v1.335.0
+        if: runner.os != 'Windows' || matrix.ruby != '4.1'
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
 
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT
+      # SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+      # SPDX-SnippetComment: Adapted from Fledge's .github/workflows/ci.yml
+      #   at d48f365f (setdef/Fledge), its job test-windows, by way of
+      #   Tokra's ci.yml.
+      #
+      # Ruby 4.1 on Windows, as setup installs it there: RubyInstaller's
+      # head build, the DLLs it lacks, and the MSYS2 that compiles gems for
+      # it, at mise.toml's pins, with the environment mise.toml sets (plan
+      # 017). PATH holds the tools' own folders, not mise's shims, so
+      # ruby.exe is RubyInstaller's. mise-action unpacks mise under
+      # os.tmpdir(), which is TEMP on Windows, then renames it into
+      # mise_dir; a rename cannot leave its drive, so the unpacking happens
+      # on mise_dir's drive too.
+      - uses: jdx/mise-action@82a612c5ab8bcda7cc5db6b7e81a8e7584c3dc6e # v5.2.3
+        if: runner.os == 'Windows' && matrix.ruby == '4.1'
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        with:
+          version: 2026.10.11
+          install_args: http:rubyinstaller-head http:msys2-zlib http:msys2-libgcc http:msys2
+          add_shims_to_path: false
+          mise_dir: ${{ runner.temp }}\mise
+
+      # What setup-ruby gives a Windows job beyond mise.toml's environment
+      # (TMPDIR above all), so builds see what they see under it.
+      - name: Give Windows' Ruby the rest of setup-ruby's environment
+        if: runner.os == 'Windows' && matrix.ruby == '4.1'
+        run: .github/scripts/windows-ruby-env.sh
+      # SPDX-SnippetEnd
+
       # bindgen parses Ruby's MinGW headers, so clang must target MinGW and
-      # find the MSYS2 tree setup-ruby installs beside Ruby. setup-ruby
-      # exports what RubyInstaller's ridk enable sets (windows.js:138-140):
-      # the tree as RI_DEVKIT and its prefix as MSYSTEM_PREFIX, /ucrt64 for
-      # Ruby 4.0. RbConfig's host_os does not say ucrt. This
-      # follows oxidize-rb/actions' setup-ruby-and-rust, including its two
-      # AVX-512 defines, which keep clang from parsing intrinsics headers
-      # bindgen cannot handle (rust-bindgen #2500). libclang comes from the
-      # LLVM the runner image ships.
+      # find the MSYS2 tree Ruby builds gems with. setup-ruby, and for 4.1
+      # mise.toml, export what RubyInstaller's ridk enable sets
+      # (setup-ruby's windows.js:138-140): the tree as RI_DEVKIT and its
+      # prefix as MSYSTEM_PREFIX, /ucrt64. RbConfig's host_os does not say
+      # ucrt. This follows oxidize-rb/actions' setup-ruby-and-rust,
+      # including its two AVX-512 defines, which keep clang from parsing
+      # intrinsics headers bindgen cannot handle (rust-bindgen #2500).
+      # libclang comes from the LLVM the runner image ships.
       - name: Point bindgen at Ruby's MSYS2 headers
         if: runner.os == 'Windows'
         run: |
-          sysroot="${RI_DEVKIT//\\//}${MSYSTEM_PREFIX:?setup-ruby did not set MSYSTEM_PREFIX}"
+          sysroot="${RI_DEVKIT//\\//}${MSYSTEM_PREFIX:?neither setup-ruby nor mise set MSYSTEM_PREFIX}"
           libclang="C:/Program Files/LLVM/bin"
           test -f "$sysroot/include/stdio.h" || { echo "::error::no C headers (stdio.h) in $sysroot/include"; exit 1; }
           test -f "$libclang/libclang.dll" || { echo "::error::no libclang.dll in $libclang"; exit 1; }
           echo "BINDGEN_EXTRA_CLANG_ARGS=--target=x86_64-pc-windows-gnu --sysroot=$sysroot -D__AVX512VLFP16INTRIN_H -D__AVX512FP16INTRIN_H" >> "$GITHUB_ENV"
           echo "LIBCLANG_PATH=$libclang" >> "$GITHUB_ENV"
+
+      # The bundle on Windows for 4.1, as setup-ruby's bundler-cache would
+      # install it: frozen to Gemfile.lock, in vendor/bundle, cached by OS,
+      # CPU, exact Ruby (its revision too, since a preview of 4.1.0 and
+      # 4.1.0 itself both say 4.1.0), and lockfile.
+      - name: Read the exact Ruby
+        if: runner.os == 'Windows' && matrix.ruby == '4.1'
+        id: exact
+        run: echo "ruby=$(ruby -e 'print RUBY_VERSION, "-", RUBY_REVISION, "-", RUBY_PLATFORM')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: runner.os == 'Windows' && matrix.ruby == '4.1'
+        with:
+          path: vendor/bundle
+          key: bundle-${{ runner.os }}-${{ runner.arch }}-${{ steps.exact.outputs.ruby }}-${{ hashFiles('Gemfile.lock') }}
+      - name: Install the bundle
+        if: runner.os == 'Windows' && matrix.ruby == '4.1'
+        run: |
+          bundle config set --local path vendor/bundle
+          bundle config set --local frozen true
+          bundle install --jobs 4
 
       # arboard speaks X11 and Wayland through pure-Rust clients (x11rb,
       # wayland-client), so it needs only display servers: Xvfb for X11, and
@@ -161,9 +219,14 @@ jobs:
       # are real (gems/global-hotkey/test/test_helper.rb). They use that
       # server under both passes below. global-hotkey speaks X11 through
       # x11rb, pure Rust, so building it needs nothing more.
+      #
+      # apt tries each download again, five times, before it fails: GitHub's
+      # Ubuntu mirror drops a connection now and then ("Could not wait for
+      # server fd"), and one dropped download would fail the job.
       - name: Install display servers
         if: runner.os == 'Linux'
         run: |
+          echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries > /dev/null
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends xvfb xauth sway libclang-dev libwayland-dev pkg-config \
             dbus dunst xdotool x11-xserver-utils libgtk-3-dev libgtk-4-dev
@@ -270,6 +333,7 @@ jobs:
       # and close it (gems/rfd/test/desktop/test_gtk_dialogs.rb).
       - name: Install GTK and an X display
         run: |
+          echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries > /dev/null
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends xvfb xauth libclang-dev libwayland-dev pkg-config \
             dbus xdotool libgtk-3-dev libgtk-4-dev
