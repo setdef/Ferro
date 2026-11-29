@@ -22,15 +22,17 @@ PAGER=cat git diff --stat <base>..<head>
 PAGER=cat git diff <base>..<head> -- gems
 ```
 
-Read the plan the change executes (`doc/contributors/plan/`) and the ADRs it
-cites. List every behavior the change adds or alters; each one gets checked.
+Read the brief you were given, the commit messages and issues the change
+cites, the gem's design document (`doc/contributors/design/gems/<name>.md`,
+where it exists), and the ADRs it cites. List every behavior the change adds or alters; each one gets checked.
 
 ## 2. Verify against the crate
 
 Open the crate at the version the gem locks (`cargo metadata
 --format-version 1` in the gem's directory gives its `manifest_path`), and
-compare. Walk the crate's public API yourself and diff it against the
-plan's table: a public item the table omits is a finding. Use
+compare. Walk the crate's public API yourself, from the crate's source, and
+compare the gem with it: a public item the gem neither binds, translates,
+nor documents as impossible to bind is a finding. Use
 [references/parity-checklist.md](references/parity-checklist.md) for names,
 messages, encodings, failure paths, concurrency, and docs. A citation that
 does not say what the change claims is itself a finding.
@@ -47,12 +49,14 @@ Check the failure modes bindings have hit before:
 - A file the gem loads that `spec.files` misses, or a crate that only
   builds inside the repository.
 - Crate-derived code or prose without an SPDX snippet and citation.
-- A deviation not recorded in the plan and the RDoc or README.
+- A deviation not recorded in the RDoc or README a user reads and in the
+  gem's design document.
 - `unsafe` without a `SAFETY` comment citing its source, or without a test
   that fails when it is removed.
 - Ruby API touched while the GVL is released, or a blocking call that holds
   it.
-- Plan items silently skipped, or "done" without the clean-build gate.
+- Items of the brief or of AGENTS.md's definition of done silently skipped,
+  or "done" without the clean-build gate.
 - A deferral whose reason is not that the item is impossible to bind in Ruby
   (cost, a missing test resource, an unsettled upstream API, no user needing
   it yet): unfinished work, a PARITY finding for any gem claiming 1.0.0
@@ -106,7 +110,7 @@ UNVERIFIED: <claim>: <why not checked> (<what would check it>)
 | BUG | Wrong behavior a user can hit: a panic, a hang, data loss, a broken install |
 | PARITY | Differs from the crate without a documented, justified deviation, or omits a public item |
 | TEST-GAP | Behavior no test would catch if deleted or mutated, or a test that exercises only a stub |
-| DOC | RDoc, RBS, CHANGELOG, README, ADR, or plan is missing, wrong, or contradicts the crate's docs |
+| DOC | RDoc, RBS, CHANGELOG, README, ADR, or design document is missing, wrong, or contradicts the crate's docs |
 | NIT | Style or clarity; never blocks |
 
 Mark anything you inferred but did not read or run as UNVERIFIED, and say

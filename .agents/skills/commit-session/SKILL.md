@@ -18,9 +18,10 @@ the message instead.
 
 ## 1. Check the definition of done
 
-Walk the step's plan item by item. Each is done, or deferred in the plan as
-impossible to bind in Ruby (any other deferral is unfinished work; see
-CONTRIBUTING.md). Confirm each touched gem's CHANGELOG, RDoc,
+Walk the step's brief and AGENTS.md's definition of done item by item. Each
+is done, or deferred as impossible to bind in Ruby, with that said in the
+RDoc and the gem's design document (any other deferral is unfinished work,
+with an issue; see CONTRIBUTING.md). Confirm each touched gem's CHANGELOG, RDoc,
 RBS, and README cover every change a user can observe. Run the tests the
 change touches (`bundle exec rake gate:<name>` for one gem), and
 `bundle exec rake rubocop:autocorrect`.

@@ -7,16 +7,17 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 # Parity checklist
 
 Check each row against the cited crate source and write the citation into
-the plan's API table.
+the item's RDoc.
 
 ## Names and shape
 
 - Type, method, field, and variant names match the crate's
   (`get_text`, not `text`; `Error::ContentNotAvailable`, not `EmptyError`).
-- Every public item at the bound version appears in the plan: bound,
-  translated, or deferred only because it is impossible to bind in Ruby, with
-  that said (CONTRIBUTING.md, "What the project is"). Any other deferral is
-  unfinished work.
+- Every public item at the bound version, listed from the crate's source and
+  not from the gem, is bound, translated, or deferred only because it is
+  impossible to bind in Ruby, with that said in the RDoc and in the gem's
+  design document (CONTRIBUTING.md, "What the project is"). Any other
+  deferral is unfinished work, with an issue.
 - These are not impossible, so none is a reason to defer: the item is
   `#[deprecated]` (bind it and mark it); no Ruby class exists for its Rust
   type (`Instant` is a `Numeric` reading of the monotonic clock; a change
@@ -85,5 +86,5 @@ the plan's API table.
 
 - Every behavioral caveat in the crate's rustdoc is ported (dropping the
   clipboard before exit, Windows' single-thread clipboard, Linux ownership).
-- Every deviation is in the plan and in the RDoc or README a user reads,
-  with the precedence tier that justifies it.
+- Every deviation is in the RDoc or README a user reads and in the gem's
+  design document, with the precedence tier that justifies it.

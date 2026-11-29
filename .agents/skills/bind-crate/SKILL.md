@@ -1,6 +1,6 @@
 ---
 name: bind-crate
-description: Binds a Rust crate's public API to a Ferro gem one to one, or changes an existing binding. Covers reading the crate at its exact version, enumerating its public API into the plan, the Rust-to-Ruby translation, test-first work against the real crate, panic and image-style guards, platform extensions, SPDX attribution, and the definition of done. Use when adding a gem under gems/, binding a new crate release, or changing what a gem exposes.
+description: Binds a Rust crate's public API to a Ferro gem one to one, or changes an existing binding. Covers reading the crate at its exact version, listing its public API in working notes, the Rust-to-Ruby translation, test-first work against the real crate, panic and image-style guards, platform extensions, SPDX attribution, and the definition of done. Use when adding a gem under gems/, binding a new crate release, or changing what a gem exposes.
 ---
 
 <!-- SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com> -->
@@ -29,15 +29,19 @@ marked UNVERIFIED, not stated as fact.
 
 ## 2. Enumerate before you design
 
-List the crate's whole public API in the plan, from its source, not its
-docs: every `pub` type, function, method, field, enum variant, trait and
-trait method (platform traits included), every `#[cfg]` that gates one, and
-every Cargo feature. Each row gets its citation, its Ruby counterpart, and a
-status: bound, translated (say how), or deferred (only if impossible to bind in Ruby; say
-why it is impossible). A deferral for cost, a missing test resource, an
-unsettled upstream API, or no user needing it is unfinished work, which
-CONTRIBUTING.md ("What the project is") says keeps a gem from 1.0.0.
-Nothing is left off the list because it looked unimportant.
+List the crate's whole public API from its source, not its docs, in working
+notes you keep outside the repository: every `pub` type, function, method,
+field, enum variant, trait and trait method (platform traits included),
+every `#[cfg]` that gates one, and every Cargo feature. Each row gets its
+citation, its Ruby counterpart, and a status: bound, translated (say how),
+or deferred (only if impossible to bind in Ruby; say why it is impossible).
+A deferral for cost, a missing test resource, an unsettled upstream API, or
+no user needing it is unfinished work, which CONTRIBUTING.md ("What the
+project is") says keeps a gem from 1.0.0, and it goes in a GitHub issue.
+Nothing is left off the list because it looked unimportant. The notes are
+working material. What lasts is the code, its RDoc, and the gem's design
+document, `doc/contributors/design/gems/<name>.md`, which says what the gem
+deliberately does not bind and why (CONTRIBUTING.md, "Writing things down").
 
 ## 3. Translate, never port Rust machinery
 
@@ -48,8 +52,9 @@ error variant is a class with the crate's `Display` text; `Option` is
 disappear; a consumed value raises on further use; Cargo features are built
 in, dropped, or offered as `doc/contributors/design/cargo-features.md`
 sorts them; platform items exist only on their platform. A case the table
-does not cover is a design decision: write it into the plan with the
-precedence tier that justifies it, and into the RDoc a user reads.
+does not cover is a design decision: bring it to whoever directs your work,
+with the precedence tier that justifies each option. Once it is decided and
+built, record it in the gem's design document and in the RDoc a user reads.
 
 Keep the native layer thin. Ruby owns the public API, with RDoc and RBS;
 Rust exposes the smallest set of private methods that reach the crate, each
@@ -132,9 +137,9 @@ see `gems/arboard/lib/ferro/arboard/error.rb`.
   under its title: in RDoc,
   `{rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]`.
 - `bundle exec rake gate:<name>` while you work; the full gate before you
-  hand off. Then walk the plan item by item and mark each done or
-  deferred as impossible in Ruby (anything else is unfinished work; see
-  CONTRIBUTING.md).
+  hand off. Then walk your notes item by item and mark each done or
+  deferred as impossible in Ruby (anything else is unfinished work, with an
+  issue; see CONTRIBUTING.md).
 - Hand off with the commit-session skill.
 - A new gem starts at `0.1.0` with its entries under Unreleased. A
   prerelease label is an opt-in preview of a coming release, never a

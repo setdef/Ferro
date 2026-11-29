@@ -28,7 +28,8 @@ clipboard plugin carried the first arboard binding.
 - **A stub can hide a missing method.** Test the real crate, and let
   `rbs:parity` catch a declaration only an ancestor provides.
 - **Name what you could not test.** Platform paths this machine cannot run
-  are listed as unverified in the plan, with what would check them.
+  are reported as unverified, and filed in an issue, with what would check
+  them.
 - **A test that passes with its code deleted is not a test.** Revert the
   line and watch it fail.
 
@@ -55,5 +56,5 @@ clipboard plugin carried the first arboard binding.
 ## Documentation
 
 - **Undocumented deviations count as bugs.** Every place the binding
-  differs from calling the crate in Rust is in the plan and in the RDoc or
-  README.
+  differs from calling the crate in Rust is in the RDoc or README a user
+  reads and in the gem's design document.
