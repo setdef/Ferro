@@ -73,7 +73,7 @@ xn--bcher-kva.example
 | Gem | Binds | For | Latest release |
 |---|---|---|---|
 | [ferro-arboard](gems/arboard/README.rdoc) | [arboard](https://docs.rs/arboard/3.7.0) 3.7.0 | The system clipboard: text, HTML, images, and file lists | `ferro-arboard/v0.1.0.pre.2` |
-| [ferro-rfd](gems/rfd/README.rdoc) | [rfd](https://docs.rs/rfd/0.17.2) 0.17.2 | Native file and message dialogs | `ferro-rfd/v0.1.0.pre.3` |
+| [ferro-rfd](gems/rfd/README.rdoc) | [rfd](https://docs.rs/rfd/0.18.0) 0.18.0 | Native file and message dialogs | `ferro-rfd/v0.2.0` |
 | [ferro-notify-rust](gems/notify-rust/README.rdoc) | [notify-rust](https://docs.rs/notify-rust/4.18.2) 4.18.2 | Desktop notifications, with action buttons | `ferro-notify-rust/v0.1.0.pre.4` |
 | [ferro-global-hotkey](gems/global-hotkey/README.rdoc) | [global-hotkey](https://docs.rs/global-hotkey/0.9.0) 0.9.0 | Keyboard shortcuts that work while another app has focus | `ferro-global-hotkey/v0.1.0.pre.1` |
 | [ferro-url](gems/url/README.rdoc) | [url](https://docs.rs/url/2.5.8) 2.5.8 | URLs parsed by the WHATWG URL Standard, and form-encoded query strings | `ferro-url/v0.1.0.pre.1` |
@@ -109,7 +109,8 @@ Some gems need more from the system. Each gem's README gives the details:
 
 - **ferro-rfd** on Linux needs `pkg-config` and libwayland's development
   files to build, and libdbus, an XDG desktop portal, and `zenity` to show
-  dialogs.
+  dialogs; with the GTK3 or GTK4 backend you can choose at install, it
+  needs GTK's development files and a display instead.
 - **ferro-notify-rust** on Linux needs a running notification server,
   which desktops include.
 - **ferro-global-hotkey** on Linux works only through an X server, and
