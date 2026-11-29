@@ -55,4 +55,18 @@ class TestLinux < Minitest::Test
     assert_match(/\A#<Ferro::Arboard::LinuxClipboardKind[ :]/, kinds::Primary.inspect)
     refute_equal "Ferro::Arboard::LinuxClipboardKind::Primary", kinds::Primary.inspect
   end
+
+  # LinuxClipboardKind derives Copy and Clone (src/platform/linux/mod.rs:104),
+  # so a Rust copy is the value itself, as the Copy row of
+  # doc/contributors/design/translation.md has it.
+  def test_a_copy_of_a_kind_is_the_kind
+    [kinds::Clipboard, kinds::Primary, kinds::Secondary].each do |kind|
+      assert_same kind, kind.dup
+      assert_same kind, kind.clone
+      assert_same kind, kind.clone(freeze: true)
+      assert_same kind, kind.clone(freeze: nil)
+      error = assert_raises(ArgumentError) { kind.clone(freeze: false) }
+      assert_equal "can't unfreeze #{kinds}", error.message
+    end
+  end
 end

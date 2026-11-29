@@ -224,7 +224,10 @@ The builders read the variant's name privately, through
 `LinuxClipboardKind.variant`, because arboard's enum has no method that
 converts it, and a public one would add what the crate lacks. A
 `selection` that is not one of the three raises `TypeError`, as Rust's
-type checker would refuse it.
+type checker would refuse it. arboard derives `Copy` for it
+(`src/platform/linux/mod.rs:104`), so `dup` and `clone` answer the
+instance itself, as the `Copy` row of the translation table has it, and
+`clone(freeze: false)` raises `ArgumentError`.
 
 ### Debug
 
