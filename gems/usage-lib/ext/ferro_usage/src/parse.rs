@@ -291,7 +291,7 @@ fn output_errors(ruby: &Ruby, output: Value) -> Result<RArray, Error> {
 fn output_is_mounted_flag(ruby: &Ruby, output: Value, flag: Value) -> Result<bool, Error> {
     let output = <&ROutput>::try_convert(output)?;
     let flag = <&RFlag>::try_convert(flag)?;
-    on(ruby, move || output.0.is_mounted_flag(&flag.0))
+    on(ruby, move || output.0.is_mounted_flag(&flag.0.get()))
 }
 
 /// `ParseOutput::completion_flags` (`src/parse.rs:503-523`).
@@ -404,7 +404,7 @@ fn parse(
     input: Vec<String>,
     mode: Symbol,
 ) -> Result<RArray, Error> {
-    let spec = <&RSpec>::try_convert(spec)?;
+    let spec = <&RSpec>::try_convert(spec)?.0.get();
     let mode = match mode.name()?.as_ref() {
         "parse" => Mode::Parse,
         "explain" => Mode::Explain,
@@ -417,7 +417,7 @@ fn parse(
         mount_outputs,
         run_commands,
     };
-    let outcome = gvl::released(ruby, move || run(&spec.0, options, &input, mode))?;
+    let outcome = gvl::released(ruby, move || run(&spec, options, &input, mode))?;
     match outcome {
         Ok(Outcome::Refused(tokens)) => Ok(ruby.ary_new_from_values(&[
             ruby.to_symbol("refused").as_value(),
@@ -455,9 +455,11 @@ fn multicall_applet(
 fn available_flags(ruby: &Ruby, chain: RArray) -> Result<Value, Error> {
     let chain = chain
         .into_iter()
-        .map(|command| <&RCommand>::try_convert(command).map(|held| &held.0))
+        .map(|command| <&RCommand>::try_convert(command).map(|held| held.0.get()))
         .collect::<Result<Vec<_>, _>>()?;
-    let flags = on(ruby, move || usage::available_flags(&chain))?;
+    let flags = on(ruby, move || {
+        usage::available_flags(&chain.iter().map(|command| &**command).collect::<Vec<_>>())
+    })?;
     flags.to_ruby(ruby)
 }
 
@@ -517,10 +519,10 @@ fn value_origin_debug(ruby: &Ruby, parts: RArray) -> Result<Value, Error> {
 fn token_role_debug(ruby: &Ruby, parts: RArray) -> Result<Value, Error> {
     let variant: String = parts.entry(0)?;
     let flag = |at: isize| -> Result<Arc<SpecFlag>, Error> {
-        Ok(Arc::clone(&<&RFlag>::try_convert(parts.entry(at)?)?.0))
+        Ok(<&RFlag>::try_convert(parts.entry(at)?)?.0.get())
     };
     let arg = |at: isize| -> Result<Arc<SpecArg>, Error> {
-        Ok(Arc::clone(&<&RArg>::try_convert(parts.entry(at)?)?.0))
+        Ok(<&RArg>::try_convert(parts.entry(at)?)?.0.get())
     };
     let role = match variant.as_str() {
         "Program" => TokenRole::Program,
@@ -551,7 +553,7 @@ fn token_role_debug(ruby: &Ruby, parts: RArray) -> Result<Value, Error> {
         "Restart" => TokenRole::Restart,
         "UnknownFlag" => TokenRole::UnknownFlag {
             bound_as: match parts.entry::<Option<Value>>(1)? {
-                Some(value) => Some(Arc::clone(&<&RArg>::try_convert(value)?.0)),
+                Some(value) => Some(<&RArg>::try_convert(value)?.0.get()),
                 None => None,
             },
         },

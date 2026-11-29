@@ -26,6 +26,7 @@
 mod docs;
 mod failure;
 mod gvl;
+mod held;
 mod model;
 mod parse;
 mod spec;

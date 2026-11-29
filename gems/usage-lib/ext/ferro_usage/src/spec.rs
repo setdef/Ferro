@@ -12,16 +12,17 @@ use magnus::{function, prelude::*, Error, RArray, RModule, Ruby, Value};
 use usage::Spec;
 
 use crate::failure::classify;
+use crate::held::Held;
 use crate::{gvl, on, settle};
 
 /// `Ferro::Usage::Spec`, holding a `usage::Spec`. Nothing changes it, so a
-/// frozen one is shareable (plan 025, decision 3).
+/// frozen one is shareable (plan 025, decision 3; `held.rs`).
 #[magnus::wrap(class = "Ferro::Usage::Spec", free_immediately, size, frozen_shareable)]
-pub struct RSpec(pub Spec);
+pub struct RSpec(pub Held<Spec>);
 
 /// A frozen `Spec` object holding `spec`.
 pub fn wrap_spec(ruby: &Ruby, spec: Spec) -> Value {
-    let object = ruby.obj_wrap(RSpec(spec));
+    let object = ruby.obj_wrap(RSpec(Held::new(spec)));
     object.freeze();
     object.as_value()
 }
@@ -75,7 +76,7 @@ fn spec_parse_str_with_path_and_env(
 
 /// `impl Display for Spec`, the spec as KDL (`src/spec/mod.rs:1281-1643`).
 fn spec_to_s(ruby: &Ruby, spec: &RSpec) -> Result<String, Error> {
-    on(ruby, || spec.0.to_string())
+    on(ruby, || spec.0.get().to_string())
 }
 
 /// `usage::spec::is_true` and `is_false` (`src/spec/mod.rs:1709-1717`).

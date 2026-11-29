@@ -33,6 +33,7 @@ use usage::{
 };
 
 use crate::failure::{classify, enum_parse_error, Failure};
+use crate::held::Held;
 use crate::spec::RSpec;
 use crate::{gvl, on, settle};
 
@@ -144,11 +145,11 @@ macro_rules! wrapped {
     ($($wrapper:ident($rust:ty) => $class:literal),+ $(,)?) => {$(
         #[doc = concat!("`", $class, "`, holding usage's value.")]
         #[magnus::wrap(class = $class, free_immediately, size, frozen_shareable)]
-        pub struct $wrapper(pub $rust);
+        pub struct $wrapper(pub Held<$rust>);
 
         impl ToRuby for $rust {
             fn to_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
-                Ok(frozen(ruby, $wrapper(self.clone())))
+                Ok(frozen(ruby, $wrapper(Held::new(self.clone()))))
             }
         }
     )+};
@@ -179,7 +180,7 @@ wrapped! {
     size,
     frozen_shareable
 )]
-pub struct RFlag(pub Arc<SpecFlag>);
+pub struct RFlag(pub Held<SpecFlag>);
 
 /// `Ferro::Usage::SpecArg`, holding usage's argument in an `Arc`.
 #[magnus::wrap(
@@ -188,29 +189,29 @@ pub struct RFlag(pub Arc<SpecFlag>);
     size,
     frozen_shareable
 )]
-pub struct RArg(pub Arc<SpecArg>);
+pub struct RArg(pub Held<SpecArg>);
 
 impl ToRuby for SpecFlag {
     fn to_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
-        Ok(frozen(ruby, RFlag(Arc::new(self.clone()))))
+        Ok(frozen(ruby, RFlag(Held::new(self.clone()))))
     }
 }
 
 impl ToRuby for Arc<SpecFlag> {
     fn to_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
-        Ok(frozen(ruby, RFlag(Self::clone(self))))
+        Ok(frozen(ruby, RFlag(Held::shared(Self::clone(self)))))
     }
 }
 
 impl ToRuby for SpecArg {
     fn to_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
-        Ok(frozen(ruby, RArg(Arc::new(self.clone()))))
+        Ok(frozen(ruby, RArg(Held::new(self.clone()))))
     }
 }
 
 impl ToRuby for Arc<SpecArg> {
     fn to_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
-        Ok(frozen(ruby, RArg(Self::clone(self))))
+        Ok(frozen(ruby, RArg(Held::shared(Self::clone(self)))))
     }
 }
 
@@ -370,19 +371,19 @@ macro_rules! readers {
     ($class:expr, $wrapper:ty, [$($field:ident),* $(,)?] $(, map [$($map:ident),* $(,)?])?) => {{
         $({
             fn reader(ruby: &Ruby, rb_self: &$wrapper) -> Result<Value, Error> {
-                on(ruby, move || rb_self.0.$field.to_ruby(ruby))?
+                on(ruby, move || rb_self.0.get().$field.to_ruby(ruby))?
             }
             $class.define_method(stringify!($field), method!(reader, 0))?;
         })*
         $($({
             fn reader(ruby: &Ruby, rb_self: &$wrapper) -> Result<Value, Error> {
-                on(ruby, move || map(ruby, rb_self.0.$map.iter()))?
+                on(ruby, move || map(ruby, rb_self.0.get().$map.iter()))?
             }
             $class.define_method(stringify!($map), method!(reader, 0))?;
         })*)?
         {
             fn debug(ruby: &Ruby, rb_self: &$wrapper) -> Result<String, Error> {
-                on(ruby, move || format!("{:?}", rb_self.0))
+                on(ruby, move || format!("{:?}", rb_self.0.get()))
             }
             $class.define_method("debug", method!(debug, 0))?;
         }
@@ -396,7 +397,7 @@ fn held<T: magnus::TypedData>(value: Value) -> Result<&'static T, Error> {
 
 /// `SpecFlag`'s `PartialEq` and `Hash`, by name (`src/spec/flag.rs:1649-1659`).
 fn flag_eq(rb_self: &RFlag, other: Value) -> bool {
-    <&RFlag>::try_convert(other).is_ok_and(|other| *rb_self.0 == *other.0)
+    <&RFlag>::try_convert(other).is_ok_and(|other| *rb_self.0.get() == *other.0.get())
 }
 
 /// A Ruby hash code from Rust's `Hash` of `value`.
@@ -407,52 +408,52 @@ fn hash_of(value: &impl Hash) -> i64 {
 }
 
 fn flag_hash(rb_self: &RFlag) -> i64 {
-    hash_of(&*rb_self.0)
+    hash_of(&*rb_self.0.get())
 }
 
 /// `SpecArg`'s `PartialEq` and `Hash`, by name (`src/spec/arg.rs:1172-1182`).
 fn arg_eq(rb_self: &RArg, other: Value) -> bool {
-    <&RArg>::try_convert(other).is_ok_and(|other| *rb_self.0 == *other.0)
+    <&RArg>::try_convert(other).is_ok_and(|other| *rb_self.0.get() == *other.0.get())
 }
 
 fn arg_hash(rb_self: &RArg) -> i64 {
-    hash_of(&*rb_self.0)
+    hash_of(&*rb_self.0.get())
 }
 
 /// `SpecUnknownEnv`'s derived `PartialEq` (`src/spec/unknown_env.rs:35`).
 fn unknown_env_eq(rb_self: &RUnknownEnv, other: Value) -> bool {
-    <&RUnknownEnv>::try_convert(other).is_ok_and(|other| rb_self.0 == other.0)
+    <&RUnknownEnv>::try_convert(other).is_ok_and(|other| *rb_self.0.get() == *other.0.get())
 }
 
 /// `impl Display` for the wrapped types that have one.
 fn flag_to_s(ruby: &Ruby, rb_self: &RFlag) -> Result<String, Error> {
-    on(ruby, move || rb_self.0.to_string())
+    on(ruby, move || rb_self.0.get().to_string())
 }
 
 fn arg_to_s(ruby: &Ruby, rb_self: &RArg) -> Result<String, Error> {
-    on(ruby, move || rb_self.0.to_string())
+    on(ruby, move || rb_self.0.get().to_string())
 }
 
 fn group_to_s(ruby: &Ruby, rb_self: &RGroup) -> Result<String, Error> {
-    on(ruby, move || rb_self.0.to_string())
+    on(ruby, move || rb_self.0.get().to_string())
 }
 
 fn mount_to_s(ruby: &Ruby, rb_self: &RMount) -> Result<String, Error> {
-    on(ruby, move || rb_self.0.to_string())
+    on(ruby, move || rb_self.0.get().to_string())
 }
 
 fn view_to_s(ruby: &Ruby, rb_self: &RView) -> Result<String, Error> {
-    on(ruby, move || rb_self.0.to_string())
+    on(ruby, move || rb_self.0.get().to_string())
 }
 
 /// `SpecGroup::usage` and `SpecMount::usage`, which no field shadows
 /// (`src/spec/group.rs:129`, `src/spec/mount.rs:76`).
 fn group_usage(ruby: &Ruby, rb_self: &RGroup) -> Result<String, Error> {
-    on(ruby, move || rb_self.0.usage())
+    on(ruby, move || rb_self.0.get().usage())
 }
 
 fn mount_usage(ruby: &Ruby, rb_self: &RMount) -> Result<String, Error> {
-    on(ruby, move || rb_self.0.usage())
+    on(ruby, move || rb_self.0.get().usage())
 }
 
 /// `SpecFlag::env_names` and `SpecArg::env_names`, as an Array for Ruby's
@@ -460,20 +461,20 @@ fn mount_usage(ruby: &Ruby, rb_self: &RMount) -> Result<String, Error> {
 fn flag_env_names(ruby: &Ruby, flag: Value) -> Result<Value, Error> {
     let flag = held::<RFlag>(flag)?;
     on(ruby, move || {
-        list(ruby, flag.0.env_names().collect::<Vec<_>>().iter())
+        list(ruby, flag.0.get().env_names().collect::<Vec<_>>().iter())
     })?
 }
 
 fn arg_env_names(ruby: &Ruby, arg: Value) -> Result<Value, Error> {
     let arg = held::<RArg>(arg)?;
     on(ruby, move || {
-        list(ruby, arg.0.env_names().collect::<Vec<_>>().iter())
+        list(ruby, arg.0.get().env_names().collect::<Vec<_>>().iter())
     })?
 }
 
 /// `SpecFlag::allow_hyphen_values` (`src/spec/flag.rs:896-900`).
 fn flag_allow_hyphen_values(ruby: &Ruby, rb_self: &RFlag) -> Result<bool, Error> {
-    on(ruby, move || rb_self.0.allow_hyphen_values())
+    on(ruby, move || rb_self.0.get().allow_hyphen_values())
 }
 
 /// `impl FromStr for SpecFlag` and `for SpecArg`, and `From<&str> for
@@ -501,6 +502,7 @@ fn command_all_subcommands(ruby: &Ruby, rb_self: &RCommand) -> Result<Value, Err
     let all = on(ruby, move || {
         rb_self
             .0
+            .get()
             .all_subcommands()
             .into_iter()
             .cloned()
@@ -511,7 +513,9 @@ fn command_all_subcommands(ruby: &Ruby, rb_self: &RCommand) -> Result<Value, Err
 
 fn command_find_subcommand(ruby: &Ruby, command: Value, name: String) -> Result<Value, Error> {
     let command = held::<RCommand>(command)?;
-    let found = on(ruby, move || command.0.find_subcommand(&name).cloned())?;
+    let found = on(ruby, move || {
+        command.0.get().find_subcommand(&name).cloned()
+    })?;
     found.to_ruby(ruby)
 }
 
@@ -525,39 +529,39 @@ fn command_effect_of(
     let command = held::<RCommand>(command)?;
     let flags = flags
         .into_iter()
-        .map(held::<RFlag>)
+        .map(|flag| held::<RFlag>(flag).map(|flag| flag.0.get()))
         .collect::<Result<Vec<_>, _>>()?;
     let args = args
         .into_iter()
-        .map(held::<RArg>)
+        .map(|arg| held::<RArg>(arg).map(|arg| arg.0.get()))
         .collect::<Result<Vec<_>, _>>()?;
     let effect = on(ruby, move || {
-        command.0.effect_of(
-            flags.iter().map(|flag| &*flag.0),
-            args.iter().map(|arg| &*arg.0),
+        command.0.get().effect_of(
+            flags.iter().map(|flag| &**flag),
+            args.iter().map(|arg| &**arg),
         )
     })?;
     effect.to_ruby(ruby)
 }
 
 fn command_max_effect(ruby: &Ruby, rb_self: &RCommand) -> Result<Value, Error> {
-    on(ruby, move || rb_self.0.max_effect())?.to_ruby(ruby)
+    on(ruby, move || rb_self.0.get().max_effect())?.to_ruby(ruby)
 }
 
 /// `SpecChoices::env`, `run`, `values`, and `matches`
 /// (`src/spec/choices.rs:85-260`). Without `unstable_choices_env`, `env`
 /// answers `None`.
 fn choices_env(ruby: &Ruby, rb_self: &RChoices) -> Result<Value, Error> {
-    on(ruby, move || rb_self.0.env().map(str::to_owned))?.to_ruby(ruby)
+    on(ruby, move || rb_self.0.get().env().map(str::to_owned))?.to_ruby(ruby)
 }
 
 fn choices_values(ruby: &Ruby, rb_self: &RChoices) -> Result<Value, Error> {
-    on(ruby, move || rb_self.0.values())?.to_ruby(ruby)
+    on(ruby, move || rb_self.0.get().values())?.to_ruby(ruby)
 }
 
 fn choices_matches(ruby: &Ruby, choices: Value, value: String) -> Result<bool, Error> {
     let choices = held::<RChoices>(choices)?;
-    on(ruby, move || choices.0.matches(&value))
+    on(ruby, move || choices.0.get().matches(&value))
 }
 
 /// `SpecChoices::values_from_run` and `resolved_values`, which run the
@@ -568,7 +572,7 @@ fn choices_run_values(
     env: Option<std::collections::HashMap<String, String>>,
     resolved: bool,
 ) -> Result<RArray, Error> {
-    let choices = held::<RChoices>(choices)?.0.clone();
+    let choices = held::<RChoices>(choices)?.0.get();
     let outcome = gvl::released(ruby, move || {
         let values = if resolved {
             choices.resolved_values(env.as_ref())
@@ -584,7 +588,7 @@ fn choices_run_values(
 fn output_select_argv(ruby: &Ruby, output: Value, command: Value) -> Result<Value, Error> {
     let output = held::<ROutput>(output)?;
     let command = held::<RCommand>(command)?;
-    on(ruby, move || output.0.select_argv(&command.0))?.to_ruby(ruby)
+    on(ruby, move || output.0.get().select_argv(&command.0.get()))?.to_ruby(ruby)
 }
 
 /// The `Selector` a Ruby `Selector::Value` or `Selector::Present` stands
@@ -626,9 +630,10 @@ fn unknown_env_unknown(
     let unknown_env = held::<RUnknownEnv>(unknown_env)?;
     let spec = held::<RSpec>(spec)?;
     on(ruby, move || {
-        unknown_env
-            .0
-            .unknown(&spec.0, names.iter().map(|name| OsStr::new(name.as_str())))
+        unknown_env.0.get().unknown(
+            &spec.0.get(),
+            names.iter().map(|name| OsStr::new(name.as_str())),
+        )
     })?
     .to_ruby(ruby)
 }
@@ -636,7 +641,7 @@ fn unknown_env_unknown(
 fn declared_env_names(ruby: &Ruby, spec: Value) -> Result<Value, Error> {
     let spec = held::<RSpec>(spec)?;
     let names = on(ruby, move || {
-        usage::spec::unknown_env::declared_env_names(&spec.0)
+        usage::spec::unknown_env::declared_env_names(&spec.0.get())
             .into_iter()
             .map(str::to_owned)
             .collect::<BTreeSet<_>>()
@@ -650,7 +655,7 @@ fn declared_env_names(ruby: &Ruby, spec: Value) -> Result<Value, Error> {
 fn path(commands: RArray) -> Result<Vec<SpecCommand>, Error> {
     commands
         .into_iter()
-        .map(|command| held::<RCommand>(command).map(|held| held.0.clone()))
+        .map(|command| held::<RCommand>(command).map(|held| (*held.0.get()).clone()))
         .collect()
 }
 
@@ -662,13 +667,19 @@ fn effective(ruby: &Ruby, which: Symbol, spec: Value, commands: RArray) -> Resul
     let commands = path(commands)?;
     match which.name()?.as_ref() {
         "exit_codes" => on(ruby, move || {
-            usage::effective_exit_codes(&spec.0, &commands)
+            usage::effective_exit_codes(&spec.0.get(), &commands)
         })?
         .to_ruby(ruby),
-        "outputs" => on(ruby, move || usage::effective_outputs(&spec.0, &commands))?.to_ruby(ruby),
-        "select" => on(ruby, move || usage::effective_select(&spec.0, &commands))?.to_ruby(ruby),
+        "outputs" => on(ruby, move || {
+            usage::effective_outputs(&spec.0.get(), &commands)
+        })?
+        .to_ruby(ruby),
+        "select" => on(ruby, move || {
+            usage::effective_select(&spec.0.get(), &commands)
+        })?
+        .to_ruby(ruby),
         _ => on(ruby, move || {
-            usage::spec::output::has_outputs(&spec.0, &commands)
+            usage::spec::output::has_outputs(&spec.0.get(), &commands)
         })?
         .to_ruby(ruby),
     }
@@ -677,20 +688,27 @@ fn effective(ruby: &Ruby, which: Symbol, spec: Value, commands: RArray) -> Resul
 /// `Spec`'s readers' companions: `is_empty`, `completer`, `for_view`, and
 /// `view_for_program` (`src/spec/mod.rs:376-604`).
 fn spec_is_empty(ruby: &Ruby, rb_self: &RSpec) -> Result<bool, Error> {
-    on(ruby, move || rb_self.0.is_empty())
+    on(ruby, move || rb_self.0.get().is_empty())
 }
 
 fn spec_completer(ruby: &Ruby, spec: Value, command: Value, arg: Value) -> Result<Value, Error> {
     let spec = held::<RSpec>(spec)?;
     let command = held::<RCommand>(command)?;
     let arg = held::<RArg>(arg)?;
-    on(ruby, move || spec.0.completer(&command.0, &arg.0).cloned())?.to_ruby(ruby)
+    on(ruby, move || {
+        spec.0
+            .get()
+            .completer(&command.0.get(), &arg.0.get())
+            .cloned()
+    })?
+    .to_ruby(ruby)
 }
 
 fn spec_for_view(ruby: &Ruby, spec: Value, id: String) -> Result<RArray, Error> {
     let spec = held::<RSpec>(spec)?;
-    let found = crate::capture(move || spec.0.for_view(&id).map_err(|error| classify(&error)))
-        .unwrap_or_else(|panic| Err(Failure::panicked(&panic)));
+    let found =
+        crate::capture(move || spec.0.get().for_view(&id).map_err(|error| classify(&error)))
+            .unwrap_or_else(|panic| Err(Failure::panicked(&panic)));
     settle(ruby, found, |ruby, spec| {
         Ok(crate::spec::wrap_spec(ruby, spec))
     })
@@ -699,7 +717,7 @@ fn spec_for_view(ruby: &Ruby, spec: Value, id: String) -> Result<RArray, Error> 
 fn spec_view_for_program(ruby: &Ruby, spec: Value, program: String) -> Result<Value, Error> {
     let spec = held::<RSpec>(spec)?;
     on(ruby, move || {
-        spec.0.view_for_program(&program).map(str::to_owned)
+        spec.0.get().view_for_program(&program).map(str::to_owned)
     })?
     .to_ruby(ruby)
 }
