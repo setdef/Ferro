@@ -191,4 +191,19 @@ class TestModifiers < Minitest::Test
     assert Ractor.shareable?(Mods::SHIFT)
     assert_raises(NoMethodError) { Mods.new(1) }
   end
+
+  # A Copy value: dup and clone answer the value itself, as for an
+  # Integer, so a copy is the same object, shareable and one Hash key,
+  # and cannot be unfrozen (translation.md, "a Copy type's value").
+  def test_dup_and_clone_answer_the_value_itself
+    value = Mods::SHIFT | Mods::ALT
+
+    assert_same value, value.dup
+    assert_same value, value.clone
+    assert_same value, value.clone(freeze: true)
+    assert_same value, value.clone(freeze: nil)
+    error = assert_raises(ArgumentError) { value.clone(freeze: false) }
+    assert_equal "can't unfreeze #{value.class}", error.message
+    assert_equal 1, { value => 1 }[value.dup]
+  end
 end

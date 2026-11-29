@@ -18,6 +18,8 @@ module Ferro
 
       def initialize: (Symbol name, Integer index) -> void
       def _dump: (Integer level) -> String
+      def dup: () -> self
+      def clone: (?freeze: bool?) -> self
       def debug: () -> String
       def to_i: () -> Integer
       def <=>: (Object other) -> Integer?

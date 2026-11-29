@@ -81,6 +81,34 @@ module Ferro
         @index <=> other.to_i if other.is_a?(HotKeyState)
       end
 
+      # The value itself. global-hotkey derives +Copy+ for HotKeyState
+      # (<tt>src/lib.rs:63</tt>), so a Rust copy equals its original. This value
+      # is frozen, so a copy would be the same value, as Ruby answers for an
+      # Integer, and one that Object#dup made would be a second, unfrozen
+      # object, which no Ractor may share.
+      #
+      # === Example
+      #
+      #   Ferro::GlobalHotkey::HotKeyState::Pressed.dup.equal?(Ferro::GlobalHotkey::HotKeyState::Pressed) # => true
+      def dup
+        self
+      end
+
+      # The value itself, as #dup is. Asking for an unfrozen clone raises
+      # +ArgumentError+, as it does for an Integer, since every HotKeyState is
+      # frozen.
+      #
+      # [freeze] +true+, +false+, or +nil+, as Object#clone takes it.
+      #
+      # === Example
+      #
+      #   Ferro::GlobalHotkey::HotKeyState::Pressed.clone.equal?(Ferro::GlobalHotkey::HotKeyState::Pressed) # => true
+      def clone(freeze: true)
+        raise ArgumentError, "can't unfreeze #{self.class}" if freeze == false
+
+        self
+      end
+
       # The state's name, for Marshal: a dumped state loads as the same
       # constant.
       #

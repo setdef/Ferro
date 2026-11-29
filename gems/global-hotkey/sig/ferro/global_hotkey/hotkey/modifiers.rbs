@@ -81,6 +81,8 @@ module Ferro
         def <=>: (Object other) -> Integer?
         def eql?: (Object other) -> bool
         def hash: () -> Integer
+        def dup: () -> self
+        def clone: (?freeze: bool?) -> self
         def debug: () -> String
 
         private

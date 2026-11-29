@@ -207,6 +207,34 @@ class KeyboardTypesCodes
               @index <=> other.to_i if other.is_a?(Code)
             end
 
+            # The value itself. keyboard-types derives +Copy+ for Code
+            # (<tt>src/code.rs:22</tt>), so a Rust copy equals its original.
+            # This value is frozen, so a copy would be the same value, as Ruby
+            # answers for an Integer, and one that Object#dup made would be a
+            # second, unfrozen object, which no Ractor may share.
+            #
+            # === Example
+            #
+            #   Ferro::GlobalHotkey::Hotkey::Code::KeyA.dup.equal?(Ferro::GlobalHotkey::Hotkey::Code::KeyA) # => true
+            def dup
+              self
+            end
+
+            # The value itself, as #dup is. Asking for an unfrozen clone raises
+            # +ArgumentError+, as it does for an Integer, since every Code is
+            # frozen.
+            #
+            # [freeze] +true+, +false+, or +nil+, as Object#clone takes it.
+            #
+            # === Example
+            #
+            #   Ferro::GlobalHotkey::Hotkey::Code::KeyA.clone.equal?(Ferro::GlobalHotkey::Hotkey::Code::KeyA) # => true
+            def clone(freeze: true)
+              raise ArgumentError, "can't unfreeze \#{self.class}" if freeze == false
+
+              self
+            end
+
             # The code's name, for Marshal: a dumped code loads as the same
             # constant, so it keeps its identity, order, and hash.
             #

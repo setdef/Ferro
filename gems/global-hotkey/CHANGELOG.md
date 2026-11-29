@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `Hotkey::Code`, `Hotkey::Modifiers`, and `HotKeyState` are `Copy` in Rust, so `dup` and `clone` answer the value itself, and `clone(freeze: false)` raises `ArgumentError`, as for an `Integer`.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added
