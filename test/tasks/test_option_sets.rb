@@ -94,11 +94,12 @@ class TestOptionSets < Minitest::Test
   # "Tests and CI build every offered option").
   def test_ci_runs_a_job_for_every_option_set
     workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml"))
-    listed = workflow.dig("jobs", "options", "strategy", "matrix", "option")
+    matrix = workflow.dig("jobs", "options", "strategy", "matrix")
+    listed = matrix.fetch("option") + matrix.fetch("include", []).map { |entry| entry.fetch("option") }
     offered = FERRO_GEMS.flat_map { |ferro_gem| ferro_gem.option_sets.keys.map { |set| "#{ferro_gem.short_name}:#{set}" } }
 
     refute_empty offered
-    assert_equal offered, listed
+    assert_equal offered.sort, listed.sort
   end
 
   # Each offering gem's Cargo.toml declares every feature a set names, and

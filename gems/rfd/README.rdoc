@@ -73,7 +73,8 @@ String, or +nil+, then the button they pressed.
         runs on the main thread; from another thread it needs a running
         app (see Threads).
 [Windows] The Common Item Dialog for files, and +MessageBox+ for
-          messages.
+          messages, or a task dialog if you choose
+          +common-controls-v6+ at install (see Messages).
 [Linux and the BSDs] By default, the XDG desktop portal over D-Bus, which
                      shows the desktop's file dialog, with +zenity+
                      for messages and where no portal answers. GTK3 or
@@ -290,13 +291,34 @@ SPDX-SnippetEnd
 ++
 
 On Windows, custom labels need rfd's +common-controls-v6+ feature, which
-the gem does not build: it makes rfd call +TaskDialogIndirect+, which
-needs an application manifest that selects version 6 of Windows' common
-controls, and +ruby.exe+'s manifest does not. An extension built with the
-feature fails to load in +ruby.exe+ (+LoadError+, "The specified
-procedure could not be found"), so the gem would not work on any ordinary
-Ruby. There the custom sets show OK and Cancel, or Yes, No, and Cancel,
-and answer the standard results.
+you choose at install, as rfd leaves it off by default:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  bundle config set --local build.ferro-rfd "--features=common-controls-v6"
+
+--
+SPDX-SnippetEnd
+++
+
+With it, rfd shows a task dialog, whose buttons carry your labels and
+answer MessageDialogResult::Custom, and +FEATURES+ includes
+<tt>"common-controls-v6"</tt>. Without it, rfd shows a +MessageBox+, and
+the custom sets show OK and Cancel, or Yes, No, and Cancel, and answer
+the standard results. The feature changes nothing on macOS and Linux.
+
+rfd asks a Rust application to select version 6 of Windows' common
+controls in its manifest, since only that version has the task dialog.
++ruby.exe+'s manifest does not, and a gem cannot change it, so the gem's
+extension carries that manifest, which Windows applies to the
+extension's imports when Ruby loads it, and to nothing else in your
+process. Building it needs a resource compiler: +windres+, which comes
+with the MSYS2 toolchain RubyInstaller compiles gems with. Without one
+the install fails, in embed-resource's words.
 
 === Async dialogs
 
@@ -425,9 +447,9 @@ by Rust, while +inspect+ stays Ruby's. Beyond that:
   Ferro::Rfd::Error, for a panic; Future, for a Rust future; and the
   +Errno+ class FileHandle#write raises for rfd's
   <tt>std::io::Error</tt> on Unix (+IOError+ on Windows).
-* rfd's +common-controls-v6+ feature is not built, since the manifest
-  it needs is the application's to supply (see Messages), and its
-  WebAssembly support has no Ruby counterpart.
+* With +common-controls-v6+, the extension carries the manifest rfd
+  asks your application to carry (see Messages).
+* rfd's WebAssembly support has no Ruby counterpart.
 
 == Links
 

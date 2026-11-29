@@ -39,11 +39,12 @@ pub const GTK3: bool = cfg!(all(
 /// whether this extension was built with it, for `Ferro::Rfd::FEATURES`
 /// (`doc/contributors/design/cargo-features.md`, "The extension says how
 /// it was built"). A test checks the names against the table.
-pub const FEATURES: [(&str, bool); 4] = [
+pub const FEATURES: [(&str, bool); 5] = [
     ("xdg-portal", cfg!(feature = "xdg-portal")),
     ("wayland", cfg!(feature = "wayland")),
     ("gtk3", cfg!(feature = "gtk3")),
     ("gtk4", cfg!(feature = "gtk4")),
+    ("common-controls-v6", cfg!(feature = "common-controls-v6")),
 ];
 
 /// Whether making a future can block. On macOS it can run a whole modal,

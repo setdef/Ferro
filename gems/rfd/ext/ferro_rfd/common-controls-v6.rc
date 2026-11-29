@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+// SPDX-License-Identifier: MIT
+
+// The manifest rfd's common-controls-v6 feature needs (build.rs): as
+// resource 2, ISOLATIONAWARE_MANIFEST_RESOURCE_ID, which Windows reads
+// from a DLL, the extension; and as resource 1,
+// CREATEPROCESS_MANIFEST_RESOURCE_ID, which it reads from an executable,
+// Cargo's test harness.
+
+#define RT_MANIFEST 24
+1 RT_MANIFEST "common-controls-v6.manifest"
+2 RT_MANIFEST "common-controls-v6.manifest"

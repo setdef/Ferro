@@ -39,13 +39,17 @@ module Ferro
     # - YesNoCancelCustom: three buttons labelled as you say.
     #
     # On Windows, custom labels need rfd's <tt>common-controls-v6</tt>
-    # feature, which ferro-rfd does not build: it needs the application's
-    # manifest to select version 6 of Windows' common controls, +ruby.exe+'s
-    # does not, and an extension built with the feature fails to load
-    # there (+LoadError+, "The specified procedure could not be found").
-    # There, the custom sets
-    # show OK, OK and Cancel, or Yes, No, and Cancel, and MessageDialog#show
-    # returns MessageDialogResult::Ok, Cancel, Yes, or No for them.
+    # feature, which you choose at install
+    # (<tt>gem install ferro-rfd -- --features=common-controls-v6</tt>, or
+    # Bundler's +build.ferro-rfd+ setting). With it, rfd shows a task
+    # dialog, and MessageDialog#show returns MessageDialogResult::Custom
+    # with the label pressed. rfd asks a Rust application to select version
+    # 6 of Windows' common controls in its manifest; +ruby.exe+'s does not,
+    # so ferro-rfd's extension carries that manifest, which Windows applies
+    # to the extension alone. Without the feature, rfd shows +MessageBoxW+:
+    # the custom sets show OK, OK and Cancel, or Yes, No, and Cancel, and
+    # MessageDialog#show returns MessageDialogResult::Ok, Cancel, Yes, or No
+    # for them.
     #
     # Mirrors rfd's +MessageButtons+ (<tt>src/message_dialog.rs:161-177</tt>).
     #

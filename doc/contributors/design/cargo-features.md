@@ -61,7 +61,8 @@ Some features need what not every machine has. rfd's `gtk3` and `gtk4`
 need GTK's headers; `common-controls-v6` makes the extension fail to load in a
 `ruby.exe` whose manifest does not select ComCtl32 v6, as the stock one's does,
 which is a requirement the crate puts on its host application, so the gem
-supplies the equivalent ([plan 021](../plan/021.md), decision 8); notify-rust's `d` links
+supplies the equivalent, a manifest in its extension
+([plan 029](../plan/029.md), decision 1); notify-rust's `d` links
 `libdbus-1`, and `d_vendored` builds it from source
 ([plan 003](../plan/003.md), decision 2).
 
@@ -76,6 +77,7 @@ features wanted; rfd's `wayland` is the first such case.
 | ferro-rfd | `--no-default-features --features=gtk3` | GTK3 dialogs on Linux and the BSDs, as Tauri's dialog plugin builds; needs GTK 3's headers | excludes `xdg-portal`, so it replaces the defaults; `wayland` serves only the portal (`src/backend/xdg_desktop_portal/window_identifier/mod.rs:8`) |
 | ferro-rfd | `--no-default-features --features=gtk4` | GTK4 dialogs on Linux and the BSDs; needs GTK 4.10's headers or later | the same |
 | ferro-rfd | `--no-default-features --features=xdg-portal` | the portal without `wayland`, so the extension builds and runs without libwayland; a Wayland parent is no parent ([plan 029](../plan/029.md), decision 2) | leaves out the default `wayland` |
+| ferro-rfd | `--features=common-controls-v6` | on Windows, task dialogs with custom button labels; the extension carries the manifest that selects ComCtl32 6, and needs a resource compiler to build ([plan 029](../plan/029.md), decision 1) | coexists, and changes behavior |
 | ferro-time | `--features=large-dates` | years to ±999,999; `+` before five-digit years; RFC 2822 refuses them | coexists, and changes behavior |
 | ferro-notify-rust | `--features=preview-macos-un` | macOS UserNotifications, for a signed app bundle | coexists, and replaces the macOS API |
 

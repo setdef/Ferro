@@ -260,12 +260,13 @@ FERRO_GEMS = [
     },
     platform_probe: %(require "ferro/rfd"; print Ferro::Rfd.const_get(:PLATFORM)),
     # rfd's other Linux backends, which exclude its default portal
-    # (plan 021, decision 3), and the portal without Wayland (plan 029,
-    # decision 2).
+    # (plan 021, decision 3), the portal without Wayland, and Windows' task
+    # dialogs (plan 029, decisions 1 and 2).
     option_sets: {
       "gtk3" => %w[--no-default-features --features=gtk3],
       "gtk4" => %w[--no-default-features --features=gtk4],
       "xdg-portal" => %w[--no-default-features --features=xdg-portal],
+      "common-controls-v6" => %w[--features=common-controls-v6],
     },
     smoke: <<~RUBY),
       require "ferro/rfd"
@@ -276,7 +277,13 @@ FERRO_GEMS = [
       # and on Linux refuses what the backend built would panic on: a filter
       # for the portal, a title for GTK3.
       chosen = ENV.fetch("FERRO_OPTIONS", "")[/(?<=rfd:)[^,]+/]
-      features = { nil => %w[xdg-portal wayland], "gtk3" => %w[gtk3], "gtk4" => %w[gtk4], "xdg-portal" => %w[xdg-portal] }.fetch(chosen)
+      features = {
+        nil => %w[xdg-portal wayland],
+        "gtk3" => %w[gtk3],
+        "gtk4" => %w[gtk4],
+        "xdg-portal" => %w[xdg-portal],
+        "common-controls-v6" => %w[xdg-portal wayland common-controls-v6],
+      }.fetch(chosen)
       abort "built with \#{Ferro::Rfd::FEATURES}, not \#{features}" unless Ferro::Rfd::FEATURES == features
       dialog = Ferro::Rfd::FileDialog.new.add_filter("Text", ["txt"]).set_title("Smoke")
       abort "rfd did not see the builder: \#{dialog.debug}" unless dialog.debug.include?('title: Some("Smoke")')

@@ -11,10 +11,11 @@ publish = false
 [lib]
 crate-type = ["cdylib"]
 
-# rfd's defaults and its two other backends, which an installer chooses
-# with Cargo's own flags, as in `gem install ferro-rfd --
-# --no-default-features --features=gtk3`: extconf.rb hands them to Cargo
-# (doc/contributors/design/cargo-features.md; plan 021, decision 3).
+# rfd's defaults, its two other backends, and common-controls-v6, which
+# an installer chooses with Cargo's own flags, as in `gem install ferro-rfd
+# -- --no-default-features --features=gtk3`: extconf.rb hands them to
+# Cargo (doc/contributors/design/cargo-features.md; plan 021, decision 3;
+# plan 029, decision 1).
 # Exactly one backend is built, or rfd's build.rs refuses. Ruby reads the
 # features built from Ferro::Rfd::FEATURES, and a test checks that list
 # against this table.
@@ -24,10 +25,17 @@ xdg-portal = ["rfd/xdg-portal"]
 wayland = ["rfd/wayland"]
 gtk3 = ["rfd/gtk3"]
 gtk4 = ["rfd/gtk4"]
+common-controls-v6 = ["rfd/common-controls-v6", "dep:embed-resource"]
+
+# Compiles the manifest common-controls-v6 links into the extension on
+# Windows (build.rs), as rfd's example does; the feature alone turns
+# it on (plan 029, decision 1).
+[build-dependencies]
+embed-resource = { version = "3.0.12", optional = true }
 
 [dependencies]
 # file-handle-inner is built in, so --no-default-features cannot remove
-# it. common-controls-v6 stays off (cargo-features.md, "Offered features").
+# it.
 rfd = { version = "=0.18.0", default-features = false, features = ["file-handle-inner"] }
 # rfd's own, to hand rfd a parent window (plan 002, decision 6).
 raw-window-handle = "0.6.2"

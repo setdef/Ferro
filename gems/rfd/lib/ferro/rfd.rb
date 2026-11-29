@@ -53,8 +53,10 @@ module Ferro
   # time, falling back to +zenity+. Cargo's own flags choose rfd's GTK3 or
   # GTK4 backend instead (<tt>gem install ferro-rfd --
   # --no-default-features --features=gtk3</tt>), and FEATURES says which
-  # one this process loaded. rfd's Windows <tt>common-controls-v6</tt>
-  # feature is not built; the README says why.
+  # one this process loaded. On Windows, <tt>--features=common-controls-v6</tt>
+  # builds rfd's task dialogs, which show custom button labels.
+  # <tt>--no-default-features --features=xdg-portal</tt> builds the portal
+  # without Wayland.
   #
   # Each type rfd or raw-window-handle gives +Debug+ answers +debug+ with
   # that text, formatted by Rust; +inspect+ stays Ruby's. rfd's terminal

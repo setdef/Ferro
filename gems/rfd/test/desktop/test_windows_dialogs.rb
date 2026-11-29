@@ -15,11 +15,14 @@ require "test_helper"
 # needs no input focus, so it works on a desktop of the run's own. Each
 # runs in a child process, so a dialog that stays open is killed with it.
 #
-# The dialog is a MessageBoxW, whose buttons carry the system's labels
-# whatever the custom ones say, and whose answers are the standard
-# results (rfd 0.18.0 src/backend/win_cid/message_dialog.rs:43-51, :204-222).
-# rfd's common-controls-v6 feature, which would show the custom labels,
-# is not built (plan 021, decision 8).
+# By default the dialog is a MessageBoxW, whose buttons carry the
+# system's labels whatever the custom ones say, and whose answers are the
+# standard results (rfd 0.18.0 src/backend/win_cid/message_dialog.rs:43-51,
+# :204-222). Built with rfd's common-controls-v6 feature, it is a task
+# dialog, whose buttons carry the custom labels and answer Custom with the
+# label pressed (:70-198); the extension then loads in a stock ruby.exe
+# through the manifest it carries (plan 029, decision 1). Each build runs
+# its own side's tests.
 class TestWindowsDialogs < Minitest::Test
   include RfdSuite
 
@@ -88,28 +91,45 @@ class TestWindowsDialogs < Minitest::Test
     end
   RUBY
 
+  # Whether rfd shows task dialogs, built with common-controls-v6.
+  TASK_DIALOGS = FEATURES.include?("common-controls-v6")
+
   def setup
     skip_unless_platform(:windows)
+  end
+
+  private def skip_unless_task_dialogs
+    skip "rfd's task dialogs need common-controls-v6; this build: #{FEATURES.inspect}" unless TASK_DIALOGS
+  end
+
+  private def skip_with_task_dialogs
+    skip "built with common-controls-v6, which shows task dialogs" if TASK_DIALOGS
   end
 
   # Shows a dialog with the title +title+ and +buttons+ (a MessageButtons
   # expression), presses the button labelled +label+, and returns the
   # result's text and the labels the dialog showed.
-  private def press(title, buttons, label)
+  # With +thread+, the dialog runs on a Ruby thread of its own rather than
+  # the main one.
+  private def press(title, buttons, label, thread: false)
     (result, labels), = in_child(<<~RUBY)
       #{WIN32}
       pressed = Dialogs.press(#{title.inspect}, #{label.inspect})
-      result = Ferro::Rfd::MessageDialog.new
-        .set_title(#{title.inspect})
-        .set_description("ferro-rfd test: this closes itself")
-        .set_buttons(Ferro::Rfd::MessageButtons::#{buttons})
-        .show
+      show = lambda do
+        Ferro::Rfd::MessageDialog.new
+          .set_title(#{title.inspect})
+          .set_description("ferro-rfd test: this closes itself")
+          .set_buttons(Ferro::Rfd::MessageButtons::#{buttons})
+          .show
+      end
+      result = #{thread} ? Thread.new(&show).value : show.call
       [result.to_s, pressed.value]
     RUBY
     [result, labels]
   end
 
   def test_ok_cancel_custom_shows_ok_and_cancel_and_answers_the_standard_result
+    skip_with_task_dialogs
     result, labels = press("ferro-rfd ok cancel", %(OkCancelCustom.new("Save", "Discard")), "Cancel")
 
     assert_equal "Cancel", result
@@ -117,6 +137,7 @@ class TestWindowsDialogs < Minitest::Test
   end
 
   def test_ok_custom_shows_ok_and_answers_ok
+    skip_with_task_dialogs
     result, labels = press("ferro-rfd ok", %(OkCustom.new("Got it")), "OK")
 
     assert_equal "Ok", result
@@ -124,9 +145,43 @@ class TestWindowsDialogs < Minitest::Test
   end
 
   def test_yes_no_cancel_custom_shows_yes_no_and_cancel_and_answers_the_standard_result
+    skip_with_task_dialogs
     result, labels = press("ferro-rfd yes no cancel", %(YesNoCancelCustom.new("Save", "Discard", "Stay")), "No")
 
     assert_equal "No", result
     assert_equal %w[Cancel No Yes], labels.sort
+  end
+
+  def test_a_task_dialog_shows_ok_cancel_customs_labels_and_answers_the_one_pressed
+    skip_unless_task_dialogs
+    result, labels = press("ferro-rfd task ok cancel", %(OkCancelCustom.new("Save", "Discard")), "Discard")
+
+    assert_equal "Custom(Discard)", result
+    assert_equal %w[Discard Save], labels.sort
+  end
+
+  def test_a_task_dialog_shows_ok_customs_label_and_answers_it
+    skip_unless_task_dialogs
+    result, labels = press("ferro-rfd task ok", %(OkCustom.new("Got it")), "Got it")
+
+    assert_equal "Custom(Got it)", result
+    assert_equal ["Got it"], labels
+  end
+
+  def test_a_task_dialog_on_another_thread_shows_yes_no_cancel_customs_labels
+    skip_unless_task_dialogs
+    result, labels = press("ferro-rfd task yes no cancel", %(YesNoCancelCustom.new("Keep", "Drop", "Stay")), "Drop",
+      thread: true)
+
+    assert_equal "Custom(Drop)", result
+    assert_equal %w[Drop Keep Stay], labels.sort
+  end
+
+  def test_a_task_dialog_answers_a_standard_set_with_the_standard_result
+    skip_unless_task_dialogs
+    result, labels = press("ferro-rfd task yes no", "YesNo", "No")
+
+    assert_equal "No", result
+    assert_equal %w[No Yes], labels.sort
   end
 end

@@ -39,6 +39,7 @@ class TestGem < Minitest::Test
       'wayland = ["rfd/wayland"]',
       'gtk3 = ["rfd/gtk3"]',
       'gtk4 = ["rfd/gtk4"]',
+      'common-controls-v6 = ["rfd/common-controls-v6", "dep:embed-resource"]',
     ], table
   end
 
@@ -53,9 +54,19 @@ class TestGem < Minitest::Test
       "rfd:gtk3" => %w[gtk3],
       "rfd:gtk4" => %w[gtk4],
       "rfd:xdg-portal" => %w[xdg-portal],
+      "rfd:common-controls-v6" => %w[xdg-portal wayland common-controls-v6],
     }.fetch(set)
 
     assert_equal expected, Ferro::Rfd::FEATURES
+  end
+
+  # An installed gem compiles from its packaged files, and with
+  # common-controls-v6 on Windows build.rs links this manifest in
+  # (plan 029, decision 1).
+  def test_the_gem_ships_the_manifest_its_build_script_links
+    %w[build.rs common-controls-v6.rc common-controls-v6.manifest].each do |file|
+      assert_includes SPEC.files, "ext/ferro_rfd/#{file}"
+    end
   end
 
   def test_features_are_frozen_strings

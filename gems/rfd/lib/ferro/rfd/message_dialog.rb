@@ -56,9 +56,9 @@ module Ferro
     # the rest as <tt>zenity --question</tt>. Without +zenity+, #show
     # returns MessageDialogResult::Cancel at once. A parent is ignored.
     #
-    # On Windows, rfd shows +MessageBoxW+. Custom labels need rfd's
-    # <tt>common-controls-v6</tt> feature, which ferro-rfd does not build;
-    # MessageButtons says what you get instead.
+    # On Windows, rfd shows +MessageBoxW+, or a task dialog when ferro-rfd
+    # is built with rfd's <tt>common-controls-v6</tt> feature; MessageButtons
+    # says what each shows.
     #
     # Mirrors rfd's +MessageDialog+ (<tt>src/message_dialog.rs:9-85</tt>).
     #

@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - rfd's XDG portal backend without Wayland, chosen at install with `--no-default-features --features=xdg-portal`, which builds without libwayland; `FEATURES` then reads `["xdg-portal"]`.
+- rfd's `common-controls-v6` feature, chosen at install with `--features=common-controls-v6`: on Windows, message dialogs are task dialogs, whose buttons carry the custom labels and answer `MessageDialogResult::Custom`. The extension carries the manifest that selects version 6 of the common controls, so it loads in a stock `ruby.exe`; building it needs a resource compiler, such as MSYS2's `windres`.
 - `WaylandWindowHandle` and `WaylandDisplayHandle`, raw-window-handle's Wayland handles, for `set_parent`. The default build refuses a Wayland window with a Wayland display with `ArgumentError`, since rfd's portal would read both addresses as libwayland objects; every other build passes them to rfd.
 
 ### Changed

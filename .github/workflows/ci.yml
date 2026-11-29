@@ -282,15 +282,19 @@ jobs:
   # Rust tests (tasks/ferro_gems.rb), and the gem's tests, which branch on
   # what its FEATURES report, run against that build, the desktop tests
   # included. The gate's Clippy already lints every set on every system;
-  # these run where the set changes code, Linux, on the newest Ruby.
+  # these run where the set changes code: Linux, on the newest Ruby, and
+  # Windows for rfd's common-controls-v6, on Ruby 4.0, which setup-ruby
+  # installs there with the MSYS2 that compiles gems for it (the gate's
+  # Windows job installs 4.1 from mise.toml instead).
   # test/tasks/test_ci.rb fails when a set has no entry here.
   options:
-    name: ${{ matrix.option }}, Linux, Ruby ${{ matrix.ruby }}
-    runs-on: ubuntu-latest
+    name: ${{ matrix.option }}, ${{ matrix.os == 'windows-latest' && 'Windows' || 'Linux' }}, Ruby ${{ matrix.ruby }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest]
         # The newest Ruby the gate runs (plan 017).
         ruby: ["4.1"]
         option:
@@ -298,6 +302,10 @@ jobs:
           - rfd:gtk4
           - rfd:xdg-portal
           - time:large-dates
+        include:
+          - option: rfd:common-controls-v6
+            os: windows-latest
+            ruby: "4.0"
     defaults:
       run:
         shell: bash
@@ -309,7 +317,9 @@ jobs:
       - name: Read the toolchain pins
         id: pins
         run: |
-          echo "rust=$(sed -n 's/^rust = "\(.*\)"$/\1/p' mise.toml)" >> "$GITHUB_OUTPUT"
+          rust=$(sed -n 's/^rust = "\(.*\)"$/\1/p' mise.toml)
+          if [ "$RUNNER_OS" = Windows ]; then rust="$rust-x86_64-pc-windows-gnu"; fi
+          echo "rust=$rust" >> "$GITHUB_OUTPUT"
           echo "gem=${MATRIX_OPTION%%:*}" >> "$GITHUB_OUTPUT"
         env:
           MATRIX_OPTION: ${{ matrix.option }}
@@ -333,11 +343,23 @@ jobs:
       # and Xvfb and xdotool, with which the GTK tests open a real dialog
       # and close it (gems/rfd/test/desktop/test_gtk_dialogs.rb).
       - name: Install GTK and an X display
+        if: runner.os == 'Linux'
         run: |
           echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries > /dev/null
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends xvfb xauth libclang-dev libwayland-dev pkg-config \
             dbus xdotool libgtk-3-dev libgtk-4-dev
+
+      # As the gate's step of the same name does, for the Windows entry.
+      - name: Point bindgen at Ruby's MSYS2 headers
+        if: runner.os == 'Windows'
+        run: |
+          sysroot="${RI_DEVKIT//\\//}${MSYSTEM_PREFIX:?setup-ruby did not set MSYSTEM_PREFIX}"
+          libclang="C:/Program Files/LLVM/bin"
+          test -f "$sysroot/include/stdio.h" || { echo "::error::no C headers (stdio.h) in $sysroot/include"; exit 1; }
+          test -f "$libclang/libclang.dll" || { echo "::error::no libclang.dll in $libclang"; exit 1; }
+          echo "BINDGEN_EXTRA_CLANG_ARGS=--target=x86_64-pc-windows-gnu --sysroot=$sysroot -D__AVX512VLFP16INTRIN_H -D__AVX512FP16INTRIN_H" >> "$GITHUB_ENV"
+          echo "LIBCLANG_PATH=$libclang" >> "$GITHUB_ENV"
 
       - name: Run the gem's tests against the option set
         timeout-minutes: 30
@@ -346,4 +368,9 @@ jobs:
           FERRO_DESKTOP: "1"
           FERRO_OPTIONS: ${{ matrix.option }}
           GEM: ${{ steps.pins.outputs.gem }}
-        run: xvfb-run --auto-servernum bundle exec rake "test:$GEM"
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            bundle exec rake "test:$GEM"
+          else
+            xvfb-run --auto-servernum bundle exec rake "test:$GEM"
+          fi
