@@ -7,9 +7,11 @@
 
 require "test_helper"
 
-# set_parent reads a parent's window_handle and display_handle, and only
-# handles rfd never dereferences are bound
-# (doc/contributors/design/gems/rfd.md, "Which kinds are sound").
+# set_parent reads a parent's window_handle and display_handle. A kind is
+# bound only as far as rfd never follows it as a pointer, or the gem
+# resolves it itself: an AppKit window by its number, and a Wayland
+# surface with its display refused where rfd would read both as libwayland
+# objects (doc/contributors/design/gems/rfd.md, "Which kinds are sound").
 class TestHandles < Minitest::Test
   include RfdSuite
 

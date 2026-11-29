@@ -90,8 +90,13 @@ module Ferro
     # checks this when it loads.
     #
     # Mirrors how a Rust program's <tt>Cargo.toml</tt> chooses rfd's
-    # features (rfd <tt>Cargo.toml</tt>, <tt>[features]</tt>;
-    # doc/contributors/design/cargo-features.md).
+    # features (rfd <tt>Cargo.toml</tt>, <tt>[features]</tt>). A Cargo
+    # feature exists only when the extension compiles, so you give the
+    # flags to <tt>gem install</tt> after <tt>--</tt>, or to Bundler with
+    # <tt>bundle config set --local build.ferro-rfd "FLAGS"</tt>, and rfd's
+    # defaults apply when you give none. Bundler builds an installed gem
+    # once, so after you change that setting, run <tt>bundle pristine
+    # ferro-rfd</tt>. A wrong choice fails the install.
     #
     # === Example
     #
