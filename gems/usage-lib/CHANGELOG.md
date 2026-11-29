@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `SpecFlag.usage`, `SpecArg.usage`, `SpecCommand.usage`, and `SpecClause.usage`, usage's `usage()` methods, as class methods that take the receiver, since the field of the same name keeps the instance method's place.
+
 ## [0.4.0] - 2026-11-29
 
 ### Changed

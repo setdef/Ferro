@@ -23,8 +23,8 @@ module Ferro
     #
     # Mirrors usage's +SpecCommand+ (<tt>src/spec/cmd.rs:41-249</tt>). Rust's
     # +usage+ is both a field and a method of the command; Ruby's #usage reads
-    # the field, which usage writes from the method when it reads a spec, so
-    # the method has no Ruby name of its own (plan 025, decision 19).
+    # the field, which usage writes from the method when it reads a spec, and
+    # SpecCommand.usage is the method.
     #
     # === Example
     #
@@ -48,8 +48,27 @@ module Ferro
 
       ##
       # :attr_accessor: usage
-      # Generated usage string. Its Rust field <tt>SpecCommand::usage</tt>
-      # (<tt>src/spec/cmd.rs:47</tt>), a String.
+      # Generated usage string, as usage stored it. Its Rust field
+      # <tt>SpecCommand::usage</tt> (<tt>src/spec/cmd.rs:47</tt>), a String.
+      # SpecCommand.usage computes the string from the command as it is.
+
+      ##
+      # :singleton-method: usage
+      # call-seq: usage(command) -> String
+      #
+      # The usage string of +command+, computed from its other fields as
+      # usage's <tt>SpecCommand::usage</tt> does (<tt>src/spec/cmd.rs:818-820</tt>,
+      # which answers <tt>:826-892</tt>). The instance method #usage reads the field of the same name, which holds
+      # what usage stored when it read the value and does not follow a later
+      # change through a writer; this answers for the value as it is now.
+      #
+      # It is a class method that takes the command, because Ruby cannot hold
+      # a field reader and a method of one name that both take no argument,
+      # and the field keeps the name. Rust's fully qualified call
+      # <tt>SpecCommand::usage(&command)</tt> is the call
+      # <tt>SpecCommand.usage(command)</tt>.
+      #
+      # [command] SpecCommand.
 
       ##
       # :attr_accessor: subcommands

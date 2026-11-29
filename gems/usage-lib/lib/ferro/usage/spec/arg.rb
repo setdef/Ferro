@@ -57,8 +57,27 @@ module Ferro
 
       ##
       # :attr_accessor: usage
-      # Generated usage string (e.g., "<file>" or "file"). Its Rust field
-      # <tt>SpecArg::usage</tt> (<tt>src/spec/arg.rs:74</tt>), a String.
+      # Generated usage string (e.g., "<file>" or "file"), as usage stored
+      # it. Its Rust field <tt>SpecArg::usage</tt> (<tt>src/spec/arg.rs:74</tt>),
+      # a String. SpecArg.usage computes the string from the argument as it is.
+
+      ##
+      # :singleton-method: usage
+      # call-seq: usage(arg) -> String
+      #
+      # The usage string of +arg+, computed from its other fields as
+      # usage's <tt>SpecArg::usage</tt> does (<tt>src/spec/arg.rs:538-590</tt>). The
+      # instance method #usage reads the field of the same name, which holds
+      # what usage stored when it read the value and does not follow a later
+      # change through a writer; this answers for the value as it is now.
+      #
+      # It is a class method that takes the arg, because Ruby cannot hold
+      # a field reader and a method of one name that both take no argument,
+      # and the field keeps the name. Rust's fully qualified call
+      # <tt>SpecArg::usage(&arg)</tt> is the call
+      # <tt>SpecArg.usage(arg)</tt>.
+      #
+      # [arg] SpecArg.
 
       ##
       # :attr_accessor: help

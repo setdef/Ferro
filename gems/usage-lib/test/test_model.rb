@@ -178,6 +178,63 @@ class TestModel < Minitest::Test
 
   # SPDX-SnippetEnd
 
+  # The computed usage string is a class method that takes the receiver, as
+  # Rust's SpecFlag::usage(&flag) does, since the field has the instance
+  # method's name (usage-lib 7.4.1 src/spec/flag.rs:120 and :924).
+  def test_a_flags_usage_follows_a_change_made_through_a_writer
+    flag = U::SpecFlag.from_str("-f --force")
+
+    assert_equal "-f --force", U::SpecFlag.usage(flag)
+    flag.short = []
+    flag.long = ["quiet"]
+    flag.name = "quiet"
+
+    assert_equal "-f --force", flag.usage
+    assert_equal U::SpecFlag.from_str("--quiet").usage, U::SpecFlag.usage(flag)
+    assert_equal "--quiet", U::SpecFlag.usage(flag)
+    assert_equal "--quiet", flag.to_s
+  end
+
+  def test_an_arguments_usage_follows_a_change_made_through_a_writer
+    arg = U::SpecArg.from_str("<file>")
+
+    assert_equal "<file>", U::SpecArg.usage(arg)
+    arg.name = "path"
+
+    assert_equal "<file>", arg.usage
+    assert_equal U::SpecArg.from_str("<path>").usage, U::SpecArg.usage(arg)
+  end
+
+  def test_a_commands_usage_follows_a_change_made_through_a_writer
+    command = U::SpecCommand.default
+    command.full_cmd = ["mycli"]
+
+    assert_equal "mycli", U::SpecCommand.usage(command)
+    command.flags = [U::SpecFlag.from_str("--force")]
+
+    assert_equal "", command.usage
+    assert_equal "mycli [--force]", U::SpecCommand.usage(command)
+  end
+
+  def test_a_clauses_usage_follows_a_change_made_through_a_writer
+    clause = U::SpecClause.default
+
+    assert_equal "", U::SpecClause.usage(clause)
+    arg = U::SpecArg.from_str("<a>")
+    clause.args = [arg]
+    clause.separator = ","
+    inner = U::SpecArg.usage(arg)
+
+    assert_equal "", clause.usage
+    assert_equal "[#{inner} [, #{inner}]…]", U::SpecClause.usage(clause)
+  end
+
+  def test_usage_as_a_class_method_takes_only_its_own_class
+    assert_raises(TypeError) { U::SpecFlag.usage(U::SpecArg.from_str("<a>")) }
+    assert_raises(TypeError) { U::SpecClause.usage("x") }
+    assert_raises(ArgumentError) { U::SpecCommand.usage }
+  end
+
   def test_flags_and_args_compare_by_name
     one = U::SpecFlag.from_str("-f --force")
     other = U::SpecFlag.from_str("--force")

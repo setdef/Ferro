@@ -17,8 +17,8 @@ module Ferro
     # A repeatable clause of a command: a group of flags and arguments that
     # repeats, each instance ended by its separator. Mirrors usage's
     # +SpecClause+ (<tt>src/spec/clause.rs:10-22</tt>). Rust's +usage+ is a
-    # field and a method; Ruby's #usage reads the field (plan 025, decision
-    # 19).
+    # field and a method; Ruby's #usage reads the field, and SpecClause.usage
+    # is the method.
     class SpecClause
       include Model::Owned
       private_class_method :new, :allocate
@@ -60,8 +60,27 @@ module Ferro
 
       ##
       # :attr_accessor: usage
-      # Its Rust field <tt>SpecClause::usage</tt>
-      # (<tt>src/spec/clause.rs:21</tt>), a String.
+      # Generated usage string, as usage stored it. Its Rust field
+      # <tt>SpecClause::usage</tt> (<tt>src/spec/clause.rs:21</tt>), a String.
+      # SpecClause.usage computes the string from the clause as it is.
+
+      ##
+      # :singleton-method: usage
+      # call-seq: usage(clause) -> String
+      #
+      # The usage string of +clause+, computed from its other fields as
+      # usage's <tt>SpecClause::usage</tt> does (<tt>src/spec/clause.rs:108-127</tt>). The
+      # instance method #usage reads the field of the same name, which holds
+      # what usage stored when it read the value and does not follow a later
+      # change through a writer; this answers for the value as it is now.
+      #
+      # It is a class method that takes the clause, because Ruby cannot hold
+      # a field reader and a method of one name that both take no argument,
+      # and the field keeps the name. Rust's fully qualified call
+      # <tt>SpecClause::usage(&clause)</tt> is the call
+      # <tt>SpecClause.usage(clause)</tt>.
+      #
+      # [clause] SpecClause.
 
       ##
       # :method: debug

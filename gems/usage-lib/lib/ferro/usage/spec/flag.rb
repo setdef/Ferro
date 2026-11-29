@@ -47,8 +47,27 @@ module Ferro
 
       ##
       # :attr_accessor: usage
-      # Generated usage string (e.g., "-v, --verbose"). Its Rust field
-      # <tt>SpecFlag::usage</tt> (<tt>src/spec/flag.rs:120</tt>), a String.
+      # Generated usage string (e.g., "-v, --verbose"), as usage stored it.
+      # Its Rust field <tt>SpecFlag::usage</tt> (<tt>src/spec/flag.rs:120</tt>),
+      # a String. SpecFlag.usage computes the string from the flag as it is.
+
+      ##
+      # :singleton-method: usage
+      # call-seq: usage(flag) -> String
+      #
+      # The usage string of +flag+, computed from its other fields as
+      # usage's <tt>SpecFlag::usage</tt> does (<tt>src/spec/flag.rs:924-958</tt>). The
+      # instance method #usage reads the field of the same name, which holds
+      # what usage stored when it read the value and does not follow a later
+      # change through a writer; this answers for the value as it is now.
+      #
+      # It is a class method that takes the flag, because Ruby cannot hold
+      # a field reader and a method of one name that both take no argument,
+      # and the field keeps the name. Rust's fully qualified call
+      # <tt>SpecFlag::usage(&flag)</tt> is the call
+      # <tt>SpecFlag.usage(flag)</tt>.
+      #
+      # [flag] SpecFlag.
 
       ##
       # :attr_accessor: help

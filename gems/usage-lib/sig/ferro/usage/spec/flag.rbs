@@ -10,6 +10,7 @@ module Ferro
       def name=: (String value) -> String
       def usage: () -> String
       def usage=: (String value) -> String
+      def self.usage: (SpecFlag flag) -> String
       def help: () -> String?
       def help=: (String? value) -> String?
       def help_long: () -> String?

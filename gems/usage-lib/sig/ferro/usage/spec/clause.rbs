@@ -20,6 +20,7 @@ module Ferro
       def help_long=: (String? value) -> String?
       def usage: () -> String
       def usage=: (String value) -> String
+      def self.usage: (SpecClause clause) -> String
       def debug: () -> String
     end
 

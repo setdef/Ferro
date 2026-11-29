@@ -14,6 +14,7 @@ module Ferro
       def value_names=: (Array[String] value) -> Array[String]
       def usage: () -> String
       def usage=: (String value) -> String
+      def self.usage: (SpecArg arg) -> String
       def help: () -> String?
       def help=: (String? value) -> String?
       def help_long: () -> String?

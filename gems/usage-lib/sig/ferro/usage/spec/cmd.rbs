@@ -10,6 +10,7 @@ module Ferro
       def full_cmd=: (Array[String] value) -> Array[String]
       def usage: () -> String
       def usage=: (String value) -> String
+      def self.usage: (SpecCommand command) -> String
       def subcommands: () -> Hash[String, SpecCommand]
       def subcommands=: (Hash[String, SpecCommand] value) -> Hash[String, SpecCommand]
       def args: () -> Array[SpecArg]

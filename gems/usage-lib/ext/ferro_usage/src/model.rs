@@ -801,6 +801,32 @@ fn mount_usage(ruby: &Ruby, rb_self: &RMount) -> Result<String, Error> {
     on(ruby, move || value.usage())
 }
 
+/// `SpecCommand::usage`, `SpecFlag::usage`, `SpecArg::usage` and
+/// `SpecClause::usage`, each computing the usage string from the value's
+/// other fields (`src/spec/cmd.rs:818`, `flag.rs:924`, `arg.rs:538`,
+/// `clause.rs:108`). A field of the same name takes the instance method's
+/// place, so each is a class method taking the receiver, as Rust's
+/// `SpecFlag::usage(&flag)` spells the call.
+fn command_usage(ruby: &Ruby, command: Value) -> Result<String, Error> {
+    let value = held::<RCommand>(command)?.0.get(ruby)?;
+    on(ruby, move || value.usage())
+}
+
+fn flag_usage(ruby: &Ruby, flag: Value) -> Result<String, Error> {
+    let value = held::<RFlag>(flag)?.0.get(ruby)?;
+    on(ruby, move || value.usage())
+}
+
+fn arg_usage(ruby: &Ruby, arg: Value) -> Result<String, Error> {
+    let value = held::<RArg>(arg)?.0.get(ruby)?;
+    on(ruby, move || value.usage())
+}
+
+fn clause_usage(ruby: &Ruby, clause: Value) -> Result<String, Error> {
+    let value = held::<RClause>(clause)?.0.get(ruby)?;
+    on(ruby, move || value.usage())
+}
+
 /// `SpecFlag::env_names` and `SpecArg::env_names`, as an Array for Ruby's
 /// Enumerator (`src/spec/flag.rs:340`, `src/spec/arg.rs:219`).
 fn flag_env_names(ruby: &Ruby, flag: Value) -> Result<Value, Error> {
@@ -1506,6 +1532,7 @@ fn init_command(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
             complete
         ]
     );
+    command.define_singleton_method("usage", function!(command_usage, 1))?;
     command.define_method("all_subcommands", method!(command_all_subcommands, 0))?;
     command.define_method("max_effect", method!(command_max_effect, 0))?;
 
@@ -1644,6 +1671,7 @@ fn init_flag(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
     );
     flag_writers(flag)?;
     flag.define_method("allow_hyphen_values", method!(flag_allow_hyphen_values, 0))?;
+    flag.define_singleton_method("usage", function!(flag_usage, 1))?;
     flag.define_method("to_s", method!(flag_to_s, 0))?;
     flag.define_method("==", method!(flag_eq, 1))?;
     flag.define_method("eql?", method!(flag_eq, 1))?;
@@ -1761,6 +1789,7 @@ fn init_arg(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
         ]
     );
     arg_writers(arg)?;
+    arg.define_singleton_method("usage", function!(arg_usage, 1))?;
     arg.define_method("to_s", method!(arg_to_s, 0))?;
     arg.define_method("==", method!(arg_eq, 1))?;
     arg.define_method("eql?", method!(arg_eq, 1))?;
@@ -1802,6 +1831,7 @@ fn init_the_rest(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
         RClause,
         [name, separator, flags, args, help, help_long, usage]
     );
+    clause.define_singleton_method("usage", function!(clause_usage, 1))?;
 
     let complete = class!(ruby, usage, "SpecComplete", RComplete, default);
     readers!(complete, RComplete, [name, type_]);
