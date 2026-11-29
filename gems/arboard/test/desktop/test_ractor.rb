@@ -85,4 +85,27 @@ class TestRactor < Minitest::Test
 
     assert_equal NOT_AVAILABLE, raised
   end
+
+  # arboard's Clipboard is Send but not Clone (src/lib.rs:510-516), so no
+  # Ractor can get a copy of an unfrozen one, and Ruby cannot move a typed
+  # data object: the send is refused, with Ruby 4.0's TypeError (the class
+  # has no allocator) or Ruby 4.1's Ractor::Error (the class has no Marshal
+  # hook to copy it with). Only a frozen clipboard crosses, as shared
+  # (plan 020, "Ractors on Ruby 4.1"). The script runs in a lambda, so its
+  # locals stay out of the binding every script shares, where another
+  # script's Ractor block would see them as outer variables.
+  def test_an_unfrozen_clipboard_is_refused_to_another_ractor
+    refusal = run_script(<<~RUBY)
+      -> do
+        clipboard = Ferro::Arboard::Clipboard.new
+        Ractor.new(clipboard) { |copy| copy }.value
+        nil
+      rescue TypeError, Ractor::Error => e
+        [e.class.name, e.message]
+      end.call
+    RUBY
+
+    refute_nil refusal, "the clipboard crossed to another Ractor"
+    assert_includes refusal.last, "Ferro::Arboard::Clipboard"
+  end
 end

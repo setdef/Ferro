@@ -51,4 +51,40 @@ class TestRactor < Minitest::Test
     assert_includes names.first, "level: Warning"
     assert_equal "report.csv", names.last
   end
+
+  # A builder holds only Ruby values, which Ruby copies itself, so an
+  # unfrozen one reaches another Ractor as its own copy on every Ruby, and
+  # changing the copy leaves the original alone. Each script runs in a
+  # lambda, so its locals stay out of the binding every script shares.
+  def test_an_unfrozen_builder_reaches_another_ractor_as_its_own_copy
+    titles = run_script(<<~RUBY)
+      -> do
+        original = Ferro::Rfd::FileDialog.new.set_title("original")
+        changed = Ractor.new(original) { |copy| copy.set_title("changed").debug[/title: Some\\("(\\w+)"\\)/, 1] }.value
+        [changed, original.debug[/title: Some\\("(\\w+)"\\)/, 1]]
+      end.call
+    RUBY
+
+    assert_equal %w[changed original], titles
+  end
+
+  # rfd's futures are Send but not Clone (src/backend.rs:63-67), so no
+  # Ractor can get a copy, and Ruby cannot move a typed data object: the
+  # send is refused, with Ruby 4.0's TypeError from Future#initialize_copy
+  # or Ruby 4.1's Ractor::Error, which has no hook to copy the native
+  # future with (plan 021, decision 9).
+  def test_an_unfrozen_future_is_refused_to_another_ractor
+    refusal = run_script(<<~RUBY)
+      -> do
+        future = Ferro::Rfd::FileHandle.new("/tmp/report.csv").read
+        Ractor.new(future) { |copy| copy }.value
+        nil
+      rescue TypeError, Ractor::Error => e
+        [e.class.name, e.message]
+      end.call
+    RUBY
+
+    refute_nil refusal, "the future crossed to another Ractor"
+    assert_includes refusal.last, "Future"
+  end
 end
