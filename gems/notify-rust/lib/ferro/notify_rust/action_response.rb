@@ -28,14 +28,19 @@ module Ferro
     # <tt>"default"</tt> when they clicked the notification itself; Closed
     # carries a CloseReason.
     #
+    # Each variant holds its field by position, as Rust's pattern
+    # <tt>ActionResponse::Custom(key)</tt> reaches it: +to_a+ gives it.
+    # notify-rust derives no +PartialEq+ for this type, so the variants'
+    # comparison by value is Ruby's, as for any Ruby value object.
+    #
     # Mirrors notify-rust's +ActionResponse+ (<tt>src/response.rs:104-116</tt>).
     #
     # === Example
     #
     #   Ferro::NotifyRust.handle_action(id) do |response|
     #     case response
-    #     in Ferro::NotifyRust::ActionResponse::Custom(key:) then puts "chose #{key}"
-    #     in Ferro::NotifyRust::ActionResponse::Closed(reason:) then puts "closed: #{reason.debug}"
+    #     in Ferro::NotifyRust::ActionResponse::Custom[key] then puts "chose #{key}"
+    #     in Ferro::NotifyRust::ActionResponse::Closed[reason] then puts "closed: #{reason.debug}"
     #     end
     #   end
     module ActionResponse
@@ -45,16 +50,19 @@ module Ferro
       # === Example
       #
       #   Ferro::NotifyRust::ActionResponse::Custom.new("default")
-      class Custom < Data.define(:key)
+      class Custom
         include TupleVariant
         include ActionResponse
 
-        ##
-        # :attr_reader: key
-        # The action's identifier, a String.
+        # Creates the variant from its field, by position.
+        #
+        # [key] String, the action's identifier.
+        def initialize(key)
+          hold(Field.string(key))
+        end
 
         private def to_native
-          [:Custom, key]
+          [:Custom, (_ = @fields).first]
         end
       end
 
@@ -63,16 +71,19 @@ module Ferro
       # === Example
       #
       #   Ferro::NotifyRust::ActionResponse::Closed.new(Ferro::NotifyRust::CloseReason::Expired)
-      class Closed < Data.define(:reason)
+      class Closed
         include TupleVariant
         include ActionResponse
 
-        ##
-        # :attr_reader: reason
-        # Why it closed, a CloseReason.
+        # Creates the variant from its field, by position.
+        #
+        # [reason] CloseReason, why it closed.
+        def initialize(reason)
+          hold(Field.of(CloseReason, reason))
+        end
 
         private def to_native
-          [:Closed, CloseReason.__send__(:tag_of, reason)]
+          [:Closed, CloseReason.__send__(:tag_of, (_ = @fields).first)]
         end
       end
 
@@ -84,7 +95,7 @@ module Ferro
       #
       # === Example
       #
-      #   Ferro::NotifyRust::ActionResponse.from("ok") # => #<data Ferro::NotifyRust::ActionResponse::Custom key="ok">
+      #   Ferro::NotifyRust::ActionResponse.from("ok").to_a # => ["ok"]
       def self.from(key)
         from_native(Native.action_response_from(NotifyRust.__send__(:string, key)))
       end

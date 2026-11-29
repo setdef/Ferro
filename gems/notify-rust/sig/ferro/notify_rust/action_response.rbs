@@ -4,28 +4,22 @@
 module Ferro
   module NotifyRust
     module ActionResponse : Object
-      class Custom < Data
+      class Custom
         include TupleVariant
         include ActionResponse
 
-        attr_reader key: String
-
-        def self.new: (String key) -> instance
-                    | (key: String) -> instance
+        def initialize: (String key) -> void
 
         private
 
         def to_native: () -> [:Custom, String]
       end
 
-      class Closed < Data
+      class Closed
         include TupleVariant
         include ActionResponse
 
-        attr_reader reason: CloseReason
-
-        def self.new: (CloseReason reason) -> instance
-                    | (reason: CloseReason) -> instance
+        def initialize: (CloseReason reason) -> void
 
         private
 

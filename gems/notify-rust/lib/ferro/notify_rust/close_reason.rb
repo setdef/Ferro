@@ -30,6 +30,10 @@ module Ferro
     # that timed out is Expired, and one the application hid is
     # CloseAction.
     #
+    # Other holds the platform's code by position, as Rust's
+    # <tt>CloseReason::Other(code)</tt> does: +to_a+ gives it, and
+    # <tt>in CloseReason::Other[code]</tt> matches it.
+    #
     # Mirrors notify-rust's +CloseReason+ (<tt>src/response.rs:8-34</tt>).
     #
     # === Examples
@@ -70,17 +74,20 @@ module Ferro
       #
       # === Example
       #
-      #   Ferro::NotifyRust::CloseReason.from(4) # => #<data Ferro::NotifyRust::CloseReason::Other raw_reason=4>
-      class Other < Data.define(:raw_reason)
+      #   Ferro::NotifyRust::CloseReason.from(4) # => Ferro::NotifyRust::CloseReason::Other.new(4)
+      class Other
         include TupleVariant
         include CloseReason
 
-        ##
-        # :attr_reader: raw_reason
-        # The platform's code, an Integer.
+        # Creates the variant from its field, by position.
+        #
+        # [raw_reason] Integer from 0 to <tt>2**32 - 1</tt>, the platform's code.
+        def initialize(raw_reason)
+          hold(Field.u32(raw_reason))
+        end
 
         private def to_native
-          raw_reason
+          (_ = @fields).first
         end
       end
 

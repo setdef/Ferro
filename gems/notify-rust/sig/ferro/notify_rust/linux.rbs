@@ -87,14 +87,11 @@ module Ferro
     end
 
     module Hint
-      class ImageData < Data
+      class ImageData
         include TupleVariant
         include Hint
 
-        attr_reader value: Image
-
-        def self.new: (Image value) -> instance
-                    | (value: Image) -> instance
+        def initialize: (Image value) -> void
       end
     end
 

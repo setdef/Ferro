@@ -42,11 +42,11 @@ class TestRactor < Minitest::Test
     built = run_script(<<~RUBY)
       Ractor.new do
         [Ferro::NotifyRust::Notification.new.summary("built").timeout(0).timeout.debug,
-          Ferro::NotifyRust::Timeout.from_str("42").value]
+          Ferro::NotifyRust::Timeout.from_str("42").to_a, Ractor.shareable?(Ferro::NotifyRust::Hint::Custom.new("k", "v"))]
       end.value
     RUBY
 
-    assert_equal ["Never", 42], built
+    assert_equal ["Never", [42], true], built
   end
 
   # A shared notification is frozen, so no Ractor can reset it by running

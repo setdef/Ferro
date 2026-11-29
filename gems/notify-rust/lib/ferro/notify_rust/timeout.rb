@@ -28,13 +28,18 @@ module Ferro
     # decides; Never, stay until the user closes it; or Milliseconds, expire
     # after that many. On macOS notify-rust ignores the timeout.
     #
+    # Milliseconds holds its count by position, as Rust's
+    # <tt>Timeout::Milliseconds(ms)</tt> does: +to_a+ gives it, and
+    # <tt>in Timeout::Milliseconds[ms]</tt> matches it. It compares by
+    # value, as notify-rust's derived +PartialEq+ does.
+    #
     # Mirrors notify-rust's +Timeout+ (<tt>src/timeout.rs:3-26</tt>).
     #
     # === Examples
     #
     #   Ferro::NotifyRust::Notification.new.summary("Saved").timeout(Ferro::NotifyRust::Timeout::Never)
     #
-    #   Ferro::NotifyRust::Timeout.from_str("42") # => #<data Ferro::NotifyRust::Timeout::Milliseconds value=42>
+    #   Ferro::NotifyRust::Timeout.from_str("42") # => Ferro::NotifyRust::Timeout::Milliseconds.new(42)
     #   Ferro::NotifyRust::Timeout.from(0)       # => Ferro::NotifyRust::Timeout::Never
     module Timeout
       # A timeout without data: Default or Never.
@@ -65,16 +70,19 @@ module Ferro
       # === Example
       #
       #   Ferro::NotifyRust::Timeout::Milliseconds.new(6000)
-      class Milliseconds < Data.define(:value)
+      class Milliseconds
         include TupleVariant
         include Timeout
 
-        ##
-        # :attr_reader: value
-        # The milliseconds, an Integer from 0 to <tt>2**32 - 1</tt>.
+        # Creates the variant from its field, by position.
+        #
+        # [value] Integer from 0 to <tt>2**32 - 1</tt>, the milliseconds.
+        def initialize(value)
+          hold(Field.u32(value))
+        end
 
         private def to_native
-          value
+          (_ = @fields).first
         end
       end
 
@@ -114,7 +122,7 @@ module Ferro
       # === Example
       #
       #   Ferro::NotifyRust::Timeout.from(-234) # => Ferro::NotifyRust::Timeout::Default
-      #   Ferro::NotifyRust::Timeout.from(1.5)  # => #<data Ferro::NotifyRust::Timeout::Milliseconds value=1500>
+      #   Ferro::NotifyRust::Timeout.from(1.5)  # => Ferro::NotifyRust::Timeout::Milliseconds.new(1500)
       def self.from(value)
         return from_native(Native.timeout_from_duration(_ = Float(value))) if value.is_a?(Numeric) && !value.is_a?(Integer)
 

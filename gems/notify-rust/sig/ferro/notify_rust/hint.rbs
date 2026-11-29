@@ -4,146 +4,104 @@
 module Ferro
   module NotifyRust
     module Hint : Object
-      class ActionIcons < Data
+      URGENCY: Module
+
+      class ActionIcons
         include TupleVariant
         include Hint
 
-        attr_reader value: bool
-
-        def self.new: (bool value) -> instance
-                    | (value: bool) -> instance
+        def initialize: (bool value) -> void
       end
 
-      class Category < Data
+      class Category
         include TupleVariant
         include Hint
 
-        attr_reader value: String
-
-        def self.new: (String value) -> instance
-                    | (value: String) -> instance
+        def initialize: (String value) -> void
       end
 
-      class DesktopEntry < Data
+      class DesktopEntry
         include TupleVariant
         include Hint
 
-        attr_reader value: String
-
-        def self.new: (String value) -> instance
-                    | (value: String) -> instance
+        def initialize: (String value) -> void
       end
 
-      class ImagePath < Data
+      class ImagePath
         include TupleVariant
         include Hint
 
-        attr_reader value: String
-
-        def self.new: (String value) -> instance
-                    | (value: String) -> instance
+        def initialize: (String value) -> void
       end
 
-      class Resident < Data
+      class Resident
         include TupleVariant
         include Hint
 
-        attr_reader value: bool
-
-        def self.new: (bool value) -> instance
-                    | (value: bool) -> instance
+        def initialize: (bool value) -> void
       end
 
-      class SoundFile < Data
+      class SoundFile
         include TupleVariant
         include Hint
 
-        attr_reader value: String
-
-        def self.new: (String value) -> instance
-                    | (value: String) -> instance
+        def initialize: (String value) -> void
       end
 
-      class SoundName < Data
+      class SoundName
         include TupleVariant
         include Hint
 
-        attr_reader value: String
-
-        def self.new: (String value) -> instance
-                    | (value: String) -> instance
+        def initialize: (String value) -> void
       end
 
-      class SuppressSound < Data
+      class SuppressSound
         include TupleVariant
         include Hint
 
-        attr_reader value: bool
-
-        def self.new: (bool value) -> instance
-                    | (value: bool) -> instance
+        def initialize: (bool value) -> void
       end
 
-      class Transient < Data
+      class Transient
         include TupleVariant
         include Hint
 
-        attr_reader value: bool
-
-        def self.new: (bool value) -> instance
-                    | (value: bool) -> instance
+        def initialize: (bool value) -> void
       end
 
-      class X < Data
+      class X
         include TupleVariant
         include Hint
 
-        attr_reader value: Integer
-
-        def self.new: (Integer value) -> instance
-                    | (value: Integer) -> instance
+        def initialize: (Integer value) -> void
       end
 
-      class Y < Data
+      class Y
         include TupleVariant
         include Hint
 
-        attr_reader value: Integer
-
-        def self.new: (Integer value) -> instance
-                    | (value: Integer) -> instance
+        def initialize: (Integer value) -> void
       end
 
-      class Urgency < Data
+      class Urgency
         include TupleVariant
         include Hint
 
-        attr_reader value: NotifyRust::Urgency
-
-        def self.new: (NotifyRust::Urgency value) -> instance
-                    | (value: NotifyRust::Urgency) -> instance
+        def initialize: (NotifyRust::Urgency value) -> void
       end
 
-      class Custom < Data
+      class Custom
         include TupleVariant
         include Hint
 
-        attr_reader key: String
-        attr_reader value: String
-
-        def self.new: (String key, String value) -> instance
-                    | (key: String, value: String) -> instance
+        def initialize: (String key, String value) -> void
       end
 
-      class CustomInt < Data
+      class CustomInt
         include TupleVariant
         include Hint
 
-        attr_reader key: String
-        attr_reader value: Integer
-
-        def self.new: (String key, Integer value) -> instance
-                    | (key: String, value: Integer) -> instance
+        def initialize: (String key, Integer value) -> void
       end
 
       class Unit

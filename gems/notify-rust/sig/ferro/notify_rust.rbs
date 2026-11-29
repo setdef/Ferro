@@ -21,6 +21,8 @@ module Ferro
       def self.timeout_from_duration: (Float seconds) -> timeout_tag
       def self.timeout_from_str: (String string) -> timeout_tag
       def self.timeout_to_i32: (timeout_tag tag) -> Integer
+      def self.i32: (Integer value) -> Integer
+      def self.u32: (Integer value) -> Integer
       def self.close_reason_from: (Integer raw_reason) -> close_reason_tag
       def self.notification_response_from: (String key) -> response_tag
       def self.action_response_from: (String key) -> action_response_tag

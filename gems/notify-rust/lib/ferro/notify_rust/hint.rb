@@ -30,10 +30,15 @@ module Ferro
     #
     # Each variant is a value class that includes this module: build one
     # and pass it to Notification#hint (Linux). Invalid, the one without
-    # data, is a constant. Hints compare by value, as notify-rust's derive
-    # +PartialEq+ and +Hash+ do, so a notification holds each one once.
-    # ImageData exists only on Linux, where notify-rust's +images+ feature
-    # builds it.
+    # data, is a constant. A variant's fields have no names in notify-rust,
+    # so +new+ takes them by position and +to_a+ gives them back, as
+    # Rust's pattern <tt>Hint::Custom(key, value)</tt> reaches them:
+    # <tt>in Hint::Custom[key, value]</tt>. +new+ refuses a field of the
+    # wrong type with +TypeError+, and an integer outside +i32+ with
+    # +RangeError+, as Rust's type checker would refuse it. Hints compare
+    # by value, as notify-rust's derive +PartialEq+ and +Hash+ do, so a
+    # notification holds each one once. ImageData exists only on Linux,
+    # where notify-rust's +images+ feature builds it.
     #
     # Mirrors notify-rust's +Hint+ (<tt>src/hints.rs:28-95</tt>).
     #
@@ -45,21 +50,31 @@ module Ferro
     #     .hint(Ferro::NotifyRust::Hint::Resident.new(true))
     #     .show
     #
-    #   Ferro::NotifyRust::Hint.from_key_val("x", "12") # => #<data Ferro::NotifyRust::Hint::X value=12>
+    #   Ferro::NotifyRust::Hint.from_key_val("x", "12") # => Ferro::NotifyRust::Hint::X.new(12)
+    #   Ferro::NotifyRust::Hint::Custom.new("x-dunst-stack-tag", "volume") => Ferro::NotifyRust::Hint::Custom[tag, _]
+    #   tag # => "x-dunst-stack-tag"
     module Hint
+      # Urgency, the type Hint::Urgency holds, kept before macOS deprecates
+      # its constant (apple.rb), so checking a field never warns.
+      URGENCY = NotifyRust::Urgency
+      private_constant :URGENCY
+
       # If true, the server may interpret action identifiers as named icons
       # and display those.
       #
       # === Example
       #
       #   Ferro::NotifyRust::Hint::ActionIcons.new(true)
-      class ActionIcons < Data.define(:value)
+      class ActionIcons
         include TupleVariant
         include Hint
 
-        ##
-        # :attr_reader: value
-        # +true+ or +false+.
+        # Creates the variant from its field, by position.
+        #
+        # [value] +true+ or +false+; anything else raises +TypeError+.
+        def initialize(value)
+          hold(Field.bool(value))
+        end
       end
 
       # The notification's category, such as <tt>"email"</tt>; the
@@ -68,13 +83,16 @@ module Ferro
       # === Example
       #
       #   Ferro::NotifyRust::Hint::Category.new("email")
-      class Category < Data.define(:value)
+      class Category
         include TupleVariant
         include Hint
 
-        ##
-        # :attr_reader: value
-        # The category, a String.
+        # Creates the variant from its field, by position.
+        #
+        # [value] String, the category.
+        def initialize(value)
+          hold(Field.string(value))
+        end
       end
 
       # The name of the desktop entry representing the calling application.
@@ -84,13 +102,16 @@ module Ferro
       # === Example
       #
       #   Ferro::NotifyRust::Hint::DesktopEntry.new("firefox")
-      class DesktopEntry < Data.define(:value)
+      class DesktopEntry
         include TupleVariant
         include Hint
 
-        ##
-        # :attr_reader: value
-        # The entry's name, a String.
+        # Creates the variant from its field, by position.
+        #
+        # [value] String, the desktop entry's name.
+        def initialize(value)
+          hold(Field.string(value))
+        end
       end
 
       # Display the image at this path.
@@ -98,13 +119,16 @@ module Ferro
       # === Example
       #
       #   Ferro::NotifyRust::Hint::ImagePath.new("/usr/share/icons/hicolor/48x48/apps/firefox.png")
-      class ImagePath < Data.define(:value)
+      class ImagePath
         include TupleVariant
         include Hint
 
-        ##
-        # :attr_reader: value
-        # The path or URI, a String.
+        # Creates the variant from its field, by position.
+        #
+        # [value] String, the path or URI.
+        def initialize(value)
+          hold(Field.string(value))
+        end
       end
 
       # Keep the notification after an action is invoked. This does not
@@ -113,13 +137,16 @@ module Ferro
       # === Example
       #
       #   Ferro::NotifyRust::Hint::Resident.new(true)
-      class Resident < Data.define(:value)
+      class Resident
         include TupleVariant
         include Hint
 
-        ##
-        # :attr_reader: value
-        # +true+ or +false+.
+        # Creates the variant from its field, by position.
+        #
+        # [value] +true+ or +false+; anything else raises +TypeError+.
+        def initialize(value)
+          hold(Field.bool(value))
+        end
       end
 
       # Play the sound at this path.
@@ -127,13 +154,16 @@ module Ferro
       # === Example
       #
       #   Ferro::NotifyRust::Hint::SoundFile.new("/usr/share/sounds/freedesktop/stereo/message.oga")
-      class SoundFile < Data.define(:value)
+      class SoundFile
         include TupleVariant
         include Hint
 
-        ##
-        # :attr_reader: value
-        # The path, a String.
+        # Creates the variant from its field, by position.
+        #
+        # [value] String, the path.
+        def initialize(value)
+          hold(Field.string(value))
+        end
       end
 
       # A themeable named sound from the freedesktop.org sound naming
@@ -144,13 +174,16 @@ module Ferro
       # === Example
       #
       #   Ferro::NotifyRust::Hint::SoundName.new("message-new-instant")
-      class SoundName < Data.define(:value)
+      class SoundName
         include TupleVariant
         include Hint
 
-        ##
-        # :attr_reader: value
-        # The sound's name, a String.
+        # Creates the variant from its field, by position.
+        #
+        # [value] String, the sound's name.
+        def initialize(value)
+          hold(Field.string(value))
+        end
       end
 
       # Suppress the notification sound.
@@ -158,13 +191,16 @@ module Ferro
       # === Example
       #
       #   Ferro::NotifyRust::Hint::SuppressSound.new(true)
-      class SuppressSound < Data.define(:value)
+      class SuppressSound
         include TupleVariant
         include Hint
 
-        ##
-        # :attr_reader: value
-        # +true+ or +false+.
+        # Creates the variant from its field, by position.
+        #
+        # [value] +true+ or +false+; anything else raises +TypeError+.
+        def initialize(value)
+          hold(Field.bool(value))
+        end
       end
 
       # When set, the server treats the notification as transient and
@@ -173,13 +209,16 @@ module Ferro
       # === Example
       #
       #   Ferro::NotifyRust::Hint::Transient.new(true)
-      class Transient < Data.define(:value)
+      class Transient
         include TupleVariant
         include Hint
 
-        ##
-        # :attr_reader: value
-        # +true+ or +false+.
+        # Creates the variant from its field, by position.
+        #
+        # [value] +true+ or +false+; anything else raises +TypeError+.
+        def initialize(value)
+          hold(Field.bool(value))
+        end
       end
 
       # Lets the notification point to a certain x position on the screen.
@@ -188,13 +227,16 @@ module Ferro
       # === Example
       #
       #   Ferro::NotifyRust::Hint::X.new(100)
-      class X < Data.define(:value)
+      class X
         include TupleVariant
         include Hint
 
-        ##
-        # :attr_reader: value
-        # The position, an Integer within a 32-bit signed range.
+        # Creates the variant from its field, by position.
+        #
+        # [value] Integer within a 32-bit signed range, the position.
+        def initialize(value)
+          hold(Field.i32(value))
+        end
       end
 
       # Lets the notification point to a certain y position on the screen.
@@ -203,13 +245,16 @@ module Ferro
       # === Example
       #
       #   Ferro::NotifyRust::Hint::Y.new(100)
-      class Y < Data.define(:value)
+      class Y
         include TupleVariant
         include Hint
 
-        ##
-        # :attr_reader: value
-        # The position, an Integer within a 32-bit signed range.
+        # Creates the variant from its field, by position.
+        #
+        # [value] Integer within a 32-bit signed range, the position.
+        def initialize(value)
+          hold(Field.i32(value))
+        end
       end
 
       # The notification's Urgency: Low, Normal, or Critical.
@@ -217,13 +262,16 @@ module Ferro
       # === Example
       #
       #   Ferro::NotifyRust::Hint::Urgency.new(Ferro::NotifyRust::Urgency::Critical)
-      class Urgency < Data.define(:value)
+      class Urgency
         include TupleVariant
         include Hint
 
-        ##
-        # :attr_reader: value
-        # The urgency, an Ferro::NotifyRust::Urgency.
+        # Creates the variant from its field, by position.
+        #
+        # [value] Ferro::NotifyRust::Urgency.
+        def initialize(value)
+          hold(Field.of(URGENCY, value))
+        end
       end
 
       # A hint of your own with a text value, when you need to pass
@@ -233,17 +281,17 @@ module Ferro
       # === Example
       #
       #   Ferro::NotifyRust::Hint::Custom.new("x-canonical-private-synchronous", "volume")
-      class Custom < Data.define(:key, :value)
+      class Custom
         include TupleVariant
         include Hint
 
-        ##
-        # :attr_reader: key
-        # The hint's name, a String.
-
-        ##
-        # :attr_reader: value
-        # The hint's value, a String.
+        # Creates the variant from its fields, by position.
+        #
+        # [key] String, the hint's name.
+        # [value] String, its value.
+        def initialize(key, value)
+          hold(Field.string(key), Field.string(value))
+        end
       end
 
       # A hint of your own with an integer value. A notification keeps one
@@ -252,17 +300,17 @@ module Ferro
       # === Example
       #
       #   Ferro::NotifyRust::Hint::CustomInt.new("value", 42)
-      class CustomInt < Data.define(:key, :value)
+      class CustomInt
         include TupleVariant
         include Hint
 
-        ##
-        # :attr_reader: key
-        # The hint's name, a String.
-
-        ##
-        # :attr_reader: value
-        # The hint's value, an Integer within a 32-bit signed range.
+        # Creates the variant from its fields, by position.
+        #
+        # [key] String, the hint's name.
+        # [value] Integer within a 32-bit signed range, its value.
+        def initialize(key, value)
+          hold(Field.string(key), Field.i32(value))
+        end
       end
 
       # The hint without data.
@@ -300,7 +348,7 @@ module Ferro
       #
       # === Example
       #
-      #   Ferro::NotifyRust::Hint.from_key_val("resident", "true") # => #<data Ferro::NotifyRust::Hint::Resident value=true>
+      #   Ferro::NotifyRust::Hint.from_key_val("resident", "true") # => Ferro::NotifyRust::Hint::Resident.new(true)
       def self.from_key_val(name, value)
         from_native(Native.hint_from_key_val(NotifyRust.__send__(:string, name), NotifyRust.__send__(:string, value)))
       end
@@ -310,8 +358,7 @@ module Ferro
         name, *values = tag
         return Invalid if name == :Invalid
         if name == :Urgency
-          urgency = NotifyRust.const_get(:Urgency, false)
-          return Hint::Urgency.new(urgency.__send__(:from_native, values.first))
+          return Hint::Urgency.new((_ = URGENCY).__send__(:from_native, values.first))
         end
 
         const_get(String(name), false).new(*values.map(&:freeze))
@@ -367,9 +414,7 @@ module Ferro
       # fields, with an Urgency as its name.
       private def to_native
         name = self.class.name.split("::").last.to_sym
-        # An Urgency answers its own to_native; on macOS, naming the
-        # deprecated constant here would warn.
-        values = __send__(:to_h).values.map { |value| value.respond_to?(:to_native, true) ? value.__send__(:to_native) : value }
+        values = (_ = self).deconstruct.map { |value| value.is_a?(URGENCY) ? (_ = value).__send__(:to_native) : value }
         [name, *values]
       end
     end

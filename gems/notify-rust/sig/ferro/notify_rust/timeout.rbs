@@ -19,14 +19,11 @@ module Ferro
       Default: Unit
       Never: Unit
 
-      class Milliseconds < Data
+      class Milliseconds
         include TupleVariant
         include Timeout
 
-        attr_reader value: Integer
-
-        def self.new: (Integer value) -> instance
-                    | (value: Integer) -> instance
+        def initialize: (Integer value) -> void
 
         private
 

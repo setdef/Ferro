@@ -29,29 +29,36 @@ module Ferro
     # not build, so Notification#id takes an Integer everywhere; this type
     # is here because notify-rust exports it on every platform.
     #
+    # Each variant holds its identifier by position, as Rust's pattern
+    # <tt>NotificationId::Xdg(id)</tt> reaches it: +to_a+ gives it, and
+    # <tt>in NotificationId::Xdg[id]</tt> matches it.
+    #
     # Mirrors notify-rust's +NotificationId+
     # (<tt>src/notification_id.rs:19-26</tt>).
     #
     # === Example
     #
-    #   Ferro::NotifyRust::NotificationId.from(42)              # => #<data Ferro::NotifyRust::NotificationId::Xdg value=42>
-    #   Ferro::NotifyRust::NotificationId.from("my-app.status") # => #<data Ferro::NotifyRust::NotificationId::Mac value="my-app.status">
+    #   Ferro::NotifyRust::NotificationId.from(42)              # => Ferro::NotifyRust::NotificationId::Xdg.new(42)
+    #   Ferro::NotifyRust::NotificationId.from("my-app.status") # => Ferro::NotifyRust::NotificationId::Mac.new("my-app.status")
     module NotificationId
       # An XDG / D-Bus numeric identifier (Linux, BSD).
       #
       # === Example
       #
       #   Ferro::NotifyRust::NotificationId::Xdg.new(42)
-      class Xdg < Data.define(:value)
+      class Xdg
         include TupleVariant
         include NotificationId
 
-        ##
-        # :attr_reader: value
-        # The identifier, an Integer from 0 to <tt>2**32 - 1</tt>.
+        # Creates the variant from its field, by position.
+        #
+        # [value] Integer from 0 to <tt>2**32 - 1</tt>, the identifier.
+        def initialize(value)
+          hold(Field.u32(value))
+        end
 
         private def to_native
-          [:Xdg, value]
+          [:Xdg, (_ = @fields).first]
         end
       end
 
@@ -60,16 +67,19 @@ module Ferro
       # === Example
       #
       #   Ferro::NotifyRust::NotificationId::Mac.new("my-app.status")
-      class Mac < Data.define(:value)
+      class Mac
         include TupleVariant
         include NotificationId
 
-        ##
-        # :attr_reader: value
-        # The identifier, a String.
+        # Creates the variant from its field, by position.
+        #
+        # [value] String, the identifier.
+        def initialize(value)
+          hold(Field.string(value))
+        end
 
         private def to_native
-          [:Mac, value]
+          [:Mac, (_ = @fields).first]
         end
       end
 
@@ -80,7 +90,7 @@ module Ferro
       #
       # === Example
       #
-      #   Ferro::NotifyRust::NotificationId.from(7) # => #<data Ferro::NotifyRust::NotificationId::Xdg value=7>
+      #   Ferro::NotifyRust::NotificationId.from(7).to_a # => [7]
       def self.from(value)
         name, id = Native.notification_id_from(value)
         (name == :Xdg) ? Xdg.new(Integer(id)) : Mac.new(String(id))

@@ -401,6 +401,24 @@ pub fn notification_id_debug(ruby: &Ruby, tag: RArray) -> Result<String, Error> 
     Ok(format!("{id:?}"))
 }
 
+/// `Native.i32`: `value` as an `i32` field of one of notify-rust's tuple
+/// variants holds it (`Hint::X`, `Y`, `CustomInt`, `src/hints.rs:78-91`).
+/// magnus converts the argument, raising `TypeError` or `RangeError` where
+/// Rust's type checker would refuse it, so the Ruby variant holds what
+/// Rust would (plan 023, decision 4).
+#[must_use]
+pub const fn i32(value: i32) -> i32 {
+    value
+}
+
+/// `Native.u32`: `value` as a `u32` field holds it
+/// (`Timeout::Milliseconds`, `NotificationId::Xdg`, `CloseReason::Other`),
+/// as `i32` does for an `i32`.
+#[must_use]
+pub const fn u32(value: u32) -> u32 {
+    value
+}
+
 /// `Native.server_information_debug`: the crate root's `ServerInformation`
 /// (`src/lib.rs:246-257`), built from its four fields. On Linux,
 /// `get_server_information` returns the XDG module's copy,

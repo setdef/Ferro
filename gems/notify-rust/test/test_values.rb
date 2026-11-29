@@ -73,19 +73,38 @@ class TestValues < Minitest::Test
 ].map(&:debug)
   end
 
-  def test_a_value_notify_rust_could_not_hold_has_no_debug
-    assert_raises(TypeError) { NotifyRust::NotificationResponse::Action.new(:ok).debug }
-    assert_raises(TypeError) { NotifyRust::Hint::Category.new(nil).debug }
-    assert_raises(RangeError) { NotifyRust::CloseReason::Other.new(-1).debug }
-    assert_raises(RangeError) { NotifyRust::Timeout::Milliseconds.new(2 ** 32).debug }
+  # A variant refuses, where it is built, a field Rust's type checker
+  # would refuse, and holds what Rust would: magnus converts an integer
+  # field to its Rust type, as it converts any argument.
+  def test_a_variant_refuses_a_field_rust_would_refuse
+    close = NotifyRust::CloseReason
+    hint = NotifyRust::Hint
+
+    assert_raises(TypeError) { NotifyRust::NotificationResponse::Action.new(:ok) }
+    assert_raises(TypeError) { hint::Category.new(nil) }
+    assert_equal "no implicit conversion of String into true or false",
+      assert_raises(TypeError) { hint::Resident.new("yes") }.message
+    assert_raises(TypeError) { hint::Custom.new("k", 1) }
+    assert_raises(TypeError) { hint::CustomInt.new("k", "1") }
+    assert_equal "no implicit conversion of Symbol into Ferro::NotifyRust::Urgency",
+      assert_raises(TypeError) { hint::Urgency.new(:Low) }.message
+    assert_raises(TypeError) { NotifyRust::NotificationResponse::Closed.new(:Expired) }
+    assert_raises(TypeError) { NotifyRust::ActionResponse::Closed.new(nil) }
+    assert_raises(RangeError) { close::Other.new(-1) }
+    assert_raises(RangeError) { NotifyRust::Timeout::Milliseconds.new(2 ** 32) }
+    assert_raises(RangeError) { hint::X.new(2 ** 31) }
+    assert_raises(RangeError) { NotifyRust::NotificationId::Xdg.new(-1) }
+    assert_equal [1], hint::X.new(1.5).to_a
+    assert_equal "X(1)", hint::X.new(1.5).debug
   end
 
   def test_inspect_stays_rubys
     assert_match(/\A#<Ferro::NotifyRust::Urgency:0x\h+ @name=:Low>\z/, urgency::Low.inspect)
     assert_match(/\A#<Ferro::NotifyRust::CloseReason::Unit:0x\h+ @name=:Expired>\z/, NotifyRust::CloseReason::Expired.inspect)
-    assert_equal "#<data Ferro::NotifyRust::Timeout::Milliseconds value=6000>",
-      NotifyRust::Timeout::Milliseconds.new(6000).inspect
-    assert_equal '#<data Ferro::NotifyRust::Hint::Category value="email">', NotifyRust::Hint::Category.new("email").inspect
+    assert_match(/\A#<Ferro::NotifyRust::Timeout::Milliseconds:0x\h+ @fields=\[6000\]>\z/,
+      NotifyRust::Timeout::Milliseconds.new(6000).inspect)
+    assert_match(/\A#<Ferro::NotifyRust::Hint::Category:0x\h+ @fields=\["email"\]>\z/,
+      NotifyRust::Hint::Category.new("email").inspect)
   end
 
   # Rust reads a tuple variant by position
@@ -108,10 +127,27 @@ class TestValues < Minitest::Test
       NotifyRust::ActionResponse::Custom.new("clicked_a") => ["clicked_a"],
       NotifyRust::ActionResponse::Closed.new(close::Dismissed) => [close::Dismissed],
       NotifyRust::NotificationId::Xdg.new(42) => [42],
+      NotifyRust::NotificationId::Mac.new("my-app.status") => ["my-app.status"],
+      NotifyRust::NotificationResponse::Reply.new("On my way") => ["On my way"],
     }.each do |variant, fields|
       assert_equal fields, variant.to_a, variant.inspect
       assert_equal variant.deconstruct, variant.to_a
+      assert_predicate variant, :frozen?
+      assert_predicate variant.to_a, :frozen?
+      assert_equal variant, variant.dup
+      assert_predicate variant.dup, :frozen?
+      assert_predicate variant.clone, :frozen?
+      copy = Marshal.load(Marshal.dump(variant))
+      # A unit value (Urgency::Critical) loads as a copy, not the constant.
+      assert_equal variant.to_a.map(&:class), copy.to_a.map(&:class), variant.inspect
+      assert_equal variant, copy, variant.inspect unless variant.to_a.any? { |field| field.is_a?(NotifyRust::CloseReason) || field.is_a?(urgency) }
+      assert_predicate copy, :frozen?
+      # notify-rust names no field, so no reader, keyword, or Hash names one.
+      %i[value key text reason raw_reason to_h with members deconstruct_keys].each do |name|
+        refute_respond_to variant, name, variant.inspect
+      end
     end
+    assert_raises(TypeError) { NotifyRust::Timeout::Milliseconds.new(value: 6000) }
 
     case NotifyRust::Timeout::Milliseconds.new(6000)
     in NotifyRust::Timeout::Milliseconds[milliseconds] then assert_equal 6000, milliseconds
@@ -223,7 +259,8 @@ class TestValues < Minitest::Test
     closed = NotifyRust::NotificationResponse::Closed.new(NotifyRust::CloseReason::Dismissed)
 
     refute closed.is_default_action
-    assert_equal NotifyRust::CloseReason::Dismissed, closed.reason
+    closed => NotifyRust::NotificationResponse::Closed[reason]
+    assert_equal NotifyRust::CloseReason::Dismissed, reason
   end
 
   def test_action_response_from_a_key_is_custom
@@ -279,7 +316,12 @@ class TestValues < Minitest::Test
   def test_hints_compare_by_value
     assert_equal NotifyRust::Hint::Category.new("email"), NotifyRust::Hint::Category.new("email")
     refute_equal NotifyRust::Hint::Category.new("email"), NotifyRust::Hint::DesktopEntry.new("email")
+    refute_equal NotifyRust::Hint::Custom.new("k", "v"), NotifyRust::Hint::Custom.new("k", "w")
     assert_equal 1, [NotifyRust::Hint::Resident.new(true), NotifyRust::Hint::Resident.new(true)].uniq.size
+    assert_equal NotifyRust::Hint::X.new(1).hash, NotifyRust::Hint::X.new(1).hash
+    assert NotifyRust::Hint::X.new(1).eql?(NotifyRust::Hint::X.new(1))
+    refute NotifyRust::Hint::X.new(1).eql?(NotifyRust::Hint::Y.new(1))
+    assert_equal({ NotifyRust::Hint::X.new(1) => :x }, { NotifyRust::Hint::X.new(1) => :x })
   end
 
   def test_server_information_holds_four_strings

@@ -32,6 +32,10 @@ module Ferro
     # typed (only notify-rust's macOS backends produce it), or Closed with
     # a CloseReason.
     #
+    # Each variant with data holds it by position, as Rust's pattern
+    # <tt>NotificationResponse::Action(key)</tt> reaches it: +to_a+ gives
+    # it, and <tt>in NotificationResponse::Action[key]</tt> matches it.
+    #
     # Mirrors notify-rust's +NotificationResponse+
     # (<tt>src/response.rs:47-90</tt>).
     #
@@ -40,9 +44,9 @@ module Ferro
     #   handle.wait_for_response do |response|
     #     case response
     #     in Ferro::NotifyRust::NotificationResponse::Default then puts "body clicked"
-    #     in Ferro::NotifyRust::NotificationResponse::Action(key:) then puts "button '#{key}' clicked"
-    #     in Ferro::NotifyRust::NotificationResponse::Reply(text:) then puts "user replied: #{text}"
-    #     in Ferro::NotifyRust::NotificationResponse::Closed(reason:) then puts "closed: #{reason.debug}"
+    #     in Ferro::NotifyRust::NotificationResponse::Action[key] then puts "button '#{key}' clicked"
+    #     in Ferro::NotifyRust::NotificationResponse::Reply[text] then puts "user replied: #{text}"
+    #     in Ferro::NotifyRust::NotificationResponse::Closed[reason] then puts "closed: #{reason.debug}"
     #     end
     #   end
     module NotificationResponse
@@ -74,17 +78,19 @@ module Ferro
       # === Example
       #
       #   Ferro::NotifyRust::NotificationResponse::Action.new("reply")
-      class Action < Data.define(:key)
+      class Action
         include TupleVariant
         include NotificationResponse
 
-        ##
-        # :attr_reader: key
-        # The action's identifier, a String: what you passed
-        # Notification#action first.
+        # Creates the variant from its field, by position.
+        #
+        # [key] String, the action's identifier: what you passed Notification#action first.
+        def initialize(key)
+          hold(Field.string(key))
+        end
 
         private def to_native
-          [:Action, key]
+          [:Action, (_ = @fields).first]
         end
       end
 
@@ -94,16 +100,19 @@ module Ferro
       # === Example
       #
       #   Ferro::NotifyRust::NotificationResponse::Reply.new("On my way")
-      class Reply < Data.define(:text)
+      class Reply
         include TupleVariant
         include NotificationResponse
 
-        ##
-        # :attr_reader: text
-        # What the user typed, a String.
+        # Creates the variant from its field, by position.
+        #
+        # [text] String, what the user typed.
+        def initialize(text)
+          hold(Field.string(text))
+        end
 
         private def to_native
-          [:Reply, text]
+          [:Reply, (_ = @fields).first]
         end
       end
 
@@ -112,16 +121,19 @@ module Ferro
       # === Example
       #
       #   Ferro::NotifyRust::NotificationResponse::Closed.new(Ferro::NotifyRust::CloseReason::Dismissed)
-      class Closed < Data.define(:reason)
+      class Closed
         include TupleVariant
         include NotificationResponse
 
-        ##
-        # :attr_reader: reason
-        # Why it closed, a CloseReason.
+        # Creates the variant from its field, by position.
+        #
+        # [reason] CloseReason, why it closed.
+        def initialize(reason)
+          hold(Field.of(CloseReason, reason))
+        end
 
         private def to_native
-          [:Closed, CloseReason.__send__(:tag_of, reason)]
+          [:Closed, CloseReason.__send__(:tag_of, (_ = @fields).first)]
         end
       end
 
@@ -133,7 +145,7 @@ module Ferro
       #
       # === Example
       #
-      #   Ferro::NotifyRust::NotificationResponse.from("ok") # => #<data Ferro::NotifyRust::NotificationResponse::Action key="ok">
+      #   Ferro::NotifyRust::NotificationResponse.from("ok").to_a # => ["ok"]
       def self.from(key)
         from_native(Native.notification_response_from(NotifyRust.__send__(:string, key)))
       end

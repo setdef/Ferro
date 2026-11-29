@@ -241,7 +241,7 @@ class TestNotification < Minitest::Test
       hinted = notification.image(path).hints.first
 
       assert_equal NotifyRust::Hint::ImageData.new(image), hinted
-      assert_predicate hinted.value, :frozen?
+      assert_predicate hinted.to_a.first, :frozen?
       assert_equal "ImageData(#{image.debug})", hinted.debug
       assert_includes notification.image_data(image).hints, NotifyRust::Hint::ImageData.new(image)
     end

@@ -3,8 +3,29 @@
 
 module Ferro
   module NotifyRust
-    module TupleVariant : Data
-      def to_a: () -> Array[Object?]
+    module TupleVariant
+      @fields: Array[top]
+
+      def deconstruct: () -> Array[top]
+      def to_a: () -> Array[top]
+      def ==: (Object other) -> bool
+      def eql?: (Object other) -> bool
+      def hash: () -> Integer
+      def marshal_dump: () -> Array[top]
+      def marshal_load: (Array[top] fields) -> void
+
+      private
+
+      def hold: (*top fields) -> void
+      def initialize_copy: (self original) -> void
+    end
+
+    module Field
+      def self.string: (String value) -> String
+      def self.bool: (bool value) -> bool
+      def self.i32: (Integer value) -> Integer
+      def self.u32: (Integer value) -> Integer
+      def self.of: [T] (Module type, T value) -> T
     end
   end
 end

@@ -243,9 +243,9 @@ module Ferro
       # === Example
       #
       #   Ferro::NotifyRust::Notification.new.timeout(6000).timeout
-      #   # => #<data Ferro::NotifyRust::Timeout::Milliseconds value=6000>
+      #   # => Ferro::NotifyRust::Timeout::Milliseconds.new(6000)
       #   Ferro::NotifyRust::Notification.new.timeout(1.5).timeout
-      #   # => #<data Ferro::NotifyRust::Timeout::Milliseconds value=1500>
+      #   # => Ferro::NotifyRust::Timeout::Milliseconds.new(1500)
       def timeout(timeout = NONE)
         return Timeout.__send__(:from_native, __send__(:native_field, :timeout)) if NONE.equal?(timeout)
 

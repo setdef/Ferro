@@ -152,6 +152,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     )?;
     native.define_singleton_method("timeout_from_str", function!(values::timeout_from_str, 1))?;
     native.define_singleton_method("timeout_to_i32", function!(values::timeout_to_i32, 1))?;
+    native.define_singleton_method("i32", function!(values::i32, 1))?;
+    native.define_singleton_method("u32", function!(values::u32, 1))?;
     native.define_singleton_method("close_reason_from", function!(values::close_reason_from, 1))?;
     native.define_singleton_method(
         "notification_response_from",

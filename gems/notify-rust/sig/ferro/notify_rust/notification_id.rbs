@@ -4,28 +4,22 @@
 module Ferro
   module NotifyRust
     module NotificationId : Object
-      class Xdg < Data
+      class Xdg
         include TupleVariant
         include NotificationId
 
-        attr_reader value: Integer
-
-        def self.new: (Integer value) -> instance
-                    | (value: Integer) -> instance
+        def initialize: (Integer value) -> void
 
         private
 
         def to_native: () -> [:Xdg, Integer]
       end
 
-      class Mac < Data
+      class Mac
         include TupleVariant
         include NotificationId
 
-        attr_reader value: String
-
-        def self.new: (String value) -> instance
-                    | (value: String) -> instance
+        def initialize: (String value) -> void
 
         private
 

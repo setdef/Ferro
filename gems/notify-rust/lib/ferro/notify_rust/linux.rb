@@ -272,13 +272,16 @@ module Ferro
       # === Example
       #
       #   Ferro::NotifyRust::Hint::ImageData.new(Ferro::NotifyRust::Image.from_rgb(1, 1, "abc"))
-      class ImageData < Data.define(:value)
+      class ImageData
         include TupleVariant
         include Hint
 
-        ##
-        # :attr_reader: value
-        # The image, an Ferro::NotifyRust::Image.
+        # Creates the variant from its field, by position.
+        #
+        # [value] Ferro::NotifyRust::Image.
+        def initialize(value)
+          hold(Field.of(Image, value))
+        end
       end
     end
 
@@ -437,7 +440,7 @@ module Ferro
       # === Example
       #
       #   Ferro::NotifyRust::Notification.new.hint(Ferro::NotifyRust::Hint::Resident.new(true)).hints
-      #   # => #<Set: {#<data Ferro::NotifyRust::Hint::Resident value=true>}>
+      #   # => Set[Ferro::NotifyRust::Hint::Resident.new(true)]
       def hints
         Set.new(__send__(:native_field, :hints).map { |tag| Hint.__send__(:from_native, tag) })
       end

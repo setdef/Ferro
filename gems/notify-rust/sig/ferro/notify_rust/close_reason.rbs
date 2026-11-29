@@ -20,14 +20,11 @@ module Ferro
       Dismissed: Unit
       CloseAction: Unit
 
-      class Other < Data
+      class Other
         include TupleVariant
         include CloseReason
 
-        attr_reader raw_reason: Integer
-
-        def self.new: (Integer raw_reason) -> instance
-                    | (raw_reason: Integer) -> instance
+        def initialize: (Integer raw_reason) -> void
 
         private
 

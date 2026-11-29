@@ -18,42 +18,33 @@ module Ferro
 
       Default: Unit
 
-      class Action < Data
+      class Action
         include TupleVariant
         include NotificationResponse
 
-        attr_reader key: String
-
-        def self.new: (String key) -> instance
-                    | (key: String) -> instance
+        def initialize: (String key) -> void
 
         private
 
         def to_native: () -> [:Action, String]
       end
 
-      class Reply < Data
+      class Reply
         include TupleVariant
         include NotificationResponse
 
-        attr_reader text: String
-
-        def self.new: (String text) -> instance
-                    | (text: String) -> instance
+        def initialize: (String text) -> void
 
         private
 
         def to_native: () -> [:Reply, String]
       end
 
-      class Closed < Data
+      class Closed
         include TupleVariant
         include NotificationResponse
 
-        attr_reader reason: CloseReason
-
-        def self.new: (CloseReason reason) -> instance
-                    | (reason: CloseReason) -> instance
+        def initialize: (CloseReason reason) -> void
 
         private
 

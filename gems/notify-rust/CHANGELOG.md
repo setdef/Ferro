@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Binds notify-rust 4.19.0, which talks to D-Bus through zbus 6 on Linux; it bound 4.18.2. `Error::Zbus` carries zbus 6's messages.
+- **Breaking:** the variants that carry data (`Timeout::Milliseconds`, the `Hint` variants, `CloseReason::Other`, `NotificationResponse::Action`, `Reply`, and `Closed`, `ActionResponse::Custom` and `Closed`, `NotificationId::Xdg` and `Mac`) hold their fields by position, as notify-rust leaves them: `new` takes them positionally, and `to_a` and `deconstruct` give them back, so `in NotificationResponse::Action[key]` matches. The readers (`value`, `key`, `text`, `reason`, `raw_reason`), keyword construction, `to_h`, `with`, and hash patterns are gone.
+- **Breaking:** building a variant refuses a field Rust would refuse: a non-String text field, anything but `true` or `false` for a `bool`, an Integer outside the field's Rust type (`RangeError`), or another class where a `CloseReason`, `Urgency`, or `Image` goes, raises at `new` instead of when the value is used; an integer field holds the Integer Rust holds, so `Hint::X.new(1.5)` holds 1.
 - On macOS, `wait_for_action` and `wait_for_response` wait for the user's click on a notification with no buttons too, as notify-rust 4.19.0 does, where they returned once it was delivered.
 
 ## [0.1.0] - 2026-11-05
