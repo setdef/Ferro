@@ -9,104 +9,86 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 Desktop notifications for Ruby, through notify-rust 4.19.0.
 
-A program that finishes a long job, or hears about something the user
-cares about, should say so where the user looks: a notification in the
-corner of the screen. Each system has its own way to show one: the XDG
-notification server over D-Bus on Linux and the BSDs, the notification
-center on macOS, toasts on Windows. Ruby's standard library has none of
-them.
+A Ruby program that finishes a long job, or needs someone's attention,
+can print to a terminal nobody is watching. The desktop has a better
+place: the notification each system pops up in a corner of the screen.
+Each system shows it through a different API: the XDG notification
+server over D-Bus on Linux and the BSDs, the notification center on
+macOS, toasts on Windows. Ruby's standard library binds none of them.
 
 ferro-notify-rust binds notify-rust (https://github.com/hoodie/notify-rust)
-one to one. It keeps notify-rust's names and behavior. Where Rust has no
-Ruby meaning it translates, and it adds little: Ferro::NotifyRust::Future,
-which stands in for the Rust futures of Linux's async calls, and
-Ferro::NotifyRust::Builder, the setters a Notification shares with a Linux
-or Windows handle, as Rust's +Deref+ shares them. Use it to tell the user a
-build finished, ask them to approve something with an action button, or
-change a notification already on screen.
+one to one, and keeps notify-rust's names and behavior. Build a
+Notification with a summary, a body, an icon, and buttons, show it, and
+wait, if you like, for the button the person clicks. On Linux you can
+also update or close a notification you showed, and ask the server what
+it supports. Use it in a command-line tool that tells you when a build or
+a backup is done, or in a desktop app, to show the system's
+notifications.
 
-ferro-notify-rust binds notify-rust 4.19.0. The gem's version follows its
-own API; its +notify_rust_version+ metadata names the notify-rust release.
+The +libnotify+ gem (https://github.com/splattael/libnotify) binds
+libnotify through FFI, so it needs that C library, which Linux desktops
+have. terminal-notifier (https://github.com/julienXX/terminal-notifier)
+is a command-line tool that Ruby code can run, on macOS alone.
+ferro-notify-rust needs no C library or helper program at run time, and
+has one API on Linux, macOS, and Windows.
 
-== Install
+ferro-notify-rust binds notify-rust 4.19.0, and its
++notify_rust_version+ metadata is that version. The gem's version
+follows the gem's API, not notify-rust's version.
 
-Add the gem to your Gemfile, with a version, or let Bundler write the line:
+== A first example
 
 --
 SPDX-SnippetBegin
 SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
-++
-
-  gem "ferro-notify-rust", "~> 0.1"
-
-  # or, from the command line:
-  bundle add ferro-notify-rust --version "~> 0.1"
-
---
-SPDX-SnippetEnd
-++
-
-The gem needs Ruby 4.0 or newer. It compiles a Rust extension when it
-installs, so the machine that installs it needs:
-
-* Rust and Cargo, 1.89 or newer (the highest +rust-version+ among the
-  locked dependencies). On Windows, use Rust's
-  +x86_64-pc-windows-gnu+ toolchain, since RubyInstaller's Ruby is a MinGW
-  build and rb-sys refuses to build it with the MSVC target.
-* libclang, which rb-sys's bindgen reads Ruby's headers with
-  (<tt>libclang-dev</tt> on Debian and Ubuntu, +clang+ with the Xcode
-  command line tools on macOS, LLVM on Windows).
-
-The build runs <tt>cargo --locked</tt>, so it compiles exactly the
-dependency versions this gem was tested with. To build against newer ones
-anyway, set +RB_SYS_EXTRA_CARGO_ARGS+ (an empty string will do); it
-replaces <tt>--locked</tt>.
-
-Showing a notification needs more than the build does:
-
-[Linux and the BSDs] A D-Bus session bus and a notification server on it,
-                     which desktops run (GNOME Shell, Plasma, dunst, mako,
-                     and others). notify-rust talks to D-Bus through zbus,
-                     pure Rust, so no libdbus is linked at build time or
-                     run time. With no session bus or no server, +show+
-                     raises a Ferro::NotifyRust::Error.
-[macOS]              Nothing to install. A notification comes from the
-                     application notify-rust names, Finder unless you
-                     choose another (see below), so it follows that
-                     application's notification settings.
-[Windows]            Nothing to install. A toast needs an application's
-                     <tt>System.AppUserModel.ID</tt>. Without one,
-                     notify-rust uses PowerShell's, so the toast reports
-                     PowerShell as its origin. Pass your app's own with
-                     +app_id+.
-
-== Use
-
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
-SPDX-License-Identifier: MIT OR Apache-2.0
-SPDX-SnippetComment: Translated from notify-rust 4.19.0 src/lib.rs:15-26
 ++
 
   require "ferro/notify_rust"
 
   Ferro::NotifyRust::Notification.new
-    .summary("Firefox News")
-    .body("This will almost look like a real firefox notification.")
-    .icon("firefox")
-    .timeout(Ferro::NotifyRust::Timeout::Milliseconds.new(6000))
-    .show
+    .summary("Backup finished")
+    .body("1,204 files, 3.1 GB")
+    .action("default", "Open")
+    .action("later", "Remind me later")
+    .show do |handle|
+      handle.wait_for_action { |action| puts action }
+    end
 
 --
 SPDX-SnippetEnd
 ++
 
-Each setter returns the notification, so calls chain, and +show+ sends it.
-Without an argument, a method with a field of the same name returns it:
-+summary+ returns the summary. A failure raises a subclass of
-Ferro::NotifyRust::Error with notify-rust's message:
+The notification appears, and the program waits. It prints
+<tt>default</tt> when the person clicks the notification itself,
+<tt>later</tt> for that button, or <tt>__closed</tt> when the
+notification closes without either.
+
+== Compatibility
+
+[Ruby] 4.0 or newer, on Linux, macOS, and Windows, including Ruby 4.1's
+       development builds from RubyInstaller on Windows.
+[Linux and the BSDs] The XDG notification server, over the D-Bus session
+                     bus, through zbus, which needs no C library. Any
+                     desktop's server works (GNOME Shell's, KDE
+                     Plasma's, dunst, mako); which hints, actions, and
+                     timeouts it honors is the server's choice.
+[macOS] The notification center, through +NSUserNotificationCenter+.
+        Notifications come from Finder unless you name another
+        installed app (see macOS).
+[Windows] Toasts, through the Windows Runtime. Toasts come from
+          PowerShell unless you give an app's ID (see Windows).
+
+The gem compiles a Rust extension when it installs, and needs Rust 1.89
+or newer for that. There are no precompiled gems of it.
+
+== Install
+
+ferro-notify-rust is not on RubyGems.org, so
+<tt>gem install ferro-notify-rust</tt> and <tt>bundle add</tt> will not
+find it. Bundler installs it from its release tag in the Ferro
+repository. Add this line to your Gemfile, then run
+<tt>bundle install</tt>:
 
 --
 SPDX-SnippetBegin
@@ -114,39 +96,113 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  begin
-    Ferro::NotifyRust::Urgency.try_from("urgent")
-  rescue Ferro::NotifyRust::Error::Conversion => e
-    e.message # => "Conversion Error: invalid input \"urgent\""
-    e.debug   # => "Error { kind: Conversion(\"invalid input \\\"urgent\\\"\") }"
-  end
+  gem "ferro-notify-rust", git: "https://github.com/setdef/Ferro", tag: "ferro-notify-rust/v0.2.0",
+    glob: "gems/notify-rust/*.gemspec"
 
 --
 SPDX-SnippetEnd
 ++
 
-=== Actions
+https://github.com/setdef/Ferro/releases lists every release, each with
+its tag and its built source gem, with the gem's SHA-256, for a
+<tt>vendor/cache</tt> or <tt>gem install --local</tt>. Bundler needs the
++glob+, because the gemspec sits two folders down in the repository.
 
-+show+ returns a NotificationHandle, which can wait for the user. On Linux:
+The machine you install on needs:
+
+* Rust and Cargo, 1.89 or newer. On Windows, use Rust's
+  +x86_64-pc-windows-gnu+ toolchain: RubyInstaller's Ruby is a MinGW
+  build, and rb-sys refuses the MSVC target for it.
+* libclang, which rb-sys's bindgen reads Ruby's headers with
+  (<tt>libclang-dev</tt> on Debian and Ubuntu, +clang+ with the Xcode
+  command line tools on macOS, LLVM on Windows).
+
+The build runs <tt>cargo --locked</tt>, so it compiles exactly the
+dependency versions in the gem's Cargo.lock. To build against newer ones
+anyway, set +RB_SYS_EXTRA_CARGO_ARGS+ (an empty string will do); it
+replaces <tt>--locked</tt>.
+
+At run time, Linux needs a D-Bus session bus and a notification server
+on it, which every desktop runs; without them, +show+ raises
+Ferro::NotifyRust::Error::Zbus. macOS and Windows need nothing more.
+
+== Usage
+
+=== Building a notification
+
+Notification.new starts empty, with the running program's name as its
++appname+. Each setter returns the notification, so calls chain, and
++show+ sends a copy:
+
+[+summary+, +body+] The title line and the text. Many Linux servers
+                    render HTML markup in the body,
+                    such as <tt><b></tt>.
+[+icon+, +image_path+] An icon theme name or a path, and an image. macOS
+                       shows no icon of yours.
+[<tt>action(identifier, label)</tt>] A button. The identifier
+                                     <tt>"default"</tt> is the action of
+                                     clicking the notification itself.
+[+timeout+] How long it stays: Timeout::Default, Timeout::Never, an
+            Integer of milliseconds, or any other Numeric of seconds.
+            Servers may ignore it, and macOS does.
+[+sound_name+, +subtitle+, +appname+, +id+] As notify-rust's
+                                            documentation says, each on
+                                            the platforms that read it.
+
+Called with no argument, a method named for one of notify-rust's public
+fields (+summary+, +body+, +icon+, +appname+, +subtitle+, +timeout+,
++actions+) returns that field, and <tt>summary=</tt> and the other
+writers assign it, as Rust code may. A method a platform lacks is not
+defined there, so <tt>respond_to?</tt> answers.
 
 --
 SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
-SPDX-License-Identifier: MIT OR Apache-2.0
-SPDX-SnippetComment: Translated from notify-rust 4.19.0 src/lib.rs:46-62
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
 ++
 
-  Ferro::NotifyRust::Notification.new
-    .summary("click me")
-    .action("default", "default")
-    .action("clicked", "click here")
-    .hint(Ferro::NotifyRust::Hint::Resident.new(true))
-    .show
-    .wait_for_action do |action|
-      case action
-      when "default" then puts "you clicked \"default\""
-      when "clicked" then puts "that was correct"
-      when "__closed" then puts "the notification was closed" # a hard-coded keyword
+  done = Ferro::NotifyRust::Notification.new
+    .summary("Build failed")
+    .body("3 tests failed in test/test_parser.rb")
+    .icon("dialog-error")
+    .timeout(Ferro::NotifyRust::Timeout::Never)
+  done.summary # => "Build failed"
+  done.show
+
+--
+SPDX-SnippetEnd
+++
+
+=== Waiting for the person
+
++show+ returns a NotificationHandle, or, with a block, yields it and
+returns the block's value. A handle waits three ways, each once, since
+notify-rust's waits take the handle:
+
+[+wait_for_action+] Yields the identifier of the action, or
+                    <tt>"__closed"</tt>.
+[+wait_for_response+] Yields a NotificationResponse: +Default+,
+                      Action with the identifier, Reply with text the
+                      person typed (macOS), or Closed with a
+                      CloseReason.
+[+on_close+] Yields the CloseReason (Expired, Dismissed, CloseAction,
+             or Other) when the notification closes without an action.
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  Ferro::NotifyRust::Notification.new.summary("Deploy to production?")
+    .action("deploy", "Deploy").action("cancel", "Cancel")
+    .show do |handle|
+      handle.wait_for_response do |response|
+        case response
+        in Ferro::NotifyRust::NotificationResponse::Action["deploy"] then deploy
+        in Ferro::NotifyRust::NotificationResponse::Closed[reason] then puts "closed: #{reason.debug}"
+        else nil
+        end
       end
     end
 
@@ -154,32 +210,45 @@ SPDX-SnippetComment: Translated from notify-rust 4.19.0 src/lib.rs:46-62
 SPDX-SnippetEnd
 ++
 
-+wait_for_response+ yields a NotificationResponse instead, which tells a
-click, an action, and a close apart without keywords, and +on_close+ yields
-the CloseReason when the notification goes away. A handle can also +close+
-the notification, or change it and +update+ it in place.
+A variant that carries data holds it by position, as notify-rust's
+tuple variants do: +to_a+ gives it, and a pattern such as
+<tt>Action["deploy"]</tt> reads as Rust's does. After a wait, or at the
+end of +show+'s block, the handle is used up, as Rust drops it, and any
+call on it raises +IOError+, as a closed IO does.
 
-As in Rust, each wait, and +close+, takes the handle: afterwards any call
-on it raises +IOError+, as a closed IO does. So does a handle after the end
-of +show+'s block, which is its scope. On Linux, +wait_for_action_async+
-and +close_async+ borrow the handle instead, so one thread can wait while
-another closes.
-
-Every wait releases Ruby's global VM lock, so other threads keep running,
-and no call ever runs with the lock held. On Linux an interrupt (Ctrl-C,
-<tt>Thread#raise</tt>, +Timeout+) ends a wait; notify-rust offers no way
-to stop a wait on macOS or Windows, or +handle_action+, +update+,
+Every wait lets other Ruby threads run, and no call holds Ruby's global
+VM lock while it waits. On Linux an interrupt (Ctrl-C,
+<tt>Thread#raise</tt>, +Timeout+) ends a wait. notify-rust offers no way
+to stop a wait on macOS or Windows, or +update+, +handle_action+,
 +get_capabilities+, and +get_server_information+ on Linux, so there the
-interrupt takes effect when the user answers or the call returns, and
-discards what the call returned. zbus sets no timeout on a D-Bus call, so
-a server that never answers blocks those Linux calls for good, as it does
+interrupt takes effect once the person answers or the call returns, and
+discards what it returned. zbus sets no timeout on a D-Bus call, so a
+Linux server that never answers blocks those calls for good, as it does
 in Rust.
 
-=== macOS
+=== Linux
 
-On macOS, notify-rust sends a notification when its handle drops, unless
-one of the handle's waits sends it and waits first. Ruby has no moment when
-an object drops, so +show+ decides:
+On Linux the handle does more, since the XDG server keeps each
+notification by its id:
+
+* Every Notification setter works on the handle too, and
+  NotificationHandle#update shows the change in place, as notify-rust's
+  +Deref+ does; +id+ is the server's id for the notification.
+* +close+ closes it, and +close_async+, +wait_for_action_async+, and
+  Notification#show_async return a Future, whose +value+ runs the work
+  and answers once. The two async methods borrow the handle, so one
+  thread can wait while another closes. A setter or +update+ on another
+  thread meanwhile waits for them, as with a Mutex, where Rust would
+  refuse to compile it.
+* NotifyRust.handle_action waits for the server's action signal for an
+  id, and yields an ActionResponse.
+* Notification#hint adds a Hint (a category, a sound, a position,
+  Resident, Transient, or a custom one), and +urgency+ sets an
+  Urgency. +image+ and +image_data+ attach an Image, from a file or from
+  pixels.
+* NotifyRust.get_capabilities and NotifyRust.get_server_information ask
+  the server what it supports; SPEC_VERSION is notify-rust's reading of
+  the server's specification version.
 
 --
 SPDX-SnippetBegin
@@ -187,36 +256,62 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  # On macOS, without a block, the notification is sent at once, and the
-  # handle show returns is used up. On Linux and Windows it stays usable.
-  Ferro::NotifyRust::Notification.new.summary("Done").show
+  handle = Ferro::NotifyRust::Notification.new.summary("Copying").body("0%")
+    .hint(Ferro::NotifyRust::Hint::Resident.new(true))
+    .show
+  (1..10).each do |step|
+    sleep 0.5
+    handle.body("#{step * 10}%").update
+  end
+  handle.close
 
-  # With a block, it is sent when the block ends, unless a wait sent it.
-  Ferro::NotifyRust::Notification.new.summary("Approve?").action("yes", "Yes").show do |handle|
-    handle.wait_for_action { |action| puts action }
+--
+SPDX-SnippetEnd
+++
+
+=== macOS
+
+macOS shows a notification as coming from an installed app: Finder,
+unless you name another with NotifyRust.set_application, such as
+<tt>Ferro::NotifyRust.set_application("com.apple.Terminal")</tt>. It
+works once per process, before the first notification; a later call
+raises Ferro::NotifyRust::MacOsError. When the notification center does
+not confirm delivery, as for a plain +ruby+ process left as Finder, an
+unanswered notification reports itself closed after about two seconds:
+the example below prints <tt>Closed(Expired)</tt> there, and
+<tt>Reply("...")</tt> with what the person typed where the notification
+shows.
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  Ferro::NotifyRust::Notification.new.summary("Lunch?").reply("Where to?").show do |handle|
+    handle.wait_for_response { |response| puts response.debug }
   end
 
 --
 SPDX-SnippetEnd
 ++
 
-Notifications come from an application: Finder, unless you choose another
-with +set_application+ before the first one. notify-rust does it by
-replacing what <tt>NSBundle.mainBundle</tt> reports as its bundle
-identifier, and by making itself the notification center's one delegate.
-Both are set once per process, so the first +set_application+ wins, and no
-other library in the same process may link notify-rust or
-mac-notification-sys.
-
-A wait needs the main thread's run loop. On the main thread, it runs the
-loop itself; on any other thread it finishes only while the main thread
-runs its run loop, as a windowed app's event loop does, and otherwise
-blocks indefinitely. On macOS notify-rust uses a notification's summary,
-subtitle, body, sound, image path, and actions (as buttons named by their
-labels), and ignores its icon, timeout, app name, and id; +hint+ and
-+urgency+ do not exist there.
++reply+ adds a text field, which replaces any buttons there, and the
+answer arrives as NotificationResponse::Reply. +close_button+ and
++actions_label+ label the close button and the button that opens more
+than one action, and +schedule+ shows a notification at a Time. On macOS
++show+ sends when the handle drops, as notify-rust's does: without a
+block at once, with one when the block ends, unless a wait inside it
+sent first. A wait off the main thread finishes only while the main
+thread runs its run loop, as a windowed app's does. notify-rust sends
+the summary, subtitle, body, sound, image path, and actions there, and
+ignores the icon, timeout, app name, and id; +hint+ and +urgency+ do not
+exist on macOS.
 
 === Windows
+
+A toast comes from PowerShell unless you give your app's AppUserModelID
+with +app_id+:
 
 --
 SPDX-SnippetBegin
@@ -230,103 +325,80 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-+app_id+ exists only on Windows, and +urgency+ only on Windows and Linux.
-On Windows, a critical urgency makes the toast a reminder, which stays on
-screen until the user dismisses it.
+Every Notification setter works on the handle. Urgency::Critical makes
+the toast a reminder, which stays on screen until the person dismisses
+it.
 
-== How it maps notify-rust
+== What differs from calling notify-rust from Rust
 
 The API is notify-rust's, translated where Rust has no Ruby meaning:
++Option+ is +nil+, a +Duration+ is a Numeric of seconds, a closure is a
+block, each enum's default is <tt>.default</tt>, and every type with a
+Rust +Debug+ answers +debug+ with that text, formatted by Rust, while
++inspect+ stays Ruby's. Beyond that:
 
-* Notification wraps notify-rust's builder. +dup+ and +finalize+ copy it,
-  as Rust's +Clone+ does; a frozen one refuses its setters.
-* +Debug+ is +debug+, which answers notify-rust's text exactly, as Rust
-  formats it, on every value, handle, and error that has one; +inspect+
-  stays Ruby's.
-* Enums are constants (Urgency::Critical, Timeout::Never,
-  CloseReason::Dismissed); variants with data are Data classes
-  (Timeout::Milliseconds, Hint::Category, NotificationResponse::Action).
-  A variant's fields are positional, through +deconstruct+ and +to_a+, as
-  a Rust pattern reads them. +Default+ is <tt>.default</tt>. Conversions keep
-  notify-rust's rules: <tt>From</tt> is +from+, <tt>TryFrom</tt> is
-  +try_from+, <tt>FromStr</tt> is +from_str+, and
-  <tt>i32::from(timeout)</tt> is Timeout#to_i, and
-  <tt>Urgency::Critical as u8</tt> is Urgency#to_i.
-* A Rust +Duration+ is a Numeric number of seconds. Timeout.from and
-  Notification#timeout read an Integer as milliseconds
-  (<tt>From<i32></tt>) and any other Numeric as a +Duration+, so
-  <tt>timeout(2)</tt> is two milliseconds and <tt>timeout(2.0)</tt> two
-  seconds, as in Rust.
-* A value a Rust method consumes raises +IOError+ when used again, as a
-  closed IO does: a handle after a wait, +close+, or the end of +show+'s
-  block, and a Future after +value+.
-* Closures are blocks, called after the wait ends, with Ruby's lock held.
-* A Rust future is a Future (Linux), and <tt>.await</tt> is Future#value.
-  As a Rust future does, it starts its work when first awaited, and
-  answers once.
-* Each kind of error is a subclass of Ferro::NotifyRust::Error with
-  notify-rust's message. A wrong argument type raises +TypeError+; an
-  error that is not notify-rust's own, such as Timeout.from_str's parse
-  failure, raises +ArgumentError+ with Rust's message. A wait without the
-  block Rust requires raises +ArgumentError+ before it waits.
-* Methods a platform lacks are not defined there, so <tt>respond_to?</tt>
-  answers. On Linux and Windows a NotificationHandle answers every
-  Notification setter, as notify-rust's +Deref+ gives.
-* notify-rust's hidden and deprecated items are not bound: the +actions+
-  setter (the field still reads and writes), Notification.at_bus, and
-  +show_debug+. On macOS the Urgency constant, whose export notify-rust
-  deprecates there, stays, since Hint::Urgency holds one; naming it warns
-  in Ruby's <tt>:deprecated</tt> category.
+* Errors raise. Each of notify-rust's error kinds is a class under
+  Ferro::NotifyRust::Error, with notify-rust's message. On macOS,
+  mac-notification-sys's errors, which notify-rust re-exports and
+  +set_application+ returns, have classes apart from Error: MacOsError,
+  ApplicationError, and NotificationError. A panic inside notify-rust,
+  which would end your Ruby process, raises Error with the message
+  <tt>notify-rust panicked: ...</tt>.
+* Two types are the gem's, since Ruby has no counterpart: a Linux
+  Future stands for one of notify-rust's +async+ methods, and does its
+  work when you first call +value+, as polling a Rust future does; and
+  Builder holds the setters Notification shares with a Linux or Windows
+  handle, as Rust's +Deref+ shares them.
+* Conversions keep notify-rust's rules: +From+ is +from+, +TryFrom+ is
+  +try_from+, +FromStr+ is +from_str+, and Timeout#to_i and Urgency#to_i
+  answer Rust's integers. A wait without the block Rust requires raises
+  +ArgumentError+ before it waits.
+* Hidden and deprecated items are not bound: the +actions+ setter (the
+  field still reads and writes), Notification.at_bus, and +show_debug+.
+  On macOS, naming the Urgency constant, whose export notify-rust
+  deprecates there, warns in Ruby's <tt>:deprecated</tt> category. Also
+  unbound: macOS's <tt>NotificationHandle::new</tt> (+show+ makes the
+  same handle), and Image's conversions from the image crate's types
+  (use Image.open).
+* notify-rust's +preview-macos-un+ feature, its
+  +UNUserNotificationCenter+ backend, is not built: it needs a signed
+  app bundle, and notify-rust calls its API unsettled. Nor are the
+  dbus-rs transport (+d+ and +d_vendored+), which adds a second way to
+  reach the same server, or the tokio features, which need a Rust
+  runtime Ruby code never runs in.
+* No other library in the process may link notify-rust or
+  mac-notification-sys: on macOS each copy undoes the other's hook on
+  the app the notifications come from.
 
-What differs from calling notify-rust from Rust:
-
-* Rust refuses at compile time to change a handle a wait borrows. In
-  Ruby, a setter or +update+ on a Linux handle while another thread's
-  +wait_for_action_async+ or +close_async+ runs waits for that to end, as
-  with a Mutex, and Ctrl-C, <tt>Thread#raise</tt>, and +Timeout+ end that
-  wait; on the waiting thread itself, from a signal trap, it raises
-  +ThreadError+ (<tt>already borrowed: ...</tt>). A wait or close already
-  under way on another thread when a handle is used up finishes, and keeps
-  the handle's D-Bus connection until it does; a setter or +update+ still
-  waiting for its turn then raises +IOError+.
-* On macOS, +show+ without a block uses its handle up at once, since that
-  is when notify-rust sends; wait inside +show+'s block there.
-* A panic inside notify-rust would end your Ruby process. It raises
-  Ferro::NotifyRust::Error with <tt>notify-rust panicked: ...</tt>
-  instead. Rust still prints its usual panic message to stderr first.
-* notify-rust's Error keeps its kind private, so ferro reads it from
-  notify-rust's +Debug+ text.
-* Not bound: macOS's <tt>NotificationHandle::new</tt> (+show+ makes the
-  same handle), and Image's conversions from the image crate's types (use
-  Image.open).
-
-notify-rust's Cargo features built here are +z+ (zbus, the default),
-+images+, and +chrono+. Not built: +d+ and +d_vendored+, which add dbus-rs
-beside zbus and link the system's libdbus; +tokio+ and +z-with-tokio+,
-which need a tokio runtime around every call; +debug_namespace+, which
-renames the bus for notify-rust's own tests; and +preview-macos-un+, which
-replaces the macOS backend with +UNUserNotificationCenter+, a preview that
-needs a signed app bundle.
-
-The extension is Ractor-safe, and a frozen Notification, Image, or value may
-cross Ractors. One caveat belongs to Ruby, not to the gem: on Windows,
-Ruby 4.0.9 can hang when a Ractor starts a garbage collection while the
-main Ractor has another thread asleep; ferro-arboard's README says more.
+The extension is Ractor-safe, and a frozen Notification, Image, or value
+may cross Ractors. On Windows, Ruby 4.0.9's scheduler can hang when a
+Ractor starts a garbage collection while the main Ractor has another
+thread asleep; ferro-arboard's README
+(https://github.com/setdef/Ferro/blob/trunk/gems/arboard/README.rdoc)
+says more.
 
 == Links
 
 * Source: https://github.com/setdef/Ferro/tree/trunk/gems/notify-rust
 * Changelog: https://github.com/setdef/Ferro/blob/trunk/gems/notify-rust/CHANGELOG.md
+* RDoc for every class and method, in the gem's +lib+:
+  https://github.com/setdef/Ferro/tree/trunk/gems/notify-rust/lib
+* Bug reports, on the setdef forum: https://forum.setdef.com/tags/c/ferro/bug
+* Security problems, reported privately:
+  https://github.com/setdef/Ferro/blob/trunk/SECURITY.md
 * The translation rules every Ferro gem follows:
   https://github.com/setdef/Ferro/blob/trunk/doc/contributors/design/translation.md
-* notify-rust: https://github.com/hoodie/notify-rust
-* The XDG notification specification:
+* How Ferro is made, including the part AI agents play:
+  https://github.com/setdef/Ferro#how-ferro-is-made
+* notify-rust: https://github.com/hoodie/notify-rust, and its API at
+  https://docs.rs/notify-rust/4.19.0
+* The XDG notification specification, which defines each hint and
+  each server capability:
   https://specifications.freedesktop.org/notification-spec/latest/
 
 == License
 
-ferro-notify-rust's code is MIT OR Apache-2.0, as notify-rust's is. This
-README is CC-BY-SA-4.0. Its first and third code examples come from
-notify-rust's rustdoc and are MIT OR Apache-2.0, as notify-rust's code is;
-the other examples are MIT-0, so paste them freely. The lockfile is
-CC0-1.0. The license texts are in LICENSES/.
+ferro-notify-rust's code is MIT OR Apache-2.0, as notify-rust's is. The
+copy of magnus in <tt>vendor/</tt> is MIT, as magnus is. This README is
+CC-BY-SA-4.0, and its code examples are MIT-0, so paste them freely. The
+lockfile is CC0-1.0. The license texts are in LICENSES/.
