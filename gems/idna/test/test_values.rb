@@ -107,6 +107,22 @@ class TestValues < Minitest::Test
     end
   end
 
+  # idna derives Copy and Clone on the deprecated Config
+  # (src/deprecated.rs:132), so a Rust copy is the value itself, as for the
+  # enums above; a copy that Ruby makes would be unfrozen and no Ractor
+  # could share it.
+  def test_a_copy_of_a_config_is_the_config
+    config = config_class.default.check_hyphens(true)
+
+    assert_same config, config.dup
+    assert_same config, config.clone
+    assert_same config, config.clone(freeze: true)
+    assert_same config, config.clone(freeze: nil)
+    error = assert_raises(ArgumentError) { config.clone(freeze: false) }
+    assert_equal "can't unfreeze #{config.class}", error.message
+    assert_predicate config.dup, :frozen?
+  end
+
   # idna derives PartialEq on ProcessingError, which compares variants;
   # Ruby's Exception#== would compare backtraces too (plan 018, decision 2).
   def test_processing_errors_compare_by_variant

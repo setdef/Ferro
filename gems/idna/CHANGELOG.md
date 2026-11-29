@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `dup` and `clone` of a `Config` answer the `Config` itself, as for idna's other `Copy` values, so a copy stays frozen and Ractor-shareable.
+
 ## [0.2.0] - 2026-11-29
 
 ### Added

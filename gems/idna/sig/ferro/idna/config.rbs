@@ -18,6 +18,8 @@ module Ferro
       def use_idna_2008_rules: (bool value) -> self
       def to_ascii: (String domain) -> String
       def to_unicode: (String domain) -> pair
+      def dup: () -> self
+      def clone: (?freeze: bool?) -> self
 
       private
 

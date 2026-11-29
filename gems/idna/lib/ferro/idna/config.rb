@@ -172,6 +172,36 @@ module Ferro
         Arguments.pair(Native.config_to_unicode(@flags, domain))
       end
 
+      # The value itself. idna derives +Copy+ and +Clone+ for Config
+      # (<tt>src/deprecated.rs:132</tt>), so a Rust copy equals its
+      # original. This value is frozen, so a copy would be the same value,
+      # as Ruby answers for an Integer, and one that Object#dup made would
+      # be unfrozen, which no Ractor may share.
+      #
+      # === Example
+      #
+      #   config = Ferro::Idna::Config.default
+      #   config.dup.equal?(config) # => true
+      def dup
+        self
+      end
+
+      # The value itself, as #dup is. Asking for an unfrozen clone raises
+      # +ArgumentError+, as it does for an Integer, since every Config is
+      # frozen.
+      #
+      # [freeze] +true+, +false+, or +nil+, as Object#clone takes it.
+      #
+      # === Example
+      #
+      #   config = Ferro::Idna::Config.default
+      #   config.clone.equal?(config) # => true
+      def clone(freeze: true)
+        raise ArgumentError, "can't unfreeze #{self.class}" if freeze == false
+
+        self
+      end
+
       # The four flags, for Idna::Idna.
       private attr_reader :flags
 
