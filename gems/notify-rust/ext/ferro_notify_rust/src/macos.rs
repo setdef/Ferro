@@ -405,6 +405,22 @@ mod tests {
         let quoted = ApplicationError::CouldNotSet("it's".into());
         assert_eq!(application_parts(&quoted), ("CouldNotSet", "it's"));
         assert_eq!(
+            application_parts(&ApplicationError::AlreadySet("a.b".into())),
+            ("AlreadySet", "a.b")
+        );
+    }
+
+    #[test]
+    fn each_notification_error_keeps_its_own_name() {
+        assert_eq!(
+            notification_leaf(&NotificationError::ScheduleInThePast),
+            "ScheduleInThePast"
+        );
+        assert_eq!(
+            notification_leaf(&NotificationError::UnableToSchedule),
+            "UnableToSchedule"
+        );
+        assert_eq!(
             notification_leaf(&NotificationError::UnableToDeliver),
             "UnableToDeliver"
         );
