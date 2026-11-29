@@ -1,0 +1,909 @@
+<!--
+SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+
+SPDX-License-Identifier: CC-BY-SA-4.0
+-->
+
+# ferro-rfd
+
+ferro-rfd binds rfd, Rusty File Dialogs: the system's dialogs for
+opening and saving files, picking folders, and showing a message with a
+few buttons, each with an async twin that answers later. This document
+explains the gem to the people who change it: how its Ruby and Rust
+halves divide the work, why each translation from Rust is the one it is,
+how it keeps a dialog from stalling Ruby or crashing the process, where
+the traps are, and what the gem leaves unbound. The rules every gem
+follows are in [`translation.md`](../translation.md) and
+[`cargo-features.md`](../cargo-features.md); this document records how
+ferro-rfd applies them and the cases they leave to the gem.
+
+## Sources
+
+The gem binds rfd 0.18.0, the latest release. Read the source Cargo
+unpacks: run `cargo metadata --format-version 1` in `gems/rfd` and open
+the directory of rfd's `manifest_path`. The same command finds the other
+crates whose behavior the gem rests on, at the versions
+`gems/rfd/Cargo.lock` pins:
+
+- raw-window-handle 0.6.2, whose types `set_parent` reads;
+- objc2 0.6.5 and dispatch2 0.3.1, rfd's macOS dependencies, which the
+  gem also uses to check threads and look windows up;
+- wayland-backend 0.3.17, which rfd's portal reads a Wayland parent
+  through;
+- windows-sys 0.61.2, which imports the task dialog;
+- gtk4 0.11.5 and glib 0.22.11, behind rfd's `gtk4`;
+- embed-resource 3.0.12, behind the gem's `common-controls-v6`;
+- magnus 0.9.3 and rb-sys 0.9.130, the versions every Ferro gem locks.
+
+Citations are `file:line` in rfd 0.18.0 unless they name another crate.
+rfd is MIT, "Copyright (c) 2022 Bartłomiej Maryńczak" (its `LICENSE`),
+so the gem's code is too, and prose or code taken from rfd, its panic
+messages included, sits between SPDX snippet comments with that line.
+
+## Ruby above, Rust below
+
+Ruby holds the public API: every class, constant, RDoc, and RBS
+signature. The extension defines a private module, `Ferro::Rfd::Native`,
+holding a function per terminal call, per `debug` text, and per check,
+and one wrapped type, `Native::Future`. It also defines `PLATFORM`, a
+private constant naming the platform it was built for, as
+`translation.md`'s platform row has it, and `apple.rb` defines the
+macOS-only methods only where `PLATFORM` is `:macos`.
+
+Values cross the boundary as plain Ruby data. A handle, a set of
+buttons, or a result crosses as a tagged Array, such as `[:Win32, hwnd,
+hinstance]` or `[:Custom, label]`, which the native layer matches back
+to rfd's or raw-window-handle's type, and a finished future comes back
+the same way. Nothing Ruby holds wraps a Rust value except a `Future`,
+so the builders, enums, handles, and `FileHandle` are ordinary frozen
+Ruby objects, and RDoc, RBS, and Steep read all of them.
+
+## Builders
+
+### Replay
+
+rfd's four builders, `FileDialog`, `AsyncFileDialog`, `MessageDialog`,
+and `AsyncMessageDialog`, are Ruby objects that keep the arguments their
+setters received. A terminal method hands them to the native layer,
+which builds rfd's builder through rfd's setters and runs the call. The
+native side stays one function per terminal call, and each setter's
+logic stays rfd's, because rfd's setter runs at replay: an empty
+`set_directory` path clears the directory (`src/file_dialog.rs:64-76`),
+and a second `set_title` replaces the first.
+
+Each setter replaces an instance variable with a frozen value and never
+changes one in place, so `dup` and `clone` give builders that share
+nothing, as rfd's `Clone` does, and Ruby refuses a frozen builder's
+setters with `FrozenError`. The async builders hold a sync one, as rfd's
+do (`src/file_dialog.rs:203-212`, `src/message_dialog.rs:87-93`), and
+each async setter replaces it with a changed copy rather than calling
+the inner builder's setter. An async setter that changed the inner
+builder would let a frozen async builder accept it.
+
+A check in a setter runs again when the builder is replayed, so code
+that reaches past the setter, such as `instance_variable_set`, cannot
+bring rfd an input the setter would have refused.
+
+### A builder works once
+
+rfd's terminal methods take `self` (`src/file_dialog.rs:144-201`,
+`:315-382`; `src/message_dialog.rs:81-84`, `:147-150`), so a Ruby
+builder is used up by its terminal method, as `translation.md`'s row for
+a method that consumes `self` has it: any later call on it, a setter, a
+terminal method, or `debug`, raises `IOError` naming the method that
+used it up, as a closed IO does. A private module, `Builder`, holds the
+mark and the check. The mark is set as the call starts, so a call that
+raises still uses the builder up, as Rust's move would. A frozen builder
+cannot take the mark, so its terminal methods raise `FrozenError`, and
+`dup` gives an unused copy, as rfd's `Clone` does. There is no block
+form, since rfd ties nothing to the end of a builder's scope.
+
+## Debug and inspect
+
+Every bound type that implements `Debug` has a `debug` method that
+answers rfd's or raw-window-handle's text, formatted by Rust, and
+`inspect` stays Ruby's, as `translation.md`'s `Debug` row has it. A
+builder's `debug` replays the builder and formats the result, so its
+text is rfd's account of the options it received. The tests read options
+back through that text, which is why a setter that never reaches rfd
+fails them: no test needs a dialog to see what rfd got.
+
+| Type | rfd 0.18.0 or raw-window-handle 0.6.2 | Ruby |
+|---|---|---|
+| the four builders | derived (`src/file_dialog.rs:19`, `:209`; `src/message_dialog.rs:14`, `:92`) | `#debug` |
+| `MessageLevel`, `MessageButtons`, `MessageDialogResult` | derived (`src/message_dialog.rs:153`, `:161`, `:179`) | `#debug` on each variant |
+| `FileHandle` | implemented (`src/file_handle/native.rs:99-103`) | `#debug`, the path's text |
+| the window and display handle structs | derived (raw-window-handle `src/windows.rs:11`, `:51`; `src/unix.rs:7`, `:47`, `:81`, `:121`, `:155`, `:183`; `src/appkit.rs:8`, `:87`) | `#debug`, the struct's text, not the `RawWindowHandle` variant around it |
+| `Future`, `Error`, the parent protocol | none in rfd | no `debug` |
+
+`AppKitWindowHandle#debug` exists only on macOS. It looks the window up
+as a dialog's parent is looked up ("AppKit windows by number"), with the
+same errors, so its text shows the `ns_view` rfd would receive. Off
+macOS a window number leads to no view, so the method is not defined.
+`inspect` never looks a window up.
+
+## Enums
+
+rfd's unit variants are frozen constants named for the variant:
+`MessageLevel::Warning`, `MessageButtons::YesNo`,
+`MessageDialogResult::Cancel`. `MessageLevel` is a class whose three
+constants are its instances. `MessageButtons` and `MessageDialogResult`
+have tuple variants as well, so each is a module, which a private class
+for the unit constants and each tuple variant's class include, and
+`is_a?(MessageButtons)` holds for every variant, as every variant has
+the enum's type in Rust. A value of any other type raises `TypeError`
+where rfd takes the enum, as Rust's type checker refuses one. rfd's
+`Default` is `.default` on each, and `MessageDialogResult#to_s` is rfd's
+`Display` (`src/message_dialog.rs:189-203`).
+
+The tuple variants, `MessageButtons::OkCustom`, `OkCancelCustom`, and
+`YesNoCancelCustom`, and `MessageDialogResult::Custom`
+(`src/message_dialog.rs:168-176`, `:186`), hold their labels by
+position, as `translation.md`'s tuple-variant row has it: `new` takes
+them by position and refuses anything but a String with `TypeError`, and
+`deconstruct` and `to_a` give them back, so `in
+MessageDialogResult::Custom[label]` reads as Rust's pattern does. They
+have no readers, no keywords, and no `with`, because rfd's variants have
+no field names. A private module, `TupleVariant`, holds what the four
+share. Each value is frozen, and so are its `dup`, `clone`, and
+`Marshal` copy. `set_buttons` takes a subclass of a custom set as the
+variant it inherits.
+
+`MessageDialogResult` derives `PartialEq` and `Eq`
+(`src/message_dialog.rs:179`), so its `==`, `eql?`, and `hash` compare
+by variant and label, and a copy equals its original. `MessageButtons`
+derives no `PartialEq` (`:161`), and Rust code cannot compare two sets
+at all. Its tuple variants compare by class and labels anyway, as Ruby's
+`Data` and `Struct` compare a frozen value with fields: comparing by
+identity would surprise a Rubyist and buy no fidelity.
+
+## Strings and paths
+
+An `impl Into<String>` argument takes a String, or an object that
+converts to one implicitly, and anything else raises `TypeError`.
+`add_filter`'s extensions are `&[impl ToString]`
+(`src/file_dialog.rs:44-62`), so each element becomes a String with
+`to_s`, since `ToString` formats any `Display` value.
+
+`set_directory` and `FileHandle.new` take a String or any object with
+`to_path`, through `File.path`, which refuses a NUL byte with Ruby's
+`ArgumentError`. On Unix a path passes byte for byte, and a path rfd
+returns comes back in the filesystem encoding. Windows stores paths as
+UTF-16, so there a path goes to rfd as UTF-8 and comes back as UTF-8,
+with an unpaired surrogate as U+FFFD.
+
+A `bool` argument takes `true` or `false` only, and raises `TypeError`
+for anything else, Ruby's truthy values included, as Rust's type checker
+would. `FileHandle#write` copies its payload as a binary String that is
+never interned, so a large payload is not kept for the life of the
+process.
+
+## Panics and errors
+
+rfd has no error type: it reports nothing, and panics on a few inputs.
+magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.3
+`src/error.rs:292-296`), so every call into rfd and every poll of one of
+its futures runs under `catch_unwind`, and a caught panic raises
+`Ferro::Rfd::Error`, a class the gem defines, with the message `rfd
+panicked: ` and the panic's text. Rust's panic hook still prints the
+panic to standard error. `Error` carries nothing but rfd's panics: those
+caught, and the two macOS refusals in "Threads and event loops", which
+raise exactly what the caught panic would.
+
+### Inputs rfd is known to panic on
+
+The gem refuses each before rfd sees it, as the error rule in
+`translation.md` requires, with `ArgumentError` and the panic's text
+verbatim, both when the setter runs and again at replay. Each refusal
+applies only where rfd would panic: refusing what the crate accepts is
+not fidelity.
+
+- **A NUL byte in a filter, with the portal.** The portal backend
+  unwraps `CString::new` on each filter's name and on `*.extension` for
+  each extension but `*` and the empty one
+  (`src/backend/xdg_desktop_portal.rs:47-65`). The native layer runs the
+  same conversions and words the panic as `Result::unwrap` does, such as
+  ``called `Result::unwrap()` on an `Err` value: NulError(2, [116, 101,
+  0, 120, 116])``. The gem refuses one in an `AsyncFileDialog` too,
+  although rfd's async portal dialog panics on a thread it starts and
+  its future answers `None` (`src/backend/xdg_desktop_portal.rs:19-34`):
+  no input from Ruby may panic the crate on any thread, and that panic
+  also prints to standard error. A Rust test on Linux drives rfd's real
+  panic and compares texts; another checks the prediction on every
+  platform.
+- **A NUL byte in a title, a description, or a custom label, with
+  GTK3.** GTK3 unwraps `CString::new` on a file dialog's title
+  (`src/backend/gtk3/file_dialog/dialog_ffi.rs:26`) and on a message's
+  labels, title, and description
+  (`src/backend/gtk3/message_dialog.rs:44-82`), and the native layer
+  checks them in that order, so the refusal carries the text of rfd's
+  first panic. That panic happens inside a GLib callback, an `extern
+  "C"` frame, where Rust aborts the process instead of unwinding, so
+  `catch_unwind` could never see it and no test can drive it in process;
+  a Rust test pins the text by driving the same
+  `CString::new(...).unwrap()`. GTK3 passes filters, the file name, and
+  the directory through `if let Ok` (`dialog_ffi.rs:43-103`), so those
+  take a NUL byte.
+- **A window handle of another platform, on Windows and macOS.** rfd's
+  Windows backend reaches `unreachable!` for anything but Win32
+  (`src/backend/win_cid/file_dialog/dialog_ffi.rs:171`, `:183`;
+  `src/backend/win_cid/message_dialog.rs:56`), and its macOS backend for
+  anything but AppKit (`src/backend/macos/utils.rs:43`). The refusal's
+  text includes `unreachable!`'s prefix, `internal error: entered
+  unreachable code: `. A Rust test drives rfd's real panic with an Xlib
+  parent and compares: on macOS through `AsyncFileDialog::pick_file`,
+  which converts the parent on the calling thread before it builds
+  anything (`src/backend/macos/file_dialog.rs:51`), and on Windows
+  through `FileDialog::pick_file`, which converts it before it shows
+  anything. The portal and GTK ignore a kind they cannot use, so the gem
+  refuses none on Linux.
+
+Elsewhere rfd takes a NUL byte without panicking, so the gem does too:
+titles and labels under the portal reach zenity as arguments, and GTK4
+builds each string with glib, which checks for a NUL byte only with
+debug assertions on (glib 0.22.11 `src/gstring.rs:1950-1955`); the gem
+builds in release mode, so GTK cuts the string at the NUL, as it does
+for a Rust program built in release.
+
+A zero where raw-window-handle holds a `NonZero` integer (an `hwnd` or
+`hinstance`, an Xcb `window` or `visual_id`, a display or connection
+address, or a Wayland address) is a value Rust's types cannot hold at
+all. It raises `RangeError`, from `set_parent` and from the handle's
+`debug`, with the text Rust's `TryFromIntError` gives, "number would be
+zero for non-zero type".
+
+Some panics cannot be refused, because no check beforehand could be
+right. `FileHandle::read` unwraps the read's result
+(`src/file_handle/native.rs:57`), so a file that cannot be read panics
+in the poll, and `Future#value` raises `Error`; a path checked first
+could change before the read. GTK4's `gtk4::init` fails without a
+display, and rfd panics on the calling thread
+(`src/backend/gtk4.rs:32-34`), which raises `Error`; rfd's `Once` is
+then poisoned, so every later GTK4 dialog in the process raises `Error`
+too, as in a Rust program.
+
+### The errors the gem raises itself
+
+A breach of Ruby's rules raises the class Ruby raises for it, as the
+error rule says, and a wait that could never finish raises
+`ThreadError`.
+
+| Case | Class | Why |
+|---|---|---|
+| a call on a used builder or a used `Future` | `IOError` | Rust's move; a closed IO raises it |
+| a frozen builder's setter or terminal method | `FrozenError` | Ruby's class for it |
+| a wrong type for an argument, a parent's handle, or an enum | `TypeError` | Rust's type checker |
+| a parent without `window_handle` or `display_handle`, or a handle missing a field of its kind | `NoMethodError` | Ruby's class for it, naming the method |
+| a window number that matches no window, or a window without a content view | `ArgumentError` | a wrong argument; in Rust the parent would be a dangling `NSView` |
+| a Wayland window with a Wayland display, in the default build | `ArgumentError` | rfd's portal would read both addresses as libwayland objects ("Wayland") |
+| `Future#value` on macOS's main thread for a sheet | `ThreadError` | the main thread would wait on itself |
+| `AppKitWindowHandle#debug` from another thread with no running app | `ThreadError` | nothing would drain the main queue |
+| a second native wait on one future | `ThreadError` | a blocking lock would hold the GVL the first wait needs back |
+| `Future#dup` or `#clone` | `TypeError` | rfd's futures are not `Clone` |
+| `FileHandle#write` failing | the `Errno` class for its OS error on Unix; `IOError` with Rust's message on Windows and for an error with no code | Windows' codes are not errno values |
+
+The window-number messages, "no window of this app has window number 42"
+and "window number 42 has no content view", and the Wayland message are
+the gem's: rfd never makes the lookup, and never refuses the pair.
+
+The second native wait is reachable only by `__send__` past the Ruby
+`Future`'s lock. It stays a refusal rather than a wait: the first wait
+holds the native lock with the GVL released, and a blocking lock here
+would hold the GVL that wait needs back before it can return.
+
+## Threads and event loops
+
+What starts a dialog, and on which thread it may run, differs by
+platform in rfd, and ferro-rfd keeps rfd's behavior except where rfd
+would panic or deadlock.
+
+| Platform and call | rfd 0.18.0 | ferro-rfd |
+|---|---|---|
+| macOS, sync, main thread | runs the dialog (`src/backend/macos/utils.rs:20-22`) | runs it, GVL released |
+| macOS, sync, another thread, `NSApp` running | hands it to the main thread and waits (`utils.rs:23-27`) | the same, GVL released; the main thread has to be in its run loop |
+| macOS, sync, another thread, no running `NSApp` | creates the application on that thread, then panics (`utils.rs:24-29`) | refuses first: `Error`, `rfd panicked: ` and rfd's message |
+| macOS, async file dialog, or async message with a parent window, another thread, no running `NSApp` | panics (`src/backend/macos/modal_future.rs:117`) | refuses first, the same way |
+| macOS, async, another thread, running `NSApp` without a window | panics (`modal_future.rs:117`) | the panic is caught: `Error` |
+| macOS, async, main thread, no running app or no window | prints a note and runs a modal dialog inside the terminal call (`modal_future.rs:104-115`) | the same, inside the terminal method, before `value` |
+| macOS, async message without a parent window | shows an alert from a thread it starts (`src/backend/macos/utils/user_alert.rs:177-196`) | from any thread |
+| macOS, `Future#value` on the main thread while a sheet is pending | would deadlock | refuses: `ThreadError` |
+| Windows, any thread | initializes COM per call (`src/backend/win_cid/utils.rs:15-35`); a thread already in a multithreaded apartment gets `None` | as rfd |
+| Linux and the BSDs, portal | asks the portal over D-Bus, else runs zenity; with neither, logs and answers `None` or `Cancel` | as rfd: `nil` or `Cancel` |
+
+rfd asks `+[NSApplication sharedApplication]` before it panics, which
+creates the application on the wrong thread (`utils.rs:24-25`). The
+refusals exist only to spare that side effect, so they raise what the
+caught panic would. To decide without creating an application, the gem
+reads AppKit's `NSApp` global itself, null until an application exists,
+and sends `isRunning` only to one that exists, through objc2, which rfd
+already links; the main-thread test is objc2's `MainThreadMarker::new`.
+AppKit writes `NSApp` after Rust code starts, so the gem declares it a
+mutable extern static and reads it with an atomic acquire load: an
+immutable extern static that changes is undefined behavior (the Rust
+Reference, `items.extern.static.read-only`). A Rust test on macOS drives
+rfd's real off-main panics on a spawned thread and compares their texts
+with the gem's copies, and a Ruby test in a child process checks that
+the refusals leave `NSApp` null, which tells a refusal from a caught
+panic.
+
+The check and rfd's hop race: an app that stops running between the
+`isRunning` check and the hop leaves the thread waiting for a main queue
+nobody drains. rfd's hop has the same window (`utils.rs:26-27`), and
+AppKit offers no atomic "run on the main thread if it is running".
+
+rfd recommends starting a dialog on the main thread and awaiting it on
+another (`src/lib.rs:79-86`). On macOS with a running app and a window,
+an async terminal call begins a sheet and returns at once, and the sheet
+finishes in a completion handler on the main thread's run loop
+(`modal_future.rs:79-103`). A `value` on the main thread could never see
+it finish, so it raises `ThreadError` instead of waiting.
+
+## The GVL
+
+A dialog waits for a person, so holding Ruby's global VM lock through
+one would stop every other Ruby thread until the person answers. A sync
+terminal method runs rfd's call with the GVL released, with no
+unblocking function: rfd cannot cancel a dialog, so Ctrl-C,
+`Thread#raise`, and `Thread#kill` take effect when it closes, and
+process exit waits for it. Making an async future releases the GVL on
+macOS, where making one can run a whole modal or wait for the main
+thread (`modal_future.rs:79-119`); on Windows and Linux making one never
+blocks, so it keeps the GVL. A `debug` that looks an AppKit window up
+releases it too, since the lookup may wait for the main thread. While
+the GVL is released the native layer touches no Ruby object, and the
+work catches its panics, since a panic cannot unwind out of the `extern
+"C"` function Ruby calls.
+
+On macOS a modal dialog on the main thread runs a nested run loop while
+the GVL is released. Native code that the run loop calls, such as a host
+application's event handlers, must not call Ruby without taking the GVL
+first.
+
+The release goes through `rb_thread_call_without_gvl`, which always runs
+the work, inside magnus's `protect`. Ruby runs pending interrupts before
+it releases the GVL and after it takes it back, and an interrupt that
+raises leaves the call with `longjmp`; `protect` turns the jump into an
+`Err` that magnus raises once the method's Rust values are dropped, and
+the jump skips only the closure `protect` runs, which owns nothing.
+`gvl.rs`'s module documentation cites the Ruby source for each step.
+
+`rb_thread_call_without_gvl2` is the trap here. Ruby's documentation of
+`rb_thread_call_without_gvl` recommends it for work that has finished,
+but it skips the work whenever an interrupt is pending, and an interrupt
+Ruby holds back stays pending: inside a user-defined
+`Exception#backtrace`, Ruby marks the thread as raising, and a thread so
+marked runs no interrupts. A design built on
+`rb_thread_call_without_gvl2` that fell back to running the work with
+the GVL held after a few skips stalled every Ruby thread for the whole
+dialog. Tests in a child Ruby begin a dialog and a future's wait inside
+`Exception#backtrace` with an interrupt pending, and fail if either
+holds the GVL.
+
+The cost is the trade Ruby's IO makes: an interrupt that arrives while a
+sync dialog is open raises when it closes, and the person's answer is
+discarded. The RDoc and README say so. A future's answer is not lost
+that way ("Futures").
+
+The design is ferro-arboard's ([`arboard.md`](arboard.md), "The GVL and
+the clipboard's lock"). ferro-global-hotkey copies ferro-rfd's, and
+ferro-notify-rust takes ferro-rfd's wait on a future.
+
+## Futures
+
+rfd's async methods answer `impl Future`. Ruby has nothing to poll a
+future with, and a method that blocked until the answer arrived would
+lose the case rfd's docs recommend, a sheet started on macOS's main
+thread, since blocking there would wait on that thread's run loop. So
+each async terminal method, and `FileHandle#read` and `#write`, answers
+a `Ferro::Rfd::Future`, which holds rfd's future unchanged, and
+`Future#value` waits for it. `value` is Ruby's name for waiting on a
+concurrent result (`Thread#value`, `Ractor#value`); Rust has no method
+here, only `.await`.
+
+What starts the work is rfd's, and the gem keeps it. rfd's call that
+makes the future runs when the terminal method runs, not at the first
+poll, so macOS opens its sheet at once, as rfd does. On Windows and with
+the portal nothing happens until the future is polled
+(`src/backend/win_cid/file_dialog.rs:14-29`,
+`src/backend/xdg_desktop_portal.rs:19-34`), so a `Future` dropped
+unasked never opens its dialog there. The GTK backends start the dialog
+as the future is made (`src/backend/gtk3/gtk_future.rs:54-65`,
+`src/backend/gtk4.rs:61-72`), without blocking.
+
+`.await` takes the future, so the `value` that answers, or raises the
+exception the work finished with, uses the `Future` up, and a later
+`value` raises `IOError`. A Ruby `Mutex` lets one thread wait at a time;
+a second waiter gets that `IOError` once the first has the answer.
+
+`value` polls once with the GVL held, in case the answer is there, then
+waits with the GVL released and an unblocking function that unparks the
+waiting thread. So Ctrl-C, `Thread#raise`, `Thread#kill`, and `Timeout`
+end the wait without closing the dialog, the future stays pending, and a
+later `value` waits on, as a Rust future polled through `Pin<&mut _>`
+stays pollable until it is ready. An interrupt that raises nothing, such
+as `Thread#wakeup`, starts the wait again. The waiting thread is
+recorded where it parks, inside the released region, because a Ruby
+thread can resume on another native thread after Ruby runs its
+interrupts, as under the M:N scheduler, and the waker must unpark the
+thread that parked.
+
+An interrupt can raise just as rfd's future finishes, after `poll` was
+ready. Each poll therefore stores what rfd's future finished with, or
+the panic it raised, in a frame the interrupt's jump does not skip, and
+the native future keeps that outcome in place of rfd's future, which is
+never polled again. A finished Rust future that was polled again would
+panic ("`async fn` resumed after completion"), and keeping that panic
+would report an error for a write that succeeded. Ruby also checks for
+interrupts as a C method returns, which can discard the tagged Array
+before the Ruby `Future` keeps it, so the native future answers the same
+outcome on every call, building the Array anew.
+`Thread.handle_interrupt` around the wait cannot close that gap:
+`:never` would keep the wait from being interrupted at all, and
+`:on_blocking` defers an interrupt pending before the wait past the
+check that comes before the GVL is released, so the wait would run until
+the dialog closed. One gap remains: an interrupt that lands after the
+Ruby `Future` has recorded the answer and before `value` returns loses
+it, as Rust's cancellation of a dropped future would.
+
+The native layer answers a finished future as a tagged Array (`[:handle,
+path]`, `[:handles, paths]`, `[:result, result]`, `[:bytes, bytes]`,
+`[:written, nil]`, `[:raise, exception]`) rather than raising, so an
+exception that escapes the native call is always an interrupt's and is
+never kept as the outcome.
+
+A `Future` cannot be copied: rfd's futures are `Send` and not `Clone`
+(`src/backend.rs:63-67`), so a copy that shared the native future would
+answer twice. `dup` and `clone` raise `TypeError` in the words Ruby uses
+for `Thread`, and `Future.new` is private.
+
+## FileHandle
+
+rfd's `FileHandle` wraps a path in a private field
+(`src/file_handle/native.rs:8-10`), so the Ruby `FileHandle` is a class,
+not `Data`, holding the path, frozen and shareable, and each method
+rebuilds rfd's handle from the path and runs rfd's code on it.
+`From<PathBuf>` becomes `FileHandle.new(path)`, and `From<FileHandle>
+for PathBuf` becomes `to_path`, Ruby's conversion to a path, so
+`File.read(handle)` works. rfd's methods borrow the handle
+(`native.rs:20-96`), and `From<&FileHandle> for PathBuf` exists beside
+the consuming one (`:105-121`), so a handle stays reusable. `read` and
+`write` answer futures, as `async fn` does; rfd runs each on a thread it
+starts when the future is first polled (`native.rs:36-82`).
+
+## Parent windows
+
+### The protocol, and handles from any gem
+
+rfd's `set_parent` takes `&W` where `W: HasWindowHandle +
+HasDisplayHandle`, and copies both raw handles out at once, keeping each
+only if reading it succeeds (`src/file_dialog.rs:96-108`). A trait bound
+is a duck type in Ruby, so `set_parent` takes any object that answers
+`window_handle` and `display_handle`, each a handle value or `nil`,
+which is rfd's `.ok()` turning an error into `None`. The handle values
+are raw-window-handle's structs as `Data` classes holding Integers, with
+raw-window-handle's field names. raw-window-handle's structs are
+`#[non_exhaustive]`, so its `new` is how Rust code makes one, and it
+fills the optional fields: `hinstance` with `None`, Xlib's `visual_id`
+with 0, Xcb's with `None` (raw-window-handle `src/windows.rs:83-88`,
+`src/unix.rs:71-76`, `:145-150`). The Ruby values default those fields
+the same way, so `Win32WindowHandle.new(hwnd)` works as Rust's does.
+
+A handle is read by its kind, not by its class. Its kind is the name of
+the raw-window-handle struct it mirrors, which is also the variant rfd
+matches on: the last segment of the name of the handle's class or its
+nearest named ancestor, among the struct names the gem binds. Its fields
+are then read by raw-window-handle's names. So a value from a window
+library, such as one named `Tokra::RawWindowHandle::Win32WindowHandle`,
+reaches rfd as it is, and so does a subclass of ferro-rfd's class. A
+value of another kind, or of an unnamed class, raises `TypeError`, and
+one missing a field of its kind raises `NoMethodError` naming it. The
+kind cannot come from the fields alone, since Xlib and Xcb windows both
+have `window` and `visual_id`. [`repository.md`](../repository.md),
+"Window handles between gems", says why handles cross between gems this
+way rather than through a shared gem.
+
+Soundness does not rest on the value's class: every kind the gem takes
+is either checked by the platform or never followed by rfd, so any
+object that passes the kind check is as safe as one of ferro-rfd's.
+
+`set_parent` refuses a parent that this build's rfd cannot take when it
+is called, rather than when the dialog runs, and the replay checks it
+again. The parent counts only while its window exists, and on Windows a
+dialog owned by another thread's window waits on that thread's message
+loop.
+
+### Which kinds are sound
+
+A raw handle is an Integer from Ruby that could be anything, and a
+pointer rfd follows would corrupt memory when wrong. So the gem binds a
+kind only as far as rfd never follows it as a pointer, or the gem
+resolves it itself:
+
+| Kind | What rfd does with it | ferro-rfd |
+|---|---|---|
+| `Win32WindowHandle` | passes the `HWND` to `IFileDialog::Show` and `MessageBoxW` (`src/backend/win_cid/file_dialog/dialog_ffi.rs:129-131`, `src/backend/win_cid/message_dialog.rs:207-208`); Windows checks an `HWND`, and a bad one fails the call, which rfd answers as `nil` or `Cancel` | bound as raw-window-handle has it |
+| `XlibWindowHandle`, `XcbWindowHandle` | the portal formats the window ID as text, `x11:<hex>`, and never reads the display (`src/backend/xdg_desktop_portal/window_identifier/mod.rs:24-43`) | bound as raw-window-handle has it |
+| `AppKitWindowHandle` | retains `ns_view` as an `NSView` and asks it for its window (`src/backend/macos/utils.rs:34-45`) | translated: a window number the gem looks up |
+| `WaylandWindowHandle` with `WaylandDisplayHandle` | the portal built with `wayland` reads both as libwayland objects | refused in that build; bound everywhere else |
+| UiKit, Orbital, Web, Android, Haiku, and the rest | passed to no dialog on a system Ruby runs on | not bound |
+
+Display handles carry addresses that rfd reads only in the Wayland pair,
+so the other display kinds are bound as raw-window-handle has them, with
+their addresses kept and never followed. rfd's `parent` is the window
+handle, and the display rides beside it (`src/message_dialog.rs:72-79`),
+so to rfd a parent that answers only a display is no parent: on macOS an
+async message with one shows the alert rfd shows without a window, not a
+sheet. Message dialogs under the portal run zenity with no parent at all
+(`src/backend/xdg_desktop_portal.rs:291-341`). Without a parent, rfd's
+macOS async file dialogs attach to the app's main window, or its first
+window, anyway (`src/backend/macos/modal_future.rs:70-75`).
+
+### AppKit windows by number
+
+raw-window-handle's `AppKitWindowHandle` holds `ns_view:
+NonNull<c_void>`, a pointer that has to stay valid for the lifetime of
+the `WindowHandle<'a>` that borrows it (raw-window-handle
+`src/appkit.rs:46-110`, `src/borrowed.rs:200-257`). Ruby has no lifetime
+to tie an Integer to, and no way to check that an address is a live
+`NSView`, and rfd retains whatever the pointer points at, which is
+undefined behavior the moment it is not a view. `translation.md` drops
+lifetimes "documented where they change behavior"; here dropping it
+would make the handle unsound.
+
+So ferro-rfd's `AppKitWindowHandle` holds `window_number`, the
+`NSInteger` that `-[NSWindow windowNumber]` answers, which identifies a
+window without pointing at it. The class keeps raw-window-handle's name,
+since the kind is the variant rfd matches on, and translates the field.
+When the dialog runs, the gem asks `-[NSApplication
+windowWithWindowNumber:]` for the window, which answers `nil` for a
+number that matches none of the app's windows, takes the window's
+`contentView`, holds both retained while rfd runs, and hands rfd an
+`AppKitWindowHandle` holding that view. rfd asks the view only for its
+window (`utils.rs:39-41`), so it shows the same dialog it would for a
+Rust caller's handle to any view in that window. A wrong or stale number
+raises `ArgumentError` instead of reaching rfd as a pointer. With no
+`NSApplication` at all, the gem reads `NSApp` as the thread refusals do,
+and no number matches a window, without creating one.
+
+The window is looked up when the dialog runs, not when `set_parent` is
+called, which is when rfd copies a handle: no Ruby value can keep an
+`NSView` alive, on the main thread, until the call. That is sounder than
+Rust's, where the pointer copied at `set_parent` can dangle by the time
+of the call.
+
+Only the main thread may use `NSApplication` and `NSWindow`
+(objc2-app-kit marks them `MainThreadOnly`), so the lookup, rfd's call,
+and the release run there together, in one closure that returns Rust
+values only:
+
+- on the main thread, directly;
+- on another thread, when an `NSApplication` runs, through
+  `dispatch2::run_on_main`, the hop rfd itself makes for a sync dialog
+  from another thread (`utils.rs:23-27`). rfd then finds itself on the
+  main thread and runs as it would there. For an async dialog this moves
+  rfd's window lookup, which rfd makes on the calling thread against
+  `MainThreadMarker::new_unchecked` (`utils.rs:35-36`, "TODO: Move this
+  requirement up"), onto the main thread, where `ModalFuture::new`
+  starts the sheet as rfd's `run_on_main` call would
+  (`modal_future.rs:79-103`);
+- on another thread with no running app, never: the gem's thread
+  refusals ("Threads and event loops") fire first, and `debug`, which
+  has no rfd refusal, raises `ThreadError`.
+
+The GVL is released for the whole closure. A hop waits for the main
+thread's run loop with no unblocking function, as rfd's hop does: if the
+main thread is blocked in Ruby instead, say joining the calling thread,
+the call never returns, and neither Ctrl-C nor `Thread#kill` reaches it.
+The RDoc of `set_parent` says so.
+
+The lookup sends three messages through objc2's `msg_send!` on
+`AnyObject` rather than adding objc2-app-kit's typed classes, as the
+`NSApp` check does, and takes dispatch2, already rfd's, as a direct
+dependency for `run_on_main`. Off macOS nothing is looked up: on Windows
+an AppKit handle is refused with rfd's panic text, and on Linux the
+portal ignores it, so it is no parent. The refusal type off macOS is
+uninhabited, so the compiler proves no lookup refusal reaches a dialog
+there.
+
+### Wayland
+
+rfd reads a Wayland parent in one build only. With the portal and
+`wayland`, the default, `from_raw_handle` takes a Wayland window with a
+Wayland display (`window_identifier/mod.rs:33-38`), hands the display
+pointer to wayland-backend's `unsafe fn from_foreign_display`, which
+calls libwayland's `wl_display_create_queue` on it (wayland-backend
+0.3.17 `src/sys/client_impl/mod.rs:271-283`), and reads the surface
+pointer as a `wl_proxy` (`window_identifier/wayland.rs:25-44`), to
+export it through xdg-foreign and name it to the portal. Wayland has no
+call that checks that an address is a live `wl_display` or `wl_surface`,
+and a wrong one is undefined behavior inside libwayland-client. Nothing
+can be looked up in its place, as an AppKit window is by number: a
+Wayland surface has no name outside its connection, and the connection
+is the pointer. rfd builds the exported handle itself, and the type that
+would carry one, `WindowIdentifierType::Wayland(String)`, lives in a
+private module (`src/lib.rs:132`, `mod backend`), so no public rfd API
+takes an exported handle. Passing one to the portal from the gem would
+bypass rfd. That pair, in that build, is the one parent Ruby cannot bind
+soundly.
+
+Everywhere else rfd never follows the pointers. The portal without
+`wayland` matches only X11 windows and ignores the rest
+(`window_identifier/mod.rs:39-41`), and with `wayland`, a Wayland window
+with no display, or with another kind of display, falls to the same arm.
+GTK3 compares the surface pointer with GTK's toplevel windows' and reads
+nothing through it (`src/backend/gtk3/utils.rs:127-189`). GTK4 opens
+every dialog with `None::<&Window>` (`src/backend/gtk4.rs:251`).
+
+So `WaylandWindowHandle` and `WaylandDisplayHandle` are bound as
+raw-window-handle has them, with a non-zero address each, and every
+build takes them, except that the portal built with `wayland`, on Linux
+and the BSDs, where `set_parent` refuses a Wayland window with a Wayland
+display with `ArgumentError`. Every build is sound; only what a build
+accepts differs, as GTK3's NUL refusals differ from the portal's. A Rust
+test pins which builds refuse, and the Ruby tests run in the default
+build and in each option set's CI job.
+
+## Backends and Cargo features
+
+rfd's features sort as [`cargo-features.md`](../cargo-features.md) has
+it:
+
+| rfd 0.18.0 feature | Kind | ferro-rfd |
+|---|---|---|
+| `xdg-portal` (default) | offered | the default Linux backend |
+| `wayland` (default) | offered | built by default; left out by `--no-default-features --features=xdg-portal` |
+| `gtk3` | offered | `--no-default-features --features=gtk3` |
+| `gtk4` | offered | `--no-default-features --features=gtk4` |
+| `common-controls-v6` | offered | `--features=common-controls-v6`, beside the defaults |
+| `file-handle-inner` | built in | on the dependency line, so `--no-default-features` cannot remove it |
+
+rfd's build script panics unless exactly one of `gtk3`, `gtk4`, and
+`xdg-portal` is on (`build.rs:21-30`), so the GTK sets replace the
+defaults, and that panic is the refusal an installer sees for two
+backends or none. On macOS and Windows rfd's GTK and Wayland crates are
+target-gated off, so the Linux sets change nothing there, and the gate's
+Clippy run per set checks the code the features gate in the gem.
+
+`wayland` links the system's `libwayland-client` (wayland-sys probes it
+with pkg-config), so the default build needs `pkg-config` and
+libwayland's development files to build on Linux, and the library at run
+time, even under X11. rfd uses it only to name a Wayland parent
+(`window_identifier/mod.rs:8-9`). The `xdg-portal` set builds the portal
+without it, and there a Wayland parent is no parent.
+
+`FEATURES` lists the features of the gem's `[features]` table its
+extension was compiled with, read with `cfg!`, and a Rust test fails
+when that list and the table in `ext/ferro_rfd/Cargo.toml` differ, so a
+feature added there cannot be missing from `FEATURES`. Which backend
+serves a build follows rfd's `cfg` (`src/backend.rs:8-22`): the portal
+on Linux and the BSDs unless `gtk3` or `gtk4` is built. The native
+layer's constants for the portal, GTK3, and "reads Wayland" decide the
+NUL and Wayland refusals, and the Ruby tests branch on `FEATURES`, so
+each build fails when its side of a gated behavior is wrong.
+
+### The GTK backends
+
+Both run GTK on a thread rfd starts (`src/backend/gtk3/utils.rs:17-50`,
+`src/backend/gtk4.rs:15-43`) and post each dialog to it, so a dialog's
+code runs inside a GLib callback, and a GTK host app would have two
+threads driving GTK. Neither backend panics on a handle: GTK3 looks for
+GTK's toplevel windows and ignores other handles, and GTK4 ignores the
+parent, so the gem refuses no kind under either.
+
+GTK3 without a display waits forever: `gtk_init_check` fails, the GTK
+thread ends (`utils.rs:30-34`), and nothing runs the callback rfd waits
+for (`utils.rs:77-82`). rfd does the same in a Rust program, so the gem
+adds no refusal, and the RDoc and README say so. GTK4 without a display
+raises `Error` ("Panics and errors").
+
+### common-controls-v6
+
+With the feature, rfd shows a Windows message dialog through
+`TaskDialogIndirect`, which shows custom button labels
+(`src/backend/win_cid/message_dialog.rs:70-198`); without it, through
+`MessageBoxW`, whose custom sets show the system's labels and answer the
+standard results (`:204-222`). Only version 6 of ComCtl32 exports
+`TaskDialogIndirect`, and rfd's documentation tells the application to
+carry a manifest that selects it (`src/lib.rs:88-98`), linking an
+example that embeds one with embed-resource. windows-sys imports the
+function when the module that calls it loads (windows-sys 0.61.2
+`src/Windows/Win32/UI/Controls/mod.rs:282`, through windows-link's
+`raw-dylib`), so an extension built with the feature and no manifest
+fails to load in `ruby.exe`, whose manifest selects no Common Controls:
+`require` raises `LoadError`, "127: The specified procedure could not be
+found", as a Windows run on RubyInstaller's build of Ruby's master of
+2026-11-10 showed.
+
+A Rust application is an executable, and its manifest selects ComCtl32 6
+for the process. The gem's extension is a DLL in `ruby.exe`'s process,
+which the gem cannot change. Windows reads a manifest from a DLL too:
+the loader takes a DLL's resource 2
+(`ISOLATIONAWARE_MANIFEST_RESOURCE_ID`) and resolves that DLL's imports
+under the activation context it makes from it, where an executable's is
+resource 1 (`CREATEPROCESS_MANIFEST_RESOURCE_ID`), which sets the
+process's default context. So with the feature, the extension carries
+the manifest rfd asks for, as resource 2, and its import binds to
+ComCtl32 6 while every other module in the process keeps what it had.
+This is `translation.md`'s row for something the crate needs from the
+host application: the gem supplies, for its DLL, what rfd asks the
+application to supply.
+
+`ext/ferro_rfd/common-controls-v6.manifest` declares the dependency on
+`Microsoft.Windows.Common-Controls` 6.0.0.0, as Microsoft's "Enabling
+Visual Styles" gives it, and nothing else. `common-controls-v6.rc` lists
+it as resource 2, and as resource 1 for Cargo's test harness, an
+executable that otherwise dies on start with
+`STATUS_ENTRYPOINT_NOT_FOUND`; each binary reads the one its kind takes.
+`build.rs` compiles the `.rc` only with the feature on a Windows target,
+through embed-resource's `compile_for_everything` and
+`manifest_required`, which links it into every binary the package builds
+and fails the build when no resource compiler runs, so a build never
+produces an extension `ruby.exe` cannot load. embed-resource is the tool
+rfd's example uses, and it finds the resource compiler for each
+toolchain: MinGW's `windres`, which comes with the MSYS2 toolchain
+RubyInstaller compiles gems with, or `rc.exe` or `llvm-rc` for MSVC. It
+is an optional build dependency that only the feature turns on, so the
+default build neither compiles nor runs it. Calling `windres` by hand
+would be shorter for MinGW alone, and would be code the repository
+carries in place of the library rfd points to.
+
+These were rejected:
+
+- An activation context made in the extension's Rust before the import
+  resolves: the loader resolves a load-time import before
+  `Init_ferro_rfd` runs, so no code in the extension runs first.
+- Delay-loading `TaskDialogIndirect`: the import is windows-sys's, made
+  with `raw-dylib`, which the gem does not control; GNU ld, which
+  RubyInstaller's toolchain links with, has no `/DELAYLOAD`; and the
+  delayed call would still need a context the gem activates around each
+  dialog, `unsafe` FFI on every call.
+- Fiddle, or a second native module, activating a context around
+  `require`: it works, but it is code in Ruby or a second DLL, with
+  `CreateActCtxW` and a temporary manifest file, where a resource is
+  data the loader reads.
+
+## Ractors
+
+rfd's builders are `Send` (`src/file_dialog.rs:32-35`,
+`src/message_dialog.rs:24-26`), and each call builds a new one, so a
+call may come from any thread, macOS's checks included, and the
+extension marks itself Ractor-safe. The `SAFETY` comment on that block
+in `ext/ferro_rfd/src/lib.rs` gives the reasons from Ruby's
+`extension.rdoc`.
+
+Every value but a `Future` is a Ruby object holding only Ruby values:
+the builders, the enum values, the handle values, and `FileHandle`. A
+frozen one is shareable, and another Ractor gets the object itself; an
+unfrozen builder reaches another Ractor as a copy Ruby makes, which Ruby
+makes without a Marshal hook because the object wraps nothing native.
+
+The one native class, `Native::Future`, holds rfd's future, which is
+`Send` and not `Clone`. Rust can move one to another thread and cannot
+copy one, so no copy exists for a Ractor to receive, and the gem defines
+no Marshal hook that would make one. A `Future` is therefore refused to
+another Ractor, with `TypeError` on Ruby 4.0, which copies through
+`initialize_copy`, and `Ractor::Error` on Ruby 4.1, which copies a typed
+data object only through `_dump_data` and `_load_data`, as
+`translation.md`'s row for a `Send` value without `Clone` has it.
+
+On Windows, the Ractor tests run in a child Ruby, because Ruby 4.0.9's
+Windows scheduler can hang when a Ractor starts a garbage collection
+while the main Ractor has another thread asleep and its main thread
+waits in `Ractor#value`. [`arboard.md`](arboard.md), "Ruby 4.0's Ractor
+barrier on Windows", traces the bug, and the gem's README describes it
+for users.
+
+## Builds and dependencies
+
+The extension depends on:
+
+- rfd `=0.18.0` with `default-features = false` and `file-handle-inner`,
+  its defaults and offered features forwarded through the gem's
+  `[features]` table, as `cargo-features.md` describes;
+- raw-window-handle 0.6.2, the version rfd depends on, to hand rfd a
+  parent;
+- objc2 0.6.5 and dispatch2 0.3.1 on macOS, rfd's dependencies, for the
+  thread checks and the window lookup;
+- magnus 0.9.3 with `bytes`, for a String's bytes whatever its encoding,
+  and `rb-sys`, for `protect`, which adds no crate;
+- rb-sys 0.9.130;
+- embed-resource 3.0.12, an optional build dependency only
+  `common-controls-v6` turns on.
+
+The gem carries magnus 0.9.3 in `vendor/magnus`, patched to pass Ruby
+4.1's lengths at their width on Windows, and `extconf.rb` keeps rb_sys's
+Makefile from passing, on Windows, environment variables whose names
+differ only in case. Every Ferro gem carries the same change, for the
+reasons in [`repository.md`](../repository.md), "Builds", and the
+comments in `Cargo.toml` and `extconf.rb` say when each goes.
+`extconf.rb` also reads Cargo's `--features` and `--no-default-features`
+and hands them to rb_sys, refusing a bare `--features`, as
+`cargo-features.md` describes.
+
+With the workspace's release profile, Cargo keeps symbols and leaves out
+debug information, so a backtrace from an installed gem lists the names
+of Ferro's and rfd's functions.
+
+## Tests
+
+Dialogs wait for a person, so most tests drive what runs without one:
+the builders, read back through rfd's `Debug` text; the values; and the
+refusals. The tests that open a real dialog close it themselves, and run
+in a child Ruby, so whatever they leave queued on the platform's event
+loop dies with it, and a child still running after its time limit is
+killed and fails the test.
+
+- **Linux, the portal.** With D-Bus pointed at a socket that does not
+  exist and a fake `zenity` first on `PATH`, rfd's code runs end to end:
+  every file dialog call, the arguments rfd passes, canceling, a missing
+  `zenity`, every set of buttons mapped to rfd's result, an async dialog
+  that starts only when `value` runs, and other threads running while a
+  dialog is open.
+- **Linux, GTK.** A desktop test opens a real GTK dialog on the X
+  display in a child Ruby, focuses it with `xdotool`, and presses
+  Escape.
+- **macOS.** A desktop test sends `-[NSApplication abortModal]` to the
+  main thread through Fiddle while a panel is open there; the panel
+  closes with `nil`, which proves the GVL was released. The AppKit
+  parent tests make an `NSApplication` with the Prohibited activation
+  policy and an `NSWindow` never ordered front, so no window, Dock icon,
+  or menu bar appears, and only the refusal tests run a terminal call,
+  each refusing before rfd opens anything. A test that the lookup's hop
+  releases the GVL proves it by order, not by rate, so a loaded machine
+  cannot fail it.
+- **Windows.** A desktop test shows each custom set and presses a button
+  through window messages, and checks the labels and answers of the
+  build it runs in, with `common-controls-v6` or without.
+- **Futures.** A FIFO makes a read that finishes only when another
+  thread writes, so the interrupt tests control exactly when rfd's
+  future finishes.
+- **Consumption.** The tests call every terminal method only where no
+  dialog can open should the gem fail to refuse it: on macOS on a Ruby
+  thread with no running app, where the gem's thread refusal fires
+  first, and elsewhere only the async methods, which start nothing until
+  polled (`where_no_dialog_opens` in `test/test_helper.rb`; it skips
+  under GTK, which starts a dialog as the future is made).
+
+Fiddle is a bundled gem, so only child processes, which run outside
+Bundler, load it.
+
+### What no test reaches
+
+These paths have no automated test, because no test can answer or close
+the dialog they show, and a change to them is checked by hand:
+
+- macOS message dialogs, which rfd shows with
+  `CFUserNotificationDisplayAlert` in another process, where no
+  `abortModal` reaches;
+- a macOS sheet: an `AsyncFileDialog` on the main thread of a running
+  app, and `Future#value`'s `ThreadError` there, which needs an app's
+  event loop. In a windowed app, start a file dialog on the main thread,
+  call `value` there, and expect `ThreadError`;
+- Windows' file dialogs, and a Win32 parent placing any dialog;
+- the XDG portal itself, which CI has no backend for, and an X11 parent
+  placing the portal's dialog.
+
+## What the gem does not bind
+
+The gem binds every public item of rfd 0.18.0 that a system Ruby runs on
+compiles, and defers nothing. rfd has no `#[doc(hidden)]` or
+`#[deprecated]` item. rfd's public surface is what `src/lib.rs:133-148`
+re-exports.
+
+| rfd 0.18.0 | Citation | Why |
+|---|---|---|
+| the backend traits | `src/backend.rs:28-96` | `pub` inside the private `backend` module, so no caller can name them |
+| `Filter` | `src/file_dialog.rs:8-13` | `pub(crate)` |
+| WebAssembly: `FileHandle` over a JavaScript `File`, async-only dialogs | `src/file_handle/web.rs`, `src/backend/wasm.rs` | Ruby does not run there |
+| `Send` and `Sync` on the builders | `src/file_dialog.rs:32-35`, `src/message_dialog.rs:24-26` | translated: the extension is Ractor-safe |
+
+From raw-window-handle 0.6.2, the gem binds the window and display
+structs that rfd passes to a dialog on a system Ruby runs on (Win32,
+Windows, Xlib, Xcb, Wayland, and AppKit), and no others: rfd passes no
+other kind to a dialog. raw-window-handle deprecates
+`HasRawWindowHandle` and `HasRawDisplayHandle` (`src/lib.rs:79`,
+`:226`); rfd takes the borrowed `HasWindowHandle` and
+`HasDisplayHandle`, which the parent protocol translates.
+
+No rfd feature is dropped: each is built in or offered ("Backends and
+Cargo features").

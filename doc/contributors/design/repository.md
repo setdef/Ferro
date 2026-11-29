@@ -102,6 +102,34 @@ raw-window-handle or a native handle (wry 0.54.1
 0.17.1 `init_for_hwnd`, `src/menu.rs:226`; window-vibrancy 0.6.0
 `apply_blur`, `src/lib.rs:50`), and tao depends on none of them.
 
+### Window handles between gems
+
+A window handle crosses from one gem to another as a plain Ruby value,
+since by the first limit above a wrapped Rust value cannot. ferro-rfd is
+the one gem that takes a window ([`gems/rfd.md`](gems/rfd.md), "Parent
+windows"), and two parts of its design concern any gem or project that
+hands it one.
+
+ferro-rfd reads a handle by its kind, the name of the raw-window-handle
+struct the value mirrors, which it takes from the last segment of the
+name of the value's class or nearest named ancestor, and reads the
+fields by raw-window-handle's names. So a window library's handle
+values, such as Tokra's, reach ferro-rfd as they are, with no copy into
+ferro-rfd's classes and no dependency on ferro-rfd. Ferro has no gem for
+raw-window-handle's types: the crate adds nothing Ruby lacks, so such a
+gem would bind it only to share a namespace, and every gem and project
+that passes a window along would depend on it.
+
+A handle crosses only as values that a wrong Integer cannot turn into
+memory corruption: a handle the system checks, such as an `HWND`, or one
+the crate never follows as a pointer, such as an X11 window ID. Where the
+crate would follow a pointer, the value carries a number the system looks
+up instead: an AppKit window crosses as its `windowNumber`, not as its
+content view's address, so a window library's AppKit value reaches
+ferro-rfd only if it answers `window_number`. A pointer with no such
+number, a Wayland surface with its display, is refused where the crate
+would read through it.
+
 ## Layout
 
 Ferro is one repository with one gem per folder under `gems/`. Submodules
