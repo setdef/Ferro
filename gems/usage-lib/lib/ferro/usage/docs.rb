@@ -15,8 +15,9 @@ module Ferro
     #   and src/docs/cli/style.rs:1-47
     #++
 
-    # Documentation from a spec: Rust's module <tt>usage::docs</tt>. Its
-    # +markdown+ and +manpage+ renderers are not bound yet (plan 025).
+    # Documentation from a spec: Rust's module <tt>usage::docs</tt>.
+    # Docs::Cli writes a help page, Docs::Markdown a reference in Markdown,
+    # and Docs::Manpage a man page.
     module Docs
       # A program's help page, as its <tt>--help</tt> prints it: Rust's
       # module <tt>usage::docs::cli</tt>.

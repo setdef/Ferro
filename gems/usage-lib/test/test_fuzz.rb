@@ -117,6 +117,25 @@ class TestFuzz < Minitest::Test
     end
   end
 
+  def test_random_specs_render_with_no_panic
+    random = Random.new(28)
+    themes = U::Docs::Markdown::MarkdownTheme.variants_in_order
+    200.times do
+      text = random_spec(random)
+      spec = without_panic(text) { U::Spec.from_str(text) }
+      next unless spec
+
+      renderer = U::Docs::Markdown::MarkdownRenderer.new(spec).with_multi(random.rand(2).zero?)
+        .with_theme(themes.sample(random:)).with_indented_blocks_to_code_fences(random.rand(2).zero?)
+      %i[render_spec render_index render_config].each { |page| without_panic(text) { renderer.public_send(page) } }
+      without_panic(text) { renderer.render_cmd(spec.cmd) }
+      spec.cmd.flags.each { |flag| without_panic(text) { renderer.render_flag(flag) } }
+      spec.cmd.args.each { |arg| without_panic(text) { renderer.render_arg(arg) } }
+      without_panic(text) { renderer.config_page_collision }
+      without_panic(text) { U::Docs::Manpage::ManpageRenderer.new(spec).with_section(random.rand(10)).render }
+    end
+  end
+
   def test_random_help_templates_reach_no_panic
     random = Random.new(26)
     pieces = ["{{", "}}", "{$", "{/$}", "{$$", "{/$$}", "}", "usage", "about", " ", "\n", "red", "+", "bold", "é", "\u0000"]

@@ -30,9 +30,12 @@ mod from_ruby;
 mod gvl;
 mod held;
 mod help_template;
+mod manpage;
+mod markdown;
 mod miette;
 mod model;
 mod parse;
+mod read;
 mod sh;
 mod spec;
 
@@ -138,6 +141,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     help_template::init(native)?;
     sh::init(native)?;
     miette::init(native)?;
+    markdown::init(ruby, usage, native)?;
+    manpage::init(ruby, usage, native)?;
     Ok(())
 }
 

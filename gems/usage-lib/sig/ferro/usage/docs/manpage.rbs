@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    module Docs
+      module Manpage
+        class ManpageRenderer
+          def self.new: (Spec spec) -> ManpageRenderer
+          def dup: () -> ManpageRenderer
+          def clone: (?freeze: bool?) -> ManpageRenderer
+          def debug: () -> String
+          def with_section: (Integer section) -> self
+          def render: () -> String
+        end
+      end
+    end
+
+    module Native
+      def self.manpage_new: (Spec spec) -> Docs::Manpage::ManpageRenderer
+      def self.manpage_copy: (Docs::Manpage::ManpageRenderer renderer) -> Docs::Manpage::ManpageRenderer
+      def self.manpage_debug: (Docs::Manpage::ManpageRenderer renderer) -> String
+      def self.manpage_with_section: (Docs::Manpage::ManpageRenderer renderer, Integer section) -> nil
+      def self.manpage_render: (Docs::Manpage::ManpageRenderer renderer) -> answer[String]
+    end
+  end
+end

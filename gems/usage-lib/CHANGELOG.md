@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `HelpTemplate::SECTIONS` and `STYLES`, and `HelpTemplate.is_set`, `check`, `substitute`, and `check_style`.
 - `Sh.sh` and `Sh.sh_with_env`, which run a `run=` script without holding the GVL.
 - `Miette::Error.new`, `msg`, and `from`, which build an error around another.
+- `Docs::Markdown::MarkdownRenderer`, with every `with_` method, `config_page`, `config_page_collision`, and `render_spec`, `render_index`, `render_cmd`, `render_arg`, `render_flag`, and `render_config`; `Docs::Markdown::MarkdownTemplate` and `MarkdownTheme`.
+- `Docs::Manpage::ManpageRenderer`, with `with_section` and `render`.
 
 ### Changed
 
