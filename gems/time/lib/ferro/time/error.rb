@@ -145,6 +145,47 @@ module Ferro
         []
       end
 
+      # Whether +other+ is the same time error value, as time's derived
+      # +PartialEq+ says: an error of the same time type, holding the same
+      # fields, wherever each was raised and whatever its message.
+      #
+      # time derives +PartialEq+ on every error type but +Error+ and
+      # +Format+ (<tt>src/error/*.rs</tt>). So an Error::ComponentRange,
+      # an Error::Parse::TryFromParsed::ComponentRange, or any other class
+      # under ConversionRange, ComponentRange, DifferentVariant,
+      # InvalidVariant, IndeterminateOffset, ParseFromDescription,
+      # TryFromParsed, Parse, or InvalidFormatDescription compares by
+      # value. This class itself, Error::Format and its variants, and an
+      # error with no time value behind it (#debug answers +nil+) keep
+      # Ruby's <tt>Exception#==</tt>, which compares the class, the
+      # message, and the backtrace. Only Error::ComponentRange derives
+      # +Hash+ as well, so only it is <tt>eql?</tt> to an equal error.
+      #
+      # [other] Object.
+      #
+      # === Example
+      #
+      #   first = begin
+      #     Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::February, 29)
+      #   rescue Ferro::Time::Error::ComponentRange => e
+      #     e
+      #   end
+      #   first == Ferro::Time::Error::ComponentRange.new("day", true) # => true
+      def ==(other)
+        own = Error.__send__(:compared, self) && debug
+        return super unless own
+
+        other.is_a?(Error) && Error.__send__(:debug_path, other.class) == Error.__send__(:debug_path, self.class) &&
+          other.debug == own
+      end
+
+      # Whether +error+'s class stands for a time type that derives
+      # +PartialEq+.
+      def self.compared(error)
+        COMPARED.any? { |klass| error.is_a?(klass) }
+      end
+      private_class_method :compared
+
       # An error type indicating that a conversion failed because the
       # target type could not store the initial value.
       #
@@ -234,6 +275,21 @@ module Ferro
           @name = name
           @is_conditional = is_conditional
           super("#{name} was not in range")
+        end
+
+        # Whether +other+ is an equal ComponentRange, as #== says. time
+        # derives +Hash+ on ComponentRange, the only error type it does,
+        # so an equal one is also the same Hash key.
+        #
+        # [other] Object.
+        def eql?(other)
+          self == other
+        end
+
+        # A hash of the value, the same for every equal ComponentRange, as
+        # time's derived +Hash+ is.
+        def hash
+          [Error.__send__(:debug_path, self.class), debug].hash
         end
 
         # The fields time's value holds, as +new+ takes them.
@@ -1225,6 +1281,21 @@ module Ferro
           end
         end
       end
+
+      # The classes standing for time's error types that derive
+      # +PartialEq+, which #== compares by value. Private to the gem.
+      COMPARED = [
+        ConversionRange,
+        ComponentRange,
+        DifferentVariant,
+        InvalidVariant,
+        IndeterminateOffset,
+        ParseFromDescription,
+        TryFromParsed,
+        Parse,
+        InvalidFormatDescription,
+      ].freeze
+      private_constant :COMPARED
     end
 
     #--

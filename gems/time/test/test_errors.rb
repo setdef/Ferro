@@ -270,7 +270,7 @@ class TestErrors < Minitest::Test
   def test_a_raised_error_answers_times_debug
     iso = T::FormatDescription::WellKnown::Iso8601::DATE
     [
-      [-> { T::Date.from_calendar_date(2019, Month::February, 29) }, 'ComponentRange { name: "day", is_conditional: true }'],
+      [-> { T::Date.from_calendar_date(2019, T::Month::February, 29) }, 'ComponentRange { name: "day", is_conditional: true }'],
       [-> { T::Date.parse("2019-02-30", iso) }, 'TryFromParsed(ComponentRange(ComponentRange { name: "day", is_conditional: true }))'],
       [-> { T::Date.parse("x", iso) }, 'ParseFromDescription(InvalidComponent("year"))'],
       [-> { T::Date.parse("2020", fd("[year]")) }, "TryFromParsed(InsufficientInformation)"],
@@ -330,6 +330,51 @@ class TestErrors < Minitest::Test
     assert_nil E::Format::StdIo.new("broken pipe").debug
     assert_nil E::ComponentRange.new(1, "x").debug
     assert_equal 'ComponentRange { name: "day", is_conditional: true }', Class.new(E::ComponentRange).new("day", true).debug
+  end
+
+  # time derives PartialEq on every error type but Error and Format, so two
+  # errors of one such type with the same value are equal wherever they
+  # were raised, though their backtraces differ; ComponentRange alone
+  # derives Hash, so it alone is eql? and hashes alike.
+  def test_errors_of_a_type_time_compares_are_equal_by_value
+    raise_day = -> { T::Date.from_calendar_date(2019, T::Month::February, 29) }
+    first = assert_raises(E::ComponentRange, &raise_day)
+    second = assert_raises(E::ComponentRange) { T::Date.from_calendar_date(2021, T::Month::February, 30) }
+    refute_equal first.backtrace, second.backtrace
+    assert_equal first, second
+    assert_equal E::ComponentRange.new("day", true), first
+    refute_equal E::ComponentRange.new("day", false), first
+    refute_equal E::ComponentRange.new("month", true), first
+    refute_equal E::TryFromParsed::ComponentRange.new("day", true), first, "another time type"
+    refute_equal first, "day was not in range"
+    assert first.eql?(E::ComponentRange.new("day", true))
+    assert_equal first.hash, E::ComponentRange.new("day", true).hash
+    assert_equal({ first => 1 }, { E::ComponentRange.new("day", true) => 1 })
+
+    assert_equal E::TryFromParsed::ComponentRange.new("day", true), E::TryFromParsed::ComponentRange.new("day", true)
+    refute E::TryFromParsed::ComponentRange.new("day", true).eql?(E::TryFromParsed::ComponentRange.new("day", true)),
+      "TryFromParsed derives no Hash"
+    assert_equal E::ConversionRange.new, E::ConversionRange.new("another message")
+    assert_equal E::Parse::TryFromParsed::InsufficientInformation.new,
+      E::Parse.from(E::TryFromParsed::InsufficientInformation.new)
+    refute_equal E::Parse::TryFromParsed::InsufficientInformation.new, E::TryFromParsed::InsufficientInformation.new
+    one = assert_raises(E::InvalidFormatDescription::InvalidModifier) { T::FormatDescription.parse_owned(3, "[day bar]") }
+    assert_equal E::InvalidFormatDescription::InvalidModifier.new("bar", 5), one
+    refute_equal E::InvalidFormatDescription::InvalidModifier.new("bar", 6), one
+  end
+
+  # Error and Format derive no PartialEq, and an error with no time value
+  # behind it has none to compare, so each keeps Ruby's Exception#==:
+  # the same class, message, and backtrace.
+  def test_other_errors_keep_rubys_equality
+    stamp = -> { T::Time::MIDNIGHT.format(T::FormatDescription.parse_owned(3, "[year]")) }
+    first = assert_raises(E::Format::InsufficientTypeInformation, &stamp)
+    second = assert_raises(E::Format::InsufficientTypeInformation, &stamp)
+    refute_equal first, second, "different backtraces"
+    assert_equal E::Format::ComponentRange.new("day", true), E::Format::ComponentRange.new("day", true)
+    refute_equal E.new("time panicked: x"), E.new("time panicked: y")
+    assert_equal E::Parse::ParseFromDescription.new("a"), E::Parse::ParseFromDescription.new("a")
+    refute_equal E::Parse::ParseFromDescription.new("a"), E::Parse::ParseFromDescription.new("b")
   end
 
   def test_a_wrong_version_is_refused

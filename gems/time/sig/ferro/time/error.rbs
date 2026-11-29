@@ -7,8 +7,10 @@ module Ferro
       def initialize: (?String? message) -> void
       def source: () -> Error?
       def debug: () -> String?
+      def ==: (Object other) -> bool
       private def self.refuse_unless_enum: (singleton(Error) owner, Symbol name) -> void
       private def self.debug_path: (Class klass) -> String
+      private def self.compared: (Error error) -> bool
       private def debug_fields: () -> Array[String | bool | Integer]
 
       class ConversionRange < Error
@@ -21,6 +23,8 @@ module Ferro
         attr_reader is_conditional: bool
 
         def initialize: (String name, bool is_conditional) -> void
+        def eql?: (Object other) -> bool
+        def hash: () -> Integer
         private def debug_fields: () -> Array[String | bool | Integer]
       end
 
@@ -218,6 +222,8 @@ module Ferro
           private def debug_fields: () -> Array[String | bool | Integer]
         end
       end
+
+      COMPARED: Array[singleton(Error)]
     end
   end
 end

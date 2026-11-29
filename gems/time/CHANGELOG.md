@@ -15,9 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `debug` on every error, answering time's `Debug` text for the error value it stands for, as Rust formats it, whether time raised it or Ruby built it; `nil` where no time value stands behind it, such as a panic or `Error::Format::StdIo`.
+- `eql?` and `hash` on `Error::ComponentRange`, the one error type time derives `Hash` on.
 
 ### Changed
 
+- **Breaking:** `==` on an error of a type time derives `PartialEq` on (every one but `Error` itself and `Error::Format`) compares the value, as time does, so two raised `Error::ComponentRange`s for the same component are equal whatever their messages and backtraces.
 - **Breaking:** `TimePrecision::Hour`, `Minute`, and `Second` refuse a `decimal_digits` that Rust's `Option<NonZero<u8>>` cannot hold when made, with magnus's `RangeError` or `TypeError`, where `Config#set_time_precision` refused it later in words of the gem's own.
 
 - **Breaking:** an iterator's `rev`, `count`, `last`, `max`, `min`, and `is_sorted`, which take the iterator by value in Rust, use it up: any later use of it, `dup` and `==` included, raises `IOError` naming the method that used it, as a closed IO does. `count` and `last` on a never-ending iterator use it up before they raise `RangeError`. Enumerable's `count`, `max`, and `min` with a block or an argument still walk a copy.
