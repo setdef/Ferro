@@ -15,8 +15,8 @@
 # helper resolves it again once the hook has passed. A commit made while
 # the gate runs would then be pushed unchecked, so the hook looks each ref
 # up again after the gate and refuses the push if one has moved. Where the
-# hook runs on a copy of the commit without the ref, as a build machine's
-# workspace is, there is nothing to look up and nothing to guard.
+# hook runs on a copy of the commit without the ref, such as a detached
+# checkout of it, there is nothing to look up and nothing to guard.
 # Then the hook sets Ferro up itself, so it needs nothing run before it,
 # not even in a fresh checkout: only mise. On Linux the gate runs as CI's
 # first pass runs it (.github/workflows/ci.yml), on an Xvfb display of its

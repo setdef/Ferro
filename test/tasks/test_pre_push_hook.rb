@@ -483,8 +483,8 @@ class TestPrePushHook < Minitest::Test
     end
   end
 
-  # Where the hook runs on a copy of the commit that has no such ref, as a
-  # build machine's workspace does, there is nothing to look up again.
+  # Where the hook runs on a copy of the commit that has no such ref, such
+  # as a detached checkout of it, there is nothing to look up again.
   def test_a_ref_the_checkout_does_not_have_is_not_looked_up_again
     output, status = push("refs/heads/elsewhere #{@first} refs/heads/trunk #{ZERO}")
 
