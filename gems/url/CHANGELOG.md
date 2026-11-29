@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Url#into_string`, which url deprecates in favor of `Url#to_s` and keeps: it answers the serialization and warns when `Warning[:deprecated]` is on. A `Url` that is not frozen is consumed, as it is in Rust, and any later call on it raises `IOError`; a frozen `Url` is not.
+
 ## [0.1.4] - 2026-11-29
 
 ### Added

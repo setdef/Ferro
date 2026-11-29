@@ -23,8 +23,8 @@ class TestGem < Minitest::Test
   end
 
   # serde reaches only Rust (doc/contributors/design/cargo-features.md), and
-  # expose_internals adds only items to url's hidden quirks module, so both
-  # are off.
+  # expose_internals adds only items to url's hidden quirks module, which is
+  # outside url's public API, so both are off.
   def test_the_manifest_pins_that_url_and_form_urlencoded
     manifest = File.read(File.join(ROOT, "ext/ferro_url/Cargo.toml"))
     url = manifest[/^url = .*$/]

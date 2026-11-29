@@ -316,13 +316,17 @@ Ruby has no counterpart:
   FormUrlencoded::Parse passed to Ractor.new or Ractor#send arrives as a
   copy, which changes apart from the original, as a Rust caller's clone
   does.
+* Url#into_string, which url deprecates in favor of Url#to_s, is bound and
+  warns when <tt>Warning[:deprecated]</tt> is on. It takes the Url by
+  value in Rust, so a Url that is not frozen is consumed: any later call
+  raises +IOError+. A frozen Url is not consumed.
 * Not bound: +serialize_internal+ and +deserialize_internal+, which only
   a serde caller uses, since the gem builds url without its +serde+
-  feature; +check_invariants+ and the +quirks+ module, which url hides
-  from its documentation; and +into_string+, which url deprecates in
-  favor of Url#to_s. url's +expose_internals+ feature only adds to
-  +quirks+, and its +debugger_visualizer+ cannot build from the
-  published crate, so both are off.
+  feature; and +check_invariants+, the +quirks+ module, and the
+  +expose_internals+ feature that adds to it, which url hides from its
+  documentation and leaves out of its public API. url's
+  +debugger_visualizer+ cannot build from the published crate, so it is
+  off too.
 
 url keeps no state the operating system holds, only a counter that
 numbers opaque origins, so another library in the same process can link

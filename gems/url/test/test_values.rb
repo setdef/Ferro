@@ -112,12 +112,62 @@ class TestValues < Minitest::Test
     assert_match(/\A#<Ferro::Url::SyntaxViolation:0x\h+ /, U::SyntaxViolation::Backslash.inspect)
   end
 
-  def test_hidden_and_deprecated_items_are_not_bound
+  # url hides these with #[doc(hidden)], so they are outside its public API
+  # and no part of what the gem binds (plan 019, 2026-11-29 note).
+  def test_hidden_items_are_not_bound
     target = url("https://example.net/")
 
-    refute_respond_to target, :into_string
     refute_respond_to target, :check_invariants
     refute U.const_defined?(:Quirks, false)
+  end
+
+  # url 2.5.9 src/lib.rs:656-678: `into_string(self)` is `self.into()`.
+  def test_into_string_answers_the_serialization
+    assert_equal "https://example.net/a?b#c", quietly { url("https://example.net/a?b#c").into_string }
+  end
+
+  def test_into_string_consumes_a_url_that_is_not_frozen
+    target = url("https://example.net/a")
+
+    quietly { target.into_string }
+    error = assert_raises(IOError) { target.as_str }
+
+    assert_equal "Ferro::Url::Url consumed by Url#into_string", error.message
+    assert_raises(IOError) { target.set_path("/b") }
+    assert_raises(IOError) { target.dup }
+    assert_raises(IOError) { quietly { target.into_string } }
+    assert_raises(IOError) { url("https://example.net/").make_relative(target) }
+    assert_raises(IOError) { url("https://example.net/") == target }
+  end
+
+  # A frozen Url cannot record that it was used up (plan 022, decision 4).
+  def test_into_string_does_not_consume_a_frozen_url
+    target = url("https://example.net/a").freeze
+
+    assert_equal "https://example.net/a", quietly { target.into_string }
+    assert_equal "https://example.net/a", quietly { target.into_string }
+    assert_equal "https://example.net/a", target.as_str
+  end
+
+  def test_into_string_warns_as_deprecated_when_deprecation_warnings_are_on
+    deprecated = Warning[:deprecated]
+    Warning[:deprecated] = true
+    _, warning = capture_io { url("https://example.net/").into_string }
+    Warning[:deprecated] = false
+    _, silent = capture_io { url("https://example.net/").into_string }
+
+    assert_match(/test_values\.rb:\d+: warning: Ferro::Url::Url#into_string is deprecated; use #to_s/, warning)
+    assert_empty silent
+  ensure
+    Warning[:deprecated] = deprecated
+  end
+
+  private def quietly
+    deprecated = Warning[:deprecated]
+    Warning[:deprecated] = false
+    yield
+  ensure
+    Warning[:deprecated] = deprecated
   end
 
   def test_dup_copies_the_url

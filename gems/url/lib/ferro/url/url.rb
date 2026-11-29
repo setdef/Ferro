@@ -205,7 +205,7 @@ module Ferro
       #   base.join("/v1/meta").as_str # => "https://alice.com/v1/meta"
       #   base.join("http://eve.com/b").as_str # => "http://eve.com/b"
       def join(input)
-        Arguments.url(Native.url_join(@native, input))
+        Arguments.url(Native.url_join(native, input))
       end
 
       # Creates a relative URL if possible, with this URL as the base URL.
@@ -225,7 +225,7 @@ module Ferro
       #   base = Ferro::Url::Url.parse("https://example.net/a/b/")
       #   base.make_relative(Ferro::Url::Url.parse("https://example.net/a/d/c.png")) # => "../d/c.png"
       def make_relative(url)
-        Native.url_make_relative(@native, Arguments.native(url))
+        Native.url_make_relative(native, Arguments.native(url))
       end
 
       # Returns the serialization of this URL. Mirrors url's
@@ -236,7 +236,7 @@ module Ferro
       #
       #   Ferro::Url::Url.parse("https://example.net/").as_str # => "https://example.net/"
       def as_str
-        Native.url_as_str(@native)
+        Native.url_as_str(native)
       end
 
       # Returns the serialization of this URL, as url's +Display+ and
@@ -249,6 +249,31 @@ module Ferro
         as_str
       end
 
+      # Deprecated: use #to_s. Returns the serialization of this URL and
+      # consumes it.
+      #
+      # url deprecated <tt>Url::into_string</tt> in 2.3.0 for
+      # <tt>Into<String></tt> (<tt>src/lib.rs:656-678</tt>), which #to_s
+      # binds, and keeps it. It takes +self+ by value, so a Url that is not
+      # frozen is consumed: any later call on it, or any call that takes it
+      # as an argument, raises +IOError+, as a closed IO does. A frozen Url
+      # is not consumed, since it cannot record that it was used up
+      # (plan 022, decision 4). Calling it warns when
+      # <tt>Warning[:deprecated]</tt> is on, as Ruby words a deprecated
+      # method.
+      #
+      # === Example
+      #
+      #   url = Ferro::Url::Url.parse("https://example.net/")
+      #   url.into_string # => "https://example.net/"
+      #   url.as_str # raises IOError: Ferro::Url::Url consumed by Url#into_string
+      def into_string
+        warn "#{self.class}#into_string is deprecated; use #to_s", category: :deprecated, uplevel: 1
+        text = as_str
+        @consumed = true unless frozen?
+        text
+      end
+
       # url's +Debug+ text: the URL's components by name, formatted by
       # Rust. +inspect+ stays Ruby's. Mirrors url's <tt>Debug for Url</tt>
       # (<tt>src/lib.rs:2808-2825</tt>).
@@ -258,7 +283,7 @@ module Ferro
       #   Ferro::Url::Url.parse("https://example.net/").debug
       #   # => "Url { scheme: \"https\", cannot_be_a_base: false, username: \"\", password: None, host: Some(Domain(\"example.net\")), port: None, path: \"/\", query: None, fragment: None }"
       def debug
-        Native.url_debug(@native)
+        Native.url_debug(native)
       end
 
       # Returns the origin of this URL (https://url.spec.whatwg.org/#origin).
@@ -274,7 +299,7 @@ module Ferro
       #   Ferro::Url::Url.parse("blob:https://example.com/foo").origin.ascii_serialization # => "https://example.com"
       #   Ferro::Url::Url.parse("file:///tmp/foo").origin.is_tuple # => false
       def origin
-        Arguments.origin(Native.url_origin(@native))
+        Arguments.origin(Native.url_origin(native))
       end
 
       # Returns the scheme of this URL, lower-cased, as an ASCII string
@@ -285,7 +310,7 @@ module Ferro
       #
       #   Ferro::Url::Url.parse("file:///tmp/foo").scheme # => "file"
       def scheme
-        Native.url_str(@native, :scheme)
+        Native.url_str(native, :scheme)
       end
 
       # Returns whether the URL is special (has a special scheme: +ftp+,
@@ -297,7 +322,7 @@ module Ferro
       #   Ferro::Url::Url.parse("http:///tmp/foo").is_special # => true
       #   Ferro::Url::Url.parse("moz:///tmp/foo").is_special # => false
       def is_special
-        Native.url_bool(@native, :is_special)
+        Native.url_bool(native, :is_special)
       end
 
       # Returns whether the URL has an authority, which can contain a
@@ -313,7 +338,7 @@ module Ferro
       #   Ferro::Url::Url.parse("ftp://rms@example.com").has_authority # => true
       #   Ferro::Url::Url.parse("unix:/run/foo.socket").has_authority # => false
       def has_authority
-        Native.url_bool(@native, :has_authority)
+        Native.url_bool(native, :has_authority)
       end
 
       # Returns the authority of this URL as an ASCII string.
@@ -335,7 +360,7 @@ module Ferro
       #   Ferro::Url::Url.parse("http://àlex.рф.example.com:80/foo").authority
       #   # => "xn--lex-8ka.xn--p1ai.example.com"
       def authority
-        Native.url_str(@native, :authority)
+        Native.url_str(native, :authority)
       end
 
       # Returns whether this URL is a cannot-be-a-base URL, meaning that
@@ -352,7 +377,7 @@ module Ferro
       #   Ferro::Url::Url.parse("unix:/run/foo.socket").cannot_be_a_base # => false
       #   Ferro::Url::Url.parse("data:text/plain,Stuff").cannot_be_a_base # => true
       def cannot_be_a_base
-        Native.url_bool(@native, :cannot_be_a_base)
+        Native.url_bool(native, :cannot_be_a_base)
       end
 
       # Returns the username for this URL (typically the empty string) as a
@@ -364,7 +389,7 @@ module Ferro
       #   Ferro::Url::Url.parse("ftp://rms@example.com").username # => "rms"
       #   Ferro::Url::Url.parse("ftp://:secret123@example.com").username # => ""
       def username
-        Native.url_str(@native, :username)
+        Native.url_str(native, :username)
       end
 
       # Returns the password for this URL, if any, as a percent-encoded
@@ -376,7 +401,7 @@ module Ferro
       #   Ferro::Url::Url.parse("ftp://rms:secret123@example.com").password # => "secret123"
       #   Ferro::Url::Url.parse("ftp://rms@example.com").password # => nil
       def password
-        Native.url_option_str(@native, :password)
+        Native.url_option_str(native, :password)
       end
 
       # Equivalent to <tt>!url.host.nil?</tt>. Mirrors url's
@@ -387,7 +412,7 @@ module Ferro
       #   Ferro::Url::Url.parse("ftp://rms@example.com").has_host # => true
       #   Ferro::Url::Url.parse("data:text/plain,Stuff").has_host # => false
       def has_host
-        Native.url_bool(@native, :has_host)
+        Native.url_bool(native, :has_host)
       end
 
       # Returns the string representation of the host (domain or IP
@@ -406,7 +431,7 @@ module Ferro
       #   Ferro::Url::Url.parse("https://127.0.0.1/index.html").host_str # => "127.0.0.1"
       #   Ferro::Url::Url.parse("unix:/run/foo.socket").host_str # => nil
       def host_str
-        Native.url_option_str(@native, :host_str)
+        Native.url_option_str(native, :host_str)
       end
 
       # Returns the parsed representation of the host for this URL, a Host,
@@ -424,7 +449,7 @@ module Ferro
       #   # => #<data Ferro::Url::Host::Ipv4 address=#<IPAddr: IPv4:127.0.0.1/255.255.255.255>>
       #   Ferro::Url::Url.parse("data:text/plain,Stuff").host # => nil
       def host
-        parts = Native.url_host(@native)
+        parts = Native.url_host(native)
         parts && Arguments.host(parts)
       end
 
@@ -439,7 +464,7 @@ module Ferro
       #   Ferro::Url::Url.parse("https://127.0.0.1/").domain # => nil
       #   Ferro::Url::Url.parse("https://subdomain.example.com/").domain # => "subdomain.example.com"
       def domain
-        Native.url_option_str(@native, :domain)
+        Native.url_option_str(native, :domain)
       end
 
       # Returns the port number for this URL, if any, or +nil+.
@@ -454,7 +479,7 @@ module Ferro
       #   Ferro::Url::Url.parse("https://example.com:443/").port # => nil
       #   Ferro::Url::Url.parse("ssh://example.com:22").port # => 22
       def port
-        Native.url_port(@native, false)
+        Native.url_port(native, false)
       end
 
       # Returns the port number for this URL, or the default port number if
@@ -471,7 +496,7 @@ module Ferro
       #   Ferro::Url::Url.parse("foo://example.com").port_or_known_default # => nil
       #   Ferro::Url::Url.parse("https://example.com").port_or_known_default # => 443
       def port_or_known_default
-        Native.url_port(@native, true)
+        Native.url_port(native, true)
       end
 
       # Resolves a URL's host and port number to socket addresses, an Array
@@ -510,7 +535,7 @@ module Ferro
       #   url = Ferro::Url::Url.parse("socks5://127.0.0.1")
       #   url.socket_addrs { url.scheme == "socks5" ? 1080 : nil } # => [#<Addrinfo: 127.0.0.1:1080>]
       def socket_addrs(&default_port_number)
-        copy = Native.url_clone(@native)
+        copy = Native.url_clone(native)
         port = (default_port_number&.call if Native.url_socket_addrs_asks_for_port(copy))
         Native.url_socket_addrs(copy, port).map do |ip, number, scope_id|
           Addrinfo.new(Socket.pack_sockaddr_in(number, scope_id.zero? ? ip : "#{ip}%#{scope_id}"))
@@ -529,7 +554,7 @@ module Ferro
       #   Ferro::Url::Url.parse("https://example.com/api/versions?page=2").path # => "/api/versions"
       #   Ferro::Url::Url.parse("https://example.com/countries/việt nam").path # => "/countries/vi%E1%BB%87t%20nam"
       def path
-        Native.url_str(@native, :path)
+        Native.url_str(native, :path)
       end
 
       # Unless this URL is cannot-be-a-base, returns an Enumerator of
@@ -548,7 +573,7 @@ module Ferro
       #   Ferro::Url::Url.parse("https://example.com").path_segments.to_a # => [""]
       #   Ferro::Url::Url.parse("data:text/plain,HelloWorld").path_segments # => nil
       def path_segments
-        Native.url_path_segments(@native)&.each
+        Native.url_path_segments(native)&.each
       end
 
       # Returns this URL's query string, if any, as a percent-encoded ASCII
@@ -560,7 +585,7 @@ module Ferro
       #   Ferro::Url::Url.parse("https://example.com/products?page=2").query # => "page=2"
       #   Ferro::Url::Url.parse("https://example.com/?country=español").query # => "country=espa%C3%B1ol"
       def query
-        Native.url_option_str(@native, :query)
+        Native.url_option_str(native, :query)
       end
 
       # Parses the URL's query string, if any, as
@@ -574,7 +599,7 @@ module Ferro
       #   Ferro::Url::Url.parse("https://example.com/products?page=2&sort=desc").query_pairs.to_a
       #   # => [["page", "2"], ["sort", "desc"]]
       def query_pairs
-        FormUrlencoded::Parse.__send__(:new, Native.url_query_pairs(@native))
+        FormUrlencoded::Parse.__send__(:new, Native.url_query_pairs(native))
       end
 
       # Returns this URL's fragment identifier, if any, or +nil+.
@@ -595,7 +620,7 @@ module Ferro
       #
       #   Ferro::Url::Url.parse("https://example.com/data.csv#row=4").fragment # => "row=4"
       def fragment
-        Native.url_option_str(@native, :fragment)
+        Native.url_option_str(native, :fragment)
       end
 
       # Changes this URL's fragment identifier, or removes it for +nil+.
@@ -613,7 +638,7 @@ module Ferro
       #   url.as_str # => "https://example.com/data.csv"
       def set_fragment(fragment)
         writable!
-        Native.url_set_option_str(@native, :set_fragment, fragment)
+        Native.url_set_option_str(native, :set_fragment, fragment)
       end
 
       # Changes this URL's query string. If +query+ is +nil+, this URL's
@@ -629,7 +654,7 @@ module Ferro
       #   url.as_str # => "https://example.com/products?page=2"
       def set_query(query)
         writable!
-        Native.url_set_option_str(@native, :set_query, query)
+        Native.url_set_option_str(native, :set_query, query)
       end
 
       # Manipulates this URL's query string, viewed as a sequence of
@@ -666,7 +691,7 @@ module Ferro
       #   url.query # => "foo=bar+%26+baz&saisons=%C3%89t%C3%A9%2Bhiver"
       def query_pairs_mut
         writable!
-        Native.url_query_pairs_mut(@native, [:none], nil)
+        Native.url_query_pairs_mut(native, [:none], nil)
         serializer = FormUrlencoded::Serializer.__send__(:over_url_query, UrlQuery.__send__(:new, self))
         return serializer unless block_given?
 
@@ -690,7 +715,7 @@ module Ferro
       #   url.as_str # => "https://example.com/api/some%20comments"
       def set_path(path)
         writable!
-        Native.url_set_path(@native, path)
+        Native.url_set_path(native, path)
       end
 
       # Returns a PathSegmentsMut with methods to manipulate this URL's path
@@ -719,7 +744,7 @@ module Ferro
       #   Ferro::Url::Url.parse("mailto:me@example.com").path_segments_mut # raises Ferro::Url::Error
       def path_segments_mut
         writable!
-        Native.url_path_segments_mut(@native, [:none])
+        Native.url_path_segments_mut(native, [:none])
         segments = PathSegmentsMut.__send__(:new, self)
         return segments unless block_given?
 
@@ -747,7 +772,7 @@ module Ferro
       #   Ferro::Url::Url.parse("mailto:rms@example.net").set_port(80) # raises Ferro::Url::Error
       def set_port(port)
         writable!
-        Native.url_set_port(@native, port)
+        Native.url_set_port(native, port)
       end
 
       # Changes this URL's host.
@@ -773,7 +798,7 @@ module Ferro
       #   Ferro::Url::Url.parse("https://example.net").set_host(nil) # raises Ferro::Url::ParseError::EmptyHost
       def set_host(host)
         writable!
-        Native.url_set_host(@native, host)
+        Native.url_set_host(native, host)
       end
 
       # Changes this URL's host to the given IP address. If this URL is
@@ -792,7 +817,7 @@ module Ferro
         writable!
         raise TypeError, "wrong argument type #{address.class} (expected IPAddr)" unless address.is_a?(IPAddr)
 
-        Native.url_set_ip_host(@native, address.ipv4? ? 4 : 6, address.to_i)
+        Native.url_set_ip_host(native, address.ipv4? ? 4 : 6, address.to_i)
       end
 
       # Changes this URL's password, or removes it for +nil+. If this URL is
@@ -809,7 +834,7 @@ module Ferro
       #   url.password # => "secret_password"
       def set_password(password)
         writable!
-        Native.url_set_password(@native, password)
+        Native.url_set_password(native, password)
       end
 
       # Changes this URL's username. If this URL is cannot-be-a-base or does
@@ -825,7 +850,7 @@ module Ferro
       #   url.as_str # => "ftp://user1:secre1@example.com/"
       def set_username(username)
         writable!
-        Native.url_set_str(@native, :set_username, username)
+        Native.url_set_str(native, :set_username, username)
       end
 
       # Changes this URL's scheme.
@@ -855,7 +880,7 @@ module Ferro
       #   Ferro::Url::Url.parse("foo://example.net").set_scheme("https") # raises Ferro::Url::Error
       def set_scheme(scheme)
         writable!
-        Native.url_set_str(@native, :set_scheme, scheme)
+        Native.url_set_str(native, :set_scheme, scheme)
       end
 
       # Assuming the URL is in the +file+ scheme or similar, converts its
@@ -875,7 +900,7 @@ module Ferro
       #
       #   Ferro::Url::Url.parse("file:///tmp/foo.txt").to_file_path # => "/tmp/foo.txt"
       def to_file_path
-        Native.url_to_file_path(@native)
+        Native.url_to_file_path(native)
       end
 
       # Slices the serialization by a Range of Position values, as url's
@@ -911,7 +936,7 @@ module Ferro
           raise TypeError, "url has no Index<#{inclusive}<Position>>; use an exclusive range (...)"
         end
 
-        Native.url_slice(@native, first&.__send__(:name), last&.__send__(:name))
+        Native.url_slice(native, first&.__send__(:name), last&.__send__(:name))
       end
 
       # Whether +other+ is a Url with the same serialization, as url's
@@ -979,8 +1004,13 @@ module Ferro
         @native.freeze if freeze || (freeze.nil? && source.frozen?)
       end
 
-      # The native URL, for the native layer.
-      private attr_reader :native
+      # The native URL, for the native layer, once a Url that Url#into_string
+      # consumed refuses every use.
+      private def native
+        raise IOError, "#{self.class} consumed by Url#into_string" if @consumed
+
+        @native
+      end
 
       # Refuses to change a frozen Url, as Ruby refuses to change any frozen
       # object.

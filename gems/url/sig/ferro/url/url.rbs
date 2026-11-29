@@ -7,6 +7,7 @@ module Ferro
       include Comparable
 
       @native: Native::Url
+      @consumed: bool?
 
       def self.parse: (String input) -> Url
       def self.parse_with_params: (String input, Enumerable[[String, String]] iter) -> Url
@@ -21,6 +22,7 @@ module Ferro
       def join: (String input) -> Url
       def make_relative: (Url url) -> String?
       def as_str: () -> String
+      def into_string: () -> String
       def to_s: () -> String
       def debug: () -> String
       def origin: () -> Origin
@@ -69,7 +71,7 @@ module Ferro
       def initialize_native: (Native::Url native) -> void
       def initialize_copy: (Url source) -> void
       def initialize_clone: (Url source, ?freeze: bool?) -> void
-      attr_reader native: Native::Url
+      def native: () -> Native::Url
       def writable!: () -> void
     end
   end
