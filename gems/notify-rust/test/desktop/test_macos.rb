@@ -127,6 +127,22 @@ class TestMacOSNotifications < Minitest::Test
     assert_match(/\ANotificationHandle \{ notification: Some\(Notification \{ appname: /, outcome[3])
   end
 
+  # A notification with a reply field, whose text field replaces its
+  # actions, waits for the user as any other does; unanswered, it closes.
+  def test_a_reply_notification_waits_and_reports_an_unanswered_one
+    outcome, = in_child(<<~RUBY)
+      #{SWEEPER}
+      notification = Ferro::NotifyRust::Notification.new.summary(#{TITLE.dump})
+        .reply("Where to?").action("ignored", "Ignored").close_button("Not now")
+      responses = []
+      notification.show { |handle| handle.wait_for_response { |response| responses << response } }
+      responses.map(&:debug)
+    RUBY
+
+    assert_equal 1, outcome.size
+    assert_match(/\AClosed\((Expired|Dismissed)\)\z/, outcome.first)
+  end
+
   def test_wait_for_response_and_on_close_report_an_unanswered_notification
     outcome, = in_child(<<~RUBY)
       #{SWEEPER}

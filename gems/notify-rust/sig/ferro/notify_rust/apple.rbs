@@ -90,14 +90,25 @@ module Ferro
       end
     end
 
+    module NsNotificationExt
+      def close_button: (String label) -> self
+      def actions_label: (String label) -> self
+    end
+
     class Notification
+      include NsNotificationExt
+
       def schedule: (::Time time) -> NotificationHandle
       def schedule_raw: (Float | Integer timestamp) -> NotificationHandle
+      def reply: (String placeholder) -> self
 
       private
 
       def native_schedule: (Integer seconds) -> NotificationHandle
       def native_schedule_raw: (Float | Integer timestamp) -> NotificationHandle
+      def native_reply: (String placeholder) -> void
+      def native_close_button: (String label) -> void
+      def native_actions_label: (String label) -> void
     end
   end
 end

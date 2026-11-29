@@ -415,6 +415,111 @@ module Ferro
 
     #--
     # SPDX-SnippetEnd
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+    # SPDX-SnippetComment: Notification::reply and NsNotificationExt, and
+    #   their documentation, from notify-rust 4.19.0
+    #   src/notification.rs:239-254 and src/macos/ns_ext.rs:1-43
+    #++
+
+    class Notification
+      # Shows a text field the user can reply in, with +placeholder+ in it
+      # until they type, and returns the notification. Defined only on
+      # macOS, as notify-rust compiles it there.
+      #
+      # The text the user submits arrives as NotificationResponse::Reply,
+      # through NotificationHandle#wait_for_response;
+      # NotificationHandle#wait_for_action passes it as though it were an
+      # action's identifier, and cannot tell the two apart. The macOS
+      # notification center cannot show a text field and action buttons
+      # at once, so the field replaces any actions added with
+      # Builder#action; notify-rust then logs a warning through Rust's
+      # +log+ crate, which nothing in the gem prints. notify-rust keeps the
+      # placeholder in a private field, so no method reads it back;
+      # Notification#debug shows it. Mirrors <tt>Notification::reply</tt>
+      # (<tt>src/notification.rs:239-254</tt>).
+      #
+      # [placeholder] String.
+      #
+      # === Example
+      #
+      #   Ferro::NotifyRust::Notification.new.summary("Lunch?").reply("Where to?").show do |handle|
+      #     handle.wait_for_response do |response|
+      #       puts response.to_a.first if response.is_a?(Ferro::NotifyRust::NotificationResponse::Reply)
+      #     end
+      #   end
+      def reply(placeholder)
+        native_reply(placeholder)
+        self
+      end
+    end
+
+    # Options that only exist on macOS's notification center, the
+    # +NSUserNotificationCenter+ backend notify-rust builds: the label of
+    # the close button, and the label of the button that opens the
+    # actions.
+    #
+    # notify-rust adds them as a trait, +NsNotificationExt+, which it
+    # implements for its +Notification+ and exports on macOS. Rust brings
+    # a trait's methods into scope with +use+; this module is included in
+    # Notification, so its methods are there already. Both labels sit in
+    # private fields notify-rust reads only when it sends, so no method
+    # reads them back; Notification#debug shows them. Defined only on
+    # macOS.
+    #
+    # Mirrors notify-rust's +NsNotificationExt+
+    # (<tt>src/macos/ns_ext.rs:3-31</tt>).
+    #
+    # === Example
+    #
+    #   Ferro::NotifyRust::Notification.new
+    #     .summary("Pick a pill")
+    #     .action("red", "Red Pill")
+    #     .action("blue", "Blue Pill")
+    #     .actions_label("Pills")
+    #     .close_button("Neither")
+    #     .show
+    module NsNotificationExt
+      # Sets the label of the close button, and returns the notification.
+      # Clicking it is reported as CloseReason::Dismissed. Mirrors
+      # <tt>NsNotificationExt::close_button</tt>
+      # (<tt>src/macos/ns_ext.rs:22-25</tt>).
+      #
+      # [label] String.
+      #
+      # === Example
+      #
+      #   Ferro::NotifyRust::Notification.new.summary("Saved").close_button("Got it")
+      def close_button(label)
+        __send__(:native_close_button, label)
+        self
+      end
+
+      # Sets the label of the button that opens the actions dropdown, and
+      # returns the notification. The dropdown appears only when more than
+      # one action is added (Builder#action); the label is
+      # <tt>"Options"</tt> until you set one. Mirrors
+      # <tt>NsNotificationExt::actions_label</tt>
+      # (<tt>src/macos/ns_ext.rs:27-30</tt>).
+      #
+      # [label] String.
+      #
+      # === Example
+      #
+      #   Ferro::NotifyRust::Notification.new.action("a", "A").action("b", "B").actions_label("Choose")
+      def actions_label(label)
+        __send__(:native_actions_label, label)
+        self
+      end
+    end
+
+    class Notification
+      include NsNotificationExt
+    end
+
+    #--
+    # SPDX-SnippetEnd
     #++
   end
 end

@@ -76,6 +76,29 @@ class TestMacOS < Minitest::Test
     assert_raises(TypeError) { notification.schedule(0) }
   end
 
+  # reply and NsNotificationExt's setters run notify-rust's own, which
+  # store what notify-rust reads when it sends (src/notification.rs:239-254,
+  # src/macos/ns_ext.rs:33-43): private fields, which Debug shows.
+  def test_reply_and_the_ns_labels_reach_notify_rusts_fields
+    notification = NotifyRust::Notification.new.summary("Lunch?")
+
+    assert_same notification, notification.reply("Where to?")
+    assert_same notification, notification.close_button("Neither")
+    assert_same notification, notification.actions_label("Pills")
+    debug = notification.debug
+
+    assert_includes debug, 'reply_placeholder: Some("Where to?")'
+    assert_includes debug, 'close_button: Some("Neither")'
+    assert_includes debug, 'actions_label: Some("Pills")'
+    assert_includes NotifyRust::Notification.new.debug, "reply_placeholder: None"
+    assert_includes NotifyRust::Notification.ancestors, NotifyRust::NsNotificationExt
+    assert_includes notification.finalize.debug, 'close_button: Some("Neither")', "finalize copies them"
+    assert_raises(TypeError) { notification.reply(nil) }
+    assert_raises(TypeError) { notification.close_button(:x) }
+    assert_raises(FrozenError) { notification.dup.freeze.reply("x") }
+    assert_raises(FrozenError) { notification.dup.freeze.actions_label("x") }
+  end
+
   def test_macos_has_no_hints_or_urgency_and_urgency_is_deprecated
     notification = NotifyRust::Notification.new
 

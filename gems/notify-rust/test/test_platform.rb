@@ -51,11 +51,20 @@ class TestPlatform < Minitest::Test
   def test_macos_items_exist_only_on_macos
     macos = PLATFORM == :macos
 
-    %i[schedule schedule_raw].each do |name|
+    %i[schedule schedule_raw reply close_button actions_label].each do |name|
       assert_equal macos, NotifyRust::Notification.method_defined?(name), name
     end
     %i[set_application get_bundle_identifier_or_default].each do |name|
       assert_equal macos, NotifyRust.respond_to?(name), name
+    end
+    # notify-rust exports NsNotificationExt, and mac-notification-sys's
+    # three error types, only on macOS (src/lib.rs:197-198, src/error.rs:9-10).
+    %i[NsNotificationExt MacOsError ApplicationError NotificationError].each do |name|
+      assert_equal macos, NotifyRust.const_defined?(name, false), name
+    end
+    # The macOS handle does not dereference to its notification.
+    %i[reply close_button actions_label].each do |name|
+      refute NotifyRust::NotificationHandle.method_defined?(name), name
     end
   end
 

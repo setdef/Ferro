@@ -208,11 +208,43 @@ macro_rules! define_builder {
 }
 pub(crate) use define_builder;
 
-/// `schedule` and `schedule_raw`, which only `Notification` has: the macOS
-/// handle does not dereference to it.
+/// `#native_reply` (`src/notification.rs:239-254`).
+fn reply(ruby: &Ruby, rb_self: Obj<Notification>, placeholder: String) -> Result<(), Error> {
+    crate::notification::plain_set(ruby, rb_self, move |notification| {
+        notification.reply(&placeholder);
+    })
+}
+
+/// `#native_close_button`: `NsNotificationExt::close_button`
+/// (`src/macos/ns_ext.rs:22-25`, `:34-37`).
+fn close_button(ruby: &Ruby, rb_self: Obj<Notification>, label: String) -> Result<(), Error> {
+    use notify_rust::NsNotificationExt;
+
+    crate::notification::plain_set(ruby, rb_self, move |notification| {
+        notification.close_button(&label);
+    })
+}
+
+/// `#native_actions_label`: `NsNotificationExt::actions_label`
+/// (`src/macos/ns_ext.rs:27-30`, `:39-42`).
+fn actions_label(ruby: &Ruby, rb_self: Obj<Notification>, label: String) -> Result<(), Error> {
+    use notify_rust::NsNotificationExt;
+
+    crate::notification::plain_set(ruby, rb_self, move |notification| {
+        notification.actions_label(&label);
+    })
+}
+
+/// The methods only macOS's `Notification` has: `schedule` and
+/// `schedule_raw`, `reply`, and `NsNotificationExt`'s two, which notify-rust
+/// implements for `Notification` alone (`src/macos/ns_ext.rs:33`). The
+/// macOS handle does not dereference to the notification.
 pub fn define_notification(_ruby: &Ruby, class: RClass) -> Result<(), Error> {
     class.define_private_method("native_schedule_raw", method!(schedule_raw, 1))?;
     class.define_private_method("native_schedule", method!(schedule, 1))?;
+    class.define_private_method("native_reply", method!(reply, 1))?;
+    class.define_private_method("native_close_button", method!(close_button, 1))?;
+    class.define_private_method("native_actions_label", method!(actions_label, 1))?;
     Ok(())
 }
 

@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- On macOS, `Notification#reply(placeholder)`, notify-rust 4.19.0's inline reply field, whose text arrives as `NotificationResponse::Reply` through `wait_for_response`.
+- On macOS, `NsNotificationExt`, included in `Notification`, with `close_button(label)` and `actions_label(label)`, notify-rust 4.19.0's labels for the close button and the actions dropdown.
+
 ### Changed
 
 - Binds notify-rust 4.19.0, which talks to D-Bus through zbus 6 on Linux; it bound 4.18.2. `Error::Zbus` carries zbus 6's messages.

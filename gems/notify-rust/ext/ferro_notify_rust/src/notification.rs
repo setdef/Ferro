@@ -496,7 +496,6 @@ pub fn try_set<T: Holds + TypedData>(
     settle(ruby, outcome)?.map_err(|failure| crate::error::notify_error(ruby, &failure))
 }
 
-#[cfg(not(target_os = "macos"))]
 /// A setter on `rb_self`'s notification that cannot fail.
 pub fn plain_set<T: Holds + TypedData>(
     ruby: &Ruby,
