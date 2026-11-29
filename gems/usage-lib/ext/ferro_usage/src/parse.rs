@@ -7,8 +7,9 @@
 //!
 //! A parse runs without the GVL, since it can run a `choices run=` or a mount's
 //! command (`doc/contributors/design/gems/usage-lib.md`, "The GVL"). Its output
-//! is held whole by a frozen `ParseOutput` object, whose readers convert each
-//! field when read and hand out the parse's own `Arc`s of flags and arguments
+//! is held whole by a `ParseOutput` object that is the caller's own, not
+//! frozen, whose readers convert each field when read and hand out the parse's
+//! own `Arc`s of flags and arguments
 //! (`doc/contributors/design/gems/usage-lib.md`, "`ParseOutput`").
 
 use std::collections::HashMap;

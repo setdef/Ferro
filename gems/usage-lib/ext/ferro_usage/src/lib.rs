@@ -148,12 +148,22 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // lookups, and classes are shareable (extension.rdoc:2239-2240).
     // usage's types are Send and Sync, and the state usage keeps is
     // thread-local or behind a once-initialized static (its `RunScope`,
-    // `NoRunScope`, and compiled regexes and templates). The wrapped types
-    // hold values no method changes, so sharing them frozen is sound.
-    // Every other value a function touches is an argument, which Ruby
-    // guarantees is the calling Ractor's own or shareable
-    // (extension.rdoc:2260-2261). `rb_ext_ractor_safe` takes a plain flag,
-    // called from `Init_` as extension.rdoc:2218-2220 asks.
+    // `NoRunScope`, and compiled regexes and templates). Each wrapped
+    // object holds its value behind a `Mutex` (`Held`, `Builder`,
+    // `RMarkdown`, `RManpage`, and `ROutput`), which every reader and
+    // writer takes, so threads of different Ractors that reach one object
+    // cannot race on its value. Ruby shares a wrapped object with another
+    // Ractor only when it is frozen, since its type has
+    // `RUBY_TYPED_FROZEN_SHAREABLE` (`frozen_shareable` in the `wrap`
+    // attribute; extension.rdoc:2271-2276). Each method that changes a
+    // value first refuses a frozen object with `FrozenError`, in native
+    // code (`check_frozen`) or in the Ruby method that calls it, so a
+    // shared object is read and never changed. An unfrozen object is its
+    // own Ractor's, and another Ractor receives a copy of it. Every other
+    // value a function touches is an argument, which Ruby guarantees is the
+    // calling Ractor's own or shareable (extension.rdoc:2260-2261).
+    // `rb_ext_ractor_safe` takes a plain flag, called from `Init_` as
+    // extension.rdoc:2218-2220 asks.
     #[allow(unsafe_code)]
     unsafe {
         rb_sys::rb_ext_ractor_safe(true);

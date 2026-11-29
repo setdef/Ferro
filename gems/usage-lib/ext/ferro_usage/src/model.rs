@@ -4,9 +4,12 @@
 //! usage's spec model as Ruby reads it (usage-lib 7.4.1 `src/spec/`;
 //! `doc/contributors/design/gems/usage-lib.md`, "The spec model").
 //!
-//! Each `#[non_exhaustive]` struct is a frozen Ruby class holding its Rust
-//! value, with a reader for each public field defined here: the field's value
-//! converted to Ruby (`ToRuby`), a copy, as Rust's `clone` makes one.
+//! Each `#[non_exhaustive]` struct is a Ruby class whose object owns its Rust
+//! value (`held.rs`), with a reader and a writer for each public field defined
+//! here. A reader converts the field's value to Ruby (`ToRuby`) as a frozen
+//! copy, since Rust's `&` borrow can be read and not written. A writer stores a
+//! copy of its argument, and raises `FrozenError` on a frozen object
+//! (`doc/contributors/design/gems/usage-lib.md`, "Owned values").
 //! `SpecFlag` and `SpecArg` are held in an `Arc`, as a parse holds them, so a
 //! flag a parse hands out keeps its identity
 //! (`doc/contributors/design/gems/usage-lib.md`, "`ParseOutput`"). Each

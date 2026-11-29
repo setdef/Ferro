@@ -19,11 +19,21 @@ module Ferro
     # A panic inside usage would otherwise end the Ruby process, since a
     # Rust panic reaches Ruby as its uncatchable +fatal+. The gem catches
     # every one and raises this class instead, with the message
-    # <tt>usage panicked: ...</tt>. One input is known to panic: a +mount+
-    # whose +run+ is not valid shell words, reached with a global flag,
-    # panics in usage's <tt>shell_words::split(..).expect(..)</tt>
-    # (<tt>src/spec/cmd.rs:1168-1169</tt> in usage-lib 7.4.1), and raises
-    # this class.
+    # <tt>usage panicked: ...</tt>. Two inputs are known to panic, and each
+    # raises this class:
+    #
+    # * A +mount+ whose +run+ is not valid shell words, reached with a
+    #   global flag before the mounted command, panics in usage's
+    #   <tt>shell_words::split(..).expect(..)</tt>
+    #   (<tt>src/spec/cmd.rs:1168-1169</tt> in usage-lib 7.4.1).
+    #   Parser#parse and Parser#explain raise this class. Issue #6 in the
+    #   Ferro repository tracks it.
+    # * A custom Markdown template that passes a value other than a String
+    #   to usage's +escape_md+, +escape_md_indented+, or +repeat+ filter
+    #   panics in <tt>as_str().unwrap()</tt>
+    #   (<tt>src/docs/markdown/renderer.rs:319</tt> and <tt>:330</tt>,
+    #   <tt>src/docs/markdown/tera.rs:21</tt>). The Docs::Markdown::MarkdownRenderer
+    #   method that renders the page raises this class. Issue #8 tracks it.
     #
     # Rust's module <tt>usage::error</tt> and this class have one Ruby
     # name, so the class holds the module's items: Error::UsageErr and

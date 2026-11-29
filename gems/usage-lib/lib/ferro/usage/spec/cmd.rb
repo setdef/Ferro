@@ -19,7 +19,11 @@ module Ferro
     #
     # Spec#cmd is the root; SpecCommand#subcommands holds the commands under
     # it, by name, and ParseOutput#cmd is the one a command line chose. A
-    # command is frozen, and each reader returns a copy of what usage holds.
+    # command owns its value, with a reader and a writer for each field. Each
+    # reader returns a frozen copy of what usage holds, so a command read from
+    # a spec or a parse is frozen and its writers raise +FrozenError+. To
+    # change one, copy it with +dup+, change the copy, and write it back.
+    # SpecCommand.default answers a command of your own, which is not frozen.
     #
     # Mirrors usage's +SpecCommand+ (<tt>src/spec/cmd.rs:41-249</tt>). Rust's
     # +usage+ is both a field and a method of the command; Ruby's #usage reads

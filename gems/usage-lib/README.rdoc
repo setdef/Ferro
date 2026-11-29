@@ -331,10 +331,16 @@ What differs from calling usage-lib from Rust:
   where Rust returns them in an +Err+. It is the one class the gem adds.
 * A panic inside usage raises Ferro::Usage::Error with
   <tt>usage panicked: ...</tt> rather than ending your Ruby process.
-  One input is known to panic: a +mount+ whose +run+ is not valid shell
-  words, reached with a global flag, panics in usage's
+  Two inputs are known to panic, and each raises Error:
+  a +mount+ whose +run+ is not valid shell words, reached with a global
+  flag before the mounted command, panics in usage's
   <tt>shell_words::split(..).expect(..)</tt> (<tt>src/spec/cmd.rs:1168-1169</tt>
-  in usage-lib 7.4.1), and raises Error.
+  in usage-lib 7.4.1), and Parser#parse or Parser#explain raises Error. A
+  custom Markdown template that passes a value other than a String to
+  usage's +escape_md+, +escape_md_indented+, or +repeat+ filter panics in
+  <tt>as_str().unwrap()</tt> (<tt>src/docs/markdown/renderer.rs:319</tt>
+  in usage-lib 7.4.1), and rendering a page with that template raises
+  Error.
 * Reading a spec, parsing, and Sh.sh release Ruby's global VM lock, since
   usage may read files and run a mount's or a <tt>choices run=</tt>
   command; other threads run meanwhile. Without Parser#with_env, usage reads the process

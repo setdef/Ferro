@@ -21,7 +21,7 @@ use crate::{gvl, on, settle};
 
 /// `Ferro::Usage::Spec`, holding a `usage::Spec`
 /// (`doc/contributors/design/gems/usage-lib.md`, "Owned values"; `held.rs`). A
-/// frozen one is shareable: no method changes it.
+/// frozen one is shareable, and its writers raise `FrozenError`.
 #[derive(Default)]
 #[magnus::wrap(class = "Ferro::Usage::Spec", free_immediately, size, frozen_shareable)]
 pub struct RSpec(pub Held<Spec>);
