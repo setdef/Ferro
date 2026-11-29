@@ -204,8 +204,12 @@ else the patch version.
 A gem becomes 1.0.0 when it is complete for its crate's latest release
 and the maintainer approves the release. Complete means:
 
-- every public item of the crate is bound, translated, or deferred with a
-  reason, in the gem's plan;
+- every public item of the crate is bound, translated, or deferred in the
+  gem's plan, and a deferral is allowed only for an item impossible to
+  bind in Ruby, documented as such; a deferral for any other reason (cost,
+  a missing test resource, an unsettled upstream API, no user needing it
+  yet) is unfinished work, which may stand in a 0.x release but fails the
+  test (`CONTRIBUTING.md`, "What the project is");
 - an audit against the crate's source (the audit-parity skill) finds
   nothing left that Ruby could match;
 - the definition of done in `AGENTS.md` holds on every system and every

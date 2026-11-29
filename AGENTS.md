@@ -19,11 +19,11 @@ Pre-1.0, zero external users. Prefer good design over backward compatibility; re
 
 The translation table in `doc/contributors/design/translation.md` is the rulebook: `Result` raises, each error variant is a class, `Option` is `nil`, bytes are binary Strings, public-field structs are `Data.define`, builders hold their receiver, platform items exist only on their platform. A case the table does not cover is a design decision: write it in the plan and in the RDoc a user reads.
 
-The authority is the crate's source at the version the gem's `Cargo.lock` pins. Run `cargo metadata --format-version 1` in `gems/<name>` and read the directory of the crate's `manifest_path`; the same goes for magnus, rb-sys, and any dependency whose behavior matters. Every gem binds its crate's latest release and moves with each new one; no project that uses a gem changes that. A gem's version follows SemVer for its Ruby API alone, without regard to the crate's version number, and the gem becomes 1.0.0 once it is complete for the crate's latest release and the maintainer approves (`doc/contributors/design/repository.md`, "Versions and releases"). Never guess at a source's contents. Cite the file and lines you bind, and add an SPDX snippet with the crate's license and copyright line around any code or prose derived from it.
+The authority is the crate's source at the version the gem's `Cargo.lock` pins. Run `cargo metadata --format-version 1` in `gems/<name>` and read the directory of the crate's `manifest_path`; the same goes for magnus, rb-sys, and any dependency whose behavior matters. Every gem binds its crate's latest release and moves with each new one; no project that uses a gem changes that. A gem's version follows SemVer for its Ruby API alone, without regard to the crate's version number, and the gem becomes 1.0.0 once it passes the test in `CONTRIBUTING.md` ("What the project is"): complete for the crate's latest release, with a deferral allowed only for an item impossible to bind in Ruby, and approved by the maintainer (`doc/contributors/design/repository.md`, "Versions and releases"). Never guess at a source's contents. Cite the file and lines you bind, and add an SPDX snippet with the crate's license and copyright line around any code or prose derived from it.
 
 ## How to work
 
-- Research before designing: read the crate at its exact version and `doc/contributors/design/translation.md` first. Enumerate the crate's whole public API into the plan, each item bound, translated, or deferred with a reason.
+- Research before designing: read the crate at its exact version and `doc/contributors/design/translation.md` first. Enumerate the crate's whole public API into the plan, each item bound, translated, or, only if it is impossible to bind in Ruby, deferred and documented as impossible (`CONTRIBUTING.md`, "What the project is"). A deferral for any other reason is unfinished work.
 - Root-cause every fix. If you cannot explain why a change fixed the symptom, it is not a fix.
 - Write tests first, against the real crate and the real system resource, never a stub. A test must fail if the code it covers is deleted or mutated. Port the crate's own tests and examples. Save and restore user state (the clipboard's text) around a suite that changes it.
 - No input reachable from Ruby may panic the crate: magnus turns a panic into Ruby's uncatchable `fatal`. Run every crate call under `catch_unwind`, and refuse known panicking inputs with the crate's own error.
@@ -70,7 +70,7 @@ Each gem keeps its own `CHANGELOG.md`: Keep a Changelog + SemVer, versioned by t
 
 ## Definition of done
 
-1. Every item in the plan is done, or explicitly deferred with a reason.
+1. Every item in the plan is done, or deferred because it is impossible to bind in Ruby, with that said in the plan and the RDoc. A deferral for any other reason (cost, a missing test resource, an unsettled upstream API, no user needing it yet) is unfinished work: it may stand in a 0.x release, but the gem does not pass the 1.0.0 test (`CONTRIBUTING.md`) while it stands.
 2. The binding matches the cited crate source; deviations are justified by the precedence above and documented.
 3. `bundle exec rake` passes from a clean build (`rm -rf tmp target`), zero errors, zero warnings.
 4. RDoc, RBS, `doc/`, the gem's README, and its CHANGELOG are updated where behavior changed. The README and gemspec metadata name the bound crate version.

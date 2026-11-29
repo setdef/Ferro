@@ -14,7 +14,9 @@ the plan's API table.
 - Type, method, field, and variant names match the crate's
   (`get_text`, not `text`; `Error::ContentNotAvailable`, not `EmptyError`).
 - Every public item at the bound version appears in the plan: bound,
-  translated, or deferred with a reason.
+  translated, or deferred only because it is impossible to bind in Ruby, with
+  that said (CONTRIBUTING.md, "What the project is"). Any other deferral is
+  unfinished work.
 - Arity follows the crate: an `Option<T>` parameter is still a parameter,
   passed `nil`, not a default the crate lacks.
 - Builders hold their receiver (`clipboard.get.text`); options return the

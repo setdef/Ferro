@@ -53,6 +53,10 @@ Check the failure modes bindings have hit before:
 - Ruby API touched while the GVL is released, or a blocking call that holds
   it.
 - Plan items silently skipped, or "done" without the clean-build gate.
+- A deferral whose reason is not that the item is impossible to bind in Ruby
+  (cost, a missing test resource, an unsettled upstream API, no user needing
+  it yet): unfinished work, a PARITY finding for any gem claiming 1.0.0
+  (CONTRIBUTING.md, "What the project is").
 
 ## 3. Run the manual mutation check
 

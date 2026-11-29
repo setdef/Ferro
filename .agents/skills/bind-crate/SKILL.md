@@ -33,8 +33,11 @@ List the crate's whole public API in the plan, from its source, not its
 docs: every `pub` type, function, method, field, enum variant, trait and
 trait method (platform traits included), every `#[cfg]` that gates one, and
 every Cargo feature. Each row gets its citation, its Ruby counterpart, and a
-status: bound, translated (say how), or deferred (say why). Nothing is left
-off the list because it looked unimportant.
+status: bound, translated (say how), or deferred (only if impossible to bind in Ruby; say
+why it is impossible). A deferral for cost, a missing test resource, an
+unsettled upstream API, or no user needing it is unfinished work, which
+CONTRIBUTING.md ("What the project is") says keeps a gem from 1.0.0.
+Nothing is left off the list because it looked unimportant.
 
 ## 3. Translate, never port Rust machinery
 
@@ -130,7 +133,8 @@ see `gems/arboard/lib/ferro/arboard/error.rb`.
   `{rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]`.
 - `bundle exec rake gate:<name>` while you work; the full gate before you
   hand off. Then walk the plan item by item and mark each done or
-  deferred with a reason.
+  deferred as impossible in Ruby (anything else is unfinished work; see
+  CONTRIBUTING.md).
 - Hand off with the commit-session skill.
 - A new gem starts at `0.1.0` with its entries under Unreleased. A
   prerelease label is an opt-in preview of a coming release, never a
