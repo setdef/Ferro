@@ -120,10 +120,16 @@ pub struct Raise {
 
 /// The `ErrorKind` variants this build of notify-rust has, each a class
 /// under `Error` (`src/error.rs:24-50`). `MacUserNotifications` exists in
-/// a build with `preview-macos-un` (plan 028, decision 5); `Dbus` needs a
-/// feature ferro does not build (plan 003, decision 2).
+/// a build with `preview-macos-un` (plan 028, decision 5), `Dbus` in one
+/// with `d` or `d_vendored` (decision 4).
 const KINDS: &[&str] = &[
     "Msg",
+    #[cfg(all(
+        unix,
+        not(target_os = "macos"),
+        any(feature = "d", feature = "d_vendored")
+    ))]
+    "Dbus",
     #[cfg(all(unix, not(target_os = "macos")))]
     "Zbus",
     #[cfg(target_os = "macos")]

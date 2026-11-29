@@ -229,7 +229,7 @@ jobs:
           echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries > /dev/null
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends xvfb xauth sway libclang-dev libwayland-dev pkg-config \
-            dbus dunst xdotool x11-xserver-utils libgtk-3-dev libgtk-4-dev
+            dbus dunst xdotool x11-xserver-utils libgtk-3-dev libgtk-4-dev libdbus-1-dev
 
       # Minitest prints each test's name and time (A is Minitest::TestTask's
       # argument variable), and tasks/test_watchdog.rb ends a test that hangs
@@ -305,6 +305,8 @@ jobs:
           - time:large-dates
           - usage-lib:validation
           - usage-lib:unstable_choices_env
+          - notify-rust:d
+          - notify-rust:d_vendored
         include:
           - option: rfd:common-controls-v6
             os: windows-latest
@@ -357,7 +359,7 @@ jobs:
           echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries > /dev/null
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends xvfb xauth libclang-dev libwayland-dev pkg-config \
-            dbus xdotool libgtk-3-dev libgtk-4-dev
+            dbus dunst xdotool x11-xserver-utils libgtk-3-dev libgtk-4-dev libdbus-1-dev
 
       # As the gate's step of the same name does, for the Windows entry.
       - name: Point bindgen at Ruby's MSYS2 headers

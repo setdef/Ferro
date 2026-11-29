@@ -47,6 +47,13 @@ test-hooks = []
 # `--features=preview-macos-un` (plan 028, decision 3). Elsewhere it
 # builds nothing more, as notify-rust gates it to macOS.
 preview-macos-un = ["notify-rust/preview-macos-un", "dep:mac-usernotifications", "dep:futures-channel"]
+# notify-rust's dbus-rs transport beside zbus, offered at install (plan
+# 028, decisions 3 and 4): d links the system's libdbus-1, d_vendored
+# compiles libdbus from the source libdbus-sys ships. With either, the
+# handle lives on a thread of its own, which futures-channel and
+# futures-lite, notify-rust's own, answer from and run.
+d = ["notify-rust/d", "dep:futures-channel", "dep:futures-lite"]
+d_vendored = ["notify-rust/d_vendored", "dep:futures-channel", "dep:futures-lite"]
 
 # Each crate states its lints itself instead of inheriting them with
 # `workspace = true`: an installed gem ships only its own workspace.
@@ -61,6 +68,10 @@ undocumented_unsafe_blocks = "deny"
 # block, a SAFETY comment citing its source, and a test (AGENTS.md).
 [lints.rust]
 unsafe_code = "deny"
+
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+futures-channel = { version = "0.3.34", optional = true }
+futures-lite = { version = "2.6.1", optional = true }
 
 # zbus, notify-rust's own (6, since notify-rust 4.19.0), so a test can
 # build the error it returns.

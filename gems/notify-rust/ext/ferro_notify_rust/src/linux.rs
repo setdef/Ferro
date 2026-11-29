@@ -24,10 +24,21 @@ use notify_rust::{CloseReason, ImageError};
 use crate::notification::{plain_set, try_set, Holds};
 use crate::{capture, error, gvl, panic_of, path_from_ruby, settle, values};
 
+#[cfg(not(any(feature = "d", feature = "d_vendored")))]
 #[path = "linux_handle.rs"]
 mod handle;
 
-pub use handle::{show, show_async_at_bus, show_debug};
+// With dbus-rs built, notify-rust's handle is neither Send nor Sync, so it
+// lives on a thread of its own (plan 028, decision 4).
+#[cfg(any(feature = "d", feature = "d_vendored"))]
+#[path = "linux_home.rs"]
+mod home;
+
+#[cfg(any(feature = "d", feature = "d_vendored"))]
+#[path = "linux_home_handle.rs"]
+mod handle;
+
+pub use handle::{show, show_async, show_async_at_bus, show_debug};
 
 /// The platform's name, as `Ferro::NotifyRust::PLATFORM` reports it.
 pub const NAME: &str = "linux";
@@ -202,6 +213,10 @@ macro_rules! define_builder {
         class.define_private_method(
             "native_show",
             magnus::method!($crate::platform::show::<$holder>, 0),
+        )?;
+        class.define_private_method(
+            "native_show_async",
+            magnus::method!($crate::platform::show_async::<$holder>, 0),
         )?;
         class.define_private_method(
             "native_show_debug",

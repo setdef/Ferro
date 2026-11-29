@@ -27,6 +27,8 @@ class TestErrors < Minitest::Test
 
   def test_platform_kinds_exist_only_on_their_platform
     assert_equal PLATFORM == :linux, NotifyRust::Error.const_defined?(:Zbus, false)
+    assert_equal PLATFORM == :linux && NotifyRust::FEATURES.intersect?(%w[d d_vendored]),
+      NotifyRust::Error.const_defined?(:Dbus, false)
     assert_equal PLATFORM == :linux, NotifyRust::Error.const_defined?(:Image, false)
     assert_equal PLATFORM == :linux, NotifyRust.const_defined?(:ImageError, false)
     assert_equal PLATFORM == :macos, NotifyRust::Error.const_defined?(:MacNotificationSys, false)

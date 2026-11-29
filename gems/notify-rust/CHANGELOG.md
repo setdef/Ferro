@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- notify-rust's `d` and `d_vendored` features, its dbus-rs transport beside zbus on Linux, chosen at install with `--features=d` (which links the system's libdbus-1) or `--features=d_vendored` (which compiles libdbus from the source libdbus-sys ships); notify-rust then sends through dbus-rs while `DBUSRS` is set, and `dbus_stack` answers `DbusStack::Dbus`.
+- With `d` or `d_vendored`, `Error::Dbus` for dbus-rs's errors; `wait_for_action_async` and `close_async` raise `NotImplementedError` on a handle dbus-rs made, where notify-rust panics.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added

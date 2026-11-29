@@ -307,6 +307,12 @@ FERRO_GEMS = [
     # signatures are a platform of their own, "macos-un".
     platform_sigs: {
       "linux" => %w[sig/ferro/notify_rust/linux.rbs sig/ferro/notify_rust/deref.rbs sig/ferro/notify_rust/async.rbs],
+      "linux-d" => %w[
+        sig/ferro/notify_rust/linux.rbs
+        sig/ferro/notify_rust/deref.rbs
+        sig/ferro/notify_rust/async.rbs
+        sig/ferro/notify_rust/dbus.rbs
+],
       "macos" => %w[sig/ferro/notify_rust/apple.rbs sig/ferro/notify_rust/apple_ns.rbs],
       "macos-un" => %w[
         sig/ferro/notify_rust/apple.rbs
@@ -319,12 +325,19 @@ FERRO_GEMS = [
     platform_probe: <<~RUBY,
       require "ferro/notify_rust"
       platform = Ferro::NotifyRust.const_get(:PLATFORM).to_s
-      un = platform == "macos" && Ferro::NotifyRust::FEATURES.include?("preview-macos-un")
-      print(un ? "macos-un" : platform)
+      features = Ferro::NotifyRust::FEATURES
+      platform += "-un" if platform == "macos" && features.include?("preview-macos-un")
+      platform += "-d" if platform == "linux" && features.intersect?(%w[d d_vendored])
+      print(platform)
     RUBY
     test_hooks: true,
     # notify-rust's UNUserNotificationCenter backend for macOS (plan 028).
-    option_sets: { "preview-macos-un" => %w[--features=preview-macos-un] },
+    option_sets: {
+      "preview-macos-un" => %w[--features=preview-macos-un],
+      # notify-rust's dbus-rs transport beside zbus (plan 028, decision 4).
+      "d" => %w[--features=d],
+      "d_vendored" => %w[--features=d_vendored],
+    },
     smoke: <<~RUBY),
       require "ferro/notify_rust"
       # Showing a notification needs a desktop, so the smoke test shows
@@ -334,7 +347,7 @@ FERRO_GEMS = [
       # through notify-rust's own rules, which proves the extension loads
       # and reaches the crate.
       chosen = ENV.fetch("FERRO_OPTIONS", "")[/(?<=notify-rust:)[^,]+/]
-      features = { nil => [], "preview-macos-un" => %w[preview-macos-un] }.fetch(chosen)
+      features = { nil => [], "preview-macos-un" => %w[preview-macos-un], "d" => %w[d], "d_vendored" => %w[d_vendored] }.fetch(chosen)
       abort "built with \#{Ferro::NotifyRust::FEATURES}, not \#{features}" unless Ferro::NotifyRust::FEATURES == features
       notification = Ferro::NotifyRust::Notification.new.summary("Smoke").action("ok", "OK")
       abort "notify-rust did not see the summary: \#{notification.inspect}" unless notification.summary == "Smoke"

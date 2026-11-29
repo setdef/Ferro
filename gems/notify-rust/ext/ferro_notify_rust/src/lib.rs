@@ -60,7 +60,11 @@ use std::path::PathBuf;
 /// aside, for `Ferro::NotifyRust::FEATURES`
 /// (`doc/contributors/design/cargo-features.md`, "The extension says how
 /// it was built"). A test checks the names against the table.
-pub const FEATURES: [(&str, bool); 1] = [("preview-macos-un", cfg!(feature = "preview-macos-un"))];
+pub const FEATURES: [(&str, bool); 3] = [
+    ("preview-macos-un", cfg!(feature = "preview-macos-un")),
+    ("d", cfg!(feature = "d")),
+    ("d_vendored", cfg!(feature = "d_vendored")),
+];
 
 /// `Native.features`: the names of the features this extension was built
 /// with.

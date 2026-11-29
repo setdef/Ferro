@@ -131,9 +131,15 @@ Ferro::NotifyRust::Error::Zbus. macOS and Windows need nothing more.
 
 === Choosing notify-rust's features
 
-notify-rust's +preview-macos-un+ feature replaces its macOS backend with
-+UNUserNotificationCenter+, and is off unless you choose it when the gem
-installs. Pass Cargo's flag, with the feature's name, after <tt>--</tt>:
+Three of notify-rust's features are off unless you choose them when the
+gem installs: +preview-macos-un+ replaces its macOS backend with
++UNUserNotificationCenter+; +d+ adds dbus-rs, which links the system's
+libdbus-1 (<tt>libdbus-1-dev</tt> on Debian and Ubuntu), as a second
+way to reach the Linux notification server; and +d_vendored+ does the
+same with a libdbus compiled from the source the libdbus-sys crate
+ships, which is libdbus's own, under AFL-2.1 OR GPL-2.0-or-later, and
+which the gem does not ship. Pass Cargo's flag, with the feature's
+name, after <tt>--</tt>:
 
 --
 SPDX-SnippetBegin
@@ -155,9 +161,18 @@ setting, run <tt>bundle pristine ferro-notify-rust</tt>, which reads it
 again. With Bundler's +global_gem_cache+ on, one app can receive
 another's build, since Bundler does not key built gems by their build
 options. Ferro::NotifyRust::FEATURES lists the features the loaded
-extension was built with, so a program that needs one can check. The
-feature changes nothing on Linux or Windows, where notify-rust compiles
-it out.
+extension was built with, so a program that needs one can check. Each
+feature changes nothing on the other systems, where notify-rust
+compiles it out.
+
+With +d+ or +d_vendored+, notify-rust sends through dbus-rs while the
+environment has +DBUSRS+ set, read at each +show+, and through zbus
+otherwise; NotifyRust.dbus_stack says which. dbus-rs's errors raise
+Error::Dbus. A dbus-rs handle's waits are dbus-rs's blocking calls: an
+interrupt ends the Ruby wait, and dbus-rs stops waiting when the
+notification closes. notify-rust's async methods panic on a dbus-rs
+handle, so +wait_for_action_async+ and +close_async+ raise
++NotImplementedError+ there.
 
 == Usage
 
@@ -446,8 +461,9 @@ Rust +Debug+ answers +debug+ with that text, formatted by Rust, while
 * notify-rust's features are chosen at install: +preview-macos-un+ is
   offered there, notify-rust's default +z+ and the image and chrono
   features are always built, and the tokio features, which need a Rust
-  runtime Ruby code never runs in, are not. The dbus-rs transport (+d+
-  and +d_vendored+) is not offered yet.
+  runtime Ruby code never runs in, are not. With +d+ or +d_vendored+,
+  notify-rust's Linux handle cannot cross threads, so each lives on a
+  thread of its own, which every call on it reaches.
 * With +preview-macos-un+, mac-usernotifications's +NotificationSettings+,
   +AuthorizationStatus+, and +NotificationSettingStatus+, which
   notify-rust returns without naming them, are

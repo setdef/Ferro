@@ -83,7 +83,8 @@ class TestPlatform < Minitest::Test
   # What only preview-macos-un compiles exists only in a build with it
   # (src/lib.rs:183-204, src/macos/mod.rs:23-41).
   def test_user_notifications_items_exist_only_with_preview_macos_un
-    expected = UN ? %w[preview-macos-un] : []
+    # FERRO_OPTIONS names the option set the repository's build compiled.
+    expected = Array(ENV.fetch("FERRO_OPTIONS", "")[/(?<=notify-rust:)[^,]+/])
 
     assert_equal expected, NotifyRust::FEATURES
     assert_predicate NotifyRust::FEATURES, :frozen?

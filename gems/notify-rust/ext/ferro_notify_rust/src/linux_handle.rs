@@ -386,6 +386,15 @@ pub fn show<T: Holds + TypedData>(ruby: &Ruby, rb_self: Obj<T>) -> Result<Obj<Ha
     shown(ruby, copy.show_async())
 }
 
+/// `#native_show_async` (`src/notification.rs:547-554`), the same
+/// future `show` polls here.
+pub fn show_async<T: Holds + TypedData>(
+    ruby: &Ruby,
+    rb_self: Obj<T>,
+) -> Result<Obj<Handle>, Error> {
+    show(ruby, rb_self)
+}
+
 /// `#native_show_debug` (`src/notification.rs:588-601`), deprecated:
 /// notify-rust prints the notification with `println!` and sends it with
 /// its blocking `show`, which nothing can cancel, so it runs with the GVL

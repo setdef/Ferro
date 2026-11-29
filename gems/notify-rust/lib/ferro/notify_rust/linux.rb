@@ -47,6 +47,24 @@ module Ferro
       class Zbus < Error
       end
 
+      if NotifyRust::FEATURES.intersect?(%w[d d_vendored])
+        # The D-Bus connection or call failed through dbus-rs, which a
+        # build with notify-rust's +d+ or +d_vendored+ feature uses while
+        # the environment has +DBUSRS+ set; the message is dbus-rs's.
+        # Defined only on Linux, in such a build.
+        #
+        # === Example
+        #
+        #   ENV["DBUSRS"] = "1"
+        #   begin
+        #     Ferro::NotifyRust::Notification.new.summary("Hi").show
+        #   rescue Ferro::NotifyRust::Error::Dbus => e
+        #     warn "no notification server: #{e.message}"
+        #   end
+        class Dbus < Error
+        end
+      end
+
       # An image could not be loaded or used; the message is ImageError's.
       # Defined only on Linux.
       #
@@ -289,8 +307,11 @@ module Ferro
     # Which D-Bus implementation notify-rust uses.
     #
     # notify-rust can talk to D-Bus through zbus, pure Rust, or dbus-rs,
-    # which links the system's libdbus. ferro-notify-rust builds zbus
-    # alone, notify-rust's default, so NotifyRust.dbus_stack answers Zbus.
+    # which links libdbus. ferro-notify-rust builds zbus, notify-rust's
+    # default, so NotifyRust.dbus_stack answers Zbus. Installed with
+    # notify-rust's +d+ or +d_vendored+ feature, it builds dbus-rs beside
+    # it, and notify-rust uses dbus-rs while the environment has +DBUSRS+
+    # set, read at each show, so NotifyRust.dbus_stack then answers Dbus.
     # Defined only on Linux.
     #
     # Mirrors notify-rust's +DbusStack+ (<tt>src/xdg/mod.rs:401-408</tt>).
@@ -321,8 +342,8 @@ module Ferro
         Native.dbus_stack_debug(@name)
       end
 
-      # dbus-rs (https://docs.rs/dbus), which ferro-notify-rust does not
-      # build.
+      # dbus-rs (https://docs.rs/dbus), which a build with +d+ or
+      # +d_vendored+ has.
       Dbus = new(:Dbus)
 
       # zbus (https://docs.rs/zbus).
@@ -418,7 +439,7 @@ module Ferro
       #   handle = Ferro::NotifyRust::Notification.new.summary("Hi").show_async.value
       def show_async
         copy = finalize
-        Future.__send__(:new) { copy.__send__(:native_show) }
+        Future.__send__(:new) { copy.__send__(:native_show_async) }
       end
 
       # As #show_async, but to the server that owns the bus name
@@ -685,8 +706,10 @@ module Ferro
       nil
     end
 
-    # The D-Bus implementation in use: DbusStack::Zbus. Defined only on
-    # Linux. Mirrors <tt>dbus_stack</tt> (<tt>src/xdg/mod.rs:451-457</tt>).
+    # The D-Bus implementation in use: DbusStack::Zbus, or in a build with
+    # +d+ or +d_vendored+ DbusStack::Dbus while the environment has
+    # +DBUSRS+ set. Defined only on Linux. Mirrors <tt>dbus_stack</tt>
+    # (<tt>src/xdg/mod.rs:451-475</tt>).
     #
     # === Example
     #

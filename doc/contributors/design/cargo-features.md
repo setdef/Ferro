@@ -88,6 +88,8 @@ features wanted; rfd's `wayland` is the first such case.
 | ferro-notify-rust | `--features=preview-macos-un` | macOS UserNotifications, for a signed app bundle | coexists, and replaces the macOS API |
 | ferro-usage-lib | `--features=validation` | evaluates an argument's `validate=` expression, where the default build refuses every value of such an argument (usage-lib 7.4.1 `src/parse.rs:3613-3655`); needs a C compiler for its parser's stack guard ([plan 026](../plan/026.md), decision 15) | coexists, and changes behavior |
 | ferro-usage-lib | `--features=unstable_choices_env` | reads choices from an environment variable, and defines `SpecChoices#env=`, `#set_env`, and `SpecArgBuilder#choices_env` | coexists, and changes behavior |
+| ferro-notify-rust | `--features=d` | dbus-rs beside zbus on Linux, used while `DBUSRS` is set; needs libdbus-1's headers ([plan 028](../plan/028.md), decision 4) | coexists |
+| ferro-notify-rust | `--features=d_vendored` | the same, with libdbus compiled from libdbus-sys's source | coexists |
 
 A feature is offered unless offering it is impossible. The crate is the
 only answer key ([CONTRIBUTING.md](../../CONTRIBUTING.md), "The Tao of
