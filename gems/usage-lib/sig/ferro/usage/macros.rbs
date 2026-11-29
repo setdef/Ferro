@@ -5,6 +5,15 @@ module Ferro
   module Usage
     type macro_attribute = String | Integer | bool | Array[String]
 
+    interface _BuildsErrors
+      def build_err: (String message, Miette::SourceSpan span) -> Exception
+    end
+
+    interface _HasSpan
+      def offset: () -> Integer
+      def len: () -> Integer
+    end
+
     module Macros
       FLAG_KEYS: Array[Symbol]
       ARG_KEYS: Array[Symbol]
@@ -20,5 +29,6 @@ module Ferro
     def self.shorts: (*String chars) -> Array[String]
     def self.longs: (*String names) -> Array[String]
     def self.aliases: (*String names) -> Array[String]
+    def self.bail_parse: (_BuildsErrors context, _HasSpan span, String message) -> bot
   end
 end

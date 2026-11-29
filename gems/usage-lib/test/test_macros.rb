@@ -244,4 +244,78 @@ class TestMacros < Minitest::Test
   def test_the_arrays_hold_utf8_text
     assert_equal [Encoding::UTF_8], U.longs("a".encode("UTF-16LE")).map(&:encoding).uniq
   end
+
+  # SPDX-SnippetBegin
+  # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+  # SPDX-License-Identifier: MIT
+  # SPDX-SnippetComment: usage-lib 7.4.1's bail_parse! macro,
+  #   src/error.rs:248-262
+
+  # A context of the caller's own, as the macro takes any expression with a
+  # <tt>build_err</tt> method: it keeps what it was called with.
+  class ParsingContext
+    attr_reader :calls
+
+    def initialize
+      @calls = []
+    end
+
+    def build_err(message, span)
+      @calls << [message, span]
+      Ferro::Usage::Error::UsageErr::InvalidInput.new(
+        message, span, Ferro::Usage::Miette::NamedSource.new("mine.kdl", "text")
+      )
+    end
+  end
+
+  Span = Struct.new(:offset, :len)
+
+  def test_bail_parse_raises_what_the_context_builds
+    context = ParsingContext.new
+    error = assert_raises(U::Error::UsageErr::InvalidInput) { U.bail_parse(context, Span.new(2, 3), "bad arg at 7") }
+
+    assert_equal [["bad arg at 7", U::Miette::SourceSpan.from([2, 3])]], context.calls
+    assert_instance_of U::Miette::SourceSpan, context.calls.first.last
+    assert_equal "bad arg at 7", error.to_a[0]
+    assert_equal U::Miette::SourceSpan.from([2, 3]), error.to_a[1]
+  end
+
+  def test_bail_parse_takes_a_source_span_as_the_span
+    context = ParsingContext.new
+    assert_raises(U::Error::UsageErr::InvalidInput) { U.bail_parse(context, U::Miette::SourceSpan.from([4, 1]), "x") }
+
+    assert_equal U::Miette::SourceSpan.from([4, 1]), context.calls.first.last
+  end
+
+  def test_bail_parse_raises_whatever_the_context_answers
+    context = Object.new
+    def context.build_err(_message, _span)
+      ArgumentError.new("mine")
+    end
+
+    assert_equal "mine", assert_raises(ArgumentError) { U.bail_parse(context, Span.new(0, 0), "x") }.message
+  end
+
+  def test_bail_parse_refuses_what_the_macro_would_not_compile
+    context = ParsingContext.new
+
+    assert_raises(TypeError) { U.bail_parse(context, Span.new(0, 0), 7) }
+    assert_raises(TypeError) { U.bail_parse(context, Span.new("0", 0), "x") }
+    assert_raises(RangeError) { U.bail_parse(context, Span.new(-1, 0), "x") }
+    assert_raises(NoMethodError) { U.bail_parse(Object.new, Span.new(0, 0), "x") }
+    assert_raises(NoMethodError) { U.bail_parse(context, Object.new, "x") }
+    assert_raises(ArgumentError) { U.bail_parse(context, Span.new(0, 0)) }
+    assert_empty context.calls
+  end
+
+  def test_bail_parse_raises_a_type_error_for_what_is_not_an_exception
+    context = Object.new
+    def context.build_err(_message, _span)
+      7
+    end
+
+    assert_raises(TypeError) { U.bail_parse(context, Span.new(0, 0), "x") }
+  end
+
+  # SPDX-SnippetEnd
 end

@@ -318,8 +318,9 @@ with `new` private and `dup` and `clone` answering the constant, as for
 a `Copy` type. Where usage's `impl_string_enum!` gives `Display` and
 `FromStr` (`src/enum_value.rs:7-33`), `to_s` gives usage's word and
 `.from_str` reads it, raising `Error::EnumParseError` with usage's
-message. `SpecCommandEffect` derives `Ord`, so its variants are
-`Comparable` in Rust's order.
+message. `SpecCommandEffect` and `Framing` derive `Ord`
+(`src/spec/output.rs:79-81`), so their variants are `Comparable` in
+Rust's order.
 
 `TokenRole`, `ValueOrigin`, and `ParseValue` are modules that each of
 their variants includes: a unit variant is a frozen constant, a struct
@@ -395,6 +396,18 @@ The macros' `__spec_flag_attr!`, `__spec_arg_attr!`, and
 The macros take `format!`'s arguments, and Ruby code builds the text
 with string interpolation, so each function takes the finished message
 as a String.
+
+`bail_parse!` (`src/error.rs:248-262`) is `#[macro_export]` and not
+hidden, so it is bound by the same row, as `Ferro::Usage.bail_parse`.
+It expands to `$ctx.build_err(msg, span)` over a `SourceSpan` made from
+`$span.offset()` and `$span.len()`, and `$ctx` is any expression, so a
+caller whose type has a `build_err` method of that shape compiles it;
+only usage's own `ParsingContext` is private (`src/spec/context.rs:30`),
+and the rest of the expansion uses public items. The function takes the
+context, any object that answers `offset` and `len` for the span, and
+the finished message, calls `build_err` with the message and a
+`Miette::SourceSpan`, and raises what it answers, as the macro returns
+it in an `Err`.
 
 ## Parsing
 
@@ -823,7 +836,6 @@ deferral:
 | `__spec_flag_attr!`, `__spec_arg_attr!`, `__spec_cmd_attr!` | `src/macros.rs:129`, `:207`, `:279` | `#[doc(hidden)]` helpers of the macros |
 | `spec::helpers::NodeHelper` | `src/spec/helpers.rs:119-203` | its fields and every method are `pub(crate)`, and its constructor takes the private `ParsingContext` |
 | `From<&SpecCommand>`, `From<&SpecFlag>`, `From<&SpecArg>`, and the other model types' `From` impls `for KdlNode` | `src/spec/cmd.rs:1233`, `src/spec/flag.rs:975`, `src/spec/arg.rs:593`, and beside each type | converts into the hidden `kdl` module's type |
-| `bail_parse!` | `src/error.rs:248-262` | expands to `$ctx.build_err(..)`, a `pub(crate)` method of the private `ParsingContext` (`src/spec/context.rs:30`), so it compiles only inside usage |
 
 ### Rust machinery
 

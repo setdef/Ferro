@@ -245,5 +245,60 @@ module Ferro
     #--
     # SPDX-SnippetEnd
     #++
+
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+    # SPDX-SnippetComment: usage-lib 7.4.1's bail_parse! macro,
+    #   src/error.rs:248-262
+    #++
+
+    # Raises what +context+ builds for a parse error, as usage's
+    # <tt>bail_parse!</tt> returns it as an +Err+. Mirrors the macro
+    # (<tt>src/error.rs:248-262</tt>), which makes a SourceSpan from the
+    # offset and length of +span+, formats its message, and returns
+    # <tt>Err($ctx.build_err(msg, span))</tt>. Rust's early return is Ruby's
+    # +raise+, as the translation of a +Result+ has it, and the macro's
+    # format string and arguments are Ruby's own String, built by the
+    # caller, as for Miette.bail.
+    #
+    # The macro takes any expression for +context+ that has a +build_err+
+    # method of this shape, and any +span+ that has +offset+ and +len+
+    # methods. Ruby takes any object that answers them, a
+    # Miette::SourceSpan among them. +build_err+ is called with the
+    # message and a Miette::SourceSpan, and the call raises what it
+    # answers: an exception, such as Error::UsageErr::InvalidInput, as
+    # usage's own parsing context builds one. Raising an answer that is not
+    # an exception raises +TypeError+, as +raise+ does.
+    #
+    # === Example
+    #
+    #   class Context
+    #     def build_err(message, span)
+    #       Ferro::Usage::Error::UsageErr::InvalidInput.new(
+    #         message, span, Ferro::Usage::Miette::NamedSource.new("my.kdl", "text")
+    #       )
+    #     end
+    #   end
+    #
+    #   begin
+    #     Ferro::Usage.bail_parse(Context.new, Ferro::Usage::Miette::SourceSpan.from([0, 4]), "bad")
+    #   rescue Ferro::Usage::Error::UsageErr::InvalidInput => e
+    #     e.to_a.first # => "bad"
+    #   end
+    #
+    # [context] Object that answers +build_err+.
+    # [span] Object that answers +offset+ and +len+, Integers.
+    # [message] String.
+    def self.bail_parse(context, span, message)
+      source_span = Miette::SourceSpan.from([span.offset, span.len])
+
+      raise context.build_err(Arguments.string(message), source_span)
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
   end
 end

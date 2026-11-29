@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `SpecFlag.usage`, `SpecArg.usage`, `SpecCommand.usage`, and `SpecClause.usage`, usage's `usage()` methods, as class methods that take the receiver, since the field of the same name keeps the instance method's place.
 - `Ferro::Usage::Miette.miette` and `bail`, usage's `miette!` and `bail!` macros as module functions.
+- `Ferro::Usage.bail_parse`, usage's `bail_parse!` macro as a module function over any context that answers `build_err`.
 
 ## [0.4.0] - 2026-11-29
 
