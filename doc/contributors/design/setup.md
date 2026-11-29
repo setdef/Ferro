@@ -223,6 +223,15 @@ in such a file for another system. Tokra and Fledge pin 4.1 in their `mise.toml`
 way. `mise.toml`'s comments say where each pin comes from and when the
 Windows head build goes.
 
+`Gemfile.lock` says `BUNDLED WITH 4.0.24`, and Ruby runs that Bundler.
+Bundler 4.0.11 reads `Pathname::SEPARATOR_PAT` when
+it resolves a path source (`bundler/source/path.rb:223`), and every gem in
+Ferro's Gemfile is a path source. Ruby 4.0.10 defines that constant
+(`pathname_builtin.rb:310-316`) and Ruby 4.1.0-preview1 does not, so
+Bundler 4.0.11 raises `NameError` on 4.1. Bundler 4.0.24 reads
+`Pathname#absolute?` instead (`bundler/source/path.rb:224`), which both
+Rubies have.
+
 `min_version` is the oldest mise that trusts the config it loads, which
 a fresh checkout or a CI runner needs, since `mise.toml`'s `[env]` is a
 template. CI's Windows 4.1 job installs that mise.
