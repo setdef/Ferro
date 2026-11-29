@@ -333,7 +333,7 @@ FERRO_GEMS = [
     name: "ferro-time",
     crate: "ext/ferro_time",
     extension: "lib/ferro/time/ferro_time",
-    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
     native_namespace: "Ferro::Time",
     platform_sigs: {},
     platform_probe: %(require "ferro/time"; print "any"),
