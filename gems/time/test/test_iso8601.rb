@@ -102,11 +102,23 @@ class TestIso8601 < Minitest::Test
     assert_raises(TypeError) { Config::DEFAULT.set_formatted_components(1) }
     assert_raises(TypeError) { Config::DEFAULT.set_use_separators(nil) }
     assert_raises(TypeError) { Config::DEFAULT.set_time_precision(Iso8601::DateKind::Week) }
-    assert_raises(RangeError) { Config::DEFAULT.set_time_precision(Iso8601::TimePrecision::Second.new(decimal_digits: 0)) }
-    assert_raises(RangeError) do
-      Config::DEFAULT.set_time_precision(Iso8601::TimePrecision::Second.new(decimal_digits: 256))
-    end
     assert_raises(TypeError) { Iso8601.new(:default) }
+  end
+
+  # A precision's field is Rust's Option<NonZero<u8>>, so each variant's
+  # new refuses what that type cannot hold, in magnus's words, as the
+  # modifiers' fields are refused.
+  def test_a_precision_rust_cannot_hold_is_refused
+    [Iso8601::TimePrecision::Hour, Iso8601::TimePrecision::Minute, Iso8601::TimePrecision::Second].each do |kind|
+      error = assert_raises(RangeError) { kind.new(decimal_digits: 0) }
+      assert_equal "integer 0 too small to convert into `NonZero<u8>`", error.message
+      error = assert_raises(RangeError) { kind.new(256) }
+      assert_equal "integer 256 too big to convert into `NonZero<u8>`", error.message
+      error = assert_raises(TypeError) { kind.new(decimal_digits: "3") }
+      assert_equal "no implicit conversion of String into Integer", error.message
+      assert_equal 1, kind.new(decimal_digits: 1).decimal_digits
+      assert_nil kind.new(nil).decimal_digits
+    end
   end
 
   # Rust refuses these when it compiles (src/formatting/formattable.rs:927-946).

@@ -204,6 +204,16 @@ module Ferro
           raise RangeError, "integer #{value} too big to convert into `NonZero<u16>`" if value > 65_535
         end
 
+        # Checks that +value+ is +nil+ or an Integer from 1 to 255, Rust's
+        # <tt>Option<NonZero<u8>></tt>, in the words magnus uses for an
+        # Integer out of a Rust type's range.
+        def nonzero_u8_option(value)
+          return if value.nil?
+          raise TypeError, "no implicit conversion of #{value.class} into Integer" unless value.is_a?(Integer)
+          raise RangeError, "integer #{value} too small to convert into `NonZero<u8>`" if value < 1
+          raise RangeError, "integer #{value} too big to convert into `NonZero<u8>`" if value > 255
+        end
+
         # A modifier field as the native layer reads it: an enum as its
         # place in time's enum, anything else as is.
         def encode_field(value)

@@ -151,8 +151,9 @@ module Ferro
           #
           # Each variant is a Data class holding +decimal_digits+: +nil+ for
           # none, or an Integer from 1 to 255, Rust's <tt>Option<NonZero<u8>></tt>.
-          # Config#set_time_precision raises +RangeError+ for any other
-          # value, which Rust's type cannot hold.
+          # Each variant's +new+ refuses any other value, which Rust's type
+          # cannot hold, as magnus would: +RangeError+ for an Integer out
+          # of range, +TypeError+ for anything else.
           #
           # Mirrors time's <tt>iso8601::TimePrecision</tt>
           # (<tt>src/format_description/well_known/iso8601.rs:123-146</tt>).
@@ -176,6 +177,14 @@ module Ferro
               # :attr_reader: decimal_digits
               # The number of decimal digits, from 1 to 255, or +nil+ for
               # none.
+
+              # Refuses a +decimal_digits+ Rust's <tt>Option<NonZero<u8>></tt>
+              # cannot hold: +RangeError+ outside 1 to 255, +TypeError+ for
+              # anything but an Integer or +nil+, in magnus's words.
+              def initialize(decimal_digits:) # steep:ignore MethodParameterMismatch
+                Arguments.nonzero_u8_option(decimal_digits)
+                super
+              end
 
               # time's derived +Debug+ text for this precision, formatted
               # by Rust. +inspect+ stays Ruby's
@@ -203,6 +212,14 @@ module Ferro
               # The number of decimal digits, from 1 to 255, or +nil+ for
               # none.
 
+              # Refuses a +decimal_digits+ Rust's <tt>Option<NonZero<u8>></tt>
+              # cannot hold: +RangeError+ outside 1 to 255, +TypeError+ for
+              # anything but an Integer or +nil+, in magnus's words.
+              def initialize(decimal_digits:) # steep:ignore MethodParameterMismatch
+                Arguments.nonzero_u8_option(decimal_digits)
+                super
+              end
+
               # time's derived +Debug+ text for this precision, formatted
               # by Rust. +inspect+ stays Ruby's
               # (doc/contributors/design/translation.md).
@@ -228,6 +245,14 @@ module Ferro
               # :attr_reader: decimal_digits
               # The number of decimal digits, from 1 to 255, or +nil+ for
               # none.
+
+              # Refuses a +decimal_digits+ Rust's <tt>Option<NonZero<u8>></tt>
+              # cannot hold: +RangeError+ outside 1 to 255, +TypeError+ for
+              # anything but an Integer or +nil+, in magnus's words.
+              def initialize(decimal_digits:) # steep:ignore MethodParameterMismatch
+                Arguments.nonzero_u8_option(decimal_digits)
+                super
+              end
 
               # time's derived +Debug+ text for this precision, formatted
               # by Rust. +inspect+ stays Ruby's
@@ -405,10 +430,7 @@ module Ferro
               replace(3, variant(date_kind, DateKind))
             end
 
-            # A copy that formats the time to +time_precision+. A
-            # +decimal_digits+ that is not +nil+ or from 1 to 255 raises
-            # +RangeError+, since Rust's <tt>Option<NonZero<u8>></tt> cannot
-            # hold it.
+            # A copy that formats the time to +time_precision+.
             #
             # Mirrors time's <tt>Config::set_time_precision</tt>
             # (<tt>src/format_description/well_known/iso8601.rs:246-255</tt>).
@@ -429,11 +451,7 @@ module Ferro
                 raise TypeError, "no implicit conversion of #{time_precision.class} into #{TimePrecision}"
               end
 
-              digits = time_precision.decimal_digits
-              valid = digits.nil? || (digits.is_a?(Integer) && digits.between?(1, 255))
-              raise RangeError, "decimal_digits must be nil or from 1 to 255, not #{digits.inspect}" unless valid
-
-              replace(4, index).__send__(:replace, 5, digits || 0)
+              replace(4, index).__send__(:replace, 5, time_precision.decimal_digits || 0)
             end
 
             # A copy that formats the offset to +offset_precision+.

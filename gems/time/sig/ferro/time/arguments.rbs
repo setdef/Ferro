@@ -27,6 +27,7 @@ module Ferro
       def self.parsed: (Parsing::Parsed parsed) -> Parsing::Parsed
       def self.modifier_field: (FormatDescription::Modifier::kind kind, Object value) -> void
       def self.nonzero_u16: (Object value) -> void
+      def self.nonzero_u8_option: (Object value) -> void
       def self.encode_field: (FormatDescription::Modifier::field value) -> (Integer | bool)
       def self.component_modifier: (Module component_class, Object modifier) -> void
       def self.component: (Object | FormatDescription::Component component) -> FormatDescription::Component
