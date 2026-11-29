@@ -4,7 +4,7 @@
 //! notify-rust's errors as Ruby exceptions (plan 003, decision 10).
 //!
 //! notify-rust's `Error` keeps its `ErrorKind` in a private field and has no
-//! accessor (notify-rust 4.18.2 `src/error.rs:16-19`), so the variant is
+//! accessor (notify-rust 4.19.0 `src/error.rs:16-19`), so the variant is
 //! read from the derived `Debug` text, `Error { kind: Zbus(...) }`. The
 //! tests below build every variant through the public `From<ErrorKind>`
 //! and pin both that text and the `Display` text the Ruby classes copy.
@@ -146,7 +146,7 @@ pub fn classify(debug: &str, display: &str) -> Raise {
     if path == ["Error", "Conversion"] {
         // `Conversion`'s Ruby class adds the prefix its `Display` writes
         // (`src/error.rs:68`), so it takes the reason alone. At the locked
-        // 4.18.2 that `Display` always writes the prefix, so the fallback
+        // 4.19.0 that `Display` always writes the prefix, so the fallback
         // below never runs.
         let reason = display.strip_prefix(CONVERSION_PREFIX).unwrap_or(display);
         return Raise {
@@ -252,7 +252,7 @@ pub fn error_debug(kind: Symbol, text: Option<String>) -> Result<Option<String>,
 // SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
 // SPDX-SnippetCopyrightText: Felix Döring <development@felixdoering.com>, Hendrik Sollich <hendrik@hoodie.de>
 // SPDX-License-Identifier: MIT OR Apache-2.0
-// SPDX-SnippetComment: the Display texts of notify-rust 4.18.2's errors
+// SPDX-SnippetComment: the Display texts of notify-rust 4.19.0's errors
 //   (src/error.rs:52-78, src/image.rs:149-165) and mac-notification-sys
 //   0.6.15's (src/error.rs:21-63), which these tests pin
 

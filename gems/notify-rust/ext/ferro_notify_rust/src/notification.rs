@@ -7,7 +7,7 @@
 //! The same methods serve every object that holds a notification: the
 //! `Notification` itself, and on Linux and Windows a `NotificationHandle`,
 //! which dereferences to the notification it showed
-//! (notify-rust 4.18.2 `src/xdg/mod.rs:330-354`, `src/windows.rs:146-158`).
+//! (notify-rust 4.19.0 `src/xdg/mod.rs:330-354`, `src/windows.rs:146-158`).
 //! [`Holds`] is what they share.
 
 use std::sync::{Mutex, PoisonError};
@@ -65,7 +65,7 @@ pub trait Holds {
 ///
 /// Ruby's allocator makes it empty. `Notification::new` runs `exe_name`,
 /// which unwraps the executable's path, file name, and UTF-8 text
-/// (notify-rust 4.18.2 `src/notification.rs:24-33`), and a panic inside
+/// (notify-rust 4.19.0 `src/notification.rs:24-33`), and a panic inside
 /// magnus's `extern "C"` allocator would abort the process. So
 /// `initialize`, a method magnus guards, builds the notification under
 /// `capture`, and a panic raises `Error` (plan 003, decision 15).
@@ -113,12 +113,12 @@ impl Notification {
     }
 
     /// A copy of the notification, as notify-rust's `finalize` makes
-    /// (`src/notification.rs:482-487`).
+    /// (`src/notification.rs:514-519`).
     pub fn copy(&self, ruby: &Ruby) -> Result<notify_rust::Notification, Error> {
         self.with_ref(ruby, notify_rust::Notification::finalize)
     }
 
-    /// `initialize`: `Notification::new` (`src/notification.rs:117-125`).
+    /// `initialize`: `Notification::new` (`src/notification.rs:129-137`).
     /// Ruby code can call it again, through `send`, on a notification it
     /// already built; a frozen one, which Ractors may share, refuses.
     fn initialize(ruby: &Ruby, rb_self: Obj<Self>) -> Result<(), Error> {
@@ -287,7 +287,7 @@ pub fn id<T: Holds + TypedData>(ruby: &Ruby, rb_self: Obj<T>, id: u32) -> Result
 }
 
 /// `finalize`: a new `Notification` holding a copy
-/// (`src/notification.rs:482-487`).
+/// (`src/notification.rs:514-519`).
 pub fn finalize<T: Holds + TypedData>(
     ruby: &Ruby,
     rb_self: Obj<T>,
@@ -296,7 +296,7 @@ pub fn finalize<T: Holds + TypedData>(
     Ok(ruby.obj_wrap(Notification::new(copy)))
 }
 
-/// The public field `name` (`src/notification.rs:52-101`).
+/// The public field `name` (`src/notification.rs:52-113`).
 pub fn field<T: Holds + TypedData>(
     ruby: &Ruby,
     rb_self: Obj<T>,

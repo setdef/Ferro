@@ -14,7 +14,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: CloseReason and its documentation from
-    #   notify-rust 4.18.2 src/response.rs:8-45
+    #   notify-rust 4.19.0 src/response.rs:8-45
     #++
 
     # Why a notification closed without the user choosing an action.

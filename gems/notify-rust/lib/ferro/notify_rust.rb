@@ -35,11 +35,11 @@ module Ferro
   # SPDX-SnippetBegin
   # SPDX-License-Identifier: MIT OR Apache-2.0
   # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
-  # SPDX-SnippetComment: the crate overview from notify-rust 4.18.2
-  #   src/lib.rs:1-130
+  # SPDX-SnippetComment: the crate overview from notify-rust 4.19.0
+  #   src/lib.rs:1-141
   #++
 
-  # Desktop notifications, through notify-rust 4.18.2.
+  # Desktop notifications, through notify-rust 4.19.0.
   #
   # Desktop notifications are popup messages a program shows to tell the
   # user something happened: a download finished, a build failed, a

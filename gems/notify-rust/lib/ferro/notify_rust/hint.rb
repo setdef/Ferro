@@ -15,7 +15,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: Hint, its variants, their documentation, and its
-    #   methods from notify-rust 4.18.2 src/hints.rs:28-145
+    #   methods from notify-rust 4.19.0 src/hints.rs:28-145
     #++
 
     # Extra information for the notification server: a category, a sound,

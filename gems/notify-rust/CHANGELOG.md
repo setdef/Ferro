@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Binds notify-rust 4.19.0, which talks to D-Bus through zbus 6 on Linux; it bound 4.18.2. `Error::Zbus` carries zbus 6's messages.
+- On macOS, `wait_for_action` and `wait_for_response` wait for the user's click on a notification with no buttons too, as notify-rust 4.19.0 does, where they returned once it was delivered.
+
 ## [0.1.0] - 2026-11-05
 
 ### Added

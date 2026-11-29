@@ -14,7 +14,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: NotificationId and its documentation from
-    #   notify-rust 4.18.2 src/notification_id.rs:1-44
+    #   notify-rust 4.19.0 src/notification_id.rs:1-44
     #++
 
     # A platform-independent notification identifier.

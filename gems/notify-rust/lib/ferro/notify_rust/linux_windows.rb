@@ -11,7 +11,7 @@ require_relative "builder"
 require_relative "notification_handle"
 
 # notify-rust compiles these for its XDG platforms and Windows, not for
-# macOS without preview-macos-un (src/notification.rs:386, :410; the
+# macOS without preview-macos-un (src/notification.rs:415, :439; the
 # handle's Deref at src/xdg/mod.rs:330-354 and src/windows.rs:146-158).
 return if Ferro::NotifyRust.const_get(:PLATFORM) == :macos
 
@@ -22,7 +22,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: Notification::urgency and its documentation from
-    #   notify-rust 4.18.2 src/notification.rs:366-414
+    #   notify-rust 4.19.0 src/notification.rs:395-443
     #++
 
     module Builder
@@ -34,7 +34,7 @@ module Ferro
       # toast's scenario: Low and Normal show a standard toast, and Critical
       # a reminder that stays on screen until the user dismisses it. Defined
       # only on Linux and Windows. Mirrors <tt>Notification::urgency</tt>
-      # (<tt>src/notification.rs:366-414</tt>).
+      # (<tt>src/notification.rs:395-443</tt>).
       #
       # [urgency] Urgency.
       #

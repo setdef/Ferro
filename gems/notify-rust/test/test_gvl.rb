@@ -43,7 +43,7 @@ class TestGvl < Minitest::Test
   end
 
   # In a child: the Linux call reads notify-rust's SPEC_VERSION, a
-  # lazy_static (src/lib.rs:227-233) that keeps the first answer for the
+  # lazy_static (src/lib.rs:238-244) that keeps the first answer for the
   # process, so made here it would fix the 1.1 fallback for every later
   # test in this process, such as test_spec_version_is_the_servers.
   def test_a_blocking_call_releases_the_lock_once

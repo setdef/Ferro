@@ -10,7 +10,7 @@ require "zlib"
 
 # The builder, read back through notify-rust's own fields and Debug text,
 # so a setter that never reached notify-rust fails. build_pattern ports
-# notify-rust 4.18.2's tests/realworld.rs:85-110.
+# notify-rust 4.19.0's tests/realworld.rs:85-110.
 class TestNotification < Minitest::Test
   include NotifySuite
 
@@ -33,7 +33,7 @@ class TestNotification < Minitest::Test
   end
 
   # impl Default for Notification is what Notification::new returns
-  # (src/notification.rs:123-125, 572-625).
+  # (src/notification.rs:135-137, 604-660).
   def test_default_is_a_new_notification
     default = NotifyRust::Notification.default
 
@@ -81,7 +81,7 @@ class TestNotification < Minitest::Test
     assert_raises(TypeError) { notification.timeout("never") }
   end
 
-  # The timeout field holds a Timeout (src/notification.rs:101), so
+  # The timeout field holds a Timeout (src/notification.rs:113), so
   # assigning it takes nothing else, while the setter takes anything
   # Into<Timeout> (:361), as in Rust.
   def test_the_timeout_field_takes_only_a_timeout
@@ -172,7 +172,7 @@ class TestNotification < Minitest::Test
   end
 
   # notify-rust deprecates the actions setter, "please use .action() only"
-  # (src/notification.rs:442), so it is not bound
+  # (src/notification.rs:471), so it is not bound
   # (doc/contributors/design/translation.md). The field it sets is public
   # and not deprecated, so it reads and writes.
   def test_the_deprecated_actions_setter_is_not_bound

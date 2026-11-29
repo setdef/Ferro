@@ -15,7 +15,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: NotificationResponse and its documentation from
-    #   notify-rust 4.18.2 src/response.rs:47-102
+    #   notify-rust 4.19.0 src/response.rs:47-102
     #++
 
     # What became of a shown notification: the user clicked it, chose an

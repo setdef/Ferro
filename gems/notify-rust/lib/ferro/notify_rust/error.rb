@@ -14,7 +14,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: Error, ErrorKind, and their Display text from
-    #   notify-rust 4.18.2 src/error.rs:15-78
+    #   notify-rust 4.19.0 src/error.rs:15-78
     #++
 
     # Showing a notification, or talking to the notification server,

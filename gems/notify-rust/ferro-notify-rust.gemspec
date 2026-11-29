@@ -24,7 +24,7 @@ Gem::Specification.new do |spec|
   spec.metadata["source_code_uri"] = "https://github.com/setdef/Ferro/tree/trunk/gems/notify-rust"
   spec.metadata["changelog_uri"] = "https://github.com/setdef/Ferro/blob/trunk/gems/notify-rust/CHANGELOG.md"
   spec.metadata["rubygems_mfa_required"] = "true"
-  spec.metadata["notify_rust_version"] = "4.18.2"
+  spec.metadata["notify_rust_version"] = "4.19.0"
 
   # Ship what an installed app loads, what compiles the native extension
   # against its pinned dependencies, and the license texts.

@@ -15,7 +15,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: the setters, fields, and their documentation of
-    #   notify-rust 4.18.2's Notification, src/notification.rs:35-487
+    #   notify-rust 4.19.0's Notification, src/notification.rs:35-519
     #++
 
     # The setters and fields of notify-rust's +Notification+, which every
@@ -48,7 +48,7 @@ module Ferro
       #
       # On macOS this does nothing; use NotifyRust.set_application there.
       # Mirrors <tt>Notification::appname</tt>
-      # (<tt>src/notification.rs:141-148</tt>).
+      # (<tt>src/notification.rs:153-160</tt>).
       #
       # [appname] String.
       #
@@ -74,7 +74,7 @@ module Ferro
       # Without +summary+, the field. With it, sets the summary: a single
       # line that often acts as the notification's title. Put more in the
       # body. Mirrors <tt>Notification::summary</tt>
-      # (<tt>src/notification.rs:150-156</tt>).
+      # (<tt>src/notification.rs:162-168</tt>).
       #
       # [summary] String.
       #
@@ -100,7 +100,7 @@ module Ferro
       # Without +subtitle+, the field: +nil+ until set. With it, sets the
       # subtitle, which only macOS and Windows show; it is not part of the
       # XDG specification. Mirrors <tt>Notification::subtitle</tt>
-      # (<tt>src/notification.rs:158-164</tt>).
+      # (<tt>src/notification.rs:170-176</tt>).
       #
       # [subtitle] String.
       #
@@ -128,7 +128,7 @@ module Ferro
       # markup should work, depending on the server; check
       # NotifyRust.get_capabilities for <tt>body-markup</tt> and
       # <tt>body-hyperlinks</tt>. Mirrors <tt>Notification::body</tt>
-      # (<tt>src/notification.rs:241-249</tt>).
+      # (<tt>src/notification.rs:270-278</tt>).
       #
       # [body] String.
       #
@@ -157,7 +157,7 @@ module Ferro
       #
       # macOS does not let you set the icon; you can pretend to be another
       # app with NotifyRust.set_application. Mirrors
-      # <tt>Notification::icon</tt> (<tt>src/notification.rs:251-262</tt>).
+      # <tt>Notification::icon</tt> (<tt>src/notification.rs:280-291</tt>).
       #
       # [icon] String.
       #
@@ -183,7 +183,7 @@ module Ferro
       # Sets the icon to the executable's name, which for a Ruby program
       # is the Ruby interpreter's: <tt>ruby</tt>. macOS ignores the icon.
       # Mirrors <tt>Notification::auto_icon</tt>
-      # (<tt>src/notification.rs:264-273</tt>).
+      # (<tt>src/notification.rs:293-302</tt>).
       #
       # === Example
       #
@@ -197,7 +197,7 @@ module Ferro
       # <tt>image-path</tt> hint on Linux, the content image on the right
       # of a macOS banner, the toast's image on Windows. Mirrors
       # <tt>Notification::image_path</tt>
-      # (<tt>src/notification.rs:173-193</tt>).
+      # (<tt>src/notification.rs:185-205</tt>).
       #
       # [path] String, a path or, on Linux, a <tt>file://</tt> URI.
       #
@@ -215,7 +215,7 @@ module Ferro
       # <tt>"NSUserNotificationDefaultSoundName"</tt>); on Windows a toast
       # sound name such as <tt>"Mail"</tt>. Mirrors
       # <tt>Notification::sound_name</tt>
-      # (<tt>src/notification.rs:213-225</tt>).
+      # (<tt>src/notification.rs:225-237</tt>).
       #
       # [name] String.
       #
@@ -236,7 +236,7 @@ module Ferro
       # two milliseconds and <tt>timeout(2.0)</tt> two seconds, as
       # <tt>timeout(2)</tt> and <tt>timeout(Duration::from_secs(2))</tt>
       # are in Rust. macOS ignores it. Mirrors
-      # <tt>Notification::timeout</tt> (<tt>src/notification.rs:325-364</tt>).
+      # <tt>Notification::timeout</tt> (<tt>src/notification.rs:354-393</tt>).
       #
       # [timeout] Timeout, Integer milliseconds, or Numeric seconds.
       #
@@ -255,7 +255,7 @@ module Ferro
       end
 
       # Assigns the +timeout+ field, a Timeout, as Rust code may. The field
-      # holds a Timeout (<tt>src/notification.rs:101</tt>), so it takes no
+      # holds a Timeout (<tt>src/notification.rs:113</tt>), so it takes no
       # Integer or seconds; use #timeout for those.
       #
       # === Example
@@ -270,7 +270,7 @@ module Ferro
       #
       # notify-rust's setter of the same name, which replaces them all, is
       # deprecated ("please use .action() only",
-      # <tt>src/notification.rs:442</tt>), so it is not bound; assign the
+      # <tt>src/notification.rs:471</tt>), so it is not bound; assign the
       # field with #actions= instead. Mirrors the field
       # (<tt>src/notification.rs:80</tt>).
       #
@@ -294,7 +294,7 @@ module Ferro
       # Adds an action: an +identifier+ your program reads back, and the
       # +label+ the user sees. The identifier <tt>"default"</tt> is the
       # action of clicking the notification itself. Mirrors
-      # <tt>Notification::action</tt> (<tt>src/notification.rs:448-455</tt>).
+      # <tt>Notification::action</tt> (<tt>src/notification.rs:477-487</tt>).
       #
       # [identifier] String.
       # [label] String.
@@ -311,7 +311,7 @@ module Ferro
       # server knows by that id. NotificationHandle#update is the easier way
       # to change a notification you showed. On macOS notify-rust ignores
       # it. Mirrors <tt>Notification::id</tt>
-      # (<tt>src/notification.rs:457-468</tt>).
+      # (<tt>src/notification.rs:489-500</tt>).
       #
       # [id] Integer from 0 to <tt>2**32 - 1</tt>.
       #
@@ -325,7 +325,7 @@ module Ferro
 
       # A copy of the notification, a new Notification. Mirrors
       # <tt>Notification::finalize</tt>
-      # (<tt>src/notification.rs:482-487</tt>).
+      # (<tt>src/notification.rs:514-519</tt>).
       #
       # === Example
       #
@@ -359,7 +359,7 @@ module Ferro
       # server; elsewhere it takes effect once the call returns. Raises
       # Error (on Linux, Error::Zbus without a session bus or server).
       # Mirrors <tt>Notification::show</tt>
-      # (<tt>src/notification.rs:507-554</tt>).
+      # (<tt>src/notification.rs:539-586</tt>).
       #
       # === Examples
       #

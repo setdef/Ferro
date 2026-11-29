@@ -8,9 +8,9 @@
 require "test_helper"
 
 # notify-rust's enums and their conversions, which every platform has. The
-# Urgency tests port notify-rust 4.18.2's tests/conversion.rs, and the
+# Urgency tests port notify-rust 4.19.0's tests/conversion.rs, and the
 # Timeout ones its doc tests (src/timeout.rs:5-12, :28-33,
-# src/notification.rs:341-355).
+# src/notification.rs:370-384).
 class TestValues < Minitest::Test
   include NotifySuite
 
@@ -24,7 +24,7 @@ class TestValues < Minitest::Test
 
   # notify-rust derives Debug for each value (src/urgency.rs:27,
   # src/timeout.rs:13, src/response.rs:21, :63, :110, src/hints.rs:39,
-  # src/notification_id.rs:19, src/lib.rs:236), and Rust formats the text
+  # src/notification_id.rs:19, src/lib.rs:247), and Rust formats the text
   # from the value the Ruby one stands for, quotes and escapes included.
   def test_values_debug_as_notify_rust_derives
     response = NotifyRust::NotificationResponse
@@ -178,7 +178,7 @@ class TestValues < Minitest::Test
   # seconds (doc/contributors/design/translation.md). An Integer is
   # From<i32>'s milliseconds, as an integer literal is in Rust, so a
   # Duration is any other Numeric. Ports the doc tests at
-  # src/notification.rs:341-355.
+  # src/notification.rs:370-384.
   def test_timeout_from_a_duration_in_seconds
     timeout = NotifyRust::Timeout
 
@@ -307,7 +307,7 @@ class TestValues < Minitest::Test
     assert_equal [[NotifyRust::Hint::Category.new("email"), NotifyRust::Hint::Resident.new(true)]], hints
   end
 
-  # Ports notify-rust 4.18.2's miniver tests (src/miniver.rs:47-56): a
+  # Ports notify-rust 4.19.0's miniver tests (src/miniver.rs:47-56): a
   # Version orders by major, then minor. Rust code outside notify-rust
   # cannot name the type, so Ruby code cannot make one either.
   def test_a_spec_version_orders_by_major_then_minor

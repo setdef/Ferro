@@ -15,7 +15,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: Notification and its documentation from
-    #   notify-rust 4.18.2 src/notification.rs:35-125
+    #   notify-rust 4.19.0 src/notification.rs:35-137
     #++
 
     # A desktop notification, configured step by step and then shown.
@@ -35,7 +35,7 @@ module Ferro
     # its setters, and can be shared between Ractors. #debug shows
     # notify-rust's own +Debug+ text; +inspect+ stays Ruby's.
     #
-    # Mirrors notify-rust's +Notification+ (<tt>src/notification.rs:35-125</tt>).
+    # Mirrors notify-rust's +Notification+ (<tt>src/notification.rs:35-137</tt>).
     #
     # === Examples
     #
@@ -59,7 +59,7 @@ module Ferro
       # :singleton-method: new
       # Creates an empty notification whose +appname+ is the executable's
       # name. Mirrors <tt>Notification::new</tt>
-      # (<tt>src/notification.rs:117-125</tt>).
+      # (<tt>src/notification.rs:129-137</tt>).
       #
       # === Example
       #
@@ -67,7 +67,7 @@ module Ferro
 
       # The same empty notification as Notification.new, which notify-rust
       # builds through +Default+. Mirrors <tt>impl Default for
-      # Notification</tt> (<tt>src/notification.rs:572-625</tt>).
+      # Notification</tt> (<tt>src/notification.rs:604-660</tt>).
       #
       # === Example
       #

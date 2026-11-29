@@ -19,7 +19,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: SPEC_VERSION and its documentation from
-    #   notify-rust 4.18.2 src/lib.rs:226-233
+    #   notify-rust 4.19.0 src/lib.rs:237-244
     #++
 
     major, minor = Native.spec_version
@@ -35,7 +35,7 @@ module Ferro
     # <tt>get_server_information.spec_version</tt> when that call failed.
     # Defined only on Linux.
     #
-    # Mirrors notify-rust's +SPEC_VERSION+ (<tt>src/lib.rs:226-233</tt>).
+    # Mirrors notify-rust's +SPEC_VERSION+ (<tt>src/lib.rs:237-244</tt>).
     #
     # === Example
     #

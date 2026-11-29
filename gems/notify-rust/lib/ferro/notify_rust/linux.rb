@@ -26,9 +26,9 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: the XDG API and its documentation from
-    #   notify-rust 4.18.2 src/xdg/mod.rs, src/image.rs, src/hints.rs:53-55,
-    #   src/notification.rs:166-171, 202-211, 275-318, 386-390,
-    #   515-533, src/lib.rs:226-233, and src/miniver.rs:4-45
+    #   notify-rust 4.19.0 src/xdg/mod.rs, src/image.rs, src/hints.rs:53-55,
+    #   src/notification.rs:178-183, 214-223, 304-347, 415-419,
+    #   547-565, src/lib.rs:237-244, and src/miniver.rs:4-45
     #++
 
     class Error
@@ -350,7 +350,7 @@ module Ferro
     # is not +Clone+, so neither is this.
     #
     # Mirrors the <tt>impl Future</tt> notify-rust's async methods return
-    # (<tt>src/notification.rs:515-533</tt>, <tt>src/xdg/mod.rs:146-238</tt>).
+    # (<tt>src/notification.rs:547-565</tt>, <tt>src/xdg/mod.rs:146-238</tt>).
     #
     # === Example
     #
@@ -415,7 +415,7 @@ module Ferro
       # Hint::Custom or Hint::CustomInt per name: the last one set. Most
       # hints have no effect on the big XDG desktops. Defined only on
       # Linux; macOS and Windows have no hints. Mirrors
-      # <tt>Notification::hint</tt> (<tt>src/notification.rs:275-318</tt>).
+      # <tt>Notification::hint</tt> (<tt>src/notification.rs:304-347</tt>).
       #
       # [hint] Hint.
       #
@@ -461,7 +461,7 @@ module Ferro
       # for the server's specification version, which it asks the server
       # for the first time one is sent. Defined only on Linux. Mirrors
       # <tt>Notification::image_data</tt>
-      # (<tt>src/notification.rs:166-171</tt>).
+      # (<tt>src/notification.rs:178-183</tt>).
       #
       # [image] Image.
       #
@@ -476,7 +476,7 @@ module Ferro
       # Decodes the image file at +path+ and adds it as Hint::ImageData.
       # Raises Error::Image when it cannot be read or decoded. Defined only
       # on Linux. Mirrors <tt>Notification::image</tt>
-      # (<tt>src/notification.rs:202-211</tt>).
+      # (<tt>src/notification.rs:214-223</tt>).
       #
       # [path] String, or an object with +to_path+.
       #
@@ -492,7 +492,7 @@ module Ferro
       # does, when the Future's +value+ runs, and finishes with its
       # NotificationHandle. Defined only on Linux. Mirrors
       # <tt>Notification::show_async</tt>
-      # (<tt>src/notification.rs:515-522</tt>).
+      # (<tt>src/notification.rs:547-554</tt>).
       #
       # === Example
       #
@@ -508,7 +508,7 @@ module Ferro
       # it to talk to a server of their own. The Future raises Error::Msg
       # (<tt>invalid subpath</tt>) for a name D-Bus would refuse. Defined
       # only on Linux. Mirrors <tt>Notification::show_async_at_bus</tt>
-      # (<tt>src/notification.rs:524-533</tt>).
+      # (<tt>src/notification.rs:556-565</tt>).
       #
       # [sub_bus] String.
       #

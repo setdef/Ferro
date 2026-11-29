@@ -14,7 +14,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: Urgency, its documentation, and its conversions
-    #   from notify-rust 4.18.2 src/urgency.rs:3-75
+    #   from notify-rust 4.19.0 src/urgency.rs:3-75
     #++
 
     # How urgent a notification is: Low, Normal, or Critical.

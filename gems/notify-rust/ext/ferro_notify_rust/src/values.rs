@@ -402,7 +402,7 @@ pub fn notification_id_debug(ruby: &Ruby, tag: RArray) -> Result<String, Error> 
 }
 
 /// `Native.server_information_debug`: the crate root's `ServerInformation`
-/// (`src/lib.rs:235-246`), built from its four fields. On Linux,
+/// (`src/lib.rs:246-257`), built from its four fields. On Linux,
 /// `get_server_information` returns the XDG module's copy,
 /// `xdg::ServerInformation` (`src/xdg/mod.rs:549-562`), which is private;
 /// both derive `Debug` for the same name and fields, so they read alike.

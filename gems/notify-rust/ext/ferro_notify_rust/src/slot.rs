@@ -6,7 +6,7 @@
 //! raises on further use).
 //!
 //! notify-rust's handle waits take `self` on every platform (notify-rust
-//! 4.18.2 `src/xdg/mod.rs:101`, `:134`, `:214`, `:269`;
+//! 4.19.0 `src/xdg/mod.rs:101`, `:134`, `:214`, `:269`;
 //! `src/macos/nsusernotifications.rs:32`, `:73`, `:113`;
 //! `src/windows.rs:111`, `:123`, `:136`), and Rust drops a handle at the
 //! end of its scope. Ruby keeps the object, so the native handle keeps a

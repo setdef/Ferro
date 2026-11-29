@@ -163,14 +163,14 @@ fn shown(
     }
 }
 
-/// `#native_show` (`src/notification.rs:535-540`): a handle holding a copy;
+/// `#native_show` (`src/notification.rs:567-572`): a handle holding a copy;
 /// nothing is sent yet.
 pub fn show<T: Holds + TypedData>(ruby: &Ruby, rb_self: Obj<T>) -> Result<Obj<Handle>, Error> {
     let copy = rb_self.with_ref(ruby, notify_rust::Notification::finalize)?;
     shown(ruby, || copy.show())
 }
 
-/// `#native_schedule_raw` (`src/notification.rs:498-505`).
+/// `#native_schedule_raw` (`src/notification.rs:530-537`).
 fn schedule_raw(
     ruby: &Ruby,
     rb_self: Obj<Notification>,
@@ -180,7 +180,7 @@ fn schedule_raw(
     shown(ruby, || copy.schedule_raw(timestamp))
 }
 
-/// `#native_schedule` (`src/notification.rs:489-496`), given the time's
+/// `#native_schedule` (`src/notification.rs:521-528`), given the time's
 /// seconds since the epoch, which is what notify-rust reads of a chrono
 /// `DateTime` (plan 003, decision 9).
 fn schedule(ruby: &Ruby, rb_self: Obj<Notification>, seconds: i64) -> Result<Obj<Handle>, Error> {
@@ -195,8 +195,8 @@ fn schedule(ruby: &Ruby, rb_self: Obj<Notification>, seconds: i64) -> Result<Obj
 }
 
 /// The macOS builder methods: only `show`; macOS has no `hint` or
-/// `urgency` without `preview-macos-un` (`src/notification.rs:302`, `:386`,
-/// `:426`).
+/// `urgency` without `preview-macos-un` (`src/notification.rs:331`, `:415`,
+/// `:455`).
 macro_rules! define_builder {
     ($class:expr, $holder:ty) => {{
         let class: magnus::RClass = $class;

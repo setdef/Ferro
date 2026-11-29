@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The native half of ferro-notify-rust: Ruby bindings for notify-rust
-//! 4.18.2.
+//! 4.19.0.
 //!
 //! Ruby owns the public API (`lib/ferro/notify_rust`). This crate defines
 //! the wrapped types, `Notification`, `NotificationHandle`, and on Linux

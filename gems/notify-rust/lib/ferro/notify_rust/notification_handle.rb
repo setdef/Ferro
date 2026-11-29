@@ -16,7 +16,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: NotificationHandle's waits and their documentation
-    #   from notify-rust 4.18.2 src/xdg/mod.rs:67-288,
+    #   from notify-rust 4.19.0 src/xdg/mod.rs:67-288,
     #   src/macos/nsusernotifications.rs:5-139, src/windows.rs:99-144
     #++
 
@@ -71,7 +71,12 @@ module Ferro
     # macOS a wait needs the main thread's run loop: on the main thread it
     # runs the loop itself; on any other thread it finishes only while the
     # main thread runs its run loop, as a windowed app's event loop does,
-    # and otherwise blocks indefinitely.
+    # and otherwise blocks indefinitely. A macOS wait waits for the user's
+    # click whether or not the notification has buttons
+    # (<tt>src/macos/nsusernotifications.rs:238-240</tt>); one the
+    # notification center never confirms delivered, as it never confirms
+    # one from a process it does not know, ends after about two seconds
+    # as though it went away by itself.
     #
     # Mirrors notify-rust's +NotificationHandle+ (<tt>src/xdg/mod.rs:67-73</tt>,
     # <tt>src/macos/nsusernotifications.rs:5-12</tt>,

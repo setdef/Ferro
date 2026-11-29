@@ -42,7 +42,7 @@ time's `rand08`, `rand09`, `rand010`, and `quickcheck` implement other
 crates' traits; notify-rust's `tokio` and `z-with-tokio` need a tokio
 runtime around every call, which Ruby code never runs inside; its
 `env_logger` is an optional dependency that `src/` never names
-(notify-rust 4.18.2 `Cargo.toml:119-121`); its `debug_namespace` renames
+(notify-rust 4.19.0 `Cargo.toml:119-121`); its `debug_namespace` renames
 the bus for the crate's own tests (`src/xdg/mod.rs:41-48`); time's
 `wasm-bindgen` compiles only for WebAssembly; url's `debugger_visualizer`
 cannot build from the published crate ([plan 005](../plan/005.md),

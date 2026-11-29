@@ -9,7 +9,7 @@
 //! Showing and waiting poll notify-rust's own futures with the GVL
 //! released and an unblocking function (`gvl::wait`), so an interrupt ends
 //! the wait. The sync methods notify-rust offers do the same work through
-//! `zbus::block_on` (notify-rust 4.18.2 `src/xdg/mod.rs:118-127`,
+//! `zbus::block_on` (notify-rust 4.19.0 `src/xdg/mod.rs:118-127`,
 //! `:139-142`, `:219`, `:280-286`, `:414-416`), which nothing could
 //! interrupt.
 
@@ -172,8 +172,9 @@ fn open(ruby: &Ruby, path: Value) -> Result<Obj<Image>, Error> {
 /// handle is used up finishes.
 ///
 /// A consuming call frees notify-rust's handle, and the D-Bus connection
-/// it keeps (a socket, and zbus's executor thread, `src/xdg/zbus_rs.rs:61`;
-/// zbus 5.19.0 `src/connection/builder.rs:785-797`), when it returns, as
+/// it keeps (a socket, and the reader task zbus runs for it,
+/// `src/xdg/zbus_rs.rs:61`; zbus 6.5.0 `src/connection/mod.rs:86-88`,
+/// `:1757-1760`), when it returns, as
 /// Rust drops a moved handle at the end of the call, and the end of
 /// `show`'s block frees it there: each retires the lock (`lock.rs`). A
 /// borrowing call already under way on another thread keeps it until that
@@ -181,9 +182,11 @@ fn open(ruby: &Ruby, path: Value) -> Result<Obj<Image>, Error> {
 /// waiting for its turn raises `IOError`. The drop runs where the last
 /// turn ends, with the GVL held when that is a Ruby method's end. It never
 /// waits: zbus's `ConnectionInner` drop only notifies its listeners
-/// (`src/connection/mod.rs:86-93`), and the socket and the reader task
-/// close without blocking; the executor thread ends on its own once its
-/// tasks are gone (`builder.rs:792-797`).
+/// (`src/connection/mod.rs:134-141`), dropping the reader task's handle
+/// cancels the task (`src/runtime/task.rs:12-13`), and the socket closes
+/// without blocking. zruntime's helper thread, which runs the shared
+/// runtime the connection's tasks are on, stops once nothing is left to
+/// run (zruntime 0.2.4 `src/lib.rs:762-766`).
 #[magnus::wrap(
     class = "Ferro::NotifyRust::NotificationHandle",
     free_immediately,
@@ -468,7 +471,7 @@ impl Holds for Handle {
 // SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // SPDX-SnippetComment: the response-to-string mapping of
-//   notify-rust 4.18.2 src/xdg/mod.rs:119-124
+//   notify-rust 4.19.0 src/xdg/mod.rs:119-124
 
 /// The string `wait_for_action` passes its closure for `response`, or
 /// `None` for a reply, which XDG never sends (`src/xdg/mod.rs:119-124`).
@@ -498,13 +501,13 @@ fn shown(
 }
 
 /// `#native_show`: shows a copy of the notification through `show_async`
-/// (`src/notification.rs:515-522`), which `show` blocks on.
+/// (`src/notification.rs:547-554`), which `show` blocks on.
 pub fn show<T: Holds + TypedData>(ruby: &Ruby, rb_self: Obj<T>) -> Result<Obj<Handle>, Error> {
     let copy = rb_self.with_ref(ruby, notify_rust::Notification::finalize)?;
     shown(ruby, copy.show_async())
 }
 
-/// `#native_show_async_at_bus` (`src/notification.rs:524-533`).
+/// `#native_show_async_at_bus` (`src/notification.rs:556-565`).
 pub fn show_async_at_bus<T: Holds + TypedData>(
     ruby: &Ruby,
     rb_self: Obj<T>,
@@ -611,7 +614,7 @@ fn get_server_information(ruby: &Ruby) -> Result<(String, String, String, String
 }
 
 /// `Native.spec_version`: notify-rust's `SPEC_VERSION`
-/// (`src/lib.rs:226-233`), as `[major, minor]`. The first read asks the
+/// (`src/lib.rs:237-244`), as `[major, minor]`. The first read asks the
 /// server through `get_server_information`, which notify-rust blocks on,
 /// so it runs with the GVL released; notify-rust falls back to 1.1 when
 /// that fails.
@@ -677,7 +680,7 @@ fn dbus_stack_debug(ruby: &Ruby, name: Symbol) -> Result<String, Error> {
 /// `Native.version_debug`: the derived `Debug` of `miniver::Version`
 /// (`src/miniver.rs:4`) with `major` and `minor`. The type sits in a
 /// private module, so the only way to one is a copy of `SPEC_VERSION`
-/// (`src/lib.rs:226-233`), whose public fields the copy then takes. A
+/// (`src/lib.rs:237-244`), whose public fields the copy then takes. A
 /// `Version` exists in Ruby only once `SPEC_VERSION` is read, but reading
 /// it the first time asks the server, so it runs with the GVL released.
 fn version_debug(ruby: &Ruby, major: u64, minor: u64) -> Result<String, Error> {

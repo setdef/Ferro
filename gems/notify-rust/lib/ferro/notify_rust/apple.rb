@@ -12,7 +12,7 @@ require_relative "notification_handle"
 require_relative "urgency"
 
 # notify-rust compiles these only for macOS (src/macos/mod.rs,
-# src/notification.rs:489-505, src/error.rs:9-10).
+# src/notification.rs:521-537, src/error.rs:9-10).
 return unless Ferro::NotifyRust.const_get(:PLATFORM) == :macos
 
 module Ferro
@@ -22,8 +22,8 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: the macOS API and its documentation from
-    #   notify-rust 4.18.2 src/macos/nsusernotifications.rs,
-    #   src/notification.rs:489-505, src/lib.rs:218-222
+    #   notify-rust 4.19.0 src/macos/nsusernotifications.rs,
+    #   src/notification.rs:521-537, src/lib.rs:229-233
     #++
 
     # notify-rust deprecates Urgency's export on macOS: "Urgency is not
@@ -228,8 +228,8 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
-    # SPDX-SnippetComment: scheduling from notify-rust 4.18.2
-    #   src/notification.rs:489-505 and src/macos/nsusernotifications.rs:259-275
+    # SPDX-SnippetComment: scheduling from notify-rust 4.19.0
+    #   src/notification.rs:521-537 and src/macos/nsusernotifications.rs:275-291
     #++
 
     class Notification
@@ -239,7 +239,7 @@ module Ferro
       # once without calling its block and uses it up. Raises
       # Error::MacNotificationSys::Notification::ScheduleInThePast for a
       # time in the past. Defined only on macOS. Mirrors
-      # <tt>Notification::schedule</tt> (<tt>src/notification.rs:489-496</tt>),
+      # <tt>Notification::schedule</tt> (<tt>src/notification.rs:521-528</tt>),
       # which takes a chrono <tt>DateTime</tt>.
       #
       # [time] ::Time.
@@ -256,7 +256,7 @@ module Ferro
       # Schedules a copy of the notification for +timestamp+, seconds since
       # the Unix epoch, as #schedule does. Defined only on macOS. Mirrors
       # <tt>Notification::schedule_raw</tt>
-      # (<tt>src/notification.rs:498-505</tt>).
+      # (<tt>src/notification.rs:530-537</tt>).
       #
       # [timestamp] Float, or another Numeric.
       #

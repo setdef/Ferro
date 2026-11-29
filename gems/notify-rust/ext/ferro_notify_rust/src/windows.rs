@@ -5,7 +5,7 @@
 //! `app_id` and `urgency` setters (plan 003, decision 5).
 //!
 //! `show` builds and shows a toast, and the handle's waits block on a
-//! channel the toast's callbacks feed (notify-rust 4.18.2
+//! channel the toast's callbacks feed (notify-rust 4.19.0
 //! `src/windows.rs:14-48`, `:109-144`). Nothing outside notify-rust can
 //! close that channel, so they run with the GVL released and no unblocking
 //! function.
@@ -149,7 +149,7 @@ impl Holds for Handle {
     }
 }
 
-/// `#native_show` (`src/notification.rs:550-554`): shows a copy.
+/// `#native_show` (`src/notification.rs:582-586`): shows a copy.
 pub fn show<T: Holds + TypedData>(ruby: &Ruby, rb_self: Obj<T>) -> Result<Obj<Handle>, Error> {
     let copy = rb_self.with_ref(ruby, notify_rust::Notification::finalize)?;
     match gvl::without_gvl(ruby, || copy.show())? {

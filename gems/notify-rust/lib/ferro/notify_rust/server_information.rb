@@ -14,7 +14,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: ServerInformation and its field docs from
-    #   notify-rust 4.18.2 src/lib.rs:235-246, src/xdg/mod.rs:549-562
+    #   notify-rust 4.19.0 src/lib.rs:246-257, src/xdg/mod.rs:549-562
     #++
 
     # Who is showing your notifications: the server's name, vendor,
@@ -27,7 +27,7 @@ module Ferro
     # NotifyRust.get_server_information (Linux) returns one. notify-rust
     # defines the type on every platform.
     #
-    # Mirrors notify-rust's +ServerInformation+ (<tt>src/lib.rs:235-246</tt>),
+    # Mirrors notify-rust's +ServerInformation+ (<tt>src/lib.rs:246-257</tt>),
     # and on Linux the private copy get_server_information returns
     # (<tt>src/xdg/mod.rs:549-562</tt>), which has the same fields.
     #
@@ -52,7 +52,7 @@ module Ferro
       # :attr_reader: spec_version
       # The specification version the server is compliant with, a String.
 
-      # notify-rust's derived +Debug+ text (<tt>src/lib.rs:236</tt>),
+      # notify-rust's derived +Debug+ text (<tt>src/lib.rs:247</tt>),
       # formatted by Rust from the four fields. +inspect+ stays Data's.
       # Raises +TypeError+ for a field that is no String.
       #

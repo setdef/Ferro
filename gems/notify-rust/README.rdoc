@@ -7,7 +7,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 {rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
 
-Desktop notifications for Ruby, through notify-rust 4.18.2.
+Desktop notifications for Ruby, through notify-rust 4.19.0.
 
 A program that finishes a long job, or hears about something the user
 cares about, should say so where the user looks: a notification in the
@@ -25,7 +25,7 @@ or Windows handle, as Rust's +Deref+ shares them. Use it to tell the user a
 build finished, ask them to approve something with an action button, or
 change a notification already on screen.
 
-ferro-notify-rust binds notify-rust 4.18.2. The gem's version follows its
+ferro-notify-rust binds notify-rust 4.19.0. The gem's version follows its
 own API; its +notify_rust_version+ metadata names the notify-rust release.
 
 == Install
@@ -87,7 +87,7 @@ Showing a notification needs more than the build does:
 SPDX-SnippetBegin
 SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
 SPDX-License-Identifier: MIT OR Apache-2.0
-SPDX-SnippetComment: Translated from notify-rust 4.18.2 src/lib.rs:15-26
+SPDX-SnippetComment: Translated from notify-rust 4.19.0 src/lib.rs:15-26
 ++
 
   require "ferro/notify_rust"
@@ -133,7 +133,7 @@ SPDX-SnippetEnd
 SPDX-SnippetBegin
 SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
 SPDX-License-Identifier: MIT OR Apache-2.0
-SPDX-SnippetComment: Translated from notify-rust 4.18.2 src/lib.rs:46-62
+SPDX-SnippetComment: Translated from notify-rust 4.19.0 src/lib.rs:46-62
 ++
 
   Ferro::NotifyRust::Notification.new

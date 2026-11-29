@@ -12,7 +12,7 @@ require "json"
 # session bus (NotifySuite::Server). dunstctl stands in for the user: it
 # invokes a notification's default action or dismisses it. An action with
 # another key, which dunst can offer only through a menu, comes as the
-# signal a server sends, through dbus-send. Ports notify-rust 4.18.2's
+# signal a server sends, through dbus-send. Ports notify-rust 4.19.0's
 # tests/realworld.rs (burst, closing, capabilities, init, urgency,
 # category, persistent, imagedata).
 class TestLinux < Minitest::Test
@@ -36,7 +36,7 @@ class TestLinux < Minitest::Test
 
   # Runs +action+ on another thread once a wait started after this call is
   # listening: notify-rust adds its match rules for NotificationClosed when
-  # the wait first polls (zbus_rs.rs:127-147), and a signal sent before
+  # the wait first polls (zbus_rs.rs:127-145), and a signal sent before
   # then is lost. Call it just before the wait.
   private def once_listening(&action)
     before = Server.match_rules("NotificationClosed")
@@ -69,7 +69,7 @@ class TestLinux < Minitest::Test
   end
 
   # SPEC_VERSION is notify-rust's own static, read from the server once
-  # (src/lib.rs:226-233), and loads only when first named.
+  # (src/lib.rs:237-244), and loads only when first named.
   def test_spec_version_is_the_servers
     version = NotifyRust::SPEC_VERSION
 
@@ -501,8 +501,8 @@ class TestLinux < Minitest::Test
   # An interrupt that ends a Future's wait drops the work, as dropping a
   # Rust future does, and leaves both the borrowed handle and the Future
   # usable: the next value waits again. notify-rust adds its match rules
-  # with AddMatch and never removes them (src/xdg/zbus_rs.rs:135-145;
-  # zbus 5.19.0 src/fdo/dbus.rs:312-314), so the dropped wait's rules stay
+  # with AddMatch and never removes them (src/xdg/zbus_rs.rs:134-143;
+  # zbus 6.5.0 src/fdo/dbus.rs:429-432), so the dropped wait's rules stay
   # on the handle's connection, which the borrow keeps, as they would in
   # Rust; the next wait adds its own beside them.
   def test_an_interrupted_future_waits_again_on_the_next_value
