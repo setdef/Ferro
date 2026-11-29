@@ -75,7 +75,7 @@ xn--bcher-kva.example
 | [ferro-arboard](gems/arboard/README.rdoc) | [arboard](https://docs.rs/arboard/3.7.0) 3.7.0 | The system clipboard: text, HTML, images, and file lists | `ferro-arboard/v0.1.1` |
 | [ferro-rfd](gems/rfd/README.rdoc) | [rfd](https://docs.rs/rfd/0.18.0) 0.18.0 | Native file and message dialogs | `ferro-rfd/v0.2.0` |
 | [ferro-notify-rust](gems/notify-rust/README.rdoc) | [notify-rust](https://docs.rs/notify-rust/4.18.2) 4.18.2 | Desktop notifications, with action buttons | `ferro-notify-rust/v0.1.0` |
-| [ferro-global-hotkey](gems/global-hotkey/README.rdoc) | [global-hotkey](https://docs.rs/global-hotkey/0.9.0) 0.9.0 | Keyboard shortcuts that work while another app has focus | `ferro-global-hotkey/v0.1.0` |
+| [ferro-global-hotkey](gems/global-hotkey/README.rdoc) | [global-hotkey](https://docs.rs/global-hotkey/0.10.0) 0.10.0 | Keyboard shortcuts that work while another app has focus | `ferro-global-hotkey/v0.1.0` |
 | [ferro-url](gems/url/README.rdoc) | [url](https://docs.rs/url/2.5.9) 2.5.9 | URLs parsed by the WHATWG URL Standard, and form-encoded query strings | `ferro-url/v0.1.3` |
 | [ferro-idna](gems/idna/README.rdoc) | [idna](https://docs.rs/idna/1.1.0) 1.1.0 | Internationalized domain names, to and from Punycode | `ferro-idna/v0.1.0` |
 | [ferro-time](gems/time/README.rdoc) | [time](https://docs.rs/time/0.3.55) 0.3.55 | Dates, times, offsets, and durations, parsed and formatted as Rust does | `ferro-time/v0.2.0` |
