@@ -101,3 +101,16 @@ task "compile:strict" do
 rescue CargoOutput::Failure => e
   abort "❌ #{e.message}"
 end
+
+namespace :compile do
+  namespace :strict do
+    FERRO_GEMS.each do |gem|
+      desc "Compile #{gem.name}'s extension, failing on any rustc or Cargo warning"
+      task gem.short_name do
+        CargoOutput.run!(Gem.ruby, "-S", "rake", "compile:#{gem.short_name}")
+      rescue CargoOutput::Failure => e
+        abort "❌ #{e.message}"
+      end
+    end
+  end
+end

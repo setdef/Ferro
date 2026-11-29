@@ -26,6 +26,25 @@ namespace :rdoc do
   end
 end
 
+# RuboCop judges each file alone, so the pre-push gate inspects only the
+# files a push changes (Impact, plan 030).
+namespace :rubocop do
+  desc "Run RuboCop on the files changed since BASE that a whole run would inspect"
+  task :changed, [:base] do |_, args|
+    impact = Impact.between(args[:base], gems: FERRO_GEMS)
+    arguments = impact.rubocop_arguments
+    # A change to RuboCop's configuration, among others, can change any
+    # file's verdict.
+    if impact.full?
+      sh "bundle", "exec", "rubocop"
+    elsif arguments.empty?
+      puts "rubocop:changed: no file changed that RuboCop inspects"
+    else
+      sh "bundle", "exec", "rubocop", *arguments
+    end
+  end
+end
+
 namespace :reuse do
   desc "Check licensing with the REUSE tool"
   task :lint do

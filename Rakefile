@@ -6,6 +6,7 @@
 #++
 
 require_relative "tasks/ferro_gems"
+require_relative "tasks/impact"
 
 # Every gem compiles into one target directory during development, so a
 # shared dependency such as magnus compiles once
@@ -18,6 +19,8 @@ ENV["CARGO_TARGET_DIR"] ||= ENV.fetch("RB_SYS_CARGO_TARGET_DIR")
 Dir.glob("tasks/*.rake").each { |file| import file }
 
 # The gate runs the desktop tests too, in the session that runs it
-# (plan 014), so its first step sets FERRO_DESKTOP=1.
+# (plan 014), so its first step sets FERRO_DESKTOP=1. Its checks are
+# Impact::CHECKS, which also says how each is cut to the gems a push
+# changes (rake gate:affected, plan 030).
 desc "The gate: every check, across every gem, the desktop tests included"
-task default: %w[test:allow_desktop compile:strict test rubocop steep lint:rbs rdoc:check reuse:lint lint:rust pins:check package:check]
+task default: ["test:allow_desktop", *Impact::CHECKS.keys]

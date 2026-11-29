@@ -40,6 +40,15 @@ namespace :rbs do
     sh "bundle", "exec", "rbs", *FerroGem.rbs_validate_arguments(FERRO_GEMS)
   end
 
+  namespace :validate do
+    FERRO_GEMS.each do |gem|
+      desc "Validate #{gem.name}'s signatures"
+      task gem.short_name do
+        sh "bundle", "exec", "rbs", *FerroGem.rbs_validate_arguments([gem])
+      end
+    end
+  end
+
   namespace :parity do
     FERRO_GEMS.each do |gem|
       desc "Check #{gem.name}'s signatures and implementation describe the same methods"
