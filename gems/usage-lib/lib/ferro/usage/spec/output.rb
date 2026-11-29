@@ -18,51 +18,124 @@ module Ferro
     # type, framing, and the flag that selects it. Mirrors usage's
     # +SpecOutput+ (<tt>src/spec/output.rs:145-177</tt>).
     class SpecOutput
-      include Model::Frozen
+      include Model::Owned
+      private_class_method :allocate
 
       ##
-      # :attr_reader: name
+      # :singleton-method: default
+      # usage's +Default+ for +SpecOutput+, a value of the caller's own
+      # (plan 026, decision 3).
+
+      ##
+      # :singleton-method: new
+      # :call-seq: new(name)
+      #
+      # usage's <tt>SpecOutput::new</tt> (<tt>src/spec/output.rs:184-189</tt>), a value
+      # of the caller's own (plan 026, decision 3).
+
+      ##
+      # :method: default_output
+      # Makes this the output a command writes when nothing selects
+      # another, and answers it. Mirrors usage's builder method
+      # <tt>SpecOutput::default_output</tt> (<tt>src/spec/output.rs:211-214</tt>),
+      # which takes +self+ and answers it changed; a frozen output raises
+      # +FrozenError+.
+
+      ##
+      # :attr_accessor: name
       # The token a user types for it, e.g. Its Rust field
       # <tt>SpecOutput::name</tt> (<tt>src/spec/output.rs:149</tt>), a String.
 
       ##
-      # :attr_reader: media_type
+      # :attr_writer: media_type
       # The media type of the bytes, independent of their stream framing. Its
       # Rust field <tt>SpecOutput::media_type</tt>
       # (<tt>src/spec/output.rs:152</tt>), a String, or +nil+.
 
       ##
-      # :attr_reader: framing
+      # :method: media_type
+      # :call-seq:
+      #   media_type -> value
+      #   media_type(media_type) -> self
+      #
+      # With no argument, the field +media_type+, as the writer above has it.
+      # With one, usage's builder method <tt>SpecOutput::media_type</tt>
+      # (<tt>src/spec/output.rs:196-199</tt>), which sets the field and answers
+      # this object, changed. Rust tells the two apart by syntax; Ruby has
+      # one name for both, so the number of arguments does (plan 026,
+      # decision 5).
+
+      ##
+      # :attr_writer: framing
       # The wire format, which is what a consumer keys off. Its Rust field
       # <tt>SpecOutput::framing</tt> (<tt>src/spec/output.rs:155</tt>), a
       # #Framing.
 
       ##
-      # :attr_reader: help
+      # :method: framing
+      # :call-seq:
+      #   framing -> value
+      #   framing(framing) -> self
+      #
+      # With no argument, the field +framing+, as the writer above has it.
+      # With one, usage's builder method <tt>SpecOutput::framing</tt>
+      # (<tt>src/spec/output.rs:191-194</tt>), which sets the field and answers
+      # this object, changed. Rust tells the two apart by syntax; Ruby has
+      # one name for both, so the number of arguments does (plan 026,
+      # decision 5).
+
+      ##
+      # :attr_writer: help
       # Its Rust field <tt>SpecOutput::help</tt>
       # (<tt>src/spec/output.rs:157</tt>), a String, or +nil+.
 
       ##
-      # :attr_reader: schema
+      # :method: help
+      # :call-seq:
+      #   help -> value
+      #   help(help) -> self
+      #
+      # With no argument, the field +help+, as the writer above has it.
+      # With one, usage's builder method <tt>SpecOutput::help</tt>
+      # (<tt>src/spec/output.rs:201-204</tt>), which sets the field and answers
+      # this object, changed. Rust tells the two apart by syntax; Ruby has
+      # one name for both, so the number of arguments does (plan 026,
+      # decision 5).
+
+      ##
+      # :attr_writer: schema
       # A JSON Schema for what is written, carried verbatim. Its Rust field
       # <tt>SpecOutput::schema</tt> (<tt>src/spec/output.rs:165</tt>), a
       # String, or +nil+.
 
       ##
-      # :attr_reader: default
+      # :method: schema
+      # :call-seq:
+      #   schema -> value
+      #   schema(schema) -> self
+      #
+      # With no argument, the field +schema+, as the writer above has it.
+      # With one, usage's builder method <tt>SpecOutput::schema</tt>
+      # (<tt>src/spec/output.rs:206-209</tt>), which sets the field and answers
+      # this object, changed. Rust tells the two apart by syntax; Ruby has
+      # one name for both, so the number of arguments does (plan 026,
+      # decision 5).
+
+      ##
+      # :attr_accessor: default
       # What the command writes when nothing selects otherwise. Its Rust field
       # <tt>SpecOutput::default</tt> (<tt>src/spec/output.rs:168</tt>), +true+
       # or +false+.
 
       ##
-      # :attr_reader: hide
+      # :attr_accessor: hide
       # Declared in order to be taken away: a command that inherits a CLI-wide
       # output it cannot produce redeclares the name with +hide=#true+. Its
       # Rust field <tt>SpecOutput::hide</tt>
       # (<tt>src/spec/output.rs:173</tt>), +true+ or +false+.
 
       ##
-      # :attr_reader: select
+      # :attr_accessor: select
       # A boolean flag whose presence picks this output, for the +--json+
       # spelling. Its Rust field <tt>SpecOutput::select</tt>
       # (<tt>src/spec/output.rs:176</tt>), a String, or +nil+.

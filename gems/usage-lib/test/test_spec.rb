@@ -89,19 +89,25 @@ class TestSpec < Minitest::Test
     assert debug.start_with?("Spec { name: \"mycli\", bin: \"mycli\", cmd: SpecCommand {"), debug
   end
 
-  def test_a_spec_is_frozen_and_its_own_copy
+  def test_a_spec_read_is_the_callers_own_and_copies_as_clone_does
     spec = spec(%(bin "mycli"))
 
-    assert_predicate spec, :frozen?
-    assert_same spec, spec.dup
-    assert_same spec, spec.clone
-    assert_raises(ArgumentError) { spec.clone(freeze: false) }
+    refute_predicate spec, :frozen?
+    copy = spec.dup
+
+    refute_same spec, copy
+    assert_equal spec.to_s, copy.to_s
+    assert_predicate spec.freeze.clone, :frozen?
+    refute_predicate spec.clone(freeze: false), :frozen?
     assert Ractor.shareable?(spec)
   end
 
-  def test_no_spec_is_made_without_usage
-    assert_raises(TypeError) { U::Spec.new }
-    assert_raises(TypeError) { U::Spec.allocate }
+  def test_no_spec_is_made_but_by_usage
+    assert_raises(NoMethodError) { U::Spec.new }
+    assert_raises(NoMethodError) { U::Spec.allocate }
+    error = assert_raises(TypeError) { Class.instance_method(:allocate).bind_call(U::Spec).name }
+
+    assert_equal "uninitialized Ferro::Usage::Spec", error.message
   end
 
   def test_text_that_is_not_kdl_raises_kdl_error

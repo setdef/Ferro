@@ -4,12 +4,19 @@
 module Ferro
   module Usage
     class SpecComplete
-      include Model::Frozen
+      include Model::Owned
+      def self.default: () -> instance
+      def self.new: (String name) -> instance
       def name: () -> String
-      def run: () -> String?
-      def descriptions: () -> bool
+      def name=: (String value) -> String
+      def run: () -> String? | (String run) -> self
+      def run=: (String? value) -> String?
+      def descriptions: () -> bool | (bool descriptions) -> self
+      def descriptions=: (bool value) -> bool
       def type_: () -> String?
-      def delegate: () -> String?
+      def type_=: (String? value) -> String?
+      def delegate: () -> String? | (String delegate) -> self
+      def delegate=: (String? value) -> String?
       def debug: () -> String
     end
 

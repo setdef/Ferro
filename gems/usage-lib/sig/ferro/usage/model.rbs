@@ -9,6 +9,17 @@ module Ferro
         def clone: (?freeze: bool?) -> self
       end
 
+      module Owned : Object
+        class Snapshot
+          def initialize: (Object value) -> void
+          attr_reader value: Object
+          def marshal_dump: () -> bot
+        end
+
+        private def _dump_data: () -> Snapshot
+        private def _load_data: (Object snapshot) -> void
+      end
+
       module FieldlessEnum : Class
         def variants_in_order: () -> Array[Object]
         private def variants: (*Symbol names) -> void

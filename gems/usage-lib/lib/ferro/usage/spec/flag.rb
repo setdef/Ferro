@@ -31,334 +31,340 @@ module Ferro
     #  flag.name  # => "force"
     #  flag.short # => ["f"]
     class SpecFlag
-      include Model::Frozen
+      include Model::Owned
+      private_class_method :new, :allocate
 
       ##
-      # :attr_reader: name
+      # :singleton-method: default
+      # usage's +Default+ for +SpecFlag+, a value of the caller's own
+      # (plan 026, decision 3).
+
+      ##
+      # :attr_accessor: name
       # Internal name for the flag (derived from long/short if not set). Its
       # Rust field <tt>SpecFlag::name</tt> (<tt>src/spec/flag.rs:118</tt>), a
       # String.
 
       ##
-      # :attr_reader: usage
+      # :attr_accessor: usage
       # Generated usage string (e.g., "-v, --verbose"). Its Rust field
       # <tt>SpecFlag::usage</tt> (<tt>src/spec/flag.rs:120</tt>), a String.
 
       ##
-      # :attr_reader: help
+      # :attr_accessor: help
       # Short help text shown in command listings. Its Rust field
       # <tt>SpecFlag::help</tt> (<tt>src/spec/flag.rs:123</tt>), a String, or
       # +nil+.
 
       ##
-      # :attr_reader: help_long
+      # :attr_accessor: help_long
       # Extended help text shown with --help. Its Rust field
       # <tt>SpecFlag::help_long</tt> (<tt>src/spec/flag.rs:126</tt>), a
       # String, or +nil+.
 
       ##
-      # :attr_reader: help_md
+      # :attr_accessor: help_md
       # Markdown-formatted help text. Its Rust field
       # <tt>SpecFlag::help_md</tt> (<tt>src/spec/flag.rs:129</tt>), a String,
       # or +nil+.
 
       ##
-      # :attr_reader: admonitions
+      # :attr_accessor: admonitions
       # Structured notes and warnings, in presentation order. Its Rust field
       # <tt>SpecFlag::admonitions</tt> (<tt>src/spec/flag.rs:132</tt>), an
       # Array of #SpecAdmonition values.
 
       ##
-      # :attr_reader: help_first_line
+      # :attr_accessor: help_first_line
       # First line of help text (auto-generated). Its Rust field
       # <tt>SpecFlag::help_first_line</tt> (<tt>src/spec/flag.rs:135</tt>), a
       # String, or +nil+.
 
       ##
-      # :attr_reader: short
+      # :attr_accessor: short
       # Short flag characters (e.g., 'v' for -v). Its Rust field
       # <tt>SpecFlag::short</tt> (<tt>src/spec/flag.rs:137</tt>), an Array of
       # Strings of one character.
 
       ##
-      # :attr_reader: hidden_short_aliases
+      # :attr_accessor: hidden_short_aliases
       # Short aliases accepted by parsing but omitted from help and
       # completion. Its Rust field <tt>SpecFlag::hidden_short_aliases</tt>
       # (<tt>src/spec/flag.rs:140</tt>), an Array of Strings of one character.
 
       ##
-      # :attr_reader: long
+      # :attr_accessor: long
       # Long flag names (e.g., "verbose" for --verbose). Its Rust field
       # <tt>SpecFlag::long</tt> (<tt>src/spec/flag.rs:142</tt>), an Array of
       # Strings.
 
       ##
-      # :attr_reader: hidden_aliases
+      # :attr_accessor: hidden_aliases
       # Long aliases accepted by parsing but omitted from help and completion.
       # Its Rust field <tt>SpecFlag::hidden_aliases</tt>
       # (<tt>src/spec/flag.rs:145</tt>), an Array of Strings.
 
       ##
-      # :attr_reader: required
+      # :attr_accessor: required
       # Whether this flag must be provided. Its Rust field
       # <tt>SpecFlag::required</tt> (<tt>src/spec/flag.rs:148</tt>), +true+ or
       # +false+.
 
       ##
-      # :attr_reader: required_if
+      # :attr_accessor: required_if
       # Flags whose presence makes this flag required. Its Rust field
       # <tt>SpecFlag::required_if</tt> (<tt>src/spec/flag.rs:151</tt>), an
       # Array of Strings.
 
       ##
-      # :attr_reader: required_if_eq
+      # :attr_accessor: required_if_eq
       # Value conditions, any one of which makes this flag required. Its Rust
       # field <tt>SpecFlag::required_if_eq</tt>
       # (<tt>src/spec/flag.rs:154</tt>), an Array of #SpecRequiredIfEq values.
 
       ##
-      # :attr_reader: required_if_eq_all
+      # :attr_accessor: required_if_eq_all
       # Value conditions which must all match to make this flag required. Its
       # Rust field <tt>SpecFlag::required_if_eq_all</tt>
       # (<tt>src/spec/flag.rs:157</tt>), an Array of #SpecRequiredIfEq values.
 
       ##
-      # :attr_reader: required_unless
+      # :attr_accessor: required_unless
       # Flags whose absence makes this flag required. Its Rust field
       # <tt>SpecFlag::required_unless</tt> (<tt>src/spec/flag.rs:160</tt>), an
       # Array of Strings.
 
       ##
-      # :attr_reader: required_unless_all
+      # :attr_accessor: required_unless_all
       # Only the presence of every selector waives this flag's requirement.
       # Its Rust field <tt>SpecFlag::required_unless_all</tt>
       # (<tt>src/spec/flag.rs:163</tt>), an Array of Strings.
 
       ##
-      # :attr_reader: deprecated
+      # :attr_accessor: deprecated
       # Deprecation message if this flag is deprecated. Its Rust field
       # <tt>SpecFlag::deprecated</tt> (<tt>src/spec/flag.rs:166</tt>), a
       # String, or +nil+.
 
       ##
-      # :attr_reader: deprecated_warn_at
+      # :attr_accessor: deprecated_warn_at
       # Version at which consumers should begin warning about this flag. Its
       # Rust field <tt>SpecFlag::deprecated_warn_at</tt>
       # (<tt>src/spec/flag.rs:169</tt>), a String, or +nil+.
 
       ##
-      # :attr_reader: deprecated_remove_at
+      # :attr_accessor: deprecated_remove_at
       # Version at which consumers expect this flag to be removed. Its Rust
       # field <tt>SpecFlag::deprecated_remove_at</tt>
       # (<tt>src/spec/flag.rs:172</tt>), a String, or +nil+.
 
       ##
-      # :attr_reader: var
+      # :attr_accessor: var
       # Whether this flag can be specified multiple times. Its Rust field
       # <tt>SpecFlag::var</tt> (<tt>src/spec/flag.rs:175</tt>), +true+ or
       # +false+.
 
       ##
-      # :attr_reader: var_min
+      # :attr_accessor: var_min
       # Minimum number of times this flag must appear (for var flags). Its
       # Rust field <tt>SpecFlag::var_min</tt> (<tt>src/spec/flag.rs:178</tt>),
       # an Integer, or +nil+.
 
       ##
-      # :attr_reader: var_max
+      # :attr_accessor: var_max
       # Maximum number of times this flag can appear (for var flags). Its Rust
       # field <tt>SpecFlag::var_max</tt> (<tt>src/spec/flag.rs:181</tt>), an
       # Integer, or +nil+.
 
       ##
-      # :attr_reader: hide
+      # :attr_accessor: hide
       # Whether to hide this flag from help output. Its Rust field
       # <tt>SpecFlag::hide</tt> (<tt>src/spec/flag.rs:183</tt>), +true+ or
       # +false+.
 
       ##
-      # :attr_reader: hide_default_value
+      # :attr_accessor: hide_default_value
       # Hide the default annotation while keeping the default behavior. Its
       # Rust field <tt>SpecFlag::hide_default_value</tt>
       # (<tt>src/spec/flag.rs:186</tt>), +true+ or +false+.
 
       ##
-      # :attr_reader: hide_env
+      # :attr_accessor: hide_env
       # Hide the environment annotation entirely. Its Rust field
       # <tt>SpecFlag::hide_env</tt> (<tt>src/spec/flag.rs:189</tt>), +true+ or
       # +false+.
 
       ##
-      # :attr_reader: hide_env_values
+      # :attr_accessor: hide_env_values
       # Hide an environment value while retaining its variable name. Its Rust
       # field <tt>SpecFlag::hide_env_values</tt>
       # (<tt>src/spec/flag.rs:192</tt>), +true+ or +false+.
 
       ##
-      # :attr_reader: hide_possible_values
+      # :attr_accessor: hide_possible_values
       # Hide possible values from help without changing validation. Its Rust
       # field <tt>SpecFlag::hide_possible_values</tt>
       # (<tt>src/spec/flag.rs:195</tt>), +true+ or +false+.
 
       ##
-      # :attr_reader: hide_short_help
+      # :attr_accessor: hide_short_help
       # Hide this flag only from short help. Its Rust field
       # <tt>SpecFlag::hide_short_help</tt> (<tt>src/spec/flag.rs:198</tt>),
       # +true+ or +false+.
 
       ##
-      # :attr_reader: hide_long_help
+      # :attr_accessor: hide_long_help
       # Hide this flag only from long help. Its Rust field
       # <tt>SpecFlag::hide_long_help</tt> (<tt>src/spec/flag.rs:201</tt>),
       # +true+ or +false+.
 
       ##
-      # :attr_reader: global
+      # :attr_accessor: global
       # Whether this flag is available to all subcommands. Its Rust field
       # <tt>SpecFlag::global</tt> (<tt>src/spec/flag.rs:203</tt>), +true+ or
       # +false+.
 
       ##
-      # :attr_reader: count
+      # :attr_accessor: count
       # Whether this is a count flag (e.g., -vvv counts as 3). Its Rust field
       # <tt>SpecFlag::count</tt> (<tt>src/spec/flag.rs:206</tt>), +true+ or
       # +false+.
 
       ##
-      # :attr_reader: arg
+      # :attr_accessor: arg
       # Argument specification if this flag takes a value. Its Rust field
       # <tt>SpecFlag::arg</tt> (<tt>src/spec/flag.rs:209</tt>), a #SpecArg, or
       # +nil+.
 
       ##
-      # :attr_reader: default
+      # :attr_accessor: default
       # Default value(s) if the flag is not provided. Its Rust field
       # <tt>SpecFlag::default</tt> (<tt>src/spec/flag.rs:212</tt>), an Array
       # of Strings.
 
       ##
-      # :attr_reader: negate
+      # :attr_accessor: negate
       # Negation prefix (e.g., "no-" for --no-verbose). Its Rust field
       # <tt>SpecFlag::negate</tt> (<tt>src/spec/flag.rs:215</tt>), a String,
       # or +nil+.
 
       ##
-      # :attr_reader: overrides
+      # :attr_accessor: overrides
       # Flags that this flag mutually overrides; the last one provided wins.
       # Its Rust field <tt>SpecFlag::overrides</tt>
       # (<tt>src/spec/flag.rs:218</tt>), an Array of Strings.
 
       ##
-      # :attr_reader: conflicts
+      # :attr_accessor: conflicts
       # Flags that cannot be given alongside this one. Its Rust field
       # <tt>SpecFlag::conflicts</tt> (<tt>src/spec/flag.rs:226</tt>), an Array
       # of Strings.
 
       ##
-      # :attr_reader: requires
+      # :attr_accessor: requires
       # Flags that must also be given when this one is. Its Rust field
       # <tt>SpecFlag::requires</tt> (<tt>src/spec/flag.rs:240</tt>), an Array
       # of Strings.
 
       ##
-      # :attr_reader: requires_if
+      # :attr_accessor: requires_if
       # Flags required when this flag is explicitly given a particular value.
       # Its Rust field <tt>SpecFlag::requires_if</tt>
       # (<tt>src/spec/flag.rs:246</tt>), an Array of #SpecRequiresIf values.
 
       ##
-      # :attr_reader: default_if
+      # :attr_accessor: default_if
       # Defaults that apply when another flag is given. Its Rust field
       # <tt>SpecFlag::default_if</tt> (<tt>src/spec/flag.rs:254</tt>), an
       # Array of #SpecDefaultIf values.
 
       ##
-      # :attr_reader: exclusive
+      # :attr_accessor: exclusive
       # Whether this flag must be given on its own. Its Rust field
       # <tt>SpecFlag::exclusive</tt> (<tt>src/spec/flag.rs:262</tt>), +true+
       # or +false+.
 
       ##
-      # :attr_reader: require_equals
+      # :attr_accessor: require_equals
       # Whether the value must be attached with +=+: +--flag=value+ is
       # accepted and +--flag value+ is not. Its Rust field
       # <tt>SpecFlag::require_equals</tt> (<tt>src/spec/flag.rs:267</tt>),
       # +true+ or +false+.
 
       ##
-      # :attr_reader: value_optional
+      # :attr_accessor: value_optional
       # Whether a value-taking flag may be present without a value. Its Rust
       # field <tt>SpecFlag::value_optional</tt>
       # (<tt>src/spec/flag.rs:273</tt>), +true+ or +false+.
 
       ##
-      # :attr_reader: bool_value
+      # :attr_accessor: bool_value
       # Whether a boolean switch accepts an explicit attached value. Its Rust
       # field <tt>SpecFlag::bool_value</tt> (<tt>src/spec/flag.rs:279</tt>),
       # +true+ or +false+.
 
       ##
-      # :attr_reader: default_missing
+      # :attr_accessor: default_missing
       # Value used when the flag is present but no value is given. Its Rust
       # field <tt>SpecFlag::default_missing</tt>
       # (<tt>src/spec/flag.rs:290</tt>), a String, or +nil+.
 
       ##
-      # :attr_reader: effect
+      # :attr_accessor: effect
       # Raises the effect of the command when this flag is supplied. Its Rust
       # field <tt>SpecFlag::effect</tt> (<tt>src/spec/flag.rs:294</tt>), a
       # #SpecCommandEffect, or +nil+.
 
       ##
-      # :attr_reader: env
+      # :attr_accessor: env
       # Environment variable that can set this flag's value. Its Rust field
       # <tt>SpecFlag::env</tt> (<tt>src/spec/flag.rs:297</tt>), a String, or
       # +nil+.
 
       ##
-      # :attr_reader: env_fallback
+      # :attr_accessor: env_fallback
       # Ordered environment variables consulted after +Self::env+. Its Rust
       # field <tt>SpecFlag::env_fallback</tt> (<tt>src/spec/flag.rs:300</tt>),
       # an Array of Strings.
 
       ##
-      # :attr_reader: deprecated_env
+      # :attr_accessor: deprecated_env
       # Ordered compatibility aliases consulted last and advertised as
       # deprecated. Its Rust field <tt>SpecFlag::deprecated_env</tt>
       # (<tt>src/spec/flag.rs:303</tt>), an Array of Strings.
 
       ##
-      # :attr_reader: help_heading
+      # :attr_accessor: help_heading
       # Heading this flag is listed under in help output. Its Rust field
       # <tt>SpecFlag::help_heading</tt> (<tt>src/spec/flag.rs:311</tt>), a
       # String, or +nil+.
 
       ##
-      # :attr_reader: surface
+      # :attr_accessor: surface
       # Named audience or contract surface this flag belongs to. Its Rust
       # field <tt>SpecFlag::surface</tt> (<tt>src/spec/flag.rs:314</tt>), a
       # String, or +nil+.
 
       ##
-      # :attr_reader: available_if
+      # :attr_accessor: available_if
       # Descriptive conditions under which this flag is available. Its Rust
       # field <tt>SpecFlag::available_if</tt> (<tt>src/spec/flag.rs:317</tt>),
       # an Array of Strings.
 
       ##
-      # :attr_reader: display_order
+      # :attr_accessor: display_order
       # Explicit placement within its help section. Its Rust field
       # <tt>SpecFlag::display_order</tt> (<tt>src/spec/flag.rs:320</tt>), an
       # Integer, or +nil+.
 
       ##
-      # :attr_reader: action
+      # :attr_accessor: action
       # Whether this flag binds a value or requests help/version output. Its
       # Rust field <tt>SpecFlag::action</tt> (<tt>src/spec/flag.rs:323</tt>),
       # a #SpecFlagAction.
 
       ##
-      # :attr_reader: builtin
+      # :attr_accessor: builtin
       # Whether this is a parser-supplied entry materialized by a generated
       # spec. Its Rust field <tt>SpecFlag::builtin</tt>
       # (<tt>src/spec/flag.rs:326</tt>), +true+ or +false+.

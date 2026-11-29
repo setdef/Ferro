@@ -23,6 +23,10 @@ that crosses Ractors as a copy came on 2026-11-29, and record what the
 gems already did. The rows for deprecated and hidden items, `Instant`, a core
 class, and a host application's requirement are of the same day; they apply
 CONTRIBUTING.md's test for 1.0.0, in which the crate is the only answer key.
+Plan 026 changed the row for a non-exhaustive struct, when usage's spec
+model became changeable, and added the rows for an owning builder, a
+builder method that shares a field's name, `Default`, `Result<T, String>`,
+and `&mut` into an enum's payload, the same day.
 
 ## The table
 
@@ -33,14 +37,18 @@ CONTRIBUTING.md's test for 1.0.0, in which the crate is the only answer key.
 | crate whose package and library names differ, `usage-lib` with `[lib] name = "usage"` | gem `ferro-usage-lib`, folder, task names, commit scope, and tags `usage-lib`, as the package is named; `require "ferro/usage"`, module `Ferro::Usage`, and extension `ferro_usage`, as Rust code names the library ([plan 025](../plan/025.md)) |
 | type, method, and variant names | kept: `Clipboard#get_text`, `ImageData`, `Error::ContentNotAvailable` |
 | `Result<T, E>` | returns `T`, or raises |
+| `Result<T, String>`, an error that is only a message | raises `RuntimeError` with the message, as Ruby's `raise "text"` does: the crate gives the error no type, so the gem invents none ([plan 026](../plan/026.md), decision 8) |
 | an error enum | an exception class per variant under the crate's `Error < StandardError`, with the crate's `Display` text as the message |
 | `Option<T>` | `T` or `nil` |
 | `String`, `&str`, `Cow<str>`, `impl Into<Cow<str>>` | `String` |
 | `Vec<u8>`, `&[u8]`, `Cow<[u8]>` | binary `String` |
 | `PathBuf`, `&Path`, `impl AsRef<Path>` | `String` |
 | a struct with public fields | `Data.define` |
-| a struct that is `#[non_exhaustive]` or has a private field, and that the crate takes back into itself (usage's `Spec`, `SpecFlag`, `SpecCommand`) | a frozen class that wraps the native value, with a reader per field, compared as the crate's impl compares (`PartialEq` and `Hash`, or Ruby's identity where the crate has none); `Data.define` would drop the hidden state and the identity the crate relies on, and would give it a constructor, `with`, and `to_h` that the crate lacks ([plan 025](../plan/025.md), decision 3) |
+| a struct that is `#[non_exhaustive]` or has a private field, and that the crate takes back into itself (usage's `Spec`, `SpecFlag`, `SpecCommand`) | a class that wraps the native value, with a reader and a writer (`name=`) per public field. An object a function, a constructor, or `Default` answers is the caller's own and not frozen, as Rust's owned value is. A reader answers a frozen copy, deeply, so Ruby code that reads like Rust's place expression (`spec.cmd.help = x`) raises `FrozenError` where it would otherwise change a copy and lose the change; the caller copies with `dup`, changes the copy, and writes it back. A writer stores a copy of its argument, since Rust's move leaves nothing Rust code can see aliased. `dup` and `clone` copy the value as the crate's `Clone` does; it compares as the crate's impl compares (`PartialEq` and `Hash`, or Ruby's identity where the crate has none). `Data.define` would drop the hidden state and give it `with` and a constructor from its fields, which Rust code outside the crate cannot write ([plan 026](../plan/026.md), decision 1, replacing [plan 025](../plan/025.md)'s frozen classes) |
 | a borrowing builder (`clipboard.get().text()`) | an object that holds its clipboard: `clipboard.get.text` |
+| an owning builder (`SpecFlag::builder().long("verbose").build()`), each method taking `mut self` and answering `Self` | an object whose methods change it and answer it, so a chain reads as Rust's; the terminal method that takes `self` and answers another type (`build`) uses the builder up, as the consumed-value row has it ([plan 026](../plan/026.md), decision 4) |
+| a builder method and a public field of one name (usage's `SpecExample::header`) | one method, told apart by arity: no argument reads the field, one argument is the builder; where both take none, the field wins and the builder's whole effect is the writer ([plan 026](../plan/026.md), decision 5) |
+| `Default` | `Klass.default`, a value of the caller's own; `new` only where the crate has `new` ([plan 026](../plan/026.md), decision 3) |
 | lifetimes, `Send`/`Sync` bounds | dropped; documented where they change behavior |
 | a Cargo feature | built in when Ruby reaches it; dropped when only Rust can; offered at install, by Cargo's own `--features` and `--no-default-features`, when it changes behavior, excludes another, or needs what not every machine has ([cargo-features.md](cargo-features.md)) |
 | an item a Cargo feature gates | defined only when that feature is built; `FEATURES` names the built ones |
@@ -58,6 +66,7 @@ CONTRIBUTING.md's test for 1.0.0, in which the crate is the only answer key.
 | a `#[deprecated]` item | bound, as every public item of the bound version is, and marked deprecated in Ruby the way the gem's RDoc and Ruby's own deprecation warnings allow; each gem's plan says how, and a gem does it one way throughout. Deprecated is the crate's word for "prefer another item", and the item stays in the crate's public API at that version, so an audit that finds it unbound has found something Ruby could match ([CONTRIBUTING.md](../../../CONTRIBUTING.md), "What the project is") |
 | a `#[doc(hidden)]` item, a Cargo feature that only exposes one (url's `expose_internals`), a macro-support helper (`__*_unchecked`, `__private`) | unbound, and recorded in the plan as outside the crate's public API, never as a deferral: the crate's authors tell its users not to call it, so it is no part of what the gem binds. A hidden item is not "impossible to bind", and no project's need for it changes that, because the crate is the only answer key |
 | a tuple variant's fields (`AlreadyRegistered(HotKey)`) | positional, as Rust leaves them: `deconstruct` and `to_a`, so `in AlreadyRegistered[hotkey]` reads as Rust's pattern does; no reader names the crate does not give |
+| a method answering `&mut` into an enum variant's payload (usage's `ParseValue::try_as_bool_mut`) | impossible: Ruby holds every enum variant as a value that does not change (the tuple and struct variant rows), and a `bool` payload is `true` or `false`, which no Ruby reference points into; Ruby code stores a new variant instead ([plan 026](../plan/026.md), decision 9) |
 | a fieldless enum's integer value (`Urgency::Low as u8`) | `to_i`, Ruby's own conversion to an Integer, since Rust's `as` has no name to keep |
 | an extension trait on a type the crate does not own (time's `ext::NumericalDuration`) | a refinement of the Ruby class, in a module named for the trait, brought into scope with `using` as Rust's is with `use`; nothing outside that scope changes |
 | an item that would change a core Ruby class (`::Time`, `Array`, `Integer`) | a refinement, in a module named for what it adds, brought into scope with `using`, as the extension-trait row has it; never a monkey patch, which would change the class for every gem in the process. ferro-time binds its `ext` traits this way. A binding that could only be written by changing a core class is written as a refinement, and is not deferred for that reason |

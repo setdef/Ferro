@@ -18,27 +18,40 @@ module Ferro
     # +multiple+, must be given when +required+. Mirrors usage's +SpecGroup+
     # (<tt>src/spec/group.rs:29-45</tt>).
     class SpecGroup
-      include Model::Frozen
+      include Model::Owned
+      private_class_method :allocate
 
       ##
-      # :attr_reader: name
+      # :singleton-method: default
+      # usage's +Default+ for +SpecGroup+, a value of the caller's own
+      # (plan 026, decision 3).
+
+      ##
+      # :singleton-method: new
+      # :call-seq: new(name, members)
+      #
+      # usage's <tt>SpecGroup::new</tt> (<tt>src/spec/group.rs:50-60</tt>), a value
+      # of the caller's own (plan 026, decision 3).
+
+      ##
+      # :attr_accessor: name
       # What this group is called. Its Rust field <tt>SpecGroup::name</tt>
       # (<tt>src/spec/group.rs:34</tt>), a String.
 
       ##
-      # :attr_reader: members
+      # :attr_accessor: members
       # The arguments in the group, as selectors. Its Rust field
       # <tt>SpecGroup::members</tt> (<tt>src/spec/group.rs:38</tt>), an Array
       # of Strings.
 
       ##
-      # :attr_reader: required
+      # :attr_accessor: required
       # Whether at least one member has to be given. Its Rust field
       # <tt>SpecGroup::required</tt> (<tt>src/spec/group.rs:41</tt>), +true+
       # or +false+.
 
       ##
-      # :attr_reader: multiple
+      # :attr_accessor: multiple
       # Whether more than one member may be given. Its Rust field
       # <tt>SpecGroup::multiple</tt> (<tt>src/spec/group.rs:44</tt>), +true+
       # or +false+.

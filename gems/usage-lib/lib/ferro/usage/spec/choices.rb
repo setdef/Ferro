@@ -22,32 +22,45 @@ module Ferro
     # which this gem does not build, so +env+ is its method, which answers
     # +nil+ without the feature (<tt>src/spec/choices.rs:85-96</tt>).
     class SpecChoices
-      include Model::Frozen
+      include Model::Owned
+      private_class_method :allocate
 
       ##
-      # :attr_reader: choices
+      # :singleton-method: default
+      # usage's +Default+ for +SpecChoices+, a value of the caller's own
+      # (plan 026, decision 3).
+
+      ##
+      # :singleton-method: new
+      # :call-seq: new(choices)
+      #
+      # usage's <tt>SpecChoices::new</tt> (<tt>src/spec/choices.rs:77-82</tt>), a value
+      # of the caller's own (plan 026, decision 3).
+
+      ##
+      # :attr_accessor: choices
       # Its Rust field <tt>SpecChoices::choices</tt>
       # (<tt>src/spec/choices.rs:13</tt>), an Array of Strings.
 
       ##
-      # :attr_reader: details
+      # :attr_accessor: details
       # Metadata for canonical values that need more than the shorthand string
       # form. Its Rust field <tt>SpecChoices::details</tt>
       # (<tt>src/spec/choices.rs:16</tt>), an Array of #SpecChoice values.
 
       ##
-      # :attr_reader: ignore_case
+      # :attr_accessor: ignore_case
       # Match canonical values and aliases without regard to ASCII case. Its
       # Rust field <tt>SpecChoices::ignore_case</tt>
       # (<tt>src/spec/choices.rs:19</tt>), +true+ or +false+.
 
       ##
-      # :attr_reader: strict
+      # :attr_accessor: strict
       # Its Rust field <tt>SpecChoices::strict</tt>
       # (<tt>src/spec/choices.rs:25</tt>), +true+ or +false+.
 
       ##
-      # :attr_reader: run
+      # :attr_accessor: run
       # A shell command whose output lists further values, one per line. Its
       # Rust field <tt>SpecChoices::run</tt>
       # (<tt>src/spec/choices.rs:36</tt>), a String, or +nil+.
@@ -103,6 +116,12 @@ module Ferro
     # aliases. Mirrors usage's +SpecChoice+
     # (<tt>src/spec/choices.rs:56-66</tt>).
     class SpecChoice < Data.define(:value, :help, :hide, :aliases)
+      # usage's derived +Default+ (<tt>src/spec/choices.rs:57</tt>): an empty
+      # value, no help, not hidden, no aliases.
+      def self.default
+        new("", nil, false, [])
+      end
+
       ##
       # usage's derived +Debug+ text, formatted by Rust.
       def debug
@@ -113,6 +132,12 @@ module Ferro
     # Another word for a choice, and whether help hides it. Mirrors usage's
     # +SpecChoiceAlias+ (<tt>src/spec/choices.rs:67-73</tt>).
     class SpecChoiceAlias < Data.define(:value, :hide)
+      # usage's derived +Default+ (<tt>src/spec/choices.rs:68</tt>): an empty
+      # value, not hidden.
+      def self.default
+        new("", false)
+      end
+
       ##
       # usage's derived +Debug+ text, formatted by Rust.
       def debug

@@ -12,6 +12,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A writer for each public field of the spec model, such as `Spec#name=` and `SpecCommand#flags=`, storing a copy of its argument.
+- `.default` for each spec type usage gives `Default`, and `SpecChoice.default` and `SpecChoiceAlias.default`.
+- usage's constructors: `Spec::Cmd::SpecExample.new`, `Spec::Cmd::SpecHeading.new`, `SpecExitCode.new`, `SpecChoices.new`, `SpecOutput.new`, `SpecUnknownEnv.new`, `SpecComplete.new`, `SpecGroup.new`, `SpecMount.new`, and `SpecMount.overriding_default`.
+- usage's builder methods on `SpecExample` (`header`, `help`, `lang`), `SpecComplete` (`run`, `delegate`, `descriptions`), `SpecOutput` (`framing`, `media_type`, `help`, `schema`, `default_output`), and `SpecUnknownEnv` (`allow`), each called with an argument; without one, each reads its field.
+
+### Changed
+
+- **Breaking:** a spec, flag, argument, or other model object that a read, a constructor, or `.default` answers is the caller's own and not frozen; freeze it to share it between Ractors. An unfrozen one reaches another Ractor as a copy.
+- **Breaking:** `dup` and `clone` of a model object copy it, as usage's `Clone` does, where they answered the object itself.
+- **Breaking:** every model reader answers a frozen copy, Strings included, so changing what it answers raises `FrozenError`.
+- `Parser.new` holds a frozen copy of its spec, so a later change to the spec leaves the parse as it was.
+
+### Removed
+
+- **Breaking:** `Spec#multicall_set`, which usage hides from its API.
+
 ## [0.1.0] - 2026-11-29
 
 ### Added

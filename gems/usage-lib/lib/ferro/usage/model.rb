@@ -28,6 +28,48 @@ module Ferro
         end
       end
 
+      # The methods of a class whose objects own one of usage's values
+      # (plan 026, decision 1). +dup+ and +clone+ copy the value through the
+      # native +initialize_copy+, as usage's +Clone+ does. Ruby 4.0 copies
+      # an unfrozen object for another Ractor the same way; Ruby 4.1 copies
+      # one only through the Marshal hooks below, around a frozen snapshot
+      # Ruby hands to the other Ractor as it is.
+      module Owned
+        # What an object hands another Ractor on Ruby 4.1: a frozen copy,
+        # shareable, which the receiver copies again into an object of its
+        # own. usage gives its values no serialized form, so Marshal still
+        # refuses one in the words it used before the hooks.
+        class Snapshot
+          # [value] a frozen copy of the object.
+          def initialize(value)
+            @value = value
+            freeze
+          end
+
+          # The frozen copy.
+          attr_reader :value
+
+          # Refuses Marshal, which reaches here from Owned#_dump_data, with
+          # the +TypeError+ Ruby raised before the class had the hook.
+          def marshal_dump
+            raise TypeError, "no _dump_data is defined for class #{@value.class}"
+          end
+        end
+
+        # Ruby 4.1's hook for copying the object to another Ractor.
+        private def _dump_data
+          Ractor.make_shareable(Snapshot.new(_ = dup.freeze))
+        end
+
+        # Copies +snapshot+, from #_dump_data, into this object, which the
+        # receiving Ractor allocated, as +initialize_copy+ does.
+        private def _load_data(snapshot)
+          raise TypeError, "no implicit conversion of #{snapshot.class} into a #{self.class} snapshot" unless snapshot.is_a?(Snapshot)
+
+          __send__(:initialize_copy, (_ = snapshot).value)
+        end
+      end
+
       # A fieldless enum of usage's: a class whose variants are its frozen
       # constants, in Rust's order. The class extends this module and names
       # its variants with #variants.

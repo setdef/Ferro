@@ -562,13 +562,16 @@ module Ferro
       #   output = Ferro::Usage::Parser.new(spec).with_env({ "NAME" => "john" }).parse(["cmd"])
       #   output.flags.values.first.to_s # => "john"
       class Parser
-        # A parser for +spec+. Mirrors <tt>Parser::new</tt>.
+        # A parser for +spec+. Mirrors <tt>Parser::new</tt>, which borrows
+        # the spec, so Rust's cannot change before the parse: the parser
+        # holds a frozen copy, and a later change to +spec+ leaves the parse
+        # as it was (plan 026, decision 1).
         #
         # [spec] Spec.
         def initialize(spec)
           raise TypeError, "wrong argument type #{spec.class} (expected Ferro::Usage::Spec)" unless spec.is_a?(Spec)
 
-          @spec = spec
+          @spec = spec.frozen? ? spec : spec.dup.freeze
           @env = nil
           @mount_outputs = nil
           @run_commands = true

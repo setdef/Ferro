@@ -12,19 +12,35 @@ use magnus::{function, prelude::*, Error, RArray, RModule, Ruby, Value};
 use usage::Spec;
 
 use crate::failure::classify;
-use crate::held::Held;
+use crate::held::{Held, Named};
+use crate::model::{owned, Wraps};
 use crate::{gvl, on, settle};
 
-/// `Ferro::Usage::Spec`, holding a `usage::Spec`. Nothing changes it, so a
-/// frozen one is shareable (plan 025, decision 3; `held.rs`).
+/// `Ferro::Usage::Spec`, holding a `usage::Spec` (plan 026, decision 1;
+/// `held.rs`). A frozen one is shareable: no method changes it.
+#[derive(Default)]
 #[magnus::wrap(class = "Ferro::Usage::Spec", free_immediately, size, frozen_shareable)]
 pub struct RSpec(pub Held<Spec>);
 
-/// A frozen `Spec` object holding `spec`.
+impl Named for Spec {
+    const CLASS: &'static str = "Ferro::Usage::Spec";
+}
+
+impl Wraps for RSpec {
+    type Value = Spec;
+
+    fn held(&self) -> &Held<Spec> {
+        &self.0
+    }
+
+    fn wrap(value: Held<Spec>) -> Self {
+        Self(value)
+    }
+}
+
+/// A `Spec` object holding `spec`, the caller's own.
 pub fn wrap_spec(ruby: &Ruby, spec: Spec) -> Value {
-    let object = ruby.obj_wrap(RSpec(Held::new(spec)));
-    object.freeze();
-    object.as_value()
+    owned::<RSpec>(ruby, spec)
 }
 
 /// Reads a spec with the GVL released, since a read may read files and run
@@ -76,7 +92,8 @@ fn spec_parse_str_with_path_and_env(
 
 /// `impl Display for Spec`, the spec as KDL (`src/spec/mod.rs:1281-1643`).
 fn spec_to_s(ruby: &Ruby, spec: &RSpec) -> Result<String, Error> {
-    on(ruby, || spec.0.get().to_string())
+    let spec = spec.0.get(ruby)?;
+    on(ruby, move || spec.to_string())
 }
 
 /// `usage::spec::is_true` and `is_false` (`src/spec/mod.rs:1709-1717`).
@@ -89,9 +106,7 @@ fn spec_is_false(value: bool) -> bool {
 }
 
 pub fn init(ruby: &Ruby, usage: RModule, native: RModule) -> Result<(), Error> {
-    usage
-        .define_class("Spec", ruby.class_object())?
-        .undef_default_alloc_func();
+    usage.define_class("Spec", ruby.class_object())?;
     native.define_singleton_method("spec_from_str", function!(spec_from_str, 1))?;
     native.define_singleton_method("spec_parse_file", function!(spec_parse_file, 1))?;
     native.define_singleton_method("spec_parse_script", function!(spec_parse_script, 1))?;

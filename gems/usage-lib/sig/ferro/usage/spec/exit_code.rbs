@@ -4,9 +4,13 @@
 module Ferro
   module Usage
     class SpecExitCode
-      include Model::Frozen
+      include Model::Owned
+      def self.default: () -> instance
+      def self.new: (Integer code, String help) -> instance
       def code: () -> Integer
+      def code=: (Integer value) -> Integer
       def help: () -> String
+      def help=: (String value) -> String
       def debug: () -> String
     end
 

@@ -4,10 +4,16 @@
 module Ferro
   module Usage
     class SpecMount
-      include Model::Frozen
+      include Model::Owned
+      def self.default: () -> instance
+      def self.new: (String run) -> instance
+      def self.overriding_default: (String run) -> instance
       def run: () -> String
+      def run=: (String value) -> String
       def synopsis: () -> String?
+      def synopsis=: (String? value) -> String?
       def overrides_default: () -> bool
+      def overrides_default=: (bool value) -> bool
       def debug: () -> String
       def usage: () -> String
       def to_s: () -> String

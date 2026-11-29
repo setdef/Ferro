@@ -30,266 +30,272 @@ module Ferro
     #  arg.required # => false
     #  arg.var      # => true
     class SpecArg
-      include Model::Frozen
+      include Model::Owned
+      private_class_method :new, :allocate
 
       ##
-      # :attr_reader: name
+      # :singleton-method: default
+      # usage's +Default+ for +SpecArg+, a value of the caller's own
+      # (plan 026, decision 3).
+
+      ##
+      # :attr_accessor: name
       # Name of the argument (used in help text). Its Rust field
       # <tt>SpecArg::name</tt> (<tt>src/spec/arg.rs:65</tt>), a String.
 
       ##
-      # :attr_reader: sigil
+      # :attr_accessor: sigil
       # Prefix that classifies this positional independently of declaration
       # order. Its Rust field <tt>SpecArg::sigil</tt>
       # (<tt>src/spec/arg.rs:68</tt>), a String, or +nil+.
 
       ##
-      # :attr_reader: value_names
+      # :attr_accessor: value_names
       # Ordered placeholders for a fixed-arity value, such as +START+ and
       # +END+. Its Rust field <tt>SpecArg::value_names</tt>
       # (<tt>src/spec/arg.rs:72</tt>), an Array of Strings.
 
       ##
-      # :attr_reader: usage
+      # :attr_accessor: usage
       # Generated usage string (e.g., "<file>" or "file"). Its Rust field
       # <tt>SpecArg::usage</tt> (<tt>src/spec/arg.rs:74</tt>), a String.
 
       ##
-      # :attr_reader: help
+      # :attr_accessor: help
       # Short help text shown in command listings. Its Rust field
       # <tt>SpecArg::help</tt> (<tt>src/spec/arg.rs:77</tt>), a String, or
       # +nil+.
 
       ##
-      # :attr_reader: help_long
+      # :attr_accessor: help_long
       # Extended help text shown with --help. Its Rust field
       # <tt>SpecArg::help_long</tt> (<tt>src/spec/arg.rs:80</tt>), a String,
       # or +nil+.
 
       ##
-      # :attr_reader: help_md
+      # :attr_accessor: help_md
       # Markdown-formatted help text. Its Rust field <tt>SpecArg::help_md</tt>
       # (<tt>src/spec/arg.rs:83</tt>), a String, or +nil+.
 
       ##
-      # :attr_reader: admonitions
+      # :attr_accessor: admonitions
       # Structured notes and warnings, in presentation order. Its Rust field
       # <tt>SpecArg::admonitions</tt> (<tt>src/spec/arg.rs:86</tt>), an Array
       # of #SpecAdmonition values.
 
       ##
-      # :attr_reader: help_first_line
+      # :attr_accessor: help_first_line
       # First line of help text (auto-generated). Its Rust field
       # <tt>SpecArg::help_first_line</tt> (<tt>src/spec/arg.rs:89</tt>), a
       # String, or +nil+.
 
       ##
-      # :attr_reader: required
+      # :attr_accessor: required
       # Whether this argument must be provided. Its Rust field
       # <tt>SpecArg::required</tt> (<tt>src/spec/arg.rs:91</tt>), +true+ or
       # +false+.
 
       ##
-      # :attr_reader: double_dash
+      # :attr_accessor: double_dash
       # How to handle the "--" separator. Its Rust field
       # <tt>SpecArg::double_dash</tt> (<tt>src/spec/arg.rs:93</tt>), a
       # #SpecDoubleDashChoices.
 
       ##
-      # :attr_reader: var
+      # :attr_accessor: var
       # Whether this argument accepts multiple values. Its Rust field
       # <tt>SpecArg::var</tt> (<tt>src/spec/arg.rs:96</tt>), +true+ or
       # +false+.
 
       ##
-      # :attr_reader: var_min
+      # :attr_accessor: var_min
       # Minimum number of values for variadic arguments. Its Rust field
       # <tt>SpecArg::var_min</tt> (<tt>src/spec/arg.rs:99</tt>), an Integer,
       # or +nil+.
 
       ##
-      # :attr_reader: var_max
+      # :attr_accessor: var_max
       # Maximum number of values for variadic arguments. Its Rust field
       # <tt>SpecArg::var_max</tt> (<tt>src/spec/arg.rs:102</tt>), an Integer,
       # or +nil+.
 
       ##
-      # :attr_reader: delimiter
+      # :attr_accessor: delimiter
       # The character a single word is split on to produce several values. Its
       # Rust field <tt>SpecArg::delimiter</tt> (<tt>src/spec/arg.rs:110</tt>),
       # a String of one character, or +nil+.
 
       ##
-      # :attr_reader: allow_negative_numbers
+      # :attr_accessor: allow_negative_numbers
       # Accept negative numeric tokens without accepting arbitrary
       # dash-prefixed words. Its Rust field
       # <tt>SpecArg::allow_negative_numbers</tt>
       # (<tt>src/spec/arg.rs:113</tt>), +true+ or +false+.
 
       ##
-      # :attr_reader: value_terminator
+      # :attr_accessor: value_terminator
       # End this variadic argument when this token is seen, without binding
       # it. Its Rust field <tt>SpecArg::value_terminator</tt>
       # (<tt>src/spec/arg.rs:116</tt>), a String, or +nil+.
 
       ##
-      # :attr_reader: hide
+      # :attr_accessor: hide
       # Whether to hide this argument from help output. Its Rust field
       # <tt>SpecArg::hide</tt> (<tt>src/spec/arg.rs:118</tt>), +true+ or
       # +false+.
 
       ##
-      # :attr_reader: hide_default_value
+      # :attr_accessor: hide_default_value
       # Hide the default annotation while keeping the default behavior. Its
       # Rust field <tt>SpecArg::hide_default_value</tt>
       # (<tt>src/spec/arg.rs:121</tt>), +true+ or +false+.
 
       ##
-      # :attr_reader: hide_env
+      # :attr_accessor: hide_env
       # Hide the environment annotation entirely. Its Rust field
       # <tt>SpecArg::hide_env</tt> (<tt>src/spec/arg.rs:124</tt>), +true+ or
       # +false+.
 
       ##
-      # :attr_reader: hide_env_values
+      # :attr_accessor: hide_env_values
       # Hide an environment value while retaining its variable name. Its Rust
       # field <tt>SpecArg::hide_env_values</tt>
       # (<tt>src/spec/arg.rs:127</tt>), +true+ or +false+.
 
       ##
-      # :attr_reader: hide_possible_values
+      # :attr_accessor: hide_possible_values
       # Hide possible values from help without changing validation. Its Rust
       # field <tt>SpecArg::hide_possible_values</tt>
       # (<tt>src/spec/arg.rs:130</tt>), +true+ or +false+.
 
       ##
-      # :attr_reader: hide_short_help
+      # :attr_accessor: hide_short_help
       # Hide this argument only from short help. Its Rust field
       # <tt>SpecArg::hide_short_help</tt> (<tt>src/spec/arg.rs:133</tt>),
       # +true+ or +false+.
 
       ##
-      # :attr_reader: hide_long_help
+      # :attr_accessor: hide_long_help
       # Hide this argument only from long help. Its Rust field
       # <tt>SpecArg::hide_long_help</tt> (<tt>src/spec/arg.rs:136</tt>),
       # +true+ or +false+.
 
       ##
-      # :attr_reader: conflicts
+      # :attr_accessor: conflicts
       # Arguments and flags that cannot be given alongside this positional.
       # Its Rust field <tt>SpecArg::conflicts</tt>
       # (<tt>src/spec/arg.rs:142</tt>), an Array of Strings.
 
       ##
-      # :attr_reader: requires
+      # :attr_accessor: requires
       # Arguments that must also be present when this positional is present.
       # Its Rust field <tt>SpecArg::requires</tt>
       # (<tt>src/spec/arg.rs:145</tt>), an Array of Strings.
 
       ##
-      # :attr_reader: required_if
+      # :attr_accessor: required_if
       # Presence conditions, any one of which makes this positional required.
       # Its Rust field <tt>SpecArg::required_if</tt>
       # (<tt>src/spec/arg.rs:148</tt>), an Array of Strings.
 
       ##
-      # :attr_reader: required_if_eq
+      # :attr_accessor: required_if_eq
       # Value conditions, any one of which makes this positional required. Its
       # Rust field <tt>SpecArg::required_if_eq</tt>
       # (<tt>src/spec/arg.rs:151</tt>), an Array of #SpecRequiredIfEq values.
 
       ##
-      # :attr_reader: required_if_eq_all
+      # :attr_accessor: required_if_eq_all
       # Value conditions which must all match to make this positional
       # required. Its Rust field <tt>SpecArg::required_if_eq_all</tt>
       # (<tt>src/spec/arg.rs:154</tt>), an Array of #SpecRequiredIfEq values.
 
       ##
-      # :attr_reader: required_unless
+      # :attr_accessor: required_unless
       # Any present selector waives this positional's requirement. Its Rust
       # field <tt>SpecArg::required_unless</tt>
       # (<tt>src/spec/arg.rs:157</tt>), an Array of Strings.
 
       ##
-      # :attr_reader: required_unless_all
+      # :attr_accessor: required_unless_all
       # Only the presence of every selector waives this positional's
       # requirement. Its Rust field <tt>SpecArg::required_unless_all</tt>
       # (<tt>src/spec/arg.rs:160</tt>), an Array of Strings.
 
       ##
-      # :attr_reader: default
+      # :attr_accessor: default
       # Default value(s) if the argument is not provided. Its Rust field
       # <tt>SpecArg::default</tt> (<tt>src/spec/arg.rs:163</tt>), an Array of
       # Strings.
 
       ##
-      # :attr_reader: choices
+      # :attr_accessor: choices
       # Valid choices for this argument. Its Rust field
       # <tt>SpecArg::choices</tt> (<tt>src/spec/arg.rs:166</tt>), a
       # #SpecChoices, or +nil+.
 
       ##
-      # :attr_reader: validate
+      # :attr_accessor: validate
       # A portable expr expression that must return true for each raw value.
       # Its Rust field <tt>SpecArg::validate</tt>
       # (<tt>src/spec/arg.rs:169</tt>), a String, or +nil+.
 
       ##
-      # :attr_reader: validate_error
+      # :attr_accessor: validate_error
       # Message reported when +SpecArg::validate+ returns false. Its Rust
       # field <tt>SpecArg::validate_error</tt> (<tt>src/spec/arg.rs:172</tt>),
       # a String, or +nil+.
 
       ##
-      # :attr_reader: effect
+      # :attr_accessor: effect
       # Raises the effect of the command when this argument is supplied. Its
       # Rust field <tt>SpecArg::effect</tt> (<tt>src/spec/arg.rs:176</tt>), a
       # #SpecCommandEffect, or +nil+.
 
       ##
-      # :attr_reader: env
+      # :attr_accessor: env
       # Environment variable that can provide this argument's value. Its Rust
       # field <tt>SpecArg::env</tt> (<tt>src/spec/arg.rs:179</tt>), a String,
       # or +nil+.
 
       ##
-      # :attr_reader: env_fallback
+      # :attr_accessor: env_fallback
       # Additional environment variables, consulted in declaration order. Its
       # Rust field <tt>SpecArg::env_fallback</tt>
       # (<tt>src/spec/arg.rs:182</tt>), an Array of Strings.
 
       ##
-      # :attr_reader: deprecated_env
+      # :attr_accessor: deprecated_env
       # Deprecated environment aliases, consulted after ordinary fallbacks.
       # Its Rust field <tt>SpecArg::deprecated_env</tt>
       # (<tt>src/spec/arg.rs:185</tt>), an Array of Strings.
 
       ##
-      # :attr_reader: help_heading
+      # :attr_accessor: help_heading
       # Heading this argument is listed under in help output. Its Rust field
       # <tt>SpecArg::help_heading</tt> (<tt>src/spec/arg.rs:189</tt>), a
       # String, or +nil+.
 
       ##
-      # :attr_reader: surface
+      # :attr_accessor: surface
       # Named audience or contract surface this argument belongs to. Its Rust
       # field <tt>SpecArg::surface</tt> (<tt>src/spec/arg.rs:194</tt>), a
       # String, or +nil+.
 
       ##
-      # :attr_reader: available_if
+      # :attr_accessor: available_if
       # Conditions under which this argument is available, in declaration
       # order. Its Rust field <tt>SpecArg::available_if</tt>
       # (<tt>src/spec/arg.rs:199</tt>), an Array of Strings.
 
       ##
-      # :attr_reader: display_order
+      # :attr_accessor: display_order
       # Explicit placement within its help section. Its Rust field
       # <tt>SpecArg::display_order</tt> (<tt>src/spec/arg.rs:202</tt>), an
       # Integer, or +nil+.
 
       ##
-      # :attr_reader: complete
+      # :attr_accessor: complete
       # A completer written inside this argument's own +arg+ node. Its Rust
       # field <tt>SpecArg::complete</tt> (<tt>src/spec/arg.rs:209</tt>), a
       # #SpecComplete, or +nil+.

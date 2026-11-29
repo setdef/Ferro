@@ -4,10 +4,14 @@
 module Ferro
   module Usage
     class SpecFlagSet
-      include Model::Frozen
+      include Model::Owned
+      def self.default: () -> instance
       def name: () -> String
+      def name=: (String value) -> String
       def flags: () -> Array[SpecFlag]
+      def flags=: (Array[SpecFlag] value) -> Array[SpecFlag]
       def uses: () -> Array[Spec::Flagset::SpecUse]
+      def uses=: (Array[Spec::Flagset::SpecUse] value) -> Array[Spec::Flagset::SpecUse]
       def debug: () -> String
     end
 
@@ -15,9 +19,11 @@ module Ferro
       module Flagset
         SpecFlagSet: singleton(SpecFlagSet)
         class SpecUse
-          include Model::Frozen
+          include Model::Owned
           def names: () -> Array[String]
+          def names=: (Array[String] value) -> Array[String]
           def at: () -> Integer
+          def at=: (Integer value) -> Integer
           def debug: () -> String
         end
       end

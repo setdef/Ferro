@@ -106,19 +106,39 @@ class TestModel < Minitest::Test
 
         value = object.public_send(name)
 
-        assert(!value.is_a?(Array) || value.frozen?, "#{object.class}##{name} gave an unfrozen Array")
+        assert(value.nil? || value.frozen?, "#{object.class}##{name} gave an unfrozen #{value.class}") unless %i[debug to_s usage env_names].include?(name)
       end
     end
   end
 
-  def test_model_objects_are_frozen_shareable_and_their_own_copies
+  def test_a_reader_answers_a_frozen_shareable_copy_that_dup_makes_the_callers_own
     [proof.cmd, run_command.flags.first, run_command.args.first, run_command.groups.first].each do |object|
       assert_predicate object, :frozen?
       assert Ractor.shareable?(object), object.class
-      assert_same object, object.dup
-      assert_raises(ArgumentError) { object.clone(freeze: false) }
-      assert_raises(TypeError) { object.class.new }
+      copy = object.dup
+
+      refute_predicate copy, :frozen?
+      refute_same object, copy
+      assert_equal object.debug, copy.debug
+      assert_raises(FrozenError) { object.name = "changed" }
     end
+  end
+
+  def test_only_a_type_usage_constructs_has_new
+    [
+      U::Spec,
+      U::SpecCommand,
+      U::SpecFlag,
+      U::SpecArg,
+      U::SpecClause,
+      U::SpecView,
+      U::SpecFlagSet,
+      U::Spec::Flagset::SpecUse,
+].each do |klass|
+      assert_raises(NoMethodError) { klass.new }
+      assert_raises(NoMethodError) { klass.allocate }
+    end
+    refute_respond_to U::Spec::Flagset::SpecUse, :default
   end
 
   # SPDX-SnippetBegin

@@ -19,19 +19,45 @@ module Ferro
     # mistake. Mirrors usage's +SpecUnknownEnv+
     # (<tt>src/spec/unknown_env.rs:35-42</tt>).
     class SpecUnknownEnv
-      include Model::Frozen
+      include Model::Owned
+      private_class_method :allocate
 
       ##
-      # :attr_reader: prefix
+      # :singleton-method: default
+      # usage's +Default+ for +SpecUnknownEnv+, a value of the caller's own
+      # (plan 026, decision 3).
+
+      ##
+      # :singleton-method: new
+      # :call-seq: new(prefix)
+      #
+      # usage's <tt>SpecUnknownEnv::new</tt> (<tt>src/spec/unknown_env.rs:45-50</tt>), a value
+      # of the caller's own (plan 026, decision 3).
+
+      ##
+      # :attr_accessor: prefix
       # Only variables whose names start with this are checked. Its Rust field
       # <tt>SpecUnknownEnv::prefix</tt> (<tt>src/spec/unknown_env.rs:39</tt>),
       # a String.
 
       ##
-      # :attr_reader: allow
+      # :attr_writer: allow
       # Variables under the prefix that the spec does not declare but
       # something still reads. Its Rust field <tt>SpecUnknownEnv::allow</tt>
       # (<tt>src/spec/unknown_env.rs:41</tt>), an Array of Strings.
+
+      ##
+      # :method: allow
+      # :call-seq:
+      #   allow -> value
+      #   allow(allow) -> self
+      #
+      # With no argument, the field +allow+, as the writer above has it.
+      # With one, usage's builder method <tt>SpecUnknownEnv::allow</tt>
+      # (<tt>src/spec/unknown_env.rs:53-56</tt>), which sets the field and answers
+      # this object, changed. Rust tells the two apart by syntax; Ruby has
+      # one name for both, so the number of arguments does (plan 026,
+      # decision 5).
 
       ##
       # :method: debug

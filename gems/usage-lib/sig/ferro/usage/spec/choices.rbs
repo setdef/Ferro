@@ -4,12 +4,19 @@
 module Ferro
   module Usage
     class SpecChoices
-      include Model::Frozen
+      include Model::Owned
+      def self.default: () -> instance
+      def self.new: (Array[String] choices) -> instance
       def choices: () -> Array[String]
+      def choices=: (Array[String] value) -> Array[String]
       def details: () -> Array[SpecChoice]
+      def details=: (Array[SpecChoice] value) -> Array[SpecChoice]
       def ignore_case: () -> bool
+      def ignore_case=: (bool value) -> bool
       def strict: () -> bool
+      def strict=: (bool value) -> bool
       def run: () -> String?
+      def run=: (String? value) -> String?
       def debug: () -> String
       def env: () -> nil
       def values: () -> Array[String]
@@ -25,6 +32,7 @@ module Ferro
       attr_reader aliases: Array[SpecChoiceAlias]
       def self.new: (String value, String? help, bool hide, Array[SpecChoiceAlias] aliases) -> instance
                   | (value: String, help: String?, hide: bool, aliases: Array[SpecChoiceAlias]) -> instance
+      def self.default: () -> instance
       def debug: () -> String
     end
 
@@ -33,6 +41,7 @@ module Ferro
       attr_reader hide: bool
       def self.new: (String value, bool hide) -> instance
                   | (value: String, hide: bool) -> instance
+      def self.default: () -> instance
       def debug: () -> String
     end
 

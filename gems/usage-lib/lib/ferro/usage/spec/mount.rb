@@ -17,21 +17,42 @@ module Ferro
     # A command whose output is the spec of more commands, mounted at this
     # one. Mirrors usage's +SpecMount+ (<tt>src/spec/mount.rs:10-26</tt>).
     class SpecMount
-      include Model::Frozen
+      include Model::Owned
+      private_class_method :allocate
 
       ##
-      # :attr_reader: run
+      # :singleton-method: default
+      # usage's +Default+ for +SpecMount+, a value of the caller's own
+      # (plan 026, decision 3).
+
+      ##
+      # :singleton-method: new
+      # :call-seq: new(run)
+      #
+      # usage's <tt>SpecMount::new</tt> (<tt>src/spec/mount.rs:30-36</tt>), a value
+      # of the caller's own (plan 026, decision 3).
+
+      ##
+      # :singleton-method: overriding_default
+      # :call-seq: overriding_default(run)
+      #
+      # usage's <tt>SpecMount::overriding_default</tt>
+      # (<tt>src/spec/mount.rs:39-45</tt>): a mount whose discovered commands
+      # outrank the spec's default subcommand.
+
+      ##
+      # :attr_accessor: run
       # Its Rust field <tt>SpecMount::run</tt>
       # (<tt>src/spec/mount.rs:13</tt>), a String.
 
       ##
-      # :attr_reader: synopsis
+      # :attr_accessor: synopsis
       # Display-only arguments for this unresolved mount; never executes
       # discovery. Its Rust field <tt>SpecMount::synopsis</tt>
       # (<tt>src/spec/mount.rs:16</tt>), a String, or +nil+.
 
       ##
-      # :attr_reader: overrides_default
+      # :attr_accessor: overrides_default
       # Whether a discovered command may take precedence over
       # +Spec::default_subcommand+(crate::Spec::default_subcommand). Its Rust
       # field <tt>SpecMount::overrides_default</tt>

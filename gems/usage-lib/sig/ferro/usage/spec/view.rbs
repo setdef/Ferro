@@ -4,13 +4,20 @@
 module Ferro
   module Usage
     class SpecView
-      include Model::Frozen
+      include Model::Owned
+      def self.default: () -> instance
       def id: () -> String
+      def id=: (String value) -> String
       def name: () -> String
+      def name=: (String value) -> String
       def bin: () -> String
+      def bin=: (String value) -> String
       def root: () -> String
+      def root=: (String value) -> String
       def all_globals: () -> bool
+      def all_globals=: (bool value) -> bool
       def globals: () -> Array[String]
+      def globals=: (Array[String] value) -> Array[String]
       def debug: () -> String
       def to_s: () -> String
     end

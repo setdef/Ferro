@@ -31,19 +31,17 @@ fn render_help_styled(
     long: bool,
     coloured: bool,
 ) -> Result<String, Error> {
-    let spec = <&RSpec>::try_convert(spec)?;
-    let cmd = <&RCommand>::try_convert(cmd)?;
+    let spec = <&RSpec>::try_convert(spec)?.0.get(ruby)?;
+    let cmd = <&RCommand>::try_convert(cmd)?.0.get(ruby)?;
     on(ruby, move || {
-        cli::render_help_styled(&spec.0.get(), &cmd.0.get(), long, style(coloured))
+        cli::render_help_styled(&spec, &cmd, long, style(coloured))
     })
 }
 
 fn render_help(ruby: &Ruby, spec: Value, cmd: Value, long: bool) -> Result<String, Error> {
-    let spec = <&RSpec>::try_convert(spec)?;
-    let cmd = <&RCommand>::try_convert(cmd)?;
-    on(ruby, move || {
-        cli::render_help(&spec.0.get(), &cmd.0.get(), long)
-    })
+    let spec = <&RSpec>::try_convert(spec)?.0.get(ruby)?;
+    let cmd = <&RCommand>::try_convert(cmd)?.0.get(ruby)?;
+    on(ruby, move || cli::render_help(&spec, &cmd, long))
 }
 
 /// `render_runtime_help` (`src/docs/cli/mod.rs:22-40`), which runs each
@@ -57,8 +55,8 @@ fn render_runtime_help(
     coloured: bool,
     env: Option<HashMap<String, String>>,
 ) -> Result<RArray, Error> {
-    let spec = <&RSpec>::try_convert(spec)?.0.get();
-    let cmd = <&RCommand>::try_convert(cmd)?.0.get();
+    let spec = <&RSpec>::try_convert(spec)?.0.get(ruby)?;
+    let cmd = <&RCommand>::try_convert(cmd)?.0.get(ruby)?;
     let page = gvl::released(ruby, move || {
         Ok(cli::render_runtime_help(
             &spec,

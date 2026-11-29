@@ -20,40 +20,46 @@ module Ferro
     # field and a method; Ruby's #usage reads the field (plan 025, decision
     # 19).
     class SpecClause
-      include Model::Frozen
+      include Model::Owned
+      private_class_method :new, :allocate
 
       ##
-      # :attr_reader: name
+      # :singleton-method: default
+      # usage's +Default+ for +SpecClause+, a value of the caller's own
+      # (plan 026, decision 3).
+
+      ##
+      # :attr_accessor: name
       # Its Rust field <tt>SpecClause::name</tt>
       # (<tt>src/spec/clause.rs:13</tt>), a String.
 
       ##
-      # :attr_reader: separator
+      # :attr_accessor: separator
       # Its Rust field <tt>SpecClause::separator</tt>
       # (<tt>src/spec/clause.rs:14</tt>), a String, or +nil+.
 
       ##
-      # :attr_reader: flags
+      # :attr_accessor: flags
       # Its Rust field <tt>SpecClause::flags</tt>
       # (<tt>src/spec/clause.rs:15</tt>), an Array of #SpecFlag values.
 
       ##
-      # :attr_reader: args
+      # :attr_accessor: args
       # Its Rust field <tt>SpecClause::args</tt>
       # (<tt>src/spec/clause.rs:16</tt>), an Array of #SpecArg values.
 
       ##
-      # :attr_reader: help
+      # :attr_accessor: help
       # Its Rust field <tt>SpecClause::help</tt>
       # (<tt>src/spec/clause.rs:18</tt>), a String, or +nil+.
 
       ##
-      # :attr_reader: help_long
+      # :attr_accessor: help_long
       # Its Rust field <tt>SpecClause::help_long</tt>
       # (<tt>src/spec/clause.rs:20</tt>), a String, or +nil+.
 
       ##
-      # :attr_reader: usage
+      # :attr_accessor: usage
       # Its Rust field <tt>SpecClause::usage</tt>
       # (<tt>src/spec/clause.rs:21</tt>), a String.
 

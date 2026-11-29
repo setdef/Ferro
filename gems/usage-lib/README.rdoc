@@ -148,8 +148,37 @@ SPDX-SnippetEnd
 ++
 
 Each class of the spec model (SpecCommand, SpecFlag, SpecArg, and the
-rest) has a reader for each of usage's public fields. They are frozen, and
-each reader returns a copy of what usage holds.
+rest) has a reader and a writer for each of usage's public fields.
+
+=== Change a spec
+
+A spec you read is yours to change, as an owned value is in Rust. A
+writer replaces a field. A reader answers a frozen copy, so to change a
+field inside a field, copy it with +dup+, change the copy, and write it
+back; changing what a reader answered raises +FrozenError+ rather than
+change a copy the spec does not hold:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  spec = Ferro::Usage::Spec.from_str(%(bin "mycli"))
+  spec.about = "Does things"
+  cmd = spec.cmd.dup
+  cmd.help = "Does things"
+  spec.cmd = cmd
+  spec.cmd.help # => "Does things"
+  spec.cmd.help = "lost" # raises FrozenError
+
+--
+SPDX-SnippetEnd
+++
+
++Spec.default+, +SpecFlag.default+, and the other types' +default+ are
+usage's +Default+, and a type usage gives +new+, such as SpecOutput, has
++new+. Freeze a spec to share it between Ractors.
 
 === Parse a command line
 
@@ -219,10 +248,15 @@ The API is usage-lib's, translated where Rust has no Ruby meaning:
   <tt>usage::spec</tt> and the type +Spec+ share the name Spec, which holds
   the module's items; <tt>usage::error</tt> is Ferro::Usage::Error.
 * usage's spec model is <tt>#[non_exhaustive]</tt> or holds private fields:
-  Rust code outside usage gets one from a parse, +Default+, or a builder,
-  never from its fields. This release binds none of those, so the classes have no +new+. Each is
-  frozen and shareable between Ractors, and +dup+ and +clone+ answer the
-  object itself. SpecFlag and SpecArg compare by name, as usage's do.
+  Rust code outside usage gets one from a parse, +Default+, a constructor,
+  or a builder, never from its fields, so the classes have +new+ only
+  where usage has +new+. Each object owns its value: +dup+ and +clone+
+  copy it, as usage's +Clone+ does, a writer stores a copy of what it is
+  given, and a frozen one is shareable between Ractors. SpecFlag and
+  SpecArg compare by name, as usage's do.
+* A builder method that shares its name with a field, such as
+  <tt>SpecExample::header</tt>, is one Ruby method: with no argument it
+  reads the field, and with one it sets it and answers the object.
 * A struct whose fields Rust can set, such as Warning or SpecChoice, is a
   +Data+ value. A fieldless enum, such as SpecCommandEffect, is a class of
   frozen constants. TokenRole, ValueOrigin, and ParseValue are modules
@@ -253,8 +287,9 @@ What differs from calling usage-lib from Rust:
   threads run meanwhile. Without Parser#with_env, usage reads the process
   environment, which another thread changing +ENV+ meanwhile would race
   with.
-* Not bound yet: building or changing a spec (field writers, +Default+,
-  the builders, +merge+), the +config+ model, the Markdown and man page
+* A reader answers a frozen copy, which raises +FrozenError+ when changed,
+  where Rust's <tt>spec.cmd.help = ...</tt> changes the field in place.
+* Not bound yet: the builders, +merge+, the +config+ model, the Markdown and man page
   renderers, completions, the SDK and Go generators, +help_template+, and
   <tt>sh</tt>.
 

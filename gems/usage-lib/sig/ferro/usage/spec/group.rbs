@@ -4,11 +4,17 @@
 module Ferro
   module Usage
     class SpecGroup
-      include Model::Frozen
+      include Model::Owned
+      def self.default: () -> instance
+      def self.new: (String name, Array[String] members) -> instance
       def name: () -> String
+      def name=: (String value) -> String
       def members: () -> Array[String]
+      def members=: (Array[String] value) -> Array[String]
       def required: () -> bool
+      def required=: (bool value) -> bool
       def multiple: () -> bool
+      def multiple=: (bool value) -> bool
       def debug: () -> String
       def usage: () -> String
       def to_s: () -> String

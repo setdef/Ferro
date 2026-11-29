@@ -4,51 +4,96 @@
 module Ferro
   module Usage
     class SpecArg
-      include Model::Frozen
+      include Model::Owned
+      def self.default: () -> instance
       def name: () -> String
+      def name=: (String value) -> String
       def sigil: () -> String?
+      def sigil=: (String? value) -> String?
       def value_names: () -> Array[String]
+      def value_names=: (Array[String] value) -> Array[String]
       def usage: () -> String
+      def usage=: (String value) -> String
       def help: () -> String?
+      def help=: (String? value) -> String?
       def help_long: () -> String?
+      def help_long=: (String? value) -> String?
       def help_md: () -> String?
+      def help_md=: (String? value) -> String?
       def admonitions: () -> Array[SpecAdmonition]
+      def admonitions=: (Array[SpecAdmonition] value) -> Array[SpecAdmonition]
       def help_first_line: () -> String?
+      def help_first_line=: (String? value) -> String?
       def required: () -> bool
+      def required=: (bool value) -> bool
       def double_dash: () -> SpecDoubleDashChoices
+      def double_dash=: (SpecDoubleDashChoices value) -> SpecDoubleDashChoices
       def var: () -> bool
+      def var=: (bool value) -> bool
       def var_min: () -> Integer?
+      def var_min=: (Integer? value) -> Integer?
       def var_max: () -> Integer?
+      def var_max=: (Integer? value) -> Integer?
       def delimiter: () -> String?
+      def delimiter=: (String? value) -> String?
       def allow_negative_numbers: () -> bool
+      def allow_negative_numbers=: (bool value) -> bool
       def value_terminator: () -> String?
+      def value_terminator=: (String? value) -> String?
       def hide: () -> bool
+      def hide=: (bool value) -> bool
       def hide_default_value: () -> bool
+      def hide_default_value=: (bool value) -> bool
       def hide_env: () -> bool
+      def hide_env=: (bool value) -> bool
       def hide_env_values: () -> bool
+      def hide_env_values=: (bool value) -> bool
       def hide_possible_values: () -> bool
+      def hide_possible_values=: (bool value) -> bool
       def hide_short_help: () -> bool
+      def hide_short_help=: (bool value) -> bool
       def hide_long_help: () -> bool
+      def hide_long_help=: (bool value) -> bool
       def conflicts: () -> Array[String]
+      def conflicts=: (Array[String] value) -> Array[String]
       def requires: () -> Array[String]
+      def requires=: (Array[String] value) -> Array[String]
       def required_if: () -> Array[String]
+      def required_if=: (Array[String] value) -> Array[String]
       def required_if_eq: () -> Array[SpecRequiredIfEq]
+      def required_if_eq=: (Array[SpecRequiredIfEq] value) -> Array[SpecRequiredIfEq]
       def required_if_eq_all: () -> Array[SpecRequiredIfEq]
+      def required_if_eq_all=: (Array[SpecRequiredIfEq] value) -> Array[SpecRequiredIfEq]
       def required_unless: () -> Array[String]
+      def required_unless=: (Array[String] value) -> Array[String]
       def required_unless_all: () -> Array[String]
+      def required_unless_all=: (Array[String] value) -> Array[String]
       def default: () -> Array[String]
+      def default=: (Array[String] value) -> Array[String]
       def choices: () -> SpecChoices?
+      def choices=: (SpecChoices? value) -> SpecChoices?
       def validate: () -> String?
+      def validate=: (String? value) -> String?
       def validate_error: () -> String?
+      def validate_error=: (String? value) -> String?
       def effect: () -> SpecCommandEffect?
+      def effect=: (SpecCommandEffect? value) -> SpecCommandEffect?
       def env: () -> String?
+      def env=: (String? value) -> String?
       def env_fallback: () -> Array[String]
+      def env_fallback=: (Array[String] value) -> Array[String]
       def deprecated_env: () -> Array[String]
+      def deprecated_env=: (Array[String] value) -> Array[String]
       def help_heading: () -> String?
+      def help_heading=: (String? value) -> String?
       def surface: () -> String?
+      def surface=: (String? value) -> String?
       def available_if: () -> Array[String]
+      def available_if=: (Array[String] value) -> Array[String]
       def display_order: () -> Integer?
+      def display_order=: (Integer? value) -> Integer?
       def complete: () -> SpecComplete?
+      def complete=: (SpecComplete? value) -> SpecComplete?
       def self.from_str: (String text) -> SpecArg
       def self.from: (String text) -> SpecArg
       def env_names: () -> Enumerator[String, Array[String]]

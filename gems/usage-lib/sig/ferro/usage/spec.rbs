@@ -5,46 +5,85 @@ module Ferro
   module Usage
     class Spec
       def name: () -> String
+      def name=: (String value) -> String
       def bin: () -> String
+      def bin=: (String value) -> String
       def cmd: () -> SpecCommand
+      def cmd=: (SpecCommand value) -> SpecCommand
       def version: () -> String?
+      def version=: (String? value) -> String?
       def long_version: () -> String?
+      def long_version=: (String? value) -> String?
       def usage: () -> String
+      def usage=: (String value) -> String
       def complete: () -> Hash[String, SpecComplete]
+      def complete=: (Hash[String, SpecComplete] value) -> Hash[String, SpecComplete]
       def views: () -> Hash[String, SpecView]
+      def views=: (Hash[String, SpecView] value) -> Hash[String, SpecView]
       def flagsets: () -> Hash[String, SpecFlagSet]
+      def flagsets=: (Hash[String, SpecFlagSet] value) -> Hash[String, SpecFlagSet]
       def sources: () -> Array[String]
+      def sources=: (Array[String] value) -> Array[String]
       def source_code_link_template: () -> String?
+      def source_code_link_template=: (String? value) -> String?
       def repository: () -> String?
+      def repository=: (String? value) -> String?
       def author: () -> String?
+      def author=: (String? value) -> String?
       def about: () -> String?
+      def about=: (String? value) -> String?
       def about_long: () -> String?
+      def about_long=: (String? value) -> String?
       def about_md: () -> String?
+      def about_md=: (String? value) -> String?
       def license: () -> String?
+      def license=: (String? value) -> String?
       def logo: () -> String?
+      def logo=: (String? value) -> String?
       def logo_style: () -> String?
+      def logo_style=: (String? value) -> String?
       def before_help: () -> String?
+      def before_help=: (String? value) -> String?
       def after_help: () -> String?
+      def after_help=: (String? value) -> String?
       def before_help_long: () -> String?
+      def before_help_long=: (String? value) -> String?
       def after_help_long: () -> String?
+      def after_help_long=: (String? value) -> String?
       def help_template: () -> String?
+      def help_template=: (String? value) -> String?
       def disable_help: () -> bool?
+      def disable_help=: (bool? value) -> bool?
       def min_usage_version: () -> String?
+      def min_usage_version=: (String? value) -> String?
       def examples: () -> Array[Spec::Cmd::SpecExample]
+      def examples=: (Array[Spec::Cmd::SpecExample] value) -> Array[Spec::Cmd::SpecExample]
       def outputs: () -> Array[SpecOutput]
+      def outputs=: (Array[SpecOutput] value) -> Array[SpecOutput]
       def select: () -> String?
+      def select=: (String? value) -> String?
       def exit_codes: () -> Array[SpecExitCode]
+      def exit_codes=: (Array[SpecExitCode] value) -> Array[SpecExitCode]
       def default_subcommand: () -> String?
+      def default_subcommand=: (String? value) -> String?
       def default_subcommand_flags: () -> bool
+      def default_subcommand_flags=: (bool value) -> bool
       def default_subcommand_flags_set: () -> bool
+      def default_subcommand_flags_set=: (bool value) -> bool
       def default_subcommand_on_empty: () -> bool
+      def default_subcommand_on_empty=: (bool value) -> bool
       def default_subcommand_on_empty_set: () -> bool
+      def default_subcommand_on_empty_set=: (bool value) -> bool
       def default_subcommand_help: () -> bool
+      def default_subcommand_help=: (bool value) -> bool
       def default_subcommand_help_set: () -> bool
+      def default_subcommand_help_set=: (bool value) -> bool
       def multicall: () -> bool
-      def multicall_set: () -> bool
+      def multicall=: (bool value) -> bool
       def unknown_flags: () -> UnknownFlags?
+      def unknown_flags=: (UnknownFlags? value) -> UnknownFlags?
       def unknown_env: () -> SpecUnknownEnv?
+      def unknown_env=: (SpecUnknownEnv? value) -> SpecUnknownEnv?
       def is_empty: () -> bool
       def completer: (SpecCommand cmd, SpecArg arg) -> SpecComplete?
       def for_view: (String id) -> Spec
@@ -59,8 +98,8 @@ module Ferro
       def self.is_false: (bool value) -> bool
       def to_s: () -> String
       def debug: () -> String
-      def dup: () -> self
-      def clone: (?freeze: bool?) -> self
+      include Model::Owned
+      def self.default: () -> instance
     end
   end
 end

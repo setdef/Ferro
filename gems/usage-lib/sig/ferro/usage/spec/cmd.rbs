@@ -4,64 +4,122 @@
 module Ferro
   module Usage
     class SpecCommand
-      include Model::Frozen
+      include Model::Owned
+      def self.default: () -> instance
       def full_cmd: () -> Array[String]
+      def full_cmd=: (Array[String] value) -> Array[String]
       def usage: () -> String
+      def usage=: (String value) -> String
       def subcommands: () -> Hash[String, SpecCommand]
+      def subcommands=: (Hash[String, SpecCommand] value) -> Hash[String, SpecCommand]
       def args: () -> Array[SpecArg]
+      def args=: (Array[SpecArg] value) -> Array[SpecArg]
       def clause: () -> SpecClause?
+      def clause=: (SpecClause? value) -> SpecClause?
       def flags: () -> Array[SpecFlag]
+      def flags=: (Array[SpecFlag] value) -> Array[SpecFlag]
       def mounts: () -> Array[SpecMount]
+      def mounts=: (Array[SpecMount] value) -> Array[SpecMount]
       def groups: () -> Array[SpecGroup]
+      def groups=: (Array[SpecGroup] value) -> Array[SpecGroup]
       def deprecated: () -> String?
+      def deprecated=: (String? value) -> String?
       def deprecated_warn_at: () -> String?
+      def deprecated_warn_at=: (String? value) -> String?
       def deprecated_remove_at: () -> String?
+      def deprecated_remove_at=: (String? value) -> String?
       def effect: () -> SpecCommandEffect?
+      def effect=: (SpecCommandEffect? value) -> SpecCommandEffect?
       def unknown_flags: () -> UnknownFlags?
+      def unknown_flags=: (UnknownFlags? value) -> UnknownFlags?
       def hide: () -> bool
+      def hide=: (bool value) -> bool
       def help_heading: () -> String?
+      def help_heading=: (String? value) -> String?
       def surface: () -> String?
+      def surface=: (String? value) -> String?
       def available_if: () -> Array[String]
+      def available_if=: (Array[String] value) -> Array[String]
       def display_order: () -> Integer?
+      def display_order=: (Integer? value) -> Integer?
       def mounted: () -> bool
+      def mounted=: (bool value) -> bool
       def flags_from_mount: () -> bool
+      def flags_from_mount=: (bool value) -> bool
       def subcommand_required: () -> bool
+      def subcommand_required=: (bool value) -> bool
       def subcommand_help_heading: () -> String?
+      def subcommand_help_heading=: (String? value) -> String?
       def subcommand_value_name: () -> String?
+      def subcommand_value_name=: (String? value) -> String?
       def next_line_help: () -> bool
+      def next_line_help=: (bool value) -> bool
       def flatten_help: () -> bool
+      def flatten_help=: (bool value) -> bool
       def term_width: () -> Integer?
+      def term_width=: (Integer? value) -> Integer?
       def max_term_width: () -> Integer?
+      def max_term_width=: (Integer? value) -> Integer?
       def external_subcommand: () -> bool
+      def external_subcommand=: (bool value) -> bool
       def arg_required_else_help: () -> bool
+      def arg_required_else_help=: (bool value) -> bool
       def disable_help_flag: () -> bool
+      def disable_help_flag=: (bool value) -> bool
       def disable_help_subcommand: () -> bool
+      def disable_help_subcommand=: (bool value) -> bool
       def disable_version_flag: () -> bool
+      def disable_version_flag=: (bool value) -> bool
       def dont_delimit_trailing_values: () -> bool
+      def dont_delimit_trailing_values=: (bool value) -> bool
       def args_override_self: () -> bool
+      def args_override_self=: (bool value) -> bool
       def subcommand_negates_reqs: () -> bool
+      def subcommand_negates_reqs=: (bool value) -> bool
       def args_conflicts_with_subcommands: () -> bool
+      def args_conflicts_with_subcommands=: (bool value) -> bool
       def subcommand_precedence_over_arg: () -> bool
+      def subcommand_precedence_over_arg=: (bool value) -> bool
       def allow_missing_positional: () -> bool
+      def allow_missing_positional=: (bool value) -> bool
       def restart_token: () -> String?
+      def restart_token=: (String? value) -> String?
       def help: () -> String?
+      def help=: (String? value) -> String?
       def help_long: () -> String?
+      def help_long=: (String? value) -> String?
       def help_md: () -> String?
+      def help_md=: (String? value) -> String?
       def name: () -> String
+      def name=: (String value) -> String
       def aliases: () -> Array[String]
+      def aliases=: (Array[String] value) -> Array[String]
       def hidden_aliases: () -> Array[String]
+      def hidden_aliases=: (Array[String] value) -> Array[String]
       def before_help: () -> String?
+      def before_help=: (String? value) -> String?
       def before_help_long: () -> String?
+      def before_help_long=: (String? value) -> String?
       def before_help_md: () -> String?
+      def before_help_md=: (String? value) -> String?
       def after_help: () -> String?
+      def after_help=: (String? value) -> String?
       def after_help_long: () -> String?
+      def after_help_long=: (String? value) -> String?
       def after_help_md: () -> String?
+      def after_help_md=: (String? value) -> String?
       def examples: () -> Array[Spec::Cmd::SpecExample]
+      def examples=: (Array[Spec::Cmd::SpecExample] value) -> Array[Spec::Cmd::SpecExample]
       def headings: () -> Array[Spec::Cmd::SpecHeading]
+      def headings=: (Array[Spec::Cmd::SpecHeading] value) -> Array[Spec::Cmd::SpecHeading]
       def outputs: () -> Array[SpecOutput]
+      def outputs=: (Array[SpecOutput] value) -> Array[SpecOutput]
       def select: () -> String?
+      def select=: (String? value) -> String?
       def exit_codes: () -> Array[SpecExitCode]
+      def exit_codes=: (Array[SpecExitCode] value) -> Array[SpecExitCode]
       def complete: () -> Hash[String, SpecComplete]
+      def complete=: (Hash[String, SpecComplete] value) -> Hash[String, SpecComplete]
       def debug: () -> String
       def all_subcommands: () -> Array[SpecCommand]
       def max_effect: () -> SpecCommandEffect?
@@ -73,17 +131,27 @@ module Ferro
       module Cmd
         SpecCommand: singleton(SpecCommand)
         class SpecExample
-          include Model::Frozen
+          include Model::Owned
+          def self.default: () -> instance
+          def self.new: (String code) -> instance
           def code: () -> String
-          def header: () -> String?
-          def help: () -> String?
-          def lang: () -> String
+          def code=: (String value) -> String
+          def header: () -> String? | (String header) -> self
+          def header=: (String? value) -> String?
+          def help: () -> String? | (String help) -> self
+          def help=: (String? value) -> String?
+          def lang: () -> String | (String lang) -> self
+          def lang=: (String value) -> String
           def debug: () -> String
         end
         class SpecHeading
-          include Model::Frozen
+          include Model::Owned
+          def self.default: () -> instance
+          def self.new: (String title, String help) -> instance
           def title: () -> String
+          def title=: (String value) -> String
           def help: () -> String
+          def help=: (String value) -> String
           def debug: () -> String
         end
       end

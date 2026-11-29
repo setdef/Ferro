@@ -4,15 +4,26 @@
 module Ferro
   module Usage
     class SpecOutput
-      include Model::Frozen
+      include Model::Owned
+      def self.default: () -> instance
+      def self.new: (String name) -> instance
       def name: () -> String
-      def media_type: () -> String?
-      def framing: () -> Framing
-      def help: () -> String?
-      def schema: () -> String?
+      def name=: (String value) -> String
+      def media_type: () -> String? | (String media_type) -> self
+      def media_type=: (String? value) -> String?
+      def framing: () -> Framing | (Framing framing) -> self
+      def framing=: (Framing value) -> Framing
+      def help: () -> String? | (String help) -> self
+      def help=: (String? value) -> String?
+      def schema: () -> String? | (String schema) -> self
+      def schema=: (String? value) -> String?
       def default: () -> bool
+      def default=: (bool value) -> bool
+      def default_output: () -> self
       def hide: () -> bool
+      def hide=: (bool value) -> bool
       def select: () -> String?
+      def select=: (String? value) -> String?
       def debug: () -> String
       def select_argv: (SpecCommand cmd) -> Selector?
     end

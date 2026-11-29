@@ -4,14 +4,22 @@
 module Ferro
   module Usage
     class SpecClause
-      include Model::Frozen
+      include Model::Owned
+      def self.default: () -> instance
       def name: () -> String
+      def name=: (String value) -> String
       def separator: () -> String?
+      def separator=: (String? value) -> String?
       def flags: () -> Array[SpecFlag]
+      def flags=: (Array[SpecFlag] value) -> Array[SpecFlag]
       def args: () -> Array[SpecArg]
+      def args=: (Array[SpecArg] value) -> Array[SpecArg]
       def help: () -> String?
+      def help=: (String? value) -> String?
       def help_long: () -> String?
+      def help_long=: (String? value) -> String?
       def usage: () -> String
+      def usage=: (String value) -> String
       def debug: () -> String
     end
 

@@ -4,9 +4,13 @@
 module Ferro
   module Usage
     class SpecUnknownEnv
-      include Model::Frozen
+      include Model::Owned
+      def self.default: () -> instance
+      def self.new: (String prefix) -> instance
       def prefix: () -> String
-      def allow: () -> Array[String]
+      def prefix=: (String value) -> String
+      def allow: () -> Array[String] | (String allow) -> self
+      def allow=: (Array[String] value) -> Array[String]
       def debug: () -> String
       def ==: (Object other) -> bool
       def unknown: (Spec spec, Array[String] names) -> Array[String]

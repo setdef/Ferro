@@ -25,6 +25,7 @@
 
 mod docs;
 mod failure;
+mod from_ruby;
 mod gvl;
 mod held;
 mod model;

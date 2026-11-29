@@ -18,15 +18,28 @@ module Ferro
     # declares it. Mirrors usage's +SpecExitCode+
     # (<tt>src/spec/exit_code.rs:29-34</tt>).
     class SpecExitCode
-      include Model::Frozen
+      include Model::Owned
+      private_class_method :allocate
 
       ##
-      # :attr_reader: code
+      # :singleton-method: default
+      # usage's +Default+ for +SpecExitCode+, a value of the caller's own
+      # (plan 026, decision 3).
+
+      ##
+      # :singleton-method: new
+      # :call-seq: new(code, help)
+      #
+      # usage's <tt>SpecExitCode::new</tt> (<tt>src/spec/exit_code.rs:37-42</tt>), a value
+      # of the caller's own (plan 026, decision 3).
+
+      ##
+      # :attr_accessor: code
       # Its Rust field <tt>SpecExitCode::code</tt>
       # (<tt>src/spec/exit_code.rs:32</tt>), an Integer.
 
       ##
-      # :attr_reader: help
+      # :attr_accessor: help
       # Its Rust field <tt>SpecExitCode::help</tt>
       # (<tt>src/spec/exit_code.rs:33</tt>), a String.
 

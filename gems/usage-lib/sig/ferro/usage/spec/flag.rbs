@@ -4,62 +4,118 @@
 module Ferro
   module Usage
     class SpecFlag
-      include Model::Frozen
+      include Model::Owned
+      def self.default: () -> instance
       def name: () -> String
+      def name=: (String value) -> String
       def usage: () -> String
+      def usage=: (String value) -> String
       def help: () -> String?
+      def help=: (String? value) -> String?
       def help_long: () -> String?
+      def help_long=: (String? value) -> String?
       def help_md: () -> String?
+      def help_md=: (String? value) -> String?
       def admonitions: () -> Array[SpecAdmonition]
+      def admonitions=: (Array[SpecAdmonition] value) -> Array[SpecAdmonition]
       def help_first_line: () -> String?
+      def help_first_line=: (String? value) -> String?
       def short: () -> Array[String]
+      def short=: (Array[String] value) -> Array[String]
       def hidden_short_aliases: () -> Array[String]
+      def hidden_short_aliases=: (Array[String] value) -> Array[String]
       def long: () -> Array[String]
+      def long=: (Array[String] value) -> Array[String]
       def hidden_aliases: () -> Array[String]
+      def hidden_aliases=: (Array[String] value) -> Array[String]
       def required: () -> bool
+      def required=: (bool value) -> bool
       def required_if: () -> Array[String]
+      def required_if=: (Array[String] value) -> Array[String]
       def required_if_eq: () -> Array[SpecRequiredIfEq]
+      def required_if_eq=: (Array[SpecRequiredIfEq] value) -> Array[SpecRequiredIfEq]
       def required_if_eq_all: () -> Array[SpecRequiredIfEq]
+      def required_if_eq_all=: (Array[SpecRequiredIfEq] value) -> Array[SpecRequiredIfEq]
       def required_unless: () -> Array[String]
+      def required_unless=: (Array[String] value) -> Array[String]
       def required_unless_all: () -> Array[String]
+      def required_unless_all=: (Array[String] value) -> Array[String]
       def deprecated: () -> String?
+      def deprecated=: (String? value) -> String?
       def deprecated_warn_at: () -> String?
+      def deprecated_warn_at=: (String? value) -> String?
       def deprecated_remove_at: () -> String?
+      def deprecated_remove_at=: (String? value) -> String?
       def var: () -> bool
+      def var=: (bool value) -> bool
       def var_min: () -> Integer?
+      def var_min=: (Integer? value) -> Integer?
       def var_max: () -> Integer?
+      def var_max=: (Integer? value) -> Integer?
       def hide: () -> bool
+      def hide=: (bool value) -> bool
       def hide_default_value: () -> bool
+      def hide_default_value=: (bool value) -> bool
       def hide_env: () -> bool
+      def hide_env=: (bool value) -> bool
       def hide_env_values: () -> bool
+      def hide_env_values=: (bool value) -> bool
       def hide_possible_values: () -> bool
+      def hide_possible_values=: (bool value) -> bool
       def hide_short_help: () -> bool
+      def hide_short_help=: (bool value) -> bool
       def hide_long_help: () -> bool
+      def hide_long_help=: (bool value) -> bool
       def global: () -> bool
+      def global=: (bool value) -> bool
       def count: () -> bool
+      def count=: (bool value) -> bool
       def arg: () -> SpecArg?
+      def arg=: (SpecArg? value) -> SpecArg?
       def default: () -> Array[String]
+      def default=: (Array[String] value) -> Array[String]
       def negate: () -> String?
+      def negate=: (String? value) -> String?
       def overrides: () -> Array[String]
+      def overrides=: (Array[String] value) -> Array[String]
       def conflicts: () -> Array[String]
+      def conflicts=: (Array[String] value) -> Array[String]
       def requires: () -> Array[String]
+      def requires=: (Array[String] value) -> Array[String]
       def requires_if: () -> Array[SpecRequiresIf]
+      def requires_if=: (Array[SpecRequiresIf] value) -> Array[SpecRequiresIf]
       def default_if: () -> Array[SpecDefaultIf]
+      def default_if=: (Array[SpecDefaultIf] value) -> Array[SpecDefaultIf]
       def exclusive: () -> bool
+      def exclusive=: (bool value) -> bool
       def require_equals: () -> bool
+      def require_equals=: (bool value) -> bool
       def value_optional: () -> bool
+      def value_optional=: (bool value) -> bool
       def bool_value: () -> bool
+      def bool_value=: (bool value) -> bool
       def default_missing: () -> String?
+      def default_missing=: (String? value) -> String?
       def effect: () -> SpecCommandEffect?
+      def effect=: (SpecCommandEffect? value) -> SpecCommandEffect?
       def env: () -> String?
+      def env=: (String? value) -> String?
       def env_fallback: () -> Array[String]
+      def env_fallback=: (Array[String] value) -> Array[String]
       def deprecated_env: () -> Array[String]
+      def deprecated_env=: (Array[String] value) -> Array[String]
       def help_heading: () -> String?
+      def help_heading=: (String? value) -> String?
       def surface: () -> String?
+      def surface=: (String? value) -> String?
       def available_if: () -> Array[String]
+      def available_if=: (Array[String] value) -> Array[String]
       def display_order: () -> Integer?
+      def display_order=: (Integer? value) -> Integer?
       def action: () -> SpecFlagAction
+      def action=: (SpecFlagAction value) -> SpecFlagAction
       def builtin: () -> bool
+      def builtin=: (bool value) -> bool
       def self.from_str: (String text) -> SpecFlag
       def env_names: () -> Enumerator[String, Array[String]]
       def allow_hyphen_values: () -> bool

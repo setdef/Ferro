@@ -49,6 +49,18 @@ class TestReadme < Minitest::Test
     assert_equal "--jsn", error.downcast_ref(U::Error::UsageErr::InvalidFlag).token
   end
 
+  def test_the_change_example
+    spec = spec(%(bin "mycli"))
+    spec.about = "Does things"
+    cmd = spec.cmd.dup
+    cmd.help = "Does things"
+    spec.cmd = cmd
+
+    assert_equal "Does things", spec.cmd.help
+    assert_raises(FrozenError) { spec.cmd.help = "lost" }
+    assert_includes README, %(  spec.cmd.help = "lost" # raises FrozenError)
+  end
+
   def test_the_spec_example
     error = assert_raises(U::Error::UsageErr::KdlError) { U::Spec.from_str("flag {") }
 

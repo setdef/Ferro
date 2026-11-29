@@ -28,10 +28,16 @@ module Ferro
     # Error::UsageErr, such as Error::UsageErr::KdlError for text that is
     # not KDL.
     #
-    # A spec is frozen and shareable between Ractors: usage's +Spec+ is
-    # +Send+ and +Sync+, and nothing here changes one (plan 025, decision
-    # 4). +dup+ and +clone+ answer the spec itself. #to_s writes it back as
-    # KDL.
+    # A spec Spec.from_str or another reader answers is the caller's own,
+    # as Rust returns an owned value, and changes as Rust code changes one
+    # (plan 026, decision 1). Each field has a writer, such as +name=+,
+    # which stores a copy of what it is given. Each reader answers a frozen
+    # copy of the field, so changing what it answers raises +FrozenError+
+    # where it would otherwise change a copy the spec does not hold: copy a
+    # nested value with +dup+, as Rust's +Clone+, change the copy, and write
+    # it back. A frozen spec is shareable between Ractors, as usage's +Spec+
+    # is +Send+ and +Sync+; an unfrozen one reaches another Ractor as a
+    # copy. #to_s writes it back as KDL.
     #
     # Rust's module <tt>usage::spec</tt> and this class have one Ruby name,
     # so the class also holds that module's items.
@@ -46,228 +52,235 @@ module Ferro
     #     arg "<file>"
     #   KDL
     #   spec.to_s # => "name mycli\nbin mycli\nflag \"-v --verbose\"\narg <file>\n"
+    #
+    #   cmd = spec.cmd.dup
+    #   cmd.help = "Prints a file"
+    #   spec.cmd = cmd
+    #   spec.cmd.help # => "Prints a file"
     class Spec
+      include Model::Owned
+      private_class_method :new, :allocate
+
       ##
-      # :attr_reader: name
+      # :singleton-method: default
+      # usage's +Default+ for +Spec+, a value of the caller's own
+      # (plan 026, decision 3).
+
+      ##
+      # :attr_accessor: name
       # Its Rust field <tt>Spec::name</tt> (<tt>src/spec/mod.rs:51</tt>), a
       # String.
 
       ##
-      # :attr_reader: bin
+      # :attr_accessor: bin
       # Its Rust field <tt>Spec::bin</tt> (<tt>src/spec/mod.rs:52</tt>), a
       # String.
 
       ##
-      # :attr_reader: cmd
+      # :attr_accessor: cmd
       # Its Rust field <tt>Spec::cmd</tt> (<tt>src/spec/mod.rs:53</tt>), a
       # #SpecCommand.
 
       ##
-      # :attr_reader: version
+      # :attr_accessor: version
       # Its Rust field <tt>Spec::version</tt> (<tt>src/spec/mod.rs:56</tt>), a
       # String, or +nil+.
 
       ##
-      # :attr_reader: long_version
+      # :attr_accessor: long_version
       # Its Rust field <tt>Spec::long_version</tt>
       # (<tt>src/spec/mod.rs:58</tt>), a String, or +nil+.
 
       ##
-      # :attr_reader: usage
+      # :attr_accessor: usage
       # Its Rust field <tt>Spec::usage</tt> (<tt>src/spec/mod.rs:59</tt>), a
       # String.
 
       ##
-      # :attr_reader: complete
+      # :attr_accessor: complete
       # Its Rust field <tt>Spec::complete</tt> (<tt>src/spec/mod.rs:60</tt>),
       # a Hash of String names to #SpecComplete values.
 
       ##
-      # :attr_reader: views
+      # :attr_accessor: views
       # Named executable surfaces promoted from commands in this canonical
       # spec. Its Rust field <tt>Spec::views</tt>
       # (<tt>src/spec/mod.rs:63</tt>), a Hash of String names to #SpecView
       # values.
 
       ##
-      # :attr_reader: flagsets
+      # :attr_accessor: flagsets
       # Reusable flag declarations, by name. Its Rust field
       # <tt>Spec::flagsets</tt> (<tt>src/spec/mod.rs:70</tt>), a Hash of
       # String names to #SpecFlagSet values.
 
       ##
-      # :attr_reader: sources
+      # :attr_accessor: sources
       # Every file this spec was read from: its own path, each +include+, and
       # external output schema files, recursively. Its Rust field
       # <tt>Spec::sources</tt> (<tt>src/spec/mod.rs:80</tt>), an Array of
       # Strings, paths.
 
       ##
-      # :attr_reader: source_code_link_template
+      # :attr_accessor: source_code_link_template
       # Its Rust field <tt>Spec::source_code_link_template</tt>
       # (<tt>src/spec/mod.rs:83</tt>), a String, or +nil+.
 
       ##
-      # :attr_reader: repository
+      # :attr_accessor: repository
       # Where the CLI's source lives, e.g. Its Rust field
       # <tt>Spec::repository</tt> (<tt>src/spec/mod.rs:91</tt>), a String, or
       # +nil+.
 
       ##
-      # :attr_reader: author
+      # :attr_accessor: author
       # Its Rust field <tt>Spec::author</tt> (<tt>src/spec/mod.rs:93</tt>), a
       # String, or +nil+.
 
       ##
-      # :attr_reader: about
+      # :attr_accessor: about
       # Its Rust field <tt>Spec::about</tt> (<tt>src/spec/mod.rs:95</tt>), a
       # String, or +nil+.
 
       ##
-      # :attr_reader: about_long
+      # :attr_accessor: about_long
       # Its Rust field <tt>Spec::about_long</tt>
       # (<tt>src/spec/mod.rs:97</tt>), a String, or +nil+.
 
       ##
-      # :attr_reader: about_md
+      # :attr_accessor: about_md
       # Its Rust field <tt>Spec::about_md</tt> (<tt>src/spec/mod.rs:99</tt>),
       # a String, or +nil+.
 
       ##
-      # :attr_reader: license
+      # :attr_accessor: license
       # Its Rust field <tt>Spec::license</tt> (<tt>src/spec/mod.rs:101</tt>),
       # a String, or +nil+.
 
       ##
-      # :attr_reader: logo
+      # :attr_accessor: logo
       # Art printed on the program's own help page, as the author wrote it.
       # Its Rust field <tt>Spec::logo</tt> (<tt>src/spec/mod.rs:111</tt>), a
       # String, or +nil+.
 
       ##
-      # :attr_reader: logo_style
+      # :attr_accessor: logo_style
       # How +Self::logo+ is coloured, from the +help_template+ style
       # vocabulary. Its Rust field <tt>Spec::logo_style</tt>
       # (<tt>src/spec/mod.rs:118</tt>), a String, or +nil+.
 
       ##
-      # :attr_reader: before_help
+      # :attr_accessor: before_help
       # Its Rust field <tt>Spec::before_help</tt>
       # (<tt>src/spec/mod.rs:120</tt>), a String, or +nil+.
 
       ##
-      # :attr_reader: after_help
+      # :attr_accessor: after_help
       # Its Rust field <tt>Spec::after_help</tt>
       # (<tt>src/spec/mod.rs:122</tt>), a String, or +nil+.
 
       ##
-      # :attr_reader: before_help_long
+      # :attr_accessor: before_help_long
       # Its Rust field <tt>Spec::before_help_long</tt>
       # (<tt>src/spec/mod.rs:124</tt>), a String, or +nil+.
 
       ##
-      # :attr_reader: after_help_long
+      # :attr_accessor: after_help_long
       # Its Rust field <tt>Spec::after_help_long</tt>
       # (<tt>src/spec/mod.rs:126</tt>), a String, or +nil+.
 
       ##
-      # :attr_reader: help_template
+      # :attr_accessor: help_template
       # How every page in this CLI is laid out, as named sections. Its Rust
       # field <tt>Spec::help_template</tt> (<tt>src/spec/mod.rs:137</tt>), a
       # String, or +nil+.
 
       ##
-      # :attr_reader: disable_help
+      # :attr_accessor: disable_help
       # Its Rust field <tt>Spec::disable_help</tt>
       # (<tt>src/spec/mod.rs:139</tt>), +true+ or +false+, or +nil+.
 
       ##
-      # :attr_reader: min_usage_version
+      # :attr_accessor: min_usage_version
       # Its Rust field <tt>Spec::min_usage_version</tt>
       # (<tt>src/spec/mod.rs:141</tt>), a String, or +nil+.
 
       ##
-      # :attr_reader: examples
+      # :attr_accessor: examples
       # Its Rust field <tt>Spec::examples</tt> (<tt>src/spec/mod.rs:143</tt>),
       # an Array of #Spec::Cmd::SpecExample values.
 
       ##
-      # :attr_reader: outputs
+      # :attr_accessor: outputs
       # CLI-wide outputs, inherited by every command that does not say
       # otherwise. Its Rust field <tt>Spec::outputs</tt>
       # (<tt>src/spec/mod.rs:146</tt>), an Array of #SpecOutput values.
 
       ##
-      # :attr_reader: select
+      # :attr_accessor: select
       # The CLI-wide flag whose value picks among +Self::outputs+. Its Rust
       # field <tt>Spec::select</tt> (<tt>src/spec/mod.rs:149</tt>), a String,
       # or +nil+.
 
       ##
-      # :attr_reader: exit_codes
+      # :attr_accessor: exit_codes
       # CLI-wide exit codes, refined per command rather than replaced. Its
       # Rust field <tt>Spec::exit_codes</tt> (<tt>src/spec/mod.rs:152</tt>),
       # an Array of #SpecExitCode values.
 
       ##
-      # :attr_reader: default_subcommand
+      # :attr_accessor: default_subcommand
       # Default subcommand to use when first non-flag argument is not a known
       # subcommand. Its Rust field <tt>Spec::default_subcommand</tt>
       # (<tt>src/spec/mod.rs:156</tt>), a String, or +nil+.
 
       ##
-      # :attr_reader: default_subcommand_flags
+      # :attr_accessor: default_subcommand_flags
       # Opt in to routing flags of the default command before its first
       # positional. Its Rust field <tt>Spec::default_subcommand_flags</tt>
       # (<tt>src/spec/mod.rs:159</tt>), +true+ or +false+.
 
       ##
-      # :attr_reader: default_subcommand_flags_set
+      # :attr_accessor: default_subcommand_flags_set
       # Its Rust field <tt>Spec::default_subcommand_flags_set</tt>
       # (<tt>src/spec/mod.rs:161</tt>), +true+ or +false+.
 
       ##
-      # :attr_reader: default_subcommand_on_empty
+      # :attr_accessor: default_subcommand_on_empty
       # Opt in to selecting the default subcommand for empty successful input.
       # Its Rust field <tt>Spec::default_subcommand_on_empty</tt>
       # (<tt>src/spec/mod.rs:164</tt>), +true+ or +false+.
 
       ##
-      # :attr_reader: default_subcommand_on_empty_set
+      # :attr_accessor: default_subcommand_on_empty_set
       # Its Rust field <tt>Spec::default_subcommand_on_empty_set</tt>
       # (<tt>src/spec/mod.rs:166</tt>), +true+ or +false+.
 
       ##
-      # :attr_reader: default_subcommand_help
+      # :attr_accessor: default_subcommand_help
       # Opt in to appending the default command's help page after the root
       # page. Its Rust field <tt>Spec::default_subcommand_help</tt>
       # (<tt>src/spec/mod.rs:169</tt>), +true+ or +false+.
 
       ##
-      # :attr_reader: default_subcommand_help_set
+      # :attr_accessor: default_subcommand_help_set
       # Its Rust field <tt>Spec::default_subcommand_help_set</tt>
       # (<tt>src/spec/mod.rs:171</tt>), +true+ or +false+.
 
       ##
-      # :attr_reader: multicall
+      # :attr_accessor: multicall
       # Whether argv0's basename selects a subcommand (busybox-style applets).
       # Its Rust field <tt>Spec::multicall</tt>
       # (<tt>src/spec/mod.rs:179</tt>), +true+ or +false+.
 
       ##
-      # :attr_reader: multicall_set
-      # Whether the source explicitly declared +Self::multicall+. Its Rust
-      # field <tt>Spec::multicall_set</tt> (<tt>src/spec/mod.rs:186</tt>),
-      # +true+ or +false+.
-
-      ##
-      # :attr_reader: unknown_flags
+      # :attr_accessor: unknown_flags
       # What to do with a flag-like token that names no declared flag, for the
       # whole CLI. Its Rust field <tt>Spec::unknown_flags</tt>
       # (<tt>src/spec/mod.rs:189</tt>), an #UnknownFlags, or +nil+.
 
       ##
-      # :attr_reader: unknown_env
+      # :attr_accessor: unknown_env
       # Refuse environment variables under a prefix that nothing in the spec
       # declares. Its Rust field <tt>Spec::unknown_env</tt>
       # (<tt>src/spec/mod.rs:193</tt>), a #SpecUnknownEnv, or +nil+.
@@ -401,19 +414,6 @@ module Ferro
       # <tt>impl Display for Spec</tt> (<tt>src/spec/mod.rs:1281-1643</tt>).
       def to_s
         Native.spec_to_s(self)
-      end
-
-      # The spec itself: it is frozen, and a copy could not be told from it.
-      def dup
-        self
-      end
-
-      # The spec itself; <tt>freeze: false</tt> raises +ArgumentError+,
-      # since the spec cannot be unfrozen.
-      def clone(freeze: nil)
-        raise ArgumentError, "can't unfreeze #{self.class}" if freeze == false
-
-        self
       end
     end
 
