@@ -174,8 +174,9 @@ checks a prerelease's ABI and refuses to load such a gem built for
 another, except on Windows, so the gem is offered to prereleases it was
 not built for. A released version's precompiled gems are built from its tag's
 sources by the tooling of the commit that runs the build. The Platform
-gems workflow builds ferro-url's and keeps them as artifacts; it
-publishes nothing.
+gems workflow builds ferro-url's and ferro-usage-lib's, on macOS, on
+Linux for x86-64 and ARM64, and on Windows, and keeps them as
+artifacts; it publishes nothing.
 
 Ruby owns each gem's public API, with RDoc and RBS; the native layer
 defines the wrapped types and private methods that reach the crate, since
