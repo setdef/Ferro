@@ -427,6 +427,11 @@ module Ferro
         # The value of a Bool, else +nil+. Mirrors
         # <tt>ParseValue::try_as_bool</tt>, and +try_as_bool_ref+, the same
         # without Rust's borrow.
+        #
+        # +try_as_bool_mut+ (<tt>src/parse.rs:548</tt>) is impossible to bind: it
+        # answers +&mut+ into the variant's payload, and Ruby holds every
+        # variant as a value that does not change, so a mutable reference
+        # has nothing to point at. Store a new variant instead.
         def try_as_bool
           @value if is_a?(Bool)
         end
@@ -434,6 +439,11 @@ module Ferro
 
         # The value of a String, else +nil+. Mirrors +try_as_string+ and
         # +try_as_string_ref+.
+        #
+        # +try_as_string_mut+ (<tt>src/parse.rs:569</tt>) is impossible to bind: it
+        # answers +&mut+ into the variant's payload, and Ruby holds every
+        # variant as a value that does not change, so a mutable reference
+        # has nothing to point at. Store a new variant instead.
         def try_as_string
           @value if is_a?(ParseValue::String)
         end
@@ -441,6 +451,11 @@ module Ferro
 
         # The values of a MultiBool, else +nil+. Mirrors
         # +try_as_multi_bool+ and +try_as_multi_bool_ref+.
+        #
+        # +try_as_multi_bool_mut+ (<tt>src/parse.rs:590</tt>) is impossible to bind: it
+        # answers +&mut+ into the variant's payload, and Ruby holds every
+        # variant as a value that does not change, so a mutable reference
+        # has nothing to point at. Store a new variant instead.
         def try_as_multi_bool
           @value if is_a?(MultiBool)
         end
@@ -448,6 +463,11 @@ module Ferro
 
         # The values of a MultiString, else +nil+. Mirrors
         # +try_as_multi_string+ and +try_as_multi_string_ref+.
+        #
+        # +try_as_multi_string_mut+ (<tt>src/parse.rs:611</tt>) is impossible to bind: it
+        # answers +&mut+ into the variant's payload, and Ruby holds every
+        # variant as a value that does not change, so a mutable reference
+        # has nothing to point at. Store a new variant instead.
         def try_as_multi_string
           @value if is_a?(MultiString)
         end
