@@ -185,9 +185,10 @@ class TestPrePushHook < Minitest::Test
 
   # The calls a push that runs the gate makes: setup, which is bin/setup's
   # two lines with --gate, then the gate through mise, which runs the
-  # stand-in that logs it.
-  private def gate
-    command = LINUX ? "xvfb-run --auto-servernum bundle exec rake" : "bundle exec rake"
+  # stand-in that logs it, for what changed since +base+, the commit the
+  # push replaces (plan 030), or for everything with none.
+  private def gate(base = "")
+    command = "#{LINUX ? 'xvfb-run --auto-servernum bundle exec rake' : 'bundle exec rake'} gate:affected[#{base}]"
     [*setup_calls, "mise x -- #{'bin/linux-env ' if LINUX}#{command}", command]
   end
 
@@ -196,12 +197,14 @@ class TestPrePushHook < Minitest::Test
   end
 
   # What the run on Ruby 4.0 calls, in its own checkout: it trusts both
-  # mise files, sets up, and runs the tests that leave the desktop alone.
-  private def ruby40(windows: false)
+  # mise files, sets up, and runs the tests that leave the desktop alone,
+  # for what changed since +base+, as the gate does.
+  private def ruby40(windows: false, base: "")
+    tests = "bundle exec rake test:affected[#{base}]"
     command = if windows
-      "mise x -- ruby bin/windows-env bundle exec rake test"
+      "mise x -- ruby bin/windows-env #{tests}"
     else
-      "mise x -- #{'bin/linux-env ' if LINUX}bundle exec rake test"
+      "mise x -- #{'bin/linux-env ' if LINUX}#{tests}"
     end
     [
       "mise trust -q mise.toml",
@@ -209,7 +212,7 @@ class TestPrePushHook < Minitest::Test
       "mise x -- ruby tasks/setup.rb --gate",
       "setup --gate",
       command,
-      windows ? "windows-env bundle exec rake test" : "bundle exec rake test",
+      windows ? "windows-env #{tests}" : tests,
 ]
   end
 
@@ -269,12 +272,52 @@ class TestPrePushHook < Minitest::Test
   end
 
   # Nothing activates mise where the hook runs from a fresh checkout, so
-  # the gate runs with the tools mise.toml pins through mise x.
+  # the gate runs with the tools mise.toml pins through mise x. It runs
+  # CI's command with the tasks the hook chooses.
   def test_the_hook_runs_the_gate_as_ci_runs_it_on_linux_and_elsewhere_with_mise_s_tools
     hook = File.read(HOOK)
 
-    assert_includes hook, "      mise x -- bin/linux-env #{ci_step('Run the gate under X11')} ;;\n"
-    assert_includes hook, "    *) mise x -- #{ci_step('Run the gate')} ;;\n"
+    assert_includes hook, "      mise x -- bin/linux-env #{ci_step('Run the gate under X11')} \"$@\" ;;\n"
+    assert_includes hook, "    *) mise x -- #{ci_step('Run the gate')} \"$@\" ;;\n"
+  end
+
+  # The gate diffs the push against the commit it replaces on the remote,
+  # which git's ref line gives, and checks what that diff can affect.
+  def test_the_gate_and_the_run_on_ruby_4_0_check_what_changed_since_the_commit_the_push_replaces
+    second = commit("two")
+    output, status = push("refs/heads/trunk #{second} refs/heads/trunk #{@first}")
+
+    assert_predicate status, :success?, output
+    assert_equal gate(@first), calls
+    assert_equal ruby40(base: @first), ruby40_calls
+  end
+
+  def test_branches_that_replace_one_commit_share_it_as_the_base
+    second = commit("two")
+    output, status = push("refs/heads/trunk #{second} refs/heads/trunk #{@first}", "HEAD #{second} refs/heads/other #{@first}")
+
+    assert_predicate status, :success?, output
+    assert_equal gate(@first), calls
+  end
+
+  # With no one commit to diff against, the gate gets no base and runs
+  # every check: a new branch replaces none, and branches that replace
+  # different commits have no one base.
+  def test_a_new_branch_or_branches_that_replace_different_commits_run_every_check
+    second = commit("two")
+    third = commit("three")
+    [
+      ["refs/heads/trunk #{third} refs/heads/trunk #{ZERO}"],
+      ["refs/heads/trunk #{third} refs/heads/trunk #{@first}", "refs/heads/other #{third} refs/heads/other #{second}"],
+      ["refs/heads/trunk #{third} refs/heads/trunk #{@first}", "refs/heads/other #{third} refs/heads/other #{ZERO}"],
+    ].each do |refs|
+      output, status = push(*refs)
+
+      assert_predicate status, :success?, output
+      assert_equal gate, calls, refs.inspect
+      assert_equal ruby40, ruby40_calls, refs.inspect
+      File.delete(File.join(@bin, "log"))
+    end
   end
 
   # Windows sets OS for every process, and MSYS2's bash passes it on. There
@@ -290,7 +333,9 @@ class TestPrePushHook < Minitest::Test
     output, status = push("refs/heads/trunk #{head} refs/heads/trunk #{@first}", extra: { "OS" => "Windows_NT" })
 
     assert_predicate status, :success?, output
-    assert_equal [*setup_calls, "mise x -- ruby bin/windows-env bundle exec rake", "windows-env bundle exec rake"], calls
+    command = "bundle exec rake gate:affected[#{@first}]"
+
+    assert_equal [*setup_calls, "mise x -- ruby bin/windows-env #{command}", "windows-env #{command}"], calls
     step = ci_env("Run the gate")
 
     assert_equal step.fetch("A"), gate_env["A"]
@@ -339,7 +384,7 @@ class TestPrePushHook < Minitest::Test
     output, status = push("refs/heads/trunk #{head} refs/heads/trunk #{@first}", extra: { "OS" => "Windows_NT" })
 
     assert_predicate status, :success?, output
-    assert_equal ruby40(windows: true), ruby40_calls
+    assert_equal ruby40(windows: true, base: @first), ruby40_calls
     assert_equal ci_env("Run the gate").fetch("A"), gate_env("envruby40")["A"]
   end
 

@@ -65,7 +65,9 @@ gate ran would be pushed unchecked. Make no commit in a worktree while its
 push runs.
 
 The pre-push hook (`.githooks/pre-push`, which `bin/setup` installs) runs
-the gate, `bundle exec rake`, on that commit. It refuses the push while
+the gate on that commit, cut to the gems the push changes since the
+commit it replaces on `trunk` (`rake gate:affected`, plan 030), or every
+check when the push changes the tooling. It refuses the push while
 anything is uncommitted or untracked, since the gate would test it. The
 gate passes with zero errors and zero warnings, or nothing is pushed: fix
 the cause, commit, and push again. Never pass `--no-verify`. If a gemspec,

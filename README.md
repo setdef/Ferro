@@ -283,7 +283,8 @@ mise x -- ruby tasks/setup.rb
 first run installs Ruby, Rust, and Python, and takes minutes. Setup
 installs the toolchains `mise.toml` pins, the
 [REUSE tool](https://reuse.software), the bundle, and a git hook that
-sets the checkout up and runs every check on a commit before you push it.
+sets the checkout up and, before you push a commit, runs every check the
+commit can affect.
 On Debian or Ubuntu, `bin/linux-env` brings the packages CI installs
 without root, and runs a command with them; the hook runs the checks
 through it. On Windows, `bin/windows-env` sets what Rust needs to build

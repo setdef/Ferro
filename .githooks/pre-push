@@ -2,8 +2,12 @@
 # SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# Runs the gate, bundle exec rake, before a push that changes a branch, so
-# a commit that would turn CI red stops here. tasks/setup.rb, which a
+# Runs the gate before a push that changes a branch, so a commit that
+# would turn CI red stops here. It runs the gate's checks for what the
+# push changes since the commit it replaces on the remote, rake
+# gate:affected, which runs every check when the push changes the
+# tooling or anything else every gem's checks share (plan 030); CI runs
+# every check after the push. tasks/setup.rb, which a
 # person runs as bin/setup, writes a stub into the clone's hooks folder
 # that runs this file. git passes the remote's name and URL as arguments
 # and one line for each ref on standard input.
@@ -34,7 +38,11 @@ zero=0000000000000000000000000000000000000000
 head=$(git rev-parse HEAD) || exit 1
 gate=no
 gated=
-while read -r local_ref local_sha remote_ref _remote_sha; do
+# The commit the push replaces on the remote, which the gate diffs against.
+# A new branch replaces none, and branches that replace different commits
+# have no one base, so then the gate gets none and runs every check.
+base=
+while read -r local_ref local_sha remote_ref remote_sha; do
   # Only a branch that moves needs the gate: not a tag, and not a deletion.
   case "$remote_ref" in
     refs/heads/*) ;;
@@ -46,11 +54,17 @@ while read -r local_ref local_sha remote_ref _remote_sha; do
     echo "pre-push: the gate tests the working tree, so check out the commit you push." >&2
     exit 1
   fi
+  if [ "$gate" = no ]; then
+    base=$remote_sha
+  elif [ "$base" != "$remote_sha" ]; then
+    base=$zero
+  fi
   gate=yes
   gated="$gated$local_ref $local_sha
 "
 done
 [ "$gate" = yes ] || exit 0
+[ "$base" = "$zero" ] && base=
 
 if ! git diff --quiet HEAD --; then
   echo "pre-push: the working tree has uncommitted changes, which the gate would test in place of" >&2
@@ -86,7 +100,7 @@ mkdir -p tmp || exit 1
 }
 
 # Nothing need have activated mise, so the gate runs with the tools it
-# pins through mise x.
+# pins through mise x. run_gate's arguments are rake's: the tasks to run.
 #
 # Windows sets OS for every process, and the sh git runs this with passes
 # it on. bin/windows-env sets what CI's earlier steps set for Rust and
@@ -97,7 +111,7 @@ run_gate() {
   if [ "${OS:-}" = Windows_NT ]; then
     A=--verbose
     export A
-    mise x -- ruby bin/windows-env bundle exec rake
+    mise x -- ruby bin/windows-env bundle exec rake "$@"
     return
   fi
   case "$(uname -s)" in
@@ -106,15 +120,16 @@ run_gate() {
       # it, and the tests would then write the desktop's own clipboard.
       unset WAYLAND_DISPLAY
       # bin/linux-env brings ci.yml's packages where they are missing.
-      mise x -- bin/linux-env xvfb-run --auto-servernum bundle exec rake ;;
-    *) mise x -- bundle exec rake ;;
+      mise x -- bin/linux-env xvfb-run --auto-servernum bundle exec rake "$@" ;;
+    *) mise x -- bundle exec rake "$@" ;;
   esac
 }
 
 # Ferro supports Ruby 4.0 as well as the 4.1 the gate runs on, and only CI
 # ran 4.0, after the push, so tests that assumed 4.1 reached trunk. Beside
-# the gate the hook runs the tests that leave the desktop alone (rake test)
-# on Ruby 4.0, with mise.ruby40.toml laid over mise.toml by MISE_ENV=ruby40.
+# the gate the hook runs the tests that leave the desktop alone (rake test,
+# cut as the gate is to what the push changes: rake test:affected) on Ruby
+# 4.0, with mise.ruby40.toml laid over mise.toml by MISE_ENV=ruby40.
 # The two Rubies compile each gem's extension into the gem's own lib folder,
 # and into the target folder, so one checkout cannot hold both builds:
 # the run on 4.0 has a checkout of its own, tmp/ruby-4.0, at the same
@@ -144,14 +159,14 @@ run_ruby40() {
   if [ "${OS:-}" = Windows_NT ]; then
     A=--verbose
     export A
-    mise x -- ruby bin/windows-env bundle exec rake test
+    mise x -- ruby bin/windows-env bundle exec rake "test:affected[$base]"
     return
   fi
   case "$(uname -s)" in
     Linux)
       unset WAYLAND_DISPLAY
-      mise x -- bin/linux-env bundle exec rake test ;;
-    *) mise x -- bundle exec rake test ;;
+      mise x -- bin/linux-env bundle exec rake "test:affected[$base]" ;;
+    *) mise x -- bundle exec rake "test:affected[$base]" ;;
   esac
 }
 
@@ -162,7 +177,7 @@ run_ruby40() {
 mkdir -p tmp || exit 1
 run_ruby40 > "$ruby40_log" 2>&1 &
 ruby40_pid=$!
-run_gate
+run_gate "gate:affected[$base]"
 gate_status=$?
 wait "$ruby40_pid"
 ruby40_status=$?
