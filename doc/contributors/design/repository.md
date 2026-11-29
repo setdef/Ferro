@@ -157,8 +157,9 @@ carries and the source gem does not ship, such as ICU4X's Unicode-3.0,
 from that crate's own license file ([plan 019](../plan/019.md)), and
 `LICENSE-DEPENDENCIES.md`, named as Nokogiri's precompiled gems name
 theirs, which lists every crate the extension links for that platform
-(from `cargo metadata --filter-platform`, less proc macros and build
-dependencies) with its license, authors, and repository, the copyright
+(from `cargo metadata --filter-platform`, narrowed to what
+`cargo tree --edges normal` prints for the platform, less proc macros
+and build dependencies) with its license, authors, and repository, the copyright
 lines of its license files, and its NOTICE files, quoted from its
 package and never supplied: MIT, BSD, and Apache-2.0 ask that these
 travel with a binary. Each

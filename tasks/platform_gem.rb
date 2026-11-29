@@ -261,21 +261,45 @@ class PlatformGem
   private_class_method :notice_section
 
   # <tt>cargo metadata</tt>, parsed, for the crate in +dir+, from its
-  # lockfile and the crates Cargo has already downloaded. It covers the
-  # platform the extension is built for (CARGO_BUILD_TARGET, else the
-  # host's), since the extension links no other platform's crates. Cargo
-  # downloads only the crates a build compiles, so without that its
-  # metadata asks for crates only another platform builds (a Windows-only
-  # dependency, on a runner with an empty registry cache) and fails
-  # offline.
+  # lockfile and the crates Cargo has already downloaded, narrowed to the
+  # crates the build compiles. It covers the platform the extension is built
+  # for (CARGO_BUILD_TARGET, else the host's), since the extension links no
+  # other platform's crates. Cargo downloads only the crates a build
+  # compiles, so without that its metadata asks for crates only another
+  # platform builds (a Windows-only dependency, on a runner with an empty
+  # registry cache) and fails offline.
+  #
+  # The metadata alone overstates what is linked: its graph keeps a crate
+  # that only a weak feature names (ferro-url's url keeps serde through
+  # "serde?/std"), which Cargo does not compile. The build compiles what
+  # <tt>cargo tree --edges normal</tt> lists, so the result holds the
+  # packages and edges among those and no others.
   def self.cargo_metadata(dir)
     target = ENV.fetch("CARGO_BUILD_TARGET", "").then { |name| name.empty? ? host_target(dir) : name }
     output, errors, status = Open3.capture3(COMPILE_ENV, "cargo", "metadata", "--format-version", "1", "--locked",
       "--offline", "--filter-platform", target, chdir: dir)
     raise Failure, "cargo metadata failed in #{dir}:\n#{errors}" unless status.success?
 
-    JSON.parse(output)
+    compiled = compiled_crates(dir, target)
+    metadata = JSON.parse(output)
+    kept = metadata.fetch("packages").select { |package| compiled.include?([package["name"], package["version"]]) }
+    ids = kept.to_h { |package| [package["id"], true] }
+    nodes = metadata.fetch("resolve").fetch("nodes").select { |node| ids[node["id"]] }
+    nodes.each { |node| node["deps"] = node.fetch("deps").select { |dep| ids[dep["pkg"]] } }
+    metadata.merge("packages" => kept, "resolve" => metadata.fetch("resolve").merge("nodes" => nodes))
   end
+
+  # The name and version of each package <tt>cargo tree --edges normal</tt>
+  # lists for +target+ in +dir+: what a build of the crate there compiles,
+  # proc macros among it, and no build dependency or dev dependency.
+  def self.compiled_crates(dir, target)
+    output, errors, status = Open3.capture3(COMPILE_ENV, "cargo", "tree", "--locked", "--offline", "--target", target,
+      "--edges", "normal", "--prefix", "none", "--format", "{p}", chdir: dir)
+    raise Failure, "cargo tree failed in #{dir}:\n#{errors}" unless status.success?
+
+    output.lines.filter_map { |line| line.match(/\A(\S+) v(\S+)/)&.captures }.uniq
+  end
+  private_class_method :compiled_crates
 
   # The target triple rustc builds for by default, from <tt>rustc -vV</tt>.
   def self.host_target(dir)

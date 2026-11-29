@@ -373,6 +373,83 @@ class TestPlatformGem < Minitest::Test
     assert_includes @out.string, "Added LICENSE-DEPENDENCIES.md, for 3 crates"
   end
 
+  # cargo metadata resolves every feature of the extension's crate, so its
+  # graph keeps an optional crate whose feature is off, which Cargo never
+  # compiles. The built gem names only what <tt>cargo tree</tt> reports for
+  # the build: the crate behind the default feature is listed and its license
+  # text added; neither a crate behind a feature that is off, nor one a weak
+  # feature ("dep?/feature") names, which cargo metadata keeps and Cargo
+  # does not compile, is.
+  def test_the_built_gem_leaves_out_a_crate_behind_a_feature_that_is_off
+    write("fixture/ext/fixture/Cargo.toml", <<~TOML)
+      [package]
+      name = "fixture_ext"
+      version = "0.0.1"
+      edition = "2021"
+      license = "MIT"
+
+      [lib]
+      path = "lib.rs"
+
+      [features]
+      default = ["on_feature", "std"]
+      std = ["weak_off?/std"]
+      on_feature = ["dep:switched_on"]
+      off_feature = ["dep:switched_off"]
+
+      [dependencies]
+      switched_on = { path = "../switched_on", optional = true }
+      switched_off = { path = "../switched_off", optional = true }
+      weak_off = { path = "../weak_off", optional = true }
+    TOML
+    write("fixture/ext/fixture/lib.rs", "")
+    write("fixture/ext/fixture/Cargo.lock", <<~TOML)
+      version = 4
+
+      [[package]]
+      name = "fixture_ext"
+      version = "0.0.1"
+      dependencies = [
+       "switched_off",
+       "switched_on",
+       "weak_off",
+      ]
+
+      [[package]]
+      name = "switched_off"
+      version = "0.0.1"
+
+      [[package]]
+      name = "switched_on"
+      version = "0.0.1"
+
+      [[package]]
+      name = "weak_off"
+      version = "0.0.1"
+    TOML
+    crate("switched_on", "0.0.1", license: "Zlib")
+    write("fixture/ext/switched_on/LICENSE", "Copyright (c) 2020 On Holder\n")
+    crate("switched_off", "0.0.1", license: "Unicode-3.0")
+    write("fixture/ext/switched_off/LICENSE", "Copyright (c) 2021 Off Holder\n")
+    crate("weak_off", "0.0.1", license: "ISC", extra: %(\n[features]\nstd = []\n))
+    write("fixture/ext/weak_off/LICENSE", "Copyright (c) 2022 Weak Holder\n")
+    git("add", ".")
+
+    package = Gem::Package.new(platform_gem.build(File.join(@root, "pkg")))
+    notices = read_file(package, "LICENSE-DEPENDENCIES.md")
+
+    assert_includes notices, "## switched_on 0.0.1"
+    assert_includes notices, "Copyright (c) 2020 On Holder"
+    refute_includes notices, "switched_off"
+    refute_includes notices, "Off Holder"
+    refute_includes notices, "weak_off"
+    refute_includes notices, "Weak Holder"
+    assert_includes package.spec.files, "LICENSES/Zlib.txt"
+    refute_includes package.spec.files, "LICENSES/Unicode-3.0.txt"
+    refute_includes package.spec.files, "LICENSES/ISC.txt"
+    assert_includes @out.string, "Added LICENSE-DEPENDENCIES.md, for 1 crates"
+  end
+
   private def crate(name, version, license:, extra: "")
     write("fixture/ext/#{name}/Cargo.toml", <<~TOML)
       [package]
