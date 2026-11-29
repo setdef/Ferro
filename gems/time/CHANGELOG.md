@@ -18,7 +18,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - time's deprecated format items, bound again: the `Literal` variants of `BorrowedFormatItem` and `OwnedFormatItem`, holding raw bytes and equal to a `StringLiteral` of the same bytes; the `Month`, `Weekday`, `WeekNumber`, `Hour`, `UnixTimestamp`, and `Year` components; and the modifiers and modifier enums only they use. Each formats and parses as time does, and naming one warns when Ruby's deprecation warnings are on.
 - `Ferro::Time::SystemTimeArithmetic`, a refinement of Ruby's `::Time` binding time's impls with `SystemTime` on the left: under `using`, `time + duration` and `time - duration` take a `SignedDuration`, and `time - other` takes an `OffsetDateTime`, `UtcDateTime`, or `Timestamp` and answers the `SignedDuration` between them.
 - `Ferro::Time::FormatDescription::SliceConversions` and `SliceEquality`, refinements of `Array` binding time's `TryFrom` from a format item to a slice or `Vec`, and its `PartialEq` between them: under `using`, `Array.try_from(compound)` answers a `Compound`'s items, and `array == compound` compares them.
+- `Error::Format.from` takes Ruby's `IOError` or `SystemCallError`, which stand for Rust's `std::io::Error`, and answers an `Error::Format::StdIo` holding it, as time's `From<std::io::Error> for Format` does.
+- `Ferro::Time::Error::Format::IoErrorConversion`, a refinement giving `IOError` and `SystemCallError` time's `TryFrom<Format> for std::io::Error`: under `using`, `SystemCallError.try_from(format)` answers the error a `StdIo` holds.
 - `Error::UnexpectedTrailingCharacters` and `Error::Parse::UnexpectedTrailingCharacters`, time's deprecated variants that no value can have: classes with no instances, for `rescue` and pattern matching, which warn when named.
+
+### Changed
+
+- **Breaking:** `Error::Format::StdIo` holds the `IOError` or `SystemCallError` it stands for, which `source`, `to_a`, and `deconstruct` answer where they answered `nil`, and its message is that error's. A String given to `new`, as `raise` passes one, becomes the message of an `IOError` it holds.
 
 ## [0.2.0] - 2026-11-29
 

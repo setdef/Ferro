@@ -85,8 +85,7 @@ module Ferro
       # Rust's variant and the type it holds (plan 007, decision 14), so it
       # answers +nil+, the type's own source, where Rust's
       # <tt>Error::ComponentRange(e).source()</tt> would answer +e+.
-      # Error::Format::StdIo holds a <tt>std::io::Error</tt>, which has no
-      # Ruby value here, so it answers +nil+ too.
+      # Error::Format::StdIo answers the I/O error it holds.
       #
       # === Example
       #
@@ -116,7 +115,7 @@ module Ferro
       # +nil+ for this class itself, which the gem raises for a panic; for
       # Error::Format, Error::Parse, and the other enums' own classes, which
       # hold a variant this gem predates; for Error::Format::StdIo, whose
-      # <tt>std::io::Error</tt> has no Ruby value here; and for fields of a
+      # <tt>std::io::Error</tt>'s +Debug+ no Ruby error carries; and for fields of a
       # type no time value holds. Mirrors time's derived +Debug+ on each
       # error type (<tt>src/error/*.rs</tt>;
       # doc/contributors/design/translation.md).
@@ -360,7 +359,7 @@ module Ferro
       #
       # Each variant is a subclass, and a variant a later time adds raises
       # this class with time's text, since the enum is non-exhaustive.
-      # +StdIo+ cannot happen here: the gem formats into Strings, which
+      # The gem never raises +StdIo+ itself: it formats into Strings, which
       # never fail to write.
       #
       # Mirrors time's <tt>error::Format</tt> (<tt>src/error/format.rs</tt>).
@@ -370,27 +369,48 @@ module Ferro
       #   hour = Ferro::Time::FormatDescription.parse_owned(3, "[hour]")
       #   Ferro::Time::Date::MIN.format(hour) # raises Ferro::Time::Error::Format::InsufficientTypeInformation
       class Format < Error
-        # An Error::Format::ComponentRange with the name and conditionality
-        # of +component_range+. Anything else raises +TypeError+.
+        # The Format variant that holds +error+: an
+        # Error::Format::ComponentRange with the name and conditionality of
+        # an Error::ComponentRange, or an Error::Format::StdIo holding one of
+        # Ruby's I/O errors, an +IOError+ or a +SystemCallError+, which stand
+        # for Rust's <tt>std::io::Error</tt> (plan 027, decision 7).
+        # Anything else raises +TypeError+.
         #
-        # Mirrors time's <tt>From<ComponentRange> for Format</tt>
-        # (<tt>src/error/format.rs:44-49</tt>). Its
-        # <tt>From<std::io::Error></tt> has no Ruby value to take.
+        # Mirrors time's <tt>From<ComponentRange> for Format</tt> and
+        # <tt>From<std::io::Error> for Format</tt>
+        # (<tt>src/error/format.rs:44-56</tt>).
         #
-        # [component_range] Error::ComponentRange.
+        # [error] Error::ComponentRange, IOError, or SystemCallError.
         #
         # === Example
         #
         #   range = Ferro::Time::Error::ComponentRange.new("hour", false)
         #   Ferro::Time::Error::Format.from(range).class # => Ferro::Time::Error::Format::ComponentRange
-        def self.from(component_range)
+        #   Ferro::Time::Error::Format.from(Errno::EPIPE.new).source.class # => Errno::EPIPE
+        def self.from(error)
           refuse_unless_enum(Format, :from)
-          unless component_range.is_a?(Error::ComponentRange)
-            raise TypeError, "no implicit conversion of #{component_range.class} into Ferro::Time::Error::ComponentRange"
+          case error
+          when Error::ComponentRange then ComponentRange.new(error.name, error.is_conditional)
+          when IOError, SystemCallError then StdIo.new(error)
+          else raise TypeError, "no implicit conversion of #{error.class} into Ferro::Time::Error::ComponentRange"
           end
-
-          ComponentRange.new(component_range.name, component_range.is_conditional)
         end
+
+        # The I/O error +format+ holds, as <tt>TryFrom<Format> for
+        # std::io::Error</tt> answers it, when it is a kind of +expected+.
+        # Raises Error::DifferentVariant for another variant, and
+        # +TypeError+ for a StdIo holding the other of Ruby's two I/O
+        # error classes. Private to the gem: IoErrorConversion calls it.
+        def self.io_error(format, expected)
+          raise TypeError, "no implicit conversion of #{format.class} into Ferro::Time::Error::Format" unless format.is_a?(Format)
+          raise DifferentVariant unless format.is_a?(StdIo)
+
+          held = format.source
+          raise TypeError, "no implicit conversion of #{held.class} into #{expected}" unless held.is_a?(expected)
+
+          held
+        end
+        private_class_method :io_error
 
         # The type being formatted does not contain sufficient information
         # to format a component.
@@ -492,34 +512,93 @@ module Ferro
           end
         end
 
-        # A value of <tt>std::io::Error</tt> was returned internally. The
-        # gem never meets one (plan 007, decision 11).
+        # A value of <tt>std::io::Error</tt> was returned internally.
+        #
+        # Ruby's +IOError+ and +SystemCallError+ stand for Rust's
+        # <tt>std::io::Error</tt>, and this holds one, positional as Rust's
+        # tuple variant does: #to_a, #deconstruct, and #source answer it,
+        # and its message is the held error's, as time's +Display+ writes
+        # the <tt>io::Error</tt>'s. A String given to +new+, as +raise+
+        # passes one, is the message of a new +IOError+ it holds, as
+        # <tt>io::Error::other</tt> makes one from a message. #debug answers
+        # +nil+: Rust's +Debug+ of an <tt>io::Error</tt> names its kind and
+        # the system's code, which no Ruby I/O error carries on every
+        # system. The gem formats into Strings, which never fail to write, so
+        # it never raises one itself (plan 007, decision 11; plan 027,
+        # decision 7).
         #
         # === Example
         #
-        #   Ferro::Time::Error::Format::StdIo.new("broken pipe").message # => "broken pipe"
+        #   error = Ferro::Time::Error::Format::StdIo.new(Errno::EPIPE.new)
+        #   error.message # => "Broken pipe"
+        #   error.source.class # => Errno::EPIPE
+        #   Ferro::Time::Error::Format::StdIo.new("closed stream").source.class # => IOError
         class StdIo < Format
-          # Creates the error with the I/O error's text.
+          # Creates the error holding +error+.
           #
-          # [message] String.
-          def initialize(message = nil)
-            super
+          # [error] IOError or SystemCallError, or a String, the message of
+          #         a new IOError.
+          def initialize(error = nil)
+            error = IOError.new(error) if error.nil? || error.is_a?(String)
+            unless error.is_a?(IOError) || error.is_a?(SystemCallError)
+              raise TypeError, "no implicit conversion of #{error.class} into IOError or SystemCallError"
+            end
+
+            @error = error
+            super(error.message)
           end
 
-          # The variant's one field, positional as Rust leaves it
-          # (doc/contributors/design/translation.md): +nil+, as #source is, since a
-          # <tt>std::io::Error</tt> has no Ruby value here.
-          #
-          # === Example
-          #
-          #   Ferro::Time::Error::Format::StdIo.new("broken pipe").to_a # => [nil]
+          # The I/O error this holds, as time's <tt>Format::source</tt>
+          # answers it (<tt>src/error/format.rs:82-91</tt>).
+          def source
+            @error
+          end
+
+          # The variant's one field, the I/O error, positional as Rust
+          # leaves it (doc/contributors/design/translation.md), so <tt>in
+          # StdIo[error]</tt> reads as Rust's pattern does.
           def deconstruct
-            [nil]
+            [@error]
           end
 
           # The variant's fields as an Array, as #deconstruct gives them.
           def to_a
             deconstruct
+          end
+        end
+
+        # time's <tt>TryFrom<Format> for std::io::Error</tt>, on Ruby's
+        # two I/O error classes, as a refinement (plan 027, decisions 4
+        # and 7): under +using+, <tt>IOError.try_from(format)</tt> and
+        # <tt>SystemCallError.try_from(format)</tt> answer the error an
+        # Error::Format::StdIo holds. Another variant raises
+        # Error::DifferentVariant, and a StdIo holding the other class
+        # raises +TypeError+, since one Rust type stands for two Ruby
+        # classes. Outside the scope, neither class has +try_from+.
+        #
+        # Mirrors time's <tt>TryFrom<Format> for std::io::Error</tt>
+        # (<tt>src/error/format.rs:70-80</tt>).
+        #
+        # === Example
+        #
+        #   using Ferro::Time::Error::Format::IoErrorConversion
+        #
+        #   format = Ferro::Time::Error::Format.from(Errno::EPIPE.new)
+        #   SystemCallError.try_from(format).class # => Errno::EPIPE
+        #   IOError.try_from(Ferro::Time::Error::Format::InsufficientTypeInformation.new) # raises Ferro::Time::Error::DifferentVariant
+        module IoErrorConversion
+          refine IOError.singleton_class do
+            # The IOError +format+ holds.
+            def try_from(format)
+              Ferro::Time::Error::Format.__send__(:io_error, format, self)
+            end
+          end
+
+          refine SystemCallError.singleton_class do
+            # The SystemCallError +format+ holds.
+            def try_from(format)
+              Ferro::Time::Error::Format.__send__(:io_error, format, self)
+            end
           end
         end
       end

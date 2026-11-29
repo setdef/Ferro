@@ -124,12 +124,32 @@ class TestErrors < Minitest::Test
     assert_equal [E::ParseFromDescription::InvalidLiteral], E::Parse::ParseFromDescription::InvalidLiteral.new.deconstruct.map(&:class)
   end
 
-  # Format::StdIo(io::Error) holds a value with no Ruby counterpart, so
-  # its one field is nil, as its source is.
-  def test_an_io_error_holds_nothing_ruby_can_name
-    error = E::Format::StdIo.new("broken pipe")
-    assert_equal [nil], error.to_a
-    assert_equal [nil], error.deconstruct
+  # Format::StdIo(io::Error) holds one of Ruby's I/O errors, which stand
+  # for Rust's io::Error (plan 027, decision 7).
+  def test_an_io_error_holds_rubys_io_error
+    pipe = Errno::EPIPE.new
+    error = E::Format::StdIo.new(pipe)
+    assert_equal [pipe], error.to_a
+    assert_equal [pipe], error.deconstruct
+    assert_same pipe, error.source
+    assert_equal pipe.message, error.message
+    closed = IOError.new("closed stream")
+    assert_same closed, E::Format::StdIo.new(closed).source
+    held = E::Format::StdIo.new("broken pipe").source
+    assert_instance_of IOError, held
+    assert_equal "broken pipe", held.message
+    assert_raises(TypeError) { E::Format::StdIo.new(RuntimeError.new) }
+    raised = assert_raises(E::Format::StdIo) { raise E::Format::StdIo, "broken pipe" }
+    assert_equal "broken pipe", raised.message
+  end
+
+  def test_format_from_an_io_error_holds_it
+    pipe = Errno::EPIPE.new
+    error = E::Format.from(pipe)
+    assert_instance_of E::Format::StdIo, error
+    assert_same pipe, error.source
+    assert_same IOError, E::Format.from(IOError.new).source.class
+    assert_raises(TypeError) { E::Format.from(RuntimeError.new) }
   end
 
   def test_insufficient_information
@@ -328,6 +348,7 @@ class TestErrors < Minitest::Test
     assert_nil E::Format.new("a variant time adds later").debug
     assert_nil E::Parse::ParseFromDescription.new("a variant time adds later").debug
     assert_nil E::Format::StdIo.new("broken pipe").debug
+    assert_nil E::Format::StdIo.new(Errno::EPIPE.new).debug
     assert_nil E::ComponentRange.new(1, "x").debug
     assert_equal 'ComponentRange { name: "day", is_conditional: true }', Class.new(E::ComponentRange).new("day", true).debug
   end

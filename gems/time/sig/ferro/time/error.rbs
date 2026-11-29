@@ -38,7 +38,8 @@ module Ferro
       end
 
       class Format < Error
-        def self.from: (Error::ComponentRange component_range) -> Format::ComponentRange
+        def self.from: (Error::ComponentRange | IOError | SystemCallError error) -> Format
+        private def self.io_error: (Object format, singleton(IOError) | singleton(SystemCallError) expected) -> (IOError | SystemCallError)
 
         class InsufficientTypeInformation < Format
         end
@@ -64,8 +65,16 @@ module Ferro
         end
 
         class StdIo < Format
-          def deconstruct: () -> [nil]
-          def to_a: () -> [nil]
+          @error: IOError | SystemCallError
+
+          def initialize: (?(IOError | SystemCallError | String)? error) -> void
+          def source: () -> (IOError | SystemCallError)
+          def deconstruct: () -> [IOError | SystemCallError]
+          def to_a: () -> [IOError | SystemCallError]
+        end
+
+        module IoErrorConversion
+          def try_from: (Object format) -> (IOError | SystemCallError)
         end
       end
 

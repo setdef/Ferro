@@ -30,6 +30,12 @@ class TestExtScope < Minitest::Test
     refute [literal] == compound
   end
 
+  # IoErrorConversion too: without it, Ruby's I/O errors have no try_from.
+  def test_rubys_io_errors_are_unchanged_without_using
+    refute_respond_to IOError, :try_from
+    refute_respond_to SystemCallError, :try_from
+  end
+
   # SystemTimeArithmetic too: without it, ::Time#+ is Ruby's, which takes
   # no SignedDuration.
   def test_ruby_s_time_arithmetic_is_unchanged_without_using
