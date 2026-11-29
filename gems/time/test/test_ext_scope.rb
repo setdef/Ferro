@@ -21,6 +21,15 @@ class TestExtScope < Minitest::Test
     refute_respond_to ::Time.now, :checked_add_signed
   end
 
+  # SliceConversions and SliceEquality too: without them, Array has no try_from and its ==
+  # is Ruby's.
+  def test_rubys_array_is_unchanged_without_using
+    literal = Ferro::Time::FormatDescription::BorrowedFormatItem::StringLiteral.new("")
+    compound = Ferro::Time::FormatDescription::BorrowedFormatItem::Compound.new([literal])
+    refute_respond_to Array, :try_from
+    refute [literal] == compound
+  end
+
   # SystemTimeArithmetic too: without it, ::Time#+ is Ruby's, which takes
   # no SignedDuration.
   def test_ruby_s_time_arithmetic_is_unchanged_without_using

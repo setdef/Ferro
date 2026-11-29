@@ -183,8 +183,9 @@ module Ferro
         #
         # Mirrors time's <tt>BorrowedFormatItem::Compound</tt>
         # (<tt>src/format_description/borrowed_format_item.rs:29-31</tt>).
-        # Rust's <tt>TryFrom<BorrowedFormatItem></tt> for a slice is the
-        # pattern here: Ruby's Array gains no conversion.
+        # Rust's <tt>TryFrom<BorrowedFormatItem></tt> for a slice is
+        # <tt>Array.try_from(compound)</tt> under SliceConversions, or the
+        # pattern <tt>in Compound[items]</tt>.
         #
         # === Example
         #
@@ -197,8 +198,8 @@ module Ferro
           # Whether +other+ is the same item, or an Array of the same items,
           # as time's <tt>PartialEq<&[Self]></tt> has it
           # (<tt>src/format_description/borrowed_format_item.rs:132-137</tt>). <tt>array ==
-          # compound</tt> stays Ruby's +false+: Array's equality is not
-          # this gem's to change.
+          # compound</tt> answers the same under SliceEquality, and stays
+          # Ruby's +false+ outside it.
           #
           # [other] Object.
           def ==(other)
@@ -385,16 +386,17 @@ module Ferro
         #
         # Mirrors time's <tt>OwnedFormatItem::Compound</tt>
         # (<tt>src/format_description/owned_format_item.rs:28-30</tt>).
-        # Rust's <tt>TryFrom<OwnedFormatItem></tt> for a +Vec+ is the
-        # pattern here: Ruby's Array gains no conversion.
+        # Rust's <tt>TryFrom<OwnedFormatItem></tt> for a +Vec+ is
+        # <tt>Array.try_from(compound)</tt> under SliceConversions, or the
+        # pattern <tt>in Compound[items]</tt>.
         class Compound
           include OwnedFormatItem
 
           # Whether +other+ is the same item, or an Array of the same items,
           # as time's <tt>PartialEq<&[Self]></tt> has it
           # (<tt>src/format_description/owned_format_item.rs:178-183</tt>). <tt>array ==
-          # compound</tt> stays Ruby's +false+: Array's equality is not
-          # this gem's to change.
+          # compound</tt> answers the same under SliceEquality, and stays
+          # Ruby's +false+ outside it.
           #
           # [other] Object.
           def ==(other)

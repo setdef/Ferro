@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+module Ferro
+  module Time
+    module FormatDescription
+      module SliceConversions
+        def try_from: (Object item) -> Array[item]
+      end
+
+      module SliceEquality : Array[item]
+        def ==: (Object other) -> bool
+      end
+    end
+  end
+end
