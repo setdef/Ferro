@@ -1,0 +1,61 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+#++
+
+require "test_helper"
+
+# The Linux manager against the suite's private X server, in a child, as
+# the manager tests in test/desktop/ cannot be on macOS and Windows.
+class TestLinuxManager < Minitest::Test
+  include HotkeySuite
+
+  def setup
+    skip_unless_platform(:linux)
+    require_x_server
+  end
+
+  # A Linux register waits for global-hotkey's X11 thread, which waits for
+  # the X server (x11/mod.rs:42-53, :113-186), and runs with the GVL
+  # released (manager.rs, WAITS; plan 024, decision 3). The child stops
+  # the private server, so its register waits for it, and a second thread
+  # wakes the server after 0.3 s. With the GVL released that thread runs
+  # and the register returns; with it held, nothing wakes the server, and
+  # the child is killed.
+  def test_a_register_waiting_for_the_x_server_lets_other_threads_run
+    (elapsed, woke), = in_child(<<~RUBY, XServer.env.merge("FERRO_XVFB_PID" => XServer.pid.to_s))
+      G = Ferro::GlobalHotkey
+      server = Integer(ENV.fetch("FERRO_XVFB_PID"))
+      manager = G::GlobalHotKeyManager.new
+      hotkey = G::Hotkey::HotKey.from_str("ctrl+alt+shift+F18")
+      manager.register(hotkey)
+      manager.unregister(hotkey)
+      woke = false
+      Process.kill(:STOP, server)
+      waker = Thread.new do
+        sleep 0.3
+        woke = true
+        Process.kill(:CONT, server)
+      end
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      manager.register(hotkey)
+      elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+      waker.join
+      manager.unregister(hotkey)
+      [elapsed, woke]
+    RUBY
+
+    assert woke, "the waker never ran"
+    assert_operator elapsed, :>=, 0.3, "the register returned before the server woke"
+  ensure
+    resume_x_server
+  end
+
+  private def resume_x_server
+    Process.kill(:CONT, XServer.pid) if XServer.pid
+  rescue Errno::ESRCH
+    nil
+  end
+end

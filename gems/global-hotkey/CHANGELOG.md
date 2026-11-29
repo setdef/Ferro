@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Breaking:** `Error::UnrecognizedHotKeyCode`, `Error::EmptyHotKeyToken`, and `Error::UnexpectedHotKeyFormat`, which global-hotkey 0.10.0 removed and nothing raised.
 
+### Fixed
+
+- On Linux, `register`, `unregister`, `register_all`, and `unregister_all` let other Ruby threads run while they wait for global-hotkey's X11 thread; they held Ruby's global VM lock for up to about 50 ms a call, and for as long as the X server did not answer.
+
 ## [0.1.0] - 2026-11-05
 
 ### Added

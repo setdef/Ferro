@@ -5,12 +5,12 @@
 //! wrapped for the Ruby class of the same name (plan 004, decision 3).
 
 use global_hotkey::GlobalHotKeyManager;
-use magnus::{RArray, Ruby};
+use magnus::{Error, RArray, Ruby};
 
-use crate::capture;
 use crate::error::{classify, panicked, settle, Failure};
 use crate::hotkey::{hotkey, Parts};
 use crate::owned::{exhume, Owned};
+use crate::{capture, gvl, panic_of};
 
 /// Whether this platform's manager must drop on the thread that made it:
 /// Carbon on macOS and the window's thread on Windows. Linux's drop only
@@ -43,6 +43,29 @@ pub struct Platform(GlobalHotKeyManager);
 #[allow(clippy::non_send_fields_in_send_ty)]
 unsafe impl Send for Platform {}
 
+/// Whether a manager's calls wait on another thread, and so run with the
+/// GVL released (plan 024, decision 3). On Linux `register`,
+/// `unregister`, and their `_all` forms send their work to global-hotkey's
+/// X11 thread and wait for its answer (`x11/mod.rs:42-92`), which comes
+/// after the thread's next look at its queue, every 50 ms (`:296`,
+/// `:326`), and the X server's replies. On macOS and Windows each is a
+/// system call on the calling thread that waits for nothing else, and the
+/// GVL keeps two Ruby threads from making one at once: Apple documents
+/// Carbon's `RegisterEventHotKey` as not thread safe (`CarbonEvents.h`),
+/// and Windows' manager, which holds an `HWND`, is not `Sync`.
+const WAITS: bool = !BOUND;
+
+/// With the GVL released, a second Ruby thread can call the same manager
+/// while the first waits, so the manager is shared between threads, which
+/// Rust allows only for a `Sync` type. Linux's is: global-hotkey's holds a
+/// crossbeam `Sender` (`x11/mod.rs:26-28`). Compiling fails if it stops
+/// being so.
+#[cfg(not(any(target_os = "macos", windows)))]
+const _: () = {
+    const fn shared<T: Sync>() {}
+    shared::<Manager>();
+};
+
 /// global-hotkey's manager, owned by a Ruby object.
 ///
 /// Dropping it unregisters every macOS hotkey and removes the Carbon
@@ -57,16 +80,27 @@ pub struct Manager {
 }
 
 impl Manager {
+    /// Runs `operation` on global-hotkey's manager, under `catch_unwind`,
+    /// with the GVL released where the call waits (`WAITS`). Returns the
+    /// exception an interrupt raised around a released call.
     fn with<T>(
         &self,
+        ruby: &Ruby,
         operation: impl FnOnce(&GlobalHotKeyManager) -> Result<T, Failure>,
-    ) -> Result<T, Failure> {
-        exhume();
-        let manager = self
-            .inner
-            .get()
-            .ok_or_else(|| Failure::new("Error", "the manager was dropped"))?;
-        capture(|| operation(&manager.0)).unwrap_or_else(|panic| Err(panicked(&panic)))
+    ) -> Result<Result<T, Failure>, Error> {
+        let work = || {
+            exhume();
+            let manager = self
+                .inner
+                .get()
+                .ok_or_else(|| Failure::new("Error", "the manager was dropped"))?;
+            capture(|| operation(&manager.0)).unwrap_or_else(|panic| Err(panicked(&panic)))
+        };
+        if WAITS {
+            Ok(gvl::call(ruby, work)?.unwrap_or_else(|payload| Err(panicked(&panic_of(&payload)))))
+        } else {
+            Ok(work())
+        }
     }
 }
 
@@ -85,19 +119,19 @@ pub fn manager_new(ruby: &Ruby) -> RArray {
 }
 
 /// `GlobalHotKeyManager::register` (`src/lib.rs:146-148`).
-pub fn manager_register(ruby: &Ruby, manager: &Manager, parts: Parts) -> RArray {
-    settle(
-        ruby,
-        manager.with(move |inner| inner.register(hotkey(parts)?).map_err(|e| classify(&e))),
-    )
+pub fn manager_register(ruby: &Ruby, manager: &Manager, parts: Parts) -> Result<RArray, Error> {
+    let done = manager.with(ruby, move |inner| {
+        inner.register(hotkey(parts)?).map_err(|e| classify(&e))
+    })?;
+    Ok(settle(ruby, done))
 }
 
 /// `GlobalHotKeyManager::unregister` (`src/lib.rs:150-152`).
-pub fn manager_unregister(ruby: &Ruby, manager: &Manager, parts: Parts) -> RArray {
-    settle(
-        ruby,
-        manager.with(move |inner| inner.unregister(hotkey(parts)?).map_err(|e| classify(&e))),
-    )
+pub fn manager_unregister(ruby: &Ruby, manager: &Manager, parts: Parts) -> Result<RArray, Error> {
+    let done = manager.with(ruby, move |inner| {
+        inner.unregister(hotkey(parts)?).map_err(|e| classify(&e))
+    })?;
+    Ok(settle(ruby, done))
 }
 
 /// The Rust slice `register_all` and `unregister_all` take.
@@ -106,25 +140,29 @@ fn hotkeys(list: Vec<Parts>) -> Result<Vec<global_hotkey::hotkey::HotKey>, Failu
 }
 
 /// `GlobalHotKeyManager::register_all` (`src/lib.rs:154-157`).
-pub fn manager_register_all(ruby: &Ruby, manager: &Manager, list: Vec<Parts>) -> RArray {
-    settle(
-        ruby,
-        manager.with(move |inner| {
-            inner
-                .register_all(&hotkeys(list)?)
-                .map_err(|e| classify(&e))
-        }),
-    )
+pub fn manager_register_all(
+    ruby: &Ruby,
+    manager: &Manager,
+    list: Vec<Parts>,
+) -> Result<RArray, Error> {
+    let done = manager.with(ruby, move |inner| {
+        inner
+            .register_all(&hotkeys(list)?)
+            .map_err(|e| classify(&e))
+    })?;
+    Ok(settle(ruby, done))
 }
 
 /// `GlobalHotKeyManager::unregister_all` (`src/lib.rs:159-162`).
-pub fn manager_unregister_all(ruby: &Ruby, manager: &Manager, list: Vec<Parts>) -> RArray {
-    settle(
-        ruby,
-        manager.with(move |inner| {
-            inner
-                .unregister_all(&hotkeys(list)?)
-                .map_err(|e| classify(&e))
-        }),
-    )
+pub fn manager_unregister_all(
+    ruby: &Ruby,
+    manager: &Manager,
+    list: Vec<Parts>,
+) -> Result<RArray, Error> {
+    let done = manager.with(ruby, move |inner| {
+        inner
+            .unregister_all(&hotkeys(list)?)
+            .map_err(|e| classify(&e))
+    })?;
+    Ok(settle(ruby, done))
 }

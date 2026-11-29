@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 //! Waits for hotkey events with Ruby's global VM lock released (plan 004,
-//! decision 6, and Follow-up: the GVL is never held).
+//! decision 6, and Follow-up: the GVL is never held), and runs the Linux
+//! manager's calls the same way (plan 024, decision 3).
 //!
 //! An event comes when a person presses a key, so holding the GVL through
 //! the wait would stop every other Ruby thread until then. The wait has an
@@ -102,17 +103,18 @@ extern "C" fn run<F: FnOnce() -> T, T>(data: *mut c_void) -> *mut c_void {
 /// interrupts the thread while the work runs.
 type Unblock = (unsafe extern "C" fn(*mut c_void), *mut c_void);
 
-/// Asks Ruby to run the work with the GVL released, inside `protect`.
+/// Asks Ruby to run the work with the GVL released, inside `protect`,
+/// with `unblock` as its unblocking function, or none.
 ///
 /// Returns the exception a pending interrupt raised, before the work ran
 /// (then `call` still holds it) or after (then `call` holds its outcome).
 fn release_and_run<F: FnOnce() -> T, T>(
     ruby: &Ruby,
     call: &mut Call<F, T>,
-    unblock: Unblock,
+    unblock: Option<Unblock>,
 ) -> Result<(), Error> {
     let function: unsafe extern "C" fn(*mut c_void) -> *mut c_void = run::<F, T>;
-    let (ubf, ubf_data) = unblock;
+    let (ubf, ubf_data) = unblock.map_or((None, ptr::null_mut()), |(ubf, data)| (Some(ubf), data));
     let data = ptr::from_mut(call).cast::<c_void>();
     let nil = ruby.qnil().as_raw();
     protect(|| {
@@ -122,10 +124,13 @@ fn release_and_run<F: FnOnce() -> T, T>(
         // an interrupt raises first (`thread.c:1594-1643`, `:1737-1742`
         // at Ruby v4.0.9). `run` touches no Ruby object, which the NOTE in
         // `thread.c:1709-1716` requires, and never unwinds. The unblocking
-        // function is `interrupt` below, whose argument outlives this call,
-        // and Ruby clears it before returning (`blocking_region_end`,
-        // `thread.c:1546-1551`, under the lock Ruby holds while calling
-        // it, `:346-351`, `:353-383`). An interrupt that raises jumps out
+        // function, when there is one, is `interrupt` below, whose argument
+        // outlives this call, and Ruby clears it before returning
+        // (`blocking_region_end`, `thread.c:1546-1551`, under the lock Ruby
+        // holds while calling it, `:346-351`, `:353-383`). Without one, Ruby
+        // calls none (`thread.c:367-372`, `:1621`; `:384-389`, `:1812` at
+        // v4.1.0-preview1), and an interrupt waits for the work to return.
+        // An interrupt that raises jumps out
         // of this call with `longjmp`, either before the GVL is released
         // (`unblock_function_set`, `thread.c:328`) or after it is taken
         // back (`thread.c:1636-1638`). `protect` (magnus
@@ -138,7 +143,7 @@ fn release_and_run<F: FnOnce() -> T, T>(
         // (`src/thread.rs:404-410`).
         #[allow(unsafe_code)]
         unsafe {
-            rb_sys::rb_thread_call_without_gvl(Some(function), data, Some(ubf), ubf_data);
+            rb_sys::rb_thread_call_without_gvl(Some(function), data, ubf, ubf_data);
         }
         nil
     })?;
@@ -264,9 +269,21 @@ pub fn recv<T>(
         );
         drive(
             Call::new(|| wait_unlocked(receiver, deadline, &cancelled)),
-            |call| release_and_run(ruby, call, unblock),
+            |call| release_and_run(ruby, call, Some(unblock)),
         )
     })
+}
+
+/// Runs `work` once with the GVL released, and no unblocking function,
+/// for work that nothing outside it can cancel and that ends on its own,
+/// such as global-hotkey's wait for its X11 thread (`manager.rs`).
+///
+/// Returns the work's value, or the payload of its panic, or the
+/// exception an interrupt raised: before the work, which then never runs,
+/// or after it, which then discards its value, as `IO#write` does after
+/// a write. An interrupt during the work waits for it.
+pub fn call<T>(ruby: &Ruby, work: impl FnOnce() -> T) -> Result<std::thread::Result<T>, Error> {
+    drive(Call::new(work), |call| release_and_run(ruby, call, None))
 }
 
 #[cfg(test)]

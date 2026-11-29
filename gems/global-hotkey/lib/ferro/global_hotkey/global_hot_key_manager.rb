@@ -82,11 +82,19 @@ module Ferro
       # Error::OsError when the system refuses, such as for a key this
       # platform has no code for. Mirrors <tt>GlobalHotKeyManager::register</tt>.
       #
-      # Registering holds Ruby's global VM lock and cannot be interrupted.
-      # On Linux it waits for global-hotkey's X11 thread, which looks for
-      # work every 50 ms and then asks the X server, so it usually takes up
-      # to about 50 ms; if the X connection hangs, it blocks with no limit,
-      # as global-hotkey's does (<tt>x11/mod.rs:42-53</tt>).
+      # On Linux this and the other three methods wait for global-hotkey's
+      # X11 thread, which looks for work every 50 ms and then asks the X
+      # server, so a call usually takes up to about 50 ms, and if the X
+      # connection hangs it blocks with no limit, as global-hotkey's does
+      # (<tt>x11/mod.rs:42-92</tt>). Other Ruby threads run meanwhile: the
+      # call releases Ruby's global VM lock. Nothing can cut the wait
+      # short, so an interrupt that comes during it, such as
+      # <tt>Thread#raise</tt> or Ctrl-C, takes effect once the call
+      # returns, and the hotkey is registered all the same. On macOS and
+      # Windows the call is one
+      # system call that waits for nothing else, and it keeps the lock,
+      # which keeps two Ruby threads from calling Carbon at once, since
+      # Apple documents its +RegisterEventHotKey+ as not thread safe.
       #
       # [hotkey] Hotkey::HotKey.
       #

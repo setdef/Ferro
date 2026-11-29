@@ -158,6 +158,10 @@ module HotkeySuite
       # The private server's display, such as <tt>:3</tt>.
       attr_reader :display
 
+      # The private server's process id, for a test that stops and
+      # resumes it.
+      attr_reader :pid
+
       # The environment that points a program at the private server.
       def env
         { "DISPLAY" => display, "WAYLAND_DISPLAY" => nil }
