@@ -15,6 +15,9 @@ module Ferro
       def self.named_source_debug: (String name, String source) -> String
       def self.spec_from_str: (String text) -> answer[Spec]
       def self.spec_parse_file: (String path) -> answer[Spec]
+      def self.spec_parse_spec: (String text) -> answer[Spec]
+      def self.spec_from_command: (SpecCommand cmd) -> Spec
+      def self.spec_resolve_mount_outputs: (Spec spec, Hash[String, String] outputs) -> answer[nil]
       def self.spec_parse_script: (String path) -> answer[Spec]
       def self.spec_parse_script_str: (String text) -> answer[Spec]
       def self.spec_parse_str_with_path: (String text, String path) -> answer[Spec]

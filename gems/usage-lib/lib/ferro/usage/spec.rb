@@ -324,6 +324,61 @@ module Ferro
         Native.spec_view_for_program(self, Arguments.string(program))
       end
 
+      ##
+      # :method: restamp
+      # Recomputes what each command's place in the tree decides (its
+      # path, its usage line, and the subcommand lookup) after a command is
+      # added by hand, so the spec reads as one that declared the same
+      # commands in KDL. Changes the spec and answers +nil+; a frozen spec
+      # raises +FrozenError+. Mirrors <tt>Spec::restamp</tt>
+      # (<tt>src/spec/mod.rs:197-211</tt>).
+
+      ##
+      # :method: merge
+      # :call-seq: merge(other)
+      #
+      # Merges +other+ into this spec: each field +other+ sets replaces this
+      # spec's, and its commands, flags, and arguments join this spec's.
+      # Changes the spec and answers +nil+, as Rust's <tt>&mut self</tt>
+      # method does, where Ruby's Hash#merge answers a new value; +other+
+      # stays as it was. Mirrors <tt>Spec::merge</tt>
+      # (<tt>src/spec/mod.rs:1036-1100</tt>).
+
+      # Resolves every +mount+ from +outputs+, a Hash of each mount's +run+
+      # text to the spec its command would print, without running anything,
+      # then restamps the spec. A mount +outputs+ lacks raises
+      # Error::UsageErr::MissingMountOutput, leaving the spec as usage
+      # leaves it. Answers +nil+; a frozen spec raises +FrozenError+.
+      # Mirrors <tt>Spec::resolve_mount_outputs</tt>
+      # (<tt>src/spec/mod.rs:213-261</tt>).
+      #
+      # [outputs] Hash of String to String.
+      def resolve_mount_outputs(outputs)
+        Arguments.settle(Native.spec_resolve_mount_outputs(self, Arguments.env(outputs)))
+      end
+
+      # A spec of +cmd+ alone: its name as the spec's +name+ and +bin+, its
+      # help as the spec's +about+, restamped. Mirrors
+      # <tt>impl From<SpecCommand> for Spec</tt>
+      # (<tt>src/spec/mod.rs:1687-1707</tt>).
+      #
+      # [cmd] SpecCommand.
+      def self.from(cmd)
+        Native.spec_from_command(cmd)
+      end
+
+      # Reads a spec from KDL +text+, as Spec.from_str does. usage marks it
+      # <tt>#[deprecated]</tt> with no note, so each call warns in the
+      # +:deprecated+ category, which Ruby prints only when
+      # <tt>Warning[:deprecated]</tt> is on. Mirrors
+      # <tt>Spec::parse_spec</tt> (<tt>src/spec/mod.rs:371-374</tt>).
+      #
+      # [text] String.
+      def self.parse_spec(text)
+        warn("Ferro::Usage::Spec.parse_spec is deprecated, as usage's Spec::parse_spec is", category: :deprecated, uplevel: 1)
+        Arguments.settle(Native.spec_parse_spec(Arguments.string(text)))
+      end
+
       # Reads a spec from KDL +text+. Mirrors <tt>impl FromStr for
       # Spec</tt> (<tt>src/spec/mod.rs:1645-1656</tt>): Rust's
       # <tt>text.parse::<Spec>()</tt>.

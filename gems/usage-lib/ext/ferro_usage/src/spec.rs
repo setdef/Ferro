@@ -7,13 +7,16 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::str::FromStr;
+use std::sync::Arc;
 
-use magnus::{function, prelude::*, Error, RArray, RModule, Ruby, Value};
+use magnus::{function, method, prelude::*, typed_data::Obj, Error, RArray, RModule, Ruby, Value};
 use usage::Spec;
 
-use crate::failure::classify;
+use crate::failure::{classify, Failure};
+use crate::from_ruby::FromRuby;
 use crate::held::{Held, Named};
-use crate::model::{owned, Wraps};
+use crate::model::{owned, value_of, Wraps};
+use crate::Panic;
 use crate::{gvl, on, settle};
 
 /// `Ferro::Usage::Spec`, holding a `usage::Spec` (plan 026, decision 1;
@@ -96,6 +99,77 @@ fn spec_to_s(ruby: &Ruby, spec: &RSpec) -> Result<String, Error> {
     on(ruby, move || spec.to_string())
 }
 
+/// `Spec::parse_spec` (`src/spec/mod.rs:371-374`), deprecated in usage
+/// with no note, and bound as every deprecated item is (plan 026, decision
+/// 17); Ruby warns.
+fn spec_parse_spec(ruby: &Ruby, text: String) -> Result<RArray, Error> {
+    #[allow(deprecated)]
+    read(ruby, move || Spec::parse_spec(&text))
+}
+
+impl FromRuby for Spec {
+    fn from_ruby(ruby: &Ruby, value: Value) -> Result<Self, Error> {
+        value_of::<RSpec>(ruby, value)
+    }
+}
+
+/// Runs `change` on a copy of the spec `rb_self` holds, under
+/// `catch_unwind`, and stores the copy as Rust's `&mut self` leaves it,
+/// unless usage panicked, which leaves the spec as it was. A frozen spec
+/// raises `FrozenError`.
+fn change<R>(
+    ruby: &Ruby,
+    rb_self: Obj<RSpec>,
+    change: impl FnOnce(&mut Spec) -> R,
+) -> Result<Result<R, Panic>, Error> {
+    rb_self.check_frozen()?;
+    let mut spec = Arc::unwrap_or_clone(rb_self.0.get(ruby)?);
+    let outcome = crate::capture(move || {
+        let answer = change(&mut spec);
+        (spec, answer)
+    });
+    Ok(outcome.map(|(spec, answer)| {
+        rb_self.0.set(Arc::new(spec));
+        answer
+    }))
+}
+
+/// `Spec::restamp` (`src/spec/mod.rs:209-211`).
+fn spec_restamp(ruby: &Ruby, rb_self: Obj<RSpec>) -> Result<(), Error> {
+    change(ruby, rb_self, Spec::restamp)?.map_err(|panic| crate::panic_error(ruby, &panic))
+}
+
+/// `Spec::merge` (`src/spec/mod.rs:1036-1100`), which moves `other` in;
+/// Ruby's `other` keeps its own value.
+fn spec_merge(ruby: &Ruby, rb_self: Obj<RSpec>, other: Value) -> Result<(), Error> {
+    let other = Spec::from_ruby(ruby, other)?;
+    change(ruby, rb_self, move |spec| spec.merge(other))?
+        .map_err(|panic| crate::panic_error(ruby, &panic))
+}
+
+/// `Spec::resolve_mount_outputs` (`src/spec/mod.rs:218-261`): runs
+/// nothing, so with the GVL held. On an error the spec is left as Rust's
+/// `&mut self` leaves it.
+fn spec_resolve_mount_outputs(
+    ruby: &Ruby,
+    rb_self: Obj<RSpec>,
+    outputs: HashMap<String, String>,
+) -> Result<RArray, Error> {
+    let outcome = change(ruby, rb_self, move |spec| {
+        spec.resolve_mount_outputs(&outputs)
+            .map_err(|error| classify(&error))
+    })?
+    .unwrap_or_else(|panic| Err(Failure::panicked(&panic)));
+    settle(ruby, outcome, |ruby, ()| Ok(ruby.qnil().as_value()))
+}
+
+/// `From<SpecCommand> for Spec` (`src/spec/mod.rs:1691-1707`).
+fn spec_from_command(ruby: &Ruby, cmd: Value) -> Result<Value, Error> {
+    let cmd = usage::SpecCommand::from_ruby(ruby, cmd)?;
+    let spec = crate::on(ruby, move || Spec::from(cmd))?;
+    Ok(owned::<RSpec>(ruby, spec))
+}
+
 /// `usage::spec::is_true` and `is_false` (`src/spec/mod.rs:1709-1717`).
 fn spec_is_true(value: bool) -> bool {
     usage::spec::is_true(&value)
@@ -120,6 +194,15 @@ pub fn init(ruby: &Ruby, usage: RModule, native: RModule) -> Result<(), Error> {
         function!(spec_parse_str_with_path_and_env, 3),
     )?;
     native.define_singleton_method("spec_to_s", function!(spec_to_s, 1))?;
+    native.define_singleton_method("spec_parse_spec", function!(spec_parse_spec, 1))?;
+    native.define_singleton_method("spec_from_command", function!(spec_from_command, 1))?;
+    let class: magnus::RClass = usage.const_get("Spec")?;
+    class.define_method("restamp", method!(spec_restamp, 0))?;
+    class.define_method("merge", method!(spec_merge, 1))?;
+    native.define_singleton_method(
+        "spec_resolve_mount_outputs",
+        function!(spec_resolve_mount_outputs, 2),
+    )?;
     native.define_singleton_method("spec_is_true", function!(spec_is_true, 1))?;
     native.define_singleton_method("spec_is_false", function!(spec_is_false, 1))?;
     Ok(())

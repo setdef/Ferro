@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A writer for each public field of the spec model, such as `Spec#name=` and `SpecCommand#flags=`, storing a copy of its argument.
 - `.default` for each spec type usage gives `Default`, and `SpecChoice.default` and `SpecChoiceAlias.default`.
 - usage's constructors: `Spec::Cmd::SpecExample.new`, `Spec::Cmd::SpecHeading.new`, `SpecExitCode.new`, `SpecChoices.new`, `SpecOutput.new`, `SpecUnknownEnv.new`, `SpecComplete.new`, `SpecGroup.new`, `SpecMount.new`, and `SpecMount.overriding_default`.
+- `Spec#restamp`, `Spec#merge`, `Spec#resolve_mount_outputs`, and `Spec.from`, a spec of one command.
+- `Spec.parse_spec`, which usage deprecates, warning in Ruby's `:deprecated` category.
 - usage's builder methods on `SpecExample` (`header`, `help`, `lang`), `SpecComplete` (`run`, `delegate`, `descriptions`), `SpecOutput` (`framing`, `media_type`, `help`, `schema`, `default_output`), and `SpecUnknownEnv` (`allow`), each called with an argument; without one, each reads its field.
 
 ### Changed

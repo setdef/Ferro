@@ -99,6 +99,11 @@ module Ferro
       def to_s: () -> String
       def debug: () -> String
       include Model::Owned
+      def restamp: () -> nil
+      def merge: (Spec other) -> nil
+      def resolve_mount_outputs: (Hash[String, String] outputs) -> nil
+      def self.from: (SpecCommand cmd) -> Spec
+      def self.parse_spec: (String text) -> Spec
       def self.default: () -> instance
     end
   end

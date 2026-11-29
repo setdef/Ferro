@@ -66,13 +66,16 @@ fn panic_message(payload: &(dyn Any + Send)) -> String {
 /// Runs `work` under `catch_unwind`, raising the gem's base `Error`,
 /// `usage panicked: ...`, for a panic: for a call that usage cannot fail.
 pub(crate) fn on<T>(ruby: &Ruby, work: impl FnOnce() -> T) -> Result<T, Error> {
-    capture(work).map_err(|panic| {
-        let failure = Failure::panicked(&panic);
-        match base_error(ruby) {
-            Ok(class) => Error::new(class, failure.message),
-            Err(error) => error,
-        }
-    })
+    capture(work).map_err(|panic| panic_error(ruby, &panic))
+}
+
+/// The gem's base `Error` for a caught panic, `usage panicked: ...`.
+pub(crate) fn panic_error(ruby: &Ruby, panic: &Panic) -> Error {
+    let failure = Failure::panicked(panic);
+    match base_error(ruby) {
+        Ok(class) => Error::new(class, failure.message),
+        Err(error) => error,
+    }
 }
 
 /// `Ferro::Usage::Error`, the class a caught panic raises.
