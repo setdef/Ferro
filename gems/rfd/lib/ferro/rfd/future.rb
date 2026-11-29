@@ -5,7 +5,7 @@
 # SPDX-License-Identifier: MIT
 #++
 
-require_relative "ferro_rfd"
+require "ferro/rfd/ferro_rfd"
 require_relative "error"
 require_relative "file_handle"
 require_relative "message_dialog_result"

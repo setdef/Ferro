@@ -5,7 +5,7 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 #++
 
-require_relative "ferro_arboard"
+require "ferro/arboard/ferro_arboard"
 require_relative "set"
 
 # arboard compiles this only for macOS (src/lib.rs:33-34), and the native

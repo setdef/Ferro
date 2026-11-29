@@ -6,7 +6,7 @@
 #++
 
 require_relative "global_hotkey/version"
-require_relative "global_hotkey/ferro_global_hotkey"
+require "ferro/global_hotkey/ferro_global_hotkey"
 require_relative "global_hotkey/error"
 require_relative "global_hotkey/hotkey"
 require_relative "global_hotkey/hot_key_state"

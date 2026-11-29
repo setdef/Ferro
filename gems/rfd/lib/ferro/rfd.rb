@@ -6,7 +6,7 @@
 #++
 
 require_relative "rfd/version"
-require_relative "rfd/ferro_rfd"
+require "ferro/rfd/ferro_rfd"
 require_relative "rfd/error"
 require_relative "rfd/handles"
 require_relative "rfd/message_level"

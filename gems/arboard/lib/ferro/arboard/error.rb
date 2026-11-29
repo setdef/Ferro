@@ -5,7 +5,7 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 #++
 
-require_relative "ferro_arboard"
+require "ferro/arboard/ferro_arboard"
 
 module Ferro
   module Arboard

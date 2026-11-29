@@ -5,7 +5,7 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 #++
 
-require_relative "ferro_notify_rust"
+require "ferro/notify_rust/ferro_notify_rust"
 require_relative "linux"
 
 # notify-rust compiles SPEC_VERSION only for its XDG platforms, and

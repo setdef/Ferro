@@ -5,7 +5,7 @@
 # SPDX-License-Identifier: MIT
 #++
 
-require_relative "ferro_rfd"
+require "ferro/rfd/ferro_rfd"
 
 module Ferro
   module Rfd

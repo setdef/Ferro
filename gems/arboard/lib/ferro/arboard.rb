@@ -6,7 +6,7 @@
 #++
 
 require_relative "arboard/version"
-require_relative "arboard/ferro_arboard"
+require "ferro/arboard/ferro_arboard"
 require_relative "arboard/error"
 require_relative "arboard/image_data"
 require_relative "arboard/get"

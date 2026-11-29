@@ -6,7 +6,7 @@
 #++
 
 require_relative "url/version"
-require_relative "url/ferro_url"
+require "ferro/url/ferro_url"
 require_relative "url/arguments"
 require_relative "url/error"
 require_relative "url/parse_error"

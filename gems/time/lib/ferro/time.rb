@@ -6,7 +6,7 @@
 #++
 
 require_relative "time/version"
-require_relative "time/ferro_time"
+require "ferro/time/ferro_time"
 require_relative "time/error"
 require_relative "time/arguments"
 require_relative "time/month"

@@ -6,7 +6,7 @@
 #++
 
 require_relative "idna/version"
-require_relative "idna/ferro_idna"
+require "ferro/idna/ferro_idna"
 require_relative "idna/error"
 require_relative "idna/errors"
 require_relative "idna/arguments"

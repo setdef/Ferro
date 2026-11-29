@@ -5,7 +5,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #++
 
-require_relative "../tuple_variant"
+require "ferro/global_hotkey/tuple_variant"
 
 module Ferro
   module GlobalHotkey
