@@ -542,11 +542,21 @@ fields: `mods` is a `Modifiers` (or `nil` without an `id`), `key` a
 The override is `HotKey.new` itself, not `initialize`, since Steep
 mis-checks an `initialize` override on a Data class, and it builds the
 value through Data's `initialize` (`literal`). `with` is Rust's struct
-update syntax. It is Data's method and calls neither path, so it checks no
-field; a wrong one raises `TypeError` at the next method that reaches
-global-hotkey, which checks the fields again (`GlobalHotkey.parts`).
+update syntax, which the compiler type-checks, so the gem overrides Data's
+`with` to check each field as the literal path does: a wrong one raises
+`TypeError`, and an id outside a `u32` `RangeError`, in `with`, not at the
+next method that reaches global-hotkey. Data's `with` does the rest
+(unknown keywords and positional arguments raise `ArgumentError`, and no
+field answers the receiver), and the override checks the copy it answers
+through the same `literal` as `new`. Every method that reaches
+global-hotkey still checks the fields again (`GlobalHotkey.parts`).
 
-`HotKey` is `Copy`, so `into_string` leaves it usable, as in Rust.
+`HotKey` is `Copy`, so `into_string` leaves it usable, as in Rust. Its
+copies are Data's: `dup` and `clone` answer an equal, frozen, shareable
+object that is not the receiver, and `clone(freeze: false)` answers a
+frozen one, where the translation table's row for a `Copy` value answers
+the value itself and raises. ferro-time's `Data.define` classes leave
+Data's copies as they are too, and so does `GlobalHotKeyEvent`.
 
 ### Code
 
@@ -568,12 +578,21 @@ against `HotKey::new(None, code).id` for all 216 codes. A Marshal dump
 holds a code's name and loads as the same constant, so a copy from a
 child process keeps its identity, order, and hash.
 
+`Code` is `Copy` (keyboard-types `src/code.rs:22`), so `dup` and `clone`
+answer the code itself, and `clone(freeze: false)` raises
+`ArgumentError`, as the translation table has it. Without them,
+`Object#dup` makes a second, unfrozen object that is not the constant and
+is no key of a Hash the constant is a key of. The generator writes both
+methods.
+
 ### HotKeyState and GlobalHotKeyEvent
 
 `HotKeyState::Pressed` and `Released` are frozen constants of a class
 with `new` private, `Comparable` in declaration order as global-hotkey
 derives `Ord` (`src/lib.rs:63-71`), with `to_i` for the fieldless
 enum's integer value and the same Marshal round trip as `Code`.
+`HotKeyState` is `Copy` (`src/lib.rs:63`), so it answers `dup` and
+`clone` as `Code` does.
 `GlobalHotKeyEvent` is a `Data.define(:id, :state)`, ordered by `id`
 then `state` (`src/lib.rs:73-81`).
 
@@ -591,7 +610,9 @@ Ruby's `|`, `&`, `^`, and `-`, and `Not` is `~`, Ruby's bitwise
 complement, since Ruby's `!` answers true or false. `eql?` and `hash`
 go by bits, so equal values are one Hash key.
 
-`Modifiers` is `Copy`, so changing one in place in Rust changes only
+`Modifiers` is `Copy` (keyboard-types `src/modifiers.rs:13`), so `dup`
+and `clone` answer the value itself, and `clone(freeze: false)` raises
+`ArgumentError`, as for `Code`. Changing one in place in Rust changes only
 that variable. A Ruby value is shared by reference, so a mutating method
 would change every holder, and Ruby's value is frozen instead. The
 methods that take `&mut self` (`insert`, `remove`, `toggle`, `set`, and
@@ -829,3 +850,12 @@ global-hotkey's `GlobalHotKeyEventHandler`, its two statics, and
 are no part of its API. `hotkey` re-exports only `Code` and `Modifiers`
 from keyboard-types (`src/hotkey.rs:30`), so the rest of keyboard-types
 is no part of global-hotkey's API either.
+
+bitflags' `parser` module holds free functions generic over `Flags`:
+`to_writer` and `from_str`, with their `_truncate` and `_strict` forms
+(bitflags 2.13.2 `src/parser.rs:42`, `:99`, `:142`, `:155`, `:165`,
+`:189`), beside `ParseError`, `WriteHex`, and `ParseHex` (`:227`, `:235`,
+`:244`). They belong to bitflags, and are not methods global-hotkey or
+keyboard-types gives `Modifiers`, and a Rust caller reaches them only by
+depending on bitflags and naming `bitflags::parser`, so they are outside
+global-hotkey's public API, and the gem leaves them unbound.
