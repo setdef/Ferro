@@ -327,12 +327,15 @@ class TestPlatformGem < Minitest::Test
     crate("noticed", "2.0.0", license: "MIT")
     write("fixture/ext/noticed/LICENSE", "Permission is hereby granted\n")
     write("fixture/ext/noticed/NOTICE", "Noticed\nCopyright 2019 The Noticed Authors\n")
+    write("fixture/ext/noticed/COPYRIGHT", "Copyright 2015 The Rust Project Developers\n")
     crate("bare", "0.3.0", license: "MIT")
     write("fixture/ext/bare/LICENSE", <<~TEXT)
       COPYRIGHT AND PERMISSION NOTICE
       The above copyright notice and this permission notice shall be included
       (c) You must retain, in the Source form of any Derivative Works
       Copyright [yyyy] [name of copyright owner]
+      Copyright notice and this permission notice shall be included
+      Copyright license to reproduce is granted
       Permission is hereby granted
     TEXT
     crate("build_only", "0.4.0", license: "MIT")
@@ -350,11 +353,19 @@ class TestPlatformGem < Minitest::Test
     assert_includes notices, "Copyright (c) 2020 Ada Holder"
     assert_includes notices, "Copyright (c) 2021 Grace Holder"
     refute_includes notices, "Permission is hereby granted"
-    ["COPYRIGHT AND PERMISSION", "The above copyright notice", "(c) You must retain", "[yyyy]"].each do |boilerplate|
+    [
+      "COPYRIGHT AND PERMISSION",
+      "The above copyright notice",
+      "(c) You must retain",
+      "[yyyy]",
+      "Copyright notice and this",
+      "Copyright license to",
+].each do |boilerplate|
       refute_includes notices, boilerplate
     end
     assert_includes notices, "## noticed 2.0.0"
     assert_includes notices, "Noticed\nCopyright 2019 The Noticed Authors"
+    assert_includes notices, "Copyright notices, from COPYRIGHT:\n\n- Copyright 2015 The Rust Project Developers"
     assert_includes notices, "## bare 0.3.0"
     assert_includes notices, "No copyright notice is in the package's license files."
     refute_includes notices, "build_only"
