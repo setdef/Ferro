@@ -48,6 +48,7 @@ module Ferro
         def self.from_bits_truncate: (Integer bits) -> Modifiers
         def self.from_bits_retain: (Integer bits) -> Modifiers
         def self.all_named: () -> Modifiers
+        def self.iter_defined_names: () -> Enumerator[[String, Modifiers], void]
         def self.from_name: (String name) -> Modifiers?
 
         def initialize: (Integer bits) -> void
@@ -72,6 +73,7 @@ module Ferro
         def each: () { (Modifiers flag) -> void } -> void
                 | () -> Enumerator[Modifiers, void]
         def iter_names: () -> Enumerator[[String, Modifiers], void]
+        def iter_equal_names: () -> Enumerator[String, void]
         def shift: () -> bool
         def ctrl: () -> bool
         def alt: () -> bool

@@ -127,6 +127,22 @@ class TestModifiers < Minitest::Test
     assert_equal [], Mods.empty.iter.to_a
   end
 
+  # bitflags' iter_defined_names yields each named flag of FLAGS, and
+  # iter_equal_names the names of those whose bits equal the value's
+  # (src/iter.rs:153-214), so a single flag has its own name and a
+  # combination none. Rust's table comes from bitflags itself.
+  def test_defined_and_equal_names_follow_bitflags
+    native = GlobalHotkey.const_get(:Native).modifier_flags
+
+    assert_equal native, Mods.iter_defined_names.map { |name, flag| [name, flag.bits] }
+    assert_instance_of Enumerator, Mods.iter_defined_names
+    assert_equal ["SHIFT"], Mods::SHIFT.iter_equal_names.to_a
+    assert_equal ["SUPER"], quietly { Mods::SUPER }.iter_equal_names.to_a
+    assert_equal [], (Mods::SHIFT | Mods::ALT).iter_equal_names.to_a
+    assert_equal [], Mods.empty.iter_equal_names.to_a
+    assert_instance_of Enumerator, Mods::SHIFT.iter_equal_names
+  end
+
   # bitflags' iter and iter_names return iterators (src/iter.rs), so the
   # Ruby methods return Enumerators, never Arrays
   # (doc/contributors/design/translation.md: iterators); IntoIterator is

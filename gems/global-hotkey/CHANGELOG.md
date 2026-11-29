@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Hotkey::Modifiers.iter_defined_names` and `Modifiers#iter_equal_names`, bitflags' `Flags` methods, as Enumerators.
+
 ### Changed
 
 - **Breaking:** an error variant with a field is built from the field alone, as in Rust, and takes global-hotkey's message for it: `Error::FailedToRegister.new("F24").message` is `"Unable to register hotkey: F24"`, and `raise Error::FailedToRegister, "F24"` makes `"F24"` the field. `new(message, field)` is gone; the field is required, and one of the wrong type raises `TypeError` where the error is built.

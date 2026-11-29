@@ -32,10 +32,13 @@ module Ferro
       # The methods are the ones bitflags gives keyboard-types' type, with
       # the same names and meanings. A Modifiers is frozen, so the methods
       # that change a Rust value in place (+insert+, +remove+, +toggle+,
-      # +set+, and <tt>|=</tt> and the other assignment operators) are not
-      # here: <tt>|</tt>, <tt>-</tt>, and <tt>^</tt> return the same
-      # result as a new value. Rust's <tt>!flags</tt> is <tt>~flags</tt>,
-      # since Ruby's <tt>!</tt> answers true or false.
+      # +set+, +truncate+, and +clear+) are not here: <tt>|</tt>,
+      # <tt>-</tt>, <tt>^</tt>, from_bits_truncate, and empty return the
+      # same result as a new value. <tt>|=</tt> and the other assignment
+      # operators work, since Ruby rewrites <tt>mods |= SHIFT</tt> to
+      # <tt>mods = mods | SHIFT</tt>, which is what Rust's does to a
+      # +Copy+ value. Rust's <tt>!flags</tt> is <tt>~flags</tt>, since
+      # Ruby's <tt>!</tt> answers true or false.
       #
       # Mirrors keyboard-types' +Modifiers+ (<tt>src/modifiers.rs:8-55</tt>)
       # and the methods bitflags 2.13.2 generates for it
@@ -221,6 +224,21 @@ module Ferro
           #   Ferro::GlobalHotkey::Hotkey::Modifiers.all_named == Ferro::GlobalHotkey::Hotkey::Modifiers.all # => true
           def all_named
             from_bits_retain(FLAGS.select(&:is_named).sum { |flag| flag.value.bits })
+          end
+
+          # An Enumerator over each named flag in FLAGS, in declaration
+          # order, as a name and its value. Mirrors bitflags'
+          # <tt>Flags::iter_defined_names</tt>
+          # (bitflags 2.13.2 <tt>src/traits.rs:243-246</tt>,
+          # <tt>src/iter.rs:153-182</tt>), which returns an iterator.
+          #
+          # === Example
+          #
+          #   Ferro::GlobalHotkey::Hotkey::Modifiers.iter_defined_names.first # => ["ALT", Modifiers::ALT]
+          def iter_defined_names
+            Enumerator.new do |pairs|
+              FLAGS.each { |flag| pairs << [flag.name, flag.value] if flag.is_named }
+            end
           end
 
           # No flags, keyboard-types' derived +Default+.
@@ -450,6 +468,23 @@ module Ferro
         def iter_names
           Enumerator.new do |pairs|
             names_and_remaining.first.each { |pair| pairs << pair }
+          end
+        end
+
+        # An Enumerator over the name of each named flag whose bits are
+        # exactly this value's, in declaration order: one name for a single
+        # flag, none for a combination. Mirrors bitflags'
+        # <tt>Flags::iter_equal_names</tt>
+        # (bitflags 2.13.2 <tt>src/traits.rs:248-255</tt>,
+        # <tt>src/iter.rs:184-214</tt>), which returns an iterator.
+        #
+        # === Example
+        #
+        #   mods::SHIFT.iter_equal_names.to_a # => ["SHIFT"]
+        #   (mods::SHIFT | mods::ALT).iter_equal_names.to_a # => []
+        def iter_equal_names
+          Enumerator.new do |names|
+            Modifiers.iter_defined_names.each { |name, flag| names << name if flag.bits == bits }
           end
         end
 
