@@ -51,7 +51,9 @@ cannot build from the published crate ([plan 005](../plan/005.md),
 decision 2).
 
 Some features change or replace behavior, so one build cannot hold both
-sides. rfd's `gtk3`, `gtk4`, and `xdg-portal` exclude each other: its
+sides. usage-lib's `validation` evaluates expressions its default build
+refuses, and its `unstable_choices_env` reads choices from the
+environment. rfd's `gtk3`, `gtk4`, and `xdg-portal` exclude each other: its
 build script panics unless exactly one is on (rfd 0.18.0 `build.rs:21-30`).
 time's
 `large-dates` widens years to ±999,999 and changes `Display` and RFC 2822
@@ -84,6 +86,8 @@ features wanted; rfd's `wayland` is the first such case.
 | ferro-rfd | `--features=common-controls-v6` | on Windows, task dialogs with custom button labels; the extension carries the manifest that selects ComCtl32 6, and needs a resource compiler to build ([plan 029](../plan/029.md), decision 1) | coexists, and changes behavior |
 | ferro-time | `--features=large-dates` | years to ±999,999; `+` before five-digit years; RFC 2822 refuses them | coexists, and changes behavior |
 | ferro-notify-rust | `--features=preview-macos-un` | macOS UserNotifications, for a signed app bundle | coexists, and replaces the macOS API |
+| ferro-usage-lib | `--features=validation` | evaluates an argument's `validate=` expression, where the default build refuses every value of such an argument (usage-lib 7.4.1 `src/parse.rs:3613-3655`); needs a C compiler for its parser's stack guard ([plan 026](../plan/026.md), decision 15) | coexists, and changes behavior |
+| ferro-usage-lib | `--features=unstable_choices_env` | reads choices from an environment variable, and defines `SpecChoices#env=`, `#set_env`, and `SpecArgBuilder#choices_env` | coexists, and changes behavior |
 
 A feature is offered unless offering it is impossible. The crate is the
 only answer key ([CONTRIBUTING.md](../../CONTRIBUTING.md), "The Tao of

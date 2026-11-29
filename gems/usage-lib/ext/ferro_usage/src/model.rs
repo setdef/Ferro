@@ -1776,6 +1776,8 @@ fn init_the_rest(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
         [choices, details, ignore_case, strict, run]
     );
     choices.define_method("env", method!(choices_env, 0))?;
+    #[cfg(feature = "unstable_choices_env")]
+    unstable_choices_env(choices)?;
     choices.define_method("values", method!(choices_values, 0))?;
 
     let clause = class!(ruby, usage, "SpecClause", RClause, default);
@@ -1978,6 +1980,26 @@ fn init_config(ruby: &Ruby, spec: RClass) -> Result<(), Error> {
         ]
     );
 
+    Ok(())
+}
+
+/// `SpecChoices`' items only `unstable_choices_env` compiles: the field
+/// `env`'s writer and `set_env` (`src/spec/choices.rs:26-28`, `:98-101`).
+#[cfg(feature = "unstable_choices_env")]
+fn unstable_choices_env(choices: RClass) -> Result<(), Error> {
+    fn set_env(ruby: &Ruby, rb_self: Obj<RChoices>, env: Value) -> Result<(), Error> {
+        rb_self.check_frozen()?;
+        let env = Option::<String>::from_ruby(ruby, env)?;
+        let mut choices = Arc::unwrap_or_clone(rb_self.held().get(ruby)?);
+        let choices = on(ruby, move || {
+            choices.set_env(env);
+            choices
+        })?;
+        rb_self.held().set(Arc::new(choices));
+        Ok(())
+    }
+    writers!(choices, RChoices, [env]);
+    choices.define_method("set_env", method!(set_env, 1))?;
     Ok(())
 }
 

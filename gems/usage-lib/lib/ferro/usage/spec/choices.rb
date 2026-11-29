@@ -18,9 +18,10 @@ module Ferro
     # details for some, and perhaps a command whose output lists more.
     #
     # Mirrors usage's +SpecChoices+ (<tt>src/spec/choices.rs:10-37</tt>).
-    # usage's +env+ field exists only with its +unstable_choices_env+ feature,
-    # which this gem does not build, so +env+ is its method, which answers
-    # +nil+ without the feature (<tt>src/spec/choices.rs:85-96</tt>).
+    # usage's +env+ field exists only with its +unstable_choices_env+
+    # feature, which an installer may choose (FEATURES): with it, the
+    # field has a writer and #set_env is defined; without it, +env+ is
+    # usage's method, which answers +nil+ (<tt>src/spec/choices.rs:85-103</tt>).
     class SpecChoices
       include Model::Owned
       private_class_method :allocate
@@ -72,9 +73,25 @@ module Ferro
 
       ##
       # :method: env
-      # The environment variable the choices read values from: +nil+, since
-      # this gem builds usage without +unstable_choices_env+. Mirrors
-      # <tt>SpecChoices::env</tt> (<tt>src/spec/choices.rs:91-96</tt>).
+      # The environment variable the choices read values from, or +nil+,
+      # always +nil+ in a build without +unstable_choices_env+. Mirrors
+      # <tt>SpecChoices::env</tt> (<tt>src/spec/choices.rs:85-96</tt>).
+
+      ##
+      # :method: env=
+      # :call-seq: env=(env)
+      #
+      # Writes the field +env+, a String or +nil+. Defined only in a build
+      # with +unstable_choices_env+ (FEATURES), as Rust compiles the field
+      # only then (<tt>src/spec/choices.rs:26-28</tt>).
+
+      ##
+      # :method: set_env
+      # :call-seq: set_env(env)
+      #
+      # Sets +env+, a String or +nil+, and answers +nil+. Defined only in a
+      # build with +unstable_choices_env+ (FEATURES). Mirrors
+      # <tt>SpecChoices::set_env</tt> (<tt>src/spec/choices.rs:98-101</tt>).
 
       ##
       # :method: values

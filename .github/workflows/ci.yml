@@ -303,6 +303,8 @@ jobs:
           - rfd:gtk4
           - rfd:xdg-portal
           - time:large-dates
+          - usage-lib:validation
+          - usage-lib:unstable_choices_env
         include:
           - option: rfd:common-controls-v6
             os: windows-latest

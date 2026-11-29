@@ -89,6 +89,28 @@ pub(crate) fn panic_error(ruby: &Ruby, panic: &Panic) -> Error {
     }
 }
 
+/// The features of the gem's `[features]` table (`Cargo.toml`), each with
+/// whether this extension was built with it, for `Ferro::Usage::FEATURES`
+/// (`doc/contributors/design/cargo-features.md`, "The extension says how
+/// it was built"). A test checks the names against the table.
+pub(crate) const FEATURES: [(&str, bool); 2] = [
+    ("validation", cfg!(feature = "validation")),
+    (
+        "unstable_choices_env",
+        cfg!(feature = "unstable_choices_env"),
+    ),
+];
+
+/// `Native.features`: the features of the gem's `[features]` table this
+/// extension was built with, in the table's order.
+fn features() -> Vec<&'static str> {
+    FEATURES
+        .iter()
+        .filter(|(_, built)| *built)
+        .map(|(name, _)| *name)
+        .collect()
+}
+
 /// `Ferro::Usage::Error`, the class a caught panic raises.
 fn base_error(ruby: &Ruby) -> Result<ExceptionClass, Error> {
     ruby.class_object()
@@ -136,6 +158,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
 
     let usage = ruby.define_module("Ferro")?.define_module("Usage")?;
     let native = usage.define_module("Native")?;
+    native.define_singleton_method("features", magnus::function!(features, 0))?;
     failure::init(ruby, native)?;
     spec::init(ruby, usage, native)?;
     model::init(ruby, usage, native)?;
@@ -179,6 +202,24 @@ mod tests {
         assert_eq!(built, Err(Panic("bad 7".to_owned())));
         let other = capture::<()>(|| std::panic::panic_any(7_u8));
         assert_eq!(other, Err(Panic("Box<dyn Any>".to_owned())));
+    }
+
+    /// `FEATURES` names exactly the features of the `[features]` table in
+    /// the crate's `Cargo.toml`, so a feature added there cannot be
+    /// missing from `Ferro::Usage::FEATURES`.
+    #[test]
+    fn features_name_the_cargo_feature_table() {
+        let manifest = include_str!("../Cargo.toml");
+        let table: Vec<&str> = manifest
+            .lines()
+            .skip_while(|line| line.trim() != "[features]")
+            .skip(1)
+            .take_while(|line| !line.starts_with('['))
+            .filter_map(|line| line.split_once('=').map(|(name, _)| name.trim()))
+            .filter(|name| !name.starts_with('#') && *name != "default")
+            .collect();
+        let names: Vec<&str> = super::FEATURES.iter().map(|(name, _)| *name).collect();
+        assert_eq!(names, table);
     }
 
     #[test]

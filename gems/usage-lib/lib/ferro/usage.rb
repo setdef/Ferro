@@ -68,6 +68,19 @@ module Ferro
   #
   #   spec = Ferro::Usage::Spec.from_str(%(bin "mycli"\nflag "-v --verbose"))
   module Usage
+    # The Cargo features of usage-lib this gem's extension was built
+    # with, a frozen Array of their names: +validation+, which evaluates
+    # an argument's <tt>validate=</tt> expression, and
+    # +unstable_choices_env+, which reads choices from the environment.
+    # An installer chooses them, as Cargo's own <tt>--features</tt>:
+    # <tt>gem install ferro-usage-lib -- --features=validation</tt>. An
+    # item only a feature compiles is defined only in a build with it.
+    #
+    # === Example
+    #
+    #   Ferro::Usage::FEATURES.include?("validation") # => false, by default
+    FEATURES = Native.features.map(&:-@).freeze
+
     private_constant :Native, :Arguments
   end
 end

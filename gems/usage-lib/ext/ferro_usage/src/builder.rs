@@ -438,6 +438,8 @@ fn init_specargbuilder(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
         validate/1(expression: String),
         validate_error/1(message: String),
         choices_run/1(run: String),
+        #[cfg(feature = "unstable_choices_env")]
+        choices_env/1(env: String),
         usage/1(usage: String),
         help_first_line/1(text: String),
         effect/1(effect: SpecCommandEffect),

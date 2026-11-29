@@ -11,12 +11,18 @@ publish = false
 [lib]
 crate-type = ["cdylib"]
 
+# usage-lib's two features that change behavior, offered at install as
+# Cargo's own --features (doc/contributors/design/cargo-features.md, plan
+# 026, decision 15): validation evaluates an argument's validate=
+# expression, and unstable_choices_env reads choices from the environment.
+[features]
+validation = ["usage-lib/validation"]
+unstable_choices_env = ["usage-lib/unstable_choices_env"]
+
 [dependencies]
 # usage-lib's default features (docs: markdown, manpage, and roff, with
 # cli-help) are built. miette and clap implement or read other crates'
-# Rust types, which only Rust reaches; validation and
-# unstable_choices_env change behavior and are not offered yet
-# (doc/contributors/design/cargo-features.md, plan 025).
+# Rust types, which only Rust reaches (cargo-features.md).
 usage-lib = "=7.4.1"
 # usage keys its subcommands, completers, views, and parse values by
 # IndexMap without re-exporting it; the writers build one (plan 026). The

@@ -122,6 +122,33 @@ Cargo builds the extension against a copy of magnus 0.9.3 that the gem
 ships in <tt>vendor/</tt>, changed so lengths and indices pass at Ruby's
 width. This needs nothing from you.
 
+=== Choose usage-lib's features
+
+usage-lib's +validation+ feature evaluates an argument's
+<tt>validate=</tt> expression, which the default build refuses for every
+value, and needs a C compiler. Its +unstable_choices_env+ feature reads
+choices from an environment variable. Choose either at install, as
+Cargo's own <tt>--features</tt>, with Bundler's build setting for the gem:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  bundle config set --local build.ferro-usage-lib "--features=validation"
+
+--
+SPDX-SnippetEnd
+++
+
+Ferro::Usage::FEATURES names the features the loaded extension was built
+with. Bundler builds a gem once and keeps it: after changing the setting,
+run <tt>bundle pristine ferro-usage-lib</tt>, and with Bundler's
++global_gem_cache+ on, one app can receive another's build. A precompiled
+gem carries the default build; ask for the source gem with
+<tt>force_ruby_platform: true</tt> in the Gemfile to choose a feature.
+
 == Use
 
 === Read a spec
@@ -297,8 +324,7 @@ What differs from calling usage-lib from Rust:
   where Rust's <tt>spec.cmd.help = ...</tt> changes the field in place.
 
 usage-lib's default features are built, with the Markdown, man page, and
-terminal help renderers. Its +validation+ and +unstable_choices_env+
-features, which change what a parse accepts, are not offered yet.
+terminal help renderers.
 
 == Links
 

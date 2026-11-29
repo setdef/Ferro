@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SpecFlagBuilder`, `SpecArgBuilder`, and `SpecCommandBuilder`, with every builder method usage has, and `SpecFlag.builder`, `SpecArg.builder`, and `SpecCommand.builder`; `build` uses a builder up.
 - `Spec#config` and the config model: `Spec::Config::SpecConfig`, `SpecConfigSource`, `SpecConfigFile`, `SpecConfigChoice`, and `SpecConfigProp`, with readers and writers; `SpecConfigFileScope`, `SpecConfigMerge`, and `SpecConfigScope`; `SpecConfigValue` and its variants; and `Spec::ConfigType::Base` and `Spec::ConfigType::SpecConfigType`, with `from_str`, `simplified`, and `is_optional`.
 - A writer for each field of `Parse::ParseOutput` and `Parse::TokenBinding`.
+- usage-lib's `validation` and `unstable_choices_env` features, chosen at install with `--features`, and `FEATURES`, naming those the extension was built with; with `unstable_choices_env`, `SpecChoices#env=`, `#set_env`, and `SpecArgBuilder#choices_env`.
 - `Spec.parse_spec`, which usage deprecates, warning in Ruby's `:deprecated` category.
 - usage's builder methods on `SpecExample` (`header`, `help`, `lang`), `SpecComplete` (`run`, `delegate`, `descriptions`), `SpecOutput` (`framing`, `media_type`, `help`, `schema`, `default_output`), and `SpecUnknownEnv` (`allow`), each called with an argument; without one, each reads its field.
 - `HelpTemplate::SECTIONS` and `STYLES`, and `HelpTemplate.is_set`, `check`, `substitute`, and `check_style`.

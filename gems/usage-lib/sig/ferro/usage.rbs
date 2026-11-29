@@ -4,11 +4,13 @@
 module Ferro
   module Usage
     VERSION: String
+    FEATURES: Array[String]
 
     type native_field = String | Integer | Symbol | nil | Array[native_field]
     type answer[T] = [:ok, T] | [:error, String, String, String, Array[native_field]]
 
     module Native
+      def self.features: () -> Array[String]
       def self.error_texts: (String path, Array[native_field] fields) -> [String, String]?
       def self.span_debug: (Integer offset, Integer len) -> String
       def self.offset_debug: (Integer offset) -> String

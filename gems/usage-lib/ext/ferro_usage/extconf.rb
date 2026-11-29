@@ -21,10 +21,22 @@ require "rb_sys/mkmf"
 # (doc/contributors/plan/016.md). rb_sys writes no Makefile line for a nil
 # value (mkmf.rb, env_line), and an entry the Makefile leaves out, rb-sys
 # reads from RbConfig.
+#
+# --features and --no-default-features: Cargo's own flags, which choose
+# usage-lib's validation or unstable_choices_env at install, as in gem
+# install ferro-usage-lib -- --features=validation, or Bundler's
+# build.ferro-usage-lib setting (doc/contributors/design/cargo-features.md).
+# mkmf reads them from the arguments RubyGems passes after --, and rb_sys
+# hands them to Cargo, which refuses a feature Cargo.toml lacks. Given
+# without =, --features reads as true.
 if Gem.win_platform?
   ambiguous = RbConfig::CONFIG.keys.group_by(&:downcase).values.select { |keys| keys.size > 1 }.flatten
 end
+features = arg_config("--features")
+abort "--features takes a comma-separated list, as Cargo's does: --features=validation" if features == true
 create_rust_makefile("ferro/usage/ferro_usage") do |r|
   r.extra_cargo_args += ["--locked"]
+  r.extra_cargo_args += ["--no-default-features"] if arg_config("--no-default-features")
+  r.features += features.split(",").map(&:strip).reject(&:empty?) if features
   ambiguous&.each { |key| r.env["RBCONFIG_#{key}"] = nil }
 end

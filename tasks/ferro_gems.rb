@@ -480,11 +480,20 @@ FERRO_GEMS = [
     native_namespace: "Ferro::Usage",
     platform_sigs: {},
     platform_probe: %(require "ferro/usage"; print "any"),
+    # usage-lib's features that change what a parse accepts (plan 026).
+    option_sets: {
+      "validation" => %w[--features=validation],
+      "unstable_choices_env" => %w[--features=unstable_choices_env],
+    },
     smoke: <<~RUBY),
       require "ferro/usage"
       # usage is pure computation over a spec unless the spec runs a
-      # command, so the smoke test reads one, writes it back as KDL, and
-      # raises usage's own error for text that is not KDL.
+      # command, so the smoke test checks the features it was built with
+      # (FERRO_OPTIONS names the option set the check installed), reads a
+      # spec, writes it back as KDL, and raises usage's own error for text
+      # that is not KDL.
+      chosen = ENV.fetch("FERRO_OPTIONS", "").scan(/usage-lib:([^,]+)/).flatten
+      abort "built with \#{Ferro::Usage::FEATURES}, not \#{chosen}" unless Ferro::Usage::FEATURES == chosen
       spec = Ferro::Usage::Spec.from_str(%(bin "smoke"\nflag "-v --verbose"))
       abort "usage did not read the spec: \#{spec}" unless spec.to_s.include?(%(flag "-v --verbose"))
       begin
