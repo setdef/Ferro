@@ -154,6 +154,61 @@ class TestPlatformGem < Minitest::Test
     end
   end
 
+  # The extension's crate links a crate under Unicode-3.0, whose text the
+  # source gem does not ship, so the built gem carries it: the whole build,
+  # from cargo metadata to the packed files, not only the pieces
+  # test_a_precompiled_gem_needs_the_licenses_of_what_its_extension_links_and_its_source_gem_lacks
+  # tests alone.
+  def test_the_built_gem_carries_the_license_text_of_a_crate_its_extension_links
+    write("fixture/ext/fixture/Cargo.toml", <<~TOML)
+      [package]
+      name = "fixture_ext"
+      version = "0.0.1"
+      edition = "2021"
+      license = "MIT"
+
+      [lib]
+      path = "lib.rs"
+
+      [dependencies]
+      licensed = { path = "../licensed" }
+    TOML
+    write("fixture/ext/fixture/lib.rs", "")
+    write("fixture/ext/fixture/Cargo.lock", <<~TOML)
+      version = 4
+
+      [[package]]
+      name = "fixture_ext"
+      version = "0.0.1"
+      dependencies = [
+       "licensed",
+      ]
+
+      [[package]]
+      name = "licensed"
+      version = "0.0.1"
+    TOML
+    write("fixture/ext/licensed/Cargo.toml", <<~TOML)
+      [package]
+      name = "licensed"
+      version = "0.0.1"
+      edition = "2021"
+      license = "Unicode-3.0"
+
+      [lib]
+      path = "lib.rs"
+    TOML
+    write("fixture/ext/licensed/lib.rs", "")
+    write("fixture/ext/licensed/LICENSE", "UNICODE LICENSE V3\n")
+    git("add", ".")
+
+    package = Gem::Package.new(platform_gem.build(File.join(@root, "pkg")))
+
+    assert_includes package.spec.files, "LICENSES/Unicode-3.0.txt"
+    assert_equal "UNICODE LICENSE V3\n", read_file(package, "LICENSES/Unicode-3.0.txt")
+    assert_includes @out.string, "Added LICENSES/Unicode-3.0.txt, from licensed 0.0.1"
+  end
+
   def test_a_failing_extconf_stops_the_build
     write("fixture/ext/fixture/extconf.rb", "abort 'no compiler'\n")
     git("add", ".")
