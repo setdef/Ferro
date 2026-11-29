@@ -56,7 +56,9 @@ class TestLinuxManager < Minitest::Test
   # global-hotkey's manager is not Clone, so no Rust caller can copy one,
   # and a manager stays with the Ractor that made it (plan 004, decision
   # 13; plan 024, decision 9): sending one, copied or moved, raises, and
-  # the manager still works.
+  # the manager still works. Ruby 4.0 refuses with TypeError, since the
+  # class has no allocator; Ruby 4.1 with Ractor::Error, since it has no
+  # Marshal hook to copy the manager with.
   def test_a_manager_stays_with_its_ractor
     outcomes, = in_child(<<~RUBY, XServer.env)
       G = Ferro::GlobalHotkey
@@ -64,7 +66,7 @@ class TestLinuxManager < Minitest::Test
       outcomes = [false, true].map do |move|
         Ractor.new { Ractor.receive }.send(manager, move:)
         :sent
-      rescue Ractor::Error
+      rescue TypeError, Ractor::Error
         :refused
       end
       hotkey = G::Hotkey::HotKey.from_str("ctrl+alt+shift+F17")
