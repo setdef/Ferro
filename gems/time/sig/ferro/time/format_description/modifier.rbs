@@ -693,7 +693,6 @@ module Ferro
         end
 
         CLASSES: Hash[Symbol, Class]
-        ENUMS: Hash[Symbol, singleton(Enum)]
       end
     end
   end
