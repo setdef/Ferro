@@ -7,36 +7,57 @@ module Ferro
       type values = Hash[SpecFlag, ParseValue]
 
       class ParseOutput
-        include Model::Frozen
         def cmd: () -> SpecCommand
+        def cmd=: (SpecCommand value) -> SpecCommand
         def cmds: () -> Array[SpecCommand]
+        def cmds=: (Array[SpecCommand] value) -> Array[SpecCommand]
         def args: () -> Hash[SpecArg, ParseValue]
+        def args=: (Hash[SpecArg, ParseValue] value) -> Hash[SpecArg, ParseValue]
         def clauses: () -> Hash[String, Array[Hash[SpecArg, ParseValue]]]
+        def clauses=: (Hash[String, Array[Hash[SpecArg, ParseValue]]] value) -> Hash[String, Array[Hash[SpecArg, ParseValue]]]
         def clause_flags: () -> Hash[String, Array[Hash[SpecFlag, ParseValue]]]
+        def clause_flags=: (Hash[String, Array[Hash[SpecFlag, ParseValue]]] value) -> Hash[String, Array[Hash[SpecFlag, ParseValue]]]
         def flags: () -> Hash[SpecFlag, ParseValue]
+        def flags=: (Hash[SpecFlag, ParseValue] value) -> Hash[SpecFlag, ParseValue]
         def tokens: () -> Array[TokenBinding]
+        def tokens=: (Array[TokenBinding] value) -> Array[TokenBinding]
         def flag_origins: () -> Hash[SpecFlag, Array[ValueOrigin]]
+        def flag_origins=: (Hash[SpecFlag, Array[ValueOrigin]] value) -> Hash[SpecFlag, Array[ValueOrigin]]
         def arg_origins: () -> Hash[SpecArg, Array[ValueOrigin]]
+        def arg_origins=: (Hash[SpecArg, Array[ValueOrigin]] value) -> Hash[SpecArg, Array[ValueOrigin]]
         def overridden_flags: () -> Hash[String, String]
+        def overridden_flags=: (Hash[String, String] value) -> Hash[String, String]
         def available_flags: () -> Hash[String, SpecFlag]
+        def available_flags=: (Hash[String, SpecFlag] value) -> Hash[String, SpecFlag]
         def flag_awaiting_value: () -> Array[SpecFlag]
+        def flag_awaiting_value=: (Array[SpecFlag] value) -> Array[SpecFlag]
         def warnings: () -> Array[Warning]
+        def warnings=: (Array[Warning] value) -> Array[Warning]
         def next_arg: () -> SpecArg?
+        def next_arg=: (SpecArg? value) -> SpecArg?
         def double_dash_seen: () -> bool
+        def double_dash_seen=: (bool value) -> bool
         def external: () -> Array[String]?
+        def external=: (Array[String]? value) -> Array[String]?
         def completion_flags: () -> Hash[String, SpecFlag]
         def as_env: () -> Hash[String, String]
         def debug: () -> String
         def errors: () -> Array[Error::UsageErr]
+        def errors=: (Array[Error::UsageErr] value) -> Array[Error::UsageErr]
         def is_mounted_flag: (SpecFlag flag) -> bool
       end
 
       class TokenBinding
-        include Model::Frozen
+        include Model::Owned
+        include Model::Owned
         def index: () -> Integer
+        def index=: (Integer value) -> Integer
         def word: () -> String
+        def word=: (String value) -> String
         def synthesized: () -> bool
+        def synthesized=: (bool value) -> bool
         def roles: () -> Array[TokenRole]
+        def roles=: (Array[TokenRole] value) -> Array[TokenRole]
         def debug: () -> String
       end
 

@@ -31,10 +31,13 @@ module Ferro
       # flag of that name. #tokens says what each word became. #errors,
       # from Parser#explain, lists every mistake as an Error::UsageErr.
       #
-      # An output is frozen and shareable between Ractors. Each reader
-      # converts what usage holds when it is read, and the flags and
-      # arguments it hands out are the parse's own, so #is_mounted_flag
-      # answers for them as Rust's does (plan 025, decision 8).
+      # An output is the caller's own, as Rust's is: each field has a
+      # writer, such as +flags=+, and each reader answers a frozen copy of
+      # what usage holds (plan 026, decision 1). The flags and arguments it
+      # hands out are the parse's own, so #is_mounted_flag answers for them
+      # as Rust's does (plan 025, decision 8). usage's +ParseOutput+ is not
+      # +Clone+, so +dup+ and +clone+ raise +TypeError+, and another Ractor
+      # takes one only frozen.
       #
       # Mirrors usage's +ParseOutput+ (<tt>src/parse.rs:389-523</tt>).
       #
@@ -45,78 +48,76 @@ module Ferro
       #   output.flags.to_h { |flag, value| [flag.name, value] }
       #   # => {"os" => #<Ferro::Usage::Parse::ParseValue::MultiString ["linux"]>}
       class ParseOutput
-        include Model::Frozen
-
         ##
-        # :attr_reader: cmd
+        # :attr_accessor: cmd
         # The command the words chose, a SpecCommand.
 
         ##
-        # :attr_reader: cmds
+        # :attr_accessor: cmds
         # The commands from the root to #cmd, an Array of SpecCommand.
 
         ##
-        # :attr_reader: args
+        # :attr_accessor: args
         # Each argument given or defaulted, and its ParseValue, as a Hash
         # in usage's order.
 
         ##
-        # :attr_reader: clauses
+        # :attr_accessor: clauses
         # The arguments of each repeatable clause's instances, by clause
         # name: a Hash of Arrays of Hashes as #args is.
 
         ##
-        # :attr_reader: clause_flags
+        # :attr_accessor: clause_flags
         # The flags of each repeatable clause's instances, by clause name.
 
         ##
-        # :attr_reader: flags
+        # :attr_accessor: flags
         # Each flag given or defaulted, and its ParseValue, as a Hash in
         # usage's order.
 
         ##
-        # :attr_reader: tokens
+        # :attr_accessor: tokens
         # What each word became, an Array of TokenBinding in argv order,
         # one per word.
 
         ##
-        # :attr_reader: flag_origins
+        # :attr_accessor: flag_origins
         # Where a flag's value came from when argv did not give it, as a
         # Hash of flags to Arrays of ValueOrigin.
 
         ##
-        # :attr_reader: arg_origins
+        # :attr_accessor: arg_origins
         # Where an argument's value came from when argv did not give it.
 
         ##
-        # :attr_reader: overridden_flags
+        # :attr_accessor: overridden_flags
         # Flags a later one removed, by name, and the name of the one that
         # removed each.
 
         ##
-        # :attr_reader: available_flags
+        # :attr_accessor: available_flags
         # Every flag the parse recognized where it stopped, by each of its
         # spellings (<tt>--long</tt>, <tt>-s</tt>).
 
         ##
-        # :attr_reader: flag_awaiting_value
+        # :attr_accessor: flag_awaiting_value
         # The flags still waiting for a value when the words ran out.
 
         ##
-        # :attr_reader: warnings
+        # :attr_accessor: warnings
         # The deprecated declarations the line used, an Array of Warning.
 
         ##
-        # :attr_reader: next_arg
+        # :attr_accessor: next_arg
         # The argument the next word would have filled, a SpecArg, or
         # +nil+.
 
         ##
-        # :attr_reader: double_dash_seen
+        # :attr_accessor: double_dash_seen
         # Whether a <tt>--</tt> was read as a separator.
 
         ##
-        # :attr_reader: external
+        # :attr_accessor: external
         # The words handed to an external subcommand, its name first, or
         # +nil+.
 
@@ -138,6 +139,14 @@ module Ferro
         # usage's +Debug+ text for the output, formatted by Rust: the
         # commands, values, and tokens, one per line. +inspect+ stays
         # Ruby's.
+
+        ##
+        # :method: errors=
+        # :call-seq: errors=(errors)
+        #
+        # Replaces the mistakes, an Array of Error::UsageErr exceptions,
+        # each rebuilt as the Rust value it stands for. Writes the field
+        # <tt>ParseOutput::errors</tt> (<tt>src/parse.rs:435</tt>).
 
         # Every mistake the parse found, each an Error::UsageErr, as an
         # Array. Empty after Parser#parse, which raises instead; Parser#explain
@@ -168,23 +177,24 @@ module Ferro
       #   output.tokens.last.roles
       #   # => [#<data Ferro::Usage::Parse::TokenRole::Flag ...>, #<data ...Refused ...>]
       class TokenBinding
-        include Model::Frozen
+        include Model::Owned
+        private_class_method :new, :allocate
 
         ##
-        # :attr_reader: index
+        # :attr_accessor: index
         # Its position in the input, <tt>argv[0]</tt> being 0.
 
         ##
-        # :attr_reader: word
+        # :attr_accessor: word
         # The word as it was written.
 
         ##
-        # :attr_reader: synthesized
+        # :attr_accessor: synthesized
         # Whether the roles include those of words usage made from this
         # one, such as the rest of a short-flag bundle.
 
         ##
-        # :attr_reader: roles
+        # :attr_accessor: roles
         # What the word did, an Array of TokenRole: several for
         # <tt>-abc</tt>, which sets three flags.
 

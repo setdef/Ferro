@@ -489,6 +489,12 @@ fn counted(variant: &str, fields: &Reading<'_>) -> Option<UsageErr> {
     })
 }
 
+/// The `UsageErr` the class at `path` stands for, rebuilt from its
+/// fields, or `None`: what a writer takes from a Ruby exception.
+pub fn usage_err_of(path: &str, fields: &[Field]) -> Option<UsageErr> {
+    usage_err(path.strip_prefix("Error::UsageErr::")?, &Reading(fields))
+}
+
 /// The usage error the class at `path` stands for, rebuilt from its
 /// fields, or `None` when the path names no variant usage can be given,
 /// or a field is of the wrong kind.

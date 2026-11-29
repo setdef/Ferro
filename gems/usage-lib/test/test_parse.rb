@@ -254,9 +254,50 @@ class TestParse < Minitest::Test
 
     refute output.is_mounted_flag(flag)
     assert_equal flag, output.cmd.flags.find { |each| each.name == "json" }
-    assert_predicate output, :frozen?
-    assert Ractor.shareable?(output)
+    refute_predicate output, :frozen?
+    assert Ractor.shareable?(output.freeze)
     assert output.debug.start_with?("ParseOutput {"), output.debug
+    assert_raises(TypeError) { output.dup }
+  end
+
+  def test_an_output_is_the_callers_to_change
+    output = U::Parser.new(proof).with_env({}).parse(%w[proof status --json])
+    flag = output.flags.keys.first
+    assert_raises(FrozenError) { output.flags[flag] = V::Bool.new(false) }
+    output.flags = { flag => V::Bool.new(false) }
+    output.double_dash_seen = true
+    output.external = %w[tool --x]
+    output.warnings = [U::Warning.flag("--old", "gone", nil, nil)]
+
+    assert_equal [V::Bool.new(false)], output.flags.values
+    refute output.is_mounted_flag(output.flags.keys.first)
+    assert output.double_dash_seen
+    assert_equal %w[tool --x], output.external
+    assert_equal ["gone"], output.warnings.map(&:message)
+  end
+
+  def test_an_output_takes_its_errors_and_origins_back
+    output = U::Parser.new(proof).with_env({}).explain(%w[proof watch])
+    output.errors = [U::Error::UsageErr::MissingArg.new("run")]
+    flag = output.cmd.flags.first
+    output.flag_origins = { flag => [P::ValueOrigin::Default, P::ValueOrigin::Env.new("X")] }
+
+    assert_equal ["Missing required arg: <run>"], output.errors.map(&:message)
+    assert_equal [P::ValueOrigin::Default, P::ValueOrigin::Env.new("X")], output.flag_origins.values.first
+    assert_raises(TypeError) { output.errors = [RuntimeError.new("x")] }
+    assert_raises(TypeError) { output.flags = { flag => true } }
+  end
+
+  def test_a_token_binding_copies_and_changes_as_a_value
+    output = U::Parser.new(proof).with_env({}).explain(%w[proof status])
+    token = output.tokens.last.dup
+    token.word = "changed"
+    token.roles = [R::Command.new("other"), R::Program]
+    output.tokens = [token]
+
+    assert_equal "changed", output.tokens.first.word
+    assert_equal [R::Command.new("other"), R::Program], output.tokens.first.roles
+    assert_raises(NoMethodError) { P::TokenBinding.new }
   end
 
   def test_free_functions

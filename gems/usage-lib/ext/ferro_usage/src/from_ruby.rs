@@ -155,13 +155,13 @@ fn entries<K: FromRuby, V: FromRuby>(ruby: &Ruby, value: Value) -> Result<Vec<(K
     Ok(pairs)
 }
 
-impl<V: FromRuby> FromRuby for IndexMap<String, V> {
+impl<K: FromRuby + std::hash::Hash + Eq, V: FromRuby> FromRuby for IndexMap<K, V> {
     fn from_ruby(ruby: &Ruby, value: Value) -> Result<Self, Error> {
         Ok(entries(ruby, value)?.into_iter().collect())
     }
 }
 
-impl<V: FromRuby> FromRuby for BTreeMap<String, V> {
+impl<K: FromRuby + Ord, V: FromRuby> FromRuby for BTreeMap<K, V> {
     fn from_ruby(ruby: &Ruby, value: Value) -> Result<Self, Error> {
         Ok(entries(ruby, value)?.into_iter().collect())
     }

@@ -11,41 +11,90 @@
 //! and hand out the parse's own `Arc`s of flags and arguments (decision 8).
 
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use magnus::{
-    function, method, prelude::*, Error, RArray, RClass, RModule, RString, Ruby, Symbol,
+    function, method, prelude::*, typed_data::Obj, Error, RArray, RModule, RString, Ruby, Symbol,
     TryConvert, Value,
 };
 use usage::parse::{ParseOutput, ParseValue, TokenBinding, TokenRole, ValueOrigin};
 use usage::{Spec, SpecArg, SpecFlag, Warning, WarningKind};
 
 use crate::failure::{classify, classify_miette, Failure};
-use crate::model::{at, frozen, list, map, RArg, RCommand, RFlag, ToRuby};
+use crate::from_ruby::{field_value, instance, wrong_type, FromRuby};
+use crate::model::{at, list, map, RArg, RCommand, RFlag, ToRuby};
 use crate::spec::RSpec;
 use crate::{gvl, on, settle};
 
-/// `Ferro::Usage::ParseOutput`, holding usage's output of a parse.
+/// `Ferro::Usage::ParseOutput`, holding usage's output of a parse: the
+/// caller's own, with a writer per field (plan 026, decision 1). usage's
+/// `ParseOutput` is not `Clone`, so the class has no allocator, and `dup`
+/// and another Ractor's copy raise, as for `Parser`.
 #[magnus::wrap(
     class = "Ferro::Usage::Parse::ParseOutput",
     free_immediately,
     size,
     frozen_shareable
 )]
-pub struct ROutput(pub ParseOutput);
+pub struct ROutput(Mutex<ParseOutput>);
 
-/// `Ferro::Usage::TokenBinding`, holding one word's bindings.
-#[magnus::wrap(
-    class = "Ferro::Usage::Parse::TokenBinding",
-    free_immediately,
-    size,
-    frozen_shareable
-)]
-pub struct RToken(pub TokenBinding);
+impl ROutput {
+    /// The output. No code panics while holding the lock (a writer
+    /// converts first, then assigns), so a poisoned lock holds a whole
+    /// output.
+    fn lock(&self) -> MutexGuard<'_, ParseOutput> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
 
-impl ToRuby for TokenBinding {
-    fn to_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
-        Ok(frozen(ruby, RToken(self.clone())))
+impl FromRuby for ParseValue {
+    fn from_ruby(ruby: &Ruby, value: Value) -> Result<Self, Error> {
+        let value = instance(ruby, value, "Parse::ParseValue")?;
+        let class: String = value.class().funcall("name", ())?;
+        let variant = class.rsplit("::").next().unwrap_or_default().to_owned();
+        let parts: RArray = value.funcall("deconstruct", ())?;
+        parse_value(&variant, parts.entry(0)?)?
+            .ok_or_else(|| wrong_type(ruby, value, "Ferro::Usage::Parse::ParseValue"))
+    }
+}
+
+impl FromRuby for ValueOrigin {
+    fn from_ruby(ruby: &Ruby, value: Value) -> Result<Self, Error> {
+        let value = instance(ruby, value, "Parse::ValueOrigin")?;
+        let parts: RArray = at(ruby, "Parse::ValueOrigin")?.funcall("parts", (value,))?;
+        value_origin_of(parts)?
+            .ok_or_else(|| wrong_type(ruby, value, "Ferro::Usage::Parse::ValueOrigin"))
+    }
+}
+
+impl FromRuby for TokenRole {
+    fn from_ruby(ruby: &Ruby, value: Value) -> Result<Self, Error> {
+        let value = instance(ruby, value, "Parse::TokenRole")?;
+        let parts: RArray = at(ruby, "Parse::TokenRole")?.funcall("parts", (value,))?;
+        token_role_of(ruby, parts)?
+            .ok_or_else(|| wrong_type(ruby, value, "Ferro::Usage::Parse::TokenRole"))
+    }
+}
+
+impl FromRuby for Warning {
+    fn from_ruby(ruby: &Ruby, value: Value) -> Result<Self, Error> {
+        let value = instance(ruby, value, "Warning")?;
+        warning(value.funcall("native_members", ())?)
+    }
+}
+
+impl FromRuby for usage::error::UsageErr {
+    fn from_ruby(ruby: &Ruby, value: Value) -> Result<Self, Error> {
+        let value = instance(ruby, value, "Error::UsageErr")?;
+        let class: String = value.class().funcall("name", ())?;
+        let path = class.trim_start_matches("Ferro::Usage::").to_owned();
+        let fields = crate::failure::fields_from(value.funcall("native_fields", ())?)?;
+        crate::failure::usage_err_of(&path, &fields).ok_or_else(|| {
+            Error::new(
+                ruby.exception_type_error(),
+                format!("{class} has no Rust value for these fields"),
+            )
+        })
     }
 }
 
@@ -194,24 +243,24 @@ fn keyed<'a, K: ToRuby + 'a, V: ToRuby + 'a>(
 
 /// A reader for each of `ParseOutput`'s public fields.
 fn output_cmd(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
-    rb_self.0.cmd.to_ruby(ruby)
+    rb_self.lock().cmd.to_ruby(ruby)
 }
 
 fn output_cmds(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
-    rb_self.0.cmds.to_ruby(ruby)
+    rb_self.lock().cmds.to_ruby(ruby)
 }
 
 fn output_args(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
-    keyed(ruby, rb_self.0.args.iter())
+    keyed(ruby, rb_self.lock().args.iter())
 }
 
 fn output_flags(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
-    keyed(ruby, rb_self.0.flags.iter())
+    keyed(ruby, rb_self.lock().flags.iter())
 }
 
 fn output_clauses(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
     let hash = ruby.hash_new();
-    for (name, instances) in &rb_self.0.clauses {
+    for (name, instances) in &rb_self.lock().clauses {
         let array = ruby.ary_new();
         for instance in instances {
             array.push(keyed(ruby, instance.iter())?)?;
@@ -225,7 +274,7 @@ fn output_clauses(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
 
 fn output_clause_flags(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
     let hash = ruby.hash_new();
-    for (name, instances) in &rb_self.0.clause_flags {
+    for (name, instances) in &rb_self.lock().clause_flags {
         let array = ruby.ary_new();
         for instance in instances {
             array.push(keyed(ruby, instance.iter())?)?;
@@ -238,50 +287,50 @@ fn output_clause_flags(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
 }
 
 fn output_tokens(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
-    rb_self.0.tokens.to_ruby(ruby)
+    rb_self.lock().tokens.to_ruby(ruby)
 }
 
 fn output_flag_origins(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
-    keyed(ruby, rb_self.0.flag_origins.iter())
+    keyed(ruby, rb_self.lock().flag_origins.iter())
 }
 
 fn output_arg_origins(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
-    keyed(ruby, rb_self.0.arg_origins.iter())
+    keyed(ruby, rb_self.lock().arg_origins.iter())
 }
 
 fn output_overridden_flags(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
-    map(ruby, rb_self.0.overridden_flags.iter())
+    map(ruby, rb_self.lock().overridden_flags.iter())
 }
 
 fn output_available_flags(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
-    map(ruby, rb_self.0.available_flags.iter())
+    map(ruby, rb_self.lock().available_flags.iter())
 }
 
 fn output_flag_awaiting_value(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
-    rb_self.0.flag_awaiting_value.to_ruby(ruby)
+    rb_self.lock().flag_awaiting_value.to_ruby(ruby)
 }
 
 fn output_warnings(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
-    rb_self.0.warnings.to_ruby(ruby)
+    rb_self.lock().warnings.to_ruby(ruby)
 }
 
 fn output_next_arg(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
-    rb_self.0.next_arg.to_ruby(ruby)
+    rb_self.lock().next_arg.to_ruby(ruby)
 }
 
-const fn output_double_dash_seen(rb_self: &ROutput) -> bool {
-    rb_self.0.double_dash_seen
+fn output_double_dash_seen(rb_self: &ROutput) -> bool {
+    rb_self.lock().double_dash_seen
 }
 
 fn output_external(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
-    rb_self.0.external.to_ruby(ruby)
+    rb_self.lock().external.to_ruby(ruby)
 }
 
 /// `ParseOutput::errors`, each as a failure Ruby raises or holds.
 fn output_errors(ruby: &Ruby, output: Value) -> Result<RArray, Error> {
     let output = <&ROutput>::try_convert(output)?;
     let array = ruby.ary_new();
-    for error in &output.0.errors {
+    for error in &output.lock().errors {
         array.push(classify(error).to_ruby(ruby)?)?;
     }
     Ok(array)
@@ -292,45 +341,24 @@ fn output_is_mounted_flag(ruby: &Ruby, output: Value, flag: Value) -> Result<boo
     let output = <&ROutput>::try_convert(output)?;
     let flag = <&RFlag>::try_convert(flag)?;
     let flag = flag.0.get(ruby)?;
-    on(ruby, move || output.0.is_mounted_flag(&flag))
+    on(ruby, move || output.lock().is_mounted_flag(&flag))
 }
 
 /// `ParseOutput::completion_flags` (`src/parse.rs:503-523`).
 fn output_completion_flags(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
-    let flags = on(ruby, move || rb_self.0.completion_flags())?;
+    let flags = on(ruby, move || rb_self.lock().completion_flags())?;
     map(ruby, flags.iter())
 }
 
 /// `ParseOutput::as_env` (`src/parse.rs:5663-5703`).
 fn output_as_env(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
-    let env = on(ruby, move || rb_self.0.as_env())?;
+    let env = on(ruby, move || rb_self.lock().as_env())?;
     map(ruby, env.iter())
 }
 
 /// `impl Debug for ParseOutput` (`src/parse.rs:5762-5817`).
 fn output_debug(ruby: &Ruby, rb_self: &ROutput) -> Result<String, Error> {
-    on(ruby, move || format!("{:?}", rb_self.0))
-}
-
-/// `TokenBinding`'s readers and derived `Debug` (`src/parse.rs:375-388`).
-const fn token_index(rb_self: &RToken) -> usize {
-    rb_self.0.index
-}
-
-fn token_word(ruby: &Ruby, rb_self: &RToken) -> Result<Value, Error> {
-    rb_self.0.word.to_ruby(ruby)
-}
-
-const fn token_synthesized(rb_self: &RToken) -> bool {
-    rb_self.0.synthesized
-}
-
-fn token_roles(ruby: &Ruby, rb_self: &RToken) -> Result<Value, Error> {
-    list(ruby, rb_self.0.roles.iter())
-}
-
-fn token_debug(ruby: &Ruby, rb_self: &RToken) -> Result<String, Error> {
-    on(ruby, move || format!("{:?}", rb_self.0))
+    on(ruby, move || format!("{:?}", *rb_self.lock()))
 }
 
 /// What a parse does: `Parser::parse`, `explain`, or `explain_refused`
@@ -425,7 +453,7 @@ fn parse(
             list(ruby, tokens.iter())?,
         ])),
         other => settle(ruby, other, |ruby, outcome| match outcome {
-            Outcome::Output(output) => Ok(frozen(ruby, ROutput(*output))),
+            Outcome::Output(output) => Ok(ruby.obj_wrap(ROutput(Mutex::new(*output))).as_value()),
             Outcome::Refused(tokens) => list(ruby, tokens.iter()),
         }),
     }
@@ -500,8 +528,17 @@ fn parse_value_text(
 /// `ValueOrigin`'s derived `Debug` (`src/parse.rs:276-309`), from a
 /// variant's parts.
 fn value_origin_debug(ruby: &Ruby, parts: RArray) -> Result<Value, Error> {
+    let Some(origin) = value_origin_of(parts)? else {
+        return Ok(ruby.qnil().as_value());
+    };
+    let text = on(ruby, move || format!("{origin:?}"))?;
+    Ok(ruby.str_new(&text).as_value())
+}
+
+/// The `ValueOrigin` a variant's parts stand for, or `None`.
+fn value_origin_of(parts: RArray) -> Result<Option<ValueOrigin>, Error> {
     let variant: String = parts.entry(0)?;
-    let origin = match variant.as_str() {
+    Ok(Some(match variant.as_str() {
         "DefaultMissing" => ValueOrigin::DefaultMissing,
         "Default" => ValueOrigin::Default,
         "Env" => ValueOrigin::Env(parts.entry(1)?),
@@ -509,15 +546,23 @@ fn value_origin_debug(ruby: &Ruby, parts: RArray) -> Result<Value, Error> {
             selector: parts.entry(1)?,
             when: parts.entry(2)?,
         },
-        _ => return Ok(ruby.qnil().as_value()),
-    };
-    let text = on(ruby, move || format!("{origin:?}"))?;
-    Ok(ruby.str_new(&text).as_value())
+        _ => return Ok(None),
+    }))
 }
 
 /// `TokenRole`'s derived `Debug` (`src/parse.rs:310-374`), from a
 /// variant's parts, the flags and arguments being those Ruby holds.
 fn token_role_debug(ruby: &Ruby, parts: RArray) -> Result<Value, Error> {
+    let Some(role) = token_role_of(ruby, parts)? else {
+        return Ok(ruby.qnil().as_value());
+    };
+    let text = on(ruby, move || format!("{role:?}"))?;
+    Ok(ruby.str_new(&text).as_value())
+}
+
+/// The `TokenRole` a variant's parts stand for, or `None`; its flags and
+/// arguments are those Ruby holds, by their `Arc`.
+fn token_role_of(ruby: &Ruby, parts: RArray) -> Result<Option<TokenRole>, Error> {
     let variant: String = parts.entry(0)?;
     let flag = |at: isize| -> Result<Arc<SpecFlag>, Error> {
         <&RFlag>::try_convert(parts.entry(at)?)?.0.get(ruby)
@@ -525,7 +570,7 @@ fn token_role_debug(ruby: &Ruby, parts: RArray) -> Result<Value, Error> {
     let arg = |at: isize| -> Result<Arc<SpecArg>, Error> {
         <&RArg>::try_convert(parts.entry(at)?)?.0.get(ruby)
     };
-    let role = match variant.as_str() {
+    Ok(Some(match variant.as_str() {
         "Program" => TokenRole::Program,
         "Command" => TokenRole::Command {
             name: parts.entry(1)?,
@@ -571,10 +616,8 @@ fn token_role_debug(ruby: &Ruby, parts: RArray) -> Result<Value, Error> {
         "ClauseSeparator" => TokenRole::ClauseSeparator {
             name: parts.entry(1)?,
         },
-        _ => return Ok(ruby.qnil().as_value()),
-    };
-    let text = on(ruby, move || format!("{role:?}"))?;
-    Ok(ruby.str_new(&text).as_value())
+        _ => return Ok(None),
+    }))
 }
 
 /// The `Warning` a Ruby `Warning`'s members stand for.
@@ -661,6 +704,23 @@ fn warning_kind_default(ruby: &Ruby) -> Result<Value, Error> {
     WarningKind::default().to_ruby(ruby)
 }
 
+/// A writer for each of `ParseOutput`'s public fields: the Ruby value
+/// converted as a model writer converts it (plan 026, decision 2), then
+/// stored. A frozen output raises `FrozenError`.
+macro_rules! output_writers {
+    ($class:expr, [$($field:ident),* $(,)?]) => {{
+        $({
+            fn writer(ruby: &Ruby, rb_self: Obj<ROutput>, value: Value) -> Result<Value, Error> {
+                rb_self.check_frozen()?;
+                let converted = field_value(ruby, value, |output: &ParseOutput| &output.$field)?;
+                rb_self.lock().$field = converted;
+                Ok(value)
+            }
+            $class.define_method(concat!(stringify!($field), "="), method!(writer, 1))?;
+        })*
+    }};
+}
+
 fn readers(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
     let parse = usage.define_module("Parse")?;
     let output = parse.define_class("ParseOutput", ruby.class_object())?;
@@ -688,13 +748,28 @@ fn readers(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
     output.define_method("as_env", method!(output_as_env, 0))?;
     output.define_method("debug", method!(output_debug, 0))?;
 
-    let token: RClass = parse.define_class("TokenBinding", ruby.class_object())?;
-    token.undef_default_alloc_func();
-    token.define_method("index", method!(token_index, 0))?;
-    token.define_method("word", method!(token_word, 0))?;
-    token.define_method("synthesized", method!(token_synthesized, 0))?;
-    token.define_method("roles", method!(token_roles, 0))?;
-    token.define_method("debug", method!(token_debug, 0))?;
+    output_writers!(
+        output,
+        [
+            cmd,
+            cmds,
+            args,
+            clauses,
+            clause_flags,
+            flags,
+            tokens,
+            flag_origins,
+            arg_origins,
+            overridden_flags,
+            available_flags,
+            flag_awaiting_value,
+            errors,
+            warnings,
+            next_arg,
+            double_dash_seen,
+            external
+        ]
+    );
     Ok(())
 }
 

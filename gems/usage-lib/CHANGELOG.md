@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Spec#restamp`, `Spec#merge`, `Spec#resolve_mount_outputs`, and `Spec.from`, a spec of one command.
 - `SpecFlagBuilder`, `SpecArgBuilder`, and `SpecCommandBuilder`, with every builder method usage has, and `SpecFlag.builder`, `SpecArg.builder`, and `SpecCommand.builder`; `build` uses a builder up.
 - `Spec#config` and the config model: `Spec::Config::SpecConfig`, `SpecConfigSource`, `SpecConfigFile`, `SpecConfigChoice`, and `SpecConfigProp`, with readers and writers; `SpecConfigFileScope`, `SpecConfigMerge`, and `SpecConfigScope`; `SpecConfigValue` and its variants; and `Spec::ConfigType::Base` and `Spec::ConfigType::SpecConfigType`, with `from_str`, `simplified`, and `is_optional`.
+- A writer for each field of `Parse::ParseOutput` and `Parse::TokenBinding`.
 - `Spec.parse_spec`, which usage deprecates, warning in Ruby's `:deprecated` category.
 - usage's builder methods on `SpecExample` (`header`, `help`, `lang`), `SpecComplete` (`run`, `delegate`, `descriptions`), `SpecOutput` (`framing`, `media_type`, `help`, `schema`, `default_output`), and `SpecUnknownEnv` (`allow`), each called with an argument; without one, each reads its field.
 - `HelpTemplate::SECTIONS` and `STYLES`, and `HelpTemplate.is_set`, `check`, `substitute`, and `check_style`.
@@ -30,7 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Breaking:** a spec, flag, argument, or other model object that a read, a constructor, or `.default` answers is the caller's own and not frozen; freeze it to share it between Ractors. An unfrozen one reaches another Ractor as a copy.
+- **Breaking:** a spec, flag, argument, parse output, or other model object that a read, a parse, a constructor, or `.default` answers is the caller's own and not frozen; freeze it to share it between Ractors. An unfrozen one reaches another Ractor as a copy, but for a parse output, which usage cannot copy; `dup` of one raises `TypeError`.
 - **Breaking:** `dup` and `clone` of a model object copy it, as usage's `Clone` does, where they answered the object itself.
 - **Breaking:** every model reader answers a frozen copy, Strings included, so changing what it answers raises `FrozenError`.
 - `Parser.new` holds a frozen copy of its spec, so a later change to the spec leaves the parse as it was.

@@ -22,6 +22,7 @@ use magnus::{
     function, method, prelude::*, typed_data::Obj, DataTypeFunctions, Error, IntoValue, RArray,
     RClass, RModule, RString, Ruby, Symbol, TryConvert, TypedData, Value,
 };
+use usage::parse::TokenBinding;
 use usage::spec::cmd::{SpecExample, SpecHeading};
 use usage::spec::config::{
     SpecConfig, SpecConfigChoice, SpecConfigFile, SpecConfigFileScope, SpecConfigMerge,
@@ -279,6 +280,7 @@ wrapped! {
     RFlagSet(SpecFlagSet) => "Ferro::Usage::SpecFlagSet",
     RUse(SpecUse) => "Ferro::Usage::Spec::Flagset::SpecUse",
     RConfig(SpecConfig) => "Ferro::Usage::Spec::Config::SpecConfig",
+    RToken(TokenBinding) => "Ferro::Usage::Parse::TokenBinding",
     RConfigSource(SpecConfigSource) => "Ferro::Usage::Spec::Config::SpecConfigSource",
     RConfigFile(SpecConfigFile) => "Ferro::Usage::Spec::Config::SpecConfigFile",
     RConfigChoice(SpecConfigChoice) => "Ferro::Usage::Spec::Config::SpecConfigChoice",
@@ -1873,7 +1875,17 @@ fn init_the_rest_after_exit_code(
     let flag_use = class!(ruby, flagset_module, "SpecUse", RUse);
     readers!(flag_use, RUse, [names, at]);
     writers!(flag_use, RUse, [names, at]);
-    init_config(ruby, spec_class(usage)?)
+    init_config(ruby, spec_class(usage)?)?;
+    init_token(ruby, usage)
+}
+
+/// `TokenBinding`'s readers and writers (`src/parse.rs:375-388`).
+fn init_token(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
+    let parse = usage.define_module("Parse")?;
+    let token = class!(ruby, parse, "TokenBinding", RToken);
+    readers!(token, RToken, [index, word, synthesized, roles]);
+    writers!(token, RToken, [index, word, synthesized, roles]);
+    Ok(())
 }
 
 /// `Spec`, which `spec.rs` defines.
