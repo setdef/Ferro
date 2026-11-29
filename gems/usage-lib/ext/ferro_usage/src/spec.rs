@@ -71,17 +71,17 @@ fn spec_parse_script(ruby: &Ruby, path: PathBuf) -> Result<RArray, Error> {
     read(ruby, move || Spec::parse_script(&path))
 }
 
-/// `Spec::parse_script_str` (`src/spec/mod.rs:326-329`).
+/// `Spec::parse_script_str` (`src/spec/mod.rs:333-335`).
 fn spec_parse_script_str(ruby: &Ruby, text: String) -> Result<RArray, Error> {
     read(ruby, move || Spec::parse_script_str(&text))
 }
 
-/// `Spec::parse_str_with_path` (`src/spec/mod.rs:331-334`).
+/// `Spec::parse_str_with_path` (`src/spec/mod.rs:345-347`).
 fn spec_parse_str_with_path(ruby: &Ruby, text: String, path: PathBuf) -> Result<RArray, Error> {
     read(ruby, move || Spec::parse_str_with_path(&text, &path))
 }
 
-/// `Spec::parse_str_with_path_and_env` (`src/spec/mod.rs:336-344`).
+/// `Spec::parse_str_with_path_and_env` (`src/spec/mod.rs:356-364`).
 fn spec_parse_str_with_path_and_env(
     ruby: &Ruby,
     text: String,

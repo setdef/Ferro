@@ -423,7 +423,7 @@ module Ferro
       end
 
       # Reads the spec a script's text carries in its comments. Mirrors
-      # <tt>Spec::parse_script_str</tt> (<tt>src/spec/mod.rs:326-329</tt>).
+      # <tt>Spec::parse_script_str</tt> (<tt>src/spec/mod.rs:333-335</tt>).
       #
       # [text] String.
       def self.parse_script_str(text)
@@ -432,7 +432,7 @@ module Ferro
 
       # Reads a spec from +text+ as if from the file at +path+, which names
       # it in diagnostics and is where its includes are found. Mirrors
-      # <tt>Spec::parse_str_with_path</tt> (<tt>src/spec/mod.rs:331-334</tt>).
+      # <tt>Spec::parse_str_with_path</tt> (<tt>src/spec/mod.rs:345-347</tt>).
       #
       # [text] String.
       # [path] String, or an object that answers +to_path+.
@@ -443,7 +443,7 @@ module Ferro
       # As Spec.parse_str_with_path, reading +env+ in place of the process
       # environment where an include names a variable. Mirrors
       # <tt>Spec::parse_str_with_path_and_env</tt>
-      # (<tt>src/spec/mod.rs:336-344</tt>).
+      # (<tt>src/spec/mod.rs:356-364</tt>).
       #
       # [text] String.
       # [path] String, or an object that answers +to_path+.
