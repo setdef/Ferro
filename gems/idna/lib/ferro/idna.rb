@@ -17,7 +17,7 @@ require_relative "idna/punycode"
 #
 # Rust has well-tested crates for jobs Ruby's standard library leaves
 # alone, such as internationalized domain names. Each Ferro gem binds one
-# crate, keeps its names and behavior, and adds nothing of its own.
+# crate and keeps its names and behavior.
 module Ferro
   #--
   # SPDX-SnippetBegin

@@ -22,7 +22,7 @@ class TestGem < Minitest::Test
     assert_equal locked("idna"), SPEC.metadata.fetch("idna_version")
   end
 
-  # idna's three features are its defaults (plan 006, decision 2).
+  # idna's defaults, std and compiled_data, build all three of its features (plan 006, decision 2).
   def test_the_manifest_pins_that_idna_with_its_default_features
     manifest = File.read(File.join(ROOT, "ext/ferro_idna/Cargo.toml"))
 

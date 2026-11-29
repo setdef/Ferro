@@ -231,9 +231,9 @@ module Ferro
         #   uts46 = Ferro::Idna::Uts46
         #   display = +""
         #   lookup = +""
-        #   uts46::Uts46.new.process("Bücher.example", uts46::AsciiDenyList::URL, uts46::Hyphens::Allow,
-        #     uts46::ErrorPolicy::MarkErrors, -> (*) { true }, display, lookup)
-        #   # => Ferro::Idna::Uts46::ProcessingSuccess::WroteToSink
+        #   outcome = uts46::Uts46.new.process("Bücher.example", uts46::AsciiDenyList::URL,
+        #     uts46::Hyphens::Allow, uts46::ErrorPolicy::MarkErrors, -> (*) { true }, display, lookup)
+        #   outcome.equal?(uts46::ProcessingSuccess::WroteToSink) # => true
         #   display # => "bücher.example"
         #   lookup # => "xn--bcher-kva.example"
         def process(domain_name, ascii_deny_list, hyphens, error_policy, output_as_unicode, sink, ascii_sink)

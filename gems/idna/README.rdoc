@@ -9,20 +9,41 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 Internationalized domain names for Ruby, through idna 1.1.0.
 
-A person types <tt>bücher.example</tt>; DNS only knows ASCII. Getting from
-one to the other takes Unicode's IDNA rules, UTS #46: map each character,
-normalize, check the bidi and joiner rules, and encode each non-ASCII
-label in Punycode. Those rules need Unicode's data tables, which Ruby does
-not ship, so a Ruby program usually skips the check or shells out.
+A person types <tt>bücher.example</tt>, but a DNS name is ASCII. Between
+the two sit Unicode's IDNA rules (UTS #46,
+https://www.unicode.org/reports/tr46/): map each character, normalize,
+check the bidi and joiner rules, and write each non-ASCII label in
+Punycode, as <tt>xn--bcher-kva</tt>. Applying them takes Unicode's data
+tables. Ruby's standard library implements none of it, and its +URI+
+refuses a host that is not ASCII.
 
-ferro-idna binds idna (https://github.com/servo/rust-url/tree/main/idna),
-the crate Rust's url crate and the Servo browser engine use, one to one. It
-keeps idna's names and behavior and adds nothing of its own. Use it to turn
-a typed domain into the form DNS and URLs carry, show a stored
-<tt>xn--</tt> domain to a person, or check a domain the way a browser
-would.
+ferro-idna binds idna (https://github.com/servo/rust-url/tree/main/idna)
+one to one. idna is the crate that Rust's url crate converts hosts with.
+The gem keeps idna's names and behavior: the WHATWG URL Standard's domain
+to ASCII and domain to Unicode (https://url.spec.whatwg.org/#idna), every
+UTS #46 option, and Punycode (RFC 3492). Use it to turn a domain a person
+typed into the name a resolver looks up, to show a Punycode host to a
+person in Unicode while keeping misleading labels in Punycode, or to check
+a name against DNS's length and hyphen rules.
+
+Two pure-Ruby gems cover part of this. Addressable
+(https://github.com/sporkmonger/addressable), without the idn-ruby gem,
+follows IDNA2003 (RFC 3490), and simpleidn
+(https://github.com/mmriis/simpleidn) applies UTS #46's mapping table.
+Given <tt>xn--a.example</tt>, a label whose Punycode decodes to the
+control character U+0080, Addressable 2.9.2's IDNA module returns it
+unchanged from both +to_ascii+ and +to_unicode+, and simpleidn 0.3.0
+decodes it. idna, which follows UTS #46 as the WHATWG URL Standard
+specifies it, reports an error.
+
+ferro-idna binds idna 1.1.0, and its +idna_version+ metadata is that
+version. The gem's version follows the gem's API, not idna's version.
 
 == Install
+
+ferro-idna is not on RubyGems.org, so +gem install+ and +bundle add+
+will not find it. Bundler installs it from its release tag in the Ferro
+repository. Add this line to your Gemfile, then run <tt>bundle install</tt>:
 
 --
 SPDX-SnippetBegin
@@ -30,22 +51,49 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  bundle add ferro-idna
+  gem "ferro-idna", git: "https://github.com/setdef/Ferro", tag: "ferro-idna/v0.1.0",
+    glob: "gems/idna/*.gemspec"
 
 --
 SPDX-SnippetEnd
 ++
 
-The gem compiles a Rust extension when it installs, so the machine that
-installs it needs Rust and Cargo: Rust 1.88 or newer, and 1.99 or newer on
-macOS 27, where earlier toolchains strip the extension in a way the new
-loader rejects. The build runs <tt>cargo --locked</tt>, so it compiles
-exactly the dependency versions this gem was tested with. To build against
-newer ones anyway, set +RB_SYS_EXTRA_CARGO_ARGS+ (an empty string will
-do); it replaces <tt>--locked</tt>. idna's Unicode data comes from ICU4X
-and is compiled in, so building needs no system libraries.
+Each release has its own tag, and
+https://github.com/setdef/Ferro/releases lists them. Bundler needs the +glob+,
+because the gemspec sits two folders down in the repository. Each release
+also attaches the built source gem, with its SHA-256, for a
+<tt>vendor/cache</tt> or <tt>gem install --local</tt>.
+
+The gem needs Ruby 4.0 or newer. Installing it compiles a Rust
+extension, so the machine you install it on needs:
+
+* Rust and Cargo, 1.88 or newer (the highest +rust-version+ among the
+  locked dependencies). On Windows, use Rust's +x86_64-pc-windows-gnu+
+  toolchain, since RubyInstaller's Ruby is a MinGW build, and rb-sys
+  refuses the MSVC target for a MinGW Ruby.
+* libclang, which rb-sys's bindgen reads Ruby's headers with
+  (<tt>libclang-dev</tt> on Debian and Ubuntu, +clang+ with the Xcode
+  command line tools on macOS, LLVM on Windows).
+
+The build runs <tt>cargo --locked</tt>, so Cargo compiles exactly the
+dependency versions the gem's Cargo.lock lists. To build against newer ones
+anyway, set +RB_SYS_EXTRA_CARGO_ARGS+ (an empty string will do); it
+replaces <tt>--locked</tt>. On Windows with Ruby 4.1, Cargo builds the
+extension against a copy of magnus 0.9.3 that the gem ships in
+<tt>vendor/</tt>, changed so lengths and indices pass at Ruby's width.
+This needs nothing from you.
+
+idna's Unicode data comes from ICU4X (https://github.com/unicode-org/icu4x)
+2.4, generated from Unicode 18.0.0, and is compiled into the extension,
+so the gem needs no Unicode library on the system, such as ICU.
 
 == Use
+
+To prepare a host for a lookup, most programs need one call:
+Idna.domain_to_ascii_cow with AsciiDenyList::URL, which runs the URL
+Standard's domain to ASCII and its forbidden domain code point check.
+Idna.domain_to_unicode, which idna keeps for backward compatibility, turns
+a name back:
 
 --
 SPDX-SnippetBegin
@@ -55,91 +103,184 @@ SPDX-License-Identifier: MIT-0
 
   require "ferro/idna"
 
-  idna = Ferro::Idna
-
-  # The WHATWG URL Standard's domain to ASCII, as a browser runs it:
-  idna.domain_to_ascii_cow("Bücher.example", idna::AsciiDenyList::URL)
+  Ferro::Idna.domain_to_ascii_cow("Bücher.example", Ferro::Idna::AsciiDenyList::URL)
   # => "xn--bcher-kva.example"
 
-  # Back to Unicode, for a person to read:
-  text, errors = idna.domain_to_unicode("xn--bcher-kva.example")
-  text   # => "bücher.example"
-  errors # => nil
+  Ferro::Idna.domain_to_ascii_cow("a<b.example", Ferro::Idna::AsciiDenyList::URL)
+  # raises Ferro::Idna::Errors: Errors
 
-  # Every UTS 46 option, through Uts46:
-  uts46 = idna::Uts46
-  uts46::Uts46.new.to_ascii("-a.example", uts46::AsciiDenyList::STD3,
-    uts46::Hyphens::Check, uts46::DnsLength::Verify)
-  # raises Ferro::Idna::Errors
+  Ferro::Idna.domain_to_unicode("xn--bcher-kva.example")
+  # => ["bücher.example", nil]
+
+  Ferro::Idna.domain_to_unicode("xn--a.example")
+  # => ["�.example", #<Ferro::Idna::Errors: Errors>]
 
 --
 SPDX-SnippetEnd
 ++
 
-Most applications want +domain_to_ascii_cow+ with AsciiDenyList::URL, as
-idna's own docs say. A domain that fails raises Ferro::Idna::Errors, which,
-like idna's, says only that the domain failed. The functions that turn a
-domain back into Unicode return their text even then, with each error
-marked by U+FFFD, and the Errors beside it rather than raised; that text is
-for a person, never for a lookup.
+idna reports one error, Ferro::Idna::Errors, whose message is idna's text,
+<tt>Errors</tt>. It says that a domain fails, not why. Functions that
+return text even for a bad domain, such as +domain_to_unicode+, return the
+Errors beside the text instead of raising it, and mark each error in the
+text with U+FFFD REPLACEMENT CHARACTER. Show that text to a person if you
+like, but never look it up. AsciiDenyList::URL lists <tt>[</tt> and
+<tt>]</tt>, so idna rejects an IPv6 address: check for one first, as a URL
+parser does, and keep it away from idna.
+
+Ferro::Idna::Uts46::Uts46 takes every option UTS #46 leaves open: which
+ASCII characters to deny, the hyphen checks, and the DNS length check.
+For a name you show a person, idna's authors recommend
++to_user_interface+, which asks your block, label by label, whether to
+show Unicode or Punycode. +process+ computes the display form and the
+lookup form in one pass:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  uts46 = Ferro::Idna::Uts46
+  idna = uts46::Uts46.new
+  url = uts46::AsciiDenyList::URL
+
+  idna.to_ascii("ab--c.example", url, uts46::Hyphens::CheckFirstLast, uts46::DnsLength::Ignore)
+  # => "ab--c.example"
+  idna.to_ascii("ab--c.example", url, uts46::Hyphens::Check, uts46::DnsLength::Ignore)
+  # raises Ferro::Idna::Errors: Errors
+  idna.to_ascii("a.example.", url, uts46::Hyphens::Allow, uts46::DnsLength::Verify)
+  # raises Ferro::Idna::Errors: Errors
+
+  idna.to_user_interface("xn--53h.xn--bcher-kva.example", url, uts46::Hyphens::Allow) do |label, _tld, _bidi|
+    label != "☕"
+  end
+  # => ["xn--53h.bücher.example", nil]
+
+  display = +""
+  lookup = +""
+  outcome = idna.process("Bücher.example", url, uts46::Hyphens::Allow, uts46::ErrorPolicy::MarkErrors,
+    ->(*) { true }, display, lookup)
+  outcome.debug # => "WroteToSink"
+  display       # => "bücher.example"
+  lookup        # => "xn--bcher-kva.example"
+
+--
+SPDX-SnippetEnd
+++
+
+Ferro::Idna::Punycode encodes and decodes one label, with no
+<tt>xn--</tt> prefix and no mapping. For an argument idna would panic
+on, the gem raises +ArgumentError+ with idna's message instead:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  Ferro::Idna::Punycode.encode_str("☕")          # => "53h"
+  Ferro::Idna::Punycode.decode("bcher-kva")      # => ["b", "ü", "c", "h", "e", "r"]
+  Ferro::Idna::Punycode.decode("99999999999999") # => nil
+
+  Ferro::Idna::AsciiDenyList.new(false, "a")
+  # raises ArgumentError: ASCII deny list must not contain letters.
+
+--
+SPDX-SnippetEnd
+++
 
 == How it maps idna
 
 The API is idna's, translated where Rust has no Ruby meaning:
 
-* Rust's modules are Ruby modules: <tt>idna::uts46::Uts46</tt> is
-  Ferro::Idna::Uts46::Uts46, and <tt>idna::punycode</tt> is
-  Ferro::Idna::Punycode. AsciiDenyList is in both places, as idna
-  re-exports it.
-* A function that returns a tuple with a +Result+ inside, such as
-  +domain_to_unicode+, returns <tt>[text, nil]</tt> or
-  <tt>[text, errors]</tt>, so the text survives.
-* Enum variants are constants: <tt>Hyphens::Allow</tt>,
-  <tt>DnsLength::Verify</tt>, <tt>ErrorPolicy::MarkErrors</tt>,
-  <tt>ProcessingSuccess::Passthrough</tt>. +ProcessingError+ raises,
-  with a subclass per variant.
-* Uts46#process writes to Strings you pass as its sinks, so
-  +SinkError+ never happens. Its +output_as_unicode+ callback, and
-  #to_user_interface's, is any callable, or a block for the latter; it
-  gets each label and the TLD as Strings.
-* A Rust +char+ is a one-character String: Punycode.decode returns an
-  Array of them, as String#chars does, and Punycode.encode takes one.
-* idna's deprecated +Config+ and +Idna+ are not bound.
-* A type that implements +Debug+ in idna (+Errors+, +ProcessingSuccess+,
-  +ProcessingError+) has +debug+, which answers idna's +Debug+ text as
-  Rust formats it; +inspect+ stays Ruby's.
+* idna's crate-level functions are module functions of Ferro::Idna:
+  +domain_to_ascii_cow+, +domain_to_ascii_from_cow+, +domain_to_ascii+,
+  +domain_to_ascii_strict+, and +domain_to_unicode+. Ruby has no
+  borrowed-or-owned +Cow+, so +domain_to_ascii_from_cow+ does what
+  +domain_to_ascii_cow+ does.
+* The +uts46+ module is Ferro::Idna::Uts46, with the Uts46 class,
+  +verify_dns_length+, AsciiDenyList (also Ferro::Idna::AsciiDenyList, as
+  idna re-exports it), Hyphens, DnsLength, ErrorPolicy, ProcessingSuccess,
+  and ProcessingError. The +punycode+ module is Ferro::Idna::Punycode.
+* An +Err+ raises: Errors for idna's error, and a subclass per variant
+  of ProcessingError, whose message is the variant's name. A tuple with a
+  <tt>Result<(), Errors></tt> is an Array of the text and +nil+ or an
+  unraised Errors.
+* The functions that take bytes in Rust take a String's bytes, whatever
+  its encoding, and idna treats bytes that are not UTF-8 as an error in
+  the domain.
+* Enum variants are frozen constants that compare by identity. A deny list
+  is a frozen value; two compare equal when they list the same characters.
+  +dup+ and +clone+ of either return the value itself, as a copy of a Rust
+  +Copy+ value equals its original. +debug+ gives idna's +Debug+ text on
+  the types that derive it, and +inspect+ stays Ruby's.
+* Punycode's +encode+ and +decode+ take and return Arrays of one-character
+  Strings, as String#chars returns, where Rust has +char+ slices.
+* The +output_as_unicode+ closure is a block or any object that responds
+  to +call+. An exception it raises stops later calls, and the gem raises
+  it again once idna returns.
+* +process+ takes mutable Strings as its sinks, and appends idna's output
+  to them when idna returns, whether it succeeded or raised. A String
+  never fails, so ProcessingError::SinkError never arises.
 
 What differs from calling idna from Rust:
 
-* idna panics for an AsciiDenyList that names a letter, a digit, a hyphen,
-  a dot, or non-ASCII. The gem raises +ArgumentError+ with idna's message
-  instead. Any other panic inside idna raises Ferro::Idna::Error (not
-  +Errors+) with <tt>idna panicked: ...</tt> rather than ending your Ruby
-  process.
-* +verify_dns_length+ asserts its argument is ASCII only in debug builds.
-  The gem is a release build, so it answers for any String.
+* The gem refuses the inputs idna panics on before idna sees them: a deny
+  list with a letter, a digit, the hyphen, the dot, or non-ASCII raises
+  +ArgumentError+ with idna's assertion message. Any other panic inside
+  idna raises Ferro::Idna::Error with <tt>idna panicked: ...</tt> rather
+  than ending your Ruby process. Error is the gem's class, not idna's, and
+  Errors is not a subclass of it, so rescue the two apart.
+* +verify_dns_length+ takes a non-ASCII argument without complaint and
+  counts its bytes. idna checks for ASCII only in debug builds, and the
+  gem's build compiles idna in release mode.
+* Not bound: idna's +Config+ and +Idna+, which idna marks deprecated. They
+  are idna's only way to ask for transitional processing (<tt>ß</tt> to
+  <tt>ss</tt>), which Firefox, Safari, and Chrome do not use.
 
-idna's three Cargo features, +std+, +alloc+, and +compiled_data+, are its
-defaults and all built. idna keeps no state of its own, so another library
-in the same process may link its own copy; ferro-url does, and locks the
-same idna release.
+idna's default features, +std+ and +compiled_data+, are built, with the
++alloc+ that +std+ turns on. idna does not compile without +alloc+ or
++compiled_data+, and +std+ adds only Rust's error trait to Errors, so the
+gem offers no feature to change.
 
-The extension is Ractor-safe, and every value the gem makes is frozen and
-shareable. On Windows, Ruby 4.0.9 can hang when a Ractor starts a garbage
-collection while the main Ractor has another thread asleep; the bug is
-Ruby's (ferro-arboard's README says more).
+Every call keeps Ruby's global VM lock. The extension is Ractor-safe;
+Uts46 instances, deny lists, and the enum values are frozen and may cross
+Ractors. One caveat is a bug in Ruby, not in the gem: on Windows, Ruby
+4.0.9's scheduler can hang when a Ractor starts a garbage collection while
+the main Ractor has another thread asleep and its main thread waits in
+Ractor#value. Ruby 4.1 replaces the Windows scheduler involved;
+ferro-arboard's README
+(https://github.com/setdef/Ferro/blob/trunk/gems/arboard/README.rdoc)
+says more.
 
-ferro-idna 0.1.0.pre.1 binds idna 1.1.0. The gem's version follows its
-own API; its +idna_version+ metadata names the idna release.
+== Links
+
+* Source: https://github.com/setdef/Ferro/tree/trunk/gems/idna
+* Changelog: https://github.com/setdef/Ferro/blob/trunk/gems/idna/CHANGELOG.md
+* RDoc for every class and method, in the gem's +lib+:
+  https://github.com/setdef/Ferro/tree/trunk/gems/idna/lib
+* Bug reports, on the setdef forum: https://forum.setdef.com/tags/c/ferro/bug
+* Security problems, reported privately:
+  https://github.com/setdef/Ferro/blob/trunk/SECURITY.md
+* The translation rules every Ferro gem follows:
+  https://github.com/setdef/Ferro/blob/trunk/doc/contributors/design/translation.md
+* How Ferro is made, including the part AI agents play:
+  https://github.com/setdef/Ferro#how-ferro-is-made
+* idna: https://github.com/servo/rust-url/tree/main/idna, and its API at
+  https://docs.rs/idna/1.1.0
+* UTS #46, Unicode IDNA Compatibility Processing:
+  https://www.unicode.org/reports/tr46/
 
 == License
 
-ferro-idna's code is MIT OR Apache-2.0, as idna's is. The Unicode data and
-the ICU4X crates that read it, which Cargo downloads to build the
-extension (idna reaches them through idna_adapter: icu_normalizer,
-icu_properties, their +_data+ crates, zerovec, and the rest), are
-Unicode-3.0. This gem ships none of their code, only the lockfile that
-names them, so it carries no copy of that license; a precompiled gem,
-which would contain them, would ship LICENSES/Unicode-3.0.txt. This README
-is CC-BY-SA-4.0, and its code examples are MIT-0, so paste them freely.
-The lockfile is CC0-1.0. The license texts are in LICENSES/.
+ferro-idna's code is MIT OR Apache-2.0, as idna's is. The copy of magnus
+in <tt>vendor/</tt> is MIT, as magnus is. The Unicode data and the ICU4X
+crates that read it, which Cargo downloads to build the extension (idna
+reaches them through idna_adapter: icu_normalizer, icu_properties, their
++_data+ crates, zerovec, and the rest), are Unicode-3.0. This gem ships
+none of their code, only the lockfile, which lists them, so it carries no
+copy of that license; a precompiled gem, which would contain them, would
+ship LICENSES/Unicode-3.0.txt. This README is CC-BY-SA-4.0, and its code
+examples are MIT-0, so paste them freely. The lockfile is CC0-1.0. The
+license texts are in LICENSES/.

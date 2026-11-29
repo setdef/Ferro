@@ -32,8 +32,8 @@ module Ferro
       #   sink = +""
       #   Ferro::Idna::Uts46::Uts46.new.process("example.com", Ferro::Idna::AsciiDenyList::URL,
       #     Ferro::Idna::Uts46::Hyphens::Allow, Ferro::Idna::Uts46::ErrorPolicy::FailFast,
-      #     -> (*) { false }, sink, nil)
-      #   # => Ferro::Idna::Uts46::ProcessingSuccess::Passthrough
+      #     -> (*) { false }, sink, nil).equal?(Ferro::Idna::Uts46::ProcessingSuccess::Passthrough)
+      #   # => true
       class ProcessingSuccess
         private_class_method :new
 
