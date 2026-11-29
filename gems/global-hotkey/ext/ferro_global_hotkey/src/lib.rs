@@ -136,6 +136,10 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     native.define_singleton_method("receiver_try_recv", function!(events::receiver_try_recv, 0))?;
     native.define_singleton_method("receiver_recv", function!(events::receiver_recv, 1))?;
     native.define_singleton_method(
+        "receiver_recv_deadline",
+        function!(events::receiver_recv_deadline, 1),
+    )?;
+    native.define_singleton_method(
         "receive_error_text",
         function!(events::receive_error_text, 1),
     )?;

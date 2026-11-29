@@ -37,6 +37,7 @@ module Ferro
       def self.modifiers_from_name: (String name) -> Integer?
       def self.receiver_try_recv: () -> native_result[native_event]
       def self.receiver_recv: (Numeric? seconds) -> native_result[native_event]
+      def self.receiver_recv_deadline: (Numeric remaining) -> native_result[native_event]
       def self.receive_error_text: (String path) -> String?
       def self.recv_error_into: (String target) -> String?
       def self.receiver_len: () -> Integer

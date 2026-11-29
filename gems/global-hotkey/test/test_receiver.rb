@@ -179,6 +179,63 @@ class TestReceiver < Minitest::Test
     assert_raises(TypeError) { receiver.recv_timeout("1") }
   end
 
+  private def now
+    Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  end
+
+  # crossbeam's recv_deadline takes an Instant (src/channel.rs:932); Ruby
+  # takes the seconds on the monotonic clock, as ferro-arboard's Instant
+  # parameters do (doc/contributors/design/translation.md).
+  def test_recv_deadline_times_out_at_its_deadline
+    started = now
+    error = assert_raises(Receiver::RecvTimeoutError::Timeout) { receiver.recv_deadline(started + 0.2) }
+
+    assert_equal "timed out waiting on receive operation", error.message
+    assert_operator now - started, :>=, 0.2
+  end
+
+  def test_recv_deadline_with_a_deadline_already_past_does_not_wait
+    started = now
+
+    [started - 5, 0, -1.5, started - (1/2r)].each do |past|
+      assert_raises(Receiver::RecvTimeoutError::Timeout) { receiver.recv_deadline(past) }
+    end
+    assert_operator now - started, :<, 0.5
+  end
+
+  def test_a_deadline_wait_lets_other_threads_run
+    count = 0
+    running = true
+    spinner = Thread.new { count += 1 while running }
+    sleep 0.05
+    before = count
+    assert_raises(Receiver::RecvTimeoutError::Timeout) { receiver.recv_deadline(now + 0.5) }
+    during = count - before
+    running = false
+    spinner.join
+
+    assert_operator during, :>, 1000, "the spinner barely ran while recv_deadline waited"
+  end
+
+  def test_a_deadline_is_any_numeric_on_the_monotonic_clock
+    started = now
+    assert_raises(Receiver::RecvTimeoutError::Timeout) { receiver.recv_deadline(Rational(started) + (1/5r)) }
+
+    assert_operator now - started, :>=, 0.2
+  end
+
+  # An Instant is a real point in time, so NaN, an infinite deadline, and
+  # one past what the clock holds are refused, as ferro-arboard's wait_until
+  # refuses them, with the text Rust panics with (events.rs, deadline).
+  def test_a_bad_deadline_raises
+    error = assert_raises(RangeError) { receiver.recv_deadline(Float::NAN) }
+    assert_equal "cannot convert float seconds to Duration: value is either too big or NaN", error.message
+    assert_raises(RangeError) { receiver.recv_deadline(Float::INFINITY) }
+    assert_raises(RangeError) { receiver.recv_deadline(1.0e300) }
+    assert_raises(TypeError) { receiver.recv_deadline(nil) }
+    assert_raises(TypeError) { receiver.recv_deadline("1") }
+  end
+
   def test_the_channel_is_empty_and_unbounded
     assert_predicate receiver, :is_empty
     refute_predicate receiver, :is_full

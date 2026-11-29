@@ -117,6 +117,24 @@ class TestLinuxEvents < Minitest::Test
     assert_equal press_and_release(id), events
   end
 
+  # recv_deadline takes a point on the monotonic clock, and returns an
+  # event queued before a deadline already past, as crossbeam's does
+  # (src/channel.rs:932, flavors' recv try the channel before the time).
+  def test_recv_deadline_gets_the_press_and_the_release
+    (id, waited, queued), = run_child(<<~RUBY)
+      receiver = G::GlobalHotKeyEvent.receiver
+      press
+      waited = receiver.recv_deadline(Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10)
+      press
+      sleep 0.3 until receiver.len == 3
+      queued = Array.new(3) { receiver.recv_deadline(Process.clock_gettime(Process::CLOCK_MONOTONIC) - 1) }
+      [HOTKEY.id, described([waited]), described(queued)]
+    RUBY
+
+    assert_equal [[id, "Pressed"]], waited
+    assert_equal [[id, "Released"], [id, "Pressed"], [id, "Released"]], queued
+  end
+
   # set_event_handler(nil) keeps events on the receiver, and fixes the
   # choice: a later handler is ignored.
   def test_no_handler_keeps_events_on_the_receiver

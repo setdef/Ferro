@@ -150,6 +150,28 @@ pub fn receiver_recv(ruby: &Ruby, seconds: Option<f64>) -> Result<RArray, Error>
     Ok(waited(ruby, outcome, seconds.is_some()))
 }
 
+/// The point `remaining` seconds after `now`, as a deadline for
+/// `recv_deadline` (plan 024, 2026-11-29 note). A negative count is a deadline
+/// already past. A NaN or infinite count, or one past the clock's range,
+/// fails with the message Rust gives for it (core
+/// `Duration::try_from_secs_f64`, std `Instant + Duration`), since no
+/// `Instant` stands for it.
+fn instant_after(now: Instant, remaining: f64) -> Result<Instant, String> {
+    let remaining = if remaining < 0.0 { 0.0 } else { remaining };
+    let duration = Duration::try_from_secs_f64(remaining).map_err(|reason| reason.to_string())?;
+    now.checked_add(duration)
+        .ok_or_else(|| "overflow when adding duration to instant".to_owned())
+}
+
+/// crossbeam's `recv_deadline` (`src/channel.rs:932`) for a deadline
+/// `remaining` seconds from now, with the GVL released.
+pub fn receiver_recv_deadline(ruby: &Ruby, remaining: f64) -> Result<RArray, Error> {
+    let deadline = instant_after(Instant::now(), remaining)
+        .map_err(|reason| Error::new(ruby.exception_range_error(), reason))?;
+    let outcome = gvl::recv(ruby, GlobalHotKeyEvent::receiver(), Some(deadline))?;
+    Ok(waited(ruby, outcome, true))
+}
+
 /// crossbeam's `len` (`src/channel.rs:1025`).
 pub fn receiver_len() -> usize {
     GlobalHotKeyEvent::receiver().len()
@@ -259,8 +281,49 @@ pub mod hooks {
 
 #[cfg(test)]
 mod tests {
-    use super::{converted_text, error_text, timeout};
-    use std::time::Duration;
+    use super::{converted_text, error_text, instant_after, timeout};
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn a_deadline_is_the_remaining_seconds_after_now() {
+        let now = Instant::now();
+        assert_eq!(
+            instant_after(now, 1.5),
+            Ok(now + Duration::from_millis(1500))
+        );
+        assert_eq!(instant_after(now, 0.0), Ok(now));
+    }
+
+    #[test]
+    fn a_deadline_already_past_is_now() {
+        let now = Instant::now();
+        assert_eq!(instant_after(now, -3.0), Ok(now));
+        assert_eq!(instant_after(now, -0.0), Ok(now));
+    }
+
+    /// A deadline `Instant + Duration::from_secs_f64` would panic on is
+    /// refused with the text of that panic, which the real panic gives
+    /// here.
+    #[test]
+    fn a_deadline_no_instant_holds_has_the_panics_text() {
+        let now = Instant::now();
+        for seconds in [f64::NAN, f64::INFINITY, 1e300] {
+            let panic = std::panic::catch_unwind(|| now + Duration::from_secs_f64(seconds))
+                .expect_err("the sum panics");
+            let text = panic
+                .downcast_ref::<String>()
+                .cloned()
+                .or_else(|| panic.downcast_ref::<&str>().map(|text| (*text).to_owned()));
+            assert_eq!(instant_after(now, seconds).err(), text);
+        }
+        // How far an Instant reaches is the platform's: Unix keeps signed
+        // seconds, so 1e19 overflows there.
+        #[cfg(unix)]
+        assert_eq!(
+            instant_after(now, 1.0e19).err().as_deref(),
+            Some("overflow when adding duration to instant")
+        );
+    }
 
     /// A timeout `Duration::from_secs_f64` would panic on is refused with
     /// the text of that panic, which the real panic gives here.

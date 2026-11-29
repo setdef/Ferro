@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `GlobalHotKeyEventReceiver#recv_deadline`, crossbeam's `Receiver::recv_deadline`, taking its `Instant` as a number of seconds on the monotonic clock, as `Process.clock_gettime(Process::CLOCK_MONOTONIC)` returns it.
+
 ## [0.2.0] - 2026-11-29
 
 ### Added

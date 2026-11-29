@@ -25,7 +25,7 @@ module Ferro
     #
     # This is global-hotkey's event channel, a crossbeam channel that lives
     # as long as the process, read both ways: try_recv and try_iter never
-    # wait, while recv, recv_timeout, and iter wait for the next event with
+    # wait, while recv, recv_timeout, recv_deadline, and iter wait for the next event with
     # Ruby's global VM lock released, so other threads run, and Ctrl-C,
     # <tt>Thread#raise</tt>, <tt>Thread#kill</tt>, and +Timeout+ end the
     # wait. An event that arrives during the wait usually stays in the
@@ -370,6 +370,33 @@ module Ferro
         raise TypeError, "can't convert #{timeout.nil? ? 'nil' : timeout.class} into Float" unless timeout.is_a?(Numeric)
 
         GlobalHotkey.__send__(:event, GlobalHotkey.__send__(:settle, Native.receiver_recv(timeout)))
+      end
+
+      # Waits until +deadline+ for the next event and returns it, or raises
+      # RecvTimeoutError::Timeout. Mirrors crossbeam's
+      # <tt>Receiver::recv_deadline</tt> (<tt>src/channel.rs:932</tt>),
+      # whose +Instant+ is a time on the monotonic clock, in seconds, as
+      # <tt>Process.clock_gettime(Process::CLOCK_MONOTONIC)</tt> returns it.
+      #
+      # Any +Numeric+ works, as any number of seconds stands for a Rust
+      # +Duration+; anything else raises +TypeError+. A deadline already
+      # past waits for nothing, but still returns an event already queued.
+      # One that is NaN, infinite, or too far off for the clock raises
+      # +RangeError+, with the text Rust panics with for it, since no
+      # +Instant+ stands for it. The wait releases the global VM lock and
+      # ends at an interrupt.
+      #
+      # [deadline] Numeric, seconds on the monotonic clock.
+      #
+      # === Example
+      #
+      #   in_a_second = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 1
+      #   receiver.recv_deadline(in_a_second)
+      def recv_deadline(deadline)
+        raise TypeError, "can't convert #{deadline.nil? ? 'nil' : deadline.class} into Float" unless deadline.is_a?(Numeric)
+
+        remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        GlobalHotkey.__send__(:event, GlobalHotkey.__send__(:settle, Native.receiver_recv_deadline(remaining)))
       end
 
       # An Enumerator that waits for each event in turn, forever, as recv

@@ -48,6 +48,7 @@ module Ferro
       def try_recv: () -> GlobalHotKeyEvent
       def recv: () -> GlobalHotKeyEvent
       def recv_timeout: (Numeric timeout) -> GlobalHotKeyEvent
+      def recv_deadline: (Numeric deadline) -> GlobalHotKeyEvent
       def iter: () -> Enumerator[GlobalHotKeyEvent, nil]
       def each: () { (GlobalHotKeyEvent event) -> void } -> nil
               | () -> Enumerator[GlobalHotKeyEvent, nil]

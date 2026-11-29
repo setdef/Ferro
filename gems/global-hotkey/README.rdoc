@@ -255,9 +255,9 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-+try_recv+, +recv+, and <tt>recv_timeout(seconds)</tt> read one event,
-and +iter+ and +try_iter+ return Enumerators, as crossbeam's receiver
-does. A wait lets other Ruby threads run, and an interrupt such as
++try_recv+, +recv+, <tt>recv_timeout(seconds)</tt>, and
+<tt>recv_deadline(deadline)</tt> read one event, and +iter+ and
++try_iter+ return Enumerators, as crossbeam's receiver does. A wait lets other Ruby threads run, and an interrupt such as
 Ctrl-C or <tt>Thread#raise</tt> ends it. An event that arrives together
 with the interrupt can be lost, as data a read takes in just before an
 interrupt is with Ruby's IO.
@@ -310,9 +310,12 @@ and an iterator is an Enumerator. Beyond that:
   (+insert+, +remove+, +toggle+, +set+) are not there: <tt>|</tt>,
   <tt>-</tt>, and <tt>^</tt> give the result as a new value, and
   <tt>mods |= SHIFT</tt> works as Rust's does.
-* crossbeam's <tt>recv_deadline</tt> is not bound, since no Ruby class
-  stands for Rust's +Instant+; <tt>recv_timeout</tt> takes the time left
-  instead.
+* crossbeam's <tt>recv_deadline</tt> takes its +Instant+ as a +Numeric+
+  number of seconds on the monotonic clock, what
+  <tt>Process.clock_gettime(Process::CLOCK_MONOTONIC)</tt> returns, as
+  ferro-arboard's +Instant+ parameters do. A deadline already past waits
+  for nothing, and one no +Instant+ holds (NaN, infinite, or too far off)
+  raises +RangeError+ with the text Rust panics with.
 * global-hotkey's +serde+ and +tracing+ features are not built: neither
   has a Ruby counterpart.
 * A panic inside global-hotkey raises Ferro::GlobalHotkey::Error,
