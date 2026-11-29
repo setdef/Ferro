@@ -20,7 +20,7 @@ global-hotkey = "=0.10.0"
 # handler's channel (doc/contributors/design/gems/global-hotkey.md,
 # "Builds and dependencies").
 crossbeam-channel = "0.5"
-magnus = { version = "0.9.3", features = ["bytes", "rb-sys"] }
+magnus = { version = "0.9.3", features = ["rb-sys"] }
 rb-sys = "0.9.130"
 
 [dev-dependencies]
