@@ -387,3 +387,13 @@ jobs:
           else
             bundle exec rake "test:$GEM"
           fi
+
+      # A feature may define methods, or change a signature, that the
+      # default build does not, so this build's signatures are checked too
+      # (FerroGem#feature_sigs); each side has its own files.
+      - name: Check the gem's signatures against the option set
+        timeout-minutes: 15
+        env:
+          FERRO_OPTIONS: ${{ matrix.option }}
+          GEM: ${{ steps.pins.outputs.gem }}
+        run: bundle exec rake "rbs:validate:$GEM" "steep:$GEM" "rbs:parity:$GEM"

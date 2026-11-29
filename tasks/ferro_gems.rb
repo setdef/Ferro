@@ -27,6 +27,14 @@ require_relative "package_check"
 # [platform_sigs] Signature files that describe one platform's API, by the
 #   platform name the extension reports: a path, or an Array of them, and a
 #   file may serve several platforms; rbs:parity skips the others.
+# [feature_sigs] Signature files that only a build with an option set has,
+#   by the set's name: a Hash with +with+, the files only a build with the
+#   set has, and +without+, the files only a build lacking it has, each a
+#   path or an Array of them. RBS cannot declare one method in two files
+#   of a build, so a signature that differs between the builds, such as a
+#   return type, lives in one file for each side. RBS validation, Steep,
+#   and rbs:parity read a build's files and leave the others out; none by
+#   default.
 # [platform_probe] Ruby source that prints the extension's platform name.
 # [smoke] Ruby source the packaging check runs against the built gem.
 # [rbs_libraries] The standard libraries whose types the gem's signatures
@@ -54,7 +62,7 @@ require_relative "package_check"
 # <tt>FERRO_OPTIONS=rfd:gtk3</tt>, chooses one set per gem for the compile
 # task and the Rust tests, so the gem's tests run against that build.
 class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, :native_namespace,
-  :platform_sigs, :platform_probe, :smoke, :rbs_libraries, :test_hooks, :option_sets)
+  :platform_sigs, :platform_probe, :smoke, :rbs_libraries, :test_hooks, :option_sets, :feature_sigs)
   # The Cargo feature that gates a gem's test hooks.
   TEST_HOOKS = "test-hooks"
 
@@ -62,9 +70,9 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
   # <tt>gem:set</tt> pairs, by each gem's short name and its set's name.
   OPTIONS = PackageCheck::OPTIONS
 
-  # Creates the description, with no standard libraries, no test hooks, and
-  # no option sets unless given.
-  def initialize(rbs_libraries: [], test_hooks: false, option_sets: {}, **fields)
+  # Creates the description, with no standard libraries, no test hooks, no
+  # option sets, and no feature signatures unless given.
+  def initialize(rbs_libraries: [], test_hooks: false, option_sets: {}, feature_sigs: {}, **fields)
     super
   end
 
@@ -126,11 +134,40 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
     test_hooks ? ["--enable-#{TEST_HOOKS}"] : []
   end
 
-  # The arguments of <tt>rbs validate</tt> for +gems+: every standard
-  # library their signatures name, then each gem's signature directory.
-  def self.rbs_validate_arguments(gems)
+  # The arguments of <tt>rbs validate</tt> for +gems+ as +env+ builds them
+  # (+all+ is every gem, which +env+'s choices name): every standard
+  # library their signatures name, then each gem's signature directory, or
+  # the files of it that remain when its build lacks some.
+  def self.rbs_validate_arguments(gems, env = ENV, all = FERRO_GEMS)
     libraries = gems.flat_map(&:rbs_libraries).uniq.flat_map { |library| ["-r", library] }
-    [*libraries, *gems.flat_map { |gem| ["-I", File.join(gem.dir, "sig")] }, "validate"]
+    [*libraries, *gems.flat_map { |gem| gem.sig_inputs(env, all) }.flat_map { |path| ["-I", path] }, "validate"]
+  end
+
+  # What RBS reads for this gem's signatures in the build +env+ chooses:
+  # the directory, or each file in it but those the build lacks (RBS has no
+  # way to leave one file out of a directory).
+  def sig_inputs(env = ENV, gems = FERRO_GEMS)
+    absent = absent_sigs(env, gems)
+    sig_dir = File.join(dir, "sig")
+    return [sig_dir] if absent.empty?
+
+    Dir.glob("**/*.rbs", base: sig_dir).sort.map { |file| File.join(sig_dir, file) } - absent
+  end
+
+  # The signature files that describe what the build +env+ chooses lacks,
+  # relative to the repository: a feature's +with+ files unless the build
+  # chose its set, and its +without+ files if it did. A file the build's
+  # own side lists is not left out, so two sets may share one.
+  def absent_sigs(env = ENV, gems = FERRO_GEMS)
+    chosen = chosen_set(env, gems)
+    present = []
+    left = []
+    feature_sigs.each do |set, sides|
+      with, without = sides.values_at(:with, :without).map { |paths| Array(paths) }
+      ((set == chosen) ? present : left).concat(with)
+      ((set == chosen) ? left : present).concat(without)
+    end
+    (left - present).uniq.map { |path| File.join(dir, path) }
   end
 
   # The gem's directory, relative to the repository.
@@ -502,6 +539,15 @@ FERRO_GEMS = [
     option_sets: {
       "validation" => %w[--features=validation],
       "unstable_choices_env" => %w[--features=unstable_choices_env],
+    },
+    # SpecChoices#env answers +nil+ in the default build and a String or
+    # +nil+ in this one, which also defines #env=, #set_env, and
+    # SpecArgBuilder#choices_env.
+    feature_sigs: {
+      "unstable_choices_env" => {
+        with: "sig/ferro/usage/spec/choices_with_env.rbs",
+        without: "sig/ferro/usage/spec/choices_without_env.rbs",
+      },
     },
     smoke: <<~RUBY),
       require "ferro/usage"

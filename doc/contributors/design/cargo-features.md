@@ -250,6 +250,21 @@ does not exist stops rake before anything compiles.
   set, proving the arguments reach Cargo and `--locked` holds from
   packaged files alone.
 
+A method only a build with a feature defines has a signature only that
+build reads: RBS validation, Steep, and `rbs:parity` read one build's
+signatures, and `rbs:parity` reports a signature the build lacks as declared
+but not defined. `FerroGem#feature_sigs` lists, for an option set, the
+signature files only a build with it has (`with`) and, where a signature
+differs between the builds, such as the return type of `SpecChoices#env`,
+the files only a build without it has (`without`), since RBS cannot declare
+one method in two files. A build leaves out the other side's files: RBS
+validation is given the files that remain, Steep ignores the others
+(`ignore_signature`), and `rbs:parity` excludes them. The gate checks the
+default side, and the `options` job runs `rbs:validate`, Steep, and
+`rbs:parity` under each set's `FERRO_OPTIONS`, so each side is checked
+against the build it describes. A feature that changes behavior without
+adding a method has no signature file.
+
 Since Cargo locks every declared feature, the committed `Cargo.lock`
 holds each option's crates, they pass the license review with the rest,
 and an install builds any option offline.

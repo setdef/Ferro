@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    class SpecChoices
+      def env: () -> String?
+      def env=: (String? value) -> String?
+      def set_env: (String? env) -> nil
+    end
+
+    class SpecArgBuilder
+      def choices_env: (String env) -> self
+    end
+  end
+end

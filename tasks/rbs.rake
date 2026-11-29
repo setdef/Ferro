@@ -54,7 +54,7 @@ namespace :rbs do
       desc "Check #{gem.name}'s signatures and implementation describe the same methods"
       task gem.short_name => "compile:#{gem.short_name}" do
         args = %W[--sig #{gem.dir}/sig --lib #{gem.dir}/lib --native #{gem.native_namespace} --allow rbs_exceptions.rb]
-        args += gem.foreign_sigs(gem.platform).flat_map { |path| ["--exclude-sig", path] }
+        args += (gem.foreign_sigs(gem.platform) + gem.absent_sigs).flat_map { |path| ["--exclude-sig", path] }
         ruby File.expand_path("rbs_parity.rb", __dir__), *args
       end
     end

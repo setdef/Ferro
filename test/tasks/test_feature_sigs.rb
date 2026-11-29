@@ -1,0 +1,164 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#++
+
+require "test_helper"
+require "fileutils"
+require "open3"
+require "rbconfig"
+require "tmpdir"
+require "yaml"
+require_relative "../../tasks/ferro_gems"
+
+# Tests the signatures only some builds have (FerroGem#feature_sigs): which
+# files each build leaves out, that RBS validation, Steep, and rbs:parity
+# are given that choice, and that CI checks each side.
+class TestFeatureSigs < Minitest::Test
+  ROOT = File.expand_path("../..", __dir__)
+
+  SETS = { "envy" => %w[--features=envy], "other" => %w[--features=other] }.freeze
+
+  private def gem(**overrides)
+    FerroGem.new(short_name: "usage-lib", name: "ferro-usage-lib", crate: "ext/ferro_usage",
+      extension: "lib/ferro/usage/ferro_usage", packaged: [], native_namespace: "Ferro::Usage",
+      platform_sigs: {}, platform_probe: "", smoke: "", option_sets: SETS, **overrides)
+  end
+
+  private def env(value)
+    { FerroGem::OPTIONS => value }
+  end
+
+  private def split_gem
+    gem(feature_sigs: {
+      "envy" => { with: "sig/with_envy.rbs", without: "sig/without_envy.rbs" },
+      "other" => { with: %w[sig/with_other.rbs sig/shared.rbs] },
+    })
+  end
+
+  private def absent(subject, value)
+    subject.absent_sigs(value, [subject]).map { |path| path.delete_prefix("gems/usage-lib/") }.sort
+  end
+
+  def test_a_gem_has_no_feature_signatures_unless_it_says_so
+    plain = gem
+
+    assert_empty plain.feature_sigs
+    assert_empty plain.absent_sigs({}, [plain])
+  end
+
+  def test_the_default_build_has_each_features_without_file_and_lacks_its_with_file
+    assert_equal %w[sig/shared.rbs sig/with_envy.rbs sig/with_other.rbs], absent(split_gem, {})
+  end
+
+  def test_a_build_with_the_feature_has_its_with_file_and_lacks_its_without_file
+    assert_equal %w[sig/shared.rbs sig/with_other.rbs sig/without_envy.rbs], absent(split_gem, env("usage-lib:envy"))
+  end
+
+  def test_a_file_two_features_share_stays_in_a_build_with_either
+    sharing = gem(feature_sigs: { "envy" => { with: "sig/shared.rbs" }, "other" => { with: "sig/shared.rbs" } })
+
+    assert_equal %w[sig/shared.rbs], absent(sharing, {})
+    assert_empty absent(sharing, env("usage-lib:envy"))
+    assert_empty absent(sharing, env("usage-lib:other"))
+  end
+
+  def test_the_paths_are_relative_to_the_repository
+    assert_equal ["gems/usage-lib/sig/with_envy.rbs"],
+      gem(feature_sigs: { "envy" => { with: "sig/with_envy.rbs" } }).absent_sigs({}, []).take(1)
+  end
+
+  # RBS cannot leave a file out of a directory, so validation names the
+  # files of a gem that has some left out.
+  def test_rbs_validate_names_the_files_of_a_gem_with_signatures_a_build_lacks
+    Dir.mktmpdir("ferro-feature-sigs") do |root|
+      Dir.chdir(root) do
+        FileUtils.mkdir_p("gems/usage-lib/sig/nested")
+        %w[kept.rbs nested/also.rbs with_envy.rbs without_envy.rbs].each { |name| File.write("gems/usage-lib/sig/#{name}", "") }
+        subject = gem(feature_sigs: { "envy" => { with: "sig/with_envy.rbs", without: "sig/without_envy.rbs" } })
+        other = gem(short_name: "idna", feature_sigs: {})
+
+        assert_equal [
+          "-I",
+          "gems/usage-lib/sig/kept.rbs",
+          "-I",
+          "gems/usage-lib/sig/nested/also.rbs",
+          "-I",
+          "gems/usage-lib/sig/without_envy.rbs",
+          "-I",
+          "gems/idna/sig",
+          "validate",
+        ], FerroGem.rbs_validate_arguments([subject, other], {}, [subject, other])
+        assert_includes FerroGem.rbs_validate_arguments([subject], env("usage-lib:envy"), [subject]),
+          "gems/usage-lib/sig/with_envy.rbs"
+        refute_includes FerroGem.rbs_validate_arguments([subject], env("usage-lib:envy"), [subject]),
+          "gems/usage-lib/sig/without_envy.rbs"
+      end
+    end
+  end
+
+  def test_every_feature_names_an_option_set_and_files_that_exist_and_do_not_overlap
+    with_features = FERRO_GEMS.reject { |ferro_gem| ferro_gem.feature_sigs.empty? }
+
+    refute_empty with_features
+    with_features.each do |ferro_gem|
+      ferro_gem.feature_sigs.each do |set, sides|
+        assert_includes ferro_gem.option_sets.keys, set, "#{ferro_gem.name} has signatures for a set it does not offer"
+        assert_empty sides.keys - %i[with without], "#{ferro_gem.name}: #{set}"
+        with, without = sides.values_at(:with, :without).map { |paths| Array(paths) }
+        refute_empty with, "#{ferro_gem.name}: #{set} has no file only its build has"
+        assert_empty with & without, "#{ferro_gem.name}: #{set}"
+        (with + without).each do |path|
+          assert File.file?(File.join(ROOT, ferro_gem.dir, path)), "#{ferro_gem.name}: #{path} is not a file"
+        end
+      end
+    end
+  end
+
+  # The point of a file per side: in every build, RBS reads one declaration
+  # of each method, so validation passes where a default and a feature
+  # build would otherwise declare +env+ twice.
+  def test_rbs_validates_every_build_of_a_gem_with_feature_signatures
+    FERRO_GEMS.reject { |ferro_gem| ferro_gem.feature_sigs.empty? }.each do |ferro_gem|
+      [nil, *ferro_gem.feature_sigs.keys].each do |set|
+        choice = set ? env("#{ferro_gem.short_name}:#{set}") : {}
+        arguments = FerroGem.rbs_validate_arguments([ferro_gem], choice)
+        output, status = Open3.capture2e(RbConfig.ruby, Gem.bin_path("rbs", "rbs"), *arguments, chdir: ROOT)
+
+        assert_predicate status, :success?, "#{ferro_gem.name} #{set || 'by default'}: #{output}"
+      end
+    end
+  end
+
+  # Left in together, the two sides declare one method twice: the failure
+  # this mechanism exists to prevent.
+  def test_rbs_refuses_both_sides_of_a_method_in_one_build
+    ferro_gem = FERRO_GEMS.find { |each| each.feature_sigs.any? }
+    both = ferro_gem.feature_sigs.values.flat_map { |sides| Array(sides[:with]) + Array(sides[:without]) }
+      .flat_map { |path| ["-I", File.join(ferro_gem.dir, path)] }
+    arguments = ["-I", File.join(ferro_gem.dir, "sig"), *both, "validate"]
+    output, status = Open3.capture2e(RbConfig.ruby, Gem.bin_path("rbs", "rbs"), *arguments, chdir: ROOT)
+
+    refute_predicate status, :success?
+    assert_match(/duplicated definitions/, output)
+  end
+
+  def test_steep_and_parity_leave_out_what_the_build_lacks
+    assert_includes File.read(File.join(ROOT, "Steepfile")), "ignore_signature(*ferro_gem.absent_sigs)"
+    assert_includes File.read(File.join(ROOT, "tasks/rbs.rake")), "gem.absent_sigs"
+  end
+
+  # CI's options job builds each option set, so it checks that build's
+  # signatures too.
+  def test_the_options_job_checks_signatures_against_the_option_set
+    workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml"))
+    steps = workflow.dig("jobs", "options", "steps")
+    step = steps.find { |each| each["run"].to_s.include?("rbs:parity") }
+
+    refute_nil step, "the options job has no step that runs rbs:parity"
+    assert_equal "${{ matrix.option }}", step.dig("env", "FERRO_OPTIONS")
+    %w[rbs:validate steep: rbs:parity].each { |task| assert_includes step["run"], task }
+  end
+end

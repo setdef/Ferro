@@ -18,7 +18,6 @@ module Ferro
       def run: () -> String?
       def run=: (String? value) -> String?
       def debug: () -> String
-      def env: () -> nil
       def values: () -> Array[String]
       def matches: (String value) -> bool
       def values_from_run: (Hash[String, String]? env) -> Array[String]
