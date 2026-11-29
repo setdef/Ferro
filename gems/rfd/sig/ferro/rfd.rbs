@@ -20,14 +20,16 @@ module Ferro
       def window: () -> Integer
       def visual_id: () -> Integer?
       def window_number: () -> Integer
+      def surface: () -> Integer
       def display: () -> Integer?
       def connection: () -> Integer?
       def screen: () -> Integer
     end
 
     type native_window = [:Win32, Integer, Integer?] | [:Xlib, Integer, Integer] | [:Xcb, Integer, Integer?]
-                       | [:AppKit, Integer]
-    type native_display = [:Windows] | [:Xlib, Integer?, Integer] | [:Xcb, Integer?, Integer] | [:AppKit]
+                       | [:Wayland, Integer] | [:AppKit, Integer]
+    type native_display = [:Windows] | [:Xlib, Integer?, Integer] | [:Xcb, Integer?, Integer] | [:Wayland, Integer]
+                        | [:AppKit]
     type native_parent = [native_window?, native_display?]
     type native_filter = [String, Array[String]]
     type native_file_settings = [Array[native_filter], String?, String?, String?, native_parent?, bool?, bool?, String?]

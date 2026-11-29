@@ -16,6 +16,8 @@ class TestHandles < Minitest::Test
   XLIB = Ferro::Rfd::XlibWindowHandle.new(window: 0x3A00007, visual_id: 0)
   XCB = Ferro::Rfd::XcbWindowHandle.new(window: 0x3A00007, visual_id: 33)
   APPKIT = Ferro::Rfd::AppKitWindowHandle.new(window_number: 4242)
+  WAYLAND = Ferro::Rfd::WaylandWindowHandle.new(surface: 0x10)
+  WAYLAND_DISPLAY = Ferro::Rfd::WaylandDisplayHandle.new(display: 0x20)
 
   # Handles from another gem, named for raw-window-handle's structs as
   # Tokra's are (plan 008, decision 8).
@@ -26,6 +28,7 @@ class TestHandles < Minitest::Test
     WindowsDisplayHandle = Data.define
     AppKitWindowHandle = Data.define(:ns_view)
     WaylandWindowHandle = Data.define(:surface)
+    GbmWindowHandle = Data.define(:bo_surface)
   end
 
   # A subclass keeps its kind through its ancestor's name.
@@ -57,6 +60,8 @@ class TestHandles < Minitest::Test
     assert_equal %i[connection screen], Ferro::Rfd::XcbDisplayHandle.members
     assert_equal %i[window_number], Ferro::Rfd::AppKitWindowHandle.members
     assert_empty Ferro::Rfd::AppKitDisplayHandle.members
+    assert_equal %i[surface], Ferro::Rfd::WaylandWindowHandle.members
+    assert_equal %i[display], Ferro::Rfd::WaylandDisplayHandle.members
     assert_predicate WIN32, :frozen?
   end
 
@@ -102,18 +107,58 @@ class TestHandles < Minitest::Test
       "parent: Some(Xcb(XcbWindowHandle { window: 5, visual_id: None }))"
   end
 
+  BUILDERS = [
+    Ferro::Rfd::FileDialog,
+    Ferro::Rfd::AsyncFileDialog,
+    Ferro::Rfd::MessageDialog,
+    Ferro::Rfd::AsyncMessageDialog,
+  ].freeze
+
+  # rfd's portal built with wayland reads a Wayland window and display as
+  # libwayland objects (src/backend/xdg_desktop_portal/window_identifier/
+  # mod.rs:33-38), which no Integer can be checked to be, so that build
+  # refuses the pair (plan 029, decision 3).
+  def test_the_portal_with_wayland_refuses_a_wayland_window_with_a_wayland_display
+    skip "only rfd's portal built with wayland reads Wayland handles; this build: #{FEATURES.inspect}" unless
+      READS_WAYLAND
+    BUILDERS.each do |builder|
+      error = assert_raises(ArgumentError) { builder.new.set_parent(Parent.new(WAYLAND, WAYLAND_DISPLAY)) }
+      assert_equal "a Wayland window with a Wayland display is refused: rfd's portal backend would read " \
+        "both addresses as libwayland objects, and Ruby cannot check that they are; ferro-rfd built " \
+        "without its wayland feature, or with GTK, takes them", error.message
+    end
+  end
+
+  # Every other Linux build compares the surface (GTK3) or ignores it, and
+  # the portal with wayland matches no other pair with a Wayland window
+  # (window_identifier/mod.rs:39-41), so these reach rfd as they are.
+  def test_wayland_handles_reach_rfd_on_linux_wherever_it_does_not_read_them
+    skip_unless_platform(:linux)
+    alone = Parent.new(WAYLAND, nil)
+    beside_x11 = Parent.new(Elsewhere::WaylandWindowHandle.new(surface: 0x30),
+      Ferro::Rfd::XlibDisplayHandle.new(display: nil, screen: 0))
+
+    assert_includes Ferro::Rfd::FileDialog.new.set_parent(alone).debug,
+      "parent: Some(Wayland(WaylandWindowHandle { surface: 0x10 })), parent_display: None"
+    assert_includes Ferro::Rfd::MessageDialog.new.set_parent(beside_x11).debug,
+      "parent: Some(Wayland(WaylandWindowHandle { surface: 0x30 }))"
+    assert_includes Ferro::Rfd::FileDialog.new.set_parent(Parent.new(nil, WAYLAND_DISPLAY)).debug,
+      "parent: None, parent_display: Some(Wayland(WaylandDisplayHandle { display: 0x20 }))"
+    taking_the_pair = READS_WAYLAND ? [] : BUILDERS
+    taking_the_pair.each do |builder|
+      assert_includes builder.new.set_parent(Parent.new(WAYLAND, WAYLAND_DISPLAY)).debug,
+        "parent: Some(Wayland(WaylandWindowHandle { surface: 0x10 })), " \
+          "parent_display: Some(Wayland(WaylandDisplayHandle { display: 0x20 }))"
+    end
+  end
+
   def test_a_handle_rfd_would_panic_on_is_refused_with_rfds_message
     message = REFUSED[PLATFORM]
     skip "rfd's portal backend ignores a handle it cannot use" unless message
 
-    refused = (PLATFORM == :windows) ? [XLIB, XCB, APPKIT] : [WIN32, XLIB, XCB]
+    refused = (PLATFORM == :windows) ? [XLIB, XCB, WAYLAND, APPKIT] : [WIN32, XLIB, XCB, WAYLAND]
     refused.each do |handle|
-      [
-        Ferro::Rfd::FileDialog,
-        Ferro::Rfd::AsyncFileDialog,
-        Ferro::Rfd::MessageDialog,
-        Ferro::Rfd::AsyncMessageDialog,
-].each do |builder|
+      BUILDERS.each do |builder|
         error = assert_raises(ArgumentError) { builder.new.set_parent(Parent.new(handle, nil)) }
         assert_equal message, error.message
       end
@@ -135,12 +180,17 @@ class TestHandles < Minitest::Test
       Ferro::Rfd::Win32WindowHandle.new(hwnd: 1, hinstance: 0),
       Ferro::Rfd::XcbWindowHandle.new(window: 0, visual_id: nil),
       Ferro::Rfd::XcbWindowHandle.new(window: 1, visual_id: 0),
+      Ferro::Rfd::WaylandWindowHandle.new(surface: 0),
     ]
 
     zeroes.each do |handle|
       error = assert_raises(RangeError) { Ferro::Rfd::FileDialog.new.set_parent(Parent.new(handle, nil)) }
       assert_equal "number would be zero for non-zero type", error.message
     end
+    error = assert_raises(RangeError) do
+      Ferro::Rfd::FileDialog.new.set_parent(Parent.new(nil, Ferro::Rfd::WaylandDisplayHandle.new(display: 0)))
+    end
+    assert_equal "number would be zero for non-zero type", error.message
   end
 
   def test_a_value_that_is_no_handle_raises_type_error
@@ -186,11 +236,12 @@ class TestHandles < Minitest::Test
     end
   end
 
-  # Wayland is not bound (plan 008, decision 7), and a kind needs a name.
+  # rfd passes no GBM surface to a dialog, so it is not bound, and a kind
+  # needs a name.
   def test_a_handle_of_an_unbound_kind_or_no_name_raises_type_error
     unnamed = Data.define(:hwnd, :hinstance).new(hwnd: 7, hinstance: nil)
 
-    [Elsewhere::WaylandWindowHandle.new(surface: 0x10), unnamed].each do |handle|
+    [Elsewhere::GbmWindowHandle.new(bo_surface: 0x10), unnamed].each do |handle|
       error = assert_raises(TypeError) { Ferro::Rfd::FileDialog.new.set_parent(Parent.new(handle, nil)) }
       assert_equal "wrong argument type #{handle.class} (expected a window handle)", error.message
     end
@@ -226,6 +277,8 @@ class TestHandles < Minitest::Test
       Ferro::Rfd::XcbDisplayHandle.new(connection: 0x10, screen: 1) =>
         "XcbDisplayHandle { connection: Some(0x10), screen: 1 }",
       Ferro::Rfd::AppKitDisplayHandle.new => "AppKitDisplayHandle",
+      WAYLAND => "WaylandWindowHandle { surface: 0x10 }",
+      WAYLAND_DISPLAY => "WaylandDisplayHandle { display: 0x20 }",
     }.each do |handle, debug|
       assert_equal debug, handle.debug
       assert_match(/\A#<data /, handle.inspect)

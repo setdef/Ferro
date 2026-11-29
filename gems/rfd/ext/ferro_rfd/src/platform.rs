@@ -6,7 +6,7 @@
 //! panic (plan 002, decisions 5 and 6) and the lookup of a window by its
 //! number (plan 008, decision 3).
 
-use crate::handles::WindowSpec;
+use crate::handles::{ParentSpec, WindowSpec};
 
 /// The platform rfd was built for, as Ruby reads it: Linux and the BSDs
 /// rfd serves through the XDG desktop portal (rfd `src/backend.rs:8-22`),
@@ -92,6 +92,33 @@ pub const fn refused_handle(window: &WindowSpec) -> Option<&'static str> {
         Some(UNSUPPORTED_MACOS)
     } else if cfg!(windows) && !matches!(window, WindowSpec::Win32 { .. }) {
         Some(UNSUPPORTED_WINDOWS)
+    } else {
+        None
+    }
+}
+
+/// Whether this build's rfd reads through a Wayland parent's pointers:
+/// the portal built with `wayland` hands a Wayland window's surface and
+/// a Wayland display's `wl_display` to libwayland-client, only as a pair
+/// (rfd `src/backend/xdg_desktop_portal/window_identifier/mod.rs:33-38`,
+/// `wayland.rs:33-41`). Every other backend compares or ignores them
+/// (plan 029, decision 3).
+pub const READS_WAYLAND: bool = PORTAL && cfg!(feature = "wayland");
+
+/// The gem's refusal of a Wayland window with a Wayland display where rfd
+/// would read through both. rfd has no message for it, since it never
+/// refuses; no Ruby value can show that an address is a live
+/// `wl_surface` or `wl_display`, and libwayland-client reads through a
+/// wrong one.
+pub const WAYLAND_PAIR: &str = "a Wayland window with a Wayland display is refused: rfd's \
+     portal backend would read both addresses as libwayland objects, and Ruby cannot check \
+     that they are; ferro-rfd built without its wayland feature, or with GTK, takes them";
+
+/// The refusal for a parent whose pair of handles this build's rfd would
+/// read through, or `None`.
+pub const fn refused_pair(spec: &ParentSpec) -> Option<&'static str> {
+    if READS_WAYLAND && spec.is_wayland_pair() {
+        Some(WAYLAND_PAIR)
     } else {
         None
     }

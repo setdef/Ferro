@@ -6,9 +6,10 @@
 //!
 //! Ruby passes each handle as a tagged Array built from a handle value:
 //! `[:Win32, hwnd, hinstance]`, `[:Xlib, window, visual_id]`,
-//! `[:Xcb, window, visual_id]`, or `[:AppKit, window_number]` for the
-//! window, and `[:Windows]`, `[:Xlib, display, screen]`,
-//! `[:Xcb, connection, screen]`, or `[:AppKit]` for the display. They
+//! `[:Xcb, window, visual_id]`, `[:Wayland, surface]`, or
+//! `[:AppKit, window_number]` for the window, and `[:Windows]`,
+//! `[:Xlib, display, screen]`, `[:Xcb, connection, screen]`,
+//! `[:Wayland, display]`, or `[:AppKit]` for the display. They
 //! become a `ParentSpec`, numbers only, under the GVL; the raw handles rfd
 //! takes are built from it in `with_parent`, on the thread that calls rfd.
 //!
@@ -19,7 +20,10 @@
 //! `src/backend/xdg_desktop_portal/window_identifier/mod.rs:33-43`), and
 //! an `AppKit` window number is looked up by `AppKit`, on the main thread,
 //! which answers nothing for a number that names no window (plan 008,
-//! decision 3).
+//! decision 3). A Wayland surface and display are addresses rfd reads
+//! through only as a pair, in the portal built with `wayland`, where the
+//! gem refuses the pair (`platform::refused_pair`); elsewhere rfd compares
+//! or ignores them (plan 029, decision 3).
 
 use std::ffi::{c_int, c_ulong, c_void};
 use std::num::{NonZeroIsize, NonZeroU32, NonZeroUsize};
@@ -28,8 +32,9 @@ use std::ptr::NonNull;
 use magnus::{prelude::*, Error, RArray, Ruby, Symbol, Value};
 use raw_window_handle::{
     AppKitDisplayHandle, DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle,
-    RawDisplayHandle, RawWindowHandle, Win32WindowHandle, WindowHandle, WindowsDisplayHandle,
-    XcbDisplayHandle, XcbWindowHandle, XlibDisplayHandle, XlibWindowHandle,
+    RawDisplayHandle, RawWindowHandle, WaylandDisplayHandle, WaylandWindowHandle,
+    Win32WindowHandle, WindowHandle, WindowsDisplayHandle, XcbDisplayHandle, XcbWindowHandle,
+    XlibDisplayHandle, XlibWindowHandle,
 };
 
 use crate::{capture, platform, Panic};
@@ -50,6 +55,8 @@ pub enum WindowSpec {
         window: NonZeroU32,
         visual_id: Option<NonZeroU32>,
     },
+    /// raw-window-handle's `WaylandWindowHandle` (`src/unix.rs:181-187`).
+    Wayland { surface: NonZeroUsize },
     /// An `AppKit` window by its `windowNumber`, which stands in for
     /// raw-window-handle's `AppKitWindowHandle` (plan 008, decision 1).
     AppKit { window_number: isize },
@@ -67,6 +74,9 @@ enum DisplaySpec {
     Xcb {
         connection: Option<NonZeroUsize>,
         screen: c_int,
+    },
+    Wayland {
+        display: NonZeroUsize,
     },
     AppKit,
 }
@@ -93,6 +103,19 @@ impl ParentSpec {
     /// that answered a display alone is, to rfd, no parent.
     pub const fn has_window(&self) -> bool {
         self.window.is_some()
+    }
+
+    /// Whether the parent answered a Wayland window and a Wayland display,
+    /// the one pair rfd's portal reads through with `wayland` built
+    /// (`platform::refused_pair`).
+    pub const fn is_wayland_pair(&self) -> bool {
+        matches!(
+            (self.window, self.display),
+            (
+                Some(WindowSpec::Wayland { .. }),
+                Some(DisplaySpec::Wayland { .. })
+            )
+        )
     }
 
     /// A parent that answers this window and no display.
@@ -142,7 +165,9 @@ impl HasWindowHandle for Parent {
         // borrow lives. rfd only copies the raw handle out
         // (`src/file_dialog.rs:105`), and every kind `window` holds is
         // either never dereferenced (module docs: Windows checks an
-        // `HWND` it is given, and an X11 ID becomes text) or, for
+        // `HWND` it is given, an X11 ID becomes text, and a Wayland
+        // surface is compared or ignored, since `parent` refuses it with a
+        // Wayland display in the one build that reads them) or, for
         // `AppKit`, the content view of a window `AppKit` looked up, which
         // `_looked_up` keeps retained for as long as this parent lives,
         // and the parent outlives rfd's call (`with_parent`).
@@ -155,9 +180,11 @@ impl HasWindowHandle for Parent {
 impl HasDisplayHandle for Parent {
     fn display_handle(&self) -> Result<DisplayHandle<'_>, HandleError> {
         let raw = self.display.ok_or(HandleError::Unavailable)?;
-        // SAFETY: as for the window above; rfd reads no display handle of
-        // the kinds `display` holds (rfd `window_identifier/mod.rs:33-43`
-        // reads one only for Wayland, and the macOS backend none).
+        // SAFETY: as for the window above; rfd reads a display handle
+        // only as a Wayland display beside a Wayland window, in the portal
+        // built with `wayland` (rfd `window_identifier/mod.rs:33-38`), a
+        // pair `parent` refuses in that build, and the macOS backend reads
+        // none.
         #[allow(unsafe_code)]
         let handle = unsafe { DisplayHandle::borrow_raw(raw) };
         Ok(handle)
@@ -189,6 +216,9 @@ impl WindowSpec {
                 handle.visual_id = visual_id;
                 Some(RawWindowHandle::Xcb(handle))
             }
+            Self::Wayland { surface } => Some(RawWindowHandle::Wayland(WaylandWindowHandle::new(
+                pointer(surface),
+            ))),
             Self::AppKit { .. } => None,
         }
     }
@@ -203,6 +233,9 @@ impl DisplaySpec {
             }
             Self::Xcb { connection, screen } => {
                 RawDisplayHandle::Xcb(XcbDisplayHandle::new(connection.map(pointer), screen))
+            }
+            Self::Wayland { display } => {
+                RawDisplayHandle::Wayland(WaylandDisplayHandle::new(pointer(display)))
             }
             Self::AppKit => RawDisplayHandle::AppKit(AppKitDisplayHandle::new()),
         }
@@ -300,9 +333,11 @@ fn optional<T>(
 /// A pointer-sized address from Ruby, or `None` for `nil`. rfd never
 /// dereferences the display pointers this carries (module docs).
 fn address(ruby: &Ruby, value: Value) -> Result<Option<NonZeroUsize>, Error> {
-    optional(value, |value| {
-        NonZeroUsize::new(usize::try_convert(value)?).ok_or_else(|| out_of_range(ruby))
-    })
+    optional(value, |value| non_zero_usize(ruby, value))
+}
+
+fn non_zero_usize(ruby: &Ruby, value: Value) -> Result<NonZeroUsize, Error> {
+    NonZeroUsize::new(usize::try_convert(value)?).ok_or_else(|| out_of_range(ruby))
 }
 
 fn tag(tuple: RArray) -> Result<String, Error> {
@@ -333,6 +368,9 @@ fn window(ruby: &Ruby, tuple: RArray) -> Result<WindowSpec, Error> {
             window: non_zero_u32(ruby, tuple.entry(1)?)?,
             visual_id: optional(tuple.entry(2)?, |value| non_zero_u32(ruby, value))?,
         }),
+        "Wayland" => Ok(WindowSpec::Wayland {
+            surface: non_zero_usize(ruby, tuple.entry(1)?)?,
+        }),
         "AppKit" => Ok(WindowSpec::AppKit {
             window_number: isize::try_convert(tuple.entry(1)?)?,
         }),
@@ -353,6 +391,9 @@ fn display(ruby: &Ruby, tuple: RArray) -> Result<DisplaySpec, Error> {
             connection: address(ruby, tuple.entry(1)?)?,
             screen: c_int::try_convert(tuple.entry(2)?)?,
         }),
+        "Wayland" => Ok(DisplaySpec::Wayland {
+            display: non_zero_usize(ruby, tuple.entry(1)?)?,
+        }),
         "AppKit" => Ok(DisplaySpec::AppKit),
         other => Err(unknown(ruby, "display", other)),
     }
@@ -367,7 +408,11 @@ pub fn parent(ruby: &Ruby, pair: (Option<RArray>, Option<RArray>)) -> Result<Par
         return Err(Error::new(ruby.exception_arg_error(), message));
     }
     let display = pair.1.map(|tuple| display(ruby, tuple)).transpose()?;
-    Ok(ParentSpec { window, display })
+    let spec = ParentSpec { window, display };
+    if let Some(message) = platform::refused_pair(&spec) {
+        return Err(Error::new(ruby.exception_arg_error(), message));
+    }
+    Ok(spec)
 }
 
 /// `Native.check_parent`: refuses a parent `set_parent` cannot take, when
@@ -384,6 +429,7 @@ fn window_struct_debug(raw: RawWindowHandle) -> String {
         RawWindowHandle::Win32(handle) => format!("{handle:?}"),
         RawWindowHandle::Xlib(handle) => format!("{handle:?}"),
         RawWindowHandle::Xcb(handle) => format!("{handle:?}"),
+        RawWindowHandle::Wayland(handle) => format!("{handle:?}"),
         RawWindowHandle::AppKit(handle) => format!("{handle:?}"),
         other => format!("{other:?}"),
     }
@@ -396,6 +442,7 @@ fn display_struct_debug(raw: RawDisplayHandle) -> String {
         RawDisplayHandle::Windows(handle) => format!("{handle:?}"),
         RawDisplayHandle::Xlib(handle) => format!("{handle:?}"),
         RawDisplayHandle::Xcb(handle) => format!("{handle:?}"),
+        RawDisplayHandle::Wayland(handle) => format!("{handle:?}"),
         RawDisplayHandle::AppKit(handle) => format!("{handle:?}"),
         other => format!("{other:?}"),
     }
@@ -430,7 +477,8 @@ pub fn display_debug(ruby: &Ruby, tuple: RArray) -> Result<String, Error> {
 #[cfg(test)]
 mod tests {
     use super::{
-        display_struct_debug, window_struct_debug, with_parent, Parent, ParentSpec, WindowSpec,
+        display_struct_debug, window_struct_debug, with_parent, DisplaySpec, Parent, ParentSpec,
+        WindowSpec,
     };
     use raw_window_handle::{
         HandleError, HasDisplayHandle, HasWindowHandle, RawDisplayHandle, RawWindowHandle,
@@ -594,6 +642,67 @@ mod tests {
                 2
             ))),
             "XcbDisplayHandle { connection: Some(0x10), screen: 2 }"
+        );
+    }
+
+    /// raw-window-handle prints a Wayland handle's `NonNull` as an address
+    /// (`src/unix.rs:155`, `:183`).
+    #[test]
+    fn wayland_handles_debug_as_raw_window_handle_derives() {
+        let address = std::num::NonZeroUsize::new(0x10).expect("non-zero");
+        assert_eq!(
+            window_struct_debug(WindowSpec::Wayland { surface: address }.raw().expect("raw")),
+            "WaylandWindowHandle { surface: 0x10 }"
+        );
+        assert_eq!(
+            display_struct_debug(DisplaySpec::Wayland { display: address }.raw()),
+            "WaylandDisplayHandle { display: 0x10 }"
+        );
+    }
+
+    /// Only a Wayland window with a Wayland display is refused, and only
+    /// where rfd reads them (`platform::READS_WAYLAND`): rfd's portal
+    /// matches no other pair with a Wayland window
+    /// (`window_identifier/mod.rs:33-41`).
+    #[test]
+    fn only_the_wayland_pair_is_refused_and_only_where_rfd_reads_it() {
+        let address = std::num::NonZeroUsize::new(0x10).expect("non-zero");
+        let window = Some(WindowSpec::Wayland { surface: address });
+        let pair = ParentSpec {
+            window,
+            display: Some(DisplaySpec::Wayland { display: address }),
+        };
+        let others = [
+            ParentSpec {
+                window,
+                display: None,
+            },
+            ParentSpec {
+                window,
+                display: Some(DisplaySpec::Xlib {
+                    display: None,
+                    screen: 0,
+                }),
+            },
+            ParentSpec {
+                window: None,
+                display: Some(DisplaySpec::Wayland { display: address }),
+            },
+        ];
+        assert_eq!(
+            crate::platform::refused_pair(&pair),
+            crate::platform::READS_WAYLAND.then_some(crate::platform::WAYLAND_PAIR)
+        );
+        assert!(others
+            .iter()
+            .all(|spec| crate::platform::refused_pair(spec).is_none()));
+        assert_eq!(
+            crate::platform::READS_WAYLAND,
+            cfg!(all(
+                not(any(target_os = "macos", windows)),
+                feature = "xdg-portal",
+                feature = "wayland"
+            ))
         );
     }
 

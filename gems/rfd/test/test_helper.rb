@@ -32,6 +32,10 @@ module RfdSuite
   # Whether rfd's GTK3 backend serves this build.
   GTK3 = PLATFORM == :linux && FEATURES.include?("gtk3")
 
+  # Whether this build's rfd reads through a Wayland window and display:
+  # the portal built with wayland (plan 029, decision 3).
+  READS_WAYLAND = PORTAL && FEATURES.include?("wayland")
+
   private def skip_unless_platform(platform)
     skip "#{platform} only; this extension was built for #{PLATFORM}" unless PLATFORM == platform
   end

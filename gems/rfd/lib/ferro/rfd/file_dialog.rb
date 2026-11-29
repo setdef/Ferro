@@ -214,10 +214,10 @@ module Ferro
       # that is any object that answers +window_handle+ and
       # +display_handle+, each returning a handle value or +nil+ for one
       # it cannot give (rfd then has none). The handle values are
-      # Win32WindowHandle, XlibWindowHandle, XcbWindowHandle, and
-      # AppKitWindowHandle for the window, and WindowsDisplayHandle,
-      # XlibDisplayHandle, XcbDisplayHandle, and AppKitDisplayHandle for
-      # the display. A value from another gem works too when its class is
+      # Win32WindowHandle, XlibWindowHandle, XcbWindowHandle,
+      # WaylandWindowHandle, and AppKitWindowHandle for the window, and
+      # WindowsDisplayHandle, XlibDisplayHandle, XcbDisplayHandle,
+      # WaylandDisplayHandle, and AppKitDisplayHandle for the display. A value from another gem works too when its class is
       # named for the same raw-window-handle struct and answers that
       # struct's fields, so a window library's own handles cross as they
       # are. AppKitWindowHandle is the exception: ferro-rfd reads its
@@ -230,8 +230,11 @@ module Ferro
       # checks. On Linux, XlibWindowHandle and XcbWindowHandle: an X11
       # window ID, which the portal receives as text. On macOS,
       # AppKitWindowHandle: a window number, which AppKit looks up when the
-      # dialog runs. Wayland handles are pointers rfd follows, so they are
-      # not bound and raise +TypeError+. A handle rfd cannot use here
+      # dialog runs. On Linux, WaylandWindowHandle too, which rfd compares
+      # or ignores, except that the default build, the portal with Wayland,
+      # would read a Wayland window with a Wayland display as libwayland
+      # objects, so that build refuses the pair with +ArgumentError+
+      # (WaylandWindowHandle says more). A handle rfd cannot use here
       # raises +ArgumentError+ with rfd's message: on Windows, any but
       # Win32WindowHandle; on macOS, any but AppKitWindowHandle. On Linux,
       # rfd ignores a handle it cannot use. Without a parent, rfd's macOS

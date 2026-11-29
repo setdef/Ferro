@@ -277,6 +277,86 @@ module Ferro
       end
     end
 
+    # A Wayland surface, for a dialog's +set_parent+.
+    #
+    # Under Wayland a window is a +wl_surface+ on your app's connection to
+    # the compositor, and your window library can give you the address of
+    # each, the surface and the +wl_display+ (WaylandDisplayHandle). With
+    # them, rfd's portal backend exports the surface through the
+    # compositor's xdg-foreign protocol and hands the desktop that token,
+    # so the dialog opens over your window.
+    #
+    # To export it, rfd reads both addresses as libwayland objects. Ruby
+    # cannot check that an Integer is the address of a live +wl_surface+
+    # or +wl_display+, and libwayland would read through a wrong one and
+    # corrupt your process. So the gem's default build, the portal with
+    # Wayland, refuses a Wayland window paired with a Wayland display, with
+    # +ArgumentError+, where a Rust caller vouches for the pointers with
+    # +unsafe+. Every other build takes the handles as rfd does, without
+    # reading through them: the portal built without +wayland+ and GTK4
+    # ignore them, GTK3 matches the surface against its own windows, and
+    # Windows and macOS refuse them with rfd's panic text, as they refuse
+    # every handle of another platform. FileDialog#set_parent explains the
+    # protocol.
+    #
+    # Mirrors raw-window-handle's +WaylandWindowHandle+
+    # (raw-window-handle 0.6.2, <tt>src/unix.rs:181-207</tt>).
+    #
+    # === Example
+    #
+    #   Ferro::Rfd::WaylandWindowHandle.new(surface: 0x5581_2c4e_7a10)
+    class WaylandWindowHandle < Data.define(:surface)
+      ##
+      # :attr_reader: surface
+      # The address of the window's +wl_surface+, a non-zero Integer. Zero
+      # raises +RangeError+ from +set_parent+ and #debug.
+
+      # raw-window-handle's derived +Debug+ text for this handle, formatted
+      # by Rust. +inspect+ stays Data's. Reads nothing through the address.
+      #
+      # Mirrors raw-window-handle 0.6.2's derived +Debug+
+      # (<tt>src/unix.rs:183</tt>).
+      #
+      # === Example
+      #
+      #   Ferro::Rfd::WaylandWindowHandle.new(surface: 0x10).debug # => "WaylandWindowHandle { surface: 0x10 }"
+      def debug
+        Native.window_handle_debug(Rfd.__send__(:native_window, self))
+      end
+    end
+
+    # A Wayland connection, for a parent's +display_handle+.
+    #
+    # Pairs with WaylandWindowHandle, which says when the gem takes the
+    # pair: every build but the default refuses none, and the default
+    # refuses this display with a Wayland window.
+    #
+    # Mirrors raw-window-handle's +WaylandDisplayHandle+
+    # (raw-window-handle 0.6.2, <tt>src/unix.rs:153-179</tt>).
+    #
+    # === Example
+    #
+    #   Ferro::Rfd::WaylandDisplayHandle.new(display: 0x5581_2c4d_0e30)
+    class WaylandDisplayHandle < Data.define(:display)
+      ##
+      # :attr_reader: display
+      # The address of the +wl_display+, a non-zero Integer. Zero raises
+      # +RangeError+ from +set_parent+ and #debug.
+
+      # raw-window-handle's derived +Debug+ text for this handle, formatted
+      # by Rust. +inspect+ stays Data's. Reads nothing through the address.
+      #
+      # Mirrors raw-window-handle 0.6.2's derived +Debug+
+      # (<tt>src/unix.rs:155</tt>).
+      #
+      # === Example
+      #
+      #   Ferro::Rfd::WaylandDisplayHandle.new(display: 0x10).debug # => "WaylandDisplayHandle { display: 0x10 }"
+      def debug
+        Native.display_handle_debug(Rfd.__send__(:native_display, self))
+      end
+    end
+
     # A macOS window, by its window number, for a dialog's +set_parent+.
     #
     # On macOS a dialog with a parent opens as a sheet on that window, or
@@ -348,10 +428,12 @@ module Ferro
       Win32WindowHandle
       XlibWindowHandle
       XcbWindowHandle
+      WaylandWindowHandle
       AppKitWindowHandle
       WindowsDisplayHandle
       XlibDisplayHandle
       XcbDisplayHandle
+      WaylandDisplayHandle
       AppKitDisplayHandle
     ].freeze
     private_constant :HANDLE_KINDS
@@ -384,6 +466,7 @@ module Ferro
       when "Win32WindowHandle" then [:Win32, fields.hwnd, fields.hinstance] #: native_window
       when "XlibWindowHandle" then [:Xlib, fields.window, _ = fields.visual_id] #: native_window
       when "XcbWindowHandle" then [:Xcb, fields.window, fields.visual_id] #: native_window
+      when "WaylandWindowHandle" then [:Wayland, fields.surface] #: native_window
       when "AppKitWindowHandle" then [:AppKit, fields.window_number] #: native_window
       else raise TypeError, "wrong argument type #{class_of(handle)} (expected a window handle)"
       end
@@ -398,6 +481,7 @@ module Ferro
       when "WindowsDisplayHandle" then [:Windows] #: native_display
       when "XlibDisplayHandle" then [:Xlib, fields.display, fields.screen] #: native_display
       when "XcbDisplayHandle" then [:Xcb, fields.connection, fields.screen] #: native_display
+      when "WaylandDisplayHandle" then [:Wayland, _ = fields.display] #: native_display
       when "AppKitDisplayHandle" then [:AppKit] #: native_display
       else raise TypeError, "wrong argument type #{class_of(handle)} (expected a display handle)"
       end

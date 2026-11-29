@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - rfd's XDG portal backend without Wayland, chosen at install with `--no-default-features --features=xdg-portal`, which builds without libwayland; `FEATURES` then reads `["xdg-portal"]`.
+- `WaylandWindowHandle` and `WaylandDisplayHandle`, raw-window-handle's Wayland handles, for `set_parent`. The default build refuses a Wayland window with a Wayland display with `ArgumentError`, since rfd's portal would read both addresses as libwayland objects; every other build passes them to rfd.
+
+### Changed
+
+- A handle of another gem's class named `WaylandWindowHandle` or `WaylandDisplayHandle` reaches rfd, or the refusal above, where it raised `TypeError`.
 
 ## [0.2.0] - 2026-11-29
 

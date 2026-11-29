@@ -33,6 +33,24 @@ module Ferro
       def debug: () -> String
     end
 
+    class WaylandWindowHandle < Data
+      attr_reader surface: Integer
+
+      def self.new: (Integer surface) -> instance
+                  | (surface: Integer) -> instance
+
+      def debug: () -> String
+    end
+
+    class WaylandDisplayHandle < Data
+      attr_reader display: Integer
+
+      def self.new: (Integer display) -> instance
+                  | (display: Integer) -> instance
+
+      def debug: () -> String
+    end
+
     class AppKitWindowHandle < Data
       attr_reader window_number: Integer
 

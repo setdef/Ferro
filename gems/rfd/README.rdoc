@@ -342,8 +342,8 @@ one.
 +set_parent+ keeps a dialog in front of your window. It takes any object
 that answers +window_handle+ and +display_handle+, each a handle value,
 or +nil+ for one the window cannot give: Win32WindowHandle on Windows,
-XlibWindowHandle or XcbWindowHandle on Linux, and AppKitWindowHandle on
-macOS, with their display handles.
+XlibWindowHandle, XcbWindowHandle, or WaylandWindowHandle on Linux, and
+AppKitWindowHandle on macOS, with their display handles.
 
 --
 SPDX-SnippetBegin
@@ -362,14 +362,18 @@ SPDX-SnippetEnd
 
 A handle value from your window library works as it is when its class
 is named for the same raw-window-handle struct and answers that struct's
-fields. The gem binds only handles that cannot crash your process when
-wrong: an +HWND+, which Windows checks; an X11 window ID, which the
-portal receives as text; and on macOS a window number, which the gem
+fields. The gem passes rfd only handles that cannot crash your process
+when wrong: an +HWND+, which Windows checks; an X11 window ID, which the
+portal receives as text; a Wayland surface, which GTK3 compares with its
+own windows and the other backends ignore; and on macOS a window number, which the gem
 looks up on the main thread when the dialog runs, where rfd itself takes
 a pointer. So AppKitWindowHandle takes +window_number+, an AppKit
 handle from a window library does not cross, and a number that matches
-none of your app's windows raises +ArgumentError+. Wayland handles are
-pointers rfd follows, so they are not bound and raise +TypeError+. A
+none of your app's windows raises +ArgumentError+. The default build,
+the portal with Wayland, would read a Wayland window with a Wayland
+display as libwayland objects, which no Ruby value can be checked to be,
+so there that pair raises +ArgumentError+; the portal built without
+Wayland, or GTK, takes it. A
 handle a platform cannot use raises +ArgumentError+ with rfd's panic
 text on Windows and macOS; on Linux rfd ignores it.
 
@@ -414,6 +418,9 @@ by Rust, while +inspect+ stays Ruby's. Beyond that:
   of a file that cannot be read, raises Ferro::Rfd::Error,
   <tt>rfd panicked: ...</tt>, once caught, and Rust still prints its
   panic message to standard error.
+* The default build refuses a Wayland window with a Wayland display,
+  with +ArgumentError+ and a message of the gem's, where a Rust caller
+  vouches for the pointers with +unsafe+ (see Parent windows).
 * Three types are the gem's, since rfd has none for what they carry:
   Ferro::Rfd::Error, for a panic; Future, for a Rust future; and the
   +Errno+ class FileHandle#write raises for rfd's
