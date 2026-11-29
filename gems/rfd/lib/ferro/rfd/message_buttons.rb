@@ -39,8 +39,11 @@ module Ferro
     # - YesNoCancelCustom: three buttons labelled as you say.
     #
     # On Windows, custom labels need rfd's <tt>common-controls-v6</tt>
-    # feature, which ferro-rfd does not build: ruby.exe has no application
-    # manifest that loads the controls it needs. There, the custom sets
+    # feature, which ferro-rfd does not build: it needs the application's
+    # manifest to select version 6 of Windows' common controls, +ruby.exe+'s
+    # does not, and an extension built with the feature fails to load
+    # there (+LoadError+, "The specified procedure could not be found").
+    # There, the custom sets
     # show OK, OK and Cancel, or Yes, No, and Cancel, and MessageDialog#show
     # returns MessageDialogResult::Ok, Cancel, Yes, or No for them.
     #

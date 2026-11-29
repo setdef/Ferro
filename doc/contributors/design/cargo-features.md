@@ -58,9 +58,9 @@ replaces the macOS backend and its API (`src/lib.rs:172-193`), and works
 only inside a signed app bundle.
 
 Some features need what not every machine has. rfd's `gtk3` and `gtk4`
-need GTK's headers; `common-controls-v6` makes the extension fail to load under a
-`ruby.exe` whose manifest does not select ComCtl32 v6
-([plan 002](../plan/002.md), decision 7); notify-rust's `d` links
+need GTK's headers; `common-controls-v6` makes the extension fail to load in a
+`ruby.exe` whose manifest does not select ComCtl32 v6, as the stock one's does
+([plan 021](../plan/021.md), decision 8); notify-rust's `d` links
 `libdbus-1`, and `d_vendored` builds it from source
 ([plan 003](../plan/003.md), decision 2).
 
@@ -86,11 +86,14 @@ three features are offered, rfd's `gtk3` and `gtk4` and time's
 `large-dates`.
 
 Three more stay unoffered until someone asks, each for a reason: rfd's
-`common-controls-v6`, whose load failure is unverified on Windows; and
+`common-controls-v6`, which does not load in a stock `ruby.exe`, since
+rfd needs the application's manifest to select ComCtl32 v6 and the gem
+cannot supply it ([plan 021](../plan/021.md), decision 8); and
 notify-rust's `d` and `d_vendored`, which add a second transport Ruby sees
 only through `DBUSRS` and which the crate means to make exclusive with `z`
-(`src/xdg/mod.rs:390-392`). Offering one later is a `Cargo.toml` line, a
-test job, and a CHANGELOG entry.
+(`src/xdg/mod.rs:390-392`). Offering one of notify-rust's later is a
+`Cargo.toml` line, a test job, and a CHANGELOG entry; offering rfd's waits
+for a Ruby whose `ruby.exe` carries the manifest.
 
 Each offered set costs a CI job, which is why only these are offered.
 

@@ -284,8 +284,11 @@ SPDX-SnippetEnd
 On Windows, custom labels need rfd's +common-controls-v6+ feature, which
 the gem does not build: it makes rfd call +TaskDialogIndirect+, which
 needs an application manifest that selects version 6 of Windows' common
-controls, and +ruby.exe+'s manifest does not. There the custom sets show
-OK and Cancel, or Yes, No, and Cancel, and answer the standard results.
+controls, and +ruby.exe+'s manifest does not. An extension built with the
+feature fails to load in +ruby.exe+ (+LoadError+, "The specified
+procedure could not be found"), so the gem would not work on any ordinary
+Ruby. There the custom sets show OK and Cancel, or Yes, No, and Cancel,
+and answer the standard results.
 
 === Async dialogs
 
@@ -407,7 +410,8 @@ by Rust, while +inspect+ stays Ruby's. Beyond that:
   Ferro::Rfd::Error, for a panic; Future, for a Rust future; and the
   +Errno+ class FileHandle#write raises for rfd's
   <tt>std::io::Error</tt> on Unix (+IOError+ on Windows).
-* rfd's +common-controls-v6+ feature is not built (see Messages), and its
+* rfd's +common-controls-v6+ feature is not built, since the manifest
+  it needs is the application's to supply (see Messages), and its
   WebAssembly support has no Ruby counterpart.
 
 == Links
