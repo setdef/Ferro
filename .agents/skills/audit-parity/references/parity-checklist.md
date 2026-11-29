@@ -17,6 +17,18 @@ the plan's API table.
   translated, or deferred only because it is impossible to bind in Ruby, with
   that said (CONTRIBUTING.md, "What the project is"). Any other deferral is
   unfinished work.
+- These are not impossible, so none is a reason to defer: the item is
+  `#[deprecated]` (bind it and mark it); no Ruby class exists for its Rust
+  type (`Instant` is a `Numeric` reading of the monotonic clock; a change
+  to a core class is a refinement); the crate needs something from its host
+  application that Ruby's executable cannot supply (the gem supplies the
+  equivalent, as a difference Ruby forces); a test resource is hard to get,
+  such as a signed application bundle (find a way to test against the real
+  resource, and if after a bounded effort none exists on any machine, bind
+  it with the tests that can run and report what was tried); the crate's
+  API is unsettled (bind what the latest release offers; a later crate
+  release is a later gem release). A `#[doc(hidden)]` item is outside the
+  crate's public API, so it is recorded as such, not as a deferral.
 - Arity follows the crate: an `Option<T>` parameter is still a parameter,
   passed `nil`, not a default the crate lacks.
 - Builders hold their receiver (`clipboard.get.text`); options return the
@@ -25,7 +37,9 @@ the plan's API table.
   `Sync` have no Ruby API. Each Cargo feature is built in, dropped, or
   offered at install, as `doc/contributors/design/cargo-features.md`
   sorts it; an offered one is in the gem's `[features]` table, its
-  `extconf.rb`, `FEATURES`, and an option set in `tasks/ferro_gems.rb`.
+  `extconf.rb`, `FEATURES`, and an option set in `tasks/ferro_gems.rb`. A feature is
+  offered unless that is impossible; "until someone asks" is unfinished
+  work.
 - A platform item (`#[cfg(target_os)]`, a platform trait) is defined only on
   that platform, chosen by the extension's own `cfg`, so `defined?` and
   `respond_to?` answer.
