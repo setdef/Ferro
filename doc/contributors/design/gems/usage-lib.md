@@ -1,0 +1,845 @@
+<!--
+SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+
+SPDX-License-Identifier: CC-BY-SA-4.0
+-->
+
+# ferro-usage-lib
+
+ferro-usage-lib binds usage-lib, the library behind usage
+(https://usage.jdx.dev): it reads a usage spec, the KDL that describes a
+program's commands, flags, and arguments, parses a command line by that
+spec, renders the program's help, man page, and Markdown reference, and
+generates completions and clients. This document explains the gem to the
+people who change it: how its Ruby and Rust halves divide the work, why
+each translation from Rust is the one it is, where the traps are, and
+what the gem leaves unbound. The rules every gem follows are in
+[`translation.md`](../translation.md); this document records how
+ferro-usage-lib applies them and the cases they leave to the gem.
+
+usage generates parsers for Go and clients for TypeScript and Python,
+and nothing for Ruby. A Ruby program that describes its command line in
+a spec, and must accept exactly what the spec's generated reference
+says, needs usage's parser. Issue #3 holds that request and where
+the gem has to run.
+
+## Sources
+
+The gem binds usage-lib 7.4.1, the latest release. To read it, run
+`cargo metadata --format-version 1` in `gems/usage-lib` and open the
+directory of usage-lib's `manifest_path`; `Cargo.lock` pins it, with
+tera 2.4.0, which renders the help and Markdown templates, and
+usage-argv 7.4.1. magnus 0.9.3, from the gem's `vendor/magnus`, and
+rb-sys 0.9.130 are the versions every Ferro gem locks.
+
+Citations are `file:line` under `src/` in usage-lib 7.4.1 unless they
+name another crate. usage-lib is `MIT`, "Copyright (c) 2025 Jeff Dickey"
+(the `LICENSE` in its repository; the package ships none), so the gem's
+code is too, and prose or code taken from usage-lib sits between SPDX
+snippet comments with that line. The package's `NOTICE.md` says that
+`src/kdl/` is a trimmed copy of kdl-rs 6.7.1, that `src/miette.rs` is
+modeled on miette 7.6.0 and holds none of its code, and that
+`src/case.rs` and `src/shell_words.rs` adapt heck 0.5.0 and shell-words
+1.1.1. usage takes that code under Apache-2.0, whose text it ships as
+`third-party/LICENSE-APACHE-2.0` ("Precompiled gems").
+
+## Names
+
+usage-lib's package name differs from its library name: its
+`Cargo.toml` has `[lib] name = "usage"`, and Rust code writes
+`use usage::...`. The gem keeps both, as the translation table's row for
+such a crate has it. The gem, its folder, its rake tasks, its commit
+scope, and its tags (`ferro-usage-lib/vX.Y.Z`) follow the package;
+`require "ferro/usage"`, the module `Ferro::Usage`, the native crate
+`ext/ferro_usage`, and the extension `lib/ferro/usage/ferro_usage`
+follow the library.
+
+A gem named `ferro-usage` would be the gem of crates.io's `usage`, an
+unrelated crate. Were Ferro to bind that crate, both gems would define
+`Ferro::Usage` and could not load together, as a Rust program cannot
+name both `usage` crates without renaming one in its `Cargo.toml`.
+
+## How the halves divide the work
+
+Ruby holds the public API: every class, constant, RDoc, and RBS
+signature. The extension defines one private module,
+`Ferro::Usage::Native`, holding a function per usage call, and the
+wrapped types that hold usage's values (the spec model, the builders,
+the parse output, and the renderers). The readers and writers of the
+wrapped types are defined natively, beside the conversions they are,
+and documented in Ruby with RDoc's `:attr_accessor:` directive.
+
+A private Ruby module, `Arguments`, converts what every method takes
+before the native layer sees it: text to UTF-8 ("Text and paths"), a
+path through `File.path`, an environment as a Hash of Strings, a `char`
+as a one-character String, a `usize` with magnus's `RangeError` texts.
+
+A native call that can fail answers `[:ok, value]` or
+`[:error, path, message, debug, fields]`. Ruby raises the class at
+`path` under `Ferro::Usage`, built from usage's `Display` and `Debug`
+texts and the variant's fields (`ext/ferro_usage/src/failure.rs`,
+`lib/ferro/usage/arguments.rb`). So every exception is made in Ruby,
+where its class is defined, and the native layer never needs a Ruby
+class to build one.
+
+## Module paths
+
+Each Rust module is a Ruby module of the same name, and an item usage's
+root re-exports (`src/lib.rs:5-27`) is the same class at both paths:
+`Ferro::Usage::SpecFlag` is `Ferro::Usage::Spec::Flag::SpecFlag`, and
+`Ferro::Usage::Parser` is `Ferro::Usage::Parse::Parser`. Three pairs of
+Rust names fall on one Ruby name, which the translation table does not
+cover:
+
+- The module `usage::spec` and the type `usage::Spec` are both `Spec`.
+  Ruby has one constant, so the class `Spec` holds the module's items
+  too. `Spec::Cmd::SpecExample` exists only at that path, as in Rust.
+- The module `usage::error` is `Error`, the name every Ferro gem gives
+  the base class a caught panic raises (the error rule). So
+  `Ferro::Usage::Error < StandardError` is that class and holds the
+  module's items, `Error::UsageErr` and `Error::EnumParseError`. usage's
+  error types are not its subclasses: a caller rescues them by name, and
+  rescuing `Error` catches panics alone.
+- The function `usage::parse` and the module `usage::parse` are
+  `Ferro::Usage.parse` and `Ferro::Usage::Parse`, which Ruby keeps
+  apart.
+
+## The spec model
+
+Most of the spec model is `#[non_exhaustive]` (`Spec`, `SpecFlag`,
+`SpecArg`, and most of the rest), and `SpecCommand`, which is not, has
+two `pub(crate)` fields, `uses` and `subcommand_lookup`
+(`src/spec/cmd.rs:64`, `:247`). So no code outside usage can write one
+as a struct literal, not even with `..Default::default()`: Rust code
+gets one from a parse, `Default`, a constructor, or a builder, then
+changes its fields in place. usage takes the values back (`Parser::new`,
+`render_help`, `merge`), so each type is a class whose object wraps the
+native value, as the translation table's row for such a struct has it,
+and hands it back with no conversion. A `Data.define` would drop the
+private state and add a constructor from the fields, `with`, and `to_h`,
+which Rust code outside usage cannot write.
+
+### Owned values
+
+Rust code changes a spec through a place:
+
+```rust
+let mut spec = Spec::from_str(text)?;
+spec.cmd.help = Some("Builds the project".into());
+```
+
+A Ruby method call cannot name a place. `spec.cmd` is a call that
+answers an object, and whatever a writer does to that object, `spec`
+keeps the value it holds unless that object is the storage inside
+`spec`. So each object owns its Rust value, as a Rust binding owns one,
+and a caller changes a nested value by copying it, changing the copy,
+and writing it back:
+
+```ruby
+cmd = spec.cmd.dup
+cmd.help = "Builds the project"
+spec.cmd = cmd
+```
+
+What a Ruby caller sees that a Rust caller would not:
+
+- A reader answers a frozen copy, deeply: a nested object, an Array, a
+  Hash, and each String in them. A Rust `&` borrow can be read and not
+  written through, and a Ruby copy that could be written would lose the
+  write without a word, so `spec.cmd.help = "x"` raises `FrozenError`.
+  The copy is a snapshot: a later write to the parent does not change a
+  copy read before it, where Rust would not let the two exist at once.
+- A writer stores a copy of its argument. Rust's assignment moves the
+  value in, so Rust code never sees whether the spec and the old binding
+  share it. Ruby keeps the caller's object usable, so the spec takes a
+  copy, and a later change to the caller's object leaves the spec as it
+  was.
+- An object a parse, a constructor, `Default`, or a builder answers is
+  the caller's own and not frozen, as every value a Rust function
+  returns is its caller's to change. `freeze` makes one shareable.
+- `dup` and `clone` copy the value as usage's `Clone` does: `dup`
+  answers an unfrozen copy, and `clone` one frozen as its original is.
+  A type usage does not make `Clone` (`ParseOutput`, `Parser`) raises
+  `TypeError` for either.
+- A writer on a frozen object raises `FrozenError`, as on any frozen
+  object.
+
+Three other designs were weighed. Frozen values with `with` invent a
+method usage lacks: a non-exhaustive struct cannot be updated
+functionally outside its crate. Views that write through to their parent
+need a proxy for every `Array` and `Hash` method that changes its
+receiver, and a view that outlives `spec.cmd = other` writes to a value
+the spec no longer holds, a case Rust's borrow checker refuses and Ruby
+would have to invent an answer for. A tree of Ruby objects whose readers
+answer the same child each time lets two parents hold one child, an
+aliasing Rust's moves and clones never allow, and usage's `&mut`
+methods (`restamp`, `merge`) would change the Rust tree under every Ruby
+child. Owned values add no method usage lacks, nothing aliases, and
+usage's `&mut self` methods change the receiver with no copying back.
+
+### How an object holds its value
+
+The native layer holds each value as `Mutex<Option<Arc<T>>>`
+(`ext/ferro_usage/src/held.rs`). A reader takes the `Arc` and converts
+the field with the lock released. A writer changes the value in place
+when nothing else holds its `Arc`, and copies it first otherwise
+(`Arc::make_mut`), so `dup` costs a pointer until one side is written. A
+parse that runs without the GVL holds a clone of the `Arc`, so a writer
+on another thread never waits for it and never changes the value under
+it.
+The lock is held only to clone or replace the pointer, and no code
+panics while holding it.
+
+The classes have allocators, because Ruby allocates the object it then
+copies into, through `initialize_copy` or a Ractor's `_load_data`. An
+object allocated but not yet given a value raises `TypeError`
+(`uninitialized Ferro::Usage::SpecFlag`), as `Time.allocate.year` does.
+`allocate` is private, and so is `new` where usage has no `new`
+("Default, new, and constructors").
+
+### Readers and writers
+
+A reader converts what Rust's field holds: a String for `String`, `nil`
+for `None`, an Array for a `Vec`, a Hash for an `IndexMap` in its order
+or a `BTreeMap` sorted as Rust sorts it, a one-character String for a
+`char`, an Integer for `usize` and `i64`, `true` or `false` for a
+`bool`, an object of the gem's classes for a nested struct, and a
+constant for a fieldless enum. A writer converts the other way. A wrong
+type raises `TypeError` in Ruby's words, an Integer outside the Rust
+type's range raises `RangeError` in magnus's, and a String that is not
+one character raises `TypeError`, as magnus converts a `char`.
+
+The native crate depends on indexmap 2.14.2, the version usage-lib
+already locks, so it adds no crate to the build: usage keys
+subcommands, completers, views, and parse values by `IndexMap` without
+re-exporting it, and a writer builds one.
+
+### Default, new, and constructors
+
+Every type with `Default` answers `Klass.default`, a value of the
+caller's own, including the `Data` classes `SpecChoice` and
+`SpecChoiceAlias` and the three builders. `new` exists only where usage
+has a `new` (`SpecExample.new(code)`, `SpecOutput.new(name)`,
+`SpecConfig.new(props)`, and the rest); elsewhere it is private, so
+`SpecFlag.new` raises `NoMethodError` and `Spec.default` is how Ruby
+writes `Spec::default()`. A type with neither, such as `SpecUse`, comes
+only from a spec, and a caller copies it.
+
+### Comparison
+
+A type usage compares answers `==`, and one it hashes `eql?` and `hash`,
+by usage's impls; one it does not keeps Ruby's identity. `SpecFlag`
+and `SpecArg` compare and hash by `name` alone (`src/spec/flag.rs:1649-1659`,
+`src/spec/arg.rs:1172-1182`), so a flag read from a command equals the
+same flag a parse handed out.
+
+### A field and a method of one name
+
+Rust keeps fields and methods apart, and Ruby has one name for both.
+Two shapes of the clash occur.
+
+`SpecCommand`, `SpecFlag`, `SpecArg`, and `SpecClause` each have a
+public field `usage` and a public method `usage()`, both taking no
+argument (`src/spec/cmd.rs:47`, `:818`; `src/spec/flag.rs:120`, `:924`;
+`src/spec/arg.rs:74`, `:538`; `src/spec/clause.rs:21`, `:108`). The
+field keeps `usage` and `usage=` on the instance, as every field has a
+reader and a writer. The method is a class method that takes the
+receiver, `SpecFlag.usage(flag)`, as Rust code calls it fully qualified,
+`SpecFlag::usage(&flag)`; the translation table has a row for this case.
+usage writes the field from the method when it reads a spec
+(`src/spec/mod.rs:1271-1278`), so the two agree on a spec read from KDL
+until a writer sets the field, or the spec gives a `usage` of its own.
+`SpecGroup` and `SpecMount` have the method alone
+(`src/spec/group.rs:129`, `src/spec/mount.rs:76`), which is their
+instance method `usage`.
+
+A builder method and a field of one name: `SpecExample` has fields
+`header`, `help`, and `lang` and builder methods of those names, and
+`SpecComplete` (`run`, `delegate`, `descriptions`), `SpecOutput`
+(`framing`, `media_type`, `help`, `schema`), `SpecUnknownEnv` (`allow`),
+`SpecConfigProp` (`env`, `help`), and `SpecGroup` (`required`,
+`multiple`) do the same. Where the builder takes an argument, one Ruby
+method serves both by arity, as the translation table's row has it: no
+argument reads the field, and one argument is the builder, which changes
+the receiver and answers it. `SpecGroup::required` and `multiple` take
+no argument in Rust either, so the field wins, and the builder's whole
+effect is the writer, `group.required = true`; their RDoc says so.
+
+### Methods that change a spec
+
+`restamp`, `merge(other)`, and `resolve_mount_outputs(outputs)` change
+the receiver and answer `nil`, as Rust's `&mut self` methods do.
+`merge` keeps usage's name and meaning, which differ from `Hash#merge`'s,
+and its RDoc says so. Each runs on a copy of the spec under
+`catch_unwind` and stores the copy only if usage returned, so a panic
+leaves the spec as it was. `From<SpecCommand> for Spec`
+(`src/spec/mod.rs:1691-1707`) is `Spec.from(cmd)`, as `SpecArg.from`
+is `From<&str>`, which checks nothing where `SpecArg.from_str` raises.
+
+### The deprecated parse_spec
+
+`Spec::parse_spec` is `#[deprecated]` with no note
+(`src/spec/mod.rs:371-374`), and the gem binds it as `Spec.parse_spec`,
+as the translation table binds a deprecated item. Each call warns
+through `Kernel#warn` in the `:deprecated` category, which Ruby prints
+only when `Warning[:deprecated]` is on, as Ruby's deprecated methods
+warn. It is usage's only deprecated item.
+
+### The config tree
+
+`Spec#config` and the types of `spec::config` and `spec::config_type`
+bind as the rest of the model. `SpecConfig`, `SpecConfigSource`,
+`SpecConfigFile`, `SpecConfigChoice`, and `SpecConfigProp` are classes
+with readers and writers. `SpecConfigFileScope`, `SpecConfigMerge`, and
+`SpecConfigScope` are fieldless enums with `to_s` and `.from_str`.
+`SpecConfigValue`'s tuple variants are positional classes with
+`display`, and `.from` stands for its five `From` impls, chosen by the
+Ruby class of the value. `Base` and `SpecConfigType` are enums whose
+unit variants are constants and whose tuple variants are positional
+classes; `SpecConfigType.from_str` raises `Error::UsageErr::InvalidInput`
+as Rust's does, and `Base.from(name)` is `From<&str>`, which keeps an
+unknown name as `Custom` rather than refusing it. A `Box<SpecConfigType>`
+is the inner value, since Ruby has no box.
+
+### Structs Rust code can build
+
+An exhaustive struct with public fields is a `Data.define`, as the
+translation table has it: `Warning`, `SpecAdmonition`, `SpecRequiredIfEq`,
+`SpecChoice`, `SpecChoiceAlias`, `SpecRequiresIf`, `SpecDefaultIf`, and
+`Selector`'s variants, and the renderers' options ("Renderers and
+generators"). Where a method takes one back, such as `Warning#render`,
+the native layer rebuilds the Rust value from its members, and `debug`
+formats usage's derived `Debug` text from them.
+
+### Enums
+
+A fieldless enum is a class whose frozen constants are its variants,
+with `new` private and `dup` and `clone` answering the constant, as for
+a `Copy` type. Where usage's `impl_string_enum!` gives `Display` and
+`FromStr` (`src/enum_value.rs:7-33`), `to_s` gives usage's word and
+`.from_str` reads it, raising `Error::EnumParseError` with usage's
+message. `SpecCommandEffect` derives `Ord`, so its variants are
+`Comparable` in Rust's order.
+
+`TokenRole`, `ValueOrigin`, and `ParseValue` are modules that each of
+their variants includes: a unit variant is a frozen constant, a struct
+variant a `Data.define` with usage's field names, and a tuple variant a
+class with positional fields (`deconstruct`, `to_a`), as the table's
+tuple-variant row has it.
+
+## Builders
+
+`SpecFlagBuilder`, `SpecArgBuilder`, and `SpecCommandBuilder`
+(`src/spec/builder.rs`) are owning builders: each method takes
+`mut self` and answers `Self`. The Ruby method changes the builder and
+answers it, as the translation table's owning-builder row has it, so a
+chain reads as Rust's. `build` takes `self`, so afterwards the builder
+raises `IOError`, as a used `Parser` does. The builders are `Clone` and
+`Default`, so `dup` copies one and `.default` answers an empty one, and
+an unfrozen builder reaches another Ractor as a copy, through the same
+hooks as the model ("Ractors"). A method that takes `impl IntoIterator`
+(`shorts`, `longs`, `aliases`) takes an Array. `require` and `alias`
+keep usage's names, and a caller calls them with a receiver, as Ruby
+requires for a keyword or a private `Kernel` method's name.
+
+## The macros
+
+usage's seven macros (`src/macros.rs:52-377`) are module functions
+named for them, as the translation table's macro row has it:
+`Ferro::Usage.spec_flag`, `spec_arg`, `spec_cmd`, `defaults`, `shorts`,
+`longs`, and `aliases`. Each takes the macro's string literals as Strings
+and its `key = value` pairs as keywords, and answers what the macro
+expands to, through the builders the gem binds (`lib/ferro/usage/macros.rb`).
+
+- `spec_flag!("--output" => "<file>")` writes the flag's argument after
+  `=>`. Ruby reads `"--output" => "<file>"` as a keyword, so the argument
+  is the `arg:` keyword, and the RDoc shows the Hash form as a wrong
+  example: it gives no flag, and raises `ArgumentError`
+  (`wrong number of arguments (given 0, expected 1..2)`).
+- A key the macro has no arm for raises `ArgumentError`
+  (`unknown keyword: :global`), where rustc refuses it at compile time.
+  A value of the wrong type raises the `TypeError` the builder method
+  raises.
+- `arg:` text that does not parse raises the `Error::UsageErr` that the
+  parse returns, as the `Result` row translates it, where the macro
+  panics on `.expect("invalid arg format")`.
+- `defaults` takes `to_s` of each value, as the macro takes
+  `to_string`. `shorts` takes one-character Strings, and any other raises
+  `TypeError` (`"ab" is not one character, as a char is`), the text the
+  builders give a `char`. `longs` and `aliases` take Strings only, since
+  a literal is one. Each answers a new Array.
+
+`spec_flag!`'s two-literal form computes each name with an expression
+that can panic: `$short.chars().nth(1).expect("short flag must be -X
+format")` and `&$long[2..]` (`src/macros.rs:57-58`). The extension
+evaluates each as Rust does (`ext/ferro_usage/src/macros.rs`), and
+refuses an input on which it would panic with `ArgumentError` and the
+panic's text, as the error rule has it: a short flag of one character,
+a long flag shorter than two bytes, and a long flag whose second byte is
+inside a character. The slice's panic text comes from Rust's standard
+library (`library/core/src/str/mod.rs`, `slice_error_fail_rt`) and can
+change with the toolchain, so a Rust test drives each real expression
+over a table of inputs and compares its panic with the refusal; a
+toolchain that rewords the panic fails that test, and the refusal's text
+is changed to match.
+
+The macros' `__spec_flag_attr!`, `__spec_arg_attr!`, and
+`__spec_cmd_attr!` helpers are `#[doc(hidden)]` (`src/macros.rs:129`,
+`:207`, `:279`) and stay unbound ("What the gem does not bind").
+
+`miette!` and `bail!` (`src/miette.rs:286-303`), which usage's
+`miette` module re-exports, are module functions by the same row.
+`miette!(...)` expands to `Error::msg(format!(...))`, so
+`Miette.miette(message)` answers `Miette::Error.msg(message)`, and
+`Miette.bail(message)` raises it, as `bail!` returns it in an `Err`.
+The macros take `format!`'s arguments, and Ruby code builds the text
+with string interpolation, so each function takes the finished message
+as a String.
+
+## Parsing
+
+### Parser
+
+Rust's `Parser<'a>` borrows its spec (`src/parse.rs:732-751`), so the
+spec cannot change before the parse. The Ruby `Parser` holds a frozen
+copy of the spec, taken at `new`, so a later change to the caller's
+spec leaves the parse as it was. `with_env`, `with_mount_outputs`, and
+`without_running_commands` set an option and answer the parser, as
+Rust's answer `Self`. `parse`, `explain`, and `explain_refused` take
+`self`, so each uses the parser up: the native call builds the Rust
+parser from the spec and the options, runs it, and drops it, and any
+later call on that parser raises `IOError`, as a closed IO does.
+`Parser` is not `Clone`, so `dup` and `clone` raise `TypeError`: a copy
+would let one parser read two lines. A frozen parser refuses its setters
+and its terminal methods with `FrozenError`, since a terminal method
+would have to record that it used the parser up. `input` is an Array of
+Strings, `argv[0]` first, as Rust's `&[String]`.
+
+`Ferro::Usage.parse(spec, input)` is `Parser.new(spec).parse(input)`,
+as Rust's is, and `Parse.parse_partial` and
+`Parse.parse_partial_for_completion` take the spec as Rust's do.
+
+### ParseOutput
+
+`ParseOutput` is the caller's own, with a writer per field, as the
+model's objects are. usage does not make it `Clone`, so `dup` and
+`clone` raise `TypeError`, and another Ractor takes one only frozen.
+
+Rust's output keys `flags` and `args` by `Arc<SpecFlag>` and
+`Arc<SpecArg>`, and `is_mounted_flag` compares a flag by its `Arc`'s
+address (`src/parse.rs:469-473`). A `SpecFlag` the output hands out
+holds that same `Arc` (`Held::shared`), and is frozen, so no writer
+replaces it, and `is_mounted_flag` answers as Rust's does for a flag the
+parse gave, and `false` for an equal flag read from a `SpecCommand`.
+`flags` and `args` are Hashes whose keys compare by name, as Rust's
+`IndexMap` does through `SpecFlag`'s `Hash` and `Eq`.
+
+### ParseValue
+
+A `ParseValue` is frozen, and `try_as_bool` and the rest do not consume
+it, where Rust's take `self`: a frozen value cannot record that it was
+used up, as the translation table's consumed-value row has it. Each
+`_ref` form is the same method, since Ruby has no borrow. The `_mut`
+forms (`try_as_bool_mut` and the rest, `src/parse.rs:548-614`) are
+impossible ("What the gem does not bind"). A caller changes a parse's
+value by writing a new `ParseValue` into the output, through
+`ParseOutput#flags=` and the other writers.
+
+## Errors
+
+### UsageErr
+
+`UsageErr` (`src/error.rs:10-169`) is `Error::UsageErr < StandardError`
+with a subclass per variant, whose message is usage's `Display` text
+and whose `debug` is its `Debug` text, as the translation table has it.
+A struct variant has a reader per field and takes its fields as
+keywords; a tuple variant has positional fields (`deconstruct`, `to_a`)
+and takes them in order. Built either way, an error carries usage's
+message for its fields, so `in MissingArg[name]` reads as Rust's pattern
+does.
+
+A field holding another crate's value becomes Ruby's where Ruby has
+one: an `io::Error` is the `SystemCallError` of its OS code, or
+`IOError` when it has none; a `PathBuf` is a String; a `FromUtf8Error`
+is its bytes, a binary String, from which Rust's `String::from_utf8`
+makes it again; a `SourceSpan` and a `NamedSource` are the gem's
+`Miette` classes. tera's error and the hidden `kdl` module's
+`KdlError` have no Ruby class, so those fields read as `nil`, and the
+message carries usage's text: for a spec that is not KDL,
+`Failed to parse KDL document: ` and the first problem the parser
+found.
+
+`UsageErr` is `#[non_exhaustive]`, so a variant a later usage adds
+raises `Error::UsageErr` itself until the gem binds it. An error that
+Ruby code built crosses back to the native layer as its class path and
+fields, and the native layer rebuilds the Rust value to give `debug`;
+for one whose fields hold no Rust value, such as a `KdlError`, `debug`
+raises `TypeError`.
+
+### Miette::Error
+
+Rust's `Parser::parse` answers `usage::miette::Error`, a box around any
+error, and folds every mistake but one that stops the parse into one
+message (`src/parse.rs:784-797`). So `Parser#parse` raises
+`Miette::Error`, not `UsageErr`. Its message is usage's text, and
+`downcast_ref(klass)` answers the error it holds when that is a `klass`,
+as Rust's does: the `UsageErr` the parse stopped at, or the
+`MietteError` holding the folded message, such as
+`Missing required arg: <run>`. A caller that needs each mistake apart
+uses `explain`, whose `errors` is an Array of `UsageErr` exceptions, as
+Rust's `Vec<UsageErr>`. `Miette::Report` is the same class, as Rust's
+type alias is.
+
+`Miette::Error.new(error)` wraps any exception, as Rust's `new` wraps any
+`std::error::Error`: its message is the exception's, and `downcast_ref`
+answers the exception for a class it is an instance of.
+`Miette::Error.msg(text)` wraps a `MietteError`, and
+`Miette::Error.from(usage_err)` is `From<UsageErr>`.
+
+Rust's `Debug` for `miette::Error` renders a `UsageErr`'s diagnostic,
+with its source line and a marker, and follows the message with a
+`Caused by:` line for each error in its `source` chain
+(`src/miette.rs:145-164`). Ruby's counterpart of `source` is
+`Exception#cause`. For one of usage's errors, the native layer rebuilds
+the Rust value from its fields and boxes it, so the diagnostic is
+usage's rendering. For any other exception, it formats an error
+whose message is the exception's and whose sources are its causes'
+messages. A Rust `source` chain cannot loop, and a Ruby `cause` can,
+through a `cause` method that answers an exception already in the
+chain, so the chain ends where it comes back. A `KdlError` or a
+`TeraError` cannot be rebuilt, and usage renders a `KdlError`'s
+diagnostic with a `pub(crate)` method (`src/error.rs:181-206`) the
+native layer cannot call from the exception alone, so `debug` of an
+`Error` around one raises `TypeError`; its message and `downcast_ref`
+are whole.
+
+`SourceSpan` and `SourceOffset` take what a `usize` holds: an Integer
+from zero to `usize`'s largest, or anything that answers `to_int`, and
+not a String, as magnus converts one.
+
+### Parse::Refused
+
+`Parser::explain_refused` answers `Result<ParseOutput, Vec<TokenBinding>>`
+(`src/parse.rs:813-845`). Ruby raises only exceptions, so the gem adds
+`Parse::Refused`, whose `tokens` is that Array. It is the one class the
+gem adds that usage lacks.
+
+### Errors that are only a message
+
+`go::generate_with_types`, `go::ValueType::from_str`,
+`help_template::check`, and `help_template::check_style` fail with a
+bare `String`, which usage gives no type. The gem raises `RuntimeError`
+with usage's text, as Ruby's `raise "text"` does and as the translation
+table's `Result<T, String>` row has it.
+
+## Text and paths
+
+A String argument is encoded to UTF-8, as Rust's `&str` holds text, and
+one that cannot be raises `EncodingError`. Text comes back as UTF-8. An
+`env` argument is a Hash of Strings, as Rust's
+`HashMap<String, String>`.
+
+A path is a String or an object that answers `to_path`, through
+`File.path`. magnus hands Rust a path's bytes on Unix, whatever the
+String's encoding, and elsewhere its text transcoded to UTF-8, which
+Rust hands Windows as UTF-16 (magnus 0.9.3 `src/try_convert.rs:343-364`).
+A path coming back is UTF-8 text where the path is valid UTF-8, and
+otherwise its bytes, as magnus converts it. magnus alone would tag a
+Windows path with the filesystem's encoding, so an `SdkFile`'s path,
+which usage writes as an ASCII literal, crosses as UTF-8 text on every
+system.
+
+## Panics
+
+magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.3
+`src/error.rs:292-296`), so every call into usage runs under
+`catch_unwind`, and a caught panic raises `Ferro::Usage::Error` as
+`usage panicked: ...` (`ext/ferro_usage/src/lib.rs`). The gem refuses
+first each input that makes usage panic, as the error rule has it,
+except where refusing would mean doing usage's work before usage does.
+
+### Inputs refused first
+
+`spec_flag`'s two expressions ("The macros") are refused with
+`ArgumentError` and the panic's text.
+
+### Panics caught, not refused
+
+Two of usage's panics are reached from Ruby and raise `Error`:
+
+- A `mount` whose `run` is not valid shell words, reached with a global
+  flag before the mounted command, panics in
+  `shell_words::split(..).expect(..)` (`src/spec/cmd.rs:1168-1169`).
+  Without a global flag, the same `run` reaches `sh -c`, which accepts
+  some strings `shell_words` refuses, so a check of the spec would
+  refuse specs that work. Issue #6 tracks it.
+- A custom Markdown template that passes a value other than a String to
+  usage's `escape_md`, `escape_md_indented`, or `repeat` filter panics
+  in `as_str().unwrap()` (`src/docs/markdown/renderer.rs:319`, `:330`;
+  `src/docs/markdown/tera.rs:21`). Refusing it would mean evaluating the
+  template, which only Tera can do. Issue #8 tracks it.
+
+The `Error` RDoc and the renderer's RDoc name these inputs, and a test
+pins each.
+
+### What ends the process
+
+No `catch_unwind` stops an abort, and two of usage's are reachable:
+
+- `MarkdownRenderer#with_header_level` takes any `usize`, and a level
+  too large for memory ends the process when a page renders, because
+  Rust aborts where Ruby would raise `NoMemoryError`.
+- A spec's `source_code_link_template` and a custom template are
+  Tera templates that usage renders with the pages. One that asks for
+  more than memory holds, as `repeat(count=1000000000000)` does, ends
+  the process the same way, and one that loops for long keeps the
+  global VM lock until it is done, since the renderers hold it ("The
+  GVL").
+
+Both are hazards the RDoc lists, with the advice to render only specs
+from a source the caller trusts. The gem adds no limit usage lacks.
+
+### The fuzz test
+
+`test/test_fuzz.rb` sends random specs and command lines through every
+reading, parsing, and rendering entry point, random specs built and
+changed through the builders and writers, random config types, and
+random help templates, and fails on the gem's base `Error`, which only a
+caught panic raises. A panic it finds is refused first, as the error
+rule asks, unless it is one of the cases above.
+
+## The GVL
+
+Reading a spec reads its file and the files it includes, and resolves a
+`mount` by running its command (`src/spec/mod.rs:209-261`); a parse runs
+a `choices run=` command to check a value (`src/spec/choices.rs:217-255`)
+through `sh -c` (`src/sh.rs:95-130`). Holding the GVL through those
+would stop every other Ruby thread. So every spec read, every parse,
+`Docs::Cli.render_runtime_help`, `SpecChoices#values_from_run` and
+`#resolved_values`, and `Sh.sh` and `Sh.sh_with_env` run without the
+GVL, converting their arguments before and their answer after, and
+touch no Ruby object meanwhile (`ext/ferro_usage/src/gvl.rs`).
+
+The work goes through `rb_thread_call_without_gvl` inside magnus's
+`protect`, which catches an interrupt's `longjmp` and returns it as an
+`Err` once every Rust value of the call has been dropped. usage offers no
+way to cancel a call, so no unblocking function is given:
+`Thread#kill`, `Thread#raise`, and Ctrl-C take effect when the call
+returns.
+
+Without `Parser#with_env`, usage reads the process environment with
+Rust's `std::env::var`, and Ruby changes `ENV` under a lock that Rust
+does not take, so a thread that sets `ENV` during such a call races
+with it. `with_env` keeps a parse off the process environment.
+
+Every other call keeps the GVL: it is computation over a spec in
+memory, and the renderers, the generators, and `help_template` run no
+command. `HelpTemplate.substitute` runs Ruby code inside usage's work,
+which needs the lock anyway.
+
+## Renderers and generators
+
+### Markdown and man pages
+
+`MarkdownRenderer` and `ManpageRenderer` take their spec by value in
+Rust, so each holds a copy, and a later change to the caller's spec
+does not reach its pages. Their `with_` methods change the renderer and
+answer it, as the builders' methods do, but rendering takes `&self`, so
+it does not use the renderer up, and an option set after a render
+applies to the next. A frozen renderer renders and refuses its `with_`
+methods with `FrozenError`. The renderers derive `Clone` and `Debug`, so
+`dup` and `clone` copy one and `debug` is usage's text, and an unfrozen
+one reaches another Ractor as a copy. A `bool` argument is `true` or
+`false`, and anything else raises `TypeError`, since magnus would read
+any Ruby value's truth. `with_replace_pre_with_code_fences`, the former
+name of `with_indented_blocks_to_code_fences`, is public and not
+deprecated, so the gem binds it as any other method.
+
+### Completions, SDKs, and Go
+
+`CompleteOptions`, `SdkOptions`, `SdkOutput`, `SdkFile`, and `GoOptions`
+are exhaustive public-field structs, so `Data` classes.
+`CompleteOptions` copies and freezes the spec given to it, as Rust's
+takes it by value. `SdkOutput`'s files come back frozen, and each
+`SdkFile`'s `path` is a String ("Text and paths"). `SdkLanguage`,
+`MarkdownTemplate`, `MarkdownTheme`, and `go::ValueType` are fieldless
+enums. `Go.generate_with_types` takes a Hash of String keys to
+`ValueType` constants, sorted as Rust's `BTreeMap` is.
+
+### Help templates
+
+`HelpTemplate::SECTIONS` and `STYLES` are frozen Arrays of frozen
+Strings. `substitute(template)` takes its closure as a block or a
+callable, as the translation table's closure row has it, and calls it
+with each section's name, taking a String or `nil`. An exception the
+block raises stops the substitution and propagates, as Ruby's
+iterators let one through; usage still asks for the sections after it,
+and the native layer answers `None` for them without running Ruby again.
+An answer that is not a String or `nil` is such an exception,
+`TypeError`. `check` and `check_style` answer `nil` for Rust's `Ok(())`.
+
+### sh
+
+`Sh.sh` and `Sh.sh_with_env` run a shell, so without the GVL, and raise
+`Error::UsageErr::ShellError` as Rust's do. `sh_with_env(script, nil)` is
+`sh`, as Rust's `None`. On Windows, with no `sh`, usage falls back to
+`cmd /c` (`src/sh.rs:33`), and runs three of its tests on Unix alone
+(`#[cfg(unix)]`, `src/sh.rs:219`, `:243`, `:262`); their Ruby ports skip
+on Windows for that reason.
+
+## Ractors
+
+usage's types are `Send` and `Sync`, and the state usage keeps is
+thread-local or behind once-initialized statics, so the extension marks
+itself Ractor-safe with `rb_ext_ractor_safe(true)`, and its `SAFETY`
+comment in `ext/ferro_usage/src/lib.rs` gives the reasons from Ruby's
+`extension.rdoc`.
+
+A frozen object is shareable, and another Ractor receives it as it is.
+An unfrozen one implements `Send`, so another Ractor receives a copy, as
+the translation table's `Send` rows have it. Ruby 4.0 makes the copy
+with `clone`, through the native `initialize_copy`. Ruby 4.1 makes it
+only through a Marshal hook, so each owned class answers private
+`_dump_data`, a frozen, shareable snapshot of a frozen copy, and
+`_load_data`, which copies the snapshot into the object the receiving
+Ractor allocated (`Model::Owned` in `lib/ferro/usage/model.rb`). usage
+gives its values no serialized form, so `Marshal.dump` of one still
+raises the `TypeError` Ruby raised before the hooks. The model, the
+builders, and the renderers take this path. `ParseOutput`, which is not
+`Clone`, has no copy to give, so another Ractor takes one only frozen.
+`Parser` is a plain Ruby object that refuses a copy; frozen, it is
+shareable and refuses every call.
+
+## Cargo features
+
+usage-lib's features (its `Cargo.toml`, `[features]`), sorted as
+[`cargo-features.md`](../cargo-features.md) sorts them:
+
+- **Built in:** the default, `docs`, with `markdown`, `manpage`, `roff`,
+  and `cli-help` under it. Ruby reaches `docs::cli`, `docs::markdown`,
+  and `docs::manpage`, and the defaults stay on.
+- **Dropped:** `miette`, which implements the miette crate's
+  `Diagnostic` trait for `UsageErr` (`src/error.rs:208-280`), and the
+  optional `clap` dependency, which converts clap's `Command` into
+  usage's types (`src/spec/mod.rs:1658-1689`, `src/spec/cmd.rs:1532`).
+  Each reaches only Rust code that holds another crate's values.
+- **Offered:** `validation`, which evaluates an argument's `validate=`
+  expression with usage-validation, where usage built without it refuses
+  every value of such an argument with `expression validation requires
+  the 'validation' feature` (`src/parse.rs:3613-3655`,
+  `src/spec/arg.rs:519-527`); and `unstable_choices_env`, which reads
+  choices from an environment variable and adds `SpecChoices::env` and
+  `set_env` and `SpecArgBuilder::choices_env`
+  (`src/spec/choices.rs:26-28`, `:86-103`). Each changes behavior a Ruby
+  caller sees, so each is offered at install, with usage's default.
+
+An installer chooses an offered feature as Cargo's `--features`
+(`gem install ferro-usage-lib -- --features=validation`, or Bundler's
+`build.ferro-usage-lib`). `ext/ferro_usage/Cargo.toml` forwards each to
+usage-lib's, `extconf.rb` passes the flags to rb_sys, and
+`Ferro::Usage::FEATURES` lists the features the extension was built
+with, read with `cfg!(feature = ...)`; a Rust test checks that it lists
+exactly the `[features]` table. `tasks/ferro_gems.rb` gives the gem an
+option set per feature, each built and tested as
+[`cargo-features.md`](../cargo-features.md), "Tests and CI build every
+offered option", says. `validation` needs a C compiler, for its
+parser's stack guard.
+
+With `unstable_choices_env`, `SpecChoices#env=`, `#set_env`, and
+`SpecArgBuilder#choices_env` exist, and `SpecChoices#env` reads the
+field. Without it the three are undefined and `#env` answers `nil`, as
+Rust's does, and a test branches on `FEATURES` for each side. The three
+methods have RDoc and no RBS signature, because the repository has no
+way to declare a signature that only one build has; issue #9 tracks it.
+
+## Builds and dependencies
+
+The native crate depends on `usage-lib = "=7.4.1"` with its default
+features, indexmap 2.14.2 ("Readers and writers"), magnus 0.9.3, and
+rb-sys 0.9.130, and on nothing else. usage-validation 7.4.1 and its
+dependencies, which `validation` adds, are in `Cargo.lock`, and the
+default build links none of them.
+
+The gem carries magnus 0.9.3 in `vendor/magnus`, patched to pass Ruby
+4.1's lengths at their width on Windows, and `extconf.rb` keeps rb_sys's
+Makefile from passing, on Windows, environment variables whose names
+differ only in case. Every Ferro gem carries the same change, for the
+reasons in [`repository.md`](../repository.md), "Builds".
+
+usage's help, Markdown, and man page renderers, which its default
+features build, are most of the extension's size, and most of the time
+Windows takes to load it. The gem adds no machinery usage lacks to load
+faster.
+
+## Precompiled gems
+
+The Platform gems workflow builds the gem precompiled, as it builds
+ferro-url's ([`repository.md`](../repository.md), "Builds"), for
+`arm64-darwin`, `x86_64-linux-gnu`, `aarch64-linux-gnu`, and
+`x64-mingw-ucrt`. Its `LICENSE-DEPENDENCIES.md` quotes usage-lib's
+`NOTICE.md` and the `third-party/LICENSE-APACHE-2.0` the NOTICE points to,
+which usage-lib's package holds below its top level, since the
+extension holds the kdl-rs, heck, and shell-words code those files
+cover while usage-lib declares `MIT` alone. A precompiled gem
+carries the default features.
+
+## Tests
+
+The tests port usage's tests: those that drive the API Ruby reaches, from
+`src/parse.rs`, `src/spec/`, `src/docs/`, `src/complete/`, `src/sdk/`,
+`src/go/`, `src/help_template.rs`, `src/sh.rs`, `src/miette.rs`,
+`src/macros.rs`, and `src/warn.rs`, each between SPDX snippet comments
+citing its source. usage's completion and SDK tests compare against
+snapshot files its package leaves out, so their ports check what each
+script and file must hold. The Markdown and man page tests with inline
+snapshots are ported as they are, and the kitchen-sink spec they share
+(`src/test.rs:11-67`) is the fixture `test/fixtures/kitchen_sink.usage.kdl`.
+
+`test/fixtures/proof.usage.kdl` is the spec of Proof, the program issue
+#3 asks for, at setdef/Proof `dfe8c169`, under Proof's `MIT` license
+("2026 setdef"). The tests that read a real program's command line read
+it.
+
+## What the gem does not bind
+
+The gem binds usage-lib 7.4.1's public API but for the items below.
+usage has no `#[cfg(target_os)]` item in its API, so the gem has no
+platform signature file.
+
+### Outside the public API
+
+These are `#[doc(hidden)]` or cannot be used outside usage, so the
+translation table's hidden-item row leaves them unbound, and none is a
+deferral:
+
+| usage-lib 7.4.1 | Citation | Why |
+|---|---|---|
+| the `kdl` module | `src/lib.rs:33-34` | `#[doc(hidden)]` |
+| the `shell_words` module | `src/lib.rs:51-52` | `#[doc(hidden)]` |
+| `Spec::multicall_set` | `src/spec/mod.rs:184-186` | a `#[doc(hidden)]` field |
+| `__spec_flag_attr!`, `__spec_arg_attr!`, `__spec_cmd_attr!` | `src/macros.rs:129`, `:207`, `:279` | `#[doc(hidden)]` helpers of the macros |
+| `spec::helpers::NodeHelper` | `src/spec/helpers.rs:119-203` | its fields and every method are `pub(crate)`, and its constructor takes the private `ParsingContext` |
+| `From<&SpecCommand>`, `From<&SpecFlag>`, `From<&SpecArg>`, and the other model types' `From` impls `for KdlNode` | `src/spec/cmd.rs:1233`, `src/spec/flag.rs:975`, `src/spec/arg.rs:593`, and beside each type | converts into the hidden `kdl` module's type |
+| `bail_parse!` | `src/error.rs:248-262` | expands to `$ctx.build_err(..)`, a `pub(crate)` method of the private `ParsingContext` (`src/spec/context.rs:30`), so it compiles only inside usage |
+
+### Rust machinery
+
+These have no meaning in Ruby, so nothing in Ruby stands for them:
+
+| usage-lib 7.4.1 | Citation | Why |
+|---|---|---|
+| `Serialize` on the spec types, and `Deserialize` on `SpecChoices`, `SpecChoice`, `SpecChoiceAlias`, and `SpecComplete` | `src/spec/mod.rs:48`, `src/spec/choices.rs:10`, `:57`, `:68`, `src/spec/complete.rs:9` | serde's traits, which only Rust code that holds a serializer reaches |
+| `usage::Result`, `usage::error::Result`, `miette::Result` | `src/error.rs:170`, `src/lib.rs:42`, `src/miette.rs:123` | type aliases, which only Rust code writes; `Report` is a type alias too, and is the same class as `Miette::Error` |
+| `IntoDiagnostic` | `src/miette.rs:178-189` | a trait on Rust's `Result`; Ruby code wraps an exception with `Miette::Error.new` |
+| `Send` and `Sync` on every type | auto traits | translated: the extension is Ractor-safe ("Ractors") |
+
+### Impossible
+
+| usage-lib 7.4.1 | Citation | Why |
+|---|---|---|
+| `ParseValue::try_as_bool_mut`, `try_as_string_mut`, `try_as_multi_bool_mut`, `try_as_multi_string_mut` | `src/parse.rs:548-614` | each answers `Option<&mut T>`, a place inside the value. Ruby holds every enum variant as a value that does not change, by the translation table's tuple and struct variant rows, and a `Bool`'s payload is `true` or `false`, which no Ruby reference can point into, so the translation table's row for such a method calls it impossible |
+
+### Cargo features
+
+`miette` and `clap` are dropped ("Cargo features"): each implements or
+reads another crate's Rust types, which only Rust reaches.
