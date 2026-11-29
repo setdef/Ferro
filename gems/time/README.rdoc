@@ -7,62 +7,28 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 {rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
 
-Dates, times, offsets, and durations for Ruby, through time 0.3.55.
+Dates, times, offsets, and durations in Ruby by the rules of time 0.3.55,
+Rust's date and time crate: the same types, the same parsers and
+formatters, the same ranges, and the same errors.
 
-Ruby's ::Time and ::Date answer most date questions, by Ruby's rules. A
-program that exchanges dates with a Rust service, or must agree with
-Tauri, needs the Rust side's rules instead: which ISO 8601 and RFC 3339
-strings parse, how RFC 2822 writes a date, how far a date may range, and
-the words an error uses. Getting those right by hand means porting a
-parser step for step and keeping the port current.
+Ruby's +Time+ and +Date+ answer most questions, by Ruby's rules. A Ruby
+program that trades dates with a Rust service, reads the timestamps a
+Tauri app writes, or must refuse exactly the strings a Rust parser
+refuses needs Rust's rules instead: which ISO 8601 and RFC 3339 strings
+parse, what an RFC 2822 date looks like, how a format description such
+as <tt>[year]-[month]-[day]</tt> reads, that a year runs from -9999 to
+9999, and which error reports a component out of range.
 
-ferro-time binds time (https://github.com/time-rs/time), Rust's date and
-time library, one to one. It keeps time's names and behavior. Where Rust
-has no Ruby meaning it translates, and it adds no class that time lacks:
-the refinements under Ferro::Time::Ext are time's extension traits, and
-the errors are time's error types as classes. Use it to parse a date the
-way a Rust program will, format one it will read back, or do calendar
-arithmetic with time's answers.
+ferro-time binds {time 0.3.55}[https://github.com/time-rs/time] one to
+one: Date, Time, PlainDateTime, UtcDateTime, OffsetDateTime, Timestamp,
+UtcOffset, SignedDuration, Month, Weekday, the iterators, the units of
+time, every version of format description with its items, the well-known
+formats, +Parsed+, every error, and the extension traits. It adds nothing
+time lacks.
 
-ferro-time binds time 0.3.55. Its +time_version+ metadata names the time
-release; the gem's own version follows its own API.
+== A first example
 
-== Install
-
-Add the gem to your Gemfile, with a version, or let Bundler write the line:
-
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
-SPDX-License-Identifier: MIT-0
-++
-
-  gem "ferro-time", "~> 0.1"
-
-  # or, from the command line:
-  bundle add ferro-time --version "~> 0.1"
-
---
-SPDX-SnippetEnd
-++
-
-The gem needs Ruby 4.0 or newer. It compiles a Rust extension when it
-installs, so the machine that installs it needs:
-
-* Rust and Cargo, 1.88 or newer (the highest +rust-version+ among the
-  locked dependencies). On Windows, use Rust's +x86_64-pc-windows-gnu+
-  toolchain, since RubyInstaller's Ruby is a MinGW build and rb-sys
-  refuses to build it with the MSVC target.
-* libclang, which rb-sys's bindgen reads Ruby's headers with
-  (<tt>libclang-dev</tt> on Debian and Ubuntu, +clang+ with the Xcode
-  command line tools on macOS, LLVM on Windows).
-
-The build runs <tt>cargo --locked</tt>, so it compiles exactly the
-dependency versions this gem was tested with. To build against newer ones
-anyway, set +RB_SYS_EXTRA_CARGO_ARGS+ (an empty string will do); it
-replaces <tt>--locked</tt>.
-
-== Use
+An ISO 8601 timestamp, parsed, moved to UTC, and written three ways:
 
 --
 SPDX-SnippetBegin
@@ -75,64 +41,250 @@ SPDX-License-Identifier: MIT-0
   t = Ferro::Time
   well_known = t::FormatDescription::WellKnown
 
-  # Parse an instant as time's ISO 8601 parser reads it:
-  at = t::OffsetDateTime.parse("2026-10-26T12:00:00.000Z", well_known::Iso8601::DEFAULT)
-  at.unix_timestamp # => 1_793_016_000
+  at = t::OffsetDateTime.parse("2026-10-26T14:30:00.250+02:00", well_known::Iso8601::DEFAULT)
+  at.weekday.to_s                          # => "Monday"
+  at.to_offset(t::UtcOffset::UTC).to_s     # => "2026-10-26 12:30:00.25 +00:00:00"
+  at.format(well_known::Rfc2822)           # => "Mon, 26 Oct 2026 14:30:00 +0200"
+  at.format(well_known::Rfc3339)           # => "2026-10-26T14:30:00.25+02:00"
 
-  # Move it, and write it back:
-  later = (at + t::Duration.hours(36)).to_offset(t::UtcOffset.from_hms(9, 0, 0))
-  later.format(well_known::Rfc3339) # => "2026-10-28T09:00:00+09:00"
-  at.format(well_known::Rfc2822)    # => "Mon, 26 Oct 2026 12:00:00 +0000"
-
-  # Describe your own format, checked once and used as often as you like:
-  day = t::FormatDescription.parse_owned(3, "[weekday], [month repr:long] [day padding:none]")
-  later.format(day) # => "Wednesday, October 28"
-
-  # Walk the calendar:
-  first = t::Date.from_calendar_date(2026, t::Month::January, 1)
-  first.iter_to(t::Date.from_calendar_date(2026, t::Month::January, 4)).map(&:to_s)
-  # => ["2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04"]
+  long = t::FormatDescription.parse_owned(3, "[weekday], [day padding:none] [month repr:long] [year] at [hour]:[minute]")
+  at.format(long)                          # => "Monday, 26 October 2026 at 14:30"
+  (at + t::Duration.days(7)).date.to_s     # => "2026-11-02"
 
 --
 SPDX-SnippetEnd
 ++
 
-Every error time raises is a Ferro::Time::Error, with a class for each of
-time's error types and variants nested as Rust nests them, so <tt>rescue
-Ferro::Time::Error::Parse</tt> catches any failed parse. Every message is
-time's own, and <tt>Error#source</tt> answers the error one holds, as
-time's does:
+Every value is frozen. The strings are time's +Display+ text and its
+formatters' output, byte for byte.
+
+== Compatibility
+
+[Ruby] 4.0 or later.
+[Systems] macOS, Linux, and Windows.
+[Building] The gem compiles a Rust extension when it installs, so the
+  machine that installs it needs Rust and Cargo 1.88 or later, the
+  highest +rust-version+ among the crates its <tt>Cargo.lock</tt> pins;
+  on Windows, Rust's +x86_64-pc-windows-gnu+ toolchain, since
+  RubyInstaller's Ruby is a MinGW build. It also needs libclang, which
+  {rb-sys}[https://github.com/oxidize-rb/rb-sys] reads Ruby's headers
+  with: <tt>libclang-dev</tt> on Debian and Ubuntu, +clang+ from the
+  Xcode command line tools on macOS, LLVM on Windows. Nothing else is
+  needed at run time.
+
+== Installation
+
+ferro-time is published as GitHub Releases of
+{setdef/Ferro}[https://github.com/setdef/Ferro/releases], not on
+RubyGems.org, so <tt>gem install ferro-time</tt> and <tt>bundle add</tt>
+will not find it. Take it from its release tag in your Gemfile, then run
+<tt>bundle install</tt>:
 
 --
 SPDX-SnippetBegin
 SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
+
+  gem "ferro-time", git: "https://github.com/setdef/Ferro", tag: "ferro-time/v0.2.0",
+    glob: "gems/time/*.gemspec"
+
+--
+SPDX-SnippetEnd
+++
+
+Bundler needs the +glob+, because the gemspec sits two folders down in
+the repository. Each release also holds the built source gem, with its
+SHA-256 in the release notes, for a <tt>vendor/cache</tt> or for
+<tt>gem install --local ferro-time-0.2.0.gem</tt>.
+
+The build runs <tt>cargo --locked</tt>, so it compiles exactly the crate
+versions the gem's <tt>Cargo.lock</tt> pins. To let Cargo pick newer
+ones, set +RB_SYS_EXTRA_CARGO_ARGS+, which replaces <tt>--locked</tt>
+(an empty string will do).
+
+== Years past 9999
+
+time keeps years from -9999 to 9999 unless a program builds it with its
++large-dates+ feature, which widens them to -999,999 and 999,999. That
+build also changes what some methods answer: +to_s+ writes a <tt>+</tt>
+before a year of five or more digits, formatting such a year as RFC 2822
+fails, version 3 format descriptions accept <tt>[year range:extended]</tt>,
+and versions 1 and 2 and the +strftime+ codes for years parse into the
+extended year components. time 0.3.55 with +large-dates+ also refuses
+version 3's <tt>[year repr:last_two]</tt> with
+Error::InvalidFormatDescription::InvalidModifierCombination, and the
+gem answers as time does; versions 1 and 2 still read it. Cargo features exist only when the extension
+compiles, so you choose this when the gem installs, with Cargo's flag.
+With Bundler, store it in your app's settings, then install:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  bundle config set --local build.ferro-time "--features=large-dates"
+  bundle install
+
+--
+SPDX-SnippetEnd
+++
+
+That writes +BUNDLE_BUILD__FERRO___TIME+ to your app's
+<tt>.bundle/config</tt>; commit the file, or set the variable wherever
+your app is built. With RubyGems alone, the flag goes after <tt>--</tt>:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  gem install --local ferro-time-0.2.0.gem -- --features=large-dates
+
+--
+SPDX-SnippetEnd
+++
+
+<tt>Ferro::Time::FEATURES</tt> says which build loaded: <tt>[]</tt> by
+default, <tt>["large-dates"]</tt> with the feature. A process loads one
+build of the gem, so the choice is your app's; a library that needs one
+range can check +FEATURES+ when it loads. A name the gem does not offer
+fails the install with Cargo's message, and <tt>--features
+large-dates</tt>, with a space, fails with a message to write
+<tt>--features=large-dates</tt>.
+
+Bundler builds an installed gem once, so after you change
++build.ferro-time+, run <tt>bundle pristine ferro-time</tt> to compile it
+again. Bundler's +global_gem_cache+ setting keys the extensions it shares
+between apps by gem version, not by build flags, so with it on, one app
+can receive another app's build; +FEATURES+ shows which.
+
+== Usage
+
+Everything is in the Ferro::Time module, under time's names. Ruby's
+classes keep their names: Ferro::Time::Time and Ferro::Time::Date are
+time's types, and +::Time+ and +::Date+ are still Ruby's.
+
+=== Build, read, and change values
+
+Constructors check their input as time does, and the readers and
++replace_+ methods are time's:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  t = Ferro::Time
+  christmas = t::Date.from_calendar_date(2026, t::Month::December, 25)
+  today = t::Date.from_calendar_date(2026, t::Month::October, 26)
+
+  (christmas - today).whole_days           # => 60
+  (christmas - today).to_s                 # => "60d"
+  t::Date::MIN.to_s                        # => "-9999-01-01"
+  t::Date::MAX.next_day                    # => nil
+  t::Date::MAX.checked_add(t::Duration::DAY) # => nil
+
+  t::UtcDateTime.from_unix_timestamp(1_793_016_000).to_s # => "2026-10-26 12:00:00.0 +00"
+
+--
+SPDX-SnippetEnd
+++
+
+Where time answers an +Option+, Ruby gets +nil+. Where time would panic,
+as <tt>Date::MAX + Duration::DAY</tt> does, Ruby gets +RangeError+ with
+time's panic message, "overflow adding duration to date", before time
+runs.
+
+=== Parse and format
+
+A type parses with a format description and formats with one. time
+reads a description in its version 1, 2, or 3 syntax, or a +strftime+
+string, and offers ISO 8601, RFC 3339, and RFC 2822 as well-known
+formats:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  t = Ferro::Time
+  ymd = t::FormatDescription.parse_owned(3, "[year]-[month]-[day]")
+
+  t::Date.parse("2026-10-26", ymd).to_s    # => "2026-10-26"
+  at = t::OffsetDateTime.parse("2026-10-26T14:30:00.250+02:00", t::FormatDescription::WellKnown::Iso8601::DEFAULT)
+  at.format(t::FormatDescription.parse_strftime_owned("%Y-%m-%d %H:%M")) # => "2026-10-26 14:30"
+
+  month = t::FormatDescription.parse_owned(3, "[year]-[month]")
+  t::Date.parse_with_defaults("2026-10", month, t::Parsing::Parsed.new.with_day(1)).to_s # => "2026-10-01"
+
+--
+SPDX-SnippetEnd
+++
+
++parse_owned+ and +parse_borrowed+ take the version as their first
+argument, where Rust takes it as a type parameter. +parse_borrowed+
+returns the format items themselves, for code that reads or builds a
+description item by item. Parsing::Parsed holds what a parse has gathered,
+one component at a time, for input your format describes only in part.
+
+=== Handle errors
+
+Each of time's error types is a class under Ferro::Time::Error, nested as
+time nests its enums, with time's message:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  t = Ferro::Time
+  ymd = t::FormatDescription.parse_owned(3, "[year]-[month]-[day]")
+
+  t::Date.from_calendar_date(2026, t::Month::February, 29)
+  # raises Ferro::Time::Error::ComponentRange: day was not in range
+
+  t::Date.parse("2026-02-30", ymd)
+  # raises Ferro::Time::Error::Parse::TryFromParsed::ComponentRange: day was not in range
+
+  t::Date.parse("2026-02-03x", ymd)
+  # raises Ferro::Time::Error::Parse::ParseFromDescription::UnexpectedTrailingCharacters:
+  #   unexpected trailing characters; the end of input was expected
+
+  t::FormatDescription.parse_owned(3, "[year] [mont]")
+  # raises Ferro::Time::Error::InvalidFormatDescription::InvalidComponentName:
+  #   invalid component name `mont` at byte index 8
 
   begin
     t::Date.from_calendar_date(2026, t::Month::February, 29)
   rescue t::Error::ComponentRange => e
-    e.message # => "day was not in range"
-  end
-
-  begin
-    t::Date.parse("2019-02-30", well_known::Iso8601::DATE)
-  rescue t::Error::Parse => e
-    e.source.class # => Ferro::Time::Error::TryFromParsed::ComponentRange
+    [e.name, e.is_conditional]             # => ["day", true]
+    e.debug                                # => "ComponentRange { name: \"day\", is_conditional: true }"
   end
 
 --
 SPDX-SnippetEnd
 ++
 
+<tt>rescue Ferro::Time::Error</tt> catches all of them. Errors whose time
+type compares by value compare by value in Ruby too, whatever their
+backtraces.
+
 === Durations and Ruby's numbers
 
-A SignedDuration, also named Duration as in time, is time's
-+SignedDuration+. Where time takes or returns std's unsigned duration,
-Ruby takes any Numeric number of seconds and returns a Rational. As in
-Rust, the operator picks the impl: <tt>*</tt>, and <tt>/</tt> by a
-number, take a count, while <tt>+</tt>, <tt>-</tt>, comparisons, and a
-number divided by a duration take seconds.
+SignedDuration (also named Duration, as in time) adds to and subtracts
+from every date and time type. Rust's standard +Duration+ has no Ruby
+class, so where time takes one, the gem takes any Numeric number of
+seconds, and where time returns one, the gem returns a Rational number of
+seconds, exact to the nanosecond. As in Rust, the operator picks the
+impl: <tt>*</tt>, and <tt>/</tt> by a number, take a count, while
+<tt>+</tt>, <tt>-</tt>, the comparisons, and a number divided by a
+duration take seconds:
 
 --
 SPDX-SnippetBegin
@@ -140,22 +292,29 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
+  t = Ferro::Time
   minute = t::Duration.minutes(1)
-  minute == 60                  # => true
-  (minute + 1.5).to_s           # => "1m1s500ms"
-  (minute * 3).to_s             # => "3m"
-  minute.to_r                   # => (60/1)
-  first + 86_400                # a day later: 2026-01-02
-  first + 1                     # unchanged: one second adds no whole day
-  minute / 0                    # raises RangeError: attempt to divide by zero
+  first = t::Date.from_calendar_date(2026, t::Month::January, 1)
+
+  minute == 60                             # => true
+  (minute + 1.5).to_s                      # => "1m1s500ms"
+  (minute * 3).to_s                        # => "3m"
+  (90 - minute).to_s                       # => "30s"
+  minute.to_r                              # => (60/1)
+  (first + 86_400).to_s                    # => "2026-01-02"
+  (first + 1).to_s                         # => "2026-01-01"
+  minute / 0                               # raises RangeError: attempt to divide by zero
 
 --
 SPDX-SnippetEnd
 ++
 
-time's extension traits are refinements, in effect only where you bring
-them in, as Rust's are only where you +use+ them. Put +using+ at the top
-of a file:
+<tt>first + 1</tt> adds one second's whole days, none, as time's
+<tt>Add<std::time::Duration> for Date</tt> does, where Ruby's +::Date+
+would add a day.
+
+time's extension traits are refinements, in effect only where a file or
+module says +using+, as Rust's are only where you +use+ them:
 
 --
 SPDX-SnippetBegin
@@ -168,199 +327,205 @@ SPDX-License-Identifier: MIT-0
   using Ferro::Time::Ext::NumericalStdDuration
   using Ferro::Time::Ext::SystemTimeExt
 
-  (5.seconds + 500.milliseconds).to_s # => "5s500ms"
-  5.std_minutes                       # => (300/1)
+  (5.seconds + 500.milliseconds).to_s      # => "5s500ms"
+  (2.days + 3.hours).to_s                  # => "2d3h"
+  5.std_minutes                            # => (300/1)
   ::Time.utc(2026, 1, 1).checked_add_signed(2.hours) # => 2026-01-01 02:00:00 UTC
 
 --
 SPDX-SnippetEnd
 ++
 
-== Ferro::Time, Ruby's Time, and Ruby's Date
+SignedDuration#to_s takes Rust's precision: <tt>duration.to_s(3)</tt>
+is Rust's <tt>{:.3}</tt>.
 
-Ferro::Time::Time and Ferro::Time::Date are time's types, not Ruby's
-::Time and ::Date. The names are time's, and the module keeps them apart,
-with one consequence: wherever ferro-time is loaded, a bare +Time+ inside
-<tt>module Ferro</tt> names Ferro::Time, because Ruby looks a constant up
-lexically first. Code in the Ferro namespace writes <tt>::Time</tt> and
-<tt>::Date</tt> for Ruby's own.
+=== Ruby's Time
 
-OffsetDateTime, UtcDateTime, and Timestamp convert to and from Ruby's
-::Time, which stands for Rust's +SystemTime+: OffsetDateTime.from(time),
-#to_time (a UTC ::Time), and <tt>==</tt>, <tt><=></tt>, and <tt>-</tt>
-with a ::Time on the right, as time's +SystemTime+ impls do. Ruby's own
-::Time is not changed; its <tt><=></tt> already asks the other value
-when that value is not a ::Time, so <tt>time == offset_date_time</tt> and
-<tt>time < offset_date_time</tt> work as well, while
-<tt>time - offset_date_time</tt> stays Ruby's +TypeError+. Timestamp
-converts to and from UtcDateTime and OffsetDateTime as well, and compares
-and subtracts with both. Nothing converts to or from Ruby's ::Date,
-because time has no conversion for it.
+OffsetDateTime and UtcDateTime convert to and from Ruby's +::Time+, as
+time's do with Rust's +SystemTime+:
 
-== How it maps time
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
 
-The API is time's, translated where Rust has no Ruby meaning:
+  t = Ferro::Time
+  t::OffsetDateTime.from(::Time.utc(2026, 10, 26, 12)).to_s # => "2026-10-26 12:00:00.0 +00:00:00"
+  at = t::OffsetDateTime.parse("2026-10-26T14:30:00.250+02:00", t::FormatDescription::WellKnown::Iso8601::DEFAULT)
+  at.to_time                               # => 2026-10-26 12:30:00.25 UTC
 
-* Rust's modules are Ruby modules: <tt>time::format_description::well_known::Rfc3339</tt>
-  is Ferro::Time::FormatDescription::WellKnown::Rfc3339. The aliases
-  +PrimitiveDateTime+ and +Duration+ are the same classes as PlainDateTime
-  and SignedDuration.
-* +Result+ raises; +Option+ is +nil+; tuples are Arrays; Month and Weekday
-  are frozen constants.
-* Every value is frozen and immutable, as Rust's +Copy+ values are, and
-  compares, orders, and hashes as time's +PartialEq+, +Ord+, and +Hash+ do.
-  +debug+ answers time's +Debug+ text, formatted by Rust, on every value
-  and every error time raises; +inspect+ is Ruby's own.
-* Rust's operators are Ruby's: <tt>date + duration</tt>,
-  <tt>datetime - other</tt>, <tt>duration * 3</tt>, <tt>-offset</tt>.
-  Multiplying by an Integer uses time's <tt>i32</tt> impl, Rust's type
-  for an integer literal, and by a Float its <tt>f64</tt> one, from either
-  side: <tt>2 * duration</tt> reaches time's
-  reflexive impl through SignedDuration#coerce.
-* Rust's <tt>std::time::Duration</tt> is Numeric seconds in and a Rational
-  out, exact to the nanosecond (see Durations above): <tt>date + 86_400</tt>,
-  <tt>2 - duration</tt>, <tt>SignedDuration.try_from(1.5)</tt>,
-  <tt>duration.unsigned_abs</tt>. The collision with Ruby is yours to
-  mind: <tt>date + 1</tt> adds the whole days of one second, none, where
-  Ruby's ::Date adds a day.
-* The extension traits are Ext::NumericalDuration (Integer and Float),
-  Ext::NumericalStdDuration (answering Rationals), and Ext::SystemTimeExt,
-  which adds <tt>checked_add_signed</tt>, <tt>checked_sub_signed</tt>, and
-  <tt>signed_duration_since</tt> to Ruby's ::Time.
-* A description is a FormatDescriptionV3, the classes Rfc2822 and
-  Rfc3339, an Iso8601 with any Config, or format items: a
-  BorrowedFormatItem, an OwnedFormatItem, or an Array of either, as
-  FormatDescription.parse_borrowed and parse_owned return for versions 1
-  and 2, and parse_strftime_borrowed and parse_strftime_owned for
-  +strftime+. +format_into+ appends to a String.
-* Format items and components are tuple variants in Rust, so each is a
-  frozen value holding one field by position:
-  <tt>Component::Day.new(Modifier::Day.default)</tt>, read back with
-  +to_a+ or a pattern, <tt>in Component::Day[modifier]</tt>, as Rust's
-  <tt>Component::Day(modifier)</tt> reads it. No reader names the field,
-  since time names none. Modifiers are frozen +Data+ values with time's
-  field names, and come only from their +default+ (or
-  Modifier::Ignore.count) and their +with_+ builders, as in Rust.
-* A Timestamp counts seconds and nanoseconds from the epoch, with the
-  nanoseconds always forward: <tt>Timestamp.new(-1, 500_000_000)</tt> is
-  half a second before the epoch. #replace_millisecond,
-  #replace_microsecond, and #replace_nanosecond differ from
-  UtcDateTime's only on an instant before the epoch that has a fraction:
-  there they replace the fraction as its decimal text writes it, so
-  replacing the 500 ms of -0.5 with 400 gives -0.4, where a clock would
-  give -0.6. A whole negative second is not special:
-  <tt>Timestamp.new(-1, 0).replace_millisecond(400)</tt> is -0.6, as time
-  does.
-* Parsing::Parsed is time's parser state: mutable, with time's getters,
-  setters (+true+ or +nil+), and +with_+ builders. Each date and time type
-  has +try_from+ a Parsed and +parse_with_defaults+.
-* The iterators of Iter are time's, not Ruby's Enumerator:
-  <tt>date.iter_to(end_date)</tt>, Month.iter_from, and Weekday.iter_from
-  make them, and +next+ advances one in place and returns +nil+ once a
-  DateIter is done, never +StopIteration+. Each includes Enumerable, whose
-  methods walk a copy and leave the iterator where it was. time's own
-  methods keep their names (+next_back+, +nth+, +len+, +size_hint+,
-  +all+, +any+, +is_sorted+); +count+ and +last+ on a never-ending month
-  or weekday iterator raise +RangeError+ where Rust panics. time's +rev+,
-  +count+, +last+, +max+, +min+, and +is_sorted+ take the iterator by
-  value, so each uses it up, and any later use raises +IOError+, as a
-  closed IO does; Enumerable's +count+, +max+, and +min+, with a block or
-  an argument, use up nothing.
-* The units of time are frozen values: <tt>Unit::Nanosecond.per(Unit::Second)</tt>
-  is 1_000_000_000, and <tt>per_t(Float, ...)</tt> takes the output type
-  first, Integer or Float. Rust's const +N+ on each unit is 1 here, the
-  only value +per+ exists for.
-* time's macros check their input when Rust compiles; their run-time
-  equivalents are bound. <tt>date!(2020-01-02)</tt> is
-  <tt>Date.from_calendar_date(2020, Month::January, 2)</tt>; +time!+,
-  +offset!+, +datetime!+, and +utc_datetime!+ are Time.from_hms,
-  UtcOffset.from_hms, PlainDateTime.new with #assume_offset, and
-  UtcDateTime.new; <tt>timestamp!</tt> is Timestamp.new, or Timestamp.from
-  a UtcDateTime; and <tt>format_description!(version = 3, "...")</tt> is
-  <tt>FormatDescription.parse_owned(3, "...")</tt>, while the macro's
-  default version 1 is <tt>FormatDescription.parse_borrowed(1, "...")</tt>.
+--
+SPDX-SnippetEnd
+++
 
-What differs from calling time from Rust:
+Ruby's +::Time+ stands for Rust's +SystemTime+: OffsetDateTime,
+UtcDateTime, and Timestamp compare with one, and subtract one, as time's
++SystemTime+ impls do. Ruby's +::Time+ is unchanged, but its
+<tt><=></tt> asks the other value when that value is not a +::Time+, so
+<tt>time == offset_date_time</tt> and <tt>time < offset_date_time</tt>
+work too, while <tt>time - offset_date_time</tt> stays Ruby's
++TypeError+. Nothing converts to or from Ruby's +::Date+, since time has
+no such conversion.
 
-* time panics on arithmetic that leaves its range, on a NaN or
-  overflowing float, and on integer division by zero. The gem checks the
-  same conditions first and raises +RangeError+ with the panic's message
-  instead (<tt>duration / 0</tt> is "attempt to divide by zero"), or
-  +ArgumentError+ for a failed assertion, such as a negative Float's
-  +std_seconds+. Any other panic raises Ferro::Time::Error with
-  <tt>time panicked: ...</tt> rather than ending your Ruby process.
-* Formatting a type with a well-known format that needs more than the type
-  holds, such as RFC 3339 for a Date, is a compile-time error in Rust. The
-  gem raises +TypeError+ with time's assertion.
-* A borrowed format item holds its own frozen copy in Ruby, so it differs
-  from an owned one only by class; time never compares the two, and
-  neither does the gem. A tree of items nested more than 255 levels deep,
-  deeper than time's own parser goes, raises +ArgumentError+ rather than
-  risk overflowing the native stack.
-* Each ISO 8601 configuration is its own compiled type in Rust. The gem
-  formats any configuration by formatting the date, time, and offset parts
-  with time's formatters and joining them as time does; a test checks the
-  result against time's own formatter.
+Inside <tt>module Ferro</tt>, wherever ferro-time is loaded, a bare
++Time+ refers to Ferro::Time, because Ruby looks a constant up in the
+enclosing modules first. Code in the Ferro namespace writes
+<tt>::Time</tt> and <tt>::Date</tt> for Ruby's classes.
 
-Not bound, or bound differently, each for a reason:
+=== The local offset
 
-* <tt>Div<std::time::Duration> for SignedDuration</tt> has no operator,
-  since <tt>/</tt> by a number is a count; its value is
-  <tt>duration / SignedDuration.try_from(seconds)</tt>.
-* The <tt>*Assign</tt> operators are Ruby's <tt>+=</tt> and <tt>-=</tt>,
-  an operator and an assignment, so <tt>x += duration</tt> leaves a
-  SignedDuration in +x+ where Rust's <tt>AddAssign<SignedDuration> for
-  std::time::Duration</tt> keeps std's type.
-* +InstantExt+, since no Ruby class stands for std's +Instant+.
-* time's hidden and deprecated items, which Tauri never calls (Ferro's
-  translation rules leave them unbound).
-  Each deprecated one has the replacement time names:
-  <tt>FormatDescription.parse</tt> is <tt>parse_borrowed(1, ...)</tt>,
-  <tt>util::days_in_year_month</tt> is Util.days_in_month, the
-  +convert+ module is Unit, +FormatItem+ is BorrowedFormatItem, a
-  +Literal+ item is a +StringLiteral+, and the six deprecated components
-  and their modifiers are the ones time's parsers return instead, such as
-  Component::Hour24 for <tt>[hour]</tt>.
-* Rust's trait machinery that has no Ruby meaning, such as the width and
-  fill of <tt>{:>8}</tt>: SignedDuration#to_s takes Rust's precision,
-  <tt>duration.to_s(3)</tt> for <tt>{:.3}</tt>, and nothing else.
+UtcOffset.current_local_offset and OffsetDateTime.now_local read the
+system's time zone rules, safely in a process with many threads, as time
+does. Util.refresh_tz reloads those rules only where time can show the
+call is sound: on macOS it reloads them and answers +true+; on Linux,
+where a Ruby process always runs more than one thread, it answers +nil+;
+on Windows, which has nothing to reload, it answers +true+.
 
-time's +large-dates+ feature is off, as Tauri and its plugins build time,
-so years run from -9999 to 9999. The +serde+, +rand+, +quickcheck+, and
-+wasm-bindgen+ features are off: they serve Rust callers only.
+=== Iterate
 
-The local offset (UtcOffset.current_local_offset,
-OffsetDateTime.now_local) comes from the system's time-zone rules and is
-safe in a multi-threaded process, as time guarantees. Util.refresh_tz
-refreshes those rules only where time can prove the call sound: on macOS
-it runs and returns +true+, and on Linux, where a Ruby process is never
-single-threaded, it returns +nil+. On Windows, where time has nothing to
-refresh, it returns +true+ and does nothing.
+time's iterators include Enumerable:
 
-The extension is Ractor-safe, and every value of time's types the gem
-makes is frozen and shareable, but for Parsing::Parsed and the iterators
-of Iter, which are mutable and stay in the Ractor that made them: one
-passed to Ractor.new or Ractor#send arrives as a copy, which changes
-apart from the original, and moving one raises Ractor::Error. The
-errors it raises and the Arrays it returns, such as a version 1
-description from FormatDescription.parse_borrowed, are not frozen, as
-Ruby leaves exceptions and Arrays. One caveat belongs to Ruby, not to the
-gem: on Windows, Ruby 4.0.9's scheduler can hang when a Ractor starts a
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  t = Ferro::Time
+  t::Month.iter_from(t::Month::November).first(3).map(&:to_s) # => ["November", "December", "January"]
+
+  last = t::Date.from_calendar_date(2027, t::Month::January, 2)
+  t::Date.from_calendar_date(2026, t::Month::December, 30).iter_to(last).map(&:to_s)
+  # => ["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"]
+
+--
+SPDX-SnippetEnd
+++
+
+An iterator's +next+ answers +nil+ at the end, as Rust's does, rather
+than raising +StopIteration+. Month and weekday iterators never end.
+
+=== Threads and Ractors
+
+The extension is Ractor-safe. Every value is frozen and shareable between
+Ractors, except Parsing::Parsed and the iterators, which change in place:
+one passed to <tt>Ractor.new</tt> or <tt>Ractor#send</tt> arrives as a
+copy, which changes apart from the original. The errors and the Arrays
+the gem returns are not frozen, as Ruby leaves exceptions and Arrays.
+
+On Windows, Ruby 4.0.9's scheduler can hang when a Ractor starts a
 garbage collection while the main Ractor has another thread asleep (in
 +sleep+ or Queue#pop) and its main thread waits in Ractor#value. It
-happens without ferro-time, and Ruby 4.1 replaces the Windows scheduler
-involved. ferro-arboard's README says more.
+happens without ferro-time, and Ruby 4.1 replaces the scheduler
+involved.
 
-== Links
+== How it differs from time in Rust
 
-* Source: https://github.com/setdef/Ferro/tree/trunk/gems/time
-* Changelog: https://github.com/setdef/Ferro/blob/trunk/gems/time/CHANGELOG.md
-* The translation rules every Ferro gem follows:
-  https://github.com/setdef/Ferro/blob/trunk/doc/contributors/design/translation.md
-* time: https://github.com/time-rs/time
+Ruby cannot do everything Rust does, so some things read differently:
+
+* A method that returns +Result+ raises instead; one that returns
+  +Option+ answers +nil+. Tuples are Arrays.
+* A panic time documents is refused first, with +RangeError+ and time's
+  text, or +ArgumentError+ for a failed assertion, such as
+  <tt>(-1.0).std_seconds</tt>. A panic nothing foresaw raises
+  Ferro::Time::Error, "time panicked: ...", rather than ending the
+  process.
+* What Rust refuses when it compiles, such as formatting a Date as RFC
+  3339, raises +TypeError+ with time's message.
+* +format+ returns a String, and +format_into+ appends to a String you
+  pass and answers the number of bytes it wrote.
+* +Debug+ text is +debug+; +inspect+ is Ruby's.
+* +parse_borrowed+, +parse_owned+, and +per_t+ take as their first
+  argument what Rust takes as a type parameter.
+* time's macros are the run-time constructors they expand to:
+  <tt>date!(2020-01-02)</tt> is <tt>Date.from_calendar_date(2020,
+  Month::January, 2)</tt>; +time!+, +offset!+, +datetime!+, and
+  +utc_datetime!+ are Time.from_hms, UtcOffset.from_hms, PlainDateTime.new
+  with #assume_offset, and UtcDateTime.new; <tt>timestamp!</tt> is
+  Timestamp.new; and <tt>format_description!(version = 3, "...")</tt> is
+  <tt>FormatDescription.parse_owned(3, "...")</tt>, while the macro's
+  default version 1 is <tt>FormatDescription.parse_borrowed(1, "...")</tt>.
+* +rev+, +count+, +last+, +max+, +min+, and +is_sorted+ take an iterator
+  by value in Rust, so here they use it up: any later use raises
+  +IOError+, as a closed IO does. Enumerable's methods with a block or an
+  argument walk a copy instead.
+* A format item's and a component's one field is positional, as in a
+  Rust tuple variant: <tt>in Component::Day[modifier]</tt> reads as
+  Rust's pattern does. Modifiers are frozen +Data+ values with time's
+  field names, made from their +default+ and their +with_+ builders.
+* A Timestamp counts seconds and nanoseconds from the epoch, the
+  nanoseconds always forward, so <tt>Timestamp.new(-1, 500_000_000)</tt>
+  is half a second before the epoch. Before the epoch, with a fraction,
+  +replace_millisecond+ and its siblings replace the fraction as its
+  decimal text writes it: <tt>Timestamp.new(-1, 500_000_000).replace_millisecond(400).to_s</tt>
+  is <tt>"-0.4"</tt>, as time answers.
+* +SystemTime+ is Ruby's +::Time+, and std's +Duration+ is a number of
+  seconds, as above. std's +Instant+ has no Ruby counterpart, so
+  +InstantExt+ is not bound. Rust's <tt>Div<std::time::Duration></tt>
+  has no operator, since <tt>/</tt> by a number is a count; its value is
+  <tt>duration / SignedDuration.try_from(seconds)</tt>. Rust's
+  <tt>*Assign</tt> operators are Ruby's <tt>+=</tt> and <tt>-=</tt>, so
+  <tt>x += duration</tt> leaves a SignedDuration in +x+.
+* time's deprecated and hidden items are not bound. Each deprecated one
+  has the replacement its deprecation note gives: FormatDescription.parse_borrowed(1, ...)
+  for +parse+, Util.days_in_month for +days_in_year_month+, Unit for
+  +convert+, BorrowedFormatItem for +FormatItem+, a +StringLiteral+ for a
+  +Literal+, and the components time's parsers return, such as
+  Component::Hour24 for <tt>[hour]</tt>, for the deprecated ones.
+* time's +serde+, +rand+, +quickcheck+, and +wasm-bindgen+ features are
+  not built: they serve only Rust code.
+
+== Documentation
+
+* The API reference, with every class and method and the time source
+  each one mirrors, as RDoc in
+  {lib/ferro/time}[https://github.com/setdef/Ferro/tree/trunk/gems/time/lib/ferro/time].
+* time's documentation, for the behavior behind each method, and its
+  book on format descriptions: https://docs.rs/time/0.3.55/time/ and
+  https://time-rs.github.io/book/
+* What changed in each release:
+  {CHANGELOG.md}[https://github.com/setdef/Ferro/blob/trunk/gems/time/CHANGELOG.md].
+* How every Ferro gem turns Rust into Ruby:
+  {translation.md}[https://github.com/setdef/Ferro/blob/trunk/doc/contributors/design/translation.md].
+
+== Reporting problems
+
+Open an issue at https://github.com/setdef/Ferro/issues, and say which
+version of ferro-time, Ruby, and your system you use, whether you
+installed it with +large-dates+, the input, what you expected, and what
+you got. Where ferro-time and time in Rust disagree, that is ferro-time's
+bug. For a security problem, follow
+{SECURITY.md}[https://github.com/setdef/Ferro/blob/trunk/SECURITY.md].
+
+== Contributing
+
+ferro-time is one of the gems in {Ferro}[https://github.com/setdef/Ferro],
+whose README and AGENTS.md say how to build, test, and change it.
 
 == License
 
-ferro-time's code is MIT OR Apache-2.0, as time's is. This README is
-CC-BY-SA-4.0. Its code examples are the gem's own, and MIT-0, so paste
-them freely. The lockfile is CC0-1.0. The license texts are in LICENSES/.
+ferro-time is available under the MIT license or the Apache License 2.0,
+at your choice, the same terms as time. This README is under
+CC-BY-SA-4.0, and its code examples under MIT-0, so paste them freely.
+
+== How this was made
+
+Ferro's maintainer describes the three ways code and prose come to exist
+like this:
+
+I use three words for how code and prose comes to exist. Code or prose I
+wrote, I typed by hand, with nothing generated. Code or prose I wrought,
+an AI agent generated while I iterated with it, and I reviewed every
+change before committing it, so I take responsibility for every diff.
+Code or prose I requested, an agent built with little or no review from
+me, in the style of a "dark factory."
+
+ferro-time is requested: AI agents generated its code, tests, and
+documentation, this README included, under the rules in Ferro's
+AGENTS.md. In place of review, Ferro's gate checks each commit before
+its push, and CI checks it again on Linux, macOS, and Windows: time's
+tests, ported and run against the real crate with and without
++large-dates+, with RuboCop, Steep, RBS, RDoc coverage, Clippy, REUSE,
+and a check that installs the packaged gem outside the repository.
+{declare-ai.org}[https://declare-ai.org/1.0.0/creative.html].
