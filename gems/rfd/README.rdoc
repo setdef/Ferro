@@ -256,7 +256,10 @@ The API is rfd's, translated where Rust has no Ruby meaning:
 * <tt>Option<T></tt> is +T+ or +nil+; paths are Strings (set_directory and
   FileHandle.new also take anything with +to_path+).
 * Enums are constants (MessageLevel::Warning, MessageButtons::YesNo,
-  MessageDialogResult::Cancel); variants with data are Data classes
+  MessageDialogResult::Cancel); variants with data are classes that hold
+  their Strings by position, as Rust's tuple variants do: +new+ takes
+  them, and +deconstruct+ and +to_a+ give them back, so
+  <tt>in MessageDialogResult::Custom[label]</tt> reads as Rust's pattern
   (MessageButtons::OkCustom, MessageDialogResult::Custom). MessageButtons
   and MessageDialogResult are modules that every variant includes.
   +Default+ is <tt>.default</tt>.

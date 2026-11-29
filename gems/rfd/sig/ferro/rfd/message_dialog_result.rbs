@@ -30,14 +30,11 @@ module Ferro
 
       def debug: () -> String
 
-      class Custom < Data
+      class Custom
+        include TupleVariant
         include MessageDialogResult
 
-        attr_reader custom: String
-
-        def self.new: (String custom) -> instance
-                    | (custom: String) -> instance
-
+        def initialize: (String label) -> void
         def to_s: () -> String
       end
     end

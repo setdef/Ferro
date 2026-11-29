@@ -30,34 +30,25 @@ module Ferro
 
       def debug: () -> String
 
-      class OkCustom < Data
+      class OkCustom
+        include TupleVariant
         include MessageButtons
 
-        attr_reader ok_text: String
-
-        def self.new: (String ok_text) -> instance
-                    | (ok_text: String) -> instance
+        def initialize: (String ok) -> void
       end
 
-      class OkCancelCustom < Data
+      class OkCancelCustom
+        include TupleVariant
         include MessageButtons
 
-        attr_reader ok_text: String
-        attr_reader cancel_text: String
-
-        def self.new: (String ok_text, String cancel_text) -> instance
-                    | (ok_text: String, cancel_text: String) -> instance
+        def initialize: (String ok, String cancel) -> void
       end
 
-      class YesNoCancelCustom < Data
+      class YesNoCancelCustom
+        include TupleVariant
         include MessageButtons
 
-        attr_reader yes_text: String
-        attr_reader no_text: String
-        attr_reader cancel_text: String
-
-        def self.new: (String yes_text, String no_text, String cancel_text) -> instance
-                    | (yes_text: String, no_text: String, cancel_text: String) -> instance
+        def initialize: (String yes, String no, String cancel) -> void
       end
     end
   end

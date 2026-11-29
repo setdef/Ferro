@@ -6,6 +6,7 @@
 #++
 
 require "ferro/rfd/ferro_rfd"
+require_relative "tuple_variant"
 
 module Ferro
   module Rfd
@@ -117,19 +118,30 @@ module Ferro
       # it could not open. The default.
       Cancel = Value.__send__(:new, :Cancel)
 
-      # The user pressed the button labelled +custom+, one of the labels
-      # you gave MessageButtons::OkCustom, OkCancelCustom, or
-      # YesNoCancelCustom.
+      # The user pressed the button with this label, one of those you gave
+      # MessageButtons::OkCustom, OkCancelCustom, or YesNoCancelCustom.
+      # rfd's <tt>Custom(String)</tt>: the label is the variant's one field,
+      # which #deconstruct and #to_a give back, as Rust's pattern
+      # <tt>Custom(label)</tt> reaches it.
       #
       # === Example
       #
-      #   Ferro::Rfd::MessageDialogResult::Custom.new("Save").to_s # => "Custom(Save)"
-      class Custom < Data.define(:custom)
+      #   case result
+      #   in Ferro::Rfd::MessageDialogResult::Custom["Save"] then save
+      #   in Ferro::Rfd::MessageDialogResult::Custom[label] then puts "pressed #{label}"
+      #   else nil
+      #   end
+      class Custom
+        include TupleVariant
         include MessageDialogResult
 
-        ##
-        # :attr_reader: custom
-        # The label of the button pressed, a String.
+        # Creates the result for the button labelled +label+.
+        #
+        # [label] String; anything else raises +TypeError+, as Rust's type
+        #         checker would refuse it.
+        def initialize(label)
+          hold(label)
+        end
 
         # The result as rfd displays it: <tt>Custom(label)</tt>.
         #
@@ -137,7 +149,7 @@ module Ferro
         #
         #   Ferro::Rfd::MessageDialogResult::Custom.new("Save").to_s # => "Custom(Save)"
         def to_s
-          "Custom(#{custom})"
+          "Custom(#{deconstruct.first})"
         end
       end
 
@@ -169,7 +181,7 @@ module Ferro
       # <tt>[:Yes]</tt>, or <tt>[:Custom, label]</tt>.
       def self.to_native(result) # :nodoc:
         case result
-        when Custom then [:Custom, Rfd.__send__(:string, result.custom)]
+        when Custom then [:Custom, *result.deconstruct]
         else [result.to_s.to_sym]
         end
       end

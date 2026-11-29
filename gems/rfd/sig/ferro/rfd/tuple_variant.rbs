@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Rfd
+    module TupleVariant
+      @fields: Array[String]
+
+      def deconstruct: () -> Array[String]
+      def to_a: () -> Array[String]
+      def ==: (Object other) -> bool
+      def eql?: (Object other) -> bool
+      def hash: () -> Integer
+      def marshal_dump: () -> Array[String]
+      def marshal_load: (Array[String] fields) -> void
+
+      private
+
+      def hold: (*Object fields) -> void
+      def initialize_copy: (self original) -> void
+    end
+  end
+end

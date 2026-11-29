@@ -6,6 +6,7 @@
 #++
 
 require "ferro/rfd/ferro_rfd"
+require_relative "tuple_variant"
 
 module Ferro
   module Rfd
@@ -88,55 +89,69 @@ module Ferro
       # Yes, No, and Cancel.
       YesNoCancel = Value.__send__(:new, :YesNoCancel)
 
-      # One button labelled +ok_text+.
+      # One button with your label. rfd's <tt>OkCustom(String)</tt>: the
+      # label is the variant's one field, which #deconstruct and #to_a give
+      # back, as Rust's pattern <tt>OkCustom(ok)</tt> reaches it.
       #
       # === Example
       #
-      #   Ferro::Rfd::MessageButtons::OkCustom.new("Got it")
-      class OkCustom < Data.define(:ok_text)
+      #   buttons = Ferro::Rfd::MessageButtons::OkCustom.new("Got it")
+      #   buttons => Ferro::Rfd::MessageButtons::OkCustom[label]
+      #   label # => "Got it"
+      class OkCustom
+        include TupleVariant
         include MessageButtons
 
-        ##
-        # :attr_reader: ok_text
-        # The button's label, a String.
+        # Creates the set, labelled +ok+.
+        #
+        # [ok] String, the button's label; anything else raises
+        #      +TypeError+, as Rust's type checker would refuse it.
+        def initialize(ok)
+          hold(ok)
+        end
       end
 
-      # Two buttons, labelled +ok_text+ and +cancel_text+.
+      # Two buttons with your labels, OK's first and Cancel's second.
+      # rfd's <tt>OkCancelCustom(String, String)</tt>, reached by position.
       #
       # === Example
       #
-      #   Ferro::Rfd::MessageButtons::OkCancelCustom.new("Save", "Don't Save")
-      class OkCancelCustom < Data.define(:ok_text, :cancel_text)
+      #   buttons = Ferro::Rfd::MessageButtons::OkCancelCustom.new("Save", "Don't Save")
+      #   buttons.to_a # => ["Save", "Don't Save"]
+      class OkCancelCustom
+        include TupleVariant
         include MessageButtons
 
-        ##
-        # :attr_reader: ok_text
-        # The first button's label, a String.
-
-        ##
-        # :attr_reader: cancel_text
-        # The second button's label, a String.
+        # Creates the set, labelled +ok+ and +cancel+.
+        #
+        # [ok] String, the first button's label.
+        # [cancel] String, the second button's label.
+        def initialize(ok, cancel)
+          hold(ok, cancel)
+        end
       end
 
-      # Three buttons, labelled +yes_text+, +no_text+, and +cancel_text+.
+      # Three buttons with your labels: Yes's, No's, and Cancel's. rfd's
+      # <tt>YesNoCancelCustom(String, String, String)</tt>, reached by
+      # position.
       #
       # === Example
       #
-      #   Ferro::Rfd::MessageButtons::YesNoCancelCustom.new("Save", "Discard", "Keep Editing")
-      class YesNoCancelCustom < Data.define(:yes_text, :no_text, :cancel_text)
+      #   buttons = Ferro::Rfd::MessageButtons::YesNoCancelCustom.new("Save", "Discard", "Keep Editing")
+      #   buttons => Ferro::Rfd::MessageButtons::YesNoCancelCustom[_, no, _]
+      #   no # => "Discard"
+      class YesNoCancelCustom
+        include TupleVariant
         include MessageButtons
 
-        ##
-        # :attr_reader: yes_text
-        # The first button's label, a String.
-
-        ##
-        # :attr_reader: no_text
-        # The second button's label, a String.
-
-        ##
-        # :attr_reader: cancel_text
-        # The third button's label, a String.
+        # Creates the set, labelled +yes+, +no+, and +cancel+.
+        #
+        # [yes] String, the first button's label.
+        # [no] String, the second button's label.
+        # [cancel] String, the third button's label.
+        def initialize(yes, no, cancel)
+          hold(yes, no, cancel)
+        end
       end
 
       # rfd's derived +Debug+ text for this set, formatted by Rust: the

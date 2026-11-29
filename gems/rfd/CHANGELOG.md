@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** `MessageButtons::OkCustom`, `OkCancelCustom`, `YesNoCancelCustom`, and `MessageDialogResult::Custom` hold their labels by position, as rfd's tuple variants do: `new` takes them, and `deconstruct` and `to_a` give them back. They are no longer `Data` classes, so `ok_text`, `cancel_text`, `yes_text`, `no_text`, `custom`, `members`, `to_h`, `with`, and keyword arguments to `new` are gone, and `new` raises `TypeError` for a label that is not a String.
 - Binds rfd 0.18.0, up from 0.17.2. On macOS, `save_file` with two or more filters shows them by name in a format picker, and `set_directory` holds when `set_file_name` is also set. On Linux, zenity starts in the dialog's directory, keeps a path with `|` or with spaces at either end whole, matches every file for an extension of `*` or `""`, and a custom OK button answers `MessageDialogResult::Custom` with its label, where it answered `Ok`.
 - rfd's `Debug` text for `FileDialog` and `AsyncFileDialog`, which `debug` answers, ends with `show_hidden_files` and `format_label`.
 

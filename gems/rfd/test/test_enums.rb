@@ -7,8 +7,9 @@
 
 require "test_helper"
 
-# rfd's enums: unit variants are frozen constants, variants with data are
-# Data classes, Default is .default (plan 002, decision 8).
+# rfd's enums: unit variants are frozen constants, tuple variants are
+# classes whose fields are positional (plan 021, decision 2), Default is
+# .default (plan 002, decision 8).
 class TestEnums < Minitest::Test
   include RfdSuite
 
@@ -45,8 +46,8 @@ class TestEnums < Minitest::Test
     assert_kind_of buttons, buttons::OkCancelCustom.new("a", "b")
     assert_kind_of buttons, buttons::YesNoCancelCustom.new("a", "b", "c")
     assert_kind_of result, result::Custom.new("x")
-    assert_operator buttons::OkCustom, :<, Data
-    assert_operator result::Custom, :<, Data
+    refute_operator buttons::OkCustom, :<, Data
+    refute_operator result::Custom, :<, Data
   end
 
   # rfd derives Default with #[default] on Info, Ok, and Cancel
@@ -57,13 +58,64 @@ class TestEnums < Minitest::Test
     assert_same Ferro::Rfd::MessageDialogResult::Cancel, Ferro::Rfd::MessageDialogResult.default
   end
 
-  def test_the_custom_buttons_carry_their_labels
+  # rfd's tuple variants hold their Strings by position
+  # (src/message_dialog.rs:168-176, :186), so the classes give them back
+  # by position, for Ruby's array patterns, and name none of them.
+  def test_the_tuple_variants_hold_their_labels_by_position
+    buttons = Ferro::Rfd::MessageButtons
+    result = Ferro::Rfd::MessageDialogResult
+
+    assert_equal ["Got it"], buttons::OkCustom.new("Got it").to_a
+    assert_equal %w[Save Discard], buttons::OkCancelCustom.new("Save", "Discard").deconstruct
+    assert_equal %w[Y N C], buttons::YesNoCancelCustom.new("Y", "N", "C").to_a
+    assert_equal ["Save"], result::Custom.new("Save").to_a
+
+    case result::Custom.new("Save")
+    in Ferro::Rfd::MessageDialogResult::Custom[label] then assert_equal "Save", label
+    end
+    buttons::YesNoCancelCustom.new("Y", "N", "C") => Ferro::Rfd::MessageButtons::YesNoCancelCustom[_, no, _]
+    assert_equal "N", no
+  end
+
+  def test_the_tuple_variants_name_no_field
+    variants = [
+      Ferro::Rfd::MessageButtons::OkCustom.new("a"),
+      Ferro::Rfd::MessageButtons::OkCancelCustom.new("a", "b"),
+      Ferro::Rfd::MessageButtons::YesNoCancelCustom.new("a", "b", "c"),
+      Ferro::Rfd::MessageDialogResult::Custom.new("a"),
+    ]
+
+    variants.each do |variant|
+      %i[ok_text cancel_text yes_text no_text custom members to_h with].each do |name|
+        refute_respond_to variant, name
+      end
+      assert_raises(NoMethodError) { variant.class.members }
+    end
+    assert_raises(TypeError) { Ferro::Rfd::MessageButtons::OkCustom.new(ok_text: "a") }
+  end
+
+  # Rust's type checker refuses a variant of the wrong arity or with a
+  # field that is no String, where the variant is built.
+  def test_a_tuple_variant_takes_exactly_its_strings
     buttons = Ferro::Rfd::MessageButtons
 
-    assert_equal %i[ok_text], buttons::OkCustom.members
-    assert_equal %i[ok_text cancel_text], buttons::OkCancelCustom.members
-    assert_equal %i[yes_text no_text cancel_text], buttons::YesNoCancelCustom.members
-    assert_equal "Save", buttons::OkCancelCustom.new("Save", "Discard").ok_text
+    assert_raises(ArgumentError) { buttons::OkCustom.new }
+    assert_raises(ArgumentError) { buttons::OkCancelCustom.new("a") }
+    assert_raises(ArgumentError) { buttons::YesNoCancelCustom.new("a", "b", "c", "d") }
+    error = assert_raises(TypeError) { buttons::OkCancelCustom.new("a", :b) }
+    assert_equal "no implicit conversion of Symbol into String", error.message
+    assert_raises(TypeError) { Ferro::Rfd::MessageDialogResult::Custom.new(nil) }
+  end
+
+  def test_a_tuple_variant_and_its_copies_are_frozen
+    original = Ferro::Rfd::MessageButtons::OkCancelCustom.new(+"Save", +"Discard")
+
+    [original, original.dup, original.clone, Marshal.load(Marshal.dump(original))].each do |copy|
+      assert_predicate copy, :frozen?
+      assert_predicate copy.to_a, :frozen?
+      assert_equal original, copy
+    end
+    assert_raises(FrozenError) { original.to_a << "more" }
   end
 
   # rfd's Display (src/message_dialog.rs:189-203).
@@ -83,6 +135,20 @@ class TestEnums < Minitest::Test
     refute_equal result::Custom.new("Save"), result::Custom.new("Discard")
     refute_equal result::Ok, result::Custom.new("Ok")
     assert_equal result::Yes, result::Yes
+    assert result::Custom.new("Save").eql?(result::Custom.new("Save"))
+    assert_equal 1, { result::Custom.new("Save") => 1 }[result::Custom.new("Save")]
+    refute_equal result::Custom.new("Save"), Class.new(result::Custom).new("Save")
+  end
+
+  # rfd derives no PartialEq for MessageButtons (src/message_dialog.rs:161);
+  # its variants compare by class and labels, as Ruby value objects do.
+  def test_custom_buttons_compare_by_their_labels
+    buttons = Ferro::Rfd::MessageButtons
+
+    assert_equal buttons::OkCancelCustom.new("a", "b"), buttons::OkCancelCustom.new("a", "b")
+    refute_equal buttons::OkCancelCustom.new("a", "b"), buttons::OkCancelCustom.new("b", "a")
+    refute_equal buttons::OkCustom.new("a"), Ferro::Rfd::MessageDialogResult::Custom.new("a")
+    assert_equal buttons::OkCustom.new("a").hash, buttons::OkCustom.new("a").hash
   end
 
   # rfd derives Clone with PartialEq, so a copy equals its original.
@@ -115,14 +181,9 @@ class TestEnums < Minitest::Test
 
   def test_inspect_stays_rubys
     assert_match(/\A#<Ferro::Rfd::MessageLevel:0x\h+ @name=:Info>\z/, Ferro::Rfd::MessageLevel::Info.inspect)
-    assert_equal '#<data Ferro::Rfd::MessageButtons::OkCustom ok_text="Got it">',
-      Ferro::Rfd::MessageButtons::OkCustom.new("Got it").inspect
-    assert_equal '#<data Ferro::Rfd::MessageDialogResult::Custom custom="Save">',
-      Ferro::Rfd::MessageDialogResult::Custom.new("Save").inspect
-  end
-
-  def test_a_label_that_is_no_string_has_no_debug
-    assert_raises(TypeError) { Ferro::Rfd::MessageButtons::OkCustom.new(:label).debug }
-    assert_raises(TypeError) { Ferro::Rfd::MessageDialogResult::Custom.new(nil).debug }
+    assert_match(/\A#<Ferro::Rfd::MessageButtons::OkCustom:0x\h+ @fields=\["Got it"\]>\z/,
+      Ferro::Rfd::MessageButtons::OkCustom.new("Got it").inspect)
+    assert_match(/\A#<Ferro::Rfd::MessageDialogResult::Custom:0x\h+ @fields=\["Save"\]>\z/,
+      Ferro::Rfd::MessageDialogResult::Custom.new("Save").inspect)
   end
 end
