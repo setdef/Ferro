@@ -55,6 +55,9 @@ if [ "${1:-}" = --inside ]; then
       exit 1
     fi
   done
+  # The container's root made pkg/ and the gem, which the runner's user
+  # then could not write to; give them to the checkout's owner.
+  chown -R "$(stat -c %u:%g .)" pkg
   exit 0
 fi
 
