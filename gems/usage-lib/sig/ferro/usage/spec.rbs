@@ -4,6 +4,51 @@
 module Ferro
   module Usage
     class Spec
+      def name: () -> String
+      def bin: () -> String
+      def cmd: () -> SpecCommand
+      def version: () -> String?
+      def long_version: () -> String?
+      def usage: () -> String
+      def complete: () -> Hash[String, SpecComplete]
+      def views: () -> Hash[String, SpecView]
+      def flagsets: () -> Hash[String, SpecFlagSet]
+      def sources: () -> Array[String]
+      def source_code_link_template: () -> String?
+      def repository: () -> String?
+      def author: () -> String?
+      def about: () -> String?
+      def about_long: () -> String?
+      def about_md: () -> String?
+      def license: () -> String?
+      def logo: () -> String?
+      def logo_style: () -> String?
+      def before_help: () -> String?
+      def after_help: () -> String?
+      def before_help_long: () -> String?
+      def after_help_long: () -> String?
+      def help_template: () -> String?
+      def disable_help: () -> bool?
+      def min_usage_version: () -> String?
+      def examples: () -> Array[Spec::Cmd::SpecExample]
+      def outputs: () -> Array[SpecOutput]
+      def select: () -> String?
+      def exit_codes: () -> Array[SpecExitCode]
+      def default_subcommand: () -> String?
+      def default_subcommand_flags: () -> bool
+      def default_subcommand_flags_set: () -> bool
+      def default_subcommand_on_empty: () -> bool
+      def default_subcommand_on_empty_set: () -> bool
+      def default_subcommand_help: () -> bool
+      def default_subcommand_help_set: () -> bool
+      def multicall: () -> bool
+      def multicall_set: () -> bool
+      def unknown_flags: () -> UnknownFlags?
+      def unknown_env: () -> SpecUnknownEnv?
+      def is_empty: () -> bool
+      def completer: (SpecCommand cmd, SpecArg arg) -> SpecComplete?
+      def for_view: (String id) -> Spec
+      def view_for_program: (String program) -> String?
       def self.from_str: (String text) -> Spec
       def self.parse_file: (String | _ToPath path) -> Spec
       def self.parse_script: (String | _ToPath path) -> Spec

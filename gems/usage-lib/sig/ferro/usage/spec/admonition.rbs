@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    class SpecAdmonition < Data
+      attr_reader kind: SpecAdmonitionKind
+      attr_reader text: String
+      def self.new: (SpecAdmonitionKind kind, String text) -> instance
+                  | (kind: SpecAdmonitionKind, text: String) -> instance
+      def self.note: (String text) -> SpecAdmonition
+      def self.warning: (String text) -> SpecAdmonition
+      def debug: () -> String
+    end
+
+    class SpecAdmonitionKind
+      extend Model::FieldlessEnum
+      include Model::Variant
+      Note: SpecAdmonitionKind
+      Warning: SpecAdmonitionKind
+    end
+
+    class Spec
+      module Admonition
+        SpecAdmonition: singleton(SpecAdmonition)
+        SpecAdmonitionKind: singleton(SpecAdmonitionKind)
+      end
+    end
+  end
+end

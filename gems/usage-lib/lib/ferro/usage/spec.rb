@@ -47,6 +47,270 @@ module Ferro
     #   KDL
     #   spec.to_s # => "name mycli\nbin mycli\nflag \"-v --verbose\"\narg <file>\n"
     class Spec
+      ##
+      # :attr_reader: name
+      # Its Rust field <tt>Spec::name</tt> (<tt>src/spec/mod.rs:51</tt>), a
+      # String.
+
+      ##
+      # :attr_reader: bin
+      # Its Rust field <tt>Spec::bin</tt> (<tt>src/spec/mod.rs:52</tt>), a
+      # String.
+
+      ##
+      # :attr_reader: cmd
+      # Its Rust field <tt>Spec::cmd</tt> (<tt>src/spec/mod.rs:53</tt>), a
+      # #SpecCommand.
+
+      ##
+      # :attr_reader: version
+      # Its Rust field <tt>Spec::version</tt> (<tt>src/spec/mod.rs:56</tt>), a
+      # String, or +nil+.
+
+      ##
+      # :attr_reader: long_version
+      # Its Rust field <tt>Spec::long_version</tt>
+      # (<tt>src/spec/mod.rs:58</tt>), a String, or +nil+.
+
+      ##
+      # :attr_reader: usage
+      # Its Rust field <tt>Spec::usage</tt> (<tt>src/spec/mod.rs:59</tt>), a
+      # String.
+
+      ##
+      # :attr_reader: complete
+      # Its Rust field <tt>Spec::complete</tt> (<tt>src/spec/mod.rs:60</tt>),
+      # a Hash of String names to #SpecComplete values.
+
+      ##
+      # :attr_reader: views
+      # Named executable surfaces promoted from commands in this canonical
+      # spec. Its Rust field <tt>Spec::views</tt>
+      # (<tt>src/spec/mod.rs:63</tt>), a Hash of String names to #SpecView
+      # values.
+
+      ##
+      # :attr_reader: flagsets
+      # Reusable flag declarations, by name. Its Rust field
+      # <tt>Spec::flagsets</tt> (<tt>src/spec/mod.rs:70</tt>), a Hash of
+      # String names to #SpecFlagSet values.
+
+      ##
+      # :attr_reader: sources
+      # Every file this spec was read from: its own path, each +include+, and
+      # external output schema files, recursively. Its Rust field
+      # <tt>Spec::sources</tt> (<tt>src/spec/mod.rs:80</tt>), an Array of
+      # Strings, paths.
+
+      ##
+      # :attr_reader: source_code_link_template
+      # Its Rust field <tt>Spec::source_code_link_template</tt>
+      # (<tt>src/spec/mod.rs:83</tt>), a String, or +nil+.
+
+      ##
+      # :attr_reader: repository
+      # Where the CLI's source lives, e.g. Its Rust field
+      # <tt>Spec::repository</tt> (<tt>src/spec/mod.rs:91</tt>), a String, or
+      # +nil+.
+
+      ##
+      # :attr_reader: author
+      # Its Rust field <tt>Spec::author</tt> (<tt>src/spec/mod.rs:93</tt>), a
+      # String, or +nil+.
+
+      ##
+      # :attr_reader: about
+      # Its Rust field <tt>Spec::about</tt> (<tt>src/spec/mod.rs:95</tt>), a
+      # String, or +nil+.
+
+      ##
+      # :attr_reader: about_long
+      # Its Rust field <tt>Spec::about_long</tt>
+      # (<tt>src/spec/mod.rs:97</tt>), a String, or +nil+.
+
+      ##
+      # :attr_reader: about_md
+      # Its Rust field <tt>Spec::about_md</tt> (<tt>src/spec/mod.rs:99</tt>),
+      # a String, or +nil+.
+
+      ##
+      # :attr_reader: license
+      # Its Rust field <tt>Spec::license</tt> (<tt>src/spec/mod.rs:101</tt>),
+      # a String, or +nil+.
+
+      ##
+      # :attr_reader: logo
+      # Art printed on the program's own help page, as the author wrote it.
+      # Its Rust field <tt>Spec::logo</tt> (<tt>src/spec/mod.rs:111</tt>), a
+      # String, or +nil+.
+
+      ##
+      # :attr_reader: logo_style
+      # How +Self::logo+ is coloured, from the +help_template+ style
+      # vocabulary. Its Rust field <tt>Spec::logo_style</tt>
+      # (<tt>src/spec/mod.rs:118</tt>), a String, or +nil+.
+
+      ##
+      # :attr_reader: before_help
+      # Its Rust field <tt>Spec::before_help</tt>
+      # (<tt>src/spec/mod.rs:120</tt>), a String, or +nil+.
+
+      ##
+      # :attr_reader: after_help
+      # Its Rust field <tt>Spec::after_help</tt>
+      # (<tt>src/spec/mod.rs:122</tt>), a String, or +nil+.
+
+      ##
+      # :attr_reader: before_help_long
+      # Its Rust field <tt>Spec::before_help_long</tt>
+      # (<tt>src/spec/mod.rs:124</tt>), a String, or +nil+.
+
+      ##
+      # :attr_reader: after_help_long
+      # Its Rust field <tt>Spec::after_help_long</tt>
+      # (<tt>src/spec/mod.rs:126</tt>), a String, or +nil+.
+
+      ##
+      # :attr_reader: help_template
+      # How every page in this CLI is laid out, as named sections. Its Rust
+      # field <tt>Spec::help_template</tt> (<tt>src/spec/mod.rs:137</tt>), a
+      # String, or +nil+.
+
+      ##
+      # :attr_reader: disable_help
+      # Its Rust field <tt>Spec::disable_help</tt>
+      # (<tt>src/spec/mod.rs:139</tt>), +true+ or +false+, or +nil+.
+
+      ##
+      # :attr_reader: min_usage_version
+      # Its Rust field <tt>Spec::min_usage_version</tt>
+      # (<tt>src/spec/mod.rs:141</tt>), a String, or +nil+.
+
+      ##
+      # :attr_reader: examples
+      # Its Rust field <tt>Spec::examples</tt> (<tt>src/spec/mod.rs:143</tt>),
+      # an Array of #Spec::Cmd::SpecExample values.
+
+      ##
+      # :attr_reader: outputs
+      # CLI-wide outputs, inherited by every command that does not say
+      # otherwise. Its Rust field <tt>Spec::outputs</tt>
+      # (<tt>src/spec/mod.rs:146</tt>), an Array of #SpecOutput values.
+
+      ##
+      # :attr_reader: select
+      # The CLI-wide flag whose value picks among +Self::outputs+. Its Rust
+      # field <tt>Spec::select</tt> (<tt>src/spec/mod.rs:149</tt>), a String,
+      # or +nil+.
+
+      ##
+      # :attr_reader: exit_codes
+      # CLI-wide exit codes, refined per command rather than replaced. Its
+      # Rust field <tt>Spec::exit_codes</tt> (<tt>src/spec/mod.rs:152</tt>),
+      # an Array of #SpecExitCode values.
+
+      ##
+      # :attr_reader: default_subcommand
+      # Default subcommand to use when first non-flag argument is not a known
+      # subcommand. Its Rust field <tt>Spec::default_subcommand</tt>
+      # (<tt>src/spec/mod.rs:156</tt>), a String, or +nil+.
+
+      ##
+      # :attr_reader: default_subcommand_flags
+      # Opt in to routing flags of the default command before its first
+      # positional. Its Rust field <tt>Spec::default_subcommand_flags</tt>
+      # (<tt>src/spec/mod.rs:159</tt>), +true+ or +false+.
+
+      ##
+      # :attr_reader: default_subcommand_flags_set
+      # Its Rust field <tt>Spec::default_subcommand_flags_set</tt>
+      # (<tt>src/spec/mod.rs:161</tt>), +true+ or +false+.
+
+      ##
+      # :attr_reader: default_subcommand_on_empty
+      # Opt in to selecting the default subcommand for empty successful input.
+      # Its Rust field <tt>Spec::default_subcommand_on_empty</tt>
+      # (<tt>src/spec/mod.rs:164</tt>), +true+ or +false+.
+
+      ##
+      # :attr_reader: default_subcommand_on_empty_set
+      # Its Rust field <tt>Spec::default_subcommand_on_empty_set</tt>
+      # (<tt>src/spec/mod.rs:166</tt>), +true+ or +false+.
+
+      ##
+      # :attr_reader: default_subcommand_help
+      # Opt in to appending the default command's help page after the root
+      # page. Its Rust field <tt>Spec::default_subcommand_help</tt>
+      # (<tt>src/spec/mod.rs:169</tt>), +true+ or +false+.
+
+      ##
+      # :attr_reader: default_subcommand_help_set
+      # Its Rust field <tt>Spec::default_subcommand_help_set</tt>
+      # (<tt>src/spec/mod.rs:171</tt>), +true+ or +false+.
+
+      ##
+      # :attr_reader: multicall
+      # Whether argv0's basename selects a subcommand (busybox-style applets).
+      # Its Rust field <tt>Spec::multicall</tt>
+      # (<tt>src/spec/mod.rs:179</tt>), +true+ or +false+.
+
+      ##
+      # :attr_reader: multicall_set
+      # Whether the source explicitly declared +Self::multicall+. Its Rust
+      # field <tt>Spec::multicall_set</tt> (<tt>src/spec/mod.rs:186</tt>),
+      # +true+ or +false+.
+
+      ##
+      # :attr_reader: unknown_flags
+      # What to do with a flag-like token that names no declared flag, for the
+      # whole CLI. Its Rust field <tt>Spec::unknown_flags</tt>
+      # (<tt>src/spec/mod.rs:189</tt>), an #UnknownFlags, or +nil+.
+
+      ##
+      # :attr_reader: unknown_env
+      # Refuse environment variables under a prefix that nothing in the spec
+      # declares. Its Rust field <tt>Spec::unknown_env</tt>
+      # (<tt>src/spec/mod.rs:193</tt>), a #SpecUnknownEnv, or +nil+.
+
+      ##
+      # :method: debug
+      # usage's derived +Debug+ text for the spec, formatted by Rust.
+      # +inspect+ stays Ruby's.
+
+      ##
+      # :method: is_empty
+      # Whether the spec declares nothing: no name, bin, usage, commands,
+      # config, completions, views, or examples. Mirrors
+      # <tt>Spec::is_empty</tt> (<tt>src/spec/mod.rs:376-385</tt>).
+
+      # The completion for +arg+ of +cmd+: the argument's own, or the one
+      # the spec or the command declares for its name, or +nil+. Mirrors
+      # <tt>Spec::completer</tt> (<tt>src/spec/mod.rs:397-409</tt>).
+      #
+      # [cmd] SpecCommand.
+      # [arg] SpecArg.
+      def completer(cmd, arg)
+        Native.spec_completer(self, cmd, arg)
+      end
+
+      # The spec of the view +id+ names, as a program of its own. Raises
+      # Error::UsageErr::InvalidView when the spec declares no such view.
+      # Mirrors <tt>Spec::for_view</tt> (<tt>src/spec/mod.rs:416-589</tt>).
+      #
+      # [id] String.
+      def for_view(id)
+        Arguments.settle(Native.spec_for_view(self, Arguments.string(id)))
+      end
+
+      # The id of the view a program named +program+ runs as, or +nil+ for
+      # the spec's own program. Mirrors <tt>Spec::view_for_program</tt>
+      # (<tt>src/spec/mod.rs:590-604</tt>).
+      #
+      # [program] String, such as <tt>$PROGRAM_NAME</tt>.
+      def view_for_program(program)
+        Native.spec_view_for_program(self, Arguments.string(program))
+      end
+
       # Reads a spec from KDL +text+. Mirrors <tt>impl FromStr for
       # Spec</tt> (<tt>src/spec/mod.rs:1645-1656</tt>): Rust's
       # <tt>text.parse::<Spec>()</tt>.
@@ -137,12 +401,6 @@ module Ferro
       # <tt>impl Display for Spec</tt> (<tt>src/spec/mod.rs:1281-1643</tt>).
       def to_s
         Native.spec_to_s(self)
-      end
-
-      # usage's derived +Debug+ text for the spec, formatted by Rust.
-      # +inspect+ stays Ruby's.
-      def debug
-        Native.spec_debug(self)
       end
 
       # The spec itself: it is frozen, and a copy could not be told from it.

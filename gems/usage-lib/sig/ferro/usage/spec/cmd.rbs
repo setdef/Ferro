@@ -1,0 +1,92 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    class SpecCommand
+      include Model::Frozen
+      def full_cmd: () -> Array[String]
+      def usage: () -> String
+      def subcommands: () -> Hash[String, SpecCommand]
+      def args: () -> Array[SpecArg]
+      def clause: () -> SpecClause?
+      def flags: () -> Array[SpecFlag]
+      def mounts: () -> Array[SpecMount]
+      def groups: () -> Array[SpecGroup]
+      def deprecated: () -> String?
+      def deprecated_warn_at: () -> String?
+      def deprecated_remove_at: () -> String?
+      def effect: () -> SpecCommandEffect?
+      def unknown_flags: () -> UnknownFlags?
+      def hide: () -> bool
+      def help_heading: () -> String?
+      def surface: () -> String?
+      def available_if: () -> Array[String]
+      def display_order: () -> Integer?
+      def mounted: () -> bool
+      def flags_from_mount: () -> bool
+      def subcommand_required: () -> bool
+      def subcommand_help_heading: () -> String?
+      def subcommand_value_name: () -> String?
+      def next_line_help: () -> bool
+      def flatten_help: () -> bool
+      def term_width: () -> Integer?
+      def max_term_width: () -> Integer?
+      def external_subcommand: () -> bool
+      def arg_required_else_help: () -> bool
+      def disable_help_flag: () -> bool
+      def disable_help_subcommand: () -> bool
+      def disable_version_flag: () -> bool
+      def dont_delimit_trailing_values: () -> bool
+      def args_override_self: () -> bool
+      def subcommand_negates_reqs: () -> bool
+      def args_conflicts_with_subcommands: () -> bool
+      def subcommand_precedence_over_arg: () -> bool
+      def allow_missing_positional: () -> bool
+      def restart_token: () -> String?
+      def help: () -> String?
+      def help_long: () -> String?
+      def help_md: () -> String?
+      def name: () -> String
+      def aliases: () -> Array[String]
+      def hidden_aliases: () -> Array[String]
+      def before_help: () -> String?
+      def before_help_long: () -> String?
+      def before_help_md: () -> String?
+      def after_help: () -> String?
+      def after_help_long: () -> String?
+      def after_help_md: () -> String?
+      def examples: () -> Array[Spec::Cmd::SpecExample]
+      def headings: () -> Array[Spec::Cmd::SpecHeading]
+      def outputs: () -> Array[SpecOutput]
+      def select: () -> String?
+      def exit_codes: () -> Array[SpecExitCode]
+      def complete: () -> Hash[String, SpecComplete]
+      def debug: () -> String
+      def all_subcommands: () -> Array[SpecCommand]
+      def max_effect: () -> SpecCommandEffect?
+      def find_subcommand: (String name) -> SpecCommand?
+      def effect_of: (Array[SpecFlag] flags, Array[SpecArg] args) -> SpecCommandEffect?
+    end
+
+    class Spec
+      module Cmd
+        SpecCommand: singleton(SpecCommand)
+        class SpecExample
+          include Model::Frozen
+          def code: () -> String
+          def header: () -> String?
+          def help: () -> String?
+          def lang: () -> String
+          def debug: () -> String
+        end
+        class SpecHeading
+          include Model::Frozen
+          def title: () -> String
+          def help: () -> String
+          def debug: () -> String
+        end
+      end
+    end
+  end
+end

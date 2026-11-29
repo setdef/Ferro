@@ -1,0 +1,90 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    class SpecArg
+      include Model::Frozen
+      def name: () -> String
+      def sigil: () -> String?
+      def value_names: () -> Array[String]
+      def usage: () -> String
+      def help: () -> String?
+      def help_long: () -> String?
+      def help_md: () -> String?
+      def admonitions: () -> Array[SpecAdmonition]
+      def help_first_line: () -> String?
+      def required: () -> bool
+      def double_dash: () -> SpecDoubleDashChoices
+      def var: () -> bool
+      def var_min: () -> Integer?
+      def var_max: () -> Integer?
+      def delimiter: () -> String?
+      def allow_negative_numbers: () -> bool
+      def value_terminator: () -> String?
+      def hide: () -> bool
+      def hide_default_value: () -> bool
+      def hide_env: () -> bool
+      def hide_env_values: () -> bool
+      def hide_possible_values: () -> bool
+      def hide_short_help: () -> bool
+      def hide_long_help: () -> bool
+      def conflicts: () -> Array[String]
+      def requires: () -> Array[String]
+      def required_if: () -> Array[String]
+      def required_if_eq: () -> Array[SpecRequiredIfEq]
+      def required_if_eq_all: () -> Array[SpecRequiredIfEq]
+      def required_unless: () -> Array[String]
+      def required_unless_all: () -> Array[String]
+      def default: () -> Array[String]
+      def choices: () -> SpecChoices?
+      def validate: () -> String?
+      def validate_error: () -> String?
+      def effect: () -> SpecCommandEffect?
+      def env: () -> String?
+      def env_fallback: () -> Array[String]
+      def deprecated_env: () -> Array[String]
+      def help_heading: () -> String?
+      def surface: () -> String?
+      def available_if: () -> Array[String]
+      def display_order: () -> Integer?
+      def complete: () -> SpecComplete?
+      def self.from_str: (String text) -> SpecArg
+      def self.from: (String text) -> SpecArg
+      def env_names: () -> Enumerator[String, Array[String]]
+      def to_s: () -> String
+      def debug: () -> String
+      def ==: (Object other) -> bool
+      def eql?: (Object other) -> bool
+      def hash: () -> Integer
+    end
+
+    class SpecRequiredIfEq < Data
+      attr_reader selector: String
+      attr_reader value: String
+      def self.new: (String selector, String value) -> instance
+                  | (selector: String, value: String) -> instance
+      def debug: () -> String
+    end
+
+    class SpecDoubleDashChoices
+      extend Model::FieldlessEnum
+      include Model::Variant
+      Automatic: SpecDoubleDashChoices
+      Optional: SpecDoubleDashChoices
+      Required: SpecDoubleDashChoices
+      Preserve: SpecDoubleDashChoices
+      def self.default: () -> SpecDoubleDashChoices
+      def self.from_str: (String text) -> SpecDoubleDashChoices
+      def to_s: () -> String
+    end
+
+    class Spec
+      module Arg
+        SpecArg: singleton(SpecArg)
+        SpecRequiredIfEq: singleton(SpecRequiredIfEq)
+        SpecDoubleDashChoices: singleton(SpecDoubleDashChoices)
+      end
+    end
+  end
+end

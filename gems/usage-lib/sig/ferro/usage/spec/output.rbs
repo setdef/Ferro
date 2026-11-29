@@ -1,0 +1,71 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    class SpecOutput
+      include Model::Frozen
+      def name: () -> String
+      def media_type: () -> String?
+      def framing: () -> Framing
+      def help: () -> String?
+      def schema: () -> String?
+      def default: () -> bool
+      def hide: () -> bool
+      def select: () -> String?
+      def debug: () -> String
+      def select_argv: (SpecCommand cmd) -> Selector?
+    end
+
+    class Framing
+      extend Model::FieldlessEnum
+      include Model::Variant
+      include Model::Ordered
+      Text: Framing
+      Json: Framing
+      Jsonl: Framing
+      def self.default: () -> Framing
+      def self.from_str: (String text) -> Framing
+      def to_s: () -> String
+      def as_str: () -> String
+      def is_streaming: () -> bool
+    end
+
+    module Selector
+      class Value < Data
+        include Selector
+        attr_reader flag: String
+        attr_reader value: String
+        def self.new: (String flag, String value) -> instance
+                    | (flag: String, value: String) -> instance
+      end
+
+      class Present < Data
+        include Selector
+        attr_reader flag: String
+        def self.new: (String flag) -> instance
+                    | (flag: String) -> instance
+      end
+
+      def argv: () -> Array[String]
+      def debug: () -> String
+      private def native_parts: () -> Array[String]
+    end
+
+    def self.effective_outputs: (Spec spec, Array[SpecCommand] path) -> Array[SpecOutput]
+    def self.effective_select: (Spec spec, Array[SpecCommand] path) -> String?
+
+    class Spec
+      module Output
+        SpecOutput: singleton(SpecOutput)
+        Framing: singleton(Framing)
+        Selector: singleton(Selector)
+        def self.has_outputs: (Spec spec, Array[SpecCommand] path) -> bool
+        def self.effective_outputs: (Spec spec, Array[SpecCommand] path) -> Array[SpecOutput]
+        def self.effective_outputs_ref: (Spec spec, Array[SpecCommand] path) -> Array[SpecOutput]
+        def self.effective_select: (Spec spec, Array[SpecCommand] path) -> String?
+        def self.effective_select_ref: (Spec spec, Array[SpecCommand] path) -> String?
+      end
+    end
+  end
+end

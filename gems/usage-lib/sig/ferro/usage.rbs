@@ -20,9 +20,33 @@ module Ferro
       def self.spec_parse_str_with_path: (String text, String path) -> answer[Spec]
       def self.spec_parse_str_with_path_and_env: (String text, String path, Hash[String, String] env) -> answer[Spec]
       def self.spec_to_s: (Spec spec) -> String
-      def self.spec_debug: (Spec spec) -> String
       def self.spec_is_true: (bool value) -> bool
       def self.spec_is_false: (bool value) -> bool
+      def self.flag_env_names: (SpecFlag flag) -> Array[String]
+      def self.arg_env_names: (SpecArg arg) -> Array[String]
+      def self.flag_from_str: (String text) -> answer[SpecFlag]
+      def self.arg_from_str: (String text) -> answer[SpecArg]
+      def self.arg_from: (String text) -> SpecArg
+      def self.command_find_subcommand: (SpecCommand command, String name) -> SpecCommand?
+      def self.command_effect_of: (SpecCommand command, Array[SpecFlag] flags, Array[SpecArg] args) -> SpecCommandEffect?
+      def self.choices_matches: (SpecChoices choices, String value) -> bool
+      def self.choices_run_values: (SpecChoices choices, Hash[String, String]? env, bool resolved) -> answer[Array[String]]
+      def self.output_select_argv: (SpecOutput output, SpecCommand command) -> Selector?
+      def self.selector_argv: (Array[String] parts) -> Array[String]
+      def self.selector_debug: (Array[String] parts) -> String
+      def self.unknown_env_unknown: (SpecUnknownEnv unknown_env, Spec spec, Array[String] names) -> Array[String]
+      def self.declared_env_names: (Spec spec) -> Array[String]
+      def self.effective: (:exit_codes, Spec spec, Array[SpecCommand] path) -> Array[SpecExitCode]
+                        | (:outputs, Spec spec, Array[SpecCommand] path) -> Array[SpecOutput]
+                        | (:select, Spec spec, Array[SpecCommand] path) -> String?
+                        | (:has_outputs, Spec spec, Array[SpecCommand] path) -> bool
+      def self.spec_completer: (Spec spec, SpecCommand command, SpecArg arg) -> SpecComplete?
+      def self.spec_for_view: (Spec spec, String id) -> answer[Spec]
+      def self.spec_view_for_program: (Spec spec, String program) -> String?
+      def self.enum_call: (String name, String variant, Symbol call) -> (String | bool)
+      def self.enum_from_str: (String name, String text) -> answer[String]
+      def self.enum_default: (String name) -> String
+      def self.data_debug: (String name, Array[Object?] members) -> String
     end
   end
 end

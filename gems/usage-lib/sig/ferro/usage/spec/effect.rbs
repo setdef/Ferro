@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    class SpecCommandEffect
+      extend Model::FieldlessEnum
+      include Model::Variant
+      include Model::Ordered
+      Read: SpecCommandEffect
+      Write: SpecCommandEffect
+      Destructive: SpecCommandEffect
+      def self.from_str: (String text) -> SpecCommandEffect
+      def to_s: () -> String
+      def as_str: () -> String
+      def label: () -> String
+    end
+
+    class Spec
+      module Effect
+        SpecCommandEffect: singleton(SpecCommandEffect)
+      end
+    end
+  end
+end

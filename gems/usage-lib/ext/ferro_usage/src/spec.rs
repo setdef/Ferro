@@ -78,11 +78,6 @@ fn spec_to_s(ruby: &Ruby, spec: &RSpec) -> Result<String, Error> {
     on(ruby, || spec.0.to_string())
 }
 
-/// `Spec`'s derived `Debug` (`src/spec/mod.rs:48`).
-fn spec_debug(ruby: &Ruby, spec: &RSpec) -> Result<String, Error> {
-    on(ruby, || format!("{:?}", spec.0))
-}
-
 /// `usage::spec::is_true` and `is_false` (`src/spec/mod.rs:1709-1717`).
 fn spec_is_true(value: bool) -> bool {
     usage::spec::is_true(&value)
@@ -109,7 +104,6 @@ pub fn init(ruby: &Ruby, usage: RModule, native: RModule) -> Result<(), Error> {
         function!(spec_parse_str_with_path_and_env, 3),
     )?;
     native.define_singleton_method("spec_to_s", function!(spec_to_s, 1))?;
-    native.define_singleton_method("spec_debug", function!(spec_debug, 1))?;
     native.define_singleton_method("spec_is_true", function!(spec_is_true, 1))?;
     native.define_singleton_method("spec_is_false", function!(spec_is_false, 1))?;
     Ok(())

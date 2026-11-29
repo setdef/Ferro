@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    class SpecClause
+      include Model::Frozen
+      def name: () -> String
+      def separator: () -> String?
+      def flags: () -> Array[SpecFlag]
+      def args: () -> Array[SpecArg]
+      def help: () -> String?
+      def help_long: () -> String?
+      def usage: () -> String
+      def debug: () -> String
+    end
+
+    class Spec
+      module Clause
+        SpecClause: singleton(SpecClause)
+      end
+    end
+  end
+end

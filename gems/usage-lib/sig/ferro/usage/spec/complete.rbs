@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    class SpecComplete
+      include Model::Frozen
+      def name: () -> String
+      def run: () -> String?
+      def descriptions: () -> bool
+      def type_: () -> String?
+      def delegate: () -> String?
+      def debug: () -> String
+    end
+
+    class Spec
+      module Complete
+        SpecComplete: singleton(SpecComplete)
+      end
+    end
+  end
+end

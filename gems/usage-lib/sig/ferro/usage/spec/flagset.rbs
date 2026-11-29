@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    class SpecFlagSet
+      include Model::Frozen
+      def name: () -> String
+      def flags: () -> Array[SpecFlag]
+      def uses: () -> Array[Spec::Flagset::SpecUse]
+      def debug: () -> String
+    end
+
+    class Spec
+      module Flagset
+        SpecFlagSet: singleton(SpecFlagSet)
+        class SpecUse
+          include Model::Frozen
+          def names: () -> Array[String]
+          def at: () -> Integer
+          def debug: () -> String
+        end
+      end
+    end
+  end
+end

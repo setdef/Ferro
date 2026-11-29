@@ -104,22 +104,24 @@ module Ferro
         #
         #   error.token  # => "--jsn"
         #   error.reason # => "unknown flag"
-        #
-        # ---
-        #
-        # :attr_reader: token
-        # The word, as it was typed.
-        #
-        # :attr_reader: reason
-        # Why it was refused.
-        #
-        # :attr_reader: span
-        # Where the word is in #input, a Miette::SourceSpan.
-        #
-        # :attr_reader: input
-        # The command line the span points into.
         class InvalidFlag < UsageErr
           struct_fields token: :text, reason: :text, span: :span, input: :text
+
+          ##
+          # :attr_reader: token
+          # The word, as it was typed.
+
+          ##
+          # :attr_reader: reason
+          # Why it was refused.
+
+          ##
+          # :attr_reader: span
+          # Where the word is in #input, a Miette::SourceSpan.
+
+          ##
+          # :attr_reader: input
+          # The command line the span points into.
 
           # Creates the error from its fields, as Rust builds the variant, with
           # usage's message for them.
@@ -156,16 +158,16 @@ module Ferro
         # A required group had none of its members given. The message is
         # <tt>Missing one of the required flags in group GROUP:
         # MEMBERS</tt>.
-        #
-        # ---
-        #
-        # :attr_reader: group
-        # The group's name.
-        #
-        # :attr_reader: members
-        # Its members, as usage lists them in one String.
         class MissingGroup < UsageErr
           struct_fields group: :text, members: :text
+
+          ##
+          # :attr_reader: group
+          # The group's name.
+
+          ##
+          # :attr_reader: members
+          # Its members, as usage lists them in one String.
 
           # Creates the error from its fields, as Rust builds the variant, with
           # usage's message for them.
@@ -213,19 +215,20 @@ module Ferro
         end
 
         # One instance of a repeatable clause lacks a required argument.
-        #
-        # ---
-        #
-        # :attr_reader: clause
-        # The clause's name.
-        #
-        # :attr_reader: instance
-        # Which instance, an Integer.
-        #
-        # :attr_reader: arg
-        # The argument's name.
         class MissingClauseArg < UsageErr
           struct_fields clause: :text, instance: :int, arg: :text
+
+          ##
+          # :attr_reader: clause
+          # The clause's name.
+
+          ##
+          # :attr_reader: instance
+          # Which instance, an Integer.
+
+          ##
+          # :attr_reader: arg
+          # The argument's name.
 
           # Creates the error from its fields, as Rust builds the variant, with
           # usage's message for them.
@@ -389,19 +392,20 @@ module Ferro
         end
 
         # A variadic argument got fewer values than its +var_min+.
-        #
-        # ---
-        #
-        # :attr_reader: name
-        # The argument's name.
-        #
-        # :attr_reader: min
-        # The fewest values it takes.
-        #
-        # :attr_reader: got
-        # How many it got.
         class VarArgTooFew < UsageErr
           struct_fields name: :text, min: :int, got: :int
+
+          ##
+          # :attr_reader: name
+          # The argument's name.
+
+          ##
+          # :attr_reader: min
+          # The fewest values it takes.
+
+          ##
+          # :attr_reader: got
+          # How many it got.
 
           # Creates the error from its fields, as Rust builds the variant, with
           # usage's message for them.
@@ -411,19 +415,20 @@ module Ferro
         end
 
         # A variadic argument got more values than its +var_max+.
-        #
-        # ---
-        #
-        # :attr_reader: name
-        # The argument's name.
-        #
-        # :attr_reader: max
-        # The most values it takes.
-        #
-        # :attr_reader: got
-        # How many it got.
         class VarArgTooMany < UsageErr
           struct_fields name: :text, max: :int, got: :int
+
+          ##
+          # :attr_reader: name
+          # The argument's name.
+
+          ##
+          # :attr_reader: max
+          # The most values it takes.
+
+          ##
+          # :attr_reader: got
+          # How many it got.
 
           # Creates the error from its fields, as Rust builds the variant, with
           # usage's message for them.
@@ -433,19 +438,20 @@ module Ferro
         end
 
         # A variadic flag got fewer values than its +var_min+.
-        #
-        # ---
-        #
-        # :attr_reader: name
-        # The flag's name.
-        #
-        # :attr_reader: min
-        # The fewest values it takes.
-        #
-        # :attr_reader: got
-        # How many it got.
         class VarFlagTooFew < UsageErr
           struct_fields name: :text, min: :int, got: :int
+
+          ##
+          # :attr_reader: name
+          # The flag's name.
+
+          ##
+          # :attr_reader: min
+          # The fewest values it takes.
+
+          ##
+          # :attr_reader: got
+          # How many it got.
 
           # Creates the error from its fields, as Rust builds the variant, with
           # usage's message for them.
@@ -455,19 +461,20 @@ module Ferro
         end
 
         # A variadic flag got more values than its +var_max+.
-        #
-        # ---
-        #
-        # :attr_reader: name
-        # The flag's name.
-        #
-        # :attr_reader: max
-        # The most values it takes.
-        #
-        # :attr_reader: got
-        # How many it got.
         class VarFlagTooMany < UsageErr
           struct_fields name: :text, max: :int, got: :int
+
+          ##
+          # :attr_reader: name
+          # The flag's name.
+
+          ##
+          # :attr_reader: max
+          # The most values it takes.
+
+          ##
+          # :attr_reader: got
+          # How many it got.
 
           # Creates the error from its fields, as Rust builds the variant, with
           # usage's message for them.
@@ -514,19 +521,20 @@ module Ferro
 
         # A value its declaration refuses. The message is <tt>Invalid value
         # for NAME: VALUE: REASON</tt>.
-        #
-        # ---
-        #
-        # :attr_reader: name
-        # The flag's or argument's name.
-        #
-        # :attr_reader: value
-        # The value given.
-        #
-        # :attr_reader: reason
-        # Why it was refused.
         class InvalidValue < UsageErr
           struct_fields name: :text, value: :text, reason: :text
+
+          ##
+          # :attr_reader: name
+          # The flag's or argument's name.
+
+          ##
+          # :attr_reader: value
+          # The value given.
+
+          ##
+          # :attr_reader: reason
+          # Why it was refused.
 
           # Creates the error from its fields, as Rust builds the variant, with
           # usage's message for them.
@@ -561,16 +569,16 @@ module Ferro
 
         # Variables under the spec's +unknown_env+ prefix that nothing
         # declares, all at once.
-        #
-        # ---
-        #
-        # :attr_reader: prefix
-        # The prefix.
-        #
-        # :attr_reader: names
-        # The variables, an Array of Strings.
         class UnknownEnv < UsageErr
           struct_fields prefix: :text, names: :names
+
+          ##
+          # :attr_reader: prefix
+          # The prefix.
+
+          ##
+          # :attr_reader: names
+          # The variables, an Array of Strings.
 
           # Creates the error from its fields, as Rust builds the variant, with
           # usage's message for them.

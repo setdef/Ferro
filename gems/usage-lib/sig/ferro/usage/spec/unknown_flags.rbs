@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    class UnknownFlags
+      extend Model::FieldlessEnum
+      include Model::Variant
+      Value: UnknownFlags
+      Error: UnknownFlags
+      def self.default: () -> UnknownFlags
+      def self.from_str: (String text) -> UnknownFlags
+      def to_s: () -> String
+      def as_str: () -> String
+    end
+
+    class Spec
+      module UnknownFlags
+        UnknownFlags: singleton(UnknownFlags)
+      end
+    end
+  end
+end

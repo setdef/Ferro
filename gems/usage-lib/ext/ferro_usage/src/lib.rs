@@ -25,6 +25,7 @@
 
 mod failure;
 mod gvl;
+mod model;
 mod spec;
 
 use std::any::Any;
@@ -119,6 +120,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     let native = usage.define_module("Native")?;
     failure::init(ruby, native)?;
     spec::init(ruby, usage, native)?;
+    model::init(ruby, usage, native)?;
     Ok(())
 }
 

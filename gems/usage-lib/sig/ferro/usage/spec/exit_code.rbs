@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    class SpecExitCode
+      include Model::Frozen
+      def code: () -> Integer
+      def help: () -> String
+      def debug: () -> String
+    end
+
+    def self.effective_exit_codes: (Spec spec, Array[SpecCommand] path) -> Array[SpecExitCode]
+
+    class Spec
+      module ExitCode
+        SpecExitCode: singleton(SpecExitCode)
+        def self.effective_exit_codes: (Spec spec, Array[SpecCommand] path) -> Array[SpecExitCode]
+        def self.effective_exit_codes_ref: (Spec spec, Array[SpecCommand] path) -> Array[SpecExitCode]
+      end
+    end
+  end
+end

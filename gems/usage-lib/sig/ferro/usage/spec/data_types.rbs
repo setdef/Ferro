@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    class Spec
+      module DataTypes
+        class SpecDataTypes
+          extend Model::FieldlessEnum
+          include Model::Variant
+          Null: SpecDataTypes
+          String: SpecDataTypes
+          Integer: SpecDataTypes
+          Float: SpecDataTypes
+          Boolean: SpecDataTypes
+          def self.default: () -> SpecDataTypes
+          def self.from_str: (String text) -> SpecDataTypes
+          def to_s: () -> String
+        end
+      end
+    end
+  end
+end

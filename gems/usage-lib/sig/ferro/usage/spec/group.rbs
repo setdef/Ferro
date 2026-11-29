@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    class SpecGroup
+      include Model::Frozen
+      def name: () -> String
+      def members: () -> Array[String]
+      def required: () -> bool
+      def multiple: () -> bool
+      def debug: () -> String
+      def usage: () -> String
+      def to_s: () -> String
+    end
+
+    class Spec
+      module Group
+        SpecGroup: singleton(SpecGroup)
+      end
+    end
+  end
+end

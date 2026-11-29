@@ -1,0 +1,111 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+#++
+
+module Ferro
+  module Usage
+    # What the spec model's classes share (plan 025, decisions 3 and 6).
+    # Private to the gem.
+    module Model # :nodoc:
+      # The methods of a frozen class that holds one of usage's values: a
+      # copy of it cannot be told from it, so +dup+ and +clone+ answer the
+      # object itself.
+      module Frozen
+        # The object itself.
+        def dup
+          self
+        end
+
+        # The object itself; <tt>freeze: false</tt> raises +ArgumentError+,
+        # since the object cannot be unfrozen.
+        def clone(freeze: nil)
+          raise ArgumentError, "can't unfreeze #{self.class}" if freeze == false
+
+          self
+        end
+      end
+
+      # A fieldless enum of usage's: a class whose variants are its frozen
+      # constants, in Rust's order. The class extends this module and names
+      # its variants with #variants.
+      module FieldlessEnum
+        # The variants, in Rust's order.
+        def variants_in_order
+          @variants_in_order ||= [] #: Array[Object]
+        end
+
+        # Defines a frozen constant for each of +names+, in order.
+        private def variants(*names)
+          @variants_in_order = names.map do |name|
+            variant = allocate
+            variant.__send__(:hold, name)
+            const_set(name, variant)
+          end.freeze
+          private_class_method :new
+        end
+
+        # The variant usage's +Default+ gives.
+        private def native_default
+          const_get(Native.enum_default(Arguments.path_of(self)), false)
+        end
+
+        # The variant whose word usage's +FromStr+ reads in +text+, or
+        # Error::EnumParseError.
+        private def native_from_str(text)
+          const_get(Arguments.settle(Native.enum_from_str(Arguments.path_of(self), Arguments.string(text))), false)
+        end
+      end
+
+      # The instance methods of a fieldless enum's variants.
+      module Variant
+        include Frozen
+
+        # The variant's name, as Rust names it.
+        def name
+          @name.to_s
+        end
+
+        # usage's derived +Debug+ text for the variant: its name. +inspect+
+        # stays Ruby's.
+        def debug
+          native(:debug)
+        end
+
+        # Keeps +name+ and freezes the variant.
+        private def hold(name)
+          @name = name
+          freeze
+        end
+
+        # The text the native layer's +call+ gives for this variant.
+        private def native(call)
+          _ = Native.enum_call(Arguments.path_of(self.class), @name.to_s, call)
+        end
+
+        # The answer, +true+ or +false+, of the native layer's +call+.
+        private def native_bool(call)
+          _ = Native.enum_call(Arguments.path_of(self.class), @name.to_s, call)
+        end
+      end
+
+      # The order of an enum Rust derives +Ord+ for: its variants' order.
+      module Ordered
+        include Comparable
+
+        # Compares by the variants' order in Rust, as the derived +Ord+
+        # does; +nil+ for a value of another class.
+        def <=>(other)
+          return nil unless other.instance_of?(self.class)
+
+          order = (_ = self.class).variants_in_order
+          order.index(self) <=> order.index(other)
+        end
+      end
+    end
+
+    private_constant :Model
+  end
+end

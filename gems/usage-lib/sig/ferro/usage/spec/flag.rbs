@@ -1,0 +1,112 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    class SpecFlag
+      include Model::Frozen
+      def name: () -> String
+      def usage: () -> String
+      def help: () -> String?
+      def help_long: () -> String?
+      def help_md: () -> String?
+      def admonitions: () -> Array[SpecAdmonition]
+      def help_first_line: () -> String?
+      def short: () -> Array[String]
+      def hidden_short_aliases: () -> Array[String]
+      def long: () -> Array[String]
+      def hidden_aliases: () -> Array[String]
+      def required: () -> bool
+      def required_if: () -> Array[String]
+      def required_if_eq: () -> Array[SpecRequiredIfEq]
+      def required_if_eq_all: () -> Array[SpecRequiredIfEq]
+      def required_unless: () -> Array[String]
+      def required_unless_all: () -> Array[String]
+      def deprecated: () -> String?
+      def deprecated_warn_at: () -> String?
+      def deprecated_remove_at: () -> String?
+      def var: () -> bool
+      def var_min: () -> Integer?
+      def var_max: () -> Integer?
+      def hide: () -> bool
+      def hide_default_value: () -> bool
+      def hide_env: () -> bool
+      def hide_env_values: () -> bool
+      def hide_possible_values: () -> bool
+      def hide_short_help: () -> bool
+      def hide_long_help: () -> bool
+      def global: () -> bool
+      def count: () -> bool
+      def arg: () -> SpecArg?
+      def default: () -> Array[String]
+      def negate: () -> String?
+      def overrides: () -> Array[String]
+      def conflicts: () -> Array[String]
+      def requires: () -> Array[String]
+      def requires_if: () -> Array[SpecRequiresIf]
+      def default_if: () -> Array[SpecDefaultIf]
+      def exclusive: () -> bool
+      def require_equals: () -> bool
+      def value_optional: () -> bool
+      def bool_value: () -> bool
+      def default_missing: () -> String?
+      def effect: () -> SpecCommandEffect?
+      def env: () -> String?
+      def env_fallback: () -> Array[String]
+      def deprecated_env: () -> Array[String]
+      def help_heading: () -> String?
+      def surface: () -> String?
+      def available_if: () -> Array[String]
+      def display_order: () -> Integer?
+      def action: () -> SpecFlagAction
+      def builtin: () -> bool
+      def self.from_str: (String text) -> SpecFlag
+      def env_names: () -> Enumerator[String, Array[String]]
+      def allow_hyphen_values: () -> bool
+      def to_s: () -> String
+      def debug: () -> String
+      def ==: (Object other) -> bool
+      def eql?: (Object other) -> bool
+      def hash: () -> Integer
+    end
+
+    class SpecFlagAction
+      extend Model::FieldlessEnum
+      include Model::Variant
+      Set: SpecFlagAction
+      Help: SpecFlagAction
+      HelpShort: SpecFlagAction
+      HelpLong: SpecFlagAction
+      HelpAll: SpecFlagAction
+      Version: SpecFlagAction
+      def self.default: () -> SpecFlagAction
+      def as_str: () -> String
+    end
+
+    class SpecRequiresIf < Data
+      attr_reader value: String
+      attr_reader requires: String
+      def self.new: (String value, String requires) -> instance
+                  | (value: String, requires: String) -> instance
+      def debug: () -> String
+    end
+
+    class SpecDefaultIf < Data
+      attr_reader selector: String
+      attr_reader when: String?
+      attr_reader value: String
+      def self.new: (String selector, String? when, String value) -> instance
+                  | (selector: String, when: String?, value: String) -> instance
+      def debug: () -> String
+    end
+
+    class Spec
+      module Flag
+        SpecFlag: singleton(SpecFlag)
+        SpecFlagAction: singleton(SpecFlagAction)
+        SpecRequiresIf: singleton(SpecRequiresIf)
+        SpecDefaultIf: singleton(SpecDefaultIf)
+      end
+    end
+  end
+end

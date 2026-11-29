@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    class SpecChoices
+      include Model::Frozen
+      def choices: () -> Array[String]
+      def details: () -> Array[SpecChoice]
+      def ignore_case: () -> bool
+      def strict: () -> bool
+      def run: () -> String?
+      def debug: () -> String
+      def env: () -> nil
+      def values: () -> Array[String]
+      def matches: (String value) -> bool
+      def values_from_run: (Hash[String, String]? env) -> Array[String]
+      def resolved_values: (Hash[String, String]? env) -> Array[String]
+    end
+
+    class SpecChoice < Data
+      attr_reader value: String
+      attr_reader help: String?
+      attr_reader hide: bool
+      attr_reader aliases: Array[SpecChoiceAlias]
+      def self.new: (String value, String? help, bool hide, Array[SpecChoiceAlias] aliases) -> instance
+                  | (value: String, help: String?, hide: bool, aliases: Array[SpecChoiceAlias]) -> instance
+      def debug: () -> String
+    end
+
+    class SpecChoiceAlias < Data
+      attr_reader value: String
+      attr_reader hide: bool
+      def self.new: (String value, bool hide) -> instance
+                  | (value: String, hide: bool) -> instance
+      def debug: () -> String
+    end
+
+    class Spec
+      module Choices
+        SpecChoices: singleton(SpecChoices)
+        SpecChoice: singleton(SpecChoice)
+        SpecChoiceAlias: singleton(SpecChoiceAlias)
+      end
+    end
+  end
+end
