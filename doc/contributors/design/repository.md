@@ -160,9 +160,11 @@ theirs, which lists every crate the extension links for that platform
 (from `cargo metadata --filter-platform`, narrowed to what
 `cargo tree --edges normal` prints for the platform, less proc macros
 and build dependencies) with its license, authors, and repository, the copyright
-lines of its license files, and its NOTICE files, quoted from its
-package and never supplied: MIT, BSD, and Apache-2.0 ask that these
-travel with a binary. Each
+lines of its license files, its NOTICE files, and the license files it
+holds below its top level (a `third-party/` folder, or a file its
+NOTICE names, which carry the text of a license that code the crate
+derives from is taken under), quoted from its package and never
+supplied: MIT, BSD, and Apache-2.0 ask that these travel with a binary. Each
 platform builds its own, natively. Its
 platform names no darwin version and names glibc on Linux, and a gem
 built on a Ruby preview or on Ruby's master admits every prerelease of
