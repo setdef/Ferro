@@ -95,7 +95,7 @@ class TestFileDialog < Minitest::Test
       ["te\0xt", ["txt"]] => "NulError(2, [116, 101, 0, 120, 116])",
       ["text", ["t\0xt"]] => "NulError(3, [42, 46, 116, 0, 120, 116])",
     }.each do |(name, extensions), nul_error|
-      if PLATFORM == :linux
+      if PORTAL
         error = assert_raises(ArgumentError) { subject.add_filter(name, extensions) }
         assert_equal "called `Result::unwrap()` on an `Err` value: #{nul_error}", error.message
       else
@@ -103,7 +103,7 @@ class TestFileDialog < Minitest::Test
       end
     end
 
-    if PLATFORM == :linux
+    if PORTAL
       assert_equal DEFAULT, subject.debug
     else
       assert_includes subject.debug, 'Filter { name: "te\\0xt", extensions: ["txt"] }'
@@ -112,13 +112,51 @@ class TestFileDialog < Minitest::Test
 
   # The native layer refuses it too, so a call that bypasses the builder
   # cannot reach rfd.
-  def test_the_native_layer_refuses_a_nul_byte_in_a_filter_on_linux
-    skip_unless_platform(:linux)
+  def test_the_native_layer_refuses_a_nul_byte_in_a_filter_with_the_portal
+    skip_unless_portal
     native = Ferro::Rfd.const_get(:Native)
     settings = [[["te\0xt", ["txt"]]], nil, nil, nil, nil, nil, nil, nil]
 
     error = assert_raises(ArgumentError) { native.file_dialog_debug(settings) }
     assert_equal "called `Result::unwrap()` on an `Err` value: NulError(2, [116, 101, 0, 120, 116])", error.message
+  end
+
+  # rfd's GTK3 backend unwraps CString::new on the title
+  # (src/backend/gtk3/file_dialog/dialog_ffi.rs:26) on GTK's thread, where
+  # the panic aborts the process, so with GTK3 built set_title refuses a
+  # NUL byte with that panic's text, and so does the native layer. Every
+  # other backend takes the byte.
+  def test_a_nul_byte_in_a_title_is_refused_only_where_rfd_panics
+    text = "called `Result::unwrap()` on an `Err` value: NulError(2, [111, 112, 0, 101, 110])"
+    native = Ferro::Rfd.const_get(:Native)
+    settings = [[], nil, nil, "op\0en", nil, nil, nil, nil]
+
+    [dialog, Ferro::Rfd::AsyncFileDialog.new].each do |subject|
+      if GTK3
+        error = assert_raises(ArgumentError) { subject.set_title("op\0en") }
+        assert_equal text, error.message
+        assert_includes subject.debug, "title: None"
+      else
+        assert_includes subject.set_title("op\0en").debug, 'title: Some("op\\0en")'
+      end
+    end
+    if GTK3
+      assert_equal text, assert_raises(ArgumentError) { native.file_dialog_debug(settings) }.message
+    else
+      assert_includes native.file_dialog_debug(settings), 'title: Some("op\\0en")'
+    end
+  end
+
+  # Only the title reaches CString::new unwrapped under GTK3; it skips a
+  # filter, a file name, or a directory it cannot convert
+  # (dialog_ffi.rs:43-103), so those pass everywhere but the portal's
+  # filters.
+  def test_gtk3_takes_a_nul_byte_everywhere_but_the_title
+    skip "rfd's GTK3 backend only; this extension was built with #{FEATURES.inspect}" unless GTK3
+    configured = dialog.add_filter("te\0xt", ["t\0xt"]).set_file_name("a\0b").set_format_label("f\0")
+
+    assert_includes configured.debug, 'Filter { name: "te\\0xt", extensions: ["t\\0xt"] }'
+    assert_includes configured.debug, 'file_name: Some("a\\0b")'
   end
 
   # rfd clears the directory for an empty path (src/file_dialog.rs:68-76).

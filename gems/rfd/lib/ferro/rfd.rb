@@ -47,11 +47,14 @@ module Ferro
   # Future, for apps that must keep their event loop running while the
   # dialog is open.
   #
-  # On Linux, ferro-rfd builds rfd's XDG desktop portal backend, rfd's
-  # default, which needs no GTK to build and asks the desktop for its own
-  # dialog at run time, falling back to +zenity+. rfd's GTK backend and
-  # its Windows <tt>common-controls-v6</tt> feature are not built; the
-  # README says why.
+  # On Linux and the BSDs, ferro-rfd builds rfd's XDG desktop portal
+  # backend unless you choose another at install: rfd's default, which
+  # needs no GTK to build and asks the desktop for its own dialog at run
+  # time, falling back to +zenity+. Cargo's own flags choose rfd's GTK3 or
+  # GTK4 backend instead (<tt>gem install ferro-rfd --
+  # --no-default-features --features=gtk3</tt>), and FEATURES says which
+  # one this process loaded. rfd's Windows <tt>common-controls-v6</tt>
+  # feature is not built; the README says why.
   #
   # Each type rfd or raw-window-handle gives +Debug+ answers +debug+ with
   # that text, formatted by Rust; +inspect+ stays Ruby's. rfd's terminal
@@ -75,6 +78,24 @@ module Ferro
   module Rfd
     private_constant :PLATFORM, :Native
 
+    # The Cargo features this extension was compiled with, a frozen Array
+    # of Strings in the order of the gem's <tt>[features]</tt> table:
+    # <tt>["xdg-portal", "wayland"]</tt> for rfd's defaults, which
+    # <tt>gem install</tt> builds, <tt>["gtk3"]</tt> or <tt>["gtk4"]</tt>
+    # for a GTK backend chosen at install. One process loads one build of
+    # the gem, so the choice is the app's, made when it installs; a
+    # precompiled gem carries the defaults. Code that needs a backend
+    # checks this when it loads.
+    #
+    # Mirrors how a Rust program's <tt>Cargo.toml</tt> chooses rfd's
+    # features (rfd <tt>Cargo.toml</tt>, <tt>[features]</tt>;
+    # doc/contributors/design/cargo-features.md).
+    #
+    # === Example
+    #
+    #   Ferro::Rfd::FEATURES.include?("gtk3") # => false, unless installed with gtk3
+    FEATURES = Native.features.map(&:-@).freeze
+
     # +value+ if it is a String (or converts to one implicitly), frozen;
     # otherwise raises +TypeError+ in Ruby's words. rfd's
     # <tt>impl Into<String></tt> arguments take Strings.
@@ -85,6 +106,20 @@ module Ferro
       -string
     end
     private_class_method :string
+
+    # +value+ as #string gives it, for text rfd's GTK3 backend converts to
+    # a C string: a title, a description, or a button's label. With that
+    # backend built, a NUL byte raises +ArgumentError+ with the text of
+    # the panic rfd would raise inside a GLib callback, where it aborts the
+    # process (rfd <tt>src/backend/gtk3/file_dialog/dialog_ffi.rs:26</tt>,
+    # <tt>message_dialog.rs:44-82</tt>), which the native layer gives.
+    # Elsewhere rfd takes it.
+    def self.text(value) # :nodoc:
+      text = string(value)
+      Native.check_text(text)
+      text
+    end
+    private_class_method :text
 
     # +value+ if it is +true+ or +false+; otherwise raises +TypeError+, as
     # Rust's type checker refuses anything but a +bool+ where rfd takes

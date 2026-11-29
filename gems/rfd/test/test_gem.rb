@@ -22,15 +22,40 @@ class TestGem < Minitest::Test
     assert_equal locked_rfd, SPEC.metadata.fetch("rfd_version")
   end
 
-  # rfd's defaults (xdg-portal and wayland) and file-handle-inner; plan
-  # 002, decision 7 says why gtk3 and common-controls-v6 are not built.
-  def test_the_manifest_pins_that_rfd_with_its_features
+  # rfd's defaults are the gem's, and its backends are the gem's features,
+  # each forwarding to rfd's, so an installer chooses one with Cargo's
+  # flags; file-handle-inner is built in, on the dependency line, where
+  # --no-default-features cannot remove it (plan 021, decision 3).
+  def test_the_manifest_pins_that_rfd_and_forwards_its_backends
     manifest = File.read(File.join(ROOT, "ext/ferro_rfd/Cargo.toml"))
     rfd = manifest[/^rfd = .*$/]
+    table = manifest[/^\[features\]\n(.*?)\n\n/m, 1].lines(chomp: true)
 
     assert_includes rfd, %(version = "=#{locked_rfd}")
-    assert_includes rfd, %(features = ["file-handle-inner"])
-    refute_includes rfd, "default-features"
+    assert_includes rfd, %(default-features = false, features = ["file-handle-inner"])
+    assert_equal [
+      'default = ["xdg-portal", "wayland"]',
+      'xdg-portal = ["rfd/xdg-portal"]',
+      'wayland = ["rfd/wayland"]',
+      'gtk3 = ["rfd/gtk3"]',
+      'gtk4 = ["rfd/gtk4"]',
+    ], table
+  end
+
+  # The build reports what the repository's compile chose: rfd's defaults
+  # (the portal, and Wayland for it) unless FERRO_OPTIONS names one of the
+  # gem's option sets (tasks/ferro_gems.rb), so a build fails here when
+  # its options leak into the default, or never reach Cargo.
+  def test_the_build_reports_the_features_it_was_compiled_with
+    set = ENV.fetch("FERRO_OPTIONS", "").split(",").map(&:strip).find { |each| each.start_with?("rfd:") }
+    expected = { nil => %w[xdg-portal wayland], "rfd:gtk3" => %w[gtk3], "rfd:gtk4" => %w[gtk4] }.fetch(set)
+
+    assert_equal expected, Ferro::Rfd::FEATURES
+  end
+
+  def test_features_are_frozen_strings
+    assert_predicate Ferro::Rfd::FEATURES, :frozen?
+    assert(Ferro::Rfd::FEATURES.all? { |name| name.is_a?(String) && name.frozen? })
   end
 
   def test_the_readme_names_that_rfd

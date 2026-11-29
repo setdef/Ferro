@@ -19,9 +19,32 @@ pub const NAME: &str = if cfg!(target_os = "macos") {
     "linux"
 };
 
-/// Whether rfd's XDG desktop portal backend serves this platform: Linux
-/// and the BSDs, as `NAME` has it (rfd `src/backend.rs:8-22`).
-pub const PORTAL: bool = cfg!(not(any(target_os = "macos", windows)));
+/// Whether rfd's XDG desktop portal backend serves this build: Linux and
+/// the BSDs, as `NAME` has it, unless the extension was built with a GTK
+/// backend instead (rfd `src/backend.rs:8-22`).
+pub const PORTAL: bool = cfg!(all(
+    not(any(target_os = "macos", windows)),
+    not(feature = "gtk3"),
+    not(feature = "gtk4")
+));
+
+/// Whether rfd's GTK3 backend serves this build: Linux and the BSDs, built
+/// with `gtk3` (rfd `src/backend.rs:11-12`).
+pub const GTK3: bool = cfg!(all(
+    not(any(target_os = "macos", windows)),
+    feature = "gtk3"
+));
+
+/// The features of the gem's `[features]` table (`Cargo.toml`), each with
+/// whether this extension was built with it, for `Ferro::Rfd::FEATURES`
+/// (`doc/contributors/design/cargo-features.md`, "The extension says how
+/// it was built"). A test checks the names against the table.
+pub const FEATURES: [(&str, bool); 4] = [
+    ("xdg-portal", cfg!(feature = "xdg-portal")),
+    ("wayland", cfg!(feature = "wayland")),
+    ("gtk3", cfg!(feature = "gtk3")),
+    ("gtk4", cfg!(feature = "gtk4")),
+];
 
 /// Whether making a future can block. On macOS it can run a whole modal,
 /// or wait for the main thread (rfd `src/backend/macos/modal_future.rs:79-119`).
@@ -415,5 +438,23 @@ mod tests {
             panics.1.err().map(|panic| panic.0),
             Some(super::FALLBACK_OFF_MAIN.to_owned())
         );
+    }
+
+    /// `FEATURES` names exactly the features of the `[features]` table in
+    /// the crate's `Cargo.toml`, `default` aside, so a feature added there
+    /// cannot be missing from `Ferro::Rfd::FEATURES`.
+    #[test]
+    fn features_name_the_cargo_feature_table() {
+        let manifest = include_str!("../Cargo.toml");
+        let table: Vec<&str> = manifest
+            .lines()
+            .skip_while(|line| line.trim() != "[features]")
+            .skip(1)
+            .take_while(|line| !line.starts_with('['))
+            .filter_map(|line| line.split_once('=').map(|(name, _)| name.trim()))
+            .filter(|name| !name.starts_with('#') && *name != "default")
+            .collect();
+        let names: Vec<&str> = super::FEATURES.iter().map(|(name, _)| *name).collect();
+        assert_eq!(names, table);
     }
 }

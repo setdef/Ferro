@@ -126,7 +126,11 @@ module Ferro
         self
       end
 
-      # Titles the dialog +text+. Returns the dialog.
+      # Titles the dialog +text+. Returns the dialog. With rfd's GTK3
+      # backend built (FEATURES), a NUL byte raises +ArgumentError+ with the
+      # text rfd would panic with on GTK's thread, where its panic would
+      # abort the process (<tt>src/backend/gtk3/message_dialog.rs:79-80</tt>),
+      # as #set_description and a custom label in #set_buttons do.
       #
       # Mirrors rfd's <tt>MessageDialog::set_title</tt>
       # (<tt>src/message_dialog.rs:42-46</tt>).
@@ -136,11 +140,13 @@ module Ferro
       #   Ferro::Rfd::MessageDialog.new.set_title("Unsaved changes")
       def set_title(text)
         live!
-        @title = Rfd.__send__(:string, text)
+        @title = Rfd.__send__(:text, text)
         self
       end
 
-      # Sets the message itself, +text+. Returns the dialog.
+      # Sets the message itself, +text+. Returns the dialog. With rfd's
+      # GTK3 backend built, a NUL byte raises +ArgumentError+, as in
+      # #set_title.
       #
       # Mirrors rfd's <tt>MessageDialog::set_description</tt>
       # (<tt>src/message_dialog.rs:48-54</tt>).
@@ -150,7 +156,7 @@ module Ferro
       #   Ferro::Rfd::MessageDialog.new.set_description("Save before closing?")
       def set_description(text)
         live!
-        @description = Rfd.__send__(:string, text)
+        @description = Rfd.__send__(:text, text)
         self
       end
 
@@ -161,7 +167,9 @@ module Ferro
       # - MessageButtons::OkCancel shows OK and Cancel.
       # - MessageButtons::YesNo shows Yes and No.
       # - MessageButtons::YesNoCancel shows Yes, No, and Cancel.
-      # - The Custom classes show labels of your own.
+      # - The Custom classes show labels of your own. With rfd's GTK3
+      #   backend built, a label with a NUL byte raises +ArgumentError+, as
+      #   in #set_title.
       #
       # Mirrors rfd's <tt>MessageDialog::set_buttons</tt>
       # (<tt>src/message_dialog.rs:56-65</tt>).
@@ -171,7 +179,7 @@ module Ferro
       #   Ferro::Rfd::MessageDialog.new.set_buttons(Ferro::Rfd::MessageButtons::YesNoCancel)
       def set_buttons(btn)
         live!
-        MessageButtons.__send__(:variant, btn)
+        MessageButtons.__send__(:variant, btn).drop(1).each { |label| Native.check_text(label) }
         @buttons = btn
         self
       end

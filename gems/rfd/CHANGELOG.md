@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `FileDialog#set_show_hidden_files` and `#set_format_label`, and their `AsyncFileDialog` twins, from rfd 0.18.0.
+- rfd's GTK3 and GTK4 backends, chosen at install with Cargo's flags in place of the XDG portal: `gem install ferro-rfd -- --no-default-features --features=gtk3` (or `gtk4`), or Bundler's `build.ferro-rfd` setting. `--features` without a list fails the install with a message saying how to write it.
+- `Ferro::Rfd::FEATURES`, the Cargo features the extension was built with: `["xdg-portal", "wayland"]` by default.
+- With the GTK3 backend, a NUL byte in a title, a description, or a custom button label raises `ArgumentError` with the text of rfd's panic, which would abort the process on GTK's thread.
 
 ### Changed
 

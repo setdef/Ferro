@@ -189,7 +189,12 @@ module Ferro
       # Titles the dialog +title+. Returns the dialog.
       #
       # Supported on Windows, Linux, and macOS (where it shows as the
-      # panel's message).
+      # panel's message). With rfd's GTK3 backend built (FEATURES), a NUL
+      # byte raises +ArgumentError+ with the text rfd would panic with on
+      # GTK's thread, where its panic would abort the process
+      # (<tt>src/backend/gtk3/file_dialog/dialog_ffi.rs:26</tt>). GTK4
+      # ends the title at the NUL byte instead, and the other backends pass
+      # it on.
       #
       # Mirrors rfd's <tt>FileDialog::set_title</tt>
       # (<tt>src/file_dialog.rs:87-94</tt>).
@@ -199,7 +204,7 @@ module Ferro
       #   Ferro::Rfd::FileDialog.new.set_title("Choose a backup").pick_file
       def set_title(title)
         live!
-        @title = Rfd.__send__(:string, title)
+        @title = Rfd.__send__(:text, title)
         self
       end
 

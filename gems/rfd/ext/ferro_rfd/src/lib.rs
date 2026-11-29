@@ -112,6 +112,17 @@ pub(crate) fn path_to_ruby(ruby: &Ruby, path: &std::path::Path) -> RString {
     ruby.str_new(&path.to_string_lossy())
 }
 
+/// `Native.features`: the features of the gem's `[features]` table this
+/// extension was built with, in the table's order, which Ruby freezes as
+/// `Ferro::Rfd::FEATURES`.
+fn features() -> Vec<&'static str> {
+    platform::FEATURES
+        .iter()
+        .filter(|(_, built)| *built)
+        .map(|(name, _)| *name)
+        .collect()
+}
+
 #[magnus::init]
 fn init(ruby: &Ruby) -> Result<(), Error> {
     // SAFETY: Ruby asks a Ractor-safe extension to share no unshareable
@@ -176,6 +187,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         function!(dialogs::message_dialog_result_debug, 1),
     )?;
     native.define_singleton_method("check_filter", function!(dialogs::check_filter, 2))?;
+    native.define_singleton_method("check_text", function!(dialogs::check_text, 1))?;
+    native.define_singleton_method("features", function!(features, 0))?;
     native.define_singleton_method("check_parent", function!(handles::check_parent, 1))?;
     native.define_singleton_method("window_handle_debug", function!(handles::window_debug, 1))?;
     native.define_singleton_method("display_handle_debug", function!(handles::display_debug, 1))?;

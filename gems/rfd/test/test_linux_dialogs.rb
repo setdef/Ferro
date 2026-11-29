@@ -31,7 +31,7 @@ class TestLinuxDialogs < Minitest::Test
   SH
 
   def setup
-    skip_unless_platform(:linux)
+    skip_unless_portal
     @dir = Dir.mktmpdir("ferro-rfd")
     @bin = File.join(@dir, "bin")
     Dir.mkdir(@bin)

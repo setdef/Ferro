@@ -13,7 +13,7 @@
 use std::ffi::CString;
 use std::path::PathBuf;
 
-use magnus::{prelude::*, Error, RArray, Ruby, Symbol, Value};
+use magnus::{prelude::*, Error, RArray, RString, Ruby, Symbol, Value};
 use rfd::{
     AsyncFileDialog, AsyncMessageDialog, FileDialog, MessageButtons, MessageDialog,
     MessageDialogResult, MessageLevel,
@@ -104,6 +104,38 @@ pub fn check_filter(ruby: &Ruby, name: String, extensions: Vec<String>) -> Resul
     refuse_filter(ruby, &(name, extensions))
 }
 
+/// The text rfd's GTK3 backend panics with for `text`, if it panics: it
+/// unwraps `CString::new` on a file dialog's title
+/// (rfd `src/backend/gtk3/file_dialog/dialog_ffi.rs:26`) and on a message's
+/// custom labels, title, and description (`message_dialog.rs:44-82`).
+/// It does so on GTK's thread, inside a `GLib` callback, an `extern "C"`
+/// frame, so the panic aborts the process rather than unwinding, and only
+/// a refusal beforehand keeps Ruby alive (plan 021, decision 4).
+fn text_panic(text: &[u8]) -> Option<String> {
+    CString::new(text)
+        .err()
+        .map(|error| format!("called `Result::unwrap()` on an `Err` value: {error:?}"))
+}
+
+/// The `ArgumentError` for a text rfd would panic on here, if any. Only the
+/// GTK3 backend panics; the portal passes text to zenity as arguments, and
+/// GTK4's glib checks for a NUL byte only with debug assertions on (glib
+/// 0.22.11 `src/gstring.rs:1950-1955`), which a release build lacks.
+fn refuse_text(ruby: &Ruby, text: &[u8]) -> Result<(), Error> {
+    if !platform::GTK3 {
+        return Ok(());
+    }
+    text_panic(text).map_or(Ok(()), |message| {
+        Err(Error::new(ruby.exception_arg_error(), message))
+    })
+}
+
+/// `Native.check_text`: refuses a title, description, or label rfd would
+/// panic on, when its setter is called rather than when the dialog runs.
+pub fn check_text(ruby: &Ruby, text: RString) -> Result<(), Error> {
+    refuse_text(ruby, &text.to_bytes())
+}
+
 fn file_settings(ruby: &Ruby, args: FileArgs) -> Result<FileSettings, Error> {
     let (
         filters,
@@ -117,6 +149,9 @@ fn file_settings(ruby: &Ruby, args: FileArgs) -> Result<FileSettings, Error> {
     ) = args;
     for filter in &filters {
         refuse_filter(ruby, filter)?;
+    }
+    if let Some(title) = &title {
+        refuse_text(ruby, title.as_bytes())?;
     }
     Ok(FileSettings {
         filters,
@@ -450,13 +485,36 @@ fn buttons(ruby: &Ruby, tuple: RArray) -> Result<MessageButtons, Error> {
     }
 }
 
+/// A custom set's labels, in the order rfd's GTK3 backend converts them
+/// (`backend/gtk3/message_dialog.rs:44-75`); none for a standard set.
+fn labels(buttons: &MessageButtons) -> Vec<&str> {
+    match buttons {
+        MessageButtons::OkCustom(ok) => vec![ok.as_str()],
+        MessageButtons::OkCancelCustom(ok, cancel) => vec![ok.as_str(), cancel.as_str()],
+        MessageButtons::YesNoCancelCustom(yes, no, cancel) => {
+            vec![yes.as_str(), no.as_str(), cancel.as_str()]
+        }
+        _ => vec![],
+    }
+}
+
 fn message_settings(ruby: &Ruby, args: MessageArgs) -> Result<MessageSettings, Error> {
     let (level_name, title, description, buttons_tuple, parent) = args;
+    let buttons = buttons(ruby, buttons_tuple)?;
+    // In the order rfd's GTK3 backend converts them, so a refusal names
+    // the text its first panic would (`backend/gtk3/message_dialog.rs:35-82`).
+    for text in labels(&buttons).into_iter().chain(
+        [title.as_deref(), description.as_deref()]
+            .into_iter()
+            .flatten(),
+    ) {
+        refuse_text(ruby, text.as_bytes())?;
+    }
     Ok(MessageSettings {
         level: level(ruby, level_name)?,
         title,
         description,
-        buttons: buttons(ruby, buttons_tuple)?,
+        buttons,
         parent: parent.map(|pair| handles::parent(ruby, pair)).transpose()?,
     })
 }
@@ -615,7 +673,7 @@ pub fn async_message_dialog(ruby: &Ruby, args: MessageArgs) -> Result<Future, Er
 
 #[cfg(test)]
 mod tests {
-    use super::{async_message_launch, attaches, filter_panic};
+    use super::{async_message_launch, attaches, filter_panic, labels, text_panic};
     use crate::handles::{ParentSpec, WindowSpec};
     use std::ffi::CString;
 
@@ -678,10 +736,48 @@ mod tests {
         assert_eq!(filter_panic("Text", &strings(&["*", ""])), None);
     }
 
+    /// What `text_panic` predicts is what GTK3's `CString::new(...).unwrap()`
+    /// panics with. rfd's own panic there aborts the process, inside a `GLib`
+    /// callback, so no test can drive it; this drives the same unwrap.
+    #[test]
+    fn a_text_panic_is_unwraps_own_text() {
+        let unwrapped = |text: &'static str| {
+            crate::capture(move || CString::new(text.as_bytes()).unwrap())
+                .err()
+                .map(|panic| panic.0)
+        };
+
+        assert_eq!(text_panic(b"Open"), None);
+        assert_eq!(text_panic(b"Op\0en"), unwrapped("Op\0en"));
+        assert_eq!(
+            text_panic(b"a\0"),
+            Some("called `Result::unwrap()` on an `Err` value: NulError(1, [97, 0])".to_owned())
+        );
+    }
+
+    /// A custom set's labels come in the order GTK3 converts them, and a
+    /// standard set has none.
+    #[test]
+    fn labels_follow_gtk3s_order() {
+        use rfd::MessageButtons;
+        let yes_no_cancel = MessageButtons::YesNoCancelCustom("y".into(), "n".into(), "c".into());
+        assert_eq!(labels(&yes_no_cancel), ["y", "n", "c"]);
+        assert_eq!(
+            labels(&MessageButtons::OkCancelCustom("o".into(), "c".into())),
+            ["o", "c"]
+        );
+        assert_eq!(labels(&MessageButtons::OkCustom("o".into())), ["o"]);
+        assert_eq!(labels(&MessageButtons::YesNoCancel), [] as [&str; 0]);
+    }
+
     /// rfd's portal backend panics with exactly the predicted text, before
     /// it asks the portal for anything (rfd
     /// `src/backend/xdg_desktop_portal.rs:47-65`, `:80-92`).
-    #[cfg(not(any(target_os = "macos", windows)))]
+    #[cfg(all(
+        not(any(target_os = "macos", windows)),
+        not(feature = "gtk3"),
+        not(feature = "gtk4")
+    ))]
     #[test]
     fn rfds_portal_backend_panics_on_a_nul_byte_as_predicted() {
         for (name, extension) in [("Te\0xt", "txt"), ("Text", "m\0d")] {

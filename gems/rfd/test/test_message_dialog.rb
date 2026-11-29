@@ -89,6 +89,34 @@ class TestMessageDialog < Minitest::Test
     end
   end
 
+  # rfd's GTK3 backend unwraps CString::new on each custom label, then the
+  # title, then the description (src/backend/gtk3/message_dialog.rs:44-82),
+  # on GTK's thread, where the panic aborts the process. With GTK3 built
+  # each setter refuses a NUL byte with that panic's text, and the native
+  # layer refuses in rfd's order; every other backend takes the byte.
+  def test_a_nul_byte_in_a_message_is_refused_only_where_rfd_panics
+    text = "called `Result::unwrap()` on an `Err` value: NulError(1, [97, 0, 98])"
+    labels = Ferro::Rfd::MessageButtons::OkCancelCustom.new("ok", "a\0b")
+    [Ferro::Rfd::MessageDialog.new, Ferro::Rfd::AsyncMessageDialog.new].each do |subject|
+      calls = [-> { subject.set_title("a\0b") }, -> { subject.set_description("a\0b") }, -> { subject.set_buttons(labels) }]
+      calls.each do |call|
+        if GTK3
+          assert_equal text, assert_raises(ArgumentError) { call.call }.message
+        else
+          assert_same subject, call.call
+        end
+      end
+    end
+    return unless GTK3
+
+    native = Ferro::Rfd.const_get(:Native)
+    settings = [:Info, "t\0", "d\0d", [:OkCustom, "\0"], nil]
+    error = assert_raises(ArgumentError) { native.message_dialog_debug(settings) }
+    assert_equal "called `Result::unwrap()` on an `Err` value: NulError(0, [0])", error.message
+    error = assert_raises(ArgumentError) { native.message_dialog_debug([:Info, "t\0", "d\0d", [:Ok], nil]) }
+    assert_equal "called `Result::unwrap()` on an `Err` value: NulError(1, [116, 0])", error.message
+  end
+
   # Rust's type checker would refuse anything else.
   def test_a_level_or_buttons_of_the_wrong_type_raise_type_error
     error = assert_raises(TypeError) { Ferro::Rfd::MessageDialog.new.set_level(:Error) }

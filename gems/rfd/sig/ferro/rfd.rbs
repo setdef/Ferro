@@ -4,6 +4,7 @@
 module Ferro
   module Rfd
     VERSION: String
+    FEATURES: Array[String]
 
     type window_handle = BasicObject
     type display_handle = BasicObject
@@ -37,6 +38,7 @@ module Ferro
 
     private def self.string: (Object value) -> String
     private def self.bool: (Object value) -> bool
+    private def self.text: (Object value) -> String
     private def self.bytes: (Object value) -> String
     private def self.filter: (Object name, Object extensions) -> native_filter
     HANDLE_KINDS: Array[String]
@@ -64,6 +66,8 @@ module Ferro
       def self.message_buttons_debug: (Array[Symbol | String] buttons) -> String
       def self.message_dialog_result_debug: (native_result result) -> String
       def self.check_filter: (String name, Array[String] extensions) -> nil
+      def self.check_text: (String text) -> nil
+      def self.features: () -> Array[String]
       def self.check_parent: (native_parent pair) -> nil
       def self.window_handle_debug: (native_window handle) -> String
       def self.display_handle_debug: (native_display handle) -> String

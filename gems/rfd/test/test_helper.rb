@@ -22,16 +22,34 @@ module RfdSuite
   # The gem's lib directory, for child processes.
   LIB = File.expand_path("../lib", __dir__)
 
+  # The Cargo features the extension was built with (plan 021, decision 3).
+  FEATURES = Ferro::Rfd::FEATURES
+
+  # Whether rfd's XDG desktop portal backend serves this build: Linux, with
+  # neither GTK backend chosen at install (rfd src/backend.rs:8-22).
+  PORTAL = PLATFORM == :linux && !FEATURES.intersect?(%w[gtk3 gtk4])
+
+  # Whether rfd's GTK3 backend serves this build.
+  GTK3 = PLATFORM == :linux && FEATURES.include?("gtk3")
+
   private def skip_unless_platform(platform)
     skip "#{platform} only; this extension was built for #{PLATFORM}" unless PLATFORM == platform
+  end
+
+  private def skip_unless_portal
+    skip "rfd's XDG portal backend only; this extension was built with #{FEATURES.inspect}" unless PORTAL
   end
 
   # Runs the block where a terminal method the gem failed to refuse still
   # opens no dialog: on macOS on a Ruby thread with no running app, where
   # rfd's own refusal fires first; elsewhere here, for async terminal
   # methods only, which start nothing until their Future is polled.
-  # Returns the block's value; a failed assertion inside fails the test.
+  # rfd's GTK backends start a dialog as its future is made
+  # (src/backend/gtk3/gtk_future.rs:54-65, src/backend/gtk4.rs:61-72), so
+  # with either built the test skips. Returns the block's value; a failed
+  # assertion inside fails the test.
   private def where_no_dialog_opens(&block)
+    skip "rfd's GTK backends open an async dialog as its future is made" if PLATFORM == :linux && !PORTAL
     (PLATFORM == :macos) ? Thread.new(&block).value : block.call
   end
 

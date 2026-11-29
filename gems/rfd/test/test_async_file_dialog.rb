@@ -79,7 +79,7 @@ class TestAsyncFileDialog < Minitest::Test
   end
 
   def test_a_nul_byte_in_a_filter_is_refused_where_rfd_panics
-    skip_unless_platform(:linux)
+    skip_unless_portal
     assert_raises(ArgumentError) { dialog.add_filter("te\0xt", ["txt"]) }
   end
 
