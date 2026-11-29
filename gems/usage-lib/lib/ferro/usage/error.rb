@@ -19,7 +19,11 @@ module Ferro
     # A panic inside usage would otherwise end the Ruby process, since a
     # Rust panic reaches Ruby as its uncatchable +fatal+. The gem catches
     # every one and raises this class instead, with the message
-    # <tt>usage panicked: ...</tt>.
+    # <tt>usage panicked: ...</tt>. One input is known to panic: a +mount+
+    # whose +run+ is not valid shell words, reached with a global flag,
+    # panics in usage's <tt>shell_words::split(..).expect(..)</tt>
+    # (<tt>src/spec/cmd.rs:1168-1169</tt> in usage-lib 7.4.1), and raises
+    # this class.
     #
     # Rust's module <tt>usage::error</tt> and this class have one Ruby
     # name, so the class holds the module's items: Error::UsageErr and
