@@ -15,22 +15,29 @@ class TestPlatform < Minitest::Test
 
   NotifyRust = Ferro::NotifyRust
 
+  # Whether this is macOS built with preview-macos-un, whose API differs
+  # from macOS's default (src/lib.rs:183-204).
+  UN = PLATFORM == :macos && NotifyRust::FEATURES.include?("preview-macos-un")
+
   def test_linux_items_exist_only_on_linux
     linux = PLATFORM == :linux
     notification = NotifyRust::Notification.new
 
-    %i[hint hints image_data image show_async show_async_at_bus].each do |name|
+    %i[hint hints image_data image show_async_at_bus].each do |name|
       assert_equal linux, notification.respond_to?(name), name
     end
+    assert_equal linux || UN, notification.respond_to?(:show_async)
     %i[get_capabilities get_server_information handle_action dbus_stack].each do |name|
       assert_equal linux, NotifyRust.respond_to?(name), name
     end
-    %i[Image DbusStack Future Version SPEC_VERSION].each do |name|
+    %i[Image DbusStack Version SPEC_VERSION].each do |name|
       assert_equal linux, NotifyRust.const_defined?(name, false), name
     end
+    assert_equal linux || UN, NotifyRust.const_defined?(:Future, false)
     assert_equal linux, NotifyRust::Hint.const_defined?(:ImageData, false)
-    %i[close close_async update wait_for_action_async].each do |name|
-      assert_equal linux, NotifyRust::NotificationHandle.method_defined?(name), name
+    assert_equal linux, NotifyRust::NotificationHandle.method_defined?(:wait_for_action_async)
+    %i[close close_async update].each do |name|
+      assert_equal linux || UN, NotifyRust::NotificationHandle.method_defined?(name), name
     end
   end
 
@@ -44,7 +51,7 @@ class TestPlatform < Minitest::Test
     case PLATFORM
     when :linux then assert_equal [NotifyRust::NotificationHandle, 0], [owner.owner, owner.arity]
     when :windows then assert_equal [NotifyRust::Builder, 1], [owner.owner, owner.arity]
-    else refute owner
+    else UN ? assert_equal([NotifyRust::NotificationHandle, 0], [owner.owner, owner.arity]) : refute(owner)
     end
   end
 
@@ -57,15 +64,44 @@ class TestPlatform < Minitest::Test
     %i[set_application get_bundle_identifier_or_default].each do |name|
       assert_equal macos, NotifyRust.respond_to?(name), name
     end
-    # notify-rust exports NsNotificationExt, and mac-notification-sys's
-    # three error types, only on macOS (src/lib.rs:197-198, src/error.rs:9-10).
-    %i[NsNotificationExt MacOsError ApplicationError NotificationError].each do |name|
+    # notify-rust exports NsNotificationExt and an error type it names
+    # MacOsError only on macOS, mac-notification-sys's two others only
+    # without preview-macos-un (src/lib.rs:197-198, src/error.rs:9-13).
+    %i[NsNotificationExt MacOsError].each do |name|
       assert_equal macos, NotifyRust.const_defined?(name, false), name
     end
-    # The macOS handle does not dereference to its notification.
-    %i[reply close_button actions_label].each do |name|
-      refute NotifyRust::NotificationHandle.method_defined?(name), name
+    %i[ApplicationError NotificationError].each do |name|
+      assert_equal macos && !UN, NotifyRust.const_defined?(name, false), name
     end
+    # The default macOS handle does not dereference to its notification;
+    # UNUserNotificationCenter's does (src/macos/unusernotifications.rs:211-223).
+    %i[reply close_button actions_label schedule schedule_raw].each do |name|
+      assert_equal UN, NotifyRust::NotificationHandle.method_defined?(name), name
+    end
+  end
+
+  # What only preview-macos-un compiles exists only in a build with it
+  # (src/lib.rs:183-204, src/macos/mod.rs:23-41).
+  def test_user_notifications_items_exist_only_with_preview_macos_un
+    expected = UN ? %w[preview-macos-un] : []
+
+    assert_equal expected, NotifyRust::FEATURES
+    assert_predicate NotifyRust::FEATURES, :frozen?
+    %i[InterruptionLevel AuthorizationStatus NotificationSettingStatus NotificationSettings].each do |name|
+      assert_equal UN, NotifyRust.const_defined?(name, false), name
+    end
+    %i[
+      check_bundle
+      request_auth
+      request_auth_blocking
+      get_notification_settings
+      get_notification_settings_blocking
+].each do |name|
+      assert_equal UN, NotifyRust.respond_to?(name), name
+    end
+    assert_equal UN, NotifyRust::Notification.method_defined?(:interruption_level)
+    assert_equal UN, NotifyRust::NotificationHandle.method_defined?(:update_async)
+    assert_equal UN, NotifyRust::Error.const_defined?(:MacUserNotifications, false)
   end
 
   # notify-rust hides at_bus (src/notification.rs:141-142), so it is
@@ -90,8 +126,8 @@ class TestPlatform < Minitest::Test
   end
 
   def test_urgency_exists_where_notify_rust_has_it
-    assert_equal PLATFORM != :macos, NotifyRust::Notification.method_defined?(:urgency)
-    assert_equal PLATFORM != :macos, NotifyRust::NotificationHandle.method_defined?(:summary),
+    assert_equal PLATFORM != :macos || UN, NotifyRust::Notification.method_defined?(:urgency)
+    assert_equal PLATFORM != :macos || UN, NotifyRust::NotificationHandle.method_defined?(:summary),
       "a handle answers the setters where notify-rust's derefs to the notification"
   end
 

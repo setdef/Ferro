@@ -5,13 +5,10 @@ module Ferro
   module NotifyRust
     def self.set_application: (String bundle_ident) -> nil
     def self.get_bundle_identifier_or_default: (String app_name) -> String
-
-    type mac_os_error_tag = [(:Application | :Notification), Symbol, String?]
+    private def self.deprecated_set_application: (String bundle_ident) -> nil
 
     module Native
-      def self.set_application: (String bundle_ident) -> mac_os_error_tag?
       def self.get_bundle_identifier_or_default: (String app_name) -> String
-      def self.mac_os_error_debug: (Symbol? outer, Symbol leaf, String? name) -> String?
       def self.notification_handle_new: (Notification notification) -> NotificationHandle
     end
 
@@ -26,74 +23,7 @@ module Ferro
     end
 
     class MacOsError < StandardError
-      @error: ApplicationError | NotificationError
-
-      def deconstruct: () -> Array[ApplicationError | NotificationError]
-      def to_a: () -> Array[ApplicationError | NotificationError]
       def debug: () -> String?
-
-      private def self.from_native: (Symbol outer, Symbol leaf, String? name) -> MacOsError
-      private def self.tag_of: (MacOsError | ApplicationError | NotificationError error) -> [Symbol?, Symbol, String?]
-
-      class Application < MacOsError
-        def initialize: (ApplicationError error) -> void
-      end
-
-      class Notification < MacOsError
-        def initialize: (NotificationError error) -> void
-      end
-    end
-
-    class ApplicationError < StandardError
-      @name: String
-
-      def initialize: (?String name) -> void
-      def deconstruct: () -> [String]
-      def to_a: () -> [String]
-      def debug: () -> String?
-
-      private
-
-      def text: () -> String
-
-      class AlreadySet < ApplicationError
-        private
-
-        def text: () -> String
-      end
-
-      class CouldNotSet < ApplicationError
-        private
-
-        def text: () -> String
-      end
-    end
-
-    class NotificationError < StandardError
-      def initialize: (?String? message) -> void
-      def debug: () -> String?
-
-      private
-
-      def text: () -> String?
-
-      class ScheduleInThePast < NotificationError
-        private
-
-        def text: () -> String
-      end
-
-      class UnableToSchedule < NotificationError
-        private
-
-        def text: () -> String
-      end
-
-      class UnableToDeliver < NotificationError
-        private
-
-        def text: () -> String
-      end
     end
 
     module NsNotificationExt
@@ -101,12 +31,14 @@ module Ferro
       def actions_label: (String label) -> self
     end
 
-    class Notification
-      include NsNotificationExt
-
+    module Builder
       def schedule: (::Time time) -> NotificationHandle
       def schedule_raw: (Float | Integer timestamp) -> NotificationHandle
       def reply: (String placeholder) -> self
+    end
+
+    class Notification
+      include NsNotificationExt
 
       private
 

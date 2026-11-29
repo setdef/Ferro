@@ -75,7 +75,10 @@ notification closes without either.
                      timeouts it honors is the server's choice.
 [macOS] The notification center, through +NSUserNotificationCenter+.
         Notifications come from Finder unless you name another
-        installed app (see macOS).
+        installed app (see macOS). Installed with notify-rust's
+        +preview-macos-un+ feature, through +UNUserNotificationCenter+
+        instead, which serves only an app bundle (see macOS's
+        UserNotifications).
 [Windows] Toasts, through the Windows Runtime. Toasts come from
           PowerShell unless you give an app's ID (see Windows).
 
@@ -125,6 +128,36 @@ replaces <tt>--locked</tt>.
 At run time, Linux needs a D-Bus session bus and a notification server
 on it, which every desktop runs; without them, +show+ raises
 Ferro::NotifyRust::Error::Zbus. macOS and Windows need nothing more.
+
+=== Choosing notify-rust's features
+
+notify-rust's +preview-macos-un+ feature replaces its macOS backend with
++UNUserNotificationCenter+, and is off unless you choose it when the gem
+installs. Pass Cargo's flag, with the feature's name, after <tt>--</tt>:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  gem install --local ferro-notify-rust-0.3.0.gem -- --features=preview-macos-un
+  bundle config set --local build.ferro-notify-rust "--features=preview-macos-un"
+
+--
+SPDX-SnippetEnd
+++
+
+The second writes +BUNDLE_BUILD__FERRO___NOTIFY___RUST+ to your app's
+<tt>.bundle/config</tt>; commit it, or set that variable where the app
+builds. Bundler builds an installed gem once: after changing the
+setting, run <tt>bundle pristine ferro-notify-rust</tt>, which reads it
+again. With Bundler's +global_gem_cache+ on, one app can receive
+another's build, since Bundler does not key built gems by their build
+options. Ferro::NotifyRust::FEATURES lists the features the loaded
+extension was built with, so a program that needs one can check. The
+feature changes nothing on Linux or Windows, where notify-rust compiles
+it out.
 
 == Usage
 
@@ -308,6 +341,54 @@ the summary, subtitle, body, sound, image path, and actions there, and
 ignores the icon, timeout, app name, and id; +hint+ and +urgency+ do not
 exist on macOS.
 
+=== macOS's UserNotifications
+
+Installed with +preview-macos-un+, the gem sends through
++UNUserNotificationCenter+. That center serves only a process that is
+part of an application bundle, signed, ad hoc or otherwise, and started
+through Launch Services, as <tt>open</tt> starts it; macOS asks the
+person once whether the app may notify them, and keeps the answer by
+the bundle's identifier, where System Settings, Notifications, can
+change it. Outside such a bundle, as in a plain +ruby+, every call that
+needs the center raises Ferro::NotifyRust::MacOsError::NoBundleIdentifier.
+A Ruby app packaged as a +.app+ has a bundle already. For any other
+Ruby, a bundle can hold a copy of the +ruby+ executable in
+<tt>Contents/MacOS</tt>, a link there named +lib+ to that Ruby's
+<tt>lib</tt> folder, and an <tt>Info.plist</tt> naming the executable
+and a bundle identifier, signed with <tt>codesign --force --sign -</tt>.
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  Ferro::NotifyRust.check_bundle
+  if Ferro::NotifyRust.request_auth_blocking
+    Ferro::NotifyRust::Notification.new.summary("Build failed")
+      .interruption_level(Ferro::NotifyRust::InterruptionLevel::TimeSensitive)
+      .timeout(Ferro::NotifyRust::Timeout::Milliseconds.new(10_000))
+      .show { |handle| handle.on_close { |reason| puts reason.debug } }
+  end
+
+--
+SPDX-SnippetEnd
+++
+
+There +show+ sends at once and returns a live handle, which answers its
++id+, updates and closes the notification, and answers every setter, as
+on Linux. A timeout removes the notification when it passes, and the
+waits then report it: the example prints +Expired+. The waits, +show+,
+and +update+ need the main thread's run loop, as without the feature;
+away from the main thread, while it runs none, +show+ and +update+ raise
+Error::MacUserNotifications (<tt>Mainthread not running</tt>) and the
+waits end at once, as though the notification closed. The async forms, +show_async+,
++update_async+, +close_async+, +request_auth+, and
++get_notification_settings+, need no run loop. notify-rust deprecates
++set_application+ and +get_bundle_identifier_or_default+ there; in a
+process with no bundle, +set_application+ would make the center end the
+process, so the gem then refuses every call that reaches it.
+
 === Windows
 
 A toast comes from PowerShell unless you give your app's AppUserModelID
@@ -344,11 +425,13 @@ Rust +Debug+ answers +debug+ with that text, formatted by Rust, while
   ApplicationError, and NotificationError. A panic inside notify-rust,
   which would end your Ruby process, raises Error with the message
   <tt>notify-rust panicked: ...</tt>.
-* Two types are the gem's, since Ruby has no counterpart: a Linux
-  Future stands for one of notify-rust's +async+ methods, and does its
-  work when you first call +value+, as polling a Rust future does; and
-  Builder holds the setters Notification shares with a Linux or Windows
-  handle, as Rust's +Deref+ shares them.
+* Two types are the gem's, since Ruby has no counterpart: a Future, on
+  Linux and on macOS with +preview-macos-un+, stands for one of
+  notify-rust's +async+ methods, and does its work when you first call
+  +value+, as polling a Rust future does; and Builder holds the setters
+  Notification shares with a handle that dereferences to it (Linux,
+  Windows, and macOS with +preview-macos-un+), as Rust's +Deref+ shares
+  them.
 * Conversions keep notify-rust's rules: +From+ is +from+, +TryFrom+ is
   +try_from+, +FromStr+ is +from_str+, and Timeout#to_i and Urgency#to_i
   answer Rust's integers. A wait without the block Rust requires raises
@@ -360,12 +443,18 @@ Rust +Debug+ answers +debug+ with that text, formatted by Rust, while
   notify-rust deprecates there. Notification.at_bus, which notify-rust
   hides, is not bound, nor are Image's conversions from the image
   crate's types (use Image.open).
-* notify-rust's +preview-macos-un+ feature, its
-  +UNUserNotificationCenter+ backend, is not built: it needs a signed
-  app bundle, and notify-rust calls its API unsettled. Nor are the
-  dbus-rs transport (+d+ and +d_vendored+), which adds a second way to
-  reach the same server, or the tokio features, which need a Rust
-  runtime Ruby code never runs in.
+* notify-rust's features are chosen at install: +preview-macos-un+ is
+  offered there, notify-rust's default +z+ and the image and chrono
+  features are always built, and the tokio features, which need a Rust
+  runtime Ruby code never runs in, are not. The dbus-rs transport (+d+
+  and +d_vendored+) is not offered yet.
+* With +preview-macos-un+, mac-usernotifications's +NotificationSettings+,
+  +AuthorizationStatus+, and +NotificationSettingStatus+, which
+  notify-rust returns without naming them, are
+  Ferro::NotifyRust::NotificationSettings and its neighbors, and its
+  error is MacOsError, as notify-rust exports it there; +set_application+'s
+  error, which notify-rust exports under no name there, raises
+  Error::MacNotificationSys.
 * No other library in the process may link notify-rust or
   mac-notification-sys: on macOS each copy undoes the other's hook on
   the app the notifications come from.

@@ -19,6 +19,7 @@ class TestErrors < Minitest::Test
     kinds = %i[Msg Parse SpecVersion Conversion ImplementationMissing]
     kinds += %i[Zbus Image] if PLATFORM == :linux
     kinds << :MacNotificationSys if PLATFORM == :macos
+    kinds << :MacUserNotifications if PLATFORM == :macos && NotifyRust::FEATURES.include?("preview-macos-un")
 
     kinds.each { |kind| assert_operator NotifyRust::Error.const_get(kind, false), :<, NotifyRust::Error }
     assert_operator NotifyRust::Error, :<, StandardError
@@ -82,7 +83,7 @@ class TestErrors < Minitest::Test
   # MacOsError variant holds an ApplicationError or a NotificationError by
   # position, as Rust's pattern MacOsError::Application(error) reaches it.
   def test_mac_notification_sys_errors_keep_their_own_tree
-    skip_unless_platform(:macos)
+    skip_unless_default_macos
     application = NotifyRust::ApplicationError
     notification = NotifyRust::NotificationError
     mac = NotifyRust::MacOsError
@@ -115,7 +116,7 @@ class TestErrors < Minitest::Test
   # Each debugs as mac-notification-sys derives Debug, which Rust formats
   # from the value it rebuilds, since every one holds only text.
   def test_mac_notification_sys_errors_debug_as_mac_notification_sys_derives
-    skip_unless_platform(:macos)
+    skip_unless_default_macos
     application = NotifyRust::ApplicationError
     notification = NotifyRust::NotificationError
     mac = NotifyRust::MacOsError
@@ -133,7 +134,7 @@ class TestErrors < Minitest::Test
   # mac-notification-sys's, which notify-rust keeps private: its variant's
   # class, its text, and the Debug text notify-rust formats.
   def test_a_mac_notification_sys_error_keeps_its_debug_text
-    skip_unless_platform(:macos)
+    skip_unless_default_macos
     error = assert_raises(NotifyRust::Error::MacNotificationSys) do
       NotifyRust::Notification.new.summary("too late").schedule_raw(0.0)
     end

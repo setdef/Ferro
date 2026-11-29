@@ -119,14 +119,17 @@ pub struct Raise {
 }
 
 /// The `ErrorKind` variants this build of notify-rust has, each a class
-/// under `Error` (`src/error.rs:24-50`). `Dbus` and `MacUserNotifications`
-/// need features ferro does not build (plan 003, decision 2).
+/// under `Error` (`src/error.rs:24-50`). `MacUserNotifications` exists in
+/// a build with `preview-macos-un` (plan 028, decision 5); `Dbus` needs a
+/// feature ferro does not build (plan 003, decision 2).
 const KINDS: &[&str] = &[
     "Msg",
     #[cfg(all(unix, not(target_os = "macos")))]
     "Zbus",
     #[cfg(target_os = "macos")]
     "MacNotificationSys",
+    #[cfg(all(target_os = "macos", feature = "preview-macos-un"))]
+    "MacUserNotifications",
     "Parse",
     "SpecVersion",
     "Conversion",
@@ -310,7 +313,7 @@ mod tests {
     /// variant's class, with the inner error's text: notify-rust keeps the
     /// inner error private, so no class is chosen by it (plan 023,
     /// decision 5).
-    #[cfg(target_os = "macos")]
+    #[cfg(all(target_os = "macos", not(feature = "preview-macos-un")))]
     #[test]
     fn a_mac_notification_sys_error_raises_notify_rusts_variant() {
         use notify_rust::error::{ApplicationError, MacOsError, NotificationError};
@@ -338,7 +341,31 @@ mod tests {
         );
     }
 
-    #[cfg(target_os = "macos")]
+    /// With `preview-macos-un`, mac-usernotifications's error, which
+    /// notify-rust re-exports as `MacOsError` there, raises notify-rust's
+    /// `MacUserNotifications` variant with its text (plan 028, decision 5).
+    #[cfg(all(target_os = "macos", feature = "preview-macos-un"))]
+    #[test]
+    fn a_mac_usernotifications_error_raises_notify_rusts_variant() {
+        use notify_rust::error::MacOsError;
+
+        let missing = Error::from(ErrorKind::MacUserNotifications(
+            MacOsError::NoBundleIdentifier,
+        ));
+        assert_eq!(
+            format!("{missing:?}"),
+            "Error { kind: MacUserNotifications(NoBundleIdentifier) }"
+        );
+        assert_eq!(
+            target(&missing),
+            message(
+                &["Error", "MacUserNotifications"],
+                "No bundle identifier found. UNUserNotificationCenter requires a valid .app bundle."
+            )
+        );
+    }
+
+    #[cfg(all(target_os = "macos", not(feature = "preview-macos-un")))]
     #[test]
     fn mac_notification_sys_texts_are_the_ones_ruby_copies() {
         use notify_rust::error::{ApplicationError, NotificationError};

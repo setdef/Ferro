@@ -1,0 +1,157 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+module Ferro
+  module NotifyRust
+    def self.check_bundle: () -> nil
+    def self.request_auth_blocking: () -> bool
+    def self.request_auth: () -> Future[bool]
+    def self.get_notification_settings_blocking: () -> NotificationSettings
+    def self.get_notification_settings: () -> Future[NotificationSettings]
+
+    type settings_tag = [Symbol, Symbol, Symbol, Symbol, Symbol, Symbol]
+
+    module Native
+      def self.check_bundle: () -> nil
+      def self.request_auth_blocking: () -> bool
+      def self.request_auth: () -> bool
+      def self.get_notification_settings_blocking: () -> settings_tag
+      def self.get_notification_settings: () -> settings_tag
+      def self.un_set_application: (String bundle_ident) -> [String, String]?
+      def self.interruption_level_debug: (Symbol name) -> String
+      def self.authorization_status_debug: (Symbol name) -> String
+      def self.notification_setting_status_debug: (Symbol name) -> String
+      def self.notification_settings_debug: (Array[Symbol] names) -> String
+      def self.un_error_debug: (Symbol name) -> String?
+      def self.un_error_message: (Symbol name) -> String?
+    end
+
+    class InterruptionLevel
+      include UnitVariant
+
+      @name: Symbol
+
+      private def self.new: (Symbol name) -> InterruptionLevel
+      private def self.from_native: (Symbol name) -> InterruptionLevel
+
+      Passive: InterruptionLevel
+      Active: InterruptionLevel
+      TimeSensitive: InterruptionLevel
+      Critical: InterruptionLevel
+
+      def initialize: (Symbol name) -> void
+      def debug: () -> String
+
+      private
+
+      def to_native: () -> Symbol
+    end
+
+    class AuthorizationStatus
+      include UnitVariant
+
+      @name: Symbol
+
+      private def self.new: (Symbol name) -> AuthorizationStatus
+      private def self.from_native: (Symbol name) -> AuthorizationStatus
+
+      NotDetermined: AuthorizationStatus
+      Denied: AuthorizationStatus
+      Authorized: AuthorizationStatus
+      Provisional: AuthorizationStatus
+      Ephemeral: AuthorizationStatus
+      Unknown: AuthorizationStatus
+
+      def initialize: (Symbol name) -> void
+      def debug: () -> String
+
+      private
+
+      def to_native: () -> Symbol
+    end
+
+    class NotificationSettingStatus
+      include UnitVariant
+
+      @name: Symbol
+
+      private def self.new: (Symbol name) -> NotificationSettingStatus
+      private def self.from_native: (Symbol name) -> NotificationSettingStatus
+
+      NotSupported: NotificationSettingStatus
+      Disabled: NotificationSettingStatus
+      Enabled: NotificationSettingStatus
+      Unknown: NotificationSettingStatus
+
+      def initialize: (Symbol name) -> void
+      def debug: () -> String
+
+      private
+
+      def to_native: () -> Symbol
+    end
+
+    class NotificationSettings < Data
+      attr_reader authorization_status: AuthorizationStatus
+      attr_reader alert_enabled: NotificationSettingStatus
+      attr_reader badge_enabled: NotificationSettingStatus
+      attr_reader sound_enabled: NotificationSettingStatus
+      attr_reader lock_screen_enabled: NotificationSettingStatus
+      attr_reader notification_center_enabled: NotificationSettingStatus
+
+      def self.new: (AuthorizationStatus authorization_status, NotificationSettingStatus alert_enabled,
+                     NotificationSettingStatus badge_enabled, NotificationSettingStatus sound_enabled,
+                     NotificationSettingStatus lock_screen_enabled, NotificationSettingStatus notification_center_enabled) -> instance
+                  | (authorization_status: AuthorizationStatus, alert_enabled: NotificationSettingStatus,
+                     badge_enabled: NotificationSettingStatus, sound_enabled: NotificationSettingStatus,
+                     lock_screen_enabled: NotificationSettingStatus, notification_center_enabled: NotificationSettingStatus) -> instance
+      private def self.from_native: (settings_tag tag) -> NotificationSettings
+
+      def debug: () -> String
+    end
+
+    class Error
+      class MacUserNotifications < Error
+      end
+    end
+
+    class MacOsError < StandardError
+      @debug: String?
+
+      def initialize: (?String? message) -> void
+
+      private def self.variant_of: (MacOsError error) -> Symbol
+
+      class NoBundleIdentifier < MacOsError
+      end
+
+      class NotificationRejected < MacOsError
+      end
+
+      class ResponseDeliveryInterupted < MacOsError
+      end
+
+      class MainThreadNotRunning < MacOsError
+      end
+    end
+
+    module Builder
+      def interruption_level: (InterruptionLevel level) -> self
+      def urgency: (InterruptionLevel urgency) -> self
+                 | ...
+      def id: (String | NotificationId id) -> self
+            | ...
+    end
+
+    class NotificationHandle
+      include NsNotificationExt
+
+      def update_async: () -> Future[nil]
+
+      private
+
+      def native_update_async: () -> nil
+      def native_un_handle_id: () -> [:Mac, String]
+    end
+  end
+end

@@ -16,7 +16,7 @@ class TestMacOS < Minitest::Test
   NotifyRust = Ferro::NotifyRust
 
   def setup
-    skip_unless_platform(:macos)
+    skip_unless_default_macos
   end
 
   def test_the_first_set_application_wins

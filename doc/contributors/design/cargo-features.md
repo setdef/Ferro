@@ -18,8 +18,10 @@ to the maintainer's later word.
 The sorting is built: every gem's `Cargo.toml` follows it. Choosing at
 install is built for ferro-rfd, which offers rfd's GTK backends
 ([plan 021](../plan/021.md), decision 3), and for ferro-time, which
-offers time's `large-dates` ([plan 022](../plan/022.md)); the
-repository's tasks serve any gem that offers a feature. Every other gem
+offers time's `large-dates` ([plan 022](../plan/022.md)), and for
+ferro-notify-rust, which offers notify-rust's `preview-macos-un`
+([plan 028](../plan/028.md)); the repository's tasks serve any gem that
+offers a feature. Every other gem
 builds its crate's defaults plus its built-in features.
 
 ## Built in, dropped, or offered
@@ -54,8 +56,10 @@ build script panics unless exactly one is on (rfd 0.18.0 `build.rs:21-30`).
 time's
 `large-dates` widens years to ±999,999 and changes `Display` and RFC 2822
 ([plan 007](../plan/007.md), decision 2). notify-rust's `preview-macos-un`
-replaces the macOS backend and its API (`src/lib.rs:172-193`), and works
-only inside a signed app bundle.
+replaces the macOS backend and its API (notify-rust 4.19.0
+`src/lib.rs:183-204`), and works only inside a signed app bundle that
+Launch Services started; its tests build one around the test's Ruby
+([plan 028](../plan/028.md), "The signed bundle").
 
 Some features need what not every machine has. rfd's `gtk3` and `gtk4`
 need GTK's headers; `common-controls-v6` makes the extension fail to load in a

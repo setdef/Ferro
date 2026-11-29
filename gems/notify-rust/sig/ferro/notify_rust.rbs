@@ -4,6 +4,7 @@
 module Ferro
   module NotifyRust
     VERSION: String
+    FEATURES: Array[String]
 
     type urgency_tag = :Low | :Normal | :Critical
     type timeout_tag = :Default | :Never | Integer
@@ -15,6 +16,7 @@ module Ferro
     private def self.string: (Object value) -> String
 
     module Native
+      def self.features: () -> Array[String]
       def self.urgency_try_from: (String string) -> urgency_tag
       def self.urgency_from: (Integer? value) -> urgency_tag
       def self.timeout_from_i32: (Integer milliseconds) -> timeout_tag

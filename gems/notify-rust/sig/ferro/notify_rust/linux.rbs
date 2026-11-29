@@ -107,51 +107,24 @@ module Ferro
       def debug: () -> String
     end
 
-    class Future[T]
-      @work: ^() -> T
-      @lock: Thread::Mutex
-      @consumed: bool
-      @done: bool
-      @value: T?
-      @error: Error?
-
-      private def self.new: [T] () { () -> T } -> Future[T]
-
-      def initialize: () { () -> T } -> void
-      def value: () -> T
-
-      private
-
-      def initialize_copy: (Future[T] original) -> bot
-      def settle: () -> void
-    end
-
     module Builder
       def hint: (Hint hint) -> self
       def hints: () -> Set[Hint]
       def hints=: (Enumerable[Hint] hints) -> void
       def image_data: (Image image) -> self
       def image: (String | _ToPath path) -> self
-      def show_async: () -> Future[NotificationHandle]
       def show_async_at_bus: (String sub_bus) -> Future[NotificationHandle]
       def show_debug: () -> NotificationHandle
                     | [T] () { (NotificationHandle handle) -> T } -> T
     end
 
     class NotificationHandle
-      def id: () -> Integer
-      def close: () -> nil
-      def close_async: () -> Future[nil]
       def wait_for_action_async: () { (NotificationResponse response) -> void } -> Future[nil]
-      def update: () -> nil
 
       private
 
       def native_handle_id: () -> Integer
-      def native_close: () -> nil
-      def native_close_async: () -> nil
       def native_wait_for_action_async: () -> response_tag?
-      def native_update: () -> nil
     end
   end
 end

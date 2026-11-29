@@ -13,9 +13,10 @@ crate-type = ["cdylib"]
 
 [dependencies]
 # notify-rust's default (z: zbus, with async), images, and chrono, which
-# are built in. d, d_vendored, tokio, z-with-tokio, debug_namespace, and
-# preview-macos-un stay off; plan 023, decision 6 sorts each as
-# doc/contributors/design/cargo-features.md does.
+# are built in. preview-macos-un is offered at install, below (plan 028,
+# decision 3). tokio, z-with-tokio, debug_namespace, and env_logger are
+# dropped (plan 023, decision 6), as
+# doc/contributors/design/cargo-features.md sorts them.
 notify-rust = { version = "=4.19.0", features = ["images", "chrono"] }
 magnus = { version = "0.9.3", features = ["bytes", "rb-sys"] }
 rb-sys = "0.9.130"
@@ -24,6 +25,13 @@ rb-sys = "0.9.130"
 # 003, decision 9).
 [target.'cfg(target_os = "macos")'.dependencies]
 chrono = "0.4"
+# notify-rust's own crates behind preview-macos-un, at the versions
+# Cargo.lock pins for it: notify-rust returns mac-usernotifications's
+# settings types without exporting their names, and one of its errors
+# holds futures-channel's Canceled, so the native layer names them through
+# their crates to build the values Ruby holds (plan 028, decision 5).
+mac-usernotifications = { version = "0.3.1", optional = true }
+futures-channel = { version = "0.3.34", optional = true }
 
 [features]
 # Hooks the gem's own tests read inside the native layer, such as how many
@@ -34,6 +42,11 @@ chrono = "0.4"
 # extconf.rb, which only the repository's own build does, and it is no
 # option an app chooses (doc/contributors/design/cargo-features.md).
 test-hooks = []
+# notify-rust's UNUserNotificationCenter backend for macOS, which replaces
+# its NSUserNotificationCenter one and its API, offered at install with
+# `--features=preview-macos-un` (plan 028, decision 3). Elsewhere it
+# builds nothing more, as notify-rust gates it to macOS.
+preview-macos-un = ["notify-rust/preview-macos-un", "dep:mac-usernotifications", "dep:futures-channel"]
 
 # Each crate states its lints itself instead of inheriting them with
 # `workspace = true`: an installed gem ships only its own workspace.

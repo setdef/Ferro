@@ -297,13 +297,28 @@ pub fn notification_id_from(ruby: &Ruby, value: Value) -> Result<RArray, Error> 
     } else {
         NotificationId::from(u32::try_convert(value)?)
     };
-    Ok(match id {
+    Ok(notification_id_to_ruby(ruby, &id))
+}
+
+/// A `NotificationId`'s tag, `[:Xdg, number]` or `[:Mac, text]`
+/// (`src/notification_id.rs:19-26`).
+pub fn notification_id_to_ruby(ruby: &Ruby, id: &NotificationId) -> RArray {
+    match id {
         NotificationId::Xdg(number) => {
             ruby.ary_new_from_values(&[symbol(ruby, "Xdg"), number.into_value_with(ruby)])
         }
         NotificationId::Mac(text) => {
-            ruby.ary_new_from_values(&[symbol(ruby, "Mac"), ruby.str_new(&text).as_value()])
+            ruby.ary_new_from_values(&[symbol(ruby, "Mac"), ruby.str_new(text).as_value()])
         }
+    }
+}
+
+/// The `NotificationId` a tag names.
+pub fn notification_id_from_ruby(ruby: &Ruby, tag: RArray) -> Result<NotificationId, Error> {
+    Ok(match tag_name(tag.entry(0)?)?.as_str() {
+        "Xdg" => NotificationId::Xdg(field(tag, 1)?),
+        "Mac" => NotificationId::Mac(field(tag, 1)?),
+        other => return Err(type_error(ruby, format!("{other} is not a NotificationId"))),
     })
 }
 
@@ -393,12 +408,7 @@ pub fn hint_debug(ruby: &Ruby, tag: RArray) -> Result<String, Error> {
 /// `Native.notification_id_debug` (`src/notification_id.rs:19`), from
 /// `[:Xdg, number]` or `[:Mac, text]`.
 pub fn notification_id_debug(ruby: &Ruby, tag: RArray) -> Result<String, Error> {
-    let id = match tag_name(tag.entry(0)?)?.as_str() {
-        "Xdg" => NotificationId::Xdg(field(tag, 1)?),
-        "Mac" => NotificationId::Mac(field(tag, 1)?),
-        other => return Err(type_error(ruby, format!("{other} is not a NotificationId"))),
-    };
-    Ok(format!("{id:?}"))
+    Ok(format!("{:?}", notification_id_from_ruby(ruby, tag)?))
 }
 
 /// `Native.i32`: `value` as an `i32` field of one of notify-rust's tuple

@@ -11,6 +11,14 @@ require "rb_sys/mkmf"
 # --locked: build against the Cargo.lock shipped with the gem, the versions
 # the repository tested, and fail rather than resolve newer ones.
 #
+# --features and --no-default-features: Cargo's own flags, which choose
+# notify-rust's features at install, as in gem install ferro-notify-rust --
+# --features=preview-macos-un, or Bundler's build.ferro-notify-rust setting
+# (doc/contributors/design/cargo-features.md). mkmf reads them from the
+# arguments RubyGems passes after --, and rb_sys hands them to Cargo, which
+# refuses a feature Cargo.toml lacks. Given without =, --features reads as
+# true.
+#
 # --enable-test-hooks: the repository's own compiles pass it
 # (tasks/compile.rake), to build the hooks its tests read (the test-hooks
 # feature in Cargo.toml). The hooks are off unless the installer passes
@@ -28,11 +36,15 @@ require "rb_sys/mkmf"
 # (doc/contributors/plan/016.md, plan 023). rb_sys writes no Makefile line
 # for a nil value (mkmf.rb, env_line), and an entry the Makefile leaves
 # out, rb-sys reads from RbConfig.
+features = arg_config("--features")
+abort "--features takes a comma-separated list, as Cargo's does: --features=preview-macos-un" if features == true
 if Gem.win_platform?
   ambiguous = RbConfig::CONFIG.keys.group_by(&:downcase).values.select { |keys| keys.size > 1 }.flatten
 end
 create_rust_makefile("ferro/notify_rust/ferro_notify_rust") do |r|
   r.extra_cargo_args += ["--locked"]
+  r.extra_cargo_args += ["--no-default-features"] if arg_config("--no-default-features")
+  r.features += features.split(",").map(&:strip).reject(&:empty?) if features
   r.features += ["test-hooks"] if enable_config("test-hooks", false)
   ambiguous&.each { |key| r.env["RBCONFIG_#{key}"] = nil }
 end

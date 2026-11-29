@@ -93,7 +93,11 @@ class TestNotification < Minitest::Test
   end
 
   def test_id_reaches_notify_rust
-    assert_includes notification.id(42).debug, "id: Some(42)"
+    # With preview-macos-un, id takes an Into<NotificationId>, and an
+    # Integer is NotificationId::Xdg (src/notification.rs:502-512).
+    un = PLATFORM == :macos && NotifyRust::FEATURES.include?("preview-macos-un")
+
+    assert_includes notification.id(42).debug, un ? "id: Some(Xdg(42))" : "id: Some(42)"
     assert_raises(RangeError) { notification.id(-1) }
   end
 

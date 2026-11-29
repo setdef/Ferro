@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+module Ferro
+  module NotifyRust
+    class Future[T]
+      @work: ^() -> T
+      @lock: Thread::Mutex
+      @consumed: bool
+      @done: bool
+      @value: T?
+      @error: StandardError?
+
+      private def self.new: [T] () { () -> T } -> Future[T]
+
+      def initialize: () { () -> T } -> void
+      def value: () -> T
+
+      private
+
+      def initialize_copy: (Future[T] original) -> bot
+      def settle: () -> void
+      def crate_error?: (StandardError error) -> bool
+    end
+
+    module Builder
+      def show_async: () -> Future[NotificationHandle]
+    end
+
+    class NotificationHandle
+      def id: () -> (Integer | NotificationId::Mac)
+      def close: () -> nil
+      def close_async: () -> Future[nil]
+      def update: () -> nil
+
+      private
+
+      def native_close: () -> nil
+      def native_close_async: () -> nil
+      def native_update: () -> nil
+    end
+  end
+end

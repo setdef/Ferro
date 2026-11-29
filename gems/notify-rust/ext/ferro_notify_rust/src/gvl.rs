@@ -62,17 +62,21 @@
 use std::ffi::c_void;
 use std::panic::{self, AssertUnwindSafe};
 use std::ptr;
-#[cfg(all(unix, not(target_os = "macos")))]
+#[cfg(all(unix, any(not(target_os = "macos"), feature = "preview-macos-un")))]
 use std::sync::atomic::AtomicBool;
 #[cfg(any(test, feature = "test-hooks"))]
 use std::sync::atomic::AtomicUsize;
-#[cfg(any(test, feature = "test-hooks", all(unix, not(target_os = "macos"))))]
+#[cfg(any(
+    test,
+    feature = "test-hooks",
+    all(unix, any(not(target_os = "macos"), feature = "preview-macos-un"))
+))]
 use std::sync::atomic::Ordering;
-#[cfg(all(unix, not(target_os = "macos")))]
+#[cfg(all(unix, any(not(target_os = "macos"), feature = "preview-macos-un")))]
 use std::sync::{Arc, Mutex, PoisonError};
-#[cfg(all(unix, not(target_os = "macos")))]
+#[cfg(all(unix, any(not(target_os = "macos"), feature = "preview-macos-un")))]
 use std::task::{Context, Poll, Wake, Waker};
-#[cfg(all(unix, not(target_os = "macos")))]
+#[cfg(all(unix, any(not(target_os = "macos"), feature = "preview-macos-un")))]
 use std::thread::Thread;
 
 use magnus::rb_sys::{protect, AsRawValue};
@@ -266,7 +270,7 @@ pub fn without_gvl<F: FnOnce() -> T, T>(
 ///
 /// `wait` returns `None` to give up after `unblock` ran; Ruby then runs
 /// the interrupt, and unless it raised, `wait` runs again.
-#[cfg(all(unix, not(target_os = "macos")))]
+#[cfg(all(unix, any(not(target_os = "macos"), feature = "preview-macos-un")))]
 pub fn wait_until<W, F, G, T, U>(
     ruby: &Ruby,
     unblock: &U,
@@ -283,7 +287,7 @@ where
     })
 }
 
-#[cfg(all(unix, not(target_os = "macos")))]
+#[cfg(all(unix, any(not(target_os = "macos"), feature = "preview-macos-un")))]
 /// The native thread waiting on a future, and whether Ruby has
 /// interrupted it.
 ///
@@ -298,7 +302,7 @@ pub struct Waiter {
     interrupted: AtomicBool,
 }
 
-#[cfg(all(unix, not(target_os = "macos")))]
+#[cfg(all(unix, any(not(target_os = "macos"), feature = "preview-macos-un")))]
 impl Waiter {
     /// A waiter whose thread is not known yet.
     pub fn new() -> Arc<Self> {
@@ -334,7 +338,7 @@ impl Waiter {
     }
 }
 
-#[cfg(all(unix, not(target_os = "macos")))]
+#[cfg(all(unix, any(not(target_os = "macos"), feature = "preview-macos-un")))]
 impl Wake for Waiter {
     fn wake(self: Arc<Self>) {
         self.unpark();
@@ -345,7 +349,7 @@ impl Wake for Waiter {
     }
 }
 
-#[cfg(all(unix, not(target_os = "macos")))]
+#[cfg(all(unix, any(not(target_os = "macos"), feature = "preview-macos-un")))]
 /// Ruby's unblocking function for [`wait`]: interrupts the waiter. It
 /// stores a flag and unparks a thread under the waiter's own lock, which
 /// no Ruby lock guards and which is held only to read or replace the
@@ -356,7 +360,7 @@ impl Unblock for Waiter {
     }
 }
 
-#[cfg(all(unix, not(target_os = "macos")))]
+#[cfg(all(unix, any(not(target_os = "macos"), feature = "preview-macos-un")))]
 /// Polls `poll` until it is ready or the waiter is interrupted, parking
 /// the thread between polls. `Poll::Pending` means interrupted.
 pub fn poll_until<T>(
@@ -377,7 +381,7 @@ pub fn poll_until<T>(
     }
 }
 
-#[cfg(all(unix, not(target_os = "macos")))]
+#[cfg(all(unix, any(not(target_os = "macos"), feature = "preview-macos-un")))]
 /// Waits for `poll` to be ready with the GVL released, letting Ruby
 /// interrupt the wait (plan 003, decision 6).
 ///
@@ -406,13 +410,13 @@ pub fn wait<T>(
 #[cfg(test)]
 mod tests {
     use super::{drive, interrupt, run, Call, Unblock, RELEASES};
-    #[cfg(all(unix, not(target_os = "macos")))]
+    #[cfg(all(unix, any(not(target_os = "macos"), feature = "preview-macos-un")))]
     use super::{poll_until, Waiter};
     use std::cell::Cell;
     use std::ffi::c_void;
     use std::ptr;
     use std::sync::atomic::{AtomicBool, Ordering};
-    #[cfg(all(unix, not(target_os = "macos")))]
+    #[cfg(all(unix, any(not(target_os = "macos"), feature = "preview-macos-un")))]
     use std::task::Poll;
 
     fn call_run<W: FnMut() -> Option<G>, F: FnOnce(G) -> T, G, T>(call: &mut Call<W, F, T>) {
@@ -533,7 +537,7 @@ mod tests {
         assert!(flag.0.load(Ordering::Relaxed));
     }
 
-    #[cfg(all(unix, not(target_os = "macos")))]
+    #[cfg(all(unix, any(not(target_os = "macos"), feature = "preview-macos-un")))]
     #[test]
     fn poll_until_waits_for_the_waker() {
         let waiter = Waiter::new();
@@ -551,7 +555,7 @@ mod tests {
         assert_eq!(outcome, Poll::Ready(3));
     }
 
-    #[cfg(all(unix, not(target_os = "macos")))]
+    #[cfg(all(unix, any(not(target_os = "macos"), feature = "preview-macos-un")))]
     /// A waiter made on one thread and waited on from another wakes the
     /// thread that waits, as a Ruby thread that moved native threads needs.
     #[test]
@@ -580,7 +584,7 @@ mod tests {
         assert_eq!(outcome, Poll::Ready(2));
     }
 
-    #[cfg(all(unix, not(target_os = "macos")))]
+    #[cfg(all(unix, any(not(target_os = "macos"), feature = "preview-macos-un")))]
     #[test]
     fn unblocking_stops_poll_until_and_keeps_the_future_pending() {
         let waiter = Waiter::new();

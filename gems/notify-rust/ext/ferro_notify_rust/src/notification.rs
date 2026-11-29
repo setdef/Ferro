@@ -293,6 +293,9 @@ pub fn actions<T: Holds + TypedData>(
     })
 }
 
+/// `id(u32)` (`src/notification.rs:489-500`), which `preview-macos-un`
+/// replaces.
+#[cfg(not(all(target_os = "macos", feature = "preview-macos-un")))]
 pub fn id<T: Holds + TypedData>(ruby: &Ruby, rb_self: Obj<T>, id: u32) -> Result<(), Error> {
     set(ruby, rb_self, |notification| {
         notification.id(id);
@@ -459,6 +462,9 @@ macro_rules! define_builder {
             "native_actions",
             magnus::method!($crate::notification::actions::<$holder>, 1),
         )?;
+        // With preview-macos-un, the platform's builder defines `id`,
+        // which takes a NotificationId (src/notification.rs:489-512).
+        #[cfg(not(all(target_os = "macos", feature = "preview-macos-un")))]
         class.define_private_method(
             "native_id",
             magnus::method!($crate::notification::id::<$holder>, 1),
@@ -478,7 +484,7 @@ macro_rules! define_builder {
         $crate::platform::define_builder!(class, $holder);
     }};
 }
-#[cfg(not(target_os = "macos"))]
+#[cfg(any(not(target_os = "macos"), feature = "preview-macos-un"))]
 pub(crate) use define_builder;
 
 /// Defines `Ferro::NotifyRust::Notification`.
@@ -493,8 +499,9 @@ pub fn define(ruby: &Ruby, notify_rust: magnus::RModule) -> Result<(), Error> {
     class.define_private_method("initialize_copy", method!(Notification::initialize_copy, 1))?;
     class.define_private_method("native_debug", method!(Notification::debug, 0))?;
     define_builder!(class, Notification);
-    // Only macOS's Notification has methods of its own beside the builder.
-    #[cfg(target_os = "macos")]
+    // Only macOS's Notification has methods of its own beside the builder,
+    // without preview-macos-un, whose handle dereferences to them too.
+    #[cfg(all(target_os = "macos", not(feature = "preview-macos-un")))]
     crate::platform::define_notification(ruby, class)?;
     Ok(())
 }

@@ -13,6 +13,7 @@ require_relative "action_response"
 require_relative "builder"
 require_relative "notification"
 require_relative "notification_handle"
+require_relative "future"
 
 # notify-rust compiles these only for its XDG platforms, all(unix,
 # not(target_os = "macos")), and the native extension reports which
@@ -326,91 +327,6 @@ module Ferro
 
       # zbus (https://docs.rs/zbus).
       Zbus = new(:Zbus)
-    end
-
-    # A notification's answer, or its handle, that arrives later.
-    #
-    # notify-rust's async methods return Rust futures, values that finish
-    # while your program does something else and that you +await+. Ruby
-    # has no futures to await.
-    #
-    # This object holds the work a Rust future would do. As a Rust future
-    # does nothing until polled, the work starts when you call #value,
-    # which waits for it, as <tt>.await</tt> does, and returns its result.
-    # Methods that return one: Builder#show_async,
-    # Builder#show_async_at_bus, NotificationHandle#close_async, and
-    # NotificationHandle#wait_for_action_async. Defined only on Linux.
-    #
-    # <tt>.await</tt> takes a Rust future, so a Future works once: the
-    # #value that returns its result, or raises the Error it finished with,
-    # uses it up, and any later #value raises +IOError+, as a closed IO
-    # does (doc/contributors/design/translation.md). One thread waits at a
-    # time; another waiting on the same Future gets that +IOError+ once the
-    # first has the result. Waiting releases Ruby's global VM lock, and an
-    # interrupt (Ctrl-C, <tt>Thread#raise</tt>, +Timeout+) ends the wait
-    # and drops the work, as dropping a Rust future does, without using the
-    # Future up: call #value again to start the work again. A Rust future
-    # is not +Clone+, so neither is this.
-    #
-    # Mirrors the <tt>impl Future</tt> notify-rust's async methods return
-    # (<tt>src/notification.rs:547-565</tt>, <tt>src/xdg/mod.rs:146-238</tt>).
-    #
-    # === Example
-    #
-    #   future = Ferro::NotifyRust::Notification.new.summary("Hi").show_async
-    #   handle = future.value
-    class Future
-      private_class_method :new
-
-      # Holds +work+, which runs when #value first runs.
-      #
-      # [work] the block to run.
-      def initialize(&work)
-        @work = work
-        @lock = Thread::Mutex.new
-        @consumed = false
-        @done = false
-        @value = nil
-        @error = nil
-      end
-
-      # Raises +TypeError+: a Rust future is not +Clone+, so a copy that
-      # shared the work would answer a second time. Ruby words it as it
-      # does for +Thread+, which has no allocator either.
-      def initialize_copy(_original)
-        raise TypeError, "allocator undefined for #{self.class}"
-      end
-
-      # Runs the work and returns what it returned: a NotificationHandle
-      # from Builder#show_async, +nil+ from the handle's async methods.
-      # Raises the Error it raised. Either uses the Future up: a later call
-      # raises +IOError+.
-      #
-      # === Example
-      #
-      #   handle = Ferro::NotifyRust::Notification.new.summary("Hi").show_async.value
-      def value
-        @lock.synchronize do
-          raise IOError, "#{self.class} consumed by Future#value" if @consumed
-
-          settle unless @done
-          @consumed = true
-        end
-        error = @error
-        raise error if error
-
-        _ = @value
-      end
-
-      # Runs the work once and keeps its outcome. An interrupt is not an
-      # outcome: it propagates, and the work runs again next time.
-      private def settle
-        @value = @work.call
-        @done = true
-      rescue Error => e
-        @error = e
-        @done = true
-      end
     end
 
     module Builder

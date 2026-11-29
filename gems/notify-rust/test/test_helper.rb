@@ -42,6 +42,14 @@ module NotifySuite
     skip "#{platform} only; this extension was built for #{PLATFORM}" unless PLATFORM == platform
   end
 
+  # Skips unless the extension is macOS's default build, whose backend is
+  # NSUserNotificationCenter: a build with preview-macos-un replaces it,
+  # and its API (src/macos/mod.rs:5-41).
+  private def skip_unless_default_macos
+    skip_unless_platform(:macos)
+    skip "macOS's default backend only; this build has preview-macos-un" if Ferro::NotifyRust::FEATURES.include?("preview-macos-un")
+  end
+
   # notify-rust deprecates Urgency on macOS, so naming the constant warns
   # there when Warning[:deprecated] is on, as it is under -w. The tests name
   # it through this, quietly.
@@ -182,6 +190,103 @@ module NotifySuite
     end
   end
 
+  # An application bundle around this Ruby, signed ad hoc, inside which a
+  # script reaches UNUserNotificationCenter, which serves only a process
+  # that is part of one (plan 028, "The signed bundle").
+  #
+  # The bundle holds a copy of the Ruby executable and a link to its
+  # library: a load-relative Ruby looks for its library beside its
+  # executable's folder, and a Ruby with a shared libruby finds it
+  # through Contents/lib. Launch Services starts it (open -n -W), so the
+  # notification center knows it; the script inherits this process's
+  # environment and reports through a file, since open exits 0 whatever
+  # the application did. macOS keeps a person's answer to the
+  # notification request by bundle identifier, so every bundle has the
+  # same one.
+  module AppBundle
+    # The bundle's identifier, which System Settings lists under NAME.
+    IDENTIFIER = "com.setdef.ferro.notify-rust-tests"
+
+    # The name System Settings shows for the bundle.
+    NAME = "Ferro notify-rust tests"
+
+    # How long a script may run inside the bundle, in seconds, before it
+    # ends itself.
+    LIMIT = 60
+
+    # The bundle's Info.plist.
+    PLIST = <<~XML
+      <?xml version="1.0" encoding="UTF-8"?>
+      <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+      <plist version="1.0"><dict>
+      <key>CFBundleIdentifier</key><string>#{IDENTIFIER}</string>
+      <key>CFBundleExecutable</key><string>ruby</string>
+      <key>CFBundleName</key><string>#{NAME}</string>
+      <key>CFBundlePackageType</key><string>APPL</string>
+      <key>CFBundleVersion</key><string>1</string>
+      <key>CFBundleShortVersionString</key><string>1.0</string>
+      <key>LSUIElement</key><true/>
+      </dict></plist>
+    XML
+
+    class << self
+      # Runs +script+ inside a new bundle with the gem loaded and returns
+      # the value its last expression marshals. Fails the test with what
+      # the script raised or printed when it reports nothing.
+      def run(script)
+        Dir.mktmpdir("ferro-notify-rust-app") do |dir|
+          app = build(dir)
+          result = File.join(dir, "result")
+          File.write(File.join(dir, "script.rb"), script)
+          File.write(File.join(dir, "runner.rb"), runner(dir, result))
+          paths = [LIB, *BUNDLED_PATHS].flat_map { |path| ["-I", path] }
+          launched = system("open", "-n", "-W", "--stdout", File.join(dir, "out"), "--stderr", File.join(dir, "err"),
+            app, "--args", *paths, File.join(dir, "runner.rb"))
+          report(dir, result, launched)
+        end
+      end
+
+      private def build(dir)
+        app = File.join(dir, "#{NAME}.app")
+        contents = File.join(app, "Contents")
+        FileUtils.mkdir_p(File.join(contents, "MacOS"))
+        FileUtils.cp(RbConfig.ruby, File.join(contents, "MacOS", "ruby"))
+        File.symlink(RbConfig::CONFIG.fetch("libdir"), File.join(contents, "MacOS", "lib"))
+        File.symlink(RbConfig::CONFIG.fetch("libdir"), File.join(contents, "lib"))
+        File.write(File.join(contents, "Info.plist"), PLIST)
+        output, status = Open3.capture2e("codesign", "--force", "--sign", "-", app)
+        raise "codesign failed: #{output}" unless status.success?
+
+        app
+      end
+
+      private def runner(dir, result)
+        <<~RUBY
+          Thread.new { sleep #{LIMIT}; File.write(#{"#{result}.late".dump}, "past #{LIMIT} s"); exit!(9) }
+          begin
+            require "ferro/notify_rust"
+            value = eval(File.read(#{File.join(dir, 'script.rb').dump}), TOPLEVEL_BINDING)
+            File.binwrite(#{result.dump}, Marshal.dump([:ok, value]))
+          rescue Exception => e
+            File.binwrite(#{result.dump}, Marshal.dump([:raised, e.class.name, e.message, e.backtrace]))
+          end
+        RUBY
+      end
+
+      private def report(dir, result, launched)
+        unless File.exist?(result)
+          printed = %w[out err].map { |name| File.join(dir, name) }.select { |path| File.exist?(path) }.map { |path| File.read(path) }
+          late = File.exist?("#{result}.late") ? " (it ran past #{LIMIT} s)" : ""
+          raise "the bundle reported nothing#{late}; open #{launched ? 'succeeded' : 'failed'}: #{printed.join}"
+        end
+        kind, *rest = Marshal.load(File.binread(result))
+        raise "the script raised #{rest[0]}: #{rest[1]}\n#{Array(rest[2]).first(8).join("\n")}" unless kind == :ok
+
+        rest.first
+      end
+    end
+  end
+
   # Skips unless the Linux notification server runs.
   private def require_server
     missing = Server.start
@@ -196,6 +301,9 @@ NotifySuite::DESKTOP = [
   [Ferro::NotifyRust::Notification, :show, "Notification#show shows a notification on this session"],
   [Ferro::NotifyRust::Notification, :show_async, "Notification#show_async shows a notification on this session"],
   [Ferro::NotifyRust::Notification, :show_async_at_bus, "Notification#show_async_at_bus shows a notification on this session"],
+  [Ferro::NotifyRust::Notification, :show_debug, "Notification#show_debug shows a notification on this session"],
+  [Ferro::NotifyRust::NotificationHandle.singleton_class, :new, "NotificationHandle.new shows a notification on this session"],
+  [NotifySuite::AppBundle.singleton_class, :run, "NotifySuite::AppBundle.run launches an application on this session"],
   [NotifySuite::Server.singleton_class, :start, "NotifySuite::Server.start starts dunst on this session's display"],
 ].select { |owner, name, _| owner.method_defined?(name) }.freeze
 NotifySuite::DESKTOP.each { |owner, name, what| Desktop.guard(owner, name, what) }

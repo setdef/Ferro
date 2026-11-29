@@ -8,6 +8,7 @@
 require "ferro/notify_rust/ferro_notify_rust"
 require_relative "close_reason"
 require_relative "notification_response"
+require_relative "features"
 
 module Ferro
   module NotifyRust
@@ -61,6 +62,22 @@ module Ferro
     # as Rust drops a moved handle when the call returns, once any
     # borrowing call on another thread ends.
     #
+    # On macOS in a build with notify-rust's +preview-macos-un+ feature,
+    # the handle is +UNUserNotificationCenter+'s: Builder#show has sent the
+    # notification when it returns, the handle answers every Notification
+    # setter and field, as on Linux and Windows, and it answers its #id,
+    # updates, and closes (NotificationHandle#update, #close, and their
+    # async forms). A notification with a timeout (Builder#timeout) is
+    # removed when the timeout passes, and its waits then report it:
+    # #wait_for_action passes <tt>""</tt>, #wait_for_response passes
+    # <tt>NotificationResponse::Action("")</tt>, and #on_close passes
+    # CloseReason::Expired, as notify-rust maps a timed-out response
+    # (<tt>src/macos/unusernotifications.rs:172-193</tt>). A wait without
+    # a timeout, on a notification without actions, ends once the user
+    # dismisses it. A call that borrows the handle while another thread's
+    # #update or close runs waits for it, as a second thread waits for a
+    # Mutex, and raises +ThreadError+ on that very thread.
+    #
     # Every wait releases Ruby's global VM lock, so other threads keep
     # running; it never runs with the lock held. On Linux an interrupt
     # (Ctrl-C, <tt>Thread#raise</tt>, +Timeout+) ends a wait. One that
@@ -71,8 +88,14 @@ module Ferro
     # macOS a wait needs the main thread's run loop: on the main thread it
     # runs the loop itself; on any other thread it finishes only while the
     # main thread runs its run loop, as a windowed app's event loop does,
-    # and otherwise blocks indefinitely. A macOS wait waits for the user's
-    # click whether or not the notification has buttons
+    # and otherwise blocks indefinitely; with +preview-macos-un+ it ends
+    # at once instead, as though the notification closed: #wait_for_action
+    # passes <tt>"__closed"</tt>, #on_close passes CloseReason::Dismissed,
+    # and #wait_for_response raises Error::Msg (<tt>failed to get
+    # notification response: Mainthread not running</tt>), as notify-rust
+    # does (<tt>src/macos/unusernotifications.rs:109-169</tt>). Without
+    # +preview-macos-un+, a macOS wait waits for the user's click whether
+    # or not the notification has buttons
     # (<tt>src/macos/nsusernotifications.rs:238-240</tt>); one the
     # notification center never confirms delivered, as it never confirms
     # one from a process it does not know, ends after about two seconds
@@ -80,6 +103,7 @@ module Ferro
     #
     # Mirrors notify-rust's +NotificationHandle+ (<tt>src/xdg/mod.rs:67-73</tt>,
     # <tt>src/macos/nsusernotifications.rs:5-12</tt>,
+    # <tt>src/macos/unusernotifications.rs:12-23</tt>,
     # <tt>src/windows.rs:99-107</tt>).
     #
     # === Examples
@@ -99,6 +123,11 @@ module Ferro
     class NotificationHandle
       private_class_method :new
 
+      # Whether notify-rust's handle sends its notification when it drops:
+      # on macOS without +preview-macos-un+ only.
+      SENDS_AT_DROP = NotifyRust.const_get(:PLATFORM) == :macos && !FEATURES.include?("preview-macos-un")
+      private_constant :SENDS_AT_DROP
+
       # Gives +handle+ the scope Builder#show gives it: yields it and uses
       # it up when the block ends, by an exception too, and returns the
       # block's value; without a block, returns it, used up at once where
@@ -107,11 +136,12 @@ module Ferro
       # it.
       def self.scope(handle, by) # :nodoc:
         unless block_given?
-          # Only notify-rust's macOS handle sends when it drops
-          # (src/macos/nsusernotifications.rs:142-162); the Linux and
-          # Windows shows have sent already and return a live handle
-          # (src/xdg/mod.rs:414-416, src/windows.rs:14-48).
-          handle.__send__(:release, by) if NotifyRust.const_get(:PLATFORM) == :macos
+          # Only notify-rust's NSUserNotificationCenter handle sends when
+          # it drops (src/macos/nsusernotifications.rs:142-162); the
+          # Linux, Windows, and UNUserNotificationCenter shows have sent
+          # already and return a live handle (src/xdg/mod.rs:414-416,
+          # src/windows.rs:14-48, src/macos/unusernotifications.rs:273-283).
+          handle.__send__(:release, by) if SENDS_AT_DROP
           return handle
         end
 

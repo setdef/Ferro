@@ -6,6 +6,7 @@
 #++
 
 require "ferro/notify_rust/ferro_notify_rust"
+require_relative "features"
 require_relative "timeout"
 
 module Ferro
@@ -21,10 +22,11 @@ module Ferro
     # The setters and fields of notify-rust's +Notification+, which every
     # object holding one shares.
     #
-    # A Notification has them. So does a NotificationHandle on Linux and
-    # Windows, which reaches the notification it showed the way Rust's
-    # +Deref+ and +DerefMut+ do: change it there, then call
-    # NotificationHandle#update (Linux) to show the change.
+    # A Notification has them. So does a NotificationHandle on Linux,
+    # Windows, and macOS with notify-rust's +preview-macos-un+ feature,
+    # which reaches the notification it showed the way Rust's +Deref+ and
+    # +DerefMut+ do: change it there, then call NotificationHandle#update
+    # (Linux, and macOS with +preview-macos-un+) to show the change.
     #
     # Each setter runs notify-rust's own and returns the receiver, so calls
     # chain. Called without an argument, a method that has a field of the
@@ -318,20 +320,26 @@ module Ferro
         self
       end
 
-      # Sets an id ahead of time, so the notification replaces the one the
-      # server knows by that id. NotificationHandle#update is the easier way
-      # to change a notification you showed. On macOS notify-rust ignores
-      # it. Mirrors <tt>Notification::id</tt>
-      # (<tt>src/notification.rs:489-500</tt>).
-      #
-      # [id] Integer from 0 to <tt>2**32 - 1</tt>.
-      #
-      # === Example
-      #
-      #   Ferro::NotifyRust::Notification.new.summary("Volume 40%").id(42).show
-      def id(id)
-        __send__(:native_id, id)
-        self
+      # notify-rust's preview-macos-un replaces id(u32) with one that takes
+      # a NotificationId (src/notification.rs:489-512), which
+      # user_notifications.rb defines in that build.
+      unless NotifyRust.const_get(:PLATFORM) == :macos && FEATURES.include?("preview-macos-un")
+        # Sets an id ahead of time, so the notification replaces the one the
+        # server knows by that id. NotificationHandle#update is the easier
+        # way to change a notification you showed. On macOS notify-rust
+        # ignores it, unless the gem was built with +preview-macos-un+,
+        # whose +id+ also takes a String or a NotificationId. Mirrors
+        # <tt>Notification::id</tt> (<tt>src/notification.rs:489-500</tt>).
+        #
+        # [id] Integer from 0 to <tt>2**32 - 1</tt>.
+        #
+        # === Example
+        #
+        #   Ferro::NotifyRust::Notification.new.summary("Volume 40%").id(42).show
+        def id(id)
+          __send__(:native_id, id)
+          self
+        end
       end
 
       # A copy of the notification, a new Notification. Mirrors

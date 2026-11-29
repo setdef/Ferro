@@ -303,19 +303,39 @@ FERRO_GEMS = [
     extension: "lib/ferro/notify_rust/ferro_notify_rust",
     packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
     native_namespace: "Ferro::NotifyRust",
+    # A build with preview-macos-un has another macOS API, so its
+    # signatures are a platform of their own, "macos-un".
     platform_sigs: {
-      "linux" => %w[sig/ferro/notify_rust/linux.rbs sig/ferro/notify_rust/deref.rbs],
-      "macos" => "sig/ferro/notify_rust/apple.rbs",
+      "linux" => %w[sig/ferro/notify_rust/linux.rbs sig/ferro/notify_rust/deref.rbs sig/ferro/notify_rust/async.rbs],
+      "macos" => %w[sig/ferro/notify_rust/apple.rbs sig/ferro/notify_rust/apple_ns.rbs],
+      "macos-un" => %w[
+        sig/ferro/notify_rust/apple.rbs
+        sig/ferro/notify_rust/user_notifications.rbs
+        sig/ferro/notify_rust/deref.rbs
+        sig/ferro/notify_rust/async.rbs
+],
       "windows" => %w[sig/ferro/notify_rust/windows.rbs sig/ferro/notify_rust/deref.rbs],
     },
-    platform_probe: %(require "ferro/notify_rust"; print Ferro::NotifyRust.const_get(:PLATFORM)),
+    platform_probe: <<~RUBY,
+      require "ferro/notify_rust"
+      platform = Ferro::NotifyRust.const_get(:PLATFORM).to_s
+      un = platform == "macos" && Ferro::NotifyRust::FEATURES.include?("preview-macos-un")
+      print(un ? "macos-un" : platform)
+    RUBY
     test_hooks: true,
+    # notify-rust's UNUserNotificationCenter backend for macOS (plan 028).
+    option_sets: { "preview-macos-un" => %w[--features=preview-macos-un] },
     smoke: <<~RUBY),
       require "ferro/notify_rust"
       # Showing a notification needs a desktop, so the smoke test shows
-      # none. It builds one through notify-rust and reads a field back, and
-      # converts a value through notify-rust's own rules, which proves the
-      # extension loads and reaches the crate.
+      # none. It checks the features it was built with (FERRO_OPTIONS
+      # names the option set the check installed), builds a notification
+      # through notify-rust and reads a field back, and converts a value
+      # through notify-rust's own rules, which proves the extension loads
+      # and reaches the crate.
+      chosen = ENV.fetch("FERRO_OPTIONS", "")[/(?<=notify-rust:)[^,]+/]
+      features = { nil => [], "preview-macos-un" => %w[preview-macos-un] }.fetch(chosen)
+      abort "built with \#{Ferro::NotifyRust::FEATURES}, not \#{features}" unless Ferro::NotifyRust::FEATURES == features
       notification = Ferro::NotifyRust::Notification.new.summary("Smoke").action("ok", "OK")
       abort "notify-rust did not see the summary: \#{notification.inspect}" unless notification.summary == "Smoke"
       abort "notify-rust did not parse an urgency" unless Ferro::NotifyRust::Urgency.try_from("High") == Ferro::NotifyRust::Urgency::Critical

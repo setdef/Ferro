@@ -31,8 +31,12 @@ mod values;
 #[path = "linux.rs"]
 mod platform;
 
-#[cfg(target_os = "macos")]
+#[cfg(all(target_os = "macos", not(feature = "preview-macos-un")))]
 #[path = "macos.rs"]
+mod platform;
+
+#[cfg(all(target_os = "macos", feature = "preview-macos-un"))]
+#[path = "macos_un.rs"]
 mod platform;
 
 #[cfg(windows)]
@@ -48,6 +52,25 @@ use magnus::{function, prelude::*, Error, Ruby};
 use magnus::Value;
 #[cfg(all(unix, not(target_os = "macos")))]
 use std::path::PathBuf;
+
+/// The features an app chooses at install, each with whether this
+/// extension was built with it.
+///
+/// They are the gem's `[features]` table (`Cargo.toml`), `test-hooks`
+/// aside, for `Ferro::NotifyRust::FEATURES`
+/// (`doc/contributors/design/cargo-features.md`, "The extension says how
+/// it was built"). A test checks the names against the table.
+pub const FEATURES: [(&str, bool); 1] = [("preview-macos-un", cfg!(feature = "preview-macos-un"))];
+
+/// `Native.features`: the names of the features this extension was built
+/// with.
+fn features() -> Vec<&'static str> {
+    FEATURES
+        .iter()
+        .filter(|(_, built)| *built)
+        .map(|(name, _)| *name)
+        .collect()
+}
 
 /// A panic inside notify-rust, with its message.
 #[derive(Debug, PartialEq, Eq)]
@@ -116,8 +139,9 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // object between Ractors and to be thread-safe, along with the libraries
     // it calls (doc/extension.rdoc:2207-2286 at Ruby v4.0.1). This crate
     // keeps no Ruby value in a static except magnus's class lookups, and
-    // classes are shareable (extension.rdoc:2239-2240); its one other
-    // static, `gvl::RELEASES`, is an atomic counter. `Notification` and
+    // classes are shareable (extension.rdoc:2239-2240); its other
+    // statics are `gvl::RELEASES`, an atomic counter, and, with
+    // `preview-macos-un`, `macos_un.rs`'s `OnceLock<bool>`, set once. `Notification` and
     // `Image` hold `Send` and `Sync` values behind a `Mutex` or none, and
     // are the only types marked frozen-shareable; a handle stays with its
     // Ractor. The Linux handle's lock (`lock.rs`) is std's `Mutex` and
@@ -128,7 +152,11 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // thread: zbus connects per call, and mac-notification-sys checks which
     // thread it is on (objc/notify.m:168, :192). Its process-wide state,
     // the bundle hook and the delegate, is set once under a `Once` and
-    // `dispatch_once` (src/lib.rs:53, :146-158; objc/notify.m:303-311).
+    // `dispatch_once` (src/lib.rs:53, :146-158; objc/notify.m:303-311);
+    // with `preview-macos-un`, mac-usernotifications runs every
+    // Objective-C call on a worker thread of its own, started once under
+    // a `OnceLock` (mac-usernotifications 0.3.1 `src/worker.rs:12-39`),
+    // and its handle holds only `Send` and `Sync` channels.
     // Every other value a function touches is an argument, which Ruby
     // guarantees is the calling Ractor's own or shareable
     // (extension.rdoc:2260-2261).
@@ -143,6 +171,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     notify_rust.const_set("PLATFORM", ruby.to_symbol(platform::NAME))?;
 
     let native = notify_rust.define_module("Native")?;
+    native.define_singleton_method("features", function!(features, 0))?;
     native.define_singleton_method("urgency_try_from", function!(values::urgency_try_from, 1))?;
     native.define_singleton_method("urgency_from", function!(values::urgency_from, 1))?;
     native.define_singleton_method("timeout_from_i32", function!(values::timeout_from_i32, 1))?;
@@ -232,6 +261,24 @@ mod tests {
 
         let other = capture::<()>(|| std::panic::panic_any(7_u8));
         assert_eq!(other, Err(Panic("Box<dyn Any>".to_owned())));
+    }
+
+    /// `FEATURES` names exactly the features of the `[features]` table in
+    /// the crate's `Cargo.toml`, `test-hooks` aside, so a feature added
+    /// there cannot be missing from `Ferro::NotifyRust::FEATURES`.
+    #[test]
+    fn features_name_the_cargo_feature_table() {
+        let manifest = include_str!("../Cargo.toml");
+        let table: Vec<&str> = manifest
+            .lines()
+            .skip_while(|line| line.trim() != "[features]")
+            .skip(1)
+            .take_while(|line| !line.starts_with('['))
+            .filter_map(|line| line.split_once('=').map(|(name, _)| name.trim()))
+            .filter(|name| !name.starts_with('#') && *name != "test-hooks")
+            .collect();
+        let names: Vec<&str> = super::FEATURES.iter().map(|(name, _)| *name).collect();
+        assert_eq!(names, table);
     }
 
     #[test]

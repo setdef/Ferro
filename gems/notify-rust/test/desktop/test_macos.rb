@@ -65,7 +65,7 @@ class TestMacOSNotifications < Minitest::Test
   RUBY
 
   def setup
-    skip_unless_platform(:macos)
+    skip_unless_default_macos
   end
 
   # show without a block drops the handle, which sends at once, as Rust

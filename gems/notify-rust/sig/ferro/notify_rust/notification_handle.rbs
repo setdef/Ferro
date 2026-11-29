@@ -6,6 +6,8 @@ module Ferro
     type handle_scope = :show | :show_debug | :new
 
     class NotificationHandle
+      SENDS_AT_DROP: bool
+
       private def self.scope: (NotificationHandle handle, handle_scope by) -> NotificationHandle
                             | [T] (NotificationHandle handle, handle_scope by) { (NotificationHandle handle) -> T } -> T
 

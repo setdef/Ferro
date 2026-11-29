@@ -285,10 +285,11 @@ jobs:
   # these run where the set changes code: Linux, on the newest Ruby, and
   # Windows for rfd's common-controls-v6, on Ruby 4.0, which setup-ruby
   # installs there with the MSYS2 that compiles gems for it (the gate's
-  # Windows job installs 4.1 from mise.toml instead).
+  # Windows job installs 4.1 from mise.toml instead), and macOS for
+  # notify-rust's preview-macos-un.
   # test/tasks/test_ci.rb fails when a set has no entry here.
   options:
-    name: ${{ matrix.option }}, ${{ matrix.os == 'windows-latest' && 'Windows' || 'Linux' }}, Ruby ${{ matrix.ruby }}
+    name: ${{ matrix.option }}, ${{ matrix.os == 'windows-latest' && 'Windows' || matrix.os == 'macos-latest' && 'macOS' || 'Linux' }}, Ruby ${{ matrix.ruby }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
@@ -306,6 +307,12 @@ jobs:
           - option: rfd:common-controls-v6
             os: windows-latest
             ruby: "4.0"
+          # notify-rust's UNUserNotificationCenter backend (plan 028),
+          # whose desktop tests launch an application bundle around the
+          # runner's Ruby.
+          - option: notify-rust:preview-macos-un
+            os: macos-latest
+            ruby: "4.1"
     defaults:
       run:
         shell: bash
@@ -369,8 +376,8 @@ jobs:
           FERRO_OPTIONS: ${{ matrix.option }}
           GEM: ${{ steps.pins.outputs.gem }}
         run: |
-          if [ "$RUNNER_OS" = Windows ]; then
-            bundle exec rake "test:$GEM"
-          else
+          if [ "$RUNNER_OS" = Linux ]; then
             xvfb-run --auto-servernum bundle exec rake "test:$GEM"
+          else
+            bundle exec rake "test:$GEM"
           fi

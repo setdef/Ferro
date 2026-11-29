@@ -7,6 +7,7 @@
 
 require_relative "notify_rust/version"
 require "ferro/notify_rust/ferro_notify_rust"
+require_relative "notify_rust/features"
 require_relative "notify_rust/error"
 require_relative "notify_rust/tuple_variant"
 require_relative "notify_rust/unit_variant"
@@ -21,10 +22,13 @@ require_relative "notify_rust/server_information"
 require_relative "notify_rust/builder"
 require_relative "notify_rust/notification"
 require_relative "notify_rust/notification_handle"
+require_relative "notify_rust/future"
 require_relative "notify_rust/linux"
 require_relative "notify_rust/linux_windows"
 require_relative "notify_rust/windows"
 require_relative "notify_rust/apple"
+require_relative "notify_rust/apple_ns"
+require_relative "notify_rust/user_notifications"
 
 # Gems that bind Rust crates to Ruby one to one.
 #
@@ -58,7 +62,13 @@ module Ferro
   # works; a method a platform lacks is not defined there, so
   # +respond_to?+ answers. On macOS +appname+ and +icon+ do nothing, and
   # +hint+, +urgency+, and the handle's +close+ and +update+ do not
-  # exist. Careful: nothing checks whether you set a hint twice. With
+  # exist, unless the gem was installed with notify-rust's
+  # +preview-macos-un+ feature (FEATURES), which replaces the macOS
+  # backend with +UNUserNotificationCenter+ and its API: InterruptionLevel,
+  # NotifyRust.request_auth, NotifyRust.get_notification_settings, and a
+  # handle that updates and closes. That backend serves only a process
+  # that is part of a signed application bundle, as the README says.
+  # Careful: nothing checks whether you set a hint twice. With
   # <tt>urgency=Low</tt> and <tt>urgency=Critical</tt> both set, the
   # server's behavior is undefined.
   #
