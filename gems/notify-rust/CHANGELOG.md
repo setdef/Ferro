@@ -12,14 +12,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.2.1] - 2026-11-29
-
-### Fixed
-
-- A value without data (`Urgency::Low`, `Timeout::Never`, `CloseReason::Expired`, `NotificationResponse::Default`, `Hint::Invalid`) equals its `dup`, `clone`, and `Marshal` copies, as Rust's `Copy` and `PartialEq` make it, so `NotificationResponse::Default.dup.is_default_action` is true and a variant holding one equals its `Marshal` copy.
-
-## [0.2.0] - 2026-11-29
-
 ### Added
 
 - On macOS, `Notification#reply(placeholder)`, notify-rust 4.19.0's inline reply field, whose text arrives as `NotificationResponse::Reply` through `wait_for_response`.
@@ -38,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - On Ruby 4.1, an unfrozen `Notification` passed to another Ractor arrives there as its own copy, as on Ruby 4.0, where Ruby 4.1 raised `Ractor::Error` ("can not copy").
 - On Windows with Ruby 4.1, where RubyInstaller makes Ruby's lengths and indices 64 bits and `long` 32, the extension passes them at their own width, through a patched magnus 0.9.3 the gem ships; it passed them as 32 bits.
+- A value without data (`Urgency::Low`, `Timeout::Never`, `CloseReason::Expired`, `NotificationResponse::Default`, `Hint::Invalid`) equals its `dup`, `clone`, and `Marshal` copies, as Rust's `Copy` and `PartialEq` make it, so `NotificationResponse::Default.dup.is_default_action` is true and a variant holding one equals its `Marshal` copy.
 
 ## [0.1.0] - 2026-11-05
 
@@ -101,9 +94,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Showing and waiting release Ruby's global VM lock; on Linux an interrupt ends a wait.
 - Built with notify-rust's `z` (zbus), `images`, and `chrono` features; `d`, `tokio`, `debug_namespace`, and `preview-macos-un` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify-rust/v0.2.1...HEAD
-[0.2.1]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.2.1
-[0.2.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.2.0
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify-rust/v0.1.0...HEAD
 [0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.1.0
 [0.1.0.pre.4]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.1.0.pre.4
 [0.1.0.pre.3]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.1.0.pre.3
