@@ -93,10 +93,12 @@ every release.
 | To build | libclang (`libclang-dev` on Debian and Ubuntu) | Xcode's command-line tools | LLVM's libclang |
 | Tested in CI | X11 and Wayland | Yes | Yes |
 
-CI runs every gem's tests on Ubuntu, macOS, and Windows, with Ruby 4.0.
-On Linux it runs them twice, once under X11 and once under Wayland. Rust
-1.92 covers every gem, because ferro-rfd needs it; the other gems build
-with an older Rust, and their READMEs name it.
+CI runs every gem's tests on Ubuntu, macOS, and Windows, with each
+supported Ruby and the Ruby Fledge builds with (see [Ruby
+versions](doc/contributors/design/repository.md)). On Linux it runs
+them twice, once under X11 and once under Wayland. Rust 1.92 covers every
+gem, because ferro-rfd needs it; the other gems build with an older Rust,
+and their READMEs name it.
 
 Each gem compiles its Rust extension when you install it. The build runs
 `cargo --locked`, so it compiles the exact dependency versions the gem was
