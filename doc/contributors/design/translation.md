@@ -37,6 +37,7 @@ gems already did.
 | `Vec<u8>`, `&[u8]`, `Cow<[u8]>` | binary `String` |
 | `PathBuf`, `&Path`, `impl AsRef<Path>` | `String` |
 | a struct with public fields | `Data.define` |
+| a struct that is `#[non_exhaustive]` or has a private field, and that the crate takes back into itself (usage's `Spec`, `SpecFlag`, `SpecCommand`) | a frozen class that wraps the native value, with a reader per field, compared as the crate's impl compares (`PartialEq` and `Hash`, or Ruby's identity where the crate has none); `Data.define` would drop the hidden state and the identity the crate relies on, and would give it a constructor, `with`, and `to_h` that the crate lacks ([plan 025](../plan/025.md), decision 3) |
 | a borrowing builder (`clipboard.get().text()`) | an object that holds its clipboard: `clipboard.get.text` |
 | lifetimes, `Send`/`Sync` bounds | dropped; documented where they change behavior |
 | a Cargo feature | built in when Ruby reaches it; dropped when only Rust can; offered at install, by Cargo's own `--features` and `--no-default-features`, when it changes behavior, excludes another, or needs what not every machine has ([cargo-features.md](cargo-features.md)) |
