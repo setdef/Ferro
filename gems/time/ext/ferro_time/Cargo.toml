@@ -13,9 +13,10 @@ crate-type = ["cdylib"]
 
 # time's large-dates, which an installer chooses with Cargo's own flag, as
 # in `gem install ferro-time -- --features=large-dates`: extconf.rb hands
-# it to Cargo (doc/contributors/design/cargo-features.md; plan 022). It is
-# off by default, as it is in time. Ruby reads the features built from
-# Ferro::Time::FEATURES, and a test checks that list against this table.
+# it to Cargo (doc/contributors/design/cargo-features.md;
+# doc/contributors/design/gems/time.md, "Large dates"). It is off by default,
+# as it is in time. Ruby reads the features built from Ferro::Time::FEATURES,
+# and a test checks that list against this table.
 [features]
 large-dates = ["time/large-dates"]
 

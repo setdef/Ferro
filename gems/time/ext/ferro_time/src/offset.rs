@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! `UtcOffset` (time 0.3.55 `src/utc_offset.rs`), with the system's local
-//! offset from the `local-offset` feature (plan 007, decision 13).
+//! offset from the `local-offset` feature
+//! (`doc/contributors/design/gems/time.md`, "The local offset").
 
 use magnus::{function, prelude::*, Error, RModule, Ruby, Symbol, Value};
 use time::UtcOffset;

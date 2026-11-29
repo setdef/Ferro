@@ -15,15 +15,15 @@
 //!   uncatchable `fatal` (magnus 0.9.3 `src/error.rs:292-296`). The panics
 //!   time documents are refused first with `RangeError` and time's own
 //!   message, and every call runs under `catch_unwind` as a net, raising
-//!   `Ferro::Time::Error` (plan 007, decision 7).
+//!   `Ferro::Time::Error` (`doc/contributors/design/gems/time.md`, "Panics").
 //! - The value types are never changed after they are made, so they need
 //!   no lock. The two mutable kinds, `Parsed` and the iterators, hold
 //!   their value behind a `Mutex` that is held only to copy the value out
 //!   or write it back, so nothing of Ruby's, and no crate code, runs while
-//!   it is held (plan 005, decision 20; plan 009, decision 12; plan 010,
-//!   decision 1).
+//!   it is held (plan 005, decision 20;
+//!   `doc/contributors/design/gems/time.md`, "Mutable values").
 //! - Every call keeps the GVL: each is short CPU work or one system call
-//!   (plan 007, decision 17).
+//!   (`doc/contributors/design/gems/time.md`, "The GVL and Ractors").
 
 mod calendar;
 mod clock;
@@ -86,10 +86,11 @@ thread_local! {
 }
 
 /// Runs `operation`, catching a panic without printing it: the one panic
-/// the gem cannot refuse beforehand (plan 009, decision 19), which it
-/// turns into the refusal time's message names. The hook `init` installs
-/// prints every other panic as Rust's default hook would. Each extension
-/// links its own copy of std, so the hook governs this gem's panics only.
+/// the gem cannot refuse beforehand (`doc/contributors/design/gems/time.md`,
+/// "The leap second time's public API cannot refuse"), which it turns into
+/// the refusal time's message names. The hook `init` installs prints every
+/// other panic as Rust's default hook would. Each extension links its own
+/// copy of std, so the hook governs this gem's panics only.
 pub(crate) fn quietly<T>(operation: impl FnOnce() -> T) -> Result<T, Panic> {
     QUIET.with(|quiet| quiet.set(true));
     let result = capture(operation);
@@ -120,7 +121,8 @@ pub(crate) fn guarded<T>(
 }
 
 /// `value` wrapped as its Ruby class and frozen: every value this gem
-/// makes is immutable and shareable (plan 007, decisions 3 and 17).
+/// makes is immutable and shareable (`doc/contributors/design/gems/time.md`,
+/// "The GVL and Ractors").
 pub(crate) fn frozen<T: TypedData>(ruby: &Ruby, value: T) -> Obj<T> {
     let object = ruby.obj_wrap(value);
     object.freeze();

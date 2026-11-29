@@ -30,9 +30,10 @@ module Ferro
     #
     # Mirrors time's +unit+ module, which is time-core's
     # (<tt>time-core-0.1.9/src/unit.rs</tt>, re-exported at
-    # <tt>src/lib.rs:139</tt>), plan 010. Rust's units take a const +N+
+    # <tt>src/lib.rs:139</tt>). Rust's units take a const +N+
     # that defaults to 1; +per+ exists only for 1, so the gem binds that
-    # unit and no other (plan 010, decision 12).
+    # unit and no other: a different +N+ changes only which comparisons
+    # Rust compiles.
     #
     # === Examples
     #
@@ -172,7 +173,7 @@ module Ferro
       #
       # Mirrors time's <tt>unit::Unit</tt>
       # (<tt>time-core-0.1.9/src/unit.rs:289-311</tt>). Rust's +N+ is 1
-      # here, as for the units (plan 010, decision 12).
+      # here, as for the units.
       #
       # === Example
       #

@@ -18,8 +18,8 @@ module Ferro
     # Parsing for various types.
     #
     # Mirrors time's +parsing+ module (<tt>src/parsing/mod.rs</tt>). Its
-    # sealed +Parsable+ trait is the set of descriptions +parse+ takes
-    # (plan 007, decision 11); Parsed is the rest.
+    # sealed +Parsable+ trait is the set of descriptions +parse+ takes;
+    # Parsed is the rest.
     module Parsing
       # All information parsed.
       #
@@ -49,7 +49,7 @@ module Ferro
       # them.
       #
       # Mirrors time's <tt>parsing::Parsed</tt>
-      # (<tt>src/parsing/parsed.rs:126-1137</tt>), plan 009.
+      # (<tt>src/parsing/parsed.rs:126-1137</tt>).
       #
       # === Example
       #

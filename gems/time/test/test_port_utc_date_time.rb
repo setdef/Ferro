@@ -663,7 +663,8 @@ class TestPortUtcDateTime < Minitest::Test
   end
 
   # <tt>utc_date_time.rs:753</tt>, +sub_std+: a SystemTime is a Ruby
-  # ::Time (plan 007, decision 10).
+  # ::Time (doc/contributors/design/gems/time.md,
+  # "System time").
   def test_sub_std
     [
       [utc(2019, 1, 2), utc(2019, 1, 1).to_time, Duration.days(1)],
@@ -708,7 +709,8 @@ class TestPortUtcDateTime < Minitest::Test
   end
 
   # <tt>utc_date_time.rs:792</tt>, +std_eq+: Ruby's ::Time#== asks
-  # UtcDateTime#<=> (decision 10).
+  # UtcDateTime#<=>
+  # (doc/contributors/design/gems/time.md, "System time").
   def test_std_eq
     [utc(2019, 1, 1)].each do |now_datetime|
       now_systemtime = now_datetime.to_time
@@ -756,7 +758,8 @@ class TestPortUtcDateTime < Minitest::Test
   end
 
   # <tt>utc_date_time.rs:967</tt>, +std_ord+: Ruby's ::Time#<=> asks
-  # UtcDateTime#<=> and inverts it (decision 10).
+  # UtcDateTime#<=> and inverts it
+  # (doc/contributors/design/gems/time.md, "System time").
   def test_std_ord
     [
       [utc(2019, 1, 1).to_time, utc(2019, 1, 1), 0],
@@ -851,8 +854,7 @@ class TestPortUtcDateTime < Minitest::Test
   end
 
   # <tt>utc_date_time.rs:1039</tt>, +from_odt+: <tt>1.std_days()</tt> is
-  # the same span as a SignedDuration (std's Duration is not bound,
-  # decision 9).
+  # the same span as a SignedDuration.
   def test_from_odt
     [
       T::OffsetDateTime::UNIX_EPOCH,

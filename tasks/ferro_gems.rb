@@ -453,7 +453,8 @@ FERRO_GEMS = [
     native_namespace: "Ferro::Time",
     platform_sigs: {},
     platform_probe: %(require "ferro/time"; print "any"),
-    # time's wider years, which change Display and RFC 2822 (plan 022).
+    # time's wider years, which change Display and RFC 2822
+    # (doc/contributors/design/gems/time.md, "Large dates").
     option_sets: { "large-dates" => %w[--features=large-dates] },
     smoke: <<~RUBY),
       require "ferro/time"

@@ -41,7 +41,7 @@ module Ferro
     # of items, wherever a description goes.
     #
     # Mirrors time's +format_description+ module
-    # (<tt>src/format_description/mod.rs</tt>), plans 007 and 009.
+    # (<tt>src/format_description/mod.rs</tt>).
     #
     # === Examples
     #

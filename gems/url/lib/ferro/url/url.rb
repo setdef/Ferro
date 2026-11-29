@@ -258,7 +258,7 @@ module Ferro
       # frozen is consumed: any later call on it, or any call that takes it
       # as an argument, raises +IOError+, as a closed IO does. A frozen Url
       # is not consumed, since it cannot record that it was used up
-      # (plan 022, decision 4). Calling it warns when
+      # without changing after it was frozen. Calling it warns when
       # <tt>Warning[:deprecated]</tt> is on, as Ruby words a deprecated
       # method.
       #

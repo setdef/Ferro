@@ -26,7 +26,7 @@ module Ferro
     # prove the call sound (Util.refresh_tz). time's
     # <tt>refresh_tz_unchecked</tt> is not bound: time says "it is not
     # possible for a library to soundly call this method", and a Ruby
-    # process cannot vouch for every thread in it (plan 007, decision 13).
+    # process cannot vouch for every thread in it.
     #
     # Mirrors time's +util+ (<tt>src/util.rs</tt>).
     #
@@ -122,7 +122,7 @@ module Ferro
       # nothing to refresh and returns +true+ having done nothing
       # (<tt>src/sys/refresh_tz/mod.rs:1-2</tt>, <tt>imp.rs:1-11</tt>).
       # Rust's <tt>Option<()></tt> is +true+ or +nil+ here, since Ruby's
-      # +nil+ alone could not tell the two apart (plan 007, decision 13).
+      # +nil+ alone could not tell the two apart.
       #
       # Mirrors time's <tt>util::refresh_tz</tt> (<tt>src/util.rs:126-133</tt>).
       #

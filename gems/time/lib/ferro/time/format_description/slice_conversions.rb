@@ -25,9 +25,8 @@ module Ferro
       # +PartialEq+ between a slice and an item. Ruby's Array stands for a
       # slice and a +Vec+ alike, and changing Array for every program that
       # loads the gem would reach code that never asked for it, so the
-      # impls are refinements, brought into scope with +using+ (plan 027,
-      # decisions 4 and 6): this module adds Array.try_from, and
-      # SliceEquality widens Array#==.
+      # impls are refinements, brought into scope with +using+: this module
+      # adds Array.try_from, and SliceEquality widens Array#==.
       #
       # Under it, <tt>Array.try_from(item)</tt> answers a Compound's items:
       # a BorrowedFormatItem::Compound's own frozen Array, as Rust lends the
@@ -67,7 +66,7 @@ module Ferro
       end
 
       # time's +PartialEq+ between a slice of format items and an item, as
-      # a refinement of Ruby's Array#== (plan 027, decision 6).
+      # a refinement of Ruby's Array#==.
       #
       # Under it, <tt>array == item</tt> is +true+ where +item+ is a
       # Compound of equal items, as time's <tt>PartialEq<Item></tt> for a

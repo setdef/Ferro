@@ -78,7 +78,7 @@ module Ferro
         # The system's offset from UTC at the instant +datetime+ names,
         # raising Error::IndeterminateOffset when it cannot be determined. The
         # system's time-zone rules decide it, so it differs from season to
-        # season where daylight saving applies (plan 007, decision 13).
+        # season where daylight saving applies.
         # Mirrors time's <tt>UtcOffset::local_offset_at</tt>
         # (<tt>src/utc_offset.rs:435-449</tt>).
         #
@@ -93,7 +93,7 @@ module Ferro
         end
 
         # The system's offset from UTC now, raising Error::IndeterminateOffset
-        # when it cannot be determined (plan 007, decision 13). Mirrors time's
+        # when it cannot be determined. Mirrors time's
         # <tt>UtcOffset::current_local_offset</tt>
         # (<tt>src/utc_offset.rs:451-466</tt>).
         #

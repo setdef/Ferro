@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The copy another Ractor gets of a mutable value, `Parsed` or an
-//! iterator (plan 022, decision 1).
+//! iterator (`doc/contributors/design/gems/time.md`,
+//! "Copies between Ractors").
 //!
 //! Ruby 4.0 copies an unshareable object for another Ractor with `clone`,
 //! which runs `initialize_copy` (Ruby v4.0.9 `ractor.c`, `copy_enter`).

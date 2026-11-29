@@ -39,7 +39,7 @@ module Ferro
       # on; time's parsers never return one.
       #
       # Mirrors time's <tt>format_description::Component</tt>
-      # (<tt>src/format_description/component.rs:9-124</tt>), plan 009.
+      # (<tt>src/format_description/component.rs:9-124</tt>).
       #
       # === Example
       #

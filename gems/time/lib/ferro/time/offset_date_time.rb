@@ -61,7 +61,7 @@ module Ferro
 
         # The current date and time in the system's local offset, raising
         # Error::IndeterminateOffset when the offset cannot be determined
-        # (plan 007, decision 13). Mirrors time's
+        # from the system's time-zone rules. Mirrors time's
         # <tt>OffsetDateTime::now_local</tt>
         # (<tt>src/offset_date_time.rs:123-137</tt>).
         #
@@ -136,8 +136,9 @@ module Ferro
         end
 
         # Converts a UtcDateTime, as time's <tt>From<UtcDateTime></tt> does,
-        # a Timestamp, as <tt>From<Timestamp></tt> does, or Ruby's ::Time, as <tt>From<SystemTime></tt> does (plan 007,
-        # decision 10); the result is in UTC. A ::Time keeps its seconds and
+        # a Timestamp, as <tt>From<Timestamp></tt> does, or Ruby's ::Time, as
+        # <tt>From<SystemTime></tt> does, Ruby's ::Time standing for Rust's
+        # +SystemTime+; the result is in UTC. A ::Time keeps its seconds and
         # nanoseconds since the epoch and drops any finer fraction. Where Rust
         # panics because the result is outside the supported range, this
         # raises +RangeError+ with time's message. Mirrors time's

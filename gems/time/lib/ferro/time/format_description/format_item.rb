@@ -59,8 +59,8 @@ module Ferro
       # time never compares the two, and neither does this gem.
       #
       # Mirrors time's <tt>format_description::BorrowedFormatItem</tt>
-      # (<tt>src/format_description/borrowed_format_item.rs:12-144</tt>),
-      # plan 009. Its +Literal+ variant, of raw bytes, is deprecated since
+      # (<tt>src/format_description/borrowed_format_item.rs:12-144</tt>).
+      # Its +Literal+ variant, of raw bytes, is deprecated since
       # time 0.3.48 in favor of StringLiteral, and naming it warns.
       #
       # === Example
@@ -271,8 +271,8 @@ module Ferro
       # their own frozen contents.
       #
       # Mirrors time's <tt>format_description::OwnedFormatItem</tt>
-      # (<tt>src/format_description/owned_format_item.rs:12-190</tt>),
-      # plan 009. Its +Literal+ variant is deprecated since time 0.3.48 in
+      # (<tt>src/format_description/owned_format_item.rs:12-190</tt>).
+      # Its +Literal+ variant is deprecated since time 0.3.48 in
       # favor of StringLiteral, and naming it warns.
       #
       # === Example

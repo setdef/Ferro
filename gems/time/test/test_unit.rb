@@ -7,10 +7,10 @@
 
 require "test_helper"
 
-# The Ruby side of time's units (plan 010, batch 2): every +per+ and
-# +per_t+ against time-core's documented values, the refusals Rust's
-# compiler stands for, ordering across units and Unit's variants, and the
-# deprecated Convert left unbound.
+# The Ruby side of time's units (doc/contributors/design/gems/time.md,
+# "Units"): every +per+ and +per_t+ against time-core's documented values, the
+# refusals Rust's compiler stands for, ordering across units and Unit's
+# variants, and the deprecated Convert.
 class TestUnit < Minitest::Test
   include TimeSuite
 

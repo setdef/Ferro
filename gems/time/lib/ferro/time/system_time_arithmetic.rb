@@ -23,12 +23,11 @@ module Ferro
     #
     # In Rust, <tt>SystemTime::now() + 5.seconds()</tt> works wherever
     # time is a dependency, because time implements +Add+ and +Sub+ for
-    # std's +SystemTime+. Ruby's ::Time stands for +SystemTime+ in this gem
-    # (plan 007, decision 10), and changing its <tt>+</tt> and <tt>-</tt>
+    # std's +SystemTime+. Ruby's ::Time stands for +SystemTime+ in this gem,
+    # and changing its <tt>+</tt> and <tt>-</tt>
     # for every program that loads the gem would reach code that never
     # asked for it. So the impls are a refinement, brought into scope with
-    # +using+, as time's extension traits are (Ext; plan 027, decisions 4
-    # and 5).
+    # +using+, as time's extension traits are (Ext).
     #
     # Under it, <tt>time + duration</tt> and <tt>time - duration</tt> take
     # a SignedDuration and answer a ::Time in UTC, as a +SystemTime+ has no

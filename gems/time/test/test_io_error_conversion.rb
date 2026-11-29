@@ -10,7 +10,8 @@ require "test_helper"
 using Ferro::Time::Error::Format::IoErrorConversion
 
 # time's TryFrom<Format> for std::io::Error, on Ruby's IOError and
-# SystemCallError under the refinement (plan 027, decision 7).
+# SystemCallError under the refinement (doc/contributors/design/gems/time.md,
+# "io::Error").
 class TestIoErrorConversion < Minitest::Test
   E = Ferro::Time::Error
 

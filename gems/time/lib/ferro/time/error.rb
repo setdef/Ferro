@@ -26,7 +26,7 @@ module Ferro
     # <tt>rescue Ferro::Time::Error</tt> catches everything time raises,
     # and <tt>rescue Ferro::Time::Error::Parse</tt> only failed parses. An
     # error type that is itself an enum has a subclass per variant, nested
-    # as Rust nests them (plan 007, decision 14). Every message is time's
+    # as Rust nests them. Every message is time's
     # +Display+ text.
     #
     # A panic inside time that the gem did not foresee raises this class
@@ -82,7 +82,7 @@ module Ferro
       # Error::TryFromParsed or Error::ParseFromDescription; each answers a
       # new error each call. Every other error answers +nil+. A direct
       # variant of +Error+, such as Error::ComponentRange, is one class for
-      # Rust's variant and the type it holds (plan 007, decision 14), so it
+      # Rust's variant and the type it holds, so it
       # answers +nil+, the type's own source, where Rust's
       # <tt>Error::ComponentRange(e).source()</tt> would answer +e+.
       # Error::Format::StdIo answers the I/O error it holds.
@@ -373,7 +373,7 @@ module Ferro
         # Error::Format::ComponentRange with the name and conditionality of
         # an Error::ComponentRange, or an Error::Format::StdIo holding one of
         # Ruby's I/O errors, an +IOError+ or a +SystemCallError+, which stand
-        # for Rust's <tt>std::io::Error</tt> (plan 027, decision 7).
+        # for Rust's <tt>std::io::Error</tt>.
         # Anything else raises +TypeError+.
         #
         # Mirrors time's <tt>From<ComponentRange> for Format</tt> and
@@ -528,8 +528,7 @@ module Ferro
         # +nil+: Rust's +Debug+ of an <tt>io::Error</tt> names its kind and
         # the system's code, which no Ruby I/O error carries on every
         # system. The gem formats into Strings, which never fail to write, so
-        # it never raises one itself (plan 007, decision 11; plan 027,
-        # decision 7).
+        # it never raises one itself.
         #
         # === Example
         #
@@ -572,13 +571,13 @@ module Ferro
         end
 
         # time's <tt>TryFrom<Format> for std::io::Error</tt>, on Ruby's
-        # two I/O error classes, as a refinement (plan 027, decisions 4
-        # and 7): under +using+, <tt>IOError.try_from(format)</tt> and
-        # <tt>SystemCallError.try_from(format)</tt> answer the error an
+        # two I/O error classes, as a refinement, since it converts into
+        # Ruby's own classes: under +using+, <tt>IOError.try_from(format)</tt>
+        # and <tt>SystemCallError.try_from(format)</tt> answer the error an
         # Error::Format::StdIo holds. Another variant raises
-        # Error::DifferentVariant, and a StdIo holding the other class
-        # raises +TypeError+, since one Rust type stands for two Ruby
-        # classes. Outside the scope, neither class has +try_from+.
+        # Error::DifferentVariant, and a StdIo holding the other class raises
+        # +TypeError+, since one Rust type stands for two Ruby classes.
+        # Outside the scope, neither class has +try_from+.
         #
         # Mirrors time's <tt>TryFrom<Format> for std::io::Error</tt>
         # (<tt>src/error/format.rs:70-80</tt>).
@@ -612,7 +611,7 @@ module Ferro
       #
       # time raises it inside Error::Parse, as
       # Error::Parse::ParseFromDescription and its subclasses; on its own it
-      # comes from Parsing::Parsed's methods (plan 009, decision 16).
+      # comes from Parsing::Parsed's methods.
       #
       # Mirrors time's <tt>error::ParseFromDescription</tt>
       # (<tt>src/error/parse_from_description.rs</tt>).
@@ -720,7 +719,7 @@ module Ferro
       #
       # time raises it inside Error::Parse, as Error::Parse::TryFromParsed
       # and its subclasses; on its own it comes from +try_from+ a
-      # Parsing::Parsed (plan 009, decision 16).
+      # Parsing::Parsed.
       #
       # Mirrors time's <tt>error::TryFromParsed</tt>
       # (<tt>src/error/try_from_parsed.rs</tt>).
@@ -1390,8 +1389,8 @@ module Ferro
       # field is +Infallible+, so no value of it exists. The class has no
       # instances, as Ruby's Integer has no +new+: +new+, +exception+,
       # and +allocate+ raise +NoMethodError+, and so +raise+ with it fails,
-      # but +rescue+ and <tt>case ... in</tt> name it as Rust matches it
-      # (plan 027, decision 2). Naming it warns when Ruby's deprecation
+      # but +rescue+ and <tt>case ... in</tt> name it as Rust matches it.
+      # Naming it warns when Ruby's deprecation
       # warnings are on (<tt>ruby -W:deprecated</tt>).
       #
       # Mirrors time's deprecated <tt>Error::UnexpectedTrailingCharacters</tt>
@@ -1411,8 +1410,8 @@ module Ferro
         # in its place.
         #
         # Its one field is +Infallible+, so, like
-        # Error::UnexpectedTrailingCharacters, the class has no instances
-        # (plan 027, decision 2), and naming it warns when Ruby's
+        # Error::UnexpectedTrailingCharacters, the class has no instances,
+        # and naming it warns when Ruby's
         # deprecation warnings are on.
         #
         # Mirrors time's deprecated <tt>Parse::UnexpectedTrailingCharacters</tt>

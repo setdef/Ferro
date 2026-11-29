@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! `parsing::Parsed`, time's parser state, and every `parse_with_defaults`
-//! and `TryFrom<Parsed>` (time 0.3.55 `src/parsing/parsed.rs`; plan 009).
+//! and `TryFrom<Parsed>` (time 0.3.55 `src/parsing/parsed.rs`;
+//! `doc/contributors/design/gems/time.md`, "Parsed").
 //!
 //! A Ruby `Parsed` is mutable, as Rust's `&mut self` setters make it, so
 //! the native value sits behind a `Mutex`. The lock is held only to copy
@@ -392,10 +393,10 @@ impl Checked for OffsetDateTime {}
 //   TryFrom<Parsed> for UtcDateTime (src/parsing/parsed.rs:1308-1350)
 
 /// Refuses a `UtcDateTime` whose UTC instant leaves the range, before
-/// time's `to_utc` panics on it (plan 009, decision 19). A `Timestamp`
-/// built without a Unix timestamp takes the same `UtcDateTime`
-/// conversion first (`src/parsing/parsed.rs:1395-1410`), so it is
-/// refused the same way.
+/// time's `to_utc` panics on it (`doc/contributors/design/gems/time.md`,
+/// "The leap second time's public API cannot refuse"). A `Timestamp` built
+/// without a Unix timestamp takes the same `UtcDateTime` conversion first
+/// (`src/parsing/parsed.rs:1395-1410`), so it is refused the same way.
 ///
 /// `odt` is the same input parsed, or the same `Parsed` converted, as an
 /// `OffsetDateTime`, whose `TryFrom<Parsed>` takes time's

@@ -132,10 +132,10 @@ crate, so they have no `to_i`.
 `Y.from(x)`, each raising where Rust returns `Err`. A conversion into a
 type Ruby already has is the method Ruby names it with: `From<Month> for
 u8` is `Month#to_i`, and the conversions into a std `Duration` and a
-`SystemTime` are `#to_r` and `#to_time` ("std's `Duration`", "Ruby's
-`::Time` as `SystemTime`"). Every value-to-value conversion time has is
-bound this way, and the gem adds none: there is no conversion to or from
-Ruby's `::Date`, since time has none for any of its date types.
+`SystemTime` are `#to_r` and `#to_time` ("std's Duration", "System
+time"). Every value-to-value conversion time has is bound this way, and
+the gem adds none: there is no conversion to or from Ruby's `::Date`,
+since time has none for any of its date types.
 
 ## Mutable values
 
@@ -331,7 +331,7 @@ to `coerce` the left (`rb_num_coerce_bin`, Ruby v4.0.9 `numeric.c`), and
 `SignedDuration#coerce` answers the number in a private wrapper,
 `SignedDuration::Scalar`, whose `*` computes `duration * number`, the
 pattern Ruby's `Matrix::Scalar` uses. The wrapper also carries the
-std `Duration` impls with a number on the left ("std's `Duration`"), and
+std `Duration` impls with a number on the left ("std's Duration"), and
 refuses every other operator in Ruby's words, so `2 < duration`
 raises the `ArgumentError` it would raise without `coerce`.
 
@@ -380,7 +380,7 @@ count and a span, so the operator chooses between them, as in Rust:
   has no counterpart: in Ruby, `x += duration` leaves a `SignedDuration`
   in `x`.
 
-## Ruby's ::Time as SystemTime
+## System time
 
 `SystemTime` is the system clock's instant, and Ruby's value for it is
 `::Time`. time's `From<SystemTime>` impls are `OffsetDateTime.from(time)`,
@@ -472,14 +472,14 @@ change a core Ruby class.
 - `Ext::SystemTimeExt` refines `::Time` with `checked_add_signed`,
   `checked_sub_signed`, and `signed_duration_since`
   (`ext/systemtime.rs`).
-- `Ext::InstantExt` refines Numeric ("std's `Instant`").
+- `Ext::InstantExt` refines Numeric ("std's Instant").
 
 time's impls with a std or core type on the left have no trait name to
 borrow, so the gem names each module for what it adds to the Ruby class,
 and puts it where the crate item sits:
 
 - `SystemTimeArithmetic`, at the gem's root beside the types it relates,
-  adds `+` and `-` to `::Time` ("Ruby's `::Time` as `SystemTime`").
+  adds `+` and `-` to `::Time` ("System time").
 - `FormatDescription::SliceConversions` adds `Array.try_from(item)`, and
   `FormatDescription::SliceEquality` adds `Array#==` with an item ("Format
   items"). They are two modules because each refines a different class
@@ -640,7 +640,10 @@ gives each variant the parts of `Data` a tuple variant keeps: `new(field)`,
 `deconstruct`, `to_a`, `==` and `eql?` by class and field, a matching
 `hash`, and frozen `dup` and `clone`. A `Compound` or `First` holds a
 frozen Array and a literal a frozen String, so every item is deeply
-frozen and shareable, as a Rust value no method changes.
+frozen and shareable, as a Rust value no method changes. Steep reads a
+module's instance type as no subtype of `Object`, so the signatures
+declare the three modules with `: Object`, and the few calls that hand a
+variant to a helper cast it with `(_ = value)`.
 
 Lifetimes have no Ruby meaning, so the borrowed and owned enums differ in
 Ruby only by class, and a borrowed item holds Ruby values as an owned one
@@ -1279,7 +1282,7 @@ A script that looks for gaps finds the tests of what has no Ruby
 counterpart, which the ports leave out: the `f32` operators (`mul_f32`,
 `f32_mul`, `div_f32`, and their assignments; "Numbers"),
 `std_sub_assign_overflow`, which needs Rust's `SubAssign` to keep std's
-type and panic ("std's `Duration`"), `display_time_padding` and
+type and panic ("std's Duration"), `display_time_padding` and
 `display_offset_padding`, which Ruby's padding of `to_s` answers
 ("Debug and Display"), the `failed_write_*` tests, which write to a full
 `io::Write`, as a Ruby String never is, the macro tests, `sum_iter_ref`,

@@ -8,8 +8,8 @@
 require "test_helper"
 
 # Every value the gem makes holds a value time made, is frozen, and
-# compares, orders, and hashes as time's traits say (plan 007,
-# decisions 3 to 6).
+# compares, orders, and hashes as time's traits say
+# (doc/contributors/design/gems/time.md, "Values").
 class TestValues < Minitest::Test
   include TimeSuite
 

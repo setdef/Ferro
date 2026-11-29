@@ -12,7 +12,8 @@ require "test_helper"
 # Ruby classes nest as Rust's enums do, so the same error reaches Ruby
 # under more than one class: a ComponentRange inside a parse is
 # Error::Parse::TryFromParsed::ComponentRange, not Error::ComponentRange.
-# These conversions relate them as the crate's do (plan 007, decision 14).
+# These conversions relate them as the crate's do
+# (doc/contributors/design/gems/time.md, "Conversions and source").
 class TestErrorConversions < Minitest::Test
   include TimeSuite
 

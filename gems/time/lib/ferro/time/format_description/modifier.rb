@@ -34,7 +34,7 @@ module Ferro
       # settings, as time derives +PartialEq+.
       #
       # Mirrors time's <tt>format_description::modifier</tt> module
-      # (<tt>src/format_description/modifier.rs</tt>), plan 009.
+      # (<tt>src/format_description/modifier.rs</tt>).
       #
       # === Example
       #

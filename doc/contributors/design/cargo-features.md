@@ -56,7 +56,7 @@ environment. rfd's `gtk3`, `gtk4`, and `xdg-portal` exclude each other: its
 build script panics unless exactly one is on (rfd 0.18.0 `build.rs:21-30`).
 time's
 `large-dates` widens years to ±999,999 and changes `Display` and RFC 2822
-([plan 007](../plan/007.md), decision 2). notify-rust's `preview-macos-un`
+([`gems/time.md`](gems/time.md), "Large dates"). notify-rust's `preview-macos-un`
 replaces the macOS backend and its API (notify-rust 4.19.0
 `src/lib.rs:183-204`), and works only inside a signed app bundle that
 Launch Services started; its tests build one around the test's Ruby

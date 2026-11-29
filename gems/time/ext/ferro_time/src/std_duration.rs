@@ -27,7 +27,8 @@ use crate::{duration, frozen, frozen_option, guarded, Failure};
 
 /// A std `Duration` from Ruby's `[seconds, nanoseconds]`. magnus refuses
 /// seconds outside `u64` with `RangeError`, as it refuses every Integer
-/// outside a Rust parameter's type (plan 007, decision 8).
+/// outside a Rust parameter's type (`doc/contributors/design/gems/time.md`,
+/// "Numbers").
 #[derive(Clone, Copy)]
 pub struct Std(pub StdDuration);
 

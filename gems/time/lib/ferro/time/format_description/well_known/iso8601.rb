@@ -32,12 +32,11 @@ module Ferro
         # ones, and Iso8601.new takes any other.
         #
         # In Rust the configuration is a const parameter, so each one is its
-        # own type; here it is the Config the Iso8601 holds (plan 007,
-        # decision 11). Two Iso8601s with the same configuration are equal,
-        # as time's derived +PartialEq+ says; time derives no +Hash+, so
-        # +eql?+ and +hash+ stay Ruby's identity. The class itself, passed
-        # as a description, is Iso8601::DEFAULT, as Rust's unit-struct value
-        # +Iso8601+ is.
+        # own type; here it is the Config the Iso8601 holds. Two Iso8601s with
+        # the same configuration are equal, as time's derived +PartialEq+
+        # says; time derives no +Hash+, so +eql?+ and +hash+ stay Ruby's
+        # identity. The class itself, passed as a description, is
+        # Iso8601::DEFAULT, as Rust's unit-struct value +Iso8601+ is.
         #
         # Formatting a type with a configuration that needs a component the
         # type lacks raises +TypeError+ with time's assertion, which Rust's

@@ -35,7 +35,7 @@ module Ferro
     # Mirrors time's +Timestamp+ (<tt>src/timestamp.rs</tt>). time's
     # <tt>timestamp!</tt> macro checks its input when Rust compiles; its
     # run-time counterparts are Timestamp.new and Timestamp.from a
-    # UtcDateTime (plan 007, decision 15).
+    # UtcDateTime.
     #
     # === Examples
     #
@@ -131,14 +131,14 @@ module Ferro
         end
 
         # Converts a UtcDateTime or an OffsetDateTime, as time's +From+
-        # impls do, or Ruby's ::Time, as <tt>From<SystemTime></tt> does (plan
-        # 007, decision 10). A ::Time keeps its seconds and nanoseconds since
-        # the epoch and drops any finer fraction; on Windows, where a
-        # SystemTime counts whole 100 ns intervals, it keeps only those (plan
-        # 007, decision 10). Where Rust panics because
-        # the result is outside the supported range (an OffsetDateTime whose
-        # offset puts its instant past the range, or a ::Time past it), this
-        # raises +RangeError+ with time's message. Mirrors time's
+        # impls do, or Ruby's ::Time, as <tt>From<SystemTime></tt> does,
+        # Ruby's ::Time standing for Rust's +SystemTime+. A ::Time keeps its
+        # seconds and nanoseconds since the epoch and drops any finer
+        # fraction; on Windows, where a SystemTime counts whole 100 ns
+        # intervals, it keeps only those. Where Rust panics because the result
+        # is outside the supported range (an OffsetDateTime whose offset puts
+        # its instant past the range, or a ::Time past it), this raises
+        # +RangeError+ with time's message. Mirrors time's
         # <tt>From<UtcDateTime> for Timestamp</tt>, <tt>From<OffsetDateTime>
         # for Timestamp</tt>, and <tt>From<SystemTime> for Timestamp</tt>
         # (<tt>src/interop/timestamp_utcdatetime.rs:60-72,
@@ -946,11 +946,11 @@ module Ferro
       end
 
       # The same instant as Ruby's ::Time, in UTC, as time's
-      # <tt>From<Timestamp> for SystemTime</tt> does (plan 007, decision 10).
+      # <tt>From<Timestamp> for SystemTime</tt> does.
       # Where std panics because a SystemTime cannot hold the instant (on
       # Windows, before 1601), this raises +RangeError+ with std's message.
       # On Windows the ::Time keeps only whole 100 ns intervals of the
-      # nanoseconds, as a SystemTime does (plan 007, decision 10). Mirrors
+      # nanoseconds, as a SystemTime does. Mirrors
       # time's <tt>From<Timestamp> for SystemTime</tt>
       # (<tt>src/interop/systemdatetime_timestamp.rs:88-97</tt>).
       #

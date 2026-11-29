@@ -7,11 +7,11 @@
 
 require "test_helper"
 
-# The Ruby side of time's iterators (plan 010, batch 1): argument types,
-# Enumerable over a copy, the overrides' argument forms, the sized
-# Enumerator, copies and frozen iterators, equality and +inspect+, +all+
-# and +any+ with blocks that raise or break, and what a reversed weekday
-# iterator cannot do.
+# The Ruby side of time's iterators (doc/contributors/design/gems/time.md,
+# "Iterators"): argument types, Enumerable over a copy, the overrides'
+# argument forms, the sized Enumerator, copies and frozen iterators, equality
+# and +inspect+, +all+ and +any+ with blocks that raise or break, and what a
+# reversed weekday iterator cannot do.
 class TestIter < Minitest::Test
   include TimeSuite
 
@@ -124,8 +124,10 @@ class TestIter < Minitest::Test
   end
 
   # A consumed iterator raises IOError on any later use, as a closed IO
-  # does (doc/contributors/design/translation.md; plan 007, Follow-up: the four
-  # rulings), naming the method that consumed it.
+  # does (doc/contributors/design/translation.md;
+  # doc/contributors/design/gems/time.md,
+  # "Methods that take the iterator by value"), naming the method that
+  # consumed it.
   def test_a_method_that_takes_the_iterator_by_value_uses_it_up
     consumers.each do |type, make, methods|
       methods.each do |method|
@@ -409,9 +411,10 @@ class TestIter < Minitest::Test
 
   # Ruby 4.1 copies an iterator for another Ractor through its Marshal
   # hooks, _dump_data on the original and _load_data on an object it
-  # allocates (plan 022, decision 1). Ruby 4.0 copies with clone and never
-  # calls them, so they are driven here as Ruby 4.1 drives them, on every
-  # Ruby; test_ractor.rb sends the iterators themselves.
+  # allocates (doc/contributors/design/gems/time.md,
+  # "Copies between Ractors"). Ruby 4.0 copies with clone and never calls
+  # them, so they are driven here as Ruby 4.1 drives them, on every Ruby;
+  # test_ractor.rb sends the iterators themselves.
   def test_the_ractor_copy_hooks_copy_an_iterator_where_it_stands
     each_kind.each do |iter|
       iter.next

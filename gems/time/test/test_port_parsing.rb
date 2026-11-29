@@ -708,8 +708,9 @@ class TestPortParsing < Minitest::Test
   # <tt>parsing.rs:1265</tt>, +year_default_modifier_by_version_runtime+.
   # Its version 2 half reads +10000 through the extended range, which
   # needs +large-dates+, as time's tests run; without it, version 2's
-  # <tt>[year]</tt> is the standard range too (plan 009), and refuses the
-  # year.
+  # <tt>[year]</tt> is the standard range too
+  # (doc/contributors/design/gems/time.md, "Versions 1 and 2, and strftime"),
+  # and refuses the year.
   def test_year_default_modifier_by_version_runtime
     input = "+10000-01-01"
     fd_v2 = T::FormatDescription.parse_borrowed(2, "[year]-[month]-[day]")
@@ -784,7 +785,8 @@ class TestPortParsing < Minitest::Test
     end
   end
 
-  # The ports below need the format-item tree and Parsed (plan 009).
+  # The ports below need the format-item tree and Parsed
+  # (doc/contributors/design/gems/time.md, "Format items" and "Parsed").
 
   # A version 1 description, as time's <tt>format_description!</tt> makes
   # by default.

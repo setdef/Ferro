@@ -3,12 +3,14 @@
 
 //! Format descriptions, and `format`, `format_into`, and `parse` on every
 //! type (time 0.3.55 `src/format_description`, `src/formatting`,
-//! `src/parsing`; plan 007, decision 11).
+//! `src/parsing`; `doc/contributors/design/gems/time.md`,
+//! "Formatting and parsing").
 //!
 //! A description crosses from Ruby as one of four things: a wrapped
 //! `FormatDescriptionV3`, the Symbol `:rfc2822` or `:rfc3339`, an
 //! `Iso8601` configuration's seven settings in an Array, or format items
-//! (`items::Items`, plan 009).
+//! (`items::Items`, `doc/contributors/design/gems/time.md`,
+//! "Crossing to Rust").
 
 use magnus::{function, prelude::*, Error, Exception, RModule, RString, Ruby, Symbol, Value};
 use time::format_description::well_known::{Rfc2822, Rfc3339};
@@ -223,8 +225,8 @@ where
 
 /// `format_into` (`src/date.rs:1466-1482` and each type's): the bytes
 /// time wrote, and the count time returned or the failure it stopped
-/// with, unraised, so Ruby appends the bytes before it raises (plan 007,
-/// decision 11).
+/// with, unraised, so Ruby appends the bytes before it raises
+/// (`doc/contributors/design/gems/time.md`, "Formatting and parsing").
 fn format_into<W: Wrapped>(
     ruby: &Ruby,
     value: &W,
@@ -265,9 +267,11 @@ where
 
 /// `parse_borrowed::<VERSION>` or `parse_owned::<VERSION>`
 /// (`src/format_description/parse/mod.rs:116-187`) for any version but 1
-/// and 2, whose items `items.rs` parses (plan 009, decision 9). Version 3
-/// returns a `FormatDescriptionV3`; any other fails time's
-/// `assert_version!`, which Rust's compiler would refuse.
+/// and 2, whose items `items.rs` parses
+/// (`doc/contributors/design/gems/time.md`,
+/// "Versions 1 and 2, and strftime"). Version 3 returns a
+/// `FormatDescriptionV3`; any other fails time's `assert_version!`, which
+/// Rust's compiler would refuse.
 fn format_description_parse(
     ruby: &Ruby,
     version: u8,

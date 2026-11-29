@@ -281,7 +281,7 @@ module Ferro
       # reading as the receiver is from Ruby's, runs time's method on it,
       # and answers an +Instant+ result the same distance from Ruby's
       # reading, so the result moves from the receiver by exactly what
-      # time's method moved the +Instant+ (plan 027, decision 8). A result
+      # time's method moved the +Instant+. A result
       # is a Rational, exact to the nanosecond, and a fraction of a
       # nanosecond in the receiver is dropped, as an +Instant+ cannot hold
       # it. What std's +Instant+ cannot hold stays unheld: the +checked_+

@@ -9,8 +9,9 @@ require "test_helper"
 
 # Every error time raises is a class under Ferro::Time::Error, nested as
 # Rust nests its enums, with time's Display text as the message and time's
-# fields as readers (plan 007, decision 14). The texts are time's own;
-# failure::tests in the extension pins each against the crate.
+# fields as readers (doc/contributors/design/gems/time.md,
+# "One class, two Rust items"). The texts are time's own; failure::tests in
+# the extension pins each against the crate.
 class TestErrors < Minitest::Test
   include TimeSuite
 
@@ -125,7 +126,7 @@ class TestErrors < Minitest::Test
   end
 
   # Format::StdIo(io::Error) holds one of Ruby's I/O errors, which stand
-  # for Rust's io::Error (plan 027, decision 7).
+  # for Rust's io::Error (doc/contributors/design/gems/time.md, "io::Error").
   def test_an_io_error_holds_rubys_io_error
     pipe = Errno::EPIPE.new
     error = E::Format::StdIo.new(pipe)
@@ -284,9 +285,9 @@ class TestErrors < Minitest::Test
 
   # Every error answers time's Debug text for the value it stands for,
   # formatted by Rust: the type's own, as #source answers it
-  # (doc/contributors/design/translation.md; plan 007, Follow-up: the
-  # four rulings). failure-side Rust tests pin each text against the
-  # value time returns.
+  # (doc/contributors/design/translation.md;
+  # doc/contributors/design/gems/time.md, "debug"). failure-side Rust tests
+  # pin each text against the value time returns.
   def test_a_raised_error_answers_times_debug
     iso = T::FormatDescription::WellKnown::Iso8601::DATE
     [

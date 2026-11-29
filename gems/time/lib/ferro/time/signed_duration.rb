@@ -782,8 +782,8 @@ module Ferro
       # +RangeError+ with time's message; an Integer outside 32 bits raises
       # magnus's +RangeError+. A number on the left, <tt>2 * duration</tt>,
       # reaches this method through #coerce, as time's reflexive
-      # <tt>Mul<SignedDuration> for i32</tt> and +f64+ reach it (plan 007,
-      # decision 8). Mirrors time's <tt>Mul<i32> for SignedDuration</tt>
+      # <tt>Mul<SignedDuration> for i32</tt> and +f64+ reach it. Mirrors
+      # time's <tt>Mul<i32> for SignedDuration</tt>
       # (<tt>src/signed_duration.rs:1640-1755</tt>).
       #
       # [rhs] Integer or Float.
@@ -944,8 +944,7 @@ module Ferro
       #
       # Rust's formatter takes the precision with its width and fill;
       # this binds the precision alone, since Ruby's padding of the whole
-      # String cannot reproduce how time pads each part (plan 010,
-      # decision 17).
+      # String cannot reproduce how time pads each part.
       #
       # Mirrors time's <tt>Display for SignedDuration</tt>
       # (<tt>src/signed_duration.rs:1331-1419</tt>).

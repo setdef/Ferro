@@ -8,9 +8,10 @@
 require "test_helper"
 
 # time's deprecated items are bound, and each warns as Ruby warns of a
-# deprecated item when its deprecation warnings are on (plan 027,
-# decision 1): a constant through deprecate_constant, a method through
-# Kernel#warn's deprecated category, which names the caller's line.
+# deprecated item when its deprecation warnings are on
+# (doc/contributors/design/gems/time.md, "Deprecated items"): a constant
+# through deprecate_constant, a method through Kernel#warn's deprecated
+# category, which names the caller's line.
 class TestDeprecated < Minitest::Test
   include TimeSuite
 
@@ -62,8 +63,9 @@ class TestDeprecated < Minitest::Test
   end
 
   # The two variants whose one field is +Infallible+ have no value, so
-  # their classes have no instance (plan 027, decision 2), and each sits
-  # under its enum's class, where +rescue+ finds it.
+  # their classes have no instance (doc/contributors/design/gems/time.md,
+  # "Variants no value can have"), and each sits under its enum's class, where
+  # +rescue+ finds it.
   def test_the_infallible_variants_have_no_instances
     [T::Error, T::Error::Parse].each do |enum|
       variant = quietly { enum::UnexpectedTrailingCharacters }

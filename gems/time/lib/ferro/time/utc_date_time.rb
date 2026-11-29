@@ -97,12 +97,14 @@ module Ferro
         end
 
         # Converts an OffsetDateTime, as time's <tt>From<OffsetDateTime></tt>
-        # does, a Timestamp, as <tt>From<Timestamp></tt> does, or Ruby's ::Time, as <tt>From<SystemTime></tt> does (plan 007,
-        # decision 10). A ::Time keeps its seconds and nanoseconds since the
-        # epoch and drops any finer fraction. Where Rust panics because the
-        # result is outside the supported range, this raises +RangeError+ with
-        # time's message. Mirrors time's <tt>From<OffsetDateTime> for
-        # UtcDateTime</tt> and <tt>From<Timestamp> for UtcDateTime</tt>
+        # does, a Timestamp, as <tt>From<Timestamp></tt> does, or Ruby's
+        # ::Time, as <tt>From<SystemTime></tt> does, Ruby's ::Time standing
+        # for Rust's +SystemTime+. A ::Time keeps its seconds and nanoseconds
+        # since the epoch and drops any finer fraction. Where Rust panics
+        # because the result is outside the supported range, this raises
+        # +RangeError+ with time's message. Mirrors time's
+        # <tt>From<OffsetDateTime> for UtcDateTime</tt> and
+        # <tt>From<Timestamp> for UtcDateTime</tt>
         # (<tt>src/interop/offsetdatetime_utcdatetime.rs:60-69,
         # src/interop/timestamp_utcdatetime.rs:74-86,
         # src/interop/utcdatetime_systemtime.rs:61-69</tt>).

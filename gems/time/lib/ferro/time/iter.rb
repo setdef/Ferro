@@ -33,9 +33,10 @@ module Ferro
     # next item, or +nil+ once a DateIter is done (Rust's +Option+), never
     # +StopIteration+, and advances the iterator in place. Each also
     # includes Enumerable, whose methods walk a copy from the iterator's
-    # current place and leave the iterator where it was (plan 010,
-    # decision 4). time's own methods keep their Rust names: +nth+,
-    # +next_back+, +len+, +size_hint+, +all+, +any+, +is_sorted+.
+    # current place and leave the iterator where it was, since Ruby cannot
+    # move an iterator into a loop as Rust does. time's own methods keep their
+    # Rust names: +nth+, +next_back+, +len+, +size_hint+, +all+, +any+,
+    # +is_sorted+.
     #
     # time's +rev+, +count+, +last+, +max+, +min+, and +is_sorted+ take
     # the iterator by value in Rust, so here each uses it up: any later
@@ -50,7 +51,7 @@ module Ferro
     # One passed to Ractor.new or Ractor#send arrives as a copy, which
     # advances apart from the original, as +dup+'s does.
     #
-    # Mirrors time's +iter+ module (<tt>src/iter/mod.rs</tt>), plan 010.
+    # Mirrors time's +iter+ module (<tt>src/iter/mod.rs</tt>).
     #
     # === Examples
     #

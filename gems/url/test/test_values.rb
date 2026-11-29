@@ -140,7 +140,8 @@ class TestValues < Minitest::Test
     assert_raises(IOError) { url("https://example.net/") == target }
   end
 
-  # A frozen Url cannot record that it was used up (plan 022, decision 4).
+  # A frozen Url cannot record that it was used up
+  # (doc/contributors/design/translation.md, the consumed-value row).
   def test_into_string_does_not_consume_a_frozen_url
     target = url("https://example.net/a").freeze
 

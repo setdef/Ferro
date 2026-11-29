@@ -120,7 +120,7 @@ fn util_days_in_year_month(ruby: &Ruby, year: i32, number: u8) -> Result<u8, Err
 }
 
 /// `util::refresh_tz` (`src/util.rs:126-133`): `Some(())` is `true`
-/// (plan 007, decision 13).
+/// (`doc/contributors/design/gems/time.md`, "The local offset").
 fn util_refresh_tz(ruby: &Ruby) -> Result<Option<bool>, Error> {
     guarded(ruby, || Ok(util::refresh_tz().map(|()| true)))
 }

@@ -37,7 +37,7 @@ module Ferro
     #
     # Mirrors time's +Date+ (<tt>src/date.rs</tt>). Years run from -9999 to
     # 9999, or from -999,999 to 999,999 with time's +large-dates+ feature
-    # (<tt>src/date.rs:33-43</tt>), which an installer chooses (plan 022).
+    # (<tt>src/date.rs:33-43</tt>), which an installer chooses.
     #
     # === Examples
     #

@@ -5,14 +5,16 @@
 //! Ruby's `::Time` as `SystemTime` (time 0.3.55 `src/timestamp.rs`,
 //! `src/interop/timestamp_utcdatetime.rs`,
 //! `src/interop/offsetdatetime_timestamp.rs`,
-//! `src/interop/systemdatetime_timestamp.rs`; plan 009, "Timestamp").
+//! `src/interop/systemdatetime_timestamp.rs`;
+//! `doc/contributors/design/gems/time.md`, "Timestamp").
 //!
 //! A `Timestamp` holds a Unix time in seconds and nanoseconds, over the
 //! range of a `UtcDateTime`. Its readers, `replace_*`, and arithmetic
 //! mirror the date-time types', so the natives take the same shape as
 //! `datetime.rs`; `Timestamp` has no `truncate_to_*`, so it has its own
 //! module. Each conversion time panics on is refused first with
-//! `RangeError` and time's own message (plan 007, decision 7).
+//! `RangeError` and time's own message
+//! (`doc/contributors/design/gems/time.md`, "Panics").
 
 use std::time::SystemTime;
 

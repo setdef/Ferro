@@ -33,7 +33,8 @@ pub const LOCAL_OUT_OF_RANGE: &str = "local datetime out of valid range";
 
 // SPDX-SnippetEnd
 
-/// `value`, or `RangeError` with `message` (plan 007, decision 7).
+/// `value`, or `RangeError` with `message`
+/// (`doc/contributors/design/gems/time.md`, "Panics").
 pub fn or_range<T>(value: Option<T>, message: &str) -> Result<T, Failure> {
     value.ok_or_else(|| Failure::Range(message.to_owned()))
 }

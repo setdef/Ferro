@@ -105,8 +105,9 @@ module Ferro
         end
 
         # The native form of a description: a version 3 description itself,
-        # a well-known format's name, an ISO 8601 configuration's settings
-        # (plan 007, decision 11), or format items (plan 009, decision 10).
+        # a well-known format's name, an ISO 8601 configuration's settings,
+        # or format items (doc/contributors/design/gems/time.md, "Formatting
+        # and parsing" and "Crossing to Rust").
         def description(description)
           wk = FormatDescription::WellKnown
           case description
@@ -123,7 +124,8 @@ module Ferro
         end
 
         # The native form of an item, or an Array of items of one family,
-        # used as a description (plan 009, decision 10).
+        # used as a description (doc/contributors/design/gems/time.md,
+        # "Crossing to Rust").
         def items_description(description)
           fd = FormatDescription
           return [:item, encode_item(description)] unless description.is_a?(Array)
@@ -350,7 +352,8 @@ module Ferro
 
         # The nanoseconds from +now+, a reading of the monotonic clock in
         # nanoseconds, to +instant+, a reading in seconds, a fraction of a
-        # nanosecond dropped toward the past (plan 027, decision 8).
+        # nanosecond dropped toward the past
+        # (doc/contributors/design/gems/time.md, "std's Instant").
         def instant_offset(instant, now)
           raise TypeError, "wrong argument type #{instant.class} (expected Numeric)" unless instant.is_a?(Numeric)
 
@@ -367,7 +370,9 @@ module Ferro
         end
 
         # The whole seconds and nanoseconds since the epoch of Ruby's
-        # +time+, the parts of a +SystemTime+ (plan 007, decision 10).
+        # +time+, the parts of a +SystemTime+
+        # (doc/contributors/design/gems/time.md,
+        # "System time").
         def system_time(time)
           raise TypeError, "no implicit conversion of #{time.class} into Time" unless time.is_a?(::Time)
 

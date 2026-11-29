@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! time's `iter` module: `DateIter`, `MonthIter`, `WeekdayIter`, and
-//! `Rev` (time 0.3.55 `src/iter/*.rs`; plan 010, batch 1).
+//! `Rev` (time 0.3.55 `src/iter/*.rs`;
+//! `doc/contributors/design/gems/time.md`, "Iterators").
 //!
 //! An iterator advances through `&mut self`, so a Ruby iterator is
 //! mutable and its native value sits behind a `Mutex`, as `Parsed`'s does.
@@ -97,7 +98,8 @@ macro_rules! held {
         impl Default for $wrapper {
             /// What Ruby's allocator makes before `initialize` or
             /// `initialize_copy` replaces it: a value time's public API
-            /// also builds (plan 010, decision 1).
+            /// also builds (`doc/contributors/design/gems/time.md`,
+            /// "Mutable values").
             fn default() -> Self {
                 Self(Mutex::new(State::Live($placeholder)))
             }
@@ -137,8 +139,8 @@ fn consuming(name: &str) -> Result<&'static str, Failure> {
     })
 }
 
-/// time's two `Rev` types, which Ruby holds in one class (plan 010,
-/// decision 7).
+/// time's two `Rev` types, which Ruby holds in one class
+/// (`doc/contributors/design/gems/time.md`, "Rev").
 #[derive(Clone, PartialEq, Eq)]
 pub enum Reversed {
     /// `Rev<MonthIter>`.
@@ -198,7 +200,7 @@ pub trait Cycle: Clone + PartialEq + Debug {
     fn any_numbers(&mut self, f: &mut dyn FnMut(u8) -> bool) -> bool;
 
     /// `max`, `min`, and `is_sorted`, which only month iterators have
-    /// (plan 010, decision 10).
+    /// (`doc/contributors/design/gems/time.md`, "Rev").
     fn ordered(&self) -> Option<Ordered>;
 }
 
@@ -432,7 +434,8 @@ fn weekday_iter_initialize(ruby: &Ruby, iter: Obj<NWeekdayIter>, days: u8) -> Re
 
 /// The private subclass of `Rev` that holds `reversed`: `Rev::Months` for
 /// a `Rev<MonthIter>`, `Rev::Weekdays` for a `Rev<WeekdayIter>`, so each
-/// answers `respond_to?` as Rust's two types do (plan 010, decision 10).
+/// answers `respond_to?` as Rust's two types do
+/// (`doc/contributors/design/gems/time.md`, "Rev").
 fn rev_class(ruby: &Ruby, reversed: &Reversed) -> Result<RClass, Error> {
     let name = match reversed {
         Reversed::Month(_) => "Months",
@@ -496,8 +499,9 @@ where
 
 /// `count` or `last` on one of the infinite iterators: each takes the
 /// iterator by value, so it is used up, and then time panics, so the gem
-/// refuses with `RangeError` and time's message, never calling it (plan
-/// 010, decision 8).
+/// refuses with `RangeError` and time's message, never calling it
+/// (`doc/contributors/design/gems/time.md`,
+/// "Methods that take the iterator by value").
 fn cycle_infinite<H: Held>(ruby: &Ruby, iter: &H, name: Symbol) -> Result<(), Error>
 where
     H::Inner: Cycle,
@@ -518,8 +522,9 @@ where
 /// overrides (`src/iter/month_iter.rs:81-95`), yielding each item's number
 /// to the block. `yield_value` runs the block under `rb_protect`, so an
 /// exception or a `break` comes back as an `Err`, which stops time's loop
-/// and resumes in Ruby once this returns (plan 010, decision 9). time's
-/// overrides leave the iterator unchanged, so nothing is written back.
+/// and resumes in Ruby once this returns
+/// (`doc/contributors/design/gems/time.md`, "all and any"). time's overrides
+/// leave the iterator unchanged, so nothing is written back.
 fn cycle_test<H: Held>(ruby: &Ruby, iter: &H, name: Symbol) -> Result<bool, Error>
 where
     H::Inner: Cycle,

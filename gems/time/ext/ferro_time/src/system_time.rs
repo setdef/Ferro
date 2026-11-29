@@ -1,12 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! Ruby's `::Time` as std's `SystemTime` (plan 007, decision 10), and
-//! time's impls with it (time 0.3.55 `src/interop/offsetdatetime_systemtime.rs`,
-//! `src/interop/utcdatetime_systemtime.rs`, `src/interop/systemdatetime_timestamp.rs`,
-//! and `Add` and `Sub` of `SignedDuration` for `SystemTime` in
-//! `src/signed_duration.rs:1939-2000`), on either side (plan 027,
-//! decision 5).
+//! Ruby's `::Time` as std's `SystemTime`
+//! (`doc/contributors/design/gems/time.md`, "System time"),
+//! and time's impls with it (time 0.3.55
+//! `src/interop/offsetdatetime_systemtime.rs`,
+//! `src/interop/utcdatetime_systemtime.rs`,
+//! `src/interop/systemdatetime_timestamp.rs`, and `Add` and `Sub` of
+//! `SignedDuration` for `SystemTime` in `src/signed_duration.rs:1939-2000`),
+//! on either side (`doc/contributors/design/gems/time.md`,
+//! "System time").
 //!
 //! A `::Time` crosses as its whole seconds since the epoch and its
 //! nanoseconds (`Time#to_i`, `Time#nsec`, floor and remainder), the

@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! time's value types as Ruby classes, and what every one of them shares:
-//! equality, ordering, hashing, `Display`, and `Debug` (plan 007,
-//! decision 3).
+//! equality, ordering, hashing, `Display`, and `Debug`
+//! (`doc/contributors/design/gems/time.md`, "Copy values").
 //!
 //! Each wrapper's class is the public Ruby class. Ruby never allocates one
 //! (`undef_default_alloc_func`), so every instance holds a value time made,

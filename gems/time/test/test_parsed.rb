@@ -7,8 +7,9 @@
 
 require "test_helper"
 
-# The Ruby side of Parsing::Parsed and parse_with_defaults (plan 009):
-# mutation and copies, refusals, and what Rust's types give a Rust caller.
+# The Ruby side of Parsing::Parsed and parse_with_defaults
+# (doc/contributors/design/gems/time.md, "Parsed"): mutation and copies,
+# refusals, and what Rust's types give a Rust caller.
 class TestParsed < Minitest::Test
   include TimeSuite
 
@@ -50,8 +51,8 @@ class TestParsed < Minitest::Test
 
   # Ruby 4.1 copies a Parsed for another Ractor through _dump_data and
   # _load_data, which Ruby 4.0 never calls; driven here as Ruby 4.1 drives
-  # them (plan 022, decision 1). time derives no equality for Parsed, so
-  # its Debug text compares them.
+  # them (doc/contributors/design/gems/time.md, "Copies between Ractors").
+  # time derives no equality for Parsed, so its Debug text compares them.
   def test_the_ractor_copy_hooks_copy_a_parsed
     parsed = Parsed.new.with_year(2019).with_day(3)
     snapshot = parsed.__send__(:_dump_data)
@@ -79,7 +80,8 @@ class TestParsed < Minitest::Test
   end
 
   # The native layer refuses a frozen Parsed too, as the iterators' does,
-  # so no path past the Ruby guard can change one (plan 009, decision 12).
+  # so no path past the Ruby guard can change one
+  # (doc/contributors/design/gems/time.md, "Mutable values").
   def test_the_native_layer_refuses_a_frozen_parsed
     native = T.const_get(:Native)
     arguments = T.const_get(:Arguments)
@@ -179,9 +181,11 @@ class TestParsed < Minitest::Test
 
   # time's TryFrom<Parsed> for UtcDateTime calls the panicking to_utc
   # (src/parsing/parsed.rs:1336-1341); the gem refuses first, with
-  # to_utc's message, at both ends of the range (plan 009, decision 19).
-  # With large-dates the years run to six digits, which version 3 reads
-  # only with <tt>range:extended</tt>, and then with a sign.
+  # to_utc's message, at both ends of the range
+  # (doc/contributors/design/gems/time.md,
+  # "The leap second time's public API cannot refuse"). With large-dates the
+  # years run to six digits, which version 3 reads only with
+  # <tt>range:extended</tt>, and then with a sign.
   def test_a_utc_date_time_past_the_range_is_refused_with_times_message
     year_text = LARGE_DATES ? "[year range:extended]" : "[year]"
     fd = FD.parse_owned(3, "#{year_text}-[month]-[day] [hour]:[minute] [offset_hour sign:mandatory]")

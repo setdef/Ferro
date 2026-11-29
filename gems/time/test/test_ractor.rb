@@ -9,9 +9,9 @@ require "test_helper"
 
 # time's types are plain Copy data and the extension keeps no Ruby value
 # in a static, so the extension is marked Ractor-safe and every value the
-# gem makes is frozen and shareable (plan 007, decision 17). Without
-# rb_ext_ractor_safe, every native call from a non-main Ractor raises
-# Ractor::UnsafeError.
+# gem makes is frozen and shareable (doc/contributors/design/gems/time.md,
+# "The GVL and Ractors"). Without rb_ext_ractor_safe, every native call from a
+# non-main Ractor raises Ractor::UnsafeError.
 #
 # On Windows the script runs in a child process, because of the Ruby 4.0
 # barrier bug that doc/contributors/design/gems/arboard.md describes ("Ruby
@@ -77,8 +77,8 @@ class TestRactor < Minitest::Test
   end
 
   # The iterators and units work in another Ractor: the iterators made
-  # there, since they are not shareable (plan 010, decision 18), and the
-  # units shared, since they are frozen.
+  # there, since they are not shareable (doc/contributors/design/gems/time.md,
+  # "Copies between Ractors"), and the units shared, since they are frozen.
   def test_another_ractor_iterates_and_converts_units
     result = run_script(<<~RUBY)
       Ractor.new(Ferro::Time::Unit::Second) do |second|
@@ -106,9 +106,10 @@ class TestRactor < Minitest::Test
 
   # A mutable iterator never crosses Ractors itself: moving one is refused,
   # and passing one to Ractor.new hands the other Ractor its own copy,
-  # which advances apart from the original (plan 010, decision 18). Ruby
-  # 4.0 makes the copy with clone, and Ruby 4.1 with the Marshal hooks
-  # _dump_data and _load_data (plan 022, decision 1).
+  # which advances apart from the original
+  # (doc/contributors/design/gems/time.md, "Copies between Ractors"). Ruby 4.0
+  # makes the copy with clone, and Ruby 4.1 with the Marshal hooks _dump_data
+  # and _load_data.
   def test_an_iterator_reaches_another_ractor_only_as_a_copy
     result = run_script(<<~RUBY)
       t = Ferro::Time

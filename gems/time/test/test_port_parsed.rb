@@ -18,7 +18,8 @@ require "test_helper"
 # method is the Rust test of the same name, with its cases. The cases of
 # the hidden, deprecated +offset_minute+ and +offset_second+ accessors,
 # all of +getters_setters_fail+ and +builder_methods_fail+ among them, are
-# left out: the gem does not bind those accessors (plan 009).
+# left out: the gem does not bind those accessors
+# (doc/contributors/design/gems/time.md, "Hidden items").
 class TestPortParsed < Minitest::Test
   include TimeSuite
 

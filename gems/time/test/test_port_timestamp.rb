@@ -18,10 +18,11 @@ require "test_helper"
 # method is the Rust test of the same name, with its cases. The cases that
 # take std's Duration (<tt>add_std_duration</tt>, <tt>add_std_panics</tt>,
 # <tt>sub_std_duration</tt>, <tt>sub_std_panics</tt>,
-# <tt>add_assign_std_duration</tt>, <tt>sub_assign_std_duration</tt>) wait
-# with std's Duration (plan 009, decision 18), and
-# <tt>system_time_sub_timestamp</tt> needs <tt>Sub</tt> with a SystemTime on
-# the left, which would change Ruby's ::Time (plan 007, decision 10); it
+# <tt>add_assign_std_duration</tt>, <tt>sub_assign_std_duration</tt>) are
+# in test_port_std_duration.rb, with time's other tests of std's Duration,
+# and <tt>system_time_sub_timestamp</tt> needs <tt>Sub</tt> with a SystemTime
+# on the left, which would change Ruby's ::Time
+# (doc/contributors/design/gems/time.md, "System time"); it
 # pins Ruby's own refusal instead. The rest are all here.
 class TestPortTimestamp < Minitest::Test
   include TimeSuite
@@ -918,7 +919,8 @@ class TestPortTimestamp < Minitest::Test
 
   # <tt>timestamp.rs:954</tt>, +system_time_sub_timestamp+: Sub with a
   # SystemTime on the left is Ruby's own ::Time#-, which refuses the
-  # Timestamp (plan 007, decision 10).
+  # Timestamp (doc/contributors/design/gems/time.md,
+  # "System time").
   def test_system_time_sub_timestamp
     assert_raises(TypeError) { ::Time.at(0) - stamp("0") }
   end

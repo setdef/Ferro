@@ -692,8 +692,8 @@ class TestPortOffsetDateTime < Minitest::Test
     end
   end
 
-  # <tt>offset_date_time.rs:627</tt>, +arithmetic_regression+. Its std
-  # Duration half is left out (decision 9).
+  # <tt>offset_date_time.rs:627</tt>, +arithmetic_regression+, its
+  # SignedDuration half.
   def test_arithmetic_regression
     val = T::Date::MIN.next_day.midnight.assume_offset(offset(12, 0, 1))
     assert_equal val, val + Duration::ZERO
@@ -767,7 +767,8 @@ class TestPortOffsetDateTime < Minitest::Test
   end
 
   # <tt>offset_date_time.rs:905</tt>, +sub_std+: a SystemTime is a Ruby
-  # ::Time (plan 007, decision 10).
+  # ::Time (doc/contributors/design/gems/time.md,
+  # "System time").
   def test_sub_std
     [
       [in_utc(2019, 1, 2), in_utc(2019, 1, 1).to_time, Duration.days(1)],
@@ -788,7 +789,8 @@ class TestPortOffsetDateTime < Minitest::Test
   end
 
   # <tt>offset_date_time.rs:922</tt>, +std_eq+: Ruby's ::Time#== asks
-  # OffsetDateTime#<=> (decision 10).
+  # OffsetDateTime#<=>
+  # (doc/contributors/design/gems/time.md, "System time").
   def test_std_eq
     [T::OffsetDateTime.now_utc].each do |now_datetime|
       now_systemtime = now_datetime.to_time
@@ -819,7 +821,8 @@ class TestPortOffsetDateTime < Minitest::Test
   end
 
   # <tt>offset_date_time.rs:1073</tt>, +std_ord+: Ruby's ::Time#<=> asks
-  # OffsetDateTime#<=> and inverts it (decision 10).
+  # OffsetDateTime#<=> and inverts it
+  # (doc/contributors/design/gems/time.md, "System time").
   def test_std_ord
     [
       [in_utc(2019, 1, 1).to_time, in_utc(2019, 1, 1), 0],

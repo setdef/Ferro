@@ -1031,7 +1031,8 @@ class TestPortDuration < Minitest::Test
 
   # <tt>duration.rs:1149</tt>, +sum_iter+: Rust's +Sum+ is Ruby's
   # <tt>sum(Duration::ZERO)</tt>, which folds with the same <tt>+</tt>
-  # (plan 007, row 23); Ruby has no borrowed iterator to tell them apart.
+  # (doc/contributors/design/gems/time.md, "No Ruby counterpart"); Ruby has no
+  # borrowed iterator to tell them apart.
   def test_sum_iter
     i = [Duration.seconds_f64(1.6), Duration.seconds_f64(1.6)]
     assert_equal Duration.seconds_f64(3.2), i.sum(Duration::ZERO)

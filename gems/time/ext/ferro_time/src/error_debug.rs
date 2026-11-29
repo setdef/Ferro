@@ -2,19 +2,19 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! time's `Debug` text for its errors, which every Ruby error class
-//! answers as `debug` (`doc/contributors/design/translation.md`; plan 007,
-//! Follow-up: the four rulings).
+//! answers as `debug` (`doc/contributors/design/translation.md`;
+//! `doc/contributors/design/gems/time.md`, "debug").
 //!
 //! A Ruby error class and its fields name exactly one time value: the
-//! type the class stands for (plan 007, decision 14), holding those
-//! fields. time builds most of those values only inside the crate
-//! (`ComponentRange`'s fields are `pub(crate)`, and most variants are
-//! `#[non_exhaustive]`), so this module formats a copy of each type's
-//! shape, derived as time derives it, from the class's path and the same
-//! arguments its `new` takes (`failure::Target`). `tests` compares every
+//! type the class stands for (`doc/contributors/design/gems/time.md`,
+//! "debug"), holding those fields. time builds most of those values only
+//! inside the crate (`ComponentRange`'s fields are `pub(crate)`, and most
+//! variants are `#[non_exhaustive]`), so this module formats a copy of each
+//! type's shape, derived as time derives it, from the class's path and the
+//! same arguments its `new` takes (`failure::Target`). `tests` compares every
 //! variant's text with the `Debug` of a value time itself returned, so a
-//! later time that changes a shape fails the build. The unit structs,
-//! which any crate can build, are time's own values.
+//! later time that changes a shape fails the build. The unit structs, which
+//! any crate can build, are time's own values.
 
 use magnus::{function, prelude::*, Error, Integer, RArray, RModule, RString, Ruby, Value};
 use time::error;
