@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! A thread that owns one of notify-rust's Linux handles, in a build with
-//! `d` or `d_vendored` (plan 028, decision 4).
+//! `d` or `d_vendored` (`doc/contributors/design/gems/notify-rust.md`,
+//! "The Linux handle with dbus-rs").
 //!
 //! With dbus-rs built, notify-rust's `NotificationHandle` is neither
 //! `Send` nor `Sync`: its dbus-rs variant holds dbus 0.9.12's

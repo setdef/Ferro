@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! notify-rust's enums, as Ruby and the native layer pass them (plan 003,
-//! decision 8).
+//! notify-rust's enums, as Ruby and the native layer pass them
+//! (`doc/contributors/design/gems/notify-rust.md`, "Values").
 //!
 //! The Ruby classes (`lib/ferro/notify_rust`) own the public values. Across
 //! the boundary each travels as a tag: a unit variant as its name, a
@@ -253,8 +253,8 @@ fn duration_from_secs(seconds: f64) -> Result<std::time::Duration, String> {
 }
 
 /// `Native.timeout_from_str`: `FromStr for Timeout` (`src/timeout.rs:68-78`),
-/// raising `ArgumentError` with Rust's `ParseIntError` text (plan 003,
-/// decision 9).
+/// raising `ArgumentError` with Rust's `ParseIntError` text
+/// (`doc/contributors/design/gems/notify-rust.md`, "Conversions").
 pub fn timeout_from_str(ruby: &Ruby, string: RString) -> Result<Value, Error> {
     match string.to_string()?.parse::<Timeout>() {
         Ok(timeout) => Ok(timeout_to_ruby(ruby, timeout)),
@@ -323,7 +323,8 @@ pub fn notification_id_from_ruby(ruby: &Ruby, tag: RArray) -> Result<Notificatio
 }
 
 /// `Native.hint_from_key_val`: `Hint::from_key_val` (`src/hints.rs:128-144`),
-/// raising `ArgumentError` with its `String` error (plan 003, decision 9).
+/// raising `ArgumentError` with its `String` error
+/// (`doc/contributors/design/gems/notify-rust.md`, "Conversions").
 pub fn hint_from_key_val(ruby: &Ruby, name: RString, value: RString) -> Result<RArray, Error> {
     match Hint::from_key_val(&name.to_string()?, &value.to_string()?) {
         Ok(hint) => Ok(hint_to_ruby(ruby, &hint)),
@@ -414,8 +415,8 @@ pub fn notification_id_debug(ruby: &Ruby, tag: RArray) -> Result<String, Error> 
 /// `Native.i32`: `value` as an `i32` field of one of notify-rust's tuple
 /// variants holds it (`Hint::X`, `Y`, `CustomInt`, `src/hints.rs:78-91`).
 /// magnus converts the argument, raising `TypeError` or `RangeError` where
-/// Rust's type checker would refuse it, so the Ruby variant holds what
-/// Rust would (plan 023, decision 4).
+/// Rust's type checker would refuse it, so the Ruby variant holds what Rust
+/// would (`doc/contributors/design/gems/notify-rust.md`, "Variants with data").
 #[must_use]
 pub const fn i32(value: i32) -> i32 {
     value

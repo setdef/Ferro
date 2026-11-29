@@ -12,25 +12,26 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-# notify-rust's default (z: zbus, with async), images, and chrono, which
-# are built in. preview-macos-un, d, and d_vendored are offered at
-# install, below (plan 028, decision 3). tokio, z-with-tokio,
-# debug_namespace, and env_logger are dropped (plan 023, decision 6, and
-# plan 031), as
-# doc/contributors/design/cargo-features.md sorts them.
+# notify-rust's default (z: zbus, with async), images, and chrono, which are
+# built in. preview-macos-un, d, and d_vendored are offered at install, below.
+# tokio, z-with-tokio, debug_namespace, and env_logger are dropped, as
+# doc/contributors/design/cargo-features.md sorts them and
+# doc/contributors/design/gems/notify-rust.md, "Cargo features and
+# dependencies", says why.
 notify-rust = { version = "=4.19.0", features = ["images", "chrono"] }
 magnus = { version = "0.9.3", features = ["bytes", "rb-sys"] }
 rb-sys = "0.9.130"
 
-# chrono, notify-rust's own, to build the DateTime `schedule` takes (plan
-# 003, decision 9).
+# chrono, notify-rust's own, to build the DateTime `schedule` takes
+# (doc/contributors/design/gems/notify-rust.md, "Conversions").
 [target.'cfg(target_os = "macos")'.dependencies]
 chrono = "0.4"
-# notify-rust's own crates behind preview-macos-un, at the versions
-# Cargo.lock pins for it: notify-rust returns mac-usernotifications's
-# settings types without exporting their names, and one of its errors
-# holds futures-channel's Canceled, so the native layer names them through
-# their crates to build the values Ruby holds (plan 028, decision 5).
+# notify-rust's own crates behind preview-macos-un, at the versions Cargo.lock
+# pins for it: notify-rust returns mac-usernotifications's settings types
+# without exporting their names, and one of its errors holds futures-channel's
+# Canceled, so the native layer names them through their crates to build the
+# values Ruby holds (doc/contributors/design/gems/notify-rust.md,
+# "Dependencies").
 mac-usernotifications = { version = "0.3.1", optional = true }
 futures-channel = { version = "0.3.34", optional = true }
 
@@ -43,16 +44,15 @@ futures-channel = { version = "0.3.34", optional = true }
 # extconf.rb, which only the repository's own build does, and it is no
 # option an app chooses (doc/contributors/design/cargo-features.md).
 test-hooks = []
-# notify-rust's UNUserNotificationCenter backend for macOS, which replaces
-# its NSUserNotificationCenter one and its API, offered at install with
-# `--features=preview-macos-un` (plan 028, decision 3). Elsewhere it
-# builds nothing more, as notify-rust gates it to macOS.
+# notify-rust's UNUserNotificationCenter backend for macOS, which replaces its
+# NSUserNotificationCenter one and its API, offered at install with
+# `--features=preview-macos-un`. Elsewhere it builds nothing more, as
+# notify-rust gates it to macOS.
 preview-macos-un = ["notify-rust/preview-macos-un", "dep:mac-usernotifications", "dep:futures-channel"]
-# notify-rust's dbus-rs transport beside zbus, offered at install (plan
-# 028, decisions 3 and 4): d links the system's libdbus-1, d_vendored
-# compiles libdbus from the source libdbus-sys ships. With either, the
-# handle lives on a thread of its own, which futures-channel and
-# futures-lite, notify-rust's own, answer from and run.
+# notify-rust's dbus-rs transport beside zbus, offered at install: d links the
+# system's libdbus-1, d_vendored compiles libdbus from the source libdbus-sys
+# ships. With either, the handle lives on a thread of its own, which
+# futures-channel and futures-lite, notify-rust's own, answer from and run.
 d = ["notify-rust/d", "dep:futures-channel", "dep:futures-lite"]
 d_vendored = ["notify-rust/d_vendored", "dep:futures-channel", "dep:futures-lite"]
 

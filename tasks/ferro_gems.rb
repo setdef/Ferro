@@ -138,10 +138,11 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
     File.join("gems", short_name)
   end
 
-  # The file that defines the gem's VERSION, relative to the gem, beside
-  # the extension: <tt>lib/ferro/arboard/version.rb</tt> for ferro-arboard,
-  # and <tt>lib/ferro/notify_rust/version.rb</tt> for ferro-notify-rust,
-  # whose require path follows the crate's Rust name (plan 003).
+  # The file that defines the gem's VERSION, relative to the gem, beside the
+  # extension: <tt>lib/ferro/arboard/version.rb</tt> for ferro-arboard, and
+  # <tt>lib/ferro/notify_rust/version.rb</tt> for ferro-notify-rust, whose
+  # require path follows the crate's Rust name
+  # (doc/contributors/design/gems/notify-rust.md, "Names").
   def version_file
     File.join(File.dirname(extension), "version.rb")
   end
@@ -332,10 +333,12 @@ FERRO_GEMS = [
       print(platform)
     RUBY
     test_hooks: true,
-    # notify-rust's UNUserNotificationCenter backend for macOS (plan 028).
+    # notify-rust's UNUserNotificationCenter backend for macOS
+    # (doc/contributors/design/gems/notify-rust.md, "Cargo features and
+    # dependencies").
     option_sets: {
       "preview-macos-un" => %w[--features=preview-macos-un],
-      # notify-rust's dbus-rs transport beside zbus (plan 028, decision 4).
+      # notify-rust's dbus-rs transport beside zbus.
       "d" => %w[--features=d],
       "d_vendored" => %w[--features=d_vendored],
     },

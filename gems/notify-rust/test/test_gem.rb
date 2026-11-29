@@ -24,13 +24,14 @@ class TestGem < Minitest::Test
 
   # Every gem binds its crate's latest release
   # (doc/contributors/design/repository.md, "Versions and releases"), which
-  # for notify-rust is 4.19.0 (plan 023).
+  # for notify-rust is 4.19.0.
   def test_it_binds_notify_rusts_latest_release
     assert_equal "4.19.0", locked_notify_rust
   end
 
-  # notify-rust's default (z) with images and chrono; plan 023, decision 6
-  # sorts the other features.
+  # notify-rust's default (z) with images and chrono;
+  # doc/contributors/design/gems/notify-rust.md, "Cargo features and
+  # dependencies", sorts the other features.
   def test_the_manifest_pins_that_notify_rust_with_its_features
     manifest = File.read(File.join(ROOT, "ext/ferro_notify_rust/Cargo.toml"))
     notify_rust = manifest[/^notify-rust = .*$/]

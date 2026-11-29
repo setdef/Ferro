@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! The Linux handle's lock: a reader-writer lock whose waits Ruby can cut
-//! short (plan 003, decision 5).
+//! The Linux handle's lock: a reader-writer lock whose waits Ruby can cut short
+//! (`doc/contributors/design/gems/notify-rust.md`, "The Linux handle's lock").
 //!
 //! notify-rust's `NotificationHandle` waits and closes through `&self` and
 //! changes through `&mut self` (`src/xdg/mod.rs:67-354` at 4.19.0), and
@@ -14,7 +14,7 @@
 //! when the thread is interrupted (`Thread#raise`, `Thread#kill`, a
 //! signal, process exit). std's `RwLock` cannot be cut short, and it
 //! queues new readers behind a waiting writer, which would keep a `close`
-//! from ending the wait a setter waits behind (plan 003, decision 5). So
+//! from ending the wait a setter waits behind. So
 //! the turns are counted under a mutex with a condition variable, as
 //! ferro-arboard's `lock.rs` counts its one turn, and a [`Waiter`] is woken
 //! either when a turn ends or when Ruby's unblocking function asks.

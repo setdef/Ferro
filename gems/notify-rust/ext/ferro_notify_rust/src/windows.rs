@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! What notify-rust compiles for Windows: the toast handle and the
-//! `app_id` and `urgency` setters (plan 003, decision 5).
+//! What notify-rust compiles for Windows: the toast handle and the `app_id` and
+//! `urgency` setters (`doc/contributors/design/gems/notify-rust.md`, "The
+//! Windows and UN handles").
 //!
 //! `show` builds and shows a toast, and the handle's waits block on a
 //! channel the toast's callbacks feed (notify-rust 4.19.0
@@ -26,9 +27,10 @@ pub const NAME: &str = "windows";
 
 /// The Ruby `Ferro::NotifyRust::NotificationHandle` on Windows
 /// (`src/windows.rs:99-107`). A wait takes notify-rust's handle out, as
-/// notify-rust's waits take `self` (`:111`, `:123`, `:136`), and so does
-/// the end of `show`'s block, where Rust drops it; afterwards every call
-/// raises `IOError` naming the call that took it (plan 003, decision 5;
+/// notify-rust's waits take `self` (`:111`, `:123`, `:136`), and so does the
+/// end of `show`'s block, where Rust drops it; afterwards every call raises
+/// `IOError` naming the call that took it
+/// (`doc/contributors/design/gems/notify-rust.md`, "Consumed handles";
 /// `doc/contributors/design/translation.md`).
 #[magnus::wrap(
     class = "Ferro::NotifyRust::NotificationHandle",

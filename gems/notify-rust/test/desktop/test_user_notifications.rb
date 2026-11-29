@@ -10,13 +10,13 @@ require "test_helper"
 # Notifications through UNUserNotificationCenter, notify-rust's
 # preview-macos-un backend, from inside an application bundle.
 #
-# The center serves only a process that is part of a signed application
-# bundle, launched through Launch Services (plan 028, "The signed
-# bundle"). NotifySuite::AppBundle builds one around this Ruby and runs a
-# script in it; the script reports what it saw through a file. Each
-# notification has a two-second timeout, after which notify-rust removes
-# it and reports it as timed out, so no test needs a person to answer,
-# whether or not the user has allowed the bundle's notifications.
+# The center serves only a process that is part of a signed application bundle,
+# launched through Launch Services (doc/contributors/design/gems/notify-rust.md,
+# "macOS with preview-macos-un"). NotifySuite::AppBundle builds one around this
+# Ruby and runs a script in it; the script reports what it saw through a file.
+# Each notification has a two-second timeout, after which notify-rust removes it
+# and reports it as timed out, so no test needs a person to answer, whether or
+# not the user has allowed the bundle's notifications.
 class TestUserNotificationsInABundle < Minitest::Test
   include NotifySuite
 
@@ -28,14 +28,14 @@ class TestUserNotificationsInABundle < Minitest::Test
     skip "needs a build with preview-macos-un" unless Ferro::NotifyRust::FEATURES.include?("preview-macos-un")
   end
 
-  # Runs +body+, a script that shows notifications, inside a bundle, and
-  # returns its value. A center that rejects every notification from the
-  # bundle, as one that has not registered the application does, makes
-  # the body unreachable: GitHub's macOS runner answers request_auth false
-  # at once and rejects show, as the center does for a bundle that Launch
-  # Services did not start (plan 028, "The signed bundle"). The script
-  # then reports the rejection and the settings it read first, which the
-  # test checks before it skips the rest, saying why.
+  # Runs +body+, a script that shows notifications, inside a bundle, and returns
+  # its value. A center that rejects every notification from the bundle, as one
+  # that has not registered the application does, makes the body unreachable:
+  # GitHub's macOS runner answers request_auth false at once and rejects show,
+  # as the center does for a bundle that Launch Services did not start
+  # (doc/contributors/design/gems/notify-rust.md, "macOS with
+  # preview-macos-un"). The script then reports the rejection and the settings
+  # it read first, which the test checks before it skips the rest, saying why.
   private def shown(body)
     outcome = AppBundle.run(<<~RUBY)
       n = Ferro::NotifyRust

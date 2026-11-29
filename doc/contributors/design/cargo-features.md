@@ -39,7 +39,8 @@ the runtime zbus runs its connections and its `block_on` on
 (notify-rust 4.19.0 `Cargo.toml:68`, `:74-78`; zbus 6.5.0
 `src/runtime/mod.rs:57-93`, `src/utils.rs:139-184`), which leaves
 notify-rust's API, errors, and messages as they are, while the gem
-drives every future it polls itself ([plan 031](../plan/031.md)); its
+drives every future it polls itself ([`notify-rust.md`](gems/notify-rust.md),
+"tokio and z-with-tokio"); its
 `env_logger` is an optional dependency that `src/` never names
 (`Cargo.toml:119-121`); its `debug_namespace` only switches
 `NOTIFICATION_DEFAULT_BUS`, a `#[doc(hidden)]` static, to
@@ -60,7 +61,7 @@ time's
 replaces the macOS backend and its API (notify-rust 4.19.0
 `src/lib.rs:183-204`), and works only inside a signed app bundle that
 Launch Services started; its tests build one around the test's Ruby
-([plan 028](../plan/028.md), "The signed bundle").
+([`notify-rust.md`](gems/notify-rust.md), "macOS with preview-macos-un").
 
 Some features need what not every machine has. rfd's `gtk3` and `gtk4`
 need GTK's headers; `common-controls-v6` makes the extension fail to load in a
@@ -69,7 +70,8 @@ which is a requirement the crate puts on its host application, so the gem
 supplies the equivalent, a manifest in its extension
 ([plan 029](../plan/029.md), decision 1); notify-rust's `d` links
 `libdbus-1`, and `d_vendored` builds it from source
-([plan 003](../plan/003.md), decision 2).
+([`notify-rust.md`](gems/notify-rust.md), "Cargo features and
+dependencies").
 
 A default feature that needs a system library may be left out at install
 where the crate allows it, through `--no-default-features` and the
@@ -87,7 +89,7 @@ features wanted; rfd's `wayland` is the first such case.
 | ferro-notify-rust | `--features=preview-macos-un` | macOS UserNotifications, for a signed app bundle | coexists, and replaces the macOS API |
 | ferro-usage-lib | `--features=validation` | evaluates an argument's `validate=` expression, where the default build refuses every value of such an argument (usage-lib 7.4.1 `src/parse.rs:3613-3655`); needs a C compiler for its parser's stack guard ([plan 026](../plan/026.md), decision 15) | coexists, and changes behavior |
 | ferro-usage-lib | `--features=unstable_choices_env` | reads choices from an environment variable, and defines `SpecChoices#env=`, `#set_env`, and `SpecArgBuilder#choices_env` | coexists, and changes behavior |
-| ferro-notify-rust | `--features=d` | dbus-rs beside zbus on Linux, used while `DBUSRS` is set; needs libdbus-1's headers ([plan 028](../plan/028.md), decision 4) | coexists |
+| ferro-notify-rust | `--features=d` | dbus-rs beside zbus on Linux, used while `DBUSRS` is set; needs libdbus-1's headers ([`notify-rust.md`](gems/notify-rust.md), "The Linux handle with dbus-rs") | coexists |
 | ferro-notify-rust | `--features=d_vendored` | the same, with libdbus compiled from libdbus-sys's source | coexists |
 
 A feature is offered unless offering it is impossible. The crate is the

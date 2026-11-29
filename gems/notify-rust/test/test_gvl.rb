@@ -7,14 +7,14 @@
 
 require "test_helper"
 
-# Every call that blocks runs with Ruby's global VM lock released, and
-# never with it held (plan 003, decision 6). These tests count the
-# releases (gvl.rs RELEASES) rather than time a spinning thread: a
-# released lock does not promise another thread runs, since from Ruby
-# 4.0.6 on a thread back from a short blocking region takes the lock
-# straight back when the thread it woke has not started yet
-# (thread_pthread.c:846-867 and :1055-1066 at v4.0.9). test_linux.rb shows
-# other threads running during a wait, against a real server.
+# Every call that blocks runs with Ruby's global VM lock released, and never
+# with it held (doc/contributors/design/gems/notify-rust.md, "The GVL"). These
+# tests count the releases (gvl.rs RELEASES) rather than time a spinning thread:
+# a released lock does not promise another thread runs, since from Ruby 4.0.6 on
+# a thread back from a short blocking region takes the lock straight back when
+# the thread it woke has not started yet (thread_pthread.c:846-867 and
+# :1055-1066 at v4.0.9). test_linux.rb shows other threads running during a
+# wait, against a real server.
 #
 # Each test makes a call that blocks without showing a notification: on
 # macOS mac-notification-sys asks AppleScript for an app's bundle

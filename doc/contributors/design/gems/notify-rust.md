@@ -329,16 +329,17 @@ GVL held, at the end of a Ruby method, which is sound because it never
 waits: zbus's `ConnectionInner` drop only notifies its listeners (zbus
 6.5.0 `src/connection/mod.rs:134-141`).
 
-### The Linux handle with d or d_vendored
+### The Linux handle with dbus-rs
 
-With dbus-rs built, notify-rust's Linux `NotificationHandle` is neither
-`Send` nor `Sync`. Its dbus-rs variant holds dbus 0.9.12's
-`ffidisp::Connection` (`src/xdg/dbus_rs/handle.rs:14-19`), whose state is
-`Cell`s and `RefCell`s around a raw pointer (dbus
-`src/ffidisp/connection.rs:16-24`), and the enum makes the whole type
-neither, whichever stack made the handle. magnus wraps only `Send`
-values (magnus 0.9.3 `src/typed_data.rs:415-418`), and any Ruby thread
-reaches a handle, so the handle cannot live in the Ruby object.
+With dbus-rs built, by the `d` or `d_vendored` feature, notify-rust's
+Linux `NotificationHandle` is neither `Send` nor `Sync`. Its dbus-rs
+variant holds dbus 0.9.12's `ffidisp::Connection`
+(`src/xdg/dbus_rs/handle.rs:14-19`), whose state is `Cell`s and
+`RefCell`s around a raw pointer (dbus `src/ffidisp/connection.rs:16-24`),
+and the enum makes the whole type neither, whichever stack made the
+handle. magnus wraps only `Send` values (magnus 0.9.3
+`src/typed_data.rs:415-418`), and any Ruby thread reaches a handle, so
+the handle cannot live in the Ruby object.
 
 A Rust caller keeps such a handle on the thread that made it, and so
 does the gem (`linux_home.rs`). Showing starts a thread, the handle's
@@ -810,7 +811,7 @@ the one way Ruby marks a deprecation:
   bound and the constant is `deprecate_constant`, which warns when the
   constant is named. On UN the export is not deprecated.
 
-## set_application with preview-macos-un
+## The bundle swap with preview-macos-un
 
 mac-notification-sys's `set_application` swaps `NSBundle`'s
 `bundleIdentifier` for one that reports another application's identifier

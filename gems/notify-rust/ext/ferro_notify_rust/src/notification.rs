@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! `Ferro::NotifyRust::Notification`, notify-rust's builder, and the
-//! private methods that run its setters (plan 003, decision 3).
+//! `Ferro::NotifyRust::Notification`, notify-rust's builder, and the private
+//! methods that run its setters (`doc/contributors/design/gems/notify-rust.md`,
+//! "Notification is a native object").
 //!
 //! The same methods serve every object that holds a notification: the
 //! `Notification` itself, and on Linux and Windows a `NotificationHandle`,
@@ -26,8 +27,9 @@ use crate::{capture, settle, values, Panic};
 /// their arguments first and build Ruby values from what it returns.
 pub trait Holds {
     /// Runs `operation` on the notification. Raises when there is none:
-    /// `TypeError` for a notification only allocated, `IOError` for a
-    /// handle a consuming call used up (plan 003, decision 5).
+    /// `TypeError` for a notification only allocated, `IOError` for a handle a
+    /// consuming call used up (`doc/contributors/design/gems/notify-rust.md`,
+    /// "Consumed handles").
     fn with<R>(
         &self,
         ruby: &Ruby,
@@ -58,17 +60,18 @@ pub trait Holds {
 
 /// The Ruby `Ferro::NotifyRust::Notification`.
 ///
-/// notify-rust's `Notification` is `Send` and `Sync`; the `Mutex` lets a
-/// frozen one be shared between Ractors (plan 003, decision 14). Every
-/// setter runs with the GVL held and takes the lock only for its own
-/// call, so the lock is never held across a wait.
+/// notify-rust's `Notification` is `Send` and `Sync`; the `Mutex` lets a frozen
+/// one be shared between Ractors
+/// (`doc/contributors/design/gems/notify-rust.md`, "Ractors"). Every setter
+/// runs with the GVL held and takes the lock only for its own call, so the lock
+/// is never held across a wait.
 ///
-/// Ruby's allocator makes it empty. `Notification::new` runs `exe_name`,
-/// which unwraps the executable's path, file name, and UTF-8 text
-/// (notify-rust 4.19.0 `src/notification.rs:24-33`), and a panic inside
-/// magnus's `extern "C"` allocator would abort the process. So
-/// `initialize`, a method magnus guards, builds the notification under
-/// `capture`, and a panic raises `Error` (plan 003, decision 15).
+/// Ruby's allocator makes it empty. `Notification::new` runs `exe_name`, which
+/// unwraps the executable's path, file name, and UTF-8 text (notify-rust 4.19.0
+/// `src/notification.rs:24-33`), and a panic inside magnus's `extern "C"`
+/// allocator would abort the process. So `initialize`, a method magnus guards,
+/// builds the notification under `capture`, and a panic raises `Error`
+/// (`doc/contributors/design/gems/notify-rust.md`, "Allocation").
 #[magnus::wrap(
     class = "Ferro::NotifyRust::Notification",
     free_immediately,

@@ -190,9 +190,10 @@ module NotifySuite
     end
   end
 
-  # An application bundle around this Ruby, signed ad hoc, inside which a
-  # script reaches UNUserNotificationCenter, which serves only a process
-  # that is part of one (plan 028, "The signed bundle").
+  # An application bundle around this Ruby, signed ad hoc, inside which a script
+  # reaches UNUserNotificationCenter, which serves only a process that is part
+  # of one (doc/contributors/design/gems/notify-rust.md, "macOS with
+  # preview-macos-un").
   #
   # The bundle holds a copy of the Ruby executable and a link to its
   # library: a load-relative Ruby looks for its library beside its

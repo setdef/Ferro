@@ -8,9 +8,10 @@
 require "test_helper"
 
 # notify-rust's Notification is Send and Sync, so the extension is marked
-# Ractor-safe and a frozen Notification may cross Ractors (plan 003,
-# decision 14). Without rb_ext_ractor_safe, every native call from a
-# non-main Ractor raises Ractor::UnsafeError.
+# Ractor-safe and a frozen Notification may cross Ractors
+# (doc/contributors/design/gems/notify-rust.md, "Ractors"). Without
+# rb_ext_ractor_safe, every native call from a non-main Ractor raises
+# Ractor::UnsafeError.
 #
 # On Windows the script runs in a child process, because of the Ruby 4.0
 # barrier bug that doc/contributors/design/gems/arboard.md describes ("Ruby

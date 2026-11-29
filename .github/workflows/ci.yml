@@ -311,7 +311,9 @@ jobs:
           - option: rfd:common-controls-v6
             os: windows-latest
             ruby: "4.0"
-          # notify-rust's UNUserNotificationCenter backend (plan 028),
+          # notify-rust's UNUserNotificationCenter backend
+          # (doc/contributors/design/gems/notify-rust.md, "Cargo features
+          # and dependencies"),
           # whose desktop tests launch an application bundle around the
           # runner's Ruby.
           - option: notify-rust:preview-macos-un

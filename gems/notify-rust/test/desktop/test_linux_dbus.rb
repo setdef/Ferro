@@ -7,11 +7,11 @@
 
 require "test_helper"
 
-# Notifications through dbus-rs, in a build with notify-rust's d or
-# d_vendored feature, which notify-rust uses while DBUSRS is set
-# (src/xdg/mod.rs:410-475). The handle lives on a thread of its own
-# there, since dbus-rs makes it neither Send nor Sync (plan 028,
-# decision 4); these tests drive it against dunst, as test_linux.rb drives
+# Notifications through dbus-rs, in a build with notify-rust's d or d_vendored
+# feature, which notify-rust uses while DBUSRS is set (src/xdg/mod.rs:410-475).
+# The handle lives on a thread of its own there, since dbus-rs makes it neither
+# Send nor Sync (doc/contributors/design/gems/notify-rust.md, "The Linux handle
+# with dbus-rs"); these tests drive it against dunst, as test_linux.rb drives
 # the zbus one, which runs the same way in such a build.
 class TestLinuxDbusNotifications < Minitest::Test
   include NotifySuite

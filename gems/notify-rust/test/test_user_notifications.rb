@@ -144,10 +144,11 @@ class TestUserNotifications < Minitest::Test
     end
   end
 
-  # set_application swaps the bundle identifier macOS reports, so
-  # notify-rust's check passes outside a bundle and the center would then
-  # abort the process; the gem refuses each such call instead (plan 028,
-  # decision 6). The child runs Ruby's own way, outside any bundle.
+  # set_application swaps the bundle identifier macOS reports, so notify-rust's
+  # check passes outside a bundle and the center would then abort the process;
+  # the gem refuses each such call instead
+  # (doc/contributors/design/gems/notify-rust.md, "The bundle swap with
+  # preview-macos-un"). The child runs Ruby's own way, outside any bundle.
   def test_after_set_application_outside_a_bundle_the_center_is_not_reached
     outcome, warned = in_child(<<~RUBY)
       Warning[:deprecated] = true

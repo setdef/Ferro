@@ -5,7 +5,8 @@
 //! `UNUserNotificationCenter` handle, `show_async`, scheduling, the
 //! interruption level, the authorization and settings functions, and
 //! mac-notification-sys's two application functions, which notify-rust
-//! deprecates there (plan 028, decisions 5 and 6).
+//! deprecates there (`doc/contributors/design/gems/notify-rust.md`, "Deprecated
+//! items" and "The bundle swap with preview-macos-un").
 //!
 //! notify-rust's `show`, `update`, and the waits block in
 //! mac-usernotifications's `block_on_current`, which on the main thread
@@ -44,13 +45,13 @@ pub const NAME: &str = "macos";
 /// `set_application`, recorded before that call. mac-notification-sys's
 /// `set_application` swaps `NSBundle`'s `bundleIdentifier` for the main
 /// bundle's, even when it fails (mac-notification-sys 0.6.15
-/// `objc/notify.m:17-30`, `objc/notify.h:26-45`), so afterwards
-/// notify-rust's `check_bundle` passes in a process with no bundle, and
-/// `UNUserNotificationCenter` then throws an Objective-C exception that
-/// aborts the process (plan 028, "The signed bundle"). Once this is
-/// `true`, every call that would reach the center is refused with
-/// `NoBundleIdentifier`, what `check_bundle` reported before the swap
-/// (plan 028, decision 6).
+/// `objc/notify.m:17-30`, `objc/notify.h:26-45`), so afterwards notify-rust's
+/// `check_bundle` passes in a process with no bundle, and
+/// `UNUserNotificationCenter` then throws an Objective-C exception that aborts
+/// the process. Once this is `true`, every call that would reach the center is
+/// refused with `NoBundleIdentifier`, what `check_bundle` reported before the
+/// swap (`doc/contributors/design/gems/notify-rust.md`, "The bundle swap with
+/// preview-macos-un").
 static UNBUNDLED_BEFORE_SWAP: OnceLock<bool> = OnceLock::new();
 
 /// Whether a call that reaches `UNUserNotificationCenter` must be refused.
@@ -414,7 +415,7 @@ pub fn schedule_raw<T: Holds + TypedData>(
 
 /// `#native_schedule` (`src/notification.rs:521-528`), given the time's
 /// seconds since the epoch, which is what notify-rust reads of a chrono
-/// `DateTime` (plan 003, decision 9).
+/// `DateTime` (`doc/contributors/design/gems/notify-rust.md`, "Conversions").
 pub fn schedule<T: Holds + TypedData>(
     ruby: &Ruby,
     rb_self: Obj<T>,
@@ -689,12 +690,13 @@ fn get_notification_settings(ruby: &Ruby) -> Result<RArray, Error> {
     Ok(settings_tag(ruby, settings))
 }
 
-/// `Native.set_application` (mac-notification-sys `src/lib.rs:146-158`),
-/// which notify-rust deprecates here: `nil`, or the mac-notification-sys
-/// error's `Display` and `Debug` texts, which Ruby raises as
+/// `Native.set_application` (mac-notification-sys `src/lib.rs:146-158`), which
+/// notify-rust deprecates here: `nil`, or the mac-notification-sys error's
+/// `Display` and `Debug` texts, which Ruby raises as
 /// `Error::MacNotificationSys`, since notify-rust exports no name for that
-/// error in this build (plan 028, decision 6). Before the process's first
-/// call, it records whether `check_bundle` failed.
+/// error in this build (`doc/contributors/design/gems/notify-rust.md`, "macOS
+/// errors"). Before the process's first call, it records whether `check_bundle`
+/// failed.
 fn set_application(ruby: &Ruby, bundle_ident: String) -> Result<Option<(String, String)>, Error> {
     let outcome = crate::capture(move || {
         UNBUNDLED_BEFORE_SWAP.get_or_init(|| notify_rust::check_bundle().is_err());

@@ -90,8 +90,9 @@ class TestFerroGems < Minitest::Test
     assert_includes steepfile, "library(*ferro_gem.rbs_libraries)"
   end
 
-  # A crate with a hyphen has a require path that follows its Rust name,
-  # not the gem name with the hyphen turned into a slash (plan 003).
+  # A crate with a hyphen has a require path that follows its Rust name, not the
+  # gem name with the hyphen turned into a slash
+  # (doc/contributors/design/gems/notify-rust.md, "Names").
   def test_the_version_file_sits_beside_the_extension
     assert_equal "lib/ferro/notify_rust/version.rb", gem.version_file
   end

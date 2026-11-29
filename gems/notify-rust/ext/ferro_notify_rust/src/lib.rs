@@ -4,20 +4,23 @@
 //! The native half of ferro-notify-rust: Ruby bindings for notify-rust
 //! 4.19.0.
 //!
-//! Ruby owns the public API (`lib/ferro/notify_rust`). This crate defines
-//! the wrapped types, `Notification`, `NotificationHandle`, and on Linux
-//! `Image`, with private methods that run notify-rust's own calls, and the
-//! conversions on `Ferro::NotifyRust::Native`, a private module (plan 003).
+//! Ruby owns the public API (`lib/ferro/notify_rust`). This crate defines the
+//! wrapped types, `Notification`, `NotificationHandle`, and on Linux `Image`,
+//! with private methods that run notify-rust's own calls, and the conversions
+//! on `Ferro::NotifyRust::Native`, a private module
+//! (`doc/contributors/design/gems/notify-rust.md`, "How the halves divide the
+//! work").
 //!
 //! Two rules hold for every function:
 //!
 //! - A panic never reaches magnus, which would turn it into Ruby's
-//!   uncatchable `fatal` (magnus 0.9.3 `src/error.rs:292-296`). Every call
-//!   into notify-rust runs under `catch_unwind` and raises
-//!   `Ferro::NotifyRust::Error` instead (plan 003, decision 15).
+//!   uncatchable `fatal` (magnus 0.9.3 `src/error.rs:292-296`). Every call into
+//!   notify-rust runs under `catch_unwind` and raises
+//!   `Ferro::NotifyRust::Error` instead
+//!   (`doc/contributors/design/gems/notify-rust.md`, "Panics").
 //! - A call that talks to the notification server or waits for the user
-//!   runs with the GVL released, and never with it held (`gvl.rs`, plan
-//!   003, decision 6).
+//!   runs with the GVL released, and never with it held (`gvl.rs`;
+//!   `doc/contributors/design/gems/notify-rust.md`, "The GVL").
 
 mod error;
 mod gvl;

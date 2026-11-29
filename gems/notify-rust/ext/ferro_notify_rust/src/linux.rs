@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! What notify-rust compiles for its XDG platforms, `all(unix,
-//! not(target_os = "macos"))`, with the `z` (zbus) and `images` features:
-//! the D-Bus handle, the image type, the hint and urgency setters, and the
-//! module functions (plan 003, decisions 5 and 6).
+//! What notify-rust compiles for its XDG platforms, `all(unix, not(target_os =
+//! "macos"))`, with the `z` (zbus) and `images` features: the D-Bus handle, the
+//! image type, the hint and urgency setters, and the module functions
+//! (`doc/contributors/design/gems/notify-rust.md`, "Showing and handles").
 //!
 //! Showing and waiting poll notify-rust's own futures with the GVL
 //! released and an unblocking function (`gvl::wait`), so an interrupt ends
@@ -29,7 +29,8 @@ use crate::{capture, error, gvl, panic_of, path_from_ruby, settle, values};
 mod handle;
 
 // With dbus-rs built, notify-rust's handle is neither Send nor Sync, so it
-// lives on a thread of its own (plan 028, decision 4).
+// lives on a thread of its own (doc/contributors/design/gems/notify-rust.md,
+// "The Linux handle with dbus-rs").
 #[cfg(any(feature = "d", feature = "d_vendored"))]
 #[path = "linux_home.rs"]
 mod home;

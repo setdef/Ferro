@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! The Linux `NotificationHandle` of a build with `d` or `d_vendored`,
-//! whose notify-rust handle lives on a thread of its own (`home.rs`, plan
-//! 028, decision 4), and the calls that show a notification and make one.
+//! The Linux `NotificationHandle` of a build with `d` or `d_vendored`, whose
+//! notify-rust handle lives on a thread of its own (`home.rs`;
+//! `doc/contributors/design/gems/notify-rust.md`, "The Linux handle with
+//! dbus-rs"), and the calls that show a notification and make one.
 //!
 //! The Ruby object keeps the handle's notification, which Ruby's setters
 //! change, under the same reader-writer lock the default build keeps the

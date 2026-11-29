@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! The Linux `NotificationHandle`, and the calls that show a notification
-//! and make one (plan 003, decisions 5 and 6).
+//! The Linux `NotificationHandle`, and the calls that show a notification and
+//! make one (`doc/contributors/design/gems/notify-rust.md`, "Showing and
+//! handles").
 
 use std::future::Future;
 use std::pin::pin;
@@ -25,19 +26,19 @@ use crate::{error, gvl, panic_of, values};
 /// (`src/xdg/mod.rs:67-73`).
 ///
 /// It takes the turns Rust's borrow checker hands out, at run time, as a
-/// reader-writer lock does (`lock.rs`, plan 003, decision 5). A wait,
-/// `close`, their async forms, `id`, and the field readers take a shared
+/// reader-writer lock does (`lock.rs`;
+/// `doc/contributors/design/gems/notify-rust.md`, "The Linux handle's lock"). A
+/// wait, `close`, their async forms, `id`, and the field readers take a shared
 /// turn, as notify-rust's `&self` methods borrow the handle, so
-/// `wait_for_action_async` and `close_async` run together, as
-/// notify-rust's own `close_async` example does
-/// (`src/xdg/mod.rs:155-178`). A setter or `update` takes the exclusive
-/// turn, as `&mut self` does, and waits for the shared ones to end, with
-/// the GVL released, as Ruby's `Mutex` makes a second thread wait; while
-/// `update` runs, every other call waits for it. `Thread#raise`,
+/// `wait_for_action_async` and `close_async` run together, as notify-rust's own
+/// `close_async` example does (`src/xdg/mod.rs:155-178`). A setter or `update`
+/// takes the exclusive turn, as `&mut self` does, and waits for the shared ones
+/// to end, with the GVL released, as Ruby's `Mutex` makes a second thread wait;
+/// while `update` runs, every other call waits for it. `Thread#raise`,
 /// `Thread#kill`, and Ctrl-C end such a wait. A thread that asks for the
-/// exclusive turn while its own wait holds a shared one (from a signal
-/// trap that runs during the wait) would wait for itself forever, so it
-/// raises `ThreadError` instead, as Ruby's `Mutex#lock` does.
+/// exclusive turn while its own wait holds a shared one (from a signal trap
+/// that runs during the wait) would wait for itself forever, so it raises
+/// `ThreadError` instead, as Ruby's `Mutex#lock` does.
 ///
 /// notify-rust's `wait_for_action`, `wait_for_response`, `on_close`, and
 /// `close` take `self` (`src/xdg/mod.rs:101`, `:134`, `:214`, `:269`), and
