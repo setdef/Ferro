@@ -206,6 +206,20 @@ class TestPackageCheck < Minitest::Test
     assert_includes error.message, "lib/generated.txt"
   end
 
+  # Ruby reads a script given with -e in the locale's encoding, and on
+  # Windows the command line passes through its code page, so a smoke
+  # script's "ü" would reach Ruby mangled. A script file is UTF-8
+  # wherever it runs, whatever the locale.
+  def test_a_smoke_script_is_utf_8_whatever_the_locale
+    locale = %w[LC_ALL LANG].to_h { |name| [name, ENV.fetch(name, nil)] }
+    ENV.update("LC_ALL" => "C", "LANG" => "C")
+    check(target(smoke: %(puts "ü".encoding, "ü".bytesize)))
+
+    assert_includes @out.string, "✅ fixture: UTF-8\n2"
+  ensure
+    ENV.update(locale) if locale
+  end
+
   def test_a_generated_file_the_gemspec_adds_passes
     write("fixture/lib/generated.txt", "made by a task\n")
     write("fixture/fixture.gemspec", gemspec("fixture", extra: ["lib/generated.txt"]))

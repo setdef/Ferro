@@ -419,13 +419,20 @@ class PackageCheck
   end
 
   # Runs the require-all script, then the gem's smoke script, each in a
-  # process that sees only +load_paths+ and +env+.
+  # process that sees only +load_paths+ and +env+. Each runs from a file,
+  # which Ruby reads as UTF-8: it reads a script given with -e in the
+  # locale's encoding, and on Windows the command line passes through the
+  # code page, so a smoke script's non-ASCII text would reach it mangled.
   private def smoke(gem, env:, load_paths:, dir:, mode:, allowed:, work:)
     includes = load_paths.flat_map { |path| ["-I", path] }
     context = -> (run_mode) { [dir, File.expand_path(@root), run_mode, gem.name, allowed.join(","), ours, work] }
-    run!(env, Gem.ruby, *includes, "-e", "#{REQUIRE_ALL}\n#{ISOLATED}", *context.call("files"), chdir: Dir.tmpdir)
-    output, errors = capture!(env, Gem.ruby, *includes, "-e", "#{gem.smoke}\n#{ISOLATED}", *context.call(mode),
+    script = lambda do |label, source|
+      File.join(work, "#{gem.name}-#{label}-#{mode}.rb").tap { |path| File.binwrite(path, source) }
+    end
+    run!(env, Gem.ruby, *includes, script.call("require-all", "#{REQUIRE_ALL}\n#{ISOLATED}"), *context.call("files"),
       chdir: Dir.tmpdir)
+    output, errors = capture!(env, Gem.ruby, *includes, script.call("smoke", "#{gem.smoke}\n#{ISOLATED}"),
+      *context.call(mode), chdir: Dir.tmpdir)
     @out.puts "✅ #{gem.name}: #{output.strip}"
     @out.puts errors unless errors.empty?
   end
