@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- With `d` or `d_vendored`, the thread behind a handle ends when Ruby collects the handle, where it could, rarely, wait forever.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

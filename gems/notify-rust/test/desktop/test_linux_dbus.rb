@@ -124,6 +124,50 @@ class TestLinuxDbusNotifications < Minitest::Test
     assert_operator handle.id, :>, 0
   end
 
+  # The threads this process runs for notify-rust's handles. Linux names
+  # a thread's comm in 15 characters.
+  private def handle_threads
+    Dir.glob("/proc/self/task/*/comm").count { |path| File.read(path).start_with?("ferro-notify-ru") }
+  end
+
+  # The count once collecting handles from earlier tests has stopped
+  # changing it.
+  private def settled_handle_threads
+    seen = nil
+    100.times do
+      GC.start
+      sleep 0.05
+      now = handle_threads
+      break if now == seen
+
+      seen = now
+    end
+    seen
+  end
+
+  private def show_and_forget(count)
+    Array.new(count) { |each| notification("forgotten #{each}").show }.size
+  end
+
+  # A handle's thread keeps the handle until the Ruby object goes, then
+  # ends, so a program that shows many notifications does not accumulate
+  # threads. Both stacks run on that thread, so DBUSRS is not set here.
+  def test_a_thread_ends_when_its_handle_is_collected
+    ENV.delete("DBUSRS")
+    before = settled_handle_threads
+    kept = Array.new(3) { |each| notification("kept #{each}").show }
+
+    assert_equal before + 3, handle_threads
+    show_and_forget(5)
+    100.times do
+      GC.start
+      (handle_threads == before + 3) ? break : sleep(0.05)
+    end
+
+    assert_equal before + 3, handle_threads
+    assert_equal 3, kept.size
+  end
+
   # With no bus to reach, dbus-rs's error raises Error::Dbus.
   def test_without_a_bus_show_raises_error_dbus
     outcome, = in_child(<<~RUBY, "DBUSRS" => "1", "DBUS_SESSION_BUS_ADDRESS" => "unix:path=/nonexistent/ferro-bus")

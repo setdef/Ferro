@@ -89,7 +89,8 @@ impl Wake for Alarm {
 /// Dropping it ends the thread once its futures finish, which drops the
 /// handle there.
 pub struct Home {
-    jobs: mpsc::Sender<Job>,
+    /// `None` once [`Drop`] has closed the channel.
+    jobs: Option<mpsc::Sender<Job>>,
     alarm: Arc<Alarm>,
 }
 
@@ -138,7 +139,7 @@ impl Home {
                 };
                 let dbus = format!("{handle:?}").starts_with("NotificationHandle { inner: Dbus(");
                 let home = Self {
-                    jobs,
+                    jobs: Some(jobs),
                     alarm: Arc::clone(&alarm),
                 };
                 if ready.send(Ok(Made { home, dbus })).is_err() {
@@ -152,7 +153,9 @@ impl Home {
     /// Sends `job` and wakes the thread. A home whose thread is gone
     /// drops the job, and its receiver then reports `Canceled`.
     fn send(&self, job: Job) {
-        let _ = self.jobs.send(job);
+        if let Some(jobs) = &self.jobs {
+            let _ = jobs.send(job);
+        }
         self.alarm.thread.unpark();
     }
 
@@ -218,8 +221,11 @@ impl Home {
 
 impl Drop for Home {
     fn drop(&mut self) {
-        // The thread notices the closed channel and ends once its
-        // futures do.
+        // The channel closes before the thread wakes: a field drops only
+        // after this method returns, so a wake first could find the
+        // channel open, sleep again, and never end. The thread then
+        // notices the closed channel and ends once its futures do.
+        drop(self.jobs.take());
         self.alarm.thread.unpark();
     }
 }
