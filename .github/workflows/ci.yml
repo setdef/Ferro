@@ -17,14 +17,16 @@ on:
 permissions:
   contents: read
 
-# Every trunk commit gets a run that finishes, because a release is tagged
-# only on a commit whose run passed. A trunk run's group is its commit, so
-# no run waits behind another: GitHub keeps only the newest waiting run of
-# a group and cancels the rest, and one group for all of trunk would
-# cancel most runs when pushes come minutes apart. A pull request's group
-# is its ref, and its older runs are cancelled.
+# A release is tagged only on a commit whose run passed, so a trunk run
+# must finish. Every trunk push shares one group, and a run in progress is
+# never cancelled: GitHub keeps one run waiting behind it, the newest, and
+# cancels an older waiting run when a newer push arrives. Each finished
+# run verifies the newest commit it was given and every commit below it,
+# so runs queued commit by commit, faster than runners clear them, cannot
+# leave trunk unproven. A pull request's group is its ref, and its older
+# runs are cancelled.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || 'trunk' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

@@ -324,5 +324,15 @@ that the push did not cause, such as a new toolchain or a system package
 that changed under the gate, is a red `trunk` like any other, fixed or
 reverted at once.
 
+CI runs on `trunk` one run at a time. Every push to `trunk` shares one
+concurrency group without `cancel-in-progress`, so GitHub lets a run in
+progress finish and keeps only the newest push waiting behind it. A run
+verifies the newest commit pushed while the run before it ran, and
+every commit below it. A group of its own for each commit would give each
+commit a run, but pushes arrive faster than the runners clear them, so
+the queue grows and no run finishes; a release tag needs a commit whose
+run passed. A pull request keeps a group of its own ref, where a newer
+push cancels the older run.
+
 The tooling's tests run on every push, though most of them read only the
 tooling: `Impact` does not sort them by the files each one reads.
