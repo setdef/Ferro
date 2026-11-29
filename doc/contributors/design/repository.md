@@ -124,21 +124,60 @@ or rb-sys versions, the two crates every gem's native layer is built on
 
 A gem that needs a change a crate has not released carries the crate,
 patched, in its own `vendor/` folder, takes it with `[patch.crates-io]`,
-and ships the folder, since an installed gem holds only its own files
-([plan 016](../plan/016.md)). Every gem carries magnus 0.9.3 so, for
-Ruby 4.1 on Windows; the pin check takes such a copy as agreeing with the
-same version from crates.io.
+leaves the folder out of its workspace, and ships it, since an installed
+gem holds only its own files; `vendor/REUSE.toml` declares the crate's
+license for the folder, so the package passes `reuse lint` alone. Each
+gem holds a copy, and none links one at the root: Git for Windows checks
+a symlink out as a text file unless `core.symlinks` is set, and Bundler
+checks a git source out, as Tokra takes Ferro's gems, with the machine's
+settings. A copy made at build time would have to be made first by every
+path that builds a gem, and patching Cargo's registry copy would need
+the network and would escape `--locked`. The pin check takes a path copy
+as agreeing with the same version from crates.io, and still fails a copy
+of another version.
+
+Every gem carries magnus 0.9.3 so, for Ruby 4.1 on Windows. Ruby 4.1
+types the C API's String, Array, and MatchData lengths and indices as
+`rb_len_t`, which is `int64_t` where Ruby is built with
+`SIZEOF_RB_LEN_T` wider than `long`, and `long` elsewhere (Ruby's
+`include/ruby/internal/value.h`). RubyInstaller's 4.1 builds put
+`-DSIZEOF_RB_LEN_T=8` in `RbConfig::CONFIG["CPPFLAGS"]`, where `long` is
+32 bits. magnus 0.9.3 casts each length `as c_long`, so the copy adds a
+crate-private alias, `Len`, which is `rb_sys::rb_len_t` from Ruby 4.1 on
+and `c_long` before, and casts to it; where `rb_len_t` is `long`,
+nothing changes. Each gem's `extconf.rb` makes the other half of the
+fix. rb_sys's Makefile hands rb-sys's build script every RbConfig entry
+as an `RBCONFIG_<key>` variable (rb_sys 0.9.130 `cargo_builder.rb`,
+`rb_config_env`), and Windows compares environment variable names
+without case, so RbConfig's `CPPFLAGS` and its empty `cppflags` reached
+bindgen as one empty variable, and bindgen bound `rb_len_t` as 32 bits.
+On Windows, `extconf.rb` leaves every key that differs from another only
+in case out of the Makefile, and rb-sys reads those from RbConfig, as
+plain `cargo` does; `test/tasks/test_rbconfig_env.rb` checks each gem's
+real Makefile. The two halves go together: with only the Makefile fixed,
+magnus 0.9.3 does not compile, and with only magnus fixed, a gem install
+passes Ruby 32-bit lengths where it reads 64. On RubyInstaller's Ruby
+4.0 the same fix hands bindgen the `CPPFLAGS` Ruby builds its bundled
+extensions with. The copy, its `[patch]`, and the `extconf.rb` change go
+when magnus and rb_sys release the fix. rb-sys 0.9.130 has Rust versions
+of Ruby's inline C helpers only up to Ruby 4.0, so on 4.1 it compiles
+the C helpers through `stable-api-compiled-fallback`, one of its default
+features, which every gem keeps.
 
 A gem may also be built precompiled, for one platform and one Ruby, so it
-installs with no Rust ([plan 015](../plan/015.md)). `PlatformGem`
-(`tasks/platform_gem.rb`) builds it from the source gem, not from the
-repository: it compiles the packaged extension as RubyGems would, with
-`extconf.rb` given no options, so the test hooks stay off, then `make`
-and `make install`, and packs the source gem's files with the installed
-extension added, no extension to compile, and no `rb_sys` dependency.
+installs with no Rust. `PlatformGem` (`tasks/platform_gem.rb`) builds it
+from the source gem, not from the repository: it compiles the packaged
+extension as RubyGems would, with `extconf.rb` given no options, so the
+test hooks the repository's compiles turn on stay off, and with
+`RB_SYS_CARGO_TARGET_DIR`, `CARGO_TARGET_DIR`, and `RB_SYS_CARGO_PROFILE`
+unset, so it builds in a separate folder in rb-sys's release profile;
+then `make` and `make install`, whose rule sets a Mac extension's install
+name to its file name instead of the path Cargo linked it at. It packs
+the source gem's files with the installed extension added, no extension
+to compile, and no `rb_sys` dependency.
 It adds the text of each license that a crate the extension links
 carries and the source gem does not ship, such as ICU4X's Unicode-3.0,
-from that crate's own license file ([plan 019](../plan/019.md)), and
+from that crate's own license file, and
 `LICENSE-DEPENDENCIES.md`, named as Nokogiri's precompiled gems name
 theirs, which lists every crate the extension links for that platform
 (from `cargo metadata --filter-platform`, narrowed to what
@@ -149,7 +188,13 @@ holds below its top level (a `third-party/` folder, or a file its
 NOTICE names, which carry the text of a license that code the crate
 derives from is taken under), quoted from its package and never
 supplied: MIT, BSD, and Apache-2.0 ask that these travel with a binary. Each
-platform builds its own, natively. Its
+platform builds its own, natively, since a cross build would be a second
+way to build beside the one the gate proves on each platform. A Linux
+extension needs at least the glibc it was linked against, so the Linux
+gems are built in PyPA's `manylinux_2_28` image (glibc 2.28), the image
+Fledge builds its glibc runtimes in, and the build fails if the extension
+needs a newer symbol (`.github/scripts/manylinux-gem.sh`); there is no
+musl gem. Its
 platform names no darwin version and names glibc on Linux, and a gem
 built on a Ruby preview or on Ruby's master admits every prerelease of
 its release and not the release, so that one lockfile can hold every
@@ -162,7 +207,10 @@ not built for. A released version's precompiled gems are built from its tag's
 sources by the tooling of the commit that runs the build. The Platform
 gems workflow builds ferro-url's and ferro-usage-lib's, on macOS, on
 Linux for x86-64 and ARM64, and on Windows, and keeps them as
-artifacts; it publishes nothing.
+artifacts; it publishes nothing. Before it keeps one, `rake
+package:deliver:<gem>` installs the gem into an empty `GEM_HOME` with no
+`cargo` or `rustc` on `PATH`, fails if RubyGems compiled anything, and
+runs the gem's smoke script against the installed gem.
 
 Ruby owns each gem's public API, with RDoc and RBS; the native layer
 defines the wrapped types and private methods that reach the crate, since

@@ -1,0 +1,725 @@
+<!--
+SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+
+SPDX-License-Identifier: CC-BY-SA-4.0
+-->
+
+# ferro-url
+
+ferro-url binds url, the Rust crate that parses, resolves, and
+serializes URLs by the WHATWG URL Standard, and form_urlencoded, which
+url re-exports. This document explains the gem to the people who change
+it: how its Ruby and Rust halves divide the work, why each translation
+from Rust is the one it is, where the traps are, and what the gem leaves
+unbound. The rules every gem follows are in
+[`translation.md`](../translation.md); this document records how
+ferro-url applies them and the cases they leave to the gem.
+
+Ruby's `URI` parses by RFC 3986, so it accepts and refuses other strings
+than a browser does, and has no WHATWG setters, no IDNA, no origin, and
+no `application/x-www-form-urlencoded` serializer with url's encodings.
+So url does not duplicate Ruby's standard library, and a Ruby program
+that must agree with a browser, or with a Rust program that uses url,
+needs it ([`repository.md`](../repository.md), "Which crates, in which
+gem").
+
+## Sources
+
+The gem binds url 2.5.9 and form_urlencoded 1.2.3, the latest releases.
+To read them, run `cargo metadata --format-version 1` in `gems/url` and
+open the directory of each package's `manifest_path`; `Cargo.lock` pins
+them, with idna 1.1.0, which url parses hosts with, and percent-encoding
+2.3.2, which holds url's encode sets. magnus 0.9.3, from the gem's
+`vendor/magnus`, and rb-sys 0.9.130 are the versions every Ferro gem
+locks.
+
+Citations are `file:line` in url 2.5.9, or in form_urlencoded 1.2.3
+where they say `fu:`, unless they name another crate. url and
+form_urlencoded are `MIT OR Apache-2.0`, "Copyright (c) 2013-2025 The
+rust-url developers" and "Copyright (c) 2013-2016 The rust-url
+developers" (their `LICENSE-MIT`), so the gem's code is too, and prose
+or code taken from them sits between SPDX snippet comments with those
+lines.
+
+## One gem for url and form_urlencoded
+
+url re-exports the whole form_urlencoded crate (`src/lib.rs:151`), and
+url's API answers form_urlencoded's types: `query_pairs` a `Parse`,
+`query_pairs_mut` a `Serializer`. So `url::form_urlencoded` is part of
+url's public API, and the gem binds it as `Ferro::Url::FormUrlencoded`.
+url does not re-export idna or percent-encoding, so neither has API
+here. idna has a separate gem, ferro-idna, and the extension links a
+second copy of idna, which is harmless ([`idna.md`](idna.md), "Why idna
+is a separate gem").
+
+## How the halves divide the work
+
+Ruby holds the public API: every class, constant, RDoc, and RBS
+signature. The extension defines one private module,
+`Ferro::Url::Native`, holding a function per url call and the wrapped
+types: `Native::Url`, which owns a `url::Url` behind a `Mutex`;
+`Native::OpaqueOrigin`; `Native::Parse` and `Native::ByteSerialize`,
+form_urlencoded's iterators; and `Native::Snapshot`, which carries a
+copy to another Ractor ("Ractors"). A second private module,
+`Arguments`, converts between the Ruby values and what the native layer
+takes.
+
+Values that url derives as plain data cross as Arrays and become Ruby
+values on the Ruby side: a host is `[variant, value]`, with an IP
+address as its number, and an origin is `["Opaque", native]` or
+`["Tuple", scheme, host, port]` (`values.rs`). Enum values cross as
+their variant names, which the native layer matches back to the Rust
+variant. Operations of the two borrowing builders cross as
+`[name, args...]` (`PathOperation` in `native_url.rs`, `Operation` in
+`form.rs`).
+
+The native layer raises an exception of a nested class, such as
+`ParseError::RelativeUrlWithoutBase`, by walking the path under
+`Ferro::Url` with `const_get` on plain values, since magnus's `RModule`
+refuses a class at the first nested step ([`idna.md`](idna.md), "How the
+halves divide the work", has the citation).
+
+## Url is an entity
+
+Rust's setters change a `Url` in place, so `Ferro::Url::Url` is a class
+whose object holds a native `Url`, not a value. Ruby code never makes
+one with `new`: a native function makes the native value, running url
+under `catch_unwind`, and `Arguments.url` allocates the Ruby object
+around it. `Native::Url` has an allocator only for the copy Ruby 4.1
+makes for another Ractor ("Ractors"). `dup` and `clone` copy the native
+value, as url's `Clone` does.
+
+A frozen `Url` refuses every setter with `FrozenError`, as a frozen Ruby
+object does. Freezing it, or cloning a frozen one, freezes its native
+value too, and every native setter refuses a frozen native value through
+magnus's `check_frozen` (magnus 0.9.3 `value.rs:1064-1072`), which works
+like Ruby's `rb_check_frozen` but sets no `FrozenError#receiver`. So
+even the private methods cannot reach a frozen `Url` through another
+Ruby object that holds the same native value. The Ruby class's check
+raises first, with the receiver set.
+
+Every mutation runs under `catch_unwind`, on the native value, from a
+copy taken before (`change_or_restore`). If url panics in the middle of
+a change, the copy goes back, so a `Url` never holds broken offsets. The
+`Mutex` recovers from poisoning for the same reason: the value it guards
+is always whole.
+
+## Nothing of Ruby's under a Url's lock
+
+The lock around a native `Url` is held only around url's work, and that
+work touches nothing of Ruby's: no method call, no allocation, no class
+lookup. A Ruby method call checks interrupts and can switch threads
+(Ruby v4.0.9 `vm_eval.c:319`), and an allocation can start a garbage
+collection that waits for every Ractor. If either happens while one
+thread holds the lock, another thread or Ractor blocked in that lock
+keeps the VM from giving the holder the GVL back or from finishing the
+collection, and the process hangs past SIGTERM.
+
+So `NativeUrl::read` and `mutate` take closures that return Rust values
+and a Rust `Failure`: url's `ParseError`, an `Err(())` named by its
+function, a message, or a panic. The Ruby value or exception is built
+after the lock is released, a class lookup included. A host crosses as
+its owned `Host<String>`, copied under the lock. The parse callbacks and
+`socket_addrs` run Ruby code in the middle of url's work, so they run on
+a copy of the `Url`, with no lock held, and a `Serializer`'s encoding
+override runs before the lock is taken ("ParseOptions and callbacks").
+`test_contention.rb` runs two threads raising and reading on one `Url`,
+and four Ractors reading one shared `Url`, in a child killed after 40
+seconds; each pattern hangs the process if an exception is built, or a
+host allocated, under the lock.
+
+## Errors
+
+### ParseError
+
+`ParseError < StandardError` has a subclass per variant, `EmptyHost` to
+`Overflow`, whose message is url's `Display` text
+(`src/parser.rs:87-98`), typographic apostrophe in "doesn’t" included.
+Rust tests in `values.rs` pin each text. `ParseError` is
+`#[non_exhaustive]`, so a variant a later url adds raises the base class
+with url's text until the gem gives it a class. The Ruby class also
+holds the texts, so that `ParseError::EmptyHost.new` has url's message
+as a raised one does; the tests compare the two.
+
+### Error, for Result<_, ()>
+
+Nine of `Url`'s functions return `Result<_, ()>`: `set_port`,
+`set_ip_host`, `set_password`, `set_username`, `set_scheme`,
+`path_segments_mut`, `from_file_path`, `from_directory_path`, and
+`to_file_path`. The translation table has a `Result` raise, and Ruby
+needs a class to raise, so the gem adds
+`Ferro::Url::Error < StandardError`, whose message carries the
+function's name, `url::Url::set_port returned Err(())`, since `()` has
+no text. Returning `false` or `nil` would let a failed setter pass
+unnoticed where Rust's compiler warns, since these results are
+`#[must_use]`. `Error` also carries a panic inside url that the gem does
+not refuse first, as `url panicked: <message>`. It is not a
+`ParseError`, which stays url's error.
+
+### Inputs url panics on
+
+magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.3
+`src/error.rs:292-296`), so every call into url runs under
+`catch_unwind`, and the panics a Ruby caller can reach are refused
+first, with Ruby's classes and the panic's text, as the error rule in
+[`translation.md`](../translation.md) has it. Each is driven against the
+real panic by a Rust test.
+
+| Input | Where Rust panics | Ruby raises |
+|---|---|---|
+| a slice whose start falls after its end | std's string slicing, through url's `Index<Range<Position>>` (`src/slicing.rs:34-39`) | `RangeError`, `byte range starts at 21 but ends at 19` |
+| `clear` on a `Serializer` whose start is inside a character | std's `String::truncate` (`fu:src/lib.rs:236-239`) | `ArgumentError`, `assertion failed: self.is_char_boundary(new_len)` |
+| `debug` on a `PathSegmentsMut` over a URL with a query or a fragment, where url's `Debug` slices out of bounds | url's `Debug` ("PathSegmentsMut's Debug") | `ArgumentError`, std's slicing text |
+| any call on a finished `Serializer` | `fu:src/lib.rs:339-344`, `:353-358` | `IOError`, `url::form_urlencoded::Serializer finished`, or `double finish` |
+
+A refusal comes before url runs, so Rust's panic hook never prints it.
+The other panics need an input over 4 GiB, where url's setters unwrap
+`to_u32` (`src/parser.rs:1751-1757`; `src/lib.rs:1589`, `:1646`, and the
+rest), or broken internal offsets, which "Url is an entity" rules out.
+
+## Values
+
+`Host` and `Origin` are Ruby modules whose variants are `Data` classes,
+with members named as url binds them: `Host::Domain(domain)`,
+`Host::Ipv4(address)`, `Host::Ipv6(address)` (`src/host.rs:66-75`), and
+`Origin::Tuple(scheme, host, port)` (`src/origin.rs:83`). url's source
+binds no name to `Opaque`'s field, so it is `Origin::Opaque(value)`.
+`Data`'s `==` and `hash` are url's `Eq` and `Hash` for both. `Host`'s
+derived `Ord` (`src/host.rs:45`) orders `Domain` before `Ipv4` before
+`Ipv6`, then by value, and the gem asks url for it: `Host#<=>` is a
+native call, with `Comparable`.
+
+`OpaqueOrigin`'s one field is private (`src/origin.rs:115-117`), so the
+Ruby value holds the native one, made only by `Origin.new_opaque` and
+`Url#origin`, and `==`, `eql?`, and `hash` are url's `PartialEq` and
+`Hash` through native calls. Two opaque origins are equal only when one
+is a copy of the other.
+
+`Position` and `SyntaxViolation` are classes whose only instances are
+frozen constants, one per variant, with `new` private.
+`SyntaxViolation#description` and `#to_s` are url's text.
+`SyntaxViolation` derives `PartialEq` and `Eq` (`src/parser.rs:112`), so
+`==` by identity is url's equality. `Position` derives only `Copy`,
+`Clone`, and `Debug` (`src/slicing.rs:104`); its `==` is Ruby's
+identity, which every Ruby object has. Ruby builds a bounded `Range`
+only from values whose `<=>` answers, so `Position#<=>` compares the
+variants in declaration order, which is also URL order. That `<=>` is
+Ruby's requirement, not url's, so `Position` has nothing more: no
+`Comparable`.
+
+`Url`'s `==`, `eql?`, `<=>` with `Comparable`, and `hash` compare its
+serialization, as url's impls do (`src/lib.rs:2827-2863`).
+
+## Builders that borrow a Url
+
+`query_pairs_mut` and `path_segments_mut` answer values that borrow the
+`Url` mutably and put back its fragment, or the rest of its
+serialization, when dropped (`src/lib.rs:3223-3230`,
+`src/path_segments.rs:70-75`). Ruby has no borrow and no drop at the end
+of a scope, so the Ruby `PathSegmentsMut`, and the `UrlQuery` a
+`Serializer` writes to, hold the Ruby `Url`. Each method runs one whole
+cycle on it, under its lock: make the Rust value, run the operation,
+drop it. That gives what one long-lived Rust value gives, because each
+operation edits only the path or the query, and the drop puts back the
+same suffix. Between calls the `Url` is whole, where Rust would not let
+you look at it.
+
+Making the Rust value is itself a change. url's `query_pairs_mut` adds
+the `?` of an empty query to a URL that has none
+(`src/lib.rs:1700-1718`), so `http://a/b#f` becomes `http://a/b?#f` at
+once. So Ruby's `query_pairs_mut` runs an empty cycle when it is called,
+and `path_segments_mut` runs one too, which raises `Error` for a
+cannot-be-a-base URL.
+
+Both methods take a block, as the translation table's consumed-value row
+gives wherever Rust ties something to the end of a scope. The block is
+the Rust value's scope: it gets the value, and the method answers what
+the block answers, as `File.open` does. When it ends, however it ends
+(`break` and `throw` included), the value is dropped, and a later call
+on it raises `IOError`, as a closed IO does. Without a block, each
+method answers the value, which is Rust's common shape too: a temporary
+dropped at the end of its statement (url's doc example,
+`url.path_segments_mut().map_err(..)?.pop().push("img")`,
+`src/path_segments.rs:21-40`). The block does not hold changes back
+until it ends: that would hold url's value, and the `Url`'s lock, across
+Ruby code.
+
+Each `PathSegmentsMut` method answers the receiver, so a chain reads as
+Rust's.
+
+### Serializer
+
+`FormUrlencoded::Serializer` keeps `finish`'s rule: `finish` takes the
+target out (`fu:src/lib.rs:339-344`), so the serializer is spent, and a
+later call raises `IOError` with form_urlencoded's panic text, as a
+consumed value does under the error rule. `encoding_override` does not
+touch the target, so it works after `finish`, as in Rust. A String
+target is changed in place, as a `&mut String` is; `Serializer.new` and
+`for_suffix` take one. A `Serializer` over a `UrlQuery` comes only from
+`Url#query_pairs_mut`, and its `finish` answers the `Url`.
+
+A String-target `Serializer` keeps its String, its start, and its
+encoding override in Ruby, and each operation runs a fresh
+`Serializer::for_suffix` over the String's text. form_urlencoded's
+`for_suffix` clamps a start past the end of the target to the target's
+length (`fu:src/lib.rs:222-224`), and its `Serializer` keeps that start
+for its life. So the Ruby `Serializer` computes the clamped start once,
+in `for_suffix`, through a native call that uses form_urlencoded's
+expression, and stores it. Clamping at every operation would let a
+caller who appends to the String after `for_suffix` move the start,
+which no Rust caller can do, since the serializer borrows its target. A
+start inside a character passes `for_suffix` and the appends, but
+`clear` panics on it, so only `clear` refuses it.
+
+`form_urlencoded::Target` is not bound as a Ruby protocol: Ruby code
+cannot implement a Rust trait, and its implementations that a caller can
+reach, `String` and `UrlQuery`, are the two targets a Ruby `Serializer`
+takes.
+
+## Iterators
+
+form_urlencoded's `Parse` and `ByteSerialize` are iterator types, so the
+gem binds each as a class with Rust's `next`, which answers `nil` at the
+end, `each`, and `Enumerable`, never an Array, as the translation
+table's iterator row has it. `FormUrlencoded.parse` and
+`Url#query_pairs` (which url types as `Parse`, `src/lib.rs:1484-1510`)
+answer a `Parse`, and `FormUrlencoded.byte_serialize` a `ByteSerialize`.
+
+Each holds form_urlencoded's iterator, made by the crate's function, and
+calls its `next` once per Ruby `next`, so nothing is decoded or encoded
+before it is asked for. `query_pairs` builds its `Parse` over a copy of
+the `Url` taken under its lock, so a later change to the `Url` does not
+reach it, as the Rust borrow could not change either. A Ruby object
+outlives the call that made it, and Rust's iterator borrows its input,
+so `iter.rs` keeps the iterator together with an `Arc` of what it
+borrows (`Owned`), which takes the one `unsafe` lifetime extension that
+pairing needs. `Owned::new` is an `unsafe fn`, since its soundness rests
+on the closure that builds the iterator keeping the borrow to itself;
+its `# Safety` section says so, and each caller's `SAFETY` comment says
+why its iterator does.
+
+`each` yields what remains and leaves the iterator at the end, as a Rust
+`for` over `iter.by_ref()` does, so `Enumerable` reads from where the
+iterator stands. `Parse` is `Copy`, so `dup` copies it where it stands;
+`ByteSerialize` is neither `Copy` nor `Clone`, so `dup` raises
+`TypeError`, Ruby's class for an object it cannot copy. A pair is a
+two-element Array of UTF-8 Strings, decoded lossily, as form_urlencoded
+decodes it.
+
+`Parse::into_owned` turns `Parse`'s `Cow` pairs into `String` pairs
+(`fu:src/lib.rs:94-115`). A Ruby String is always owned, but the method
+is the crate's, so `Parse#into_owned` answers an `Enumerator` of the
+pairs that remain, which is what `ParseIntoOwned` is: an iterator of
+`(String, String)` with nothing `Parse` lacks. It reads a copy of the
+`Parse`, as Rust's `into_owned` takes a `Copy` value, so the `Parse`
+keeps its place. At the end, the `Enumerator`'s `next` raises
+`StopIteration`, Ruby's protocol for an `Enumerator`, where `Parse#next`
+answers `nil`.
+
+`path_segments` answers std's `Split`, not a crate type, so it is an
+`Enumerator`, over segments collected when the method is called, so it
+does not change if the `Url` changes later.
+
+## ParseOptions and callbacks
+
+`ParseOptions` is `Copy`, and each setter takes `self` by value
+(`src/lib.rs:251-315`), so the Ruby value is frozen and each setter
+answers a new one, leaving the receiver as it was. `base_url` takes a
+`Url` or `nil`. `parse` copies the base before it parses, so a callback
+that changes the base cannot change the parse under way.
+
+`encoding_override` takes any object that answers `call`, from a String
+to a String whose bytes url uses, or `nil`; `syntax_violation_callback`
+takes one that receives each `SyntaxViolation`, or `nil`. Each is a
+builder setter that stores its closure, so it takes the callable alone,
+with no block form (the translation table's closure row). url calls both
+inside the parse, with the GVL held, and with no `Url`'s lock held.
+magnus calls Ruby under `rb_protect`, so a Ruby exception comes back to
+Rust as an `Err`. The gem keeps the first, makes no further Ruby calls
+(the encoding falls back to UTF-8), and raises it once url returns.
+
+A `Serializer`'s encoding override is the same kind of callable, but a
+`Serializer` over a `UrlQuery` writes under the `Url`'s lock. So the
+Ruby side calls the override for every name and value before the native
+call, in the order form_urlencoded encodes them, and hands
+form_urlencoded the results, which it takes from a queue (`Encodings` in
+`form.rs`). If form_urlencoded asks for another text than the next one
+queued, or never asks for one, the call raises `Error` naming the text:
+that would be a form_urlencoded whose order the gem does not know, and
+the Rust tests pin the order of this one. String targets take the same
+path, to keep one.
+
+`parse_with_params` and `extend_pairs` take any `Enumerable` of
+two-element pairs, a Hash included, as Rust takes any iterator of pairs.
+
+## Debug and inspect
+
+A type that implements `Debug` has a `debug` method that answers url's
+text, which Rust formats from a real value, so the text cannot drift;
+`inspect` stays Ruby's, as the translation table has it.
+
+| Type | `Debug` | Ruby |
+|---|---|---|
+| `Url` | impl (`src/lib.rs:2808-2825`) | `Url#debug` |
+| `Host`, `Origin`, `OpaqueOrigin` | derived (`src/host.rs:45`, `src/origin.rs:57`, `:116`) | `#debug`, `Domain("example.com")`, `Tuple("https", Domain("example.com"), 443)`, `OpaqueOrigin(3)` |
+| `ParseError`, `SyntaxViolation`, `Position` | derived (`src/parser.rs:55`, `:112`; `src/slicing.rs:104`) | `#debug`, the variant's name |
+| `PathSegmentsMut` | derived (`src/path_segments.rs:41`) | `#debug` |
+| `ByteSerialize` | derived (`fu:src/lib.rs:126`) | `#debug`, `ByteSerialize { bytes: [97, 32, 98] }` |
+| `UrlQuery` | derived (`src/lib.rs:3194`) | none |
+| `ParseOptions`, `Parse`, `Serializer` | none | none |
+
+No caller outside url can reach a `UrlQuery`: `Serializer` keeps its
+target in a private field (`fu:src/lib.rs:174-180`), as url's comment
+says it relies on (`src/lib.rs:3200-3209`), and the Ruby `Serializer`
+keeps it private too, so the gem gives it no `debug`.
+
+The Ruby classes that hold no Rust value (the enums, the error classes,
+`Host`, `Origin`) send the variant, or the value's parts, to a native
+function that builds the Rust value and formats it, as ferro-idna does
+([`idna.md`](idna.md), "Debug and inspect").
+
+### PathSegmentsMut's Debug
+
+A Ruby `PathSegmentsMut` stands for one long-lived Rust value, but makes
+a fresh one for each call ("Builders that borrow a Url"), and the fields
+a long-lived one keeps differ: `old_after_path_position` stays where it
+was when the value was made. So the Ruby value keeps a copy of the URL
+as it was when made and a record of the calls made on it, and `debug`
+makes a real `PathSegmentsMut` on that copy, runs the same calls, and
+formats it. The record holds frozen copies of each segment, so a caller
+who changes a String or Array after passing it cannot change `debug`.
+
+url's `Debug` for a `PathSegmentsMut` over a URL with a query or a
+fragment is broken. `take_after_path` cuts the query and fragment from
+the serialization but keeps their offsets (`src/lib.rs:1720-1729`), and
+`Url`'s `Debug` then slices by them, so it panics
+(`start byte index 22 is out of bounds for string of length 21` in a
+release build), or, after a call that lengthens the path, shows bytes
+from the wrong place. The gem formats what url formats, and refuses
+first where url would panic: `guard_debug_panic` finds the first slice
+std would refuse, in `Debug`'s field order (`path`, `query`,
+`fragment`), from the offsets of the URL the guard was made on and the
+serialization the guard holds, and `debug` raises `ArgumentError` with
+std's text for it (`slice_panic`, which words every case as std's
+`slice_error_fail_rt` does). Where every slice falls inside, `debug`
+answers url's text, wrong bytes and all.
+
+`cargo test` builds in the dev profile, where url's `debug_assert!`s in
+`query` and `fragment` (`src/lib.rs:1474-1478`, `:1546`) panic before
+their slice with other text, while `path` has none, and the gem is built
+in release. So `guard_debug_panic_predicts_urls_own_debug` compares the
+real panic wherever a debug build reaches the slice, checks only that a
+debug build panics otherwise, and compares every case under
+`cargo test --release`; the expected texts are also written into the
+test.
+
+## Conversions
+
+`FromStr` and `TryFrom<&str>` are `Url.from_str` and `Url.try_from`.
+`Display` and `From<Url> for String` are `to_s`. `AsRef<str>` is
+`as_str`, not `to_str`: Ruby calls `to_str` wherever it needs a String,
+which would let a `Url` pass for one everywhere, a conversion Rust makes
+only on request.
+
+`Url::into_string` is
+`#[deprecated(since = "2.3.0", note = "use Into<String>")]`
+(`src/lib.rs:656-678`). The gem binds it, as the translation table binds
+every deprecated item, and marks it deprecated the way Ruby marks a
+method: it calls `warn` with `category: :deprecated` and `uplevel: 1`,
+so it prints only when `Warning[:deprecated]` is on, naming the caller's
+line. The gem marks every deprecated item this way; ferro-idna's
+deprecated items are types, so it uses `deprecate_constant`
+([`idna.md`](idna.md), "The deprecated Config and Idna"). `into_string`
+takes `self` by value, so a `Url` that is not frozen is consumed, as the
+consumed-value row has it: any later call on it, or any call that takes
+it as an argument, raises `IOError` ("Ferro::Url::Url consumed by
+Url#into_string"). A frozen `Url` is not consumed, since a frozen object
+cannot record that it was used up, and a Rust caller who wants a `Url`
+after `into_string` clones it first.
+
+`Host::to_owned` turns a `Host<&str>` into a `Host<String>`
+(`src/host.rs:66-75`). A Ruby host always owns its domain, so
+`Host#to_owned`, on all three variants, answers the host itself: a
+frozen `Data` value, which is the copy Rust makes. The translation
+table's row for a method that only turns a borrowing type into an owning
+one has both this and `Parse#into_owned`.
+
+## Slicing
+
+`url[range]` takes a Range of `Position`s: endless
+(`Position::BeforePath..`), beginless (`...Position::AfterQuery`),
+bounded and exclusive
+(`Position::BeforeUsername...Position::AfterPort`), or `nil..nil` for
+the whole serialization, matching url's four `Index` impls
+(`src/slicing.rs:13-39`). An inclusive range, bounded or beginless
+(`..Position::AfterQuery`), raises `TypeError`, since url implements no
+`Index<RangeInclusive>` or `Index<RangeToInclusive>`. A range whose
+start falls after its end raises `RangeError` ("Inputs url panics on").
+The native layer finds each offset through url's
+`Index<RangeTo<Position>>`, which cannot panic.
+
+## Text, paths, and network types
+
+Every `&str` argument is a String that magnus converts to UTF-8, raising
+`EncodingError` when it cannot; the `&[u8]` arguments of
+`FormUrlencoded.parse` and `byte_serialize` take any String's bytes.
+Every result is UTF-8.
+
+`from_file_path` and `from_directory_path` take a String as it is, or
+another object through `File.path`, as Ruby's file methods take one. A
+String does not go through `File.path`, which refuses a NUL byte that a
+Rust path may hold and url percent-encodes (url's `new_file_paths`
+test). On Unix a path's bytes pass through; on Windows a path is UTF-8.
+`to_file_path` answers a String in the file system's encoding on Unix,
+and UTF-8 on Windows, where url builds the path from UTF-8
+(`src/lib.rs:3125-3191`). url's platform rules hold: on Windows a
+`file:` URL with a host other than the local one is a UNC path.
+
+Rust's `Ipv4Addr` and `Ipv6Addr` are Ruby's `IPAddr`, which Ruby code
+already uses for them; `set_ip_host` takes one, and anything else raises
+`TypeError`. A `SocketAddr` is an `Addrinfo` for the address and port;
+an IPv6 scope id becomes the address's `%` suffix, and the flow label,
+which `Addrinfo` cannot hold, is dropped. The gem's signatures name
+`ipaddr` and `socket`, Ruby's default gems, so Steep and RBS load their
+signatures (`rbs_libraries` in `tasks/ferro_gems.rb`).
+
+## socket_addrs and the GVL
+
+Every call keeps the GVL but `socket_addrs`. Each is CPU work too short
+for releasing and retaking the lock to pay off: getting it back waits
+for each thread that wants it to use up its time slice (Ruby v4.0.9
+`thread.c:1721-1723`).
+
+`socket_addrs` resolves a domain through the system's resolver
+(`(domain, port).to_socket_addrs()`, `src/lib.rs:1360-1364`), which can
+wait seconds for DNS, and std cannot cancel a lookup. So `gvl.rs` runs
+the lookup on a separate thread, and the Ruby thread waits on a channel
+with the GVL released and an unblocking function that sends the channel
+a message. An interrupt (Ctrl-C, `Thread#raise`, `Thread#kill`,
+`Timeout`) ends the wait at once, and the lookup thread is abandoned to
+finish alone, as Ruby's `Addrinfo.getaddrinfo` abandons its resolver
+thread (Ruby v4.0.9 `ext/socket/raddrinfo.c:489-498`, `:554-618`). An
+interrupt that raises nothing, such as `Thread#wakeup` or a trap that
+returns, lets the wait start again.
+
+If the operating system will not start the thread, the lookup runs on
+the calling thread, still with the GVL released, but with no unblocking
+function, so no interrupt can end it until it returns. That is url's
+behavior, and the error rule makes the gem's machinery fall back to it
+rather than raise an error url never returns.
+
+The wait and the fallback release the GVL with the plain
+`rb_thread_call_without_gvl`, inside magnus's `protect`, and never run
+with the GVL held. ferro-arboard's `gvl.rs` set that design, and
+[`arboard.md`](arboard.md), "Running without the GVL", gives its reasons
+and the trap in `rb_thread_call_without_gvl2`; `gvl.rs`'s module comment
+adds what the lookup thread changes. An interrupt that arrives after the
+lookup answered, but before the GVL is back, raises then and drops the
+addresses, which a lookup can lose, since it has no side effect. The
+RDoc of `socket_addrs` says so.
+
+url calls `default_port_number` only for a URL with a host and neither a
+port nor a known default (`src/lib.rs:1355-1359`). The block is Ruby
+code, so the Ruby side asks the same question first, calls the block
+with the GVL held only when url would, and then runs url's
+`socket_addrs` on a copy of the `Url` with the answer as a constant.
+Without a block the closure is `|| None`. An `io::Error` raises the
+`Errno` class of its OS code on Unix, and `IOError` with Rust's text
+otherwise, so url's "No host name in the URL" and "No port number in the
+URL" are `IOError`s; Windows' socket error codes are not `errno` values,
+so a DNS failure there is an `IOError`.
+
+### Test hooks
+
+The tests decide when a lookup finishes, with no clock, through four
+private singleton methods of `Native`: `gvl_releases` counts each run
+without the GVL, `gvl_fallbacks` each lookup run on the calling thread,
+`gvl_hold_lookups` holds every lookup that starts, on the lookup's
+thread, until a test lets it go, and `gvl_refuse_threads` makes the
+lookup thread fail to start, so the fallback runs. A gem adds nothing
+its crate lacks, so they, and the machinery behind them, exist only in a
+build with the empty `test-hooks` feature, which `extconf.rb` turns on
+for `--enable-test-hooks` and only the repository's compile task passes
+(the `bind-crate` skill, "Test hooks"). Without the feature, `start`
+always tries a thread, and a lookup never waits on the hold. Such a
+build defines `Native::TEST_HOOKS`; `tasks/ferro_gems.rb` gives url
+`test_hooks: true`, so the packaging check rebuilds the extension from
+the package and its smoke script fails on the marker. The release
+counter also compiles under `cfg(test)`, for the Rust tests.
+
+The lookups resolve `localhost`, which the system answers without the
+network. Each test that sets a switch runs in a child Ruby, which a
+deadlock cannot outlive. A thread waiting on a held lookup sleeps, so
+the tests wait for that status rather than for time. Two tests call
+`socket_addrs` from inside an `Exception#backtrace` with `Thread#wakeup`
+pending, once on a lookup thread and once on the fallback: the case in
+which `rb_thread_call_without_gvl2` would skip the work forever. The
+Rust tests drive the wait with a lookup gated on a channel rather than a
+sleep.
+
+`localhost` resolves to `::1` and `127.0.0.1` on macOS and GitHub's
+runners, and to `127.0.0.1` alone on a Linux system whose `/etc/hosts`
+lists `::1` only as `ip6-localhost`. So a test asserts that every
+address is a loopback address in one assertion, and the suite's
+assertion count does not depend on the resolver.
+
+## Ractors
+
+url's types are `Send` and `Sync`, and the extension keeps no Ruby value
+in a static besides magnus's class lookups, so it marks itself
+Ractor-safe with `rb_ext_ractor_safe(true)`; the `SAFETY` comment on
+that block in `ext/ferro_url/src/lib.rs` gives the reasons from Ruby's
+`extension.rdoc`, url's one static (the counter behind
+`Origin::new_opaque`) and the gem's statics among them. `Host`,
+`Origin`, `OpaqueOrigin`, `ParseOptions` without callbacks, `Position`,
+`SyntaxViolation`, and a frozen `Url` are shareable, so another Ractor
+gets the object itself. Ractors that share a `Url` contend for its lock,
+which is safe only because nothing of Ruby's happens under it.
+
+A `Url` that is not frozen, a `PathSegmentsMut`, and a
+`FormUrlencoded::Parse` hold native values that Rust clones and sends to
+another thread, so another Ractor gets a copy of each, as the
+translation table's Ractor rows have it. The Ruby objects are plain, and
+Ruby copies their instance variables itself; only the native values
+inside need anything. Ruby 4.0 copies them with `clone` (Ruby v4.0.9
+`ractor.c`, `copy_enter`), which runs `initialize_copy`. Ruby 4.1 calls
+no `clone`: it copies a typed data object only through `_dump_data` on
+the sender's object and `_load_data` on one it allocates for the
+receiver, and refuses an object that has neither (Ruby v4.1.0-preview1
+`ractor.c`, `courier_hook_of`). So `Native::Url` and `Native::Parse`
+define both hooks, privately (`copy.rs`). The dump answers a `Snapshot`,
+a frozen, shareable clone of the Rust value, which Ruby hands to the
+receiver as it is, and the load clones it into the new object, refusing
+a frozen object or a snapshot of another class, as `initialize_copy`
+does.
+
+Ruby 4.1 allocates these two classes itself, so each has an allocator
+and a placeholder value that the load replaces: `about:blank`, and a
+`Parse` over its empty query. A class with an allocator and no
+`initialize_copy` defined on it clones to that placeholder, so each also
+defines `initialize_copy`, privately, which loads a clone of the
+original's value. Ruby 4.0 never calls the hooks for a Ractor, and Ruby
+4.1 never calls `initialize_copy` for one, so the tests drive each
+directly, on every Ruby. Marshal calls the same hooks, and url has no
+serialized form for either value, so a `Snapshot` refuses Marshal in the
+words Ruby used before the hooks existed, and `Marshal.load` cannot make
+a `Snapshot`, which has no allocator. `ByteSerialize` is not `Clone`, so
+it stays uncopyable: `initialize_copy` raises `TypeError` on Ruby 4.0,
+and the send raises `Ractor::Error` on 4.1.
+
+On Windows the Ractor tests run in a child Ruby, for Ruby 4.0.9's
+scheduler bug that [`arboard.md`](arboard.md), "Ruby 4.0's Ractor
+barrier on Windows", traces.
+
+## Conformance tests
+
+The tests port url's tests: `tests/unit.rs` as `test_unit.rb`, and
+`tests/wpt.rs` as `test_wpt.rb`, which runs every case of
+`urltestdata.json` through `ParseOptions`, reads each back through the
+URL Standard's getters, and checks its origin where the case gives one.
+The cases that fail must be exactly url's `expected_failures.txt`, less
+its setter cases: no unexpected failure, no unexpected success. The
+tests read these files from the url source Cargo unpacked under its
+home's `registry/src` to build the gem, at the version `Cargo.lock`
+pins, so the answer key moves with the lock. They do not ask
+`cargo metadata`, which needs every platform's crates, and fails offline
+on a Cargo home that holds only the host's.
+
+`wpt.rs` reads the getters, and runs `setters_tests.json`, through url's
+`quirks` module, which the gem does not bind ("What the gem does not
+bind"). The getters are one-liners over `Url`'s public API, so the port
+computes them as `src/quirks.rs:82-336` does. The setters drive url's
+private parser, so `setters_tests.json` is not ported. For the same
+reason, the unit-test ports drop the `check_invariants` assertions and
+the tests that call `quirks`: `test_set_empty_hostname`,
+`test_set_href`, `test_domain_encoding_quirks`, `test_expose_internals`,
+`no_panic`, and `issue_974`.
+
+## Builds and dependencies
+
+The extension depends on url `=2.5.9` with its default features;
+form_urlencoded `=1.2.3`, the release url depends on, named because the
+native layer runs a `Serializer` over String targets and over url's
+`UrlQuery` itself; magnus 0.9.3 with its `bytes` feature, for a String's
+bytes whatever its encoding, and its `rb-sys` feature, for `protect`;
+and rb-sys 0.9.130. It depends on nothing else.
+
+idna stays url's private dependency. Two copies of idna's tables are
+harmless, but two releases of idna, or of the ICU4X data under it, would
+let `Url.parse` and `Ferro::Idna` disagree about a domain, so
+`test_url_locks_what_ferro_idna_locks` fails when any package both
+lockfiles name differs between them, and a change to one gem's idna lock
+is a change to the other's in the same commit.
+
+The gem carries magnus 0.9.3 in `vendor/magnus`, patched, and its
+`extconf.rb` keeps rb_sys's Makefile from passing, on Windows, RbConfig
+keys that differ only in case, as every Ferro gem does
+([`repository.md`](../repository.md), "Builds").
+
+The ICU4X crates under idna are Unicode-3.0. The source gem ships none
+of their code, so it carries no copy of that license. A precompiled gem
+holds their compiled code and data, so it carries
+`LICENSES/Unicode-3.0.txt`, which `PlatformGem` takes from ICU4X's
+`LICENSE` ([`repository.md`](../repository.md), "Builds"), and the
+README says so. The Platform gems workflow builds ferro-url's
+precompiled gems on each `ferro-url/v*` tag. ferro-url's smoke script
+parses, joins, raises url's error, refuses a backward slice, and fails
+if the extension has test hooks.
+
+## What the gem does not bind
+
+The gem binds every public item of url 2.5.9 and form_urlencoded 1.2.3,
+the deprecated `into_string` included, and defers nothing. Its
+platform-gated items (`socket_addrs`, `from_file_path`,
+`from_directory_path`, `to_file_path`) compile on Unix and Windows among
+others (`src/lib.rs:1331-1338`, `:2541-2550`), every system Ruby runs
+the gem on, so the gem has no platform signature file.
+
+These items are outside url's public API, so they are not part of what
+the gem binds, and are not deferrals:
+
+| url 2.5.9 | Citation | Why |
+|---|---|---|
+| `Url::check_invariants` | `src/lib.rs:680-808` | `#[doc(hidden)]`: "For internal testing, not part of the public API." |
+| the `quirks` module, its 23 functions, `InternalComponents`, and `internal_components` | `src/lib.rs:222-223`; `src/quirks.rs:19-328` | `#[doc(hidden)]` |
+| `Url::serialize_internal`, `Url::deserialize_internal`, and serde's `Serialize` and `Deserialize` for `Url` and `Host` | `src/lib.rs:2608-2691`, `:2898-2941`; `src/host.rs:44` | exist only with the `serde` feature, which the gem drops |
+
+These have no Ruby counterpart, because Ruby has nothing for them to
+mean:
+
+| url 2.5.9 | Citation | Why |
+|---|---|---|
+| `From<idna::Errors> for ParseError` | `src/parser.rs:100-104` | a conversion url applies inside its host parser; Ruby code never holds an `idna::Errors` that url made |
+| `Error` for `ParseError`, from `std` or from `core` | `src/parser.rs:81-85` | translated: `ParseError < StandardError` |
+| `form_urlencoded::Target` and its `as_mut_string`, `finish`, and `Finished` | `fu:src/lib.rs:182-206` | a trait Ruby code cannot implement; its two reachable impls are the targets a `Serializer` takes ("Serializer") |
+| `Send` and `Sync` on every type | auto traits | translated: the extension is Ractor-safe ("Ractors") |
+
+url's private `parser` module, whose `pub` items (`SchemeType`,
+`default_port`, `Input`, `Pattern`, `Parser`, `Context`, `ParseResult`,
+`to_u32`, and the rest) no caller outside url can reach, `url_origin`
+and `path_segments::new` in private modules, and `Url`'s private helpers
+are not part of its public API.
+
+### Cargo features
+
+url has four features (`Cargo.toml`, `[features]`).
+
+- `std` is the default, and is built: it gives `socket_addrs` and the
+  file-path functions.
+- `serde` is dropped, as reaching only Rust
+  ([`cargo-features.md`](../cargo-features.md)): it adds serde's traits
+  for `Url` and `Host` and the two `*_internal` functions. Ruby has no
+  serde, and the string serde writes is `Url#as_str`, which `Url.parse`
+  reads.
+- `expose_internals` is not offered: it adds only `InternalComponents`
+  and `internal_components` to the hidden `quirks` module.
+- `debugger_visualizer` cannot be built from the published crate: it
+  embeds `../../debug_metadata/url.natvis` (`src/lib.rs:145-149`), a
+  file in url's repository that the crates.io package leaves out, so
+  rustc fails with "couldn't read ...url.natvis". It would add no Ruby
+  API either: it only tells a Windows debugger how to show a `Url`.
+
+form_urlencoded has two features, `std`, its default, and `alloc`, which
+`std` turns on (`fu:Cargo.toml`, `[features]`). Both are built in: the
+gem takes form_urlencoded with its defaults, and url's `std` asks for
+form_urlencoded's.
