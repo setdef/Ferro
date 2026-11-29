@@ -141,7 +141,14 @@ class TestLinuxClipboard < Minitest::Test
       Thread.pass
     end
 
+    # A process that did not wait is already on its way out when this one
+    # first reads its text: dropping its clipboard waits up to 100 ms for a
+    # clipboard manager (arboard src/platform/linux/x11.rs:790), then it
+    # exits. Half a second later only a process that waits still serves.
+    sleep 0.5
+
     assert_predicate exited, :alive?, "the waiting process exited before anything took the clipboard"
+    assert_equal "Hello, world!", clipboard.get_text
     clipboard.set_text("taken")
 
     assert exited.join(30), "the waiting process still waits after this one took the clipboard"
