@@ -12,7 +12,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
     # SPDX-SnippetComment: SyntaxViolation, its variants, and their
-    #   descriptions from url 2.5.8 src/parser.rs:107-157
+    #   descriptions from url 2.5.9 src/parser.rs:106-156
     #++
 
     # Non-fatal syntax violations that can occur during parsing.
@@ -27,7 +27,7 @@ module Ferro
     # url may add variants in the future. Each compares by identity, as url
     # derives +PartialEq+, and has url's #description.
     #
-    # Mirrors url's +SyntaxViolation+ (<tt>src/parser.rs:107-157</tt>).
+    # Mirrors url's +SyntaxViolation+ (<tt>src/parser.rs:106-156</tt>).
     #
     # === Example
     #
@@ -51,7 +51,7 @@ module Ferro
       end
 
       # What the violation is, in url's words. Mirrors
-      # <tt>SyntaxViolation::description</tt> (<tt>src/parser.rs:124-132</tt>).
+      # <tt>SyntaxViolation::description</tt> (<tt>src/parser.rs:123-131</tt>).
       #
       # === Example
       #
@@ -59,7 +59,7 @@ module Ferro
       attr_reader :description
 
       # The same as #description, as url's +Display+ is
-      # (<tt>src/parser.rs:153-157</tt>).
+      # (<tt>src/parser.rs:152-156</tt>).
       #
       # === Example
       #
@@ -71,7 +71,7 @@ module Ferro
       # url's +Debug+ text for this violation, formatted by Rust: the
       # variant's name. +inspect+ stays Ruby's. Mirrors url's
       # <tt>#[derive(Debug)]</tt> on +SyntaxViolation+
-      # (<tt>src/parser.rs:113</tt>).
+      # (<tt>src/parser.rs:112</tt>).
       #
       # === Example
       #

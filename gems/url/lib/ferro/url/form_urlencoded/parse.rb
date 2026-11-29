@@ -12,7 +12,7 @@ module Ferro
       # SPDX-SnippetBegin
       # SPDX-License-Identifier: MIT OR Apache-2.0
       # SPDX-SnippetCopyrightText: 2013-2016 The rust-url developers
-      # SPDX-SnippetComment: Parse and its docs from form_urlencoded 1.2.2
+      # SPDX-SnippetComment: Parse and its docs from form_urlencoded 1.2.3
       #   src/lib.rs:31-115
       #++
 

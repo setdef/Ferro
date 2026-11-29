@@ -12,7 +12,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
     # SPDX-SnippetComment: Origin, its variants, their docs, and its
-    #   methods from url 2.5.8 src/origin.rs:38-111
+    #   methods from url 2.5.9 src/origin.rs:40-113
     #++
 
     # The origin of an URL.
@@ -22,9 +22,9 @@ module Ferro
     #
     # The origin is determined based on the scheme as follows:
     #
-    # - If the scheme is +blob+ the origin is the origin of the URL
-    #   contained in the path component. If parsing fails, it is an opaque
-    #   origin.
+    # - If the scheme is +blob+ and the path component contains a URL with
+    #   the scheme +http+, +https+, or +file+, the origin is the origin of
+    #   that URL. Otherwise it is an opaque origin.
     # - If the scheme is +ftp+, +http+, +https+, +ws+, or +wss+, then the
     #   origin is a tuple of the scheme, host, and port.
     # - If the scheme is anything else, the origin is opaque, meaning the
@@ -36,7 +36,7 @@ module Ferro
     # includes this module. Origins compare by value, as url derives +Eq+
     # and +Hash+.
     #
-    # Mirrors url's +Origin+ (<tt>src/origin.rs:38-111</tt>).
+    # Mirrors url's +Origin+ (<tt>src/origin.rs:40-113</tt>).
     #
     # === Examples
     #
@@ -46,7 +46,7 @@ module Ferro
     #   Ferro::Url::Url.parse("file:///tmp/foo").origin.is_tuple # => false
     module Origin
       # Creates a new opaque origin that is only equal to itself. Mirrors
-      # url's <tt>Origin::new_opaque</tt> (<tt>src/origin.rs:65-69</tt>).
+      # url's <tt>Origin::new_opaque</tt> (<tt>src/origin.rs:67-71</tt>).
       #
       # === Example
       #
@@ -57,7 +57,7 @@ module Ferro
 
       # Whether this origin is a (scheme, host, port) tuple (as opposed to
       # an opaque origin). Mirrors url's <tt>Origin::is_tuple</tt>
-      # (<tt>src/origin.rs:71-75</tt>).
+      # (<tt>src/origin.rs:73-77</tt>).
       #
       # === Example
       #
@@ -70,7 +70,7 @@ module Ferro
       # (https://html.spec.whatwg.org/multipage/#ascii-serialisation-of-an-origin):
       # <tt>null</tt> for an opaque origin, and the port only when it is not
       # the scheme's default. Mirrors url's
-      # <tt>Origin::ascii_serialization</tt> (<tt>src/origin.rs:77-89</tt>).
+      # <tt>Origin::ascii_serialization</tt> (<tt>src/origin.rs:79-91</tt>).
       #
       # === Example
       #
@@ -84,7 +84,7 @@ module Ferro
       # (https://html.spec.whatwg.org/multipage/#unicode-serialisation-of-an-origin):
       # as #ascii_serialization, with the domain turned back into Unicode.
       # Mirrors url's <tt>Origin::unicode_serialization</tt>
-      # (<tt>src/origin.rs:91-110</tt>).
+      # (<tt>src/origin.rs:93-112</tt>).
       #
       # === Example
       #
@@ -97,7 +97,7 @@ module Ferro
       # url's +Debug+ text for this origin, formatted by Rust: the variant
       # and its values, as url derives it. +inspect+ stays Ruby's. Mirrors
       # url's <tt>#[derive(Debug)]</tt> on +Origin+
-      # (<tt>src/origin.rs:55</tt>).
+      # (<tt>src/origin.rs:57</tt>).
       #
       # === Example
       #

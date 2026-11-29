@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! url's values: `Host`, `Origin`, `OpaqueOrigin`, `ParseError`, and
-//! `SyntaxViolation` (url 2.5.8 `src/host.rs`, `src/origin.rs`,
+//! `SyntaxViolation` (url 2.5.9 `src/host.rs`, `src/origin.rs`,
 //! `src/parser.rs`).
 //!
 //! A host crosses as `[variant, value]`: `["Domain", String]`,
@@ -22,7 +22,7 @@ use crate::{guarded, raise};
 
 /// The Ruby `Ferro::Url::Native::OpaqueOrigin`, which
 /// `Ferro::Url::OpaqueOrigin` holds. url keeps its number private
-/// (`src/origin.rs:113-115`), so Ruby holds the value itself.
+/// (`src/origin.rs:115-117`), so Ruby holds the value itself.
 #[magnus::wrap(
     class = "Ferro::Url::Native::OpaqueOrigin",
     free_immediately,
@@ -98,7 +98,7 @@ fn origin_from_ruby(ruby: &Ruby, parts: RArray) -> Result<Origin, Error> {
 }
 
 /// The class path, under `Ferro::Url`, of url's `ParseError` variant
-/// (`src/parser.rs:88-99`). A variant a later url adds goes to the base
+/// (`src/parser.rs:87-98`). A variant a later url adds goes to the base
 /// class, since the enum is `#[non_exhaustive]`.
 pub const fn parse_error_path(error: ParseError) -> &'static str {
     match error {
@@ -119,7 +119,7 @@ pub const fn parse_error_path(error: ParseError) -> &'static str {
 }
 
 /// url's `ParseError` variant named `name`, the last part of its Ruby
-/// class's name (`src/parser.rs:50-99`).
+/// class's name (`src/parser.rs:49-98`).
 fn parse_error_named(name: &str) -> Option<ParseError> {
     Some(match name {
         "EmptyHost" => ParseError::EmptyHost,
@@ -144,7 +144,7 @@ fn no_variant(ruby: &Ruby, what: &str, name: &str) -> Error {
     )
 }
 
-/// `ParseError`'s derived `Debug` (`src/parser.rs:56`) for the variant
+/// `ParseError`'s derived `Debug` (`src/parser.rs:55`) for the variant
 /// named `name`, formatted by Rust.
 fn parse_error_debug(ruby: &Ruby, name: Symbol) -> Result<String, Error> {
     let name = name.name()?;
@@ -159,7 +159,7 @@ pub fn parse_error(ruby: &Ruby, error: ParseError) -> Error {
 }
 
 /// The constant name of url's `SyntaxViolation` variant
-/// (`src/parser.rs:107-151`), its `Debug` text.
+/// (`src/parser.rs:106-150`), its `Debug` text.
 pub fn syntax_violation_name(violation: SyntaxViolation) -> String {
     format!("{violation:?}")
 }
@@ -182,7 +182,7 @@ fn syntax_violation(name: &str) -> Option<SyntaxViolation> {
     })
 }
 
-/// `SyntaxViolation::description` (`src/parser.rs:124-132`) of the variant
+/// `SyntaxViolation::description` (`src/parser.rs:123-131`) of the variant
 /// named `name`.
 fn syntax_violation_description(ruby: &Ruby, name: Symbol) -> Result<String, Error> {
     let name = name.name()?;
@@ -191,7 +191,7 @@ fn syntax_violation_description(ruby: &Ruby, name: Symbol) -> Result<String, Err
         .ok_or_else(|| no_variant(ruby, "SyntaxViolation", &name))
 }
 
-/// `SyntaxViolation`'s derived `Debug` (`src/parser.rs:113`) for the
+/// `SyntaxViolation`'s derived `Debug` (`src/parser.rs:112`) for the
 /// variant named `name`, formatted by Rust.
 fn syntax_violation_debug(ruby: &Ruby, name: Symbol) -> Result<String, Error> {
     let name = name.name()?;
@@ -250,18 +250,18 @@ fn host_cmp(ruby: &Ruby, left: RArray, right: RArray) -> Result<i8, Error> {
     })
 }
 
-/// `Origin::new_opaque()` (`src/origin.rs:65-69`).
+/// `Origin::new_opaque()` (`src/origin.rs:67-71`).
 fn origin_new_opaque(ruby: &Ruby) -> Result<RArray, Error> {
     guarded(ruby, || Ok(origin_to_ruby(ruby, Origin::new_opaque())))
 }
 
-/// `Origin::ascii_serialization` (`src/origin.rs:77-89`).
+/// `Origin::ascii_serialization` (`src/origin.rs:79-91`).
 fn origin_ascii_serialization(ruby: &Ruby, parts: RArray) -> Result<String, Error> {
     let origin = origin_from_ruby(ruby, parts)?;
     guarded(ruby, move || Ok(origin.ascii_serialization()))
 }
 
-/// `Origin`'s derived `Debug` (`src/origin.rs:55`), formatted by Rust:
+/// `Origin`'s derived `Debug` (`src/origin.rs:57`), formatted by Rust:
 /// `Tuple("https", Domain("example.com"), 443)` or
 /// `Opaque(OpaqueOrigin(3))`.
 fn origin_debug(ruby: &Ruby, parts: RArray) -> Result<String, Error> {
@@ -269,18 +269,18 @@ fn origin_debug(ruby: &Ruby, parts: RArray) -> Result<String, Error> {
     guarded(ruby, move || Ok(format!("{origin:?}")))
 }
 
-/// `Origin::unicode_serialization` (`src/origin.rs:91-110`).
+/// `Origin::unicode_serialization` (`src/origin.rs:93-112`).
 fn origin_unicode_serialization(ruby: &Ruby, parts: RArray) -> Result<String, Error> {
     let origin = origin_from_ruby(ruby, parts)?;
     guarded(ruby, move || Ok(origin.unicode_serialization()))
 }
 
-/// `OpaqueOrigin`'s `PartialEq` (`src/origin.rs:113`).
+/// `OpaqueOrigin`'s `PartialEq` (`src/origin.rs:115`).
 fn opaque_origin_eq(left: &NativeOpaqueOrigin, right: &NativeOpaqueOrigin) -> bool {
     left.0 == right.0
 }
 
-/// `OpaqueOrigin`'s `Hash` (`src/origin.rs:113`), through std's default
+/// `OpaqueOrigin`'s `Hash` (`src/origin.rs:115`), through std's default
 /// hasher, whose keys are fixed, so equal origins hash alike.
 fn opaque_origin_hash(origin: &NativeOpaqueOrigin) -> u64 {
     let mut hasher = DefaultHasher::new();
@@ -288,7 +288,7 @@ fn opaque_origin_hash(origin: &NativeOpaqueOrigin) -> u64 {
     hasher.finish()
 }
 
-/// `OpaqueOrigin`'s derived `Debug` (`src/origin.rs:114`), formatted by
+/// `OpaqueOrigin`'s derived `Debug` (`src/origin.rs:116`), formatted by
 /// Rust: `OpaqueOrigin(3)`.
 fn opaque_origin_debug(origin: &NativeOpaqueOrigin) -> String {
     format!("{:?}", origin.0)
@@ -335,8 +335,8 @@ mod tests {
     // SPDX-SnippetBegin
     // SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
     // SPDX-License-Identifier: MIT OR Apache-2.0
-    // SPDX-SnippetComment: the Display texts of url 2.5.8's ParseError and
-    //   the descriptions of its SyntaxViolation (src/parser.rs:88-151),
+    // SPDX-SnippetComment: the Display texts of url 2.5.9's ParseError and
+    //   the descriptions of its SyntaxViolation (src/parser.rs:87-150),
     //   which these tests pin
 
     #[test]

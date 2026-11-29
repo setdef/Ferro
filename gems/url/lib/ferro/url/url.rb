@@ -12,7 +12,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
     # SPDX-SnippetComment: Url, its methods, their docs, and its trait impls
-    #   from url 2.5.8 src/lib.rs:226-2872 and src/slicing.rs:13-39
+    #   from url 2.5.9 src/lib.rs:225-2871 and src/slicing.rs:13-39
     #++
 
     # A parsed URL record.
@@ -41,7 +41,7 @@ module Ferro
     # A Rust panic inside url, which would end the Ruby process, raises
     # Error instead, and the Url keeps its value from before the call.
     #
-    # Mirrors url's +Url+ (<tt>src/lib.rs:226-2872</tt>).
+    # Mirrors url's +Url+ (<tt>src/lib.rs:225-2871</tt>).
     #
     # === Examples
     #
@@ -64,7 +64,7 @@ module Ferro
       class << self
         # Parses an absolute URL from a string, raising a ParseError
         # variant if it cannot. Mirrors url's <tt>Url::parse</tt>
-        # (<tt>src/lib.rs:319-343</tt>).
+        # (<tt>src/lib.rs:318-342</tt>).
         #
         # [input] String, UTF-8 text.
         #
@@ -78,7 +78,7 @@ module Ferro
         # Parses an absolute URL from a string and adds params to its query
         # string. Existing params are not removed. Raises a ParseError
         # variant if the string does not parse. Mirrors url's
-        # <tt>Url::parse_with_params</tt> (<tt>src/lib.rs:345-385</tt>).
+        # <tt>Url::parse_with_params</tt> (<tt>src/lib.rs:344-384</tt>).
         #
         # [input] String, UTF-8 text.
         # [iter] Enumerable of name and value pairs, such as an Array of
@@ -94,7 +94,7 @@ module Ferro
         end
 
         # The same as Url.parse, as url's +FromStr+ is
-        # (<tt>src/lib.rs:2776-2784</tt>).
+        # (<tt>src/lib.rs:2775-2783</tt>).
         #
         # [input] String, UTF-8 text.
         #
@@ -106,7 +106,7 @@ module Ferro
         end
 
         # The same as Url.parse, as url's <tt>TryFrom<&str></tt> is
-        # (<tt>src/lib.rs:2786-2792</tt>).
+        # (<tt>src/lib.rs:2785-2791</tt>).
         #
         # [input] String, UTF-8 text.
         #
@@ -119,7 +119,7 @@ module Ferro
 
         # Returns a default ParseOptions that can fully configure the URL
         # parser. Mirrors url's <tt>Url::options</tt>
-        # (<tt>src/lib.rs:607-632</tt>).
+        # (<tt>src/lib.rs:606-631</tt>).
         #
         # === Example
         #
@@ -135,7 +135,7 @@ module Ferro
         # Raises Error if the given path is not absolute or, on Windows, if
         # the prefix is not a disk prefix (such as <tt>C:</tt>) or a UNC
         # prefix (<tt>\\\\</tt>). Mirrors url's <tt>Url::from_file_path</tt>
-        # (<tt>src/lib.rs:2513-2569</tt>).
+        # (<tt>src/lib.rs:2512-2568</tt>).
         #
         # [path] String, or an object with +to_path+, such as a Pathname.
         #
@@ -157,7 +157,7 @@ module Ferro
         # <tt>Url.from_file_path("/var/www")</tt> it is
         # <tt>file:///var/index.html</tt>, which might not be what was
         # intended. Raises Error as Url.from_file_path does. Mirrors url's
-        # <tt>Url::from_directory_path</tt> (<tt>src/lib.rs:2571-2607</tt>).
+        # <tt>Url::from_directory_path</tt> (<tt>src/lib.rs:2570-2606</tt>).
         #
         # [path] String, or an object with +to_path+.
         #
@@ -188,7 +188,7 @@ module Ferro
       # - An absolute URL (with a scheme) as input replaces the whole base
       #   URL (even the scheme).
       #
-      # Mirrors url's <tt>Url::join</tt> (<tt>src/lib.rs:413-473</tt>).
+      # Mirrors url's <tt>Url::join</tt> (<tt>src/lib.rs:412-472</tt>).
       #
       # [input] String, UTF-8 text.
       #
@@ -213,7 +213,7 @@ module Ferro
       # This is the inverse of #join. Returns +nil+ if this URL can't be a
       # base for the given URL. This is for example the case if the scheme,
       # host or port are not the same. Mirrors url's
-      # <tt>Url::make_relative</tt> (<tt>src/lib.rs:475-605</tt>).
+      # <tt>Url::make_relative</tt> (<tt>src/lib.rs:474-604</tt>).
       #
       # [url] Url.
       #
@@ -229,7 +229,7 @@ module Ferro
       end
 
       # Returns the serialization of this URL. Mirrors url's
-      # <tt>Url::as_str</tt> (<tt>src/lib.rs:634-655</tt>), which url's
+      # <tt>Url::as_str</tt> (<tt>src/lib.rs:633-654</tt>), which url's
       # <tt>AsRef<str></tt> also returns.
       #
       # === Example
@@ -240,7 +240,7 @@ module Ferro
       end
 
       # Returns the serialization of this URL, as url's +Display+ and
-      # <tt>From<Url> for String</tt> do (<tt>src/lib.rs:2794-2807</tt>).
+      # <tt>From<Url> for String</tt> do (<tt>src/lib.rs:2793-2806</tt>).
       #
       # === Example
       #
@@ -251,7 +251,7 @@ module Ferro
 
       # url's +Debug+ text: the URL's components by name, formatted by
       # Rust. +inspect+ stays Ruby's. Mirrors url's <tt>Debug for Url</tt>
-      # (<tt>src/lib.rs:2809-2826</tt>).
+      # (<tt>src/lib.rs:2808-2825</tt>).
       #
       # === Example
       #
@@ -265,7 +265,7 @@ module Ferro
       #
       # Note: this returns an opaque origin for <tt>file:</tt> URLs, which
       # causes <tt>url.origin != url.origin</tt>. Mirrors url's
-      # <tt>Url::origin</tt> (<tt>src/lib.rs:811-885</tt>).
+      # <tt>Url::origin</tt> (<tt>src/lib.rs:810-884</tt>).
       #
       # === Example
       #
@@ -279,7 +279,7 @@ module Ferro
 
       # Returns the scheme of this URL, lower-cased, as an ASCII string
       # without the <tt>:</tt> delimiter. Mirrors url's
-      # <tt>Url::scheme</tt> (<tt>src/lib.rs:887-905</tt>).
+      # <tt>Url::scheme</tt> (<tt>src/lib.rs:886-904</tt>).
       #
       # === Example
       #
@@ -290,7 +290,7 @@ module Ferro
 
       # Returns whether the URL is special (has a special scheme: +ftp+,
       # +file+, +http+, +https+, +ws+, or +wss+). Mirrors url's
-      # <tt>Url::is_special</tt> (<tt>src/lib.rs:907-926</tt>).
+      # <tt>Url::is_special</tt> (<tt>src/lib.rs:906-925</tt>).
       #
       # === Example
       #
@@ -306,7 +306,7 @@ module Ferro
       # URLs that do not are either path-only like
       # <tt>unix:/run/foo.socket</tt> or cannot-be-a-base like
       # <tt>data:text/plain,Stuff</tt>. See also #authority. Mirrors url's
-      # <tt>Url::has_authority</tt> (<tt>src/lib.rs:928-959</tt>).
+      # <tt>Url::has_authority</tt> (<tt>src/lib.rs:927-958</tt>).
       #
       # === Example
       #
@@ -324,7 +324,7 @@ module Ferro
       # Ports are omitted if they match the well known port of a special
       # URL. Username and password are percent-encoded. See also
       # #has_authority. Mirrors url's <tt>Url::authority</tt>
-      # (<tt>src/lib.rs:961-1000</tt>).
+      # (<tt>src/lib.rs:960-999</tt>).
       #
       # === Example
       #
@@ -345,7 +345,7 @@ module Ferro
       # This is the case if the scheme and <tt>:</tt> delimiter are not
       # followed by a <tt>/</tt> slash, as is typically the case of
       # <tt>data:</tt> and <tt>mailto:</tt> URLs. Mirrors url's
-      # <tt>Url::cannot_be_a_base</tt> (<tt>src/lib.rs:1002-1030</tt>).
+      # <tt>Url::cannot_be_a_base</tt> (<tt>src/lib.rs:1001-1029</tt>).
       #
       # === Example
       #
@@ -357,7 +357,7 @@ module Ferro
 
       # Returns the username for this URL (typically the empty string) as a
       # percent-encoded ASCII string. Mirrors url's <tt>Url::username</tt>
-      # (<tt>src/lib.rs:1032-1061</tt>).
+      # (<tt>src/lib.rs:1031-1060</tt>).
       #
       # === Example
       #
@@ -369,7 +369,7 @@ module Ferro
 
       # Returns the password for this URL, if any, as a percent-encoded
       # ASCII string, or +nil+. Mirrors url's <tt>Url::password</tt>
-      # (<tt>src/lib.rs:1063-1099</tt>).
+      # (<tt>src/lib.rs:1062-1098</tt>).
       #
       # === Example
       #
@@ -380,7 +380,7 @@ module Ferro
       end
 
       # Equivalent to <tt>!url.host.nil?</tt>. Mirrors url's
-      # <tt>Url::has_host</tt> (<tt>src/lib.rs:1101-1124</tt>).
+      # <tt>Url::has_host</tt> (<tt>src/lib.rs:1100-1123</tt>).
       #
       # === Example
       #
@@ -399,7 +399,7 @@ module Ferro
       # Cannot-be-a-base URLs (typical of <tt>data:</tt> and
       # <tt>mailto:</tt>) and some <tt>file:</tt> URLs don't have a host.
       # See also #host. Mirrors url's <tt>Url::host_str</tt>
-      # (<tt>src/lib.rs:1126-1168</tt>).
+      # (<tt>src/lib.rs:1125-1167</tt>).
       #
       # === Example
       #
@@ -416,7 +416,7 @@ module Ferro
       # host of a special URL, or percent encoded for non-special URLs.
       # Cannot-be-a-base URLs and some <tt>file:</tt> URLs don't have a
       # host. See also #host_str. Mirrors url's <tt>Url::host</tt>
-      # (<tt>src/lib.rs:1170-1208</tt>).
+      # (<tt>src/lib.rs:1169-1207</tt>).
       #
       # === Example
       #
@@ -432,7 +432,7 @@ module Ferro
       # returns it, or +nil+. Non-ASCII domains are Punycode-encoded per
       # IDNA if this is the host of a special URL, or percent encoded for
       # non-special URLs. Mirrors url's <tt>Url::domain</tt>
-      # (<tt>src/lib.rs:1210-1242</tt>).
+      # (<tt>src/lib.rs:1209-1241</tt>).
       #
       # === Example
       #
@@ -447,7 +447,7 @@ module Ferro
       # Note that default port numbers are never reflected by the
       # serialization; use #port_or_known_default if you want a default
       # port number returned. Mirrors url's <tt>Url::port</tt>
-      # (<tt>src/lib.rs:1244-1271</tt>).
+      # (<tt>src/lib.rs:1243-1270</tt>).
       #
       # === Example
       #
@@ -464,7 +464,7 @@ module Ferro
       # +https+, +ws+, +wss+ and +ftp+ schemes. For URLs in these schemes,
       # this method always returns an Integer. For other schemes, it is the
       # same as #port. Mirrors url's <tt>Url::port_or_known_default</tt>
-      # (<tt>src/lib.rs:1273-1303</tt>).
+      # (<tt>src/lib.rs:1272-1302</tt>).
       #
       # === Example
       #
@@ -501,7 +501,7 @@ module Ferro
       # +IOError+ with Rust's message, such as url's
       # <tt>No host name in the URL</tt>. An IPv6 address keeps its scope
       # id, as an Addrinfo can, but not its flow label. Mirrors url's
-      # <tt>Url::socket_addrs</tt> (<tt>src/lib.rs:1305-1366</tt>).
+      # <tt>Url::socket_addrs</tt> (<tt>src/lib.rs:1304-1365</tt>).
       #
       # === Example
       #
@@ -522,7 +522,7 @@ module Ferro
       # For cannot-be-a-base URLs, this is an arbitrary string that doesn't
       # start with <tt>/</tt>. For other URLs, this starts with a
       # <tt>/</tt> slash and continues with slash-separated path segments.
-      # Mirrors url's <tt>Url::path</tt> (<tt>src/lib.rs:1368-1398</tt>).
+      # Mirrors url's <tt>Url::path</tt> (<tt>src/lib.rs:1367-1397</tt>).
       #
       # === Example
       #
@@ -540,7 +540,7 @@ module Ferro
       # string (which may be empty). It holds the segments as they were when
       # you called this; a later change to the URL does not reach it.
       # Mirrors url's <tt>Url::path_segments</tt>
-      # (<tt>src/lib.rs:1400-1445</tt>).
+      # (<tt>src/lib.rs:1399-1444</tt>).
       #
       # === Example
       #
@@ -553,7 +553,7 @@ module Ferro
 
       # Returns this URL's query string, if any, as a percent-encoded ASCII
       # string, or +nil+. Mirrors url's <tt>Url::query</tt>
-      # (<tt>src/lib.rs:1447-1483</tt>).
+      # (<tt>src/lib.rs:1446-1482</tt>).
       #
       # === Example
       #
@@ -567,7 +567,7 @@ module Ferro
       # <tt>application/x-www-form-urlencoded</tt> and returns a
       # FormUrlencoded::Parse of <tt>[key, value]</tt> pairs,
       # percent-decoded. It reads the query as it was when you called this.
-      # Mirrors url's <tt>Url::query_pairs</tt> (<tt>src/lib.rs:1485-1511</tt>).
+      # Mirrors url's <tt>Url::query_pairs</tt> (<tt>src/lib.rs:1484-1510</tt>).
       #
       # === Example
       #
@@ -589,7 +589,7 @@ module Ferro
       #
       # Note: the parser did not percent-encode this component, but the
       # input may have been percent-encoded already. Mirrors url's
-      # <tt>Url::fragment</tt> (<tt>src/lib.rs:1513-1550</tt>).
+      # <tt>Url::fragment</tt> (<tt>src/lib.rs:1512-1549</tt>).
       #
       # === Example
       #
@@ -600,7 +600,7 @@ module Ferro
 
       # Changes this URL's fragment identifier, or removes it for +nil+.
       # Mirrors url's <tt>Url::set_fragment</tt>
-      # (<tt>src/lib.rs:1559-1597</tt>).
+      # (<tt>src/lib.rs:1558-1596</tt>).
       #
       # [fragment] String, or +nil+.
       #
@@ -618,7 +618,7 @@ module Ferro
 
       # Changes this URL's query string. If +query+ is +nil+, this URL's
       # query string will be cleared. Mirrors url's <tt>Url::set_query</tt>
-      # (<tt>src/lib.rs:1617-1667</tt>).
+      # (<tt>src/lib.rs:1616-1666</tt>).
       #
       # [query] String, or +nil+.
       #
@@ -651,7 +651,7 @@ module Ferro
       # <tt>url.query_pairs_mut().append_pair(...)</tt> is. Either way each
       # call changes the URL at once, and the URL stays valid between calls.
       # Mirrors url's <tt>Url::query_pairs_mut</tt>
-      # (<tt>src/lib.rs:1669-1719</tt>).
+      # (<tt>src/lib.rs:1668-1718</tt>).
       #
       # === Examples
       #
@@ -679,7 +679,7 @@ module Ferro
 
       # Changes this URL's path. It percent-encodes the given string if it's
       # not already percent-encoded. Mirrors url's <tt>Url::set_path</tt>
-      # (<tt>src/lib.rs:1732-1790</tt>).
+      # (<tt>src/lib.rs:1731-1789</tt>).
       #
       # [path] String.
       #
@@ -705,7 +705,7 @@ module Ferro
       # temporary in <tt>url.path_segments_mut()?.pop()</tt> is. Either way
       # each call changes the URL at once, and the URL stays valid between
       # calls. Mirrors url's <tt>Url::path_segments_mut</tt>
-      # (<tt>src/lib.rs:1792-1802</tt>).
+      # (<tt>src/lib.rs:1791-1801</tt>).
       #
       # === Examples
       #
@@ -735,7 +735,7 @@ module Ferro
       # Note that default port numbers are not reflected in the
       # serialization. If this URL is cannot-be-a-base, does not have a
       # host, or has the +file+ scheme, it does nothing and raises Error.
-      # Mirrors url's <tt>Url::set_port</tt> (<tt>src/lib.rs:1819-1898</tt>).
+      # Mirrors url's <tt>Url::set_port</tt> (<tt>src/lib.rs:1818-1897</tt>).
       #
       # [port] Integer from 0 to 65535, or +nil+.
       #
@@ -756,7 +756,7 @@ module Ferro
       # username, password, and port number. If this URL is
       # cannot-be-a-base or there is an error parsing the given +host+, a
       # ParseError variant is raised. Mirrors url's <tt>Url::set_host</tt>
-      # (<tt>src/lib.rs:1939-2083</tt>).
+      # (<tt>src/lib.rs:1938-2082</tt>).
       #
       # [host] String, or +nil+.
       #
@@ -779,7 +779,7 @@ module Ferro
       # Changes this URL's host to the given IP address. If this URL is
       # cannot-be-a-base, it does nothing and raises Error. Compared to
       # #set_host, this skips the host parser. Mirrors url's
-      # <tt>Url::set_ip_host</tt> (<tt>src/lib.rs:2128-2177</tt>).
+      # <tt>Url::set_ip_host</tt> (<tt>src/lib.rs:2127-2176</tt>).
       #
       # [address] IPAddr, IPv4 or IPv6.
       #
@@ -798,7 +798,7 @@ module Ferro
       # Changes this URL's password, or removes it for +nil+. If this URL is
       # cannot-be-a-base or does not have a host, it does nothing and
       # raises Error. Mirrors url's <tt>Url::set_password</tt>
-      # (<tt>src/lib.rs:2179-2262</tt>).
+      # (<tt>src/lib.rs:2178-2261</tt>).
       #
       # [password] String, or +nil+.
       #
@@ -814,7 +814,7 @@ module Ferro
 
       # Changes this URL's username. If this URL is cannot-be-a-base or does
       # not have a host, it does nothing and raises Error. Mirrors url's
-      # <tt>Url::set_username</tt> (<tt>src/lib.rs:2264-2349</tt>).
+      # <tt>Url::set_username</tt> (<tt>src/lib.rs:2263-2348</tt>).
       #
       # [username] String.
       #
@@ -834,16 +834,16 @@ module Ferro
       #
       # - If the new scheme is not in <tt>[a-zA-Z][a-zA-Z0-9+.-]+</tt>
       # - If this URL is cannot-be-a-base and the new scheme is one of
-      #   +http+, +https+, +ws+, +wss+ or +ftp+
-      # - If either the old or new scheme is +http+, +https+, +ws+, +wss+ or
-      #   +ftp+ and the other is not one of these
+      #   +http+, +https+, +ws+, +wss+, +ftp+ or +file+
+      # - If either the old or new scheme is a special scheme (+http+,
+      #   +https+, +ws+, +wss+, +ftp+ or +file+) and the other is not
       # - If the new scheme is +file+ and this URL includes credentials or
       #   has a non-null port
       # - If this URL's scheme is +file+ and its host is empty or null
       #
       # See also the URL specification's section on legal scheme state
       # overrides (https://url.spec.whatwg.org/#scheme-state). Mirrors url's
-      # <tt>Url::set_scheme</tt> (<tt>src/lib.rs:2351-2511</tt>).
+      # <tt>Url::set_scheme</tt> (<tt>src/lib.rs:2350-2510</tt>).
       #
       # [scheme] String.
       #
@@ -869,7 +869,7 @@ module Ferro
       # (except on Windows, where <tt>file:</tt> URLs may have a non-local
       # host), or if the percent-decoded path contains a NUL byte or, for a
       # Windows path, is not UTF-8. Mirrors url's <tt>Url::to_file_path</tt>
-      # (<tt>src/lib.rs:2694-2758</tt>).
+      # (<tt>src/lib.rs:2693-2757</tt>).
       #
       # === Example
       #
@@ -915,7 +915,7 @@ module Ferro
       end
 
       # Whether +other+ is a Url with the same serialization, as url's
-      # +PartialEq+ compares (<tt>src/lib.rs:2828-2837</tt>).
+      # +PartialEq+ compares (<tt>src/lib.rs:2827-2836</tt>).
       #
       # [other] Object.
       #
@@ -929,7 +929,7 @@ module Ferro
       alias eql? ==
 
       # Orders URLs by their serialization, as url's +Ord+ does
-      # (<tt>src/lib.rs:2839-2853</tt>). +nil+ for anything but a Url.
+      # (<tt>src/lib.rs:2838-2852</tt>). +nil+ for anything but a Url.
       #
       # [other] Object.
       #
@@ -941,7 +941,7 @@ module Ferro
       end
 
       # Hashes by the serialization, as url's +Hash+ does
-      # (<tt>src/lib.rs:2855-2864</tt>).
+      # (<tt>src/lib.rs:2854-2863</tt>).
       #
       # === Example
       #

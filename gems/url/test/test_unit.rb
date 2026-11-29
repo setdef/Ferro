@@ -13,14 +13,14 @@ require "socket"
 # SPDX-SnippetBegin
 # SPDX-License-Identifier: MIT OR Apache-2.0
 # SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
-# SPDX-SnippetComment: ported from url 2.5.8 tests/unit.rs, and the
-#   doctests of Url::is_special and Url::has_host, src/lib.rs:907-922
+# SPDX-SnippetComment: ported from url 2.5.9 tests/unit.rs, and the
+#   doctests of Url::is_special and Url::has_host, src/lib.rs:906-921
 #   and 1110-1121
 #++
 
 # url's unit tests, ported, with the doctests of +is_special+
-# (<tt>src/lib.rs:907-922</tt>) and +has_host+
-# (<tt>src/lib.rs:1110-1121</tt>). Left out: +size+ (Rust's memory
+# (<tt>src/lib.rs:906-921</tt>) and +has_host+
+# (<tt>src/lib.rs:1109-1120</tt>). Left out: +size+ (Rust's memory
 # layout) and +serde_error_message+ (serde). Windows' path tests run only
 # on Windows.
 class TestUnit < Minitest::Test
@@ -392,6 +392,13 @@ class TestUnit < Minitest::Test
 
   def test_origin_blob_equality
     assert_equal url("http://example.net/").origin, url("blob:http://example.net/").origin
+  end
+
+  # origin recursed once per blob: prefix and overflowed the stack.
+  def test_origin_nested_blob
+    nested = "#{'blob:' * 10_000}http://example.net/"
+
+    refute url(nested).origin.is_tuple
   end
 
   def test_origin_opaque
@@ -785,6 +792,32 @@ path: "/path/file.ext",
     first = url("l://\x01:")
 
     assert_equal first, url(first.as_str)
+  end
+
+  def test_path_percent_encode
+    {
+      "http://localhost/a b" => "/a%20b",
+      'http://localhost/a"b' => "/a%22b",
+      "http://localhost/a<b" => "/a%3Cb",
+      "http://localhost/a>b" => "/a%3Eb",
+      "http://localhost/a^b" => "/a%5Eb",
+      "http://localhost/a`b" => "/a%60b",
+      "http://localhost/a{b" => "/a%7Bb",
+      "http://localhost/a}b" => "/a%7Db",
+    }.each { |input, path| assert_equal path, url(input).path, input }
+  end
+
+  # set_path parses into file://, whose path is empty at that point.
+  def test_set_path_double_dot_on_file_root
+    root = url("file:///")
+    root.set_path("..")
+
+    assert_equal "file:///", root.as_str
+  end
+
+  def test_issue_1155
+    assert_raises(U::ParseError::InvalidPort) { url("htup://a:b@c:2\\9/") }
+    assert_equal "http://a:b@c:2/9/", url("http://a:b@c:2\\9/").as_str
   end
 end
 

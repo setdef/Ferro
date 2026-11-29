@@ -13,7 +13,7 @@ module Ferro
       # SPDX-License-Identifier: MIT OR Apache-2.0
       # SPDX-SnippetCopyrightText: 2013-2016 The rust-url developers
       # SPDX-SnippetComment: ByteSerialize and its docs from form_urlencoded
-      #   1.2.2 src/lib.rs:117-172
+      #   1.2.3 src/lib.rs:117-172
       #++
 
       # The return value of FormUrlencoded.byte_serialize: an iterator of

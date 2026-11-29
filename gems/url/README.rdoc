@@ -7,7 +7,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 {rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
 
-URLs the way browsers read them, for Ruby, through url 2.5.8.
+URLs the way browsers read them, for Ruby, through url 2.5.9.
 
 Browsers parse URLs by the WHATWG URL Standard. Ruby's +URI+ follows RFC
 3986, an older grammar, so the two disagree about strings people type
@@ -24,7 +24,7 @@ Use it to validate a link the way a webview will follow it, resolve relative
 references against a page, change a URL's parts with a browser's setters,
 or read and write query strings.
 
-ferro-url binds url 2.5.8 and form_urlencoded 1.2.2. The gem's version
+ferro-url binds url 2.5.9 and form_urlencoded 1.2.3. The gem's version
 follows its own API; its +url_version+ metadata names the url release.
 
 == Install
@@ -70,7 +70,7 @@ run time.
 SPDX-SnippetBegin
 SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
 SPDX-License-Identifier: MIT OR Apache-2.0
-SPDX-SnippetComment: Translated from url 2.5.8 src/lib.rs:32 and :93-111
+SPDX-SnippetComment: Translated from url 2.5.9 src/lib.rs:32 and :92-110
 ++
 
   require "ferro/url"

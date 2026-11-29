@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! `form_urlencoded` 1.2.2, which url re-exports as `url::form_urlencoded`
-//! (url 2.5.8 `src/lib.rs:152`): `Serializer` over a String target (plan
+//! `form_urlencoded` 1.2.3, which url re-exports as `url::form_urlencoded`
+//! (url 2.5.9 `src/lib.rs:151`): `Serializer` over a String target (plan
 //! 005, decision 8). Its iterators, `parse` and `byte_serialize`, are in
 //! `iter.rs`.
 //!
@@ -19,10 +19,10 @@ use magnus::{function, prelude::*, Error, RArray, RModule, RString, Ruby, Symbol
 
 use crate::{error, guarded};
 
-/// One `Serializer` method (`form_urlencoded` `src/lib.rs:238-330`).
+/// One `Serializer` method (`form_urlencoded` `src/lib.rs:233-325`).
 pub enum Operation {
     /// Nothing: `query_pairs_mut()` alone, which adds the `?` url writes
-    /// when it makes the serializer (url `src/lib.rs:1701-1719`).
+    /// when it makes the serializer (url `src/lib.rs:1700-1718`).
     None,
     Clear,
     AppendPair(String, String),
@@ -76,7 +76,7 @@ impl Operation {
 }
 
 /// Makes `encode` an encoding override for every lifetime of its input,
-/// as `form_urlencoded`'s `EncodingOverride` asks (`src/lib.rs:430`).
+/// as `form_urlencoded`'s `EncodingOverride` asks (`src/lib.rs:425`).
 pub const fn encoder<F: for<'b> Fn(&'b str) -> Cow<'b, [u8]>>(encode: F) -> F {
     encode
 }
@@ -153,21 +153,21 @@ impl Encodings {
 // SPDX-SnippetBegin
 // SPDX-SnippetCopyrightText: 2013-2016 The rust-url developers
 // SPDX-License-Identifier: MIT OR Apache-2.0
-// SPDX-SnippetComment: the panic message of form_urlencoded 1.2.2's
-//   Serializer::for_suffix (src/lib.rs:222-229)
+// SPDX-SnippetComment: the expression form_urlencoded 1.2.3's
+//   Serializer::for_suffix clamps its start with (src/lib.rs:222-224)
 
-/// What `Serializer::for_suffix` panics with for a start past the end of
-/// its target (`src/lib.rs:223-229`), or `None`.
-pub fn suffix_refusal(target_len: usize, start_position: usize) -> Option<String> {
-    (target_len < start_position)
-        .then(|| format!("invalid length {start_position} for target of length {target_len}"))
+/// The start `Serializer::for_suffix` keeps for `start_position` over a
+/// target of `target_len` bytes: past the end is the end
+/// (`src/lib.rs:222-224`).
+pub fn suffix_start(target_len: usize, start_position: usize) -> usize {
+    start_position.min(target_len)
 }
 
 // SPDX-SnippetEnd
 
 /// What `Serializer::clear` panics with for a start position inside a
 /// character of its target: std's `String::truncate` asserts a character
-/// boundary (`form_urlencoded` `src/lib.rs:241-244`), or `None`. Only
+/// boundary (`form_urlencoded` `src/lib.rs:236-239`), or `None`. Only
 /// `clear` truncates, so only `clear` panics on such a start; `for_suffix`
 /// and the appends accept it.
 pub fn clear_refusal(target: &str, start_position: usize) -> Option<String> {
@@ -176,26 +176,24 @@ pub fn clear_refusal(target: &str, start_position: usize) -> Option<String> {
 }
 
 /// Why `operation` would panic on `target` from `start_position`, or
-/// `None`: a start past the end panics in `for_suffix`, which each
-/// operation runs, and a start inside a character panics in `clear`.
+/// `None`: a start inside a character panics in `clear`, and only there.
+/// The operation's `for_suffix` clamps the start first, which matters
+/// only for a String the Ruby caller has shortened since.
 fn refusal(target: &str, start_position: usize, operation: &Operation) -> Option<String> {
-    suffix_refusal(target.len(), start_position).or_else(|| match operation {
-        Operation::Clear => clear_refusal(target, start_position),
+    match operation {
+        Operation::Clear => clear_refusal(target, suffix_start(target.len(), start_position)),
         _ => None,
-    })
+    }
 }
 
-/// Refuses a start position `Serializer::for_suffix` would panic on, with
-/// `ArgumentError` and its message (plan 005, decision 8).
-fn form_check_suffix(ruby: &Ruby, target: RString, start_position: usize) -> Result<(), Error> {
-    let length = target.len();
-    suffix_refusal(length, start_position).map_or(Ok(()), |message| {
-        Err(Error::new(ruby.exception_arg_error(), message))
-    })
+/// The start a `Serializer::for_suffix(target, start_position)` keeps,
+/// which the Ruby `Serializer` stores (plan 019, decision 2).
+fn form_suffix_start(target: RString, start_position: usize) -> usize {
+    suffix_start(target.len(), start_position)
 }
 
 /// One `Serializer::for_suffix(&mut target, start_position)` operation
-/// (`src/lib.rs:208-350`): the target's text afterwards.
+/// (`src/lib.rs:208-345`): the target's text afterwards.
 fn form_serialize(
     ruby: &Ruby,
     target: String,
@@ -224,14 +222,14 @@ fn form_serialize(
 }
 
 pub fn define(native: RModule) -> Result<(), Error> {
-    native.define_singleton_method("form_check_suffix", function!(form_check_suffix, 2))?;
+    native.define_singleton_method("form_suffix_start", function!(form_suffix_start, 2))?;
     native.define_singleton_method("form_serialize", function!(form_serialize, 4))?;
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{clear_refusal, refusal, suffix_refusal, Encodings, Operation};
+    use super::{clear_refusal, refusal, suffix_start, Encodings, Operation};
     use form_urlencoded::Serializer;
     use std::cell::RefCell;
 
@@ -322,28 +320,34 @@ mod tests {
             None
         );
         assert_eq!(
-            refusal("é", 3, &Operation::AppendKeyOnly("q".to_owned())).as_deref(),
-            Some("invalid length 3 for target of length 2")
+            refusal("é", 3, &Operation::AppendKeyOnly("q".to_owned())),
+            None
         );
+        // Past the end, for_suffix clamps to the end, a boundary.
+        assert_eq!(refusal("é", 3, &Operation::Clear), None);
+        let mut shortened = "é".to_owned();
+        Serializer::for_suffix(&mut shortened, 3).clear();
+        assert_eq!(shortened, "é");
     }
 
     #[test]
-    fn the_suffix_refusal_is_form_urlencodeds_own_panic() {
-        assert_eq!(suffix_refusal(3, 3), None);
-        let message = suffix_refusal(2, 3).expect("refused");
-        let payload = std::panic::catch_unwind(|| {
+    fn the_suffix_start_is_the_one_form_urlencoded_keeps() {
+        for start_position in 0..=4 {
             let mut target = "ab".to_owned();
-            let _serializer = Serializer::for_suffix(&mut target, 3);
-        })
-        .expect_err("form_urlencoded panics");
-        assert_eq!(crate::panic_of(&payload).0, message);
+            Serializer::for_suffix(&mut target, start_position).clear();
+            assert_eq!(
+                suffix_start(2, start_position),
+                target.len(),
+                "start {start_position}"
+            );
+        }
     }
 
     // SPDX-SnippetBegin
     // SPDX-SnippetCopyrightText: 2013-2016 The rust-url developers
     // SPDX-License-Identifier: MIT OR Apache-2.0
-    // SPDX-SnippetComment: the panic messages of form_urlencoded 1.2.2's
-    //   finished Serializer (src/lib.rs:343-363), which Ruby's Serializer
+    // SPDX-SnippetComment: the panic messages of form_urlencoded 1.2.3's
+    //   finished Serializer (src/lib.rs:338-358), which Ruby's Serializer
     //   copies
 
     #[test]

@@ -12,7 +12,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
     # SPDX-SnippetComment: Position, its variants, and its docs from url
-    #   2.5.8 src/slicing.rs:64-122
+    #   2.5.9 src/slicing.rs:64-122
     #++
 
     # Indicates a position within a URL based on its components.

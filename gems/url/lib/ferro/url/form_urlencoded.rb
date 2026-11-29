@@ -12,7 +12,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2013-2016 The rust-url developers
     # SPDX-SnippetComment: the form_urlencoded crate's docs and functions
-    #   from form_urlencoded 1.2.2 src/lib.rs:9-172
+    #   from form_urlencoded 1.2.3 src/lib.rs:9-172
     #++
 
     # Parser and serializer for the
@@ -28,7 +28,7 @@ module Ferro
     # url re-exports the form_urlencoded crate whole, as
     # <tt>url::form_urlencoded</tt>, so this module is that crate's API.
     #
-    # Mirrors form_urlencoded 1.2.2 (<tt>src/lib.rs</tt>).
+    # Mirrors form_urlencoded 1.2.3 (<tt>src/lib.rs</tt>).
     #
     # === Examples
     #

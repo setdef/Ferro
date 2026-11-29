@@ -346,14 +346,26 @@ class TestValues < Minitest::Test
     assert_raises(FrozenError) { U::FormUrlencoded::Serializer.new("frozen").append_pair("a", "b") }
   end
 
-  def test_for_suffix_keeps_the_prefix_and_refuses_a_start_past_the_end
+  def test_for_suffix_keeps_the_prefix
     target = +"?"
     U::FormUrlencoded::Serializer.for_suffix(target, 1).append_pair("q", "1").append_key_only("flag").clear
       .append_pair("r", "2")
 
     assert_equal "?r=2", target
-    error = assert_raises(ArgumentError) { U::FormUrlencoded::Serializer.for_suffix(+"ab", 3) }
-    assert_equal "invalid length 3 for target of length 2", error.message
+  end
+
+  # form_urlencoded clamps a start past the end to the target's length,
+  # once, and its serializer keeps that start. A Ruby caller can lengthen
+  # the String afterwards, which Rust's borrow rules out; the start stays.
+  def test_for_suffix_takes_a_start_past_the_end_as_the_end_and_keeps_it
+    target = +"ab"
+    serializer = U::FormUrlencoded::Serializer.for_suffix(target, 3).append_pair("q", "1")
+
+    assert_equal "abq=1", target
+    target.replace("abcd")
+    serializer.clear
+
+    assert_equal "ab", target
   end
 
   def test_a_url_query_serializer_keeps_the_fragment_and_finishes_with_the_url

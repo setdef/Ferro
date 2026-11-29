@@ -11,16 +11,17 @@ require "test_helper"
 # SPDX-SnippetBegin
 # SPDX-License-Identifier: MIT OR Apache-2.0
 # SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
-# SPDX-SnippetComment: ported from url 2.5.8 tests/wpt.rs, over its
+# SPDX-SnippetComment: ported from url 2.5.9 tests/wpt.rs, over its
 #   urltestdata.json and expected_failures.txt, with the WHATWG getters
 #   of src/quirks.rs:82-336
 #++
 
 # url's web-platform-tests driver, ported: every case of urltestdata.json
-# through ParseOptions, read back through the URL Standard's getters, each
-# named as wpt.rs names it. The cases that fail must be exactly url's
-# expected_failures.txt, as wpt.rs requires: no unexpected failure, no
-# unexpected success, and no expected failure that did not run.
+# through ParseOptions, read back through the URL Standard's getters, and
+# its origin where the case gives one, each named as wpt.rs names it.
+# The cases that fail must be exactly url's expected_failures.txt, as
+# wpt.rs requires: no unexpected failure, no unexpected success, and no
+# expected failure that did not run.
 #
 # wpt.rs reads the getters, and runs setters_tests.json, through url's
 # +quirks+ module, which url hides with <tt>#[doc(hidden)]</tt> and the gem
@@ -74,7 +75,16 @@ class TestWpt < Minitest::Test
       actual = read.call(result)
       return "expected #{getter} #{expected[getter].inspect}, but got #{actual.inspect}" unless actual == expected[getter]
     end
-    nil
+    check_origin(result, expected["origin"])
+  end
+
+  # wpt.rs checks the origin only where the case gives one, through
+  # quirks.rs's origin getter (src/quirks.rs:92-95).
+  private def check_origin(result, expected)
+    return unless expected
+
+    actual = result.origin.ascii_serialization
+    "expected origin #{expected.inspect}, but got #{actual.inspect}" unless actual == expected
   end
 
   private def run_url_test(test)

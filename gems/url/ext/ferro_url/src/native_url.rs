@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! `Url`, `ParseOptions`, `PathSegmentsMut`, and slicing (url 2.5.8
+//! `Url`, `ParseOptions`, `PathSegmentsMut`, and slicing (url 2.5.9
 //! `src/lib.rs`, `src/path_segments.rs`, `src/slicing.rs`).
 
 use std::borrow::Cow;
@@ -113,7 +113,7 @@ fn change_or_restore<T>(
     outcome
 }
 
-/// `Url::parse(input)` (`src/lib.rs:319-343`).
+/// `Url::parse(input)` (`src/lib.rs:318-342`).
 fn url_parse(ruby: &Ruby, input: String) -> Result<NativeUrl, Error> {
     guarded(ruby, move || {
         Url::parse(&input)
@@ -122,7 +122,7 @@ fn url_parse(ruby: &Ruby, input: String) -> Result<NativeUrl, Error> {
     })
 }
 
-/// `Url::parse_with_params(input, pairs)` (`src/lib.rs:345-385`).
+/// `Url::parse_with_params(input, pairs)` (`src/lib.rs:344-384`).
 fn url_parse_with_params(
     ruby: &Ruby,
     input: String,
@@ -157,7 +157,7 @@ impl Failures {
     }
 }
 
-/// `ParseOptions::parse(input)` (`src/lib.rs:305-315`) with the options a
+/// `ParseOptions::parse(input)` (`src/lib.rs:304-314`) with the options a
 /// Ruby `ParseOptions` holds: a copy of the base URL, and the Ruby
 /// callables for the encoding override and the syntax violations, which
 /// the Ruby side wraps to take and return plain values (plan 005,
@@ -214,7 +214,7 @@ fn url_options_parse(
         .map_err(|error| parse_error(ruby, error))
 }
 
-/// `join(input)` (`src/lib.rs:413-473`).
+/// `join(input)` (`src/lib.rs:412-472`).
 fn url_join(ruby: &Ruby, url: &NativeUrl, input: String) -> Result<NativeUrl, Error> {
     url.read(move |url| url.join(&input))
         .and_then(|joined| joined.map_err(Failure::Parse))
@@ -222,7 +222,7 @@ fn url_join(ruby: &Ruby, url: &NativeUrl, input: String) -> Result<NativeUrl, Er
         .map_err(|failure| failure.into_error(ruby))
 }
 
-/// `make_relative(other)` (`src/lib.rs:475-605`). `other` is copied first,
+/// `make_relative(other)` (`src/lib.rs:474-604`). `other` is copied first,
 /// since it may be the same `Url`, whose lock is held.
 fn url_make_relative(
     ruby: &Ruby,
@@ -234,26 +234,26 @@ fn url_make_relative(
         .map_err(|failure| failure.into_error(ruby))
 }
 
-/// `Clone` (`src/lib.rs:227`).
+/// `Clone` (`src/lib.rs:226`).
 fn url_clone(ruby: &Ruby, url: &NativeUrl) -> Result<NativeUrl, Error> {
     url.read(|url| NativeUrl::new(url.clone()))
         .map_err(|failure| failure.into_error(ruby))
 }
 
-/// `as_str` (`src/lib.rs:634-655`), which `Display`, `From<Url> for String`,
+/// `as_str` (`src/lib.rs:633-654`), which `Display`, `From<Url> for String`,
 /// `AsRef<str>`, and `quirks::href` also return.
 fn url_as_str(ruby: &Ruby, url: &NativeUrl) -> Result<String, Error> {
     url.read(|url| url.as_str().to_owned())
         .map_err(|failure| failure.into_error(ruby))
 }
 
-/// `Debug` (`src/lib.rs:2809-2826`), formatted by Rust.
+/// `Debug` (`src/lib.rs:2808-2825`), formatted by Rust.
 fn url_debug(ruby: &Ruby, url: &NativeUrl) -> Result<String, Error> {
     url.read(|url| format!("{url:?}"))
         .map_err(|failure| failure.into_error(ruby))
 }
 
-/// `origin` (`src/lib.rs:811-885`).
+/// `origin` (`src/lib.rs:810-884`).
 fn url_origin(ruby: &Ruby, url: &NativeUrl) -> Result<RArray, Error> {
     let origin = url
         .read(Url::origin)
@@ -310,7 +310,7 @@ fn url_bool(ruby: &Ruby, url: &NativeUrl, name: Symbol) -> Result<bool, Error> {
     .map_err(|()| unknown(ruby, "Url getter", &name))
 }
 
-/// `port` and `port_or_known_default` (`src/lib.rs:1244-1303`).
+/// `port` and `port_or_known_default` (`src/lib.rs:1243-1302`).
 fn url_port(ruby: &Ruby, url: &NativeUrl, or_known_default: bool) -> Result<Option<u16>, Error> {
     url.read(|url| {
         if or_known_default {
@@ -322,7 +322,7 @@ fn url_port(ruby: &Ruby, url: &NativeUrl, or_known_default: bool) -> Result<Opti
     .map_err(|failure| failure.into_error(ruby))
 }
 
-/// `host` (`src/lib.rs:1170-1208`), copied out under the lock and turned
+/// `host` (`src/lib.rs:1169-1207`), copied out under the lock and turned
 /// into Ruby values after it.
 fn url_host(ruby: &Ruby, url: &NativeUrl) -> Result<Option<RArray>, Error> {
     let host = url
@@ -331,7 +331,7 @@ fn url_host(ruby: &Ruby, url: &NativeUrl) -> Result<Option<RArray>, Error> {
     Ok(host.map(|host| host_to_ruby(ruby, &host)))
 }
 
-/// `path_segments` (`src/lib.rs:1400-1445`), collected.
+/// `path_segments` (`src/lib.rs:1399-1444`), collected.
 fn url_path_segments(ruby: &Ruby, url: &NativeUrl) -> Result<Option<Vec<String>>, Error> {
     url.read(|url| {
         url.path_segments()
@@ -340,14 +340,14 @@ fn url_path_segments(ruby: &Ruby, url: &NativeUrl) -> Result<Option<Vec<String>>
     .map_err(|failure| failure.into_error(ruby))
 }
 
-/// `query_pairs` (`src/lib.rs:1485-1511`): url's `Parse` over a copy of
+/// `query_pairs` (`src/lib.rs:1484-1510`): url's `Parse` over a copy of
 /// the `Url`, taken under the lock.
 fn url_query_pairs(url: &NativeUrl) -> NativeParse {
     iter::query_pairs(url.snapshot())
 }
 
 /// Whether url's `socket_addrs` would call its `default_port_number`: the
-/// URL has a host and no port url knows (`src/lib.rs:1356-1360`).
+/// URL has a host and no port url knows (`src/lib.rs:1355-1359`).
 fn url_socket_addrs_asks_for_port(ruby: &Ruby, url: &NativeUrl) -> Result<bool, Error> {
     url.read(|url| url.host().is_some() && url.port_or_known_default().is_none())
         .map_err(|failure| failure.into_error(ruby))
@@ -364,7 +364,7 @@ fn address(socket: SocketAddr) -> Address {
     }
 }
 
-/// `socket_addrs(|| default_port)` (`src/lib.rs:1305-1366`), on a thread of
+/// `socket_addrs(|| default_port)` (`src/lib.rs:1304-1365`), on a thread of
 /// its own while this one waits with the GVL released, so an interrupt
 /// ends the wait (plan 005, decision 11). An `io::Error` raises the `Errno`
 /// class of its OS code on Unix, and `IOError` with Rust's text otherwise.
@@ -468,7 +468,7 @@ fn gvl_refuse_threads(refused: bool) -> bool {
     refused
 }
 
-/// `set_fragment`, `set_query` (`src/lib.rs:1559-1667`).
+/// `set_fragment`, `set_query` (`src/lib.rs:1558-1666`).
 fn url_set_option_str(
     ruby: &Ruby,
     url: Obj<NativeUrl>,
@@ -491,7 +491,7 @@ fn url_set_option_str(
     .map_err(|failure| failure.into_error(ruby))
 }
 
-/// `set_path` (`src/lib.rs:1732-1790`).
+/// `set_path` (`src/lib.rs:1731-1789`).
 fn url_set_path(ruby: &Ruby, url: Obj<NativeUrl>, path: String) -> Result<(), Error> {
     let url = writable(&url)?;
     url.mutate(move |url| {
@@ -501,21 +501,21 @@ fn url_set_path(ruby: &Ruby, url: Obj<NativeUrl>, path: String) -> Result<(), Er
     .map_err(|failure| failure.into_error(ruby))
 }
 
-/// `set_port` (`src/lib.rs:1819-1898`).
+/// `set_port` (`src/lib.rs:1818-1897`).
 fn url_set_port(ruby: &Ruby, url: Obj<NativeUrl>, port: Option<u16>) -> Result<(), Error> {
     let url = writable(&url)?;
     url.mutate(|url| unit(url.set_port(port), "url::Url::set_port"))
         .map_err(|failure| failure.into_error(ruby))
 }
 
-/// `set_host` (`src/lib.rs:1939-2083`).
+/// `set_host` (`src/lib.rs:1938-2082`).
 fn url_set_host(ruby: &Ruby, url: Obj<NativeUrl>, host: Option<String>) -> Result<(), Error> {
     let url = writable(&url)?;
     url.mutate(move |url| url.set_host(host.as_deref()).map_err(Failure::Parse))
         .map_err(|failure| failure.into_error(ruby))
 }
 
-/// `set_ip_host` (`src/lib.rs:2128-2177`), with the address as its family
+/// `set_ip_host` (`src/lib.rs:2127-2176`), with the address as its family
 /// (4 or 6) and number.
 fn url_set_ip_host(
     ruby: &Ruby,
@@ -540,7 +540,7 @@ fn url_set_ip_host(
         .map_err(|failure| failure.into_error(ruby))
 }
 
-/// `set_password` (`src/lib.rs:2179-2262`).
+/// `set_password` (`src/lib.rs:2178-2261`).
 fn url_set_password(
     ruby: &Ruby,
     url: Obj<NativeUrl>,
@@ -556,7 +556,7 @@ fn url_set_password(
     .map_err(|failure| failure.into_error(ruby))
 }
 
-/// `set_username` and `set_scheme` (`src/lib.rs:2264-2511`).
+/// `set_username` and `set_scheme` (`src/lib.rs:2263-2510`).
 fn url_set_str(ruby: &Ruby, url: Obj<NativeUrl>, name: Symbol, value: String) -> Result<(), Error> {
     let url = writable(&url)?;
     let name = name.name()?.into_owned();
@@ -622,7 +622,7 @@ impl PathOperation {
     }
 }
 
-/// `path_segments_mut` (`src/lib.rs:1792-1802`) and one
+/// `path_segments_mut` (`src/lib.rs:1791-1801`) and one
 /// `PathSegmentsMut` operation (`src/path_segments.rs:77-267`), dropped
 /// at once, which puts back the rest of the URL (plan 005, decision 8).
 /// `[:none]` only asks for it, raising `Error` for a cannot-be-a-base URL.
@@ -684,10 +684,10 @@ fn path_segments_mut_debug(
 ///
 /// `path_segments::new` cuts the query and fragment from the serialization
 /// with `take_after_path`, which keeps `query_start` and `fragment_start`
-/// (`src/lib.rs:1721-1730`), and no `PathSegmentsMut` method moves them
+/// (`src/lib.rs:1720-1729`), and no `PathSegmentsMut` method moves them
 /// (`src/path_segments.rs:77-267`). The guard's derived `Debug`
 /// (`src/path_segments.rs:41`) formats `Url`'s `Debug`, whose fields
-/// (`src/lib.rs:2810-2825`) slice the serialization, in this order, at
+/// (`src/lib.rs:2809-2824`) slice the serialization, in this order, at
 /// `path` (`path_start..` the query or fragment start, `:1391-1398`),
 /// `query` (`query_start + 1..` the fragment start or the end,
 /// `:1471-1483`), and `fragment` (`fragment_start + 1..`, `:1545-1550`).
@@ -762,7 +762,7 @@ pub fn slice_panic(text: &str, begin: usize, end: usize) -> Option<String> {
 
 // SPDX-SnippetEnd
 
-/// `query_pairs_mut` (`src/lib.rs:1669-1719`) and one `Serializer`
+/// `query_pairs_mut` (`src/lib.rs:1668-1718`) and one `Serializer`
 /// operation over its `UrlQuery`, dropped at once, which puts the
 /// fragment back (plan 005, decision 8).
 fn url_query_pairs_mut(
@@ -808,13 +808,13 @@ fn path_to_ruby(ruby: &Ruby, path: &std::path::Path) -> RString {
 }
 
 /// A path for Ruby: UTF-8 on Windows, where url builds it from UTF-8
-/// (`src/lib.rs:3126-3192`).
+/// (`src/lib.rs:3125-3191`).
 #[cfg(not(unix))]
 fn path_to_ruby(ruby: &Ruby, path: &std::path::Path) -> RString {
     ruby.str_new(&path.to_string_lossy())
 }
 
-/// `Url::from_file_path` and `from_directory_path` (`src/lib.rs:2513-2607`).
+/// `Url::from_file_path` and `from_directory_path` (`src/lib.rs:2512-2606`).
 fn url_from_path(ruby: &Ruby, path: RString, directory: bool) -> Result<NativeUrl, Error> {
     #[cfg(unix)]
     let path = path_from_ruby(path);
@@ -834,7 +834,7 @@ fn url_from_path(ruby: &Ruby, path: RString, directory: bool) -> Result<NativeUr
     })
 }
 
-/// `to_file_path` (`src/lib.rs:2694-2758`).
+/// `to_file_path` (`src/lib.rs:2693-2757`).
 fn url_to_file_path(ruby: &Ruby, url: &NativeUrl) -> Result<RString, Error> {
     let path = url
         .read(Url::to_file_path)
@@ -989,7 +989,7 @@ mod tests {
     // SPDX-SnippetBegin
     // SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
     // SPDX-License-Identifier: MIT OR Apache-2.0
-    // SPDX-SnippetComment: the Debug text of url 2.5.8's PathSegmentsMut
+    // SPDX-SnippetComment: the Debug text of url 2.5.9's PathSegmentsMut
     //   (src/path_segments.rs:41-47), which this test pins
 
     #[test]
@@ -1050,7 +1050,7 @@ mod tests {
     // SPDX-SnippetBegin
     // SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
     // SPDX-License-Identifier: MIT OR Apache-2.0
-    // SPDX-SnippetComment: the Debug text of url 2.5.8's PathSegmentsMut
+    // SPDX-SnippetComment: the Debug text of url 2.5.9's PathSegmentsMut
     //   (src/path_segments.rs:41-47) over a URL with a query or fragment,
     //   which this test pins
 
@@ -1128,7 +1128,7 @@ mod tests {
                 format!("{path:?}")
             });
             // url's `debug_assert!(self.byte_at(..) == ..)` in `query` and
-            // `fragment` (src/lib.rs:1475-1479, :1547) panics before their
+            // `fragment` (src/lib.rs:1474-1478, :1547) panics before their
             // slice in a debug build, as `cargo test` builds; `path` has
             // none. So the release build's panic is compared wherever a
             // debug build reaches it, and everywhere under `--release`.

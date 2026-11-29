@@ -31,10 +31,10 @@ module Ferro
   # SPDX-SnippetBegin
   # SPDX-License-Identifier: MIT OR Apache-2.0
   # SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
-  # SPDX-SnippetComment: the crate overview from url 2.5.8 src/lib.rs:9-129
+  # SPDX-SnippetComment: the crate overview from url 2.5.9 src/lib.rs:9-128
   #++
 
-  # The URL Standard, through url 2.5.8.
+  # The URL Standard, through url 2.5.9.
   #
   # rust-url is an implementation of the URL Standard
   # (http://url.spec.whatwg.org/), the rules browsers use to parse, resolve,

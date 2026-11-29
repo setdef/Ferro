@@ -11,8 +11,8 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
-    # SPDX-SnippetComment: UrlQuery and its docs from url 2.5.8
-    #   src/lib.rs:3194-3231
+    # SPDX-SnippetComment: UrlQuery and its docs from url 2.5.9
+    #   src/lib.rs:3193-3230
     #++
 
     # Implementation detail of Url#query_pairs_mut. Typically not used
@@ -30,7 +30,7 @@ module Ferro
     # <tt>src/lib.rs:3201-3209</tt> says so). The same holds here, so it has
     # no +debug+.
     #
-    # Mirrors url's +UrlQuery+ (<tt>src/lib.rs:3194-3231</tt>).
+    # Mirrors url's +UrlQuery+ (<tt>src/lib.rs:3193-3230</tt>).
     #
     # === Example
     #

@@ -12,6 +12,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Binds url 2.5.9 and form_urlencoded 1.2.3, where it bound url 2.5.8 and form_urlencoded 1.2.2.
+- A path percent-encodes `^` and `` ` ``, as the URL Standard does: `http://localhost/a^b` has the path `/a%5Eb`.
+- A `blob:` URL's origin is its inner URL's only when the inner URL's scheme is `http`, `https`, or `file`; any other gives an opaque origin.
+- A `file:` URL keeps its host before a Windows drive letter: `file://example.net/C:/` keeps `example.net`.
+- A backslash ends a port only in a special scheme: `htup://a:b@c:2\9/` raises `ParseError::InvalidPort`, and `http://a:b@c:2\9/` parses as `http://a:b@c:2/9/`.
+- `FormUrlencoded::Serializer.for_suffix` takes a start past the end of its target as the target's end, where it raised `ArgumentError`.
+
+### Fixed
+
+- `Url#origin` no longer overflows the stack for a URL with thousands of nested `blob:` prefixes.
+- Parsing a path of many `..` segments no longer takes time that grows with the square of their number.
+
 ## [0.1.2] - 2026-11-22
 
 ### Changed

@@ -12,7 +12,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
     # SPDX-SnippetComment: ParseOptions, its methods, and their docs from
-    #   url 2.5.8 src/lib.rs:252-316 and :607-632
+    #   url 2.5.9 src/lib.rs:251-315 and :607-632
     #++
 
     # Full configuration for the URL parser.
@@ -26,7 +26,7 @@ module Ferro
     # returns a new one and leaves the receiver as it was, so one set of
     # options can serve many parses.
     #
-    # Mirrors url's +ParseOptions+ (<tt>src/lib.rs:252-316</tt>).
+    # Mirrors url's +ParseOptions+ (<tt>src/lib.rs:251-315</tt>).
     #
     # === Examples
     #
@@ -57,7 +57,7 @@ module Ferro
 
       # Changes the base URL. See the notes of Url#join for more details
       # about how this base is considered when parsing. Mirrors url's
-      # <tt>ParseOptions::base_url</tt> (<tt>src/lib.rs:262-269</tt>).
+      # <tt>ParseOptions::base_url</tt> (<tt>src/lib.rs:261-268</tt>).
       #
       # [new] Url, or +nil+ for none.
       #
@@ -78,7 +78,7 @@ module Ferro
       # String it returns. It runs inside the parse; an exception it raises
       # stops later calls (url then encodes UTF-8) and is raised once url
       # returns. Mirrors url's <tt>ParseOptions::encoding_override</tt>
-      # (<tt>src/lib.rs:271-276</tt>).
+      # (<tt>src/lib.rs:270-275</tt>).
       #
       # [new] Callable from a String to a String, or +nil+ for UTF-8.
       #
@@ -98,7 +98,7 @@ module Ferro
       # collects violations through a +RefCell+; a Ruby callable may simply
       # push to an Array it closes over. Mirrors url's
       # <tt>ParseOptions::syntax_violation_callback</tt>
-      # (<tt>src/lib.rs:278-303</tt>).
+      # (<tt>src/lib.rs:277-302</tt>).
       #
       # [new] Callable taking a SyntaxViolation, or +nil+ for none.
       #
@@ -117,7 +117,7 @@ module Ferro
       # Parses a URL string with the configuration so far, raising
       # ParseError when it fails. The base URL is copied first, so a
       # callback that changes it cannot change the parse under way. Mirrors
-      # url's <tt>ParseOptions::parse</tt> (<tt>src/lib.rs:305-315</tt>).
+      # url's <tt>ParseOptions::parse</tt> (<tt>src/lib.rs:304-314</tt>).
       #
       # [input] String, UTF-8 text.
       #

@@ -6,7 +6,7 @@
 //! 005, decision 11, and Follow-up: the GVL is never held).
 //!
 //! `socket_addrs` resolves a domain through the system's resolver (url
-//! 2.5.8 `src/lib.rs:1361-1365`), which can wait seconds for DNS, and std
+//! 2.5.9 `src/lib.rs:1360-1364`), which can wait seconds for DNS, and std
 //! cannot cancel a lookup. Holding the GVL through it would stop every
 //! other Ruby thread, and releasing it around the lookup itself would leave
 //! Ctrl-C, `Thread#raise`, and `Timeout` waiting until the resolver

@@ -12,7 +12,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
     # SPDX-SnippetComment: ParseError, its variants, and their Display text
-    #   from url 2.5.8 src/parser.rs:50-99
+    #   from url 2.5.9 src/parser.rs:49-98
     #++
 
     # Errors that can occur during parsing.
@@ -27,7 +27,7 @@ module Ferro
     # +debug+. url may add variants in the future; one this gem does not
     # know yet raises this class itself, with url's message.
     #
-    # Mirrors url's +ParseError+ (<tt>src/parser.rs:50-99</tt>).
+    # Mirrors url's +ParseError+ (<tt>src/parser.rs:49-98</tt>).
     #
     # === Examples
     #
@@ -78,7 +78,7 @@ module Ferro
       class EmptyHost < ParseError
         # url's +Debug+ text for this variant, formatted by Rust:
         # <tt>EmptyHost</tt>. +inspect+ stays Ruby's. Mirrors url's
-        # <tt>#[derive(Debug)]</tt> on +ParseError+ (<tt>src/parser.rs:56</tt>).
+        # <tt>#[derive(Debug)]</tt> on +ParseError+ (<tt>src/parser.rs:55</tt>).
         #
         # === Example
         #
@@ -97,7 +97,7 @@ module Ferro
       class IdnaError < ParseError
         # url's +Debug+ text for this variant, formatted by Rust:
         # <tt>IdnaError</tt>. +inspect+ stays Ruby's. Mirrors url's
-        # <tt>#[derive(Debug)]</tt> on +ParseError+ (<tt>src/parser.rs:56</tt>).
+        # <tt>#[derive(Debug)]</tt> on +ParseError+ (<tt>src/parser.rs:55</tt>).
         #
         # === Example
         #
@@ -115,7 +115,7 @@ module Ferro
       class InvalidPort < ParseError
         # url's +Debug+ text for this variant, formatted by Rust:
         # <tt>InvalidPort</tt>. +inspect+ stays Ruby's. Mirrors url's
-        # <tt>#[derive(Debug)]</tt> on +ParseError+ (<tt>src/parser.rs:56</tt>).
+        # <tt>#[derive(Debug)]</tt> on +ParseError+ (<tt>src/parser.rs:55</tt>).
         #
         # === Example
         #
@@ -133,7 +133,7 @@ module Ferro
       class InvalidIpv4Address < ParseError
         # url's +Debug+ text for this variant, formatted by Rust:
         # <tt>InvalidIpv4Address</tt>. +inspect+ stays Ruby's. Mirrors url's
-        # <tt>#[derive(Debug)]</tt> on +ParseError+ (<tt>src/parser.rs:56</tt>).
+        # <tt>#[derive(Debug)]</tt> on +ParseError+ (<tt>src/parser.rs:55</tt>).
         #
         # === Example
         #
@@ -151,7 +151,7 @@ module Ferro
       class InvalidIpv6Address < ParseError
         # url's +Debug+ text for this variant, formatted by Rust:
         # <tt>InvalidIpv6Address</tt>. +inspect+ stays Ruby's. Mirrors url's
-        # <tt>#[derive(Debug)]</tt> on +ParseError+ (<tt>src/parser.rs:56</tt>).
+        # <tt>#[derive(Debug)]</tt> on +ParseError+ (<tt>src/parser.rs:55</tt>).
         #
         # === Example
         #
@@ -169,7 +169,7 @@ module Ferro
       class InvalidDomainCharacter < ParseError
         # url's +Debug+ text for this variant, formatted by Rust:
         # <tt>InvalidDomainCharacter</tt>. +inspect+ stays Ruby's. Mirrors url's
-        # <tt>#[derive(Debug)]</tt> on +ParseError+ (<tt>src/parser.rs:56</tt>).
+        # <tt>#[derive(Debug)]</tt> on +ParseError+ (<tt>src/parser.rs:55</tt>).
         #
         # === Example
         #
@@ -187,7 +187,7 @@ module Ferro
       class RelativeUrlWithoutBase < ParseError
         # url's +Debug+ text for this variant, formatted by Rust:
         # <tt>RelativeUrlWithoutBase</tt>. +inspect+ stays Ruby's. Mirrors url's
-        # <tt>#[derive(Debug)]</tt> on +ParseError+ (<tt>src/parser.rs:56</tt>).
+        # <tt>#[derive(Debug)]</tt> on +ParseError+ (<tt>src/parser.rs:55</tt>).
         #
         # === Example
         #
@@ -206,7 +206,7 @@ module Ferro
       class RelativeUrlWithCannotBeABaseBase < ParseError
         # url's +Debug+ text for this variant, formatted by Rust:
         # <tt>RelativeUrlWithCannotBeABaseBase</tt>. +inspect+ stays Ruby's. Mirrors url's
-        # <tt>#[derive(Debug)]</tt> on +ParseError+ (<tt>src/parser.rs:56</tt>).
+        # <tt>#[derive(Debug)]</tt> on +ParseError+ (<tt>src/parser.rs:55</tt>).
         #
         # === Example
         #
@@ -225,7 +225,7 @@ module Ferro
       class SetHostOnCannotBeABaseUrl < ParseError
         # url's +Debug+ text for this variant, formatted by Rust:
         # <tt>SetHostOnCannotBeABaseUrl</tt>. +inspect+ stays Ruby's. Mirrors url's
-        # <tt>#[derive(Debug)]</tt> on +ParseError+ (<tt>src/parser.rs:56</tt>).
+        # <tt>#[derive(Debug)]</tt> on +ParseError+ (<tt>src/parser.rs:55</tt>).
         #
         # === Example
         #
@@ -243,7 +243,7 @@ module Ferro
       class Overflow < ParseError
         # url's +Debug+ text for this variant, formatted by Rust:
         # <tt>Overflow</tt>. +inspect+ stays Ruby's. Mirrors url's
-        # <tt>#[derive(Debug)]</tt> on +ParseError+ (<tt>src/parser.rs:56</tt>).
+        # <tt>#[derive(Debug)]</tt> on +ParseError+ (<tt>src/parser.rs:55</tt>).
         #
         # === Example
         #

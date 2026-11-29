@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! The native half of ferro-url: Ruby bindings for url 2.5.8 and the
-//! `form_urlencoded` 1.2.2 it re-exports.
+//! The native half of ferro-url: Ruby bindings for url 2.5.9 and the
+//! `form_urlencoded` 1.2.3 it re-exports.
 //!
 //! Ruby owns the public API (`lib/ferro/url`). The functions here live on
 //! `Ferro::Url::Native`, a private module, beside `Native::Url`, which owns
@@ -138,8 +138,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // it calls (doc/extension.rdoc:2207-2286 at Ruby v4.0.1). This crate
     // keeps no Ruby value in a static except magnus's class lookups, and
     // classes are shareable (extension.rdoc:2239-2240). url's one static is
-    // the atomic counter behind `Origin::new_opaque` (url 2.5.8
-    // src/origin.rs:65-69). The wrapped types are a `Mutex` over a `Url`,
+    // the atomic counter behind `Origin::new_opaque` (url 2.5.9
+    // src/origin.rs:67-71). The wrapped types are a `Mutex` over a `Url`,
     // which is `Send` and `Sync`, and an `OpaqueOrigin`, a number no method
     // changes, so sharing either frozen is sound. The iterators sit behind a
     // `Mutex` too and are never frozen, so Ruby never shares them. The

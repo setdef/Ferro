@@ -12,10 +12,10 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
     # SPDX-SnippetComment: PathSegmentsMut, its methods, and their docs from
-    #   url 2.5.8 src/path_segments.rs:14-267
+    #   url 2.5.9 src/path_segments.rs:14-267
     #++
 
-    # Exposes methods to manipulate the path of an URL that is not
+    # Exposes methods to manipulate the path of a URL that is not
     # cannot-be-a-base.
     #
     # Editing a path as a string means splitting on slashes, encoding each
@@ -128,7 +128,7 @@ module Ferro
       # #pop_if_empty first. To obtain a behavior similar to Url#join, call
       # #pop unconditionally first.
       #
-      # In order to make sure that parsing the serialization of an URL gives
+      # In order to make sure that parsing the serialization of a URL gives
       # the same URL, a segment is ignored if it is <tt>"."</tt> or
       # <tt>".."</tt>. Mirrors url's <tt>PathSegmentsMut::extend</tt>
       # (<tt>src/path_segments.rs:175-266</tt>).
@@ -167,7 +167,7 @@ module Ferro
       # that lengthens the path, url shows bytes from the wrong place, and
       # so does this. Mirrors url's <tt>#[derive(Debug)]</tt> on
       # +PathSegmentsMut+ (<tt>src/path_segments.rs:41-47</tt>) and
-      # +Url+'s +Debug+ (<tt>src/lib.rs:2809-2826</tt>).
+      # +Url+'s +Debug+ (<tt>src/lib.rs:2808-2825</tt>).
       #
       # === Example
       #

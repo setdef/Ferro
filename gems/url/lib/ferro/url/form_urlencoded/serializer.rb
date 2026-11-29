@@ -13,7 +13,7 @@ module Ferro
       # SPDX-License-Identifier: MIT OR Apache-2.0
       # SPDX-SnippetCopyrightText: 2013-2016 The rust-url developers
       # SPDX-SnippetComment: Serializer, its methods, their docs, and its
-      #   panic messages from form_urlencoded 1.2.2 src/lib.rs:174-363
+      #   panic messages from form_urlencoded 1.2.3 src/lib.rs:174-358
       #++
 
       # The <tt>application/x-www-form-urlencoded</tt> serializer
@@ -33,7 +33,7 @@ module Ferro
       # would panic. One that Url#query_pairs_mut gave a block is dropped
       # when the block ends, and raises +IOError+ the same way.
       #
-      # Mirrors form_urlencoded's +Serializer+ (<tt>src/lib.rs:174-350</tt>).
+      # Mirrors form_urlencoded's +Serializer+ (<tt>src/lib.rs:174-345</tt>).
       #
       # === Example
       #
@@ -66,11 +66,12 @@ module Ferro
           # +start_position+.
           #
           # If that suffix is non-empty, its content is assumed to already be
-          # in <tt>application/x-www-form-urlencoded</tt> syntax. A start past
-          # the end of the target panics in form_urlencoded; here it raises
-          # +ArgumentError+ with form_urlencoded's message. Mirrors
+          # in <tt>application/x-www-form-urlencoded</tt> syntax. If
+          # +start_position+ exceeds the target's length, it is set to the
+          # target's length. The serializer keeps that start for its life,
+          # even if you change the String's length afterwards. Mirrors
           # form_urlencoded's <tt>Serializer::for_suffix</tt>
-          # (<tt>src/lib.rs:217-236</tt>).
+          # (<tt>src/lib.rs:217-231</tt>).
           #
           # [target] String, which the serializer appends to.
           # [start_position] Integer, the byte where the pairs start.
@@ -78,12 +79,12 @@ module Ferro
           # === Example
           #
           #   Ferro::Url::FormUrlencoded::Serializer.for_suffix(+"?", 1).append_pair("q", "1").finish # => "?q=1"
+          #   Ferro::Url::FormUrlencoded::Serializer.for_suffix(+"?", 5).append_pair("q", "1").finish # => "?q=1"
           def for_suffix(target, start_position)
             raise TypeError, "no implicit conversion of #{target.class} into String" unless target.is_a?(String)
 
-            Native.form_check_suffix(target, start_position)
             serializer = allocate
-            serializer.__send__(:initialize, target, start_position)
+            serializer.__send__(:initialize, target, Native.form_suffix_start(target, start_position))
             serializer
           end
 
@@ -114,7 +115,7 @@ module Ferro
         # target, which form_urlencoded accepts until +clear+ truncates
         # there and std panics, raises +ArgumentError+ with std's message.
         # Mirrors form_urlencoded's <tt>Serializer::clear</tt>
-        # (<tt>src/lib.rs:238-244</tt>).
+        # (<tt>src/lib.rs:233-239</tt>).
         #
         # === Example
         #
@@ -133,7 +134,7 @@ module Ferro
         # exception it raises stops the operation with nothing written. It
         # does not touch the target, so it works after #finish, as in Rust.
         # Mirrors form_urlencoded's <tt>Serializer::encoding_override</tt>
-        # (<tt>src/lib.rs:246-250</tt>).
+        # (<tt>src/lib.rs:241-245</tt>).
         #
         # [new] Callable from a String to a String, or +nil+ for UTF-8.
         #
@@ -152,7 +153,7 @@ module Ferro
 
         # Serializes and appends a name/value pair. Raises +IOError+ if
         # called after #finish. Mirrors form_urlencoded's
-        # <tt>Serializer::append_pair</tt> (<tt>src/lib.rs:252-264</tt>).
+        # <tt>Serializer::append_pair</tt> (<tt>src/lib.rs:247-259</tt>).
         #
         # [name] String.
         # [value] String.
@@ -166,7 +167,7 @@ module Ferro
 
         # Serializes and appends a name of parameter without any value.
         # Raises +IOError+ if called after #finish. Mirrors form_urlencoded's
-        # <tt>Serializer::append_key_only</tt> (<tt>src/lib.rs:266-277</tt>).
+        # <tt>Serializer::append_key_only</tt> (<tt>src/lib.rs:261-272</tt>).
         #
         # [name] String.
         #
@@ -180,7 +181,7 @@ module Ferro
         # Serializes and appends a number of name/value pairs. This simply
         # calls #append_pair repeatedly. Raises +IOError+ if called after
         # #finish. Mirrors form_urlencoded's
-        # <tt>Serializer::extend_pairs</tt> (<tt>src/lib.rs:279-307</tt>).
+        # <tt>Serializer::extend_pairs</tt> (<tt>src/lib.rs:274-302</tt>).
         #
         # [iter] Enumerable of name and value pairs, such as a Hash.
         #
@@ -195,7 +196,7 @@ module Ferro
         # Serializes and appends a number of names without values. This
         # simply calls #append_key_only repeatedly. Raises +IOError+ if
         # called after #finish. Mirrors form_urlencoded's
-        # <tt>Serializer::extend_keys_only</tt> (<tt>src/lib.rs:309-330</tt>).
+        # <tt>Serializer::extend_keys_only</tt> (<tt>src/lib.rs:304-325</tt>).
         #
         # [iter] Enumerable of Strings.
         #
@@ -210,7 +211,7 @@ module Ferro
         # Returns the target: the String, or the Url for a serializer from
         # Url#query_pairs_mut. Raises +IOError+ if called more than once,
         # where form_urlencoded panics. Mirrors form_urlencoded's
-        # <tt>Serializer::finish</tt> (<tt>src/lib.rs:332-350</tt>).
+        # <tt>Serializer::finish</tt> (<tt>src/lib.rs:327-345</tt>).
         #
         # === Example
         #

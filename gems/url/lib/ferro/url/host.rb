@@ -15,7 +15,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
     # SPDX-SnippetComment: Host, its variants, their docs, and its methods
-    #   from url 2.5.8 src/host.rs:43-212
+    #   from url 2.5.9 src/host.rs:43-212
     #++
 
     # The host name of an URL.

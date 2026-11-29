@@ -11,8 +11,8 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
-    # SPDX-SnippetComment: OpaqueOrigin and its docs from url 2.5.8
-    #   src/origin.rs:113-115
+    # SPDX-SnippetComment: OpaqueOrigin and its docs from url 2.5.9
+    #   src/origin.rs:115-117
     #++
 
     # Opaque identifier for URLs that have file or other schemes.
@@ -27,7 +27,7 @@ module Ferro
     # number private. Two compare equal, and hash alike, by url's +Eq+ and
     # +Hash+. It is frozen and shareable between Ractors.
     #
-    # Mirrors url's +OpaqueOrigin+ (<tt>src/origin.rs:113-115</tt>).
+    # Mirrors url's +OpaqueOrigin+ (<tt>src/origin.rs:115-117</tt>).
     #
     # === Example
     #
@@ -71,7 +71,7 @@ module Ferro
       # url's +Debug+ text, formatted by Rust, such as
       # <tt>OpaqueOrigin(3)</tt>. +inspect+ stays Ruby's. Mirrors url's
       # <tt>#[derive(Debug)]</tt> on +OpaqueOrigin+
-      # (<tt>src/origin.rs:114</tt>).
+      # (<tt>src/origin.rs:116</tt>).
       #
       # === Example
       #

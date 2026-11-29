@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! `form_urlencoded`'s iterators, `Parse` and `ByteSerialize`
-//! (`form_urlencoded` 1.2.2 `src/lib.rs:31-172`), held by Ruby objects that
+//! (`form_urlencoded` 1.2.3 `src/lib.rs:31-172`), held by Ruby objects that
 //! call `next` one item at a time
 //! (`doc/contributors/design/translation.md`: an iterator type is a class
 //! with `next`, `each`, and `Enumerable`; plan 005, decision 9).
@@ -39,7 +39,7 @@ impl<I> Owned<I> {
     /// from it, anywhere but in the `I` it returns. `I` must not hand the
     /// borrow out either, since `Self` keeps `I` private and returns only
     /// owned values. The iterators here, `Parse` and `ByteSerialize`, hold
-    /// just the slice (`form_urlencoded` 1.2.2 `src/lib.rs:43-46`,
+    /// just the slice (`form_urlencoded` 1.2.3 `src/lib.rs:43-46`,
     /// `:126-129`).
     #[allow(unsafe_code)]
     pub unsafe fn new<O: Send + Sync + 'static>(
@@ -129,18 +129,18 @@ fn form_parse(input: RString) -> NativeParse {
     let bytes = Arc::new(input.to_bytes().to_vec());
     // SAFETY: the closure only builds `form_urlencoded::parse`'s `Parse`,
     // which keeps the slice in itself and nowhere else (form_urlencoded
-    // 1.2.2 `src/lib.rs:31-46`), as `Owned::new` requires.
+    // 1.2.3 `src/lib.rs:31-46`), as `Owned::new` requires.
     #[allow(unsafe_code)]
     let pairs = unsafe { Owned::new(bytes, |bytes| form_urlencoded::parse(bytes)) };
     NativeParse(Mutex::new(pairs))
 }
 
-/// `Url::query_pairs` (url 2.5.8 `src/lib.rs:1485-1511`) of `url`, a copy
+/// `Url::query_pairs` (url 2.5.9 `src/lib.rs:1484-1510`) of `url`, a copy
 /// taken under its lock, so later changes to the `Url` do not reach it.
 pub fn query_pairs(url: Url) -> NativeParse {
     // SAFETY: `Url::query_pairs` only builds a `Parse` over the URL's
-    // query, which keeps the slice in itself and nowhere else (url 2.5.8
-    // `src/lib.rs:1508-1511`, form_urlencoded 1.2.2 `src/lib.rs:31-46`), as
+    // query, which keeps the slice in itself and nowhere else (url 2.5.9
+    // `src/lib.rs:1507-1510`, form_urlencoded 1.2.3 `src/lib.rs:31-46`), as
     // `Owned::new` requires.
     #[allow(unsafe_code)]
     let pairs = unsafe { Owned::new(Arc::new(url), Url::query_pairs) };
@@ -164,7 +164,7 @@ fn form_byte_serialize(input: RString) -> NativeByteSerialize {
     let bytes = Arc::new(input.to_bytes().to_vec());
     // SAFETY: the closure only builds `form_urlencoded::byte_serialize`'s
     // `ByteSerialize`, which keeps the slice in itself and nowhere else
-    // (form_urlencoded 1.2.2 `src/lib.rs:117-129`), as `Owned::new`
+    // (form_urlencoded 1.2.3 `src/lib.rs:117-129`), as `Owned::new`
     // requires.
     #[allow(unsafe_code)]
     let chunks = unsafe { Owned::new(bytes, |bytes| form_urlencoded::byte_serialize(bytes)) };
@@ -244,7 +244,7 @@ mod tests {
     // SPDX-SnippetCopyrightText: 2013-2016 The rust-url developers
     // SPDX-License-Identifier: MIT OR Apache-2.0
     // SPDX-SnippetComment: the Debug text and size_hint of form_urlencoded
-    //   1.2.2's ByteSerialize (src/lib.rs:126-171), which these tests pin
+    //   1.2.3's ByteSerialize (src/lib.rs:126-171), which these tests pin
 
     #[test]
     fn byte_serialize_answers_its_debug_text_and_size_hint_as_it_goes() {
