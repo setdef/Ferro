@@ -30,7 +30,7 @@ Every feature is one of three kinds.
 |---|---|---|
 | **built in** | adds something Ruby code reaches, or the gem's native layer uses, and excludes nothing | every feature not listed below |
 | **dropped** | reaches only Rust: another crate's traits, a Rust runtime or logger, a target Ruby lacks, a crate's own test harness | time's `rand`, `rand08`, `rand09`, `rand010`, `quickcheck`, `wasm-bindgen`; notify-rust's `tokio`, `z-with-tokio`, `env_logger`, `debug_namespace`; url's `debugger_visualizer`; url's and global-hotkey's `serde`, global-hotkey's `tracing`, time's `serde-human-readable` and `serde-well-known`, and usage-lib's `miette` and `clap` |
-| **offered** | changes or replaces behavior, excludes another feature, or needs a library or environment not every machine has | below |
+| **offered** | changes or replaces behavior a Ruby caller can observe, excludes another feature, or needs a library or environment not every machine has; the default for every feature that is not built in or dropped | below |
 
 A dropped feature is translated away, like a lifetime: no flag reaches it.
 An offered feature keeps the crate's own default. The gem's default build
@@ -59,8 +59,9 @@ only inside a signed app bundle.
 
 Some features need what not every machine has. rfd's `gtk3` and `gtk4`
 need GTK's headers; `common-controls-v6` makes the extension fail to load in a
-`ruby.exe` whose manifest does not select ComCtl32 v6, as the stock one's does
-([plan 021](../plan/021.md), decision 8); notify-rust's `d` links
+`ruby.exe` whose manifest does not select ComCtl32 v6, as the stock one's does,
+which is a requirement the crate puts on its host application, so the gem
+supplies the equivalent ([plan 021](../plan/021.md), decision 8); notify-rust's `d` links
 `libdbus-1`, and `d_vendored` builds it from source
 ([plan 003](../plan/003.md), decision 2).
 
@@ -77,30 +78,34 @@ features wanted; rfd's `wayland` is the first such case.
 | ferro-time | `--features=large-dates` | years to ±999,999; `+` before five-digit years; RFC 2822 refuses them | coexists, and changes behavior |
 | ferro-notify-rust | `--features=preview-macos-un` | macOS UserNotifications, for a signed app bundle | coexists, and replaces the macOS API |
 
-Each gem's plan binds the items its offered feature compiles, such as
-notify-rust's `check_bundle` and `request_auth` (plan 023, rows 12, 19,
-25, 61, and 62). notify-rust's option is offered once those are bound,
-which waits for an API notify-rust no longer calls unsettled and for a
-signed app bundle a test can launch (plan 023, decision 6); until then
-three features are offered, rfd's `gtk3` and `gtk4` and time's
-`large-dates`.
+A feature is offered unless offering it is impossible. The crate is the
+only answer key ([CONTRIBUTING.md](../../CONTRIBUTING.md), "The Tao of
+Ferro"), so a feature that changes what a Ruby caller sees is part of what
+the crate offers, and leaving it out until a project asks would leave the
+crate's behavior unbound. A reason to drop or to leave a feature
+unoffered is one of these only:
 
-Five more stay unoffered until someone asks, each for a reason: usage-lib's
-`validation`, which evaluates an argument's `validate=` expression where
-the default build refuses every value of such an argument, and
-`unstable_choices_env`, which reads choices from the environment and whose
-name marks it unstable, since no spec that uses the gem declares either
-([plan 025](../plan/025.md)); rfd's
-`common-controls-v6`, which does not load in a stock `ruby.exe`, since
-rfd needs the application's manifest to select ComCtl32 v6 and the gem
-cannot supply it ([plan 021](../plan/021.md), decision 8); and
-notify-rust's `d` and `d_vendored`, which add a second transport Ruby sees
-only through `DBUSRS` and which the crate means to make exclusive with `z`
-(`src/xdg/mod.rs:390-392`). Offering one of notify-rust's later is a
-`Cargo.toml` line, a test job, and a CHANGELOG entry; offering rfd's waits
-for a Ruby whose `ruby.exe` carries the manifest.
+- It reaches only Rust, as the dropped kind says.
+- Building it is impossible, as url's `debugger_visualizer` is.
+- It has no meaning outside what the crate's own harness does.
 
-Each offered set costs a CI job, which is why only these are offered.
+These are not reasons: no spec or project uses the feature; the
+feature needs something a Rust application supplies and Ruby's
+executable cannot, where the gem can supply the equivalent
+([translation.md](translation.md), the host-application row); the
+feature's tests need a resource a test cannot yet launch, such as a
+signed application bundle; the crate calls the feature unsettled or
+unstable, since the gem binds what the crate's latest release offers and
+a later release is a later gem release; or an offered set costs a CI
+job.
+
+A feature a plan has not yet offered is unfinished work, listed in that
+plan with the step that finishes it. Offering one is a `Cargo.toml` line,
+an option set in `tasks/ferro_gems.rb`, a test job, and a CHANGELOG
+entry. A feature that only exposes `#[doc(hidden)]` items, such as url's
+`expose_internals`, is not offered, because those items are outside the
+crate's public API ([translation.md](translation.md), the hidden-item
+row).
 
 ## Choosing at install
 
