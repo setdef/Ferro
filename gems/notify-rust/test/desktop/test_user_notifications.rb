@@ -28,6 +28,36 @@ class TestUserNotificationsInABundle < Minitest::Test
     skip "needs a build with preview-macos-un" unless Ferro::NotifyRust::FEATURES.include?("preview-macos-un")
   end
 
+  # Runs +body+, a script that shows notifications, inside a bundle, and
+  # returns its value. A center that rejects every notification from the
+  # bundle, as one that has not registered the application does, makes
+  # the body unreachable: GitHub's macOS runner answers request_auth false
+  # at once and rejects show, as the center does for a bundle that Launch
+  # Services did not start (plan 028, "The signed bundle"). The script
+  # then reports the rejection and the settings it read first, which the
+  # test checks before it skips the rest, saying why.
+  private def shown(body)
+    outcome = AppBundle.run(<<~RUBY)
+      n = Ferro::NotifyRust
+      status = n.get_notification_settings_blocking.authorization_status.debug
+      rejected = begin
+        n::Notification.new.summary(#{TITLE.dump}).show.close
+        nil
+      rescue n::Error::MacUserNotifications => e
+        [status, e.message, e.debug]
+      end
+      rejected ? [:rejected, *rejected] : [:shown, -> { #{body} }.call]
+    RUBY
+    kind, *rest = outcome
+    return rest.first if kind == :shown
+
+    status, message, debug = rest
+    refute_equal "Authorized", status, "the center rejected an application it authorized: #{message}"
+    assert_equal ["macOS rejected the notification request", "Error { kind: MacUserNotifications(NotificationRejected) }"],
+      [message, debug]
+    skip "this session's notification center rejects the bundle's notifications (#{status}), so nothing it shows can be waited on"
+  end
+
   # The bundle passes the check, and what the center says about the
   # application agrees with itself: request_auth answers true exactly
   # when the settings say Authorized, before and after asking.
@@ -59,7 +89,7 @@ class TestUserNotificationsInABundle < Minitest::Test
   # action "" (src/macos/unusernotifications.rs:181-193), its close as
   # Expired, and its response as Action("").
   def test_show_sends_and_each_wait_ends_with_the_timeout
-    outcome = AppBundle.run(<<~RUBY)
+    outcome = shown(<<~RUBY)
       n = Ferro::NotifyRust
       two = n::Timeout::Milliseconds.new(2000)
       handle = n::Notification.new.summary(#{TITLE.dump}).timeout(two).show
@@ -95,7 +125,7 @@ class TestUserNotificationsInABundle < Minitest::Test
   # async forms finish as Futures, close returns at once, and an
   # identifier set ahead of time is the one the handle answers.
   def test_the_handle_updates_closes_and_keeps_its_identifier
-    outcome = AppBundle.run(<<~RUBY)
+    outcome = shown(<<~RUBY)
       n = Ferro::NotifyRust
       handle = n::Notification.new.summary(#{TITLE.dump}).id("ferro-notify-rust-test").show
       id = handle.id
@@ -129,7 +159,7 @@ class TestUserNotificationsInABundle < Minitest::Test
   # (src/macos/unusernotifications.rs:79-96), which it also records in the
   # notification the handle holds.
   def test_update_records_the_identifier_in_the_notification_it_resends
-    outcome = AppBundle.run(<<~RUBY)
+    outcome = shown(<<~RUBY)
       n = Ferro::NotifyRust
       blocking = n::Notification.new.summary(#{TITLE.dump}).show
       asynced = n::Notification.new.summary(#{TITLE.dump}).show
