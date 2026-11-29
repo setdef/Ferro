@@ -4,18 +4,21 @@
 //! The copy another Ractor gets of a native `Url` or `Parse` (plan 019,
 //! decision 10).
 //!
-//! Ruby 4.0 copies an unshareable object for another Ractor with `clone`,
-//! which runs the Ruby class's `initialize_copy` (Ruby v4.0.9 `ractor.c`,
-//! `copy_enter`). Ruby 4.1 calls no `clone`: it copies a typed data object
-//! only through its Marshal hooks, `_dump_data` on the sender's object and
-//! `_load_data` on one it allocates for the receiver, and refuses one that
-//! has neither (Ruby v4.1.0-preview1 `ractor.c`, `courier_hook_of`,
-//! `courier_capture_hooked`, and `rb_ractor_courier_materialize`). The
-//! `Ferro::Url::Url` a caller holds is a plain Ruby object, whose instance
-//! variables Ruby copies itself, so only the native values inside need the
-//! hooks. Each answers `_dump_data` with a `Snapshot`, a frozen, shareable
-//! clone of the Rust value, which Ruby hands to the receiver as it is, and
-//! `_load_data` clones it into the new object, as `initialize_copy` does.
+//! Ruby 4.0 copies an unshareable object for another Ractor with `clone`
+//! (Ruby v4.0.9 `ractor.c`, `copy_enter`), which runs the Ruby class's
+//! `initialize_copy`, and then the same for each instance variable of the
+//! clone, so for the native value inside it, whose class needs an
+//! `initialize_copy` of its own once it has an allocator. Ruby 4.1 calls no
+//! `clone`: it copies a typed data object only through its Marshal hooks,
+//! `_dump_data` on the sender's object and `_load_data` on one it allocates
+//! for the receiver, and refuses one that has neither (Ruby v4.1.0-preview1
+//! `ractor.c`, `courier_hook_of`, `courier_capture_hooked`, and
+//! `rb_ractor_courier_materialize`). The `Ferro::Url::Url` a caller holds is
+//! a plain Ruby object, whose instance variables Ruby copies itself, so
+//! only the native values inside need the hooks. Each answers `_dump_data`
+//! with a `Snapshot`, a frozen, shareable clone of the Rust value, which
+//! Ruby hands to the receiver as it is, and `_load_data` clones it into the
+//! new object, as `initialize_copy` does.
 //!
 //! Marshal calls the same hooks, and url has no format of its own for
 //! these values, so a `Snapshot` refuses Marshal in the words Ruby used
@@ -141,9 +144,11 @@ fn refuse_marshal(ruby: &Ruby, snapshot: &Snapshot) -> Result<Value, Error> {
     ))
 }
 
-/// Gives `$class`, which wraps a `$native`, an allocator and the two hooks
-/// Ruby 4.1 copies its objects with for another Ractor. Ruby 4.0 never
-/// calls them for a Ractor, so the Ruby tests drive them directly. A macro,
+/// Gives `$class`, which wraps a `$native`, an allocator, the
+/// `initialize_copy` that Ruby 4.0's `clone` runs, and the two hooks Ruby
+/// 4.1 copies its objects with for another Ractor. Ruby 4.0 never calls the
+/// hooks for a Ractor, and Ruby 4.1 never calls `initialize_copy` for one,
+/// so the Ruby tests drive each directly, on every Ruby. A macro,
 /// since `method!` defines a function of its own, which cannot name a type
 /// parameter of the one around it.
 macro_rules! define_hooks {
