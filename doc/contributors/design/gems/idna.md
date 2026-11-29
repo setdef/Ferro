@@ -73,8 +73,7 @@ the instances cross to Rust as their variant names. The native layer
 matches each name back to the Rust variant, and answers an outcome of
 `process` as a path under `Uts46`, such as
 `ProcessingError::ValidityError`, which Ruby turns into the constant or
-the exception to raise. Keeping the enums in Ruby leaves no wrapped object
-to allocate, free, or share for them.
+the exception to raise.
 
 The native layer raises an exception of a Ruby class by walking the path
 under `Ferro::Idna` with `const_get` on each value. magnus's `RModule`
@@ -365,7 +364,9 @@ need one, as the translation table's Ractor rows say.
 On Windows, the Ractor tests run in a child Ruby, because Ruby 4.0.9's
 Windows scheduler can hang when a Ractor starts a garbage collection
 while the main Ractor has another thread asleep and its main thread
-waits in `Ractor#value`. The gem's README describes the bug for users.
+waits in `Ractor#value`. [`arboard.md`](arboard.md), "Ruby 4.0's Ractor
+barrier on Windows", traces the bug through Ruby's source, and the gem's
+README describes it for users.
 
 ## Conformance data
 
