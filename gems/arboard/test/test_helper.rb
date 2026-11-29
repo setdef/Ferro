@@ -35,6 +35,81 @@ module ClipboardSuite
     end
   end
 
+  # On X11, arboard's server thread handles a SelectionClear event when it
+  # reaches it, by dropping this process's data for that selection, and
+  # never checks whether a later write replaced the data (arboard 3.7.0
+  # src/platform/linux/x11.rs:835-856). A clear sends this process one
+  # (x11.rs:233-242), and so does a child process that takes a selection
+  # this process owns. A test that writes the selection before the thread
+  # reaches the event then reads nothing back, so one test's clear could
+  # fail whichever test ran next (doc/contributors/plan/020.md, finding 2).
+  #
+  # So after each desktop test on X11, the suite waits until the thread
+  # has handled every event sent so far. X11 delivers one connection's
+  # events in order. The suite writes the Clipboard selection, so this
+  # process owns it, and reads it back, which asks the X server who owns
+  # it (x11.rs:452-463): by that reply the server has handled the clear
+  # and the write. Then a helper process reads the selection. The server
+  # passes that read to this process as a SelectionRequest, after every
+  # earlier event, and the helper has its answer only once the thread has
+  # handled the request (x11.rs:600-719), and so every event before it.
+  module X11Events
+    # The helper: a process that reads the Clipboard selection for each
+    # line it is given, then answers with a line. It never writes, so
+    # every read goes to the selection's owner over X.
+    HELPER = <<~RUBY
+      require "ferro/arboard"
+      clipboard = Ferro::Arboard::Clipboard.new
+      $stdout.sync = true
+      $stdin.each_line do
+        begin
+          clipboard.get_text
+        rescue Ferro::Arboard::Error
+          nil
+        end
+        puts
+      end
+    RUBY
+
+    # Whether arboard speaks X11 in this process: on Linux, unless a
+    # Wayland display is there to take first (src/platform/linux/mod.rs:131-150).
+    def self.x11?
+      PLATFORM == :linux && ENV["WAYLAND_DISPLAY"].nil?
+    end
+
+    # Waits until arboard's server thread has handled every event sent to
+    # this process, through +clipboard+. The read back finds nothing when
+    # a late event drops the write, after the reply that matters.
+    def self.settle(clipboard)
+      clipboard.set_text("settled")
+      begin
+        clipboard.get_text
+      rescue Ferro::Arboard::Error::ContentNotAvailable
+        nil
+      end
+      helper.puts
+      helper.gets or raise "the X11 helper process ended"
+    end
+
+    def self.helper
+      @helper ||= begin
+        lib = File.expand_path("../lib", __dir__)
+        io = IO.popen([RbConfig.ruby, "-I", lib, "-e", HELPER], "r+")
+        Minitest.after_run do
+          io.close
+        end
+        io
+      end
+    end
+    private_class_method :helper
+  end
+
+  # Settles X11's events once a desktop test ends (X11Events).
+  def teardown
+    X11Events.settle(clipboard) if Desktop.allowed? && X11Events.x11?
+    super
+  end
+
   # The messages arboard 3.7.0 displays (src/common.rs:58-62).
   NOT_AVAILABLE = "The clipboard contents were not available in the requested format or the clipboard is empty."
   NOT_SUPPORTED = "The selected clipboard is not supported with the current system configuration."
