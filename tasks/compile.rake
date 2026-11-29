@@ -27,6 +27,28 @@ class FerroExtensionTask < RbSys::ExtensionTask
     @cargo_metadata ||= Dir.chdir(@ferro_gem.dir) { RbSys::Cargo::Metadata.new(@name).load! }
   end
 
+  # The files a rebuild depends on: the gem's crate and its Cargo and
+  # .cargo files, vendored ones included, and nothing of another gem.
+  # rb_sys's own list globs **/Cargo.{toml,lock} and **/.cargo/**/* from
+  # the repository's root, once per gem as Rake loads the Rakefile, which
+  # walks the shared target/ and the bundle too; on Windows that took
+  # seconds a walk and a minute a load. Its ext_dir/** patterns name
+  # ext/<crate> at the root, where nothing is.
+  def source_files
+    list = FileList[*source_patterns]
+    list.exclude(File.join(target_directory, "**/*"))
+    list
+  end
+
+  # The globs of #source_files.
+  def source_patterns
+    [
+      "#{@ferro_gem.dir}/#{@ferro_gem.crate}/**/*.{rs,rb,c,h,toml}",
+      "#{@ferro_gem.dir}/**/Cargo.{toml,lock}",
+      "#{@ferro_gem.dir}/**/.cargo/**/*",
+    ]
+  end
+
   # rb_sys's rb_sys:env:default task sets RB_SYS_CARGO_MANIFEST_DIR in the
   # environment, once per rake run, with ||= (rb_sys 0.9.130
   # extensiontask.rb:106-110). Every extension task shares that task, so

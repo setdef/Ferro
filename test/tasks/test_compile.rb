@@ -6,6 +6,7 @@
 #++
 
 require "test_helper"
+require "json"
 require "open3"
 require "rbconfig"
 
@@ -35,5 +36,33 @@ class TestCompile < Minitest::Test
 
     assert_equal "unset", manifest_dir
     assert_equal "release", profile
+  end
+
+  SOURCES_CHILD = <<~RUBY
+    require "rake"
+    require "json"
+    Rake.application.init("rake", [])
+    Rake.application.load_rakefile
+    print JSON.generate(ObjectSpace.each_object(FerroExtensionTask).to_h { |task|
+      [task.instance_variable_get(:@ferro_gem).name, task.source_patterns]
+    })
+  RUBY
+
+  # rb_sys's source_files globs **/Cargo.{toml,lock} and **/.cargo/**/*
+  # from the working directory, the repository's root, once per gem as
+  # Rake loads the Rakefile. That walks the whole checkout, the shared
+  # target/ and the bundle included: on Windows each walk took seconds, a
+  # load took up to a minute, and the test watchdog stopped tests that
+  # load it.
+  def test_each_extension_task_looks_for_its_sources_in_its_own_gem
+    output, errors, status = Open3.capture3(RbConfig.ruby, "-e", SOURCES_CHILD, chdir: ROOT)
+
+    assert status.success?, errors
+    patterns = JSON.parse(output)
+
+    refute_empty patterns
+    patterns.each do |name, globs|
+      assert globs.all? { |glob| glob.start_with?("gems/#{name.delete_prefix('ferro-')}/") }, "#{name}: #{globs.inspect}"
+    end
   end
 end
