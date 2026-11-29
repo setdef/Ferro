@@ -7,7 +7,7 @@
 
 require "test_helper"
 
-# usage's seven macros, as module functions (plan 026, decision 10), with
+# usage's seven macros, as module functions, with
 # the tests of usage-lib 7.4.1's src/macros.rs.
 class TestMacros < Minitest::Test
   include UsageSuite

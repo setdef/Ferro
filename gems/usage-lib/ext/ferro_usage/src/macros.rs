@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 //! The two expressions of usage-lib 7.4.1's `spec_flag!` that can panic
-//! (`src/macros.rs:57-58`, plan 026, decision 10). The rest of each macro
+//! (`src/macros.rs:57-58`). The rest of each macro
 //! is the builder calls Ruby makes. A panic in either is caught and
 //! raises the gem's base `Error`, as every panic inside usage does.
 
