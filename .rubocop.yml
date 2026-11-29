@@ -20,7 +20,8 @@ AllCops:
     - "tmp/**/*"
     - "target/**/*"
     - "gems/*/tmp/**/*"
-    # A crate's own sources, vendored and patched (doc/contributors/plan/016.md)
+    # A crate's own sources, vendored and patched
+    # (doc/contributors/design/repository.md, "Builds")
     - "gems/*/vendor/**/*"
     - "vendor/bundle/**/*"
 

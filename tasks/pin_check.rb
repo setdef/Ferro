@@ -16,9 +16,9 @@
 # gem.
 #
 # A gem may vendor one of these crates, patched, at the version the others
-# lock (doc/contributors/plan/016.md). Its lockfile names it as a path
-# package, with no source, so a local pin agrees with any source of the
-# same version.
+# lock (doc/contributors/design/repository.md, "Builds"). Its lockfile
+# names it as a path package, with no source, so a local pin agrees with
+# any source of the same version.
 class PinCheck
   # The crates every gem links to talk to Ruby.
   CRATES = %w[magnus rb-sys].freeze

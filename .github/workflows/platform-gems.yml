@@ -3,10 +3,11 @@
 
 # Builds a gem's precompiled gems, one per platform, each on its own platform
 # with the Ruby mise.toml pins, installs each with no Rust on PATH, loads it,
-# and keeps it and its SHA-256 as a workflow artifact (plan 015). It gates
-# nothing. It runs when the maintainer dispatches it, on the branch chosen
-# there, for the gem the tag given names or, with no tag, the gem given, and for
-# each release tag of ferro-url and ferro-usage-lib, the gems with precompiled
+# and keeps it and its SHA-256 as a workflow artifact
+# (doc/contributors/design/repository.md, "Builds"). It gates nothing. It
+# runs when the maintainer dispatches it, on the branch chosen there, for the
+# gem the tag given names or, with no tag, the gem given, and for each release
+# tag of ferro-url and ferro-usage-lib, the gems with precompiled
 # builds (doc/contributors/design/repository.md, "Builds", and
 # doc/contributors/design/gems/usage-lib.md, "Precompiled gems"). It publishes
 # nothing: no release, no tag, and no push to RubyGems.org; the maintainer takes
@@ -44,7 +45,7 @@ jobs:
         # manylinux_2_28 image (AlmaLinux 8, glibc 2.28), the image and
         # digest Fledge builds its glibc runtimes in (its
         # runtime/sources.yml, manylinux), so the gem runs wherever those
-        # do (plan 019). No musl gem: no runner runs musl, and an Alpine
+        # do (doc/contributors/design/repository.md, "Builds"). No musl gem: no runner runs musl, and an Alpine
         # app compiles the source gem. The Windows gem is built on
         # RubyInstaller's head build of Ruby's master, the Ruby Fledge
         # packages Windows apps with, set up as ci.yml's Windows job on Ruby

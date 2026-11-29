@@ -9,9 +9,9 @@ require "test_helper"
 
 # url's types are Send and Sync and the extension keeps no Ruby value in a
 # static, so the extension is marked Ractor-safe, and a frozen Url and
-# url's values may cross Ractors (plan 005, decision 18). Without
-# rb_ext_ractor_safe, every native call from a non-main Ractor raises
-# Ractor::UnsafeError.
+# url's values may cross Ractors (doc/contributors/design/gems/url.md,
+# "Ractors"). Without rb_ext_ractor_safe, every native call from a
+# non-main Ractor raises Ractor::UnsafeError.
 #
 # On Windows the script runs in a child process, because of the Ruby 4.0
 # barrier bug that doc/contributors/design/gems/arboard.md describes ("Ruby
@@ -45,10 +45,10 @@ class TestRactor < Minitest::Test
 
   # Ruby 4.0 copies an unshareable object for another Ractor with clone,
   # which runs initialize_copy; Ruby 4.1 copies a typed data object only
-  # through its Marshal hooks (plan 019, decision 10). Rust's Url and Parse
-  # are Clone and Copy, and Send, so a Rust caller hands a copy to another
-  # thread, and the other Ractor gets one here, which changes apart from the
-  # original.
+  # through its Marshal hooks (doc/contributors/design/gems/url.md,
+  # "Ractors"). Rust's Url and Parse are Clone and Copy, and Send, so a Rust
+  # caller hands a copy to another thread, and the other Ractor gets one
+  # here, which changes apart from the original.
   def test_a_url_that_is_not_frozen_arrives_in_another_ractor_as_its_own_copy
     result = run_script(<<~RUBY)
       url = Ferro::Url::Url.parse("https://example.com/a?q=1")

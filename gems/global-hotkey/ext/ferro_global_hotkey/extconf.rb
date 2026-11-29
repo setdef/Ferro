@@ -25,8 +25,9 @@ require "rb_sys/mkmf"
 # as CPPFLAGS and cppflags do, arrive as one variable with either value.
 # There bindgen got an empty CPPFLAGS and lost RubyInstaller's
 # -DSIZEOF_RB_LEN_T=8, binding Ruby 4.1's 64-bit lengths as 32 bits
-# (doc/contributors/plan/016.md; doc/contributors/design/gems/global-hotkey.md,
-# "Builds and dependencies"). rb_sys writes no Makefile line for a nil
+# (doc/contributors/design/repository.md, "Builds";
+# doc/contributors/design/gems/global-hotkey.md, "Builds and dependencies").
+# rb_sys writes no Makefile line for a nil
 # value (mkmf.rb, env_line), and an entry the Makefile leaves out, rb-sys
 # reads from RbConfig.
 if Gem.win_platform?

@@ -6,9 +6,10 @@
 //! `src/parser.rs`).
 //!
 //! A host crosses as `[variant, value]`: `["Domain", String]`,
-//! `["Ipv4", Integer]`, or `["Ipv6", Integer]`, the address as its number.
-//! An origin crosses as `["Opaque", Native::OpaqueOrigin]` or
-//! `["Tuple", scheme, host, port]` (plan 005, decision 4).
+//! `["Ipv4", Integer]`, or `["Ipv6", Integer]`, the address as its number. An
+//! origin crosses as `["Opaque", Native::OpaqueOrigin]` or
+//! `["Tuple", scheme, host, port]` (`doc/contributors/design/gems/url.md`,
+//! "How the halves divide the work").
 
 use std::cmp::Ordering;
 use std::hash::{DefaultHasher, Hash, Hasher};

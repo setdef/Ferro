@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Runs url's `socket_addrs` on a thread of its own and waits for it with
-//! Ruby's global VM lock released, so an interrupt ends the wait (plan
-//! 005, decision 11, and Follow-up: the GVL is never held).
+//! Ruby's global VM lock released, so an interrupt ends the wait
+//! (`doc/contributors/design/gems/url.md`, "`socket_addrs` and the GVL").
 //!
 //! `socket_addrs` resolves a domain through the system's resolver (url
 //! 2.5.9 `src/lib.rs:1360-1364`), which can wait seconds for DNS, and std

@@ -66,7 +66,7 @@ class TestPinCheck < Minitest::Test
   end
 
   # A gem that vendors magnus, patched, locks it as a path package, with no
-  # source (doc/contributors/plan/016.md).
+  # source (doc/contributors/design/repository.md, "Builds").
   def test_a_vendored_magnus_of_the_same_version_passes
     pins = check({ "ferro-a" => lock, "ferro-b" => lock(magnus_source: nil) })
 

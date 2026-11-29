@@ -15,7 +15,7 @@ require "tmpdir"
 require_relative "package_check"
 
 # Builds a gem's precompiled gem, for the platform and Ruby it runs on, from
-# its source gem (plan 015).
+# its source gem (doc/contributors/design/repository.md, "Builds").
 #
 # A source gem compiles its extension when it installs, which needs Rust and
 # libclang. A precompiled gem carries the compiled extension instead, as
@@ -424,7 +424,7 @@ class PlatformGem
   # install step is part of the build: rb_sys's install-so rule sets a Mac
   # extension's install name to its file name with install_name_tool
   # (rb_sys 0.9.130 mkmf.rb:139-143, :289-302), which otherwise stays the
-  # path Cargo linked it at, in this build's temporary folder (plan 019).
+  # path Cargo linked it at, in this build's temporary folder.
   # RubyGems' make clean first has nothing to clean in a new folder.
   private def compile(unpacked, build)
     extconf = source_spec.extensions.first or raise Failure, "#{source_spec.full_name} has no extension to compile"

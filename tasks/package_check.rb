@@ -239,13 +239,14 @@ class PackageCheck
     dir
   end
 
-  # Checks a precompiled gem (plan 015), built here or on another machine:
-  # refuses one that is for every platform, has an extension to compile,
-  # or lacks its compiled extension; installs it into an empty GEM_HOME
-  # with no directory holding cargo or rustc on PATH, failing if RubyGems
-  # built anything; and runs the smoke script against the installed gem.
-  # Its runtime dependencies must already be in Ruby's own gem directory:
-  # no Ferro gem has any once rb_sys is dropped.
+  # Checks a precompiled gem (doc/contributors/design/repository.md,
+  # "Builds"), built here or on another machine: refuses one that is for
+  # every platform, has an extension to compile, or lacks its compiled
+  # extension; installs it into an empty GEM_HOME with no directory
+  # holding cargo or rustc on PATH, failing if RubyGems built anything;
+  # and runs the smoke script against the installed gem. Its runtime
+  # dependencies must already be in Ruby's own gem directory: no Ferro
+  # gem has any once rb_sys is dropped.
   def precompiled(gem, package)
     Dir.mktmpdir("ferro-package") do |work|
       home = File.join(work, "gems")

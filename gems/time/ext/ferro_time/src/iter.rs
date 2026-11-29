@@ -5,12 +5,13 @@
 //! `Rev` (time 0.3.55 `src/iter/*.rs`;
 //! `doc/contributors/design/gems/time.md`, "Iterators").
 //!
-//! An iterator advances through `&mut self`, so a Ruby iterator is
-//! mutable and its native value sits behind a `Mutex`, as `Parsed`'s does.
-//! The lock is held only to clone the iterator out or write it back: every
-//! crate call works on the copy, so no Ruby code, and no crate code, runs
-//! under it (plan 005, decision 20). A month crosses as its number and a
-//! weekday as its days from Monday, as everywhere in the gem.
+//! An iterator advances through `&mut self`, so a Ruby iterator is mutable
+//! and its native value sits behind a `Mutex`, as `Parsed`'s does. The lock
+//! is held only to clone the iterator out or write it back: every crate call
+//! works on the copy, so no Ruby code, and no crate code, runs under it
+//! (`doc/contributors/design/gems/url.md`,
+//! "Nothing of Ruby's under a Url's lock"). A month crosses as its number and
+//! a weekday as its days from Monday, as everywhere in the gem.
 
 use std::fmt::{self, Debug};
 use std::sync::{Mutex, PoisonError};

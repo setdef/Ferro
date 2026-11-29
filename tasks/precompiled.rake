@@ -10,10 +10,11 @@ require "tmpdir"
 require_relative "package_check"
 require_relative "platform_gem"
 
-# Each gem's precompiled gem for this platform and Ruby (plan 015). Neither
-# task is in the gate: the build compiles the extension from the source
-# gem, and the check installs what it built. Nothing here tags, releases,
-# or pushes a gem anywhere.
+# Each gem's precompiled gem for this platform and Ruby
+# (doc/contributors/design/repository.md, "Builds"). Neither task is in
+# the gate: the build compiles the extension from the source gem, and the
+# check installs what it built. Nothing here tags, releases, or pushes a
+# gem anywhere.
 namespace :package do
   namespace :native do
     FERRO_GEMS.each do |gem|

@@ -9,7 +9,8 @@ require "test_helper"
 require "ipaddr"
 
 # What the binding adds around url's API: its errors, values, builders,
-# callbacks, and the refusals of what Rust would panic on (plan 005).
+# callbacks, and the refusals of what Rust would panic on
+# (doc/contributors/design/gems/url.md).
 class TestValues < Minitest::Test
   include UrlSuite
 
@@ -113,7 +114,8 @@ class TestValues < Minitest::Test
   end
 
   # url hides these with #[doc(hidden)], so they are outside its public API
-  # and no part of what the gem binds (plan 019, 2026-11-29 note).
+  # and no part of what the gem binds (doc/contributors/design/gems/url.md,
+  # "What the gem does not bind").
   def test_hidden_items_are_not_bound
     target = url("https://example.net/")
 

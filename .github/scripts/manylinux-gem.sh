@@ -4,7 +4,8 @@
 #
 # Builds a gem's precompiled Linux gem inside PyPA's manylinux_2_28 image
 # (AlmaLinux 8, glibc 2.28), so its extension runs on every glibc from 2.28
-# on, the floor of the Ruby runtimes Fledge builds (plan 019).
+# on, the floor of the Ruby runtimes Fledge builds
+# (doc/contributors/design/repository.md, "Builds").
 #
 #   .github/scripts/manylinux-gem.sh IMAGE GEM [TAG]
 #

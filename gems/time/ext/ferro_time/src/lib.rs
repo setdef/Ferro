@@ -17,10 +17,11 @@
 //!   message, and every call runs under `catch_unwind` as a net, raising
 //!   `Ferro::Time::Error` (`doc/contributors/design/gems/time.md`, "Panics").
 //! - The value types are never changed after they are made, so they need
-//!   no lock. The two mutable kinds, `Parsed` and the iterators, hold
-//!   their value behind a `Mutex` that is held only to copy the value out
-//!   or write it back, so nothing of Ruby's, and no crate code, runs while
-//!   it is held (plan 005, decision 20;
+//!   no lock. The two mutable kinds, `Parsed` and the iterators, hold their
+//!   value behind a `Mutex` that is held only to copy the value out or write
+//!   it back, so nothing of Ruby's, and no crate code, runs while it is held
+//!   (`doc/contributors/design/gems/url.md`,
+//!   "Nothing of Ruby's under a Url's lock";
 //!   `doc/contributors/design/gems/time.md`, "Mutable values").
 //! - Every call keeps the GVL: each is short CPU work or one system call
 //!   (`doc/contributors/design/gems/time.md`, "The GVL and Ractors").

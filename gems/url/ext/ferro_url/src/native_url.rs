@@ -27,11 +27,12 @@ use crate::{capture, error, guarded, panicked, Failure};
 /// The Ruby `Ferro::Url::Native::Url`, which `Ferro::Url::Url` holds.
 ///
 /// url's `Url` is `Send` and `Sync`, and a Ruby object may be reached from
-/// several threads, so it sits behind a `Mutex`. The lock is held only
-/// around url's own work, which touches nothing of Ruby's: no call, no
-/// allocation, no class lookup (plan 005, decision 20). `read` and `mutate`
-/// return Rust values and a `Failure`, and callers build Ruby values once
-/// the lock is released.
+/// several threads, so it sits behind a `Mutex`. The lock is held only around
+/// url's own work, which touches nothing of Ruby's: no call, no allocation,
+/// no class lookup (`doc/contributors/design/gems/url.md`,
+/// "Nothing of Ruby's under a Url's lock"). `read` and `mutate` return Rust
+/// values and a `Failure`, and callers build Ruby values once the lock is
+/// released.
 #[magnus::wrap(
     class = "Ferro::Url::Native::Url",
     free_immediately,
@@ -66,8 +67,8 @@ impl NativeUrl {
 
     /// Runs `change` on the `Url` under `catch_unwind`, with the lock held
     /// only for the call. If url panics, the `Url` is put back as it was, so
-    /// no broken offsets survive (plan 005, decision 3). `change` touches
-    /// nothing of Ruby's.
+    /// no broken offsets survive (`doc/contributors/design/gems/url.md`,
+    /// "Url is an entity"). `change` touches nothing of Ruby's.
     pub fn mutate<T>(
         &self,
         change: impl FnOnce(&mut Url) -> Result<T, Failure>,
@@ -108,15 +109,17 @@ impl Copied for NativeUrl {
 
 /// The native URL `url` wraps, or `FrozenError` if `url` is frozen, through
 /// magnus 0.9.3's `check_frozen` (`value.rs:1064-1072`), which works like
-/// Ruby's `rb_check_frozen` but sets no `FrozenError#receiver`.
-/// A frozen `Ferro::Url::Url` freezes its native URL, so this refuses a
-/// change however the native URL is reached (plan 005, decision 3).
+/// Ruby's `rb_check_frozen` but sets no `FrozenError#receiver`. A frozen
+/// `Ferro::Url::Url` freezes its native URL, so this refuses a change however
+/// the native URL is reached (`doc/contributors/design/gems/url.md`,
+/// "Url is an entity").
 pub fn writable(url: &Obj<NativeUrl>) -> Result<&NativeUrl, Error> {
     url.check_frozen()?;
     Ok(url)
 }
 
-/// `Err(())` as a `Failure` naming `function` (plan 005, decision 6).
+/// `Err(())` as a `Failure` naming `function`
+/// (`doc/contributors/design/gems/url.md`, "Error, for `Result<_, ()>`").
 pub const fn unit(result: Result<(), ()>, function: &'static str) -> Result<(), Failure> {
     match result {
         Ok(()) => Ok(()),
@@ -188,10 +191,10 @@ impl Failures {
 }
 
 /// `ParseOptions::parse(input)` (`src/lib.rs:304-314`) with the options a
-/// Ruby `ParseOptions` holds: a copy of the base URL, and the Ruby
-/// callables for the encoding override and the syntax violations, which
-/// the Ruby side wraps to take and return plain values (plan 005,
-/// decision 10).
+/// Ruby `ParseOptions` holds: a copy of the base URL, and the Ruby callables
+/// for the encoding override and the syntax violations, which the Ruby side
+/// wraps to take and return plain values
+/// (`doc/contributors/design/gems/url.md`, "`ParseOptions` and callbacks").
 fn url_options_parse(
     ruby: &Ruby,
     input: String,
@@ -383,8 +386,9 @@ fn url_socket_addrs_asks_for_port(ruby: &Ruby, url: &NativeUrl) -> Result<bool, 
         .map_err(|failure| failure.into_error(ruby))
 }
 
-/// A resolved address as Ruby builds an `Addrinfo` from it: the IP, the
-/// port, and an IPv6 scope id (plan 005, decision 12).
+/// A resolved address as Ruby builds an `Addrinfo` from it: the IP, the port,
+/// and an IPv6 scope id (`doc/contributors/design/gems/url.md`,
+/// "Text, paths, and network types").
 type Address = (String, u16, u32);
 
 fn address(socket: SocketAddr) -> Address {
@@ -395,9 +399,10 @@ fn address(socket: SocketAddr) -> Address {
 }
 
 /// `socket_addrs(|| default_port)` (`src/lib.rs:1304-1365`), on a thread of
-/// its own while this one waits with the GVL released, so an interrupt
-/// ends the wait (plan 005, decision 11). An `io::Error` raises the `Errno`
-/// class of its OS code on Unix, and `IOError` with Rust's text otherwise.
+/// its own while this one waits with the GVL released, so an interrupt ends
+/// the wait (`doc/contributors/design/gems/url.md`,
+/// "`socket_addrs` and the GVL"). An `io::Error` raises the `Errno` class of
+/// its OS code on Unix, and `IOError` with Rust's text otherwise.
 fn url_socket_addrs(
     ruby: &Ruby,
     url: &NativeUrl,
@@ -653,10 +658,11 @@ impl PathOperation {
     }
 }
 
-/// `path_segments_mut` (`src/lib.rs:1791-1801`) and one
-/// `PathSegmentsMut` operation (`src/path_segments.rs:77-267`), dropped
-/// at once, which puts back the rest of the URL (plan 005, decision 8).
-/// `[:none]` only asks for it, raising `Error` for a cannot-be-a-base URL.
+/// `path_segments_mut` (`src/lib.rs:1791-1801`) and one `PathSegmentsMut`
+/// operation (`src/path_segments.rs:77-267`), dropped at once, which puts
+/// back the rest of the URL (`doc/contributors/design/gems/url.md`,
+/// "Builders that borrow a Url"). `[:none]` only asks for it, raising `Error`
+/// for a cannot-be-a-base URL.
 fn url_path_segments_mut(ruby: &Ruby, url: Obj<NativeUrl>, operation: RArray) -> Result<(), Error> {
     let url = writable(&url)?;
     let operation = PathOperation::from_ruby(ruby, operation)?;
@@ -677,10 +683,11 @@ fn url_path_segments_mut(ruby: &Ruby, url: Obj<NativeUrl>, operation: RArray) ->
 /// keeps (`old_after_path_position` among them) are Rust's own.
 ///
 /// url's `Debug` for a guard over a URL with a query or a fragment reads
-/// offsets the guard has cut away, and panics or reads the wrong bytes.
-/// Where it would panic, `guard_debug_panic` says so first and this raises
+/// offsets the guard has cut away, and panics or reads the wrong bytes. Where
+/// it would panic, `guard_debug_panic` says so first and this raises
 /// `ArgumentError` with std's text; where it reads the wrong bytes, this
-/// answers them, as url does (plan 005, decisions 17 and 21).
+/// answers them, as url does (`doc/contributors/design/gems/url.md`,
+/// "`PathSegmentsMut`'s Debug").
 fn path_segments_mut_debug(
     ruby: &Ruby,
     start: &NativeUrl,
@@ -793,9 +800,9 @@ pub fn slice_panic(text: &str, begin: usize, end: usize) -> Option<String> {
 
 // SPDX-SnippetEnd
 
-/// `query_pairs_mut` (`src/lib.rs:1668-1718`) and one `Serializer`
-/// operation over its `UrlQuery`, dropped at once, which puts the
-/// fragment back (plan 005, decision 8).
+/// `query_pairs_mut` (`src/lib.rs:1668-1718`) and one `Serializer` operation
+/// over its `UrlQuery`, dropped at once, which puts the fragment back
+/// (`doc/contributors/design/gems/url.md`, "Builders that borrow a Url").
 fn url_query_pairs_mut(
     ruby: &Ruby,
     url: Obj<NativeUrl>,
@@ -910,8 +917,9 @@ fn offset(url: &Url, position: Position) -> usize {
 
 /// What Rust's string slicing panics with when `url[start..end]` runs
 /// backward, as url's `Index<Range<Position>>` slices its serialization
-/// (`src/slicing.rs:34-39`), or `None` (plan 005, decision 15). The text
-/// is std's, which a test drives.
+/// (`src/slicing.rs:34-39`), or `None`
+/// (`doc/contributors/design/gems/url.md`, "Slicing"). The text is std's,
+/// which a test drives.
 pub fn backward(url: &Url, start: Position, end: Position) -> Option<String> {
     let (from, to) = (offset(url, start), offset(url, end));
     (from > to).then(|| format!("byte range starts at {from} but ends at {to}"))

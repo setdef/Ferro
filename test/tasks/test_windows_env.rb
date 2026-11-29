@@ -13,10 +13,10 @@ require "tmpdir"
 require "yaml"
 require_relative "../../tasks/windows_env"
 
-# Tests tasks/windows_env.rb (plan 016; doc/contributors/design/setup.md, "Windows"): the command it runs gets
-# what CI's Windows job sets for Rust and bindgen
-# (.github/workflows/ci.yml), worked out from the Ruby, the Python, and the
-# Rust pin of the checkout. WindowsEnv runs in folders of its own, beside a
+# Tests tasks/windows_env.rb (doc/contributors/design/setup.md,
+# "Windows"): the command it runs gets what CI's Windows job sets for Rust
+# and bindgen (.github/workflows/ci.yml), worked out from the Ruby, the
+# Python, and the Rust pin of the checkout. WindowsEnv runs in folders of its own, beside a
 # mise.toml of its own, with a runner that answers ruby and python by
 # printing where RubyInstaller's MSYS2 and the libclang wheel would be, the
 # way Windows spells a path, and records the command, so the tests run on
@@ -199,7 +199,7 @@ class TestWindowsEnv < Minitest::Test
     refute added.key?("MSYS2_PATH")
   end
 
-  # mise.toml's [env] sets MSYS2_PATH to nothing off Windows (plan 016),
+  # mise.toml's [env] sets MSYS2_PATH to nothing off Windows,
   # which is as good as unset.
   def test_an_empty_msys2_path_is_unset
     @env["MSYS2_PATH"] = ""

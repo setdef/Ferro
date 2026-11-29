@@ -8,11 +8,12 @@
 require "test_helper"
 
 # Nothing of Ruby's runs, allocates, or is looked up while a Url's lock is
-# held (plan 005, decision 20). Ruby code under the lock could switch to
-# another thread, or start a garbage collection that waits for every
-# Ractor, while another thread or Ractor sits in the lock holding the
-# VM: the process would hang, past the reach of SIGTERM. These run in a
-# child that is killed if it does not finish, so a deadlock fails.
+# held (doc/contributors/design/gems/url.md,
+# "Nothing of Ruby's under a Url's lock"). Ruby code under the lock could
+# switch to another thread, or start a garbage collection that waits for
+# every Ractor, while another thread or Ractor sits in the lock holding
+# the VM: the process would hang, past the reach of SIGTERM. These run in
+# a child that is killed if it does not finish, so a deadlock fails.
 class TestContention < Minitest::Test
   include UrlSuite
 

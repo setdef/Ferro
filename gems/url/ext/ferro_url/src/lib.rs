@@ -15,14 +15,14 @@
 //! - A panic never reaches magnus, which would turn it into Ruby's
 //!   uncatchable `fatal` (magnus 0.9.3 `src/error.rs:292-296`). Every call
 //!   into url runs under `catch_unwind` and raises `Ferro::Url::Error`
-//!   instead (plan 005, decision 17).
+//!   instead (`doc/contributors/design/gems/url.md`, "Inputs url panics on").
 //! - Nothing of Ruby's is touched while a `Url`'s lock is held: no method
-//!   call, no allocation, no class lookup. Work under the lock returns
-//!   Rust values and a Rust `Failure`, and Ruby values and exceptions are
-//!   built only once the lock is released (plan 005, decision 20). A Ruby
-//!   call can switch threads or start a garbage collection, and another
-//!   thread or Ractor waiting for the same lock would then hold up the
-//!   whole VM.
+//!   call, no allocation, no class lookup. Work under the lock returns Rust
+//!   values and a Rust `Failure`, and Ruby values and exceptions are built
+//!   only once the lock is released (`doc/contributors/design/gems/url.md`,
+//!   "Nothing of Ruby's under a Url's lock"). A Ruby call can switch threads
+//!   or start a garbage collection, and another thread or Ractor waiting for
+//!   the same lock would then hold up the whole VM.
 //! - Only `socket_addrs` releases the GVL (`gvl.rs`).
 
 mod copy;
@@ -64,13 +64,15 @@ fn panic_message(payload: &(dyn Any + Send)) -> String {
         .unwrap_or_else(|| "Box<dyn Any>".to_owned())
 }
 
-/// The message of the `Error` a panic raises (plan 005, decision 6).
+/// The message of the `Error` a panic raises
+/// (`doc/contributors/design/gems/url.md`, "Error, for `Result<_, ()>`").
 pub(crate) fn panicked(panic: &Panic) -> String {
     format!("url panicked: {}", panic.0)
 }
 
-/// The message of the `Error` a `Result<_, ()>` raises (plan 005,
-/// decision 6): `url::Url::set_port returned Err(())`.
+/// The message of the `Error` a `Result<_, ()>` raises
+/// (`doc/contributors/design/gems/url.md`, "Error, for `Result<_, ()>`"):
+/// `url::Url::set_port returned Err(())`.
 pub(crate) fn unit_error(function: &str) -> String {
     format!("{function} returned Err(())")
 }
@@ -168,8 +170,9 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
 
     let url = ruby.define_module("Ferro")?.define_module("Url")?;
     let native = url.define_module("Native")?;
-    // Ruby allocates neither of these itself: the functions below make
-    // them, so a panic while building one is caught (plan 005, decision 3).
+    // Ruby allocates neither of these itself: the functions below make them,
+    // so a panic while building one is caught
+    // (doc/contributors/design/gems/url.md, "Url is an entity").
     native
         .define_class("OpaqueOrigin", ruby.class_object())?
         .undef_default_alloc_func();

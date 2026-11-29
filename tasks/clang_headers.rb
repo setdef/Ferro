@@ -11,10 +11,11 @@ require "tmpdir"
 require_relative "setup"
 
 # Puts clang's own headers (stddef.h, mm_malloc.h, the intrinsics) in
-# Ferro's folder of your cache, for bindgen on Windows (plan 016;
-# doc/contributors/design/setup.md, "Windows"). tasks/setup.rb runs it there, as bin/clang-headers, and
-# WindowsEnv points bindgen at what it unpacks. Adapted from Tokra's
-# tasks/clang_headers.rb (setdef/Tokra, plan 074).
+# Ferro's folder of your cache, for bindgen on Windows
+# (doc/contributors/design/setup.md, "Windows"). tasks/setup.rb runs it
+# there, as bin/clang-headers, and WindowsEnv points bindgen at what it
+# unpacks. Adapted from Tokra's tasks/clang_headers.rb (setdef/Tokra, plan
+# 074).
 #
 # bindgen loads libclang from PyPI's libclang wheel, which holds the
 # library and none of the headers clang finds beside a full LLVM, so

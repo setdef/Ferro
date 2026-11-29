@@ -11,7 +11,8 @@ require "socket"
 module Ferro
   module Url
     # Converts the gem's Ruby values to what the native layer takes, and its
-    # results back (plan 005, decision 4). Private to the gem.
+    # results back (doc/contributors/design/gems/url.md,
+    # "How the halves divide the work"). Private to the gem.
     module Arguments # :nodoc:
       # The Url holding +native+.
       def self.url(native)
@@ -93,7 +94,8 @@ module Ferro
       # A path's String: a String as it is, or another object through
       # File.path, as Ruby's file methods take one. A String is not passed
       # through File.path, which refuses a NUL byte that a Rust path may hold
-      # (plan 005, decision 13).
+      # (doc/contributors/design/gems/url.md,
+      # "Text, paths, and network types").
       def self.path(path)
         case path
         when String then path

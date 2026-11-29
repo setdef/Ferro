@@ -47,8 +47,8 @@ drives every future it polls itself ([`notify-rust.md`](gems/notify-rust.md),
 `de.hoodie.Notifications` (`src/xdg/mod.rs:41-48`), which puts it with
 the features below that reach only hidden items; time's
 `wasm-bindgen` compiles only for WebAssembly; url's `debugger_visualizer`
-cannot build from the published crate ([plan 005](../plan/005.md),
-decision 2).
+cannot build from the published crate ([`gems/url.md`](gems/url.md),
+"Cargo features").
 
 Some features change or replace behavior, so one build cannot hold both
 sides. usage-lib's `validation` evaluates expressions its default build

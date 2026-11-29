@@ -10,12 +10,12 @@ require "tmpdir"
 require_relative "../../tasks/package_check"
 require_relative "../../tasks/platform_gem"
 
-# Tests the precompiled gem (plan 015) against a throwaway gem in its own
-# git repository, built with the real gem command and compiled with its own
-# extconf.rb and the real make, whose Makefile copies a file where Cargo
-# would build the extension, and whose install rule copies it into
-# sitearchdir, marking it, as rb_sys's sets a Mac extension's install name
-# there (plan 019).
+# Tests the precompiled gem (doc/contributors/design/repository.md,
+# "Builds") against a throwaway gem in its own git repository, built with
+# the real gem command and compiled with its own extconf.rb and the real
+# make, whose Makefile copies a file where Cargo would build the extension,
+# and whose install rule copies it into sitearchdir, marking it, as
+# rb_sys's sets a Mac extension's install name there.
 class TestPlatformGem < Minitest::Test
   def setup
     @root = Dir.mktmpdir("platform_gem")

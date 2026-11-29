@@ -5,10 +5,12 @@
 //! and `TryFrom<Parsed>` (time 0.3.55 `src/parsing/parsed.rs`;
 //! `doc/contributors/design/gems/time.md`, "Parsed").
 //!
-//! A Ruby `Parsed` is mutable, as Rust's `&mut self` setters make it, so
-//! the native value sits behind a `Mutex`. The lock is held only to copy
-//! the `Copy` value out or back: every crate call works on a copy, so no
-//! Ruby code, and no crate code, runs under it (plan 005, decision 20).
+//! A Ruby `Parsed` is mutable, as Rust's `&mut self` setters make it, so the
+//! native value sits behind a `Mutex`. The lock is held only to copy the
+//! `Copy` value out or back: every crate call works on a copy, so no Ruby
+//! code, and no crate code, runs under it
+//! (`doc/contributors/design/gems/url.md`,
+//! "Nothing of Ruby's under a Url's lock").
 
 use std::num::NonZero;
 use std::sync::{Mutex, PoisonError};
