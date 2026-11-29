@@ -93,7 +93,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-usage-lib", git: "https://github.com/setdef/Ferro", tag: "ferro-usage-lib/v0.1.0",
+  gem "ferro-usage-lib", git: "https://github.com/setdef/Ferro", tag: "ferro-usage-lib/v0.2.0",
     glob: "gems/usage-lib/*.gemspec"
 
 --
