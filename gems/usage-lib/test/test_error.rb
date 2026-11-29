@@ -117,6 +117,18 @@ class TestError < Minitest::Test
     assert_raises(TypeError) { M::SourceSpan.new(3, 2) }
   end
 
+  def test_an_offset_and_a_length_hold_what_a_usize_holds
+    largest = (2 ** 64) - 1
+
+    assert_equal largest, M::SourceSpan.from([largest, largest]).len
+    assert_raises(RangeError) { M::SourceOffset.from(largest + 1) }
+    assert_raises(RangeError) { M::SourceSpan.from([0, largest + 1]) }
+    assert_raises(RangeError) { M::SourceSpan.from(0..largest) }
+    assert_raises(TypeError) { M::SourceOffset.from("3") }
+    assert_raises(TypeError) { M::SourceSpan.from([0, "2"]) }
+    assert_raises(TypeError) { M::SourceSpan.from([nil, 2]) }
+  end
+
   def test_named_source
     source = M::NamedSource.new(:spec, "bin x")
 

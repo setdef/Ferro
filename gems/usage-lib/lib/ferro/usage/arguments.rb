@@ -56,6 +56,22 @@ module Ferro
         array.map { |entry| Arguments.string(entry) }
       end
 
+      # The largest Integer Rust's +usize+ holds on a 64-bit system.
+      USIZE_MAX = (2 ** 64) - 1
+
+      # +value+ as an Integer Rust's +usize+ holds, as magnus converts one:
+      # anything that answers +to_int+, so not a String; +TypeError+ for the
+      # rest, and +RangeError+ for a number below zero or above +usize+'s
+      # largest.
+      def self.usize(value)
+        number = Integer.try_convert(value)
+        raise TypeError, "no implicit conversion of #{value.class} into Integer" unless number
+        raise RangeError, "integer #{number} too small to convert to 'usize'" if number.negative?
+        raise RangeError, "integer #{number} too big to convert to 'usize'" if number > USIZE_MAX
+
+        number
+      end
+
       # The value of a native answer, <tt>[:ok, value]</tt>, or raises the
       # exception of <tt>[:error, path, message, debug, fields]</tt>.
       def self.settle(answer)

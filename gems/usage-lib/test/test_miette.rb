@@ -6,6 +6,7 @@
 #++
 
 require "test_helper"
+require "timeout"
 
 # Building a Miette::Error (usage-lib 7.4.1 src/miette.rs:121-176).
 class TestMiette < Minitest::Test
@@ -31,6 +32,17 @@ class TestMiette < Minitest::Test
     end
 
     assert_includes M::Error.new(outer).debug, "outer failure\n\nCaused by:\n  1: root cause"
+  end
+
+  def test_a_chain_of_causes_that_loops_ends_where_it_comes_back
+    first = RuntimeError.new("first")
+    second = RuntimeError.new("second")
+    first.define_singleton_method(:cause) { second }
+    second.define_singleton_method(:cause) { first }
+
+    debug = Timeout.timeout(2) { M::Error.new(first).debug }
+
+    assert_equal "first\n\nCaused by:\n  1: second", debug
   end
 
   def test_plain_errors_keep_their_underlying_message

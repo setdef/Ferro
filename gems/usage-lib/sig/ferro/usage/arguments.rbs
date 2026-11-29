@@ -9,6 +9,8 @@ module Ferro
       def self.env: (Object value) -> Hash[String, String]
       def self.array: (Object value) -> Array[Object]
       def self.strings: (Object value) -> Array[String]
+      USIZE_MAX: Integer
+      def self.usize: (Object value) -> Integer
       def self.settle: [T] (answer[T] answer) -> T
       def self.failure: ([String, String, String, Array[native_field]] parts) -> Exception
       def self.path_of: (Module klass) -> String

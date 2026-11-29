@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `Miette::Error.new` ends a chain of causes where it comes back to an exception already in it, where it looped until memory ran out.
+- `Miette::SourceOffset.from`, `Miette::SourceSpan.new`, and `Miette::SourceSpan.from` refuse a number above what a `usize` holds and a String, where they kept both.
+
 ## [0.2.0] - 2026-11-29
 
 ### Added

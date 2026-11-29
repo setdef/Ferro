@@ -65,7 +65,9 @@ module Ferro
         # Ruby cannot hold, #debug raises +TypeError+. For any other
         # exception, #debug is its message, then a <tt>Caused by:</tt> line
         # for each exception in its chain of +cause+, Ruby's counterpart of
-        # Rust's +source+.
+        # Rust's +source+, which cannot loop: a chain that comes back to an
+        # exception it holds, through a +cause+ method that answers one, ends
+        # there.
         #
         # [error] Exception.
         def self.new(error)
@@ -131,8 +133,11 @@ module Ferro
           end
 
           messages = [] #: Array[String]
+          seen = {} #: Hash[Exception, bool]
+          seen.compare_by_identity
           cause = error #: Exception?
-          while cause
+          while cause && !seen.key?(cause)
+            seen[cause] = true
             messages << Arguments.string(cause.message)
             cause = cause.cause
           end
@@ -203,8 +208,7 @@ module Ferro
             offset.is_a?(SourceOffset)
 
           @offset = offset.__send__(:value)
-          @len = Integer(len)
-          raise RangeError, "integer #{@len} too small to convert to 'usize'" if @len.negative?
+          @len = Arguments.usize(len)
 
           freeze
         end
@@ -217,12 +221,12 @@ module Ferro
         def self.from(value)
           case value
           when Range
-            first = Integer(value.begin)
-            last = Integer(value.end) - (value.exclude_end? ? 0 : -1)
+            first = Arguments.usize(value.begin)
+            last = Arguments.usize(value.end) - (value.exclude_end? ? 0 : -1)
             new(SourceOffset.from(first), [last - first, 0].max)
           else
             offset, len = Array(value)
-            new(SourceOffset.from(Integer(offset)), Integer(len))
+            new(SourceOffset.from(_ = offset), _ = len)
           end
         end
 
@@ -296,10 +300,7 @@ module Ferro
         #
         # [value] Integer, not below zero.
         def self.from(value)
-          number = Integer(value)
-          raise RangeError, "integer #{number} too small to convert to 'usize'" if number.negative?
-
-          new(number)
+          new(Arguments.usize(value))
         end
 
         # The offset 0, as Rust's derived +Default+.
