@@ -89,8 +89,8 @@ Tokra moves from its extension to the gem whole, not a class at a time.
 
 What the gem holds, and what it does not:
 
-- **The crates' APIs,** at the versions Tauri's requirements admit
-  ("Versions and releases"). What Tauri calls comes first; an item nothing
+- **The crates' APIs,** at each crate's latest release ("Versions and
+  releases"). What Tauri calls comes first; an item nothing
   calls yet may be deferred in the plan, with that reason.
 - **The machinery any Ruby binding of these crates needs:** using and
   dropping each platform object on its own thread, waking the loop for
@@ -170,8 +170,7 @@ Steep and RDoc read Ruby, not Rust.
 
 ## Versions and releases
 
-A gem's version answers to its own API, not the crate's, and the crate
-version it binds appears in its README and gemspec metadata. Release tags
+A gem's README and gemspec metadata name the crate version it binds. Release tags
 carry the gem name: `ferro-arboard/v0.1.0`. A root release task replaces
 `bundler/gem_tasks`, whose `v0.1.0` tags would collide between gems.
 Publishing to RubyGems.org stays a human step; AGENTS.md says who runs
@@ -181,18 +180,44 @@ Tokra's plugins depend only on released Ferro versions, a published gem or
 a pushed release tag, so Ferro work comes first when a plugin needs a
 binding.
 
-A gem binds its crate's latest release. A gem Tokra builds on binds
-instead the newest release inside the version requirement that the Tauri
-component Tokra ports states for the crate, in that component's
-`Cargo.toml`, and moves when Tokra moves to a newer Tauri. The requirement
-is the measure, not Tauri's `Cargo.lock`: a Tauri application ships what
-Cargo resolves inside the requirement when the application is built, and
-Cargo does not pass a library's lock on to what depends on it
-([Cargo's FAQ](https://doc.rust-lang.org/cargo/faq.html), "Why have
-Cargo.lock in version control?"). Where the requirement admits the crate's
-latest release, as `"2"` does for url, the two rules agree. Where it holds
-the crate to one 0.x line, as Tauri holds tao to 0.34, they do not, and
-Tauri's line wins, because Tokra's fidelity is to Tauri.
+### The crate version a gem binds
+
+Every gem binds its crate's latest release, and moves to each new release
+of the crate as it ships. A project that uses a gem does not change which
+release the gem binds. Where Tokra ports a Tauri component that asks for
+an older release of a crate, Tokra records the difference as a deviation
+in Tokra, and the Ferro gem stays on the latest.
+
+### The gem's version
+
+Each gem's version follows [Semantic Versioning](https://semver.org/) for
+the gem's Ruby API alone, and the crate's version number plays no part in
+it. A gem release is a patch, minor, or major release by what changed in
+the gem's API: a major release of the crate that changes nothing a Ruby
+caller can see is a patch release of the gem, and a patch release of the
+crate that removes or changes a bound item is a breaking change of the
+gem.
+Before 1.0.0, a breaking change raises the minor version, and anything
+else the patch version.
+
+### 1.0.0
+
+A gem becomes 1.0.0 when it is complete for its crate's latest release
+and the maintainer approves the release. Complete means:
+
+- every public item of the crate is bound, translated, or deferred with a
+  reason, in the gem's plan;
+- an audit against the crate's source (the audit-parity skill) finds
+  nothing left that Ruby could match;
+- the definition of done in `AGENTS.md` holds on every system and every
+  Ruby that CI covers.
+
+Whether another project uses the gem is not part of the test, and no
+project's scope delays a gem that meets it. Until then, each gem releases
+0.x versions as GitHub Releases, and the maintainer may name the last of
+them its release candidate. From 1.0.0 on, SemVer's contract holds: a
+breaking change of the gem's API is a major release, whether or not the
+crate's number changed.
 
 ## Licenses
 
