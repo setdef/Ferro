@@ -22,6 +22,21 @@ module Ferro
       def self.spec_to_s: (Spec spec) -> String
       def self.spec_is_true: (bool value) -> bool
       def self.spec_is_false: (bool value) -> bool
+      def self.parse: (Spec spec, Hash[String, String]? env, Hash[String, String]? mount_outputs, bool run_commands, Array[String] input, Symbol mode) -> (answer[Parse::ParseOutput] | [:refused, Array[Parse::TokenBinding]])
+      def self.output_errors: (Parse::ParseOutput output) -> Array[[:error, String, String, String, Array[native_field]]]
+      def self.output_is_mounted_flag: (Parse::ParseOutput output, SpecFlag flag) -> bool
+      def self.multicall_basename: (String argv0) -> String
+      def self.multicall_applet: (String argv0, String name, String? bin) -> String?
+      def self.available_flags: (Array[SpecCommand] chain) -> Array[SpecFlag]
+      def self.parse_value_text: (String variant, bool | String | Array[bool] | Array[String] value, bool debug) -> String?
+      def self.value_origin_debug: (Array[String?] parts) -> String
+      def self.token_role_debug: (Array[Object?] parts) -> String
+      def self.warning_text: (Array[String?] members, bool debug) -> String
+      def self.warnings_render: (Array[Array[String?]] warnings) -> String
+      def self.warning_new: (Symbol kind, String name, String? message, String? warn_at, String? remove_at) -> Warning
+      def self.version_reaches: (String? current, String? warn_at) -> bool
+      def self.version_compare: (String a, String b) -> Integer?
+      def self.warning_kind_default: () -> WarningKind
       def self.flag_env_names: (SpecFlag flag) -> Array[String]
       def self.arg_env_names: (SpecArg arg) -> Array[String]
       def self.flag_from_str: (String text) -> answer[SpecFlag]

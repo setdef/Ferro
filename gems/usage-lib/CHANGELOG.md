@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SpecAdmonition`, `SpecRequiredIfEq`, `SpecRequiresIf`, `SpecDefaultIf`, `SpecChoice`, `SpecChoiceAlias`, and `Selector::Value` and `Selector::Present` as `Data` values.
 - `SpecAdmonitionKind`, `SpecDoubleDashChoices`, `SpecFlagAction`, `SpecCommandEffect`, `Framing`, `UnknownFlags`, and `Spec::DataTypes::SpecDataTypes` as frozen constants.
 - `effective_exit_codes`, `effective_outputs`, `effective_select`, `Spec::Output.has_outputs`, and `Spec::UnknownEnv.declared_env_names`, and each `usage::spec` module's path to the classes above.
+- `Parser` (also `Parse::Parser`) with `with_env`, `with_mount_outputs`, `without_running_commands`, `parse`, `explain`, and `explain_refused`, each of which uses the parser up; `Parse::Refused`, raised by `explain_refused` with the tokens bound.
+- `Parse::ParseOutput`, frozen, with a reader for each public field, `errors`, `is_mounted_flag`, `completion_flags`, `as_env`, and `debug`; `Parse::TokenBinding`; `Parse::TokenRole`, `Parse::ValueOrigin`, and `Parse::ParseValue` and their variants.
+- `Ferro::Usage.parse`, `Parse.parse_partial`, `parse_partial_for_completion`, `multicall_basename`, `multicall_applet`, and `available_flags`.
+- `Warning` and `WarningKind`, and `Warn.version_reaches`, `compare`, `retain_reached`, and `render`.
 - `Miette::Error` (also `Miette::Report`) with `downcast_ref`, `Miette::MietteError`, `Miette::SourceSpan`, `Miette::SourceOffset`, and `Miette::NamedSource`.
 
 [Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/usage-lib

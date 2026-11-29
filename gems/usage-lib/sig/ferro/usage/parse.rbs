@@ -1,0 +1,242 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    module Parse
+      type values = Hash[SpecFlag, ParseValue]
+
+      class ParseOutput
+        include Model::Frozen
+        def cmd: () -> SpecCommand
+        def cmds: () -> Array[SpecCommand]
+        def args: () -> Hash[SpecArg, ParseValue]
+        def clauses: () -> Hash[String, Array[Hash[SpecArg, ParseValue]]]
+        def clause_flags: () -> Hash[String, Array[Hash[SpecFlag, ParseValue]]]
+        def flags: () -> Hash[SpecFlag, ParseValue]
+        def tokens: () -> Array[TokenBinding]
+        def flag_origins: () -> Hash[SpecFlag, Array[ValueOrigin]]
+        def arg_origins: () -> Hash[SpecArg, Array[ValueOrigin]]
+        def overridden_flags: () -> Hash[String, String]
+        def available_flags: () -> Hash[String, SpecFlag]
+        def flag_awaiting_value: () -> Array[SpecFlag]
+        def warnings: () -> Array[Warning]
+        def next_arg: () -> SpecArg?
+        def double_dash_seen: () -> bool
+        def external: () -> Array[String]?
+        def completion_flags: () -> Hash[String, SpecFlag]
+        def as_env: () -> Hash[String, String]
+        def debug: () -> String
+        def errors: () -> Array[Error::UsageErr]
+        def is_mounted_flag: (SpecFlag flag) -> bool
+      end
+
+      class TokenBinding
+        include Model::Frozen
+        def index: () -> Integer
+        def word: () -> String
+        def synthesized: () -> bool
+        def roles: () -> Array[TokenRole]
+        def debug: () -> String
+      end
+
+      module TokenRole
+        def debug: () -> String
+        private def self.parts: (TokenRole role) -> Array[Object?]
+
+        class Unit
+          include Model::Frozen
+          include TokenRole
+          attr_reader name: String
+          def initialize: (String name) -> void
+        end
+
+        Program: TokenRole
+        Separator: TokenRole
+        Restart: TokenRole
+        External: TokenRole
+        Unread: TokenRole
+
+        class Command < Data
+          include TokenRole
+          attr_reader name: String
+          def self.new: (String name) -> instance
+                      | (name: String) -> instance
+        end
+
+        class Flag < Data
+          include TokenRole
+          attr_reader flag: SpecFlag
+          attr_reader spelling: String
+          attr_reader negated: bool
+          def self.new: (SpecFlag flag, String spelling, bool negated) -> instance
+                      | (flag: SpecFlag, spelling: String, negated: bool) -> instance
+        end
+
+        class Value < Data
+          include TokenRole
+          attr_reader flag: SpecFlag
+          attr_reader values: Array[String]
+          attr_reader attached: bool
+          def self.new: (SpecFlag flag, Array[String] values, bool attached) -> instance
+                      | (flag: SpecFlag, values: Array[String], attached: bool) -> instance
+        end
+
+        class Arg < Data
+          include TokenRole
+          attr_reader arg: SpecArg
+          attr_reader values: Array[String]
+          def self.new: (SpecArg arg, Array[String] values) -> instance
+                      | (arg: SpecArg, values: Array[String]) -> instance
+        end
+
+        class Builtin < Data
+          include TokenRole
+          attr_reader spelling: String
+          def self.new: (String spelling) -> instance
+                      | (spelling: String) -> instance
+        end
+
+        class ValueTerminator < Data
+          include TokenRole
+          attr_reader ends: String
+          def self.new: (String ends) -> instance
+                      | (ends: String) -> instance
+        end
+
+        class UnknownFlag < Data
+          include TokenRole
+          attr_reader bound_as: SpecArg?
+          def self.new: (SpecArg? bound_as) -> instance
+                      | (bound_as: SpecArg?) -> instance
+        end
+
+        class Refused < Data
+          include TokenRole
+          attr_reader reason: String
+          def self.new: (String reason) -> instance
+                      | (reason: String) -> instance
+        end
+
+        class Sigil < Data
+          include TokenRole
+          attr_reader arg: SpecArg
+          attr_reader sigil: String
+          attr_reader values: Array[String]
+          def self.new: (SpecArg arg, String sigil, Array[String] values) -> instance
+                      | (arg: SpecArg, sigil: String, values: Array[String]) -> instance
+        end
+
+        class ClauseSeparator < Data
+          include TokenRole
+          attr_reader name: String
+          def self.new: (String name) -> instance
+                      | (name: String) -> instance
+        end
+      end
+
+      module ValueOrigin
+        def debug: () -> String
+        private def self.parts: (ValueOrigin origin) -> Array[String?]
+
+        class Unit
+          include Model::Frozen
+          include ValueOrigin
+          attr_reader name: String
+          def initialize: (String name) -> void
+        end
+
+        DefaultMissing: ValueOrigin
+        Default: ValueOrigin
+
+        class Env
+          include ValueOrigin
+          def initialize: (String name) -> void
+          def deconstruct: () -> [String]
+          def to_a: () -> [String]
+          def ==: (Object other) -> bool
+          def eql?: (Object other) -> bool
+          def hash: () -> Integer
+        end
+
+        class DefaultIf < Data
+          include ValueOrigin
+          attr_reader selector: String
+          attr_reader when: String?
+          def self.new: (String selector, String? when) -> instance
+                      | (selector: String, when: String?) -> instance
+        end
+      end
+
+      module ParseValue
+        def deconstruct: () -> [bool | ::String | Array[bool] | Array[::String]]
+        def to_a: () -> [bool | ::String | Array[bool] | Array[::String]]
+        def ==: (Object other) -> bool
+        def eql?: (Object other) -> bool
+        def hash: () -> Integer
+        def try_as_bool: () -> bool?
+        def try_as_bool_ref: () -> bool?
+        def try_as_string: () -> ::String?
+        def try_as_string_ref: () -> ::String?
+        def try_as_multi_bool: () -> Array[bool]?
+        def try_as_multi_bool_ref: () -> Array[bool]?
+        def try_as_multi_string: () -> Array[::String]?
+        def try_as_multi_string_ref: () -> Array[::String]?
+        def to_s: () -> ::String
+        def debug: () -> ::String
+        private def variant_name: () -> ::String
+        private def hold: (bool | ::String | Array[bool] | Array[::String] value) -> void
+
+        class Bool
+          include ParseValue
+          def initialize: (bool value) -> void
+        end
+
+        class String
+          include ParseValue
+          def initialize: (::String value) -> void
+        end
+
+        class MultiBool
+          include ParseValue
+          def initialize: (Array[bool] values) -> void
+        end
+
+        class MultiString
+          include ParseValue
+          def initialize: (Array[::String] values) -> void
+        end
+      end
+
+      class Refused < StandardError
+        attr_reader tokens: Array[TokenBinding]
+        def initialize: (Array[TokenBinding] tokens) -> void
+      end
+
+      class Parser
+        def initialize: (Spec spec) -> void
+        def with_env: (Hash[String, String] env) -> self
+        def with_mount_outputs: (Hash[String, String] outputs) -> self
+        def without_running_commands: () -> self
+        def parse: (Array[String] input) -> ParseOutput
+        def explain: (Array[String] input) -> ParseOutput
+        def explain_refused: (Array[String] input) -> ParseOutput
+        private def initialize_copy: (Parser original) -> void
+        private def usable!: () -> void
+        private def run: (Array[String] input, Symbol mode, String name) -> ParseOutput
+      end
+
+      def self.parse: (Spec spec, Array[String] input) -> ParseOutput
+      def self.parse_partial: (Spec spec, Array[String] input) -> ParseOutput
+      def self.parse_partial_for_completion: (Spec spec, Array[String] input) -> ParseOutput
+      private def self.partial: (Spec spec, Array[String] input, Symbol mode) -> ParseOutput
+      def self.multicall_basename: (String argv0) -> String
+      def self.multicall_applet: (String argv0, String name, String? bin) -> String?
+      def self.available_flags: (Array[SpecCommand] chain) -> Array[SpecFlag]
+    end
+
+    Parser: singleton(Parse::Parser)
+    def self.parse: (Spec spec, Array[String] input) -> Parse::ParseOutput
+    def self.available_flags: (Array[SpecCommand] chain) -> Array[SpecFlag]
+  end
+end

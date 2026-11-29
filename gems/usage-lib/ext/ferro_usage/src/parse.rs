@@ -1,0 +1,719 @@
+// SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+// SPDX-License-Identifier: MIT
+
+//! `usage::parse` (usage-lib 7.4.1 `src/parse.rs`): `Parser`, its
+//! `ParseOutput`, the values and roles that output holds, and the free
+//! functions, with `usage::warn`'s `Warning` (`src/warn.rs`).
+//!
+//! A parse runs without the GVL, since it can run a `choices run=` or a
+//! mount's command (plan 025, decision 12). Its output is held whole by a
+//! frozen `ParseOutput` object, whose readers convert each field when read
+//! and hand out the parse's own `Arc`s of flags and arguments (decision 8).
+
+use std::collections::HashMap;
+use std::sync::Arc;
+
+use magnus::{
+    function, method, prelude::*, Error, RArray, RClass, RModule, RString, Ruby, Symbol,
+    TryConvert, Value,
+};
+use usage::parse::{ParseOutput, ParseValue, TokenBinding, TokenRole, ValueOrigin};
+use usage::{Spec, SpecArg, SpecFlag, Warning, WarningKind};
+
+use crate::failure::{classify, classify_miette, Failure};
+use crate::model::{at, frozen, list, map, RArg, RCommand, RFlag, ToRuby};
+use crate::spec::RSpec;
+use crate::{gvl, on, settle};
+
+/// `Ferro::Usage::ParseOutput`, holding usage's output of a parse.
+#[magnus::wrap(
+    class = "Ferro::Usage::Parse::ParseOutput",
+    free_immediately,
+    size,
+    frozen_shareable
+)]
+pub struct ROutput(pub ParseOutput);
+
+/// `Ferro::Usage::TokenBinding`, holding one word's bindings.
+#[magnus::wrap(
+    class = "Ferro::Usage::Parse::TokenBinding",
+    free_immediately,
+    size,
+    frozen_shareable
+)]
+pub struct RToken(pub TokenBinding);
+
+impl ToRuby for TokenBinding {
+    fn to_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
+        Ok(frozen(ruby, RToken(self.clone())))
+    }
+}
+
+/// A Ruby value of the class at `path`, built with `new` from `args`.
+fn build(ruby: &Ruby, path: &str, args: &[Value]) -> Result<Value, Error> {
+    at(ruby, path)?.funcall("new", args)
+}
+
+/// The constant at `path`.
+fn constant(ruby: &Ruby, path: &str) -> Result<Value, Error> {
+    at(ruby, path)
+}
+
+impl ToRuby for ParseValue {
+    fn to_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
+        match self {
+            Self::Bool(value) => build(ruby, "Parse::ParseValue::Bool", &[value.to_ruby(ruby)?]),
+            Self::String(value) => {
+                build(ruby, "Parse::ParseValue::String", &[value.to_ruby(ruby)?])
+            }
+            Self::MultiBool(value) => build(
+                ruby,
+                "Parse::ParseValue::MultiBool",
+                &[value.to_ruby(ruby)?],
+            ),
+            Self::MultiString(value) => build(
+                ruby,
+                "Parse::ParseValue::MultiString",
+                &[value.to_ruby(ruby)?],
+            ),
+        }
+    }
+}
+
+impl ToRuby for ValueOrigin {
+    fn to_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
+        match self {
+            Self::DefaultMissing => constant(ruby, "Parse::ValueOrigin::DefaultMissing"),
+            Self::Env(name) => build(ruby, "Parse::ValueOrigin::Env", &[name.to_ruby(ruby)?]),
+            Self::Default => constant(ruby, "Parse::ValueOrigin::Default"),
+            Self::DefaultIf { selector, when } => build(
+                ruby,
+                "Parse::ValueOrigin::DefaultIf",
+                &[selector.to_ruby(ruby)?, when.to_ruby(ruby)?],
+            ),
+            _ => Ok(ruby.qnil().as_value()),
+        }
+    }
+}
+
+impl ToRuby for TokenRole {
+    fn to_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
+        let data =
+            |name: &str, args: &[Value]| build(ruby, &format!("Parse::TokenRole::{name}"), args);
+        match self {
+            Self::Program => constant(ruby, "Parse::TokenRole::Program"),
+            Self::Command { name } => data("Command", &[name.to_ruby(ruby)?]),
+            Self::Flag {
+                flag,
+                spelling,
+                negated,
+            } => data(
+                "Flag",
+                &[
+                    flag.to_ruby(ruby)?,
+                    spelling.to_ruby(ruby)?,
+                    negated.to_ruby(ruby)?,
+                ],
+            ),
+            Self::Value {
+                flag,
+                values,
+                attached,
+            } => data(
+                "Value",
+                &[
+                    flag.to_ruby(ruby)?,
+                    values.to_ruby(ruby)?,
+                    attached.to_ruby(ruby)?,
+                ],
+            ),
+            Self::Arg { arg, values } => data("Arg", &[arg.to_ruby(ruby)?, values.to_ruby(ruby)?]),
+            Self::Separator => constant(ruby, "Parse::TokenRole::Separator"),
+            Self::Builtin { spelling } => data("Builtin", &[spelling.to_ruby(ruby)?]),
+            Self::ValueTerminator { ends } => data("ValueTerminator", &[ends.to_ruby(ruby)?]),
+            Self::Restart => constant(ruby, "Parse::TokenRole::Restart"),
+            Self::UnknownFlag { bound_as } => data("UnknownFlag", &[bound_as.to_ruby(ruby)?]),
+            Self::Refused { reason } => data("Refused", &[reason.to_ruby(ruby)?]),
+            Self::External => constant(ruby, "Parse::TokenRole::External"),
+            Self::Unread => constant(ruby, "Parse::TokenRole::Unread"),
+            Self::Sigil { arg, sigil, values } => data(
+                "Sigil",
+                &[
+                    arg.to_ruby(ruby)?,
+                    sigil.to_ruby(ruby)?,
+                    values.to_ruby(ruby)?,
+                ],
+            ),
+            Self::ClauseSeparator { name } => data("ClauseSeparator", &[name.to_ruby(ruby)?]),
+            _ => Ok(ruby.qnil().as_value()),
+        }
+    }
+}
+
+impl ToRuby for WarningKind {
+    fn to_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
+        let name = match self {
+            Self::DeprecatedFlag => "DeprecatedFlag",
+            Self::DeprecatedCommand => "DeprecatedCommand",
+            Self::DeprecatedEnv => "DeprecatedEnv",
+            _ => "Other",
+        };
+        constant(ruby, &format!("WarningKind::{name}"))
+    }
+}
+
+impl ToRuby for Warning {
+    fn to_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
+        build(
+            ruby,
+            "Warning",
+            &[
+                self.kind.to_ruby(ruby)?,
+                self.name.to_ruby(ruby)?,
+                self.message.to_ruby(ruby)?,
+                self.warn_at.to_ruby(ruby)?,
+                self.remove_at.to_ruby(ruby)?,
+                self.replacement.to_ruby(ruby)?,
+            ],
+        )
+    }
+}
+
+/// A Hash of usage's values keyed by flag or argument, in their order.
+fn keyed<'a, K: ToRuby + 'a, V: ToRuby + 'a>(
+    ruby: &Ruby,
+    entries: impl IntoIterator<Item = (&'a K, &'a V)>,
+) -> Result<Value, Error> {
+    let hash = ruby.hash_new();
+    for (key, value) in entries {
+        hash.aset(key.to_ruby(ruby)?, value.to_ruby(ruby)?)?;
+    }
+    hash.freeze();
+    Ok(hash.as_value())
+}
+
+/// A reader for each of `ParseOutput`'s public fields.
+fn output_cmd(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
+    rb_self.0.cmd.to_ruby(ruby)
+}
+
+fn output_cmds(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
+    rb_self.0.cmds.to_ruby(ruby)
+}
+
+fn output_args(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
+    keyed(ruby, rb_self.0.args.iter())
+}
+
+fn output_flags(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
+    keyed(ruby, rb_self.0.flags.iter())
+}
+
+fn output_clauses(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
+    let hash = ruby.hash_new();
+    for (name, instances) in &rb_self.0.clauses {
+        let array = ruby.ary_new();
+        for instance in instances {
+            array.push(keyed(ruby, instance.iter())?)?;
+        }
+        array.freeze();
+        hash.aset(ruby.str_new(name), array)?;
+    }
+    hash.freeze();
+    Ok(hash.as_value())
+}
+
+fn output_clause_flags(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
+    let hash = ruby.hash_new();
+    for (name, instances) in &rb_self.0.clause_flags {
+        let array = ruby.ary_new();
+        for instance in instances {
+            array.push(keyed(ruby, instance.iter())?)?;
+        }
+        array.freeze();
+        hash.aset(ruby.str_new(name), array)?;
+    }
+    hash.freeze();
+    Ok(hash.as_value())
+}
+
+fn output_tokens(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
+    rb_self.0.tokens.to_ruby(ruby)
+}
+
+fn output_flag_origins(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
+    keyed(ruby, rb_self.0.flag_origins.iter())
+}
+
+fn output_arg_origins(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
+    keyed(ruby, rb_self.0.arg_origins.iter())
+}
+
+fn output_overridden_flags(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
+    map(ruby, rb_self.0.overridden_flags.iter())
+}
+
+fn output_available_flags(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
+    map(ruby, rb_self.0.available_flags.iter())
+}
+
+fn output_flag_awaiting_value(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
+    rb_self.0.flag_awaiting_value.to_ruby(ruby)
+}
+
+fn output_warnings(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
+    rb_self.0.warnings.to_ruby(ruby)
+}
+
+fn output_next_arg(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
+    rb_self.0.next_arg.to_ruby(ruby)
+}
+
+const fn output_double_dash_seen(rb_self: &ROutput) -> bool {
+    rb_self.0.double_dash_seen
+}
+
+fn output_external(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
+    rb_self.0.external.to_ruby(ruby)
+}
+
+/// `ParseOutput::errors`, each as a failure Ruby raises or holds.
+fn output_errors(ruby: &Ruby, output: Value) -> Result<RArray, Error> {
+    let output = <&ROutput>::try_convert(output)?;
+    let array = ruby.ary_new();
+    for error in &output.0.errors {
+        array.push(classify(error).to_ruby(ruby)?)?;
+    }
+    Ok(array)
+}
+
+/// `ParseOutput::is_mounted_flag`, by the flag's `Arc` (`src/parse.rs:469-473`).
+fn output_is_mounted_flag(ruby: &Ruby, output: Value, flag: Value) -> Result<bool, Error> {
+    let output = <&ROutput>::try_convert(output)?;
+    let flag = <&RFlag>::try_convert(flag)?;
+    on(ruby, move || output.0.is_mounted_flag(&flag.0))
+}
+
+/// `ParseOutput::completion_flags` (`src/parse.rs:503-523`).
+fn output_completion_flags(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
+    let flags = on(ruby, move || rb_self.0.completion_flags())?;
+    map(ruby, flags.iter())
+}
+
+/// `ParseOutput::as_env` (`src/parse.rs:5663-5703`).
+fn output_as_env(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
+    let env = on(ruby, move || rb_self.0.as_env())?;
+    map(ruby, env.iter())
+}
+
+/// `impl Debug for ParseOutput` (`src/parse.rs:5762-5817`).
+fn output_debug(ruby: &Ruby, rb_self: &ROutput) -> Result<String, Error> {
+    on(ruby, move || format!("{:?}", rb_self.0))
+}
+
+/// `TokenBinding`'s readers and derived `Debug` (`src/parse.rs:375-388`).
+const fn token_index(rb_self: &RToken) -> usize {
+    rb_self.0.index
+}
+
+fn token_word(ruby: &Ruby, rb_self: &RToken) -> Result<Value, Error> {
+    rb_self.0.word.to_ruby(ruby)
+}
+
+const fn token_synthesized(rb_self: &RToken) -> bool {
+    rb_self.0.synthesized
+}
+
+fn token_roles(ruby: &Ruby, rb_self: &RToken) -> Result<Value, Error> {
+    list(ruby, rb_self.0.roles.iter())
+}
+
+fn token_debug(ruby: &Ruby, rb_self: &RToken) -> Result<String, Error> {
+    on(ruby, move || format!("{:?}", rb_self.0))
+}
+
+/// What a parse does: `Parser::parse`, `explain`, or `explain_refused`
+/// (`src/parse.rs:781-845`), or the free `parse_partial` and
+/// `parse_partial_for_completion` (`:1259-1283`).
+#[derive(Clone, Copy)]
+enum Mode {
+    Parse,
+    Explain,
+    ExplainRefused,
+    Partial,
+    PartialForCompletion,
+}
+
+/// What a parse ended with: its output, the `miette::Error` it raised, or
+/// the tokens `explain_refused` gives back.
+enum Outcome {
+    Output(Box<ParseOutput>),
+    Refused(Vec<TokenBinding>),
+}
+
+/// The parser's options, as Ruby's `Parser` keeps them.
+struct Options {
+    env: Option<HashMap<String, String>>,
+    mount_outputs: Option<HashMap<String, String>>,
+    run_commands: bool,
+}
+
+/// Runs a parse of `input` by `spec` in `mode`.
+fn run(spec: &Spec, options: Options, input: &[String], mode: Mode) -> Result<Outcome, Failure> {
+    let mut parser = usage::Parser::new(spec);
+    if let Some(env) = options.env {
+        parser = parser.with_env(env);
+    }
+    if let Some(outputs) = options.mount_outputs {
+        parser = parser.with_mount_outputs(outputs);
+    }
+    if !options.run_commands {
+        parser = parser.without_running_commands();
+    }
+    let miette = |error: usage::miette::Error| classify_miette(&error);
+    match mode {
+        Mode::Parse => parser
+            .parse(input)
+            .map(|output| Outcome::Output(Box::new(output)))
+            .map_err(miette),
+        Mode::Explain => parser
+            .explain(input)
+            .map(|output| Outcome::Output(Box::new(output)))
+            .map_err(miette),
+        Mode::ExplainRefused => Ok(parser
+            .explain_refused(input)
+            .map_or_else(Outcome::Refused, |output| Outcome::Output(Box::new(output)))),
+        Mode::Partial => usage::parse::parse_partial(spec, input)
+            .map(|output| Outcome::Output(Box::new(output)))
+            .map_err(miette),
+        Mode::PartialForCompletion => usage::parse::parse_partial_for_completion(spec, input)
+            .map(|output| Outcome::Output(Box::new(output)))
+            .map_err(miette),
+    }
+}
+
+/// `Native.parse(spec, env, mount_outputs, run_commands, input, mode)`:
+/// `[:ok, output]`, `[:refused, tokens]`, or the failure of the
+/// `miette::Error` the parse raised.
+fn parse(
+    ruby: &Ruby,
+    spec: Value,
+    env: Option<HashMap<String, String>>,
+    mount_outputs: Option<HashMap<String, String>>,
+    run_commands: bool,
+    input: Vec<String>,
+    mode: Symbol,
+) -> Result<RArray, Error> {
+    let spec = <&RSpec>::try_convert(spec)?;
+    let mode = match mode.name()?.as_ref() {
+        "parse" => Mode::Parse,
+        "explain" => Mode::Explain,
+        "explain_refused" => Mode::ExplainRefused,
+        "parse_partial" => Mode::Partial,
+        _ => Mode::PartialForCompletion,
+    };
+    let options = Options {
+        env,
+        mount_outputs,
+        run_commands,
+    };
+    let outcome = gvl::released(ruby, move || run(&spec.0, options, &input, mode))?;
+    match outcome {
+        Ok(Outcome::Refused(tokens)) => Ok(ruby.ary_new_from_values(&[
+            ruby.to_symbol("refused").as_value(),
+            list(ruby, tokens.iter())?,
+        ])),
+        other => settle(ruby, other, |ruby, outcome| match outcome {
+            Outcome::Output(output) => Ok(frozen(ruby, ROutput(*output))),
+            Outcome::Refused(tokens) => list(ruby, tokens.iter()),
+        }),
+    }
+}
+
+/// `multicall_basename` and `multicall_applet` (`src/parse.rs:1284-1317`).
+fn multicall_basename(ruby: &Ruby, argv0: RString) -> Result<String, Error> {
+    let argv0 = argv0.to_string()?;
+    on(ruby, move || {
+        usage::parse::multicall_basename(&argv0).to_owned()
+    })
+}
+
+fn multicall_applet(
+    ruby: &Ruby,
+    argv0: RString,
+    name: RString,
+    bin: Option<RString>,
+) -> Result<Option<String>, Error> {
+    let (argv0, name) = (argv0.to_string()?, name.to_string()?);
+    let bin = bin.map(RString::to_string).transpose()?;
+    on(ruby, move || {
+        usage::parse::multicall_applet(&argv0, &name, bin.as_deref()).map(str::to_owned)
+    })
+}
+
+/// `available_flags(chain)` (`src/parse.rs:217-264`).
+fn available_flags(ruby: &Ruby, chain: RArray) -> Result<Value, Error> {
+    let chain = chain
+        .into_iter()
+        .map(|command| <&RCommand>::try_convert(command).map(|held| &held.0))
+        .collect::<Result<Vec<_>, _>>()?;
+    let flags = on(ruby, move || usage::available_flags(&chain))?;
+    flags.to_ruby(ruby)
+}
+
+/// The `ParseValue` a Ruby variant's parts stand for: `[variant, value]`.
+fn parse_value(variant: &str, value: Value) -> Result<Option<ParseValue>, Error> {
+    Ok(Some(match variant {
+        "Bool" => ParseValue::Bool(bool::try_convert(value)?),
+        "String" => ParseValue::String(String::try_convert(value)?),
+        "MultiBool" => ParseValue::MultiBool(Vec::<bool>::try_convert(value)?),
+        "MultiString" => ParseValue::MultiString(Vec::<String>::try_convert(value)?),
+        _ => return Ok(None),
+    }))
+}
+
+/// `ParseValue`'s `Display` and derived `Debug` (`src/parse.rs:524-531`,
+/// `:5705-5714`).
+fn parse_value_text(
+    ruby: &Ruby,
+    variant: RString,
+    value: Value,
+    debug: bool,
+) -> Result<Value, Error> {
+    let variant = variant.to_string()?;
+    let Some(value) = parse_value(&variant, value)? else {
+        return Ok(ruby.qnil().as_value());
+    };
+    let text = on(ruby, move || {
+        if debug {
+            format!("{value:?}")
+        } else {
+            value.to_string()
+        }
+    })?;
+    Ok(ruby.str_new(&text).as_value())
+}
+
+/// `ValueOrigin`'s derived `Debug` (`src/parse.rs:276-309`), from a
+/// variant's parts.
+fn value_origin_debug(ruby: &Ruby, parts: RArray) -> Result<Value, Error> {
+    let variant: String = parts.entry(0)?;
+    let origin = match variant.as_str() {
+        "DefaultMissing" => ValueOrigin::DefaultMissing,
+        "Default" => ValueOrigin::Default,
+        "Env" => ValueOrigin::Env(parts.entry(1)?),
+        "DefaultIf" => ValueOrigin::DefaultIf {
+            selector: parts.entry(1)?,
+            when: parts.entry(2)?,
+        },
+        _ => return Ok(ruby.qnil().as_value()),
+    };
+    let text = on(ruby, move || format!("{origin:?}"))?;
+    Ok(ruby.str_new(&text).as_value())
+}
+
+/// `TokenRole`'s derived `Debug` (`src/parse.rs:310-374`), from a
+/// variant's parts, the flags and arguments being those Ruby holds.
+fn token_role_debug(ruby: &Ruby, parts: RArray) -> Result<Value, Error> {
+    let variant: String = parts.entry(0)?;
+    let flag = |at: isize| -> Result<Arc<SpecFlag>, Error> {
+        Ok(Arc::clone(&<&RFlag>::try_convert(parts.entry(at)?)?.0))
+    };
+    let arg = |at: isize| -> Result<Arc<SpecArg>, Error> {
+        Ok(Arc::clone(&<&RArg>::try_convert(parts.entry(at)?)?.0))
+    };
+    let role = match variant.as_str() {
+        "Program" => TokenRole::Program,
+        "Command" => TokenRole::Command {
+            name: parts.entry(1)?,
+        },
+        "Flag" => TokenRole::Flag {
+            flag: flag(1)?,
+            spelling: parts.entry(2)?,
+            negated: parts.entry(3)?,
+        },
+        "Value" => TokenRole::Value {
+            flag: flag(1)?,
+            values: parts.entry(2)?,
+            attached: parts.entry(3)?,
+        },
+        "Arg" => TokenRole::Arg {
+            arg: arg(1)?,
+            values: parts.entry(2)?,
+        },
+        "Separator" => TokenRole::Separator,
+        "Builtin" => TokenRole::Builtin {
+            spelling: parts.entry(1)?,
+        },
+        "ValueTerminator" => TokenRole::ValueTerminator {
+            ends: parts.entry(1)?,
+        },
+        "Restart" => TokenRole::Restart,
+        "UnknownFlag" => TokenRole::UnknownFlag {
+            bound_as: match parts.entry::<Option<Value>>(1)? {
+                Some(value) => Some(Arc::clone(&<&RArg>::try_convert(value)?.0)),
+                None => None,
+            },
+        },
+        "Refused" => TokenRole::Refused {
+            reason: parts.entry(1)?,
+        },
+        "External" => TokenRole::External,
+        "Unread" => TokenRole::Unread,
+        "Sigil" => TokenRole::Sigil {
+            arg: arg(1)?,
+            sigil: parts.entry(2)?,
+            values: parts.entry(3)?,
+        },
+        "ClauseSeparator" => TokenRole::ClauseSeparator {
+            name: parts.entry(1)?,
+        },
+        _ => return Ok(ruby.qnil().as_value()),
+    };
+    let text = on(ruby, move || format!("{role:?}"))?;
+    Ok(ruby.str_new(&text).as_value())
+}
+
+/// The `Warning` a Ruby `Warning`'s members stand for.
+fn warning(members: RArray) -> Result<Warning, Error> {
+    let kind = match members.entry::<String>(0)?.as_str() {
+        "DeprecatedFlag" => WarningKind::DeprecatedFlag,
+        "DeprecatedCommand" => WarningKind::DeprecatedCommand,
+        "DeprecatedEnv" => WarningKind::DeprecatedEnv,
+        _ => WarningKind::Other,
+    };
+    Ok(Warning {
+        kind,
+        name: members.entry(1)?,
+        message: members.entry(2)?,
+        warn_at: members.entry(3)?,
+        remove_at: members.entry(4)?,
+        replacement: members.entry(5)?,
+    })
+}
+
+/// `Warning::render` and the derived `Debug` (`src/warn.rs:13-110`), and
+/// `warn::render` (`:175-177`), from Ruby warnings' members.
+fn warning_text(ruby: &Ruby, members: RArray, debug: bool) -> Result<String, Error> {
+    let warning = warning(members)?;
+    on(ruby, move || {
+        if debug {
+            format!("{warning:?}")
+        } else {
+            warning.render()
+        }
+    })
+}
+
+fn warnings_render(ruby: &Ruby, warnings: RArray) -> Result<String, Error> {
+    let warnings = warnings
+        .into_iter()
+        .map(|members| warning(RArray::try_convert(members)?))
+        .collect::<Result<Vec<_>, _>>()?;
+    on(ruby, move || usage::warn::render(&warnings))
+}
+
+/// `Warning::flag`, `command`, and `env` (`src/warn.rs:46-93`).
+fn warning_new(
+    ruby: &Ruby,
+    kind: Symbol,
+    name: RString,
+    message: Option<String>,
+    warn_at: Option<String>,
+    remove_at: Option<String>,
+) -> Result<Value, Error> {
+    let name = name.to_string()?;
+    let kind = kind.name()?.into_owned();
+    // `env` takes the name and the replacement, which Ruby passes as the
+    // message.
+    let warning = on(ruby, move || match kind.as_str() {
+        "flag" => Warning::flag(name, message, warn_at, remove_at),
+        "command" => Warning::command(name, message, warn_at, remove_at),
+        _ => Warning::env(name, message),
+    })?;
+    warning.to_ruby(ruby)
+}
+
+/// `warn::version_reaches`, `compare`, and `retain_reached`'s test
+/// (`src/warn.rs:112-172`).
+fn version_reaches(
+    ruby: &Ruby,
+    current: Option<String>,
+    warn_at: Option<String>,
+) -> Result<bool, Error> {
+    on(ruby, move || {
+        usage::warn::version_reaches(current.as_deref(), warn_at.as_deref())
+    })
+}
+
+fn version_compare(ruby: &Ruby, a: RString, b: RString) -> Result<Option<i8>, Error> {
+    let (a, b) = (a.to_string()?, b.to_string()?);
+    on(ruby, move || {
+        usage::warn::compare(&a, &b).map(|order| order as i8)
+    })
+}
+
+/// `WarningKind`'s `Default`.
+fn warning_kind_default(ruby: &Ruby) -> Result<Value, Error> {
+    WarningKind::default().to_ruby(ruby)
+}
+
+fn readers(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
+    let parse = usage.define_module("Parse")?;
+    let output = parse.define_class("ParseOutput", ruby.class_object())?;
+    output.undef_default_alloc_func();
+    output.define_method("cmd", method!(output_cmd, 0))?;
+    output.define_method("cmds", method!(output_cmds, 0))?;
+    output.define_method("args", method!(output_args, 0))?;
+    output.define_method("clauses", method!(output_clauses, 0))?;
+    output.define_method("clause_flags", method!(output_clause_flags, 0))?;
+    output.define_method("flags", method!(output_flags, 0))?;
+    output.define_method("tokens", method!(output_tokens, 0))?;
+    output.define_method("flag_origins", method!(output_flag_origins, 0))?;
+    output.define_method("arg_origins", method!(output_arg_origins, 0))?;
+    output.define_method("overridden_flags", method!(output_overridden_flags, 0))?;
+    output.define_method("available_flags", method!(output_available_flags, 0))?;
+    output.define_method(
+        "flag_awaiting_value",
+        method!(output_flag_awaiting_value, 0),
+    )?;
+    output.define_method("warnings", method!(output_warnings, 0))?;
+    output.define_method("next_arg", method!(output_next_arg, 0))?;
+    output.define_method("double_dash_seen", method!(output_double_dash_seen, 0))?;
+    output.define_method("external", method!(output_external, 0))?;
+    output.define_method("completion_flags", method!(output_completion_flags, 0))?;
+    output.define_method("as_env", method!(output_as_env, 0))?;
+    output.define_method("debug", method!(output_debug, 0))?;
+
+    let token: RClass = parse.define_class("TokenBinding", ruby.class_object())?;
+    token.undef_default_alloc_func();
+    token.define_method("index", method!(token_index, 0))?;
+    token.define_method("word", method!(token_word, 0))?;
+    token.define_method("synthesized", method!(token_synthesized, 0))?;
+    token.define_method("roles", method!(token_roles, 0))?;
+    token.define_method("debug", method!(token_debug, 0))?;
+    Ok(())
+}
+
+pub fn init(ruby: &Ruby, usage: RModule, native: RModule) -> Result<(), Error> {
+    readers(ruby, usage)?;
+    native.define_singleton_method("parse", function!(parse, 6))?;
+    native.define_singleton_method("output_errors", function!(output_errors, 1))?;
+    native.define_singleton_method(
+        "output_is_mounted_flag",
+        function!(output_is_mounted_flag, 2),
+    )?;
+    native.define_singleton_method("multicall_basename", function!(multicall_basename, 1))?;
+    native.define_singleton_method("multicall_applet", function!(multicall_applet, 3))?;
+    native.define_singleton_method("available_flags", function!(available_flags, 1))?;
+    native.define_singleton_method("parse_value_text", function!(parse_value_text, 3))?;
+    native.define_singleton_method("value_origin_debug", function!(value_origin_debug, 1))?;
+    native.define_singleton_method("token_role_debug", function!(token_role_debug, 1))?;
+    native.define_singleton_method("warning_text", function!(warning_text, 2))?;
+    native.define_singleton_method("warnings_render", function!(warnings_render, 1))?;
+    native.define_singleton_method("warning_new", function!(warning_new, 5))?;
+    native.define_singleton_method("version_reaches", function!(version_reaches, 2))?;
+    native.define_singleton_method("version_compare", function!(version_compare, 2))?;
+    native.define_singleton_method("warning_kind_default", function!(warning_kind_default, 0))?;
+    Ok(())
+}

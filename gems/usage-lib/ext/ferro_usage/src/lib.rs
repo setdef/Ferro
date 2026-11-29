@@ -26,6 +26,7 @@
 mod failure;
 mod gvl;
 mod model;
+mod parse;
 mod spec;
 
 use std::any::Any;
@@ -121,6 +122,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     failure::init(ruby, native)?;
     spec::init(ruby, usage, native)?;
     model::init(ruby, usage, native)?;
+    parse::init(ruby, usage, native)?;
     Ok(())
 }
 

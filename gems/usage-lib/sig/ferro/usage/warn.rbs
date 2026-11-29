@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    class Warning < Data
+      attr_reader kind: WarningKind
+      attr_reader name: String
+      attr_reader message: String?
+      attr_reader warn_at: String?
+      attr_reader remove_at: String?
+      attr_reader replacement: String?
+      def self.new: (WarningKind kind, String name, String? message, String? warn_at, String? remove_at, String? replacement) -> instance
+                  | (kind: WarningKind, name: String, message: String?, warn_at: String?, remove_at: String?, replacement: String?) -> instance
+      def self.flag: (String name, String? message, String? warn_at, String? remove_at) -> Warning
+      def self.command: (String name, String? message, String? warn_at, String? remove_at) -> Warning
+      def self.env: (String name, String? replacement) -> Warning
+      def render: () -> String
+      def debug: () -> String
+      private def native_members: () -> Array[String?]
+    end
+
+    class WarningKind
+      extend Model::FieldlessEnum
+      include Model::Variant
+      DeprecatedFlag: WarningKind
+      DeprecatedCommand: WarningKind
+      DeprecatedEnv: WarningKind
+      Other: WarningKind
+      def self.default: () -> WarningKind
+      def debug: () -> String
+    end
+
+    module Warn
+      Warning: singleton(Usage::Warning)
+      WarningKind: singleton(Usage::WarningKind)
+      def self.version_reaches: (String? current, String? warn_at) -> bool
+      def self.compare: (String a, String b) -> Integer?
+      def self.retain_reached: (Array[Warning] warnings, String? version) -> Array[Warning]
+      def self.render: (Array[Warning] warnings) -> String
+    end
+  end
+end

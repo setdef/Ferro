@@ -277,6 +277,18 @@ pub fn classify(error: &UsageErr) -> Failure {
     failure_of(&path, error, fields)
 }
 
+/// `miette::Error` (`src/miette.rs:121-170`), whose one field is the
+/// `UsageErr` or `MietteError` it boxes, or `nil` for another error type.
+/// Its `Debug` text renders a `UsageErr`'s diagnostic (`:145-164`).
+pub fn classify_miette(error: &miette::Error) -> Failure {
+    let inner = error
+        .downcast_ref::<UsageErr>()
+        .map(classify)
+        .or_else(|| error.downcast_ref::<MietteError>().map(miette_error))
+        .map_or(Field::Nil, |failure| Field::Error(Box::new(failure)));
+    failure_of("Miette::Error", error, vec![inner])
+}
+
 /// A field Ruby gave, read back.
 fn field_from(value: Value) -> Result<Field, Error> {
     if value.is_nil() {
@@ -535,7 +547,7 @@ pub fn init(_ruby: &Ruby, native: RModule) -> Result<(), Error> {
 
 #[cfg(test)]
 mod tests {
-    use super::{classify, rebuild, Field};
+    use super::{classify, classify_miette, rebuild, Field};
     use usage::error::UsageErr;
 
     // SPDX-SnippetBegin
@@ -608,6 +620,23 @@ mod tests {
             assert_eq!(rebuilt.to_string(), failure.message);
             assert_eq!(format!("{rebuilt:?}"), failure.debug);
         }
+    }
+
+    #[test]
+    fn a_miette_error_holds_the_usage_error_it_boxes() {
+        let boxed: usage::miette::Error = UsageErr::MissingArg("run".into()).into();
+        let failure = classify_miette(&boxed);
+        assert_eq!(failure.path, "Miette::Error");
+        assert_eq!(failure.message, "Missing required arg: <run>");
+        let Some(Field::Error(inner)) = failure.fields.first() else {
+            panic!("no inner error");
+        };
+        assert_eq!(inner.path, "Error::UsageErr::MissingArg");
+        let message = classify_miette(&usage::miette::Error::msg("plain"));
+        let Some(Field::Error(inner)) = message.fields.first() else {
+            panic!("no inner error");
+        };
+        assert_eq!(inner.path, "Miette::MietteError");
     }
 
     #[test]
