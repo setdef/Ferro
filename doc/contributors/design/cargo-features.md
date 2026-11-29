@@ -19,8 +19,9 @@ The sorting is built: every gem's `Cargo.toml` follows it. Choosing at
 install is built for ferro-rfd, which offers rfd's GTK backends
 ([plan 021](../plan/021.md), decision 3), and for ferro-time, which
 offers time's `large-dates` ([plan 022](../plan/022.md)), and for
-ferro-notify-rust, which offers notify-rust's `preview-macos-un`
-([plan 028](../plan/028.md)); the repository's tasks serve any gem that
+ferro-notify-rust, which offers notify-rust's `preview-macos-un`, `d`,
+and `d_vendored` ([plan 028](../plan/028.md)) and `debug_namespace`
+([plan 031](../plan/031.md)); the repository's tasks serve any gem that
 offers a feature. Every other gem
 builds its crate's defaults plus its built-in features.
 
@@ -31,7 +32,7 @@ Every feature is one of three kinds.
 | Kind | Rule | Today |
 |---|---|---|
 | **built in** | adds something Ruby code reaches, or the gem's native layer uses, and excludes nothing | every feature not listed below |
-| **dropped** | reaches only Rust: another crate's traits, a Rust runtime or logger, a target Ruby lacks, a crate's own test harness | time's `rand`, `rand08`, `rand09`, `rand010`, `quickcheck`, `wasm-bindgen`; notify-rust's `tokio`, `z-with-tokio`, `env_logger`, `debug_namespace`; url's `debugger_visualizer`; url's, global-hotkey's, and time's `serde`, global-hotkey's `tracing`, time's `serde-human-readable` and `serde-well-known`, and usage-lib's `miette` and `clap` |
+| **dropped** | reaches only Rust: another crate's traits, a Rust runtime or logger, a target Ruby lacks, a crate's own test harness | time's `rand`, `rand08`, `rand09`, `rand010`, `quickcheck`, `wasm-bindgen`; notify-rust's `tokio`, `z-with-tokio`, `env_logger`; url's `debugger_visualizer`; url's, global-hotkey's, and time's `serde`, global-hotkey's `tracing`, time's `serde-human-readable` and `serde-well-known`, and usage-lib's `miette` and `clap` |
 | **offered** | changes or replaces behavior a Ruby caller can observe, excludes another feature, or needs a library or environment not every machine has; the default for every feature that is not built in or dropped | below |
 
 A dropped feature is translated away, like a lifetime: no flag reaches it.
@@ -44,8 +45,7 @@ time's `rand08`, `rand09`, `rand010`, and `quickcheck` implement other
 crates' traits; notify-rust's `tokio` and `z-with-tokio` need a tokio
 runtime around every call, which Ruby code never runs inside; its
 `env_logger` is an optional dependency that `src/` never names
-(notify-rust 4.19.0 `Cargo.toml:119-121`); its `debug_namespace` renames
-the bus for the crate's own tests (`src/xdg/mod.rs:41-48`); time's
+(notify-rust 4.19.0 `Cargo.toml:119-121`); time's
 `wasm-bindgen` compiles only for WebAssembly; url's `debugger_visualizer`
 cannot build from the published crate ([plan 005](../plan/005.md),
 decision 2).
@@ -61,7 +61,10 @@ time's
 replaces the macOS backend and its API (notify-rust 4.19.0
 `src/lib.rs:183-204`), and works only inside a signed app bundle that
 Launch Services started; its tests build one around the test's Ruby
-([plan 028](../plan/028.md), "The signed bundle").
+([plan 028](../plan/028.md), "The signed bundle"). Its `debug_namespace`
+addresses `de.hoodie.Notifications` on the session bus in place of
+`org.freedesktop.Notifications`, so only a server that owns that name
+answers (`src/xdg/mod.rs:41-48`, [plan 031](../plan/031.md), decision 3).
 
 Some features need what not every machine has. rfd's `gtk3` and `gtk4`
 need GTK's headers; `common-controls-v6` makes the extension fail to load in a
@@ -90,6 +93,7 @@ features wanted; rfd's `wayland` is the first such case.
 | ferro-usage-lib | `--features=unstable_choices_env` | reads choices from an environment variable, and defines `SpecChoices#env=`, `#set_env`, and `SpecArgBuilder#choices_env` | coexists, and changes behavior |
 | ferro-notify-rust | `--features=d` | dbus-rs beside zbus on Linux, used while `DBUSRS` is set; needs libdbus-1's headers ([plan 028](../plan/028.md), decision 4) | coexists |
 | ferro-notify-rust | `--features=d_vendored` | the same, with libdbus compiled from libdbus-sys's source | coexists |
+| ferro-notify-rust | `--features=debug_namespace` | on Linux, every call addresses `de.hoodie.Notifications` in place of `org.freedesktop.Notifications` | coexists, and changes behavior |
 
 A feature is offered unless offering it is impossible. The crate is the
 only answer key ([CONTRIBUTING.md](../../CONTRIBUTING.md), "The Tao of

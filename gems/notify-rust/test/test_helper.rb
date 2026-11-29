@@ -171,11 +171,26 @@ module NotifySuite
 
       private def wait_for_dunst
         50.times do
-          return if Ferro::NotifyRust.get_server_information.name == "dunst"
-        rescue Ferro::NotifyRust::Error
+          return if dunst_answers?
+
           sleep 0.1
         end
         raise "dunst did not start: #{File.read(File.join(@dir, 'dunst.log'))}"
+      end
+
+      # Whether dunst answers on the bus. notify-rust asks it, except in a
+      # build with debug_namespace, which asks another name
+      # (src/xdg/mod.rs:41-48); dbus-send asks dunst's then.
+      private def dunst_answers?
+        if Ferro::NotifyRust::FEATURES.include?("debug_namespace")
+          run("dbus-send", "--session", "--print-reply", "--dest=org.freedesktop.Notifications",
+            "/org/freedesktop/Notifications", "org.freedesktop.Notifications.GetServerInformation")
+            .include?('string "dunst"')
+        else
+          Ferro::NotifyRust.get_server_information.name == "dunst"
+        end
+      rescue Ferro::NotifyRust::Error, RuntimeError
+        false
       end
 
       private def stop
@@ -287,10 +302,16 @@ module NotifySuite
     end
   end
 
-  # Skips unless the Linux notification server runs.
+  # Skips unless the Linux notification server runs and notify-rust
+  # addresses it: a build with debug_namespace addresses
+  # de.hoodie.Notifications, which dunst does not own (src/xdg/mod.rs:41-48),
+  # and test_debug_namespace.rb tests that build.
   private def require_server
     missing = Server.start
     skip "the notification server #{missing}" if missing
+    return unless Ferro::NotifyRust::FEATURES.include?("debug_namespace")
+
+    skip "this build has debug_namespace, so notify-rust addresses de.hoodie.Notifications, which dunst does not own"
   end
 end
 
