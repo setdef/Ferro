@@ -458,10 +458,12 @@ Rust +Debug+ answers +debug+ with that text, formatted by Rust, while
   notify-rust deprecates there. Notification.at_bus, which notify-rust
   hides, is not bound, nor are Image's conversions from the image
   crate's types (use Image.open).
-* notify-rust's features are chosen at install: +preview-macos-un+ is
-  offered there, notify-rust's default +z+ and the image and chrono
-  features are always built, and the tokio features, which need a Rust
-  runtime Ruby code never runs in, are not. With +d+ or +d_vendored+,
+* notify-rust's features are chosen at install: +preview-macos-un+,
+  +d+, and +d_vendored+ are offered there, notify-rust's default +z+ and
+  the image and chrono features are always built, and three are not:
+  +tokio+ and +z-with-tokio+ only choose the runtime zbus runs on inside
+  the process, and +debug_namespace+ only changes a bus name notify-rust
+  hides from its API. With +d+ or +d_vendored+,
   notify-rust's Linux handle cannot cross threads, so each lives on a
   thread of its own, which every call on it reaches.
 * With +preview-macos-un+, mac-usernotifications's +NotificationSettings+,

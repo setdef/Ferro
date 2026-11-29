@@ -13,9 +13,10 @@ crate-type = ["cdylib"]
 
 [dependencies]
 # notify-rust's default (z: zbus, with async), images, and chrono, which
-# are built in. preview-macos-un is offered at install, below (plan 028,
-# decision 3). tokio, z-with-tokio, debug_namespace, and env_logger are
-# dropped (plan 023, decision 6), as
+# are built in. preview-macos-un, d, and d_vendored are offered at
+# install, below (plan 028, decision 3). tokio, z-with-tokio,
+# debug_namespace, and env_logger are dropped (plan 023, decision 6, and
+# plan 031), as
 # doc/contributors/design/cargo-features.md sorts them.
 notify-rust = { version = "=4.19.0", features = ["images", "chrono"] }
 magnus = { version = "0.9.3", features = ["bytes", "rb-sys"] }

@@ -41,11 +41,17 @@ gives what a Rust program depending on the crate gets.
 
 The reasons fall into the three kinds. Some features reach only Rust.
 time's `rand08`, `rand09`, `rand010`, and `quickcheck` implement other
-crates' traits; notify-rust's `tokio` and `z-with-tokio` need a tokio
-runtime around every call, which Ruby code never runs inside; its
+crates' traits; notify-rust's `tokio` and `z-with-tokio` only choose
+the runtime zbus runs its connections and its `block_on` on
+(notify-rust 4.19.0 `Cargo.toml:68`, `:74-78`; zbus 6.5.0
+`src/runtime/mod.rs:57-93`, `src/utils.rs:139-184`), which leaves
+notify-rust's API, errors, and messages as they are, while the gem
+drives every future it polls itself ([plan 031](../plan/031.md)); its
 `env_logger` is an optional dependency that `src/` never names
-(notify-rust 4.19.0 `Cargo.toml:119-121`); its `debug_namespace` renames
-the bus for the crate's own tests (`src/xdg/mod.rs:41-48`); time's
+(`Cargo.toml:119-121`); its `debug_namespace` only switches
+`NOTIFICATION_DEFAULT_BUS`, a `#[doc(hidden)]` static, to
+`de.hoodie.Notifications` (`src/xdg/mod.rs:41-48`), which puts it with
+the features below that reach only hidden items; time's
 `wasm-bindgen` compiles only for WebAssembly; url's `debugger_visualizer`
 cannot build from the published crate ([plan 005](../plan/005.md),
 decision 2).
@@ -116,7 +122,8 @@ A feature a plan has not yet offered is unfinished work, listed in that
 plan with the step that finishes it. Offering one is a `Cargo.toml` line,
 an option set in `tasks/ferro_gems.rb`, a test job, and a CHANGELOG
 entry. A feature that only exposes `#[doc(hidden)]` items, such as url's
-`expose_internals`, is not offered, because those items are outside the
+`expose_internals`, or only changes one, such as notify-rust's
+`debug_namespace`, is not offered, because those items are outside the
 crate's public API ([translation.md](translation.md), the hidden-item
 row).
 
