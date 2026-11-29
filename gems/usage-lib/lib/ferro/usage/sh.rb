@@ -26,7 +26,10 @@ module Ferro
     # +__USAGE+ set to usage's version, 7.4.1.
     #
     # Both methods release Ruby's global VM lock while the script runs, so
-    # other threads run meanwhile.
+    # other threads run meanwhile. Neither can be interrupted: usage waits
+    # for the script as Rust's +Command::output+ does, so Ctrl-C,
+    # <tt>Timeout.timeout</tt>, and <tt>Thread#kill</tt> act when the script
+    # has ended.
     #
     # === Example
     #

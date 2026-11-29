@@ -88,10 +88,18 @@ module Ferro
         #
         # Templates are Tera templates. A template a caller gives through
         # #with_template that passes something other than a String to
-        # usage's +escape_md+ filter, such as <tt>{{ spec.cmd | escape_md }}</tt>,
-        # makes usage panic, which raises Ferro::Usage::Error, as every
-        # caught panic does (usage-lib 7.4.1,
-        # <tt>src/docs/markdown/renderer.rs:319</tt> and <tt>:330</tt>).
+        # usage's +escape_md+, +escape_md_indented+, or +repeat+ filter, such
+        # as <tt>{{ spec.cmd | escape_md }}</tt>, makes usage panic, which
+        # raises Ferro::Usage::Error, as every caught panic does (usage-lib
+        # 7.4.1, <tt>src/docs/markdown/renderer.rs:319</tt> and <tt>:330</tt>,
+        # <tt>src/docs/markdown/tera.rs:21</tt>).
+        #
+        # A spec's own +source_code_link_template+ is a Tera template too,
+        # which usage renders with the pages, so a spec that asks for more
+        # than memory holds, as <tt>repeat(count=1000000000000)</tt> does,
+        # ends the process, as Rust's allocation failure does, and one that
+        # loops for long keeps the global VM lock until it is done. Render
+        # the pages of a spec only from a source you trust.
         #
         # Mirrors usage's +MarkdownRenderer+ (<tt>src/docs/markdown/renderer.rs:114-403</tt>).
         #
@@ -121,8 +129,11 @@ module Ferro
             Native.markdown_debug(self)
           end
 
-          # Starts headings at level +header_level+, 1 by default. Mirrors
-          # <tt>MarkdownRenderer::with_header_level</tt>.
+          # Starts headings at level +header_level+, 1 by default. usage
+          # writes a heading as that many +#+ characters, so a level too
+          # large for the memory there is ends the process when the page is
+          # rendered: Rust aborts where Ruby would raise +NoMemoryError+.
+          # Mirrors <tt>MarkdownRenderer::with_header_level</tt>.
           #
           # [header_level] Integer, not below zero.
           def with_header_level(header_level)
