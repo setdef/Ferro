@@ -179,14 +179,18 @@ class TestSpec < Minitest::Test
   # An included file that is a named pipe blocks usage's read until another
   # process writes it, so the read lasts as long as the test wants without a
   # command of ours. A process writes it, not a Ruby thread, which a read
-  # holding the GVL would keep from ever running.
+  # holding the GVL would keep from ever running. The writer keeps the pipe
+  # open for a second after it writes: on macOS under load, a reader still
+  # waking in open(2) when a writer has already written and closed finds no
+  # writer and blocks for good (seen on CI, and in 2 of 150 runs of this
+  # test beside five others), so the read lasts until the writer closes.
   def test_reading_a_spec_releases_the_gvl_while_a_file_is_read
     skip "named pipes need Unix" unless File.respond_to?(:mkfifo) && !Gem.win_platform?
 
     Dir.mktmpdir do |dir|
       pipe = File.join(dir, "shared.kdl")
       File.mkfifo(pipe)
-      writer = Process.spawn("sh", "-c", %(sleep 1; echo 'flag "--shared"' > "$1"), "sh", pipe)
+      writer = Process.spawn("sh", "-c", %({ echo 'flag "--shared"'; sleep 1; } > "$1"), "sh", pipe)
       ticks = 0
       ticker = Thread.new { loop { ticks += 1; sleep 0.01 } }
       spec = U::Spec.parse_str_with_path(%(bin "ex"\ninclude file="shared.kdl"\n), File.join(dir, "ex.usage.kdl"))
