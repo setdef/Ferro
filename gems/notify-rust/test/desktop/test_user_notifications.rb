@@ -125,6 +125,27 @@ class TestUserNotificationsInABundle < Minitest::Test
     assert_includes debug, %(summary: "#{TITLE} 2")
   end
 
+  # update resends the notification under the handle's identifier
+  # (src/macos/unusernotifications.rs:79-96), which it also records in the
+  # notification the handle holds.
+  def test_update_records_the_identifier_in_the_notification_it_resends
+    outcome = AppBundle.run(<<~RUBY)
+      n = Ferro::NotifyRust
+      blocking = n::Notification.new.summary(#{TITLE.dump}).show
+      asynced = n::Notification.new.summary(#{TITLE.dump}).show
+      before = [blocking.debug, asynced.debug]
+      blocking.update
+      asynced.update_async.value
+      [blocking.id.to_a.first, asynced.id.to_a.first, before, [blocking.debug, asynced.debug]]
+    RUBY
+
+    blocking_id, asynced_id, before, after = outcome
+
+    assert(before.all? { |text| text.include?("id: None") }, before.inspect)
+    assert_includes after[0], %(id: Some(Mac("#{blocking_id}")))
+    assert_includes after[1], %(id: Some(Mac("#{asynced_id}")))
+  end
+
   # A wait or show away from the main thread finishes only while the main
   # thread runs its run loop (mac-usernotifications src/lib.rs:211-225).
   # Here the main thread waits on a Ruby thread instead, so show raises

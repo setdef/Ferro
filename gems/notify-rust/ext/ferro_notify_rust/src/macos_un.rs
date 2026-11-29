@@ -624,15 +624,20 @@ fn check_bundle(ruby: &Ruby) -> Result<(), Error> {
 
 /// The six names of `NotificationSettings`'s fields' values, in order
 /// (mac-usernotifications `src/settings.rs:70-84`).
-fn settings_tag(ruby: &Ruby, settings: mac_usernotifications::NotificationSettings) -> RArray {
-    let names = [
+fn settings_names(settings: mac_usernotifications::NotificationSettings) -> [String; 6] {
+    [
         format!("{:?}", settings.authorization_status),
         format!("{:?}", settings.alert_enabled),
         format!("{:?}", settings.badge_enabled),
         format!("{:?}", settings.sound_enabled),
         format!("{:?}", settings.lock_screen_enabled),
         format!("{:?}", settings.notification_center_enabled),
-    ];
+    ]
+}
+
+/// [`settings_names`] as the Symbols a settings tag holds.
+fn settings_tag(ruby: &Ruby, settings: mac_usernotifications::NotificationSettings) -> RArray {
+    let names = settings_names(settings);
     ruby.ary_from_iter(names.iter().map(|name| ruby.to_symbol(name)))
 }
 
@@ -910,7 +915,7 @@ pub fn define(ruby: &Ruby, notify_rust: RModule, native: RModule) -> Result<(), 
 
 #[cfg(test)]
 mod tests {
-    use super::{mac_os_error_named, swapped_outside_bundle};
+    use super::{mac_os_error_named, settings_names, swapped_outside_bundle};
     use notify_rust::error::MacOsError;
 
     #[test]
@@ -968,6 +973,17 @@ mod tests {
             lock_screen_enabled: NotificationSettingStatus::Disabled,
             notification_center_enabled: NotificationSettingStatus::Unknown,
         };
+        assert_eq!(
+            settings_names(settings),
+            [
+                "Denied",
+                "Enabled",
+                "NotSupported",
+                "Enabled",
+                "Disabled",
+                "Unknown"
+            ]
+        );
         assert_eq!(
             format!("{settings:?}"),
             "NotificationSettings { authorization_status: Denied, alert_enabled: Enabled, \

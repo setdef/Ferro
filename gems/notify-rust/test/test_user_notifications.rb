@@ -63,6 +63,21 @@ class TestUserNotifications < Minitest::Test
     assert_raises(TypeError) { settings.with(badge_enabled: :Enabled).debug }
   end
 
+  # The native layer answers the six names in the order of the crate's
+  # fields (mac-usernotifications src/settings.rs:70-84); each lands in its
+  # own field.
+  def test_a_settings_tag_fills_each_field_in_the_crates_order
+    status = NotifyRust::NotificationSettingStatus
+    settings = NotifyRust::NotificationSettings.__send__(:from_native, %i[Provisional Enabled NotSupported Disabled Unknown Enabled])
+
+    assert_equal NotifyRust::AuthorizationStatus::Provisional, settings.authorization_status
+    assert_equal status::Enabled, settings.alert_enabled
+    assert_equal status::NotSupported, settings.badge_enabled
+    assert_equal status::Disabled, settings.sound_enabled
+    assert_equal status::Unknown, settings.lock_screen_enabled
+    assert_equal status::Enabled, settings.notification_center_enabled
+  end
+
   def test_each_error_has_mac_usernotifications_message_and_debug_text
     {
       NoBundleIdentifier: ["No bundle identifier found. UNUserNotificationCenter requires a valid .app bundle.", "NoBundleIdentifier"],
