@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `dup` and `clone` of a `MessageLevel` answer the value itself, as for rfd's `Copy` type, so a copy stays one of the three constants; `clone(freeze: false)` raises `ArgumentError`.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added

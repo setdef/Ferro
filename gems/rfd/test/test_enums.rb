@@ -36,6 +36,22 @@ class TestEnums < Minitest::Test
     end
   end
 
+  # MessageLevel derives Copy and Clone (src/message_dialog.rs:153), so a
+  # Rust copy is the value itself, and the three constants stay the only
+  # instances (doc/contributors/design/translation.md, the Copy row).
+  # MessageButtons and MessageDialogResult derive no Copy, so they keep
+  # their frozen, equal copies (test_a_tuple_variant_and_its_copies_are_frozen).
+  def test_a_copy_of_a_message_level_is_the_level
+    [Ferro::Rfd::MessageLevel::Info, Ferro::Rfd::MessageLevel::Warning, Ferro::Rfd::MessageLevel::Error].each do |level|
+      assert_same level, level.dup
+      assert_same level, level.clone
+      assert_same level, level.clone(freeze: true)
+      assert_same level, level.clone(freeze: nil)
+      error = assert_raises(ArgumentError) { level.clone(freeze: false) }
+      assert_equal "can't unfreeze Ferro::Rfd::MessageLevel", error.message
+    end
+  end
+
   # Every variant of rfd's enums has the enum's type
   # (src/message_dialog.rs:161-187).
   def test_the_variants_with_data_are_of_their_enum

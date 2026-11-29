@@ -50,6 +50,25 @@ module Ferro
         freeze
       end
 
+      # The value itself. rfd derives +Copy+ and +Clone+ for MessageLevel
+      # (<tt>src/message_dialog.rs:153</tt>), so a Rust copy equals its
+      # original. This value is frozen, so a copy would be the same value, as
+      # Ruby answers for an Integer.
+      def dup
+        self
+      end
+
+      # The value itself, as #dup is. Asking for an unfrozen clone raises
+      # +ArgumentError+, as it does for an Integer, since every MessageLevel
+      # is frozen.
+      #
+      # [freeze] +true+, +false+, or +nil+, as Object#clone takes it.
+      def clone(freeze: true)
+        raise ArgumentError, "can't unfreeze #{self.class}" if freeze == false
+
+        self
+      end
+
       # rfd's derived +Debug+ text for this level, formatted by Rust: the
       # variant's name. +inspect+ stays Ruby's.
       #

@@ -127,7 +127,10 @@ macOS a window number leads to no view, so the method is not defined.
 rfd's unit variants are frozen constants named for the variant:
 `MessageLevel::Warning`, `MessageButtons::YesNo`,
 `MessageDialogResult::Cancel`. `MessageLevel` is a class whose three
-constants are its instances. `MessageButtons` and `MessageDialogResult`
+constants are its instances. rfd derives `Copy` for it
+(`src/message_dialog.rs:153`), so `dup` and `clone` answer the constant
+itself, as the `Copy` row of the translation table has it, and
+`clone(freeze: false)` raises `ArgumentError`; `MessageButtons` and `MessageDialogResult`
 have tuple variants as well, so each is a module, which a private class
 for the unit constants and each tuple variant's class include, and
 `is_a?(MessageButtons)` holds for every variant, as every variant has
