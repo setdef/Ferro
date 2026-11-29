@@ -281,7 +281,7 @@ FERRO_GEMS = [
     name: "ferro-idna",
     crate: "ext/ferro_idna",
     extension: "lib/ferro/idna/ferro_idna",
-    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
     native_namespace: "Ferro::Idna",
     platform_sigs: {},
     platform_probe: %(require "ferro/idna"; print "any"),

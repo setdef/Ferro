@@ -28,6 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Breaking:** The deprecated `Config` and `Idna`, which idna marks `#[deprecated]`.
 
+### Fixed
+
+- On Windows with Ruby 4.1, where RubyInstaller makes Ruby's lengths and indices 64 bits and `long` 32, the extension passes them at their own width, through a patched magnus 0.9.3 the gem ships; it passed them as 32 bits.
+
 ## [0.1.0.pre.1] - 2026-10-27
 
 ### Added
