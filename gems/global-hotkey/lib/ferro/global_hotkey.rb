@@ -103,8 +103,8 @@ module Ferro
     # OS error code (a plain +SystemCallError+ for a code Ruby has no
     # +Errno+ class for); otherwise, and for an error without a code,
     # +IOError+ with Rust's text, as
-    # ferro-rfd and ferro-url do (plan 002, decision 10; plan 005,
-    # decision 11).
+    # ferro-rfd and ferro-url do (doc/contributors/design/gems/rfd.md,
+    # "The errors the gem raises itself"; plan 005, decision 11).
     def self.io_error(code, text) # :nodoc:
       # Ruby takes a nil message here; Steep's core signature does not.
       return SystemCallError.new(nil, code) if code && PLATFORM != :windows # steep:ignore ArgumentTypeMismatch

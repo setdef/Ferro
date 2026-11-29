@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT
 
-//! Runs rfd's work with Ruby's global VM lock released (plan 002,
-//! decision 4).
+//! Runs rfd's work with Ruby's global VM lock released
+//! (`doc/contributors/design/gems/rfd.md`, "The GVL").
 //!
 //! A dialog waits for a person, so holding the GVL through one would stop
 //! every other Ruby thread until the person answers. Two kinds of work run
@@ -293,7 +293,7 @@ fn wait_until_ready<T, E>(
 }
 
 /// Waits for `poll` to be ready with the GVL released, letting Ruby
-/// interrupt the wait (plan 002, decision 3).
+/// interrupt the wait (`doc/contributors/design/gems/rfd.md`, "Futures").
 ///
 /// Returns the ready value, or the payload of a panic in `poll`, or the
 /// exception an interrupt raised; then the caller still holds whatever

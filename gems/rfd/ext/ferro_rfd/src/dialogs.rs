@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 //! rfd's four builders, replayed from the settings a Ruby builder kept
-//! (plan 002, decision 1), and their terminal calls.
+//! (`doc/contributors/design/gems/rfd.md`, "Replay"), and their terminal calls.
 //!
 //! A file dialog's settings arrive as `[filters, directory, file_name,
 //! title, parent, can_create_directories, show_hidden_files,
@@ -110,7 +110,8 @@ pub fn check_filter(ruby: &Ruby, name: String, extensions: Vec<String>) -> Resul
 /// custom labels, title, and description (`message_dialog.rs:44-82`).
 /// It does so on GTK's thread, inside a `GLib` callback, an `extern "C"`
 /// frame, so the panic aborts the process rather than unwinding, and only
-/// a refusal beforehand keeps Ruby alive (plan 021, decision 4).
+/// a refusal beforehand keeps Ruby alive (`doc/contributors/design/gems/rfd.md`,
+/// "Inputs rfd is known to panic on").
 fn text_panic(text: &[u8]) -> Option<String> {
     CString::new(text)
         .err()
@@ -239,7 +240,7 @@ fn finish<T>(
 
 /// Runs `job` with `parent`, for a `debug` text: with the GVL released
 /// only when the parent looks a window up, which may wait for the main
-/// thread (plan 008, decision 5).
+/// thread (`doc/contributors/design/gems/rfd.md`, "`AppKit` windows by number").
 pub fn describe<T: Send>(
     ruby: &Ruby,
     parent: Option<ParentSpec>,
@@ -255,7 +256,7 @@ pub fn describe<T: Send>(
 }
 
 /// `Native.file_dialog_debug`: rfd's `Debug` of the `FileDialog`
-/// (plan 002, decision 2).
+/// (`doc/contributors/design/gems/rfd.md`, "Debug and inspect").
 pub fn file_dialog_debug(ruby: &Ruby, args: FileArgs) -> Result<String, Error> {
     let settings = file_settings(ruby, args)?;
     describe(ruby, settings.parent, move |parent| {
@@ -355,18 +356,19 @@ impl Picked {
     }
 }
 
-/// The `Ferro::Rfd::Error` for a call rfd would panic on here, if any:
-/// the error a caught panic of rfd's raises, `rfd panicked: ...` with
-/// rfd's message, raised before rfd's side effects (plan 002, decision 5;
-/// the error rule in `doc/contributors/design/translation.md`).
+/// The `Ferro::Rfd::Error` for a call rfd would panic on here, if any: the
+/// error a caught panic of rfd's raises, `rfd panicked: ...` with rfd's
+/// message, raised before rfd's side effects
+/// (`doc/contributors/design/gems/rfd.md`, "Threads and event loops"; the error
+/// rule in `doc/contributors/design/translation.md`).
 fn refuse(ruby: &Ruby, refusal: Option<&'static str>) -> Result<(), Error> {
     refusal.map_or(Ok(()), |message| {
         Err(rfd_error(ruby, panic_text(&Panic(message.to_owned()))))
     })
 }
 
-/// Runs a sync dialog with `parent`, with the GVL released (plan 002,
-/// decision 4).
+/// Runs a sync dialog with `parent`, with the GVL released
+/// (`doc/contributors/design/gems/rfd.md`, "The GVL").
 fn show<T: Send>(
     ruby: &Ruby,
     parent: Option<ParentSpec>,
@@ -394,7 +396,8 @@ pub fn file_dialog(ruby: &Ruby, op: Symbol, args: FileArgs) -> Result<Value, Err
 
 /// Starts rfd's future for `op` (rfd `src/file_dialog.rs:314-383`). The
 /// call to rfd happens here, not when the future is first polled, since
-/// on macOS that call opens the dialog (plan 002, decision 3).
+/// on macOS that call opens the dialog (`doc/contributors/design/gems/rfd.md`,
+/// "Futures").
 fn start(op: FileOp, dialog: AsyncFileDialog) -> crate::future::Pending {
     match op {
         FileOp::PickFile => Output::handle(dialog.pick_file()),

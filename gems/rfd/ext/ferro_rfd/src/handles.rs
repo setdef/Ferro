@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT
 
-//! The parent window rfd's `set_parent` reads (plan 002, decision 6;
-//! plan 008).
+//! The parent window rfd's `set_parent` reads
+//! (`doc/contributors/design/gems/rfd.md`, "Parent windows").
 //!
 //! Ruby passes each handle as a tagged Array built from a handle value:
 //! `[:Win32, hwnd, hinstance]`, `[:Xlib, window, visual_id]`,
@@ -19,11 +19,11 @@
 //! formats an X11 window ID as text without reading the display (rfd
 //! `src/backend/xdg_desktop_portal/window_identifier/mod.rs:33-43`), and
 //! an `AppKit` window number is looked up by `AppKit`, on the main thread,
-//! which answers nothing for a number that names no window (plan 008,
-//! decision 3). A Wayland surface and display are addresses rfd reads
+//! which answers nothing for a number that names no window
+//! ("`AppKit` windows by number"). A Wayland surface and display are addresses rfd reads
 //! through only as a pair, in the portal built with `wayland`, where the
 //! gem refuses the pair (`platform::refused_pair`); elsewhere rfd compares
-//! or ignores them (plan 029, decision 3).
+//! or ignores them ("Wayland").
 
 use std::ffi::{c_int, c_ulong, c_void};
 use std::num::{NonZeroIsize, NonZeroU32, NonZeroUsize};
@@ -58,7 +58,8 @@ pub enum WindowSpec {
     /// raw-window-handle's `WaylandWindowHandle` (`src/unix.rs:181-187`).
     Wayland { surface: NonZeroUsize },
     /// An `AppKit` window by its `windowNumber`, which stands in for
-    /// raw-window-handle's `AppKitWindowHandle` (plan 008, decision 1).
+    /// raw-window-handle's `AppKitWindowHandle`
+    /// (`doc/contributors/design/gems/rfd.md`, "`AppKit` windows by number").
     AppKit { window_number: isize },
 }
 
@@ -92,8 +93,9 @@ pub struct ParentSpec {
 
 impl ParentSpec {
     /// Whether building the parent looks a window up, which happens on the
-    /// main thread (plan 008, decision 3). Only macOS looks one up; the
-    /// portal ignores an `AppKit` window (decision 6).
+    /// main thread (`doc/contributors/design/gems/rfd.md`, "`AppKit` windows by
+    /// number"). Only macOS looks one up; the portal ignores an `AppKit`
+    /// window.
     pub const fn needs_main_thread(&self) -> bool {
         cfg!(target_os = "macos") && matches!(self.window, Some(WindowSpec::AppKit { .. }))
     }
@@ -244,8 +246,8 @@ impl DisplaySpec {
 
 impl Parent {
     /// The parent `spec` describes with no lookup: every kind but an
-    /// `AppKit` window, which the portal ignores off macOS (plan 008,
-    /// decision 6).
+    /// `AppKit` window, which the portal ignores off macOS
+    /// (`doc/contributors/design/gems/rfd.md`, "`AppKit` windows by number").
     fn without_lookup(spec: ParentSpec) -> Self {
         Self {
             window: spec.window.and_then(WindowSpec::raw),
@@ -277,7 +279,8 @@ impl Parent {
 /// is it, else through the running app's main thread, as rfd hops there
 /// for a sync dialog (rfd
 /// `src/backend/macos/utils.rs:20-27`); with no running app it is
-/// refused (plan 008, decision 3). The parent lives until `job` returns,
+/// refused (`doc/contributors/design/gems/rfd.md`, "`AppKit` windows by
+/// number"). The parent lives until `job` returns,
 /// and both run before any Ruby value is made. Run it with the GVL
 /// released where it may wait for the main thread.
 pub fn with_parent<T: Send>(
@@ -400,8 +403,8 @@ fn display(ruby: &Ruby, tuple: RArray) -> Result<DisplaySpec, Error> {
 }
 
 /// The parent a `[window, display]` pair describes, refusing a window
-/// kind rfd would panic on here with rfd's own message (plan 002,
-/// decision 6).
+/// kind rfd would panic on here with rfd's own message
+/// (`doc/contributors/design/gems/rfd.md`, "Inputs rfd is known to panic on").
 pub fn parent(ruby: &Ruby, pair: (Option<RArray>, Option<RArray>)) -> Result<ParentSpec, Error> {
     let window = pair.0.map(|tuple| window(ruby, tuple)).transpose()?;
     if let Some(message) = window.as_ref().and_then(platform::refused_handle) {
@@ -450,9 +453,9 @@ fn display_struct_debug(raw: RawDisplayHandle) -> String {
 
 /// `Native.window_handle_debug`: raw-window-handle's `Debug` of the window
 /// handle a tagged Array describes. An `AppKit` window is looked up, as a
-/// dialog's would be, for the content view its `ns_view` holds (plan 008,
-/// decisions 1-3); Ruby asks for that only on macOS, and elsewhere there
-/// is no view to show.
+/// dialog's would be, for the content view its `ns_view` holds
+/// (`doc/contributors/design/gems/rfd.md`, "`AppKit` windows by number"); Ruby
+/// asks for that only on macOS, and elsewhere there is no view to show.
 pub fn window_debug(ruby: &Ruby, tuple: RArray) -> Result<String, Error> {
     let spec = ParentSpec::of_window(window(ruby, tuple)?);
     crate::dialogs::describe(ruby, Some(spec), |parent| {
@@ -565,7 +568,8 @@ mod tests {
 
     /// The test harness runs tests off the main thread, with no app, so
     /// macOS cannot reach the main thread to look the window up; the
-    /// portal ignores an `AppKit` window (plan 008, decisions 3 and 6).
+    /// portal ignores an `AppKit` window (`doc/contributors/design/gems/rfd.md`,
+    /// "`AppKit` windows by number").
     #[test]
     fn an_appkit_window_is_looked_up_only_on_macos() {
         let outcome = with_parent(Some(appkit(7)), |parent| {

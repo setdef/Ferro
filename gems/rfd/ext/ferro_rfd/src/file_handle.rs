@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT
 
-//! rfd's `FileHandle`, rebuilt from its path for each call (plan 002,
-//! decision 10). On native platforms it wraps only a path (rfd
-//! `src/file_handle/native.rs:8-10`), so the Ruby `FileHandle` keeps the
-//! path and these functions run rfd's code on it.
+//! rfd's `FileHandle`, rebuilt from its path for each call
+//! (`doc/contributors/design/gems/rfd.md`, "`FileHandle`"). On native platforms
+//! it wraps only a path (rfd `src/file_handle/native.rs:8-10`), so the Ruby
+//! `FileHandle` keeps the path and these functions run rfd's code on it.
 
 use magnus::{Error, RString, Ruby, Value};
 use rfd::FileHandle;

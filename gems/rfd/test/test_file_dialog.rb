@@ -7,7 +7,8 @@
 
 require "test_helper"
 
-# FileDialog keeps its options and rfd replays them (plan 002, decision 1).
+# FileDialog keeps its options and rfd replays them
+# (doc/contributors/design/gems/rfd.md, "Replay").
 # Each test reads the options back through rfd's own Debug text, so an
 # option that never reached rfd fails it.
 class TestFileDialog < Minitest::Test

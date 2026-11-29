@@ -8,8 +8,8 @@
 require "test_helper"
 
 # rfd's enums: unit variants are frozen constants, tuple variants are
-# classes whose fields are positional (plan 021, decision 2), Default is
-# .default (plan 002, decision 8).
+# classes whose fields are positional, Default is .default
+# (doc/contributors/design/gems/rfd.md, "Enums").
 class TestEnums < Minitest::Test
   include RfdSuite
 

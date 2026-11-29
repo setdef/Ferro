@@ -7,10 +7,10 @@
 
 require "test_helper"
 
-# Future#value waits for rfd's future with the GVL released and an
-# unblocking function (plan 002, decision 3). A FIFO makes a future that
-# finishes only when the test says: rfd's reader thread blocks opening it
-# until a writer comes.
+# Future#value waits for rfd's future with the GVL released and an unblocking
+# function (doc/contributors/design/gems/rfd.md, "Futures"). A FIFO makes a
+# future that finishes only when the test says: rfd's reader thread blocks
+# opening it until a writer comes.
 class TestFuture < Minitest::Test
   include RfdSuite
 

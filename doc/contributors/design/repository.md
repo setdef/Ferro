@@ -145,7 +145,13 @@ with `--locked`. An installed source gem compiles from its packaged files alone,
 so `workspace = true` inheritance and a root lockfile would not ship.
 During development the root Rakefile points every gem at one shared target
 directory through `RB_SYS_CARGO_TARGET_DIR`, which rb-sys's generated
-Makefile honors, so a dependency compiles once. A root check
+Makefile honors, so a dependency compiles once. The compile task leaves
+`RB_SYS_CARGO_MANIFEST_DIR` unset: rb_sys's `rb_sys:env:default` task,
+which every extension task shares, sets it once per rake run to the
+first gem's crate (rb_sys 0.9.130 `extensiontask.rb:106-110`), and each
+Makefile assigns it with `?=` (`mkmf.rb:77`), so the environment would
+win and every gem after the first would build the first gem's crate.
+Each Makefile names its own crate already. A root check
 (`tasks/pin_check.rb`) fails the gate when two gems pin different magnus
 or rb-sys versions, the two crates every gem's native layer is built on
 ([ADR 003](../adr/003.md) says why).

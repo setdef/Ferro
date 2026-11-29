@@ -7,12 +7,13 @@
 
 require "test_helper"
 
-# An AppKitWindowHandle names its window by number, and the gem looks the
-# window up on the main thread when the dialog runs (plan 008, decisions
-# 1-5). Each test runs in a child Ruby that makes, through Fiddle, an
-# NSApplication with the Prohibited activation policy and an NSWindow it
-# never orders front, so nothing appears on screen. Only refusals reach a
-# terminal call, and each refuses before rfd opens anything.
+# An AppKitWindowHandle names its window by number, and the gem looks the window
+# up on the main thread when the dialog runs
+# (doc/contributors/design/gems/rfd.md, "AppKit windows by number"). Each test
+# runs in a child Ruby that makes, through Fiddle, an NSApplication with the
+# Prohibited activation policy and an NSWindow it never orders front, so nothing
+# appears on screen. Only refusals reach a terminal call, and each refuses
+# before rfd opens anything.
 class TestAppkitParent < Minitest::Test
   include RfdSuite
 
@@ -147,7 +148,8 @@ class TestAppkitParent < Minitest::Test
   end
 
   # While debug waits for the main queue, it holds no GVL, so another
-  # Ruby thread runs (plan 008, decision 3). The proof is by order, not
+  # Ruby thread runs (doc/contributors/design/gems/rfd.md, "AppKit windows by
+  # number"). The proof is by order, not
   # by rate: the main queue stays blocked until a second Ruby thread
   # unlocks a mutex, and that thread waits to do so until debug has
   # started. debug can finish only if that thread ran meanwhile; a wait

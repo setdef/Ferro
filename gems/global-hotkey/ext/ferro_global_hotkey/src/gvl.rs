@@ -46,8 +46,8 @@
 //! panics, since a panic cannot unwind out of the `extern "C"` function
 //! Ruby calls.
 //!
-//! The design is ferro-rfd's (`gems/rfd`, plan 002, Follow-up: the GVL is
-//! never held), itself ferro-arboard's
+//! The design is ferro-rfd's (`gems/rfd`; `doc/contributors/design/gems/rfd.md`,
+//! "The GVL"), itself ferro-arboard's
 //! (`doc/contributors/design/gems/arboard.md`, "The GVL and the clipboard's
 //! lock"), whose author, Kerrick Long, licenses this copy as Apache-2.0 OR MIT
 //! with the rest of ferro-global-hotkey. magnus 0.9.3 does not wrap

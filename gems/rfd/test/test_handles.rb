@@ -8,7 +8,8 @@
 require "test_helper"
 
 # set_parent reads a parent's window_handle and display_handle, and only
-# handles rfd never dereferences are bound (plan 002, decision 6).
+# handles rfd never dereferences are bound
+# (doc/contributors/design/gems/rfd.md, "Which kinds are sound").
 class TestHandles < Minitest::Test
   include RfdSuite
 
@@ -20,7 +21,8 @@ class TestHandles < Minitest::Test
   WAYLAND_DISPLAY = Ferro::Rfd::WaylandDisplayHandle.new(display: 0x20)
 
   # Handles from another gem, named for raw-window-handle's structs as
-  # Tokra's are (plan 008, decision 8).
+  # Tokra's are (doc/contributors/design/gems/rfd.md, "The protocol, and handles
+  # from any gem").
   module Elsewhere
     Win32WindowHandle = Data.define(:hwnd, :hinstance)
     XcbWindowHandle = Data.define(:window, :visual_id)
@@ -117,7 +119,7 @@ class TestHandles < Minitest::Test
   # rfd's portal built with wayland reads a Wayland window and display as
   # libwayland objects (src/backend/xdg_desktop_portal/window_identifier/
   # mod.rs:33-38), which no Integer can be checked to be, so that build
-  # refuses the pair (plan 029, decision 3).
+  # refuses the pair (doc/contributors/design/gems/rfd.md, "Wayland").
   def test_the_portal_with_wayland_refuses_a_wayland_window_with_a_wayland_display
     skip "only rfd's portal built with wayland reads Wayland handles; this build: #{FEATURES.inspect}" unless
       READS_WAYLAND
@@ -199,7 +201,8 @@ class TestHandles < Minitest::Test
   end
 
   # The portal ignores an AppKit window, so it is no parent there, and
-  # nothing looks it up (plan 008, decision 6).
+  # nothing looks it up (doc/contributors/design/gems/rfd.md, "AppKit windows by
+  # number").
   def test_an_appkit_window_is_no_parent_on_linux
     skip_unless_platform(:linux)
     debug = Ferro::Rfd::FileDialog.new.set_parent(Parent.new(APPKIT, Ferro::Rfd::AppKitDisplayHandle.new)).debug

@@ -4,7 +4,8 @@
 //! With `common-controls-v6` on Windows, links the manifest rfd asks its
 //! application for (rfd `src/lib.rs:88-98`) into the extension, so its
 //! import of `TaskDialogIndirect` binds to version 6 of `ComCtl32` when
-//! Ruby loads it (plan 029, decision 1). Windows reads a DLL's manifest
+//! Ruby loads it (`doc/contributors/design/gems/rfd.md`,
+//! "`common-controls-v6`"). Windows reads a DLL's manifest
 //! from resource 2 and an executable's from resource 1, and the `.rc`
 //! lists the manifest as both: the extension is a DLL, and Cargo's test
 //! harness, which links the same resources, is an executable.

@@ -22,7 +22,8 @@ module RfdSuite
   # The gem's lib directory, for child processes.
   LIB = File.expand_path("../lib", __dir__)
 
-  # The Cargo features the extension was built with (plan 021, decision 3).
+  # The Cargo features the extension was built with
+  # (doc/contributors/design/gems/rfd.md, "Backends and Cargo features").
   FEATURES = Ferro::Rfd::FEATURES
 
   # Whether rfd's XDG desktop portal backend serves this build: Linux, with
@@ -33,7 +34,7 @@ module RfdSuite
   GTK3 = PLATFORM == :linux && FEATURES.include?("gtk3")
 
   # Whether this build's rfd reads through a Wayland window and display:
-  # the portal built with wayland (plan 029, decision 3).
+  # the portal built with wayland (doc/contributors/design/gems/rfd.md, "Wayland").
   READS_WAYLAND = PORTAL && FEATURES.include?("wayland")
 
   private def skip_unless_platform(platform)

@@ -381,7 +381,7 @@ module Ferro
     # Translates raw-window-handle's +AppKitWindowHandle+
     # (raw-window-handle 0.6.2, <tt>src/appkit.rs:46-110</tt>): the kind
     # is the same, and the field is a number AppKit checks in place of the
-    # pointer (plan 008, decision 1).
+    # pointer, which no Ruby value can keep valid.
     #
     # === Example
     #
@@ -423,7 +423,7 @@ module Ferro
     # The raw-window-handle structs whose values +set_parent+ reads, by
     # name. A handle's kind is the name of its class, or of its nearest
     # named ancestor, without the namespace, so a value from another gem
-    # named for the same struct works too (plan 008, decision 8).
+    # named for the same struct works too.
     HANDLE_KINDS = %w[
       Win32WindowHandle
       XlibWindowHandle

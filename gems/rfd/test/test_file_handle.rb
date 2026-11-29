@@ -7,8 +7,8 @@
 
 require "test_helper"
 
-# FileHandle wraps a path and runs rfd's FileHandle code on it (plan 002,
-# decision 10).
+# FileHandle wraps a path and runs rfd's FileHandle code on it
+# (doc/contributors/design/gems/rfd.md, "FileHandle").
 class TestFileHandle < Minitest::Test
   include RfdSuite
 

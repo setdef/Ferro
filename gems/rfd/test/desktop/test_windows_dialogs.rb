@@ -21,7 +21,8 @@ require "test_helper"
 # :204-222). Built with rfd's common-controls-v6 feature, it is a task
 # dialog, whose buttons carry the custom labels and answer Custom with the
 # label pressed (:70-198); the extension then loads in a stock ruby.exe
-# through the manifest it carries (plan 029, decision 1). Each build runs
+# through the manifest it carries (doc/contributors/design/gems/rfd.md,
+# "common-controls-v6"). Each build runs
 # its own side's tests.
 class TestWindowsDialogs < Minitest::Test
   include RfdSuite

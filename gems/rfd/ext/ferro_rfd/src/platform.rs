@@ -3,8 +3,9 @@
 
 //! What differs by platform: its name, which window handles rfd takes
 //! there, and on macOS, the thread checks rfd would otherwise fail with a
-//! panic (plan 002, decisions 5 and 6) and the lookup of a window by its
-//! number (plan 008, decision 3).
+//! panic and the lookup of a window by its number
+//! (`doc/contributors/design/gems/rfd.md`, "Threads and event loops" and
+//! "`AppKit` windows by number").
 
 use crate::handles::{ParentSpec, WindowSpec};
 
@@ -103,7 +104,7 @@ pub const fn refused_handle(window: &WindowSpec) -> Option<&'static str> {
 /// a Wayland display's `wl_display` to libwayland-client, only as a pair
 /// (rfd `src/backend/xdg_desktop_portal/window_identifier/mod.rs:33-38`,
 /// `wayland.rs:33-41`). Every other backend compares or ignores them
-/// (plan 029, decision 3).
+/// (`doc/contributors/design/gems/rfd.md`, "Wayland").
 pub const READS_WAYLAND: bool = PORTAL && cfg!(feature = "wayland");
 
 /// The gem's refusal of a Wayland window with a Wayland display where rfd
@@ -203,7 +204,8 @@ mod apple {
     }
 
     /// What `debug` raises from another thread when no app runs to reach
-    /// the main thread through (plan 008, decision 5): `ThreadError`, Ruby's
+    /// the main thread through (`doc/contributors/design/gems/rfd.md`,
+    /// "`AppKit` windows by number"): `ThreadError`, Ruby's
     /// class for a wait that could never finish, since nothing would drain
     /// the main queue (the error rule in `doc/contributors/design/translation.md`).
     pub const LOOKUP_OFF_MAIN: &str = "an AppKitWindowHandle is looked up on the main thread, and no NSApplication runs to reach it from this one";

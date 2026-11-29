@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT
 
 //! `Ferro::Rfd::Native::Future`: one of rfd's futures, waited on from Ruby
-//! through `Ferro::Rfd::Future` (plan 002, decision 3).
+//! through `Ferro::Rfd::Future` (`doc/contributors/design/gems/rfd.md`,
+//! "Futures").
 //!
 //! rfd's async methods return `impl Future`. Ruby has no futures to poll,
 //! so this type keeps rfd's future as it is and polls it when Ruby asks
@@ -66,7 +67,7 @@ impl Output {
     /// The tagged Array Ruby's `Future#value` turns into its value:
     /// `[:handle, path]`, `[:handles, paths]`, `[:result, result]`,
     /// `[:bytes, bytes]`, `[:written, nil]`, or, for a failed write,
-    /// `[:raise, exception]` (plan 002, decision 10).
+    /// `[:raise, exception]` (`doc/contributors/design/gems/rfd.md`, "Futures").
     fn to_ruby(&self, ruby: &Ruby) -> Result<RArray, Error> {
         let path = |handle: &FileHandle| path_to_ruby(ruby, handle.path()).as_value();
         Ok(match self {

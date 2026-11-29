@@ -6,7 +6,8 @@
 //! Ruby owns the public API (`lib/ferro/rfd`). The Ruby builders keep the
 //! arguments their setters received, and each terminal method hands them
 //! to a function here, which builds rfd's builder with rfd's own setters
-//! and runs the terminal call (plan 002, decision 1). The functions live
+//! and runs the terminal call (`doc/contributors/design/gems/rfd.md`,
+//! "Replay"). The functions live
 //! on `Ferro::Rfd::Native`, a private module, and `Native::Future` wraps
 //! rfd's futures for the Ruby `Ferro::Rfd::Future`.
 //!
@@ -15,7 +16,7 @@
 //! - A panic never reaches magnus, which would turn it into Ruby's
 //!   uncatchable `fatal` (magnus 0.9.3 `src/error.rs:292-296`). Every call
 //!   into rfd runs under `catch_unwind` and raises `Ferro::Rfd::Error`
-//!   instead (plan 002, decision 11).
+//!   instead (`doc/contributors/design/gems/rfd.md`, "Panics and errors").
 //! - A call that shows a dialog runs with the GVL released (`gvl.rs`).
 
 mod dialogs;

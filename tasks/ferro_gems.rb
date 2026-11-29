@@ -298,9 +298,9 @@ FERRO_GEMS = [
       "macos" => "sig/ferro/rfd/apple.rbs",
     },
     platform_probe: %(require "ferro/rfd"; print Ferro::Rfd.const_get(:PLATFORM)),
-    # rfd's other Linux backends, which exclude its default portal
-    # (plan 021, decision 3), the portal without Wayland, and Windows' task
-    # dialogs (plan 029, decisions 1 and 2).
+    # rfd's other Linux backends, which exclude its default portal, the
+    # portal without Wayland, and Windows' task dialogs
+    # (doc/contributors/design/gems/rfd.md, "Backends and Cargo features").
     option_sets: {
       "gtk3" => %w[--no-default-features --features=gtk3],
       "gtk4" => %w[--no-default-features --features=gtk4],

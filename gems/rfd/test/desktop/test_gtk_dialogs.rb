@@ -7,16 +7,16 @@
 
 require "test_helper"
 
-# Real GTK dialogs, for a build that chose rfd's GTK3 or GTK4 backend at
-# install (plan 021, decision 4). rfd runs GTK on a thread of its own
-# (src/backend/gtk3/utils.rs:17-50, src/backend/gtk4.rs:15-43), which
-# opens the dialog on the X display. While it is open, another Ruby thread
-# finds the child's window with xdotool, focuses it, and presses Escape,
-# again until the dialog closes; that thread runs only if the dialog
-# released the GVL, so a dialog that held it would never close, and the
-# child would be killed. D-Bus points at nothing, so GTK shows its own
-# dialog rather than asking a portal, and GTK draws with Cairo and skips
-# the accessibility bus, which an X server with no session lacks.
+# Real GTK dialogs, for a build that chose rfd's GTK3 or GTK4 backend at install
+# (doc/contributors/design/gems/rfd.md, "The GTK backends"). rfd runs GTK on a
+# thread of its own (src/backend/gtk3/utils.rs:17-50,
+# src/backend/gtk4.rs:15-43), which opens the dialog on the X display. While it
+# is open, another Ruby thread finds the child's window with xdotool, focuses
+# it, and presses Escape, again until the dialog closes; that thread runs only
+# if the dialog released the GVL, so a dialog that held it would never close,
+# and the child would be killed. D-Bus points at nothing, so GTK shows its own
+# dialog rather than asking a portal, and GTK draws with Cairo and skips the
+# accessibility bus, which an X server with no session lacks.
 class TestGtkDialogs < Minitest::Test
   include RfdSuite
 
