@@ -59,7 +59,7 @@ in the RDoc a user reads.
 Keep the native layer thin. Ruby owns the public API, with RDoc and RBS;
 Rust exposes the smallest set of methods that reach the crate, private
 except where a gem documents a native method in Ruby with an RDoc directive
-([ADR 004](../../../doc/contributors/adr/004.md)), each citing the crate
+(ADR 004, `doc/contributors/adr/004.md`), each citing the crate
 function it calls.
 
 ## 4. Test first, against the real crate
