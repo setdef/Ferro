@@ -17,8 +17,7 @@ require "test_helper"
 # time's own tests in <tt>tests/integration/weekday.rs</tt>, ported: each
 # method is the Rust test of the same name, with its cases. Cases that
 # need time's large-dates run only when the extension was built with it
-# (TimeSuite::LARGE_DATES); cases that need a type the gem defers (std's
-# Duration) are left out, as the comments say.
+# (TimeSuite::LARGE_DATES).
 class TestPortWeekday < Minitest::Test
   include TimeSuite
 
