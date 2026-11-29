@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-//! Values whose destructor must run on the thread that made them (plan
-//! 004, decision 3).
+//! Values whose destructor must run on the thread that made them
+//! (`doc/contributors/design/gems/global-hotkey.md`, "Dropping a manager on the
+//! thread that made it").
 //!
 //! Ruby's garbage collector frees an unreachable object on whichever thread
 //! sweeps it (Ruby v4.0.9 `gc.c`, `gc/default/default.c`), and magnus's
@@ -53,7 +54,8 @@ impl<T: Send + 'static> Owned<T> {
 
     /// The value, on any thread. Calls through it reach the platform from
     /// the calling thread, which global-hotkey's own error paths cover
-    /// (plan 004, decision 3).
+    /// (`doc/contributors/design/gems/global-hotkey.md`, "The Windows manager and
+    /// Send").
     pub const fn get(&self) -> Option<&T> {
         self.value.as_ref()
     }

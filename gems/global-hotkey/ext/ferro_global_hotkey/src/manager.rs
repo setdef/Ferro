@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 //! `GlobalHotKeyManager` (global-hotkey 0.10.0 `src/lib.rs:135-163`),
-//! wrapped for the Ruby class of the same name (plan 004, decision 3).
+//! wrapped for the Ruby class of the same name
+//! (`doc/contributors/design/gems/global-hotkey.md`, "The manager").
 
 use global_hotkey::GlobalHotKeyManager;
 use magnus::{Error, RArray, Ruby};
@@ -44,7 +45,8 @@ pub struct Platform(GlobalHotKeyManager);
 unsafe impl Send for Platform {}
 
 /// Whether a manager's calls wait on another thread, and so run with the
-/// GVL released (plan 024, decision 3). On Linux `register`,
+/// GVL released (`doc/contributors/design/gems/global-hotkey.md`, "Manager calls
+/// on Linux"). On Linux `register`,
 /// `unregister`, and their `_all` forms send their work to global-hotkey's
 /// X11 thread and wait for its answer (`x11/mod.rs:42-92`), which comes
 /// after the thread's next look at its queue, every 50 ms (`:296`,

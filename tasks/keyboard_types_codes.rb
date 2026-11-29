@@ -15,7 +15,8 @@ require "open3"
 # <tt>rake codes:global-hotkey</tt> writes
 # <tt>gems/global-hotkey/lib/ferro/global_hotkey/hotkey/code.rb</tt> from
 # the keyboard-types that gem's Cargo.lock pins, and a tooling test checks
-# the committed file is what this writes (plan 004, decision 8).
+# the committed file is what this writes
+# (doc/contributors/design/gems/global-hotkey.md, "Code").
 class KeyboardTypesCodes
   # One variant: its name, its rustdoc lines, and its deprecation note.
   Variant = Data.define(:name, :docs, :deprecated)

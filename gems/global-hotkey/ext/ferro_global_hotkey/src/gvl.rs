@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-//! Waits for hotkey events with Ruby's global VM lock released (plan 004,
-//! decision 6, and Follow-up: the GVL is never held), and runs the Linux
-//! manager's calls the same way (plan 024, decision 3).
+//! Waits for hotkey events with Ruby's global VM lock released, and runs
+//! the Linux manager's calls the same way
+//! (`doc/contributors/design/gems/global-hotkey.md`, "The GVL").
 //!
 //! An event comes when a person presses a key, so holding the GVL through
 //! the wait would stop every other Ruby thread until then. The wait has an

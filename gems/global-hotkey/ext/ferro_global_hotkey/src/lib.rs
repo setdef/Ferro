@@ -18,7 +18,8 @@
 //! - A panic never reaches magnus, which would turn it into Ruby's
 //!   uncatchable `fatal` (magnus 0.9.3 `src/error.rs:292-296`). Every call
 //!   into global-hotkey runs under `catch_unwind` and fails with
-//!   `Ferro::GlobalHotkey::Error` instead (plan 004, decision 14).
+//!   `Ferro::GlobalHotkey::Error` instead
+//!   (`doc/contributors/design/gems/global-hotkey.md`, "Panics").
 //! - A wait for an event runs with the GVL released and can be
 //!   interrupted (`gvl.rs`).
 
@@ -96,7 +97,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
 
     let native = global_hotkey.define_module("Native")?;
     // Ruby never allocates a manager: `manager_new` makes one, so a panic
-    // in global-hotkey's `new` is caught (plan 004, decision 3).
+    // in global-hotkey's `new` is caught (doc/contributors/design/gems/global-hotkey.md,
+    // "Dropping a manager on the thread that made it").
     native
         .define_class("Manager", ruby.class_object())?
         .undef_default_alloc_func();

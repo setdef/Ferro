@@ -13,10 +13,12 @@ crate-type = ["cdylib"]
 
 [dependencies]
 # global-hotkey's features, serde and tracing, are dropped
-# (doc/contributors/design/cargo-features.md; plan 004, decision 2).
+# (doc/contributors/design/cargo-features.md; doc/contributors/design/gems/global-hotkey.md,
+# "What the gem does not bind").
 global-hotkey = "=0.10.0"
 # global-hotkey's own channel crate, for a wait Ruby can interrupt and the
-# handler's channel (plan 004, decisions 5 and 6).
+# handler's channel (doc/contributors/design/gems/global-hotkey.md,
+# "Builds and dependencies").
 crossbeam-channel = "0.5"
 magnus = { version = "0.9.3", features = ["bytes", "rb-sys"] }
 rb-sys = "0.9.130"
@@ -24,14 +26,15 @@ rb-sys = "0.9.130"
 [dev-dependencies]
 # keyboard-types' Modifiers gets its FLAGS table from bitflags' Flags
 # trait, which neither keyboard-types nor global-hotkey re-exports; a Rust
-# test reads the real table through it to check Flag#debug (plan 004,
-# Follow-up: the translation rulings). The version keyboard-types already locks.
+# test reads the real table through it to check Flag#debug
+# (doc/contributors/design/gems/global-hotkey.md, "Debug and inspect"). The
+# version keyboard-types already locks.
 bitflags = "=2.13.2"
 
 [features]
 # Hooks the gem's own tests read inside the native layer, such as how many
-# events wait in the handler's channel (plan 004, Follow-up: the
-# translation rulings). global-hotkey has no such methods, and a gem adds
+# events wait in the handler's channel (doc/contributors/design/gems/global-hotkey.md,
+# "Test hooks"). global-hotkey has no such methods, and a gem adds
 # nothing its crate lacks, so only the repository's development and test
 # builds turn this on (.agents/skills/bind-crate/SKILL.md, Test hooks).
 # The hooks are off unless the installer passes `--enable-test-hooks` to

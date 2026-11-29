@@ -27,8 +27,8 @@ require "test_helper"
 # The window server's match is left out. A key posted with CGEventPost did
 # not fire the hotkey on GitHub's macOS 26 runner, where the process may
 # post, and Apple documents no rule for when a posted key reaches the
-# hotkey table, so no test here can count on it (plan 004, Follow-up:
-# macOS delivery without the window server).
+# hotkey table, so no test here can count on it
+# (doc/contributors/design/gems/global-hotkey.md, "Tests").
 class TestMacosEvents < Minitest::Test
   include HotkeySuite
 

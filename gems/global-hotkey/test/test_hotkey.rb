@@ -90,7 +90,8 @@ class TestHotKey < Minitest::Test
   end
 
   # The literal path checks its fields as the constructor does: a Rust
-  # literal with the wrong types would not compile (plan 004, decision 9).
+  # literal with the wrong types would not compile
+  # (doc/contributors/design/gems/global-hotkey.md, "HotKey").
   def test_the_literal_checks_its_fields
     assert_raises(TypeError) { HotKey.new(mods: "junk", key: Code::KeyA, id: 3) }
     assert_raises(TypeError) { HotKey.new(mods: nil, key: Code::KeyA, id: 3) }

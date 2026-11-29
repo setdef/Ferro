@@ -19,7 +19,8 @@ class TestLinuxManager < Minitest::Test
 
   # A Linux register waits for global-hotkey's X11 thread, which waits for
   # the X server (x11/mod.rs:42-53, :113-186), and runs with the GVL
-  # released (manager.rs, WAITS; plan 024, decision 3). The child stops
+  # released (manager.rs, WAITS; doc/contributors/design/gems/global-hotkey.md,
+  # "Manager calls on Linux"). The child stops
   # the private server, so its register waits for it, and a second thread
   # wakes the server after 0.3 s. With the GVL released that thread runs
   # and the register returns; with it held, nothing wakes the server, and
@@ -54,8 +55,9 @@ class TestLinuxManager < Minitest::Test
   end
 
   # global-hotkey's manager is not Clone, so no Rust caller can copy one,
-  # and a manager stays with the Ractor that made it (plan 004, decision
-  # 13; plan 024, decision 9): sending one, copied or moved, raises, and
+  # and a manager stays with the Ractor that made it
+  # (doc/contributors/design/gems/global-hotkey.md, "Ractors"): sending one,
+  # copied or moved, raises, and
   # the manager still works. Ruby 4.0 refuses with TypeError, since the
   # class has no allocator; Ruby 4.1 with Ractor::Error, since it has no
   # Marshal hook to copy the manager with.
