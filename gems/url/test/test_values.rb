@@ -674,6 +674,46 @@ class TestValues < Minitest::Test
     assert_instance_of Enumerator, U::FormUrlencoded.parse("a").each
   end
 
+  def test_parse_into_owned_enumerates_the_remaining_pairs_and_leaves_the_parse_as_it_was
+    pairs = U::FormUrlencoded.parse("a=1&b=%C3%A9&c=3")
+    pairs.next
+    owned = pairs.into_owned
+
+    assert_instance_of Enumerator, owned
+    assert_equal [%w[b é], %w[c 3]], owned.to_a
+    assert_empty owned.to_a
+    assert_equal %w[b é], pairs.next
+    assert_equal [%w[c 3]], pairs.into_owned.to_a
+    assert_equal %w[c 3], pairs.next
+    assert_empty pairs.into_owned.to_a
+    assert_equal [%w[x 1]], U::FormUrlencoded.parse("x=1").into_owned.to_a
+  end
+
+  def test_parse_into_owned_enumerator_is_lazy_and_its_strings_are_the_callers
+    pairs = U::FormUrlencoded.parse("a=1&b=2")
+    owned = pairs.into_owned
+
+    assert_equal %w[a 1], owned.next
+    assert_equal %w[b 2], owned.next
+    assert_raises(StopIteration) { owned.next }
+    name, = U::FormUrlencoded.parse("a=1").into_owned.first
+
+    assert_equal "a", name
+    refute_predicate name, :frozen?
+    assert_equal %w[a 1], pairs.next
+  end
+
+  def test_host_to_owned_answers_the_host_itself
+    ["example.com", "1.2.3.4", "[::1]"].each do |input|
+      host = U::Host.parse(input)
+
+      assert_same host, host.to_owned
+    end
+    domain = U::Host::Domain.new("a")
+
+    assert_same domain, domain.to_owned
+  end
+
   def test_byte_serialize_is_an_iterator_with_urls_debug_and_size_hint
     chunks = U::FormUrlencoded.byte_serialize("a b")
 

@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Host#to_owned`, which answers the host itself, and `FormUrlencoded::Parse#into_owned`, which answers an Enumerator of the pairs that remain, leaving the `Parse` where it was.
+
 ## [0.2.0] - 2026-11-29
 
 ### Added

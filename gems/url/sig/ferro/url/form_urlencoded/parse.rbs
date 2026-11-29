@@ -15,6 +15,7 @@ module Ferro
         def next: () -> [String, String]?
         def each: () { ([String, String] pair) -> void } -> self
                 | () -> Enumerator[[String, String], self]
+        def into_owned: () -> Enumerator[[String, String], Parse]
 
         private
 

@@ -108,6 +108,19 @@ module Ferro
         Native.host_debug(Arguments.host_parts(self))
       end
 
+      # The host itself. Rust's +to_owned+ turns a host that borrows its
+      # domain from an +Url+ into one that owns it; a Ruby host always
+      # owns what it holds, and is frozen. Mirrors url's
+      # <tt>Host::to_owned</tt> (<tt>src/host.rs:66-75</tt>).
+      #
+      # === Example
+      #
+      #   host = Ferro::Url::Host.parse("example.com")
+      #   host.to_owned.equal?(host) # => true
+      def to_owned
+        self
+      end
+
       # A DNS domain name, as <tt>.</tt> dot-separated labels. Non-ASCII
       # labels are encoded in Punycode per IDNA if this is the host of a
       # special URL, or percent encoded for non-special URLs. Hosts for

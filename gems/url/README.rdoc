@@ -297,6 +297,9 @@ Ruby has no counterpart:
   Rust borrow has; once it ends, the value they gave you raises
   +IOError+. FormUrlencoded::Parse and FormUrlencoded::ByteSerialize are
   iterators with +next+, +each+, and +Enumerable+.
+* A Ruby String is always owned, so Host#to_owned answers the host
+  itself, and FormUrlencoded::Parse#into_owned answers an Enumerator of
+  the pairs that remain.
 * url's +Debug+ text is +debug+; +inspect+ stays Ruby's.
 * An input url would panic on raises instead, with Rust's message:
   +RangeError+ for a slice that ends before it starts, +IOError+ for a

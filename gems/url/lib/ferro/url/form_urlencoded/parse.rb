@@ -30,9 +30,9 @@ module Ferro
       # +find+, and the rest read from where the iterator is. Like Rust's
       # +Copy+ value, +dup+ copies it where it stands, and the copy goes on
       # alone. It reads its own copy of the input, so a later change to the
-      # String or the Url it came from does not reach it. Rust's
-      # +into_owned+ and +ParseIntoOwned+ have no Ruby meaning: the
-      # Strings are already the caller's.
+      # String or the Url it came from does not reach it. #into_owned is
+      # Rust's +into_owned+, which answers +ParseIntoOwned+: an Enumerator
+      # of the same pairs.
       #
       # Mirrors form_urlencoded's +Parse+ (<tt>src/lib.rs:42-115</tt>).
       #
@@ -81,6 +81,28 @@ module Ferro
             yield pair
           end
           self
+        end
+
+        # An Enumerator of the pairs that remain, which Rust's
+        # +into_owned+ answers as +ParseIntoOwned+: pairs of +String+
+        # instead of pairs of +Cow<str>+. A Ruby pair is always two Strings
+        # that the caller owns, so the pairs are the ones #each yields;
+        # the Enumerator is what +ParseIntoOwned+ is, an iterator over them.
+        # Rust's +into_owned+ takes a +Copy+ value, so this Parse keeps its
+        # place: the Enumerator reads a copy of it, as +dup+ does, and like
+        # Rust's iterator it is at the end once it has been read. At the
+        # end, Enumerator#next raises +StopIteration+ where #next answers
+        # +nil+. Mirrors form_urlencoded's <tt>Parse::into_owned</tt> and
+        # +ParseIntoOwned+ (<tt>src/lib.rs:94-115</tt>).
+        #
+        # === Example
+        #
+        #   pairs = Ferro::Url::FormUrlencoded.parse("a=1&b=2")
+        #   pairs.next # => ["a", "1"]
+        #   pairs.into_owned.to_a # => [["b", "2"]]
+        #   pairs.next # => ["b", "2"]
+        def into_owned
+          dup.each
         end
 
         # +dup+ and +clone+ copy the iterator where it stands, as Rust's
