@@ -28,7 +28,9 @@ class FerroExtensionTask < RbSys::ExtensionTask
   end
 
   # The files a rebuild depends on: the gem's crate and its Cargo and
-  # .cargo files, vendored ones included, and nothing of another gem.
+  # .cargo files, vendored ones included, the vendored crates' sources
+  # (the patched magnus is compiled into the extension), and nothing of
+  # another gem.
   # rb_sys's own list globs **/Cargo.{toml,lock} and **/.cargo/**/* from
   # the repository's root, once per gem as Rake loads the Rakefile, which
   # walks the shared target/ and the bundle too; on Windows that took
@@ -45,6 +47,7 @@ class FerroExtensionTask < RbSys::ExtensionTask
     [
       "#{@ferro_gem.dir}/#{@ferro_gem.crate}/**/*.{rs,rb,c,h,toml}",
       "#{@ferro_gem.dir}/**/Cargo.{toml,lock}",
+      "#{@ferro_gem.dir}/vendor/**/*.rs",
       "#{@ferro_gem.dir}/**/.cargo/**/*",
     ]
   end

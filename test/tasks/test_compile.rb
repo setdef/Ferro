@@ -65,4 +65,38 @@ class TestCompile < Minitest::Test
       assert globs.all? { |glob| glob.start_with?("gems/#{name.delete_prefix('ferro-')}/") }, "#{name}: #{globs.inspect}"
     end
   end
+
+  FILES_CHILD = <<~RUBY
+    require "rake"
+    require "json"
+    Rake.application.init("rake", [])
+    Rake.application.load_rakefile
+    print JSON.generate(ObjectSpace.each_object(FerroExtensionTask).to_h { |task|
+      [task.instance_variable_get(:@ferro_gem).dir, FileList[*task.source_patterns].to_a]
+    })
+  RUBY
+
+  # A source file the patterns miss would leave a stale extension: every
+  # tracked file that goes into a gem's compiled extension is among the
+  # files of its task, and no file of another gem is.
+  def test_each_extension_task_depends_on_every_file_that_goes_into_its_extension
+    output, errors, status = Open3.capture3(RbConfig.ruby, "-e", FILES_CHILD, chdir: ROOT)
+    assert status.success?, errors
+    found = JSON.parse(output)
+    listing, = Open3.capture2("git", "ls-files", "gems", chdir: ROOT)
+    tracked = listing.lines.map(&:chomp)
+
+    refute_empty found
+    found.each do |dir, files|
+      compiled = tracked.select do |file|
+        (file.start_with?("#{dir}/ext/") && file.match?(/\.(rs|rb|c|h|toml)\z/)) ||
+          (file.start_with?("#{dir}/vendor/") && file.match?(%r{\.rs\z|/Cargo\.(toml|lock)\z})) ||
+          file.match?(%r{\A#{Regexp.escape(dir)}/Cargo\.(toml|lock)\z})
+      end
+
+      refute_empty compiled, dir
+      assert_empty compiled - files, dir
+      assert(files.all? { |file| file.start_with?("#{dir}/") }, dir)
+    end
+  end
 end
