@@ -4,9 +4,10 @@
 //! idna's deprecated `Config` and `Idna` (idna 1.1.0 `src/deprecated.rs`).
 //!
 //! `Config`'s fields are private, so Ruby holds its four flags and each
-//! function here rebuilds the value through idna's own setters (plan 006,
-//! decision 9). The crate marks both types `#[deprecated]`, and binding
-//! them is the point, so this module allows the lint.
+//! function here rebuilds the value through idna's own setters
+//! (`doc/contributors/design/gems/idna.md`, "The deprecated Config and
+//! Idna"). The crate marks both types `#[deprecated]`, and binding them is
+//! the point, so this module allows the lint.
 #![allow(deprecated)]
 
 use idna::{Config, Idna};
@@ -43,7 +44,8 @@ pub const IDNA_2008: &str = "IDNA 2008 rules are no longer supported";
 
 /// `Config::use_idna_2008_rules(value)` (`src/deprecated.rs:204-214`),
 /// which changes nothing and panics for `true`; `true` is refused first
-/// with `ArgumentError` and idna's message (plan 006, decision 8).
+/// with `ArgumentError` and idna's message
+/// (`doc/contributors/design/gems/idna.md`, "Inputs idna panics on").
 pub fn config_use_idna_2008_rules(ruby: &Ruby, value: bool) -> Result<(), Error> {
     if value {
         return Err(Error::new(ruby.exception_arg_error(), IDNA_2008));

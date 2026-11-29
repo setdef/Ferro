@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The `output_as_unicode` callback idna's `to_user_interface` and
-//! `process` take, run as a Ruby callable (plan 006, decision 13).
+//! `process` take, run as a Ruby callable
+//! (`doc/contributors/design/gems/idna.md`, "Callbacks and sinks").
 //!
 //! idna calls it inside its processing, on the calling thread with the GVL
 //! held, so Ruby code may run there. magnus calls Ruby under `rb_protect`,

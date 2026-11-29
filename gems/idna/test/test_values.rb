@@ -9,7 +9,7 @@ require "test_helper"
 
 # What the binding adds around idna's functions: deny lists, enum values,
 # the Result-in-a-tuple pairs, callbacks, sinks, Debug texts, and the
-# refusals of inputs idna panics on (plan 006).
+# refusals of inputs idna panics on (doc/contributors/design/gems/idna.md).
 class TestValues < Minitest::Test
   include IdnaSuite
 
@@ -88,7 +88,7 @@ class TestValues < Minitest::Test
   end
 
   # idna derives Copy and PartialEq on these, so in Rust a copy equals
-  # its original (plan 018, decision 1).
+  # its original (doc/contributors/design/gems/idna.md, "Copies").
   def test_a_copy_of_a_copy_value_is_the_value
     [
       Uts46::Hyphens::Allow,
@@ -124,7 +124,8 @@ class TestValues < Minitest::Test
   end
 
   # idna derives PartialEq on ProcessingError, which compares variants;
-  # Ruby's Exception#== would compare backtraces too (plan 018, decision 2).
+  # Ruby's Exception#== would compare backtraces too
+  # (doc/contributors/design/gems/idna.md, "ProcessingError").
   def test_processing_errors_compare_by_variant
     raised = 2.times.map do
       Uts46::Uts46.new.process("xn--a.example", URL, Uts46::Hyphens::Allow, Uts46::ErrorPolicy::FailFast,

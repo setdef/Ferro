@@ -11,8 +11,8 @@
 //! No panic reaches magnus, which would turn it into Ruby's uncatchable
 //! `fatal` (magnus 0.9.3 `src/error.rs:292-296`): every call into idna
 //! runs under `catch_unwind` and raises `Ferro::Idna::Error` instead, and
-//! the inputs idna is known to panic on are refused first (plan 006,
-//! decisions 7, 8, and 15).
+//! the inputs idna is known to panic on are refused first
+//! (`doc/contributors/design/gems/idna.md`, "Inputs idna panics on").
 
 mod callback;
 mod deprecated;
@@ -47,7 +47,8 @@ fn panic_message(payload: &(dyn Any + Send)) -> String {
         .unwrap_or_else(|| "Box<dyn Any>".to_owned())
 }
 
-/// The message of the `Error` a panic raises (plan 006, decision 3).
+/// The message of the `Error` a panic raises
+/// (`doc/contributors/design/gems/idna.md`, "Errors").
 pub(crate) fn panicked(panic: &Panic) -> String {
     format!("idna panicked: {}", panic.0)
 }
@@ -128,7 +129,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     let native = idna.define_module("Native")?;
 
     // Ruby never allocates a deny list: the functions below make one, so
-    // idna's panicking assertions are refused first (plan 006, decision 7).
+    // idna's panicking assertions are refused first
+    // (doc/contributors/design/gems/idna.md, "AsciiDenyList").
     native
         .define_class("AsciiDenyList", ruby.class_object())?
         .undef_default_alloc_func();

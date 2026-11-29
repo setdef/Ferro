@@ -13,7 +13,8 @@ crate-type = ["cdylib"]
 
 [dependencies]
 # idna's defaults, std and compiled_data, build all three of its features,
-# since std turns on alloc (plan 006, decision 2).
+# since std turns on alloc (doc/contributors/design/gems/idna.md, "Cargo
+# features").
 idna = "=1.1.0"
 magnus = { version = "0.9.3", features = ["bytes"] }
 rb-sys = "0.9.130"

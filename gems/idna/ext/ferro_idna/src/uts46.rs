@@ -122,7 +122,8 @@ fn unknown(ruby: &Ruby, enumeration: &str, name: &str) -> Error {
     )
 }
 
-/// A String's bytes, whatever its encoding (plan 006, decision 4).
+/// A String's bytes, whatever its encoding
+/// (`doc/contributors/design/gems/idna.md`, "Strings and encodings").
 fn bytes(domain: RString) -> Vec<u8> {
     domain.to_bytes().to_vec()
 }
@@ -193,7 +194,8 @@ pub fn punycode_encode_str(ruby: &Ruby, input: String) -> Result<Option<String>,
 
 /// `punycode::encode(input)` (`src/punycode.rs:332-345`). magnus converts
 /// each element to a `char`, raising `TypeError` for a String that is not
-/// one character (plan 006, decision 6).
+/// one character (`doc/contributors/design/gems/idna.md`, "Strings and
+/// encodings").
 pub fn punycode_encode(ruby: &Ruby, input: Vec<char>) -> Result<Option<String>, Error> {
     guarded(ruby, move || Ok(idna::punycode::encode(&input)))
 }
@@ -278,10 +280,10 @@ pub fn uts46_to_user_interface(
 
 /// `Uts46::process(domain_name, ascii_deny_list, hyphens, error_policy,
 /// output_as_unicode, sink, ascii_sink)` (`src/uts46.rs:693-1045`), with a
-/// Ruby callable as the closure and Rust Strings as the sinks (plan 006,
-/// decision 14): the outcome's variant name, under `ProcessingSuccess` or
-/// `ProcessingError`, and what each sink received. `ascii_sink` is `None`
-/// unless `with_ascii_sink`.
+/// Ruby callable as the closure and Rust Strings as the sinks
+/// (`doc/contributors/design/gems/idna.md`, "Sinks"): the outcome's
+/// variant name, under `ProcessingSuccess` or `ProcessingError`, and what
+/// each sink received. `ascii_sink` is `None` unless `with_ascii_sink`.
 pub fn uts46_process(
     ruby: &Ruby,
     domain_name: RString,

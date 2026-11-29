@@ -11,8 +11,9 @@ module Ferro
     # its results back. Private to the gem.
     module Arguments # :nodoc:
       # A String's bytes, whatever its encoding, for an idna function that
-      # takes bytes (plan 006, decision 4). Anything but a String raises
-      # +TypeError+ as Ruby words a wrong argument type.
+      # takes bytes (doc/contributors/design/gems/idna.md, "Strings and
+      # encodings"). Anything but a String raises +TypeError+ as Ruby
+      # words a wrong argument type.
       def self.bytes(domain)
         raise TypeError, "no implicit conversion of #{domain.class} into String" unless domain.is_a?(String)
 
@@ -39,7 +40,7 @@ module Ferro
 
       # idna's <tt>(String, Result<(), Errors>)</tt>, from the native
       # <tt>[text, ok]</tt>: the text, and +nil+ or an unraised Errors
-      # (plan 006, decision 5).
+      # (doc/contributors/design/gems/idna.md, "A Result inside a tuple").
       def self.pair(native)
         text, ok = native
         [text, ok ? nil : Errors.new]
