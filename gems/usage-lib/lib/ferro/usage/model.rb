@@ -70,6 +70,39 @@ module Ferro
         end
       end
 
+      # The methods of a tuple variant this gem defines in Ruby: its parts
+      # by position, which #deconstruct and #to_a give back, as Rust's
+      # pattern binds them, and comparison by class and parts, as Rust's
+      # derived +PartialEq+ compares.
+      module Positional
+        # The parts, in order.
+        def deconstruct
+          @parts
+        end
+
+        # As #deconstruct.
+        def to_a
+          deconstruct
+        end
+
+        # Whether +other+ is the same variant with equal parts.
+        def ==(other)
+          other.instance_of?(self.class) && other.deconstruct == deconstruct
+        end
+        alias eql? ==
+
+        # A hash code that agrees with #eql?.
+        def hash
+          [self.class, *@parts].hash
+        end
+
+        # Keeps +parts+ and freezes the variant.
+        private def hold(*parts)
+          @parts = parts.freeze
+          freeze
+        end
+      end
+
       # A fieldless enum of usage's: a class whose variants are its frozen
       # constants, in Rust's order. The class extends this module and names
       # its variants with #variants.

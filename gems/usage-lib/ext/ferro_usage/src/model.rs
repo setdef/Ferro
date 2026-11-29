@@ -23,6 +23,10 @@ use magnus::{
     RClass, RModule, RString, Ruby, Symbol, TryConvert, TypedData, Value,
 };
 use usage::spec::cmd::{SpecExample, SpecHeading};
+use usage::spec::config::{
+    SpecConfig, SpecConfigChoice, SpecConfigFile, SpecConfigFileScope, SpecConfigMerge,
+    SpecConfigProp, SpecConfigScope, SpecConfigSource,
+};
 use usage::spec::data_types::SpecDataTypes;
 use usage::spec::flagset::{SpecFlagSet, SpecUse};
 use usage::{
@@ -120,6 +124,14 @@ impl<T: ToRuby> ToRuby for Option<T> {
             || Ok(ruby.qnil().as_value()),
             |value| value.to_owned_ruby(ruby),
         )
+    }
+}
+
+impl<A: ToRuby, B: ToRuby> ToRuby for (A, B) {
+    fn to_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
+        let pair = ruby.ary_new_from_values(&[self.0.to_ruby(ruby)?, self.1.to_ruby(ruby)?]);
+        pair.freeze();
+        Ok(pair.as_value())
     }
 }
 
@@ -266,6 +278,11 @@ wrapped! {
     RView(SpecView) => "Ferro::Usage::SpecView",
     RFlagSet(SpecFlagSet) => "Ferro::Usage::SpecFlagSet",
     RUse(SpecUse) => "Ferro::Usage::Spec::Flagset::SpecUse",
+    RConfig(SpecConfig) => "Ferro::Usage::Spec::Config::SpecConfig",
+    RConfigSource(SpecConfigSource) => "Ferro::Usage::Spec::Config::SpecConfigSource",
+    RConfigFile(SpecConfigFile) => "Ferro::Usage::Spec::Config::SpecConfigFile",
+    RConfigChoice(SpecConfigChoice) => "Ferro::Usage::Spec::Config::SpecConfigChoice",
+    RConfigProp(SpecConfigProp) => "Ferro::Usage::Spec::Config::SpecConfigProp",
 }
 
 /// `Ferro::Usage::SpecFlag`, holding usage's flag in an `Arc`, as a parse
@@ -435,6 +452,9 @@ fieldless! {
     Framing => "" [Text, Json, Jsonl],
     UnknownFlags => "" [Value, Error],
     SpecDataTypes => "Spec::DataTypes" [Null, String, Integer, Float, Boolean],
+    SpecConfigFileScope => "Spec::Config" [Project, Global, System],
+    SpecConfigMerge => "Spec::Config" [Replace, Union, Deep],
+    SpecConfigScope => "Spec::Config" [Any, Global, Env],
 }
 
 impl ToRuby for SpecAdmonition {
@@ -1049,6 +1069,9 @@ fn enum_call(ruby: &Ruby, name: RString, variant: RString, call: Symbol) -> Resu
             ("to_s", AnyEnum::Framing(value)) => value.to_string().to_ruby(ruby)?,
             ("to_s", AnyEnum::UnknownFlags(value)) => value.to_string().to_ruby(ruby)?,
             ("to_s", AnyEnum::SpecDataTypes(value)) => value.to_string().to_ruby(ruby)?,
+            ("to_s", AnyEnum::SpecConfigFileScope(value)) => value.to_string().to_ruby(ruby)?,
+            ("to_s", AnyEnum::SpecConfigMerge(value)) => value.to_string().to_ruby(ruby)?,
+            ("to_s", AnyEnum::SpecConfigScope(value)) => value.to_string().to_ruby(ruby)?,
             ("as_str", AnyEnum::SpecFlagAction(value)) => value.as_str().to_ruby(ruby)?,
             ("as_str", AnyEnum::SpecCommandEffect(value)) => value.as_str().to_ruby(ruby)?,
             ("as_str", AnyEnum::Framing(value)) => value.as_str().to_ruby(ruby)?,
@@ -1084,6 +1107,15 @@ fn enum_from_str(ruby: &Ruby, name: RString, text: RString) -> Result<RArray, Er
             "Spec::DataTypes::SpecDataTypes" => {
                 SpecDataTypes::from_str(&text).map(AnyEnum::SpecDataTypes)
             }
+            "Spec::Config::SpecConfigFileScope" => {
+                SpecConfigFileScope::from_str(&text).map(AnyEnum::SpecConfigFileScope)
+            }
+            "Spec::Config::SpecConfigMerge" => {
+                SpecConfigMerge::from_str(&text).map(AnyEnum::SpecConfigMerge)
+            }
+            "Spec::Config::SpecConfigScope" => {
+                SpecConfigScope::from_str(&text).map(AnyEnum::SpecConfigScope)
+            }
             _ => return Err(()),
         })
     })?
@@ -1110,6 +1142,15 @@ fn enum_default(ruby: &Ruby, name: RString) -> Result<Value, Error> {
         "Framing" => Some(AnyEnum::Framing(Framing::default())),
         "UnknownFlags" => Some(AnyEnum::UnknownFlags(UnknownFlags::default())),
         "Spec::DataTypes::SpecDataTypes" => Some(AnyEnum::SpecDataTypes(SpecDataTypes::default())),
+        "Spec::Config::SpecConfigFileScope" => {
+            Some(AnyEnum::SpecConfigFileScope(SpecConfigFileScope::default()))
+        }
+        "Spec::Config::SpecConfigMerge" => {
+            Some(AnyEnum::SpecConfigMerge(SpecConfigMerge::default()))
+        }
+        "Spec::Config::SpecConfigScope" => {
+            Some(AnyEnum::SpecConfigScope(SpecConfigScope::default()))
+        }
         _ => None,
     })?;
     value.map_or_else(
@@ -1311,7 +1352,7 @@ fn init_spec_and_command(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
             disable_help, min_usage_version, examples, outputs, select, exit_codes,
             default_subcommand, default_subcommand_flags, default_subcommand_flags_set,
             default_subcommand_on_empty, default_subcommand_on_empty_set,
-            default_subcommand_help, default_subcommand_help_set, multicall,
+            default_subcommand_help, default_subcommand_help_set, multicall, config,
             unknown_flags, unknown_env
         ],
         map[complete, views, flagsets]
@@ -1355,6 +1396,7 @@ fn init_spec_and_command(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
             default_subcommand_help,
             default_subcommand_help_set,
             multicall,
+            config,
             unknown_flags,
             unknown_env,
             complete,
@@ -1831,6 +1873,98 @@ fn init_the_rest_after_exit_code(
     let flag_use = class!(ruby, flagset_module, "SpecUse", RUse);
     readers!(flag_use, RUse, [names, at]);
     writers!(flag_use, RUse, [names, at]);
+    init_config(ruby, spec_class(usage)?)
+}
+
+/// `Spec`, which `spec.rs` defines.
+fn spec_class(usage: RModule) -> Result<RClass, Error> {
+    usage.const_get("Spec")
+}
+
+/// The config model's classes (decision 7).
+fn init_config(ruby: &Ruby, spec: RClass) -> Result<(), Error> {
+    let module = spec.define_module("Config")?;
+    let config = class!(ruby, module, "SpecConfig", RConfig, default);
+    readers!(config, RConfig, [files], map[props, sources]);
+    writers!(config, RConfig, [props, sources, files]);
+    let source = class!(ruby, module, "SpecConfigSource", RConfigSource, default);
+    readers!(source, RConfigSource, [name, doc_hint, set_hint]);
+    writers!(source, RConfigSource, [name, doc_hint, set_hint]);
+    let file = class!(ruby, module, "SpecConfigFile", RConfigFile, default);
+    readers!(file, RConfigFile, [path, findup, scope, format]);
+    writers!(file, RConfigFile, [path, findup, scope, format]);
+    let choice = class!(ruby, module, "SpecConfigChoice", RConfigChoice);
+    readers!(choice, RConfigChoice, [value, help]);
+    writers!(choice, RConfigChoice, [value, help]);
+    let prop = class!(ruby, module, "SpecConfigProp", RConfigProp, default);
+    readers!(
+        prop,
+        RConfigProp,
+        [
+            optional,
+            aliases,
+            default,
+            default_note,
+            data_type,
+            value_type,
+            envs,
+            deprecated_envs,
+            cli,
+            long_help,
+            help_heading,
+            choices,
+            merge,
+            scope,
+            deprecated,
+            deprecated_warn_at,
+            deprecated_remove_at,
+            renamed_to,
+            hide,
+            since,
+            parse,
+            writes_to,
+            examples,
+            default_list,
+            extensions
+        ],
+        map[bindings]
+    );
+    builder_or_reader!(prop, RConfigProp, env: String);
+    builder_or_reader!(prop, RConfigProp, help: String);
+    writers!(
+        prop,
+        RConfigProp,
+        [
+            optional,
+            aliases,
+            default,
+            default_note,
+            data_type,
+            value_type,
+            env,
+            envs,
+            deprecated_envs,
+            cli,
+            bindings,
+            help,
+            long_help,
+            help_heading,
+            choices,
+            merge,
+            scope,
+            deprecated,
+            deprecated_warn_at,
+            deprecated_remove_at,
+            renamed_to,
+            hide,
+            since,
+            parse,
+            writes_to,
+            examples,
+            default_list,
+            extensions
+        ]
+    );
 
     Ok(())
 }

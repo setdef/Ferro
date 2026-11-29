@@ -293,8 +293,7 @@ What differs from calling usage-lib from Rust:
   with.
 * A reader answers a frozen copy, which raises +FrozenError+ when changed,
   where Rust's <tt>spec.cmd.help = ...</tt> changes the field in place.
-* Not bound yet: the +config+ model, completions, and the SDK and Go
-  generators.
+* Not bound yet: completions, and the SDK and Go generators.
 
 usage-lib's default features are built, with the Markdown, man page, and
 terminal help renderers. Its +validation+ and +unstable_choices_env+

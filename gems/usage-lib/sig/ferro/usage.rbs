@@ -15,6 +15,15 @@ module Ferro
       def self.named_source_debug: (String name, String source) -> String
       def self.spec_from_str: (String text) -> answer[Spec]
       def self.spec_parse_file: (String path) -> answer[Spec]
+      def self.config_value_text: (Spec::Config::SpecConfigValue::variant value, bool debug) -> String
+      def self.config_value_from: (Object value) -> Spec::Config::SpecConfigValue::variant
+      def self.config_base_text: (Spec::ConfigType::Base base, bool debug) -> String
+      def self.config_base_from: (String name) -> Spec::ConfigType::Base::variant
+      def self.config_type_text: (Spec::ConfigType::SpecConfigType kind, bool debug) -> String
+      def self.config_type_from_str: (String text) -> answer[Spec::ConfigType::SpecConfigType::variant]
+      def self.config_type_default: () -> Spec::ConfigType::SpecConfigType::variant
+      def self.config_type_simplified: (Spec::ConfigType::SpecConfigType kind) -> Spec::ConfigType::SpecConfigType::variant
+      def self.config_type_is_optional: (Spec::ConfigType::SpecConfigType kind) -> bool
       def self.spec_parse_spec: (String text) -> answer[Spec]
       def self.spec_from_command: (SpecCommand cmd) -> Spec
       def self.spec_resolve_mount_outputs: (Spec spec, Hash[String, String] outputs) -> answer[nil]

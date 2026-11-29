@@ -41,6 +41,14 @@ module Ferro
       end
 
       # An Array of Strings, as Rust's <tt>&[String]</tt>.
+      # +value+ as an Array, or +TypeError+ in Ruby's words.
+      def self.array(value)
+        array = Array.try_convert(value)
+        raise TypeError, "no implicit conversion of #{value.class} into Array" unless array
+
+        array
+      end
+
       def self.strings(value)
         array = Array.try_convert(value)
         raise TypeError, "no implicit conversion of #{value.class} into Array" unless array

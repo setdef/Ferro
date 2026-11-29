@@ -280,6 +280,12 @@ module Ferro
       # (<tt>src/spec/mod.rs:189</tt>), an #UnknownFlags, or +nil+.
 
       ##
+      # :attr_accessor: config
+      # The config the program reads besides its command line. Its Rust
+      # field <tt>Spec::config</tt> (<tt>src/spec/mod.rs:54</tt>), a
+      # Spec::Config::SpecConfig.
+
+      ##
       # :attr_accessor: unknown_env
       # Refuse environment variables under a prefix that nothing in the spec
       # declares. Its Rust field <tt>Spec::unknown_env</tt>

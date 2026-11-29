@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - usage's constructors: `Spec::Cmd::SpecExample.new`, `Spec::Cmd::SpecHeading.new`, `SpecExitCode.new`, `SpecChoices.new`, `SpecOutput.new`, `SpecUnknownEnv.new`, `SpecComplete.new`, `SpecGroup.new`, `SpecMount.new`, and `SpecMount.overriding_default`.
 - `Spec#restamp`, `Spec#merge`, `Spec#resolve_mount_outputs`, and `Spec.from`, a spec of one command.
 - `SpecFlagBuilder`, `SpecArgBuilder`, and `SpecCommandBuilder`, with every builder method usage has, and `SpecFlag.builder`, `SpecArg.builder`, and `SpecCommand.builder`; `build` uses a builder up.
+- `Spec#config` and the config model: `Spec::Config::SpecConfig`, `SpecConfigSource`, `SpecConfigFile`, `SpecConfigChoice`, and `SpecConfigProp`, with readers and writers; `SpecConfigFileScope`, `SpecConfigMerge`, and `SpecConfigScope`; `SpecConfigValue` and its variants; and `Spec::ConfigType::Base` and `Spec::ConfigType::SpecConfigType`, with `from_str`, `simplified`, and `is_optional`.
 - `Spec.parse_spec`, which usage deprecates, warning in Ruby's `:deprecated` category.
 - usage's builder methods on `SpecExample` (`header`, `help`, `lang`), `SpecComplete` (`run`, `delegate`, `descriptions`), `SpecOutput` (`framing`, `media_type`, `help`, `schema`, `default_output`), and `SpecUnknownEnv` (`allow`), each called with an argument; without one, each reads its field.
 - `HelpTemplate::SECTIONS` and `STYLES`, and `HelpTemplate.is_set`, `check`, `substitute`, and `check_style`.

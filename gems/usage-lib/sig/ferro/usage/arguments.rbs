@@ -7,6 +7,7 @@ module Ferro
       def self.string: (Object value) -> String
       def self.path: (String | _ToPath value) -> String
       def self.env: (Object value) -> Hash[String, String]
+      def self.array: (Object value) -> Array[Object]
       def self.strings: (Object value) -> Array[String]
       def self.settle: [T] (answer[T] answer) -> T
       def self.failure: ([String, String, String, Array[native_field]] parts) -> Exception

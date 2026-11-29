@@ -20,6 +20,16 @@ module Ferro
         private def _load_data: (Object snapshot) -> void
       end
 
+      module Positional
+        @parts: Array[Object]
+        def deconstruct: () -> Array[Object]
+        def to_a: () -> Array[Object]
+        def ==: (Object other) -> bool
+        alias eql? ==
+        def hash: () -> Integer
+        private def hold: (*Object parts) -> void
+      end
+
       module FieldlessEnum : Class
         def variants_in_order: () -> Array[Object]
         private def variants: (*Symbol names) -> void

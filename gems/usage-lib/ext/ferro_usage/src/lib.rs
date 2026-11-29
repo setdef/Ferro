@@ -24,6 +24,7 @@
 //!   (`gvl.rs`; plan 025, decision 12).
 
 mod builder;
+mod config;
 mod docs;
 mod failure;
 mod from_ruby;
@@ -136,6 +137,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     spec::init(ruby, usage, native)?;
     model::init(ruby, usage, native)?;
     builder::init(ruby, usage)?;
+    config::init(usage, native)?;
     parse::init(ruby, usage, native)?;
     docs::init(native)?;
     help_template::init(native)?;

@@ -1,0 +1,266 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    class Spec
+      module Config
+        class SpecConfig
+          include Model::Owned
+          def self.default: () -> instance
+          def self.new: (Hash[String, SpecConfigProp] props) -> instance
+          def is_empty: () -> bool
+          def props: () -> Hash[String, SpecConfigProp]
+          def props=: (Hash[String, SpecConfigProp] value) -> Hash[String, SpecConfigProp]
+          def sources: () -> Hash[String, SpecConfigSource]
+          def sources=: (Hash[String, SpecConfigSource] value) -> Hash[String, SpecConfigSource]
+          def files: () -> Array[SpecConfigFile]
+          def files=: (Array[SpecConfigFile] value) -> Array[SpecConfigFile]
+          def debug: () -> String
+          def ==: (Object other) -> bool
+        end
+
+        class SpecConfigSource
+          include Model::Owned
+          def self.default: () -> instance
+          def name: () -> String?
+          def name=: (String? value) -> String?
+          def doc_hint: () -> String?
+          def doc_hint=: (String? value) -> String?
+          def set_hint: () -> String?
+          def set_hint=: (String? value) -> String?
+          def debug: () -> String
+          def ==: (Object other) -> bool
+        end
+
+        class SpecConfigFile
+          include Model::Owned
+          def self.default: () -> instance
+          def path: () -> String
+          def path=: (String value) -> String
+          def findup: () -> bool
+          def findup=: (bool value) -> bool
+          def scope: () -> SpecConfigFileScope
+          def scope=: (SpecConfigFileScope value) -> SpecConfigFileScope
+          def format: () -> String?
+          def format=: (String? value) -> String?
+          def debug: () -> String
+          def ==: (Object other) -> bool
+        end
+
+        class SpecConfigChoice
+          include Model::Owned
+          def value: () -> SpecConfigValue::variant
+          def value=: (SpecConfigValue::variant value) -> SpecConfigValue::variant
+          def help: () -> String?
+          def help=: (String? value) -> String?
+          def debug: () -> String
+          def ==: (Object other) -> bool
+        end
+
+        class SpecConfigProp
+          include Model::Owned
+          def self.default: () -> instance
+          def self.new: () -> instance
+          def deprecated_env: (String env) -> self
+          def default_value: (SpecConfigValue::variant | bool | Integer | Float | String default) -> self
+          def optional: () -> bool?
+          def optional=: (bool? value) -> bool?
+          def aliases: () -> Array[String]
+          def aliases=: (Array[String] value) -> Array[String]
+          def default: () -> SpecConfigValue::variant?
+          def default=: (SpecConfigValue::variant? value) -> SpecConfigValue::variant?
+          def default_note: () -> String?
+          def default_note=: (String? value) -> String?
+          def data_type: () -> DataTypes::SpecDataTypes
+          def data_type=: (DataTypes::SpecDataTypes value) -> DataTypes::SpecDataTypes
+          def value_type: () -> ConfigType::SpecConfigType::variant?
+          def value_type=: (ConfigType::SpecConfigType::variant? value) -> ConfigType::SpecConfigType::variant?
+          def env: () -> String? | (String env) -> self
+          def env=: (String? value) -> String?
+          def envs: () -> Array[String]
+          def envs=: (Array[String] value) -> Array[String]
+          def deprecated_envs: () -> Array[String]
+          def deprecated_envs=: (Array[String] value) -> Array[String]
+          def cli: () -> Array[String]
+          def cli=: (Array[String] value) -> Array[String]
+          def bindings: () -> Hash[String, Array[String]]
+          def bindings=: (Hash[String, Array[String]] value) -> Hash[String, Array[String]]
+          def help: () -> String? | (String help) -> self
+          def help=: (String? value) -> String?
+          def long_help: () -> String?
+          def long_help=: (String? value) -> String?
+          def help_heading: () -> String?
+          def help_heading=: (String? value) -> String?
+          def choices: () -> Array[SpecConfigChoice]
+          def choices=: (Array[SpecConfigChoice] value) -> Array[SpecConfigChoice]
+          def merge: () -> SpecConfigMerge
+          def merge=: (SpecConfigMerge value) -> SpecConfigMerge
+          def scope: () -> SpecConfigScope
+          def scope=: (SpecConfigScope value) -> SpecConfigScope
+          def deprecated: () -> String?
+          def deprecated=: (String? value) -> String?
+          def deprecated_warn_at: () -> String?
+          def deprecated_warn_at=: (String? value) -> String?
+          def deprecated_remove_at: () -> String?
+          def deprecated_remove_at=: (String? value) -> String?
+          def renamed_to: () -> String?
+          def renamed_to=: (String? value) -> String?
+          def hide: () -> bool
+          def hide=: (bool value) -> bool
+          def since: () -> String?
+          def since=: (String? value) -> String?
+          def parse: () -> String?
+          def parse=: (String? value) -> String?
+          def writes_to: () -> String?
+          def writes_to=: (String? value) -> String?
+          def examples: () -> Array[String]
+          def examples=: (Array[String] value) -> Array[String]
+          def default_list: () -> Array[SpecConfigValue::variant]
+          def default_list=: (Array[SpecConfigValue::variant] value) -> Array[SpecConfigValue::variant]
+          def extensions: () -> Array[[String, SpecConfigValue::variant]]
+          def extensions=: (Array[[String, SpecConfigValue::variant]] value) -> Array[[String, SpecConfigValue::variant]]
+          def debug: () -> String
+          def ==: (Object other) -> bool
+        end
+
+        class SpecConfigFileScope
+          extend Model::FieldlessEnum
+          include Model::Variant
+          Project: SpecConfigFileScope
+          Global: SpecConfigFileScope
+          System: SpecConfigFileScope
+          def self.default: () -> SpecConfigFileScope
+          def self.from_str: (String text) -> SpecConfigFileScope
+          def to_s: () -> String
+        end
+
+        class SpecConfigMerge
+          extend Model::FieldlessEnum
+          include Model::Variant
+          Replace: SpecConfigMerge
+          Union: SpecConfigMerge
+          Deep: SpecConfigMerge
+          def self.default: () -> SpecConfigMerge
+          def self.from_str: (String text) -> SpecConfigMerge
+          def to_s: () -> String
+        end
+
+        class SpecConfigScope
+          extend Model::FieldlessEnum
+          include Model::Variant
+          Any: SpecConfigScope
+          Global: SpecConfigScope
+          Env: SpecConfigScope
+          def self.default: () -> SpecConfigScope
+          def self.from_str: (String text) -> SpecConfigScope
+          def to_s: () -> String
+        end
+
+        module SpecConfigValue
+          include Model::Positional
+          type variant = Bool | Int | Float | String
+          def display: () -> ::String
+          def debug: () -> ::String
+          def self.from: (bool | Integer | ::Float | ::String | variant value) -> variant
+
+          class Bool
+            include SpecConfigValue
+            def initialize: (bool value) -> void
+          end
+
+          class Int
+            include SpecConfigValue
+            def initialize: (Integer value) -> void
+          end
+
+          class Float
+            include SpecConfigValue
+            def initialize: (::Float value) -> void
+          end
+
+          class String
+            include SpecConfigValue
+            def initialize: (::String value) -> void
+          end
+        end
+      end
+
+      module ConfigType
+        module Base
+          type variant = Unit | Custom
+          def to_s: () -> ::String
+          def debug: () -> ::String
+          def self.from: (::String name) -> variant
+
+          class Unit
+            include Model::Frozen
+            include Base
+            attr_reader name: ::String
+            def initialize: (::String name) -> void
+          end
+
+          Bool: Unit
+          String: Unit
+          Int: Unit
+          Uint: Unit
+          Float: Unit
+          Path: Unit
+          Url: Unit
+          Duration: Unit
+          Object: Unit
+
+          class Custom
+            include Model::Positional
+            include Base
+            def initialize: (::String name) -> void
+          end
+        end
+
+        module SpecConfigType
+          include Model::Positional
+          type variant = Base | List | Set | Map | Option | Union
+          def to_s: () -> ::String
+          def debug: () -> ::String
+          def simplified: () -> variant
+          def is_optional: () -> bool
+          def self.from_str: (::String text) -> variant
+          def self.default: () -> variant
+
+          class Base
+            include SpecConfigType
+            def initialize: (ConfigType::Base::variant base) -> void
+          end
+
+          class List
+            include SpecConfigType
+            def initialize: (variant inner) -> void
+          end
+
+          class Set
+            include SpecConfigType
+            def initialize: (variant inner) -> void
+          end
+
+          class Map
+            include SpecConfigType
+            def initialize: (ConfigType::Base::variant key, variant value) -> void
+          end
+
+          class Option
+            include SpecConfigType
+            def initialize: (variant inner) -> void
+          end
+
+          class Union
+            include SpecConfigType
+            def initialize: (Array[variant] members) -> void
+          end
+        end
+
+        private def self.base!: (Object value) -> Base::variant
+        private def self.type!: (Object value) -> SpecConfigType::variant
+      end
+    end
+  end
+end

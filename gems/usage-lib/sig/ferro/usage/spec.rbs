@@ -82,6 +82,8 @@ module Ferro
       def multicall=: (bool value) -> bool
       def unknown_flags: () -> UnknownFlags?
       def unknown_flags=: (UnknownFlags? value) -> UnknownFlags?
+      def config: () -> Config::SpecConfig
+      def config=: (Config::SpecConfig value) -> Config::SpecConfig
       def unknown_env: () -> SpecUnknownEnv?
       def unknown_env=: (SpecUnknownEnv? value) -> SpecUnknownEnv?
       def is_empty: () -> bool
