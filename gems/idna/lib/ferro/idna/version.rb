@@ -11,6 +11,6 @@ module Ferro
     #
     # It follows this gem's own API, not idna's. The gemspec's
     # <tt>idna_version</tt> metadata names the idna release it binds.
-    VERSION = "0.1.0"
+    VERSION = "0.2.0"
   end
 end

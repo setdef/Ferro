@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-29
+
 ### Added
 
 - idna's deprecated `Config` and `Idna`, marked deprecated as Ruby marks a deprecated constant, so naming either warns when `Warning[:deprecated]` is on. They are idna's only way to ask for transitional processing.
@@ -48,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The deprecated `Config` and `Idna`, warning as deprecated constants.
 - `Errors` and `Uts46::ProcessingError` with a subclass per variant. A panic inside idna raises `Errors` instead of ending the process, and the inputs idna panics on raise `ArgumentError` with idna's message.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-idna/v0.1.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-idna/v0.2.0...HEAD
+[0.2.0]: https://github.com/setdef/Ferro/releases/tag/ferro-idna/v0.2.0
 [0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-idna/v0.1.0
 [0.1.0.pre.1]: https://github.com/setdef/Ferro/releases/tag/ferro-idna/v0.1.0.pre.1
