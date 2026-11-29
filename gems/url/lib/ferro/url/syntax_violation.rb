@@ -50,6 +50,25 @@ module Ferro
         freeze
       end
 
+      # The value itself. url derives +Copy+ and +Clone+ for SyntaxViolation
+      # (<tt>src/parser.rs:112</tt>), so a Rust copy equals its original. This
+      # value is frozen, so a copy would be the same value, as Ruby answers
+      # for an Integer.
+      def dup
+        self
+      end
+
+      # The value itself, as #dup is. Asking for an unfrozen clone raises
+      # +ArgumentError+, as it does for an Integer, since every
+      # SyntaxViolation is frozen.
+      #
+      # [freeze] +true+, +false+, or +nil+, as Object#clone takes it.
+      def clone(freeze: true)
+        raise ArgumentError, "can't unfreeze #{self.class}" if freeze == false
+
+        self
+      end
+
       # What the violation is, in url's words. Mirrors
       # <tt>SyntaxViolation::description</tt> (<tt>src/parser.rs:123-131</tt>).
       #

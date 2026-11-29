@@ -24,6 +24,8 @@ module Ferro
       attr_reader description: String
 
       def initialize: (Symbol name) -> void
+      def dup: () -> self
+      def clone: (?freeze: bool?) -> self
       def to_s: () -> String
       def debug: () -> String
     end

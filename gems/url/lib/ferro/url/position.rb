@@ -81,6 +81,25 @@ module Ferro
         freeze
       end
 
+      # The value itself. url derives +Copy+ and +Clone+ for Position
+      # (<tt>src/slicing.rs:104</tt>), so a Rust copy equals its original.
+      # This value is frozen, so a copy would be the same value, as Ruby
+      # answers for an Integer.
+      def dup
+        self
+      end
+
+      # The value itself, as #dup is. Asking for an unfrozen clone raises
+      # +ArgumentError+, as it does for an Integer, since every Position is
+      # frozen.
+      #
+      # [freeze] +true+, +false+, or +nil+, as Object#clone takes it.
+      def clone(freeze: true)
+        raise ArgumentError, "can't unfreeze #{self.class}" if freeze == false
+
+        self
+      end
+
       # url's +Debug+ text for this position, formatted by Rust: the
       # variant's name. +inspect+ stays Ruby's. Mirrors url's
       # <tt>#[derive(Debug)]</tt> on +Position+ (<tt>src/slicing.rs:104</tt>).

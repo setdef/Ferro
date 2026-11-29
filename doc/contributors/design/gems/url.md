@@ -205,7 +205,11 @@ identity, which every Ruby object has. Ruby builds a bounded `Range`
 only from values whose `<=>` answers, so `Position#<=>` compares the
 variants in declaration order, which is also URL order. That `<=>` is
 Ruby's requirement, not url's, so `Position` has nothing more: no
-`Comparable`.
+`Comparable`. Both derive `Copy`, so `dup` and `clone` answer the
+constant itself, as the `Copy` row of the translation table has it, and
+`clone(freeze: false)` raises `ArgumentError`. `Parse` derives `Copy` too
+but keeps Ruby's `dup`, which copies it where it stands, since an
+iterator that advances is not a frozen value.
 
 `Url`'s `==`, `eql?`, `<=>` with `Comparable`, and `hash` compare its
 serialization, as url's impls do (`src/lib.rs:2827-2863`).
@@ -324,7 +328,9 @@ does not change if the `Url` changes later.
 
 `ParseOptions` is `Copy`, and each setter takes `self` by value
 (`src/lib.rs:251-315`), so the Ruby value is frozen and each setter
-answers a new one, leaving the receiver as it was. `base_url` takes a
+answers a new one, leaving the receiver as it was. `dup` and `clone`
+answer the value itself, as the `Copy` row of the translation table has
+it. `base_url` takes a
 `Url` or `nil`. `parse` copies the base before it parses, so a callback
 that changes the base cannot change the parse under way.
 

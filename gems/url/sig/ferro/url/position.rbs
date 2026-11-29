@@ -27,6 +27,8 @@ module Ferro
       private def self.new: (Symbol name, Integer index) -> instance
 
       def initialize: (Symbol name, Integer index) -> void
+      def dup: () -> self
+      def clone: (?freeze: bool?) -> self
       def debug: () -> String
       def <=>: (Object other) -> Integer?
 

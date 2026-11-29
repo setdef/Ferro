@@ -344,6 +344,27 @@ class TestValues < Minitest::Test
     assert_raises(TypeError) { U::Origin::Opaque.new(:fake).ascii_serialization }
   end
 
+  # url derives Copy and Clone on Position (src/slicing.rs:104),
+  # SyntaxViolation (src/parser.rs:112), and ParseOptions (src/lib.rs:252),
+  # so a Rust copy is the value itself, as the Copy row of
+  # doc/contributors/design/translation.md has it.
+  def test_a_copy_of_a_copy_value_is_the_value
+    [
+      U::Position::BeforePath,
+      U::Position::AfterFragment,
+      U::SyntaxViolation::Backslash,
+      U::Url.options,
+      U::Url.options.base_url(url("http://a/")),
+    ].each do |value|
+      assert_same value, value.dup
+      assert_same value, value.clone
+      assert_same value, value.clone(freeze: true)
+      assert_same value, value.clone(freeze: nil)
+      error = assert_raises(ArgumentError) { value.clone(freeze: false) }
+      assert_equal "can't unfreeze #{value.class}", error.message
+    end
+  end
+
   def test_positions_order_as_url_declares_them
     assert_equal Position.constants.min_by { |name| Position.const_get(name) }, :BeforeScheme
     assert_equal(-1, Position::AfterPath <=> Position::BeforeQuery)

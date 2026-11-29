@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `dup` and `clone` of a `Position`, a `SyntaxViolation`, and a `ParseOptions` answer the value itself, as for url's `Copy` types, so a copy stays frozen and equal to its original; `clone(freeze: false)` raises `ArgumentError`.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added
