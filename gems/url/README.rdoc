@@ -312,7 +312,10 @@ Ruby has no counterpart:
   +Timeout+ ends the wait.
 * A frozen Url refuses every setter with +FrozenError+. The extension is
   Ractor-safe, and Host, Origin, Position, SyntaxViolation, and a frozen
-  Url can cross Ractors.
+  Url can cross Ractors. A Url that is not frozen, a PathSegmentsMut, or a
+  FormUrlencoded::Parse passed to Ractor.new or Ractor#send arrives as a
+  copy, which changes apart from the original, as a Rust caller's clone
+  does.
 * Not bound: +serialize_internal+ and +deserialize_internal+, which only
   a serde caller uses, since the gem builds url without its +serde+
   feature; +check_invariants+ and the +quirks+ module, which url hides

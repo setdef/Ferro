@@ -86,6 +86,56 @@ class TestRactor < Minitest::Test
     assert_equal [[["b", "2"], ["c", "3"], nil], ["b", "2"]], result
   end
 
+  # Ruby 4.1 copies the native values inside through _dump_data on the
+  # original and _load_data on an object it allocates. Ruby 4.0 never calls
+  # them for a Ractor, so they are driven here as Ruby 4.1 drives them, on
+  # every Ruby.
+  def test_the_ractor_copy_hooks_copy_a_native_url_and_a_native_parse
+    native = Ferro::Url.const_get(:Native)
+    url = Ferro::Url::Url.parse("https://example.com/a?q=1")
+    snapshot = url.__send__(:native).__send__(:_dump_data)
+    copy = Class.instance_method(:allocate).bind_call(native::Url)
+    copy.__send__(:_load_data, snapshot)
+
+    assert Ractor.shareable?(snapshot)
+    assert_equal "https://example.com/a?q=1", native.url_as_str(copy)
+    native.url_set_path(copy, "/b")
+    assert_equal "https://example.com/b?q=1", native.url_as_str(copy)
+    assert_equal "https://example.com/a?q=1", url.as_str
+
+    pairs = Ferro::Url::FormUrlencoded.parse("a=1&b=2")
+    pairs.next
+    snapshot = pairs.__send__(:native).__send__(:_dump_data)
+    moved = Class.instance_method(:allocate).bind_call(native::Parse)
+    moved.__send__(:_load_data, snapshot)
+
+    assert_equal ["b", "2"], native.parse_next(moved)
+    assert_nil native.parse_next(moved)
+    assert_equal ["b", "2"], pairs.next
+  end
+
+  def test_the_ractor_copy_hooks_refuse_a_frozen_copy_and_a_snapshot_of_another_class
+    native = Ferro::Url.const_get(:Native)
+    url = Ferro::Url::Url.parse("https://example.com/")
+    snapshot = url.__send__(:native).__send__(:_dump_data)
+    parse = Ferro::Url::FormUrlencoded.parse("a=1").__send__(:native)
+
+    frozen = Class.instance_method(:allocate).bind_call(native::Url).freeze
+    assert_raises(FrozenError) { frozen.__send__(:_load_data, snapshot) }
+    error = assert_raises(TypeError) { parse.__send__(:_load_data, snapshot) }
+    assert_equal "a snapshot of Ferro::Url::Native::Url cannot load into Ferro::Url::Native::Parse", error.message
+  end
+
+  # The hooks are Marshal's too, and Marshal refuses a Url in the words it
+  # used before they existed: url has no format for it.
+  def test_marshal_still_refuses_a_url_and_a_parse
+    error = assert_raises(TypeError) { Marshal.dump(Ferro::Url::Url.parse("https://example.com/")) }
+    assert_equal "no _dump_data is defined for class Ferro::Url::Native::Url", error.message
+    error = assert_raises(TypeError) { Marshal.dump(Ferro::Url::FormUrlencoded.parse("a=1")) }
+    assert_equal "no _dump_data is defined for class Ferro::Url::Native::Parse", error.message
+    assert_raises(TypeError) { Ferro::Url.const_get(:Native)::Snapshot.allocate }
+  end
+
   def test_a_frozen_url_and_urls_values_are_shareable
     result = run_script(<<~RUBY)
       url = Ferro::Url::Url.parse("https://example.com:8443/a")

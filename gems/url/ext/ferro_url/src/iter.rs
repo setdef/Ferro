@@ -18,7 +18,9 @@ use form_urlencoded::{ByteSerialize, Parse};
 use magnus::{function, prelude::*, Error, RModule, RString, Ruby};
 use url::Url;
 
-use crate::{capture, error, panicked};
+use crate::copy::Copied;
+use crate::native_url::placeholder;
+use crate::{capture, error, panicked, Failure};
 
 /// An iterator together with what it borrows from.
 ///
@@ -64,10 +66,10 @@ impl<I> Owned<I> {
     }
 }
 
-impl<I: Copy> Owned<I> {
-    /// A copy that shares the bytes and starts where this one is, as a
-    /// `Copy` iterator's copy does.
-    fn copy(&self) -> Self {
+/// A copy that shares the bytes and starts where this one is, as a `Copy`
+/// iterator's copy does.
+impl<I: Copy> Clone for Owned<I> {
+    fn clone(&self) -> Self {
         Self {
             iter: self.iter,
             owner: Arc::clone(&self.owner),
@@ -109,6 +111,26 @@ pub struct NativeParse(Mutex<Owned<Parse<'static>>>);
 impl NativeParse {
     fn lock(&self) -> MutexGuard<'_, Owned<Parse<'static>>> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+/// A `Parse` over nothing, which Ruby 4.1 allocates before it loads the
+/// copy it makes of another Ractor's `Parse` into it (`copy.rs`).
+impl Default for NativeParse {
+    fn default() -> Self {
+        query_pairs(placeholder())
+    }
+}
+
+impl Copied for NativeParse {
+    type Value = Owned<Parse<'static>>;
+
+    fn dump(&self) -> Result<Self::Value, Failure> {
+        capture(|| self.lock().clone()).map_err(Failure::Panic)
+    }
+
+    fn load(&self, value: Self::Value) {
+        *self.lock() = value;
     }
 }
 
@@ -155,7 +177,7 @@ fn parse_next(ruby: &Ruby, parse: &NativeParse) -> Result<Option<(String, String
 
 /// `Parse`'s `Copy` (`src/lib.rs:43`): a copy where `parse` is.
 fn parse_copy(parse: &NativeParse) -> NativeParse {
-    NativeParse(Mutex::new(parse.lock().copy()))
+    NativeParse(Mutex::new(parse.lock().clone()))
 }
 
 /// `form_urlencoded::byte_serialize(input)` (`src/lib.rs:117-124`) over a
@@ -217,7 +239,7 @@ mod tests {
             })
         };
         assert_eq!(pairs.next_pair(), Some(("a".to_owned(), "1".to_owned())));
-        let mut copy = pairs.copy();
+        let mut copy = pairs.clone();
         assert_eq!(pairs.next_pair(), Some(("b".to_owned(), "2".to_owned())));
         assert_eq!(pairs.next_pair(), Some(("c".to_owned(), String::new())));
         assert_eq!(pairs.next_pair(), None);

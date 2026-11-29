@@ -17,6 +17,7 @@ use magnus::{
 };
 use url::{Position, Url};
 
+use crate::copy::Copied;
 use crate::form::{self, Encodings};
 use crate::gvl;
 use crate::iter::{self, NativeParse};
@@ -73,6 +74,35 @@ impl NativeUrl {
     ) -> Result<T, Failure> {
         let mut url = self.lock();
         change_or_restore(&mut url, change).unwrap_or_else(|panic| Err(Failure::Panic(panic)))
+    }
+}
+
+/// A `Url` Ruby 4.1 allocates before it loads the copy it makes of another
+/// Ractor's `Url` into it (`copy.rs`). Ruby's own code never makes one: the
+/// functions here do.
+///
+/// # Panics
+///
+/// Never: `about:blank` is a URL (test `the_placeholder_is_a_url`).
+pub fn placeholder() -> Url {
+    Url::parse("about:blank").expect("about:blank is a URL")
+}
+
+impl Default for NativeUrl {
+    fn default() -> Self {
+        Self::new(placeholder())
+    }
+}
+
+impl Copied for NativeUrl {
+    type Value = Url;
+
+    fn dump(&self) -> Result<Url, Failure> {
+        self.read(Url::clone)
+    }
+
+    fn load(&self, value: Url) {
+        *self.lock() = value;
     }
 }
 
@@ -969,8 +999,21 @@ pub fn define(native: RModule) -> Result<(), Error> {
 
 #[cfg(test)]
 mod tests {
-    use super::{backward, change_or_restore, guard_debug_panic, slice_panic, PathOperation};
+    use super::{
+        backward, change_or_restore, guard_debug_panic, placeholder, slice_panic, NativeUrl,
+        PathOperation,
+    };
+    use crate::copy::Copied;
     use url::{Position, Url};
+
+    #[test]
+    fn the_placeholder_is_a_url_and_a_copy_replaces_it() {
+        assert_eq!(placeholder().as_str(), "about:blank");
+        let native = NativeUrl::default();
+        let url = Url::parse("https://example.com/a?b#c").expect("a URL");
+        native.load(url.clone());
+        assert_eq!(native.dump().expect("a clone"), url);
+    }
 
     #[test]
     fn a_backward_slice_is_refused_with_the_panic_rusts_slicing_raises() {

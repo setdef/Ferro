@@ -25,6 +25,7 @@
 //!   whole VM.
 //! - Only `socket_addrs` releases the GVL (`gvl.rs`).
 
+mod copy;
 mod form;
 mod gvl;
 mod iter;
@@ -35,6 +36,9 @@ use std::any::Any;
 use std::panic::{self, AssertUnwindSafe};
 
 use magnus::{prelude::*, Error, ExceptionClass, RModule, Ruby, Value};
+
+use crate::iter::NativeParse;
+use crate::native_url::NativeUrl;
 
 /// A panic inside url, with its message.
 #[derive(Debug, PartialEq, Eq)]
@@ -143,6 +147,10 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // which is `Send` and `Sync`, and an `OpaqueOrigin`, a number no method
     // changes, so sharing either frozen is sound. The iterators sit behind a
     // `Mutex` too and are never frozen, so Ruby never shares them. The
+    // `Snapshot` that carries a `Url` or `Parse` to another Ractor on Ruby
+    // 4.1 is shared, and sound to share: it holds a clone of `Send` and
+    // `Sync` Rust data that nothing changes after it is made, frozen
+    // (`copy.rs`). The
     // crate's own statics, `gvl.rs`'s counter and switch and the tests' hold
     // on lookups in `native_url.rs`, are atomics and a `Mutex` with a
     // `Condvar` over a `bool`, and hold no Ruby value. The unblocking
@@ -160,20 +168,22 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
 
     let url = ruby.define_module("Ferro")?.define_module("Url")?;
     let native = url.define_module("Native")?;
-    // Ruby never allocates either: the functions below make them, so a
-    // panic while building one is caught (plan 005, decision 3).
-    native
-        .define_class("Url", ruby.class_object())?
-        .undef_default_alloc_func();
+    // Ruby allocates neither of these itself: the functions below make
+    // them, so a panic while building one is caught (plan 005, decision 3).
     native
         .define_class("OpaqueOrigin", ruby.class_object())?
         .undef_default_alloc_func();
     native
-        .define_class("Parse", ruby.class_object())?
-        .undef_default_alloc_func();
-    native
         .define_class("ByteSerialize", ruby.class_object())?
         .undef_default_alloc_func();
+    // Ruby 4.1 does, for the copy of a `Url` or `Parse` it sends to another
+    // Ractor: it allocates one and loads the copy into it (`copy.rs`).
+    copy::define(ruby, native)?;
+    copy::define_hooks!(native.define_class("Url", ruby.class_object())?, NativeUrl);
+    copy::define_hooks!(
+        native.define_class("Parse", ruby.class_object())?,
+        NativeParse
+    );
 
     native_url::define(native)?;
     values::define(native)?;

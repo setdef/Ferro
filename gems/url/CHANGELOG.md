@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On Ruby 4.1, a `Url` that is not frozen, a `PathSegmentsMut`, or a `FormUrlencoded::Parse` passed to another Ractor arrives there as its own copy, as on Ruby 4.0, where Ruby 4.1 raised `Ractor::Error` ("can not copy").
+
 ## [0.1.3] - 2026-11-29
 
 ### Changed
