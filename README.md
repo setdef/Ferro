@@ -72,7 +72,7 @@ xn--bcher-kva.example
 
 | Gem | Binds | For | Latest release |
 |---|---|---|---|
-| [ferro-arboard](gems/arboard/README.rdoc) | [arboard](https://docs.rs/arboard/3.7.0) 3.7.0 | The system clipboard: text, HTML, images, and file lists | `ferro-arboard/v0.1.0.pre.2` |
+| [ferro-arboard](gems/arboard/README.rdoc) | [arboard](https://docs.rs/arboard/3.7.0) 3.7.0 | The system clipboard: text, HTML, images, and file lists | `ferro-arboard/v0.1.1` |
 | [ferro-rfd](gems/rfd/README.rdoc) | [rfd](https://docs.rs/rfd/0.18.0) 0.18.0 | Native file and message dialogs | `ferro-rfd/v0.2.0` |
 | [ferro-notify-rust](gems/notify-rust/README.rdoc) | [notify-rust](https://docs.rs/notify-rust/4.18.2) 4.18.2 | Desktop notifications, with action buttons | `ferro-notify-rust/v0.1.0.pre.4` |
 | [ferro-global-hotkey](gems/global-hotkey/README.rdoc) | [global-hotkey](https://docs.rs/global-hotkey/0.9.0) 0.9.0 | Keyboard shortcuts that work while another app has focus | `ferro-global-hotkey/v0.1.0.pre.1` |
