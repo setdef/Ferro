@@ -234,7 +234,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ruby: ["4.0"]
+        # The newest Ruby the gate runs (plan 017).
+        ruby: ["4.1"]
         option:
           - rfd:gtk3
           - rfd:gtk4
