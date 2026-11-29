@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-29
+
 ### Added
 
 - On macOS, `Notification#reply(placeholder)`, notify-rust 4.19.0's inline reply field, whose text arrives as `NotificationResponse::Reply` through `wait_for_response`.
@@ -93,7 +95,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Showing and waiting release Ruby's global VM lock; on Linux an interrupt ends a wait.
 - Built with notify-rust's `z` (zbus), `images`, and `chrono` features; `d`, `tokio`, `debug_namespace`, and `preview-macos-un` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify-rust/v0.1.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify-rust/v0.2.0...HEAD
+[0.2.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.2.0
 [0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.1.0
 [0.1.0.pre.4]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.1.0.pre.4
 [0.1.0.pre.3]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.1.0.pre.3
