@@ -31,7 +31,7 @@ class TestLinuxEvents < Minitest::Test
 
   def setup
     skip_unless_platform(:linux)
-    require_x_server
+    require_x_server(press: true)
   end
 
   private def run_child(script)

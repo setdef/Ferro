@@ -136,11 +136,16 @@ module HotkeySuite
 
   # A private X server for the Linux tests: Xvfb on a display of its own,
   # with F17 to F19 and F24 mapped to spare keycodes, since Xvfb's default
-  # keymap stops at F12. It needs Xvfb, xdotool, and xmodmap; without them
-  # the tests that need it skip.
+  # keymap stops at F12. It needs Xvfb and xmodmap, and the tests that
+  # press keys on it need xdotool too; without them the tests that need
+  # them skip.
   module XServer
     # The programs the server needs.
-    PROGRAMS = %w[Xvfb xdotool xmodmap].freeze
+    PROGRAMS = %w[Xvfb xmodmap].freeze
+
+    # The program that presses keys on the server, which only the tests
+    # that press keys need.
+    PRESSER = "xdotool"
 
     # The keys the tests register, which the server's keymap gains.
     KEYS = %w[F17 F18 F19 F24].freeze
@@ -153,6 +158,11 @@ module HotkeySuite
         @missing = missing_reason
         launch unless @missing
         @missing
+      end
+
+      # Why keys cannot be pressed on the server, or nil.
+      def missing_presser
+        "needs #{PRESSER}" unless which(PRESSER)
       end
 
       # The private server's display, such as <tt>:3</tt>.
@@ -219,10 +229,12 @@ module HotkeySuite
     end
   end
 
-  # Skips unless the private X server runs, and points this process at it,
-  # so a manager made here grabs keys on that server.
-  private def require_x_server
+  # Skips unless the private X server runs, and, when the test will
+  # +press+ keys, unless xdotool can press them there, and points this
+  # process at it, so a manager made here grabs keys on that server.
+  private def require_x_server(press: false)
     missing = XServer.start
+    missing ||= XServer.missing_presser if press
     skip "the private X server #{missing}" if missing
     ENV["DISPLAY"] = XServer.display
   end
