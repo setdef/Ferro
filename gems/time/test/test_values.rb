@@ -153,6 +153,14 @@ class TestValues < Minitest::Test
     assert_raises(RangeError) { clock(256, 0) }
   end
 
+  # Ruby's words when a comparison through coerce answers nil, which Ruby
+  # 4.1 extends with the reason (numeric.c, ensure_cmp).
+  private def ruby_comparison_failure(left, right)
+    failure = "comparison of #{left} with #{right} failed"
+    failure += ": comparator returned nil" if Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("4.1")
+    failure
+  end
+
   # A number on the left reaches, through coerce, time's impls with a
   # number on the left: the reflexive Mul<SignedDuration> for i32 and f64,
   # and std Duration's Add, Sub, Div, and PartialOrd with a SignedDuration
@@ -181,7 +189,7 @@ class TestValues < Minitest::Test
     assert_equal 0, 1 <=> second
     assert_equal 1, 1.5 <=> second
     error = assert_raises(ArgumentError) { -1 < second }
-    assert_equal "comparison of Integer with Ferro::Time::SignedDuration failed", error.message
+    assert_equal ruby_comparison_failure("Integer", "Ferro::Time::SignedDuration"), error.message
     assert_nil(-1 <=> second)
     assert_equal 1, second
     refute_equal 2, second

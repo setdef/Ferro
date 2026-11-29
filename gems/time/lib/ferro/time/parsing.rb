@@ -42,7 +42,9 @@ module Ferro
       # +nil+ for a component nothing has set. The setters return +true+
       # when time took the value and +nil+ when it refused it (Rust's
       # <tt>Option<()></tt>), so a refusal is never mistaken for success.
-      # time's hidden, deprecated +offset_minute+ and +offset_second+
+      # Being mutable, a Parsed is not shareable between Ractors; one
+      # passed to Ractor.new or Ractor#send arrives as a copy. time's
+      # hidden, deprecated +offset_minute+ and +offset_second+
       # accessors (since 0.3.8) are not bound; the +_signed+ ones replace
       # them.
       #

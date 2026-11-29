@@ -93,26 +93,80 @@ class TestRactor < Minitest::Test
     assert_equal [%w[2019-12-30 2019-12-31 2020-01-01], %w[May April], true, 1_000_000_000, true], result
   end
 
+  # Ruby's words for refusing to move an object of +klass+, which Ruby 4.1
+  # rewords.
+  private def move_refusal(klass)
+    if Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("4.1")
+      "can not move a #{klass} object"
+    else
+      "can not move #{klass} object."
+    end
+  end
+
   # A mutable iterator never crosses Ractors itself: moving one is refused,
   # and passing one to Ractor.new hands the other Ractor its own copy,
-  # which advances apart from the original (plan 010, decision 18).
+  # which advances apart from the original (plan 010, decision 18). Ruby
+  # 4.0 makes the copy with clone, and Ruby 4.1 with the Marshal hooks
+  # _dump_data and _load_data (plan 022, decision 1).
   def test_an_iterator_reaches_another_ractor_only_as_a_copy
     result = run_script(<<~RUBY)
-      months = Ferro::Time::Month.iter_from(Ferro::Time::Month::May)
-      copied = Ractor.new(months) { |copy| [copy.next.to_s, copy.next.to_s] }.value
+      t = Ferro::Time
+      start = t::Date.from_calendar_date(2019, t::Month::January, 1)
+      iters = [
+        start.iter_to(start.next_day.next_day), t::Month.iter_from(t::Month::May),
+        t::Weekday.iter_from(t::Weekday::Friday), t::Month.iter_from(t::Month::May).rev,
+        t::Weekday.iter_from(t::Weekday::Friday).rev,
+      ]
+      copied = Ractor.new(iters) do |copies|
+        copies.map { |copy| [copy.class.name, copy.next.to_s, copy.next.to_s] }
+      end.value
+      originals = iters.map { |iter| iter.next.to_s }
       receiver = Ractor.new { Ractor.receive }
       moved = begin
-        receiver.send(months, move: true)
+        receiver.send(iters[1], move: true)
         :moved
       rescue Ractor::Error => e
         e.message
       ensure
         receiver.send(nil)
       end
-      [copied, months.next.to_s, moved]
+      [copied, originals, moved]
     RUBY
 
-    assert_equal [%w[May June], "May", "can not move Ferro::Time::Iter::MonthIter object."], result
+    assert_equal [
+      ["Ferro::Time::Iter::DateIter", "2019-01-01", "2019-01-02"],
+      %w[Ferro::Time::Iter::MonthIter May June],
+      %w[Ferro::Time::Iter::WeekdayIter Friday Saturday],
+      %w[Ferro::Time::Iter::Rev::Months May April],
+      %w[Ferro::Time::Iter::Rev::Weekdays Friday Thursday],
+], result[0]
+    assert_equal %w[2019-01-01 May Friday May Friday], result[1]
+    assert_equal move_refusal("Ferro::Time::Iter::MonthIter"), result[2]
+  end
+
+  # A Parsed crosses as a copy too, and a frozen iterator arrives frozen.
+  # One that a method used up cannot be copied, as dup refuses it.
+  def test_parsed_and_frozen_values_reach_another_ractor_as_copies
+    result = run_script(<<~RUBY)
+      t = Ferro::Time
+      parsed = t::Parsing::Parsed.new.with_year(2019)
+      frozen = t::Month.iter_from(t::Month::May).freeze
+      copied = Ractor.new(parsed, frozen) do |copy, frozen_copy|
+        copy.set_year(2020)
+        [copy.year, frozen_copy.frozen?, Ractor.shareable?(frozen_copy)]
+      end.value
+      used = t::Month.iter_from(t::Month::May)
+      used.rev
+      refused = begin
+        Ractor.new(used) { |copy| copy }.value
+        :copied
+      rescue IOError => e
+        e.message
+      end
+      [copied, parsed.year, refused]
+    RUBY
+
+    assert_equal [[2020, true, false], 2019, "Ferro::Time::Iter::MonthIter consumed by MonthIter#rev"], result
   end
 
   # Building an error's arguments must not touch Ruby's global state:

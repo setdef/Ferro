@@ -44,6 +44,26 @@ class TestParsed < Minitest::Test
     assert_equal 3, parsed.clone.day
   end
 
+  # Ruby 4.1 copies a Parsed for another Ractor through _dump_data and
+  # _load_data, which Ruby 4.0 never calls; driven here as Ruby 4.1 drives
+  # them (plan 022, decision 1). time derives no equality for Parsed, so
+  # its Debug text compares them.
+  def test_the_ractor_copy_hooks_copy_a_parsed
+    parsed = Parsed.new.with_year(2019).with_day(3)
+    snapshot = parsed.__send__(:_dump_data)
+    assert Ractor.shareable?(snapshot)
+    copy = Parsed.allocate
+    copy.__send__(:_load_data, snapshot)
+    assert_equal parsed.debug, copy.debug
+    copy.set_day(4)
+    assert_equal [3, 4], [parsed.day, copy.day]
+    assert_raises(FrozenError) { Parsed.new.freeze.__send__(:_load_data, snapshot) }
+    error = assert_raises(TypeError) { copy.__send__(:_load_data, T::Month.iter_from(T::Month::May).__send__(:_dump_data)) }
+    assert_equal "a snapshot of Ferro::Time::Iter::MonthIter cannot load into Ferro::Time::Parsing::Parsed", error.message
+    error = assert_raises(TypeError) { Marshal.dump(parsed) }
+    assert_equal "no _dump_data is defined for class Ferro::Time::Parsing::Parsed", error.message
+  end
+
   def test_a_frozen_parsed_refuses_change
     parsed = Parsed.new.freeze
     error = assert_raises(FrozenError) { parsed.set_year(2020) }

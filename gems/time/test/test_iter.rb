@@ -397,6 +397,67 @@ class TestIter < Minitest::Test
     assert_equal january(1), five_days.min(nil)
   end
 
+  private def each_kind
+    [
+      five_days,
+      Month.iter_from(Month::May),
+      Weekday.iter_from(Weekday::Friday),
+      Month.iter_from(Month::May).rev,
+      Weekday.iter_from(Weekday::Friday).rev,
+]
+  end
+
+  # Ruby 4.1 copies an iterator for another Ractor through its Marshal
+  # hooks, _dump_data on the original and _load_data on an object it
+  # allocates (plan 022, decision 1). Ruby 4.0 copies with clone and never
+  # calls them, so they are driven here as Ruby 4.1 drives them, on every
+  # Ruby; test_ractor.rb sends the iterators themselves.
+  def test_the_ractor_copy_hooks_copy_an_iterator_where_it_stands
+    each_kind.each do |iter|
+      iter.next
+      snapshot = iter.__send__(:_dump_data)
+      assert Ractor.shareable?(snapshot), iter.debug
+      copy = Class.instance_method(:allocate).bind_call(iter.class)
+      copy.__send__(:_load_data, snapshot)
+      assert_equal iter, copy
+      assert_equal iter.debug, copy.debug
+      copy.next
+      refute_equal iter, copy, "the copy advances apart"
+    end
+  end
+
+  def test_the_ractor_copy_hooks_refuse_what_dup_refuses
+    months = Month.iter_from(Month::May)
+    snapshot = months.__send__(:_dump_data)
+    reversed = Weekday.iter_from(Weekday::Friday).rev
+    error = assert_raises(TypeError) { reversed.__send__(:_load_data, snapshot) }
+    assert_equal "a snapshot of Ferro::Time::Iter::MonthIter cannot load into Ferro::Time::Iter::Rev::Weekdays",
+      error.message
+    error = assert_raises(TypeError) do
+      reversed.__send__(:_load_data, Month.iter_from(Month::May).rev.__send__(:_dump_data))
+    end
+    assert_equal "a snapshot of Ferro::Time::Iter::Rev::Months cannot load into Ferro::Time::Iter::Rev::Weekdays",
+      error.message
+    assert_equal "Rev { iter: WeekdayIter { current: Friday } }", reversed.debug
+    assert_raises(TypeError) { months.__send__(:_load_data, "May") }
+    frozen = Month.iter_from(Month::June).freeze
+    assert_raises(FrozenError) { frozen.__send__(:_load_data, snapshot) }
+    months.rev
+    error = assert_raises(IOError) { months.__send__(:_dump_data) }
+    assert_equal "Ferro::Time::Iter::MonthIter consumed by MonthIter#rev", error.message
+  end
+
+  # The hooks are Marshal's too, and Marshal refuses an iterator in the
+  # words it used before they existed: time gives these values no format.
+  def test_marshal_refuses_an_iterator
+    each_kind.each do |iter|
+      error = assert_raises(TypeError) { Marshal.dump(iter) }
+      assert_equal "no _dump_data is defined for class #{iter.class}", error.message
+    end
+    snapshot_class = T.const_get(:Native)::Snapshot
+    assert_raises(TypeError) { snapshot_class.allocate }
+  end
+
   def test_iterators_stay_in_their_ractor
     [five_days, Month.iter_from(Month::May), Weekday.iter_from(Weekday::Monday), Month.iter_from(Month::May).rev]
       .each do |iter|

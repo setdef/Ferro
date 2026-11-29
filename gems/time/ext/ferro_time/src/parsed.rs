@@ -21,6 +21,7 @@ use time::{
     Date, Month, OffsetDateTime, PlainDateTime, Time, Timestamp, UtcDateTime, UtcOffset, Weekday,
 };
 
+use crate::copy::Snapshot;
 use crate::datetime::LOCAL_OUT_OF_RANGE;
 use crate::format::{Description, Formatted};
 use crate::items::Items;
@@ -330,6 +331,22 @@ fn initialize_copy(copy: Obj<NParsed>, original: &NParsed) -> Result<(), Error> 
     Ok(())
 }
 
+/// `_dump_data`, which Ruby 4.1 calls to copy a `Parsed` for another
+/// Ractor: a frozen, shareable `Snapshot` of it (`copy.rs`).
+fn dump_data(ruby: &Ruby, parsed: Obj<NParsed>) -> Result<Obj<Snapshot>, Error> {
+    Snapshot::wrap(ruby, parsed.as_value(), parsed.get())
+}
+
+/// `_load_data`, which Ruby 4.1 calls on the copy it allocates: the value
+/// `snapshot` holds, as `initialize_copy` copies it, refusing a frozen
+/// copy.
+fn load_data(ruby: &Ruby, copy: Obj<NParsed>, snapshot: &Snapshot) -> Result<(), Error> {
+    let value = snapshot.value(ruby, copy.as_value())?;
+    copy.check_frozen()?;
+    copy.set(value);
+    Ok(())
+}
+
 /// How each type is parsed and converted from a `Parsed`, refusing first
 /// what time would panic on. Only `UtcDateTime` can panic: its
 /// `TryFrom<Parsed>` converts the local date and time to UTC with the
@@ -530,6 +547,8 @@ pub fn define(ruby: &Ruby, time: RModule, native: RModule) -> Result<(), Error> 
         .define_class("Parsed", ruby.class_object())?;
     class.define_alloc_func::<NParsed>();
     class.define_method("initialize_copy", method!(initialize_copy, 1))?;
+    class.define_private_method("_dump_data", method!(dump_data, 0))?;
+    class.define_private_method("_load_data", method!(load_data, 1))?;
     define_accessors(native)?;
     define_centuries(native)?;
     native.define_singleton_method("parsed_parse_items", function!(parse_items, 3))?;

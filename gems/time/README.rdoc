@@ -339,7 +339,9 @@ refresh, it returns +true+ and does nothing.
 
 The extension is Ractor-safe, and every value of time's types the gem
 makes is frozen and shareable, but for Parsing::Parsed and the iterators
-of Iter, which are mutable and stay in the Ractor that made them. The
+of Iter, which are mutable and stay in the Ractor that made them: one
+passed to Ractor.new or Ractor#send arrives as a copy, which changes
+apart from the original, and moving one raises Ractor::Error. The
 errors it raises and the Arrays it returns, such as a version 1
 description from FormatDescription.parse_borrowed, are not frozen, as
 Ruby leaves exceptions and Arrays. One caveat belongs to Ruby, not to the

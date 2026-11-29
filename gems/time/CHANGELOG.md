@@ -25,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Breaking:** time's deprecated items, which Ferro's translation rules leave unbound: `FormatDescription.parse` (use `parse_borrowed(1, ...)`), `Util.days_in_year_month` (use `days_in_month`), `Convert` (use `Unit`), `FormatDescription::FormatItem` (use `BorrowedFormatItem`), the `Literal` variants of `BorrowedFormatItem` and `OwnedFormatItem` (use `StringLiteral`), the `Month`, `Weekday`, `WeekNumber`, `Hour`, `UnixTimestamp`, and `Year` components, and the modifiers and modifier enums only they used. time's parsers never returned any of them.
 
+### Fixed
+
+- On Ruby 4.1, a `Parsing::Parsed` or an iterator passed to another Ractor arrives there as its own copy, as on Ruby 4.0, where Ruby 4.1 raised `Ractor::Error` ("can not copy").
+
 ## [0.1.0] - 2026-11-05
 
 ### Added

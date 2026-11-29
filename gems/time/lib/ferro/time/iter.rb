@@ -47,6 +47,8 @@ module Ferro
     # argument or a block, walk a copy and use up nothing.
     #
     # Iterators are mutable, so they are not shareable between Ractors.
+    # One passed to Ractor.new or Ractor#send arrives as a copy, which
+    # advances apart from the original, as +dup+'s does.
     #
     # Mirrors time's +iter+ module (<tt>src/iter/mod.rs</tt>), plan 010.
     #

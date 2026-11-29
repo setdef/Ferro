@@ -27,6 +27,7 @@
 
 mod calendar;
 mod clock;
+mod copy;
 mod date;
 mod datetime;
 mod debug;
@@ -157,7 +158,11 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // iterators, are wrapped without `frozen_shareable`, so
     // `Ractor.make_shareable` refuses them even frozen and moving one
     // between Ractors is refused too; handing one to `Ractor.new` copies it
-    // through `initialize_copy` into a new object the other Ractor owns.
+    // into a new object the other Ractor owns, through `initialize_copy`
+    // on Ruby 4.0 and through `_dump_data` and `_load_data` on Ruby 4.1.
+    // The `Snapshot` those two pass between Ractors is shared, and sound to
+    // share: it holds a clone of `Send` and `Sync` Rust data that nothing
+    // changes after it is made, frozen (copy.rs).
     // Each object is therefore reached from one Ractor only, and its
     // `Mutex` is never held across Ruby code, so the lock cannot be taken
     // by a second Ractor or re-entered by a block (test_ractor.rb,
@@ -173,6 +178,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     install_quiet_hook();
     let time = ruby.define_module("Ferro")?.define_module("Time")?;
     let native = time.define_module("Native")?;
+    copy::define(ruby, native)?;
     values::define(ruby, time)?;
     calendar::define(native)?;
     duration::define(native)?;

@@ -21,6 +21,7 @@ use magnus::{
 use time::iter::{DateIter, MonthIter, Rev, WeekdayIter};
 use time::{Date, Month, Weekday};
 
+use crate::copy::Snapshot;
 use crate::values::{month, weekday, weekday_number, NDate};
 use crate::{frozen_option, guarded, Failure};
 
@@ -605,33 +606,63 @@ fn rev_initialize_copy(ruby: &Ruby, copy: Obj<NRev>, original: Obj<NRev>) -> Res
     initialize_copy(ruby, copy, &original)
 }
 
+/// `_dump_data`, which Ruby 4.1 calls to copy an iterator for another
+/// Ractor: a frozen, shareable `Snapshot` of it, or `IOError` once it is
+/// used up, as `dup` refuses one (`copy.rs`).
+fn dump_data<H: Held>(ruby: &Ruby, iter: Obj<H>) -> Result<Obj<Snapshot>, Error>
+where
+    H::Inner: Send + Sync + 'static,
+{
+    let inner = live::<H>(ruby, &iter)?;
+    Snapshot::wrap(ruby, iter.as_value(), inner)
+}
+
+/// `_load_data`, which Ruby 4.1 calls on the copy it allocates: the
+/// iterator `snapshot` holds, as `initialize_copy` copies it, refusing a
+/// frozen copy and a snapshot of another class, so a `Rev::Weekdays`
+/// never holds a `Rev<MonthIter>`.
+fn load_data<H: Held>(ruby: &Ruby, copy: Obj<H>, snapshot: &Snapshot) -> Result<(), Error>
+where
+    H::Inner: 'static,
+{
+    replace(copy, snapshot.value(ruby, copy.as_value())?)
+}
+
 /// A method name the Ruby side never passes.
 fn unknown(type_name: &str, name: &str) -> Failure {
     Failure::Argument(format!("unknown {type_name} method: {name}"))
 }
 
+/// Defines `initialize_copy`, and the hooks Ruby 4.1 copies an object
+/// with for another Ractor, on an iterator class.
+macro_rules! copied {
+    ($class:ident, $wrapper:ty, $initialize_copy:expr) => {
+        $class.define_method("initialize_copy", method!($initialize_copy, 1))?;
+        $class.define_private_method("_dump_data", method!(dump_data::<$wrapper>, 0))?;
+        $class.define_private_method("_load_data", method!(load_data::<$wrapper>, 1))?;
+    };
+}
+
 /// The four iterator classes under `Ferro::Time::Iter`, each with an
-/// allocator for `dup` and `new`, and `initialize_copy`.
+/// allocator for `dup` and `new`, `initialize_copy`, and the copy hooks.
 fn define_classes(ruby: &Ruby, time: RModule) -> Result<(), Error> {
     let iter = time.define_module("Iter")?;
     let date: RClass = iter.define_class("DateIter", ruby.class_object())?;
     date.define_alloc_func::<NDateIter>();
-    date.define_method("initialize_copy", method!(initialize_copy::<NDateIter>, 1))?;
+    copied!(date, NDateIter, initialize_copy::<NDateIter>);
     let month: RClass = iter.define_class("MonthIter", ruby.class_object())?;
     month.define_alloc_func::<NMonthIter>();
-    month.define_method("initialize_copy", method!(initialize_copy::<NMonthIter>, 1))?;
+    copied!(month, NMonthIter, initialize_copy::<NMonthIter>);
     let weekday: RClass = iter.define_class("WeekdayIter", ruby.class_object())?;
     weekday.define_alloc_func::<NWeekdayIter>();
-    weekday.define_method(
-        "initialize_copy",
-        method!(initialize_copy::<NWeekdayIter>, 1),
-    )?;
+    copied!(weekday, NWeekdayIter, initialize_copy::<NWeekdayIter>);
     let rev: RClass = iter.define_class("Rev", ruby.class_object())?;
     rev.define_alloc_func::<NRev>();
-    rev.define_method("initialize_copy", method!(rev_initialize_copy, 1))?;
-    // Each subclass inherits the allocator, which Ruby's `dup` calls with
-    // the original's class; `initialize_copy` then copies the original's
-    // `Rev`, of the same kind.
+    copied!(rev, NRev, rev_initialize_copy);
+    // Each subclass inherits the allocator, which Ruby's `dup`, and Ruby
+    // 4.1's Ractor copy, call with the original's class;
+    // `initialize_copy` or `_load_data` then copies the original's `Rev`,
+    // of the same kind.
     rev.define_class("Months", rev)?;
     rev.define_class("Weekdays", rev)?;
     Ok(())
