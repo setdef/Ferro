@@ -78,9 +78,11 @@ features wanted; rfd's `wayland` is the first such case.
 | ferro-notify-rust | `--features=preview-macos-un` | macOS UserNotifications, for a signed app bundle | coexists, and replaces the macOS API |
 
 Each gem's plan binds the items its offered feature compiles, such as
-notify-rust's `check_bundle` and `request_auth` (plan 003, rows 11, 18,
-24, and 59). notify-rust's option is offered once those are bound; until
-then three features are offered, rfd's `gtk3` and `gtk4` and time's
+notify-rust's `check_bundle` and `request_auth` (plan 023, rows 12, 19,
+25, 61, and 62). notify-rust's option is offered once those are bound,
+which waits for an API notify-rust no longer calls unsettled and for a
+signed app bundle a test can launch (plan 023, decision 6); until then
+three features are offered, rfd's `gtk3` and `gtk4` and time's
 `large-dates`.
 
 Three more stay unoffered until someone asks, each for a reason: rfd's
