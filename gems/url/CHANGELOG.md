@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-29
+
 ### Added
 
 - `Url#into_string`, which url deprecates in favor of `Url#to_s` and keeps: it answers the serialization and warns when `Warning[:deprecated]` is on. A `Url` that is not frozen is consumed, as it is in Rust, and any later call on it raises `IOError`; a frozen `Url` is not.
@@ -98,7 +100,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ParseError` with a subclass per variant, and `Error` for url's `Err(())` results. A panic inside url raises `Error` instead of ending the process.
 - Built with url's `serde` and `expose_internals` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.1.4...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.2.0...HEAD
+[0.2.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.2.0
 [0.1.4]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.1.4
 [0.1.3]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.1.3
 [0.1.2]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.1.2
