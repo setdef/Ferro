@@ -22,15 +22,14 @@ module Ferro
 
       ##
       # :singleton-method: default
-      # usage's +Default+ for +SpecMount+, a value of the caller's own
-      # (plan 026, decision 3).
+      # usage's +Default+ for +SpecMount+, a value of the caller's own.
 
       ##
       # :singleton-method: new
       # :call-seq: new(run)
       #
       # usage's <tt>SpecMount::new</tt> (<tt>src/spec/mount.rs:30-36</tt>), a value
-      # of the caller's own (plan 026, decision 3).
+      # of the caller's own.
 
       ##
       # :singleton-method: overriding_default

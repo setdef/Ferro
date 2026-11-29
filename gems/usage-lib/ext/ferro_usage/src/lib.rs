@@ -6,22 +6,24 @@
 //!
 //! Ruby owns the public API (`lib/ferro/usage`). The functions here live on
 //! `Ferro::Usage::Native`, a private module. The spec model's classes
-//! (`Ferro::Usage::Spec` and the rest) hold usage's values, and each
-//! defines a reader per public field here (plan 025, decision 3).
+//! (`Ferro::Usage::Spec` and the rest) hold usage's values, and each defines a
+//! reader per public field here (`doc/contributors/design/gems/usage-lib.md`,
+//! "The spec model").
 //!
 //! Three rules hold for every function:
 //!
 //! - A panic never reaches magnus, which would turn it into Ruby's
 //!   uncatchable `fatal` (magnus 0.9.3 `src/error.rs:292-296`). Every call
 //!   into usage runs under `catch_unwind`, and a panic raises
-//!   `Ferro::Usage::Error` as `usage panicked: ...` (plan 025, decision 13).
+//!   `Ferro::Usage::Error` as `usage panicked: ...`
+//!   (`doc/contributors/design/gems/usage-lib.md`, "Panics").
 //! - A call that can fail answers `[:ok, value]` or
 //!   `[:error, path, message, debug, fields]`, and Ruby raises the class
 //!   at `path` (`failure.rs`), so every exception is built in Ruby, where
 //!   its class is defined.
 //! - A call that may run a command or read a file runs without Ruby's
 //!   global VM lock, converting its arguments before and its answer after
-//!   (`gvl.rs`; plan 025, decision 12).
+//!   (`gvl.rs`; `doc/contributors/design/gems/usage-lib.md`, "The GVL").
 
 mod builder;
 mod complete;

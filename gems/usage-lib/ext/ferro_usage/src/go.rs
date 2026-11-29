@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: MIT
 
 //! `usage::go` (usage-lib 7.4.1 `src/go/mod.rs:49-100`, `:1786-1796`,
-//! `src/go/types.rs:9-45`): a spec's parse tables as Go source (plan 026,
-//! decisions 8 and 11). It is text usage writes; nothing runs, so the GVL
-//! stays held.
+//! `src/go/types.rs:9-45`): a spec's parse tables as Go source
+//! (`doc/contributors/design/gems/usage-lib.md`, "Completions, SDKs, and Go"
+//! and "Errors that are only a message"). It is text usage writes; nothing
+//! runs, so the GVL stays held.
 
 use std::collections::BTreeMap;
 use std::str::FromStr;
@@ -45,7 +46,9 @@ fn generate(ruby: &Ruby, spec: Value, package: Option<String>) -> Result<String,
 }
 
 /// `go::generate_with_types` (`src/go/mod.rs:75-100`): the source, or the
-/// message of its `Err`, which Ruby raises as `RuntimeError` (decision 8).
+/// message of its `Err`, which Ruby raises as `RuntimeError`
+/// (`doc/contributors/design/gems/usage-lib.md`, "Errors that are only a
+/// message").
 fn generate_with_types(
     ruby: &Ruby,
     spec: Value,

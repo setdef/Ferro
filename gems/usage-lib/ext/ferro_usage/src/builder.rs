@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT
 
-//! usage's three builders (usage-lib 7.4.1 `src/spec/builder.rs`; plan 026,
-//! decision 4): `SpecFlagBuilder`, `SpecArgBuilder`, and
-//! `SpecCommandBuilder`. Each method of Rust's takes `mut self` and answers
-//! `Self`; the Ruby method changes the builder and answers it. `build`
-//! takes `self`, so it uses the builder up, and any later call raises
-//! `IOError`, as a used `Parser` does.
+//! usage's three builders (usage-lib 7.4.1 `src/spec/builder.rs`;
+//! `doc/contributors/design/gems/usage-lib.md`, "Builders"): `SpecFlagBuilder`,
+//! `SpecArgBuilder`, and `SpecCommandBuilder`. Each method of Rust's takes
+//! `mut self` and answers `Self`; the Ruby method changes the builder and
+//! answers it. `build` takes `self`, so it uses the builder up, and any later
+//! call raises `IOError`, as a used `Parser` does.
 //!
 //! The registrations below are written from the crate's source by the
 //! plan's generator, one per builder method, in the crate's order.

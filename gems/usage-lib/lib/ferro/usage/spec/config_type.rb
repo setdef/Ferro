@@ -18,8 +18,7 @@ module Ferro
     class Spec
       # Rust's module <tt>usage::spec::config_type</tt>: the type a config
       # property's values take, a small grammar such as
-      # <tt>list<string></tt> or <tt>map<string, int></tt> (plan 026,
-      # decision 7).
+      # <tt>list<string></tt> or <tt>map<string, int></tt>.
       module ConfigType
         # A named, non-composite type: a constant for each name usage
         # knows, and Custom for one it does not, which is not an error, so

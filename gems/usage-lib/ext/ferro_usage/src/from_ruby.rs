@@ -1,14 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT
 
-//! A Ruby value as one of usage's field types, for the writers (plan 026,
-//! decision 2): the reverse of `model::ToRuby`.
+//! A Ruby value as one of usage's field types, for the writers
+//! (`doc/contributors/design/gems/usage-lib.md`, "Readers and writers"): the
+//! reverse of `model::ToRuby`.
 //!
-//! Each conversion raises what Ruby raises for the same mistake: a String
-//! goes through the gem's `Arguments.string`, as every String argument
-//! does (plan 025, decision 11); a wrong class raises `TypeError` as
-//! `wrong argument type Integer (expected true or false)`; an Integer out
-//! of the Rust type's range raises magnus's `RangeError`.
+//! Each conversion raises what Ruby raises for the same mistake: a String goes
+//! through the gem's `Arguments.string`, as every String argument does
+//! (`doc/contributors/design/gems/usage-lib.md`, "Text and paths"); a wrong
+//! class raises `TypeError` as
+//! `wrong argument type Integer (expected true or false)`; an Integer out of
+//! the Rust type's range raises magnus's `RangeError`.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;

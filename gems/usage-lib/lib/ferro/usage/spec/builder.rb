@@ -23,8 +23,7 @@ module Ferro
     # +FrozenError+ and is shareable between Ractors; an unfrozen one reaches
     # another Ractor as a copy. SpecFlag.builder answers a new one too. Mirrors
     # usage's
-    # +SpecFlagBuilder+ (<tt>src/spec/builder.rs:41-514</tt>; plan 026,
-    # decision 4).
+    # +SpecFlagBuilder+ (<tt>src/spec/builder.rs:41-514</tt>).
     #
     # === Example
     #
@@ -512,8 +511,7 @@ module Ferro
     # +FrozenError+ and is shareable between Ractors; an unfrozen one reaches
     # another Ractor as a copy. SpecArg.builder answers a new one too. Mirrors
     # usage's
-    # +SpecArgBuilder+ (<tt>src/spec/builder.rs:517-852</tt>; plan 026,
-    # decision 4).
+    # +SpecArgBuilder+ (<tt>src/spec/builder.rs:517-852</tt>).
     #
     # === Example
     #
@@ -861,8 +859,7 @@ module Ferro
     # +FrozenError+ and is shareable between Ractors; an unfrozen one reaches
     # another Ractor as a copy. SpecCommand.builder answers a new one too. Mirrors
     # usage's
-    # +SpecCommandBuilder+ (<tt>src/spec/builder.rs:854-1157</tt>; plan 026,
-    # decision 4).
+    # +SpecCommandBuilder+ (<tt>src/spec/builder.rs:854-1157</tt>).
     #
     # === Example
     #

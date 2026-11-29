@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: MIT
 
 //! `usage::complete` (usage-lib 7.4.1 `src/complete/mod.rs:9-90`): shell
-//! completion scripts (plan 026, decision 11). They are text usage writes
-//! from the options it is given; nothing runs, so the GVL stays held.
+//! completion scripts (`doc/contributors/design/gems/usage-lib.md`,
+//! "Completions, SDKs, and Go"). They are text usage writes from the options it
+//! is given; nothing runs, so the GVL stays held.
 
 use magnus::{function, prelude::*, Error, RArray, RModule, Ruby, Value};
 use usage::complete::{self, CompleteOptions};

@@ -535,7 +535,8 @@ FERRO_GEMS = [
     native_namespace: "Ferro::Usage",
     platform_sigs: {},
     platform_probe: %(require "ferro/usage"; print "any"),
-    # usage-lib's features that change what a parse accepts (plan 026).
+    # usage-lib's features that change what a parse accepts
+    # (doc/contributors/design/gems/usage-lib.md, "Cargo features").
     option_sets: {
       "validation" => %w[--features=validation],
       "unstable_choices_env" => %w[--features=unstable_choices_env],

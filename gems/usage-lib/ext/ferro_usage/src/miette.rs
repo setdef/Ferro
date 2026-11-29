@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: MIT
 
 //! `miette::Error::new`, `msg`, and `From<UsageErr>` (usage-lib 7.4.1
-//! `src/miette.rs:125-133`, `:172-176`): the texts of an error built in
-//! Ruby around another (plan 026, decision 14).
+//! `src/miette.rs:125-133`, `:172-176`): the texts of an error built in Ruby
+//! around another (`doc/contributors/design/gems/usage-lib.md`,
+//! "`Miette::Error`").
 //!
 //! Rust's `Error` boxes the error it is given, and its `Debug` text
 //! renders a `UsageErr`'s diagnostic, or the error's message, followed by

@@ -11,10 +11,11 @@ publish = false
 [lib]
 crate-type = ["cdylib"]
 
-# usage-lib's two features that change behavior, offered at install as
-# Cargo's own --features (doc/contributors/design/cargo-features.md, plan
-# 026, decision 15): validation evaluates an argument's validate=
-# expression, and unstable_choices_env reads choices from the environment.
+# usage-lib's two features that change behavior, offered at install as Cargo's
+# own --features (doc/contributors/design/cargo-features.md;
+# doc/contributors/design/gems/usage-lib.md, "Cargo features"): validation
+# evaluates an argument's validate= expression, and unstable_choices_env reads
+# choices from the environment.
 [features]
 validation = ["usage-lib/validation"]
 unstable_choices_env = ["usage-lib/unstable_choices_env"]
@@ -24,9 +25,10 @@ unstable_choices_env = ["usage-lib/unstable_choices_env"]
 # cli-help) are built. miette and clap implement or read other crates'
 # Rust types, which only Rust reaches (cargo-features.md).
 usage-lib = "=7.4.1"
-# usage keys its subcommands, completers, views, and parse values by
-# IndexMap without re-exporting it; the writers build one (plan 026). The
-# same version usage-lib locks, so no crate is added.
+# usage keys its subcommands, completers, views, and parse values by IndexMap
+# without re-exporting it; the writers build one
+# (doc/contributors/design/gems/usage-lib.md, "Readers and writers"). The same
+# version usage-lib locks, so no crate is added.
 indexmap = "2.14.2"
 magnus = { version = "0.9.3", features = ["rb-sys"] }
 rb-sys = "0.9.130"

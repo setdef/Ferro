@@ -748,9 +748,12 @@ parser's stack guard.
 With `unstable_choices_env`, `SpecChoices#env=`, `#set_env`, and
 `SpecArgBuilder#choices_env` exist, and `SpecChoices#env` reads the
 field. Without it the three are undefined and `#env` answers `nil`, as
-Rust's does, and a test branches on `FEATURES` for each side. The three
-methods have RDoc and no RBS signature, because the repository has no
-way to declare a signature that only one build has; issue #9 tracks it.
+Rust's does, and a test branches on `FEATURES` for each side. The
+signatures of each side are in files of their own,
+`sig/ferro/usage/spec/choices_with_env.rbs` and `choices_without_env.rbs`,
+which `feature_sigs` in `tasks/ferro_gems.rb` lists for the option set,
+as [`cargo-features.md`](../cargo-features.md) describes; `SpecChoices#env`
+answers a different type in each build, so it has a signature in both.
 
 ## Builds and dependencies
 

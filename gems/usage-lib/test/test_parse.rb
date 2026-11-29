@@ -7,8 +7,8 @@
 
 require "test_helper"
 
-# Parsing a command line (usage-lib 7.4.1 src/parse.rs; plan 025,
-# decisions 7 to 9).
+# Parsing a command line (usage-lib 7.4.1 src/parse.rs;
+# doc/contributors/design/gems/usage-lib.md, "Parsing").
 class TestParse < Minitest::Test
   include UsageSuite
 

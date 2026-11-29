@@ -24,15 +24,14 @@ module Ferro
 
       ##
       # :singleton-method: default
-      # usage's +Default+ for +SpecUnknownEnv+, a value of the caller's own
-      # (plan 026, decision 3).
+      # usage's +Default+ for +SpecUnknownEnv+, a value of the caller's own.
 
       ##
       # :singleton-method: new
       # :call-seq: new(prefix)
       #
       # usage's <tt>SpecUnknownEnv::new</tt> (<tt>src/spec/unknown_env.rs:45-50</tt>), a value
-      # of the caller's own (plan 026, decision 3).
+      # of the caller's own.
 
       ##
       # :attr_accessor: prefix
@@ -56,8 +55,7 @@ module Ferro
       # With one, usage's builder method <tt>SpecUnknownEnv::allow</tt>
       # (<tt>src/spec/unknown_env.rs:53-56</tt>), which sets the field and answers
       # this object, changed. Rust tells the two apart by syntax; Ruby has
-      # one name for both, so the number of arguments does (plan 026,
-      # decision 5).
+      # one name for both, so the number of arguments does.
 
       ##
       # :method: debug

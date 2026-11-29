@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT
 
-//! How a Ruby object holds one of usage's values (plan 026, decision 1).
+//! How a Ruby object holds one of usage's values
+//! (`doc/contributors/design/gems/usage-lib.md`, "How an object holds its
+//! value").
 //!
 //! The value sits in an `Arc` behind a `Mutex`. A reader takes the `Arc`,
 //! a pointer's copy, and reads the value through it with the lock already
@@ -42,8 +44,9 @@ impl<T: Named> Held<T> {
         Self::shared(Arc::new(value))
     }
 
-    /// Holds the value `value` points to, keeping its identity: a flag a
-    /// parse hands out is the parse's own `Arc` (plan 025, decision 8).
+    /// Holds the value `value` points to, keeping its identity: a flag a parse
+    /// hands out is the parse's own `Arc`
+    /// (`doc/contributors/design/gems/usage-lib.md`, "`ParseOutput`").
     pub const fn shared(value: Arc<T>) -> Self {
         Self(Mutex::new(Some(value)))
     }

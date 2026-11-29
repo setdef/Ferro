@@ -23,15 +23,14 @@ module Ferro
 
       ##
       # :singleton-method: default
-      # usage's +Default+ for +SpecGroup+, a value of the caller's own
-      # (plan 026, decision 3).
+      # usage's +Default+ for +SpecGroup+, a value of the caller's own.
 
       ##
       # :singleton-method: new
       # :call-seq: new(name, members)
       #
       # usage's <tt>SpecGroup::new</tt> (<tt>src/spec/group.rs:50-60</tt>), a value
-      # of the caller's own (plan 026, decision 3).
+      # of the caller's own.
 
       ##
       # :attr_accessor: name

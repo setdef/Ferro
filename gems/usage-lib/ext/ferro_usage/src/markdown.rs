@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT
 
-//! `usage::docs::markdown` (usage-lib 7.4.1 `src/docs/markdown/`): a
-//! spec's reference in Markdown (plan 026, decision 11).
+//! `usage::docs::markdown` (usage-lib 7.4.1 `src/docs/markdown/`): a spec's
+//! reference in Markdown (`doc/contributors/design/gems/usage-lib.md`,
+//! "Markdown and man pages").
 //!
 //! `MarkdownRenderer` owns its spec, and each `with_` method takes the
 //! renderer and answers the changed one. The Ruby object holds the
@@ -97,9 +98,9 @@ fn new(ruby: &Ruby, spec: Value) -> Result<RMarkdown, Error> {
     })
 }
 
-/// `initialize_copy`: Ruby's `dup` and `clone`, and Ruby 4.0's copy for
-/// another Ractor, copy the renderer, as usage's `Clone` does (plan 026,
-/// decision 1).
+/// `initialize_copy`: Ruby's `dup` and `clone`, and Ruby 4.0's copy for another
+/// Ractor, copy the renderer, as usage's `Clone` does
+/// (`doc/contributors/design/gems/usage-lib.md`, "Ractors").
 fn initialize_copy(ruby: &Ruby, rb_self: Obj<RMarkdown>, other: Value) -> Result<(), Error> {
     rb_self.check_frozen()?;
     let other = <&RMarkdown>::try_convert(other)?;

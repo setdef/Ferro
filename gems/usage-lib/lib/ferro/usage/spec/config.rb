@@ -17,13 +17,13 @@ module Ferro
 
     class Spec
       # Rust's module <tt>usage::spec::config</tt>: the config model a spec's
-      # +config+ block declares (plan 026, decision 7).
+      # +config+ block declares.
       module Config
         # The config a program reads, besides its command line: each
         # property by its dotted path, where values come from, and
         # the files that hold them. Its readers answer frozen copies
         # and its writers replace a field, as the rest of the spec
-        # model's do (plan 026, decision 1). Mirrors usage's
+        # model's do. Mirrors usage's
         # +SpecConfig+ (<tt>src/spec/config.rs:203</tt>).
         class SpecConfig
           include Model::Owned
@@ -84,7 +84,7 @@ module Ferro
         # A place a property's value comes from, by name, with hints
         # for its documentation. Its readers answer frozen copies
         # and its writers replace a field, as the rest of the spec
-        # model's do (plan 026, decision 1). Mirrors usage's
+        # model's do. Mirrors usage's
         # +SpecConfigSource+ (<tt>src/spec/config.rs:221</tt>).
         class SpecConfigSource
           include Model::Owned
@@ -126,7 +126,7 @@ module Ferro
 
         # A file the program reads config from. Its readers answer
         # frozen copies and its writers replace a field, as the rest
-        # of the spec model's do (plan 026, decision 1). Mirrors
+        # of the spec model's do. Mirrors
         # usage's +SpecConfigFile+
         # (<tt>src/spec/config.rs:233</tt>).
         class SpecConfigFile
@@ -179,7 +179,7 @@ module Ferro
         # +Default+ and no constructor, so Ruby reads one from a
         # spec and copies it. Its readers answer frozen copies and
         # its writers replace a field, as the rest of the spec
-        # model's do (plan 026, decision 1). Mirrors usage's
+        # model's do. Mirrors usage's
         # +SpecConfigChoice+ (<tt>src/spec/config.rs:307</tt>).
         class SpecConfigChoice
           include Model::Owned
@@ -208,7 +208,7 @@ module Ferro
         # One config property: its type, default, where it is read
         # from, and its documentation. Its readers answer frozen
         # copies and its writers replace a field, as the rest of the
-        # spec model's do (plan 026, decision 1). Mirrors usage's
+        # spec model's do. Mirrors usage's
         # +SpecConfigProp+ (<tt>src/spec/config.rs:408</tt>).
         class SpecConfigProp
           include Model::Owned
@@ -305,8 +305,7 @@ module Ferro
           #
           # With no argument, the field +env+. With one, usage's
           # builder method <tt>SpecConfigProp::env</tt>, which
-          # sets it and answers the property (plan 026, decision
-          # 5).
+          # sets it and answers the property.
 
           ##
           # :attr_accessor: envs
@@ -351,8 +350,7 @@ module Ferro
           #
           # With no argument, the field +help+. With one, usage's
           # builder method <tt>SpecConfigProp::help</tt>, which
-          # sets it and answers the property (plan 026, decision
-          # 5).
+          # sets it and answers the property.
 
           ##
           # :attr_accessor: long_help

@@ -37,8 +37,7 @@ module Ferro
 
       ##
       # :singleton-method: default
-      # usage's +Default+ for +SpecCommand+, a value of the caller's own
-      # (plan 026, decision 3).
+      # usage's +Default+ for +SpecCommand+, a value of the caller's own.
 
       ##
       # :attr_accessor: full_cmd
@@ -450,15 +449,14 @@ module Ferro
 
           ##
           # :singleton-method: default
-          # usage's +Default+ for +SpecExample+, a value of the caller's own
-          # (plan 026, decision 3).
+          # usage's +Default+ for +SpecExample+, a value of the caller's own.
 
           ##
           # :singleton-method: new
           # :call-seq: new(code)
           #
           # usage's <tt>SpecExample::new</tt> (<tt>src/spec/cmd.rs:327-332</tt>), a value
-          # of the caller's own (plan 026, decision 3).
+          # of the caller's own.
 
           ##
           # :attr_accessor: code
@@ -480,8 +478,7 @@ module Ferro
           # With one, usage's builder method <tt>SpecExample::header</tt>
           # (<tt>src/spec/cmd.rs:335-338</tt>), which sets the field and answers
           # this object, changed. Rust tells the two apart by syntax; Ruby has
-          # one name for both, so the number of arguments does (plan 026,
-          # decision 5).
+          # one name for both, so the number of arguments does.
 
           ##
           # :attr_writer: help
@@ -498,8 +495,7 @@ module Ferro
           # With one, usage's builder method <tt>SpecExample::help</tt>
           # (<tt>src/spec/cmd.rs:341-344</tt>), which sets the field and answers
           # this object, changed. Rust tells the two apart by syntax; Ruby has
-          # one name for both, so the number of arguments does (plan 026,
-          # decision 5).
+          # one name for both, so the number of arguments does.
 
           ##
           # :attr_writer: lang
@@ -516,8 +512,7 @@ module Ferro
           # With one, usage's builder method <tt>SpecExample::lang</tt>
           # (<tt>src/spec/cmd.rs:347-350</tt>), which sets the field and answers
           # this object, changed. Rust tells the two apart by syntax; Ruby has
-          # one name for both, so the number of arguments does (plan 026,
-          # decision 5).
+          # one name for both, so the number of arguments does.
 
           ##
           # :method: debug
@@ -533,15 +528,14 @@ module Ferro
 
           ##
           # :singleton-method: default
-          # usage's +Default+ for +SpecHeading+, a value of the caller's own
-          # (plan 026, decision 3).
+          # usage's +Default+ for +SpecHeading+, a value of the caller's own.
 
           ##
           # :singleton-method: new
           # :call-seq: new(title, help)
           #
           # usage's <tt>SpecHeading::new</tt> (<tt>src/spec/cmd.rs:327-332</tt>), a value
-          # of the caller's own (plan 026, decision 3).
+          # of the caller's own.
 
           ##
           # :attr_accessor: title

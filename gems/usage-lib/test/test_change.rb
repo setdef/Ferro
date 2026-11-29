@@ -7,8 +7,9 @@
 
 require "test_helper"
 
-# Building and changing a spec (plan 026, decision 1 to 5): each object
-# owns its value, readers answer frozen copies, writers replace a field.
+# Building and changing a spec (doc/contributors/design/gems/usage-lib.md, "The
+# spec model"): each object owns its value, readers answer frozen copies,
+# writers replace a field.
 class TestChange < Minitest::Test
   include UsageSuite
 

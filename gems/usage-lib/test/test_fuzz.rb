@@ -7,10 +7,11 @@
 
 require "test_helper"
 
-# Random specs and command lines reach no panic in usage (plan 025,
-# decision 13). A caught panic raises Ferro::Usage::Error, which these
-# tests refuse: usage raises its own errors for a bad spec or line, and the
-# gem must refuse first any input usage would panic on.
+# Random specs and command lines reach no panic in usage
+# (doc/contributors/design/gems/usage-lib.md, "The fuzz test"). A caught panic
+# raises Ferro::Usage::Error, which these tests refuse: usage raises its own
+# errors for a bad spec or line, and the gem must refuse first any input usage
+# would panic on.
 class TestFuzz < Minitest::Test
   include UsageSuite
 

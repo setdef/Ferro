@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT
 
-//! `usage::help_template` (usage-lib 7.4.1 `src/help_template.rs:26-300`):
-//! the sections a spec's `help_template` may place, and how one is filled
-//! in (plan 026, decisions 8 and 12).
+//! `usage::help_template` (usage-lib 7.4.1 `src/help_template.rs:26-300`): the
+//! sections a spec's `help_template` may place, and how one is filled in
+//! (`doc/contributors/design/gems/usage-lib.md`, "Help templates" and "Errors
+//! that are only a message").
 //!
 //! `substitute` calls a Ruby callable for each section, on the calling
 //! thread with the GVL held, so Ruby code runs there. magnus calls Ruby
@@ -46,7 +47,9 @@ fn is_set(ruby: &Ruby, template: String) -> Result<bool, Error> {
 }
 
 /// `check` (`src/help_template.rs:186-209`): `nil`, or the message of its
-/// `Err`, which Ruby raises as `RuntimeError` (decision 8).
+/// `Err`, which Ruby raises as `RuntimeError`
+/// (`doc/contributors/design/gems/usage-lib.md`, "Errors that are only a
+/// message").
 fn check(ruby: &Ruby, template: String) -> Result<Option<String>, Error> {
     on(ruby, move || help_template::check(&template).err())
 }

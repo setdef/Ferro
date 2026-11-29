@@ -24,15 +24,14 @@ module Ferro
 
       ##
       # :singleton-method: default
-      # usage's +Default+ for +SpecComplete+, a value of the caller's own
-      # (plan 026, decision 3).
+      # usage's +Default+ for +SpecComplete+, a value of the caller's own.
 
       ##
       # :singleton-method: new
       # :call-seq: new(name)
       #
       # usage's <tt>SpecComplete::new</tt> (<tt>src/spec/complete.rs:31-36</tt>), a value
-      # of the caller's own (plan 026, decision 3).
+      # of the caller's own.
 
       ##
       # :attr_accessor: name
@@ -54,8 +53,7 @@ module Ferro
       # With one, usage's builder method <tt>SpecComplete::run</tt>
       # (<tt>src/spec/complete.rs:39-42</tt>), which sets the field and answers
       # this object, changed. Rust tells the two apart by syntax; Ruby has
-      # one name for both, so the number of arguments does (plan 026,
-      # decision 5).
+      # one name for both, so the number of arguments does.
 
       ##
       # :attr_writer: descriptions
@@ -72,8 +70,7 @@ module Ferro
       # With one, usage's builder method <tt>SpecComplete::descriptions</tt>
       # (<tt>src/spec/complete.rs:51-54</tt>), which sets the field and answers
       # this object, changed. Rust tells the two apart by syntax; Ruby has
-      # one name for both, so the number of arguments does (plan 026,
-      # decision 5).
+      # one name for both, so the number of arguments does.
 
       ##
       # :attr_accessor: type_
@@ -96,8 +93,7 @@ module Ferro
       # With one, usage's builder method <tt>SpecComplete::delegate</tt>
       # (<tt>src/spec/complete.rs:45-48</tt>), which sets the field and answers
       # this object, changed. Rust tells the two apart by syntax; Ruby has
-      # one name for both, so the number of arguments does (plan 026,
-      # decision 5).
+      # one name for both, so the number of arguments does.
 
       ##
       # :method: debug

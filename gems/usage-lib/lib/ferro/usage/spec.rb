@@ -28,16 +28,15 @@ module Ferro
     # Error::UsageErr, such as Error::UsageErr::KdlError for text that is
     # not KDL.
     #
-    # A spec Spec.from_str or another reader answers is the caller's own,
-    # as Rust returns an owned value, and changes as Rust code changes one
-    # (plan 026, decision 1). Each field has a writer, such as +name=+,
-    # which stores a copy of what it is given. Each reader answers a frozen
-    # copy of the field, so changing what it answers raises +FrozenError+
-    # where it would otherwise change a copy the spec does not hold: copy a
-    # nested value with +dup+, as Rust's +Clone+, change the copy, and write
-    # it back. A frozen spec is shareable between Ractors, as usage's +Spec+
-    # is +Send+ and +Sync+; an unfrozen one reaches another Ractor as a
-    # copy. #to_s writes it back as KDL.
+    # A spec Spec.from_str or another reader answers is the caller's own, as
+    # Rust returns an owned value, and changes as Rust code changes one. Each
+    # field has a writer, such as +name=+, which stores a copy of what it is
+    # given. Each reader answers a frozen copy of the field, so changing what it
+    # answers raises +FrozenError+ where it would otherwise change a copy the
+    # spec does not hold: copy a nested value with +dup+, as Rust's +Clone+,
+    # change the copy, and write it back. A frozen spec is shareable between
+    # Ractors, as usage's +Spec+ is +Send+ and +Sync+; an unfrozen one reaches
+    # another Ractor as a copy. #to_s writes it back as KDL.
     #
     # Rust's module <tt>usage::spec</tt> and this class have one Ruby name,
     # so the class also holds that module's items.
@@ -63,8 +62,7 @@ module Ferro
 
       ##
       # :singleton-method: default
-      # usage's +Default+ for +Spec+, a value of the caller's own
-      # (plan 026, decision 3).
+      # usage's +Default+ for +Spec+, a value of the caller's own.
 
       ##
       # :attr_accessor: name

@@ -7,8 +7,9 @@
 
 module Ferro
   module Usage
-    # What the spec model's classes share (plan 025, decisions 3 and 6).
-    # Private to the gem.
+    # What the spec model's classes share
+    # (doc/contributors/design/gems/usage-lib.md, "The spec model"). Private to
+    # the gem.
     module Model # :nodoc:
       # The methods of a frozen class that holds one of usage's values: a
       # copy of it cannot be told from it, so +dup+ and +clone+ answer the
@@ -29,11 +30,11 @@ module Ferro
       end
 
       # The methods of a class whose objects own one of usage's values
-      # (plan 026, decision 1). +dup+ and +clone+ copy the value through the
-      # native +initialize_copy+, as usage's +Clone+ does. Ruby 4.0 copies
-      # an unfrozen object for another Ractor the same way; Ruby 4.1 copies
-      # one only through the Marshal hooks below, around a frozen snapshot
-      # Ruby hands to the other Ractor as it is.
+      # (doc/contributors/design/gems/usage-lib.md, "Owned values"). +dup+ and
+      # +clone+ copy the value through the native +initialize_copy+, as usage's
+      # +Clone+ does. Ruby 4.0 copies an unfrozen object for another Ractor the
+      # same way; Ruby 4.1 copies one only through the Marshal hooks below,
+      # around a frozen snapshot Ruby hands to the other Ractor as it is.
       module Owned
         # What an object hands another Ractor on Ruby 4.1: a frozen copy,
         # shareable, which the receiver copies again into an object of its

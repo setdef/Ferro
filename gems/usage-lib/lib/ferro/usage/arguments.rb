@@ -7,10 +7,11 @@
 
 module Ferro
   module Usage
-    # What every method does with its arguments before the native layer
-    # sees them, and with the native layer's answers: Strings to UTF-8,
-    # paths through +File.path+, and each tagged answer to its value or its
-    # exception (plan 025, decisions 10 and 11). Private to the gem.
+    # What every method does with its arguments before the native layer sees
+    # them, and with the native layer's answers: Strings to UTF-8, paths through
+    # +File.path+, and each tagged answer to its value or its exception
+    # (doc/contributors/design/gems/usage-lib.md, "Text and paths" and "How the
+    # halves divide the work"). Private to the gem.
     module Arguments # :nodoc:
       # +value+ as a UTF-8 String, as Rust's <tt>&str</tt> holds text.
       # Raises +TypeError+ for anything but a String, and +EncodingError+

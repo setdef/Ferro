@@ -7,8 +7,8 @@
 
 require "test_helper"
 
-# usage's builders (plan 026, decision 4), with the tests of usage-lib
-# 7.4.1's src/spec/builder.rs.
+# usage's builders (doc/contributors/design/gems/usage-lib.md, "Builders"), with
+# the tests of usage-lib 7.4.1's src/spec/builder.rs.
 class TestBuilder < Minitest::Test
   include UsageSuite
 

@@ -5,10 +5,11 @@
 //! `ParseOutput`, the values and roles that output holds, and the free
 //! functions, with `usage::warn`'s `Warning` (`src/warn.rs`).
 //!
-//! A parse runs without the GVL, since it can run a `choices run=` or a
-//! mount's command (plan 025, decision 12). Its output is held whole by a
-//! frozen `ParseOutput` object, whose readers convert each field when read
-//! and hand out the parse's own `Arc`s of flags and arguments (decision 8).
+//! A parse runs without the GVL, since it can run a `choices run=` or a mount's
+//! command (`doc/contributors/design/gems/usage-lib.md`, "The GVL"). Its output
+//! is held whole by a frozen `ParseOutput` object, whose readers convert each
+//! field when read and hand out the parse's own `Arc`s of flags and arguments
+//! (`doc/contributors/design/gems/usage-lib.md`, "`ParseOutput`").
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -26,10 +27,10 @@ use crate::model::{at, list, map, RArg, RCommand, RFlag, ToRuby};
 use crate::spec::RSpec;
 use crate::{gvl, on, settle};
 
-/// `Ferro::Usage::ParseOutput`, holding usage's output of a parse: the
-/// caller's own, with a writer per field (plan 026, decision 1). usage's
-/// `ParseOutput` is not `Clone`, so the class has no allocator, and `dup`
-/// and another Ractor's copy raise, as for `Parser`.
+/// `Ferro::Usage::ParseOutput`, holding usage's output of a parse: the caller's
+/// own, with a writer per field (`doc/contributors/design/gems/usage-lib.md`,
+/// "`ParseOutput`"). usage's `ParseOutput` is not `Clone`, so the class has no
+/// allocator, and `dup` and another Ractor's copy raise, as for `Parser`.
 #[magnus::wrap(
     class = "Ferro::Usage::Parse::ParseOutput",
     free_immediately,
@@ -704,9 +705,9 @@ fn warning_kind_default(ruby: &Ruby) -> Result<Value, Error> {
     WarningKind::default().to_ruby(ruby)
 }
 
-/// A writer for each of `ParseOutput`'s public fields: the Ruby value
-/// converted as a model writer converts it (plan 026, decision 2), then
-/// stored. A frozen output raises `FrozenError`.
+/// A writer for each of `ParseOutput`'s public fields: the Ruby value converted
+/// as a model writer converts it (`doc/contributors/design/gems/usage-lib.md`,
+/// "Readers and writers"), then stored. A frozen output raises `FrozenError`.
 macro_rules! output_writers {
     ($class:expr, [$($field:ident),* $(,)?]) => {{
         $({

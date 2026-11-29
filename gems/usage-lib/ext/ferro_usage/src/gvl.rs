@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT
 
-//! Runs a usage call with Ruby's global VM lock released (plan 025,
-//! decision 12).
+//! Runs a usage call with Ruby's global VM lock released
+//! (`doc/contributors/design/gems/usage-lib.md`, "The GVL").
 //!
 //! Reading a spec reads its file and the files it includes, and runs a
 //! `mount`'s command (usage-lib 7.4.1 `src/spec/mod.rs:209-261`); a parse

@@ -19,8 +19,9 @@ use crate::model::{owned, value_of, Wraps};
 use crate::Panic;
 use crate::{gvl, on, settle};
 
-/// `Ferro::Usage::Spec`, holding a `usage::Spec` (plan 026, decision 1;
-/// `held.rs`). A frozen one is shareable: no method changes it.
+/// `Ferro::Usage::Spec`, holding a `usage::Spec`
+/// (`doc/contributors/design/gems/usage-lib.md`, "Owned values"; `held.rs`). A
+/// frozen one is shareable: no method changes it.
 #[derive(Default)]
 #[magnus::wrap(class = "Ferro::Usage::Spec", free_immediately, size, frozen_shareable)]
 pub struct RSpec(pub Held<Spec>);
@@ -46,8 +47,8 @@ pub fn wrap_spec(ruby: &Ruby, spec: Spec) -> Value {
     owned::<RSpec>(ruby, spec)
 }
 
-/// Reads a spec with the GVL released, since a read may read files and run
-/// a `mount`'s command (plan 025, decision 12).
+/// Reads a spec with the GVL released, since a read may read files and run a
+/// `mount`'s command (`doc/contributors/design/gems/usage-lib.md`, "The GVL").
 fn read(
     ruby: &Ruby,
     work: impl FnOnce() -> Result<Spec, usage::error::UsageErr>,
@@ -99,9 +100,10 @@ fn spec_to_s(ruby: &Ruby, spec: &RSpec) -> Result<String, Error> {
     on(ruby, move || spec.to_string())
 }
 
-/// `Spec::parse_spec` (`src/spec/mod.rs:371-374`), deprecated in usage
-/// with no note, and bound as every deprecated item is (plan 026, decision
-/// 17); Ruby warns.
+/// `Spec::parse_spec` (`src/spec/mod.rs:371-374`), deprecated in usage with no
+/// note, and bound as every deprecated item is
+/// (`doc/contributors/design/gems/usage-lib.md`, "The deprecated
+/// `parse_spec`"); Ruby warns.
 fn spec_parse_spec(ruby: &Ruby, text: String) -> Result<RArray, Error> {
     #[allow(deprecated)]
     read(ruby, move || Spec::parse_spec(&text))

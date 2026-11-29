@@ -7,9 +7,10 @@
 
 module Ferro
   module Usage
-    # What usage's error classes share: the fields of their Rust variant,
-    # the crate's texts, and the round trip to the native layer (plan 025,
-    # decision 10). Private to the gem.
+    # What usage's error classes share: the fields of their Rust variant, the
+    # crate's texts, and the round trip to the native layer
+    # (doc/contributors/design/gems/usage-lib.md, "UsageErr"). Private to the
+    # gem.
     #
     # A class extends it and names its fields with ErrorVariant#struct_fields
     # (a Rust struct variant: a reader each, +new+ by keyword) or

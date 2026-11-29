@@ -33,9 +33,9 @@ module Ferro
       #
       # An output is the caller's own, as Rust's is: each field has a
       # writer, such as +flags=+, and each reader answers a frozen copy of
-      # what usage holds (plan 026, decision 1). The flags and arguments it
+      # what usage holds. The flags and arguments it
       # hands out are the parse's own, so #is_mounted_flag answers for them
-      # as Rust's does (plan 025, decision 8). usage's +ParseOutput+ is not
+      # as Rust's does. usage's +ParseOutput+ is not
       # +Clone+, so +dup+ and +clone+ raise +TypeError+, and another Ractor
       # takes one only frozen.
       #
@@ -555,7 +555,7 @@ module Ferro
       # <tt>Err(Vec<TokenBinding>)</tt> holds them. The word that failed
       # carries a role saying so, and the words after it are
       # TokenRole::Unread. Ferro adds this class: Rust's +Err+ there holds
-      # no error, and Ruby raises only exceptions (plan 025, decision 9).
+      # no error, and Ruby raises only exceptions.
       class Refused < StandardError
         # The tokens bound when the parse stopped, an Array of TokenBinding.
         attr_reader :tokens
@@ -595,7 +595,7 @@ module Ferro
         # A parser for +spec+. Mirrors <tt>Parser::new</tt>, which borrows
         # the spec, so Rust's cannot change before the parse: the parser
         # holds a frozen copy, and a later change to +spec+ leaves the parse
-        # as it was (plan 026, decision 1).
+        # as it was.
         #
         # [spec] Spec.
         def initialize(spec)

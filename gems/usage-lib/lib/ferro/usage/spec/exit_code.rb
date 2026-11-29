@@ -23,15 +23,14 @@ module Ferro
 
       ##
       # :singleton-method: default
-      # usage's +Default+ for +SpecExitCode+, a value of the caller's own
-      # (plan 026, decision 3).
+      # usage's +Default+ for +SpecExitCode+, a value of the caller's own.
 
       ##
       # :singleton-method: new
       # :call-seq: new(code, help)
       #
       # usage's <tt>SpecExitCode::new</tt> (<tt>src/spec/exit_code.rs:37-42</tt>), a value
-      # of the caller's own (plan 026, decision 3).
+      # of the caller's own.
 
       ##
       # :attr_accessor: code

@@ -23,15 +23,14 @@ module Ferro
 
       ##
       # :singleton-method: default
-      # usage's +Default+ for +SpecOutput+, a value of the caller's own
-      # (plan 026, decision 3).
+      # usage's +Default+ for +SpecOutput+, a value of the caller's own.
 
       ##
       # :singleton-method: new
       # :call-seq: new(name)
       #
       # usage's <tt>SpecOutput::new</tt> (<tt>src/spec/output.rs:184-189</tt>), a value
-      # of the caller's own (plan 026, decision 3).
+      # of the caller's own.
 
       ##
       # :method: default_output
@@ -62,8 +61,7 @@ module Ferro
       # With one, usage's builder method <tt>SpecOutput::media_type</tt>
       # (<tt>src/spec/output.rs:196-199</tt>), which sets the field and answers
       # this object, changed. Rust tells the two apart by syntax; Ruby has
-      # one name for both, so the number of arguments does (plan 026,
-      # decision 5).
+      # one name for both, so the number of arguments does.
 
       ##
       # :attr_writer: framing
@@ -81,8 +79,7 @@ module Ferro
       # With one, usage's builder method <tt>SpecOutput::framing</tt>
       # (<tt>src/spec/output.rs:191-194</tt>), which sets the field and answers
       # this object, changed. Rust tells the two apart by syntax; Ruby has
-      # one name for both, so the number of arguments does (plan 026,
-      # decision 5).
+      # one name for both, so the number of arguments does.
 
       ##
       # :attr_writer: help
@@ -99,8 +96,7 @@ module Ferro
       # With one, usage's builder method <tt>SpecOutput::help</tt>
       # (<tt>src/spec/output.rs:201-204</tt>), which sets the field and answers
       # this object, changed. Rust tells the two apart by syntax; Ruby has
-      # one name for both, so the number of arguments does (plan 026,
-      # decision 5).
+      # one name for both, so the number of arguments does.
 
       ##
       # :attr_writer: schema
@@ -118,8 +114,7 @@ module Ferro
       # With one, usage's builder method <tt>SpecOutput::schema</tt>
       # (<tt>src/spec/output.rs:206-209</tt>), which sets the field and answers
       # this object, changed. Rust tells the two apart by syntax; Ruby has
-      # one name for both, so the number of arguments does (plan 026,
-      # decision 5).
+      # one name for both, so the number of arguments does.
 
       ##
       # :attr_accessor: default

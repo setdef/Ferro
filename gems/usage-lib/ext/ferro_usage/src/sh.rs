@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT
 
-//! `usage::sh` (usage-lib 7.4.1 `src/sh.rs:85-158`): running a `run=`
-//! script. A script may run for as long as it likes, so the call releases
-//! the GVL (plan 026, decision 13; `gvl.rs`).
+//! `usage::sh` (usage-lib 7.4.1 `src/sh.rs:85-158`): running a `run=` script. A
+//! script may run for as long as it likes, so the call releases the GVL
+//! (`doc/contributors/design/gems/usage-lib.md`, "sh"; `gvl.rs`).
 
 use std::collections::HashMap;
 

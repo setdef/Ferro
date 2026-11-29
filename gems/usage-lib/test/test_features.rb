@@ -7,9 +7,10 @@
 
 require "test_helper"
 
-# usage-lib's offered features (plan 026, decision 15): each test passes
-# in the build it runs in, the default or one FERRO_OPTIONS chose, and
-# fails if a feature leaks into a build that did not ask for it.
+# usage-lib's offered features (doc/contributors/design/gems/usage-lib.md,
+# "Cargo features"): each test passes in the build it runs in, the default or
+# one FERRO_OPTIONS chose, and fails if a feature leaks into a build that did
+# not ask for it.
 class TestFeatures < Minitest::Test
   include UsageSuite
 

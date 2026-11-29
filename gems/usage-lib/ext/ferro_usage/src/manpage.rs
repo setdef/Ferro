@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT
 
-//! `usage::docs::manpage` (usage-lib 7.4.1 `src/docs/manpage/renderer.rs:6-36`):
-//! a spec's Unix man page, in roff (plan 026, decision 11). The Ruby
-//! object holds the renderer as `markdown.rs` holds its own.
+//! `usage::docs::manpage` (usage-lib 7.4.1
+//! `src/docs/manpage/renderer.rs:6-36`): a spec's Unix man page, in roff
+//! (`doc/contributors/design/gems/usage-lib.md`, "Markdown and man pages"). The
+//! Ruby object holds the renderer as `markdown.rs` holds its own.
 
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
@@ -53,9 +54,9 @@ fn new(ruby: &Ruby, spec: Value) -> Result<RManpage, Error> {
     })
 }
 
-/// `initialize_copy`: Ruby's `dup` and `clone`, and Ruby 4.0's copy for
-/// another Ractor, copy the renderer, as usage's `Clone` does (plan 026,
-/// decision 1).
+/// `initialize_copy`: Ruby's `dup` and `clone`, and Ruby 4.0's copy for another
+/// Ractor, copy the renderer, as usage's `Clone` does
+/// (`doc/contributors/design/gems/usage-lib.md`, "Ractors").
 fn initialize_copy(ruby: &Ruby, rb_self: Obj<RManpage>, other: Value) -> Result<(), Error> {
     rb_self.check_frozen()?;
     let other = <&RManpage>::try_convert(other)?;

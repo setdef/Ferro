@@ -7,8 +7,9 @@
 
 require "test_helper"
 
-# The spec model's readers and methods (usage-lib 7.4.1 src/spec/; plan
-# 025, decisions 3 to 6), read from Proof's spec and from small ones.
+# The spec model's readers and methods (usage-lib 7.4.1 src/spec/;
+# doc/contributors/design/gems/usage-lib.md, "The spec model"), read from
+# Proof's spec and from small ones.
 class TestModel < Minitest::Test
   include UsageSuite
 

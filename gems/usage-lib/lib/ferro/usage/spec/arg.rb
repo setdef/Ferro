@@ -35,8 +35,7 @@ module Ferro
 
       ##
       # :singleton-method: default
-      # usage's +Default+ for +SpecArg+, a value of the caller's own
-      # (plan 026, decision 3).
+      # usage's +Default+ for +SpecArg+, a value of the caller's own.
 
       ##
       # :attr_accessor: name
