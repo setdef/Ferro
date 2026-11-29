@@ -1,0 +1,179 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    class SpecFlagBuilder
+      def self.new: () -> instance
+      def build: () -> SpecFlag
+      def debug: () -> String
+      def name: (String name) -> self
+      def short: (String c) -> self
+      def shorts: (Array[String] chars) -> self
+      def long: (String name) -> self
+      def longs: (Array[String] names) -> self
+      def default_value: (String value) -> self
+      def default_values: (Array[String] values) -> self
+      def help: (String text) -> self
+      def help_long: (String text) -> self
+      def help_md: (String text) -> self
+      def note: (String text) -> self
+      def warning: (String text) -> self
+      def surface: (String surface) -> self
+      def available_if: (String condition) -> self
+      def var: (bool is_var) -> self
+      def var_min: (Integer min) -> self
+      def var_max: (Integer max) -> self
+      def required: (bool is_required) -> self
+      def required_if: (String flag) -> self
+      def required_if_any: (Array[String] flags) -> self
+      def required_if_eq: (String selector, String value) -> self
+      def required_if_eq_all: (Array[[String, String]] conditions) -> self
+      def required_unless: (String flag) -> self
+      def required_unless_any: (Array[String] flags) -> self
+      def required_unless_all: (Array[String] flags) -> self
+      def global: (bool is_global) -> self
+      def hide: (bool is_hidden) -> self
+      def count: (bool is_count) -> self
+      def allow_hyphen_values: (bool allow) -> self
+      def require_equals: (bool require) -> self
+      def value_optional: (bool optional) -> self
+      def bool_value: (bool enabled) -> self
+      def default_missing: (String value) -> self
+      def arg: (SpecArg arg) -> self
+      def negate: (String negate) -> self
+      def override_with: (String flag) -> self
+      def overrides_with: (Array[String] flags) -> self
+      def require: (String flag) -> self
+      def requires: (Array[String] flags) -> self
+      def requires_if: (String value, String flag) -> self
+      def requires_ifs: (Array[[String, String]] requirements) -> self
+      def default_if: (String selector, String value) -> self
+      def default_if_eq: (String selector, String when, String value) -> self
+      def default_ifs: (Array[SpecDefaultIf] conditions) -> self
+      def help_heading: (String help_heading) -> self
+      def action: (SpecFlagAction action) -> self
+      def env: (String env) -> self
+      def env_fallback: (String env) -> self
+      def deprecated_env: (String env) -> self
+      def deprecated: (String msg) -> self
+      def deprecated_warn_at: (String version) -> self
+      def deprecated_remove_at: (String version) -> self
+      def usage: (String usage) -> self
+      def help_first_line: (String text) -> self
+      def effect: (SpecCommandEffect effect) -> self
+    end
+
+    class SpecFlag
+      def self.builder: () -> SpecFlagBuilder
+    end
+
+    class SpecArgBuilder
+      def self.new: () -> instance
+      def build: () -> SpecArg
+      def debug: () -> String
+      def surface: (String surface) -> self
+      def available_if: (String condition) -> self
+      def name: (String name) -> self
+      def sigil: (String sigil) -> self
+      def value_names: (Array[String] names) -> self
+      def default_value: (String value) -> self
+      def default_values: (Array[String] values) -> self
+      def help: (String text) -> self
+      def help_long: (String text) -> self
+      def help_md: (String text) -> self
+      def note: (String text) -> self
+      def warning: (String text) -> self
+      def var: (bool is_var) -> self
+      def var_min: (Integer min) -> self
+      def var_max: (Integer max) -> self
+      def required: (bool is_required) -> self
+      def requires: (Array[String] selectors) -> self
+      def required_if_any: (Array[String] selectors) -> self
+      def required_if_eq: (String selector, String value) -> self
+      def required_if_eq_all: (Array[[String, String]] conditions) -> self
+      def required_unless_any: (Array[String] selectors) -> self
+      def required_unless_all: (Array[String] selectors) -> self
+      def hide: (bool is_hidden) -> self
+      def help_heading: (String help_heading) -> self
+      def env: (String env) -> self
+      def env_fallback: (String env) -> self
+      def deprecated_env: (String env) -> self
+      def double_dash: (SpecDoubleDashChoices behavior) -> self
+      def choices: (Array[String] choices) -> self
+      def validate: (String expression) -> self
+      def validate_error: (String message) -> self
+      def choices_run: (String run) -> self
+      def usage: (String usage) -> self
+      def help_first_line: (String text) -> self
+      def effect: (SpecCommandEffect effect) -> self
+      def complete: (SpecComplete complete) -> self
+    end
+
+    class SpecArg
+      def self.builder: () -> SpecArgBuilder
+    end
+
+    class SpecCommandBuilder
+      def self.new: () -> instance
+      def build: () -> SpecCommand
+      def debug: () -> String
+      def surface: (String surface) -> self
+      def available_if: (String condition) -> self
+      def name: (String name) -> self
+      def alias: (String alias) -> self
+      def aliases: (Array[String] aliases) -> self
+      def hidden_alias: (String alias) -> self
+      def hidden_aliases: (Array[String] aliases) -> self
+      def flag: (SpecFlag flag) -> self
+      def flags: (Array[SpecFlag] flags) -> self
+      def arg: (SpecArg arg) -> self
+      def args: (Array[SpecArg] args) -> self
+      def help: (String text) -> self
+      def help_long: (String text) -> self
+      def help_md: (String text) -> self
+      def hide: (bool is_hidden) -> self
+      def subcommand_required: (bool required) -> self
+      def subcommand_help_heading: (String heading) -> self
+      def subcommand_value_name: (String name) -> self
+      def term_width: (Integer width) -> self
+      def max_term_width: (Integer width) -> self
+      def external_subcommand: (bool enabled) -> self
+      def disable_help_flag: (bool disabled) -> self
+      def disable_help_subcommand: (bool disabled) -> self
+      def disable_version_flag: (bool disabled) -> self
+      def args_override_self: (bool enabled) -> self
+      def subcommand_negates_reqs: (bool enabled) -> self
+      def args_conflicts_with_subcommands: (bool enabled) -> self
+      def subcommand_precedence_over_arg: (bool enabled) -> self
+      def allow_missing_positional: (bool enabled) -> self
+      def effect: (SpecCommandEffect effect) -> self
+      def deprecated: (String msg) -> self
+      def deprecated_warn_at: (String version) -> self
+      def deprecated_remove_at: (String version) -> self
+      def restart_token: (String token) -> self
+      def subcommand: (SpecCommand cmd) -> self
+      def subcommands: (Array[SpecCommand] cmds) -> self
+      def before_help: (String text) -> self
+      def before_help_long: (String text) -> self
+      def before_help_md: (String text) -> self
+      def after_help: (String text) -> self
+      def after_help_long: (String text) -> self
+      def after_help_md: (String text) -> self
+      def example: (String code) -> self
+      def example_with_help: (String code, String header, String help) -> self
+    end
+
+    class SpecCommand
+      def self.builder: () -> SpecCommandBuilder
+    end
+
+    class Spec
+      module Builder
+        SpecFlagBuilder: singleton(Usage::SpecFlagBuilder)
+        SpecArgBuilder: singleton(Usage::SpecArgBuilder)
+        SpecCommandBuilder: singleton(Usage::SpecCommandBuilder)
+      end
+    end
+  end
+end

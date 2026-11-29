@@ -289,7 +289,7 @@ What differs from calling usage-lib from Rust:
   with.
 * A reader answers a frozen copy, which raises +FrozenError+ when changed,
   where Rust's <tt>spec.cmd.help = ...</tt> changes the field in place.
-* Not bound yet: the builders, +merge+, the +config+ model, the Markdown and man page
+* Not bound yet: the +config+ model, the Markdown and man page
   renderers, completions, the SDK and Go generators, +help_template+, and
   <tt>sh</tt>.
 
