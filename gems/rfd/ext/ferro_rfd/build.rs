@@ -12,6 +12,10 @@
 fn main() {
     #[cfg(feature = "common-controls-v6")]
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+        // Naming any file stops Cargo from rescanning the package, and
+        // embed-resource names none, so each file the resource is made
+        // from is named here.
+        println!("cargo:rerun-if-changed=common-controls-v6.rc");
         println!("cargo:rerun-if-changed=common-controls-v6.manifest");
         // A build that cannot compile the resource fails here, in
         // embed-resource's words, rather than build an extension that
