@@ -377,6 +377,143 @@ class TestValues < Minitest::Test
     Warning[:deprecated] = deprecated
   end
 
+  # magnus converts a String for idna's &str functions: it transcodes to
+  # UTF-8, and raises EncodingError for what UTF-8 cannot hold
+  # (doc/contributors/design/gems/idna.md, "Strings and encodings").
+  def test_a_str_function_transcodes_a_string_and_refuses_what_is_not_utf8
+    latin1 = "ü.example".encode(Encoding::ISO_8859_1)
+
+    assert_equal "xn--tda.example", Idna.domain_to_ascii(latin1)
+    assert_equal "xn--tda.example", Idna.domain_to_ascii_strict(latin1)
+    assert_equal ["ü.example", nil], Idna.domain_to_unicode("xn--tda.example".encode(Encoding::UTF_16LE))
+    assert_raises(EncodingError) { Idna.domain_to_ascii("\xFF.example") }
+    assert_raises(EncodingError) { Idna.domain_to_ascii_strict("\xFF.example") }
+    assert_raises(EncodingError) { Idna.domain_to_unicode("\xFF.example") }
+    assert_raises(EncodingError) { Idna.domain_to_ascii("\xFF.example".b) }
+  end
+
+  # The same Latin-1 String that the &str functions transcode reaches the
+  # byte functions as its bytes, which idna rejects.
+  def test_a_byte_function_does_not_transcode
+    latin1 = "ü.example".encode(Encoding::ISO_8859_1)
+
+    assert_raises(Idna::Errors) { Idna.domain_to_ascii_cow(latin1, URL) }
+    assert_raises(Idna::Errors) { Idna.domain_to_ascii_from_cow(latin1, URL) }
+  end
+
+  # idna derives no Hash (doc/contributors/design/gems/idna.md,
+  # "AsciiDenyList"), so two equal deny lists are two Hash keys.
+  def test_equal_deny_lists_are_two_hash_keys
+    list = Uts46::AsciiDenyList
+    one = list.new(false, "_")
+    other = list.new(false, "_")
+
+    assert_equal one, other
+    refute_operator one, :eql?, other
+    assert_operator one, :eql?, one
+    refute_equal one.hash, other.hash
+    assert_equal 2, { one => 1, other => 2 }.size
+  end
+
+  # None of idna's four enums derives Ord, so none is Comparable.
+  def test_the_enums_are_not_comparable
+    [
+      [Uts46::Hyphens, Uts46::Hyphens::Allow, Uts46::Hyphens::Check],
+      [Uts46::DnsLength, Uts46::DnsLength::Verify, Uts46::DnsLength::Ignore],
+      [Uts46::ErrorPolicy, Uts46::ErrorPolicy::FailFast, Uts46::ErrorPolicy::MarkErrors],
+      [Uts46::ProcessingSuccess, Uts46::ProcessingSuccess::Passthrough, Uts46::ProcessingSuccess::WroteToSink],
+    ].each do |enum, low, high|
+      refute_includes enum.ancestors, Comparable, enum.name
+      refute_respond_to low, :<, enum.name
+      refute_respond_to low, :between?, enum.name
+      assert_raises(NoMethodError, enum.name) { low < high }
+      assert_nil low <=> high, enum.name
+    end
+  end
+
+  # The gem names Config through a private alias, so that its own code
+  # never trips the deprecation of the constant (doc/contributors/design/
+  # gems/idna.md, "The deprecated Config and Idna").
+  def test_the_gems_own_code_names_config_without_a_warning
+    config = config_class.default.verify_dns_length(true)
+    codec_class = idna_class
+    deprecated = Warning[:deprecated]
+    Warning[:deprecated] = true
+    _, warnings = capture_io do
+      codec = codec_class.new(config)
+      codec_class.default
+      codec.to_ascii("example.com", +"")
+      codec.to_unicode("xn--tda.com", +"")
+    end
+
+    assert_empty warnings
+  ensure
+    Warning[:deprecated] = deprecated
+  end
+
+  # A native deny list comes only from idna's constants and from new
+  # (doc/contributors/design/gems/idna.md, "AsciiDenyList").
+  def test_the_native_deny_list_has_no_allocator
+    native = Idna.const_get(:Native)::AsciiDenyList
+
+    assert_raises(TypeError) { native.allocate }
+    assert_raises(TypeError) { native.new }
+  end
+
+  # Uts46 and the deprecated Idna derive no Copy, so they keep Ruby's dup
+  # (doc/contributors/design/gems/idna.md, "Copies").
+  def test_uts46_and_idna_keep_rubys_dup
+    uts46 = Uts46::Uts46.new
+    copy = uts46.dup
+
+    refute_same uts46, copy
+    assert_instance_of Uts46::Uts46, copy
+    assert_equal "a.example", copy.to_ascii("a.example", URL, Uts46::Hyphens::Allow, Uts46::DnsLength::Ignore)
+    codec = idna_class.default
+    codec_copy = codec.dup
+
+    refute_same codec, codec_copy
+    assert_instance_of idna_class, codec_copy
+    out = +""
+    assert_nil codec_copy.to_ascii("a.example", out)
+    assert_equal "a.example", out
+  end
+
+  # idna reads the callback's answer as a bool, and Ruby takes any truthy
+  # answer as true (doc/contributors/design/gems/idna.md,
+  # "output_as_unicode").
+  def test_any_truthy_callback_answer_means_unicode
+    uts46 = Uts46::Uts46.new
+    [true, 1, :yes, "", [], 0].each do |answer|
+      assert_equal ["☕.example", nil],
+        uts46.to_user_interface("xn--53h.example", URL, Uts46::Hyphens::Allow) { answer }, answer.inspect
+      sink = +""
+      uts46.process("xn--53h.example", URL, Uts46::Hyphens::Allow, Uts46::ErrorPolicy::FailFast,
+        -> (*) { answer }, sink, nil)
+      assert_equal "☕.example", sink, answer.inspect
+    end
+    [false, nil].each do |answer|
+      assert_equal ["xn--53h.example", nil],
+        uts46.to_user_interface("xn--53h.example", URL, Uts46::Hyphens::Allow) { answer }, answer.inspect
+    end
+  end
+
+  # When idna passes a domain through unchanged, it checks the domain
+  # alone, and on failure appends nothing
+  # (doc/contributors/design/gems/idna.md, "The deprecated Config and
+  # Idna").
+  def test_idna_to_ascii_appends_nothing_when_a_passed_through_domain_fails_its_length
+    checking = idna_class.new(config_class.default.verify_dns_length(true))
+    out = +"host: "
+
+    assert_raises(Idna::Errors) { checking.to_ascii("#{'a' * 64}.example", out) }
+    assert_equal "host: ", out
+    # What the caller already holds is not part of the domain's length.
+    long = +("a" * 250)
+    assert_nil checking.to_ascii("b.example", long)
+    assert_equal "#{'a' * 250}b.example", long
+  end
+
   def test_errors_defaults_to_idnas_message
     assert_equal "Errors", Idna::Errors.new.message
     assert_equal "other", Idna::Errors.new("other").message
