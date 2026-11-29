@@ -125,6 +125,34 @@ class TestLinuxClipboard < Minitest::Test
     fired&.close
   end
 
+  # arboard's daemonize example (examples/daemonize.rs): a program that
+  # copies and exits hands the text to a process that writes it with wait,
+  # and that process serves it to other programs until one takes the
+  # clipboard, then exits. Here this process is the other program. Each
+  # wait has a bound, which only a failing run reaches.
+  def test_a_process_that_waits_serves_its_text_until_another_program_takes_the_clipboard
+    lib = File.expand_path("../../lib", __dir__)
+    script = %(require "ferro/arboard"; Ferro::Arboard::Clipboard.new.set.wait.text("Hello, world!"))
+    daemon = spawn(RbConfig.ruby, "-I", lib, "-e", script, in: File::NULL, out: File::NULL, chdir: "/")
+    exited = Process.detach(daemon)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 30
+    until (clipboard.get_text rescue nil) == "Hello, world!" # rubocop:disable Style/RescueModifier
+      flunk "the waiting process never served its text" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+      Thread.pass
+    end
+
+    assert_predicate exited, :alive?, "the waiting process exited before anything took the clipboard"
+    clipboard.set_text("taken")
+
+    assert exited.join(30), "the waiting process still waits after this one took the clipboard"
+    assert_predicate exited.value, :success?
+  ensure
+    if exited&.alive?
+      Process.kill(:KILL, daemon)
+      exited.join
+    end
+  end
+
   def test_a_past_deadline_returns_at_once
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
