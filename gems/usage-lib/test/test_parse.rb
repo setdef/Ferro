@@ -345,7 +345,11 @@ class TestParse < Minitest::Test
     refute U::Warn.version_reaches("1.0", "2.0")
     later = U::Warning.flag("--x", nil, "9.0", nil)
 
-    assert_equal [], U::Warn.retain_reached([later], "1.0")
+    reached = U::Warning.flag("--y", nil, "1.0", nil)
+    warnings = [later, reached]
+
+    assert_nil U::Warn.retain_reached(warnings, "1.0")
+    assert_equal [reached], warnings
   end
 
   # SPDX-SnippetBegin

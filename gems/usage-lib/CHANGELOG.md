@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Ferro::Usage::Miette.miette` and `bail`, usage's `miette!` and `bail!` macros as module functions.
 - `Ferro::Usage.bail_parse`, usage's `bail_parse!` macro as a module function over any context that answers `build_err`.
 
+### Changed
+
+- **Breaking:** `Ferro::Usage::Warn.retain_reached` answers `nil`, as usage's function returns `()`, where it answered the Array it changed.
+
 ## [0.4.0] - 2026-11-29
 
 ### Changed

@@ -126,14 +126,14 @@ module Ferro
 
       # Removes from +warnings+, in place, those a program at +version+
       # has not reached, as Rust's <tt>&mut Vec</tt> is changed, and
-      # returns +warnings+. Mirrors <tt>warn::retain_reached</tt>
-      # (<tt>src/warn.rs:168-172</tt>).
+      # returns +nil+, as the function returns <tt>()</tt>. Mirrors
+      # <tt>warn::retain_reached</tt> (<tt>src/warn.rs:168-172</tt>).
       #
       # [warnings] Array of Warning.
       # [version] String, or +nil+.
       def self.retain_reached(warnings, version)
         warnings.select! { |warning| version_reaches(version, warning.warn_at) }
-        warnings
+        nil
       end
 
       # Every warning, one line each, in order. Mirrors <tt>warn::render</tt>
