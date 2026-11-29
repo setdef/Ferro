@@ -29,7 +29,14 @@ if [ "${1:-}" = --inside ]; then
   dnf install --assumeyes --quiet clang-devel libffi-devel libyaml-devel
   # The checkout belongs to another user than the container's root.
   git config --global --add safe.directory '*'
-  PATH="$TOOLS_PATH:$PATH"
+  # A Ruby that mise installed carries a RubyGems plugin that runs `mise
+  # reshim` after every gem install, and the plugin mise 2026.10.11 writes
+  # raises when there is no mise, which stops bundle install. The container
+  # has no mise and no shims to refresh, so an empty one stands in.
+  stub=$(mktemp -d)
+  printf '#!/bin/sh\nexit 0\n' > "$stub/mise"
+  chmod +x "$stub/mise"
+  PATH="$stub:$TOOLS_PATH:$PATH"
   BUNDLE_APP_CONFIG=/opt/bundle-config
   BUNDLE_PATH=/opt/bundle
   export PATH BUNDLE_APP_CONFIG BUNDLE_PATH
