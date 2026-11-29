@@ -292,7 +292,7 @@ FERRO_GEMS = [
     name: "ferro-notify-rust",
     crate: "ext/ferro_notify_rust",
     extension: "lib/ferro/notify_rust/ferro_notify_rust",
-    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
     native_namespace: "Ferro::NotifyRust",
     platform_sigs: {
       "linux" => %w[sig/ferro/notify_rust/linux.rbs sig/ferro/notify_rust/deref.rbs],

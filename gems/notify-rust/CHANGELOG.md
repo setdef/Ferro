@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** on macOS, notify-rust's own error around mac-notification-sys's, which `schedule`, `schedule_raw`, and the waits raise, is `Error::MacNotificationSys` itself, with its message and `debug`, where it was a leaf class under it, since notify-rust keeps the inner error private.
 - On macOS, `wait_for_action` and `wait_for_response` wait for the user's click on a notification with no buttons too, as notify-rust 4.19.0 does, where they returned once it was delivered.
 
+### Fixed
+
+- On Windows with Ruby 4.1, where RubyInstaller makes Ruby's lengths and indices 64 bits and `long` 32, the extension passes them at their own width, through a patched magnus 0.9.3 the gem ships; it passed them as 32 bits.
+
 ## [0.1.0] - 2026-11-05
 
 ### Added
