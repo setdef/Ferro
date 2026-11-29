@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `Ferro::Usage.spec_flag` refuses a short flag of one character, a long flag shorter than two bytes, and a long flag whose second byte is inside a character (`"-é"`) with `ArgumentError`, and the text of the panic the macro would raise, where it raised `Ferro::Usage::Error`, `usage panicked: ...`.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added

@@ -161,10 +161,12 @@ class TestMacros < Minitest::Test
 
   # usage's macros take <tt>$short.chars().nth(1).expect(..)</tt> and
   # <tt>&$long[2..]</tt>, which panic on a spelling too short or cut
-  # inside a character; the gem raises Error, as for any panic inside usage.
-  def test_a_short_without_a_second_character_panics
-    error = assert_raises(U::Error) { U.spec_flag("-", "--verbose") }
-    assert_equal "usage panicked: short flag must be -X format", error.message
+  # inside a character; the gem refuses each with the panic's text, which
+  # a Rust test drives from the real expression.
+  def test_a_short_without_a_second_character_is_refused
+    error = assert_raises(ArgumentError) { U.spec_flag("-", "--verbose") }
+    assert_equal "short flag must be -X format", error.message
+    assert_raises(ArgumentError) { U.spec_flag("", "--verbose") }
   end
 
   def test_a_short_keeps_its_second_character_and_drops_the_rest
@@ -172,14 +174,16 @@ class TestMacros < Minitest::Test
     assert_equal %w[é], U.spec_flag("-é", "--a").short
   end
 
-  def test_a_long_shorter_than_two_bytes_panics
-    error = assert_raises(U::Error) { U.spec_flag("-") }
-    assert_match(/\Ausage panicked: /, error.message)
+  def test_a_long_shorter_than_two_bytes_is_refused
+    error = assert_raises(ArgumentError) { U.spec_flag("-") }
+    assert_equal "start byte index 2 is out of bounds for string of length 1", error.message
+    error = assert_raises(ArgumentError) { U.spec_flag("") }
+    assert_equal "start byte index 2 is out of bounds for string of length 0", error.message
   end
 
-  def test_a_long_cut_inside_a_character_panics
-    error = assert_raises(U::Error) { U.spec_flag("-é") }
-    assert_match(/\Ausage panicked: /, error.message)
+  def test_a_long_cut_inside_a_character_is_refused
+    error = assert_raises(ArgumentError) { U.spec_flag("-é") }
+    assert_equal "start byte index 2 is not a char boundary; it is inside 'é' (bytes 1..3 of string)", error.message
   end
 
   def test_a_long_drops_its_first_two_bytes_whatever_they_are

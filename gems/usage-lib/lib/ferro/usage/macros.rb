@@ -74,8 +74,12 @@ module Ferro
     # +x+, <tt>"--verbose"</tt> gives +verbose+, and <tt>"---verbose"</tt>
     # gives <tt>-verbose</tt>. A short flag of one character, a long flag
     # shorter than two bytes, and a long flag whose second byte is inside a
-    # character (<tt>"-é"</tt>) make usage panic, so the call raises Error,
-    # <tt>usage panicked: ...</tt>, as any panic inside usage does.
+    # character (<tt>"-é"</tt>) make the macro panic, so the call raises
+    # +ArgumentError+ with the text of the panic, before the expression runs:
+    # <tt>short flag must be -X format</tt> for the short flag <tt>"-"</tt>, <tt>start byte
+    # index 2 is out of bounds for string of length 1</tt> for the long flag
+    # <tt>"-"</tt>, and <tt>start byte index 2 is not a char boundary; it is
+    # inside 'é' (bytes 1..3 of string)</tt> for <tt>"-é"</tt>.
     #
     # The macro's <tt>=> "<arg>"</tt> is the +arg+ keyword: the text of the
     # argument the flag takes, which SpecArg.from_str reads. Where Rust
