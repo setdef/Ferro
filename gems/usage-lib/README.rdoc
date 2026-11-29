@@ -241,6 +241,8 @@ standard output is a terminal and +NO_COLOR+ is not set.
 Docs::Markdown::MarkdownRenderer writes the spec's reference in Markdown,
 as one page or, with <tt>with_multi(true)</tt>, an index and a page per
 command. Docs::Manpage::ManpageRenderer writes its man page.
+Complete.complete writes a shell's completion script, Sdk.generate a
+TypeScript or Python client, and Go.generate Go parse tables.
 
 == How it maps usage-lib
 
@@ -293,7 +295,6 @@ What differs from calling usage-lib from Rust:
   with.
 * A reader answers a frozen copy, which raises +FrozenError+ when changed,
   where Rust's <tt>spec.cmd.help = ...</tt> changes the field in place.
-* Not bound yet: completions, and the SDK and Go generators.
 
 usage-lib's default features are built, with the Markdown, man page, and
 terminal help renderers. Its +validation+ and +unstable_choices_env+

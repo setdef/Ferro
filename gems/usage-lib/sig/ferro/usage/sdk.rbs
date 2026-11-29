@@ -1,0 +1,63 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    module Sdk
+      class SdkLanguage
+        extend Model::FieldlessEnum
+        include Model::Variant
+        TypeScript: SdkLanguage
+        Python: SdkLanguage
+        def debug: () -> String
+      end
+
+      class SdkOptions < Data
+        attr_reader language: SdkLanguage
+        attr_reader package_name: String?
+        attr_reader source_file: String?
+        def self.new: (SdkLanguage language, String? package_name, String? source_file) -> instance
+                    | (language: SdkLanguage, package_name: String?, source_file: String?) -> instance
+        def debug: () -> String
+      end
+
+      class SdkFile < Data
+        attr_reader path: String
+        attr_reader content: String
+        def self.new: (String path, String content) -> instance
+                    | (path: String, content: String) -> instance
+        def debug: () -> String
+      end
+
+      class SdkOutput < Data
+        attr_reader files: Array[SdkFile]
+        def self.new: (Array[SdkFile] files) -> instance
+                    | (files: Array[SdkFile]) -> instance
+        def debug: () -> String
+      end
+
+      def self.generate: (Spec spec, SdkOptions opts) -> SdkOutput
+
+      module Python
+        def self.generate: (Spec spec, SdkOptions opts) -> SdkOutput
+      end
+
+      module Typescript
+        def self.generate: (Spec spec, SdkOptions opts) -> SdkOutput
+      end
+
+      private def self.members_of: (SdkOptions opts) -> [String, String?, String?]
+      private def self.output: (Array[[String, String]] files) -> SdkOutput
+    end
+
+    module Native
+      def self.sdk_generate: (Spec spec, [String, String?, String?] members) -> Array[[String, String]]
+      def self.sdk_python_generate: (Spec spec, [String, String?, String?] members) -> Array[[String, String]]
+      def self.sdk_typescript_generate: (Spec spec, [String, String?, String?] members) -> Array[[String, String]]
+      def self.sdk_language_debug: (String name) -> String
+      def self.sdk_options_debug: ([String, String?, String?] members) -> String
+      def self.sdk_file_debug: (String path, String content) -> String
+      def self.sdk_output_debug: (Array[[String, String]] files) -> String
+    end
+  end
+end

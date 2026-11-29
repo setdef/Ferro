@@ -1,0 +1,44 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    module Go
+      class GoOptions < Data
+        attr_reader package: String?
+        def self.new: (String? package) -> instance
+                    | (package: String?) -> instance
+        def self.default: () -> GoOptions
+        def debug: () -> String
+      end
+
+      class ValueType
+        extend Model::FieldlessEnum
+        include Model::Variant
+        Int: ValueType
+        Int64: ValueType
+        Uint64: ValueType
+        Float64: ValueType
+        Bool: ValueType
+        Duration: ValueType
+        def self.from_str: (String text) -> ValueType
+        def debug: () -> String
+      end
+
+      def self.generate: (Spec spec, GoOptions opts) -> String
+      def self.generate_with_types: (Spec spec, GoOptions opts, Hash[String, ValueType] field_types) -> String
+      def self.is_valid_package: (String name) -> bool
+      private def self.package_of: (GoOptions opts) -> String?
+    end
+
+    module Native
+      def self.go_generate: (Spec spec, String? package) -> String
+      def self.go_generate_with_types: (Spec spec, String? package, Array[[String, String]] field_types) -> [String?, String?]
+      def self.go_is_valid_package: (String name) -> bool
+      def self.go_options_default: () -> String?
+      def self.go_options_debug: (String? package) -> String
+      def self.go_value_type_from_str: (String text) -> [String?, String?]
+      def self.go_value_type_debug: (String name) -> String
+    end
+  end
+end

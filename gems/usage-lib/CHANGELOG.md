@@ -28,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Miette::Error.new`, `msg`, and `from`, which build an error around another.
 - `Docs::Markdown::MarkdownRenderer`, with every `with_` method, `config_page`, `config_page_collision`, and `render_spec`, `render_index`, `render_cmd`, `render_arg`, `render_flag`, and `render_config`; `Docs::Markdown::MarkdownTemplate` and `MarkdownTheme`.
 - `Docs::Manpage::ManpageRenderer`, with `with_section` and `render`.
+- `Complete.complete`, `Complete.complete_init`, and `Complete::CompleteOptions`.
+- `Sdk.generate`, `Sdk::Python.generate`, and `Sdk::Typescript.generate`, with `Sdk::SdkLanguage`, `SdkOptions`, `SdkOutput`, and `SdkFile`.
+- `Go.generate`, `Go.generate_with_types`, and `Go.is_valid_package`, with `Go::GoOptions` and `Go::ValueType`.
 
 ### Changed
 

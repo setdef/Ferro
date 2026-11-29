@@ -136,6 +136,26 @@ class TestFuzz < Minitest::Test
     end
   end
 
+  def test_random_specs_generate_with_no_panic
+    random = Random.new(29)
+    languages = U::Sdk::SdkLanguage.variants_in_order
+    200.times do
+      text = random_spec(random)
+      spec = without_panic(text) { U::Spec.from_str(text) }
+      next unless spec
+
+      %w[bash fish zsh nu powershell].each do |shell|
+        options = U::Complete::CompleteOptions.new(usage_bin: "usage", shell:, bin: "ex", cache_key: nil, spec:,
+          usage_cmd: nil, source_file: nil)
+        without_panic(text) { U::Complete.complete(options) }
+      end
+      options = U::Sdk::SdkOptions.new(languages.sample(random:), nil, nil)
+      without_panic(text) { U::Sdk.generate(spec, options) }
+      without_panic(text) { U::Go.generate(spec, U::Go::GoOptions.default) }
+      without_panic(text) { refused(RuntimeError) { U::Go.generate_with_types(spec, U::Go::GoOptions.default, {}) } }
+    end
+  end
+
   def test_random_help_templates_reach_no_panic
     random = Random.new(26)
     pieces = ["{{", "}}", "{$", "{/$}", "{$$", "{/$$}", "}", "usage", "about", " ", "\n", "red", "+", "bold", "é", "\u0000"]

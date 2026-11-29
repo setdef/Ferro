@@ -39,6 +39,9 @@ require_relative "usage/docs/markdown"
 require_relative "usage/docs/manpage"
 require_relative "usage/help_template"
 require_relative "usage/sh"
+require_relative "usage/complete"
+require_relative "usage/sdk"
+require_relative "usage/go"
 
 # Gems that bind Rust crates to Ruby one to one.
 #

@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    module Complete
+      class CompleteOptions < Data
+        attr_reader usage_bin: String
+        attr_reader shell: String
+        attr_reader bin: String
+        attr_reader cache_key: String?
+        attr_reader spec: Spec?
+        attr_reader usage_cmd: String?
+        attr_reader source_file: String?
+        def self.new: (String usage_bin, String shell, String bin, String? cache_key, Spec? spec, String? usage_cmd, String? source_file) -> instance
+                    | (usage_bin: String, shell: String, bin: String, cache_key: String?, spec: Spec?, usage_cmd: String?, source_file: String?) -> instance
+      end
+
+      def self.complete: (CompleteOptions options) -> String
+      def self.complete_init: (String shell, String usage_bin) -> String
+    end
+
+    module Native
+      def self.complete: ([String, String, String, String?, Spec?, String?, String?] members) -> answer[String]
+      def self.complete_init: (String shell, String usage_bin) -> answer[String]
+    end
+  end
+end

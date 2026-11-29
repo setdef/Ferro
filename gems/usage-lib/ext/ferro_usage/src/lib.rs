@@ -24,10 +24,12 @@
 //!   (`gvl.rs`; plan 025, decision 12).
 
 mod builder;
+mod complete;
 mod config;
 mod docs;
 mod failure;
 mod from_ruby;
+mod go;
 mod gvl;
 mod held;
 mod help_template;
@@ -37,6 +39,7 @@ mod miette;
 mod model;
 mod parse;
 mod read;
+mod sdk;
 mod sh;
 mod spec;
 
@@ -145,6 +148,9 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     miette::init(native)?;
     markdown::init(ruby, usage, native)?;
     manpage::init(ruby, usage, native)?;
+    complete::init(native)?;
+    sdk::init(native)?;
+    go::init(native)?;
     Ok(())
 }
 
