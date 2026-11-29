@@ -31,6 +31,7 @@ require_relative "usage/spec/data_types"
 require_relative "usage/spec/cmd"
 require_relative "usage/warn"
 require_relative "usage/parse"
+require_relative "usage/docs"
 
 # Gems that bind Rust crates to Ruby one to one.
 #

@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    module Docs
+      module Cli
+        class Style
+          include Model::Frozen
+          PLAIN: Style
+          COLOURED: Style
+          def initialize: (bool coloured) -> void
+          def self.auto: () -> Style
+          def ==: (Object other) -> bool
+          def debug: () -> String
+          private def coloured: () -> bool
+        end
+
+        def self.render_help: (Spec spec, SpecCommand cmd, bool long) -> String
+        def self.render_help_styled: (Spec spec, SpecCommand cmd, bool long, Style style) -> String
+        def self.render_runtime_help: (Spec spec, SpecCommand cmd, bool long, Style style, Hash[String, String]? env) -> String
+        private def self.coloured: (Style style) -> bool
+      end
+    end
+  end
+end

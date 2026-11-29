@@ -22,6 +22,11 @@ module Ferro
       def self.spec_to_s: (Spec spec) -> String
       def self.spec_is_true: (bool value) -> bool
       def self.spec_is_false: (bool value) -> bool
+      def self.render_help: (Spec spec, SpecCommand cmd, bool long) -> String
+      def self.render_help_styled: (Spec spec, SpecCommand cmd, bool long, bool coloured) -> String
+      def self.render_runtime_help: (Spec spec, SpecCommand cmd, bool long, bool coloured, Hash[String, String]? env) -> answer[String]
+      def self.style_auto: () -> bool
+      def self.style_debug: (bool coloured) -> String
       def self.parse: (Spec spec, Hash[String, String]? env, Hash[String, String]? mount_outputs, bool run_commands, Array[String] input, Symbol mode) -> (answer[Parse::ParseOutput] | [:refused, Array[Parse::TokenBinding]])
       def self.output_errors: (Parse::ParseOutput output) -> Array[[:error, String, String, String, Array[native_field]]]
       def self.output_is_mounted_flag: (Parse::ParseOutput output, SpecFlag flag) -> bool

@@ -23,6 +23,7 @@
 //!   global VM lock, converting its arguments before and its answer after
 //!   (`gvl.rs`; plan 025, decision 12).
 
+mod docs;
 mod failure;
 mod gvl;
 mod model;
@@ -123,6 +124,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     spec::init(ruby, usage, native)?;
     model::init(ruby, usage, native)?;
     parse::init(ruby, usage, native)?;
+    docs::init(native)?;
     Ok(())
 }
 

@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Parse::ParseOutput`, frozen, with a reader for each public field, `errors`, `is_mounted_flag`, `completion_flags`, `as_env`, and `debug`; `Parse::TokenBinding`; `Parse::TokenRole`, `Parse::ValueOrigin`, and `Parse::ParseValue` and their variants.
 - `Ferro::Usage.parse`, `Parse.parse_partial`, `parse_partial_for_completion`, `multicall_basename`, `multicall_applet`, and `available_flags`.
 - `Warning` and `WarningKind`, and `Warn.version_reaches`, `compare`, `retain_reached`, and `render`.
+- `Docs::Cli.render_help`, `render_help_styled`, and `render_runtime_help`, and `Docs::Cli::Style` with `PLAIN`, `COLOURED`, and `auto`.
 - `Miette::Error` (also `Miette::Report`) with `downcast_ref`, `Miette::MietteError`, `Miette::SourceSpan`, `Miette::SourceOffset`, and `Miette::NamedSource`.
 
 [Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/usage-lib
