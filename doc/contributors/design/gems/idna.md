@@ -273,7 +273,10 @@ Rust tests pin each one.
 that needs a decision. Ruby takes it as the translation table's closure
 row says: `to_user_interface`, whose closure is its last parameter, takes
 a block or any object that answers `call`, exactly one of them; `process`
-takes it positionally, because its two sinks follow it. Each call gets
+takes it positionally, because its two sinks follow it. A block given to
+`process` is ignored, as Ruby ignores a block that a method does not
+take; the error rule raises only for a breach of Ruby's rules, and
+this is none. Each call gets
 the label and the TLD as Strings and the bidi flag, and a truthy answer
 means Unicode. ToASCII is `->(*) { false }` and ToUnicode
 `->(*) { true }`, as idna's docs say (`src/uts46.rs:716-720`).
