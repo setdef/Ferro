@@ -18,8 +18,7 @@ require "rbconfig"
 # sets it. The other tasks remove it from their test processes, whatever
 # your shell exported.
 #
-# A Mac can run a process outside any login session, as a build machine's
-# daemon does. There is no window server there, and no pasteboard,
+# A Mac can run a process outside any login session, as a daemon does. There is no window server there, and no pasteboard,
 # notification center, or file panel, so every desktop test would fail or
 # hang. The desktop tasks load #skip_each_test_without_a_session, which
 # skips each test there instead, naming the reason.

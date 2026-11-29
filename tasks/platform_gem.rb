@@ -106,7 +106,7 @@ class PlatformGem
 
   # The gem's platform. A Mac's has no darwin version: RubyGems installs an
   # <tt>arm64-darwin-24</tt> gem only on a Ruby that reports exactly darwin
-  # 24, which names the build machine's macOS, not one the extension needs.
+  # 24, which names the macOS that built the gem, not one the extension needs.
   # A Linux one names its C library: RubyGems matches a plain
   # <tt>x86_64-linux</tt> gem on musl too, where an extension built against
   # glibc does not load.

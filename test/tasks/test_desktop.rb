@@ -101,7 +101,7 @@ class TestDesktop < Minitest::Test
     assert_includes output, "setup ran"
   end
 
-  # A daemon's session, as a build machine's, has no window server.
+  # A daemon's session has no window server.
   def test_a_session_that_is_not_aqua_is_named
     assert_equal 'no macOS GUI session (launchctl managername is "System", not "Aqua")', Desktop.no_session_reason("System")
     assert_equal 'no macOS GUI session (launchctl managername is "", not "Aqua")', Desktop.no_session_reason("")
