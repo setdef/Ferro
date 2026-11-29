@@ -13,21 +13,6 @@ A gem differs from its crate only where Ruby cannot do what Rust does:
 Rust constructs with no Ruby meaning are translated, never ported. This document holds the
 translations every gem makes, so that each gem makes them the same way.
 
-The first table rows were recorded on 2026-10-24. The maintainer
-settled the rows from `Display` to hidden items on 2026-11-05, after plan
-011's audit found gems translating them differently. The rows from tuple
-variants on follow from the precedence as it reads, and were recorded the
-same day. The error rule was recorded on 2026-11-05 as well. The rows for a closure
-argument, a `Copy` type, a frozen value that is not consumed, and a value
-that crosses Ractors as a copy came on 2026-11-29, and record what the
-gems already did. The rows for deprecated and hidden items, `Instant`, a core
-class, and a host application's requirement are of the same day; they apply
-CONTRIBUTING.md's test for 1.0.0, in which the crate is the only answer key.
-Plan 026 changed the row for a non-exhaustive struct, when usage's spec
-model became changeable, and added the rows for an owning builder, a
-builder method that shares a field's name, `Default`, `Result<T, String>`,
-and `&mut` into an enum's payload, the same day.
-
 ## The table
 
 | Rust | Ruby |
@@ -65,14 +50,14 @@ and `&mut` into an enum's payload, the same day.
 | std's `Instant` | a `Numeric` number of seconds on the monotonic clock, the number `Process.clock_gettime(Process::CLOCK_MONOTONIC)` answers, as ferro-arboard's `Instant` parameters take it; an `Instant` is a reading of that clock that means nothing alone, which is what a `Numeric` reading of it is, so a Ruby class for it would add what the crate lacks. Having no Ruby class for a Rust type is a reason to choose Ruby's own value for it, never a reason to leave the items that use it unbound |
 | std's `Duration` | in, any `Numeric` number of seconds; out, a `Rational` number of seconds, exact to the nanosecond, as Ruby's own `Time#subsec` and `Time#to_r` are; never `ActiveSupport::Duration`, whose calendar arithmetic is not a `Duration`'s and whose gem a non-Rails app should not need |
 | a `#[deprecated]` item | bound, as every public item of the bound version is, and marked deprecated in Ruby the way the gem's RDoc and Ruby's own deprecation warnings allow; each gem's plan says how, and a gem does it one way throughout. Deprecated is the crate's word for "prefer another item", and the item stays in the crate's public API at that version, so an audit that finds it unbound has found something Ruby could match ([CONTRIBUTING.md](../../../CONTRIBUTING.md), "What the project is") |
-| a `#[doc(hidden)]` item, a Cargo feature that only exposes one (url's `expose_internals`), a macro-support helper (`__*_unchecked`, `__private`) | unbound, and recorded in the plan as outside the crate's public API, never as a deferral: the crate's authors tell its users not to call it, so it is no part of what the gem binds. A hidden item is not "impossible to bind", and no project's need for it changes that, because the crate is the only answer key |
+| a `#[doc(hidden)]` item, a Cargo feature that only exposes one (url's `expose_internals`) or only changes one (notify-rust's `debug_namespace`), a macro-support helper (`__*_unchecked`, `__private`) | unbound, and recorded in the plan as outside the crate's public API, never as a deferral: the crate's authors tell its users not to call it, so it is no part of what the gem binds. A hidden item is not "impossible to bind", and no project's need for it changes that, because the crate is the only answer key |
 | a public macro that builds a value (usage's `spec_flag!`) | a module function named for the macro, `Usage.spec_flag`, taking what the macro takes as Ruby positional and keyword arguments, where a literal is a String and a `key = value` pair is a keyword, and answering what it expands to, through the builder calls the gem binds; an input on which an expression of the expansion panics is refused first, as the error rule says. A macro has no Ruby meaning, but what it builds does, and leaving it unbound would leave something Ruby can match |
 | a tuple variant's fields (`AlreadyRegistered(HotKey)`) | positional, as Rust leaves them: `deconstruct` and `to_a`, so `in AlreadyRegistered[hotkey]` reads as Rust's pattern does; no reader names the crate does not give |
 | a method answering `&mut` into an enum variant's payload (usage's `ParseValue::try_as_bool_mut`) | impossible: Ruby holds every enum variant as a value that does not change (the tuple and struct variant rows), so a mutable reference into one, whatever its payload (a `bool`, a `String`, a `Vec`), has nothing in Ruby to point at; Ruby code stores a new variant instead ([plan 026](../plan/026.md), decision 9) |
 | a fieldless enum's integer value (`Urgency::Low as u8`) | `to_i`, Ruby's own conversion to an Integer, since Rust's `as` has no name to keep |
 | an extension trait on a type the crate does not own (time's `ext::NumericalDuration`) | a refinement of the Ruby class, in a module named for the trait, brought into scope with `using` as Rust's is with `use`; nothing outside that scope changes |
 | an item that would change a core Ruby class (`::Time`, `Array`, `Integer`) | a refinement, in a module named for what it adds, brought into scope with `using`, as the extension-trait row has it; never a monkey patch, which would change the class for every gem in the process. ferro-time binds its `ext` traits this way. A binding that could only be written by changing a core class is written as a refinement, and is not deferred for that reason |
-| something the crate needs from the host application, which a Rust program supplies and Ruby's executable cannot (rfd's `common-controls-v6`, which needs the application's manifest to select Common Controls 6) | the gem supplies the equivalent (rfd's activation context), as the translation of that requirement, and documents it as a difference Ruby forces, in the plan and in the RDoc a user reads. Supplying what the crate assumes the application has adds nothing the crate lacks, and leaving the feature unoffered because `ruby.exe` carries no manifest would leave the crate's item unbound for a reason Ruby can answer |
+| something the crate needs from the host application, which a Rust program supplies and Ruby's executable cannot (rfd's `common-controls-v6`, which needs the application's manifest to select Common Controls 6) | the gem supplies the equivalent (a manifest in rfd's extension that selects Common Controls 6), as the translation of that requirement, and documents it as a difference Ruby forces, in the plan and in the RDoc a user reads. Supplying what the crate assumes the application has adds nothing the crate lacks, and leaving the feature unoffered because `ruby.exe` carries no manifest would leave the crate's item unbound for a reason Ruby can answer |
 | an error type the crate re-exports from another crate's tree (notify-rust's `MacOsError`) | the crate's own tree of classes, as the error row above makes it, not folded into a neighbor's |
 
 The crate's rustdoc, examples, and tests are the answer key. Tests run

@@ -176,10 +176,6 @@ carry the gem name: `ferro-arboard/v0.1.0`. A root release task replaces
 Publishing to RubyGems.org stays a human step; AGENTS.md says who runs
 each release task.
 
-Tokra's plugins depend only on released Ferro versions, a published gem or
-a pushed release tag, so Ferro work comes first when a plugin needs a
-binding.
-
 ### The crate version a gem binds
 
 Every gem binds its crate's latest release, and moves to each new release

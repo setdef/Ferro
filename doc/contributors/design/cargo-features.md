@@ -10,19 +10,12 @@ A Rust crate's Cargo features are optional parts chosen at compile time.
 A Rust app developer picks them in their own `Cargo.toml`. A Ferro gem
 compiles on the app developer's machine at install, so the same choice can
 be theirs. This document says how each gem sorts its crate's features, and
-how an app developer chooses one at install. The maintainer accepted this
-design on 2026-11-05, when plan 011 asked how features should work; the
-draft's open questions were settled as its author recommended, each open
-to the maintainer's later word.
+how an app developer chooses one at install.
 
 The sorting is built: every gem's `Cargo.toml` follows it. Choosing at
-install is built for ferro-rfd, which offers rfd's GTK backends
-([plan 021](../plan/021.md), decision 3), and for ferro-time, which
-offers time's `large-dates` ([plan 022](../plan/022.md)), and for
-ferro-notify-rust, which offers notify-rust's `preview-macos-un`
-([plan 028](../plan/028.md)); the repository's tasks serve any gem that
-offers a feature. Every other gem
-builds its crate's defaults plus its built-in features.
+install is built for each gem that the offered-features table lists, and
+the repository's tasks serve any gem that offers a feature. Every other
+gem builds its crate's defaults plus its built-in features.
 
 ## Built in, dropped, or offered
 
@@ -98,7 +91,7 @@ features wanted; rfd's `wayland` is the first such case.
 | ferro-notify-rust | `--features=d_vendored` | the same, with libdbus compiled from libdbus-sys's source | coexists |
 
 A feature is offered unless offering it is impossible. The crate is the
-only answer key ([CONTRIBUTING.md](../../CONTRIBUTING.md), "The Tao of
+only answer key ([CONTRIBUTING.md](../../../CONTRIBUTING.md), "The Tao of
 Ferro"), so a feature that changes what a Ruby caller sees is part of what
 the crate offers, and leaving it out until a project asks would leave the
 crate's behavior unbound. A reason to drop or to leave a feature
@@ -195,8 +188,8 @@ the platform. An item a feature gates is defined only when that feature
 is built, as the platform row of [translation.md](translation.md) has it,
 so `respond_to?` answers. The process holds one copy of each gem, so the
 choice is the app's. A library that needs a feature checks `FEATURES` when
-required and raises, as Tokra will for `large-dates`, which Tauri parity
-needs off.
+required and raises, as a library that needs time's default range of years
+would for `large-dates`.
 
 ### Precompiled gems carry the defaults
 
