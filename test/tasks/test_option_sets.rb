@@ -1,0 +1,155 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#++
+
+require "test_helper"
+require "open3"
+require "rbconfig"
+require "tmpdir"
+require "yaml"
+require_relative "../../tasks/ferro_gems"
+
+# Tests the Cargo features a gem offers at install
+# (doc/contributors/design/cargo-features.md): how FERRO_OPTIONS chooses
+# one for the repository's own build, that Clippy, CI, and the packaging
+# check cover each, and that each offering gem's real extconf.rb hands an
+# installer's arguments to Cargo.
+class TestOptionSets < Minitest::Test
+  ROOT = File.expand_path("../..", __dir__)
+
+  SETS = { "gtk3" => %w[--no-default-features --features=gtk3], "big" => %w[--features=big] }.freeze
+
+  private def gem(short_name: "rfd", **overrides)
+    FerroGem.new(short_name:, name: "ferro-#{short_name}", crate: "ext/ferro_#{short_name}",
+      extension: "lib/ferro/#{short_name}/ferro_#{short_name}", packaged: [], native_namespace: "Ferro::X",
+      platform_sigs: {}, platform_probe: "", smoke: "", option_sets: SETS, **overrides)
+  end
+
+  private def env(value)
+    { FerroGem::OPTIONS => value }
+  end
+
+  def test_a_gem_offers_no_option_set_unless_it_says_so
+    plain = gem(option_sets: {})
+
+    assert_empty plain.option_sets
+    assert_empty plain.chosen_options({}, [plain])
+    assert_equal [[]], plain.clippy_feature_sets
+  end
+
+  def test_without_a_choice_each_gem_builds_its_default
+    subject = gem
+
+    [{}, env(""), env(" , ")].each do |none|
+      assert_nil subject.chosen_set(none, [subject])
+      assert_empty subject.chosen_options(none, [subject])
+      assert_equal "tmp", subject.build_tmp_dir(none, [subject])
+    end
+  end
+
+  def test_a_choice_names_the_gem_and_its_set
+    rfd = gem
+    other = gem(short_name: "time")
+    chosen = env("rfd:gtk3, time:big")
+
+    assert_equal({ "rfd" => "gtk3", "time" => "big" }, FerroGem.chosen_sets([rfd, other], chosen))
+    assert_equal %w[--no-default-features --features=gtk3], rfd.chosen_options(chosen, [rfd, other])
+    assert_equal %w[--features=big], other.chosen_options(chosen, [rfd, other])
+    assert_equal "tmp/options/rfd/gtk3", rfd.build_tmp_dir(chosen, [rfd, other])
+  end
+
+  def test_a_choice_that_names_nothing_real_raises
+    rfd = gem
+    {
+      "url:gtk3" => 'no gem is named "url"',
+      "rfd:gtk5" => 'ferro-rfd offers no option set "gtk5"; it offers ["gtk3", "big"]',
+      "rfd" => "ferro-rfd offers no option set nil",
+      "rfd:gtk3,rfd:big" => "ferro-rfd builds one option set, not gtk3 and big",
+    }.each do |value, message|
+      error = assert_raises(ArgumentError, value) { FerroGem.chosen_sets([rfd], env(value)) }
+      assert_includes error.message, message, value
+    end
+  end
+
+  def test_clippy_lints_every_set_with_the_test_hooks_where_the_gem_has_them
+    assert_equal [[], *SETS.values], gem.clippy_feature_sets
+    hooked = gem(test_hooks: true)
+
+    assert_equal [
+      [],
+      %w[--features test-hooks],
+      %w[--no-default-features --features=gtk3 --features test-hooks],
+      %w[--features=big --features test-hooks],
+    ], hooked.clippy_feature_sets
+  end
+
+  def test_the_packaging_check_installs_each_set_by_its_label
+    assert_equal({ "rfd:gtk3" => SETS["gtk3"], "rfd:big" => SETS["big"] }, gem.package_target.option_sets)
+  end
+
+  # CI runs one job per option set (doc/contributors/design/cargo-features.md,
+  # "Tests and CI build every offered option").
+  def test_ci_runs_a_job_for_every_option_set
+    workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml"))
+    listed = workflow.dig("jobs", "options", "strategy", "matrix", "option")
+    offered = FERRO_GEMS.flat_map { |ferro_gem| ferro_gem.option_sets.keys.map { |set| "#{ferro_gem.short_name}:#{set}" } }
+
+    refute_empty offered
+    assert_equal offered, listed
+  end
+
+  # Each offering gem's Cargo.toml declares every feature a set names, and
+  # its extconf.rb passes an installer's arguments to Cargo: written with
+  # each set, the real Makefile asks Cargo for that set's features.
+  def test_each_offering_gem_hands_its_sets_to_cargo
+    offering = FERRO_GEMS.reject { |ferro_gem| ferro_gem.option_sets.empty? }
+
+    refute_empty offering
+    offering.each do |ferro_gem|
+      manifest = File.read(File.join(ROOT, ferro_gem.dir, ferro_gem.crate, "Cargo.toml"))
+      table = manifest[/^\[features\]\n(.*?)\n\n/m, 1].to_s
+      ferro_gem.option_sets.each do |set, options|
+        features = options.grep(/\A--features=/).flat_map { |option| option.delete_prefix("--features=").split(",") }
+        features.each { |feature| assert_match(/^#{Regexp.escape(feature)} = /, table, "#{ferro_gem.name}: #{set}") }
+
+        makefile = makefile(ferro_gem, options)
+        assert_includes makefile, "RB_SYS_CARGO_FEATURES ?= #{features.join(',')}\n", "#{ferro_gem.name}: #{set}"
+        args = makefile[/^RB_SYS_EXTRA_CARGO_ARGS \?= (.*)$/, 1].split
+        assert_equal options.include?("--no-default-features"), args.include?("--no-default-features"), set
+      end
+      default = makefile(ferro_gem, [])
+      refute_includes default[/^RB_SYS_EXTRA_CARGO_ARGS \?= (.*)$/, 1], "--no-default-features"
+    end
+  end
+
+  # mkmf reads "--features gtk3", with a space, as --features alone, true,
+  # and drops the next word, so extconf.rb says how to write it instead
+  # of building the default.
+  def test_a_bare_features_flag_is_refused_before_cargo_runs
+    FERRO_GEMS.reject { |ferro_gem| ferro_gem.option_sets.empty? }.each do |ferro_gem|
+      output, status = extconf(ferro_gem, %w[--features gtk3])
+
+      refute status.success?, ferro_gem.name
+      assert_includes output, "--features takes a comma-separated list, as Cargo's does: --features=", ferro_gem.name
+    end
+  end
+
+  private def extconf(ferro_gem, arguments)
+    script = File.join(ROOT, ferro_gem.dir, ferro_gem.crate, "extconf.rb")
+    Dir.mktmpdir("ferro-option-sets") do |dir|
+      output, status = Open3.capture2e(RbConfig.ruby, script, *arguments, chdir: dir)
+      yield dir, output if block_given? && status.success?
+      [output, status]
+    end
+  end
+
+  private def makefile(ferro_gem, arguments)
+    written = nil
+    output, status = extconf(ferro_gem, arguments) { |dir, _| written = File.read(File.join(dir, "Makefile")) }
+    assert status.success?, output
+    written
+  end
+end

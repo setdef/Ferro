@@ -136,7 +136,11 @@ jobs:
       # wayland-sys finds with pkg-config (wayland-sys 0.31.11 build.rs), so
       # ferro-rfd needs libwayland-dev and pkg-config to build. Its dialog
       # tests need no portal or zenity: they point D-Bus at nothing and put
-      # a fake zenity on PATH (gems/rfd/test/test_linux_dialogs.rb).
+      # a fake zenity on PATH (gems/rfd/test/test_linux_dialogs.rb). Its
+      # GTK3 and GTK4 backends, which an installer may choose instead
+      # (doc/contributors/design/cargo-features.md), link GTK through
+      # gtk-sys and gtk4-sys, which find it with pkg-config, so Clippy's
+      # run of each option set needs libgtk-3-dev and libgtk-4-dev here.
       #
       # ferro-notify-rust's tests show real notifications to a real server:
       # they start dbus-daemon and dunst on a session bus of their own and
@@ -156,7 +160,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends xvfb xauth sway libclang-dev libwayland-dev pkg-config \
-            dbus dunst xdotool x11-xserver-utils
+            dbus dunst xdotool x11-xserver-utils libgtk-3-dev libgtk-4-dev
 
       # Minitest prints each test's name and time (A is Minitest::TestTask's
       # argument variable), and tasks/test_watchdog.rb ends a test that hangs
@@ -202,3 +206,71 @@ jobs:
         env:
           A: --verbose
         run: bundle exec rake
+
+  # Each option set a gem offers at install (doc/contributors/design/
+  # cargo-features.md) builds code its default does not, so each gets a job
+  # of its own: FERRO_OPTIONS hands the set to the compile task and the
+  # Rust tests (tasks/ferro_gems.rb), and the gem's tests, which branch on
+  # what its FEATURES report, run against that build, the desktop tests
+  # included. The gate's Clippy already lints every set on every system;
+  # these run where the set changes code, Linux, on the newest Ruby.
+  # test/tasks/test_ci.rb fails when a set has no entry here.
+  options:
+    name: ${{ matrix.option }}, Linux, Ruby ${{ matrix.ruby }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ["4.0"]
+        option:
+          - rfd:gtk3
+          - rfd:gtk4
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read the toolchain pins
+        id: pins
+        run: |
+          echo "rust=$(sed -n 's/^rust = "\(.*\)"$/\1/p' mise.toml)" >> "$GITHUB_OUTPUT"
+          echo "gem=${MATRIX_OPTION%%:*}" >> "$GITHUB_OUTPUT"
+        env:
+          MATRIX_OPTION: ${{ matrix.option }}
+
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: ${{ steps.pins.outputs.rust }}
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ruby-${{ matrix.ruby }}-${{ matrix.option }}
+          workspaces: gems/${{ steps.pins.outputs.gem }} -> ../../target
+
+      - uses: ruby/setup-ruby@7f797815d8adceb1c412e7abefdd1ab4abc47a5f # v1.335.0
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+
+      # What the gem builds against and its tests drive: libclang for
+      # bindgen, libwayland for rfd's default, GTK for its other backends,
+      # and Xvfb and xdotool, with which the GTK tests open a real dialog
+      # and close it (gems/rfd/test/desktop/test_gtk_dialogs.rb).
+      - name: Install GTK and an X display
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends xvfb xauth libclang-dev libwayland-dev pkg-config \
+            dbus xdotool libgtk-3-dev libgtk-4-dev
+
+      - name: Run the gem's tests against the option set
+        timeout-minutes: 30
+        env:
+          A: --verbose
+          FERRO_DESKTOP: "1"
+          FERRO_OPTIONS: ${{ matrix.option }}
+          GEM: ${{ steps.pins.outputs.gem }}
+        run: xvfb-run --auto-servernum bundle exec rake "test:$GEM"

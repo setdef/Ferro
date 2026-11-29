@@ -19,8 +19,11 @@ the plan's API table.
   passed `nil`, not a default the crate lacks.
 - Builders hold their receiver (`clipboard.get.text`); options return the
   builder; the terminal method does the work.
-- Rust machinery is translated, not ported: lifetimes, moves, `Send`,
-  `Sync`, and Cargo features have no Ruby API. Every feature is on.
+- Rust machinery is translated, not ported: lifetimes, moves, `Send`, and
+  `Sync` have no Ruby API. Each Cargo feature is built in, dropped, or
+  offered at install, as `doc/contributors/design/cargo-features.md`
+  sorts it; an offered one is in the gem's `[features]` table, its
+  `extconf.rb`, `FEATURES`, and an option set in `tasks/ferro_gems.rb`.
 - A platform item (`#[cfg(target_os)]`, a platform trait) is defined only on
   that platform, chosen by the extension's own `cfg`, so `defined?` and
   `respond_to?` answer.

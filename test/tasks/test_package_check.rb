@@ -90,6 +90,24 @@ class TestPackageCheck < Minitest::Test
     assert_includes @out.string, "✅ fixture: 42"
   end
 
+  # Full mode installs a gem once with no options, then once per option set
+  # with the set's arguments after --, each into a GEM_HOME of its own, and
+  # each smoke script learns from FERRO_OPTIONS which build it runs
+  # (doc/contributors/design/cargo-features.md).
+  def test_full_mode_installs_each_option_set_and_names_it_to_the_smoke_script
+    smoke = %(require "fixture"\nputs [Fixture::PART, ENV.fetch("FERRO_OPTIONS", "default"), Gem.dir].join(" "))
+    sets = { "fixture:big" => %w[--features=big], "fixture:small" => %w[--no-default-features] }
+    gem = PackageCheck::Target.new(name: "fixture", dir: "fixture", packaged: ["lib"], generated: [], crate: nil,
+      extension: nil, smoke:, reuse: false, option_sets: sets)
+
+    PackageCheck.new(root: @root, gems: [gem], out: @out).full
+
+    assert_match(%r{✅ fixture: 42 default \S+/gems$}, @out.string)
+    assert_includes @out.string, "Installing fixture.gem -- --features=big (fixture:big)..."
+    assert_match(%r{✅ fixture: 42 fixture:big \S+/options/fixture-big$}, @out.string)
+    assert_match(%r{✅ fixture: 42 fixture:small \S+/options/fixture-small$}, @out.string)
+  end
+
   def test_a_gem_build_warning_fails
     write("fixture/fixture.gemspec", gemspec("fixture").sub(%(spec.license = "MIT"), %(spec.license = "Not-A-License")))
 

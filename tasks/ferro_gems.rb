@@ -33,6 +33,11 @@ require_relative "package_check"
 #   name, such as +ipaddr+ for ferro-url's IPAddr; none by default.
 # [test_hooks] Whether the crate has the TEST_HOOKS feature, the hooks its
 #   tests read inside the native layer; false by default.
+# [option_sets] The Cargo features the gem offers at install
+#   (doc/contributors/design/cargo-features.md): each option set's name,
+#   and the arguments that choose it, which Cargo and the gem's extconf.rb
+#   both take, as <tt>"gtk3" => %w[--no-default-features --features=gtk3]</tt>;
+#   none by default.
 #
 # A gem with test hooks builds them only here
 # (.agents/skills/bind-crate/SKILL.md, Test hooks). Its crate declares the
@@ -42,15 +47,72 @@ require_relative "package_check"
 # builds without it; and the packaging check compiles the gem again from
 # its package, as an installed gem is, rather than load the repository's
 # build with its hooks.
+#
+# A gem's option sets are built as an installer chooses them: Clippy lints
+# each on every system, CI tests each in a job of its own, and the full
+# packaging check installs each from the built gem. FERRO_OPTIONS, as
+# <tt>FERRO_OPTIONS=rfd:gtk3</tt>, chooses one set per gem for the compile
+# task and the Rust tests, so the gem's tests run against that build.
 class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, :native_namespace,
-  :platform_sigs, :platform_probe, :smoke, :rbs_libraries, :test_hooks)
+  :platform_sigs, :platform_probe, :smoke, :rbs_libraries, :test_hooks, :option_sets)
   # The Cargo feature that gates a gem's test hooks.
   TEST_HOOKS = "test-hooks"
 
-  # Creates the description, with no standard libraries and no test hooks
-  # unless given.
-  def initialize(rbs_libraries: [], test_hooks: false, **fields)
+  # The environment variable that chooses option sets: comma-separated
+  # <tt>gem:set</tt> pairs, by each gem's short name and its set's name.
+  OPTIONS = PackageCheck::OPTIONS
+
+  # Creates the description, with no standard libraries, no test hooks, and
+  # no option sets unless given.
+  def initialize(rbs_libraries: [], test_hooks: false, option_sets: {}, **fields)
     super
+  end
+
+  # The option set +env+ chooses for each of +gems+ that it names, by short
+  # name. Raises ArgumentError for a gem or a set that does not exist, or
+  # for two sets of one gem, so a mistyped choice never builds the default
+  # in its place.
+  def self.chosen_sets(gems, env = ENV)
+    env.fetch(OPTIONS, "").split(",").map(&:strip).reject(&:empty?).each_with_object({}) do |choice, chosen|
+      short, set = choice.split(":", 2)
+      gem = gems.find { |each| each.short_name == short }
+      raise ArgumentError, "#{OPTIONS}: no gem is named #{short.inspect} (in #{choice.inspect})" unless gem
+      unless gem.option_sets.key?(set)
+        raise ArgumentError, "#{OPTIONS}: #{gem.name} offers no option set #{set.inspect}; " \
+          "it offers #{gem.option_sets.keys.inspect}"
+      end
+      raise ArgumentError, "#{OPTIONS}: #{gem.name} builds one option set, not #{chosen[short]} and #{set}" if chosen[short]
+
+      chosen[short] = set
+    end
+  end
+
+  # The name of the option set +env+ chooses for this gem, or +nil+ for
+  # its default build.
+  def chosen_set(env = ENV, gems = FERRO_GEMS)
+    FerroGem.chosen_sets(gems, env)[short_name]
+  end
+
+  # The arguments of the option set +env+ chooses for this gem, for its
+  # extconf.rb and for Cargo; none for its default build.
+  def chosen_options(env = ENV, gems = FERRO_GEMS)
+    set = chosen_set(env, gems)
+    set ? option_sets.fetch(set) : []
+  end
+
+  # Where rake-compiler configures and compiles the extension: +tmp+ for
+  # the default build, and a folder of each option set's own, so a
+  # Makefile written with one set's options never serves another build.
+  def build_tmp_dir(env = ENV, gems = FERRO_GEMS)
+    set = chosen_set(env, gems)
+    set ? File.join("tmp", "options", short_name, set) : "tmp"
+  end
+
+  # Each set of Cargo arguments Clippy lints the gem with: the default
+  # build, the test hooks, and each option set, with the test hooks where
+  # the gem has them, as the repository compiles it.
+  def clippy_feature_sets
+    [[], test_hooks_features, *option_sets.values.map { |options| options + test_hooks_features }].uniq
   end
 
   # The cargo arguments that build the test hooks, if the gem has them.
@@ -131,7 +193,7 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
   # The gem as the packaging check describes it.
   def package_target
     PackageCheck::Target.new(name:, dir:, packaged:, generated: [], crate:, extension:, smoke:, reuse: true,
-      rebuild: test_hooks)
+      rebuild: test_hooks, option_sets: option_sets.transform_keys { |set| "#{short_name}:#{set}" })
   end
 
   # The platform the compiled extension was built for, read from the
@@ -197,22 +259,33 @@ FERRO_GEMS = [
       "macos" => "sig/ferro/rfd/apple.rbs",
     },
     platform_probe: %(require "ferro/rfd"; print Ferro::Rfd.const_get(:PLATFORM)),
+    # rfd's other Linux backends, which exclude its default portal
+    # (plan 021, decision 3).
+    option_sets: {
+      "gtk3" => %w[--no-default-features --features=gtk3],
+      "gtk4" => %w[--no-default-features --features=gtk4],
+    },
     smoke: <<~RUBY),
       require "ferro/rfd"
       # Every dialog waits for a person, so the smoke test shows none. It
       # replays a builder through rfd (its Debug text), which proves the
-      # extension loads and reaches the crate, and on Linux refuses a
-      # filter rfd's portal backend would panic on.
+      # extension loads and reaches the crate, checks the features it was
+      # built with (FERRO_OPTIONS names the option set the check installed),
+      # and on Linux refuses what the backend built would panic on: a filter
+      # for the portal, a title for GTK3.
+      chosen = ENV.fetch("FERRO_OPTIONS", "")[/(?<=rfd:)[^,]+/]
+      features = { nil => %w[xdg-portal wayland], "gtk3" => %w[gtk3], "gtk4" => %w[gtk4] }.fetch(chosen)
+      abort "built with \#{Ferro::Rfd::FEATURES}, not \#{features}" unless Ferro::Rfd::FEATURES == features
       dialog = Ferro::Rfd::FileDialog.new.add_filter("Text", ["txt"]).set_title("Smoke")
       abort "rfd did not see the builder: \#{dialog.debug}" unless dialog.debug.include?('title: Some("Smoke")')
-      if Ferro::Rfd.const_get(:PLATFORM) == :linux
+      if Ferro::Rfd.const_get(:PLATFORM) == :linux && features != %w[gtk4]
         begin
-          Ferro::Rfd::FileDialog.new.add_filter("bad\\0name", ["txt"])
+          features.include?("gtk3") ? dialog.set_title("bad\\0title") : dialog.add_filter("bad\\0name", ["txt"])
           abort "a NUL byte reached rfd"
         rescue ArgumentError
         end
       end
-      puts "ferro-rfd \#{Ferro::Rfd::VERSION} loads its extension (\#{dialog.class})"
+      puts "ferro-rfd \#{Ferro::Rfd::VERSION} loads its extension, built with \#{features.join(", ")}"
     RUBY
   FerroGem.new(
     short_name: "notify-rust",

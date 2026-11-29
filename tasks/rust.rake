@@ -22,10 +22,12 @@ namespace :rust do
   FERRO_GEMS.each do |gem|
     namespace :clippy do
       # A gem with test hooks is linted as it installs, without them, and
-      # as it builds here, with them (FerroGem#test_hooks).
+      # as it builds here, with them (FerroGem#test_hooks); a gem with
+      # option sets, once more with each, so code a Cargo feature gates
+      # compiles without a warning too (FerroGem#clippy_feature_sets).
       desc "Run Clippy, warnings as errors, on #{gem.name}"
       task gem.short_name do
-        [[], gem.test_hooks_features].uniq.each do |features|
+        gem.clippy_feature_sets.each do |features|
           cargo!("clippy", "--locked", "--all-targets", *features, "--", "-D", "warnings", chdir: gem.dir)
         end
       end

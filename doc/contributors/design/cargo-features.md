@@ -16,9 +16,10 @@ draft's open questions were settled as its author recommended, each open
 to the maintainer's later word.
 
 The sorting is built: every gem's `Cargo.toml` follows it. Choosing at
-install is designed and not built yet. No gem's `extconf.rb` reads
-`--features`, no gem defines `FEATURES`, and every gem builds its crate's
-defaults plus its built-in features. Plan 011 lists the work.
+install is built for ferro-rfd, which offers rfd's GTK backends
+([plan 021](../plan/021.md), decision 3); the repository's tasks serve any
+gem that offers a feature, and ferro-time's `large-dates` is next. Every
+other gem builds its crate's defaults plus its built-in features.
 
 ## Built in, dropped, or offered
 
@@ -47,15 +48,16 @@ cannot build from the published crate ([plan 005](../plan/005.md),
 decision 2).
 
 Some features change or replace behavior, so one build cannot hold both
-sides. rfd's `gtk3` and `xdg-portal` exclude each other: its build script
-panics with both, and with neither (rfd 0.17.2 `build.rs:10-17`). time's
+sides. rfd's `gtk3`, `gtk4`, and `xdg-portal` exclude each other: its
+build script panics unless exactly one is on (rfd 0.18.0 `build.rs:21-30`).
+time's
 `large-dates` widens years to ±999,999 and changes `Display` and RFC 2822
 ([plan 007](../plan/007.md), decision 2). notify-rust's `preview-macos-un`
 replaces the macOS backend and its API (`src/lib.rs:172-193`), and works
 only inside a signed app bundle.
 
-Some features need what not every machine has. rfd's `gtk3` needs GTK's
-headers; `common-controls-v6` makes the extension fail to load under a
+Some features need what not every machine has. rfd's `gtk3` and `gtk4`
+need GTK's headers; `common-controls-v6` makes the extension fail to load under a
 `ruby.exe` whose manifest does not select ComCtl32 v6
 ([plan 002](../plan/002.md), decision 7); notify-rust's `d` links
 `libdbus-1`, and `d_vendored` builds it from source
@@ -69,14 +71,16 @@ features wanted; rfd's `wayland` is the first such case.
 
 | Gem | Option | What it does | With the defaults |
 |---|---|---|---|
-| ferro-rfd | `--no-default-features --features=gtk3` | GTK dialogs on Linux and the BSDs, as Tauri's dialog plugin builds; needs GTK's headers | excludes `xdg-portal`, so it replaces the defaults; `wayland` serves only the portal (`src/backend/xdg_desktop_portal/window_identifier/mod.rs:8`) |
+| ferro-rfd | `--no-default-features --features=gtk3` | GTK3 dialogs on Linux and the BSDs, as Tauri's dialog plugin builds; needs GTK 3's headers | excludes `xdg-portal`, so it replaces the defaults; `wayland` serves only the portal (`src/backend/xdg_desktop_portal/window_identifier/mod.rs:8`) |
+| ferro-rfd | `--no-default-features --features=gtk4` | GTK4 dialogs on Linux and the BSDs; needs GTK 4.10's headers or later | the same |
 | ferro-time | `--features=large-dates` | years to ±999,999; `+` before five-digit years; RFC 2822 refuses them | coexists, and changes behavior |
 | ferro-notify-rust | `--features=preview-macos-un` | macOS UserNotifications, for a signed app bundle | coexists, and replaces the macOS API |
 
 Each gem's plan binds the items its offered feature compiles, such as
 notify-rust's `check_bundle` and `request_auth` (plan 003, rows 11, 18,
 24, and 59). notify-rust's option is offered once those are bound; until
-then two features are offered, rfd's `gtk3` and time's `large-dates`.
+then three features are offered, rfd's `gtk3` and `gtk4` and time's
+`large-dates`.
 
 Three more stay unoffered until someone asks, each for a reason: rfd's
 `common-controls-v6`, whose load failure is unverified on Windows; and
@@ -120,9 +124,12 @@ the dependency taking `default-features = false`. Built-in features stay
 on the dependency line, so `--no-default-features` cannot remove them.
 `extconf.rb` reads `arg_config("--features")` and
 `arg_config("--no-default-features")` and hands them to rb_sys as
-`r.features` and `r.extra_cargo_args`, beside `--locked`. A gem with no
-offered feature declares no `[features]` of its crate's, so any
-`--features` it is given meets Cargo's refusal.
+`r.features` and `r.extra_cargo_args`, beside `--locked`: six lines,
+which `gems/rfd/ext/ferro_rfd/extconf.rb` holds, copied into each gem that
+offers a feature, since an installed gem ships only its own folder. A gem
+with no offered feature declares no `[features]` of its crate's; once its
+`extconf.rb` reads the flags too, any `--features` it is given meets
+Cargo's refusal, where today mkmf ignores it.
 
 The `test-hooks` feature some gems declare is not an option an app
 chooses: only the repository's own build turns it on (the `bind-crate`
@@ -136,8 +143,7 @@ Every refusal comes before the gem loads, as `Gem::Ext::BuildError`:
   `the package 'ferro_rfd' does not contain this feature: rand08`.
 - An exclusive pair gets the crate's own check, so it cannot drift from
   the crate (plan 011, question 5): rfd's
-  ``You can't enable both `gtk3` and `xdg-portal` features at once`` and
-  ``You need to choose at least one backend: `gtk3` or `xdg-portal` ...``.
+  ``You need to enable exactly one backend feature: `gtk3`, `gtk4` or `xdg-portal` for ...``.
   Where an exclusion lives only in a crate's docs, `extconf.rb` refuses
   before Cargo runs, naming both features. None does today.
 - `--features` without `=` and a list, which mkmf reads as `true`, gets
@@ -184,20 +190,34 @@ instead.
 
 ## Tests and CI build every offered option
 
-`tasks/ferro_gems.rb` lists each gem's option sets as build arguments.
+`tasks/ferro_gems.rb` gives each gem's option sets, by name, as the
+arguments that choose them (`FerroGem#option_sets`), which Cargo and
+`extconf.rb` both take. `FERRO_OPTIONS=<gem>:<set>`, several separated by
+commas, chooses a set for the repository's own build; a gem or set that
+does not exist stops rake before anything compiles.
 
+- **The compile task** passes the chosen set to `extconf.rb` as
+  rake-compiler's config options (rake-compiler 1.3.2
+  `extensiontask.rb:100-107`), and configures in `tmp/options/<gem>/<set>`,
+  so a later default build never reuses that set's Makefile. **The Rust
+  tests** take the same arguments.
 - **The gate** runs Clippy once more per option set (`cargo clippy
   --locked --all-targets` plus the set), on every platform, so code a
-  feature gates still compiles warning-free.
-- **CI** adds one job per option set, on the platform where the feature
-  changes code and the newest Ruby: the compile task passes the set as
-  rake-compiler's config options (rake-compiler 1.3.2
-  `extensiontask.rb:100-107`), then the gem's tests run. Tests branch on
-  `FEATURES`, so each build fails when its own side of a gated behavior is
-  wrong, and the default build fails when an option leaks into it.
+  feature gates still compiles warning-free. Linux needs each set's
+  libraries for that, so ci.yml's "Install display servers" step names
+  them, and `bin/linux-env` brings them where they are missing.
+- **CI** adds one job per option set, the `options` job's matrix, on the
+  platform where the feature changes code and the newest Ruby:
+  `FERRO_OPTIONS` chooses the set, then the gem's tests run, the desktop
+  tests included. Tests branch on `FEATURES`, so each build fails when its
+  own side of a gated behavior is wrong, and the default build fails when
+  an option leaks into it. `test/tasks/test_option_sets.rb` fails when a
+  set has no job.
 - **The package check's full mode** installs each set from the built
-  `.gem` with `gem install --local <gem> -- <set>`, proving the arguments
-  reach Cargo and `--locked` holds from packaged files alone.
+  `.gem` with `gem install --local <gem> -- <set>`, into a `GEM_HOME` of
+  its own, and runs the gem's smoke script with `FERRO_OPTIONS` naming the
+  set, proving the arguments reach Cargo and `--locked` holds from
+  packaged files alone.
 
 Since Cargo locks every declared feature, the committed `Cargo.lock`
 holds each option's crates, they pass the license review with the rest,

@@ -50,10 +50,14 @@ end
 #
 # A gem with test hooks gets <tt>--enable-test-hooks</tt> for its extconf.rb,
 # so every development and test compile builds them (FerroGem#test_hooks).
+# The option set FERRO_OPTIONS chooses for a gem reaches its extconf.rb
+# the same way, as an installer's arguments after <tt>--</tt> do, and it
+# configures in a folder of its own (FerroGem#build_tmp_dir).
 FERRO_GEMS.each do |gem|
   FerroExtensionTask.new(gem) do |ext|
     ext.lib_dir = gem.extension_dir
-    ext.config_options += gem.test_hooks_config
+    ext.tmp_dir = gem.build_tmp_dir
+    ext.config_options += gem.test_hooks_config + gem.chosen_options
   end
 
   desc "Compile #{gem.name}'s native extension"

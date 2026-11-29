@@ -53,10 +53,16 @@ class PackageCheck
   #   it, instead of copying the repository's: true for a gem whose
   #   development build has test hooks (FerroGem#test_hooks), which an
   #   installed gem lacks unless the installer asks for them. False by default.
-  class Target < Data.define(:name, :dir, :packaged, :generated, :crate, :extension, :smoke, :reuse, :rebuild)
+  # [option_sets] The build options the gem offers at install, by the
+  #   label FERRO_OPTIONS gives each (<tt>"rfd:gtk3"</tt>), each with the
+  #   arguments that choose it; full mode installs the gem once more with
+  #   each, and the smoke script sees the label in FERRO_OPTIONS. None by
+  #   default.
+  class Target < Data.define(:name, :dir, :packaged, :generated, :crate, :extension, :smoke, :reuse, :rebuild,
+    :option_sets)
     # Creates the description, copying the repository's extension unless
-    # +rebuild+ is given.
-    def initialize(rebuild: false, **fields)
+    # +rebuild+ is given, and with no option sets unless given.
+    def initialize(rebuild: false, option_sets: {}, **fields)
       super
     end
 
@@ -73,6 +79,10 @@ class PackageCheck
 
   # Raised when a check fails; the message says what to fix.
   class Failure < StandardError; end
+
+  # The variable that names the option set a smoke script's build has
+  # (FerroGem::OPTIONS).
+  OPTIONS = "FERRO_OPTIONS"
 
   # Unsets what Bundler and the repository put in a child's environment.
   UNBUNDLED = %w[
@@ -162,25 +172,47 @@ class PackageCheck
   end
 
   # Installs each gem into an empty GEM_HOME, compiling native extensions
-  # from the packaged sources, then smoke-tests the installed gems.
+  # from the packaged sources, then smoke-tests the installed gems. Then
+  # installs each gem again, once for each of its option sets, into a
+  # GEM_HOME of the set's own, with the set's arguments after <tt>--</tt>
+  # as an installer gives them (<tt>gem install ferro-rfd --
+  # --no-default-features --features=gtk3</tt>), and smoke-tests that
+  # build, with FERRO_OPTIONS naming the set.
   def full
     Dir.mktmpdir("ferro-package") do |work|
       home = File.join(work, "gems")
       packages = @gems.to_h { |gem| [gem.name, build(gem, work)] }
       specs = packages.transform_values { |package| Gem::Package.new(package).spec }
       @gems.each { |gem| verify_files(gem, unpack(packages[gem.name], work)) }
-      env = isolated_env(home)
+      env = isolated_env(home).merge(OPTIONS => nil)
       packages.each_value do |package|
         @out.puts "Installing #{File.basename(package)} (compiling from the packaged sources)..."
         run!(env, Gem.ruby, "-S", "gem", "install", "--local", "--no-document", package, chdir: work)
       end
       @gems.each do |gem|
-        dir = Dir.glob(File.join(home, "gems", "#{gem.name}-[0-9]*")).first
-        raise Failure, "#{gem.name} did not install into #{home}" unless dir
-
-        smoke(gem, env:, load_paths: [], dir:, mode: "full", allowed: dependency_closure(gem.name, specs), work:)
+        smoke(gem, env:, load_paths: [], dir: installed(gem, home), mode: "full",
+          allowed: dependency_closure(gem.name, specs), work:)
+      end
+      @gems.each do |gem|
+        gem.option_sets.each do |label, options|
+          set_home = File.join(work, "options", label.tr(":", "-"))
+          set_env = isolated_env(set_home).merge(OPTIONS => label)
+          @out.puts "Installing #{File.basename(packages[gem.name])} -- #{options.join(' ')} (#{label})..."
+          run!(set_env, Gem.ruby, "-S", "gem", "install", "--local", "--no-document", packages[gem.name], "--",
+            *options, chdir: work)
+          smoke(gem, env: set_env, load_paths: [], dir: installed(gem, set_home), mode: "full",
+            allowed: dependency_closure(gem.name, specs), work:)
+        end
       end
     end
+  end
+
+  # The folder +gem+ installed into under +home+.
+  private def installed(gem, home)
+    dir = Dir.glob(File.join(home, "gems", "#{gem.name}-[0-9]*")).first
+    raise Failure, "#{gem.name} did not install into #{home}" unless dir
+
+    dir
   end
 
   # Checks a precompiled gem (plan 015), built here or on another machine:
