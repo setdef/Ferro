@@ -18,10 +18,25 @@ require "rb_sys/mkmf"
 # the arguments RubyGems passes after --, and rb_sys hands them to Cargo,
 # which refuses a feature Cargo.toml lacks, as rfd's build.rs refuses
 # anything but one backend. Given without =, --features reads as true.
+#
+# rb_sys's Makefile hands every RbConfig::CONFIG entry to rb-sys's build
+# script as RBCONFIG_<key> (rb_sys 0.9.130, cargo_builder.rb,
+# rb_config_env), which reads one before RbConfig itself. Windows' names
+# for environment variables ignore case, so keys that differ only in case,
+# as CPPFLAGS and cppflags do, arrive as one variable with either value.
+# There bindgen got an empty CPPFLAGS and lost RubyInstaller's
+# -DSIZEOF_RB_LEN_T=8, binding Ruby 4.1's 64-bit lengths as 32 bits
+# (doc/contributors/plan/016.md). rb_sys writes no Makefile line for a nil
+# value (mkmf.rb, env_line), and an entry the Makefile leaves out, rb-sys
+# reads from RbConfig.
 features = arg_config("--features")
 abort "--features takes a comma-separated list, as Cargo's does: --features=gtk3" if features == true
+if Gem.win_platform?
+  ambiguous = RbConfig::CONFIG.keys.group_by(&:downcase).values.select { |keys| keys.size > 1 }.flatten
+end
 create_rust_makefile("ferro/rfd/ferro_rfd") do |r|
   r.extra_cargo_args += ["--locked"]
   r.extra_cargo_args += ["--no-default-features"] if arg_config("--no-default-features")
   r.features += features.split(",").map(&:strip).reject(&:empty?) if features
+  ambiguous&.each { |key| r.env["RBCONFIG_#{key}"] = nil }
 end

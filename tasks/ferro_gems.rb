@@ -253,7 +253,7 @@ FERRO_GEMS = [
     name: "ferro-rfd",
     crate: "ext/ferro_rfd",
     extension: "lib/ferro/rfd/ferro_rfd",
-    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
     native_namespace: "Ferro::Rfd",
     platform_sigs: {
       "macos" => "sig/ferro/rfd/apple.rbs",

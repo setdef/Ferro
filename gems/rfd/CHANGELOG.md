@@ -25,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Binds rfd 0.18.0, up from 0.17.2. On macOS, `save_file` with two or more filters shows them by name in a format picker, and `set_directory` holds when `set_file_name` is also set. On Linux, zenity starts in the dialog's directory, keeps a path with `|` or with spaces at either end whole, matches every file for an extension of `*` or `""`, and a custom OK button answers `MessageDialogResult::Custom` with its label, where it answered `Ok`.
 - rfd's `Debug` text for `FileDialog` and `AsyncFileDialog`, which `debug` answers, ends with `show_hidden_files` and `format_label`.
 
+### Fixed
+
+- On Windows with Ruby 4.1, where RubyInstaller makes Ruby's lengths and indices 64 bits and `long` 32, the extension passes them at their own width, through a patched magnus 0.9.3 the gem ships; it passed them as 32 bits.
+
 ## [0.1.0] - 2026-11-05
 
 ### Added
