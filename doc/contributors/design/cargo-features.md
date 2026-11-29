@@ -189,7 +189,7 @@ is built, as the platform row of [translation.md](translation.md) has it,
 so `respond_to?` answers. The process holds one copy of each gem, so the
 choice is the app's. A library that needs a feature checks `FEATURES` when
 required and raises, as a library that needs time's default range of years
-would for `large-dates`.
+does for `large-dates`.
 
 ### Precompiled gems carry the defaults
 

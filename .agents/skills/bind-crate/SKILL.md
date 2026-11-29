@@ -52,9 +52,9 @@ error variant is a class with the crate's `Display` text; `Option` is
 disappear; a consumed value raises on further use; Cargo features are built
 in, dropped, or offered as `doc/contributors/design/cargo-features.md`
 sorts them; platform items exist only on their platform. A case the table
-does not cover is a design decision: bring it to whoever directs your work,
-with the precedence tier that justifies each option. Once it is decided and
-built, record it in the gem's design document and in the RDoc a user reads.
+does not cover is a design decision: make it while you build, by AGENTS.md's
+design precedence, and record it as built, in the gem's design document and
+in the RDoc a user reads.
 
 Keep the native layer thin. Ruby owns the public API, with RDoc and RBS;
 Rust exposes the smallest set of private methods that reach the crate, each

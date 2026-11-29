@@ -57,7 +57,7 @@ translations every gem makes, so that each gem makes them the same way.
 | a fieldless enum's integer value (`Urgency::Low as u8`) | `to_i`, Ruby's own conversion to an Integer, since Rust's `as` has no name to keep |
 | an extension trait on a type the crate does not own (time's `ext::NumericalDuration`) | a refinement of the Ruby class, in a module named for the trait, brought into scope with `using` as Rust's is with `use`; nothing outside that scope changes |
 | an item that would change a core Ruby class (`::Time`, `Array`, `Integer`) | a refinement, in a module named for what it adds, brought into scope with `using`, as the extension-trait row has it; never a monkey patch, which would change the class for every gem in the process. ferro-time binds its `ext` traits this way. A binding that could only be written by changing a core class is written as a refinement, and is not deferred for that reason |
-| something the crate needs from the host application, which a Rust program supplies and Ruby's executable cannot (rfd's `common-controls-v6`, which needs the application's manifest to select Common Controls 6) | the gem supplies the equivalent (a manifest in rfd's extension that selects Common Controls 6), as the translation of that requirement, and documents it as a difference Ruby forces, in the plan and in the RDoc a user reads. Supplying what the crate assumes the application has adds nothing the crate lacks, and leaving the feature unoffered because `ruby.exe` carries no manifest would leave the crate's item unbound for a reason Ruby can answer |
+| something the crate needs from the host application, which a Rust program supplies and Ruby's executable cannot (rfd's `common-controls-v6`, which needs the application's manifest to select Common Controls 6) | the gem supplies the equivalent (a manifest in rfd's extension that selects Common Controls 6), as the translation of that requirement, and documents it as a difference Ruby forces, in the gem's design document and in the RDoc a user reads. Supplying what the crate assumes the application has adds nothing the crate lacks, and leaving the feature unoffered because `ruby.exe` carries no manifest would leave the crate's item unbound for a reason Ruby can answer |
 | an error type the crate re-exports from another crate's tree (notify-rust's `MacOsError`) | the crate's own tree of classes, as the error row above makes it, not folded into a neighbor's |
 
 The crate's rustdoc, examples, and tests are the answer key. Tests run
@@ -80,7 +80,7 @@ Ruby's `Mutex` makes a second thread wait, never runs blocking work with
 the GVL held, and falls back to the crate's own behavior when a helper
 cannot start. Where a wait could never finish, such as a thread re-entering
 work it already holds, the gem raises the built-in Ruby raises for that
-(`ThreadError`), documented and tested. Each gem's plan records its own
+(`ThreadError`), documented and tested. Each gem's design document records its own
 cases.
 
 One kind of call stands outside "never runs blocking work with the GVL
