@@ -1,0 +1,326 @@
+// The command-line interface of `proof`, as a usage spec (https://usage.jdx.dev).
+// The CLI reference, man pages, and shell completions are generated from this file.
+
+min_usage_version "2.0.0"
+name "Proof"
+bin "proof"
+version "1.0.0"
+author "setdef"
+license "MIT"
+repository "https://github.com/setdef/Proof"
+
+about "Run your project's tests and builds on your spare computers, from your working tree or any commit"
+long_about #"""
+Proof sends your project from the computer you work on to the other Linux, Windows, and macOS
+computers you have, runs its tests and builds there, streams their output back, and exits with
+their status.
+
+The task's output goes to standard output. The lines Proof prints go to standard error, and
+each begins with "proof:".
+"""#
+after_long_help #"""
+Documentation: https://github.com/setdef/Proof/tree/trunk/docs
+Report a problem: https://forum.setdef.com/c/proof
+"""#
+
+unknown_flags "error"
+unknown_env prefix="PROOF_"
+
+example "proof run test" header="Run the test task" help="Sends the working tree and runs the project's test task on a runner of an operating system the task works on."
+example "proof run package --os linux --os windows --download" header="Build on two operating systems at once" help="Runs the package task on a Linux runner and a Windows runner in parallel, then downloads both runs' artifacts."
+example "proof run --script bench.sh --os linux" header="Run a script without defining a task"
+example "proof watch m3d8q" header="Come back to a run" help="Streams run m3d8q's output and exits with its status."
+
+flag "--no-color" global=#true help="Print no color, as when NO_COLOR is set or standard error isn't a terminal"
+flag "--no-input" global=#true help="Never prompt; fail and name the flag to use instead"
+flag "-q --quiet" global=#true help="Print only the task's output and the result lines"
+flag "-d --debug" global=#true help="Print what Proof does at each step, to standard error"
+flag "--version" global=#true help="Print proof and its version, and exit" {
+  long_help "Prints `proof VERSION` to standard output, where VERSION is the version of this build, and exits with 0."
+}
+
+cmd "run" effect="write" help="Run a task or a script on one or more runners" {
+  long_help #"""
+Sends your working tree as it is, with uncommitted changes and untracked files that Git doesn't
+ignore, or the commit you name with --commit, and runs a task or a script there. Streams the
+output while it runs and exits with the run's status. With several --os flags, runs one run per
+operating system in parallel and exits with the first of these that applies:
+
+1. 130, 141, or 143, when Proof canceled the runs: you pressed Ctrl-C, standard output was closed,
+   or Proof received TERM.
+2. The status of the first run whose command failed, or that someone else canceled, which counts as 130,
+   in the order of the --os flags, not the order the runs finish. With --os all, the order is linux,
+   macos, windows.
+3. 78, when a run failed because of its artifacts: its command exited with 0 but Proof couldn't keep them, or the server was short of space and the command never started.
+4. 75, when the pool failed, as when a runner's host went away.
+5. 0.
+
+A refusal, 2, comes before anything is sent, so it never mixes with these.
+
+Proof's flags work anywhere before `--`. The words for the task follow `--`, as they do for
+`cargo run` and `npm run`, and go to the task as they are, so they mean what they mean to mise. A
+flag Proof doesn't have, before `--`, is a mistake: Proof names it, suggests the nearest flag it
+has, and exits 2 without sending anything.
+
+`:::` starts the next task, before or after `--`, as it does for `mise run`. The word after `:::`
+is that task's name, and its words again follow `--`.
+
+The words for a script follow `--` too, as in `proof run --script bench.sh -- --quick`, and go to
+the script as its arguments, as `bash FILE ARGS` would pass them. A task and `--script` can't go
+together: Proof refuses the line and exits 2.
+
+Press Ctrl-C to cancel the run. To start a run without waiting for it, use --detach.
+"""#
+  arg "[task]" help="The task to run, from the project's mise.toml or .config/proof.kdl"
+  arg "[args]..." help="After `--`, the words for the task or the script; `:::` starts the next task, whose name follows it and whose words follow a `--` after that name"
+  flag "--script <file>" help="Run this script file instead of a task; give - to read it from standard input"
+  group "what" "task" "--script" required=#true multiple=#true
+
+  flag "--os <os>" var=#true help="Run on this operating system; repeat to run on several in parallel" {
+    long_help "Runs on this operating system; repeat the flag to run on several in parallel. Without --os, Proof places the run on any operating system with a runner free, or only on those the project file lists for the task. \"any\" means the same, and \"all\" runs once on every one of them."
+    choices "linux" "macos" "windows" "any" "all"
+  }
+  flag "--label <label>" var=#true help="Run only on a runner that has this label, in addition to the task's labels" {
+    long_help "Runs only on a runner that has this label, in addition to the task's labels. A label is 1 to 63 characters: ASCII letters, digits, `-`, `_`, and `.`, beginning and ending with a letter or a digit, with no space. Proof compares labels without regard to case, so GPU and gpu are one label. Proof refuses a label that breaks the rule."
+    choices strict=#false "gpu" "kvm" "desktop" "sound" "podman" "xcode"
+  }
+  flag "--commit <rev>" help="Send this commit, with its history, instead of the working tree"
+  flag "-C --project <dir>" help="Use the project whose Git repository contains this folder"
+
+  flag "--cpus <count>" help="Request this many CPUs, in place of the task's request"
+  flag "--memory <size>" help="Request this much memory, such as 8GB, in place of the task's request" {
+    long_help "Requests this much memory, in place of the task's request. A size is a number, an optional space, and a unit: MB, GB, or TB, or MiB, GiB, or TiB, in any case. The number is whole, such as 8, or decimal with digits on both sides of the point, such as 1.5, with no sign, exponent, or thousands separator. Every unit counts in 1,024s, so 1GB is 1,024 MB. A size that isn't a whole number of megabytes rounds up to the next whole megabyte. Proof refuses a size that breaks the rule, with the forms that work."
+  }
+  flag "--timeout <duration>" help="End the run after this long, such as 30m, in place of the task's time limit"
+  flag "--empty" help="Start in an empty workspace, with nothing reused from earlier runs"
+
+  flag "--keep <pattern>" var=#true help="Keep the files matching this pattern as artifacts, in addition to the task's"
+  flag "--input <run>" var=#true help="Give this run the artifacts of an earlier run, in $PROOF_INPUTS/RUN_ID"
+  flag "--input-file <path>" var=#true help="Give this run a file or folder from this computer, in $PROOF_INPUTS/files"
+  flag "--download" help="Download the run's artifacts when it succeeds"
+  flag "-o --output <dir>" requires="--download" help="Download artifacts into this folder instead of the project's folder"
+
+  flag "--detach" help="Start the run, print its ID, and exit without waiting for it"
+  flag "--json" help="Print one JSON object per run in place of the result lines"
+
+  example "proof run test" header="Run a task"
+  example "proof run test --commit HEAD" header="Check the last commit, with its history"
+  example "proof run test --os all" header="Run on every operating system the task works on"
+  example "proof run test -- --seed 1234" header="Give the task a flag" help="The words after -- go to the task, as for cargo run and npm run."
+  example "proof run lint ::: test" header="Run two tasks in one run, as mise runs them"
+  example "proof run lint -- --fix ::: test -- --seed 1234" header="Give two tasks different words"
+  example "proof run build --os linux --keep 'pkg/*.gem' --download" header="Build on Linux and download what it built"
+  example "proof run --script - --os macos" header="Run a script from standard input"
+  example "proof run --script bench.sh -- --quick" header="Give a script its words" help="The words after -- go to the script as its arguments."
+  exit_code 0 "The run succeeded, or `--detach` started it."
+  exit_code 2 "Proof refused the run before sending anything: the command line or the project file has a mistake, or no host has the resources the run requests."
+  exit_code 75 "A runner or its host went away, or Proof couldn't reach the server. Run the same command again."
+  exit_code 78 "The run failed because of its artifacts: its command exited with 0 but Proof couldn't keep them, because a --keep or artifact pattern matched no file or they exceeded the pool's limit; or the server was short of space, and the command never started."
+  exit_code 124 "The run reached its time limit, and the runner ended it."
+  exit_code 130 "The run was canceled: you interrupted Proof with Ctrl-C, or someone else, or the pool, canceled it. The result line says who canceled it."
+  exit_code 137 "The run held more memory than it requested while its host ran short, or was killed."
+  exit_code 141 "Standard output was closed, as by a pipe into head, and Proof canceled the run."
+  exit_code 143 "Proof received TERM, as when an agent harness stops it, and canceled the run."
+}
+
+cmd "watch" effect="read" help="Stream a run's output until it ends, and exit with its status" {
+  long_help "Streams a run's output until it ends, and exits with its status. Picks up a run that is still going, from any terminal. Press Ctrl-C to stop watching; the run goes on."
+  arg "<run>" help="The run's ID, or its last five characters"
+  flag "--json" help="Print the run's result as JSON when it ends"
+  example "proof watch m3d8q"
+  exit_code 0 "The run succeeded."
+  exit_code 2 "The command line has a mistake."
+  exit_code 75 "The run's runner or its host went away, or Proof couldn't reach the server. If Proof couldn't reach the server, run the same command again."
+  exit_code 78 "The run failed because of its artifacts: its command exited with 0 but Proof couldn't keep them, because a --keep or artifact pattern matched no file or they exceeded the pool's limit; or the server was short of space, and the command never started."
+  exit_code 124 "The run reached its time limit, and the runner ended it."
+  exit_code 130 "Someone canceled the run, and the result line says who; or you pressed Ctrl-C, and Proof stopped watching and left the run going."
+  exit_code 137 "The run held more memory than it requested while its host ran short, or was killed."
+  exit_code 141 "Standard output was closed, as by a pipe into head; Proof stopped watching and left the run going."
+  exit_code 143 "Proof received TERM, as when an agent harness stops it; Proof stopped watching and left the run going."
+}
+
+cmd "logs" effect="read" help="Print a run's whole output" {
+  long_help "Prints a run's whole output. Works for any run Proof still keeps, finished or not. On a terminal, Proof shows the output in a pager."
+  arg "<run>" help="The run's ID, or its last five characters"
+  flag "--tail <lines>" help="Print only the last this many lines"
+  flag "--no-pager" help="Print to standard output without a pager"
+  example "proof logs m3d8q"
+  example "proof logs m3d8q --tail 100" header="Print the end of the output"
+  exit_code 0 "The command did what it was asked."
+  exit_code 2 "The command line has a mistake."
+  exit_code 75 "Proof couldn't reach the server. Run the same command again."
+}
+
+cmd "cancel" effect="destructive" help="Cancel runs, and end everything their commands started" {
+  long_help "Cancels runs, and ends everything their commands started. A run that is still queued is canceled without a runner, and ends `canceled`. When someone else cancels a run, the `proof run` or `proof watch` following it exits with 130, and its result line says who canceled it."
+  arg "<run>..." help="The runs' IDs, or their last five characters"
+  example "proof cancel m3d8q"
+  exit_code 0 "The command did what it was asked."
+  exit_code 2 "The command line has a mistake."
+  exit_code 75 "Proof couldn't reach the server. Run the same command again."
+}
+
+cmd "download" effect="write" help="Download a run's artifacts" {
+  arg "<run>" help="The run's ID, or its last five characters"
+  arg "[pattern]..." help="Download only the artifacts matching these patterns"
+  flag "-o --output <dir>" help="Download into this folder instead of the current one"
+  flag "--json" help="Print each downloaded file's path and size as JSON"
+  example "proof download m3d8q"
+  example "proof download m3d8q 'pkg/*.gem' --output dist" header="Download some artifacts into another folder"
+  exit_code 0 "The command did what it was asked."
+  exit_code 2 "The command line has a mistake."
+  exit_code 75 "Proof couldn't reach the server. Run the same command again."
+}
+
+cmd "status" effect="read" help="Show the runners, the queue for each operating system, and your recent runs" {
+  long_help "Shows the runners, the queue for each operating system, and your recent runs, with their IDs. For each queued run, shows what it is waiting behind, and for each run a runner has, what it is doing. For each runner, shows whether a person is active at its host."
+  flag "--json" help="Print the status as JSON"
+  example "proof status"
+  exit_code 0 "The command did what it was asked."
+  exit_code 2 "The command line has a mistake."
+  exit_code 75 "Proof couldn't reach the server. Run the same command again."
+}
+
+cmd "login" effect="write" help="Sign in to a pool's server from this computer" {
+  long_help "Signs in to a pool's server from this computer. Asks for the one-time code that `proof server setup` printed, such as Q8MR-2T4W. Proof never takes a secret as an argument. The code works once, for 15 minutes, and stops working after 5 wrong attempts. Proof accepts it in either case, with or without the hyphen, and reads O as 0 and I or L as 1."
+  arg "<server>" help="The server's address, such as server.home.arpa"
+  flag "--code-file <file>" help="Read the one-time code from this file instead of asking for it"
+  example "proof login server.home.arpa"
+  exit_code 0 "The command did what it was asked."
+  exit_code 2 "The command line has a mistake."
+  exit_code 75 "Proof couldn't reach the server. Run the same command again."
+}
+
+cmd "logout" effect="write" help="Sign out of the pool's server from this computer, and delete the token Proof kept" {
+  example "proof logout"
+  exit_code 0 "The command did what it was asked."
+  exit_code 2 "The command line has a mistake."
+  exit_code 75 "Proof couldn't reach the server. Run the same command again."
+}
+
+cmd "verify" effect="write" help="Send a known run to every runner, and report each result" {
+  flag "--json" help="Print each runner's result as JSON"
+  example "proof verify"
+  exit_code 0 "The command did what it was asked."
+  exit_code 2 "The command line has a mistake."
+  exit_code 75 "Proof couldn't reach the server. Run the same command again."
+}
+
+cmd "skill" subcommand_required=#true help="Install Proof's Agent Skill, which teaches coding agents to use Proof" {
+  exit_code 0 "The command did what it was asked."
+  exit_code 2 "The command line has a mistake."
+  cmd "install" effect="write" help="Install the Agent Skill that matches this version of Proof" {
+    flag "--to <dir>" help="Install it into this skills folder, instead of ~/.agents/skills"
+    example "proof skill install"
+    example "proof skill install --to ~/.claude/skills" header="Install it where one agent tool reads skills"
+    exit_code 0 "The command did what it was asked."
+    exit_code 2 "The command line has a mistake."
+  }
+}
+
+cmd "server" subcommand_required=#true help="Set up, upgrade, or uninstall the server, on the computer it runs on" {
+  exit_code 0 "The command did what it was asked."
+  exit_code 2 "The command line has a mistake."
+  cmd "setup" effect="write" help="Set up this computer as the pool's server" {
+    long_help "Sets up this computer as the pool's server. Run it as the account the server will run as: an account set aside for Proof, not the account of anyone who uses the computer, and never root; setup refuses to run as root. Checks the computer and lists every change it will make before it makes any. Then starts the server as a service of your account, and prints a one-time code for signing in. Safe to run again."
+    flag "-n --dry-run" help="List the changes setup would make, and make none"
+    example "proof server setup --dry-run" header="See what setup would change"
+    example "proof server setup"
+    exit_code 0 "The command did what it was asked."
+    exit_code 2 "The command line has a mistake."
+  }
+  cmd "upgrade" effect="write" help="Upgrade the server; its runners upgrade themselves to match" {
+    flag "-n --dry-run" help="Say which version Proof would install, and install nothing"
+    example "proof server upgrade"
+    exit_code 0 "The command did what it was asked."
+    exit_code 2 "The command line has a mistake."
+  }
+  cmd "uninstall" effect="destructive" help="Stop the server and delete it, with every run's record, output, and artifacts" {
+    flag "-f --force" help="Uninstall without asking first"
+    example "proof server uninstall"
+    exit_code 0 "The command did what it was asked."
+    exit_code 2 "The command line has a mistake."
+  }
+}
+
+cmd "runner" subcommand_required=#true help="Add, approve, list, and remove runners" {
+  exit_code 0 "The command did what it was asked."
+  exit_code 2 "The command line has a mistake."
+  cmd "setup" effect="write" help="Set up this computer as a runner of the pool" {
+    long_help #"""
+Sets up this computer as a runner of the pool. Run it as the account the runner will run as: an
+account set aside for Proof, not the account of anyone who uses the computer, and never root;
+setup refuses to run as root. Prints a short code to approve with `proof runner approve`, so you
+never type a long token at a text console. Where a step needs an administrator, such as adding
+the account to the `kvm` group, setup prints the exact commands for you to run, and checks them
+when you run setup again. On Windows, also sets up a runner in WSL. Safe to run again.
+"""#
+    arg "<server>" help="The server's address, such as server.home.arpa"
+    flag "--name <name>" help="Name the runner this, instead of the computer's network name"
+    flag "--desktop" help="On macOS, run the runner in this account's signed-in session, so runs can open windows"
+    flag "--no-wsl" help="On Windows, set up the Windows runner only, without one in WSL"
+    flag "-n --dry-run" help="List the changes setup would make, and make none"
+    example "proof runner setup server.home.arpa"
+    exit_code 0 "The command did what it was asked."
+    exit_code 2 "The command line has a mistake."
+    exit_code 75 "Proof couldn't reach the server. Run the same command again."
+  }
+  cmd "approve" effect="write" help="Let a runner that asked to join into the pool, and add its host to the pool file" {
+    long_help "Lets a runner that asked to join into the pool, and adds its host to the pool file. The code works once, for 15 minutes, and stops working after 5 wrong attempts. Proof accepts it in either case, with or without the hyphen, and reads O as 0 and I or L as 1."
+    arg "[code]" help="The code the runner printed, such as XK7P-42MQ; without it, lists the runners waiting for approval"
+    example "proof runner approve XK7P-42MQ"
+    exit_code 0 "The command did what it was asked."
+    exit_code 2 "The command line has a mistake."
+    exit_code 75 "Proof couldn't reach the server. Run the same command again."
+  }
+  cmd "start" effect="write" help="Start this computer's runner again after `proof runner stop`" {
+    example "proof runner start"
+    exit_code 0 "The command did what it was asked."
+    exit_code 2 "The command line has a mistake."
+  }
+  cmd "stop" effect="destructive" help="Stop this computer's runner, and cancel its runs, until `proof runner start`" {
+    flag "-f --force" help="Stop without asking first"
+    example "proof runner stop"
+    exit_code 0 "The command did what it was asked."
+    exit_code 2 "The command line has a mistake."
+  }
+  cmd "list" effect="read" help="List the runners, with their versions, labels, and resources" {
+    flag "--json" help="Print the runners as JSON"
+    example "proof runner list"
+    exit_code 0 "The command did what it was asked."
+    exit_code 2 "The command line has a mistake."
+    exit_code 75 "Proof couldn't reach the server. Run the same command again."
+  }
+  cmd "revoke" effect="destructive" help="Remove a runner from the pool, and revoke its token" {
+    arg "<name>" help="The runner's name, as `proof runner list` shows it"
+    flag "-f --force" help="Revoke without asking first"
+    example "proof runner revoke nuc-linux"
+    exit_code 0 "The command did what it was asked."
+    exit_code 2 "The command line has a mistake."
+    exit_code 75 "Proof couldn't reach the server. Run the same command again."
+  }
+  cmd "uninstall" effect="destructive" help="Stop this computer's runner, and delete its workspaces and caches" {
+    flag "-f --force" help="Uninstall without asking first"
+    example "proof runner uninstall"
+    exit_code 0 "The command did what it was asked."
+    exit_code 2 "The command line has a mistake."
+  }
+}
+
+cmd "hook" subcommand_required=#true help="Install or remove a Git pre-push hook that runs a task" {
+  exit_code 0 "The command did what it was asked."
+  exit_code 2 "The command line has a mistake."
+  cmd "install" effect="write" help="Add a pre-push hook to this clone that runs a task on the commits you push" {
+    long_help "Adds a pre-push hook to this clone that runs a task on the commits you push. Git stops the push when the run fails. Proof doesn't replace a pre-push hook it didn't install, unless you pass --force."
+    arg "<task>" help="The task the hook runs"
+    flag "-f --force" help="Replace an existing pre-push hook"
+    example "proof hook install test"
+    exit_code 0 "The command did what it was asked."
+    exit_code 2 "The command line has a mistake."
+  }
+  cmd "uninstall" effect="write" help="Remove the pre-push hook that Proof installed in this clone" {
+    example "proof hook uninstall"
+    exit_code 0 "The command did what it was asked."
+    exit_code 2 "The command line has a mistake."
+  }
+}

@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    module Arguments
+      def self.string: (Object value) -> String
+      def self.path: (String | _ToPath value) -> String
+      def self.env: (Object value) -> Hash[String, String]
+      def self.strings: (Object value) -> Array[String]
+      def self.settle: [T] (answer[T] answer) -> T
+      def self.failure: ([String, String, String, Array[native_field]] parts) -> Exception
+      def self.path_of: (Module klass) -> String
+    end
+  end
+end

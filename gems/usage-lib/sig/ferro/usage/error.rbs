@@ -1,0 +1,192 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    class Error < StandardError
+      class EnumParseError < StandardError
+        def initialize: (String text) -> void
+        extend ErrorVariant
+        include ErrorVariant::Methods
+        include ErrorVariant::TupleMethods
+      end
+
+      class UsageErr < StandardError
+        extend ErrorVariant
+        include ErrorVariant::Methods
+
+        class InvalidFlag < UsageErr
+          def initialize: (token: String, reason: String, span: ::Ferro::Usage::Miette::SourceSpan, input: String) -> void
+          def token: () -> String
+          def reason: () -> String
+          def span: () -> ::Ferro::Usage::Miette::SourceSpan
+          def input: () -> String
+        end
+
+        class MissingFlag < UsageErr
+          def initialize: (String text) -> void
+          include ErrorVariant::TupleMethods
+        end
+
+        class DuplicateFlag < UsageErr
+          def initialize: (String text) -> void
+          include ErrorVariant::TupleMethods
+        end
+
+        class MissingGroup < UsageErr
+          def initialize: (group: String, members: String) -> void
+          def group: () -> String
+          def members: () -> String
+        end
+
+        class InvalidInput < UsageErr
+          def initialize: (String text, ::Ferro::Usage::Miette::SourceSpan span, ::Ferro::Usage::Miette::NamedSource source) -> void
+          include ErrorVariant::TupleMethods
+        end
+
+        class InvalidSpec < UsageErr
+          def initialize: (String text) -> void
+          include ErrorVariant::TupleMethods
+        end
+
+        class MissingArg < UsageErr
+          def initialize: (String text) -> void
+          include ErrorVariant::TupleMethods
+        end
+
+        class MissingClauseArg < UsageErr
+          def initialize: (clause: String, instance: Integer, arg: String) -> void
+          def clause: () -> String
+          def instance: () -> Integer
+          def arg: () -> String
+        end
+
+        class MissingSubcommand < UsageErr
+          def initialize: (String text, String text2) -> void
+          include ErrorVariant::TupleMethods
+        end
+
+        class ArgRequiresDoubleDash < UsageErr
+          def initialize: (String text) -> void
+          include ErrorVariant::TupleMethods
+        end
+
+        class Help < UsageErr
+          def initialize: (String text) -> void
+          include ErrorVariant::TupleMethods
+        end
+
+        class Version < UsageErr
+          def initialize: (String text) -> void
+          include ErrorVariant::TupleMethods
+        end
+
+        class Miette < UsageErr
+          def initialize: (::Ferro::Usage::Miette::MietteError error) -> void
+          include ErrorVariant::TupleMethods
+        end
+
+        class IO < UsageErr
+          def initialize: (SystemCallError | IOError io_error) -> void
+          include ErrorVariant::TupleMethods
+        end
+
+        class Strum < UsageErr
+          def initialize: (::Ferro::Usage::Error::EnumParseError error) -> void
+          include ErrorVariant::TupleMethods
+        end
+
+        class FromUtf8Error < UsageErr
+          def initialize: (String bytes) -> void
+          include ErrorVariant::TupleMethods
+        end
+
+        class TeraError < UsageErr
+          def initialize: (nil error) -> void
+          include ErrorVariant::TupleMethods
+        end
+
+        class KdlError < UsageErr
+          def initialize: (nil error) -> void
+          include ErrorVariant::TupleMethods
+        end
+
+        class FileError < UsageErr
+          def initialize: (SystemCallError | IOError io_error, String text) -> void
+          include ErrorVariant::TupleMethods
+        end
+
+        class ShellError < UsageErr
+          def initialize: (String text) -> void
+          include ErrorVariant::TupleMethods
+        end
+
+        class VarArgTooFew < UsageErr
+          def initialize: (name: String, min: Integer, got: Integer) -> void
+          def name: () -> String
+          def min: () -> Integer
+          def got: () -> Integer
+        end
+
+        class VarArgTooMany < UsageErr
+          def initialize: (name: String, max: Integer, got: Integer) -> void
+          def name: () -> String
+          def max: () -> Integer
+          def got: () -> Integer
+        end
+
+        class VarFlagTooFew < UsageErr
+          def initialize: (name: String, min: Integer, got: Integer) -> void
+          def name: () -> String
+          def min: () -> Integer
+          def got: () -> Integer
+        end
+
+        class VarFlagTooMany < UsageErr
+          def initialize: (name: String, max: Integer, got: Integer) -> void
+          def name: () -> String
+          def max: () -> Integer
+          def got: () -> Integer
+        end
+
+        class InvalidPath < UsageErr
+          def initialize: (String text) -> void
+          include ErrorVariant::TupleMethods
+        end
+
+        class InvalidView < UsageErr
+          def initialize: (String text) -> void
+          include ErrorVariant::TupleMethods
+        end
+
+        class InvalidOutput < UsageErr
+          def initialize: (String text) -> void
+          include ErrorVariant::TupleMethods
+        end
+
+        class InvalidValue < UsageErr
+          def initialize: (name: String, value: String, reason: String) -> void
+          def name: () -> String
+          def value: () -> String
+          def reason: () -> String
+        end
+
+        class UnsupportedShell < UsageErr
+          def initialize: (String text) -> void
+          include ErrorVariant::TupleMethods
+        end
+
+        class MissingMountOutput < UsageErr
+          def initialize: (String text) -> void
+          include ErrorVariant::TupleMethods
+        end
+
+        class UnknownEnv < UsageErr
+          def initialize: (prefix: String, names: Array[String]) -> void
+          def prefix: () -> String
+          def names: () -> Array[String]
+        end
+      end
+    end
+  end
+end

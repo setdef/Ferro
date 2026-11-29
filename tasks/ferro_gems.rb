@@ -442,4 +442,27 @@ FERRO_GEMS = [
       end
       puts "ferro-time \#{t::VERSION} loads its extension (\#{at})"
     RUBY
+  FerroGem.new(
+    short_name: "usage-lib",
+    name: "ferro-usage-lib",
+    crate: "ext/ferro_usage",
+    extension: "lib/ferro/usage/ferro_usage",
+    packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Usage",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/usage"; print "any"),
+    smoke: <<~RUBY),
+      require "ferro/usage"
+      # usage is pure computation over a spec unless the spec runs a
+      # command, so the smoke test reads one, writes it back as KDL, and
+      # raises usage's own error for text that is not KDL.
+      spec = Ferro::Usage::Spec.from_str(%(bin "smoke"\nflag "-v --verbose"))
+      abort "usage did not read the spec: \#{spec}" unless spec.to_s.include?(%(flag "-v --verbose"))
+      begin
+        Ferro::Usage::Spec.from_str("flag {")
+        abort "text that is not KDL read as a spec"
+      rescue Ferro::Usage::Error::UsageErr::KdlError
+      end
+      puts "ferro-usage-lib \#{Ferro::Usage::VERSION} loads its extension"
+    RUBY
 ].freeze

@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    VERSION: String
+
+    type native_field = String | Integer | Symbol | nil | Array[native_field]
+    type answer[T] = [:ok, T] | [:error, String, String, String, Array[native_field]]
+
+    module Native
+      def self.error_texts: (String path, Array[native_field] fields) -> [String, String]?
+      def self.span_debug: (Integer offset, Integer len) -> String
+      def self.offset_debug: (Integer offset) -> String
+      def self.named_source_debug: (String name, String source) -> String
+      def self.spec_from_str: (String text) -> answer[Spec]
+      def self.spec_parse_file: (String path) -> answer[Spec]
+      def self.spec_parse_script: (String path) -> answer[Spec]
+      def self.spec_parse_script_str: (String text) -> answer[Spec]
+      def self.spec_parse_str_with_path: (String text, String path) -> answer[Spec]
+      def self.spec_parse_str_with_path_and_env: (String text, String path, Hash[String, String] env) -> answer[Spec]
+      def self.spec_to_s: (Spec spec) -> String
+      def self.spec_debug: (Spec spec) -> String
+      def self.spec_is_true: (bool value) -> bool
+      def self.spec_is_false: (bool value) -> bool
+    end
+  end
+end

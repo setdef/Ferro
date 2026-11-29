@@ -28,6 +28,7 @@ gems already did.
 |---|---|
 | crate `arboard` | gem `ferro-arboard`, `require "ferro/arboard"`, module `Ferro::Arboard` |
 | crate with a hyphen, `notify-rust` | gem `ferro-notify-rust`, `require "ferro/notify_rust"`, module `Ferro::NotifyRust`: the require path and module follow Cargo's library name, `notify_rust`, not RubyGems' hyphen-to-slash habit, which would invent a nesting the crate lacks ([plan 003](../plan/003.md)) |
+| crate whose package and library names differ, `usage-lib` with `[lib] name = "usage"` | gem `ferro-usage-lib`, folder, task names, commit scope, and tags `usage-lib`, as the package is named; `require "ferro/usage"`, module `Ferro::Usage`, and extension `ferro_usage`, as Rust code names the library ([plan 025](../plan/025.md)) |
 | type, method, and variant names | kept: `Clipboard#get_text`, `ImageData`, `Error::ContentNotAvailable` |
 | `Result<T, E>` | returns `T`, or raises |
 | an error enum | an exception class per variant under the crate's `Error < StandardError`, with the crate's `Display` text as the message |

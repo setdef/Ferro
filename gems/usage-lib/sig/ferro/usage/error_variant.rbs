@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    type field_value = String | Integer | Array[String] | Miette::SourceSpan | Miette::NamedSource | SystemCallError | IOError | Miette::MietteError | Error::EnumParseError | Exception | nil
+
+    module ErrorVariant : Class
+      def field_kinds: () -> Hash[Symbol, Symbol]
+      def named_fields?: () -> bool
+      private def struct_fields: (**Symbol kinds) -> void
+      private def tuple_fields: (*Symbol kinds) -> void
+      private def from_native: (String message, String debug, Array[native_field] fields) -> Exception
+      def self.decode: (Symbol kind, native_field field) -> field_value
+      def self.io_error: (Integer? code, String text) -> (SystemCallError | IOError)
+      def self.check: (Symbol kind, Object? value) -> field_value
+      def self.encode: (Symbol kind, field_value value) -> native_field
+      def self.encode_io: (SystemCallError | IOError value) -> native_field
+
+      module Methods : Exception
+        def initialize: () -> void
+        private def build: (Hash[Symbol, field_value] given) -> void
+        def debug: () -> String
+        private def native_fields: () -> Array[native_field]
+        private def hold: (Hash[Symbol, field_value] fields, String debug) -> void
+      end
+
+      module TupleMethods
+        def deconstruct: () -> Array[field_value]
+        def to_a: () -> Array[field_value]
+      end
+    end
+  end
+end

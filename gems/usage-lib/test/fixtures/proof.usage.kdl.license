@@ -1,0 +1,7 @@
+SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+
+SPDX-License-Identifier: MIT
+
+Proof's command-line spec, copied from proof.usage.kdl in
+https://github.com/setdef/Proof at dfe8c169249f1141cc4923169931fe5d9336c086,
+which Proof's REUSE.toml licenses as MIT.

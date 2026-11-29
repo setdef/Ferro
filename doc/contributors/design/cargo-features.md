@@ -29,7 +29,7 @@ Every feature is one of three kinds.
 | Kind | Rule | Today |
 |---|---|---|
 | **built in** | adds something Ruby code reaches, or the gem's native layer uses, and excludes nothing | every feature not listed below |
-| **dropped** | reaches only Rust: another crate's traits, a Rust runtime or logger, a target Ruby lacks, a crate's own test harness | time's `rand`, `rand08`, `rand09`, `rand010`, `quickcheck`, `wasm-bindgen`; notify-rust's `tokio`, `z-with-tokio`, `env_logger`, `debug_namespace`; url's `debugger_visualizer`; url's and global-hotkey's `serde`, global-hotkey's `tracing`, and time's `serde-human-readable` and `serde-well-known` |
+| **dropped** | reaches only Rust: another crate's traits, a Rust runtime or logger, a target Ruby lacks, a crate's own test harness | time's `rand`, `rand08`, `rand09`, `rand010`, `quickcheck`, `wasm-bindgen`; notify-rust's `tokio`, `z-with-tokio`, `env_logger`, `debug_namespace`; url's `debugger_visualizer`; url's and global-hotkey's `serde`, global-hotkey's `tracing`, time's `serde-human-readable` and `serde-well-known`, and usage-lib's `miette` and `clap` |
 | **offered** | changes or replaces behavior, excludes another feature, or needs a library or environment not every machine has | below |
 
 A dropped feature is translated away, like a lifetime: no flag reaches it.
@@ -85,7 +85,12 @@ signed app bundle a test can launch (plan 023, decision 6); until then
 three features are offered, rfd's `gtk3` and `gtk4` and time's
 `large-dates`.
 
-Three more stay unoffered until someone asks, each for a reason: rfd's
+Five more stay unoffered until someone asks, each for a reason: usage-lib's
+`validation`, which evaluates an argument's `validate=` expression where
+the default build refuses every value of such an argument, and
+`unstable_choices_env`, which reads choices from the environment and whose
+name marks it unstable, since no spec that uses the gem declares either
+([plan 025](../plan/025.md)); rfd's
 `common-controls-v6`, which does not load in a stock `ruby.exe`, since
 rfd needs the application's manifest to select ComCtl32 v6 and the gem
 cannot supply it ([plan 021](../plan/021.md), decision 8); and

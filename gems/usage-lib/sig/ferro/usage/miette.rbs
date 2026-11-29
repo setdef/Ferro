@@ -1,0 +1,60 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    module Miette
+      class Error < StandardError
+        def downcast_ref: (Module klass) -> Exception?
+        def debug: () -> String
+        private def self.from_native: (String message, String debug, Array[native_field] fields) -> Error
+        private def hold: (Exception? inner, String debug) -> void
+      end
+
+      Report: singleton(Error)
+
+      class MietteError < StandardError
+        def initialize: (String text) -> void
+        extend ErrorVariant
+        include ErrorVariant::Methods
+      end
+
+      class SourceSpan
+        def initialize: (SourceOffset offset, Integer len) -> void
+        def self.from: ([Integer, Integer] | Range[Integer] value) -> SourceSpan
+        def self.default: () -> SourceSpan
+        private def self.from_native: (Array[native_field] field) -> SourceSpan
+        def offset: () -> Integer
+        def len: () -> Integer
+        def is_empty: () -> bool
+        def ==: (Object other) -> bool
+        def eql?: (Object other) -> bool
+        def hash: () -> Integer
+        def dup: () -> self
+        def clone: (?freeze: bool?) -> self
+        def debug: () -> String
+      end
+
+      class SourceOffset
+        def self.from: (Integer value) -> SourceOffset
+        def self.default: () -> SourceOffset
+        def initialize: (Integer value) -> void
+        def ==: (Object other) -> bool
+        def eql?: (Object other) -> bool
+        def hash: () -> Integer
+        def dup: () -> self
+        def clone: (?freeze: bool?) -> self
+        def debug: () -> String
+        private def value: () -> Integer
+      end
+
+      class NamedSource
+        def initialize: (Object name, String source) -> void
+        def name: () -> String
+        def inner: () -> String
+        def ==: (Object other) -> bool
+        def debug: () -> String
+      end
+    end
+  end
+end

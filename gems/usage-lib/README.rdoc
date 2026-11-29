@@ -1,0 +1,24 @@
+--
+SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: CC-BY-SA-4.0
+++
+
+= ferro-usage-lib
+
+{rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
+
+usage specs for Ruby, through usage-lib 7.4.1.
+
+usage (https://usage.jdx.dev) describes a program's command line in KDL.
+ferro-usage-lib binds usage-lib (https://github.com/jdx/usage), the
+library behind it, one to one: read a spec, parse a command line by it,
+and render its help.
+
+  require "ferro/usage"
+
+  spec = Ferro::Usage::Spec.from_str(%(bin "mycli"\nflag "-v --verbose"))
+  puts spec
+
+== License
+
+MIT, as usage-lib is.
