@@ -32,14 +32,24 @@ class TestLinuxEnv < Minitest::Test
   SH
 
   # Prints the file "simulation"; downloads a file for each name=version,
-  # named as apt names it, unless "download-fails" says what to print.
+  # named as apt names it, unless "download-fails" says what to print, or
+  # "stale" does and apt reads the system's package lists; "update" notes
+  # that it ran.
   APT_GET = <<~SH
     case "$1" in
       --simulate) cat "$dir/simulation" ;;
+      update) touch "$dir/updated" ;;
       download)
         if [ -e "$dir/download-fails" ]; then cat "$dir/download-fails"; exit 100; fi
+        case "$*" in
+          *Dir::State::Lists=*) ;;
+          *) if [ -e "$dir/stale" ]; then cat "$dir/stale"; exit 100; fi ;;
+        esac
         shift
+        skip=
         for spec in "$@"; do
+          if [ -n "$skip" ]; then skip=; continue; fi
+          if [ "$spec" = -o ]; then skip=1; continue; fi
           name=${spec%%=*}; version=$(printf '%s' "${spec#*=}" | sed 's/:/%3a/')
           echo "$name" > "${name}_${version}_amd64.deb"
         done ;;
@@ -116,7 +126,7 @@ class TestLinuxEnv < Minitest::Test
 
   # The one build there is, by its folder.
   private def build
-    builds = Dir.children(home) - %w[debs lock]
+    builds = Dir.children(home) - %w[apt debs lock]
 
     assert_equal 1, builds.size, builds.inspect
     File.join(home, builds.first)
@@ -258,6 +268,38 @@ class TestLinuxEnv < Minitest::Test
 
     assert_includes error.message, "404 Not Found"
     assert_empty Dir.children(File.join(home, "debs"))
+  end
+
+  # A mirror keeps only each package's newest version, so system lists
+  # older than it name files it no longer has. apt-get update then fills
+  # lists of LinuxEnv's own, which needs no root, and apt resolves and
+  # downloads again against those.
+  def test_lists_older_than_the_mirror_are_fetched_afresh_into_a_folder_of_its_own
+    File.write(File.join(@bin, "stale"), "E: Failed to fetch libfoo1 404 Not Found")
+    command = linux_env.command(%w[true])
+    own = %W[
+      -o
+      Dir::State::Lists=#{home}/apt/lists
+      -o
+      Dir::Cache=#{home}/apt/cache
+      -o
+      Debug::NoLocking=true
+      -o
+      APT::Sandbox::User=#{Etc.getpwuid.name}
+]
+
+    assert_equal [
+      %w[--simulate --no-install-recommends install libfoo-dev xdotool],
+      %w[download libfoo1=1.2-3 libbar2=2.0-2 libfoo-dev=1:1.2-3],
+      ["update", *own],
+      ["--simulate", "--no-install-recommends", "install", "libfoo-dev", "xdotool", *own],
+      ["download", "libfoo1=1.2-3", "libbar2=2.0-2", "libfoo-dev=1:1.2-3", *own],
+    ], calls("apt-get")
+    assert_path_exists File.join(@bin, "updated")
+    assert_equal wrapped(build, "true"), command
+    assert_equal %w[libbar2_2.0-2_amd64.deb libfoo-dev_1%3a1.2-3_amd64.deb libfoo1_1.2-3_amd64.deb],
+      Dir.children(File.join(home, "debs")).sort
+    assert_path_exists File.join(home, "apt/lists/partial")
   end
 
   def test_a_failed_simulation_says_what_apt_said

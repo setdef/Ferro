@@ -6,6 +6,7 @@
 #++
 
 require "digest"
+require "etc"
 require "fileutils"
 require "open3"
 require "shellwords"
@@ -93,6 +94,7 @@ class LinuxEnv
     @env = env
     @err = err
     @home = File.join(checkout, "tmp", "linux-env")
+    @apt = []
   end
 
   # The apt packages to have: those ci.yml's install step names, unless
@@ -222,10 +224,7 @@ class LinuxEnv
 
   private def make(build)
     FileUtils.rm_rf(build)
-    wanted = resolve
-    @err.puts "linux-env: fetching and unpacking #{wanted.size} packages this system lacks " \
-      "(ci.yml's and what they need) into #{build}"
-    fetch(wanted.reject { |package| File.exist?(File.join(debs, package.deb)) })
+    wanted = resolve_and_fetch(build)
     root = File.join(build, "root")
     FileUtils.mkdir_p(root)
     wanted.each { |package| run("dpkg-deb", "-x", File.join(debs, package.deb), root) }
@@ -243,11 +242,55 @@ class LinuxEnv
     prune(build, wanted)
   end
 
+  # The packages to unpack for +build+, resolved and downloaded against
+  # the system's package lists. A mirror keeps only each package's newest
+  # version, so lists older than the mirror name files it no longer has,
+  # and the download fails with 404 (seen on a machine that never ran
+  # apt-get update since a security update). Then it fetches the lists
+  # afresh into a folder of its own, which apt-get update fills without
+  # root, and resolves and downloads again against them.
+  private def resolve_and_fetch(build)
+    wanted = resolve
+    @err.puts "linux-env: fetching and unpacking #{wanted.size} packages this system lacks " \
+      "(ci.yml's and what they need) into #{build}"
+    fetch(wanted.reject { |package| File.exist?(File.join(debs, package.deb)) })
+    wanted
+  rescue Failure => e
+    raise unless @apt.empty?
+
+    @err.puts "linux-env: #{e.message.lines.first.strip} Fetching apt's package lists afresh into #{lists}."
+    refresh
+    retry
+  end
+
+  # Where apt keeps the package lists of its own.
+  private def lists
+    File.join(@home, "apt")
+  end
+
+  # Fetches apt's package lists into #lists, and makes every later apt-get
+  # read them.
+  private def refresh
+    %w[lists/partial cache/archives/partial].each { |dir| FileUtils.mkdir_p(File.join(lists, dir)) }
+    @apt = [
+      "-o",
+      "Dir::State::Lists=#{File.join(lists, 'lists')}",
+      "-o",
+      "Dir::Cache=#{File.join(lists, 'cache')}",
+      "-o",
+      "Debug::NoLocking=true",
+      "-o",
+      "APT::Sandbox::User=#{Etc.getpwuid.name}",
+    ]
+    printed, status = Open3.capture2e(tool_env, "apt-get", "update", *@apt)
+    raise Failure, "apt-get update could not fetch the package lists:\n#{printed}" unless status.success?
+  end
+
   # What apt-get install would install, by apt's simulation, which needs
   # no root.
   private def resolve
     printed, status = Open3.capture2e(tool_env, "apt-get", "--simulate", "--no-install-recommends", "install",
-      *packages)
+      *packages, *@apt)
     raise Failure, "apt-get could not resolve ci.yml's packages:\n#{printed}" unless status.success?
 
     self.class.simulated(printed)
@@ -266,7 +309,7 @@ class LinuxEnv
     FileUtils.mkdir_p(partial)
     return if wanted.empty?
 
-    printed, status = Open3.capture2e(tool_env, "apt-get", "download", *wanted.map(&:spec), chdir: partial)
+    printed, status = Open3.capture2e(tool_env, "apt-get", "download", *wanted.map(&:spec), *@apt, chdir: partial)
     raise Failure, "apt-get download failed:\n#{printed}" unless status.success?
 
     wanted.each do |package|
@@ -303,7 +346,7 @@ class LinuxEnv
 
   # Deletes every build but +build+, and every download +wanted+ lacks.
   private def prune(build, wanted)
-    (Dir.children(@home) - ["debs", "lock", File.basename(build)]).each { |name| FileUtils.rm_rf(File.join(@home, name)) }
+    (Dir.children(@home) - ["apt", "debs", "lock", File.basename(build)]).each { |name| FileUtils.rm_rf(File.join(@home, name)) }
     (Dir.children(debs) - wanted.map(&:deb)).each { |name| FileUtils.rm_rf(File.join(debs, name)) }
   end
 
