@@ -7,18 +7,277 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 {rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
 
-usage specs for Ruby, through usage-lib 7.4.1.
+Command lines read by a usage spec, for Ruby, through usage-lib 7.4.1.
 
-usage (https://usage.jdx.dev) describes a program's command line in KDL.
-ferro-usage-lib binds usage-lib (https://github.com/jdx/usage), the
-library behind it, one to one: read a spec, parse a command line by it,
-and render its help.
+usage (https://usage.jdx.dev) describes a program's command line in a
+KDL file: its commands, flags, and arguments, what each takes, and its
+help. From that one file, the +usage+ CLI writes the program's reference,
+man page, and shell completions. usage-lib (https://github.com/jdx/usage)
+is the Rust library behind it, which Rust code imports as +usage+. It reads
+a spec, parses a command line by the spec's rules, and renders the help.
+usage generates parsers for Go and clients for TypeScript and Python;
+ferro-usage-lib binds usage-lib to Ruby one to one, so a Ruby program that
+describes its command line in a spec reads its arguments exactly as usage
+does.
+
+Ruby's OptionParser, Thor (https://github.com/rails/thor), and dry-cli
+(https://github.com/dry-rb/dry-cli) declare a command line in Ruby code,
+and their help and completions come from that code. With usage the spec is
+a file that the usage CLI, shells, and documentation sites read too, and
+ferro-usage-lib parses it with usage's code, so the program accepts
+what its generated reference says.
+
+ferro-usage-lib binds usage-lib 7.4.1, and its +usage_lib_version+
+metadata is that version. The gem's version follows the gem's API, not
+usage-lib's version.
+
+== A first example
+
+A three-flag spec, a command line read by it, and its help:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
 
   require "ferro/usage"
 
-  spec = Ferro::Usage::Spec.from_str(%(bin "mycli"\nflag "-v --verbose"))
-  puts spec
+  spec = Ferro::Usage::Spec.from_str(<<~KDL)
+    bin "greet"
+    about "Print a greeting"
+    flag "-n --name <name>" help="Whom to greet" default="world"
+    flag "--loud" help="Shout it"
+  KDL
+
+  output = Ferro::Usage::Parser.new(spec).parse(%w[greet --loud])
+  output.flags.to_h { |flag, value| [flag.name, value.to_s] }
+  # => {"loud" => "true", "name" => "world"}
+
+  puts Ferro::Usage::Docs::Cli.render_help(spec, spec.cmd, false)
+
+prints
+
+  Print a greeting
+
+  Usage: greet [-n --name <name>] [--loud]
+
+  Flags:
+    -n, --name <name>  Whom to greet (default: world)
+        --loud         Shout it
+    -h, --help         Print help
+
+--
+SPDX-SnippetEnd
+++
+
+== Compatibility
+
+[Ruby] 4.0 or newer, and Ruby 4.1.0-preview1, the Ruby Fledge
+       (https://github.com/setdef/Fledge) apps carry.
+[Systems] Linux on x86-64 and ARM64, macOS on Apple silicon, and Windows
+          on x86-64.
+[Precompiled gems] For Ruby 4.1's prereleases on those four systems,
+                   attached to each release. Anywhere else the gem compiles
+                   its Rust extension when it installs.
+
+== Install
+
+ferro-usage-lib is not on RubyGems.org, so +gem install+ and +bundle add+
+will not find it. Bundler installs it from its release tag in the Ferro
+repository. Add this line to your Gemfile, then run <tt>bundle install</tt>:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  gem "ferro-usage-lib", git: "https://github.com/setdef/Ferro", tag: "ferro-usage-lib/v0.1.0",
+    glob: "gems/usage-lib/*.gemspec"
+
+--
+SPDX-SnippetEnd
+++
+
+Bundler needs the +glob+, because the gemspec sits two folders down in the
+repository. Each release on https://github.com/setdef/Ferro/releases also
+attaches the built source gem and the precompiled gems, with their SHA-256
+sums, for a <tt>vendor/cache</tt> or <tt>gem install --local</tt>. A
+precompiled gem needs nothing else on the machine.
+
+Installing the source gem compiles a Rust extension, so that machine
+needs:
+
+* Rust and Cargo, 1.91 or newer, as usage-lib needs. On Windows, use
+  Rust's +x86_64-pc-windows-gnu+ toolchain, since RubyInstaller's Ruby is
+  a MinGW build, and rb-sys refuses the MSVC target for a MinGW Ruby.
+* libclang, which rb-sys's bindgen reads Ruby's headers with
+  (<tt>libclang-dev</tt> on Debian and Ubuntu, +clang+ with the Xcode
+  command line tools on macOS, LLVM on Windows).
+
+The build runs <tt>cargo --locked</tt>, so Cargo compiles exactly the
+dependency versions the gem's Cargo.lock lists. On Windows with Ruby 4.1,
+Cargo builds the extension against a copy of magnus 0.9.3 that the gem
+ships in <tt>vendor/</tt>, changed so lengths and indices pass at Ruby's
+width. This needs nothing from you.
+
+== Use
+
+=== Read a spec
+
+Spec.from_str reads KDL text and Spec.parse_file reads a file, with the
+files it includes. Ship the spec with your program and read it when the
+program starts. A mistake in the spec raises one of Error::UsageErr's
+classes:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  spec = Ferro::Usage::Spec.parse_file(File.expand_path("../mycli.usage.kdl", __dir__))
+  spec.cmd.subcommands.keys # => ["run", "status"]
+
+  Ferro::Usage::Spec.from_str("flag {")
+  # raises Ferro::Usage::Error::UsageErr::KdlError: Failed to parse KDL document: ...
+
+--
+SPDX-SnippetEnd
+++
+
+Each class of the spec model (SpecCommand, SpecFlag, SpecArg, and the
+rest) has a reader for each of usage's public fields. They are frozen, and
+each reader returns a copy of what usage holds.
+
+=== Parse a command line
+
+Parser.new takes the spec. Give it <tt>[$PROGRAM_NAME, *ARGV]</tt>, the
+program's name first, as usage expects. Parser#parse returns a
+Parse::ParseOutput: +cmd+, the command the words chose; +flags+ and
++args+, Hashes of each flag and argument to its Parse::ParseValue, with
+defaults and the environment applied. A parser reads one command line.
+
+Parser#parse raises Miette::Error for a mistake. For a mistake that stops
+the parse, such as a flag the spec does not have under
+<tt>unknown_flags "error"</tt>, +downcast_ref+ answers the
+Error::UsageErr; usage folds other mistakes into one message. To handle
+each kind of mistake yourself, use Parser#explain, which raises only for
+a mistake that stops the parse and lists the others in
+ParseOutput#errors:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  spec = Ferro::Usage::Spec.from_str(<<~KDL)
+    bin "mycli"
+    unknown_flags "error"
+    cmd "watch" {
+      arg "<run>"
+      flag "--json"
+    }
+  KDL
+
+  begin
+    output = Ferro::Usage::Parser.new(spec).explain(%w[mycli watch])
+    output.errors # => [#<Ferro::Usage::Error::UsageErr::MissingArg: Missing required arg: <run>>]
+    case output.errors.first
+    in Ferro::Usage::Error::UsageErr::MissingArg[name] then warn "mycli: give a <#{name}>"
+    end
+  rescue Ferro::Usage::Miette::Error => e
+    flag = e.downcast_ref(Ferro::Usage::Error::UsageErr::InvalidFlag)
+    warn "mycli: no flag #{flag.token}" if flag
+  end
+
+--
+SPDX-SnippetEnd
+++
+
+ParseOutput#tokens says what each word became, as an Array of
+Parse::TokenBinding, each with its Parse::TokenRole values. A word whose
+value usage dropped, such as <tt>--json=1</tt> for a flag that takes none,
+shows there.
+
+=== Print help
+
+Docs::Cli.render_help writes the page <tt>--help</tt> prints, short or
+long, for any command of the spec. Docs::Cli.render_help_styled takes a
+Docs::Cli::Style: PLAIN, COLOURED, or +Style.auto+, which colours when
+standard output is a terminal and +NO_COLOR+ is not set.
+
+== How it maps usage-lib
+
+The API is usage-lib's, translated where Rust has no Ruby meaning:
+
+* Rust's modules are Ruby's: <tt>usage::parse::Parser</tt> is
+  Ferro::Usage::Parse::Parser, and an item the crate root re-exports is the
+  same class at the root, so Ferro::Usage::Parser is it too. The module
+  <tt>usage::spec</tt> and the type +Spec+ share the name Spec, which holds
+  the module's items; <tt>usage::error</tt> is Ferro::Usage::Error.
+* usage's spec model can be built in Rust only by usage itself, so its
+  classes have no +new+. Each is frozen and shareable between Ractors, and
+  +dup+ and +clone+ answer the object itself. SpecFlag and SpecArg compare
+  by name, as usage's do.
+* A struct whose fields Rust can set, such as Warning or SpecChoice, is a
+  +Data+ value. A fieldless enum, such as SpecCommandEffect, is a class of
+  frozen constants. TokenRole, ValueOrigin, and ParseValue are modules
+  whose variants are constants, +Data+ classes, or classes that hold their
+  value by position, as Rust's tuple variants do.
+* Each UsageErr variant is a class with usage's message and its fields:
+  readers for a struct variant, +deconstruct+ for a tuple variant. A field
+  of another crate's error is Ruby's +SystemCallError+ or +IOError+ for an
+  +io::Error+, and +nil+ for tera's and usage's hidden +kdl+ module's
+  errors, which have no Ruby value. +debug+ gives usage's +Debug+ text
+  everywhere; +inspect+ stays Ruby's.
+* Rust's Parser borrows its spec, and its terminal methods take +self+,
+  so a Ruby Parser reads one command line, and a second call raises
+  +IOError+. It cannot be copied.
+
+What differs from calling usage-lib from Rust:
+
+* Parser#explain_refused raises Parse::Refused, which holds the tokens,
+  where Rust returns them in an +Err+. It is the one class the gem adds.
+* A panic inside usage raises Ferro::Usage::Error with
+  <tt>usage panicked: ...</tt> rather than ending your Ruby process.
+* Reading a spec and parsing release Ruby's global VM lock, since usage may
+  read files and run a mount's or a <tt>choices run=</tt> command; other
+  threads run meanwhile. Without Parser#with_env, usage reads the process
+  environment, which another thread changing +ENV+ meanwhile would race
+  with.
+* Not bound yet: building or changing a spec (field writers, +Default+,
+  the builders, +merge+), the +config+ model, the Markdown and man page
+  renderers, completions, the SDK and Go generators, +help_template+, and
+  <tt>sh</tt>.
+
+usage-lib's default features are built, with the Markdown, man page, and
+terminal help renderers. Its +validation+ and +unstable_choices_env+
+features, which change what a parse accepts, are not offered yet.
+
+== Links
+
+* Source: https://github.com/setdef/Ferro/tree/trunk/gems/usage-lib
+* Changelog: https://github.com/setdef/Ferro/blob/trunk/gems/usage-lib/CHANGELOG.md
+* RDoc for every class and method, in the gem's +lib+:
+  https://github.com/setdef/Ferro/tree/trunk/gems/usage-lib/lib
+* Bug reports, on the setdef forum: https://forum.setdef.com/tags/c/ferro/bug
+* Security problems, reported privately:
+  https://github.com/setdef/Ferro/blob/trunk/SECURITY.md
+* The translation rules every Ferro gem follows:
+  https://github.com/setdef/Ferro/blob/trunk/doc/contributors/design/translation.md
+* How Ferro is made, including the part AI agents play:
+  https://github.com/setdef/Ferro#how-ferro-is-made
+* usage: https://usage.jdx.dev, and usage-lib's API at
+  https://docs.rs/usage-lib/7.4.1
 
 == License
 
-MIT, as usage-lib is.
+ferro-usage-lib's code is MIT, as usage-lib's is. The copy of magnus in
+<tt>vendor/</tt> is MIT, as magnus is. A precompiled gem also carries
+LICENSE-DEPENDENCIES.md, which lists each crate its extension contains with
+its license and copyright lines, and the license texts they need. This
+README is CC-BY-SA-4.0, and its code examples are MIT-0, so paste them
+freely. The lockfile is CC0-1.0. The license texts are in LICENSES/.

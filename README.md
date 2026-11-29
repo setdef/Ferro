@@ -79,6 +79,7 @@ xn--bcher-kva.example
 | [ferro-url](gems/url/README.rdoc) | [url](https://docs.rs/url/2.5.9) 2.5.9 | URLs parsed by the WHATWG URL Standard, and form-encoded query strings | `ferro-url/v0.1.4` |
 | [ferro-idna](gems/idna/README.rdoc) | [idna](https://docs.rs/idna/1.1.0) 1.1.0 | Internationalized domain names, to and from Punycode | `ferro-idna/v0.1.0` |
 | [ferro-time](gems/time/README.rdoc) | [time](https://docs.rs/time/0.3.55) 0.3.55 | Dates, times, offsets, and durations, parsed and formatted as Rust does | `ferro-time/v0.2.0` |
+| [ferro-usage-lib](gems/usage-lib/README.rdoc) | [usage-lib](https://docs.rs/usage-lib/7.4.1) 7.4.1 | Command lines read by a [usage](https://usage.jdx.dev) spec, and the help it describes | none yet |
 
 Every gem is at a 0.x version, and the API of each can change before 1.0.
 The [tags page](https://github.com/setdef/Ferro/tags) lists
@@ -154,8 +155,9 @@ folder (`gems/rfd/*.gemspec` for ferro-rfd, and so on), so that each
 
 ## Usage
 
-Require each gem by the crate's name, with underscores for hyphens, and
-call the crate's API through the module of the same name:
+Require each gem by the name Rust code imports the crate by, with
+underscores for hyphens, and call the crate's API through the module of
+the same name:
 
 | Gem | Require | Module |
 |---|---|---|
@@ -166,6 +168,7 @@ call the crate's API through the module of the same name:
 | ferro-url | `require "ferro/url"` | `Ferro::Url` |
 | ferro-idna | `require "ferro/idna"` | `Ferro::Idna` |
 | ferro-time | `require "ferro/time"` | `Ferro::Time` |
+| ferro-usage-lib | `require "ferro/usage"` | `Ferro::Usage` |
 
 Class and method names are the crate's, so the crate's documentation on
 docs.rs applies. Where Rust has no Ruby meaning, every gem translates it
@@ -319,6 +322,7 @@ Each gem is under the license of the crate it binds:
 | ferro-url | MIT OR Apache-2.0 |
 | ferro-idna | MIT OR Apache-2.0 |
 | ferro-time | MIT OR Apache-2.0 |
+| ferro-usage-lib | MIT |
 
 A gem's package holds only code under that license, plus its README
 (CC-BY-SA-4.0), the README's code examples (MIT-0, so paste them freely),
