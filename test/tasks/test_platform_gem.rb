@@ -209,6 +209,65 @@ class TestPlatformGem < Minitest::Test
     assert_includes @out.string, "Added LICENSES/Unicode-3.0.txt, from licensed 0.0.1"
   end
 
+  # Two crates the extension links are under Unicode-3.0, and the first
+  # ships no license file: the built gem takes the text from the second.
+  def test_the_built_gem_takes_a_license_text_from_a_later_crate_when_the_first_has_none
+    write("fixture/ext/fixture/Cargo.toml", <<~TOML)
+      [package]
+      name = "fixture_ext"
+      version = "0.0.1"
+      edition = "2021"
+      license = "MIT"
+
+      [lib]
+      path = "lib.rs"
+
+      [dependencies]
+      bare = { path = "../bare" }
+      licensed = { path = "../licensed" }
+    TOML
+    write("fixture/ext/fixture/lib.rs", "")
+    write("fixture/ext/fixture/Cargo.lock", <<~TOML)
+      version = 4
+
+      [[package]]
+      name = "bare"
+      version = "0.0.1"
+
+      [[package]]
+      name = "fixture_ext"
+      version = "0.0.1"
+      dependencies = [
+       "bare",
+       "licensed",
+      ]
+
+      [[package]]
+      name = "licensed"
+      version = "0.0.1"
+    TOML
+    %w[bare licensed].each do |name|
+      write("fixture/ext/#{name}/Cargo.toml", <<~TOML)
+        [package]
+        name = "#{name}"
+        version = "0.0.1"
+        edition = "2021"
+        license = "Unicode-3.0"
+
+        [lib]
+        path = "lib.rs"
+      TOML
+      write("fixture/ext/#{name}/lib.rs", "")
+    end
+    write("fixture/ext/licensed/LICENSE", "UNICODE LICENSE V3\n")
+    git("add", ".")
+
+    package = Gem::Package.new(platform_gem.build(File.join(@root, "pkg")))
+
+    assert_equal "UNICODE LICENSE V3\n", read_file(package, "LICENSES/Unicode-3.0.txt")
+    assert_includes @out.string, "Added LICENSES/Unicode-3.0.txt, from licensed 0.0.1"
+  end
+
   # The extension's crate links a crate under MIT, which asks that its
   # copyright notice travel with a binary, one with a NOTICE file, and one
   # with no notice at all; the built gem lists what each package holds, and a crate
@@ -421,7 +480,7 @@ class TestPlatformGem < Minitest::Test
   def test_a_precompiled_gem_needs_the_licenses_of_what_its_extension_links_and_its_source_gem_lacks
     missing = PlatformGem.missing_licenses(metadata, File.join(@root, "ext", "Cargo.toml"), %w[Apache-2.0 MIT])
 
-    assert_equal({ "Unicode-3.0" => "a" }, missing.transform_values { |package| package["name"] })
+    assert_equal({ "Unicode-3.0" => ["a"] }, missing.transform_values { |packages| packages.map { |package| package["name"] } })
     assert_empty PlatformGem.missing_licenses(metadata, File.join(@root, "ext", "Cargo.toml"),
       %w[Apache-2.0 MIT Unicode-3.0])
   end

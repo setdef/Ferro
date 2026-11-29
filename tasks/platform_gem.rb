@@ -186,8 +186,8 @@ class PlatformGem
 
   # The licenses a compiled extension carries that +shipped+, the SPDX
   # identifiers of the source gem's license texts, lacks: a Hash of each
-  # identifier to the package (from <tt>cargo metadata</tt>'s +metadata+)
-  # whose license file holds its text.
+  # identifier to the packages (from <tt>cargo metadata</tt>'s +metadata+)
+  # that carry it, one of whose license files holds its text.
   #
   # A source gem holds only its own code, so it ships the texts of its own
   # licenses. Its compiled extension also holds the code of every crate
@@ -203,7 +203,7 @@ class PlatformGem
       license_terms(package["license"].to_s).each do |alternatives|
         next if alternatives.intersect?(shipped)
 
-        missing[alternatives.first] ||= package
+        (missing[alternatives.first] ||= []) << package
       end
     end
   end
@@ -322,6 +322,19 @@ class PlatformGem
   end
   private_class_method :license_terms
 
+  # The first of +packages+ whose own files hold the text of +license+, and
+  # that text. A crate that ships none is passed over for the next under the
+  # same license, so only when none ships it does the build fail.
+  def self.license_source(packages, license)
+    failures = []
+    packages.each do |package|
+      return [package, license_text(package, license)]
+    rescue Failure => e
+      failures << e.message
+    end
+    raise Failure, failures.join("\n")
+  end
+
   # The text of +license+ in +package+: its license_file, or a LICENSE file
   # beside its manifest.
   def self.license_text(package, license)
@@ -388,10 +401,11 @@ class PlatformGem
 
     shipped = source_spec.files.grep(%r{\ALICENSES/.+\.txt\z}).map { |file| File.basename(file, ".txt") }
     metadata = self.class.cargo_metadata(File.dirname(manifest))
-    licenses = self.class.missing_licenses(metadata, manifest, shipped).map do |license, crate|
+    licenses = self.class.missing_licenses(metadata, manifest, shipped).map do |license, crates|
+      crate, text = self.class.license_source(crates, license)
       file = "LICENSES/#{license}.txt"
       FileUtils.mkdir_p(File.join(unpacked, "LICENSES"))
-      File.write(File.join(unpacked, file), self.class.license_text(crate, license))
+      File.write(File.join(unpacked, file), text)
       @out.puts "Added #{file}, from #{crate['name']} #{crate['version']}"
       file
     end
