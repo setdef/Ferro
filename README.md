@@ -74,14 +74,14 @@ xn--bcher-kva.example
 |---|---|---|---|
 | [ferro-arboard](gems/arboard/README.rdoc) | [arboard](https://docs.rs/arboard/3.7.0) 3.7.0 | The system clipboard: text, HTML, images, and file lists | `ferro-arboard/v0.1.1` |
 | [ferro-rfd](gems/rfd/README.rdoc) | [rfd](https://docs.rs/rfd/0.18.0) 0.18.0 | Native file and message dialogs | `ferro-rfd/v0.2.0` |
-| [ferro-notify-rust](gems/notify-rust/README.rdoc) | [notify-rust](https://docs.rs/notify-rust/4.19.0) 4.19.0 | Desktop notifications, with action buttons | `ferro-notify-rust/v0.1.0.pre.4` |
-| [ferro-global-hotkey](gems/global-hotkey/README.rdoc) | [global-hotkey](https://docs.rs/global-hotkey/0.9.0) 0.9.0 | Keyboard shortcuts that work while another app has focus | `ferro-global-hotkey/v0.1.0.pre.1` |
-| [ferro-url](gems/url/README.rdoc) | [url](https://docs.rs/url/2.5.8) 2.5.8 | URLs parsed by the WHATWG URL Standard, and form-encoded query strings | `ferro-url/v0.1.0.pre.1` |
+| [ferro-notify-rust](gems/notify-rust/README.rdoc) | [notify-rust](https://docs.rs/notify-rust/4.18.2) 4.18.2 | Desktop notifications, with action buttons | `ferro-notify-rust/v0.1.0` |
+| [ferro-global-hotkey](gems/global-hotkey/README.rdoc) | [global-hotkey](https://docs.rs/global-hotkey/0.9.0) 0.9.0 | Keyboard shortcuts that work while another app has focus | `ferro-global-hotkey/v0.1.0` |
+| [ferro-url](gems/url/README.rdoc) | [url](https://docs.rs/url/2.5.9) 2.5.9 | URLs parsed by the WHATWG URL Standard, and form-encoded query strings | `ferro-url/v0.1.3` |
 | [ferro-idna](gems/idna/README.rdoc) | [idna](https://docs.rs/idna/1.1.0) 1.1.0 | Internationalized domain names, to and from Punycode | `ferro-idna/v0.1.0` |
-| [ferro-time](gems/time/README.rdoc) | [time](https://docs.rs/time/0.3.55) 0.3.55 | Dates, times, offsets, and durations, parsed and formatted as Rust does | `ferro-time/v0.1.0.pre.4` |
+| [ferro-time](gems/time/README.rdoc) | [time](https://docs.rs/time/0.3.55) 0.3.55 | Dates, times, offsets, and durations, parsed and formatted as Rust does | `ferro-time/v0.2.0` |
 
-Every release so far is a prerelease, and the API of each gem can change
-before 1.0. The [tags page](https://github.com/setdef/Ferro/tags) lists
+Every gem is at a 0.x version, and the API of each can change before 1.0.
+The [tags page](https://github.com/setdef/Ferro/tags) lists
 every release.
 
 ## Compatibility
@@ -89,14 +89,14 @@ every release.
 | | Linux | macOS | Windows |
 |---|---|---|---|
 | Ruby | 4.0 or newer | 4.0 or newer | 4.0 or newer, from RubyInstaller |
-| Rust | 1.89 or newer | 1.89 or newer | 1.89 or newer, with the `x86_64-pc-windows-gnu` toolchain |
+| Rust | 1.92 or newer | 1.92 or newer | 1.92 or newer, with the `x86_64-pc-windows-gnu` toolchain |
 | To build | libclang (`libclang-dev` on Debian and Ubuntu) | Xcode's command-line tools | LLVM's libclang |
 | Tested in CI | X11 and Wayland | Yes | Yes |
 
 CI runs every gem's tests on Ubuntu, macOS, and Windows, with Ruby 4.0.
 On Linux it runs them twice, once under X11 and once under Wayland. Rust
-1.89 covers every gem; some gems build with an older Rust, and their
-READMEs name it.
+1.92 covers every gem, because ferro-rfd needs it; the other gems build
+with an older Rust, and their READMEs name it.
 
 Each gem compiles its Rust extension when you install it. The build runs
 `cargo --locked`, so it compiles the exact dependency versions the gem was
@@ -133,7 +133,7 @@ this repository. Add one line per gem to your Gemfile:
 -->
 ```ruby
 # Gemfile
-gem "ferro-url", git: "https://github.com/setdef/Ferro", tag: "ferro-url/v0.1.0.pre.1",
+gem "ferro-url", git: "https://github.com/setdef/Ferro", tag: "ferro-url/v0.1.3",
   glob: "gems/url/*.gemspec"
 ```
 <!-- SPDX-SnippetEnd -->
