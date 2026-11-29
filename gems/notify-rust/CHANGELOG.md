@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On Ruby 4.1, an unfrozen `Notification` passed to another Ractor arrives there as its own copy, as on Ruby 4.0, where Ruby 4.1 raised `Ractor::Error` ("can not copy").
 - On Windows with Ruby 4.1, where RubyInstaller makes Ruby's lengths and indices 64 bits and `long` 32, the extension passes them at their own width, through a patched magnus 0.9.3 the gem ships; it passed them as 32 bits.
 
 ## [0.1.0] - 2026-11-05

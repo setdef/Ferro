@@ -87,6 +87,47 @@ module Ferro
       def debug
         native_debug
       end
+
+      # What a Notification hands another Ractor on Ruby 4.1: a frozen copy,
+      # shareable, so Ruby passes it by reference and the receiver copies it
+      # again into a Notification of its own (Notification#_load_data).
+      # Ruby 4.1 copies a typed data object for another Ractor only through
+      # its Marshal hooks, where Ruby 4.0 cloned it. notify-rust gives a
+      # Notification no serialized form, so Marshal still refuses one in the
+      # words it used before. Private to the gem.
+      class Snapshot # :nodoc:
+        # [notification] a frozen Notification.
+        def initialize(notification)
+          @notification = notification
+          freeze
+        end
+
+        # The frozen copy.
+        attr_reader :notification
+
+        # Refuses Marshal, which reaches here from Notification#_dump_data,
+        # with the TypeError Ruby raised before Notification had the hook.
+        def marshal_dump
+          raise TypeError, "no _dump_data is defined for class Ferro::NotifyRust::Notification"
+        end
+      end
+      private_constant :Snapshot
+
+      # Ruby 4.1's hook for copying the notification to another Ractor: a
+      # shareable Snapshot of a frozen copy, as notify-rust's +Clone+ makes.
+      private def _dump_data
+        Ractor.make_shareable(Snapshot.new(dup.freeze))
+      end
+
+      # Copies +snapshot+, from #_dump_data, into this notification, which
+      # the receiving Ractor allocated, as +initialize_copy+ does; a frozen
+      # notification raises +FrozenError+, and anything but a Snapshot
+      # +TypeError+.
+      private def _load_data(snapshot)
+        raise TypeError, "no implicit conversion of #{snapshot.class} into a Ferro::NotifyRust::Notification snapshot" unless snapshot.is_a?(Snapshot)
+
+        initialize_copy((_ = snapshot).notification)
+      end
     end
 
     #--

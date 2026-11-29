@@ -49,6 +49,47 @@ class TestRactor < Minitest::Test
     assert_equal ["Never", [42], true], built
   end
 
+  # An unfrozen notification never crosses Ractors itself: passing one to
+  # Ractor.new hands the other Ractor its own copy, which changes apart
+  # from the original, as Rust's Clone and Send let a thread take one. Ruby
+  # 4.0 makes the copy with clone, and Ruby 4.1 through the Marshal hooks
+  # _dump_data and _load_data, which a typed data object needs to cross
+  # there at all.
+  def test_an_unfrozen_notification_reaches_another_ractor_as_its_own_copy
+    outcome = run_script(<<~RUBY)
+      original = Ferro::NotifyRust::Notification.new.summary("original")
+      changed = Ractor.new(original) { |copy| copy.summary("changed").summary }.value
+      [changed, original.summary]
+    RUBY
+
+    assert_equal %w[changed original], outcome
+  end
+
+  # Ruby 4.0 never calls the hooks for a Ractor, so this drives them as Ruby
+  # 4.1 does, on every Ruby: the dump is shareable, so it crosses by
+  # reference, and the load copies it into the object the receiving Ractor
+  # allocated, as initialize_copy does. Marshal, which calls the same hook,
+  # still refuses a notification in the words it used before: notify-rust
+  # gives a Notification no serialized form.
+  def test_a_notifications_ractor_hooks_copy_it_as_clone_does
+    notification = Ferro::NotifyRust::Notification
+    original = notification.new.summary("original")
+    snapshot = original.__send__(:_dump_data)
+
+    assert Ractor.shareable?(snapshot)
+    copy = notification.allocate
+    copy.__send__(:_load_data, snapshot)
+
+    assert_equal "original", copy.summary
+    copy.summary("changed")
+
+    assert_equal "original", original.summary
+    assert_raises(FrozenError) { notification.new.freeze.__send__(:_load_data, snapshot) }
+    assert_raises(TypeError) { notification.allocate.__send__(:_load_data, "original") }
+    assert_equal "no _dump_data is defined for class Ferro::NotifyRust::Notification",
+      assert_raises(TypeError) { Marshal.dump(original) }.message
+  end
+
   # A shared notification is frozen, so no Ractor can reset it by running
   # initialize again, which would change it under every other Ractor.
   def test_another_ractor_cannot_reinitialize_a_shared_notification

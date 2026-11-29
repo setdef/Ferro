@@ -11,10 +11,20 @@ module Ferro
       def initialize: () -> void
       def debug: () -> String
 
+      class Snapshot
+        @notification: Notification
+
+        def initialize: (Notification notification) -> void
+        attr_reader notification: Notification
+        def marshal_dump: () -> bot
+      end
+
       private
 
       def initialize_copy: (Notification other) -> void
       def native_debug: () -> String
+      def _dump_data: () -> Snapshot
+      def _load_data: (Snapshot snapshot) -> void
     end
   end
 end
