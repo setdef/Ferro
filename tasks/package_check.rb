@@ -185,6 +185,7 @@ class PackageCheck
       specs = packages.transform_values { |package| Gem::Package.new(package).spec }
       @gems.each { |gem| verify_files(gem, unpack(packages[gem.name], work)) }
       env = isolated_env(home).merge(OPTIONS => nil)
+      install_dependencies(@gems.flat_map { |gem| dependency_closure(gem.name, specs) }.uniq, home, env, work)
       packages.each_value do |package|
         @out.puts "Installing #{File.basename(package)} (compiling from the packaged sources)..."
         run!(env, Gem.ruby, "-S", "gem", "install", "--local", "--no-document", package, chdir: work)
@@ -197,6 +198,7 @@ class PackageCheck
         gem.option_sets.each do |label, options|
           set_home = File.join(work, "options", label.tr(":", "-"))
           set_env = isolated_env(set_home).merge(OPTIONS => label)
+          install_dependencies(dependency_closure(gem.name, specs), set_home, set_env, work)
           @out.puts "Installing #{File.basename(packages[gem.name])} -- #{options.join(' ')} (#{label})..."
           run!(set_env, Gem.ruby, "-S", "gem", "install", "--local", "--no-document", packages[gem.name], "--",
             *options, chdir: work)
@@ -205,6 +207,28 @@ class PackageCheck
         end
       end
     end
+  end
+
+  # Installs into +home+ the gems in +names+ that the packages do not
+  # provide, from the .gem files this Ruby caches for them: rb_sys, which
+  # the packaged extconf.rb files load, and what rb_sys needs. RubyGems
+  # deletes GEM_PATH from the environment before it builds an extension,
+  # so extconf.rb finds a gem only in GEM_HOME or in Ruby's own gem
+  # folder. The bundle's folder (vendor/bundle, where bin/setup installs
+  # the bundle) is neither, and a Ruby whose own folder lacks rb_sys
+  # failed there with "cannot load such file -- rb_sys/mkmf".
+  private def install_dependencies(names, home, env, work)
+    files = (names - @gems.map(&:name)).filter_map do |name|
+      spec = Gem::Specification.find_all_by_name(name).max_by(&:version)
+      next if spec.nil? || spec.default_gem?
+      raise Failure, "#{spec.full_name} has no cached gem file, #{spec.cache_file}, to install" unless File.file?(spec.cache_file)
+
+      spec.cache_file
+    end
+    return if files.empty?
+
+    run!(env, Gem.ruby, "-S", "gem", "install", "--local", "--no-document", "--ignore-dependencies", "--install-dir", home,
+      *files, chdir: work)
   end
 
   # The folder +gem+ installed into under +home+.

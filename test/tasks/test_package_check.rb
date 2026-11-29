@@ -108,6 +108,69 @@ class TestPackageCheck < Minitest::Test
     assert_match(%r{✅ fixture: 42 fixture:small \S+/options/fixture-small$}, @out.string)
   end
 
+  # RubyGems deletes GEM_PATH before it builds a gem's extension, so a gem
+  # the extension loads, rb_sys, is found only in GEM_HOME or Ruby's own gem
+  # folder. Where bin/setup puts the bundle, in vendor/bundle, it is in
+  # neither, and a full install failed with "cannot load such file --
+  # rb_sys/mkmf". The fixture's extension loads a gem installed in a folder
+  # of its own, not in Ruby's.
+  def test_full_mode_installs_a_dependency_the_extension_loads_from_a_folder_outside_ruby_s_own
+    dependency_home = Dir.mktmpdir("dependency_home")
+    install_dependency(dependency_home, "needed")
+    write("fixture/fixture.gemspec", gemspec("fixture", dependencies: ["needed"]).sub(
+      "spec.required_ruby_version", %(spec.extensions = ["ext/extconf.rb"]\n  spec.required_ruby_version)
+    ))
+    write("fixture/ext/extconf.rb", <<~RUBY)
+      require "needed"
+      File.write("Makefile", "all:\\n\\t@echo built\\nclean:\\n\\t@echo cleaned\\ninstall:\\n\\t@echo installed\\n")
+    RUBY
+    git("add", ".")
+
+    output = full_without_bundler(dependency_home)
+
+    assert_includes output, "✅ fixture: 42"
+  ensure
+    FileUtils.remove_entry(dependency_home)
+  end
+
+  # Runs PackageCheck#full on the fixture in a Ruby of its own, whose only gem
+  # folders are Ruby's and +dependency_home+, as a Ruby with its gems
+  # installed has them. Under Bundler, which this test run has, a gem
+  # folder outside the bundle is not seen. Returns what it printed.
+  private def full_without_bundler(dependency_home)
+    script = <<~RUBY
+      require "package_check"
+      smoke = %(require "needed"\nrequire "fixture"\nputs Fixture::PART\n)
+      gem = PackageCheck::Target.new(name: "fixture", dir: "fixture", packaged: %w[lib ext], generated: [], crate: nil,
+        extension: nil, smoke:, reuse: false)
+      PackageCheck.new(root: ARGV.fetch(0), gems: [gem]).full
+    RUBY
+    env = PackageCheck::UNBUNDLED.merge("GEM_HOME" => nil,
+      "GEM_PATH" => [dependency_home, Gem.default_dir].join(File::PATH_SEPARATOR))
+    output, status = Open3.capture2e(env, Gem.ruby, "-I", File.expand_path("../../tasks", __dir__), "-e", script, @root)
+
+    assert_predicate status, :success?, output
+    output
+  end
+
+  # Builds a gem that provides +name+ and installs it, with its cached .gem
+  # file, into the gem folder +home+.
+  private def install_dependency(home, name)
+    Dir.mktmpdir("dependency_source") do |source|
+      FileUtils.mkdir_p(File.join(source, "lib"))
+      File.write(File.join(source, "lib", "#{name}.rb"), "module Needed; end\n")
+      spec = Gem::Specification.new do |dependency|
+        dependency.name = name
+        dependency.version = "0.0.1"
+        dependency.summary = "Fixture"
+        dependency.authors = ["Fixture"]
+        dependency.files = ["lib/#{name}.rb"]
+      end
+      file = Dir.chdir(source) { Gem::Package.build(spec, true) }
+      Gem::Installer.at(File.join(source, file), install_dir: home, ignore_dependencies: true, force: true).install
+    end
+  end
+
   def test_a_gem_build_warning_fails
     write("fixture/fixture.gemspec", gemspec("fixture").sub(%(spec.license = "MIT"), %(spec.license = "Not-A-License")))
 
