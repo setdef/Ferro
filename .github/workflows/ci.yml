@@ -45,13 +45,6 @@ jobs:
         ruby:
           - "4.0"
           - "4.1"
-        # On Windows, Ruby 4.1 builds a gem soundly only with the patched
-        # magnus that gem carries in its vendor/ (plan 016), and plain cargo
-        # does not compile magnus there without it. Until every gem carries
-        # it, Windows runs 4.0 alone; this goes with the last gem's.
-        exclude:
-          - os: windows-latest
-            ruby: "4.1"
     defaults:
       run:
         shell: bash

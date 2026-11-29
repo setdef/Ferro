@@ -320,7 +320,7 @@ FERRO_GEMS = [
     name: "ferro-global-hotkey",
     crate: "ext/ferro_global_hotkey",
     extension: "lib/ferro/global_hotkey/ferro_global_hotkey",
-    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
     native_namespace: "Ferro::GlobalHotkey",
     platform_sigs: {},
     platform_probe: %(require "ferro/global_hotkey"; print Ferro::GlobalHotkey.const_get(:PLATFORM)),

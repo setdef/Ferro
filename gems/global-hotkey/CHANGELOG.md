@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - On Linux, `register`, `unregister`, `register_all`, and `unregister_all` let other Ruby threads run while they wait for global-hotkey's X11 thread; they held Ruby's global VM lock for up to about 50 ms a call, and for as long as the X server did not answer.
+- On Windows with Ruby 4.1, where RubyInstaller makes Ruby's lengths and indices 64 bits and `long` 32, the extension passes them at their own width, through a patched magnus 0.9.3 the gem ships; it passed them as 32 bits.
 
 ## [0.1.0] - 2026-11-05
 

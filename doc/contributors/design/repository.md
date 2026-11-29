@@ -140,8 +140,7 @@ or rb-sys versions.
 A gem that needs a change a crate has not released carries the crate,
 patched, in its own `vendor/` folder, takes it with `[patch.crates-io]`,
 and ships the folder, since an installed gem holds only its own files
-([plan 016](../plan/016.md)). ferro-url, ferro-idna, ferro-arboard,
-ferro-rfd, ferro-time, and ferro-notify-rust carry magnus 0.9.3 so, for
+([plan 016](../plan/016.md)). Every gem carries magnus 0.9.3 so, for
 Ruby 4.1 on Windows; the pin check takes such a copy as agreeing with the
 same version from crates.io.
 
