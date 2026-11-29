@@ -197,6 +197,31 @@ class PlatformGem
     end
   end
 
+  # <tt>cargo metadata</tt>, parsed, for the crate in +dir+, from its
+  # lockfile and the crates Cargo has already downloaded. It covers the
+  # platform the extension is built for (CARGO_BUILD_TARGET, else the
+  # host's), since the extension links no other platform's crates. Cargo
+  # downloads only the crates a build compiles, so without that its
+  # metadata asks for crates only another platform builds (a Windows-only
+  # dependency, on a runner with an empty registry cache) and fails
+  # offline.
+  def self.cargo_metadata(dir)
+    target = ENV.fetch("CARGO_BUILD_TARGET", "").then { |name| name.empty? ? host_target(dir) : name }
+    output, errors, status = Open3.capture3(COMPILE_ENV, "cargo", "metadata", "--format-version", "1", "--locked",
+      "--offline", "--filter-platform", target, chdir: dir)
+    raise Failure, "cargo metadata failed in #{dir}:\n#{errors}" unless status.success?
+
+    JSON.parse(output)
+  end
+
+  # The target triple rustc builds for by default, from <tt>rustc -vV</tt>.
+  def self.host_target(dir)
+    output, errors, status = Open3.capture3("rustc", "-vV", chdir: dir)
+    raise Failure, "rustc -vV failed in #{dir}:\n#{errors}" unless status.success?
+
+    output[/^host: (\S+)$/, 1] or raise Failure, "rustc -vV names no host in:\n#{output}"
+  end
+
   # The ids of the packages the extension's crate links, itself excluded.
   def self.linked(root, packages, nodes)
     seen = { root => true }
@@ -287,12 +312,9 @@ class PlatformGem
     manifest = File.join(unpacked, File.dirname(source_spec.extensions.first), "Cargo.toml")
     return [] unless File.file?(manifest)
 
-    output, errors, status = Open3.capture3(COMPILE_ENV, "cargo", "metadata", "--format-version", "1", "--locked",
-      "--offline", chdir: File.dirname(manifest))
-    raise Failure, "cargo metadata failed in #{File.dirname(manifest)}:\n#{errors}" unless status.success?
-
     shipped = source_spec.files.grep(%r{\ALICENSES/.+\.txt\z}).map { |file| File.basename(file, ".txt") }
-    self.class.missing_licenses(JSON.parse(output), manifest, shipped).map do |license, crate|
+    metadata = self.class.cargo_metadata(File.dirname(manifest))
+    self.class.missing_licenses(metadata, manifest, shipped).map do |license, crate|
       file = "LICENSES/#{license}.txt"
       FileUtils.mkdir_p(File.join(unpacked, "LICENSES"))
       File.write(File.join(unpacked, file), self.class.license_text(crate, license))

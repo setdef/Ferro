@@ -262,6 +262,80 @@ class TestPlatformGem < Minitest::Test
       %w[Apache-2.0 MIT Unicode-3.0])
   end
 
+  # A build downloads only the crates it compiles, so the metadata the
+  # licenses come from may not ask Cargo for the others: a crate that only
+  # another platform builds, such as a Windows-only dependency on a Linux
+  # runner, is not in the registry cache, and cargo metadata --offline
+  # fails on it. The fixture depends on such a crate (windows-link 0.2.1,
+  # with its checksum from crates.io) for an OS no platform has, and
+  # fetches for this platform alone into a CARGO_HOME of its own, as a
+  # build does.
+  def test_the_metadata_asks_only_for_the_crates_this_platform_builds
+    write("crate/Cargo.toml", <<~TOML)
+      [package]
+      name = "crate"
+      version = "0.0.1"
+      edition = "2021"
+
+      [lib]
+      path = "lib.rs"
+
+      [target.'cfg(target_os = "no-such-os")'.dependencies]
+      windows-link = "=0.2.1"
+    TOML
+    write("crate/lib.rs", "")
+    write("crate/Cargo.lock", <<~TOML)
+      version = 4
+
+      [[package]]
+      name = "crate"
+      version = "0.0.1"
+      dependencies = [
+       "windows-link",
+      ]
+
+      [[package]]
+      name = "windows-link"
+      version = "0.2.1"
+      source = "registry+https://github.com/rust-lang/crates.io-index"
+      checksum = "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5"
+    TOML
+
+    crate = File.join(@root, "crate")
+    metadata = with_env("CARGO_HOME" => File.join(@root, "cargo-home")) do
+      fetch_for_this_platform(crate)
+      PlatformGem.cargo_metadata(crate)
+    end
+
+    nodes = metadata.fetch("resolve").fetch("nodes")
+
+    assert_equal 1, nodes.size
+    assert_empty nodes.first.fetch("deps")
+  end
+
+  def test_cargo_metadata_that_fails_says_where
+    write("crate/Cargo.toml", "this is not a manifest\n")
+
+    error = assert_raises(PlatformGem::Failure) { PlatformGem.cargo_metadata(File.join(@root, "crate")) }
+
+    assert_includes error.message, "cargo metadata failed in #{File.join(@root, 'crate')}"
+  end
+
+  private def fetch_for_this_platform(dir)
+    target = PlatformGem.host_target(dir)
+    output, status = Open3.capture2e("cargo", "fetch", "--locked", "--target", target, chdir: dir)
+
+    assert_predicate status, :success?, output
+  end
+
+  private def with_env(changes)
+    saved = changes.keys.to_h { |name| [name, ENV.fetch(name, nil)] }
+    changes.each { |name, value| ENV[name] = value }
+    yield
+  ensure
+    saved.each { |name, value| ENV[name] = value }
+  end
+
   def test_a_license_text_comes_from_the_crate_s_license_file
     write("a/LICENSE", "UNICODE LICENSE V3\n")
     package = metadata["packages"].find { |candidate| candidate["name"] == "a" }
