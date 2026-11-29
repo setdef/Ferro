@@ -173,24 +173,18 @@ FERRO_GEMS = [
       %i[get_text set_text set_html get_image set_image clear clear_with get set].each do |name|
         abort "Clipboard lacks \#{name}" unless Ferro::Arboard::Clipboard.method_defined?(name)
       end
-      # A machine without a clipboard (a headless CI runner) still proves the
-      # extension loads by raising arboard's error from Clipboard.new.
-      clipboard = begin
-        Ferro::Arboard::Clipboard.new
-      rescue Ferro::Arboard::Error => e
-        e
-      end
-      if clipboard.is_a?(Ferro::Arboard::Clipboard)
-        begin
-          clipboard.set_image(Ferro::Arboard::ImageData.new(width: 0, height: 0, bytes: ""))
-          abort "an empty image reached arboard"
-        rescue Ferro::Arboard::Error::ConversionFailure
-        end
-      end
+      # The extension proves it loads and runs arboard's code by formatting
+      # arboard's Debug texts, as the debug methods do through Native. A
+      # Clipboard would open the desktop of whoever runs the check, which
+      # only the desktop tests may do (doc/contributors/plan/020.md).
+      error = Ferro::Arboard::Error::ContentNotAvailable.new.debug
+      abort "ContentNotAvailable debugs as \#{error.inspect}" unless error.start_with?('ContentNotAvailable - "')
+      pixel = Ferro::Arboard::ImageData.new(width: 1, height: 1, bytes: "\\xFF\\x00\\x00\\xFF".b).debug
+      abort "an ImageData debugs as \#{pixel.inspect}" unless pixel == "ImageData { width: 1, height: 1, bytes: [255, 0, 0, 255] }"
       # The package is built without the hooks the repository's tests
       # read; a build with them defines Native::TEST_HOOKS.
       abort "the package has test hooks" if Ferro::Arboard.const_get(:Native).const_defined?(:TEST_HOOKS)
-      puts "ferro-arboard \#{Ferro::Arboard::VERSION} loads its extension (\#{clipboard.class})"
+      puts "ferro-arboard \#{Ferro::Arboard::VERSION} loads its extension"
     RUBY
   FerroGem.new(
     short_name: "rfd",
