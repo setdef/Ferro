@@ -77,7 +77,7 @@ xn--bcher-kva.example
 | [ferro-notify-rust](gems/notify-rust/README.rdoc) | [notify-rust](https://docs.rs/notify-rust/4.19.0) 4.19.0 | Desktop notifications, with action buttons | `ferro-notify-rust/v0.1.0.pre.4` |
 | [ferro-global-hotkey](gems/global-hotkey/README.rdoc) | [global-hotkey](https://docs.rs/global-hotkey/0.9.0) 0.9.0 | Keyboard shortcuts that work while another app has focus | `ferro-global-hotkey/v0.1.0.pre.1` |
 | [ferro-url](gems/url/README.rdoc) | [url](https://docs.rs/url/2.5.8) 2.5.8 | URLs parsed by the WHATWG URL Standard, and form-encoded query strings | `ferro-url/v0.1.0.pre.1` |
-| [ferro-idna](gems/idna/README.rdoc) | [idna](https://docs.rs/idna/1.1.0) 1.1.0 | Internationalized domain names, to and from Punycode | `ferro-idna/v0.1.0.pre.1` |
+| [ferro-idna](gems/idna/README.rdoc) | [idna](https://docs.rs/idna/1.1.0) 1.1.0 | Internationalized domain names, to and from Punycode | `ferro-idna/v0.1.0` |
 | [ferro-time](gems/time/README.rdoc) | [time](https://docs.rs/time/0.3.55) 0.3.55 | Dates, times, offsets, and durations, parsed and formatted as Rust does | `ferro-time/v0.1.0.pre.4` |
 
 Every release so far is a prerelease, and the API of each gem can change
