@@ -1,0 +1,328 @@
+<!--
+SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+
+SPDX-License-Identifier: CC-BY-SA-4.0
+-->
+
+# The Gate
+
+The gate is every check a commit must pass before it reaches `trunk`:
+`bundle exec rake`, across every gem. CONTRIBUTING.md, "Quality gates",
+says what it holds and that it allows no error and no warning, and
+AGENTS.md, "Commands", says which task runs what. This document explains
+how the gate is put together, for the people who change the tooling: how
+its checks are listed, how the tests that use the desktop are kept apart
+from the rest, what the pre-push hook runs and refuses, and how the hook
+cuts the gate down to what a push can affect. How a checkout gets the
+tools the gate runs on, and the run on Ruby 4.0 beside it, are in
+[`setup.md`](setup.md).
+
+## The checks
+
+`Impact::CHECKS` (`tasks/impact.rb`) lists the gate's checks in the order
+they run, and the Rakefile's default task is built from its keys, after
+`test:allow_desktop` ("The desktop tests"). Each check's entry also lists
+the tasks that stand in for it when the hook checks only some gems, so a
+check added to the gate is either cut by gem or run whole, never left out
+of a selection ("What a push can affect"). `gate:<name>` runs one gem's
+checks while you work, and runs the desktop tests too.
+
+Some checks need a word on why they are built the way they are.
+
+- **Warnings come from the output.** cargo build and cargo test print
+  rustc's warnings and exit 0, and even `clippy -D warnings` lets some
+  through: an unknown lint in a `[lints]` table reaches rustc as a
+  command-line flag, and the `unknown_lints` lint ignores `-D warnings`,
+  so a misspelled lint name once printed `warning[E0602]` in a passing
+  gate. `CargoOutput` (`tasks/cargo_output.rb`) runs each cargo step and
+  fails on any line that starts a warning. The extension compile runs in a
+  child rake, `compile:strict`, so that its output can be read the same
+  way. Cargo replays a crate's warnings on a cached build, so a warning
+  cannot hide behind a build that is up to date. CI's Rust setup sets
+  `CARGO_TERM_COLOR=always`, which starts a warning with a color code
+  instead of `warning`, so `CargoOutput` strips terminal styles before it
+  matches.
+- **A test that hangs is named.** A clipboard call that never returns
+  would hang the run with nothing printed, since Minitest prints a test's
+  name only once it finishes. Every test process loads
+  `tasks/test_watchdog.rb`, which gives each test `FERRO_TEST_TIMEOUT`
+  seconds (60 by default) and then prints the test's name and every
+  thread's backtrace and ends the process. A native call that holds the
+  GVL keeps the watchdog's thread from running, so a guard process, which
+  needs no lock in the test process, kills it a little later, naming the
+  test.
+- **The tooling's tests fetch every platform's crates.** The packaging
+  check's tests resolve fixture crates with `cargo metadata --offline`,
+  which needs every platform's dependencies in Cargo's cache, and a
+  compile downloads only the host's. So `test:tooling` depends on
+  `package:fetch`.
+- **Extensions load with `require`.** RubyGems 4.1.0.beta2, which Ruby
+  4.1.0-preview1 ships, warns at `gem build` about each `require_relative`
+  in a gem's `lib` that resolves to no file the gem packages
+  (`Gem::SpecificationPolicy#validate_extension_require_relative`,
+  `lib/rubygems/specification_policy.rb:499-523`), and the packaging check
+  fails on any warning. A compiled extension is such a file: RubyGems
+  builds it at install, and copies it into the gem's `lib` only until
+  RubyGems 4.2. So each gem loads its extension with `require`, by its
+  path under `lib`, which finds it in either place. RubyGems joins the
+  path to the file's folder without resolving `..`, so it also warns about
+  a `require_relative "../x"` of a file the gem does package; load such a
+  file by its path under `lib` too. `test/tasks/test_extension_require.rb`
+  applies RubyGems' rule on every Ruby, so the gate on Ruby 4.0 fails
+  where a gem breaks it.
+- **`package:install` is not in the gate.** It installs every gem into an
+  empty `GEM_HOME`, compiling each extension from its packaged sources,
+  which takes minutes. Run it after a change to a gemspec, a
+  `Cargo.toml`, or an `extconf.rb`, and before a release (AGENTS.md).
+
+## The desktop tests
+
+Ferro's gems bind the clipboard, dialogs, notifications, and global
+hotkeys, and their tests drive the real thing. Run where you work, they
+write your clipboard, show you notifications and file panels, and
+register hotkeys for your session. So the tests that use the desktop run
+apart from the rest, and only when the gate, or you, says they may.
+
+### Which tests use the desktop
+
+A test uses the desktop when it changes what the session's person has or
+sees: it writes or opens the session's clipboard, shows a notification, a
+dialog, or a window, registers a hotkey with the session, or presses keys
+in it. That is a matter of what each test calls, not of its gem. A test
+that does these things on a display, bus, or server the suite starts for
+itself, such as the private Xvfb of ferro-global-hotkey's Linux tests,
+does not use the desktop. Nor does a test that makes an app or a window
+that never shows, as ferro-rfd's AppKit parent tests do. A notification
+server that the suite starts on its own bus but that draws on the
+session's display, as ferro-notify-rust's dunst does, does use it.
+
+Desktop tests live in each gem's `test/desktop/`. A file that mixes the
+two kinds is split, and its desktop half goes to a file of the same name
+under `test/desktop/`, in a class whose name says what it uses
+(`TestClipboardError` beside `TestError`), so no two classes in a gem
+share a name. A directory was chosen over a list in `tasks/ferro_gems.rb`
+or a marker in each file: the path says what a test file is wherever you
+meet it, in a diff or a backtrace, and a new file joins its kind by where
+it is written, with nothing else to update.
+
+### The tasks and the variable
+
+`tasks/test.rake` finds each gem's desktop tests by their folder. For each
+gem, `test:core:<name>` runs its Rust tests and its Ruby tests outside
+`test/desktop/`, `test:desktop:<name>` runs the ones inside, and
+`test:<name>` runs both; `test:core`, `test:desktop`, and `test` do the
+same across every gem, and `test:core` includes the tooling's tests.
+
+`FERRO_DESKTOP=1` lets a test process use the desktop. A desktop task runs
+its tests only when the variable is 1 in the rake that runs it, and
+otherwise runs nothing and says how to run them. A core task removes the
+variable from its test process, whatever your shell exported. The gate's
+first step, `test:allow_desktop`, sets it, in the default task, in each
+`gate:<name>`, and in `gate:affected`. So `rake test`, `test:<name>`, and
+every core task open nothing wherever you run them, and only the gate, or
+a task you give the variable yourself, uses your desktop.
+
+Each desktop task could instead have set the variable for its own
+process. Then every `rake test:<name>` at your desk would write your
+clipboard again. CI's Wayland pass runs `rake test:ruby`, not the gate, so
+it sets the variable in its step.
+
+### No desktop session
+
+A Mac can run a process outside any login session, as a build machine's
+daemon does: `launchctl managername` prints `System` there, not `Aqua`.
+There is no window server, so arboard answers every clipboard call with
+`ClipboardNotSupported`, and a file panel never opens.
+`Desktop.session_unavailable_reason` (`tasks/desktop.rb`) asks launchd
+once, on macOS only. The desktop tasks load
+`Desktop.skip_each_test_without_a_session`, which makes every test in the
+process skip there, naming the session, before its setup runs, so a
+teardown that needs what setup made does not run either.
+
+Some desktop tests would pass with no session: global-hotkey registers its
+hotkeys with nobody to press them, and mac-notification-sys reports an
+undelivered notification as dismissed after two seconds. They skip too,
+since what they check is the session's.
+
+Off macOS the probe finds nothing missing. On Linux the gate brings its
+own display under `xvfb-run`, and a missing one is a broken setup, which
+the tests report. Windows has no such probe.
+
+### The tripwire
+
+A desktop test filed among the core tests would reach your desktop the
+first time someone ran the core tasks. So each gem's test helper calls
+`Desktop.guard` on the gem's ways onto the desktop (`Clipboard.new` in
+ferro-arboard, `GlobalHotKeyManager.new` in ferro-global-hotkey, and
+showing a notification in ferro-notify-rust), and outside a desktop
+process each raises `Desktop::Outside`, saying what it would have done and
+where the test belongs. The guard wraps the method in the test process
+alone: it is never installed in a desktop process, and it does not reach
+a child process a test starts. ferro-rfd has no guard, because its core
+tests call its dialog methods on purpose, where rfd refuses them or a
+stand-in zenity answers, and its desktop tests open their panels in
+children. Each guarded gem has a test that checks, by the method's owner,
+that its helper guards what it should, without calling it.
+
+## The pre-push hook
+
+The gate runs before a push, not at each commit, so that a commit can be
+small and the work still lands checked (AGENTS.md, "Committing"). A
+commit runs only `bundle check`, through pre-commit
+(`.pre-commit-config.yaml`). `.githooks/pre-push` runs the gate on the
+commit you push, and [`setup.md`](setup.md), "The hook's install", says
+how git comes to run it.
+
+### What it runs, and for which pushes
+
+The hook reads the ref lines git hands it, and runs the gate only for a
+line whose remote side is a branch, `refs/heads/...`, and that does not
+delete it. A tag push runs nothing, so `rake release:<name>:tag`, which
+pushes only a tag, is not held up by the gate. A push that moves no branch
+sets nothing up either.
+
+Once the push passes the hook's refusals, the hook sets the checkout up
+with `tasks/setup.rb --gate` ([`setup.md`](setup.md)), writing what setup
+prints to `tmp/pre-push-setup.log` and showing its last 40 lines if it
+fails. Then it runs `rake gate:affected[BASE]` through `mise x --`, so the
+tools are `mise.toml`'s whether or not mise is activated, and at the same
+time the tests on Ruby 4.0 ([`setup.md`](setup.md), "Ruby 4.0 beside the
+gate"). It waits for both, a failed gate too, so that nothing still runs
+in a checkout the next push would move, and exits with the gate's status,
+or else the other run's.
+
+- **On Linux** the gate runs as CI's first pass runs it, under
+  `xvfb-run --auto-servernum`, through `bin/linux-env`, which brings CI's
+  packages where the machine lacks them ([`setup.md`](setup.md)). The hook
+  unsets `WAYLAND_DISPLAY`, because arboard takes a Wayland desktop before
+  the X display `xvfb-run` gives it, and the tests would then write the
+  desktop's clipboard. CI's second pass, the Ruby tests under Wayland,
+  stays CI's.
+- **On Windows** the gate runs through `mise x -- ruby bin/windows-env`,
+  which sets what CI's earlier steps set for Rust and bindgen, with
+  `A=--verbose`, so each test prints its name and time, and the last name
+  a stopped run printed names the test it stopped in.
+- **Elsewhere** it runs `bundle exec rake` through `mise x --` alone.
+
+From a worktree, git hands a hook `GIT_DIR` and its kin, which point every
+git command at that worktree's repository. The hook unsets them once it
+has found the working tree, or a test in the gate that makes a repository
+of its own would write into yours. `test/test_helper.rb` still drops
+`GIT_INDEX_FILE`, for a run from any other hook.
+
+### What it refuses
+
+The gate tests the working tree, so the hook refuses a push, before it
+sets anything up:
+
+- when any branch in it would get a commit other than the one checked
+  out, whatever the branch's local name;
+- when the working tree has changes, staged or not;
+- when the working tree has a file git does not track and does not
+  ignore, because the tests and the compiler read it, and a file you
+  forgot to add would pass here and be missing from the push.
+
+It also refuses a push when a ref it checked has moved by the time the
+gate ends. git gives the hook the commit each ref points at when the push
+starts, but over https git hands its remote helper the ref's name, such as
+`HEAD`, and the helper resolves it again after the hook passes, so a
+commit made while the gate ran would go out unchecked. That is also why
+AGENTS.md says to push a commit by its full ID. Where the hook runs on a
+copy of the commit without the ref, as in a detached checkout, there is
+nothing to look up again.
+
+A failed gate fails the push with its status.
+
+## What a push can affect
+
+The whole gate checks every gem and takes minutes. Several contributors
+push to `trunk` at once, so `trunk` often moves while the hook runs, the
+push is refused, and the contributor rebases and runs it again. Most
+pushes change one gem, or only documents, and the checks of the gems a
+push leaves alone repeat what CI already ran on the commit it lands on.
+So the hook runs `rake gate:affected[BASE]`, which `Impact`
+(`tasks/impact.rb`) cuts to what the push changes. A person who runs
+`bundle exec rake` still runs every check.
+
+### The base
+
+BASE is the commit the push replaces on the remote: the remote side of
+git's ref line, the remote's `trunk` as git last saw it. A push that lands
+fast-forwards that commit, so the diff from it is exactly what the push
+adds, and every file the diff leaves alone is as it was in a commit CI
+checked in full.
+
+The hook gives the gate no base, and the gate runs every check, when the
+push creates a branch (the remote side is all zeros) or when its branches
+replace different commits. `Impact.between` also runs every check when
+BASE is not a commit in the clone, or `HEAD` does not descend from it,
+since a push that does not fast-forward it changes more than the diff
+shows.
+
+### The rules
+
+`Impact` sorts each path that `git diff --name-only --no-renames` prints,
+so a file moved out of a gem counts for that gem as well as for its new
+place:
+
+| Path | What the gate runs |
+|---|---|
+| `gems/<name>/vendor/**` | every check |
+| `gems/<name>/**`, for a gem in `FERRO_GEMS` | that gem's checks |
+| `gems/<other>/**`, for any other folder | every check |
+| `doc/**`, `.agents/**`, `.claude/**`, and `README.md`, `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `SECURITY.md` at the root | no gem's checks |
+| anything else | every check |
+
+Every push, whatever it changes, runs the checks no gem owns: the
+tooling's tests, RuboCop over the files the push changes, `reuse lint`
+and RDoc coverage over the whole repository, the pin check, and the bans
+on `untyped` and on Clippy allows. RDoc and REUSE each take about two
+seconds over the whole repository, so they are not cut. A gem's checks
+are the gate's checks cut to that gem: its strict compile, its Rust and
+Ruby tests (the desktop tests included), Steep, RBS validation and
+parity, Clippy and rustfmt, and the packaging check.
+`test/tasks/test_gate_affected.rb` loads the Rakefile and fails when a
+selection of one gem misses a task of that gem's that the whole gate
+reaches.
+
+### Why each rule is sound
+
+- **A gem's own files.** No gem requires another (`Gemfile`, each
+  gemspec), each is its own Cargo workspace with its own `Cargo.lock`, and
+  Steep checks each gem as a target of its own (`Steepfile`). A change
+  inside `gems/<name>/` reaches another gem's checks only through a check
+  that reads every gem, and those run on every push.
+- **Vendored crates.** Every gem carries the same patched magnus
+  ([`repository.md`](repository.md), "Builds"), so a change to one copy is
+  meant for every gem's, and the gate runs every check.
+- **An unknown folder under `gems/`.** A gem not yet in `FERRO_GEMS` has
+  no tasks, and a push that adds one changes `tasks/ferro_gems.rb` too,
+  which runs every check anyway.
+- **Documents.** No task, gemspec, or test reads `doc/`, the root's
+  Markdown, or the skills, except the tooling's tests (`test/skills/`),
+  RuboCop, which reads the skills' Ruby, and REUSE, all of which run on
+  every push. RDoc reads `README.md` as its main page but counts only the
+  gems' code for coverage.
+- **RuboCop over changed files.** RuboCop's cops judge one file at a time,
+  so a file the push leaves alone gets the verdict it got in the commit the
+  push lands on. A change to RuboCop's configuration (`.rubocop.yml`,
+  `vendor/goodcop/`) is outside every gem and the documents, so it runs
+  every check. `rubocop:changed` gives RuboCop only the files a whole run
+  would inspect (`--force-exclusion --only-recognized-file-types`), and
+  none when none changed, since RuboCop given no files inspects them all.
+- **Everything else.** The tooling, the bundle, the pins, the hook, CI,
+  the tests under `test/`, the licenses, and REUSE's configuration are
+  what every check runs on, so a change to any of them, or to a path no
+  rule matches, runs every check.
+
+### What the selection leaves to CI
+
+CI runs the whole gate on every commit, on Linux, macOS, and Windows, on
+every supported Ruby, with each option set and the Wayland pass. The
+selection leaves to CI the gems a push does not touch. A failure there
+that the push did not cause, such as a new toolchain or a system package
+that changed under the gate, is a red `trunk` like any other, fixed or
+reverted at once.
+
+The tooling's tests run on every push, though most of them read only the
+tooling: `Impact` does not sort them by the files each one reads.
