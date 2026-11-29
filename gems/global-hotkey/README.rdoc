@@ -257,8 +257,9 @@ SPDX-SnippetEnd
 
 +try_recv+, +recv+, <tt>recv_timeout(seconds)</tt>, and
 <tt>recv_deadline(deadline)</tt> read one event, and +iter+ and
-+try_iter+ return Enumerators, as crossbeam's receiver does. A wait lets other Ruby threads run, and an interrupt such as
-Ctrl-C or <tt>Thread#raise</tt> ends it. An event that arrives together
++try_iter+ return Enumerators, as crossbeam's receiver does. A wait lets
+other Ruby threads run, and an interrupt such as Ctrl-C or
+<tt>Thread#raise</tt> ends it. An event that arrives together
 with the interrupt can be lost, as data a read takes in just before an
 interrupt is with Ruby's IO.
 

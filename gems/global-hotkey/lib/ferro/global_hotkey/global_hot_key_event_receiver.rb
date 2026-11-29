@@ -25,11 +25,11 @@ module Ferro
     #
     # This is global-hotkey's event channel, a crossbeam channel that lives
     # as long as the process, read both ways: try_recv and try_iter never
-    # wait, while recv, recv_timeout, recv_deadline, and iter wait for the next event with
-    # Ruby's global VM lock released, so other threads run, and Ctrl-C,
-    # <tt>Thread#raise</tt>, <tt>Thread#kill</tt>, and +Timeout+ end the
-    # wait. An event that arrives during the wait usually stays in the
-    # channel for the next read. One the wait has already taken when the
+    # wait, while recv, recv_timeout, recv_deadline, and iter wait for the
+    # next event with Ruby's global VM lock released, so other threads run,
+    # and Ctrl-C, <tt>Thread#raise</tt>, <tt>Thread#kill</tt>, and
+    # +Timeout+ end the wait. An event that arrives during the wait usually
+    # stays in the channel for the next read. One the wait has already taken when the
     # interrupt raises is discarded with the value the wait was returning,
     # and cannot be read again, as Ruby's own IO discards what a read took
     # when an interrupt raises just after it.
