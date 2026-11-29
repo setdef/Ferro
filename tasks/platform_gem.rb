@@ -184,7 +184,7 @@ class PlatformGem
   def self.missing_licenses(metadata, manifest, shipped)
     packages = metadata.fetch("packages").to_h { |package| [package["id"], package] }
     nodes = metadata.fetch("resolve").fetch("nodes").to_h { |node| [node["id"], node] }
-    root = packages.values.find { |package| File.expand_path(package["manifest_path"]) == File.expand_path(manifest) }
+    root = packages.values.find { |package| real_path(package["manifest_path"]) == real_path(manifest) }
     raise Failure, "cargo metadata names no package at #{manifest}" unless root
 
     linked(root["id"], packages, nodes).each_with_object({}) do |id, missing|
@@ -221,6 +221,16 @@ class PlatformGem
 
     output[/^host: (\S+)$/, 1] or raise Failure, "rustc -vV names no host in:\n#{output}"
   end
+
+  # +path+ with its symlinks resolved, since Cargo reports the resolved
+  # path (macOS's temporary folders are under /var, a link to /private/var)
+  # of a manifest the caller named by the unresolved one.
+  def self.real_path(path)
+    File.realpath(path)
+  rescue SystemCallError
+    File.expand_path(path)
+  end
+  private_class_method :real_path
 
   # The ids of the packages the extension's crate links, itself excluded.
   def self.linked(root, packages, nodes)

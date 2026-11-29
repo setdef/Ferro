@@ -262,6 +262,22 @@ class TestPlatformGem < Minitest::Test
       %w[Apache-2.0 MIT Unicode-3.0])
   end
 
+  # Cargo reports a manifest's resolved path, and macOS's temporary folders
+  # are reached through a link (/var to /private/var), so the manifest the
+  # build names is the same file under another path.
+  def test_the_crate_is_found_by_a_path_through_a_symlink
+    write("ext/Cargo.toml", "")
+    begin
+      File.symlink(File.join(@root, "ext"), File.join(@root, "link"))
+    rescue NotImplementedError, Errno::EPERM
+      skip "this system makes no symlinks"
+    end
+
+    missing = PlatformGem.missing_licenses(metadata, File.join(@root, "link", "Cargo.toml"), %w[Apache-2.0 MIT])
+
+    assert_equal ["Unicode-3.0"], missing.keys
+  end
+
   # A build downloads only the crates it compiles, so the metadata the
   # licenses come from may not ask Cargo for the others: a crate that only
   # another platform builds, such as a Windows-only dependency on a Linux
