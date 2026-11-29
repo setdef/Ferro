@@ -74,18 +74,63 @@ class TestErrors < Minitest::Test
     end
     assert_equal shift_d, matched
     refute_respond_to error, :hotkey
-    assert_equal [nil], Error::FailedToUnRegister.new("x").to_a
+  end
+
+  # A variant is built from its field alone, as Rust's is, and its message
+  # is the crate's Display for that value (src/error.rs:17-22).
+  def test_a_variant_is_built_from_its_field_with_the_crates_message
+    debug = "HotKey { mods: Modifiers(SHIFT), key: KeyD, id: 33554454 }"
+
+    assert_equal "Unable to register hotkey: F24", Error::FailedToRegister.new("F24").message
+    assert_equal "HotKey already registered: #{debug}", Error::AlreadyRegistered.new(shift_d).message
+    assert_equal "Failed to unregister hotkey: #{debug}", Error::FailedToUnRegister.new(shift_d).message
+    assert_equal "Found empty token while parsing hotkey: a++b", Parse::EmptyToken.new("a++b").message
+    assert_equal [shift_d], Error::AlreadyRegistered.new(shift_d).to_a
+  end
+
+  # raise passes its argument to new, so the argument is the field.
+  def test_raising_a_variant_with_an_argument_makes_it_the_field
+    error = assert_raises(Error::FailedToRegister) { raise Error::FailedToRegister, "F24" }
+
+    assert_equal ["F24"], error.to_a
+    assert_equal "Unable to register hotkey: F24", error.message
+  end
+
+  # Rust's type checker refuses a field of the wrong type where the
+  # variant is built, so new does, and a variant has no value without one.
+  def test_a_variant_refuses_a_field_of_the_wrong_type_or_none
+    assert_raises(TypeError) { Error::FailedToRegister.new(24) }
+    assert_raises(TypeError) { Parse::UnsupportedKey.new(nil) }
+    assert_raises(TypeError) { Error::AlreadyRegistered.new("ctrl+F19") }
+    assert_raises(TypeError) { Error::FailedToUnRegister.new(nil) }
+    assert_raises(TypeError) { Error::HotKeyParseError.new("Nope") }
+    assert_raises(TypeError) { Error::HotKeyParseError.new(Parse.new("bare")) }
+    assert_raises(TypeError) { Error::OsError.new("denied") }
+    assert_raises(ArgumentError) { Error::FailedToRegister.new }
+    assert_raises(ArgumentError) { Error::OsError.new }
+  end
+
+  # A String field takes what converts to a String implicitly, as magnus
+  # converts a Rust String, and keeps it frozen.
+  def test_a_text_field_converts_implicitly_and_is_kept_frozen
+    reason = Object.new
+    def reason.to_str = "F24"
+    text = +"F19"
+
+    assert_equal ["F24"], Error::FailedToRegister.new(reason).to_a
+    field, = Error::FailedToRegister.new(text).to_a
+    assert_predicate field, :frozen?
+    refute_predicate text, :frozen?
   end
 
   def test_every_text_variant_carries_its_string_and_its_debug
     TEXT_VARIANTS.each do |error_class, name|
-      error = error_class.new("message", "a \"part\"")
+      error = error_class.new("a \"part\"")
 
       assert_equal ["a \"part\""], error.deconstruct, name
-      assert_equal "message", error.message
+      assert_includes error.message, "a \"part\"", name
       assert_equal "#{name}(\"a \\\"part\\\"\")", error.debug
-      assert_equal "#{name}(\"x\")", Class.new(error_class).new(nil, "x").debug
-      assert_raises(TypeError) { error_class.new("no field").debug }
+      assert_equal "#{name}(\"x\")", Class.new(error_class).new("x").debug
     end
   end
 
@@ -104,20 +149,20 @@ class TestErrors < Minitest::Test
     assert_equal 'HotKeyParseError(EmptyToken("a++b"))', error.debug
   end
 
-  def test_a_parse_error_variant_debugs_only_with_a_parse_error
-    unsupported = Parse::UnsupportedKey.new(nil, "Nope")
+  def test_a_parse_error_variant_wraps_a_parse_error
+    unsupported = Parse::UnsupportedKey.new("Nope")
+    error = Error::HotKeyParseError.new(unsupported)
 
-    assert_equal 'HotKeyParseError(UnsupportedKey("Nope"))', Error::HotKeyParseError.new(nil, unsupported).debug
-    assert_raises(TypeError) { Error::HotKeyParseError.new(nil, "Nope").debug }
-    assert_raises(TypeError) { Error::HotKeyParseError.new(nil, Parse.new("bare")).debug }
+    assert_equal 'HotKeyParseError(UnsupportedKey("Nope"))', error.debug
+    assert_equal unsupported.message, error.message
+    assert_same unsupported, error.to_a.first
   end
 
   def test_the_hotkey_variants_debug_as_global_hotkey_derives
     debug = "HotKey { mods: Modifiers(SHIFT), key: KeyD, id: 33554454 }"
 
-    assert_equal "AlreadyRegistered(#{debug})", Error::AlreadyRegistered.new(nil, shift_d).debug
-    assert_equal "FailedToUnRegister(#{debug})", Error::FailedToUnRegister.new(nil, shift_d).debug
-    assert_raises(TypeError) { Error::AlreadyRegistered.new("x", "not a hotkey").debug }
+    assert_equal "AlreadyRegistered(#{debug})", Error::AlreadyRegistered.new(shift_d).debug
+    assert_equal "FailedToUnRegister(#{debug})", Error::FailedToUnRegister.new(shift_d).debug
   end
 
   # global-hotkey's OsError holds its io::Error (src/error.rs:13-14).
@@ -137,6 +182,20 @@ class TestErrors < Minitest::Test
     assert_equal 'OsError(Os { code: 13, kind: PermissionDenied, message: "Permission denied" })', error.debug
   end
 
+  # An OsError built from a SystemCallError takes the io::Error Rust makes
+  # from its code, message and all; from an IOError, one with its text.
+  def test_an_os_error_is_built_from_an_io_error
+    skip "Unix errno values" if PLATFORM == :windows
+
+    from_errno = Error::OsError.new(Errno::EACCES.new)
+    assert_equal "Permission denied (os error 13)", from_errno.message
+    assert_match(/\AOsError\(Os \{ code: 13, /, from_errno.debug)
+
+    from_text = Error::OsError.new(IOError.new("custom"))
+    assert_equal "custom", from_text.message
+    assert_equal 'OsError(Custom { kind: Other, error: "custom" })', from_text.debug
+  end
+
   # On Windows the field is an IOError, which keeps no code; settle hands
   # the code to the error, so debug shows the crate's Os error. Deleting
   # that hand-off fails here.
@@ -148,6 +207,7 @@ class TestErrors < Minitest::Test
     end
 
     assert_instance_of IOError, error.to_a.first
+    assert_equal "Access is denied. (os error 5)", error.message
     assert_match(/\AOsError\(Os \{ code: 5, /, error.debug)
   end
 
@@ -164,15 +224,9 @@ class TestErrors < Minitest::Test
     assert_equal "custom", io_error.message
     assert_equal 'OsError(Custom { kind: Other, error: "custom" })', error.debug
 
-    coded = Error::OsError.new("denied", IOError.new("denied"))
+    coded = Error::OsError.new(IOError.new("denied"))
     coded.__send__(:raw_os_error=, 13)
     assert_match(/\AOsError\(Os \{ code: 13, /, coded.debug)
-  end
-
-  def test_an_os_error_built_without_one_has_none
-    assert_equal [nil], Error::OsError.new("x").to_a
-    assert_equal [nil], Error::OsError.new.deconstruct
-    assert_raises(TypeError) { Error::OsError.new("x").debug }
   end
 
   def test_the_media_key_error_has_global_hotkeys_text_and_debug
@@ -192,7 +246,8 @@ class TestErrors < Minitest::Test
   end
 
   def test_inspect_stays_rubys
-    assert_equal "#<Ferro::GlobalHotkey::Error::FailedToRegister: m>", Error::FailedToRegister.new("m", "F24").inspect
+    assert_equal "#<Ferro::GlobalHotkey::Error::FailedToRegister: Unable to register hotkey: F24>",
+      Error::FailedToRegister.new("F24").inspect
   end
 
   def test_receive_errors_follow_crossbeam

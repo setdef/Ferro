@@ -155,6 +155,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     native.define_singleton_method("event_debug", function!(events::event_debug, 2))?;
     native.define_singleton_method("receiver_debug", function!(events::receiver_debug, 0))?;
     native.define_singleton_method("error_debug", function!(error::error_debug, 2))?;
+    native.define_singleton_method("error_display", function!(error::error_display, 2))?;
 
     #[cfg(feature = "test-hooks")]
     define_test_hooks(native)?;

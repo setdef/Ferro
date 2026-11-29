@@ -27,8 +27,8 @@ module Ferro
     # Each of global-hotkey's errors is a subclass, named for its variant,
     # with global-hotkey's message. Rescue the one you can handle, or this
     # class for all of them. A variant that carries a value, such as the
-    # hotkey another registration holds, gives it as Rust does, by
-    # position: <tt>in Error::AlreadyRegistered[hotkey]</tt>.
+    # hotkey another registration holds, is built from it, as in Rust, and
+    # gives it back by position: <tt>in Error::AlreadyRegistered[hotkey]</tt>.
     # Each variant answers +debug+ with global-hotkey's +Debug+ text, which
     # Rust formats; +inspect+ stays Ruby's.
     #
@@ -61,17 +61,34 @@ module Ferro
       # ferro-rfd and ferro-url give theirs. global-hotkey's variant is
       # <tt>#[error(transparent)]</tt>, so the error has no cause.
       #
-      # === Example
+      # Build one from a +SystemCallError+ or an +IOError+, as Rust's
+      # <tt>From<io::Error></tt> builds the variant; its message is the
+      # +io::Error+'s, which Rust writes from the OS error code when there
+      # is one.
+      #
+      # === Examples
       #
       #   rescue Ferro::GlobalHotkey::Error::OsError => e
       #     warn e.message # => "Access is denied. (os error 5)"
       #     io_error, = e.to_a
+      #
+      #   Ferro::GlobalHotkey::Error::OsError.new(Errno::EACCES.new).message # => "Permission denied (os error 13)"
       class OsError < Error
         include TupleVariant
 
         # The OS error code global-hotkey's +io::Error+ had, kept for
         # +debug+, since a Windows +IOError+ does not carry it.
         private attr_writer :raw_os_error
+
+        # Keeps +io_error+, which must be a +SystemCallError+ or an
+        # +IOError+, the Ruby values of an +io::Error+.
+        private def check(io_error)
+          # SystemCallError.=== compares error numbers, so is_a? asks.
+          return io_error if io_error.is_a?(SystemCallError)
+          return io_error if io_error.is_a?(IOError)
+
+          raise TypeError, "wrong argument type #{io_error.class} (expected SystemCallError or IOError)"
+        end
 
         # The +io::Error+ as the native layer rebuilds it: its OS error
         # code, if it has one, and its text.
@@ -82,13 +99,13 @@ module Ferro
           elsif io_error.is_a?(IOError)
             [@raw_os_error, io_error.message]
           else
-            [@raw_os_error, nil]
+            raise TypeError, "wrong argument type #{io_error.class} (expected SystemCallError or IOError)"
           end
         end
       end
 
-      # A hotkey did not parse, the variant's field, a
-      # Hotkey::HotKeyParseError, whose message this error has.
+      # A hotkey did not parse, the variant's field, one of
+      # Hotkey::HotKeyParseError's variants, whose message this error has.
       #
       # global-hotkey never raises it: Hotkey::HotKey.from_str raises the
       # Hotkey::HotKeyParseError itself. The class exists because
@@ -97,20 +114,29 @@ module Ferro
       #
       # === Example
       #
-      #   parse_error = Ferro::GlobalHotkey::Hotkey::HotKeyParseError::UnsupportedKey.new(nil, "Nope")
-      #   error = Ferro::GlobalHotkey::Error::HotKeyParseError.new(nil, parse_error)
+      #   parse_error = Ferro::GlobalHotkey::Hotkey::HotKeyParseError::UnsupportedKey.new("Nope")
+      #   error = Ferro::GlobalHotkey::Error::HotKeyParseError.new(parse_error)
       #   error.debug # => "HotKeyParseError(UnsupportedKey(\"Nope\"))"
       class HotKeyParseError < Error
         include TupleVariant
 
+        # Keeps +parse_error+, which must be one of
+        # Hotkey::HotKeyParseError's variants: the class itself stands for
+        # no Rust value.
+        private def check(parse_error)
+          case parse_error
+          when Hotkey::HotKeyParseError
+            return parse_error unless parse_error.instance_of?(Hotkey::HotKeyParseError)
+          end
+          raise TypeError, "wrong argument type #{parse_error.class} (expected a subclass of #{Hotkey::HotKeyParseError})"
+        end
+
         # The parse error as the native layer rebuilds it: the path of its
-        # class and its String. Anything but a Hotkey::HotKeyParseError
-        # variant has no Rust value, so #debug raises +TypeError+ for it.
+        # class and its String.
         private def native_field
           parse_error = @field
-          return parse_error unless parse_error.is_a?(Hotkey::HotKeyParseError) && parse_error.respond_to?(:deconstruct)
-
-          [GlobalHotkey.__send__(:variant_path, parse_error), (_ = parse_error).deconstruct.first]
+          text, = (_ = parse_error).deconstruct
+          [GlobalHotkey.__send__(:variant_path, parse_error), text]
         end
       end
 
@@ -127,9 +153,29 @@ module Ferro
       #   rescue Ferro::GlobalHotkey::Error::FailedToRegister => e
       #     e.message # => "Unable to register hotkey: Unknown scancode for F24"
       #     e.to_a # => ["Unknown scancode for F24"]
+      #
+      #   Ferro::GlobalHotkey::Error::FailedToRegister.new("F24").message # => "Unable to register hotkey: F24"
       class FailedToRegister < Error
         include TupleVariant
       end
+
+      # What the two variants that hold a Hotkey::HotKey share: they keep
+      # only a Hotkey::HotKey, and hand the native layer its parts.
+      module HotKeyField # :nodoc:
+        # Keeps +hotkey+, which must be a Hotkey::HotKey.
+        private def check(hotkey)
+          case hotkey
+          when Hotkey::HotKey then hotkey
+          else raise TypeError, "wrong argument type #{hotkey.class} (expected #{Hotkey::HotKey})"
+          end
+        end
+
+        # The hotkey as the native layer rebuilds it: its parts.
+        private def native_field
+          GlobalHotkey.__send__(:parts, @field)
+        end
+      end
+      private_constant :HotKeyField
 
       # The system would not unregister the hotkey, the variant's field, a
       # Hotkey::HotKey.
@@ -141,6 +187,7 @@ module Ferro
       #     warn "#{hotkey} stays registered"
       class FailedToUnRegister < Error
         include TupleVariant
+        include HotKeyField
       end
 
       # Another registration holds the hotkey, the variant's field, a
@@ -155,6 +202,7 @@ module Ferro
       #     warn "#{hotkey} is taken"
       class AlreadyRegistered < Error
         include TupleVariant
+        include HotKeyField
       end
 
       # macOS would not let global-hotkey watch the media keys

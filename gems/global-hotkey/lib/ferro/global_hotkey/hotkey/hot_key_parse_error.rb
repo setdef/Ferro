@@ -26,9 +26,10 @@ module Ferro
       #
       # HotKey.from_str and HotKey.try_from raise one subclass per way the
       # text can be wrong, each with global-hotkey's message. Each variant
-      # carries a String, the part of the text at fault, by position, as
-      # Rust does, and answers +debug+ with
-      # global-hotkey's +Debug+ text. It is a separate class from Error, as
+      # carries a String, the part of the text at fault: +new+ takes it and
+      # writes global-hotkey's message for it, and #to_a gives it back by
+      # position, as Rust does. Each answers +debug+ with global-hotkey's
+      # +Debug+ text. It is a separate class from Error, as
       # global-hotkey's <tt>hotkey::HotKeyParseError</tt> is a separate
       # type.
       #
@@ -45,6 +46,9 @@ module Ferro
       #   rescue Ferro::GlobalHotkey::Hotkey::HotKeyParseError => e
       #     warn "Not a shortcut: #{e.message}"
       #   end
+      #
+      #   Ferro::GlobalHotkey::Hotkey::HotKeyParseError::EmptyToken.new("a++b").message
+      #   # => "Found empty token while parsing hotkey: a++b"
       class HotKeyParseError < StandardError
         # A part names no key global-hotkey knows; the field is that part.
         #

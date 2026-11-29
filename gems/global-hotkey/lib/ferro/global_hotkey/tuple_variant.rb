@@ -10,6 +10,14 @@ module Ferro
     # The methods of an error class whose Rust variant is a tuple with one
     # field, such as <tt>Error::FailedToRegister(String)</tt>.
     #
+    # Rust builds such a value from its field alone,
+    # <tt>Error::FailedToRegister("F24".into())</tt>, and its message is
+    # the +Display+ text the crate derives from that field. So +new+ takes
+    # the field, and the message is the crate's text for it, which Rust
+    # formats from the rebuilt value, as #debug formats the +Debug+ text.
+    # A field of the wrong type raises +TypeError+ there, as Rust's type
+    # checker would refuse it.
+    #
     # Rust reaches the field by position, with a pattern:
     # <tt>Err(Error::FailedToRegister(reason)) => ...</tt>. The field has
     # no name, so the class gives it none either: #deconstruct and #to_a
@@ -18,9 +26,8 @@ module Ferro
     # (doc/contributors/design/translation.md).
     #
     # Each class that includes this says what its field holds: a String,
-    # a Hotkey::HotKey, or an +io::Error+ as a +SystemCallError+ or
-    # +IOError+. An error global-hotkey returned carries it; one you build
-    # yourself carries what you pass, or +nil+.
+    # a Hotkey::HotKey, a Hotkey::HotKeyParseError, or an +io::Error+ as a
+    # +SystemCallError+ or +IOError+.
     #
     # === Example
     #
@@ -34,17 +41,16 @@ module Ferro
     #     end
     #   end
     module TupleVariant # :nodoc:
-      # Creates the error.
+      # Creates the error holding +field+, with the crate's message for it.
       #
-      # [message] String, the crate's message, or +nil+ for the class name.
-      # [field] The variant's field, or +nil+.
+      # [field] The variant's field, of the type its class names.
       #
       # === Example
       #
-      #   Ferro::GlobalHotkey::Error::FailedToRegister.new("Unable to register hotkey: F24", "F24").to_a # => ["F24"]
-      def initialize(message = nil, field = nil)
-        @field = field
-        super(message)
+      #   Ferro::GlobalHotkey::Error::FailedToRegister.new("F24").message # => "Unable to register hotkey: F24"
+      def initialize(field)
+        @field = check(field)
+        super(Native.error_display(GlobalHotkey.__send__(:variant_path, self), native_field))
       end
 
       # The variant's field, in an Array of one, for Ruby's array patterns.
@@ -66,21 +72,28 @@ module Ferro
       end
 
       # The crate's +Debug+ text for this variant, which Rust formats from
-      # a value it rebuilds from the field; +inspect+ stays Ruby's. An
-      # error without its field has no Rust value, so its +debug+ raises
-      # +TypeError+.
+      # a value it rebuilds from the field; +inspect+ stays Ruby's.
       #
       # === Example
       #
-      #   Ferro::GlobalHotkey::Error::FailedToRegister.new(nil, "F24").debug # => "FailedToRegister(\"F24\")"
+      #   Ferro::GlobalHotkey::Error::FailedToRegister.new("F24").debug # => "FailedToRegister(\"F24\")"
       def debug
         Native.error_debug(GlobalHotkey.__send__(:variant_path, self), native_field)
       end
 
-      # The field as the native layer rebuilds it: a hotkey as its parts.
+      # The field to keep, a String here, as most variants hold; a class
+      # whose field is another type checks for that instead. What converts
+      # to a String implicitly is that String, frozen.
+      private def check(field)
+        text = String.try_convert(field)
+        raise TypeError, "no implicit conversion of #{field.class} into String" unless text
+
+        -text
+      end
+
+      # The field as the native layer rebuilds it.
       private def native_field
-        field = @field
-        field.is_a?(Hotkey::HotKey) ? GlobalHotkey.__send__(:parts, field) : field
+        @field
       end
     end
 

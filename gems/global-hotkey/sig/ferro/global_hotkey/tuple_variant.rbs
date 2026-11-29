@@ -6,14 +6,15 @@ module Ferro
     module TupleVariant : Exception
       type field = String | Hotkey::HotKey | Hotkey::HotKeyParseError | SystemCallError | IOError
 
-      @field: field?
+      @field: field
 
-      def initialize: (?String? message, ?field? field) -> void
-      def deconstruct: () -> [field?]
-      def to_a: () -> [field?]
+      def initialize: (field field) -> void
+      def deconstruct: () -> [field]
+      def to_a: () -> [field]
       def debug: () -> String
 
-      private def native_field: () -> (String | parts | [Integer?, String?] | [String, String] | SystemCallError | IOError | Hotkey::HotKeyParseError | nil)
+      private def check: (Object field) -> field
+      private def native_field: () -> native_value
     end
 
     private def self.variant_path: (Exception error) -> String

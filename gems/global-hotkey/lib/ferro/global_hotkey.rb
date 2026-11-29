@@ -81,15 +81,17 @@ module Ferro
         value
       in [:error, String => path, String => message, field]
         error_class = path.split("::").reduce(self) { |namespace, name| namespace.const_get(name, false) }
+        # A variant with a field builds the crate's message from it, as
+        # Rust does, so only a fieldless failure takes +message+.
         case field
         in nil then raise error_class, message
-        in [:text, String => text] then raise error_class.new(message, text)
-        in [:hotkey, parts] then raise error_class.new(message, Hotkey::HotKey.__send__(:from_parts, parts))
+        in [:text, String => text] then raise error_class.new(text)
+        in [:hotkey, parts] then raise error_class.new(Hotkey::HotKey.__send__(:from_parts, parts))
         in [:parse, String => parse_path, String => text]
           parse_class = parse_path.split("::").reduce(self) { |namespace, name| namespace.const_get(name, false) }
-          raise error_class.new(message, parse_class.new(message, text))
+          raise error_class.new(parse_class.new(text))
         in [:os, code, String => text]
-          error = error_class.new(message, io_error(code, text))
+          error = error_class.new(io_error(code, text))
           error.__send__(:raw_os_error=, code)
           raise error
         end

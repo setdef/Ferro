@@ -183,6 +183,48 @@ fn io_error((code, text): OsError) -> io::Error {
     code.map_or_else(|| io::Error::other(text), io::Error::from_raw_os_error)
 }
 
+/// A value of one of global-hotkey's two error types, rebuilt: each
+/// derives `Debug` and `thiserror`'s `Display`.
+type Rebuilt = Box<dyn std::error::Error>;
+
+/// The global-hotkey value the error class at `path` under
+/// `Ferro::GlobalHotkey` stands for, rebuilt from `value`, the field its
+/// variant carries (`nil` for a unit variant), or `None` for a path that
+/// names no variant of `Error` (`src/error.rs:10-25`) or
+/// `hotkey::HotKeyParseError` (`src/hotkey.rs:38-46`). magnus raises
+/// `TypeError` for a field of the wrong type, `nil` included.
+fn rebuild(ruby: &Ruby, path: &str, value: Value) -> Result<Option<Rebuilt>, Error> {
+    use global_hotkey::Error as E;
+    use HotKeyParseError as P;
+    let text = || String::try_convert(value);
+    let rebuilt = || {
+        hotkey(Parts::try_convert(value)?)
+            .map_err(|failure| Error::new(ruby.exception_type_error(), failure.message))
+    };
+    let error = |error: E| -> Result<Option<Rebuilt>, Error> { Ok(Some(Box::new(error))) };
+    let parse = |error: P| -> Result<Option<Rebuilt>, Error> { Ok(Some(Box::new(error))) };
+    match path {
+        "Error::OsError" => error(E::OsError(io_error(OsError::try_convert(value)?))),
+        "Error::HotKeyParseError" => {
+            let inner = parse_error(ParseParts::try_convert(value)?).ok_or_else(|| {
+                Error::new(
+                    ruby.exception_type_error(),
+                    "the field is no variant of Hotkey::HotKeyParseError",
+                )
+            })?;
+            error(E::HotKeyParseError(inner))
+        }
+        "Error::FailedToRegister" => error(E::FailedToRegister(text()?)),
+        "Error::FailedToUnRegister" => error(E::FailedToUnRegister(rebuilt()?)),
+        "Error::AlreadyRegistered" => error(E::AlreadyRegistered(rebuilt()?)),
+        "Error::FailedToWatchMediaKeyEvent" => error(E::FailedToWatchMediaKeyEvent),
+        "Hotkey::HotKeyParseError::UnsupportedKey" => parse(P::UnsupportedKey(text()?)),
+        "Hotkey::HotKeyParseError::EmptyToken" => parse(P::EmptyToken(text()?)),
+        "Hotkey::HotKeyParseError::InvalidFormat" => parse(P::InvalidFormat(text()?)),
+        _ => Ok(None),
+    }
+}
+
 /// The `Debug` text of the error class at `path` under
 /// `Ferro::GlobalHotkey`, rebuilt from `value`, the field its variant
 /// carries (`nil` for a unit variant): global-hotkey's derived `Debug`
@@ -191,40 +233,35 @@ fn io_error((code, text): OsError) -> io::Error {
 /// raises `TypeError` for a field of the wrong type, `nil` included, and
 /// so does a path that names no error type with a `Debug`.
 pub fn error_debug(ruby: &Ruby, path: RString, value: Option<Value>) -> Result<String, Error> {
-    use global_hotkey::Error as E;
-    use HotKeyParseError as P;
     let value = value.unwrap_or_else(|| ruby.qnil().into_value_with(ruby));
-    let text = || String::try_convert(value);
-    let rebuilt = || {
-        hotkey(Parts::try_convert(value)?)
-            .map_err(|failure| Error::new(ruby.exception_type_error(), failure.message))
-    };
-    let debug = match path.to_string()?.as_str() {
-        "Error::OsError" => format!("{:?}", E::OsError(io_error(OsError::try_convert(value)?))),
-        "Error::HotKeyParseError" => {
-            let inner = parse_error(ParseParts::try_convert(value)?).ok_or_else(|| {
-                Error::new(
-                    ruby.exception_type_error(),
-                    "the field is no variant of Hotkey::HotKeyParseError",
-                )
-            })?;
-            format!("{:?}", E::HotKeyParseError(inner))
-        }
-        "Error::FailedToRegister" => format!("{:?}", E::FailedToRegister(text()?)),
-        "Error::FailedToUnRegister" => format!("{:?}", E::FailedToUnRegister(rebuilt()?)),
-        "Error::AlreadyRegistered" => format!("{:?}", E::AlreadyRegistered(rebuilt()?)),
-        "Error::FailedToWatchMediaKeyEvent" => format!("{:?}", E::FailedToWatchMediaKeyEvent),
-        "Hotkey::HotKeyParseError::UnsupportedKey" => format!("{:?}", P::UnsupportedKey(text()?)),
-        "Hotkey::HotKeyParseError::EmptyToken" => format!("{:?}", P::EmptyToken(text()?)),
-        "Hotkey::HotKeyParseError::InvalidFormat" => format!("{:?}", P::InvalidFormat(text()?)),
-        other => unit_debug(other).ok_or_else(|| {
-            Error::new(
+    let path = path.to_string()?;
+    if let Some(rebuilt) = rebuild(ruby, &path, value)? {
+        return Ok(format!("{rebuilt:?}"));
+    }
+    unit_debug(&path).ok_or_else(|| {
+        Error::new(
+            ruby.exception_type_error(),
+            format!("{path} is no error type with a Debug"),
+        )
+    })
+}
+
+/// The `Display` text of the error class at `path` under
+/// `Ferro::GlobalHotkey`, which global-hotkey's `thiserror` derive writes
+/// from `value`, the field its variant carries (`src/error.rs:13-24`,
+/// `src/hotkey.rs:40-45`): the message a variant built in Ruby takes, as
+/// Rust's value has it. Raises `TypeError` as `error_debug` does.
+pub fn error_display(ruby: &Ruby, path: RString, value: Value) -> Result<String, Error> {
+    let path = path.to_string()?;
+    rebuild(ruby, &path, value)?.map_or_else(
+        || {
+            Err(Error::new(
                 ruby.exception_type_error(),
-                format!("{other} is no error type with a Debug"),
-            )
-        })?,
-    };
-    Ok(debug)
+                format!("{path} is no variant of global-hotkey's errors"),
+            ))
+        },
+        |rebuilt| Ok(rebuilt.to_string()),
+    )
 }
 
 /// The `Debug` text of a fieldless error type at `path`: keyboard-types'

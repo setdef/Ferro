@@ -11,6 +11,7 @@ module Ferro
     type native_error = [:error, String, String, native_field?]
     type native_result[T] = [:ok, T] | native_error
     type native_event = [Integer, :Pressed | :Released]
+    type native_value = String | parts | [Integer?, String] | [String, String] | SystemCallError | IOError | Hotkey::HotKey | Hotkey::HotKeyParseError
 
     private def self.settle: [T] (native_result[T] result) -> T
     private def self.io_error: (Integer? code, String text) -> (SystemCallError | IOError)
@@ -51,7 +52,8 @@ module Ferro
       def self.state_debug: (Symbol name) -> String
       def self.event_debug: (Integer id, Symbol state) -> String
       def self.receiver_debug: () -> String
-      def self.error_debug: (String path, (String | parts | [Integer?, String?] | [String, String] | SystemCallError | IOError | Hotkey::HotKeyParseError)? field) -> String
+      def self.error_debug: (String path, native_value? field) -> String
+      def self.error_display: (String path, native_value field) -> String
 
       class Manager
       end

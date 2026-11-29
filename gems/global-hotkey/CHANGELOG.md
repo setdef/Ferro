@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** an error variant with a field is built from the field alone, as in Rust, and takes global-hotkey's message for it: `Error::FailedToRegister.new("F24").message` is `"Unable to register hotkey: F24"`, and `raise Error::FailedToRegister, "F24"` makes `"F24"` the field. `new(message, field)` is gone; the field is required, and one of the wrong type raises `TypeError` where the error is built.
 - **Breaking:** `Error::HotKeyParseError` holds a `Hotkey::HotKeyParseError` as its field, where it held a String, as global-hotkey 0.10.0's variant does; its message is the parse error's.
 - Binds global-hotkey 0.10.0, up from 0.9.0. On macOS, registering a hotkey the process already holds, or one another app holds exclusively, raises `Error::AlreadyRegistered` where it raised `Error::FailedToRegister`, and any other refusal's message ends with Carbon's status, as in `(OSStatus -50)`. On Linux, `Code::NumpadEnter` and `NumpadEqual` register, and `Code::Quote` grabs the apostrophe key.
 

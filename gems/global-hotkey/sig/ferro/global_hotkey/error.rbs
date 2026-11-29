@@ -10,25 +10,36 @@ module Ferro
         @raw_os_error: Integer?
 
         private attr_writer raw_os_error: Integer?
-        private def native_field: () -> [Integer?, String?]
+        private def check: (Object io_error) -> (SystemCallError | IOError)
+        private def native_field: () -> [Integer?, String]
       end
 
       class HotKeyParseError < Error
         include TupleVariant
 
-        private def native_field: () -> ([String, String] | TupleVariant::field | nil)
+        private def check: (Object parse_error) -> Hotkey::HotKeyParseError
+        private def native_field: () -> [String, String]
       end
 
       class FailedToRegister < Error
         include TupleVariant
       end
 
+      module HotKeyField : TupleVariant
+        @field: TupleVariant::field
+
+        private def check: (Object hotkey) -> Hotkey::HotKey
+        private def native_field: () -> parts
+      end
+
       class FailedToUnRegister < Error
         include TupleVariant
+        include HotKeyField
       end
 
       class AlreadyRegistered < Error
         include TupleVariant
+        include HotKeyField
       end
 
       class FailedToWatchMediaKeyEvent < Error
