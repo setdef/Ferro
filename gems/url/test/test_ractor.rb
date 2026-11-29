@@ -126,6 +126,43 @@ class TestRactor < Minitest::Test
     assert_equal "a snapshot of Ferro::Url::Native::Url cannot load into Ferro::Url::Native::Parse", error.message
   end
 
+  # Ruby 4.0 copies the native value inside a Url for another Ractor with
+  # clone, which runs initialize_copy on the object it allocates. So does
+  # every dup and clone on any Ruby, and the test drives it so, since only
+  # Ruby 4.0 sends the native values across Ractors this way.
+  def test_cloning_a_native_url_and_a_native_parse_copies_the_value_they_hold
+    native = Ferro::Url.const_get(:Native)
+    url = Ferro::Url::Url.parse("https://example.com/a?q=1")
+    copy = url.__send__(:native).clone
+    native.url_set_path(copy, "/b")
+
+    assert_equal "https://example.com/b?q=1", native.url_as_str(copy)
+    assert_equal "https://example.com/a?q=1", url.as_str
+
+    pairs = Ferro::Url::FormUrlencoded.parse("a=1&b=2")
+    pairs.next
+    moved = pairs.__send__(:native).dup
+
+    assert_equal ["b", "2"], native.parse_next(moved)
+    assert_nil native.parse_next(moved)
+    assert_equal ["b", "2"], pairs.next
+  end
+
+  # An original of the other native class is refused by the method's own
+  # argument type; one of a subclass, which has the same Rust type, by the
+  # class check, in the words of Ruby's own initialize_copy.
+  def test_initialize_copy_refuses_a_frozen_copy_and_an_original_of_another_class
+    native = Ferro::Url.const_get(:Native)
+    url = Ferro::Url::Url.parse("https://example.com/").__send__(:native)
+    parse = Ferro::Url::FormUrlencoded.parse("a=1").__send__(:native)
+
+    assert_raises(FrozenError) { url.dup.freeze.__send__(:initialize_copy, url) }
+    assert_raises(TypeError) { url.dup.__send__(:initialize_copy, parse) }
+    error = assert_raises(TypeError) { Class.new(native::Url).allocate.__send__(:initialize_copy, url) }
+    assert_equal "initialize_copy should take same class object", error.message
+    assert_equal "https://example.com/", native.url_as_str(url)
+  end
+
   # The hooks are Marshal's too, and Marshal refuses a Url in the words it
   # used before they existed: url has no format for it.
   def test_marshal_still_refuses_a_url_and_a_parse
