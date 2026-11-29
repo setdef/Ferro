@@ -291,6 +291,24 @@ class TestValues < Minitest::Test
     assert_equal "SinkError", Uts46::ProcessingError::SinkError.new.message
   end
 
+  def test_a_refused_sink_stops_the_call_before_idna_runs
+    called = false
+    decide = -> (*) { called = true }
+    sink = +""
+
+    assert_raises(FrozenError) do
+      Uts46::Uts46.new.process("Bücher.example", URL, Uts46::Hyphens::Allow, Uts46::ErrorPolicy::MarkErrors, decide,
+        sink, "frozen")
+    end
+    refute called
+    assert_empty sink
+  end
+
+  def test_verify_dns_length_counts_the_bytes_of_a_non_ascii_name
+    assert Uts46.verify_dns_length("é.example", false)
+    refute Uts46.verify_dns_length("#{'é' * 32}.example", false)
+  end
+
   def test_uts46_is_a_frozen_default
     assert_predicate Uts46::Uts46.new, :frozen?
     assert_instance_of Uts46::Uts46, Uts46::Uts46.default
