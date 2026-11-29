@@ -281,6 +281,18 @@ class TestManpage < Minitest::Test
     assert Ractor.shareable?(renderer)
   end
 
+  def test_an_unfrozen_renderer_reaches_another_ractor_as_its_own_copy
+    Warning[:experimental] = false
+    renderer = M.new(spec(%(name "ex"
+bin "ex"
+))).with_section(5)
+    page = Ractor.new(renderer) { |copy| copy.with_section(8).render }.value
+
+    assert_includes page, ".TH EX 8"
+    assert_includes renderer.render, ".TH EX 5"
+    assert_raises(NoMethodError) { M.allocate }
+  end
+
   def test_debug
     assert_includes M.new(spec(%(name "ex"\nbin "ex"\n))).with_section(7).debug, "section: 7"
   end

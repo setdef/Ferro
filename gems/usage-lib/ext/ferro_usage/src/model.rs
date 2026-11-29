@@ -90,15 +90,26 @@ impl ToRuby for char {
     }
 }
 
+/// A path as Ruby text: UTF-8, as every String this gem answers is (plan
+/// 025, decision 11), where the path is valid UTF-8, and otherwise its
+/// bytes, as magnus converts a path, since no UTF-8 String holds them.
+/// magnus alone tags a Windows path with the filesystem's encoding.
+fn path_text(ruby: &Ruby, path: &std::path::Path) -> Value {
+    path.to_str().map_or_else(
+        || path.to_path_buf().into_value_with(ruby),
+        |text| ruby.str_new(text).as_value(),
+    )
+}
+
 impl ToRuby for PathBuf {
     fn to_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
-        let path = self.clone().into_value_with(ruby);
+        let path = path_text(ruby, self);
         path.freeze();
         Ok(path)
     }
 
     fn to_owned_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
-        Ok(self.clone().into_value_with(ruby))
+        Ok(path_text(ruby, self))
     }
 }
 

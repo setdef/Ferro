@@ -137,6 +137,10 @@ class TestSpec < Minitest::Test
 
       assert_includes U::Spec.parse_file(path).to_s, "bin mycli.usage.kdl"
       assert_includes U::Spec.parse_file(Pathname(path)).to_s, "bin mycli.usage.kdl"
+      sources = U::Spec.parse_file(path).sources
+
+      assert_equal [Encoding::UTF_8], sources.map(&:encoding)
+      assert_equal "mycli.usage.kdl", File.basename(sources.first)
     end
   end
 

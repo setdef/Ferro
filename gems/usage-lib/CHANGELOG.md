@@ -40,6 +40,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** every model reader answers a frozen copy, Strings included, so changing what it answers raises `FrozenError`.
 - `Parser.new` holds a frozen copy of its spec, so a later change to the spec leaves the parse as it was.
 
+### Fixed
+
+- `Spec#sources` answers each path as UTF-8 text on Windows too, where it was tagged with the filesystem's encoding.
+
 ### Removed
 
 - **Breaking:** `Spec#multicall_set`, which usage hides from its API.

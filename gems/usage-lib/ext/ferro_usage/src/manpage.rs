@@ -7,7 +7,9 @@
 
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use magnus::{function, prelude::*, Error, RArray, RModule, Ruby, Value};
+use magnus::{
+    function, method, prelude::*, typed_data::Obj, Error, RArray, RModule, Ruby, TryConvert, Value,
+};
 use usage::docs::manpage::ManpageRenderer;
 
 use crate::failure::classify;
@@ -23,6 +25,15 @@ use crate::{on, settle};
     frozen_shareable
 )]
 pub struct RManpage(Mutex<ManpageRenderer>);
+
+/// What Ruby allocates for `dup`, `clone`, and another Ractor's copy, and
+/// `initialize_copy` then replaces: a renderer of an empty spec, a value
+/// usage can make, so no object ever holds none.
+impl Default for RManpage {
+    fn default() -> Self {
+        Self(Mutex::new(ManpageRenderer::new(usage::Spec::default())))
+    }
+}
 
 impl RManpage {
     /// The renderer as it is now. Nothing panics while holding the lock
@@ -42,9 +53,15 @@ fn new(ruby: &Ruby, spec: Value) -> Result<RManpage, Error> {
     })
 }
 
-/// `Clone`: a renderer of its own.
-fn copy(ruby: &Ruby, rb_self: &RManpage) -> Result<RManpage, Error> {
-    on(ruby, || RManpage(Mutex::new(rb_self.lock().clone())))
+/// `initialize_copy`: Ruby's `dup` and `clone`, and Ruby 4.0's copy for
+/// another Ractor, copy the renderer, as usage's `Clone` does (plan 026,
+/// decision 1).
+fn initialize_copy(ruby: &Ruby, rb_self: Obj<RManpage>, other: Value) -> Result<(), Error> {
+    rb_self.check_frozen()?;
+    let other = <&RManpage>::try_convert(other)?;
+    let copy = on(ruby, || other.lock().clone())?;
+    *rb_self.lock() = copy;
+    Ok(())
 }
 
 /// The derived `Debug` (`src/docs/manpage/renderer.rs:7`).
@@ -70,13 +87,13 @@ fn render(ruby: &Ruby, rb_self: &RManpage) -> Result<RArray, Error> {
 }
 
 pub fn init(ruby: &Ruby, usage: RModule, native: RModule) -> Result<(), Error> {
-    usage
+    let class = usage
         .define_module("Docs")?
         .define_module("Manpage")?
-        .define_class("ManpageRenderer", ruby.class_object())?
-        .undef_default_alloc_func();
+        .define_class("ManpageRenderer", ruby.class_object())?;
+    class.define_alloc_func::<RManpage>();
+    class.define_private_method("initialize_copy", method!(initialize_copy, 1))?;
     native.define_singleton_method("manpage_new", function!(new, 1))?;
-    native.define_singleton_method("manpage_copy", function!(copy, 1))?;
     native.define_singleton_method("manpage_debug", function!(debug, 1))?;
     native.define_singleton_method("manpage_with_section", function!(with_section, 2))?;
     native.define_singleton_method("manpage_render", function!(render, 1))?;

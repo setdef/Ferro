@@ -27,9 +27,8 @@ module Ferro
         end
 
         class MarkdownRenderer
+          include Model::Owned
           def self.new: (Spec spec) -> MarkdownRenderer
-          def dup: () -> MarkdownRenderer
-          def clone: (?freeze: bool?) -> MarkdownRenderer
           def debug: () -> String
           def with_header_level: (Integer header_level) -> self
           def with_multi: (bool index) -> self
@@ -56,7 +55,6 @@ module Ferro
 
     module Native
       def self.markdown_new: (Spec spec) -> Docs::Markdown::MarkdownRenderer
-      def self.markdown_copy: (Docs::Markdown::MarkdownRenderer renderer) -> Docs::Markdown::MarkdownRenderer
       def self.markdown_debug: (Docs::Markdown::MarkdownRenderer renderer) -> String
       def self.markdown_with_header_level: (Docs::Markdown::MarkdownRenderer renderer, Integer level) -> nil
       def self.markdown_with_multi: (Docs::Markdown::MarkdownRenderer renderer, bool index) -> nil

@@ -13,7 +13,10 @@
 
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use magnus::{function, prelude::*, Error, RArray, RModule, RString, Ruby, Value};
+use magnus::{
+    function, method, prelude::*, typed_data::Obj, Error, RArray, RModule, RString, Ruby,
+    TryConvert, Value,
+};
 use usage::docs::markdown::{MarkdownRenderer, MarkdownTemplate, MarkdownTheme};
 
 use crate::failure::classify;
@@ -30,6 +33,15 @@ use crate::{on, settle};
     frozen_shareable
 )]
 pub struct RMarkdown(Mutex<MarkdownRenderer>);
+
+/// What Ruby allocates for `dup`, `clone`, and another Ractor's copy, and
+/// `initialize_copy` then replaces: a renderer of an empty spec, a value
+/// usage can make, so no object ever holds none.
+impl Default for RMarkdown {
+    fn default() -> Self {
+        Self(Mutex::new(MarkdownRenderer::new(usage::Spec::default())))
+    }
+}
 
 impl RMarkdown {
     /// The renderer as it is now. No code panics while holding the lock
@@ -85,9 +97,15 @@ fn new(ruby: &Ruby, spec: Value) -> Result<RMarkdown, Error> {
     })
 }
 
-/// `Clone`: a renderer of its own.
-fn copy(ruby: &Ruby, rb_self: &RMarkdown) -> Result<RMarkdown, Error> {
-    on(ruby, || RMarkdown(Mutex::new(rb_self.lock().clone())))
+/// `initialize_copy`: Ruby's `dup` and `clone`, and Ruby 4.0's copy for
+/// another Ractor, copy the renderer, as usage's `Clone` does (plan 026,
+/// decision 1).
+fn initialize_copy(ruby: &Ruby, rb_self: Obj<RMarkdown>, other: Value) -> Result<(), Error> {
+    rb_self.check_frozen()?;
+    let other = <&RMarkdown>::try_convert(other)?;
+    let copy = on(ruby, || other.lock().clone())?;
+    *rb_self.lock() = copy;
+    Ok(())
 }
 
 /// The derived `Debug` (`src/docs/markdown/renderer.rs:114`).
@@ -238,13 +256,13 @@ fn theme_default(ruby: &Ruby) -> Result<String, Error> {
 }
 
 pub fn init(ruby: &Ruby, usage: RModule, native: RModule) -> Result<(), Error> {
-    usage
+    let class = usage
         .define_module("Docs")?
         .define_module("Markdown")?
-        .define_class("MarkdownRenderer", ruby.class_object())?
-        .undef_default_alloc_func();
+        .define_class("MarkdownRenderer", ruby.class_object())?;
+    class.define_alloc_func::<RMarkdown>();
+    class.define_private_method("initialize_copy", method!(initialize_copy, 1))?;
     native.define_singleton_method("markdown_new", function!(new, 1))?;
-    native.define_singleton_method("markdown_copy", function!(copy, 1))?;
     native.define_singleton_method("markdown_debug", function!(debug, 1))?;
     native.define_singleton_method(
         "markdown_with_header_level",

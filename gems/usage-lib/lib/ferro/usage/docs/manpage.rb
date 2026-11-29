@@ -38,25 +38,15 @@ module Ferro
         #
         # Mirrors usage's +ManpageRenderer+ (<tt>src/docs/manpage/renderer.rs:6-36</tt>).
         class ManpageRenderer
+          include Model::Owned
+          private_class_method :allocate
+
           # A renderer of +spec+'s page, in manual section 1. Mirrors
           # <tt>ManpageRenderer::new</tt> (<tt>src/docs/manpage/renderer.rs:14-20</tt>).
           #
           # [spec] Spec.
           def self.new(spec)
             Native.manpage_new(spec)
-          end
-
-          # A renderer of its own with the same spec and section, as
-          # usage's +Clone+.
-          def dup
-            Native.manpage_copy(self)
-          end
-
-          # As #dup, and frozen if this renderer is, or as +freeze+ says.
-          def clone(freeze: nil)
-            copy = dup
-            copy.freeze if freeze || (freeze.nil? && frozen?)
-            copy
           end
 
           # usage's derived +Debug+ text, formatted by Rust. +inspect+

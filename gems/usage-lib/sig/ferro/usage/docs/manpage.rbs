@@ -6,9 +6,8 @@ module Ferro
     module Docs
       module Manpage
         class ManpageRenderer
+          include Model::Owned
           def self.new: (Spec spec) -> ManpageRenderer
-          def dup: () -> ManpageRenderer
-          def clone: (?freeze: bool?) -> ManpageRenderer
           def debug: () -> String
           def with_section: (Integer section) -> self
           def render: () -> String
@@ -18,7 +17,6 @@ module Ferro
 
     module Native
       def self.manpage_new: (Spec spec) -> Docs::Manpage::ManpageRenderer
-      def self.manpage_copy: (Docs::Manpage::ManpageRenderer renderer) -> Docs::Manpage::ManpageRenderer
       def self.manpage_debug: (Docs::Manpage::ManpageRenderer renderer) -> String
       def self.manpage_with_section: (Docs::Manpage::ManpageRenderer renderer, Integer section) -> nil
       def self.manpage_render: (Docs::Manpage::ManpageRenderer renderer) -> answer[String]

@@ -197,4 +197,52 @@ class TestFuzz < Minitest::Test
       without_panic(text) { U::SpecArg.from(text) }
     end
   end
+
+  # Random words for the builders and writers, among them what usage
+  # treats specially: dashes, brackets, an empty word, a NUL.
+  private def random_word(random)
+    [*WORDS, "", "-", "--", "<x>", "[y]", "a b", "\u0000", "é"].sample(random:)
+  end
+
+  def test_specs_built_and_changed_at_random_reach_no_panic
+    random = Random.new(31)
+    150.times do
+      flag = U::SpecFlagBuilder.new.long(random_word(random)).short(%w[a b x].sample(random:))
+        .var(random.rand(2).zero?).var_min(random.rand(3)).var_max(random.rand(3))
+        .default_value(random_word(random)).require(random_word(random)).negate(random_word(random))
+      flag = flag.arg(U::SpecArg.from(random_word(random))) if random.rand(2).zero?
+      arg = U::SpecArgBuilder.new.name(random_word(random)).var(random.rand(2).zero?).var_min(random.rand(3))
+        .choices([random_word(random), random_word(random)]).double_dash(U::SpecDoubleDashChoices.variants_in_order.sample(random:))
+      cmd = U::SpecCommandBuilder.new.name(random_word(random)).alias(random_word(random))
+      cmd = cmd.subcommand(U::SpecCommandBuilder.new.name(random_word(random)).build) if random.rand(2).zero?
+      built = without_panic(:build) { cmd.flag(flag.build).arg(arg.build).build }
+      next unless built
+
+      spec = U::Spec.from(built)
+      other = without_panic(:other) { U::Spec.from_str(random_spec(random)) }
+      without_panic(:merge) { spec.merge(other) } if other
+      changed = spec.cmd.dup
+      changed.restart_token = random_word(random)
+      changed.subcommand_required = random.rand(2).zero?
+      spec.cmd = changed
+      spec.restamp
+      without_panic(spec.to_s) { U::Spec.from_str(spec.to_s) }
+      without_panic(spec.to_s) { U::Docs::Cli.render_help(spec, spec.cmd, true) }
+      line = random_line(random)
+      without_panic([spec.to_s, line]) { U::Parser.new(spec).with_env({}).without_running_commands.explain(line) }
+      without_panic(spec.to_s) { spec.resolve_mount_outputs({}) }
+    end
+  end
+
+  def test_random_config_types_reach_no_panic
+    random = Random.new(37)
+    alphabet = ["list", "set", "map", "option", "<", ">", ",", "|", " ", "int", "string", "x"]
+    500.times do
+      text = Array.new(random.rand(1..8)) { alphabet.sample(random:) }.join
+      type = without_panic(text) { U::Spec::ConfigType::SpecConfigType.from_str(text) }
+      next unless type
+
+      without_panic(text) { [type.to_s, type.simplified, type.is_optional, type.debug] }
+    end
+  end
 end

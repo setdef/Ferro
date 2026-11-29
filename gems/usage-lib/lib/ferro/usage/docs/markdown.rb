@@ -101,6 +101,9 @@ module Ferro
         #     .with_theme(Ferro::Usage::Docs::Markdown::MarkdownTheme::Detailed)
         #     .render_spec
         class MarkdownRenderer
+          include Model::Owned
+          private_class_method :allocate
+
           # A renderer of +spec+, at header level 1, single-file, with no
           # URL prefix, links ending in <tt>.md</tt>, HTML encoding on,
           # indented blocks left indented, the Compact theme, and the
@@ -110,19 +113,6 @@ module Ferro
           # [spec] Spec.
           def self.new(spec)
             Native.markdown_new(spec)
-          end
-
-          # A renderer of its own with the same spec and options, as
-          # usage's +Clone+.
-          def dup
-            Native.markdown_copy(self)
-          end
-
-          # As #dup, and frozen if this renderer is, or as +freeze+ says.
-          def clone(freeze: nil)
-            copy = dup
-            copy.freeze if freeze || (freeze.nil? && frozen?)
-            copy
           end
 
           # usage's derived +Debug+ text, formatted by Rust. +inspect+
