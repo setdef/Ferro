@@ -6,11 +6,35 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 # The Repository and Its Gems
 
-Ferro binds Rust crates to Ruby, one gem per crate
-([ADR 001](../adr/001.md)). This document says which crates it binds and
-in which gem, and how the repository builds, versions, releases, and
-licenses those gems. These rules came with ADR 001 on 2026-10-24, from
-Tokra's ADR 011. AGENTS.md has the commands that carry them out.
+Ferro binds Rust crates to Ruby, one gem per crate. Every crate Ferro
+binds is its own gem, bound one to one by the rules in
+[`translation.md`](translation.md) and judged by the 1.0.0 test in
+"Versions and releases", with no shared gem and no module per crate. This
+document says which crates it binds and in which gem, and how the
+repository builds, versions, releases, and licenses those gems.
+AGENTS.md has the commands that carry them out.
+
+## Why the bindings live in Ferro
+
+A binding answers to its crate: its types, errors, and edge cases. A
+plugin or a runtime built on the binding answers to something else. In
+Tokra, a Ruby port of Tauri, a plugin answers to Tauri's commands, wire
+formats, and messages. When one gem holds both, neither has a clean answer
+key. Tokra's clipboard audit ([its plan
+016](https://github.com/setdef/Tokra/blob/trunk/doc/contributors/plan/016.md))
+found bugs in exactly that seam: a zero-size image reached arboard's macOS
+backend unchecked and panicked the VM.
+
+So each layer has one answer key. A Ferro gem answers to its crate, and a
+reviewer checks it against the crate's source at the locked version and
+nothing else. A project that builds on a gem, such as a Tokra plugin,
+answers to its source and carries no Rust of its own. Because a
+binding stands alone, a Rubyist can use it without Tokra, such as arboard
+in a command-line tool.
+
+A gem holds none of the behavior of a project built on it. What such a
+project needs beyond a crate's own API, such as Tokra's run loop or
+Tauri's platform callbacks, is that project's to build.
 
 ## Which crates, in which gem
 
@@ -60,64 +84,23 @@ app might load link it. Those crates are tao, tray-icon, wry, muda,
 global-hotkey, notify-rust, and crossterm. global-hotkey and notify-rust
 have theirs in Ferro, because nothing else links them.
 
-Two pairs only work together: tray-icon takes muda's menu objects, and
-ratatui takes crossterm's backend and shares its terminal state. So
-tray-icon and muda would share one gem, as would ratatui and crossterm.
-RatatuiRuby links both today, so a Ferro gem for them waits until
+Two pairs of crates work together: tray-icon takes muda's menu objects,
+and ratatui takes crossterm's backend and shares its terminal state.
+Each crate is still its own gem. How a gem takes a value of the other
+crate across the gem boundary, given the first limit above, is a design
+decision for the plan of the gem that needs it. RatatuiRuby links both
+crossterm and ratatui today, so a Ferro gem for them waits until
 RatatuiRuby can build on it instead. muda's keyboard accelerators on
 Windows also need the loop that owns the window to call
 `TranslateAcceleratorW`.
 
-## The windowing stack
-
-tao, wry, muda, tray-icon, and window-vibrancy share one gem with one
-native library ([ADR 001](../adr/001.md)). wry builds its webview into
-tao's window as a Rust value, muda and window-vibrancy follow the window's
-pointers, tray-icon takes muda's menus as Rust values, and tao and
-tray-icon crash as a second copy, so no split between gems is sound.
-
-Inside the gem each crate has a module of its own, required by its own
-path: `Ferro::Tao`, `Ferro::Wry`, `Ferro::Muda`, `Ferro::TrayIcon`, and
-`Ferro::WindowVibrancy`. Each module answers to its crate alone, by every
-rule a gem of its own would follow, and its files carry that crate's
-license (tao is `Apache-2.0`; the others are `Apache-2.0 OR MIT`). The
-gem's plan names the gem. The name must not be one a crate has, since
-`ferro-<crate>` names that crate's gem.
-
-The gem is not built yet. Until it is, Tokra's own extension is the one
-native home of these crates. The two can never load in one process, so
-Tokra moves from its extension to the gem whole, not a class at a time.
-
-What the gem holds, and what it does not:
-
-- **The crates' APIs,** at each crate's latest release ("Versions and
-  releases"). What Tauri calls comes first; an item nothing
-  calls yet may be deferred in the plan, with that reason.
-- **The machinery any Ruby binding of these crates needs:** using and
-  dropping each platform object on its own thread, waking the loop for
-  Ruby's signals, keeping a Ruby exception out of the crates' frames, and
-  handing the GVL to other Ruby threads while the loop waits
-  ([translation.md](translation.md), "The error rule").
-- **Calls from any Ractor,** where the crate's type allows them: tao's
-  `EventLoopProxy` and wry's `RequestAsyncResponder` at the least, each
-  with a test that starts a Ractor ([translation.md](translation.md),
-  "Ractors").
-- **None of Tauri's own behavior.** Tauri's runtime logic is Ruby in
-  Tokra. Where Tauri's runtime is itself the function the platform calls
-  (a window procedure, a GTK signal handler, a WebView2 event handler),
-  that code is no crate's API, and no Ferro gem holds it as Tauri wrote
-  it.
-
-One question is open. Tokra's Ruby needs a way to be such a platform
-callback. The gem needs a Ruby block called inside a platform callback in
-any case, for wry's handlers that answer at once, such as
-`with_navigation_handler` (wry 0.54.1, `src/lib.rs:1258`). Whether the
-platform crates' own calls on the objects tao and wry hand out (`windows`,
-`gtk`, `webview2-com`, `objc2-app-kit`) are then bound here one to one, by
-need, with a block as the callback, or Tokra reaches the platform from
-Ruby another way, waits for a spike of three things: a block called while
-the platform holds no GVL, a block called inside tao's drain of its
-events, and the cost of a block for each message.
+tao, wry, muda, tray-icon, and window-vibrancy are each their own gem. In
+Rust each is used on its own, apart from tray-icon's use of muda's menus
+(above). wry, muda, and window-vibrancy take a window through
+raw-window-handle or a native handle (wry 0.54.1
+`WebViewBuilder::build<W: HasWindowHandle>`, `src/lib.rs:1438`; muda
+0.17.1 `init_for_hwnd`, `src/menu.rs:226`; window-vibrancy 0.6.0
+`apply_blur`, `src/lib.rs:50`), and tao depends on none of them.
 
 ## Layout
 
