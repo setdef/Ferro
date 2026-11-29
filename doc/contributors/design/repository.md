@@ -254,7 +254,9 @@ package:deliver:<gem>` installs the gem into an empty `GEM_HOME` with no
 runs the gem's smoke script against the installed gem.
 
 Ruby owns each gem's public API, with RDoc and RBS; the native layer
-defines the wrapped types and private methods that reach the crate, since
+defines the wrapped types and the methods that reach the crate, private
+except where a gem documents a native method in Ruby with an RDoc
+directive, as ferro-usage-lib does for its spec model's readers, since
 Steep and RDoc read Ruby, not Rust ([ADR 004](../adr/004.md)).
 
 ## Versions and releases
