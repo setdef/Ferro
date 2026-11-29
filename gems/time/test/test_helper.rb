@@ -87,6 +87,29 @@ module TimeSuite
     T::FormatDescription.parse_owned(3, text)
   end
 
+  # Runs the block with Ruby's deprecation warnings off, for a test that
+  # uses a deprecated item on purpose, since the tests run under -w.
+  private def quietly
+    deprecated = Warning[:deprecated]
+    Warning[:deprecated] = false
+    yield
+  ensure
+    Warning[:deprecated] = deprecated
+  end
+
+  # Asserts that the block warns, as a deprecated item does when Ruby's
+  # deprecation warnings are on, with a message matching +pattern+, and
+  # returns the block's value.
+  private def assert_deprecated(pattern)
+    deprecated = Warning[:deprecated]
+    Warning[:deprecated] = true
+    value = nil
+    assert_output(nil, pattern) { value = yield }
+    value
+  ensure
+    Warning[:deprecated] = deprecated
+  end
+
   # How long a child may run before it is killed, in seconds: well under
   # the watchdog's limit.
   CHILD_LIMIT = 40

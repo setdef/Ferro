@@ -89,6 +89,29 @@ module Ferro
         Native.format_description_items(version, input).map { |item| Arguments.decode_borrowed(item) }
       end
 
+      # Parses a sequence of items from the format description +input+,
+      # as parse_borrowed with version 1 does.
+      #
+      # Deprecated since time 0.3.48: "use +parse_borrowed+ with the
+      # appropriate version for clarity". Calling it warns when Ruby's
+      # deprecation warnings are on (<tt>ruby -W:deprecated</tt>), naming
+      # the caller's line. time recommends version 3, not version 1.
+      #
+      # Mirrors time's deprecated <tt>format_description::parse</tt>
+      # (<tt>src/format_description/parse/mod.rs:110-125</tt>).
+      #
+      # [input] String, the description.
+      #
+      # === Example
+      #
+      #   items = Ferro::Time::FormatDescription.parse("[hour]:[minute]")
+      #   items == Ferro::Time::FormatDescription.parse_borrowed(1, "[hour]:[minute]") # => true
+      def self.parse(input)
+        warn("Ferro::Time::FormatDescription.parse is deprecated: use `parse_borrowed` with the appropriate version for clarity",
+          uplevel: 1, category: :deprecated)
+        Native.format_description_items(1, input).map { |item| Arguments.decode_borrowed(item) }
+      end
+
       # Parses a format description of +version+ from +input+, as
       # parse_borrowed does, into a description that owns its contents.
       # Versions 1 and 2 return one OwnedFormatItem: the description's one

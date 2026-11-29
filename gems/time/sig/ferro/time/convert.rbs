@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+module Ferro
+  module Time
+    module Convert
+      Nanosecond: Ferro::Time::Unit::Value
+      Microsecond: Ferro::Time::Unit::Value
+      Millisecond: Ferro::Time::Unit::Value
+      Second: Ferro::Time::Unit::Value
+      Minute: Ferro::Time::Unit::Value
+      Hour: Ferro::Time::Unit::Value
+      Day: Ferro::Time::Unit::Value
+      Week: Ferro::Time::Unit::Value
+      Unit: singleton(Ferro::Time::Unit::Unit)
+    end
+  end
+end

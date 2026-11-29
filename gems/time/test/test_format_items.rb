@@ -171,13 +171,11 @@ class TestFormatItems < Minitest::Test
     assert(borrowed.all? { |item| Ractor.shareable?(item) })
   end
 
-  # time's deprecated items are no part of the gem's API
-  # (doc/contributors/design/translation.md), so none is bound (plan
-  # 007, Follow-up: the four rulings).
-  def test_times_deprecated_items_are_unbound
-    refute_respond_to FD, :parse
-    refute_respond_to T::Util, :days_in_year_month
-    refute T.const_defined?(:Convert, false), "Convert"
+  # time hides its +FormatItem+ alias, which is therefore outside its
+  # public API and unbound (doc/contributors/design/translation.md; plan
+  # 027, item 22). The deprecated items plan 027's step 3 binds are not
+  # bound yet.
+  def test_the_hidden_alias_and_the_deprecated_items_are_unbound
     refute FD.const_defined?(:FormatItem, false), "FormatItem"
     refute B.const_defined?(:Literal, false), "BorrowedFormatItem::Literal"
     refute O.const_defined?(:Literal, false), "OwnedFormatItem::Literal"

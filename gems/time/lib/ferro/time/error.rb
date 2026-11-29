@@ -772,8 +772,8 @@ module Ferro
       # class for either.
       #
       # Mirrors time's <tt>error::Parse</tt> (<tt>src/error/parse.rs</tt>).
-      # Its deprecated +UnexpectedTrailingCharacters+ variant holds
-      # +Infallible+ and can never exist, so it has no class.
+      # Its deprecated variant, Parse::UnexpectedTrailingCharacters, holds
+      # +Infallible+, so its class has no instances.
       #
       # === Example
       #
@@ -1296,6 +1296,52 @@ module Ferro
         InvalidFormatDescription,
       ].freeze
       private_constant :COMPARED
+
+      # Deprecated since time 0.3.28: "no longer output. moved to the
+      # +ParseFromDescription+ variant". time returns
+      # Error::ParseFromDescription::UnexpectedTrailingCharacters, or
+      # Error::Parse::ParseFromDescription::UnexpectedTrailingCharacters
+      # from a parse, in its place.
+      #
+      # time keeps the variant for code that matches on it, and its one
+      # field is +Infallible+, so no value of it exists. The class has no
+      # instances, as Ruby's Integer has no +new+: +new+, +exception+,
+      # and +allocate+ raise +NoMethodError+, and so +raise+ with it fails,
+      # but +rescue+ and <tt>case ... in</tt> name it as Rust matches it
+      # (plan 027, decision 2). Naming it warns when Ruby's deprecation
+      # warnings are on (<tt>ruby -W:deprecated</tt>).
+      #
+      # Mirrors time's deprecated <tt>Error::UnexpectedTrailingCharacters</tt>
+      # (<tt>src/error/mod.rs:61-71</tt>).
+      class UnexpectedTrailingCharacters < Error
+        class << self
+          undef_method :new, :exception, :allocate
+        end
+      end
+
+      deprecate_constant :UnexpectedTrailingCharacters
+
+      class Parse
+        # Deprecated since time 0.3.28: "no longer output. moved to the
+        # +ParseFromDescription+ variant". time raises
+        # Error::Parse::ParseFromDescription::UnexpectedTrailingCharacters
+        # in its place.
+        #
+        # Its one field is +Infallible+, so, like
+        # Error::UnexpectedTrailingCharacters, the class has no instances
+        # (plan 027, decision 2), and naming it warns when Ruby's
+        # deprecation warnings are on.
+        #
+        # Mirrors time's deprecated <tt>Parse::UnexpectedTrailingCharacters</tt>
+        # (<tt>src/error/parse.rs:16-26</tt>).
+        class UnexpectedTrailingCharacters < Parse
+          class << self
+            undef_method :new, :exception, :allocate
+          end
+        end
+
+        deprecate_constant :UnexpectedTrailingCharacters
+      end
     end
 
     #--

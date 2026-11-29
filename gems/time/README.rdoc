@@ -467,12 +467,15 @@ Ruby cannot do everything Rust does, so some things read differently:
   <tt>duration / SignedDuration.try_from(seconds)</tt>. Rust's
   <tt>*Assign</tt> operators are Ruby's <tt>+=</tt> and <tt>-=</tt>, so
   <tt>x += duration</tt> leaves a SignedDuration in +x+.
-* time's deprecated and hidden items are not bound. Each deprecated one
-  has the replacement its deprecation note gives: FormatDescription.parse_borrowed(1, ...)
-  for +parse+, Util.days_in_month for +days_in_year_month+, Unit for
-  +convert+, BorrowedFormatItem for +FormatItem+, a +StringLiteral+ for a
-  +Literal+, and the components time's parsers return, such as
-  Component::Hour24 for <tt>[hour]</tt>, for the deprecated ones.
+* time's hidden items are not bound: time tells its users not to rely
+  on them. Its deprecated +Convert+, FormatDescription.parse,
+  Util.days_in_year_month, and two error variants with no values are
+  bound, and warn when Ruby's deprecation warnings are on
+  (<tt>ruby -W:deprecated</tt>): naming a deprecated constant warns, as
+  calling a deprecated method does. The deprecated +Literal+ items, and
+  the components and modifiers time deprecated in 0.3.48, are not bound;
+  use a +StringLiteral+, and the components time's parsers return, such
+  as Component::Hour24 for <tt>[hour]</tt>.
 * time's +serde+, +rand+, +quickcheck+, and +wasm-bindgen+ features are
   not built: they serve only Rust code.
 

@@ -38,12 +38,11 @@ class TestPortUtil < Minitest::Test
     nil
   end
 
-  # The cases of <tt>util.rs:30</tt>, +days_in_year_month+, through
-  # +days_in_month+, which that deprecated function calls
-  # (<tt>src/util.rs:52-54</tt>). The function itself is not bound
-  # (doc/contributors/design/translation.md), and time has no test of
-  # its own for +days_in_month+.
-  def test_days_in_month
+  # The cases of <tt>util.rs:30</tt>, +days_in_year_month+, run through
+  # the deprecated function and through +days_in_month+, which it calls
+  # (<tt>src/util.rs:52-54</tt>), since time has no test of its own for
+  # +days_in_month+.
+  def test_days_in_year_month
     [
       [2019, Month::January, 31],
       [2019, Month::February, 28],
@@ -70,6 +69,7 @@ class TestPortUtil < Minitest::Test
       [2020, Month::November, 30],
       [2020, Month::December, 31],
     ].each do |year, month, expected|
+      assert_case expected, quietly { T::Util.days_in_year_month(year, month) }
       assert_case expected, T::Util.days_in_month(month, year)
     end
   end

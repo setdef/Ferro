@@ -170,12 +170,19 @@ class TestExamples < Minitest::Test
     self.class.runner.call(context)
   end
 
+  # An example of a deprecated item names it on purpose, so the examples
+  # run with Ruby's deprecation warnings off; test_deprecated.rb checks
+  # that each such item warns.
   sections.each do |section|
     define_method("test_#{section.file.tr('/.', '__')}_#{section.line}") do
+      deprecated = Warning[:deprecated]
+      Warning[:deprecated] = false
       context = Context.new(self, section)
       usings, section = refinements(section)
       source = program(section, context)
       run_section(context, usings, source, section.file, section.lines.first&.last || section.line)
+    ensure
+      Warning[:deprecated] = deprecated
     end
   end
 

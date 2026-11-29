@@ -110,6 +110,9 @@ module Ferro
       class Parse < Error
         def self.from: (Error::TryFromParsed | Error::ParseFromDescription error) -> Parse
 
+        class UnexpectedTrailingCharacters < Parse
+        end
+
         class TryFromParsed < Parse
           def source: () -> Error::TryFromParsed
           def deconstruct: () -> [Error::TryFromParsed]
@@ -224,6 +227,9 @@ module Ferro
       end
 
       COMPARED: Array[singleton(Error)]
+
+      class UnexpectedTrailingCharacters < Error
+      end
     end
   end
 end

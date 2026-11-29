@@ -148,10 +148,4 @@ class TestUnit < Minitest::Test
     assert_raises(NoMethodError) { U::Unit.allocate }
     assert_raises(NoMethodError) { U::Second.class.allocate }
   end
-
-  # time's deprecated +convert+ module is not bound
-  # (doc/contributors/design/translation.md); Unit is its name.
-  def test_the_deprecated_convert_is_unbound
-    refute Ferro::Time.const_defined?(:Convert, false)
-  end
 end
