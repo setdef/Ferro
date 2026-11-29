@@ -99,6 +99,30 @@ module Ferro
     class NotificationHandle
       private_class_method :new
 
+      # Gives +handle+ the scope Builder#show gives it: yields it and uses
+      # it up when the block ends, by an exception too, and returns the
+      # block's value; without a block, returns it, used up at once where
+      # notify-rust's handle sends when it drops (macOS), since Ruby has
+      # no point where it drops. +by+ names the call, as #release takes
+      # it.
+      def self.scope(handle, by) # :nodoc:
+        unless block_given?
+          # Only notify-rust's macOS handle sends when it drops
+          # (src/macos/nsusernotifications.rs:142-162); the Linux and
+          # Windows shows have sent already and return a live handle
+          # (src/xdg/mod.rs:414-416, src/windows.rs:14-48).
+          handle.__send__(:release, by) if NotifyRust.const_get(:PLATFORM) == :macos
+          return handle
+        end
+
+        begin
+          yield handle
+        ensure
+          handle.__send__(:release, by)
+        end
+      end
+      private_class_method :scope
+
       # notify-rust's +Debug+ text for the handle, formatted by Rust: on
       # Linux the server's id, the D-Bus connection, and the notification;
       # on macOS and Windows the notification it holds. +inspect+ stays
@@ -193,14 +217,16 @@ module Ferro
         nil
       end
 
-      # Ends the handle's scope, at the end of Builder#show: uses it up, as
-      # Rust drops it, unless a wait already did. On macOS notify-rust's
-      # drop sends the notification
-      # (<tt>src/macos/nsusernotifications.rs:142-162</tt>), and waits up to
-      # about two seconds for the notification center to confirm delivery,
-      # with Ruby's global VM lock released.
-      private def release
-        native_release
+      # Ends the handle's scope, at the end of the block of +by+, the call
+      # that gave the scope (<tt>:show</tt> for Builder#show,
+      # <tt>:show_debug</tt>, or <tt>:new</tt> for NotificationHandle.new):
+      # uses it up, as Rust drops it, unless a wait already did; a later
+      # call's +IOError+ names +by+. On macOS notify-rust's drop sends the
+      # notification (<tt>src/macos/nsusernotifications.rs:142-162</tt>),
+      # and waits up to about two seconds for the notification center to
+      # confirm delivery, with Ruby's global VM lock released.
+      private def release(by)
+        native_release(by)
         self
       end
     end

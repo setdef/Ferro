@@ -265,20 +265,31 @@ module Ferro
         __send__(:native_set_field, :timeout, timeout_tag(timeout))
       end
 
-      # The +actions+ field: the actions as a flat Array of identifier,
-      # label, identifier, label. Add one with #action.
+      # Without +actions+, the field: the actions as a flat Array of
+      # identifier, label, identifier, label. Add one with #action.
       #
-      # notify-rust's setter of the same name, which replaces them all, is
-      # deprecated ("please use .action() only",
-      # <tt>src/notification.rs:471</tt>), so it is not bound; assign the
-      # field with #actions= instead. Mirrors the field
-      # (<tt>src/notification.rs:80</tt>).
+      # With +actions+, deprecated: "please use .action() only", as
+      # notify-rust says. It replaces every action with +actions+, that
+      # flat Array of Strings, and returns the notification, as
+      # notify-rust's setter does. Rust warns about a deprecated call when
+      # it compiles; this warns when it runs, under the +deprecated+
+      # category, which Ruby prints only while <tt>Warning[:deprecated]</tt>
+      # is on (<tt>-W:deprecated</tt>, or <tt>-w</tt>). Mirrors the field
+      # (<tt>src/notification.rs:80</tt>) and <tt>Notification::actions</tt>
+      # (<tt>src/notification.rs:461-475</tt>).
       #
-      # === Example
+      # [actions] Array of Strings.
+      #
+      # === Examples
       #
       #   Ferro::NotifyRust::Notification.new.action("ok", "OK").actions # => ["ok", "OK"]
-      def actions
-        __send__(:native_field, :actions)
+      #   Ferro::NotifyRust::Notification.new.actions(["ok", "OK"]) # deprecated
+      def actions(actions = NONE)
+        return __send__(:native_field, :actions) if NONE.equal?(actions)
+
+        warn "please use .action() only", category: :deprecated, uplevel: 1
+        __send__(:native_actions, actions)
+        self
       end
 
       # Assigns the +actions+ field, a flat Array of identifier, label,
@@ -368,22 +379,8 @@ module Ferro
       #   Ferro::NotifyRust::Notification.new.summary("click me").action("default", "default").show do |handle|
       #     handle.wait_for_action { |action| puts action }
       #   end
-      def show
-        handle = __send__(:native_show)
-        unless block_given?
-          # Only notify-rust's macOS handle sends when it drops
-          # (src/macos/nsusernotifications.rs:142-162); the Linux and
-          # Windows shows have sent already and return a live handle
-          # (src/xdg/mod.rs:414-416, src/windows.rs:14-48).
-          handle.__send__(:release) if NotifyRust.const_get(:PLATFORM) == :macos
-          return handle
-        end
-
-        begin
-          yield handle
-        ensure
-          handle.__send__(:release)
-        end
+      def show(&)
+        NotificationHandle.__send__(:scope, __send__(:native_show), :show, &)
       end
 
       # The tag the native layer takes for +timeout+, a Timeout.

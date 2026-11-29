@@ -12,6 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `actions(actions)`, notify-rust's deprecated setter that replaces every action with a flat Array of identifiers and labels; it warns in Ruby's `deprecated` category, which Ruby prints only while `Warning[:deprecated]` is on. `actions` without an argument still reads the field.
+- On Linux, `show_debug`, notify-rust's deprecated `show` that first prints the notification to standard output; it warns as `actions(actions)` does.
+- On macOS, `NotificationHandle.new(notification)`, which holds a copy of the notification as `show` makes one, with the same block.
+
 ## [0.2.0] - 2026-11-29
 
 ### Added

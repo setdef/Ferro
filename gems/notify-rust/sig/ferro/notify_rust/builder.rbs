@@ -28,6 +28,7 @@ module Ferro
                  | (Timeout | Numeric timeout) -> self
       def timeout=: (Timeout timeout) -> void
       def actions: () -> Array[String]
+                 | (Array[String] actions) -> self
       def actions=: (Array[String] actions) -> void
       def action: (String identifier, String label) -> self
       def id: (Integer id) -> self

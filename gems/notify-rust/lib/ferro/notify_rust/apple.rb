@@ -376,6 +376,39 @@ module Ferro
     #   src/notification.rs:521-537 and src/macos/nsusernotifications.rs:275-291
     #++
 
+    class NotificationHandle
+      # A handle holding a copy of +notification+, as Builder#show makes
+      # one: nothing is sent until a wait sends it, or the handle's scope
+      # ends. With a block, yields the handle and returns the block's
+      # value, and the end of the block sends the notification unless a
+      # wait inside it did. Without one, sends at once and returns the
+      # handle used up, since Ruby has no point where it drops. Rust moves
+      # the notification into the handle; Ruby keeps yours, so the handle
+      # holds a copy. notify-rust means to make this private in 5.0
+      # ("TODO: make private in 5.0"); Builder#show is the usual way.
+      # Defined only on macOS. Mirrors <tt>NotificationHandle::new</tt>
+      # (<tt>src/macos/nsusernotifications.rs:14-20</tt>).
+      #
+      # [notification] Notification.
+      #
+      # === Example
+      #
+      #   notification = Ferro::NotifyRust::Notification.new.summary("Hi").action("ok", "OK")
+      #   Ferro::NotifyRust::NotificationHandle.new(notification) do |handle|
+      #     handle.wait_for_action { |action| puts action }
+      #   end
+      def self.new(notification)
+        unless notification.is_a?(Notification)
+          raise TypeError, "no implicit conversion of #{notification.nil? ? 'nil' : notification.class} into Ferro::NotifyRust::Notification"
+        end
+
+        handle = Native.notification_handle_new(notification)
+        return scope(handle, :new) unless block_given?
+
+        scope(handle, :new) { |held| yield held }
+      end
+    end
+
     class Notification
       # Schedules a copy of the notification for +time+, a Ruby ::Time, read to
       # the second, and returns a NotificationHandle holding no

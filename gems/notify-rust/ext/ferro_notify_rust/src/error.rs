@@ -82,6 +82,24 @@ pub fn consumed(ruby: &Ruby, by: &str) -> Error {
     )
 }
 
+/// The call whose scope `#native_release` ends, as the `IOError` of a
+/// later call names it: `Builder#show`, `Builder#show_debug`, or
+/// `NotificationHandle.new`, which Ruby gives as `:show`, `:show_debug`,
+/// or `:new`.
+pub fn scope_of(ruby: &Ruby, by: Symbol) -> Result<&'static str, Error> {
+    Ok(match by.name()?.as_ref() {
+        "show" => "Builder#show",
+        "show_debug" => "Builder#show_debug",
+        "new" => "NotificationHandle.new",
+        other => {
+            return Err(Error::new(
+                ruby.exception_arg_error(),
+                format!("no handle scope ends at {other}"),
+            ))
+        }
+    })
+}
+
 /// The base `Error` for a panic inside notify-rust.
 pub fn panicked(ruby: &Ruby, panic: &Panic) -> Error {
     base(ruby, panic_text(panic))

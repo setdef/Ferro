@@ -157,4 +157,38 @@ class TestMacOSNotifications < Minitest::Test
     assert_match(/\AClosed\((Expired|Dismissed)\)\z/, outcome.first)
     assert_match(/\A(Expired|Dismissed)\z/, outcome.last)
   end
+
+  # NotificationHandle.new holds a copy of the notification, as show
+  # makes one (src/macos/nsusernotifications.rs:14-20, :268-273): its block
+  # is the handle's scope, and a wait inside it sends; without a block it
+  # sends at once and returns the handle used up.
+  def test_notification_handle_new_holds_a_copy_as_show_does
+    outcome, = in_child(<<~RUBY)
+      #{SWEEPER}
+      notification = Ferro::NotifyRust::Notification.new.summary(#{TITLE.dump})
+      handles = Ferro::NotifyRust::NotificationHandle
+      inside = handles.new(notification) do |handle|
+        notification.summary("changed after new")
+        debug = handle.debug
+        actions = []
+        handle.wait_for_action { |action| actions << action }
+        [debug, actions]
+      end
+      spent = handles.new(notification)
+      raised = [-> { spent.debug }, -> { handles.new(nil) }, -> { handles.new("summary") }].map do |call|
+        call.call
+      rescue IOError, TypeError => e
+        [e.class.name, e.message]
+      end
+      [inside, raised]
+    RUBY
+
+    assert_includes outcome[0][0], %(summary: "#{TITLE}")
+    assert_equal ["__closed"], outcome[0][1]
+    assert_equal [
+      ["IOError", "Ferro::NotifyRust::NotificationHandle consumed by NotificationHandle.new"],
+      ["TypeError", "no implicit conversion of nil into Ferro::NotifyRust::Notification"],
+      ["TypeError", "no implicit conversion of String into Ferro::NotifyRust::Notification"],
+    ], outcome[1]
+  end
 end

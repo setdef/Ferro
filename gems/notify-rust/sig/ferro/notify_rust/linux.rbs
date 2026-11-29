@@ -134,6 +134,8 @@ module Ferro
       def image: (String | _ToPath path) -> self
       def show_async: () -> Future[NotificationHandle]
       def show_async_at_bus: (String sub_bus) -> Future[NotificationHandle]
+      def show_debug: () -> NotificationHandle
+                    | [T] () { (NotificationHandle handle) -> T } -> T
     end
 
     class NotificationHandle

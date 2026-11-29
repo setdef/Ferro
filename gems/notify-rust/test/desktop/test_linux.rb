@@ -111,6 +111,33 @@ class TestLinux < Minitest::Test
     assert_raises(IOError) { kept.close }
   end
 
+  # notify-rust's deprecated show_debug prints the notification with
+  # println!, to the process's standard output past Ruby's $stdout, then
+  # shows it (src/notification.rs:588-601). It warns as Ruby's
+  # deprecations do, and takes the notification mutably, so a frozen one
+  # refuses it.
+  def test_show_debug_prints_the_notification_then_shows_it
+    deprecated = Warning[:deprecated]
+    Warning[:deprecated] = true
+    handle = nil
+    printed, warned = capture_subprocess_io do
+      handle = notification("debugged").body("in full").icon("dialog-information").show_debug
+    end
+
+    assert_equal %(Notification:\n#{handle.appname}: (dialog-information) "debugged" "in full"\nhints: [{}]\n\n), printed
+    assert_match(/warning: this was never meant to be public API\n\z/, warned)
+    assert_operator handle.id, :>, 0
+    assert_equal 1, displayed
+    kept = nil
+    capture_subprocess_io { assert_equal 7, notification.show_debug { |shown| (kept = shown) && 7 } }
+    error = assert_raises(IOError) { kept.id }
+
+    assert_equal "Ferro::NotifyRust::NotificationHandle consumed by Builder#show_debug", error.message
+    capture_io { assert_raises(FrozenError) { notification.freeze.show_debug } }
+  ensure
+    Warning[:deprecated] = deprecated
+  end
+
   # Each handle keeps a D-Bus connection of its own (src/xdg/zbus_rs.rs:61).
   # Rust frees a handle, socket and all, when a call that takes it returns,
   # or at the end of its scope; here too, not when the garbage collector

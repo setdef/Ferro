@@ -12,6 +12,12 @@ module Ferro
       def self.set_application: (String bundle_ident) -> mac_os_error_tag?
       def self.get_bundle_identifier_or_default: (String app_name) -> String
       def self.mac_os_error_debug: (Symbol? outer, Symbol leaf, String? name) -> String?
+      def self.notification_handle_new: (Notification notification) -> NotificationHandle
+    end
+
+    class NotificationHandle
+      def self.new: (Notification notification) -> NotificationHandle
+                  | [T] (Notification notification) { (NotificationHandle handle) -> T } -> T
     end
 
     class Error

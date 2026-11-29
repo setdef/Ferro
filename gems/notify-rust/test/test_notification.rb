@@ -172,16 +172,38 @@ class TestNotification < Minitest::Test
   end
 
   # notify-rust deprecates the actions setter, "please use .action() only"
-  # (src/notification.rs:471), so it is not bound
-  # (doc/contributors/design/translation.md). The field it sets is public
-  # and not deprecated, so it reads and writes.
-  def test_the_deprecated_actions_setter_is_not_bound
+  # (src/notification.rs:461-475); it is bound, and warns as Ruby's own
+  # deprecations do, only while Warning[:deprecated] is on. The field it
+  # sets is public and not deprecated, so it reads and writes too.
+  def test_the_deprecated_actions_setter_replaces_every_action_and_warns
+    deprecated = Warning[:deprecated]
     built = notification.action("a", "A")
+    Warning[:deprecated] = true
+    _, warned = capture_io { assert_same built, built.actions(%w[b B c C]) }
 
-    assert_raises(ArgumentError) { built.actions(%w[b B]) }
-    built.actions = %w[b B]
+    assert_equal %w[b B c C], built.actions
+    assert_match(/\A#{Regexp.escape(__FILE__)}:\d+: warning: please use \.action\(\) only\n\z/o, warned)
+    Warning[:deprecated] = false
+    _, quiet = capture_io { built.actions(%w[d D]) }
 
-    assert_equal %w[b B], built.actions
+    assert_empty quiet
+    assert_equal %w[d D], built.actions
+    built.actions = %w[e E]
+
+    assert_equal %w[e E], built.actions
+  ensure
+    Warning[:deprecated] = deprecated
+  end
+
+  def test_the_deprecated_actions_setter_takes_strings_as_rust_takes_a_vec_of_them
+    deprecated = Warning[:deprecated]
+    Warning[:deprecated] = false
+
+    assert_raises(TypeError) { notification.actions("ok") }
+    assert_raises(TypeError) { notification.actions([1]) }
+    assert_raises(FrozenError) { notification.freeze.actions(%w[ok OK]) }
+  ensure
+    Warning[:deprecated] = deprecated
   end
 
   def test_image_path_and_sound_name_reach_the_platforms_field

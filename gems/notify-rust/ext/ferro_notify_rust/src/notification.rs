@@ -280,6 +280,19 @@ pub fn action<T: Holds + TypedData>(
     })
 }
 
+/// `actions`, the deprecated setter that replaces every action
+/// (`src/notification.rs:461-475`).
+pub fn actions<T: Holds + TypedData>(
+    ruby: &Ruby,
+    rb_self: Obj<T>,
+    actions: Vec<String>,
+) -> Result<(), Error> {
+    set(ruby, rb_self, move |notification| {
+        #[allow(deprecated)]
+        notification.actions(actions);
+    })
+}
+
 pub fn id<T: Holds + TypedData>(ruby: &Ruby, rb_self: Obj<T>, id: u32) -> Result<(), Error> {
     set(ruby, rb_self, |notification| {
         notification.id(id);
@@ -441,6 +454,10 @@ macro_rules! define_builder {
         class.define_private_method(
             "native_action",
             magnus::method!($crate::notification::action::<$holder>, 2),
+        )?;
+        class.define_private_method(
+            "native_actions",
+            magnus::method!($crate::notification::actions::<$holder>, 1),
         )?;
         class.define_private_method(
             "native_id",

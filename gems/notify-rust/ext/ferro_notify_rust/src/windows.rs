@@ -12,7 +12,9 @@
 
 use std::sync::{Mutex, MutexGuard, PoisonError, TryLockError};
 
-use magnus::{method, prelude::*, typed_data::Obj, Error, RArray, RModule, Ruby, TypedData, Value};
+use magnus::{
+    method, prelude::*, typed_data::Obj, Error, RArray, RModule, Ruby, Symbol, TypedData, Value,
+};
 use notify_rust::NotificationResponse;
 
 use crate::notification::{plain_set, Holds};
@@ -65,9 +67,10 @@ impl Handle {
 
     /// `#native_release`: the end of `show`'s block drops notify-rust's
     /// handle, unless a wait has taken it.
-    fn release(rb_self: &Self) {
-        let handle = rb_self.lock().release("Builder#show");
+    fn release(ruby: &Ruby, rb_self: &Self, by: Symbol) -> Result<(), Error> {
+        let handle = rb_self.lock().release(error::scope_of(ruby, by)?);
         drop(handle);
+        Ok(())
     }
 
     /// `#native_debug`: notify-rust's derived `Debug` (`src/windows.rs:103`).
@@ -215,7 +218,7 @@ pub fn define(ruby: &Ruby, notify_rust: RModule, _native: RModule) -> Result<(),
         method!(Handle::wait_for_response, 0),
     )?;
     handle.define_private_method("native_on_close", method!(Handle::on_close, 0))?;
-    handle.define_private_method("native_release", method!(Handle::release, 0))?;
+    handle.define_private_method("native_release", method!(Handle::release, 1))?;
     handle.define_private_method("native_debug", method!(Handle::debug, 0))?;
     Ok(())
 }

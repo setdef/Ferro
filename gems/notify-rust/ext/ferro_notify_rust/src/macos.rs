@@ -66,8 +66,8 @@ impl Handle {
     /// which sends the notification (`nsusernotifications.rs:142-162`),
     /// unless a wait has taken it; a drop does nothing to a handle moved
     /// away before.
-    fn release(ruby: &Ruby, rb_self: &Self) -> Result<(), Error> {
-        let Some(handle) = rb_self.slot().release("Builder#show") else {
+    fn release(ruby: &Ruby, rb_self: &Self, by: Symbol) -> Result<(), Error> {
+        let Some(handle) = rb_self.slot().release(error::scope_of(ruby, by)?) else {
             return Ok(());
         };
         gvl::without_gvl(ruby, || drop(handle))?
@@ -168,6 +168,18 @@ fn shown(
 pub fn show<T: Holds + TypedData>(ruby: &Ruby, rb_self: Obj<T>) -> Result<Obj<Handle>, Error> {
     let copy = rb_self.with_ref(ruby, notify_rust::Notification::finalize)?;
     shown(ruby, || copy.show())
+}
+
+/// `Native.notification_handle_new` (`nsusernotifications.rs:14-20`): a
+/// handle holding a copy of the notification, as `show` makes
+/// (`:268-273`); nothing is sent yet.
+fn notification_handle_new(
+    ruby: &Ruby,
+    notification: Obj<Notification>,
+) -> Result<Obj<Handle>, Error> {
+    let copy = notification.copy(ruby)?;
+    let outcome = crate::capture(move || notify_rust::NotificationHandle::new(copy));
+    Ok(ruby.obj_wrap(Handle::new(crate::settle(ruby, outcome)?)))
 }
 
 /// `#native_schedule_raw` (`src/notification.rs:530-537`).
@@ -368,7 +380,7 @@ pub fn define(ruby: &Ruby, notify_rust: RModule, native: RModule) -> Result<(), 
     let handle = notify_rust.define_class("NotificationHandle", ruby.class_object())?;
     handle.undef_default_alloc_func();
     let _ = <Handle as TypedData>::class(ruby);
-    handle.define_private_method("native_release", method!(Handle::release, 0))?;
+    handle.define_private_method("native_release", method!(Handle::release, 1))?;
     handle.define_private_method("native_debug", method!(Handle::debug, 0))?;
     handle.define_private_method(
         "native_wait_for_action",
@@ -380,6 +392,10 @@ pub fn define(ruby: &Ruby, notify_rust: RModule, native: RModule) -> Result<(), 
     )?;
     handle.define_private_method("native_on_close", method!(Handle::on_close, 0))?;
 
+    native.define_singleton_method(
+        "notification_handle_new",
+        function!(notification_handle_new, 1),
+    )?;
     native.define_singleton_method("set_application", function!(set_application, 1))?;
     native.define_singleton_method("mac_os_error_debug", function!(mac_os_error_debug, 3))?;
     native.define_singleton_method(

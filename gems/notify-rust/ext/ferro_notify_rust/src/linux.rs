@@ -398,11 +398,13 @@ impl Handle {
     /// handle no consuming call has moved away, uses it up and retires the
     /// lock, so notify-rust's handle drops now, or when a borrowing call
     /// on another thread ends.
-    fn release(rb_self: &Self) {
-        let released = rb_self.slot().release("Builder#show");
+    fn release(ruby: &Ruby, rb_self: &Self, by: Symbol) -> Result<(), Error> {
+        let by = error::scope_of(ruby, by)?;
+        let released = rb_self.slot().release(by);
         if released.is_some() {
-            rb_self.lock.retire("Builder#show");
+            rb_self.lock.retire(by);
         }
+        Ok(())
     }
 
     /// `#native_debug`: notify-rust's derived `Debug` (`src/xdg/mod.rs:70`),
@@ -507,6 +509,22 @@ pub fn show<T: Holds + TypedData>(ruby: &Ruby, rb_self: Obj<T>) -> Result<Obj<Ha
     shown(ruby, copy.show_async())
 }
 
+/// `#native_show_debug` (`src/notification.rs:588-601`), deprecated:
+/// notify-rust prints the notification with `println!` and sends it with
+/// its blocking `show`, which nothing can cancel, so it runs with the GVL
+/// released. It takes `&mut self`, so a frozen holder refuses it as a
+/// setter does.
+pub fn show_debug<T: Holds + TypedData>(
+    ruby: &Ruby,
+    rb_self: Obj<T>,
+) -> Result<Obj<Handle>, Error> {
+    rb_self.check_frozen()?;
+    let mut copy = rb_self.with_ref(ruby, notify_rust::Notification::finalize)?;
+    #[allow(deprecated)]
+    let handle = blocking(ruby, move || copy.show_debug())?;
+    Ok(ruby.obj_wrap(Handle::new(handle)))
+}
+
 /// `#native_show_async_at_bus` (`src/notification.rs:556-565`).
 pub fn show_async_at_bus<T: Holds + TypedData>(
     ruby: &Ruby,
@@ -577,6 +595,10 @@ macro_rules! define_builder {
         class.define_private_method(
             "native_show",
             magnus::method!($crate::platform::show::<$holder>, 0),
+        )?;
+        class.define_private_method(
+            "native_show_debug",
+            magnus::method!($crate::platform::show_debug::<$holder>, 0),
         )?;
         class.define_private_method(
             "native_show_async_at_bus",
@@ -724,7 +746,7 @@ pub fn define(ruby: &Ruby, notify_rust: RModule, native: RModule) -> Result<(), 
     )?;
     handle.define_private_method("native_close", method!(Handle::close, 0))?;
     handle.define_private_method("native_close_async", method!(Handle::close_async, 0))?;
-    handle.define_private_method("native_release", method!(Handle::release, 0))?;
+    handle.define_private_method("native_release", method!(Handle::release, 1))?;
     handle.define_private_method("native_debug", method!(Handle::debug, 0))?;
     handle.define_private_method("native_update", method!(Handle::update, 0))?;
     handle.define_private_method("native_handle_id", method!(Handle::id, 0))?;

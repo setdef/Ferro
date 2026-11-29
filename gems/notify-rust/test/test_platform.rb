@@ -68,11 +68,21 @@ class TestPlatform < Minitest::Test
     end
   end
 
-  # notify-rust hides and deprecates at_bus, "a test only feature"
-  # (src/notification.rs:141-142), and Tauri needs none of it, so it is
-  # not bound anywhere (doc/contributors/design/translation.md).
-  def test_hidden_and_deprecated_items_are_not_bound
+  # notify-rust hides at_bus (src/notification.rs:141-142), so it is
+  # outside the crate's public API and not bound anywhere
+  # (doc/contributors/design/translation.md, the hidden-item row).
+  # Deprecated items are bound: the actions setter everywhere, show_debug
+  # on Linux (src/notification.rs:461-475, :588-601).
+  def test_hidden_items_are_not_bound_and_deprecated_ones_are
     refute_respond_to NotifyRust::Notification, :at_bus
+    assert_equal(-1, NotifyRust::Builder.instance_method(:actions).arity)
+    assert_equal PLATFORM == :linux, NotifyRust::Notification.method_defined?(:show_debug)
+  end
+
+  # Only macOS's handle has a public new (src/macos/nsusernotifications.rs:14-20);
+  # elsewhere only show makes one.
+  def test_a_handle_is_made_by_new_only_on_macos
+    assert_equal PLATFORM == :macos, NotifyRust::NotificationHandle.respond_to?(:new)
   end
 
   def test_windows_items_exist_only_on_windows

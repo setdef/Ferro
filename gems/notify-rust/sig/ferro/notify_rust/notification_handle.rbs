@@ -3,8 +3,11 @@
 
 module Ferro
   module NotifyRust
+    type handle_scope = :show | :show_debug | :new
+
     class NotificationHandle
-      private def self.new: () -> NotificationHandle
+      private def self.scope: (NotificationHandle handle, handle_scope by) -> NotificationHandle
+                            | [T] (NotificationHandle handle, handle_scope by) { (NotificationHandle handle) -> T } -> T
 
       def debug: () -> String
       def wait_for_action: () { (String action) -> void } -> nil
@@ -13,8 +16,8 @@ module Ferro
 
       private
 
-      def release: () -> self
-      def native_release: () -> nil
+      def release: (handle_scope by) -> self
+      def native_release: (handle_scope by) -> nil
       def native_debug: () -> String
       def native_wait_for_action: () -> String?
       def native_wait_for_response: () -> response_tag?

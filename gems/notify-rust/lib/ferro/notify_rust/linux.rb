@@ -523,6 +523,35 @@ module Ferro
         sub_bus = NotifyRust.__send__(:string, sub_bus)
         Future.__send__(:new) { copy.__send__(:native_show_async_at_bus, sub_bus) }
       end
+
+      # Deprecated: "this was never meant to be public API", as notify-rust
+      # says. Prints the notification's application name, icon, summary,
+      # body, and hints, in notify-rust's words, then shows it as #show
+      # does, with the same block and the same NotificationHandle.
+      #
+      # notify-rust prints with Rust's +println!+, which writes to the
+      # process's standard output itself, so the text can arrive before
+      # anything Ruby's <tt>$stdout</tt> still buffers. It sends through
+      # notify-rust's blocking +show+, with Ruby's global VM lock released,
+      # so an interrupt takes effect once the server has answered. It
+      # takes the notification mutably in Rust, so a frozen one raises
+      # +FrozenError+, as a setter does. Rust warns about a deprecated call
+      # when it compiles; this warns when it runs, under the +deprecated+
+      # category, which Ruby prints only while <tt>Warning[:deprecated]</tt>
+      # is on. Defined only on Linux. Mirrors
+      # <tt>Notification::show_debug</tt>
+      # (<tt>src/notification.rs:588-601</tt>).
+      #
+      # === Example
+      #
+      #   Ferro::NotifyRust::Notification.new.summary("Hi").show_debug(&:id)
+      #   # Notification:
+      #   # ruby: () "Hi" ""
+      #   # hints: [{}]
+      def show_debug(&)
+        warn "this was never meant to be public API", category: :deprecated, uplevel: 1
+        NotificationHandle.__send__(:scope, __send__(:native_show_debug), :show_debug, &)
+      end
     end
 
     class NotificationHandle
