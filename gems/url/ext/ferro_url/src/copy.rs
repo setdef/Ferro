@@ -108,6 +108,30 @@ pub fn load_data<T: Copied>(ruby: &Ruby, copy: Obj<T>, snapshot: &Snapshot) -> R
     Ok(())
 }
 
+/// `initialize_copy`, which `clone` and `dup` run on the object Ruby
+/// allocated for the copy, and which Ruby 4.0 runs for another Ractor's
+/// copy (`copy_enter`): the value `original` holds, refusing a frozen copy
+/// as Ruby's own `initialize_copy` does (`rb_obj_init_copy`, `object.c`)
+/// and an original of another class, in its words.
+pub fn initialize_copy<T: Copied>(
+    ruby: &Ruby,
+    copy: Obj<T>,
+    original: Obj<T>,
+) -> Result<(), Error> {
+    copy.check_frozen()?;
+    if !copy.class().equal(original.class())? {
+        return Err(Error::new(
+            ruby.exception_type_error(),
+            "initialize_copy should take same class object",
+        ));
+    }
+    let value = original
+        .dump()
+        .map_err(|failure| failure.into_error(ruby))?;
+    copy.load(value);
+    Ok(())
+}
+
 /// `Snapshot#_dump_data`, which Marshal calls: `TypeError`, in Ruby's own
 /// words for the class copied.
 fn refuse_marshal(ruby: &Ruby, snapshot: &Snapshot) -> Result<Value, Error> {
@@ -126,6 +150,10 @@ macro_rules! define_hooks {
     ($class:expr, $native:ty) => {{
         let class: magnus::RClass = $class;
         class.define_alloc_func::<$native>();
+        class.define_private_method(
+            "initialize_copy",
+            magnus::method!($crate::copy::initialize_copy::<$native>, 1),
+        )?;
         class.define_private_method(
             "_dump_data",
             magnus::method!($crate::copy::dump_data::<$native>, 0),

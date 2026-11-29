@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On Ruby 4.0, a `Url` that is not frozen, a `PathSegmentsMut`, or a `FormUrlencoded::Parse` passed to another Ractor arrives as its own copy of the value, as in 0.1.3, where 0.1.4 gave it a blank `Url` (`about:blank`) or an empty `Parse`.
+
 ## [0.1.4] - 2026-11-29
 
 ### Added
