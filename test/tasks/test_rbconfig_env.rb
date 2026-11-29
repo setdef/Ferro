@@ -21,7 +21,7 @@ class TestRbconfigEnv < Minitest::Test
 
   # The gems whose extconf.rb leaves those keys out. The others gain it in
   # releases of their own.
-  GEMS = %w[idna url].freeze
+  GEMS = %w[arboard idna url].freeze
 
   private def exported(gem)
     extconf = Dir.glob(File.join(ROOT, "gems", gem, "ext", "*", "extconf.rb")).fetch(0)

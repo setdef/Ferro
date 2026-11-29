@@ -159,7 +159,7 @@ FERRO_GEMS = [
     name: "ferro-arboard",
     crate: "ext/ferro_arboard",
     extension: "lib/ferro/arboard/ferro_arboard",
-    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
     native_namespace: "Ferro::Arboard",
     platform_sigs: {
       "linux" => "sig/ferro/arboard/linux.rbs",
