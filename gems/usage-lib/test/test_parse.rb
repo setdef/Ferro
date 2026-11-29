@@ -255,6 +255,10 @@ class TestParse < Minitest::Test
     ticker.kill
 
     assert_equal "a", output.args.values.first.try_as_string
-    assert_operator ticks, :>, 20, "another thread ran #{ticks} times during a 1 s command"
+    # With the GVL held through the command, the ticker would not run at
+    # all until it ended. A loaded machine's sleep 0.01 can take far more
+    # than 10 ms (17 ticks in the second on a CI macOS runner), so the test
+    # asks only that the ticker ran several times.
+    assert_operator ticks, :>, 5, "another thread ran #{ticks} times during a 1 s command"
   end
 end
