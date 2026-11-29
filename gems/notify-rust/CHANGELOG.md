@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-29
+
 ### Added
 
 - notify-rust's `d` and `d_vendored` features, its dbus-rs transport beside zbus on Linux, chosen at install with `--features=d` (which links the system's libdbus-1) or `--features=d_vendored` (which compiles libdbus from the source libdbus-sys ships); notify-rust then sends through dbus-rs while `DBUSRS` is set, and `dbus_stack` answers `DbusStack::Dbus`.
@@ -112,7 +114,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Showing and waiting release Ruby's global VM lock; on Linux an interrupt ends a wait.
 - Built with notify-rust's `z` (zbus), `images`, and `chrono` features; `d`, `tokio`, `debug_namespace`, and `preview-macos-un` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify-rust/v0.3.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify-rust/v0.4.0...HEAD
+[0.4.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.4.0
 [0.3.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.3.0
 [0.2.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.2.0
 [0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.1.0
