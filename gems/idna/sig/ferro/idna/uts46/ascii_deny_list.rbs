@@ -17,6 +17,8 @@ module Ferro
 
         def initialize: (Native::AsciiDenyList native) -> void
         def ==: (Object other) -> bool
+        def dup: () -> self
+        def clone: (?freeze: bool?) -> self
 
         private
 

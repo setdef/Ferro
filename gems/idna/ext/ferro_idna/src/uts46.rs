@@ -361,7 +361,9 @@ const fn outcome_name(outcome: Result<ProcessingSuccess, ProcessingError>) -> &'
 #[cfg(test)]
 mod tests {
     use super::{debug_text, outcome_name, refusal};
-    use idna::uts46::{AsciiDenyList, ProcessingError, ProcessingSuccess};
+    use idna::uts46::{
+        AsciiDenyList, ErrorPolicy, Hyphens, ProcessingError, ProcessingSuccess, Uts46,
+    };
 
     /// The message `AsciiDenyList::new` panics with for `deny_list`.
     fn idnas_panic(deny_list: &str) -> String {
@@ -400,6 +402,33 @@ mod tests {
         for error in [ProcessingError::ValidityError, ProcessingError::SinkError] {
             assert_eq!(debug_text(&error), format!("{error:?}"));
         }
+    }
+
+    /// A sink that refuses every write, as no Ruby sink can.
+    struct FailingSink;
+
+    impl std::fmt::Write for FailingSink {
+        fn write_str(&mut self, _: &str) -> std::fmt::Result {
+            Err(std::fmt::Error)
+        }
+    }
+
+    // A String sink never fails, so only a sink of Rust's own drives idna
+    // to SinkError (src/uts46.rs:428-433); its name is still the one
+    // Ruby's Uts46#process would raise.
+    #[test]
+    fn a_failing_sink_is_idnas_sink_error() {
+        let outcome = Uts46::new().process(
+            "Bücher.example".as_bytes(),
+            AsciiDenyList::URL,
+            Hyphens::Allow,
+            ErrorPolicy::FailFast,
+            |_, _, _| true,
+            &mut FailingSink,
+            None,
+        );
+        assert_eq!(outcome, Err(ProcessingError::SinkError));
+        assert_eq!(outcome_name(outcome), "ProcessingError::SinkError");
     }
 
     #[test]

@@ -13,6 +13,8 @@ module Ferro
         private def self.new: (Symbol name) -> instance
 
         def initialize: (Symbol name) -> void
+        def dup: () -> self
+        def clone: (?freeze: bool?) -> self
 
         private
 

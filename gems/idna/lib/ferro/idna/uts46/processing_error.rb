@@ -41,6 +41,22 @@ module Ferro
       #     sink # => "\u{FFFD}.example"
       #   end
       class ProcessingError < StandardError
+        # Whether +other+ is the same variant. idna derives +PartialEq+ on
+        # +ProcessingError+ (<tt>src/uts46.rs:422</tt>), which compares
+        # variants alone; Ruby's Exception#== would also compare the
+        # messages and the backtraces, so two errors raised in different
+        # places would differ.
+        #
+        # [other] Object.
+        #
+        # === Example
+        #
+        #   Ferro::Idna::Uts46::ProcessingError::ValidityError.new ==
+        #     Ferro::Idna::Uts46::ProcessingError::ValidityError.new("another message") # => true
+        def ==(other)
+          other.instance_of?(self.class)
+        end
+
         # There was a validity error according to the chosen options.
         #
         # With ErrorPolicy::FailFast, there is no output. Otherwise, output

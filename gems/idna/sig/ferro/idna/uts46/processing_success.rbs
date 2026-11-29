@@ -14,6 +14,8 @@ module Ferro
 
         def initialize: (Symbol name) -> void
         def debug: () -> String
+        def dup: () -> self
+        def clone: (?freeze: bool?) -> self
 
         private
 

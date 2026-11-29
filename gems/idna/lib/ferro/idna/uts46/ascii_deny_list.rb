@@ -102,6 +102,33 @@ module Ferro
           other.is_a?(AsciiDenyList) && Native.ascii_deny_list_eq(@native, other.__send__(:native))
         end
 
+        # The value itself. idna derives +Copy+ and +Clone+ for AsciiDenyList
+        # (<tt>src/uts46.rs:270</tt>), so a Rust copy equals its original. This
+        # value is frozen, so a copy would be the same value, as Ruby
+        # answers for an Integer.
+        #
+        # === Example
+        #
+        #   Ferro::Idna::Uts46::AsciiDenyList::URL.dup.equal?(Ferro::Idna::Uts46::AsciiDenyList::URL) # => true
+        def dup
+          self
+        end
+
+        # The value itself, as #dup is. Asking for an unfrozen clone raises
+        # +ArgumentError+, as it does for an Integer, since every AsciiDenyList is
+        # frozen.
+        #
+        # [freeze] +true+, +false+, or +nil+, as Object#clone takes it.
+        #
+        # === Example
+        #
+        #   Ferro::Idna::Uts46::AsciiDenyList::URL.clone.equal?(Ferro::Idna::Uts46::AsciiDenyList::URL) # => true
+        def clone(freeze: true)
+          raise ArgumentError, "can't unfreeze #{self.class}" if freeze == false
+
+          self
+        end
+
         # The native deny list, for the native layer.
         private attr_reader :native
 

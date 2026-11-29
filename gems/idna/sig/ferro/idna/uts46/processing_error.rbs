@@ -5,6 +5,8 @@ module Ferro
   module Idna
     module Uts46
       class ProcessingError < StandardError
+        def ==: (Object other) -> bool
+
         class ValidityError < ProcessingError
           def initialize: (?String? message) -> void
           def debug: () -> String

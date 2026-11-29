@@ -87,6 +87,47 @@ class TestValues < Minitest::Test
     refute_equal Uts46::Hyphens::Allow, Uts46::Hyphens::Check
   end
 
+  # idna derives Copy and PartialEq on these, so in Rust a copy equals
+  # its original (plan 018, decision 1).
+  def test_a_copy_of_a_copy_value_is_the_value
+    [
+      Uts46::Hyphens::Allow,
+      Uts46::DnsLength::Verify,
+      Uts46::ErrorPolicy::MarkErrors,
+      Uts46::ProcessingSuccess::WroteToSink,
+      URL,
+      Uts46::AsciiDenyList.new(false, "_"),
+    ].each do |value|
+      assert_same value, value.dup
+      assert_same value, value.clone
+      assert_same value, value.clone(freeze: true)
+      assert_same value, value.clone(freeze: nil)
+      error = assert_raises(ArgumentError) { value.clone(freeze: false) }
+      assert_equal "can't unfreeze #{value.class}", error.message
+    end
+  end
+
+  # idna derives PartialEq on ProcessingError, which compares variants;
+  # Ruby's Exception#== would compare backtraces too (plan 018, decision 2).
+  def test_processing_errors_compare_by_variant
+    raised = 2.times.map do
+      Uts46::Uts46.new.process("xn--a.example", URL, Uts46::Hyphens::Allow, Uts46::ErrorPolicy::FailFast,
+        -> (*) { true }, +"", nil)
+    rescue Uts46::ProcessingError => e
+      e
+    end
+    validity = Uts46::ProcessingError::ValidityError
+
+    assert_instance_of validity, raised.first
+    assert_equal raised.first, raised.last
+    assert_equal validity.new, raised.first
+    assert_equal validity.new("other"), validity.new
+    assert_equal raised.first.dup, raised.first
+    refute_equal Uts46::ProcessingError::SinkError.new, validity.new
+    refute_equal validity.new, Uts46::ProcessingError.new
+    refute_equal validity.new, "ValidityError"
+  end
+
   def test_inspect_stays_rubys_and_names_the_class
     [
       Uts46::Hyphens::CheckFirstLast,

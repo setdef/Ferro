@@ -19,12 +19,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `inspect` on `Hyphens`, `DnsLength`, `ErrorPolicy`, and `ProcessingSuccess` values is Ruby's default, naming the class, instead of the constant path.
-- A panic inside idna raises `Error` ("idna panicked: ..."), not `Errors`, which is raised only for what idna returns.
+- **Breaking:** `inspect` on `Hyphens`, `DnsLength`, `ErrorPolicy`, and `ProcessingSuccess` values is Ruby's default, naming the class, instead of the constant path.
+- **Breaking:** A panic inside idna raises `Error` ("idna panicked: ..."), not `Errors`, which is raised only for what idna returns.
+- `dup` and `clone` on `Hyphens`, `DnsLength`, `ErrorPolicy`, `ProcessingSuccess`, and `AsciiDenyList` values answer the value itself, as for idna's `Copy` types, so a copy stays frozen and equal to its original.
+- `Uts46::ProcessingError#==` compares variants, as idna's `PartialEq` does, so two raised `ValidityError`s are equal whatever their backtraces.
 
 ### Removed
 
-- The deprecated `Config` and `Idna`, which idna marks `#[deprecated]`.
+- **Breaking:** The deprecated `Config` and `Idna`, which idna marks `#[deprecated]`.
 
 ## [0.1.0.pre.1] - 2026-10-27
 
