@@ -42,6 +42,50 @@ class TestRactor < Minitest::Test
     assert_equal ["https://xn--bcher-kva.example/a?q=1", "xn--bcher-kva.example", "/a?q=1"], result
   end
 
+  # Ruby 4.0 copies an unshareable object for another Ractor with clone,
+  # which runs initialize_copy; Ruby 4.1 copies a typed data object only
+  # through its Marshal hooks (plan 019, decision 10). Rust's Url and Parse
+  # are Clone and Copy, and Send, so a Rust caller hands a copy to another
+  # thread, and the other Ractor gets one here, which changes apart from the
+  # original.
+  def test_a_url_that_is_not_frozen_arrives_in_another_ractor_as_its_own_copy
+    result = run_script(<<~RUBY)
+      url = Ferro::Url::Url.parse("https://example.com/a?q=1")
+      changed = Ractor.new(url) do |copy|
+        copy.set_path("/b")
+        copy.query_pairs_mut.append_pair("r", "2")
+        [copy.as_str, copy.frozen?]
+      end.value
+      [changed, url.as_str, url.frozen?]
+    RUBY
+
+    assert_equal [["https://example.com/b?q=1&r=2", false], "https://example.com/a?q=1", false], result
+  end
+
+  def test_a_path_segments_mut_arrives_in_another_ractor_as_its_own_copy
+    result = run_script(<<~RUBY)
+      url = Ferro::Url::Url.parse("https://example.com/a")
+      segments = url.path_segments_mut
+      pushed = Ractor.new(segments) { |copy| copy.push("b").debug }.value
+      [pushed, segments.debug, url.as_str]
+    RUBY
+
+    assert_includes result.first, 'path: "/a/b"'
+    refute_includes result[1], "/a/b"
+    assert_equal "https://example.com/a", result.last
+  end
+
+  def test_a_parse_arrives_in_another_ractor_where_it_stands_and_moves_apart
+    result = run_script(<<~RUBY)
+      pairs = Ferro::Url::FormUrlencoded.parse("a=1&b=2&c=3")
+      pairs.next
+      rest = Ractor.new(pairs) { |copy| [copy.next, copy.next, copy.next] }.value
+      [rest, pairs.next]
+    RUBY
+
+    assert_equal [[["b", "2"], ["c", "3"], nil], ["b", "2"]], result
+  end
+
   def test_a_frozen_url_and_urls_values_are_shareable
     result = run_script(<<~RUBY)
       url = Ferro::Url::Url.parse("https://example.com:8443/a")
