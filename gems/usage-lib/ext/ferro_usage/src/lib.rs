@@ -33,6 +33,7 @@ mod go;
 mod gvl;
 mod held;
 mod help_template;
+mod macros;
 mod manpage;
 mod markdown;
 mod miette;
@@ -174,6 +175,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     complete::init(native)?;
     sdk::init(native)?;
     go::init(native)?;
+    macros::init(native)?;
     Ok(())
 }
 

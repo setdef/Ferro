@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `Ferro::Usage.spec_flag`, `spec_arg`, `spec_cmd`, `defaults`, `shorts`, `longs`, and `aliases`, usage's seven macros as module functions.
 - `SpecFlagBuilder.default`, `SpecArgBuilder.default`, and `SpecCommandBuilder.default`, usage's derived `Default` for the builders.
 
 ### Fixed

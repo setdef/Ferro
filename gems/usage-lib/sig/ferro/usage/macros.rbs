@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    type macro_attribute = String | Integer | bool | Array[String]
+
+    module Macros
+      FLAG_KEYS: Array[Symbol]
+      ARG_KEYS: Array[Symbol]
+      COMMAND_KEYS: Array[Symbol]
+      def self.apply: [B < Object] (B builder, Hash[Symbol, macro_attribute] attributes, Array[Symbol] keys) -> B
+      def self.check_spellings: (Array[String] spellings) -> void
+    end
+
+    def self.spec_flag: (*String spellings, ?arg: String?, **macro_attribute attributes) -> SpecFlag
+    def self.spec_arg: (String name, **macro_attribute attributes) -> SpecArg
+    def self.spec_cmd: (String name, **macro_attribute attributes) -> SpecCommand
+    def self.defaults: (*_ToS values) -> Array[String]
+    def self.shorts: (*String chars) -> Array[String]
+    def self.longs: (*String names) -> Array[String]
+    def self.aliases: (*String names) -> Array[String]
+  end
+end

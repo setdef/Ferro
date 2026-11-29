@@ -81,6 +81,8 @@ module Ferro
       def self.enum_from_str: (String name, String text) -> answer[String]
       def self.enum_default: (String name) -> String
       def self.data_debug: (String name, Array[Object?] members) -> String
+      def self.macro_short: (String text) -> String
+      def self.macro_long: (String text) -> String
     end
   end
 end

@@ -61,6 +61,15 @@ class TestReadme < Minitest::Test
     assert_includes README, %(  spec.cmd.help = "lost" # raises FrozenError)
   end
 
+  def test_the_macros_example
+    flag = U.spec_flag("--output", arg: "<file>", help: "Output file")
+    cmd = U.spec_cmd("install", aliases: U.aliases("i", "add"))
+
+    assert_equal ["file", %w[i add]], [flag.arg.name, cmd.aliases]
+    assert_equal 1, U.spec_arg("files", var: true, var_min: 1).var_min
+    assert_includes README, %(  Ferro::Usage.spec_cmd("install", aliases: Ferro::Usage.aliases("i", "add")))
+  end
+
   def test_the_spec_example
     error = assert_raises(U::Error::UsageErr::KdlError) { U::Spec.from_str("flag {") }
 

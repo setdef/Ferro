@@ -59,6 +59,15 @@ module Ferro
       # The largest Integer Rust's +usize+ holds on a 64-bit system.
       USIZE_MAX = (2 ** 64) - 1
 
+      # +value+ as one character, which is what a Rust +char+ is in Ruby:
+      # a String of exactly one character, or +TypeError+.
+      def self.char(value)
+        text = Arguments.string(value)
+        raise TypeError, "#{text.inspect} is not one character, as a char is" unless text.length == 1
+
+        text
+      end
+
       # +value+ as an Integer Rust's +usize+ holds, as magnus converts one:
       # anything that answers +to_int+, so not a String; +TypeError+ for the
       # rest, and +RangeError+ for a number below zero or above +usize+'s

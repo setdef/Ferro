@@ -42,6 +42,7 @@ require_relative "usage/sh"
 require_relative "usage/complete"
 require_relative "usage/sdk"
 require_relative "usage/go"
+require_relative "usage/macros"
 
 # Gems that bind Rust crates to Ruby one to one.
 #

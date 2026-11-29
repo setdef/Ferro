@@ -207,6 +207,26 @@ SPDX-SnippetEnd
 usage's +Default+, and a type usage gives +new+, such as SpecOutput, has
 +new+. Freeze a spec to share it between Ractors.
 
+usage's seven macros are module functions of the same names:
+Ferro::Usage.spec_flag, +spec_arg+, +spec_cmd+, +defaults+, +shorts+,
++longs+, and +aliases+. They build what the builders build, so a
+flag's <tt>=> "<arg>"</tt> is the +arg+ keyword:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  Ferro::Usage.spec_flag("-f", "--force", help: "Force operation")
+  Ferro::Usage.spec_flag("--output", arg: "<file>", help: "Output file")
+  Ferro::Usage.spec_arg("files", var: true, var_min: 1)
+  Ferro::Usage.spec_cmd("install", aliases: Ferro::Usage.aliases("i", "add"))
+
+--
+SPDX-SnippetEnd
+++
+
 === Parse a command line
 
 Parser.new takes the spec. Give it <tt>[$PROGRAM_NAME, *ARGV]</tt>, the

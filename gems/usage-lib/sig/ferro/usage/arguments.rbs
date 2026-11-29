@@ -9,6 +9,7 @@ module Ferro
       def self.env: (Object value) -> Hash[String, String]
       def self.array: (Object value) -> Array[Object]
       def self.strings: (Object value) -> Array[String]
+      def self.char: (Object value) -> String
       USIZE_MAX: Integer
       def self.usize: (Object value) -> Integer
       def self.settle: [T] (answer[T] answer) -> T
