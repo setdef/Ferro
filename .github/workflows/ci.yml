@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 # The gate contributors run, bundle exec rake, on each operating system a
-# gem binds and on every Ruby release that still gets fixes
-# (doc/contributors/design/repository.md). Every gem runs on every
-# change: the gate is one command across all of them, and with few gems a
-# selective run would save little.
+# gem binds, on every Ruby release that still gets fixes, and on the Ruby
+# Fledge builds with (doc/contributors/design/repository.md). Every gem
+# runs on every change: the gate is one command across all of them, and
+# with few gems a selective run would save little.
 
 name: CI
 
@@ -35,10 +35,22 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        # Each supported Ruby release, one per line. Add a release when it
-        # ships, and remove one only when it reaches end of life.
+        # Each supported Ruby release, one per line, and the Ruby Fledge
+        # builds with, which mise.toml pins for the gate (plan 017).
+        # setup-ruby picks the newest of each series, preferring a release to
+        # a preview: 4.0's latest patch, and 4.1.0-preview1 until 4.1.0
+        # ships. Add a release when it ships, and remove one only when it
+        # reaches end of life.
         ruby:
           - "4.0"
+          - "4.1"
+        # On Windows, Ruby 4.1 builds a gem soundly only with the patched
+        # magnus that gem carries in its vendor/ (plan 016), and plain cargo
+        # does not compile magnus there without it. Until every gem carries
+        # it, Windows runs 4.0 alone; this goes with the last gem's.
+        exclude:
+          - os: windows-latest
+            ruby: "4.1"
     defaults:
       run:
         shell: bash

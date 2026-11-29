@@ -242,7 +242,12 @@ depends on any permissively licensed library.
 ## Ruby versions
 
 Ferro gems require Ruby 4.0 or later, and CI runs on each supported
-release. When a new Ruby ships, Ferro adds it and keeps the older ones
-until they reach end of life. Only then does the floor rise. No gem is
-known to need a feature new in Ruby 4.0, so the floor could drop to 3.x
-later; dropping it never breaks anyone, while raising it does.
+release and on the Ruby Fledge builds with, which Tokra apps run on:
+4.1.0-preview1 on Linux and macOS, and RubyInstaller's build of Ruby's
+master on Windows. `mise.toml` pins that one, so the gate and the
+pre-push hook run on it, and precompiled gems are built on it ([plan
+017](../plan/017.md)). When a new Ruby ships, Ferro adds it and keeps
+the older ones until they reach end of life. Only then does the floor
+rise. No gem is known to need a feature new in Ruby 4.0, so the floor
+could drop to 3.x later; dropping it never breaks anyone, while raising
+it does.
