@@ -391,7 +391,8 @@ module Ferro
   #       .show
   #     answer # => Ferro::Rfd::MessageDialogResult::Yes when Ana clicks Yes
   module Rfd
-    # The version of ferro-rfd, such as `"0.4.0"`.
+    # The version of ferro-rfd, a String in Semantic Versioning's form: three
+    # dot-separated numbers, then a hyphen and a label for a prerelease.
     #
     # It follows Semantic Versioning for this gem's Ruby API alone, whatever
     # rfd's version number. The gemspec's `rfd_version` metadata holds the
@@ -399,7 +400,7 @@ module Ferro
     #
     # ### Example
     #
-    #     Ferro::Rfd::VERSION # => "0.4.0"
+    #     Ferro::Rfd::VERSION.match?(/\A\d+\.\d+\.\d+/) # => true
     VERSION: String
     # The Cargo features this extension was compiled with: a frozen Array of
     # Strings, in the order of the gem's features table.
