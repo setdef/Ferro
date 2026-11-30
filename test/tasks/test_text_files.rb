@@ -39,8 +39,12 @@ class TestTextFiles < Minitest::Test
       full = File.join(ROOT, path)
       next unless File.file?(full)
 
-      lines = control_bytes(File.binread(full))
-      "#{path} (#{lines.join(', ')})" unless lines.empty?
+      # One scan of the whole file finds most have none, and only a file
+      # that has one is read again line by line, which takes far longer.
+      bytes = File.binread(full)
+      next unless CONTROL.match?(bytes)
+
+      "#{path} (#{control_bytes(bytes).join(', ')})"
     end
     assert_empty offenders, "these tracked files hold control bytes, so git treats them as binary"
   end

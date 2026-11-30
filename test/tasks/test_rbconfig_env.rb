@@ -35,26 +35,30 @@ class TestRbconfigEnv < Minitest::Test
     RbConfig::CONFIG.keys.group_by(&:downcase).values.select { |keys| keys.size > 1 }.flatten
   end
 
-  def test_on_windows_no_two_exported_keys_differ_only_in_case
+  def test_on_windows_some_keys_differ_only_in_case
     skip "Windows' environment names ignore case; elsewhere every key is exported" unless Gem.win_platform?
-    refute_empty ambiguous, "RbConfig has no keys that differ only in case, so this test checks nothing"
 
-    GEMS.each do |gem|
-      names = exported(gem)
-
-      assert_includes names, "RBCONFIG_host_os", gem
-      assert_empty names.group_by(&:downcase).values.select { |keys| keys.size > 1 }, gem
-      assert_empty names & ambiguous.map { |key| "RBCONFIG_#{key}" }, gem
-    end
+    refute_empty ambiguous, "RbConfig has no keys that differ only in case, so these tests check nothing"
   end
 
-  def test_elsewhere_every_key_is_exported
-    skip "On Windows the keys that differ only in case are left out" if Gem.win_platform?
+  # Each gem is a test of its own, since each writes a Makefile with mkmf,
+  # which takes seconds on Windows.
+  GEMS.each do |gem|
+    name = gem.tr("-", "_")
+    define_method("test_on_windows_no_two_keys_#{name}_exports_differ_only_in_case") do
+      skip "Windows' environment names ignore case; elsewhere every key is exported" unless Gem.win_platform?
 
-    GEMS.each do |gem|
       names = exported(gem)
 
-      assert_empty RbConfig::CONFIG.keys.map { |key| "RBCONFIG_#{key}" } - names, gem
+      assert_includes names, "RBCONFIG_host_os"
+      assert_empty names.group_by(&:downcase).values.select { |keys| keys.size > 1 }
+      assert_empty names & ambiguous.map { |key| "RBCONFIG_#{key}" }
+    end
+
+    define_method("test_elsewhere_#{name}_exports_every_key") do
+      skip "On Windows the keys that differ only in case are left out" if Gem.win_platform?
+
+      assert_empty RbConfig::CONFIG.keys.map { |key| "RBCONFIG_#{key}" } - exported(gem)
     end
   end
 end
