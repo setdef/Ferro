@@ -303,8 +303,10 @@ and the maintainer approves the release. Complete means:
 - the gem's user documentation, its README and its RDoc, follows best
   practices for developer docs and READMEs, read in the gem's folder
   alone, since that folder is all a user of the installed gem has:
-  nothing it needs to make sense, to link to, or to be true sits outside
-  the gem's folder;
+  nothing it needs to make sense or to be true sits only outside the
+  gem's folder, and every link it gives is absolute and works for a
+  reader of the installed gem, such as a link to the crate's published
+  source or to this repository's issue tracker;
 - the definition of done in `AGENTS.md` holds on every system and every
   Ruby that CI covers.
 
