@@ -26,8 +26,9 @@ module Ferro
       # value. time builds its modifiers no other way outside the crate, so
       # `new` is private. Where time keeps a modifier's fields to itself, the
       # reader is private too; `inspect`, which is time's `Debug`, still shows
-      # them. Modifiers compare and hash by their settings, as time derives
-      # `PartialEq`.
+      # them. Modifiers compare by their settings with `==`, as time derives
+      # `PartialEq` and `Eq`. time derives no `Hash`, so `eql?` and `hash` are
+      # Ruby's identity, and a modifier is not a Hash key for its settings.
       #
       # Mirrors time's `format_description::modifier` module
       # (`src/format_description/modifier.rs`).

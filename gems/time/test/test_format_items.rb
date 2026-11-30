@@ -140,16 +140,42 @@ class TestFormatItems < Minitest::Test
     literal = B::StringLiteral.new("-")
     same = B::StringLiteral.new(+"-")
     assert_equal literal, same
-    assert literal.eql?(same), "eql?"
-    assert_equal literal.hash, same.hash
     refute_equal literal, O::StringLiteral.new("-")
     refute literal.eql?(B::Optional.new(literal)), "another variant"
-    assert_equal 1, { C::Day.new(M::Day.default) => 1 }[C::Day.new(M::Day.default)]
     [literal.dup, literal.clone, literal.clone(freeze: false)].each do |copy|
       assert_predicate copy, :frozen?
       assert_equal literal, copy
     end
     assert Ractor.shareable?(B::First.new([B::Compound.new([literal])])), "deeply frozen"
+  end
+
+  # time derives PartialEq and Eq, and no Hash, for BorrowedFormatItem
+  # (borrowed_format_item.rs:13-14, :59), OwnedFormatItem
+  # (owned_format_item.rs:13, :57), Component (component.rs:8), and each
+  # modifier (modifier.rs), so == compares by value and eql? and hash stay
+  # Ruby's identity (doc/contributors/design/translation.md).
+  def test_a_type_that_derives_eq_without_hash_compares_by_value_and_keeps_rubys_eql_and_hash
+    day = M::Day.default
+    [
+      [B::StringLiteral.new("-"), B::StringLiteral.new(+"-")],
+      [O::Compound.new([O::StringLiteral.new("-")]), O::Compound.new([O::StringLiteral.new("-")])],
+      [C::Day.new(day), C::Day.new(M::Day.default.with_padding(M::Padding::Zero))],
+      [B::Component.new(C::Day.new(day)), B::Component.new(C::Day.new(day))],
+      [day, M::Day.default.with_padding(M::Padding::Zero)],
+      [M::Subsecond.default, M::Subsecond.default.with_digits(M::SubsecondDigits::OneOrMore)],
+      [
+        T::FormatDescription::WellKnown::Iso8601::TimePrecision::Hour.new(decimal_digits: 3),
+        T::FormatDescription::WellKnown::Iso8601::TimePrecision::Hour.new(decimal_digits: 3),
+],
+    ].each do |first, second|
+      refute_same first, second
+      assert_equal first, second, first.class.name
+      refute first.eql?(second), first.class.name
+      refute_equal first.hash, second.hash, first.class.name
+      assert_nil({ first => 1 }[second], first.class.name)
+      assert first.eql?(first), first.class.name
+      assert_equal first.hash, first.hash, first.class.name
+    end
   end
 
   def test_items_hold_frozen_shareable_copies

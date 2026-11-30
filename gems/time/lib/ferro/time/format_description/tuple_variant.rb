@@ -26,14 +26,6 @@ module Ferro
           other.instance_of?(self.class) && (_ = other).deconstruct == deconstruct
         end
 
-        def eql?(other)
-          other.instance_of?(self.class) && (_ = other).deconstruct.eql?(deconstruct)
-        end
-
-        def hash
-          [self.class, @field].hash
-        end
-
         private def initialize_copy(original)
           super
           freeze

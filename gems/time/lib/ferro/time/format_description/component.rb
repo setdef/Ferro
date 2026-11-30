@@ -34,7 +34,7 @@ module Ferro
 
         def ==(other)
           case other
-          when BorrowedFormatItem::Component, OwnedFormatItem::Component then (_ = other).deconstruct.first.eql?(self)
+          when BorrowedFormatItem::Component, OwnedFormatItem::Component then (_ = other).deconstruct.first == self
           else super
           end
         end

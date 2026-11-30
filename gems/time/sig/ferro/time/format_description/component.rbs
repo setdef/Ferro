@@ -27,7 +27,8 @@ module Ferro
       # `in Component::Day[modifier]`. A component equals the other
       # component of the same variant and modifier, and also the
       # BorrowedFormatItem::Component or OwnedFormatItem::Component that holds
-      # it, as time's `PartialEq<Component>` impls have it. The six
+      # it, as time's `PartialEq<Component>` impls have it. time derives no
+      # `Hash` for Component, so `eql?` and `hash` are Ruby's identity. The six
       # components time deprecated in 0.3.48 (Month, Weekday, WeekNumber,
       # Hour, UnixTimestamp, Year) still format and parse, as time keeps them
       # working, and naming one warns when Ruby's deprecation warnings are on;

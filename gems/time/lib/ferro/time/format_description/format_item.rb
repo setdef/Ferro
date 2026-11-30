@@ -62,7 +62,7 @@ module Ferro
           include BorrowedFormatItem
 
           def ==(other)
-            other.is_a?(FormatDescription::Component) ? deconstruct.first.eql?(other) : super
+            other.is_a?(FormatDescription::Component) ? deconstruct.first == other : super
           end
         end
 
@@ -120,7 +120,7 @@ module Ferro
           include OwnedFormatItem
 
           def ==(other)
-            other.is_a?(FormatDescription::Component) ? deconstruct.first.eql?(other) : super
+            other.is_a?(FormatDescription::Component) ? deconstruct.first == other : super
           end
         end
 

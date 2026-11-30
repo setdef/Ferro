@@ -142,7 +142,9 @@ module Ferro
           # `Option<NonZero<u8>>`. Each variant's `new` refuses any
           # other value, which Rust's type cannot hold, as magnus would:
           # `RangeError` for an Integer out of range, `TypeError` for anything
-          # else.
+          # else. The variants compare by `decimal_digits` with `==`, as time
+          # derives `PartialEq` and `Eq`; time derives no `Hash`, so `eql?` and
+          # `hash` are Ruby's identity.
           #
           # Mirrors time's `iso8601::TimePrecision`
           # (`src/format_description/well_known/iso8601.rs:123-146`).
@@ -163,6 +165,8 @@ module Ferro
             #
             #     Ferro::Time::FormatDescription::WellKnown::Iso8601::TimePrecision::Hour.new(decimal_digits: nil)
             class Hour < Data
+              include HashByIdentity
+
               # The number of decimal digits, from 1 to 255, or `nil` for
               # none.
               attr_reader decimal_digits: Integer?
@@ -191,6 +195,8 @@ module Ferro
             #
             #     Ferro::Time::FormatDescription::WellKnown::Iso8601::TimePrecision::Minute.new(decimal_digits: 2)
             class Minute < Data
+              include HashByIdentity
+
               # The number of decimal digits, from 1 to 255, or `nil` for
               # none.
               attr_reader decimal_digits: Integer?
@@ -219,6 +225,8 @@ module Ferro
             #
             #     Ferro::Time::FormatDescription::WellKnown::Iso8601::TimePrecision::Second.new(decimal_digits: 9)
             class Second < Data
+              include HashByIdentity
+
               # The number of decimal digits, from 1 to 255, or `nil` for
               # none.
               attr_reader decimal_digits: Integer?

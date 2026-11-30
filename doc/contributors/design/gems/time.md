@@ -600,9 +600,13 @@ the hidden `__private` module ("What the gem does not bind").
 
 ### Modifiers
 
-Every modifier is a `Copy` struct with a derived `PartialEq`, so each is
-a frozen `Data` class, and equality, `hash`, and `eql?` are `Data`'s,
-which compare what Rust's derives compare. time makes none of them
+Every modifier is a `Copy` struct with a derived `PartialEq` and `Eq`
+(`modifier.rs`) and no `Hash`, so each is a frozen `Data` class whose `==`
+is `Data`'s, which compares what Rust's derive compares, and whose `eql?`
+and `hash` are Ruby's identity: the private `Value` module includes
+`HashByIdentity` (`identity.rb`), which gives back what `Data` adds,
+because Ruby requires objects that are `eql?` to hash alike and Rust has
+no hash for them to agree with. time makes none of them
 constructible outside the crate: those with public fields are
 `#[non_exhaustive]`, and the rest keep their fields `pub(crate)`. A Rust
 caller builds one from `default()` (or `Ignore::count`, since `Ignore`
@@ -637,8 +641,9 @@ every member, in its reader, keyword `new`, `to_h`, `deconstruct_keys`,
 `with`, and `inspect`, and the tuple-variant row allows no name the
 crate does not give. A private module, `FormatDescription::TupleVariant`,
 gives each variant the parts of `Data` a tuple variant keeps: `new(field)`,
-`deconstruct`, `to_a`, `==` and `eql?` by class and field, a matching
-`hash`, and frozen `dup` and `clone`. A `Compound` or `First` holds a
+`deconstruct`, `to_a`, `==` by class and field, and frozen `dup` and
+`clone`. `eql?` and `hash` stay Ruby's identity, since time derives `Eq`
+for these types and no `Hash`. A `Compound` or `First` holds a
 frozen Array and a literal a frozen String, so every item is deeply
 frozen and shareable, as a Rust value no method changes. Steep reads a
 module's instance type as no subtype of `Object`, so the signatures
@@ -652,8 +657,9 @@ conversions, and `PartialEq`, which never compares one with the other.
 `OwnedFormatItem.from` takes a component, a borrowed item, or an Array of
 borrowed or of owned items (an empty Array is an empty compound either
 way). `PartialEq<Component>` holds both ways, and a `Compound` is `==` to
-an Array of the same items; `eql?` and `hash` stay strict, as Rust's `Eq`
-is per type.
+an Array of the same items; `eql?` and `hash` are Ruby's identity,
+since time derives no `Hash` for items or components, and `==` never goes
+through `eql?`.
 
 time's conversions into a slice or `Vec` and `PartialEq` with a slice on
 the left convert into or change Ruby's Array, so they are refinements:
@@ -1039,6 +1045,28 @@ compares the class, the message, and the backtrace. Only
 `Error::ComponentRange` has `eql?` and `hash` by value; the others hash
 by identity, as the iterators do for a type with `PartialEq` and no
 `Hash`.
+
+The error classes' `Exception#==` stays where time derives no
+`PartialEq` (`Error`, `Format`), as above.
+
+The check of every `Data.define` class and every `==`, `eql?`, or `hash` in
+`lib/` against time 0.3.55's derives: the modifiers (`modifier.rs`) and
+`Iso8601::TimePrecision`'s three variants (`well_known/iso8601.rs:123`) are
+`Data` classes that derive `PartialEq` and `Eq`, and so include
+`HashByIdentity`. `Date`, `UtcDateTime`, `Month`, `Weekday`, and
+`ComponentRange` derive `Hash` and follow it; `Time`, `PlainDateTime`,
+`OffsetDateTime`, `UtcOffset`, `Timestamp`, and `SignedDuration` write
+`PartialEq` and `Hash` by hand, and the gem calls them. The iterator types
+`DateIter`, `MonthIter`, `WeekdayIter`, and `Rev` derive
+`PartialEq` and `Eq` and no `Hash` (`iter/*.rs`), so they define `==` and
+leave `eql?` and `hash` to Ruby. `Iso8601` derives `PartialEq` and `Eq`
+and no `Hash`, as `FormattedComponents`, `DateKind`, and
+`OffsetPrecision` do, whose variants are constants. `Iso8601::Config`,
+`Parsed`, and `FormatDescriptionV3` derive no `PartialEq` and define
+none. The gem's `Component` binds `format_description::Component`
+(`component.rs:8`, which derives `PartialEq` and `Eq`); the
+`Component` of `format_description_v3.rs:466`, which derives neither, is
+reachable only through the hidden `__private` module and is unbound.
 
 ### Messages
 

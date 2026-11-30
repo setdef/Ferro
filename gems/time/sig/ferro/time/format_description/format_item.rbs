@@ -33,7 +33,9 @@ module Ferro
       # date and time type. In Rust a borrowed item points into the string it
       # was parsed from; in Ruby it holds its own frozen copy, so it differs
       # from an OwnedFormatItem only by class. time never compares the two,
-      # and neither does this gem.
+      # and neither does this gem. time derives no `Hash` for either family, so
+      # `eql?` and `hash` are Ruby's identity, and an item is not a Hash key
+      # for its field.
       #
       # Mirrors time's `format_description::BorrowedFormatItem`
       # (`src/format_description/borrowed_format_item.rs:12-144`).

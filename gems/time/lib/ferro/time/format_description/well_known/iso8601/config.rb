@@ -73,6 +73,8 @@ module Ferro
 
           module TimePrecision
             class Hour < Data.define(:decimal_digits)
+              include HashByIdentity
+
               def initialize(decimal_digits:) # steep:ignore MethodParameterMismatch
                 Arguments.nonzero_u8_option(decimal_digits)
                 super
@@ -84,6 +86,8 @@ module Ferro
             end
 
             class Minute < Data.define(:decimal_digits)
+              include HashByIdentity
+
               def initialize(decimal_digits:) # steep:ignore MethodParameterMismatch
                 Arguments.nonzero_u8_option(decimal_digits)
                 super
@@ -95,6 +99,8 @@ module Ferro
             end
 
             class Second < Data.define(:decimal_digits)
+              include HashByIdentity
+
               def initialize(decimal_digits:) # steep:ignore MethodParameterMismatch
                 Arguments.nonzero_u8_option(decimal_digits)
                 super

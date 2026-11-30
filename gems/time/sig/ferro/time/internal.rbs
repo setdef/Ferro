@@ -3,6 +3,21 @@
 
 module Ferro
   module Time
+    # What a class shares whose time type derives `PartialEq` and `Eq` and no
+    # `Hash`: `eql?` and `hash` are Ruby's identity, which the class includes
+    # after the module or superclass (`Data`) that gives them by value. Ruby
+    # requires objects that are `eql?` to hash alike, and Rust has no hash for
+    # them to agree with. Private to the gem.
+    module HashByIdentity
+      # Whether `other` is this object.
+      #
+      # other
+      # :   Object.
+      def eql?: (Object other) -> bool
+      # Ruby's own hash for this object, as `Kernel#hash` gives it.
+      def hash: () -> Integer
+    end
+
     class Weekday
       #--
       # SPDX-SnippetBegin
@@ -236,8 +251,9 @@ module Ferro
       # (doc/contributors/design/translation.md). Ruby's `Data` would name it
       # in a reader, a keyword, `to_h`, and `with`, so a variant is a plain
       # class. It is frozen, compares by class and field as time's derived
-      # `PartialEq` and `Eq` do, and hashes the same way; `dup` and `clone`
-      # stay frozen, as a `Data` value's do.
+      # `PartialEq` and `Eq` do; time derives no `Hash` for these types, so
+      # `eql?` and `hash` are Ruby's identity. `dup` and `clone` stay frozen,
+      # as a `Data` value's do.
       #
       # The family module (an item family, or Component) defines a private
       # `check`, which refuses a field of the wrong type as Rust's type
@@ -260,14 +276,6 @@ module Ferro
         # other
         # :   Object.
         def ==: (Object other) -> bool
-        # Whether `other` is the same variant with an `eql?` field,
-        # so variants work as Hash keys.
-        #
-        # other
-        # :   Object.
-        def eql?: (Object other) -> bool
-        # A hash of the variant and its field, agreeing with #eql?.
-        def hash: () -> Integer
 
         # Keeps a copy frozen, as `dup` and `clone` keep a `Data` value.
         private def initialize_copy: (self original) -> void
@@ -322,6 +330,8 @@ module Ferro
         # What every modifier shares: type checks, the native encoding, and
         # `inspect`. Private to the gem.
         module Value : Data
+          include HashByIdentity
+
           # Checks each setting against the type time gives its field.
           def initialize: (**field fields) -> void
           # time's `Debug` for this modifier.

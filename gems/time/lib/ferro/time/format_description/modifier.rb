@@ -18,6 +18,8 @@ module Ferro
 
       module Modifier
         module Value # :nodoc:
+          include HashByIdentity
+
           def initialize(**fields)
             kinds = self.class.const_get(:KINDS)
             fields.each { |name, value| Arguments.modifier_field(kinds.fetch(name), value) }

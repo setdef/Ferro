@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `eql?` and `hash` of a format item (`BorrowedFormatItem`, `OwnedFormatItem`), a `Component`, a modifier, and an `Iso8601::TimePrecision` variant are Ruby's identity, as time derives `PartialEq` and `Eq` for them and no `Hash`; `==` still compares by value, so none is a Hash key for its value.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added
