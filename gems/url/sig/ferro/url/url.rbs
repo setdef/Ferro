@@ -77,9 +77,20 @@ module Ferro
     # while the crate works, so no other Ruby thread runs meanwhile. The work
     # grows with the length of the URL: a URL of a few kilobytes parses in
     # microseconds, and one of several megabytes takes milliseconds, all of
-    # them with the lock held. Each `set_` method rewrites the serialization,
-    # and each method that returns a String, #as_str included, copies it.
-    # `dup` and `clone` copy the whole URL.
+    # them with the lock held. Each method that returns a String, #as_str
+    # included, copies it, `dup` and `clone` copy the whole URL, and #==,
+    # #<=>, and #hash read the whole serialization.
+    #
+    # A method that changes the URL (each `set_` method, and each call on the
+    # PathSegmentsMut or FormUrlencoded::Serializer that #path_segments_mut
+    # and #query_pairs_mut give) first copies the whole URL, so that it can
+    # put it back if the crate panics, whatever the change is. On a URL with
+    # 1 MB of query, #set_port takes about 20 microseconds and #set_path a few
+    # hundred, where on a short URL each takes under a microsecond. Pushing
+    # 200 segments one call at a time onto a path with that query after it
+    # takes tens of milliseconds, and one PathSegmentsMut#extend of the same
+    # segments about 1. So make many changes in one call where a method takes
+    # an Enumerable.
     #
     # #path_segments and #query_pairs read a copy of the URL taken when you
     # call them. #path_segments splits the whole path at once, so on a path of

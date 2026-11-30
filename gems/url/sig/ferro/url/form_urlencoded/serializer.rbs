@@ -58,7 +58,9 @@ module Ferro
       # does, plus the calls. A String target that is not valid UTF-8 text is
       # converted by the first call that writes, which copies it once and
       # raises EncodingError for bytes that are not text. A serializer from
-      # Url#query_pairs_mut changes the URL in place instead. The String
+      # Url#query_pairs_mut changes the URL in place instead, and each call
+      # first copies the whole URL, so its cost grows with the URL's length
+      # ([Cost](rdoc-ref:Ferro::Url::Url@Cost)). The String
       # target ends up in UTF-8 whatever its encoding was.
       #
       # Mirrors the crate's `Serializer`

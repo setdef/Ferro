@@ -34,8 +34,9 @@ module Ferro
     # `Ractor::Error`
     # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
     #
-    # Each call rewrites the URL's text from the path on, in time in
-    # proportion to the URL's length, with Ruby's global VM lock held. It also
+    # Each call copies the whole URL and rewrites its text from the path on,
+    # in time in proportion to the URL's length, with Ruby's global VM lock
+    # held ([Cost](rdoc-ref:Ferro::Url::Url@Cost)). It also
     # keeps a frozen copy of its segments for #debug as long as this value
     # lives, so a long-lived one that takes many calls holds memory for all of
     # them: one #extend with every segment costs one rewrite and one record.
