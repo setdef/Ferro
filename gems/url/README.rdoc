@@ -582,7 +582,18 @@ break the API, and the CHANGELOG says how.
   says which crate version the gem binds and lists every exception under
   {Exceptions}[rdoc-ref:Ferro::Url@Exceptions], and go on to
   Ferro::Url::Url. Build it from the gem's folder, with RDoc 8.1 or
-  later, which reads signatures:
+  later. Ruby 4.1.0-preview1 includes RDoc 8.1.0. Ruby 4.0 includes
+  RDoc 7.0, which reads the doc comments in the signatures but builds no
+  page for the modules Ferro::Url, the overview with its list of
+  exceptions, Ferro::Url::FormUrlencoded, Ferro::Url::Host, and
+  Ferro::Url::Origin, and lists a +new+ that eight classes keep private,
+  all without a warning. Check which RDoc runs, and install the latest
+  if it is older than 8.1:
+
+    rdoc --version
+    gem install rdoc
+
+  Then build the reference:
 
     cd "$(bundle info ferro-url --path)"
     rdoc --main README.rdoc --op ~/ferro-url-doc README.rdoc CHANGELOG.md lib \
