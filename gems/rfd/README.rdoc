@@ -549,21 +549,25 @@ built from, each under its license.
 
 == How ferro-rfd is made
 
-I use three words for how code and prose comes to exist. Code or prose I
+I use four words for how code and prose comes to exist. Code or prose I
 wrote, I typed by hand, with nothing generated. Code or prose I wrought,
 an AI agent generated while I iterated with it, and I reviewed every
-change before committing it, so I take responsibility for every diff.
-Code or prose I requested, an agent built with little or no review from
-me, in the style of a "dark factory."
+change before committing it, so I own every diff. Code or prose I
+requested, an agent built with little or no review from me, but I take
+ownership of the outcome or product because I tested and iterated. Code
+or prose I rushed, an agent built with little or no feedback from me,
+and may or may not be useful (or safe).
 
-All of ferro-rfd is requested: its code, its tests, and its
-documentation, this README among them, came from AI agents working to
-Ferro's {AGENTS.md}[https://github.com/setdef/Ferro/blob/trunk/AGENTS.md]
-and {CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md].
+All of ferro-rfd is rushed: its code, its tests, and its documentation,
+this README among them, came from AI agents working with little or no
+feedback from the maintainer, to Ferro's
+{AGENTS.md}[https://github.com/setdef/Ferro/blob/trunk/AGENTS.md] and
+{CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md].
 Checks stand where review would: before each push a gate runs on the
 commit, and after it CI runs again on Linux, macOS, and Windows. They
 run tests against the real rfd crate, some opening real dialogs and
 closing them and others answering rfd's Linux fallback, along with
 RuboCop, Steep, RBS, RDoc coverage, Clippy, REUSE, and an install of the
-packaged gem outside the repository.
-{declare-ai.org}[https://declare-ai.org/1.0.0/creative.html].
+packaged gem outside the repository. This is the
+{Total}[https://declare-ai.org/1.0.0/total.html] level of
+declare-ai.org.
