@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `GlobalHotKeyEventReceiver::RecvError`, `TryRecvError`, and `RecvTimeoutError` compare with `==` and `eql?` by variant, as crossbeam's derived `PartialEq` and `Eq` do, so a raised error equals a fresh one; `hash` stays the object's.
+- `GlobalHotKeyEventReceiver::RecvError`, `TryRecvError`, and `RecvTimeoutError` compare with `==` by variant, as crossbeam's derived `PartialEq` does, so a raised error equals a fresh one; `eql?` and `hash` stay the object's, as crossbeam derives no `Hash`.
 
 ## [0.3.1] - 2026-11-29
 

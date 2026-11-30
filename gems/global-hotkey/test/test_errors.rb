@@ -291,16 +291,24 @@ class TestErrors < Minitest::Test
     refute_equal receiver::RecvError.new, StandardError.new(receiver::RecvError.new.message)
   end
 
-  # Eq makes eql? follow ==; crossbeam derives no Hash, so hash stays the
-  # object's.
-  def test_receive_errors_are_eql_by_variant_and_hash_by_identity
+  # crossbeam derives Eq but no Hash, and Ruby requires eql? objects to hash
+  # alike, so eql? and hash both stay the object's.
+  def test_receive_errors_are_eql_and_hash_by_identity
     receiver = GlobalHotkey::GlobalHotKeyEventReceiver
-    timeout = receiver::RecvTimeoutError::Timeout
+    [
+      receiver::RecvError,
+      receiver::TryRecvError::Empty,
+      receiver::RecvTimeoutError::Timeout,
+      receiver::RecvTimeoutError::Disconnected,
+    ].each do |klass|
+      error = klass.new
+      other = klass.new
 
-    assert timeout.new.eql?(timeout.new("other text"))
-    refute timeout.new.eql?(receiver::RecvTimeoutError::Disconnected.new)
-    refute_equal timeout.new.hash, timeout.new.hash
-    assert receiver::RecvError.new.eql?(receiver::RecvError.new)
-    assert receiver::TryRecvError::Empty.new.eql?(receiver::TryRecvError::Empty.new)
+      refute error.eql?(other)
+      refute_equal error.hash, other.hash
+      assert error.eql?(error)
+      assert_equal error.hash, error.hash
+      assert_equal error, other
+    end
   end
 end

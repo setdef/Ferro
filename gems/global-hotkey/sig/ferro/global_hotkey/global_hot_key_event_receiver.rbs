@@ -97,7 +97,9 @@ module Ferro
         # compares as the crate's equality (`PartialEq` and `Eq`, derived on
         # `TryRecvError` at
         # [src/err.rs:59](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#59))
-        # does, by variant alone, since no variant has a field.
+        # does, by variant alone, since no variant has a field. crossbeam
+        # derives no hashing (`Hash`), and Ruby requires `eql?` objects to
+        # hash alike, so `eql?` and `hash` stay Ruby's.
         #
         # other
         # :   Object.
@@ -108,18 +110,6 @@ module Ferro
         #     TryRecvError::Empty.new ==
         #       TryRecvError::Empty.new("another message") # => true
         def ==: (Object other) -> bool
-        # Whether `other` is an error of the same variant, as `==` answers:
-        # crossbeam derives `Eq` for `TryRecvError`. It derives no hashing (`Hash`),
-        # so `hash` stays Ruby's.
-        #
-        # other
-        # :   Object.
-        #
-        #
-        # ### Example
-        #
-        #     TryRecvError::Empty.new.eql?(TryRecvError::Empty.new("another message")) # => true
-        def eql?: (Object other) -> bool
 
         # The channel is empty. Mirrors `TryRecvError::Empty`.
         # Without a message, its message is crossbeam's.
@@ -208,7 +198,9 @@ module Ferro
         # compares as the crate's equality (`PartialEq` and `Eq`, derived on
         # `RecvError` at
         # [src/err.rs:53](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#53))
-        # does, by variant alone, since the type has no field.
+        # does, by variant alone, since the type has no field. crossbeam
+        # derives no hashing (`Hash`), and Ruby requires `eql?` objects to
+        # hash alike, so `eql?` and `hash` stay Ruby's.
         #
         # other
         # :   Object.
@@ -219,18 +211,6 @@ module Ferro
         #     RecvError.new ==
         #       RecvError.new("another message") # => true
         def ==: (Object other) -> bool
-        # Whether `other` is an error of the same variant, as `==` answers:
-        # crossbeam derives `Eq` for `RecvError`. It derives no hashing (`Hash`),
-        # so `hash` stays Ruby's.
-        #
-        # other
-        # :   Object.
-        #
-        #
-        # ### Example
-        #
-        #     RecvError.new.eql?(RecvError.new("another message")) # => true
-        def eql?: (Object other) -> bool
       end
 
       # crossbeam's error for a wait with a limit that ended without an event.
@@ -274,7 +254,9 @@ module Ferro
         # compares as the crate's equality (`PartialEq` and `Eq`, derived on
         # `RecvTimeoutError` at
         # [src/err.rs:74](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#74))
-        # does, by variant alone, since no variant has a field.
+        # does, by variant alone, since no variant has a field. crossbeam
+        # derives no hashing (`Hash`), and Ruby requires `eql?` objects to
+        # hash alike, so `eql?` and `hash` stay Ruby's.
         #
         # other
         # :   Object.
@@ -285,18 +267,6 @@ module Ferro
         #     RecvTimeoutError::Timeout.new ==
         #       RecvTimeoutError::Timeout.new("another message") # => true
         def ==: (Object other) -> bool
-        # Whether `other` is an error of the same variant, as `==` answers:
-        # crossbeam derives `Eq` for `RecvTimeoutError`. It derives no hashing (`Hash`),
-        # so `hash` stays Ruby's.
-        #
-        # other
-        # :   Object.
-        #
-        #
-        # ### Example
-        #
-        #     RecvTimeoutError::Timeout.new.eql?(RecvTimeoutError::Timeout.new("another message")) # => true
-        def eql?: (Object other) -> bool
 
         # No event came in time. Mirrors
         # `RecvTimeoutError::Timeout`. Without a message, its

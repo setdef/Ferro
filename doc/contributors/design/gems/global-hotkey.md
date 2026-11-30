@@ -462,8 +462,9 @@ Ruby's `Exception#==`.
 crossbeam's `RecvError`, `TryRecvError`, and `RecvTimeoutError` derive
 `PartialEq` and `Eq` (`src/err.rs:53`, `:59`, `:74`, crossbeam-channel
 0.5.17) and no `Hash`, and none has a field. So `==` answers whether the
-other object is an instance of the same variant class, and `eql?` follows
-it, as `Eq` does; `hash` stays Ruby's. Ruby's `Exception#==` would also
+other object is an instance of the same variant class. `eql?` and `hash`
+stay Ruby's: Ruby requires objects that are `eql?` to hash alike, and
+crossbeam derives no `Hash` for `eql?` to agree with, so `Eq` alone moves neither. Ruby's `Exception#==` would also
 compare messages and backtraces, so a raised `Empty` would differ from a
 fresh one where Rust's `err == TryRecvError::Empty` is true.
 
