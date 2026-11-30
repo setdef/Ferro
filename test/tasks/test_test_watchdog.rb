@@ -14,9 +14,11 @@ require "rbconfig"
 class TestTestWatchdog < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
+  # Four workers, so parallel tests run together on a machine with one core.
+  # Four workers, so parallel tests run together on a machine with one core.
   private def run_suite(body)
     script = %(require "tasks/test_watchdog"; require "minitest/autorun"; class TestFixture < Minitest::Test; #{body}; end)
-    Open3.capture2e({ "FERRO_TEST_TIMEOUT" => "1" }, RbConfig.ruby, "-I", ROOT, "-e", script, chdir: ROOT)
+    Open3.capture2e({ "FERRO_TEST_TIMEOUT" => "1", "MT_CPU" => "4" }, RbConfig.ruby, "-I", ROOT, "-e", script, chdir: ROOT)
   end
 
   def test_a_hanging_test_fails_by_name_with_every_threads_backtrace
@@ -39,6 +41,51 @@ class TestTestWatchdog < Minitest::Test
     refute_match(/Thread::Queue#pop/, output)
     assert_match(/\d+ idle Minitest workers/, output)
     assert_includes output.lines.last(15).join, "TestFixture#test_hangs did not finish within 1 s"
+  end
+
+  # A parallel suite runs tests on several threads at once, and a hung test
+  # that another test's start or finish had replaced in a shared slot went
+  # unnamed.
+  def test_a_hanging_test_is_named_while_another_parallel_test_starts_and_finishes
+    body = "parallelize_me!; def test_hangs; sleep 5; end; def test_quick; sleep 0.3; end"
+
+    output, status = run_suite(body)
+
+    refute_predicate status, :success?
+    assert_includes output.lines.last.to_s, "TestFixture#test_hangs did not finish within 1 s"
+    refute_includes output, "test_quick did not finish"
+  end
+
+  def test_every_test_past_the_limit_is_named_each_with_its_own_thread
+    body = "parallelize_me!; def test_a; sleep 5; end; def test_b; sleep 5; end"
+
+    output, = run_suite(body)
+
+    %w[test_a test_b].each do |name|
+      assert_includes output.lines.last(2).join, "TestFixture##{name} did not finish within 1 s."
+      assert_match(/TestFixture##{name} did not finish.*Its thread:\n#<Thread:.*\n.*in 'Kernel#sleep'/, output)
+    end
+  end
+
+  # The guard names every test past its limit, the one that holds the VM
+  # lock and the ones queued behind it, then kills the process it guards.
+  def test_the_guard_names_every_late_test_and_kills_the_process
+    victim = Process.spawn(RbConfig.ruby, "-e", "sleep 30")
+    commands, writer = IO.pipe
+    reader, printed = IO.pipe
+    guard = Process.spawn(RbConfig.ruby, File.join(ROOT, "tasks/test_watchdog_guard.rb"), victim.to_s, "0.5",
+      :in => commands, %i[out err] => printed)
+    [commands, printed].each(&:close)
+    writer.puts("start 1 TestFixture#test_a", "start 2 TestFixture#test_b", "start 3 TestFixture#test_c", "done 3")
+    output = reader.read
+    Process.wait(guard)
+    Process.wait(victim)
+
+    assert_includes output, "TestFixture#test_a did not finish"
+    assert_includes output, "TestFixture#test_b did not finish"
+    refute_includes output, "test_c"
+  ensure
+    writer&.close
   end
 
   # Each test gets the whole limit from its own start, however long the

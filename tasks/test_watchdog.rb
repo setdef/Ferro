@@ -14,9 +14,10 @@ require "rbconfig"
 # hangs the whole run with nothing printed: the test's name appears only
 # once it finishes. A Windows run sat silent for 54 minutes that way, until
 # CI cancelled the job. Each test runs under a limit (FERRO_TEST_TIMEOUT
-# seconds, 60 by default). Past it, a watchdog thread prints the test's
-# name and every Ruby thread's backtrace, and ends the process with a
-# failure.
+# seconds, 60 by default). Tests that run in parallel are timed each by its
+# own thread. Past the limit, a watchdog thread prints the name of every
+# test that has run that long, with the backtrace of its thread, then every
+# other Ruby thread's backtrace, and ends the process with a failure.
 #
 # A thread cannot help when a native call holds Ruby's global VM lock, as
 # short clipboard calls do on macOS and Windows: no other Ruby thread runs
@@ -29,6 +30,11 @@ module TestWatchdog
   # Seconds a test may take.
   LIMIT = Float(ENV.fetch("FERRO_TEST_TIMEOUT", "60"))
 
+  # Seconds between the watchdog thread's looks at the running tests. It
+  # waits one more before it reports, so that a test that started a moment
+  # after the first late one is named too.
+  TICK = 0.5
+
   # Seconds the guard process waits beyond LIMIT for the watchdog thread.
   GRACE = 15
 
@@ -36,7 +42,7 @@ module TestWatchdog
   # rather than -e, whose quoting differs on Windows.
   GUARD = File.expand_path("test_watchdog_guard.rb", __dir__)
 
-  @current = nil
+  @running = {}
   @lock = Mutex.new
 
   class << self
@@ -49,16 +55,18 @@ module TestWatchdog
       Thread.new { watch }
     end
 
-    # Marks +test+ as running from now.
+    # Marks +test+ as running on the calling thread from now.
     def started(test)
-      @lock.synchronize { @current = [test, monotonic] }
-      tell("start #{test}")
+      thread = Thread.current
+      @lock.synchronize { @running[thread] = [test, monotonic] }
+      tell("start #{thread.object_id} #{test}")
     end
 
-    # Marks the running test as done.
+    # Marks the test running on the calling thread as done.
     def finished
-      @lock.synchronize { @current = nil }
-      tell("done")
+      thread = Thread.current
+      @lock.synchronize { @running.delete(thread) }
+      tell("done #{thread.object_id}")
     end
 
     private def tell(line)
@@ -69,25 +77,39 @@ module TestWatchdog
 
     private def watch
       loop do
-        sleep 0.5
-        test, started = @lock.synchronize { @current }
-        next unless test && (elapsed = monotonic - started) > LIMIT
+        sleep TICK
+        next if late_tests.empty?
 
-        report(test, elapsed)
+        sleep TICK
+        report(late_tests)
         exit!(1)
       end
     end
 
-    private def report(test, elapsed)
-      warn "\n❌ #{test} did not finish within #{LIMIT.round} s (it has run #{format('%.1f', elapsed)} s). " \
-        "Ruby's threads:"
-      idle, busy = Thread.list.partition { |thread| idle_worker?(thread) }
-      busy.each do |thread|
-        warn "#{thread.inspect}\n  #{(thread.backtrace || ['(no backtrace)']).join("\n  ")}"
+    # Prints each late test with its thread's backtrace, then the other
+    # threads', and ends with a line naming each late test.
+    # The tests that have run past LIMIT, as [thread, test, seconds].
+    private def late_tests
+      now = monotonic
+      late = @lock.synchronize { @running.select { |_, (_, started)| now - started > LIMIT } }
+      late.map { |thread, (test, started)| [thread, test, now - started] }
+    end
+
+    private def report(late)
+      late.each do |thread, test, elapsed|
+        warn "\n❌ #{test} did not finish within #{LIMIT.round} s (it has run #{format('%.1f', elapsed)} s). " \
+          "Its thread:\n#{describe(thread)}"
       end
+      warn "Ruby's other threads:"
+      idle, busy = (Thread.list - late.map(&:first)).partition { |thread| idle_worker?(thread) }
+      busy.each { |thread| warn describe(thread) }
       warn "(#{idle.size} idle Minitest workers, waiting for a test to run, not listed)"
-      warn "❌ #{test} did not finish within #{LIMIT.round} s."
+      late.each { |_, test, _| warn "❌ #{test} did not finish within #{LIMIT.round} s." }
       $stderr.flush
+    end
+
+    private def describe(thread)
+      "#{thread.inspect}\n  #{(thread.backtrace || ['(no backtrace)']).join("\n  ")}"
     end
 
     # Whether +thread+ is one of Minitest's parallel workers, asleep on
