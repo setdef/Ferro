@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-11-29
+
 ### Fixed
 
 - `dup` and `clone` of an `Urgency`, a `Timeout`, a `CloseReason`, a `DbusStack` (Linux), and (macOS) an `InterruptionLevel`, an `AuthorizationStatus`, and a `NotificationSettingStatus` answer the value itself, as for notify-rust's `Copy` types, so a copy stays frozen and equal to its original; `clone(freeze: false)` raises `ArgumentError`.
@@ -124,7 +126,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Showing and waiting release Ruby's global VM lock; on Linux an interrupt ends a wait.
 - Built with notify-rust's `z` (zbus), `images`, and `chrono` features; `d`, `tokio`, `debug_namespace`, and `preview-macos-un` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify-rust/v0.4.1...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify-rust/v0.4.2...HEAD
+[0.4.2]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.4.2
 [0.4.1]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.4.1
 [0.4.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.4.0
 [0.3.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.3.0
