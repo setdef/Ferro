@@ -48,11 +48,20 @@ class TestFileHandle < Minitest::Test
   end
 
   # rfd's file_name is empty without a final component or for a name that
-  # is not UTF-8 (src/file_handle/native.rs:20-27).
+  # is not UTF-8 (src/file_handle/native.rs:20-27). A Unix path is any
+  # bytes, so \xFF makes one that is not UTF-8. A Windows path goes to
+  # rfd as UTF-8 (doc/contributors/design/gems/rfd.md, "Strings and
+  # paths"), so Ruby cannot pass a name that is not UTF-8, an unpaired
+  # surrogate's bytes included, and raises EncodingError instead.
   def test_file_name_is_empty_where_rfd_has_none
     assert_equal "", Ferro::Rfd::FileHandle.new("/").file_name
-    skip "Windows paths are UTF-8 here" if PLATFORM == :windows
-    assert_equal "", Ferro::Rfd::FileHandle.new("/tmp/\xFF.txt".b).file_name
+    if PLATFORM == :windows
+      surrogate = "C:\\tmp\\\xED\xA0\x80.txt"
+      assert_raises(EncodingError) { Ferro::Rfd::FileHandle.new(surrogate).file_name }
+      assert_raises(EncodingError) { Ferro::Rfd::FileHandle.new("C:\\tmp\\\xFF.txt".b).file_name }
+    else
+      assert_equal "", Ferro::Rfd::FileHandle.new("/tmp/\xFF.txt".b).file_name
+    end
   end
 
   def test_ruby_file_methods_take_a_handle
