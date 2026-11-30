@@ -22,6 +22,8 @@ module Ferro
     #     warning = Ferro::Usage::Warning.flag("--old", nil, nil, "2.0")
     #     warning.render # => "warning: --old is deprecated, removed at 2.0\n"
     class Warning < Data
+      include Model::HashByIdentity
+
       # What sort of declaration it was, a WarningKind, for a caller that
       # treats them differently. Mirrors the field `Warning::kind` ([src/warn.rs:16-17](https://docs.rs/crate/usage-lib/7.4.1/source/src/warn.rs#16-17)).
       attr_reader kind: WarningKind

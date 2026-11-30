@@ -32,6 +32,8 @@ module Ferro
       end
 
       module TokenRole
+        include Model::ByIdentity
+
         def debug
           Native.token_role_debug(TokenRole.__send__(:parts, self))
         end
@@ -155,15 +157,11 @@ module Ferro
           def ==(other)
             other.is_a?(Env) && other.deconstruct == deconstruct
           end
-          alias eql? ==
-
-          def hash
-            [Env, @name].hash
-          end
         end
 
         class DefaultIf < Data.define(:selector, :when)
           include ValueOrigin
+          include Model::HashByIdentity
         end
       end
 
@@ -174,15 +172,6 @@ module Ferro
 
         def to_a
           deconstruct
-        end
-
-        def ==(other)
-          other.instance_of?(self.class) && other.deconstruct == deconstruct
-        end
-        alias eql? ==
-
-        def hash
-          [self.class, @value].hash
         end
 
         def try_as_bool

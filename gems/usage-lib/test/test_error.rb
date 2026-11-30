@@ -107,7 +107,6 @@ class TestError < Minitest::Test
     assert_equal span, M::SourceSpan.from(3...5)
     assert_equal span, M::SourceSpan.from(3..4)
     assert_equal 0, M::SourceSpan.from(5...3).len
-    assert_equal span.hash, M::SourceSpan.from([3, 2]).hash
     assert_same span, span.dup
     assert_raises(ArgumentError) { span.clone(freeze: false) }
     assert_equal "SourceSpan { offset: SourceOffset(3), len: 2 }", span.debug

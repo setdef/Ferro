@@ -68,6 +68,8 @@ module Ferro
       #
       #     comment, or +nil+.
       class CompleteOptions < Data
+        include Model::ByIdentity
+
         # The path to the `usage` binary, a String, such as `"usage"` or
         # `"/usr/local/bin/usage"`. Mirrors the field `CompleteOptions::usage_bin` ([src/complete/mod.rs:12-13](https://docs.rs/crate/usage-lib/7.4.1/source/src/complete/mod.rs#12-13)).
         attr_reader usage_bin: String

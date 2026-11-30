@@ -65,6 +65,8 @@ module Ferro
       #
       #     or +nil+.
       class SdkOptions < Data
+        include Model::ByIdentity
+
         # The language to generate the SDK in, an SdkLanguage.
         # Mirrors the field `SdkOptions::language` ([src/sdk/mod.rs:23](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#23)).
         attr_reader language: SdkLanguage
@@ -93,6 +95,8 @@ module Ferro
       # content
       # :   String.
       class SdkFile < Data
+        include Model::ByIdentity
+
         # Where the file goes, relative to the SDK's root, a String.
         # Mirrors the field `SdkFile::path` ([src/sdk/mod.rs:35](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#35)).
         attr_reader path: String
@@ -112,6 +116,8 @@ module Ferro
       # files
       # :   Array of SdkFile.
       class SdkOutput < Data
+        include Model::ByIdentity
+
         # The generated files, an Array of SdkFile.
         # Mirrors the field `SdkOutput::files` ([src/sdk/mod.rs:30](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#30)).
         attr_reader files: Array[SdkFile]

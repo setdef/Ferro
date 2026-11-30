@@ -52,6 +52,8 @@ module Ferro
     end
 
     module Selector
+      include Model::HashByIdentity
+
       class Value < Data.define(:flag, :value)
         include Selector
       end

@@ -57,15 +57,28 @@ module Ferro
         def ==(other)
           other.instance_of?(self.class) && other.deconstruct == deconstruct
         end
-        alias eql? ==
-
-        def hash
-          [self.class, *@parts].hash
-        end
 
         private def hold(*parts)
           @parts = parts.freeze
           freeze
+        end
+      end
+
+      module HashByIdentity
+        def eql?(other)
+          equal?(other)
+        end
+
+        def hash
+          Kernel.instance_method(:hash).bind_call(self)
+        end
+      end
+
+      module ByIdentity
+        include HashByIdentity
+
+        def ==(other)
+          equal?(other)
         end
       end
 

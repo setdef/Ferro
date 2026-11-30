@@ -15,6 +15,8 @@ module Ferro
     #++
 
     class SpecAdmonition < Data.define(:kind, :text)
+      include Model::HashByIdentity
+
       def self.note(text)
         new(SpecAdmonitionKind::Note, Arguments.string(text))
       end

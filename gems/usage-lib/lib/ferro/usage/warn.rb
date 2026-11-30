@@ -15,6 +15,8 @@ module Ferro
     #++
 
     class Warning < Data.define(:kind, :name, :message, :warn_at, :remove_at, :replacement)
+      include Model::HashByIdentity
+
       def self.flag(name, message, warn_at, remove_at)
         Native.warning_new(:flag, Arguments.string(name), message, warn_at, remove_at)
       end

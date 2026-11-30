@@ -16,6 +16,8 @@ module Ferro
 
     module Complete
       class CompleteOptions < Data.define(:usage_bin, :shell, :bin, :cache_key, :spec, :usage_cmd, :source_file)
+        include Model::ByIdentity
+
         def initialize(**members)
           # @type method initialize: (**(String | Spec | nil)) -> void
           spec = members[:spec]

@@ -45,6 +45,8 @@ module Ferro
       #     +bin+ made into an identifier. One that fails Go.is_valid_package
       #     is made into one.
       class GoOptions < Data
+        include Model::ByIdentity
+
         # The Go package clause, a String, or `nil` for the spec's `bin` made
         # into an identifier. A name that is not a valid package is sanitized,
         # since a file that cannot compile helps nobody.

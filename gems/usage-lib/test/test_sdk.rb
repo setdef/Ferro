@@ -151,10 +151,11 @@ class TestSdk < Minitest::Test
     assert_equal %w[types.py client.py runtime.py __init__.py], S.generate(spec, opts(S::SdkLanguage::Python)).files.map(&:path)
     assert_equal [Encoding::UTF_8], S.generate(spec, opts(S::SdkLanguage::Python)).files.map { |file| file.path.encoding }.uniq
     assert_equal %w[types.ts client.ts runtime.ts index.ts], S.generate(spec, opts(S::SdkLanguage::TypeScript)).files.map(&:path)
-    assert_equal S.generate(spec, opts(S::SdkLanguage::Python)),
-      S::Python.generate(spec, opts(S::SdkLanguage::TypeScript))
-    assert_equal S.generate(spec, opts(S::SdkLanguage::TypeScript)),
-      S::Typescript.generate(spec, opts(S::SdkLanguage::Python))
+    contents = -> (output) { output.files.map { |file| [file.path, file.content] } }
+    assert_equal contents.call(S.generate(spec, opts(S::SdkLanguage::Python))),
+      contents.call(S::Python.generate(spec, opts(S::SdkLanguage::TypeScript)))
+    assert_equal contents.call(S.generate(spec, opts(S::SdkLanguage::TypeScript))),
+      contents.call(S::Typescript.generate(spec, opts(S::SdkLanguage::Python)))
     assert_includes file(S.generate(spec, opts(S::SdkLanguage::TypeScript)), "types.ts"), "test.usage.kdl"
   end
 

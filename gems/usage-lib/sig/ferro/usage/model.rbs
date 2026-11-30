@@ -50,8 +50,9 @@ module Ferro
 
       # The methods of a tuple variant this gem defines in Ruby: its parts by
       # position, which #deconstruct and #to_a give back, as Rust's pattern
-      # binds them, and comparison by class and parts, as Rust's derived
-      # `PartialEq` compares.
+      # binds them, and `==` by class and parts, as Rust's derived
+      # `PartialEq` compares. `eql?` and `hash` stay Ruby's identity, since
+      # the types that include it derive no `Hash`.
       module Positional
         @parts: Array[Object]
         # The parts, in order.
@@ -60,11 +61,29 @@ module Ferro
         def to_a: () -> Array[Object]
         # Whether `other` is the same variant with equal parts.
         def ==: (Object other) -> bool
-        alias eql? ==
-        # A hash code that agrees with #eql?.
-        def hash: () -> Integer
         # Keeps `parts` and freezes the variant.
         private def hold: (*Object parts) -> void
+      end
+
+      # What a `Data` class includes whose usage type derives `PartialEq` and
+      # `Eq` and no `Hash`: `eql?` and `hash` are Ruby's identity, which gives
+      # back what `Data` adds, since Ruby requires objects that are `eql?` to
+      # hash alike and Rust has no hash for them to agree with.
+      module HashByIdentity
+        # Whether `other` is this object.
+        def eql?: (Object other) -> bool
+        # Ruby's own hash for this object, as `Kernel#hash` gives it.
+        def hash: () -> Integer
+      end
+
+      # What a class includes whose usage type derives no `PartialEq`: `==`,
+      # `eql?`, and `hash` are Ruby's identity, which gives back what `Data`
+      # adds.
+      module ByIdentity
+        include HashByIdentity
+
+        # Whether `other` is this object.
+        def ==: (Object other) -> bool
       end
 
       # A fieldless enum of usage's: a class whose variants are its frozen

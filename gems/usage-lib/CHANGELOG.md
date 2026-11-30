@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** `ParseValue`, the `Parse::TokenRole` variants, `GoOptions`, `CompleteOptions`, `SdkOptions`, `SdkFile`, and `SdkOutput` compare, `eql?`, and hash by identity, as usage derives no `PartialEq` for them; compare their members or `debug`.
+- **Breaking:** `eql?` and `hash` are Ruby's identity for `ValueOrigin::Env` and `DefaultIf`, `SpecConfigValue`, `SpecConfigType` and its `Base::Custom`, `SourceOffset`, `SourceSpan`, `SpecAdmonition`, `SpecChoice`, `SpecChoiceAlias`, `SpecRequiresIf`, `SpecDefaultIf`, `SpecRequiredIfEq`, `Warning`, and `Selector`'s variants, as usage derives no `Hash` for them; `==` still compares by value, so none is a Hash key for its value.
 - **Breaking:** `Ferro::Usage::Warn.retain_reached` answers `nil`, as usage's function returns `()`, where it answered the Array it changed.
 
 ### Fixed

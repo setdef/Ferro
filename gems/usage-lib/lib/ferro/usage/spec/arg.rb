@@ -32,6 +32,8 @@ module Ferro
     end
 
     class SpecRequiredIfEq < Data.define(:selector, :value)
+      include Model::HashByIdentity
+
       def debug
         Native.data_debug("SpecRequiredIfEq", [selector, value])
       end

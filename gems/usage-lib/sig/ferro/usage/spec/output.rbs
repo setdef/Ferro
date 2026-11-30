@@ -143,6 +143,8 @@ module Ferro
     # Mirrors usage's `Selector` (`src/spec/output.rs:118-143`),
     # whose two struct variants are these two classes.
     module Selector
+      include Model::HashByIdentity
+
       # A flag and the value that picks the output:
       # `--format json`. Its `flag` is what Rust's
       # `Selector::flag` answers.

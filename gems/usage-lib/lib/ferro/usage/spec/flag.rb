@@ -43,12 +43,16 @@ module Ferro
     end
 
     class SpecRequiresIf < Data.define(:value, :requires)
+      include Model::HashByIdentity
+
       def debug
         Native.data_debug("SpecRequiresIf", [value, requires])
       end
     end
 
     class SpecDefaultIf < Data.define(:selector, :when, :value)
+      include Model::HashByIdentity
+
       def debug
         Native.data_debug("SpecDefaultIf", [selector, self.when, value])
       end

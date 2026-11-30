@@ -82,6 +82,8 @@ module Ferro
     # aliases. Mirrors usage's `SpecChoice`
     # (`src/spec/choices.rs:56-66`).
     class SpecChoice < Data
+      include Model::HashByIdentity
+
       # The canonical value, a String. Mirrors the field `SpecChoice::value` ([src/spec/choices.rs:59](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#59)).
       attr_reader value: String
       # Help text for the value, a String, or `nil`.
@@ -107,6 +109,8 @@ module Ferro
     # Another word for a choice, and whether help hides it. Mirrors usage's
     # `SpecChoiceAlias` (`src/spec/choices.rs:67-73`).
     class SpecChoiceAlias < Data
+      include Model::HashByIdentity
+
       # The other spelling, a String. Mirrors the field `SpecChoiceAlias::value` ([src/spec/choices.rs:70](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#70)).
       attr_reader value: String
       # Whether help leaves the spelling out, `true` or `false`.

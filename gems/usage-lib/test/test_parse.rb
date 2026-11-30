@@ -59,7 +59,7 @@ class TestParse < Minitest::Test
     spec = spec(%(flag "--name <name>" env="NAME"))
     output = U::Parser.new(spec).with_env({ "NAME" => "john" }).parse(["cmd"])
 
-    assert_equal({ "name" => V::String.new("john") }, named(output.flags))
+    assert_equal({ "name" => 'String("john")' }, named(output.flags).transform_values(&:debug))
     assert_equal [P::ValueOrigin::Env.new("NAME")], output.flag_origins.values.first
   end
 
@@ -114,7 +114,7 @@ class TestParse < Minitest::Test
     spec = spec(%(name "ex"\nbin "ex"\ncmd "build" {\n    arg "<target>"\n}\n))
     parsed = explain(spec, %w[ex build a])
 
-    assert_equal [R::Command.new("build")], roles(parsed, 1)
+    assert_equal ['Command { name: "build" }'], roles(parsed, 1).map(&:debug)
     assert_equal "build", parsed.cmd.name
     assert_equal %w[ex build], parsed.cmds.map(&:name)
   end
@@ -127,8 +127,8 @@ class TestParse < Minitest::Test
     assert_equal "run", output.cmd.name
     flags = named(output.flags)
 
-    assert_equal V::MultiString.new(%w[linux windows]), flags.fetch("os")
-    assert_equal V::Bool.new(true), flags.fetch("download")
+    assert_equal 'MultiString(["linux", "windows"])', flags.fetch("os").debug
+    assert_equal "Bool(true)", flags.fetch("download").debug
     assert_equal ["test"], [named(output.args).fetch("task").try_as_string]
     assert_equal "linux windows", flags.fetch("os").to_s
     assert_equal({ "usage_os" => "linux windows", "usage_download" => "true", "usage_task" => "test", "usage_cmd" => "run" }
@@ -269,7 +269,7 @@ class TestParse < Minitest::Test
     output.external = %w[tool --x]
     output.warnings = [U::Warning.flag("--old", "gone", nil, nil)]
 
-    assert_equal [V::Bool.new(false)], output.flags.values
+    assert_equal ["Bool(false)"], output.flags.values.map(&:debug)
     refute output.is_mounted_flag(output.flags.keys.first)
     assert output.double_dash_seen
     assert_equal %w[tool --x], output.external
@@ -296,7 +296,7 @@ class TestParse < Minitest::Test
     output.tokens = [token]
 
     assert_equal "changed", output.tokens.first.word
-    assert_equal [R::Command.new("other"), R::Program], output.tokens.first.roles
+    assert_equal ['Command { name: "other" }', "Program"], output.tokens.first.roles.map(&:debug)
     assert_raises(NoMethodError) { P::TokenBinding.new }
   end
 

@@ -265,6 +265,8 @@ module Ferro
     # `required_if_eq`. Mirrors usage's `SpecRequiredIfEq`
     # (`src/spec/arg.rs:18-23`).
     class SpecRequiredIfEq < Data
+      include Model::HashByIdentity
+
       # The argument or flag whose value is compared, a String.
       # Mirrors the field `SpecRequiredIfEq::selector` ([src/spec/arg.rs:21](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#21)).
       attr_reader selector: String

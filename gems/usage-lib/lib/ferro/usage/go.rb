@@ -17,6 +17,8 @@ module Ferro
 
     module Go
       class GoOptions < Data.define(:package)
+        include Model::ByIdentity
+
         def self.default
           new(package: Native.go_options_default)
         end

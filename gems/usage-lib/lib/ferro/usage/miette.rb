@@ -151,11 +151,6 @@ module Ferro
         def ==(other)
           other.is_a?(SourceSpan) && other.offset == offset && other.len == len
         end
-        alias eql? ==
-
-        def hash
-          [SourceSpan, @offset, @len].hash
-        end
 
         def dup
           self
@@ -190,11 +185,6 @@ module Ferro
 
         def ==(other)
           other.is_a?(SourceOffset) && other.__send__(:value) == @value
-        end
-        alias eql? ==
-
-        def hash
-          [SourceOffset, @value].hash
         end
 
         def dup

@@ -233,6 +233,25 @@ and `SpecArg` compare and hash by `name` alone (`src/spec/flag.rs:1649-1659`,
 `src/spec/arg.rs:1172-1182`), so a flag read from a command equals the
 same flag a parse handed out.
 
+The translation table's equality rows govern the rest, checked here
+against usage-lib 7.4.1's derives, every `Data.define` class and every
+`==`, `eql?`, or `hash` in `lib/` included. usage derives `Hash` only for
+`SpecFlag` and `SpecArg`, by hand. The `Data` classes `SpecAdmonition`,
+`SpecChoice`, `SpecChoiceAlias`, `SpecRequiresIf`, `SpecDefaultIf`,
+`SpecRequiredIfEq`, `Warning`, `ValueOrigin::DefaultIf`, and `Selector`'s
+`Value` and `Present` derive `PartialEq` and `Eq` and no `Hash`, so they
+keep `Data`'s `==` and include `Model::HashByIdentity`, which gives
+`eql?` and `hash` back to Ruby's identity. `ValueOrigin::Env`,
+`SpecConfigValue`, `SpecConfigType` and its `Base::Custom`, `SourceOffset`,
+and `SourceSpan` derive `PartialEq` and no `Hash`, so each defines `==`
+alone (`Model::Positional` for the config types). `ParseValue`, the
+`Parse::TokenRole` variants (`src/parse.rs:317`), `GoOptions`,
+`CompleteOptions`, `SdkOptions`, `SdkFile`, and `SdkOutput` derive no
+`PartialEq`, so the `Data` classes include `Model::ByIdentity` and
+`ParseValue` defines nothing. The native classes of `SpecConfig` and the
+other config structs, and `SpecUnknownEnv`, define `==` through the
+derive, and the error classes keep `Exception#==`.
+
 ### A field and a method of one name
 
 Rust keeps fields and methods apart, and Ruby has one name for both.

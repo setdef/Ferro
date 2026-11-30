@@ -213,9 +213,6 @@ module Ferro
         # Whether `other` is a span at the same place, as Rust's derived
         # `PartialEq` compares.
         def ==: (Object other) -> bool
-        def eql?: (Object other) -> bool
-        # A hash code that agrees with #eql?.
-        def hash: () -> Integer
         # The span itself: it is frozen and `Copy`.
         def dup: () -> self
         # The span itself; `freeze: false` raises `ArgumentError`,
@@ -243,9 +240,6 @@ module Ferro
         def initialize: (Integer value) -> void
         # Whether `other` is the same offset.
         def ==: (Object other) -> bool
-        def eql?: (Object other) -> bool
-        # A hash code that agrees with #eql?.
-        def hash: () -> Integer
         # The offset itself: it is frozen and `Copy`.
         def dup: () -> self
         # The offset itself; `freeze: false` raises

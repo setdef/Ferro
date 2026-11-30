@@ -32,6 +32,8 @@ module Ferro
     end
 
     class SpecChoice < Data.define(:value, :help, :hide, :aliases)
+      include Model::HashByIdentity
+
       def self.default
         new("", nil, false, [])
       end
@@ -42,6 +44,8 @@ module Ferro
     end
 
     class SpecChoiceAlias < Data.define(:value, :hide)
+      include Model::HashByIdentity
+
       def self.default
         new("", false)
       end

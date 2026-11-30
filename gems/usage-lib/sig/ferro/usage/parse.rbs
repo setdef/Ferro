@@ -157,6 +157,8 @@ module Ferro
       # constant, and each struct variant a `Data` class with Rust's field
       # names.
       module TokenRole
+        include Model::ByIdentity
+
         # usage's derived `Debug` text for the role, formatted by Rust.
         def debug: () -> String
         # The variant's name and members, for the native layer.
@@ -355,15 +357,14 @@ module Ferro
           # Whether `other` names the same variable, as Rust's derived
           # `PartialEq` compares.
           def ==: (Object other) -> bool
-          def eql?: (Object other) -> bool
-          # A hash code that agrees with #eql?.
-          def hash: () -> Integer
         end
 
         # A `default_if` whose condition matched: its `selector` and `when`
         # value.
         class DefaultIf < Data
           include ValueOrigin
+          include Model::HashByIdentity
+
           # The flag selector of the `default_if` whose condition matched, a
           # String. Mirrors the field of `ValueOrigin::DefaultIf`
           # ([src/parse.rs:302-308](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#302-308)).
@@ -396,11 +397,6 @@ module Ferro
         def deconstruct: () -> [bool | ::String | Array[bool] | Array[::String]]
         # As #deconstruct.
         def to_a: () -> [bool | ::String | Array[bool] | Array[::String]]
-        # Whether `other` is the same variant with an equal value.
-        def ==: (Object other) -> bool
-        def eql?: (Object other) -> bool
-        # A hash code that agrees with #eql?.
-        def hash: () -> Integer
         # The value of a Bool, else `nil`. Mirrors
         # `ParseValue::try_as_bool`, and `try_as_bool_ref`, the
         # same without Rust's borrow.

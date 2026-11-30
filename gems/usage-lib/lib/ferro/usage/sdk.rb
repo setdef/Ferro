@@ -28,18 +28,24 @@ module Ferro
       end
 
       class SdkOptions < Data.define(:language, :package_name, :source_file)
+        include Model::ByIdentity
+
         def debug
           Native.sdk_options_debug(Sdk.__send__(:members_of, self))
         end
       end
 
       class SdkFile < Data.define(:path, :content)
+        include Model::ByIdentity
+
         def debug
           Native.sdk_file_debug(Arguments.path(path), Arguments.string(content))
         end
       end
 
       class SdkOutput < Data.define(:files)
+        include Model::ByIdentity
+
         def debug
           Native.sdk_output_debug(files.map { |file| [Arguments.path(file.path), Arguments.string(file.content)] })
         end
