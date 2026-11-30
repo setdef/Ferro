@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-29
+
 ### Fixed
 
 - `FormUrlencoded::Serializer` appends to a String target in place, as form_urlencoded does, so a run of `append_pair` calls costs what it writes instead of growing with the square of the target's length.
@@ -116,7 +118,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ParseError` with a subclass per variant, and `Error` for url's `Err(())` results. A panic inside url raises `Error` instead of ending the process.
 - Built with url's `serde` and `expose_internals` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.3.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.4.0...HEAD
+[0.4.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.4.0
 [0.3.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.3.0
 [0.2.0]: https://github.com/setdef/Ferro/commit/97f105f46632af2c7a4fcf5a77530651a7fd8b8b
 [0.1.4]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.1.4
