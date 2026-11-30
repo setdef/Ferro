@@ -25,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- `dup` and `clone` of a `LinuxClipboardKind` answer the value itself, as for arboard's `Copy` type, so a copy stays frozen and one of the three constants; `clone(freeze: false)` raises `ArgumentError`.
+- **Breaking:** `dup` and `clone` of a `LinuxClipboardKind` answer the value itself, as for arboard's `Copy` type, so a copy stays frozen and one of the three constants; it was a new, unfrozen object, and `clone(freeze: false)` now raises `ArgumentError`.
 
 ## [0.1.1] - 2026-11-29
 
