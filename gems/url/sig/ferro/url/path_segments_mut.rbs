@@ -65,7 +65,9 @@ module Ferro
       private def self.new: (Url url) -> instance
 
       # Removes all segments in the path, leaving the minimal
-      # `url.path == "/"`. Mirrors the crate's
+      # `url.path == "/"`. Raises FrozenError once the Url is frozen, and
+      # IOError once the block it was given to ends
+      # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
       # `PathSegmentsMut::clear`
       # ([src/path_segments.rs:78-104](https://docs.rs/crate/url/2.5.9/source/src/path_segments.rs#78-104)).
       #
@@ -78,7 +80,9 @@ module Ferro
       # Removes the last segment of this URL's path if it is empty, except if
       # there was only one segment to begin with. In other words, removes one
       # path trailing slash, if any, unless it is also the initial slash (so
-      # this does nothing if `url.path == "/"`). Mirrors the
+      # this does nothing if `url.path == "/"`). Raises FrozenError once the
+      # Url is frozen, and IOError once the block it was given to ends
+      # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the
       # crate's `PathSegmentsMut::pop_if_empty`
       # ([src/path_segments.rs:106-146](https://docs.rs/crate/url/2.5.9/source/src/path_segments.rs#106-146)).
       #
@@ -89,7 +93,9 @@ module Ferro
       #     url.as_str # => "https://github.com/servo/rust-url/pulls"
       def pop_if_empty: () -> self
       # Removes the last segment of this URL's path. If the path only has one
-      # segment, makes it empty such that `url.path == "/"`.
+      # segment, makes it empty such that `url.path == "/"`. Raises
+      # FrozenError once the Url is frozen, and IOError once the block it was
+      # given to ends ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
       # Mirrors the crate's `PathSegmentsMut::pop`
       # ([src/path_segments.rs:148-164](https://docs.rs/crate/url/2.5.9/source/src/path_segments.rs#148-164)).
       #
@@ -108,7 +114,9 @@ module Ferro
       # is read through it, and a String in another encoding is
       # converted first. `nil` or an Integer raises TypeError, and invalid
       # bytes, or a binary String with a byte over 127, raise EncodingError,
-      # before the URL changes ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
+      # before the URL changes. It raises FrozenError once the Url is frozen,
+      # and IOError once the block it was given to ends
+      # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
       # Mirrors the crate's `PathSegmentsMut::push`
       # ([src/path_segments.rs:166-173](https://docs.rs/crate/url/2.5.9/source/src/path_segments.rs#166-173)).
       #
@@ -157,8 +165,9 @@ module Ferro
       # segments leave the path as it was. Each segment is read as #push reads
       # one, and a segment that raises leaves the URL as it was. `segments`
       # that does not answer `each` (`nil`, a String, or an Integer) raises
-      # TypeError ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)) before the
-      # URL is touched. Mirrors the crate's
+      # TypeError before the URL is touched. It raises FrozenError once the
+      # Url is frozen, and IOError once the block it was given to ends
+      # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
       # `PathSegmentsMut::extend`
       # ([src/path_segments.rs:175-266](https://docs.rs/crate/url/2.5.9/source/src/path_segments.rs#175-266)).
       #
@@ -183,7 +192,9 @@ module Ferro
       # made when this one was, with this one's calls run on it, so it is what
       # the long-lived Rust value would show. Each call is recorded with a
       # frozen copy of its segments, so changing a String or Array after
-      # passing it does not change this text.
+      # passing it does not change this text. It raises IOError once the block
+      # it was given to ends, and reads a frozen Url as any other
+      # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
       #
       # Over a URL with a query or a fragment, the text is wrong or missing.
       # The crate's `Debug` for this value reads offsets the value has cut

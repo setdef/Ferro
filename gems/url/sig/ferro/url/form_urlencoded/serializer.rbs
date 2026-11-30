@@ -147,7 +147,9 @@ module Ferro
         # Removes any existing name/value pair: everything in a String target
         # from the start position on, and leaves what comes before. Raises
         # `IOError` if called after #finish, and FrozenError for a frozen
-        # String target. A start position inside a character of a String
+        # String target; one from Url#query_pairs_mut raises FrozenError once
+        # its Url is frozen, and IOError once the block it was given to ends.
+        # A start position inside a character of a String
         # target raises `ArgumentError`, with the message of the panic Rust's
         # standard library raises when the crate cuts the String there
         # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). The crate accepts
@@ -175,7 +177,9 @@ module Ferro
         # TypeError the same way, and anything but `nil` or an object that
         # answers `call` raises TypeError here
         # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). It does not touch
-        # the target, so it works after #finish, as it does in Rust. Mirrors
+        # the target, so it works after #finish, as it does in Rust, and on
+        # one from Url#query_pairs_mut whose Url is frozen; only the end of the
+        # block that one was given to makes it raise IOError. Mirrors
         # the crate's `Serializer::encoding_override`
         # ([src/lib.rs:241-245](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#241-245)).
         # The callable, or `nil`, stands for the crate's `EncodingOverride`,
@@ -211,7 +215,9 @@ module Ferro
         # Integer raises TypeError, and invalid bytes, or a binary String with
         # a byte over 127, raise EncodingError, before anything is written. A
         # frozen String target raises FrozenError, and a call after #finish
-        # raises IOError ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
+        # raises IOError; one from Url#query_pairs_mut raises FrozenError once
+        # its Url is frozen, and IOError once the block it was given to ends
+        # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
         #
         # name
         # :   String.
@@ -240,7 +246,9 @@ module Ferro
         # TypeError, and invalid bytes, or a binary String with a byte over
         # 127, raise EncodingError, before anything is written. A frozen
         # String target raises FrozenError, and a call after #finish raises
-        # IOError ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
+        # IOError; one from Url#query_pairs_mut raises FrozenError once its
+        # Url is frozen, and IOError once the block it was given to ends
+        # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
         #
         # name
         # :   String.
@@ -253,10 +261,11 @@ module Ferro
         def append_key_only: (String name) -> self
         # Serializes and appends a number of name/value pairs, in order, as #append_pair
         # does for each, in one call. A name that comes twice is written
-        # twice, and no pairs write nothing. Raises `IOError` if called after #finish,
-        # FrozenError for a frozen String target, and TypeError, before
-        # anything is written, if `iter` does not answer `each` (`nil`, a
-        # String, or an Integer)
+        # twice, and no pairs write nothing. Raises `IOError` if called
+        # after #finish, or, for one from Url#query_pairs_mut, once the block
+        # it was given to ends; FrozenError for a frozen String target or a
+        # frozen Url; and TypeError, before anything is written, if `iter`
+        # does not answer `each` (`nil`, a String, or an Integer)
         # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
         # `Serializer::extend_pairs`
         # ([src/lib.rs:274-302](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#274-302)).
@@ -272,8 +281,9 @@ module Ferro
         def extend_pairs: (Enumerable[[String, String]] iter) -> self
         # Serializes and appends a number of names without values, in order,
         # as #append_key_only does for each, in one call. Raises `IOError` if
-        # called after #finish, FrozenError for a frozen String target, and
-        # TypeError, before anything is written, if `iter` does not answer
+        # called after #finish or, for one from Url#query_pairs_mut, once the
+        # block it was given to ends, FrozenError for a frozen String target
+        # or a frozen Url, and TypeError, before anything is written, if `iter` does not answer
         # `each` (`nil`, a String, or an Integer)
         # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
         # `Serializer::extend_keys_only`

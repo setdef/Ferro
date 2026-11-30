@@ -83,7 +83,8 @@ module Ferro
         # An Enumerator of the pairs that remain, the same pairs #each yields.
         # This Parse keeps its place: the Enumerator reads a copy of it, as
         # `dup` makes, and is at the end once it has been read. At the end,
-        # Enumerator#next raises `StopIteration` where #next answers `nil`.
+        # Enumerator#next raises `StopIteration` where #next answers `nil`
+        # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
         #
         # In Rust, `into_owned` answers a `ParseIntoOwned`, which yields pairs
         # of `String` instead of pairs of `Cow<str>` (a string that
@@ -95,12 +96,17 @@ module Ferro
         # `Parse::into_owned` and `ParseIntoOwned`
         # ([src/lib.rs:95-115](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#95-115)).
         #
-        # ### Example
+        # ### Examples
         #
         #     pairs = Ferro::Url::FormUrlencoded.parse("a=1&b=2")
         #     pairs.next # => ["a", "1"]
         #     pairs.into_owned.to_a # => [["b", "2"]]
         #     pairs.next # => ["b", "2"]
+        #
+        #     rest = Ferro::Url::FormUrlencoded.parse("a=1").into_owned
+        #     rest.next # => ["a", "1"]
+        #     rest.next # raises StopIteration
+        #     pairs.next # => nil
         def into_owned: () -> Enumerator[[String, String], Parse]
 
         # `dup` and `clone` copy the iterator where it stands, as Rust's

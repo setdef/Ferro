@@ -132,10 +132,18 @@ module Ferro
   #
   # FrozenError
   # :   A method that changes a Url, called on a frozen one: every `set_`
-  #     method, Url#query_pairs_mut, and Url#path_segments_mut. Also a
-  #     FormUrlencoded::Serializer that writes to a frozen String, such as a
+  #     method, Url#query_pairs_mut, and Url#path_segments_mut, and each
+  #     method of a PathSegmentsMut, or of a FormUrlencoded::Serializer from
+  #     Url#query_pairs_mut, that writes to its Url once the Url is frozen.
+  #     Also a FormUrlencoded::Serializer that writes to a frozen String, such as a
   #     `""` literal in a file with
   #     `# frozen_string_literal: true`.
+  #
+  # StopIteration
+  # :   Enumerator#next past the last pair, on the Enumerator that
+  #     FormUrlencoded::Parse#into_owned returns, as any Ruby Enumerator
+  #     raises it; FormUrlencoded::Parse#next answers `nil` there instead.
+  #     `loop` rescues it and ends.
   #
   #
   # An exception that your block or callable raises, in Url#socket_addrs,
