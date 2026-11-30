@@ -14,7 +14,13 @@ Gem::Specification.new do |spec|
   spec.email = ["me@kerricklong.com"]
 
   spec.summary = "usage specs for Ruby: usage-lib, bound one to one"
-  spec.description = File.read(File.expand_path("README.rdoc", __dir__)).gsub(/^--\n.*?^\+\+\n/m, "")
+  spec.description = <<~DESCRIPTION.tr("\n", " ").strip
+    ferro-usage-lib parses a Ruby program's command line by a usage spec,
+    the KDL file from which the usage CLI writes a program's help, man page,
+    Markdown reference, and shell completions, so the program accepts what
+    its documentation says. It binds the Rust usage-lib crate one to one:
+    reading specs, parsing, help pages, renderers, and generators.
+  DESCRIPTION
   spec.licenses = ["MIT"]
   spec.homepage = "https://github.com/setdef/Ferro/tree/trunk/gems/usage-lib"
   spec.required_ruby_version = ">= 4.0"

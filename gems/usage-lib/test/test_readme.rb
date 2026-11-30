@@ -13,67 +13,43 @@ class TestReadme < Minitest::Test
 
   README = File.read(File.join(UsageSuite::ROOT, "README.rdoc"))
 
-  GREET = <<~KDL
-    bin "greet"
-    about "Print a greeting"
-    flag "-n --name <name>" help="Whom to greet" default="world"
-    flag "--loud" help="Shout it"
-  KDL
+  # The spec of the README's Example section, as it reads it.
+  def deploy_spec
+    spec(README[/^  spec = Ferro::Usage::Spec\.from_str\(<<~KDL\)\n(.*?)^  KDL\n/m, 1].gsub(/^  /, ""))
+  end
 
   def test_the_first_example
-    spec = spec(GREET)
-    output = U::Parser.new(spec).parse(%w[greet --loud])
+    output = U::Parser.new(deploy_spec).parse(%w[deploy -v run 1.4.0])
 
-    assert_equal({ "loud" => "true", "name" => "world" }, output.flags.to_h { |flag, value| [flag.name, value.to_s] })
-    help = U::Docs::Cli.render_help(spec, spec.cmd, false)
-    printed = README[/^prints\n\n((?:  .*\n|\n)+?)--\n/, 1].gsub(/^  /, "").sub(/\n+\z/, "\n")
+    assert_equal({ "verbose" => "true", "env" => "staging" }, output.flags.to_h { |flag, value| [flag.name, value.to_s] })
+    assert_includes README, %(output.flags.to_h { |flag, value| [flag.name, value.to_s] }  # => {"verbose" => "true", "env" => "staging"})
+  end
+
+  def test_the_help_example
+    spec = deploy_spec
+    help = U::Docs::Cli.render_help(spec, spec.cmd.subcommands["rollback"], false)
+    printed = README[/^prints\n\n((?:  .*\n|\n)+?)\S/, 1].gsub(/^  /, "").sub(/\n+\z/, "\n")
 
     assert_equal help, printed
   end
 
-  def test_the_explain_example
-    spec = spec(<<~KDL)
-      bin "mycli"
-      unknown_flags "error"
-      cmd "watch" {
-        arg "<run>"
-        flag "--json"
-      }
-    KDL
-    output = U::Parser.new(spec).explain(%w[mycli watch])
+  def test_the_mistake_example
+    error = assert_raises(U::Miette::Error) { U::Parser.new(deploy_spec).parse(%w[deploy run]) }
 
-    assert_equal ["Missing required arg: <run>"], output.errors.map(&:message)
-    assert_pattern { output.errors.first => U::Error::UsageErr::MissingArg["run"] }
-    error = assert_raises(U::Miette::Error) { U::Parser.new(spec).explain(%w[mycli watch --jsn]) }
-
-    assert_equal "--jsn", error.downcast_ref(U::Error::UsageErr::InvalidFlag).token
+    assert_equal "Missing required arg: <version>", error.message
+    assert_includes README, %(# prints "Missing required arg: <version>")
   end
 
   def test_the_change_example
-    spec = spec(%(bin "mycli"))
-    spec.about = "Does things"
-    cmd = spec.cmd.dup
-    cmd.help = "Does things"
-    spec.cmd = cmd
+    spec = deploy_spec
+    edited = spec.dup
+    root = edited.cmd.dup
+    root.flags = root.flags + [U.spec_flag("-q", "--quiet", help: "Print nothing", global: true)]
+    edited.cmd = root
 
-    assert_equal "Does things", spec.cmd.help
-    assert_raises(FrozenError) { spec.cmd.help = "lost" }
-    assert_includes README, %(  spec.cmd.help = "lost" # raises FrozenError)
-  end
-
-  def test_the_macros_example
-    flag = U.spec_flag("--output", arg: "<file>", help: "Output file")
-    cmd = U.spec_cmd("install", aliases: U.aliases("i", "add"))
-
-    assert_equal ["file", %w[i add]], [flag.arg.name, cmd.aliases]
-    assert_equal 1, U.spec_arg("files", var: true, var_min: 1).var_min
-    assert_includes README, %(  Ferro::Usage.spec_cmd("install", aliases: Ferro::Usage.aliases("i", "add")))
-  end
-
-  def test_the_spec_example
-    error = assert_raises(U::Error::UsageErr::KdlError) { U::Spec.from_str("flag {") }
-
-    assert error.message.start_with?("Failed to parse KDL document: ")
+    assert_equal %w[verbose quiet], edited.cmd.flags.map(&:name)
+    assert_raises(FrozenError) { edited.cmd.help = "Deploys the app" }
+    assert_includes README, %(  edited.cmd.help = "Deploys the app"\n  # raises FrozenError)
   end
 
   def test_the_readme_names_the_bound_version_and_the_tag
