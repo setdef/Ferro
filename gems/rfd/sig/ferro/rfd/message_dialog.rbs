@@ -53,10 +53,10 @@ module Ferro
     #
     # Linux
     # :   The build ("Build options", on Ferro::Rfd) chooses the dialog.
-    #     Without GTK (the default build, and the portal build without
-    #     Wayland), rfd runs `zenity` for every message: a dialog with one
-    #     button as `zenity --info`, `--warning`, or `--error`, by its
-    #     level, and the rest as `zenity --question`. `zenity` takes no
+    #     Without GTK (the default build and the portal build), rfd runs
+    #     `zenity` for every message: a dialog with one button as
+    #     `zenity --info`, `--warning`, or `--error`, by its level, and the
+    #     rest as `zenity --question`. `zenity` takes no
     #     parent. Without `zenity`, #show returns MessageDialogResult::Cancel
     #     at once. The GTK3 build shows a GTK message dialog, with an icon
     #     for the level, and the GTK4 build a GTK alert dialog, which has no
@@ -209,11 +209,12 @@ module Ferro
       # Keeps the dialog in front of `parent`'s window. Returns the dialog.
       #
       # rfd uses the parent on Windows, and on macOS, where the alert becomes
-      # a sheet on that window. On Linux the default build runs `zenity`,
-      # which takes no parent, so it ignores the parent; the GTK3 build
-      # places the dialog over it when it is one of your process's GTK
-      # windows; and the GTK4 build ignores it. FileDialog#set_parent says what `parent`
-      # answers and what it raises, and
+      # a sheet on that window. On Linux the default build and the portal
+      # build run `zenity`, which takes no parent, so they ignore the parent;
+      # the GTK3 build places the dialog over it when it is one of your
+      # process's GTK windows; and the GTK4 build ignores it.
+      # FileDialog#set_parent says what `parent` answers and what it raises,
+      # and
       # [Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows) which handles
       # each system takes.
       #

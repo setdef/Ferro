@@ -181,11 +181,14 @@ the app is built. With the gem file, give the flags after <tt>--</tt>:
 
 The choices are:
 
-[No flags]
-  rfd's defaults: the XDG portal, which can place a dialog over a
-  Wayland window.
-[<tt>--no-default-features --features=xdg-portal</tt>]
-  The portal without Wayland, which builds and runs without libwayland.
+[No flags: the default build]
+  rfd's defaults: the XDG portal, with rfd's Wayland support, which needs
+  libwayland. A Wayland window given as a dialog's parent with its
+  Wayland display raises +ArgumentError+, and any other Wayland parent is
+  ignored.
+[<tt>--no-default-features --features=xdg-portal</tt>: the portal build]
+  The portal without Wayland support, which builds and runs without
+  libwayland, and ignores a Wayland parent.
 [<tt>--no-default-features --features=gtk3</tt>, or <tt>gtk4</tt>]
   GTK's dialogs on Linux. Building needs GTK 3's development files
   (<tt>libgtk-3-dev</tt> on Debian and Ubuntu), or GTK 4.10's or newer
@@ -315,10 +318,10 @@ Labels you choose show on Linux and macOS, and on Windows in the
 <tt>common-controls-v6</tt> build; elsewhere on Windows the dialog shows
 Windows' OK and Cancel, and returns <tt>MessageDialogResult::Ok</tt> or
 +Cancel+. A dialog closed without a button returns
-<tt>MessageDialogResult::Cancel</tt>, but on Linux in the default
-build, where zenity cannot tell closing from a button, and in the GTK4
-build, it returns the cancel button's answer: <tt>Custom.new("Discard")</tt>
-here. The GTK3 build returns Cancel. Its async dialog answers a custom
+<tt>MessageDialogResult::Cancel</tt>, but on Linux in the default and
+portal builds, where zenity cannot tell closing from a button, and in the
+GTK4 build, it returns the cancel button's answer:
+<tt>Custom.new("Discard")</tt> here. The GTK3 build returns Cancel. Its async dialog answers a custom
 set's buttons as <tt>MessageDialogResult::Ok</tt>, +Cancel+, +Yes+, or
 +No+, in the order the set lists them, where every other build answers
 +Custom+. Ferro::Rfd::MessageButtons has the table of every set and its
@@ -348,9 +351,9 @@ SPDX-SnippetEnd
 An async file dialog answers a Ferro::Rfd::FileHandle, whose +path+ is
 the file's. On macOS, start the dialog on the main thread of a running
 app, where rfd opens it as a sheet, and call +value+ from another
-thread. On Windows, and on Linux in the default build, an async dialog,
-a message dialog included, opens when +value+ first waits; in the GTK
-builds it opens at once.
+thread. On Windows, and on Linux in the default and portal builds, an
+async dialog, a message dialog included, opens when +value+ first waits;
+in the GTK builds it opens at once.
 
 === Place a dialog over your window
 
@@ -378,10 +381,10 @@ SPDX-SnippetEnd
 takes. No wrong number can crash your process: Windows checks an
 +HWND+, and on macOS ferro-rfd takes a window's number and looks the
 window up, where rfd would take a pointer. A handle of another system
-raises +ArgumentError+ on Windows and macOS. On Linux, the default build
-places a file dialog over an X11 window, the GTK3 build places a dialog
-over one of your process's GTK windows, and the GTK4 build ignores
-the parent.
+raises +ArgumentError+ on Windows and macOS. On Linux, the default and
+portal builds place a file dialog over an X11 window and over no Wayland
+window, the GTK3 build places a dialog over one of your process's GTK
+windows, and the GTK4 build ignores the parent.
 
 === Threads, interrupts, and errors
 

@@ -96,8 +96,9 @@ module Ferro
   #     Any thread may open one.
   #
   # Linux
-  # :   In the default build, rfd asks the XDG desktop portal, over D-Bus,
-  #     for the desktop's file dialog. Without a portal, rfd runs
+  # :   In the default build and the portal build ("Build options"), rfd
+  #     asks the XDG desktop portal, over D-Bus, for the desktop's file
+  #     dialog. Without a portal, rfd runs
   #     `zenity`, and it runs `zenity` for every message dialog. Without a
   #     portal and without `zenity`, a file dialog returns `nil` and a
   #     message dialog MessageDialogResult::Cancel, at once. In the `zenity`
@@ -122,13 +123,13 @@ module Ferro
   #
   #     bundle config set --local build.ferro-rfd "--no-default-features --features=gtk3"
   #
-  # | Flags | What you get |
-  # |---|---|
-  # | none | rfd's defaults: the XDG portal, able to place a dialog over a Wayland window; needs libwayland to build and to run on Linux |
-  # | `--no-default-features --features=xdg-portal` | the portal without Wayland, which builds and runs without libwayland; a Wayland parent window is ignored |
-  # | `--no-default-features --features=gtk3` | GTK 3's dialogs on Linux; needs GTK 3's development files |
-  # | `--no-default-features --features=gtk4` | GTK 4's dialogs on Linux; needs GTK 4.10's development files or later |
-  # | `--features=common-controls-v6` | on Windows, task dialogs that show custom button labels; needs a resource compiler, such as MSYS2's `windres`, to build |
+  # | Flags | Build | What you get |
+  # |---|---|---|
+  # | none | the default build | rfd's defaults: the XDG portal, with rfd's Wayland support, which needs libwayland to build and to run on Linux; a Wayland parent window given with its Wayland display raises `ArgumentError`, and any other Wayland parent is ignored |
+  # | `--no-default-features --features=xdg-portal` | the portal build | the XDG portal without Wayland support, which builds and runs without libwayland; a Wayland parent window is ignored |
+  # | `--no-default-features --features=gtk3` | the GTK3 build | GTK 3's dialogs on Linux; needs GTK 3's development files |
+  # | `--no-default-features --features=gtk4` | the GTK4 build | GTK 4's dialogs on Linux; needs GTK 4.10's development files or later |
+  # | `--features=common-controls-v6` | the default build, with `common-controls-v6` | on Windows, task dialogs that show custom button labels; needs a resource compiler, such as MSYS2's `windres`, to build |
   #
   # rfd's build stops with an error for two Linux backends, or none, and the
   # install fails with its message. The Linux flags change nothing on macOS or Windows, and
@@ -313,16 +314,22 @@ module Ferro
   # window and display as pointers into libwayland, so that build refuses
   # the pair with `ArgumentError`; every other build takes it.
   #
+  # So neither the default build nor the portal build places a dialog over
+  # a Wayland window. The default build refuses a Wayland window with its
+  # Wayland display, and ignores a Wayland window with no display or with
+  # another kind, as the portal build ignores every Wayland window. rfd's
+  # portal reads a Wayland window only with a Wayland display
+  # ([src/backend/xdg_desktop_portal/window_identifier/mod.rs:24-43](https://docs.rs/crate/rfd/0.18.0/source/src/backend/xdg_desktop_portal/window_identifier/mod.rs#24-43)).
+  #
   # A handle of another system raises `ArgumentError` on Windows and macOS,
   # as rfd would panic there. On Linux what a parent does depends on the
-  # build. The default build hands an X11 window to the portal, which places
-  # a file dialog over it, and runs `zenity` for a message dialog, which
-  # takes no parent. The GTK3 build looks for an X11 or Wayland window
-  # among your process's GTK windows, and places a file or message
-  # dialog over the one it finds; any other window is no parent. The GTK4
-  # build ignores every parent. A parent
-  # counts only while its window exists, so keep the window open until the
-  # dialog closes. On Windows, a dialog whose parent another thread owns
+  # build. The default build and the portal build hand an X11 window to the
+  # portal, which places a file dialog over it, and run `zenity` for a
+  # message dialog, which takes no parent. The GTK3 build looks for an X11
+  # or Wayland window among your process's GTK windows, and places a file
+  # or message dialog over the one it finds; any other window is no parent.
+  # The GTK4 build ignores every parent. A parent counts only while its
+  # window exists, so keep the window open until the dialog closes. On Windows, a dialog whose parent another thread owns
   # waits on that thread's message loop.
   #
   # On macOS the window is looked up on the main thread when the dialog

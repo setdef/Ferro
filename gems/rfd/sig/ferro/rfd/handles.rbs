@@ -204,10 +204,11 @@ module Ferro
     #
     # Under Wayland, a window is a `wl_surface` on your app's connection to
     # the compositor, and your window library can give you the address of
-    # the surface and of its `wl_display` (WaylandDisplayHandle). rfd's XDG
-    # portal backend, built with Wayland, reads both as libwayland objects,
-    # exports the surface through the compositor, and gives the desktop the
-    # name it gets, so the dialog opens over your window.
+    # the surface and of its `wl_display` (WaylandDisplayHandle). In a Rust
+    # program, rfd's XDG portal backend, built with Wayland support, reads
+    # both as libwayland objects, exports the surface through the
+    # compositor, and gives the desktop the name it gets, so the dialog
+    # opens over the window.
     #
     # Ruby cannot check that an Integer is the address of a live surface or
     # display, and libwayland would read through a wrong one and corrupt your
@@ -218,7 +219,9 @@ module Ferro
     # address with those of GTK's windows, and Windows and macOS refuse it with
     # `ArgumentError`, as they refuse every handle of another system. A
     # Wayland window with no display, or with another kind of display, is no
-    # parent in the default build either.
+    # parent in the default build either. So no build with the portal places
+    # a dialog over a Wayland window; the GTK3 build places one over the
+    # window when it is one of your process's GTK windows.
     #
     # It is a frozen `Data` value, equal to another with the same address.
     #

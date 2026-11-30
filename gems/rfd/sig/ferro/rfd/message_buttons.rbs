@@ -42,9 +42,10 @@ module Ferro
     # Cancel, Yes, or No.
     #
     # A dialog closed without a button (with Escape, or its close box)
-    # returns MessageDialogResult::Cancel, except in two Linux builds, where
-    # closing answers the set's cancel button: the build without GTK, where
-    # `zenity` reports closing as that button, and the GTK4 build. There
+    # returns MessageDialogResult::Cancel, except in three Linux builds,
+    # where closing answers the set's cancel button: the default build and
+    # the portal build, where `zenity` reports closing as that button, and
+    # the GTK4 build. There
     # YesNo returns No, and OkCancelCustom and YesNoCancelCustom return the
     # Custom of their cancel label (`Custom(Discard)` for
     # `OkCancelCustom.new("Save", "Discard")`); every other set returns

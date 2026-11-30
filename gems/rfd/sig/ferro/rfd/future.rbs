@@ -35,7 +35,8 @@ module Ferro
     # after the answer is recorded and before #value returns loses it.
     #
     # Nothing waits for a Future you drop. On Windows, and on Linux in the
-    # default build, its dialog never opens unless #value runs. In Linux's
+    # default build and the portal build, its dialog never opens unless
+    # #value runs. In Linux's
     # GTK builds the dialog opens when the terminal method returns, and
     # stays open until the person closes it, as an open sheet does on
     # macOS. A FileHandle's read or write never starts unless #value runs,
