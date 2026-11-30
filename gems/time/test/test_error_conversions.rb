@@ -214,4 +214,162 @@ class TestErrorConversions < Minitest::Test
     literal = E::Parse::ParseFromDescription::InvalidLiteral.new
     assert_same literal, E::Parse.from(literal)
   end
+
+  # From<T> for Error, one impl per error type (src/error/*.rs; for example
+  # conversion_range.rs:21-26). A Ruby error is already an Error, so each
+  # answers its argument, but a Parse, which no Error variant holds, becomes
+  # the variant holding what it holds (parse.rs:91-101).
+  def test_error_from
+    [
+      E::ConversionRange.new,
+      E::ComponentRange.new("day", true),
+      E::IndeterminateOffset.new,
+      E::DifferentVariant.new,
+      E::InvalidVariant.new,
+      E::Format::InsufficientTypeInformation.new,
+      E::Format::StdIo.new(Errno::EPIPE.new),
+      E::InvalidFormatDescription::MissingComponentName.new(0),
+      E::ParseFromDescription::InvalidLiteral.new,
+      E::TryFromParsed::InsufficientInformation.new,
+      E.new("time panicked: x"),
+    ].each { |error| assert_same error, E.from(error), error.class.name }
+
+    range = E.from(parse_error)
+    assert_instance_of E::TryFromParsed::ComponentRange, range
+    assert_equal ["day", true], [range.source.name, range.source.is_conditional]
+    assert_instance_of E::ParseFromDescription::InvalidComponent,
+      E.from(E::Parse::ParseFromDescription::InvalidComponent.new("year"))
+
+    error = assert_raises(TypeError) { E.from("day") }
+    assert_equal "no implicit conversion of String into Ferro::Time::Error", error.message
+  end
+
+  # TryFrom<Error> for each direct variant's type (src/error/*.rs; for
+  # example conversion_range.rs:28-38, format.rs:100-110,
+  # parse.rs:103-116): the error itself when it is one, and DifferentVariant
+  # for any other Error.
+  def test_try_from_an_error
+    [
+      [E::ConversionRange, E::ConversionRange.new],
+      [E::IndeterminateOffset, E::IndeterminateOffset.new],
+      [E::DifferentVariant, E::DifferentVariant.new],
+      [E::InvalidVariant, E::InvalidVariant.new],
+      [E::Format, E::Format::InvalidComponent.new("year")],
+      [E::InvalidFormatDescription, E::InvalidFormatDescription::Expected.new("a", 0)],
+      [E::Parse, parse_error],
+    ].each do |klass, error|
+      assert_same error, klass.try_from(error), klass.name
+      other = (klass == E::InvalidVariant) ? E::ConversionRange.new : E::InvalidVariant.new
+      assert_different_variant { klass.try_from(other) }
+      type_error = assert_raises(TypeError) { klass.try_from(:day) }
+      assert_equal "no implicit conversion of Symbol into Ferro::Time::Error", type_error.message
+    end
+  end
+
+  # TryFrom<Error> for Parse takes the ParseFromDescription and
+  # TryFromParsed variants into the Parse variants that hold them
+  # (src/error/parse.rs:103-116).
+  def test_parse_try_from_a_variant_it_holds
+    range = E::Parse.try_from(E::TryFromParsed::ComponentRange.new("day", true))
+    assert_instance_of E::Parse::TryFromParsed::ComponentRange, range
+    assert_equal ["day", true], [range.source.source.name, range.source.source.is_conditional]
+    literal = E::Parse.try_from(E::ParseFromDescription::InvalidLiteral.new)
+    assert_instance_of E::Parse::ParseFromDescription::InvalidLiteral, literal
+    assert_different_variant { E::Parse.try_from(E::ComponentRange.new("day", true)) }
+  end
+
+  # The enums' conversions belong to the enum, not to a variant, as the
+  # older conversions' do.
+  def test_a_variant_class_has_no_new_conversion
+    [
+      [E::ComponentRange, :from],
+      [E::Format::StdIo, :try_from],
+      [E::InvalidFormatDescription::Expected, :try_from],
+      [E::Parse::TryFromParsed, :try_from],
+      [E::Parse::ParseFromDescription::InvalidLiteral, :try_from],
+    ].each do |klass, name|
+      error = assert_raises(NoMethodError) { klass.public_send(name, E::InvalidVariant.new) }
+      assert_equal "undefined method '#{name}' for class '#{klass}'", error.message
+    end
+  end
+
+  #--
+  # SPDX-SnippetBegin
+  # SPDX-License-Identifier: MIT OR Apache-2.0
+  # SPDX-SnippetCopyrightText: Jacob Pratt et al.
+  # SPDX-SnippetComment: ported from time 0.3.55's
+  #   tests/integration/error.rs
+  #++
+
+  private def component_range
+    assert_raises(E::ComponentRange) { T::Date.from_ordinal_date(0, 367) }
+  end
+
+  private def insufficient_type_information
+    assert_raises(E::Format) { T::Time::MIDNIGHT.format(fd("[year]")) }
+  end
+
+  private def unexpected_trailing_characters
+    assert_raises(E::Parse) { T::Time.parse("a", fd("")) }
+  end
+
+  private def invalid_format_description
+    assert_raises(E::InvalidFormatDescription) { T::FormatDescription.parse_borrowed(3, "[") }
+  end
+
+  private def invalid_literal
+    assert_raises(E::ParseFromDescription) { T::Parsing::Parsed.parse_literal("a", "b") }
+  end
+
+  # <tt>error.rs:147-164</tt>, +conversion+. The io::Error case is
+  # test_io_error_conversion.rb's, since it needs the refinement.
+  def test_conversion
+    insufficient = E::TryFromParsed::InsufficientInformation
+    [
+      [E::ComponentRange, E.from(component_range), E::ComponentRange],
+      [E::ConversionRange, E.from(E::ConversionRange.new), E::ConversionRange],
+      [E::Format, E.from(insufficient_type_information), E::Format::InsufficientTypeInformation],
+      [E::IndeterminateOffset, E.from(E::IndeterminateOffset.new), E::IndeterminateOffset],
+      [E::InvalidFormatDescription, E.from(invalid_format_description), E::InvalidFormatDescription::MissingComponentName],
+      [E::ParseFromDescription, E.from(invalid_literal), E::ParseFromDescription::InvalidLiteral],
+      [E::ParseFromDescription, E::Parse.from(invalid_literal), E::ParseFromDescription::InvalidLiteral],
+      [E::ParseFromDescription, unexpected_trailing_characters, E::ParseFromDescription::UnexpectedTrailingCharacters],
+      [E::Parse, E.from(unexpected_trailing_characters), E::Parse::ParseFromDescription::UnexpectedTrailingCharacters],
+      [E::Parse, E.from(invalid_literal), E::Parse::ParseFromDescription::InvalidLiteral],
+      [E::Parse, E.from(E::TryFromParsed::InsufficientInformation.new), E::Parse::TryFromParsed::InsufficientInformation],
+      [E::DifferentVariant, E.from(E::DifferentVariant.new), E::DifferentVariant],
+      [E::InvalidVariant, E.from(E::InvalidVariant.new), E::InvalidVariant],
+      [E::ComponentRange, E::TryFromParsed::ComponentRange.new("ordinal", true), E::ComponentRange],
+      [E::TryFromParsed, E.from(E::TryFromParsed::InsufficientInformation.new), E::TryFromParsed::InsufficientInformation],
+      [E::TryFromParsed, E::Parse.from(insufficient.new), insufficient],
+    ].each do |klass, error, converted|
+      assert_instance_of converted, klass.try_from(error), "#{klass}.try_from(#{error.class})"
+    end
+  end
+
+  # <tt>error.rs:166-184</tt>, +conversion_err+. The io::Error case is
+  # test_io_error_conversion.rb's.
+  def test_conversion_err
+    offset = E.from(E::IndeterminateOffset.new)
+    [
+      [E::ComponentRange, offset],
+      [E::ConversionRange, offset],
+      [E::Format, offset],
+      [E::IndeterminateOffset, E.from(E::ConversionRange.new)],
+      [E::InvalidFormatDescription, offset],
+      [E::ParseFromDescription, offset],
+      [E::Parse, offset],
+      [E::DifferentVariant, offset],
+      [E::InvalidVariant, offset],
+      [E::ComponentRange, E::TryFromParsed::InsufficientInformation.new],
+      [E::TryFromParsed, offset],
+      [E::TryFromParsed, unexpected_trailing_characters],
+    ].each do |klass, error|
+      assert_different_variant { klass.try_from(error) }
+    end
+  end
+
+  #--
+  # SPDX-SnippetEnd
+  #++
 end

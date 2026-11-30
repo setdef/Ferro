@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Error.from(error)`, time's `From<T> for Error`, answering the error itself, or for an `Error::Parse`, the `Error::TryFromParsed` or `Error::ParseFromDescription` holding what it holds.
+- `try_from(error)` on `Error::ConversionRange`, `Error::Format`, `Error::IndeterminateOffset`, `Error::InvalidFormatDescription`, `Error::Parse`, `Error::DifferentVariant`, and `Error::InvalidVariant`, time's `TryFrom<Error>` for each, answering the error or raising `Error::DifferentVariant` for another kind; `Error::Parse.try_from` also takes an `Error::TryFromParsed` or `Error::ParseFromDescription` into the `Error::Parse` variant holding it.
+
 ### Changed
 
 - `eql?` and `hash` of a format item (`BorrowedFormatItem`, `OwnedFormatItem`), a `Component`, a modifier, and an `Iso8601::TimePrecision` variant are Ruby's identity, as time derives `PartialEq` and `Eq` for them and no `Hash`; `==` still compares by value, so none is a Hash key for its value.

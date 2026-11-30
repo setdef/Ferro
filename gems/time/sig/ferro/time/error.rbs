@@ -34,8 +34,7 @@ module Ferro
     # Error::ComponentRange from a constructor, but
     # Error::Parse::TryFromParsed::ComponentRange from a parse. time's `From`
     # and `TryFrom` conversions between its error types relate them
-    # (ComponentRange.try_from, TryFromParsed.try_from,
-    # ParseFromDescription.try_from, Parse.from, Format.from,
+    # (Error.from, each type's `try_from`, Parse.from, Format.from, and
     # TryFromParsed.from), and #source names the error one holds.
     #
     # Mirrors time's `Error` (`src/error/mod.rs:40-132`).
@@ -53,6 +52,40 @@ module Ferro
       # message
       # :   String, or `nil` for the class name.
       def initialize: (?String? message) -> void
+      # The Error that holds `error`: `error` itself, or, for an error under
+      # Error::Parse, its twin under Error::TryFromParsed or
+      # Error::ParseFromDescription. Anything else raises `TypeError`.
+      #
+      # time's `Error` holds each of its error types in a variant of the same
+      # name, and `From` puts a value there, as `?` does in a function that
+      # returns `time::Error`. A Ruby error is its type and that variant at
+      # once, so the conversion changes nothing, but for a Parse: time's
+      # `Error` has no `Parse` variant, and `From<Parse> for Error` answers
+      # the `TryFromParsed` or `ParseFromDescription` variant holding what the
+      # Parse holds.
+      #
+      # Mirrors time's `From<T> for Error`, one impl for each error type in
+      # [src/error/](https://docs.rs/crate/time/0.3.55/source/src/error/),
+      # such as `From<ConversionRange> for Error`
+      # ([conversion_range.rs:21-26](https://docs.rs/crate/time/0.3.55/source/src/error/conversion_range.rs#21-26))
+      # and `From<Parse> for Error`
+      # ([parse.rs:91-101](https://docs.rs/crate/time/0.3.55/source/src/error/parse.rs#91-101)).
+      #
+      # error
+      # :   Error.
+      #
+      #
+      # ### Examples
+      #
+      #     range = Ferro::Time::Error::ComponentRange.new("day", true)
+      #     Ferro::Time::Error.from(range).equal?(range) # => true
+      #
+      #     begin
+      #       Ferro::Time::Date.parse("2019-02-30", Ferro::Time::FormatDescription::WellKnown::Iso8601::DATE)
+      #     rescue Ferro::Time::Error::Parse => e
+      #       Ferro::Time::Error.from(e).class # => Ferro::Time::Error::TryFromParsed::ComponentRange
+      #     end
+      def self.from: (Error error) -> Error
       # The error this one holds, as its own top-level class, or `nil` when it
       # holds none. Mirrors time's `Error::source`
       # (`src/error/mod.rs:109-132`, `format.rs:82-91`,
@@ -166,6 +199,24 @@ module Ferro
       #     (-Ferro::Time::Duration::SECOND).to_r
       #     # raises Ferro::Time::Error::ConversionRange: Source value is out of range for the target type
       class ConversionRange < Error
+        # `error`, when it is a ConversionRange. Any other Error raises
+        # DifferentVariant, and anything else `TypeError`.
+        #
+        # Mirrors time's `TryFrom<Error> for ConversionRange`
+        # ([src/error/conversion_range.rs:28-38](https://docs.rs/crate/time/0.3.55/source/src/error/conversion_range.rs#28-38)).
+        # A Ruby error is already the `Error` variant that holds its type, so
+        # the conversion answers its argument or refuses it.
+        #
+        # error
+        # :   Error.
+        #
+        #
+        # ### Example
+        #
+        #     error = Ferro::Time::Error::ConversionRange.new
+        #     Ferro::Time::Error::ConversionRange.try_from(error).equal?(error) # => true
+        #     Ferro::Time::Error::ConversionRange.try_from(Ferro::Time::Error::InvalidVariant.new) # raises Ferro::Time::Error::DifferentVariant
+        def self.try_from: (Error error) -> ConversionRange
         # Creates the error, with time's message by default.
         #
         # message
@@ -255,6 +306,24 @@ module Ferro
       #
       #     Ferro::Time::Error::IndeterminateOffset.new.message # => "The system's UTC offset could not be determined"
       class IndeterminateOffset < Error
+        # `error`, when it is a IndeterminateOffset. Any other Error raises
+        # DifferentVariant, and anything else `TypeError`.
+        #
+        # Mirrors time's `TryFrom<Error> for IndeterminateOffset`
+        # ([src/error/indeterminate_offset.rs:27-37](https://docs.rs/crate/time/0.3.55/source/src/error/indeterminate_offset.rs#27-37)).
+        # A Ruby error is already the `Error` variant that holds its type, so
+        # the conversion answers its argument or refuses it.
+        #
+        # error
+        # :   Error.
+        #
+        #
+        # ### Example
+        #
+        #     error = Ferro::Time::Error::IndeterminateOffset.new
+        #     Ferro::Time::Error::IndeterminateOffset.try_from(error).equal?(error) # => true
+        #     Ferro::Time::Error::IndeterminateOffset.try_from(Ferro::Time::Error::InvalidVariant.new) # raises Ferro::Time::Error::DifferentVariant
+        def self.try_from: (Error error) -> IndeterminateOffset
         # Creates the error, with time's message by default.
         #
         # message
@@ -268,14 +337,31 @@ module Ferro
       # Mirrors time's `error::DifferentVariant`
       # (`src/error/different_variant.rs`). Raised by
       # FormatDescription::Component.try_from for a format item that is not a
-      # component, and by the conversions between time's error types
-      # (ComponentRange.try_from, TryFromParsed.try_from,
-      # ParseFromDescription.try_from) for an error of another variant.
+      # component, and by each error type's `try_from` for an error of
+      # another variant.
       #
       # ### Example
       #
       #     Ferro::Time::Error::DifferentVariant.new.message # => "value was of a different variant than required"
       class DifferentVariant < Error
+        # `error`, when it is a DifferentVariant. Any other Error raises
+        # DifferentVariant, and anything else `TypeError`.
+        #
+        # Mirrors time's `TryFrom<Error> for DifferentVariant`
+        # ([src/error/different_variant.rs:26-36](https://docs.rs/crate/time/0.3.55/source/src/error/different_variant.rs#26-36)).
+        # A Ruby error is already the `Error` variant that holds its type, so
+        # the conversion answers its argument or refuses it.
+        #
+        # error
+        # :   Error.
+        #
+        #
+        # ### Example
+        #
+        #     error = Ferro::Time::Error::DifferentVariant.new
+        #     Ferro::Time::Error::DifferentVariant.try_from(error).equal?(error) # => true
+        #     Ferro::Time::Error::DifferentVariant.try_from(Ferro::Time::Error::InvalidVariant.new) # raises Ferro::Time::Error::DifferentVariant
+        def self.try_from: (Error error) -> DifferentVariant
         # Creates the error, with time's message by default.
         #
         # message
@@ -293,6 +379,24 @@ module Ferro
       #
       #     Ferro::Time::Month.from_str("Smarch") # raises Ferro::Time::Error::InvalidVariant
       class InvalidVariant < Error
+        # `error`, when it is a InvalidVariant. Any other Error raises
+        # DifferentVariant, and anything else `TypeError`.
+        #
+        # Mirrors time's `TryFrom<Error> for InvalidVariant`
+        # ([src/error/invalid_variant.rs:26-36](https://docs.rs/crate/time/0.3.55/source/src/error/invalid_variant.rs#26-36)).
+        # A Ruby error is already the `Error` variant that holds its type, so
+        # the conversion answers its argument or refuses it.
+        #
+        # error
+        # :   Error.
+        #
+        #
+        # ### Example
+        #
+        #     error = Ferro::Time::Error::InvalidVariant.new
+        #     Ferro::Time::Error::InvalidVariant.try_from(error).equal?(error) # => true
+        #     Ferro::Time::Error::InvalidVariant.try_from(Ferro::Time::Error::ConversionRange.new) # raises Ferro::Time::Error::DifferentVariant
+        def self.try_from: (Error error) -> InvalidVariant
         # Creates the error, with time's message by default.
         #
         # message
@@ -315,6 +419,24 @@ module Ferro
       #     hour = Ferro::Time::FormatDescription.parse_owned(3, "[hour]")
       #     Ferro::Time::Date::MIN.format(hour) # raises Ferro::Time::Error::Format::InsufficientTypeInformation
       class Format < Error
+        # `error`, when it is a Format. Any other Error raises
+        # DifferentVariant, and anything else `TypeError`.
+        #
+        # Mirrors time's `TryFrom<Error> for Format`
+        # ([src/error/format.rs:100-110](https://docs.rs/crate/time/0.3.55/source/src/error/format.rs#100-110)).
+        # A Ruby error is already the `Error` variant that holds its type, so
+        # the conversion answers its argument or refuses it.
+        #
+        # error
+        # :   Error.
+        #
+        #
+        # ### Example
+        #
+        #     error = Ferro::Time::Error::Format::InvalidComponent.new("year")
+        #     Ferro::Time::Error::Format.try_from(error).equal?(error) # => true
+        #     Ferro::Time::Error::Format.try_from(Ferro::Time::Error::InvalidVariant.new) # raises Ferro::Time::Error::DifferentVariant
+        def self.try_from: (Error error) -> Format
         # The Format variant that holds `error`: an
         # Error::Format::ComponentRange with the name and conditionality of an
         # Error::ComponentRange, or an Error::Format::StdIo holding one of
@@ -712,6 +834,28 @@ module Ferro
       #       e.message # => "day was not in range"
       #     end
       class Parse < Error
+        # The Parse variant that holds `error`: `error` itself, when it is a
+        # Parse, or the twin under Error::Parse::TryFromParsed or
+        # Error::Parse::ParseFromDescription of an Error::TryFromParsed or
+        # Error::ParseFromDescription, as Parse.from answers it. Any other
+        # Error raises DifferentVariant, and anything else `TypeError`.
+        #
+        # Mirrors time's `TryFrom<Error> for Parse`
+        # ([src/error/parse.rs:103-116](https://docs.rs/crate/time/0.3.55/source/src/error/parse.rs#103-116)), which
+        # takes time's `Error` variants that hold a parse's failure back into
+        # a `Parse`.
+        #
+        # error
+        # :   Error.
+        #
+        #
+        # ### Example
+        #
+        #     insufficient = Ferro::Time::Error::TryFromParsed::InsufficientInformation.new
+        #     Ferro::Time::Error::Parse.try_from(insufficient).class
+        #     # => Ferro::Time::Error::Parse::TryFromParsed::InsufficientInformation
+        #     Ferro::Time::Error::Parse.try_from(Ferro::Time::Error::InvalidVariant.new) # raises Ferro::Time::Error::DifferentVariant
+        def self.try_from: (Error error) -> Parse
         # The Parse variant that holds `error`: the twin under
         # Error::Parse::TryFromParsed of an Error::TryFromParsed, or under
         # Error::Parse::ParseFromDescription of an
@@ -925,6 +1069,24 @@ module Ferro
       #       e.message # => "invalid component name `foo` at byte index 1"
       #     end
       class InvalidFormatDescription < Error
+        # `error`, when it is a InvalidFormatDescription. Any other Error raises
+        # DifferentVariant, and anything else `TypeError`.
+        #
+        # Mirrors time's `TryFrom<Error> for InvalidFormatDescription`
+        # ([src/error/invalid_format_description.rs:93-103](https://docs.rs/crate/time/0.3.55/source/src/error/invalid_format_description.rs#93-103)).
+        # A Ruby error is already the `Error` variant that holds its type, so
+        # the conversion answers its argument or refuses it.
+        #
+        # error
+        # :   Error.
+        #
+        #
+        # ### Example
+        #
+        #     error = Ferro::Time::Error::InvalidFormatDescription::MissingComponentName.new(0)
+        #     Ferro::Time::Error::InvalidFormatDescription.try_from(error).equal?(error) # => true
+        #     Ferro::Time::Error::InvalidFormatDescription.try_from(Ferro::Time::Error::InvalidVariant.new) # raises Ferro::Time::Error::DifferentVariant
+        def self.try_from: (Error error) -> InvalidFormatDescription
         # There was a bracket pair that was opened but not closed.
         #
         # ### Example

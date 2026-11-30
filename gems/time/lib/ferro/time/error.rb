@@ -27,6 +27,15 @@ module Ferro
       end
       private_class_method :refuse_unless_enum
 
+      def self.from(error)
+        refuse_unless_enum(Error, :from)
+        case error
+        when Parse::TryFromParsed, Parse::ParseFromDescription then error.source || error
+        when Error then error
+        else raise TypeError, "no implicit conversion of #{error.class} into Ferro::Time::Error"
+        end
+      end
+
       def source
         nil
       end
@@ -59,6 +68,14 @@ module Ferro
       private_class_method :compared
 
       class ConversionRange < Error
+        def self.try_from(error)
+          case error
+          when ConversionRange then error
+          when Error then raise DifferentVariant
+          else raise TypeError, "no implicit conversion of #{error.class} into Ferro::Time::Error"
+          end
+        end
+
         def initialize(message = nil)
           super(message || "Source value is out of range for the target type")
         end
@@ -98,24 +115,57 @@ module Ferro
       end
 
       class IndeterminateOffset < Error
+        def self.try_from(error)
+          case error
+          when IndeterminateOffset then error
+          when Error then raise DifferentVariant
+          else raise TypeError, "no implicit conversion of #{error.class} into Ferro::Time::Error"
+          end
+        end
+
         def initialize(message = nil)
           super(message || "The system's UTC offset could not be determined")
         end
       end
 
       class DifferentVariant < Error
+        def self.try_from(error)
+          case error
+          when DifferentVariant then error
+          when Error then raise DifferentVariant
+          else raise TypeError, "no implicit conversion of #{error.class} into Ferro::Time::Error"
+          end
+        end
+
         def initialize(message = nil)
           super(message || "value was of a different variant than required")
         end
       end
 
       class InvalidVariant < Error
+        def self.try_from(error)
+          case error
+          when InvalidVariant then error
+          when Error then raise DifferentVariant
+          else raise TypeError, "no implicit conversion of #{error.class} into Ferro::Time::Error"
+          end
+        end
+
         def initialize(message = nil)
           super(message || "value was not a valid variant")
         end
       end
 
       class Format < Error
+        def self.try_from(error)
+          refuse_unless_enum(Format, :try_from)
+          case error
+          when Format then error
+          when Error then raise DifferentVariant
+          else raise TypeError, "no implicit conversion of #{error.class} into Ferro::Time::Error"
+          end
+        end
+
         def self.from(error)
           refuse_unless_enum(Format, :from)
           case error
@@ -325,6 +375,16 @@ module Ferro
       end
 
       class Parse < Error
+        def self.try_from(error)
+          refuse_unless_enum(Parse, :try_from)
+          case error
+          when Parse then error
+          when Error::TryFromParsed, Error::ParseFromDescription then from(error)
+          when Error then raise DifferentVariant
+          else raise TypeError, "no implicit conversion of #{error.class} into Ferro::Time::Error"
+          end
+        end
+
         def self.from(error)
           refuse_unless_enum(Parse, :from)
           return error if error.is_a?(Parse)
@@ -423,6 +483,15 @@ module Ferro
       end
 
       class InvalidFormatDescription < Error
+        def self.try_from(error)
+          refuse_unless_enum(InvalidFormatDescription, :try_from)
+          case error
+          when InvalidFormatDescription then error
+          when Error then raise DifferentVariant
+          else raise TypeError, "no implicit conversion of #{error.class} into Ferro::Time::Error"
+          end
+        end
+
         class UnclosedOpeningBracket < InvalidFormatDescription
           attr_reader :index
 

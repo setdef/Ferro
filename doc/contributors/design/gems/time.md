@@ -982,9 +982,9 @@ Because the classes nest, one failure reaches Ruby under several
 classes, and `rescue Error::ComponentRange` misses
 `Error::Format::ComponentRange` and
 `Error::Parse::TryFromParsed::ComponentRange`. Rust relates them with
-`From`, `TryFrom`, and `source()`, so the gem binds those:
-`Error::ComponentRange.try_from`, `Error::TryFromParsed.try_from` and
-`.from`, `Error::ParseFromDescription.try_from`, `Error::Parse.from`, and
+`From`, `TryFrom`, and `source()`, so the gem binds every one of them:
+`Error.from`, `try_from` on each type `Error` holds and on `Parse`,
+`Error::TryFromParsed.from`, `Error::Parse.from`, and
 `Error::Format.from`, each raising `Error::DifferentVariant` for another
 variant and `TypeError` for what Rust's types would refuse.
 
@@ -995,12 +995,22 @@ what an error holds as its own top-level class: the two nested
 `Error::Parse` answers its twin under `Error::TryFromParsed` or
 `Error::ParseFromDescription`, and a direct variant of `Error` answers
 `nil`, the type's own source, where Rust's
-`Error::ComponentRange(e).source()` answers `e`. The conversions between
-`Error` and its direct variants' types (`From<T> for Error`, and
-`TryFrom<Error>` for each direct variant's type but `ComponentRange`)
-are not bound: on a Ruby error, which already is an `Error`, each would
-answer its argument or raise `DifferentVariant`, which `is_a?` already
-answers.
+`Error::ComponentRange(e).source()` answers `e`. For the same reason the
+conversions between `Error` and its direct variants' types change
+nothing: `Error.from(e)` answers `e`, and `X.try_from(e)` answers `e` or
+raises `DifferentVariant`, as `is_a?` would tell. They are bound all the
+same, as a method the crate has stays, and time's
+`tests/integration/error.rs` calls them. `Parse` is the exception, since
+`Error` holds no `Parse`: `From<Parse> for Error` unwraps it into the
+`TryFromParsed` or `ParseFromDescription` variant (`error/parse.rs:91-101`),
+so `Error.from` answers a leaf under `Error::Parse` as its top-level
+twin, and `Parse.try_from` takes such a twin back.
+
+Rust's conversions are on the enum types, never on a variant, and a
+class method a Ruby variant class inherits from its enum's class raises
+`NoMethodError` there, worded as Ruby words a missing class method, so
+`Error::ComponentRange.from` and `Error::Format::StdIo.try_from` raise
+it as an undefined one would.
 
 The tuple variants are positional, as the translation table's row has
 it. `Format::InvalidComponent(&'static str)` and
