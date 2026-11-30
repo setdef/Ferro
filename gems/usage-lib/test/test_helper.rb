@@ -7,6 +7,7 @@
 
 require "ferro/usage"
 require "minitest/autorun"
+require "json"
 require "open3"
 require "rbconfig"
 
@@ -47,13 +48,13 @@ module UsageSuite
     Warning[:experimental] = false
     # A fresh binding each time, so one script's locals are not another's
     # outer variables, which a Ractor's block may not touch.
-    eval(script, Object.new.instance_eval { binding })
+    JSON.parse(JSON.generate(eval(script, Object.new.instance_eval { binding })))
   ensure
     Warning[:experimental] = experimental unless Gem.win_platform?
   end
 
   # Runs +script+ in a fresh Ruby with the gem loaded, and returns the
-  # value its last expression marshals to standard output. A child still
+  # value its last expression writes as JSON to standard output. A child still
   # running after CHILD_LIMIT seconds is killed and the test fails, so a
   # deadlock fails rather than hangs.
   #
@@ -68,9 +69,10 @@ module UsageSuite
   private def in_child(script)
     child = <<~RUBY
       require "ferro/usage"
+      require "json"
       Warning[:experimental] = false
       value = eval(#{script.dump}, TOPLEVEL_BINDING)
-      $stdout.binmode.write(Marshal.dump(value))
+      $stdout.binmode.write(JSON.generate(value))
     RUBY
     Open3.popen3(UNBUNDLED, RbConfig.ruby, "-I", LIB, "-") do |stdin, stdout, stderr, thread|
       stdin.binmode.write(child)
@@ -83,7 +85,7 @@ module UsageSuite
       end
       raise "the child Ruby failed: #{errors.value}" unless thread.value.success?
 
-      Marshal.load(output.value)
+      JSON.parse(output.value)
     end
   end
 
