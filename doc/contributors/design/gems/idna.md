@@ -175,6 +175,12 @@ Values, has every other type.
 magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.3
 `src/error.rs:292-296`), so every call into idna runs under
 `catch_unwind`, and the inputs idna is known to panic on never reach it.
+The derived impls the gem calls outside a function's `guarded` block
+(`Errors`' `Default` and `Debug`, the `Debug` of `ProcessingSuccess` and
+`ProcessingError`, and `AsciiDenyList`'s `PartialEq`) run under it too,
+through wrappers in `lib.rs` (`debug_text`, `equal`, and `defaulted`).
+None of them can panic, by idna's source, so a Rust test drives each
+wrapper with a value whose impls do.
 
 - `AsciiDenyList::new` asserts that its deny list holds no non-ASCII
   byte, dot, hyphen, digit, or letter (`src/uts46.rs:301-321`). The native

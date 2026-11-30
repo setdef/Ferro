@@ -10,7 +10,7 @@ use idna::uts46::{
 use magnus::{Error, RString, Ruby, Symbol, Value};
 
 use crate::callback::OutputAsUnicode;
-use crate::{errors, guarded};
+use crate::{debug_text, equal, errors, guarded};
 
 /// The Ruby `Ferro::Idna::Native::AsciiDenyList`, which
 /// `Ferro::Idna::Uts46::AsciiDenyList` holds. idna's `AsciiDenyList` keeps
@@ -81,9 +81,10 @@ pub fn ascii_deny_list_constant(ruby: &Ruby, name: Symbol) -> Result<DenyList, E
     }
 }
 
-/// `AsciiDenyList`'s `PartialEq` (`src/uts46.rs:270`).
-pub fn ascii_deny_list_eq(left: &DenyList, right: &DenyList) -> bool {
-    left.0 == right.0
+/// `AsciiDenyList`'s `PartialEq` (`src/uts46.rs:270`), raising `Error` for
+/// a panic in it.
+pub fn ascii_deny_list_eq(ruby: &Ruby, left: &DenyList, right: &DenyList) -> Result<bool, Error> {
+    equal(&left.0, &right.0).map_err(|panic| panic.into_error(ruby))
 }
 
 /// The `Hyphens` variant named `name` (`src/uts46.rs:354-376`).
@@ -334,20 +335,17 @@ fn processing_error(ruby: &Ruby, name: Symbol) -> Result<ProcessingError, Error>
 }
 
 /// The `Debug` text of `ProcessingSuccess` variant `name` (`src/uts46.rs:404`),
-/// formatted by Rust.
+/// formatted by Rust, raising `Error` for a panic in it.
 pub fn processing_success_debug(ruby: &Ruby, name: Symbol) -> Result<String, Error> {
-    processing_success(ruby, name).map(|value| debug_text(&value))
+    let value = processing_success(ruby, name)?;
+    debug_text(&value).map_err(|panic| panic.into_error(ruby))
 }
 
 /// The `Debug` text of `ProcessingError` variant `name` (`src/uts46.rs:422`),
-/// formatted by Rust.
+/// formatted by Rust, raising `Error` for a panic in it.
 pub fn processing_error_debug(ruby: &Ruby, name: Symbol) -> Result<String, Error> {
-    processing_error(ruby, name).map(|value| debug_text(&value))
-}
-
-/// `value`'s `Debug` text.
-fn debug_text(value: &impl std::fmt::Debug) -> String {
-    format!("{value:?}")
+    let value = processing_error(ruby, name)?;
+    debug_text(&value).map_err(|panic| panic.into_error(ruby))
 }
 
 /// The path, under `Uts46`, of the value or class `outcome` names.
@@ -362,7 +360,8 @@ const fn outcome_name(outcome: Result<ProcessingSuccess, ProcessingError>) -> &'
 
 #[cfg(test)]
 mod tests {
-    use super::{debug_text, outcome_name, refusal};
+    use super::{outcome_name, refusal};
+    use crate::debug_text;
     use idna::uts46::{
         AsciiDenyList, ErrorPolicy, Hyphens, ProcessingError, ProcessingSuccess, Uts46,
     };
@@ -391,18 +390,19 @@ mod tests {
 
     #[test]
     fn debug_texts_are_idnas_own() {
-        assert_eq!(debug_text(&ProcessingSuccess::Passthrough), "Passthrough");
-        assert_eq!(debug_text(&ProcessingSuccess::WroteToSink), "WroteToSink");
-        assert_eq!(debug_text(&ProcessingError::ValidityError), "ValidityError");
-        assert_eq!(debug_text(&ProcessingError::SinkError), "SinkError");
+        let text = |value: &dyn std::fmt::Debug| debug_text(value).expect("no panic");
+        assert_eq!(text(&ProcessingSuccess::Passthrough), "Passthrough");
+        assert_eq!(text(&ProcessingSuccess::WroteToSink), "WroteToSink");
+        assert_eq!(text(&ProcessingError::ValidityError), "ValidityError");
+        assert_eq!(text(&ProcessingError::SinkError), "SinkError");
         for success in [
             ProcessingSuccess::Passthrough,
             ProcessingSuccess::WroteToSink,
         ] {
-            assert_eq!(debug_text(&success), format!("{success:?}"));
+            assert_eq!(text(&success), format!("{success:?}"));
         }
         for error in [ProcessingError::ValidityError, ProcessingError::SinkError] {
-            assert_eq!(debug_text(&error), format!("{error:?}"));
+            assert_eq!(text(&error), format!("{error:?}"));
         }
     }
 

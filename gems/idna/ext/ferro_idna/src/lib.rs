@@ -19,6 +19,7 @@ mod deprecated;
 mod uts46;
 
 use std::any::Any;
+use std::fmt::Debug;
 use std::panic::{self, AssertUnwindSafe};
 
 use magnus::{function, prelude::*, Error, ExceptionClass, RModule, Ruby, Value};
@@ -27,9 +28,33 @@ use magnus::{function, prelude::*, Error, ExceptionClass, RModule, Ruby, Value};
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Panic(pub String);
 
+impl Panic {
+    /// The `Error` this panic raises, as "idna panicked: <message>".
+    pub(crate) fn into_error(self, ruby: &Ruby) -> Error {
+        let (path, message) = panic_exception(&self);
+        raise(ruby, path, message)
+    }
+}
+
 /// Runs `operation`, catching a panic.
 pub(crate) fn capture<T>(operation: impl FnOnce() -> T) -> Result<T, Panic> {
     panic::catch_unwind(AssertUnwindSafe(operation)).map_err(|payload| panic_of(&payload))
+}
+
+/// `value`'s `Debug` text, formatted under `catch_unwind`.
+pub(crate) fn debug_text<T: Debug + ?Sized>(value: &T) -> Result<String, Panic> {
+    capture(|| format!("{value:?}"))
+}
+
+/// Whether `left` and `right` are equal by their `PartialEq`, under
+/// `catch_unwind`.
+pub(crate) fn equal<T: PartialEq + ?Sized>(left: &T, right: &T) -> Result<bool, Panic> {
+    capture(|| left == right)
+}
+
+/// The value `T`'s `Default` makes, under `catch_unwind`.
+pub(crate) fn defaulted<T: Default>() -> Result<T, Panic> {
+    capture(T::default)
 }
 
 /// The panic a caught payload carries.
@@ -85,9 +110,15 @@ pub(crate) fn errors(ruby: &Ruby, error: &idna::Errors) -> Error {
 pub(crate) const PANIC_CLASS: &str = "Error";
 
 /// `Errors`' `Debug` text (`src/lib.rs:64`), formatted by Rust so Ruby's
-/// `Errors#debug` cannot drift from it.
-pub(crate) fn errors_debug() -> String {
-    format!("{:?}", idna::Errors::default())
+/// `Errors#debug` cannot drift from it, or the panic its `Default` or
+/// `Debug` raised.
+pub(crate) fn errors_debug_text() -> Result<String, Panic> {
+    debug_text(&defaulted::<idna::Errors>()?)
+}
+
+/// `Errors#debug`: `errors_debug_text`, raising `Error` for a panic.
+fn errors_debug(ruby: &Ruby) -> Result<String, Error> {
+    errors_debug_text().map_err(|panic| panic.into_error(ruby))
 }
 
 /// The class path and message of the exception a caught panic raises.
@@ -100,10 +131,7 @@ pub(crate) fn guarded<T>(
     ruby: &Ruby,
     operation: impl FnOnce() -> Result<T, Error>,
 ) -> Result<T, Error> {
-    capture(operation).unwrap_or_else(|panic| {
-        let (path, message) = panic_exception(&panic);
-        Err(raise(ruby, path, message))
-    })
+    capture(operation).unwrap_or_else(|panic| Err(panic.into_error(ruby)))
 }
 
 #[magnus::init]
@@ -208,7 +236,10 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
 
 #[cfg(test)]
 mod tests {
-    use super::{capture, errors_debug, panic_exception, panicked, Panic};
+    use super::{
+        capture, debug_text, defaulted, equal, errors_debug_text, panic_exception, panicked, Panic,
+    };
+    use std::fmt::{self, Debug, Formatter};
 
     #[test]
     fn capture_passes_values_through() {
@@ -231,6 +262,54 @@ mod tests {
         assert_eq!(built, Err(Panic("bad 7".to_owned())));
         let other = capture::<()>(|| std::panic::panic_any(7_u8));
         assert_eq!(other, Err(Panic("Box<dyn Any>".to_owned())));
+    }
+
+    /// A value whose `Debug`, `PartialEq`, and `Default` panic, in place of
+    /// an idna type that does: none of idna's does for any value, so no
+    /// real one can drive the wrappers.
+    struct Panics;
+
+    impl Debug for Panics {
+        fn fmt(&self, _: &mut Formatter<'_>) -> fmt::Result {
+            panic!("debug")
+        }
+    }
+
+    impl PartialEq for Panics {
+        fn eq(&self, _: &Self) -> bool {
+            panic!("eq")
+        }
+    }
+
+    impl Default for Panics {
+        fn default() -> Self {
+            panic!("default")
+        }
+    }
+
+    #[test]
+    fn the_wrappers_return_a_panic_in_the_impl_rather_than_unwind() {
+        assert_eq!(debug_text(&Panics), Err(Panic("debug".to_owned())));
+        assert_eq!(equal(&Panics, &Panics), Err(Panic("eq".to_owned())));
+        assert_eq!(
+            defaulted::<Panics>().err(),
+            Some(Panic("default".to_owned()))
+        );
+    }
+
+    #[test]
+    fn the_wrappers_answer_what_the_impl_answers() {
+        use idna::uts46::{AsciiDenyList, ProcessingError};
+        assert_eq!(
+            debug_text(&ProcessingError::ValidityError),
+            Ok("ValidityError".to_owned())
+        );
+        assert_eq!(equal(&AsciiDenyList::URL, &AsciiDenyList::URL), Ok(true));
+        assert_eq!(equal(&AsciiDenyList::URL, &AsciiDenyList::STD3), Ok(false));
+        assert_eq!(
+            defaulted::<idna::Errors>().map(|errors| format!("{errors}")),
+            Ok("Errors".to_owned())
+        );
     }
 
     #[test]
@@ -272,8 +351,11 @@ mod tests {
 
     #[test]
     fn errors_debug_is_idnas_debug_text() {
-        assert_eq!(errors_debug(), "Errors");
-        assert_eq!(errors_debug(), format!("{:?}", idna::Errors::default()));
+        assert_eq!(errors_debug_text(), Ok("Errors".to_owned()));
+        assert_eq!(
+            errors_debug_text(),
+            Ok(format!("{:?}", idna::Errors::default()))
+        );
     }
 
     // SPDX-SnippetEnd
