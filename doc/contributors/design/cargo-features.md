@@ -26,7 +26,7 @@ Every feature is one of three kinds.
 | Kind | Rule | Features |
 |---|---|---|
 | **built in** | adds something Ruby code reaches, or the gem's native layer uses, and excludes nothing | every feature not listed below |
-| **dropped** | reaches only Rust: another crate's traits, a Rust runtime or logger, a target Ruby lacks, a crate's own test harness | time's `rand`, `rand08`, `rand09`, `rand010`, `quickcheck`, `wasm-bindgen`; notify-rust's `tokio`, `z-with-tokio`, `env_logger`, `debug_namespace`; url's `debugger_visualizer`; url's, global-hotkey's, and time's `serde`, global-hotkey's `tracing`, time's `serde-human-readable` and `serde-well-known`, usage-lib's `miette` and `clap`, and rfd's `glib-sys`, `gobject-sys`, `gtk-sys`, `pollster`, `wayland-backend`, `wayland-client`, and `wayland-protocols` |
+| **dropped** | reaches only Rust: another crate's traits, a Rust runtime or logger, a target Ruby lacks, a crate's own test harness | time's `rand`, `rand08`, `rand09`, `rand010`, `quickcheck`, `wasm-bindgen`; notify-rust's `tokio`, `z-with-tokio`, `env_logger`, `debug_namespace`; arboard's `wl-clipboard-rs`; url's `debugger_visualizer`; url's, global-hotkey's, and time's `serde`, global-hotkey's `tracing`, time's `serde-human-readable` and `serde-well-known`, usage-lib's `miette` and `clap`, and rfd's `glib-sys`, `gobject-sys`, `gtk-sys`, `pollster`, `wayland-backend`, `wayland-client`, and `wayland-protocols` |
 | **offered** | changes or replaces behavior a Ruby caller can observe, excludes another feature, or needs a library or environment not every machine has; the default for every feature that is not built in or dropped | the offered-features table |
 
 A dropped feature is translated away, like a lifetime: no flag reaches
@@ -48,6 +48,12 @@ build is the crate's default features plus every built-in one, so
   z-with-tokio").
 - notify-rust's `env_logger` is an optional dependency that `src/` never
   uses (`Cargo.toml:119-121`).
+- arboard's `wl-clipboard-rs` only turns on its optional dependency of
+  that name (arboard 3.7.0 `Cargo.toml:45`). No arboard code is gated on
+  it: the Wayland clipboard is gated on `wayland-data-control`
+  (`src/platform/linux/mod.rs:8`, `:22`, `:127-133`), which implies it, so
+  a build that offers `wayland-data-control` builds it too
+  ([`arboard.md`](gems/arboard.md), "Dependencies and Cargo features").
 - notify-rust's `debug_namespace` only switches
   `NOTIFICATION_DEFAULT_BUS`, a `#[doc(hidden)]` static, to
   `de.hoodie.Notifications` (`src/xdg/mod.rs:41-48`), which puts it with

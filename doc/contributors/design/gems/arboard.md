@@ -541,6 +541,12 @@ arboard 3.7.0 declares six features (`Cargo.toml:32-45`, with
 `wl-clipboard-rs` an optional dependency): `image-data` (the default),
 `core-graphics`, `image`, `windows-sys`, `wayland-data-control`, and
 `wl-clipboard-rs`. [`cargo-features.md`](../cargo-features.md) sorts them.
+`wl-clipboard-rs` is dropped: it only turns on the dependency of that
+name, and no arboard code is gated on it, only on `wayland-data-control`,
+which implies it (`src/platform/linux/mod.rs:8`, `:22`, `:127-133`). A
+build with it alone compiles a crate nothing calls, so an installer's
+`--features=wl-clipboard-rs` meets Cargo's refusal, and a build with
+`wayland-data-control` has it.
 `image-data`, arboard's one default, adds `ImageData` and the image
 methods and implies `core-graphics`, `image`, and `windows-sys`. Ruby
 reaches each and none excludes another, so it is built in, on arboard's
@@ -710,18 +716,26 @@ same reason.
 
 Every public item of arboard 3.7.0 is bound or translated, and none is
 deferred. arboard 3.7.0 has no `#[doc(hidden)]` or `#[deprecated]` item,
-no public macro, no method that returns an iterator (`file_list` returns a
-`Vec<PathBuf>`, an Array of Strings), and no feature the gem drops. These
-items have no Ruby counterpart, each for the reason given:
+no public macro, and no method that returns an iterator (`file_list`
+returns a `Vec<PathBuf>`, an Array of Strings); the gem drops one feature,
+`wl-clipboard-rs` ("Dependencies and Cargo features"). These items have
+no Ruby counterpart, each for the reason given:
 
 - **`private::Sealed`** (`src/common.rs:174-181`), the sealed trait the
   extension traits require, is crate-internal; no Ruby code can implement
   the traits.
 - **`impl TryInto<wl_clipboard_rs::{copy, paste}::ClipboardType> for
-  LinuxClipboardKind`** (`src/platform/linux/wayland.rs:30-54`): arboard
-  does not re-export wl-clipboard-rs's types (`src/lib.rs:18-34`), and
-  Ruby has no value of them. Its one observable effect, Secondary raising
-  `ClipboardNotSupported` on Wayland, is reached through the builders.
+  LinuxClipboardKind`** (`src/platform/linux/wayland.rs:30-54`), compiled
+  only with `wayland-data-control`: each converts a selection into a type
+  of wl-clipboard-rs, which arboard does not re-export
+  (`src/lib.rs:18-34`). No row of `translation.md` covers a conversion into
+  another crate's type, so this is the gem's decision. A Ruby counterpart
+  would have to answer a wl-clipboard-rs value, which only a gem binding
+  that crate could define ([`repository.md`](../repository.md), one gem
+  per crate), so the gem binds none. The conversion's one effect arboard's
+  own API shows, Secondary raising `ClipboardNotSupported` on Wayland, is
+  reached through the builders, and `LinuxClipboardKind`'s RDoc says what a
+  Rust caller has there.
 - **`#[must_use]`** on `Get`, `Set`, and `Clear` (`src/lib.rs:182`,
   `:221`, `:267`): Ruby has no lint for an unused value.
 - **macOS's `UnwindSafe` and `RefUnwindSafe` for `Clipboard`**

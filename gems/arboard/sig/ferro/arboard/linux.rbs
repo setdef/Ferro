@@ -35,7 +35,11 @@ module Ferro
     # Mirrors the crate's `LinuxClipboardKind`
     # ([src/platform/linux/mod.rs:95-122](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#95-122)),
     # an enum (a type with a fixed set of variants) whose variants are the
-    # three constants here.
+    # three constants here. In a build with `wayland-data-control`, Rust
+    # code can also convert a selection with `try_into` into the selection
+    # type of wl-clipboard-rs, the crate's Wayland client, which fails for
+    # Secondary; Ruby has no such type, and that failure shows as
+    # Error::ClipboardNotSupported from a read, write, or clear.
     #
     # ### Examples
     #
