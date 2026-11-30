@@ -162,6 +162,24 @@ class TestEnums < Minitest::Test
     assert_raises(FrozenError) { original.to_a << "more" }
   end
 
+  # The standard sets and results are frozen like the tuple variants, and so
+  # are their copies, so Ractors share each copy too.
+  def test_a_copy_of_a_unit_variant_is_frozen
+    buttons = Ferro::Rfd::MessageButtons
+    result = Ferro::Rfd::MessageDialogResult
+
+    standard = %i[Ok OkCancel YesNo YesNoCancel].map { |name| buttons.const_get(name, false) } +
+      %i[Yes No Ok Cancel].map { |name| result.const_get(name, false) }
+
+    standard.each do |value|
+      [value.dup, value.clone, Marshal.load(Marshal.dump(value))].each do |copy|
+        assert_predicate copy, :frozen?, value.debug
+        assert Ractor.shareable?(copy), value.debug
+        assert_equal value.debug, copy.debug
+      end
+    end
+  end
+
   # rfd's Display (src/message_dialog.rs:189-203).
   def test_results_display_as_rfd_does
     result = Ferro::Rfd::MessageDialogResult

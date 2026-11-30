@@ -56,6 +56,19 @@ module Ferro
       def to_path
         @path
       end
+
+      private def initialize_copy(original)
+        super
+        freeze
+      end
+
+      private def marshal_dump
+        @path
+      end
+
+      private def marshal_load(path)
+        initialize(path)
+      end
     end
 
     #--

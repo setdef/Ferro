@@ -46,6 +46,20 @@ class TestFileHandle < Minitest::Test
     assert_match(/private method 'new' called for class Ferro::Rfd::FileHandle/, error.message)
   end
 
+  # A copy of a handle is frozen, as the handle is, so Ractors share it too.
+  # rfd derives no PartialEq for FileHandle (src/file_handle/native.rs:9),
+  # so a copy is another handle, unequal to its original.
+  def test_a_copy_of_a_handle_is_frozen
+    handle = Ferro::Rfd::FileHandle.from(path)
+
+    [handle.dup, handle.clone, Marshal.load(Marshal.dump(handle))].each do |copy|
+      assert_predicate copy, :frozen?
+      assert Ractor.shareable?(copy)
+      assert_equal path, copy.path
+      refute_equal handle, copy
+    end
+  end
+
   def test_a_handle_takes_any_object_with_to_path
     assert_equal path, Ferro::Rfd::FileHandle.from(Pathname.new(path)).path
   end

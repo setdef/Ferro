@@ -29,6 +29,19 @@ module Ferro
           freeze
         end
 
+        private def initialize_copy(original)
+          super
+          freeze
+        end
+
+        private def marshal_dump
+          @name
+        end
+
+        private def marshal_load(name)
+          initialize(name)
+        end
+
         private attr_reader :name
       end
       private_constant :Value

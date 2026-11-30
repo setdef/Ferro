@@ -146,6 +146,13 @@ module Ferro
 
         # The variant's name, which the native layer takes.
         private attr_reader name: Symbol
+
+        # Keeps a copy frozen, as the original is, so Ractors share it too.
+        private def initialize_copy: (Value original) -> void
+        # The name, for `Marshal`.
+        private def marshal_dump: () -> Symbol
+        # Restores the name `Marshal` kept, and freezes the copy.
+        private def marshal_load: (Symbol name) -> void
       end
 
       #--
@@ -183,6 +190,13 @@ module Ferro
 
         # The variant's name, which the native layer takes.
         private attr_reader name: Symbol
+
+        # Keeps a copy frozen, as the original is, so Ractors share it too.
+        private def initialize_copy: (Value original) -> void
+        # The name, for `Marshal`.
+        private def marshal_dump: () -> Symbol
+        # Restores the name `Marshal` kept, and freezes the copy.
+        private def marshal_load: (Symbol name) -> void
       end
 
       #--
@@ -212,6 +226,13 @@ module Ferro
 
     class FileHandle
       def initialize: (String | _ToPath path) -> void
+
+        # Keeps a copy frozen, as the original is, so Ractors share it too.
+        private def initialize_copy: (FileHandle original) -> void
+        # The path, for `Marshal`.
+        private def marshal_dump: () -> String
+        # Restores the path `Marshal` kept, and freezes the copy.
+        private def marshal_load: (String path) -> void
     end
   end
 end

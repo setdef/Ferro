@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** A `dup` or `Marshal` copy of a `FileHandle`, or of a `MessageButtons` or `MessageDialogResult` constant such as `MessageButtons::Ok`, is frozen, as the original is, so Ractors share it; such copies were unfrozen.
 - **Breaking:** A frozen dialog is never used up: its terminal methods (`pick_file`, `save_file`, `show`, and the rest) show it at each call, where they raised `FrozenError`, so a dialog `Ractor.make_shareable` froze can be shown. Its setters still raise `FrozenError`.
 - **Breaking:** `FileHandle.from(path)` makes a handle, as rfd's `From<PathBuf> for FileHandle` does, and `FileHandle.new` is private, since rfd has no `FileHandle::new`. Replace `FileHandle.new(path)` with `FileHandle.from(path)`.
 

@@ -25,9 +25,11 @@ module Ferro
     # returns a Future, and does its work on a thread rfd starts once
     # Future#value waits.
     #
-    # A handle is frozen, so Ractors can share it, and it may be read,
+    # A handle is frozen, and so are its `dup`, its `clone`, and its
+    # `Marshal` copy, so Ractors can share each, and it may be read,
     # written, and passed as a path as often as you like. It compares by
-    # identity: two handles for one path differ, as rfd's do.
+    # identity: two handles for one path differ, as rfd's do, and so do a
+    # handle and its copy.
     # [Exceptions](rdoc-ref:Ferro::Rfd@Exceptions) lists what each method
     # raises.
     #

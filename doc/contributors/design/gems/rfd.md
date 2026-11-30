@@ -180,7 +180,10 @@ gem adds no equality the crate lacks. A `dup`, a `clone`, and a
 are for any such value; `to_a` compares the labels. `TupleVariant`
 therefore defines no equality, and `MessageDialogResult::Custom` defines
 the `==` rfd derives for it, and the private `Value` class behind `Yes`,
-`No`, `Ok`, and `Cancel` the same.
+`No`, `Ok`, and `Cancel` the same. Each `Value` class freezes its
+copies too, through `initialize_copy` and a Marshal hook, since Ruby's
+`dup` and `Marshal.load` give an unfrozen object, which another Ractor
+would receive as a copy rather than share.
 
 ### Equality
 
@@ -527,7 +530,8 @@ for `Thread`, and `Future.new` is private.
 
 rfd's `FileHandle` wraps a path in a private field
 (`src/file_handle/native.rs:8-10`), so the Ruby `FileHandle` is a class,
-not `Data`, holding the path, frozen and shareable, and each method
+not `Data`, holding the path, frozen and shareable, as are its `dup`,
+`clone`, and `Marshal` copy, and each method
 rebuilds rfd's handle from the path and runs rfd's code on it.
 rfd gives `FileHandle` no public constructor: `wrap` is `pub(crate)`
 (`native.rs:12-18`), and Rust code outside rfd makes a handle through
