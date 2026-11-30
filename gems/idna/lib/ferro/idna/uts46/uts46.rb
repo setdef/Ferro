@@ -21,6 +21,10 @@ module Ferro
           freeze
         end
 
+        def initialize_copy(_original) # :nodoc:
+          raise TypeError, "allocator undefined for #{self.class}"
+        end
+
         def self.default
           new
         end

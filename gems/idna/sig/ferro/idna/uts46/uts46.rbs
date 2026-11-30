@@ -27,8 +27,11 @@ module Ferro
       # An instance holds the crate's Unicode data, compiled into the
       # extension, and nothing else, so every instance behaves alike. Uts46.new
       # and Uts46.default answer one that is frozen and shareable between
-      # Ractors; `dup` answers an unfrozen copy, as Ruby's `dup` does, which
-      # behaves the same. `==` is Ruby's identity, since the crate defines no
+      # Ractors. `dup` and `clone` raise `TypeError` (`allocator undefined for
+      # Ferro::Idna::Uts46::Uts46`), as Ruby words it for a Thread, since the
+      # crate's `Uts46` is not `Clone` (Rust's trait for a value code can
+      # copy), so Rust code cannot copy one either; make another with
+      # Uts46.new. `==` is Ruby's identity, since the crate defines no
       # equality for `Uts46` (no `PartialEq`, Rust's trait behind `==`).
       #
       # Each method reads the domain's bytes, whatever the String's encoding,

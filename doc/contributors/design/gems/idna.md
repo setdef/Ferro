@@ -277,12 +277,19 @@ the deprecated `Config`) answers itself for `dup` and `clone`, as the
 original, and Ruby's `Object#dup` would make an unfrozen object that no
 Ractor may share.
 
-`Uts46` derives nothing (`src/uts46.rs:488-491`), so it keeps Ruby's
-`dup`. A Ruby `Uts46` holds nothing of idna's: the native layer calls
-`Uts46::new` for each method call, a `const fn` over compiled data, so a
-copy behaves as `Uts46.new` does and refusing `dup` would protect
-nothing. The deprecated `Idna` derives only `Default`
-(`src/deprecated.rs:65`) and keeps Ruby's `dup` for the same reason.
+`Uts46` derives nothing (`src/uts46.rs:488-491`), and the deprecated
+`Idna` derives only `Default` (`src/deprecated.rs:65`), so neither is
+`Clone`, and Rust code cannot copy one. Both are frozen and shareable,
+so the translation table's row for a value that implements `Send` and
+not `Clone` gives another Ractor the object itself, and a copy is
+something the crate lacks. So `initialize_copy` raises `TypeError`, in
+the words Ruby uses for a `Thread`, as ferro-rfd's `Future` does, and
+`dup` and `clone` raise with it. Ruby's `Object#dup` would answer an
+unfrozen copy, which another Ractor would then be handed as a copy
+rather than refused. A Ruby `Uts46` holds nothing of idna's (the native
+layer calls `Uts46::new` for each method call, a `const fn` over
+compiled data), so a copy would behave as `Uts46.new` does, but behavior
+alone does not decide a translation: the crate has no copy to translate.
 
 ### Debug and inspect
 

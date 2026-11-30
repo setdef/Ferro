@@ -55,7 +55,21 @@ module Ferro
       def initialize: (bool use_std3_ascii_rules, bool transitional_processing, bool verify_dns_length, bool check_hyphens) -> void
     end
 
+    class Idna
+      # Raises `TypeError`: the crate's `Idna` is not `Clone`
+      # (src/deprecated.rs:65), so Rust code cannot copy one. Ruby words it
+      # as it does for `Thread`.
+      private def initialize_copy: (Idna original) -> bot
+    end
+
     module Uts46
+      class Uts46
+        # Raises `TypeError`: the crate's `Uts46` derives nothing
+        # (src/uts46.rs:488-491), so Rust code cannot copy one. Ruby words it
+        # as it does for `Thread`.
+        private def initialize_copy: (Uts46 original) -> bot
+      end
+
       class AsciiDenyList
         # Holds `native`, the crate's value, and freezes both.
         def initialize: (Native::AsciiDenyList native) -> void

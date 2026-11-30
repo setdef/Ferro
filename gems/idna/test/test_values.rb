@@ -504,23 +504,15 @@ class TestValues < Minitest::Test
     assert_raises(TypeError) { native.new }
   end
 
-  # Uts46 and the deprecated Idna derive no Copy, so they keep Ruby's dup
-  # (doc/contributors/design/gems/idna.md, "Copies").
-  def test_uts46_and_idna_keep_rubys_dup
-    uts46 = Uts46::Uts46.new
-    copy = uts46.dup
-
-    refute_same uts46, copy
-    assert_instance_of Uts46::Uts46, copy
-    assert_equal "a.example", copy.to_ascii("a.example", URL, Uts46::Hyphens::Allow, Uts46::DnsLength::Ignore)
-    codec = idna_class.default
-    codec_copy = codec.dup
-
-    refute_same codec, codec_copy
-    assert_instance_of idna_class, codec_copy
-    out = +""
-    assert_nil codec_copy.to_ascii("a.example", out)
-    assert_equal "a.example", out
+  # Uts46 and the deprecated Idna are not Clone in idna, so Rust code
+  # cannot copy one (doc/contributors/design/gems/idna.md, "Copies").
+  def test_uts46_and_idna_cannot_be_copied
+    [Uts46::Uts46.new, idna_class.default].each do |value|
+      [-> { value.dup }, -> { value.clone }, -> { value.clone(freeze: false) }].each do |copy|
+        error = assert_raises(TypeError) { copy.call }
+        assert_equal "allocator undefined for #{value.class}", error.message
+      end
+    end
   end
 
   # idna reads the callback's answer as a bool, and Ruby takes any truthy

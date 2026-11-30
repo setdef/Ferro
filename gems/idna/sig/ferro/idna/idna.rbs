@@ -23,9 +23,12 @@ module Ferro
     # The crate marks the type deprecated, so naming `Ferro::Idna::Idna`
     # prints Ruby's warning for a deprecated constant when
     # `Warning[:deprecated]` is on. A Ferro::Idna::Idna holds its Config and
-    # nothing else, so it is frozen and shareable between Ractors. `dup`
-    # answers an unfrozen copy, as Ruby's `dup` does, and `==` is Ruby's
-    # identity, since the crate defines no equality for `Idna`.
+    # nothing else, so it is frozen and shareable between Ractors. `dup` and
+    # `clone` raise `TypeError` (`allocator undefined for Ferro::Idna::Idna`),
+    # as Ruby words it for a Thread, since the crate's `Idna` is not `Clone`
+    # (Rust's trait for a value code can copy), so Rust code cannot copy one
+    # either; make another from the same Config. `==` is Ruby's identity,
+    # since the crate defines no equality for `Idna`.
     #
     # Mirrors the crate's deprecated `Idna`
     # ([src/deprecated.rs:64-129](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#64-129)).

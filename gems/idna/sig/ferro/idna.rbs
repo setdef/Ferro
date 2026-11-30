@@ -164,7 +164,10 @@ module Ferro
   #     a sink or an `out` that is not a
   #     String, a callable that does not answer `call`, anything but a Config
   #     for Ferro::Idna::Idna.new, and anything but an Array of one-character
-  #     Strings for Punycode.encode.
+  #     Strings for Punycode.encode. Also `dup` or `clone` of a Uts46::Uts46
+  #     or a Ferro::Idna::Idna (`allocator undefined for
+  #     Ferro::Idna::Uts46::Uts46`), which the crate does not let Rust code
+  #     copy either.
   #
   # ArgumentError
   # :   An input the crate would panic on, refused first with the crate's

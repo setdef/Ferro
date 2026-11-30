@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Breaking:** `dup` and `clone` of a `Uts46` and of the deprecated `Idna` raise `TypeError`, since the crate lets Rust code copy neither, where they answered an unfrozen copy.
 - **Breaking:** a Marshal copy of a `Hyphens`, `DnsLength`, `ErrorPolicy`, or `ProcessingSuccess` value loads as its constant, through the new `_dump` and `_load`, where it was a second, unfrozen instance that was not `==` to the constant; code that compared such a copy gets a different answer.
 - **Breaking:** a `TypeError` for a wrong argument spells `nil`, `true`, and `false` by value, as Ruby's `TypeError`s do (`no implicit conversion of nil into String`), where `domain_to_ascii_cow`, `domain_to_ascii_from_cow`, the `Uts46` methods, and `Idna` worded them `NilClass`, `TrueClass`, and `FalseClass`; code that matched the old message raises or answers differently.
 
