@@ -80,10 +80,14 @@ module Ferro
         # ([src/parsing/parsed.rs:583-591](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#583-591)).
         #
         # input
-        # :   String, read as bytes.
+        # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
+        #     parse, and other bytes, such as UTF-16's, fail with an Error::Parse,
+        #     not `EncodingError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         #
         # literal
-        # :   String, read as bytes.
+        # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
+        #     parse, and other bytes, such as UTF-16's, fail with an Error::Parse,
+        #     not `EncodingError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         #
         #
         # ### Example
@@ -102,7 +106,9 @@ module Ferro
         # ([src/parsing/parsed.rs:548-560](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#548-560)).
         #
         # input
-        # :   String, read as bytes.
+        # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
+        #     parse, and other bytes, such as UTF-16's, fail with an Error::Parse,
+        #     not `EncodingError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         #
         # item
         # :   FormatDescription::BorrowedFormatItem or
@@ -126,7 +132,9 @@ module Ferro
         # ([src/parsing/parsed.rs:562-581](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#562-581)).
         #
         # input
-        # :   String, read as bytes.
+        # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
+        #     parse, and other bytes, such as UTF-16's, fail with an Error::Parse,
+        #     not `EncodingError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         #
         # items
         # :   Array of FormatDescription::BorrowedFormatItem, or of
@@ -148,7 +156,9 @@ module Ferro
         # ([src/parsing/parsed.rs:594-615](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#594-615)).
         #
         # input
-        # :   String, read as bytes.
+        # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
+        #     parse, and other bytes, such as UTF-16's, fail with an Error::Parse,
+        #     not `EncodingError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         #
         # component
         # :   FormatDescription::Component.

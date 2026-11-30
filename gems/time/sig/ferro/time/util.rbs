@@ -75,15 +75,21 @@ module Ferro
       # ([src/util.rs:29-38](https://docs.rs/crate/time/0.3.55/source/src/util.rs#29-38)).
       #
       # month
-      # :   Month.
+      # :   Month. The Integer 2 raises `TypeError`.
       #
       # year
-      # :   Integer.
+      # :   Integer, any year 32 bits hold, inside the range of a Date or not;
+      #     one past 32 bits raises `RangeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       #
       # ### Example
       #
       #     Ferro::Time::Util.days_in_month(Ferro::Time::Month::February, 2020) # => 29
+      #     Ferro::Time::Util.days_in_month(Ferro::Time::Month::February, 2019) # => 28
+      #     Ferro::Time::Util.days_in_month(Ferro::Time::Month::February, 1900) # => 28
+      #     Ferro::Time::Util.days_in_month(Ferro::Time::Month::February, -2**31) # => 29
+      #     Ferro::Time::Util.days_in_month(Ferro::Time::Month::February, 2**31)
+      #     # raises RangeError: fixnum too big to convert into `i32`
       def self.days_in_month: (Month month, Integer year) -> Integer
       # The number of days in `month` of `year`, as days_in_month answers it,
       # with the arguments the other way around.

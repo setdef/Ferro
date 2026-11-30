@@ -68,19 +68,27 @@ module Ferro
       # ([src/date.rs:130-174](https://docs.rs/crate/time/0.3.55/source/src/date.rs#130-174)).
       #
       # year
-      # :   Integer.
+      # :   Integer, from -9999 to 9999, or past them with `large-dates`
+      #     (FEATURES). An Integer outside that range raises
+      #     Error::ComponentRange, and one past 32 bits `RangeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # month
-      # :   Month.
+      # :   Month. The Integer 1 or the Symbol `:January` raises `TypeError`.
       #
       # day
-      # :   Integer.
+      # :   Integer, from 1 to the month's last day. Day 0, or a day the month
+      #     lacks, raises Error::ComponentRange; a negative day, or one past
+      #     255, raises `RangeError`.
       #
       #
       # ### Example
       #
       #     Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).to_s # => "2019-01-01"
       #     Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::December, 31).to_s # => "2019-12-31"
+      #     Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 0) # raises Ferro::Time::Error::ComponentRange: day was not in range
+      #     Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, -1) # raises RangeError: can't convert negative integer to unsigned
+      #     Ferro::Time::Date.from_calendar_date(2019, 1, 1) # raises TypeError: no implicit conversion of Integer into Ferro::Time::Month
       def self.from_calendar_date: (Integer year, Month month, Integer day) -> Date
       # Creates a Date from the year and the day of the year, raising
       # Error::ComponentRange when one is out of range. Mirrors time's
@@ -88,16 +96,20 @@ module Ferro
       # ([src/date.rs:176-204](https://docs.rs/crate/time/0.3.55/source/src/date.rs#176-204)).
       #
       # year
-      # :   Integer.
+      # :   Integer, as Date.from_calendar_date takes it.
       #
       # ordinal
-      # :   Integer, from 1.
+      # :   Integer, from 1 to 365, or to 366 in a leap year. Day 0, or day 366
+      #     of a common year, raises Error::ComponentRange; a negative day, or
+      #     one past 65,535, raises `RangeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       #
       # ### Example
       #
       #     Ferro::Time::Date.from_ordinal_date(2019, 1).to_s # => "2019-01-01"
       #     Ferro::Time::Date.from_ordinal_date(2019, 365).to_s # => "2019-12-31"
+      #     Ferro::Time::Date.from_ordinal_date(2020, 366).to_s # => "2020-12-31"
+      #     Ferro::Time::Date.from_ordinal_date(2019, 366) # raises Ferro::Time::Error::ComponentRange: ordinal was not in range
       def self.from_ordinal_date: (Integer year, Integer ordinal) -> Date
       # Creates a Date from the ISO year, ISO week number, and weekday,
       # raising Error::ComponentRange when one is out of range. Mirrors time's
@@ -126,13 +138,15 @@ module Ferro
       # ([src/date.rs:276-293](https://docs.rs/crate/time/0.3.55/source/src/date.rs#276-293)).
       #
       # julian_day
-      # :   Integer.
+      # :   Integer. One past 32 bits raises `RangeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       #
       # ### Example
       #
       #     Ferro::Time::Date.from_julian_day(0).to_s # => "-4713-11-24"
       #     Ferro::Time::Date.from_julian_day(2_451_545).to_s # => "2000-01-01"
+      #     Ferro::Time::Date.from_julian_day(Ferro::Time::Date::MAX.to_julian_day + 1)
+      #     # raises Ferro::Time::Error::ComponentRange: julian_day was not in range
       def self.from_julian_day: (Integer julian_day) -> Date
       # Parses a Date from `input` with `description`, which takes the same
       # kinds of description as #format. Raises an Error::Parse variant when
@@ -140,7 +154,10 @@ module Ferro
       # ([src/date.rs:1493-1509](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1493-1509)).
       #
       # input
-      # :   String, UTF-8 text.
+      # :   String, read as text: a String in another encoding is converted to
+      #     UTF-8 first, bytes not valid in its encoding raise `EncodingError`,
+      #     and `nil` or a Symbol raises `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # description
       # :   A format description.
@@ -157,7 +174,9 @@ module Ferro
       # ([src/date.rs:1511-1533](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1511-1533)).
       #
       # input
-      # :   String, read as bytes, as Rust's `&[u8]`.
+      # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
+      #     parse, and other bytes, such as UTF-16's, fail with an Error::Parse,
+      #     not `EncodingError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # description
       # :   A format description.

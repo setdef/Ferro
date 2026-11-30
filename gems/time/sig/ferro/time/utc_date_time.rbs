@@ -129,7 +129,10 @@ module Ferro
       # ([src/utc_date_time.rs:1199-1219](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#1199-1219)).
       #
       # input
-      # :   String, UTF-8 text.
+      # :   String, read as text: a String in another encoding is converted to
+      #     UTF-8 first, bytes not valid in its encoding raise `EncodingError`,
+      #     and `nil` or a Symbol raises `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # description
       # :   A format description.
@@ -146,7 +149,9 @@ module Ferro
       # ([src/utc_date_time.rs:1221-1243](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#1221-1243)).
       #
       # input
-      # :   String, read as bytes, as Rust's `&[u8]`.
+      # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
+      #     parse, and other bytes, such as UTF-16's, fail with an Error::Parse,
+      #     not `EncodingError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # description
       # :   A format description.
