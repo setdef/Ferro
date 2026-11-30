@@ -91,7 +91,10 @@ module Ferro
       # The options keep a frozen copy of `new`, or `new` itself when it is
       # already frozen, so a later change to the Url does not reach the
       # options. A Rust caller's options borrow the base, so no Rust code can
-      # change it while they exist.
+      # change it while they exist. The copy takes time in proportion to the
+      # URL's length, with Ruby's global VM lock held: a few hundred
+      # microseconds for a URL of 1 MB, where a frozen base, which is not
+      # copied, takes under a microsecond. Freeze a base that you set on many options.
       #
       # Anything but a Url or `nil` raises TypeError
       # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
