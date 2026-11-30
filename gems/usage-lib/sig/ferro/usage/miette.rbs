@@ -11,12 +11,14 @@ module Ferro
     #   src/miette.rs:1-176
     #++
 
-    # usage's small diagnostics module, which keeps the names of the miette
-    # crate's API so code written against it reads the same.
+    # usage's diagnostics module: the error a parse raises, and the places
+    # in a text an error points at.
     #
-    # A parse answers Miette::Error, a box holding either a usage error or a
-    # message. Miette::SourceSpan and Miette::NamedSource say where in a text
-    # an error points.
+    # A failed parse raises Miette::Error, which holds either one of usage's
+    # errors or a message. Miette::SourceSpan and Miette::NamedSource say
+    # where in a text an error points. usage keeps the names of miette, a
+    # Rust library for error reports, so Rust code written for miette reads
+    # the same.
     #
     # Mirrors usage's `miette` module ([src/miette.rs](https://docs.rs/crate/usage-lib/7.4.1/source/src/miette.rs)).
     module Miette
@@ -28,21 +30,27 @@ module Ferro
       #   src/miette.rs:1-176
       #++
 
-      # A failed parse, holding the error it stopped at.
+      # A command line that did not parse, holding the error the parse
+      # stopped at.
       #
-      # Parser#parse and Ferro::Usage.parse raise it, as Rust's return
-      # `Result<ParseOutput, miette::Error>`. Its message is the
-      # crate's text, and #downcast_ref answers the error it holds: an
-      # Error::UsageErr when the parse stopped at one, as for a flag no
-      # declaration takes, or a MietteError holding a message usage folded
-      # several errors into, such as `Missing required arg: <run>`.
-      # To see each error apart, use Parser#explain.
+      # Parser#parse, Parser#explain, Ferro::Usage.parse, and
+      # Parse.parse_partial raise it, where Rust's return it as the error of
+      # their `Result` (a value that is either an answer or an error). Its
+      # message is usage's text, ready to show the person who typed the
+      # command line: each mistake on a separate line, or, for `--help` or
+      # `--version`, the help page or the version.
       #
-      # #debug is usage's `Debug` text, which renders the diagnostic, with the
-      # line and a marker under the place, where the error has one.
+      # #downcast_ref answers the error it holds: an Error::UsageErr where the
+      # parse stopped at one, such as a flag that lacks its value, or a
+      # MietteError holding the message usage made of every mistake, such as
+      # `Missing required arg: <version>`. To see each mistake apart, use
+      # Parser#explain.
+      #
+      # #debug renders the error as usage prints it, with the line and a
+      # marker under the place, where the error has one.
       #
       # Build one around another error with Error.new, Error.msg, or
-      # Error.from, as Rust code does to return its own errors where usage
+      # Error.from, as Rust code does to return errors where usage
       # returns this one.
       #
       # Mirrors usage's `miette::Error`
@@ -50,16 +58,26 @@ module Ferro
       #
       # ### Example
       #
+      # The message of a command line with a mistake, and the error a parse
+      # stopped at:
+      #
+      #     spec = Ferro::Usage::Spec.from_str(DEPLOY_SPEC)
+      #
       #     begin
-      #       Ferro::Usage::Parser.new(spec).parse(["proof", "--jsn"])
+      #       Ferro::Usage::Parser.new(spec).parse(%w[deploy run])
       #     rescue Ferro::Usage::Miette::Error => e
-      #       flag = e.downcast_ref(Ferro::Usage::Error::UsageErr::InvalidFlag)
-      #       warn "no flag #{flag.token}" if flag
+      #       e.message # => "Missing required arg: <version>"
+      #       e.downcast_ref(Ferro::Usage::Miette::MietteError) # => #<Ferro::Usage::Miette::MietteError: Missing required arg: <version>>
+      #     end
+      #
+      #     begin
+      #       Ferro::Usage::Parser.new(spec).parse(%w[deploy run 1.4.0 --env])
+      #     rescue Ferro::Usage::Miette::Error => e
+      #       e.downcast_ref(Ferro::Usage::Error::UsageErr::InvalidFlag)&.token # => "--env"
       #     end
       class Error < StandardError
-        # An error holding `error`, any exception, as Rust's boxes any
-        # `std::error::Error`. Its message is `error`'s, and #downcast_ref
-        # answers `error`. Mirrors `Error::new`
+        # An error holding `error`, any exception, as Rust's holds any Rust
+        # error. Its message is `error`'s, and #downcast_ref answers `error`. Mirrors `Error::new`
         # ([src/miette.rs:125-127](https://docs.rs/crate/usage-lib/7.4.1/source/src/miette.rs#125-127)).
         #
         # #debug renders the diagnostic of one of usage's errors, as Rust's
@@ -88,19 +106,28 @@ module Ferro
         # :   Error::UsageErr.
         def self.from: (Usage::Error::UsageErr error) -> Error
         # The error this one holds if it is a `klass`, or `nil`. Mirrors
-        # usage's `Error::downcast_ref::<T>`, the Rust type given
-        # as a class: Error::UsageErr, one of its variants, or MietteError.
+        # usage's `Error::downcast_ref::<T>`, which takes the Rust type: Ruby
+        # takes the class, such as Error::UsageErr, one of its subclasses, or
+        # MietteError.
         #
         # klass
         # :   Class or Module.
         #
-        #
         # ### Example
         #
-        #     e.downcast_ref(Ferro::Usage::Error::UsageErr) # => #<Ferro::Usage::Error::UsageErr::InvalidFlag ...>
+        #     spec = Ferro::Usage::Spec.from_str(DEPLOY_SPEC)
+        #     error = begin
+        #       Ferro::Usage::Parser.new(spec).parse(%w[deploy run 1.4.0 --env])
+        #     rescue Ferro::Usage::Miette::Error => e
+        #       e
+        #     end
+        #
+        #     error.downcast_ref(Ferro::Usage::Error::UsageErr) # => #<Ferro::Usage::Error::UsageErr::InvalidFlag: Invalid flag `--env`: requires an argument>
+        #     error.downcast_ref(Ferro::Usage::Miette::MietteError) # => nil
         def downcast_ref: (Module klass) -> Exception?
-        # usage's `Debug` text for this error, formatted by Rust: the rendered
-        # diagnostic. `inspect` stays Ruby's. Raises `TypeError` for an error
+        # The error as usage renders it for a terminal, with the line and a
+        # marker under the place where it has one: the text Rust's `{:?}`
+        # formatting prints. `inspect` stays Ruby's. Raises `TypeError` for an error
         # Error.new built around one of usage's errors whose fields hold no
         # Rust value.
         def debug: () -> String
@@ -115,7 +142,7 @@ module Ferro
         private def hold: (Exception? inner, String? debug) -> void
       end
 
-      # Rust's `miette::Report`, another name for Error.
+      # Another name for Error, as usage's `miette::Report` is.
       Report: singleton(Error)
 
       # A message, as usage's diagnostics carry one where no error type fits.
@@ -127,42 +154,43 @@ module Ferro
       #
       #     Ferro::Usage::Miette::MietteError.new("bad spec").message # => "bad spec"
       class MietteError < StandardError
-        # Creates the error from its fields, as Rust builds the variant, with
-        # usage's message for them.
+        # Creates the error from its fields, with usage's message for them.
         def initialize: (String text) -> void
         extend ErrorVariant
         include ErrorVariant::Methods
       end
 
-      # An Error holding a MietteError with `message`, as usage's
-      # `miette!` macro builds one. Mirrors the macro
-      # ([src/miette.rs:285-293](https://docs.rs/crate/usage-lib/7.4.1/source/src/miette.rs#285-293)), which expands to
-      # `Error::msg(format!(...))`, so this is Error.msg under the
-      # macro's name. The macro's format string and its arguments are Ruby's
-      # own interpolation: give the finished String. The macro's second arm,
-      # which takes an error and uses its `to_s`, is the same call with
-      # `error.to_s`.
+      # An Error holding a MietteError with `message`, as usage's `miette!`
+      # macro builds one: the same as Error.msg, under the macro's name.
+      #
+      # A Rust macro is code the compiler expands where it is used. This one
+      # ([src/miette.rs:285-293](https://docs.rs/crate/usage-lib/7.4.1/source/src/miette.rs#285-293))
+      # expands to `Error::msg(format!(...))`, and Ruby's string
+      # interpolation does what its format string does, so this function
+      # takes the finished String. The macro's second form, which takes an
+      # error, is `Miette.miette(error.to_s)`.
       #
       # ### Example
       #
-      #     error = Ferro::Usage::Miette.miette("Missing required arg: <#{name}>")
-      #     error.message # => "Missing required arg: <run>"
+      #     version = "1.4.0"
+      #     error = Ferro::Usage::Miette.miette("Version #{version} is not built yet")
+      #     error.message # => "Version 1.4.0 is not built yet"
       #
       # message
       # :   String.
       def self.miette: (String message) -> Error
-      # Raises what Miette.miette builds, as usage's `bail!` macro
-      # returns it as an `Err`. Mirrors the macro
-      # ([src/miette.rs:295-300](https://docs.rs/crate/usage-lib/7.4.1/source/src/miette.rs#295-300)), which expands to
-      # `return Err(miette!(...))`; Rust's early return is Ruby's
-      # `raise`, as the translation of a `Result` has it.
+      # Raises the Error that Miette.miette builds, as usage's `bail!` macro
+      # returns it from the function it is used in
+      # ([src/miette.rs:295-300](https://docs.rs/crate/usage-lib/7.4.1/source/src/miette.rs#295-300)).
+      # Rust returns errors and Ruby raises them, so the macro's
+      # `return Err(...)` is a `raise` here.
       #
       # ### Example
       #
       #     begin
-      #       Ferro::Usage::Miette.bail("stop")
+      #       Ferro::Usage::Miette.bail("Nothing to deploy")
       #     rescue Ferro::Usage::Miette::Error => e
-      #       e.message # => "stop"
+      #       e.message # => "Nothing to deploy"
       #     end
       #
       # message
@@ -171,8 +199,8 @@ module Ferro
 
       # A place in a text: an offset and a length, in bytes.
       #
-      # A frozen value, as Rust's `Copy` type is: `dup` and `clone` answer the
-      # span itself. Spans compare by offset and length.
+      # A frozen value: `dup` and `clone` answer the span itself, as usage's
+      # type is `Copy` (Rust copies it bit for bit). Spans compare by offset and length.
       #
       # Mirrors usage's `SourceSpan` ([src/miette.rs:20-55](https://docs.rs/crate/usage-lib/7.4.1/source/src/miette.rs#20-55)).
       #
@@ -198,7 +226,8 @@ module Ferro
         # value
         # :   `[Integer, Integer]` or Range of Integers.
         def self.from: ([Integer, Integer] | Range[Integer] value) -> SourceSpan
-        # The span at offset 0, of length 0, as Rust's derived `Default`.
+        # The span at offset 0, of length 0, usage's default for the type
+        # (Rust's `Default`).
         def self.default: () -> SourceSpan
         # The span the native layer gave, `[:span, offset, len]`.
         private def self.from_native: (Array[native_field] field) -> SourceSpan
@@ -210,22 +239,24 @@ module Ferro
         # Whether it covers nothing. Mirrors
         # `SourceSpan::is_empty`.
         def is_empty: () -> bool
-        # Whether `other` is a span at the same place, as Rust's derived
-        # `PartialEq` compares.
+        # Whether `other` is a span at the same place, as usage compares them
+        # (its derived `PartialEq`, Rust's `==`).
         def ==: (Object other) -> bool
-        # The span itself: it is frozen and `Copy`.
+        # The span itself, which is frozen.
         def dup: () -> self
         # The span itself; `freeze: false` raises `ArgumentError`,
         # since the span cannot be unfrozen.
         def clone: (?freeze: bool?) -> self
-        # usage's derived `Debug` text, formatted by Rust.
+        # The text Rust's `{:?}` formatting prints for this value (usage's
+        # `Debug`, which Rust derives from the fields).
         def debug: () -> String
       end
 
       # An offset into a text, in bytes, which only a SourceSpan reads.
       #
-      # A frozen value, as Rust's `Copy` type is. Rust gives no reader for its
-      # number, so neither does Ruby.
+      # A frozen value, as usage's type is `Copy` (Rust copies it bit for
+      # bit). usage gives no reader for
+      # its number, so neither does Ruby: read a span's SourceSpan#offset.
       #
       # Mirrors usage's `SourceOffset` ([src/miette.rs:11-18](https://docs.rs/crate/usage-lib/7.4.1/source/src/miette.rs#11-18)).
       class SourceOffset
@@ -234,16 +265,17 @@ module Ferro
         # value
         # :   Integer, not below zero.
         def self.from: (Integer value) -> SourceOffset
-        # The offset 0, as Rust's derived `Default`.
+        # The offset 0, usage's default for the type (Rust's `Default`).
         def self.default: () -> SourceOffset
         # Whether `other` is the same offset.
         def ==: (Object other) -> bool
-        # The offset itself: it is frozen and `Copy`.
+        # The offset itself, which is frozen.
         def dup: () -> self
         # The offset itself; `freeze: false` raises
         # `ArgumentError`.
         def clone: (?freeze: bool?) -> self
-        # usage's derived `Debug` text, formatted by Rust.
+        # The text Rust's `{:?}` formatting prints for this value (usage's
+        # `Debug`, which Rust derives from the fields).
         def debug: () -> String
         # The number, for SourceSpan.
         private def value: () -> Integer
@@ -252,12 +284,12 @@ module Ferro
       # A text with a name, which a SourceSpan points into: the spec an
       # Error::UsageErr::InvalidInput is about.
       #
-      # Mirrors usage's `NamedSource<S>` for a String source, the
-      # only kind usage makes ([src/miette.rs:56-77](https://docs.rs/crate/usage-lib/7.4.1/source/src/miette.rs#56-77)).
+      # Mirrors usage's `NamedSource<S>` holding a String, the only kind
+      # usage makes ([src/miette.rs:56-77](https://docs.rs/crate/usage-lib/7.4.1/source/src/miette.rs#56-77)).
       class NamedSource
         # A source named `name`, holding `source`. Mirrors
-        # `NamedSource::new`, which takes any `Display` name: Ruby
-        # takes its `to_s`.
+        # `NamedSource::new`, which takes any value Rust can format as text:
+        # Ruby takes `name.to_s`.
         #
         # name
         # :   Object.
@@ -269,10 +301,11 @@ module Ferro
         def name: () -> String
         # The text. Mirrors `NamedSource::inner`.
         def inner: () -> String
-        # Whether `other` has the same name and text, as Rust's derived
-        # `PartialEq` compares.
+        # Whether `other` has the same name and text, as usage compares them
+        # (its derived `PartialEq`, Rust's `==`).
         def ==: (Object other) -> bool
-        # usage's derived `Debug` text, formatted by Rust.
+        # The text Rust's `{:?}` formatting prints for this value (usage's
+        # `Debug`, which Rust derives from the fields).
         def debug: () -> String
       end
 

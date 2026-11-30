@@ -1,46 +1,311 @@
 # SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 # SPDX-License-Identifier: MIT
 
-# Gems that bind Rust crates to Ruby one to one.
+# The top-level namespace of ferro-usage-lib.
 #
-# Rust has well-tested crates for jobs Ruby's standard library leaves alone,
-# such as reading a command line by a spec. Each Ferro gem binds one crate,
-# keeps its names and behavior, and adds nothing of its own.
+# ferro-usage-lib adds one module to it, Ferro::Usage, which reads a usage
+# spec and parses a command line by it. Start there. Other gems of the
+# [Ferro project](https://github.com/setdef/Ferro) add other modules beside
+# it, each binding another Rust library.
 module Ferro
-  # usage specs, through usage-lib 7.4.1.
+  # Reads a program's command line by a usage spec, and writes the program's
+  # help, man page, Markdown reference, and shell completions from the same
+  # spec.
   #
-  # usage (https://usage.jdx.dev) describes a program's command line in KDL:
-  # its commands, flags, and arguments, their help, and what they accept. The
-  # usage CLI generates a program's reference, man page, and shell completions
-  # from that spec, and usage-lib, the library behind it, parses a command
-  # line by it. This module binds usage-lib (https://github.com/jdx/usage),
-  # which Rust code imports as `usage`, one to one.
+  # A usage spec is a file of [KDL](https://kdl.dev) that declares a
+  # program's commands, flags, and arguments: their names, their help, the
+  # values each takes, its default, and the environment variable it reads.
+  # The [usage CLI](https://usage.jdx.dev) generates a reference, a man page,
+  # and completion scripts for bash, zsh, fish, and PowerShell from that file.
+  # This module parses a command line by the same file, so a Ruby program
+  # accepts exactly what its generated documentation says, and prints the
+  # same help. Choose by what you want to do:
   #
-  # Read a spec with Spec.from_str or Spec.parse_file. A mistake in a spec
-  # raises an Error::UsageErr.
+  # *   To read a spec: Spec.from_str for text, Spec.parse_file for a file
+  #     and the files it includes, Spec.parse_script for a script that
+  #     carries its spec in `# USAGE` comments.
+  # *   To parse a command line: Parser.new with the spec, then
+  #     Parser#parse, which answers a Parse::ParseOutput or raises
+  #     Miette::Error with every mistake in its message. Parser#explain keeps
+  #     each mistake apart, as an Error::UsageErr in
+  #     Parse::ParseOutput#errors.
+  # *   To print help: Docs::Cli.render_help, the page `--help` prints.
+  # *   To write documentation: Docs::Markdown::MarkdownRenderer for a
+  #     Markdown reference, Docs::Manpage::ManpageRenderer for a man page.
+  # *   To write completion scripts, typed clients, or a Go parser:
+  #     Complete.complete, Sdk.generate, Go.generate.
+  # *   To build or change a spec in Ruby: the spec's writers, such as
+  #     SpecCommand#help=, and the builders, such as SpecFlag.builder, or the
+  #     functions named for usage's macros, such as Ferro::Usage.spec_flag.
   #
-  # ### Example
+  # ## The usage crate
+  #
+  # In this documentation, "usage" means the Rust library this gem binds:
+  # usage-lib 7.4.1, the library behind the usage CLI, which Rust code calls
+  # `usage`. A Rust crate is a library, as a gem is. This release of the gem
+  # builds with exactly that version.
+  #
+  # *   The crate's documentation:
+  #     [docs.rs/usage-lib/7.4.1/usage](https://docs.rs/usage-lib/7.4.1/usage/)
+  # *   Its source:
+  #     [docs.rs/crate/usage-lib/7.4.1/source](https://docs.rs/crate/usage-lib/7.4.1/source/)
+  # *   The spec format, which usage's site describes:
+  #     [usage.jdx.dev/spec](https://usage.jdx.dev/spec/)
+  #
+  # usage's modules are modules here, under the same names: `usage::parse`
+  # is Parse, and `usage::docs::cli` is Docs::Cli. An item that usage's top
+  # level also offers is the same object at both names, so Ferro::Usage::Parser
+  # is Parse::Parser, and Ferro::Usage::SpecFlag is Spec::Flag::SpecFlag.
+  # Where usage has a module and a type of one name, they share one Ruby
+  # name: the class Spec also holds the items of the module `usage::spec`,
+  # and the class Error those of `usage::error`.
+  #
+  # An entry that mirrors an item of usage links to that item's file and
+  # lines at the version above, such as
+  # [src/parse.rs:781-797](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#781-797)
+  # for Parser#parse, and then says what a Ruby caller sees that a Rust
+  # caller would not.
+  #
+  # ## The examples
+  #
+  # The examples on these pages read the spec of `deploy`, a program that
+  # deploys an app. It takes a global `--verbose` flag and two commands:
+  # `run`, which takes a version and an `--env` flag, and `rollback`, which
+  # takes how many deploys to undo. An example that begins with
+  # `spec = Ferro::Usage::Spec.from_str(DEPLOY_SPEC)` reads this spec:
   #
   #     require "ferro/usage"
   #
-  #     spec = Ferro::Usage::Spec.from_str(%(bin "mycli"\nflag "-v --verbose"))
+  #     DEPLOY_SPEC = <<~KDL
+  #       bin "deploy"
+  #       version "1.2.0"
+  #       about "Deploy the app to a server"
+  #       flag "-v --verbose" help="Print each step" global=#true
+  #       cmd "run" help="Deploy a version" {
+  #         flag "--env <env>" help="Where to deploy" default="staging" env="DEPLOY_ENV" {
+  #           choices "staging" "production"
+  #         }
+  #         arg "<version>" help="The version to deploy"
+  #       }
+  #       cmd "rollback" help="Undo the last deploy" {
+  #         arg "[steps]" help="How many deploys to undo" default="1"
+  #       }
+  #     KDL
+  #
+  #     spec = Ferro::Usage::Spec.from_str(DEPLOY_SPEC)
+  #     output = Ferro::Usage::Parser.new(spec).parse(%w[deploy run 1.4.0 --env production])
+  #     output.cmd.name # => "run"
+  #     output.args.to_h { |arg, value| [arg.name, value.to_s] } # => {"version" => "1.4.0"}
+  #     output.flags.to_h { |flag, value| [flag.name, value.to_s] } # => {"env" => "production"}
+  #
+  # The command line is an Array of Strings with the program's name first,
+  # as a shell hands it over: `[$PROGRAM_NAME, *ARGV]` in a Ruby program.
+  #
+  # ## Specs that run commands
+  #
+  # A spec is code as well as data. Two of its declarations run a shell
+  # command, as the user running your program, while a command line is
+  # parsed:
+  #
+  # *   `mount run="..."` runs its command, and reads what it prints as the
+  #     spec of the commands under the mounting command. Parser#parse,
+  #     Parser#explain, Parser#explain_refused, Ferro::Usage.parse,
+  #     Parse.parse_partial, and Parse.parse_partial_for_completion run it
+  #     when the command line reaches a word the mounting command does not
+  #     know. Reading a spec runs no mount.
+  # *   `choices run="..."` runs its command, and takes the lines it prints
+  #     as the values an argument or flag accepts. The same parse methods
+  #     run it to check a value, and so do Docs::Cli.render_runtime_help,
+  #     SpecChoices#values_from_run, and SpecChoices#resolved_values.
+  #
+  # Each runs `sh -c` with the command, or `cmd /c` on Windows when no `sh`
+  # is on the `PATH`. So parse a command line only by a spec you would run
+  # as a script. For a spec from anywhere else, give the mounts' outputs
+  # with Parser#with_mount_outputs, which then runs no mount, and turn off
+  # `choices run=` with Parser#without_running_commands. Docs::Cli.render_help
+  # and the renderers run nothing.
+  #
+  # ## Exceptions
+  #
+  # Every exception a call into this gem raises is a StandardError of one of
+  # the classes below. usage's errors are not subclasses of Error, so a
+  # `rescue Ferro::Usage::Error` does not catch them. Each entry also lists
+  # the classes it raises, and links here.
+  #
+  # Error::UsageErr
+  # :   A spec or a command line usage refused, or a command it could not
+  #     run. Each kind is a subclass, such as Error::UsageErr::KdlError for
+  #     text that is not KDL, Error::UsageErr::FileError for a file that
+  #     cannot be read, and Error::UsageErr::ShellError for a command that
+  #     failed. Raised by the spec readers, such as Spec.from_str, and by
+  #     Sh.sh, Complete.complete, Spec#for_view, and
+  #     Spec#resolve_mount_outputs. A parse wraps it in a Miette::Error.
+  #     `rescue Ferro::Usage::Error::UsageErr` covers every kind.
+  #
+  # Miette::Error
+  # :   A command line that did not parse, from Parser#parse,
+  #     Parser#explain, Ferro::Usage.parse, Parse.parse_partial, and
+  #     Parse.parse_partial_for_completion. Its message is usage's: each
+  #     mistake on a separate line, or the help page for `--help`.
+  #     Miette::Error#downcast_ref answers the Error::UsageErr inside, where
+  #     the parse stopped at one. Also raised by Miette.bail.
+  #     `rescue Ferro::Usage::Miette::Error` covers it.
+  #
+  # Parse::Refused
+  # :   Parser#explain_refused stopped before it bound every word. It holds
+  #     the words it bound. `rescue Ferro::Usage::Parse::Refused` covers it.
+  #
+  # Error::EnumParseError
+  # :   A word that is no value's name, given to the `from_str` of an
+  #     enumeration such as SpecCommandEffect.from_str
+  #     (`` invalid enum value `maybe` ``).
+  #     `rescue Ferro::Usage::Error::EnumParseError` covers it.
+  #
+  # RuntimeError
+  # :   usage refused with a bare message, which has no error type:
+  #     Go.generate_with_types, Go::ValueType.from_str, HelpTemplate.check,
+  #     and HelpTemplate.check_style.
+  #
+  # Error
+  # :   usage panicked (Rust's crash on a broken assumption), which would
+  #     otherwise end the Ruby process. The message is `usage panicked: `
+  #     and usage's text. Two inputs are known to panic: a `mount` whose
+  #     `run` is not valid shell words, reached with a global flag before
+  #     the mounted command
+  #     ([issue #6](https://github.com/setdef/Ferro/issues/6)), and a custom
+  #     Markdown template that passes a value other than a String to usage's
+  #     `escape_md`, `escape_md_indented`, or `repeat` filter
+  #     ([issue #8](https://github.com/setdef/Ferro/issues/8)).
+  #     `rescue Ferro::Usage::Error` covers it alone.
+  #
+  # ArgumentError
+  # :   An input on which usage's macro would panic, refused first with the
+  #     panic's text: Ferro::Usage.spec_flag with a short flag of one
+  #     character (`short flag must be -X format`). Also a keyword a
+  #     function named for a macro does not take
+  #     (`unknown keyword: :global`), and a wrong number of arguments.
+  #
+  # TypeError
+  # :   An argument of a class the method does not take, in Ruby's words:
+  #     `nil` where a String goes
+  #     (`no implicit conversion of NilClass into String`), a Symbol in a
+  #     command line, a String where an Integer goes. Also `dup` or `clone`
+  #     of a Parser or a Parse::ParseOutput, which usage cannot copy
+  #     (`can't copy Ferro::Usage::Parse::Parser`).
+  #
+  # RangeError
+  # :   An Integer below zero, or too big for the count it stands for
+  #     (`can't convert negative integer to unsigned`).
+  #
+  # EncodingError
+  # :   A String the gem cannot convert to UTF-8, in its subclass
+  #     Encoding::UndefinedConversionError: a binary String with a byte over
+  #     127 (`"\xFF" from ASCII-8BIT to UTF-8`). A String in another
+  #     encoding, such as ISO-8859-1, is converted first.
+  #
+  # FrozenError
+  # :   A writer called on a frozen object, such as an object a reader
+  #     answered (`can't modify frozen Ferro::Usage::SpecCommand`), and any
+  #     call to a frozen Parser.
+  #
+  # IOError
+  # :   A Parser whose #parse, #explain, or #explain_refused already ran
+  #     (`Ferro::Usage::Parse::Parser consumed by Parser#parse`), and a
+  #     builder whose `build` already ran.
+  #
+  # NoMethodError
+  # :   `new` on a class usage gives no constructor, such as SpecFlag:
+  #     read such a value from a spec, or call its `default` or `from_str`.
+  #
+  # An exception your block raises in HelpTemplate.substitute reaches you
+  # unchanged. Spec.parse_spec, which usage deprecates, warns and raises
+  # nothing.
+  #
+  # ### Rescuing the right class
+  #
+  # A command line a person typed can fail to parse, and the message is
+  # ready to show them:
+  #
+  #     spec = Ferro::Usage::Spec.from_str(DEPLOY_SPEC)
+  #
+  #     def deploy_options(spec, argv)
+  #       Ferro::Usage::Parser.new(spec).parse(["deploy", *argv])
+  #     rescue Ferro::Usage::Miette::Error => e
+  #       warn e.message
+  #       nil
+  #     end
+  #
+  #     deploy_options(spec, %w[run 1.4.0]).cmd.name # => "run"
+  #     deploy_options(spec, %w[run]) # => nil
+  #     # prints "Missing required arg: <version>"
+  #
+  # A parse raises Miette::Error, not Error::UsageErr, so a rescue of the one
+  # misses the other:
+  #
+  #     # Wrong: a parse wraps usage's error in a Miette::Error.
+  #     begin
+  #       Ferro::Usage::Parser.new(spec).parse(%w[deploy run])
+  #     rescue Ferro::Usage::Error::UsageErr
+  #       nil
+  #     end
+  #     # raises Ferro::Usage::Miette::Error: Missing required arg: <version>
+  #
+  # ## Cost
+  #
+  # Reading a spec, parsing a command line, Docs::Cli.render_runtime_help,
+  # SpecChoices#values_from_run, SpecChoices#resolved_values, and Sh.sh
+  # release Ruby's global VM lock (the GVL) while usage works, since they can
+  # read files and run commands; other Ruby threads run meanwhile. Each
+  # converts its arguments before it lets go of the lock, and its answer
+  # after. usage cannot be stopped in the middle of a call, so Ctrl-C,
+  # Timeout.timeout, and Thread#kill take effect once the call returns, after
+  # any command it runs has finished.
+  #
+  # Every other call holds the lock: the renderers, the generators, and
+  # every reader and writer, which compute over a spec in memory. A help
+  # page or a reference grows with the spec, one entry per command, flag,
+  # and argument, and a renderer holds the whole page as one String.
+  #
+  # A spec is held in memory whole. Spec.from_str and Spec.parse_file read
+  # all of the text, and Spec.parse_file also reads each file the spec
+  # includes. Each reader of the spec model, such as Spec#cmd, answers a
+  # frozen copy of what it reads, so reading a large subtree in a loop
+  # copies it each time: read it into a local variable once.
   module Usage
-    # The version of ferro-usage-lib.
+    # The version of ferro-usage-lib, such as `"0.5.0"`.
     #
-    # It follows this gem's own API, not usage-lib's. The gemspec's
-    # `usage_lib_version` metadata names the usage-lib release it binds.
+    # It follows this gem's Ruby API, not usage's version: a change that can
+    # break code written for an earlier release raises the minor version
+    # before 1.0.0. The gemspec's `usage_lib_version` metadata holds the version
+    # of usage it binds, as "The usage crate" does.
     VERSION: String
-    # The Cargo features of usage-lib this gem's extension was built with, a
-    # frozen Array of their names: `validation`, which evaluates an argument's
-    # `validate=` expression, and `unstable_choices_env`, which
-    # reads choices from the environment. An installer chooses them, as
-    # Cargo's own `--features`:
-    # `gem install ferro-usage-lib -- --features=validation`. An
-    # item only a feature compiles is defined only in a build with it.
+    # The names of the optional parts of usage this gem's extension was
+    # built with, a frozen Array of Strings, empty by default. usage calls
+    # them Cargo features (options of a Rust library, chosen when it is
+    # compiled), and offers two:
+    #
+    # `validation`
+    # :   Evaluates an argument's `validate=` expression. Without it, a parse
+    #     refuses every value of such an argument with
+    #     `expression validation requires the 'validation' feature`.
+    #
+    # `unstable_choices_env`
+    # :   Reads an argument's choices from an environment variable, with
+    #     SpecChoices#env=, SpecChoices#set_env, and
+    #     SpecArgBuilder#choices_env, which only a build with it defines.
+    #
+    # Choose them when the gem compiles, since a compiled extension cannot
+    # change. From a gem file, pass them after `--`:
+    # `gem install ferro-usage-lib-0.5.0.gem -- --features=validation`. With
+    # Bundler, set them for the app before `bundle install`:
+    # `bundle config set --local build.ferro-usage-lib --features=validation`.
+    # A precompiled gem, built for one platform, carries the default build,
+    # with neither.
     #
     # ### Example
     #
-    #     Ferro::Usage::FEATURES.include?("validation") # => false, by default
+    #     Ferro::Usage::FEATURES # => []
+    #     Ferro::Usage::FEATURES.include?("validation") # => false
     FEATURES: Array[String]
 
     type native_field = String | Integer | Symbol | nil | Array[native_field]
