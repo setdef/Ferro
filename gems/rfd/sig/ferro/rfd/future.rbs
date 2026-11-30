@@ -34,6 +34,11 @@ module Ferro
     # but before #value returns loses it, as Rust's cancellation of a dropped
     # future would.
     #
+    # `dup` and `clone` raise `TypeError` (`allocator undefined for
+    # Ferro::Rfd::Future`), as they do for a Thread: rfd's future cannot be
+    # copied, and a copy that shared it would answer a second time. A Future
+    # has no public `new`; the methods listed above make every one.
+    #
     # Nothing waits for a Future you drop. On Windows and Linux its dialog
     # never opens unless #value runs; on macOS a sheet already open stays open
     # until the user closes it.
@@ -64,11 +69,6 @@ module Ferro
       # :   The native layer's future.
       private def self.new: (Native::Future native) -> Future
 
-      def initialize: (Native::Future native) -> void
-      # Raises `TypeError`: a Rust future is not `Clone`, so a copy that
-      # shared the native future would answer a second time. Ruby words it as
-      # it does for `Thread`, which has no allocator either.
-      def initialize_copy: (Future original) -> bot
       # Waits for the future and returns what it finished with: a FileHandle,
       # an Array of them, or `nil` for a file dialog; a MessageDialogResult
       # for a message dialog; a binary String for FileHandle#read; `nil` for

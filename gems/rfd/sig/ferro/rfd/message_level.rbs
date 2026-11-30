@@ -20,7 +20,8 @@ module Ferro
     # These three values name the levels rfd offers. Pass one to
     # MessageDialog#set_level; depending on the system, the dialog shows an
     # icon for information, a warning, or an error. Without one, a dialog is
-    # Info.
+    # Info. The three constants are the only levels: the class has no public
+    # `new`.
     #
     # Mirrors rfd's `MessageLevel`
     # (`src/message_dialog.rs:153-159`).
@@ -62,7 +63,6 @@ module Ferro
       #     Ferro::Rfd::MessageLevel.default # => Ferro::Rfd::MessageLevel::Info
       def self.default: () -> MessageLevel
 
-      def initialize: (Symbol name) -> void
       # rfd's derived `Debug` text for this level, formatted by Rust: the
       # variant's name. `inspect` stays Ruby's.
       #

@@ -176,3 +176,23 @@ module Ferro
     end
   end
 end
+
+# Each `initialize` below is private in Ruby, as is the `new` of its class,
+# and RDoc 8.1 would publish a public `new` from any `initialize` it reads,
+# so they are declared here, where it reads none
+# (doc/contributors/design/gate.md, "Doc comments in sig/").
+module Ferro
+  module Rfd
+    class Future
+      def initialize: (Native::Future native) -> void
+      # Raises `TypeError`: a Rust future is not `Clone`, so a copy that
+      # shared the native future would answer a second time. Ruby words it as
+      # it does for `Thread`, which has no allocator either.
+      private def initialize_copy: (Future original) -> bot
+    end
+
+    class MessageLevel
+      def initialize: (Symbol name) -> void
+    end
+  end
+end
