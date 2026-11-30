@@ -377,7 +377,7 @@ class RbsParity
   # {"Ferro::Arboard::Get" => {[:instance, :text] => Declaration, ...}}
   private def declared
     @declared ||= environment.class_decls.each_with_object({}) do |(type_name, entry), result|
-      decls = entry.decls.map(&:decl).select { |decl| ours_rbs?(decl) }
+      decls = entry.each_decl.select { |decl| ours_rbs?(decl) }
       next if decls.empty?
 
       methods = result[type_name.to_s.delete_prefix("::")] = {}
