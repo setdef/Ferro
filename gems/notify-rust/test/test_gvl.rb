@@ -64,8 +64,8 @@ class TestGvl < Minitest::Test
   # interrupts (thread.c:2625), so one made pending there (Thread#wakeup
   # sets the flag, thread.c:2969-2982) stays pending.
   # rb_thread_call_without_gvl2 skips its work while any interrupt is
-  # pending (thread.c:320-327), so the gem used to retry three times and
-  # then run the call with the lock held, stalling every thread. The
+  # pending (thread.c:320-327), so a gem built on it would retry three
+  # times and then run the call with the lock held, stalling every thread. The
   # plain rb_thread_call_without_gvl runs the pending interrupts, which
   # return at once here, and proceeds (thread.c:328-334), so the call runs
   # released, once. The child keeps Ruby's raising state out of this run;

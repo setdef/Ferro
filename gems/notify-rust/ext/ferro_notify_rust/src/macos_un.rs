@@ -37,9 +37,7 @@ use crate::{error, gvl, panic_of, values};
 /// The platform's name, as `Ferro::NotifyRust::PLATFORM` reports it.
 pub const NAME: &str = "macos";
 
-// ---------------------------------------------------------------------------
 // The bundle check that mac-notification-sys's set_application defeats
-// ---------------------------------------------------------------------------
 
 /// Whether the process had no bundle identifier when it first called
 /// `set_application`, recorded before that call. mac-notification-sys's
@@ -80,9 +78,7 @@ fn refused_show() -> notify_rust::error::Result<()> {
     })
 }
 
-// ---------------------------------------------------------------------------
 // The handle
-// ---------------------------------------------------------------------------
 
 /// What a call raises on the thread whose own `update`, `update_async`, or
 /// `close_async` holds the handle, as from a signal trap that runs during
@@ -431,9 +427,7 @@ pub fn schedule<T: Holds + TypedData>(
     shown(ruby, || copy.schedule(time))
 }
 
-// ---------------------------------------------------------------------------
 // The builder
-// ---------------------------------------------------------------------------
 
 /// `InterruptionLevel` from its name (mac-usernotifications
 /// `src/interrupt.rs:7-20`).
@@ -586,9 +580,7 @@ pub fn actions_label<T: Holds + TypedData>(
     })
 }
 
-// ---------------------------------------------------------------------------
 // The module functions
-// ---------------------------------------------------------------------------
 
 /// The variants of mac-usernotifications's `Error` at 0.3.1
 /// (`src/error.rs:1-20`), each a class under Ruby's `MacOsError`.
@@ -719,9 +711,7 @@ fn get_bundle_identifier_or_default(ruby: &Ruby, app_name: String) -> Result<Str
     .map_err(|payload| error::panicked(ruby, &panic_of(&payload)))
 }
 
-// ---------------------------------------------------------------------------
 // Debug texts of the values Ruby holds
-// ---------------------------------------------------------------------------
 
 /// `Native.interruption_level_debug`.
 fn interruption_level_debug(ruby: &Ruby, name: Symbol) -> Result<String, Error> {
