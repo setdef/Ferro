@@ -1261,59 +1261,74 @@ class TestValues < Minitest::Test
 
   # form_urlencoded's Parse has an inherent method, into_owned
   # (src/lib.rs:95-100), so it is a subclass of Enumerator, as the
-  # translation table's row for such an iterator type has it: next, peek,
-  # rewind, and StopIteration are Enumerator's, and each walk starts from the
-  # first pair, as a new Rust iterator would.
-  def test_parse_is_an_enumerator_whose_walks_start_from_the_first_pair
+  # translation table's row for such an iterator type has it, with peek,
+  # rewind, and StopIteration. Its next moves the iterator as Rust's does,
+  # and Parse is Copy, so a walk with each goes over a copy from where next
+  # stands, as a Rust for loop over a Copy iterator does, and leaves it there.
+  def test_parse_is_an_enumerator_whose_next_moves_where_each_starts
     pairs = U::FormUrlencoded.parse("a=1&&b=2&c")
 
     assert_kind_of Enumerator, pairs
+    assert_equal [%w[a 1], %w[b 2], ["c", ""]], pairs.to_a
     assert_equal %w[a 1], pairs.next
+    assert_equal [%w[b 2], ["c", ""]], pairs.to_a
+    assert_equal [%w[b 2], ["c", ""]], pairs.to_a
     assert_equal %w[b 2], pairs.peek
+    assert_equal [%w[b 2], ["c", ""]], pairs.to_a
+    assert_equal [[%w[b 2], 0], [["c", ""], 1]], pairs.each_with_index.to_a
     assert_equal %w[b 2], pairs.next
-    assert_equal ["c", ""], pairs.next
+    assert_equal [["c", ""]], pairs.next_values
     assert_raises(StopIteration) { pairs.next }
+    assert_raises(StopIteration) { pairs.peek }
+    assert_empty pairs.to_a
     pairs.rewind
 
+    assert_equal [%w[a 1]], pairs.peek_values
     assert_equal %w[a 1], pairs.next
-    assert_equal [%w[a 1], %w[b 2], ["c", ""]], pairs.to_a
-    assert_equal [%w[c]], pairs.drop(2).map { |name, _value| [name] }
-    assert_equal %w[b 2], pairs.next
   end
 
-  # Parse is Copy, so a copy is its own iterator, but Ruby cannot copy an
-  # Enumerator once next has started it.
-  def test_a_parse_copies_until_next_starts_it
-    pairs = U::FormUrlencoded.parse("a=1&b=2")
+  # Parse is Copy, so a copy starts where the original stands and moves
+  # apart from it.
+  def test_a_parse_copies_where_it_stands
+    pairs = U::FormUrlencoded.parse("a=1&b=2&c=3")
+    pairs.next
     copy = pairs.dup
 
-    assert_equal %w[a 1], copy.next
     assert_equal %w[b 2], copy.next
-    assert_equal %w[a 1], pairs.next
-    error = assert_raises(TypeError) { pairs.dup }
-    assert_equal "can't copy execution context", error.message
+    assert_equal [[%w[c 3], 0]], copy.each_with_index.to_a
+    assert_equal %w[b 2], pairs.peek
+    clone = pairs.clone
+
+    assert_equal [%w[b 2], %w[c 3]], clone.to_a
+    assert_equal %w[b 2], clone.next
+    assert_equal %w[b 2], pairs.next
+    assert_equal [%w[c 3]], pairs.to_a
   end
 
-  def test_parse_into_owned_enumerates_the_pairs_each_yields
-    pairs = U::FormUrlencoded.parse("a=1&b=%C3%A9")
+  def test_parse_into_owned_enumerates_the_pairs_from_where_the_parse_stands
+    pairs = U::FormUrlencoded.parse("a=1&b=%C3%A9&c=3")
     pairs.next
     owned = pairs.into_owned
 
     assert_instance_of Enumerator, owned
-    assert_equal [%w[a 1], %w[b é]], owned.to_a
-    assert_equal %w[a 1], owned.next
+    assert_equal [%w[b é], %w[c 3]], owned.to_a
+    assert_equal [%w[b é], %w[c 3]], owned.to_a
     assert_equal %w[b é], owned.next
-    assert_raises(StopIteration) { owned.next }
+    assert_equal %w[b é], pairs.peek
+    assert_equal [%w[b é], %w[c 3]], pairs.into_owned.to_a
     assert_equal %w[b é], pairs.next
+    assert_equal [%w[c 3]], pairs.into_owned.to_a
     name, = owned.first
 
     refute_predicate name, :frozen?
   end
 
   # ByteSerialize derives Debug and overrides size_hint (src/lib.rs:126,
-  # :165-171), so it is a subclass of Enumerator too. Its debug and size_hint
-  # describe the walk under way, as Rust's describe the iterator where it
-  # stands, and it is neither Copy nor Clone, so it refuses a copy.
+  # :165-171), so it is a subclass of Enumerator too. It is neither Copy
+  # nor Clone, so each walks the iterator itself, as a Rust for loop takes
+  # it, and leaves it at the end, and a copy is refused. debug and size_hint
+  # describe it where it stands; rewind starts a new byte_serialize over the
+  # same input, as a Rust caller would.
   def test_byte_serialize_is_an_enumerator_with_urls_debug_and_size_hint
     chunks = U::FormUrlencoded.byte_serialize("a b")
 
@@ -1324,15 +1339,16 @@ class TestValues < Minitest::Test
     assert_equal "ByteSerialize { bytes: [32, 98] }", chunks.debug
     assert_equal [1, 2], chunks.size_hint
     assert_equal "+", chunks.peek
-    assert_equal "+", chunks.next
-    assert_equal "b", chunks.next
+    assert_equal %w[+ b], chunks.to_a
     assert_raises(StopIteration) { chunks.next }
     assert_equal "ByteSerialize { bytes: [] }", chunks.debug
     assert_equal [0, 0], chunks.size_hint
+    assert_empty chunks.to_a
     chunks.rewind
 
-    assert_equal "a", chunks.next
-    assert_equal %w[a + b], chunks.to_a
+    assert_equal ["a"], chunks.next_values
+    assert_equal ["+"], chunks.peek_values
+    assert_equal [["+", 0], ["b", 1]], chunks.each_with_index.to_a
     assert_raises(TypeError) { chunks.dup }
     assert_raises(TypeError) { chunks.clone }
     assert_raises(TypeError) { U::FormUrlencoded.byte_serialize("x").dup }

@@ -440,17 +440,24 @@ to `ByteSerialize`. `FormUrlencoded.parse` and `Url#query_pairs` (which
 url types as `Parse`, `src/lib.rs:1484-1510`) answer a `Parse`, and
 `FormUrlencoded.byte_serialize` a `ByteSerialize`.
 
-An Enumerator walks its generator afresh for each `each`, and `rewind`
-starts the walk behind `next` again, so each walk starts from the first
-item, as global-hotkey's `IterNames` does
-([`global-hotkey.md`](global-hotkey.md), "Modifiers"). A `Parse` keeps
-the native iterator as it was made and walks a copy of it, which is what
-a Rust `for` loop over a `Copy` iterator walks. A `ByteSerialize` keeps
-a copy of its input's bytes and walks a new `byte_serialize` over them,
-as a Rust caller would call `byte_serialize` again, and keeps the walk
-under way for `size_hint` and `debug`, so they answer what Rust's do for
-the iterator where it stands. A walk calls the native `next` once per
-item, so nothing is decoded or encoded before it is asked for. `query_pairs` builds its `Parse` over a copy of
+Each holds form_urlencoded's iterator, and `next` and `peek` read it
+directly, as global-hotkey's `TryIter` does
+([`global-hotkey.md`](global-hotkey.md), "The receiver"), so `next`
+moves it as Rust's `next` moves the crate's iterator, and a later walk
+starts where it stands, which an Enumerator's own `next`, run on a
+separate walk of the generator, would not do. A walk with `each` or any
+Enumerable method runs the generator, which goes over the iterator from
+where it stands: a `Parse` walks a copy and stays where it was, as a
+Rust `for` loop over a `Copy` iterator takes a copy, and a
+`ByteSerialize`, which is neither `Copy` nor `Clone`, walks itself to
+the end, as a `for` loop takes it. A pair or slice that `peek` has taken
+is the first a walk yields. `rewind` goes back to the first item: a
+`Parse` keeps the iterator as it was made, and a `ByteSerialize` keeps a
+copy of its input's bytes and starts a new `byte_serialize` over them,
+as a Rust caller would call the function again. `next_values` and
+`peek_values` follow `next` and `peek`, and `size_hint` and `debug` read
+the iterator where it stands. A walk or a `next` calls the native `next`
+once per item, so nothing is decoded or encoded before it is asked for. `query_pairs` builds its `Parse` over a copy of
 the `Url` taken under its lock, so a later change to the `Url` does not
 reach it, as the Rust borrow could not change either. A Ruby object
 outlives the call that made it, and Rust's iterator borrows its input,
@@ -470,25 +477,25 @@ Ruby 4.1 allocates is the one call with no way to raise, which an
 allocator cannot do, so it relies on `about:blank`'s query being read
 without a panic, as the placeholder `Url` does.
 
-Where Rust's `next` answers `None` at the end and moves where a later
-`for` loop starts, an Enumerator's `next` raises `StopIteration` and
-leaves `each` alone; that is the Enumerator protocol the row keeps, and
-a Ruby caller expects it of any Enumerator. `Parse` is `Copy`, so `dup`
-copies it, but Ruby copies an Enumerator only until `next` or `peek`
-has started it, and raises `TypeError` (`can't copy execution context`)
-after that, since a suspended walk cannot be copied. `ByteSerialize` is
-neither `Copy` nor `Clone`, so `dup` raises `TypeError` before Ruby
-would copy it, Ruby's class for an object it cannot copy. A pair is a
+Where Rust's `next` answers `None` at the end, `next` and `peek` raise
+`StopIteration`, the Enumerator protocol the row keeps. `Parse` is
+`Copy`, so `dup` copies it where it stands: Enumerator's
+`initialize_copy` copies the generator, which still belongs to the
+original, so `Parse#initialize_copy` copies the native iterator and
+gives the copy a generator of its own, through `Enumerator#initialize`,
+which Ruby lets an Enumerator call again. `ByteSerialize` is neither
+`Copy` nor `Clone`, so `dup` raises `TypeError` before Ruby would copy
+it, Ruby's class for an object it cannot copy. A pair is a
 two-element Array of UTF-8 Strings, decoded lossily, as form_urlencoded
 decodes it.
 
 `Parse::into_owned` turns `Parse`'s `Cow` pairs into `String` pairs
 (`fu:src/lib.rs:94-115`). A Ruby String is always owned, but the method
 is the crate's, so `Parse#into_owned` answers a plain `Enumerator` of the
-pairs a walk of the `Parse` yields, which is what `ParseIntoOwned` is:
+pairs from where the `Parse` stands, which is what `ParseIntoOwned` is:
 an iterator of `(String, String)` with nothing `Parse` lacks. It walks a
-copy, as Rust's `into_owned` takes a `Copy` value, so the `Parse` keeps
-its place.
+copy taken when it is called, as Rust's `into_owned` takes a `Copy`
+value, so the `Parse` keeps its place.
 
 `path_segments` answers std's `Split`, not a crate type, so it is an
 `Enumerator`, over segments collected when the method is called, so it
@@ -814,14 +821,13 @@ a `Snapshot`, which has no allocator.
 
 A `FormUrlencoded::Parse` is `Copy` too, but it is an Enumerator
 ("Iterators"), and Ruby 4.0 copies no Enumerator to another Ractor: the
-send raises `Ractor::Error` (`can not copy ... object.`), or, once `next`
-has started it, the `TypeError` of its `clone`, a difference Ruby 4.0
-forces. Ruby 4.1 copies an object through Marshal's hooks when
+send raises `Ractor::Error` (`can not copy ... object.`), a difference
+Ruby 4.0 forces. Ruby 4.1 copies an object through Marshal's hooks when
 it has them, so `Parse` defines `marshal_dump` and `marshal_load`,
-privately: the dump answers the native iterator, which Ruby copies
-through `Native::Parse`'s hooks, and the load makes the copy an
-Enumerator over it, whose walks start from the first pair as the
-original's do. Marshal calls the same hooks, and the native iterator
+privately: the dump answers the native iterators, as made and where the
+`Parse` stands, and a pair `peek` holds, which Ruby copies, the
+iterators through `Native::Parse`'s hooks, and the load makes the copy
+an Enumerator over them, where the original stands. Marshal calls the same hooks, and the native iterator
 refuses it, as above. `ByteSerialize` is not `Clone`, so it stays
 uncopyable, as the translation table's Ractor row has it: its
 `initialize_copy` raises `TypeError` on Ruby 4.0, and it has no hooks,

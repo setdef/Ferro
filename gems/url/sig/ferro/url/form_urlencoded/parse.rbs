@@ -19,53 +19,55 @@ module Ferro
       # only the first pair that matches. An Array would decode every pair
       # first; this decodes one pair each time you ask.
       #
-      # It is an Enumerator, so `next`, `peek`, and `rewind` work as they do
-      # on any Enumerator, and `next` raises `StopIteration` at the end. Each
-      # walk, whether `each`, `to_a`, `find`, or the first `next` after a
-      # `rewind`, starts from the first pair, so `next` does not move where
-      # `each` starts. It reads a copy of the input taken when it was made, so
+      # It is an Enumerator, with `peek` and `rewind`, and #next raises
+      # `StopIteration` at the end. #next moves it, as the crate's `next`
+      # moves its iterator, and a walk with `each`, `to_a`, `find`, or any
+      # other Enumerable method goes over a copy from where #next stands and
+      # leaves it there, as a Rust `for` loop over this `Copy` iterator does.
+      # A pair #peek has taken is still to come. #rewind goes back to the
+      # first pair. `dup` and `clone` copy it where it stands, and the copy
+      # goes on alone. It reads a copy of the input taken when it was made, so
       # a later change to the String or the Url it came from does not reach
-      # it. #into_owned answers a plain Enumerator of the same pairs.
+      # it. #into_owned answers a plain Enumerator of the pairs from where it
+      # stands.
       #
-      # `dup` and `clone` copy it until `next` or `peek` has started it;
-      # after that they raise `TypeError` (`can't copy execution context`),
-      # as they do for any Enumerator. On Ruby 4.1 another Ractor gets a copy
-      # whose walks start from the first pair; Ruby 4.0 cannot copy an
-      # Enumerator to another Ractor, and raises `Ractor::Error`, or that
-      # `TypeError` once `next` has started it
-      # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
+      # On Ruby 4.1 another Ractor gets a copy where it stands; Ruby 4.0
+      # cannot copy an Enumerator to another Ractor, and raises
+      # `Ractor::Error` ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
       #
       # Each pair decodes in time in proportion to its length, with Ruby's
-      # global VM lock held, and makes two new Strings. Each walk starts from
-      # a copy of the iterator, which shares the copied input, so it costs the
-      # same whatever the input's length. `to_a` decodes every pair and keeps
-      # them all, so on a long form body prefer `find`, `first`, or `next`
-      # when you need only some of the pairs.
+      # global VM lock held, and makes two new Strings. A walk and a copy
+      # share the copied input, so they cost the same whatever the input's
+      # length. `to_a` decodes every pair that remains and keeps them all, so
+      # on a long form body prefer `find`, `first`, or #next when you need
+      # only some of the pairs.
       #
       # The `Parse` of the [form_urlencoded
-      # crate](rdoc-ref:Ferro::Url::FormUrlencoded) is an iterator: its `next`
-      # answers `None` (Rust's `nil`) at the end, and moves where a later
-      # `for` loop starts. A Ruby Enumerator
-      # raises `StopIteration` there instead, and keeps `next` apart from
-      # `each`. The crate's type is `Copy`, which in Rust means a value copied
-      # bit for bit wherever it is passed, so a Rust `for` loop over it walks
-      # a copy too, from where the original stands.
+      # crate](rdoc-ref:Ferro::Url::FormUrlencoded) is an iterator: its
+      # `next` answers `None` (Rust's `nil`) at the end, where #next raises
+      # `StopIteration`, as a Ruby Enumerator does. The crate's type is
+      # `Copy`, which in Rust means a value copied bit for bit wherever it is
+      # passed, so a `for` loop or `into_owned` takes a copy and the
+      # original keeps its place.
       #
       # Mirrors the crate's `Parse`
       # ([src/lib.rs:42-115](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#42-115)).
       #
       # ### Examples
       #
-      #     pairs = Ferro::Url::FormUrlencoded.parse("a=1&b=2")
+      #     pairs = Ferro::Url::FormUrlencoded.parse("a=1&b=2&c=3")
       #     pairs.next # => ["a", "1"]
+      #     pairs.to_a # => [["b", "2"], ["c", "3"]]
       #     pairs.peek # => ["b", "2"]
-      #     pairs.to_a # => [["a", "1"], ["b", "2"]]
       #     pairs.next # => ["b", "2"]
+      #     pairs.next # => ["c", "3"]
       #     pairs.next # raises StopIteration
       #
       #     Ferro::Url::FormUrlencoded.parse("q=rust&page=2").find { |name, _| name == "page" } # => ["page", "2"]
       class Parse < Enumerator[[String, String], nil]
+        @start: Native::Parse
         @native: Native::Parse
+        @peeked: [String, String]?
 
         # Makes the Enumerator over `native`, the crate's iterator. Use
         # FormUrlencoded.parse or Url#query_pairs.
@@ -74,11 +76,53 @@ module Ferro
         # :   The native Parse.
         private def self.new: (Native::Parse native) -> instance
 
-        # A plain Enumerator of the pairs, the same pairs a walk of this Parse
-        # yields, from the first. It walks a copy, as `each` does, so this
-        # Parse is left as it was. At the end, its `next` raises
-        # `StopIteration`, as any Enumerator's does
-        # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
+        # The next `[name, value]` pair, which moves the iterator past it, or
+        # `StopIteration` at the end. Mirrors `Parse`'s `Iterator::next`
+        # ([src/lib.rs:48-68](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#48-68)),
+        # which answers `None` there.
+        #
+        # ### Example
+        #
+        #     pairs = Ferro::Url::FormUrlencoded.parse("a=1")
+        #     pairs.next # => ["a", "1"]
+        #     pairs.next # raises StopIteration
+        def next: () -> [String, String]
+        # The pair #next would answer, which stays to come, or
+        # `StopIteration` at the end, as Enumerator#peek does.
+        #
+        # ### Example
+        #
+        #     pairs = Ferro::Url::FormUrlencoded.parse("a=1")
+        #     pairs.peek # => ["a", "1"]
+        #     pairs.next # => ["a", "1"]
+        def peek: () -> [String, String]
+        # #next, in an Array, as Enumerator#next_values answers it.
+        #
+        # ### Example
+        #
+        #     Ferro::Url::FormUrlencoded.parse("a=1").next_values # => [["a", "1"]]
+        def next_values: () -> [[String, String]]
+        # #peek, in an Array, as Enumerator#peek_values answers it.
+        #
+        # ### Example
+        #
+        #     Ferro::Url::FormUrlencoded.parse("a=1").peek_values # => [["a", "1"]]
+        def peek_values: () -> [[String, String]]
+        # Goes back to the first pair, as Enumerator#rewind does, and returns
+        # `self`. The crate's iterator cannot go back; a Rust caller parses
+        # the input again.
+        #
+        # ### Example
+        #
+        #     pairs = Ferro::Url::FormUrlencoded.parse("a=1")
+        #     pairs.next # => ["a", "1"]
+        #     pairs.rewind.next # => ["a", "1"]
+        def rewind: () -> self
+        # A plain Enumerator of the pairs from where this Parse stands, as a
+        # walk of it yields them. It walks a copy taken now, as `each` does,
+        # so this Parse keeps its place, and it walks the same pairs each time.
+        # At the end, its `next` raises `StopIteration`, as any Enumerator's
+        # does ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
         #
         # In Rust, `into_owned` answers a `ParseIntoOwned`, which yields pairs
         # of `String` instead of pairs of `Cow<str>` (a string that
@@ -94,7 +138,7 @@ module Ferro
         #
         #     pairs = Ferro::Url::FormUrlencoded.parse("a=1&b=2")
         #     pairs.next # => ["a", "1"]
-        #     pairs.into_owned.to_a # => [["a", "1"], ["b", "2"]]
+        #     pairs.into_owned.to_a # => [["b", "2"]]
         #     pairs.next # => ["b", "2"]
         #
         #     owned = Ferro::Url::FormUrlencoded.parse("a=1").into_owned
@@ -102,14 +146,22 @@ module Ferro
         #     owned.next # raises StopIteration
         def into_owned: () -> Enumerator[[String, String], nil]
 
-        # Walks a copy of the crate's iterator, from where it was made,
-        # yielding each pair to `pairs`.
+        # Yields to `pairs` the pair `peeked` holds, if any, then each pair
+        # of a copy of `native`.
+        private def self.walk_from: (Native::Parse native, [String, String]? peeked, Enumerator::Yielder pairs) -> nil
+        # Walks from where the Parse stands, for `each`.
         private def walk: (Enumerator::Yielder pairs) -> nil
-        # The native Parse, for Marshal's hook, which Ruby 4.1 calls to copy
-        # the Parse to another Ractor.
-        private def marshal_dump: () -> Native::Parse
-        # Makes this copy over `native`, the native Parse #marshal_dump gave.
-        private def marshal_load: (Native::Parse native) -> void
+        # Copies the iterator where `source` stands, and points the copy's
+        # walks at the copy.
+        private def initialize_copy: (Parse source) -> void
+        # The Parse's state, for Marshal's hook, which Ruby 4.1 calls to copy
+        # the Parse to another Ractor; the native iterators refuse Marshal
+        # itself.
+        private def marshal_dump: () -> [Native::Parse, Native::Parse, [String, String]?]
+        # Makes this copy from the state #marshal_dump gave.
+        private def marshal_load: ([Native::Parse, Native::Parse, [String, String]?] state) -> void
+        # The native iterator where the Parse stands, for #initialize_copy.
+        private attr_reader native: Native::Parse
       end
 
       #--

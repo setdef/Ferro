@@ -261,9 +261,9 @@ scheme's default port; Ferro::Url::Url#port_or_known_default gives the
 default instead.
 
 Ferro::Url::Url#query_pairs answers a Ferro::Url::FormUrlencoded::Parse,
-an Enumerator that decodes one pair each time you ask for one. Each walk
-starts from the first pair, and +next+ steps through them apart from
-any walk:
+an Enumerator that decodes one pair each time you ask for one. +next+
+moves it, and a walk with +each+ or +to_a+ starts from there and leaves
+it where it was, as a Rust +for+ loop over this copyable iterator does:
 
 --
 SPDX-SnippetBegin
@@ -274,6 +274,7 @@ SPDX-License-Identifier: MIT-0
   pairs = url.query_pairs
   pairs.to_a                                # => [["id", "42"], ["sort", "desc"]]
   pairs.next                                # => ["id", "42"]
+  pairs.to_a                                # => [["sort", "desc"]]
   pairs.find { |name, _| name == "sort" }   # => ["sort", "desc"]
   pairs.next                                # => ["sort", "desc"]
 
@@ -536,7 +537,8 @@ translates it:
   Ferro::Url::FormUrlencoded::Parse and
   Ferro::Url::FormUrlencoded::ByteSerialize are subclasses of
   +Enumerator+, so +next+ raises +StopIteration+ at the end, where
-  Rust's answers +None+, and each walk starts from the first item.
+  Rust's answers +None+. +next+ moves them as Rust's does, and a walk
+  with +each+ starts where +next+ stands.
   Ferro::Url::FormUrlencoded::Parse#into_owned answers an Enumerator of
   the same pairs, and Ferro::Url::Host#to_owned answers the host
   itself, since a Ruby String always owns its text.

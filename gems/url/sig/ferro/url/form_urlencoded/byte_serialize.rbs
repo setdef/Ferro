@@ -19,28 +19,29 @@ module Ferro
       # A large body need not be encoded whole before it is written out: this
       # encodes one run of bytes each time you ask.
       #
-      # It is an Enumerator, so `next`, `peek`, and `rewind` work as they do
-      # on any Enumerator, and `next` raises `StopIteration` at the end. Each
-      # walk, whether `each`, `to_a`, or the first `next` after a `rewind`,
-      # starts from the first slice. #size_hint and #debug answer what the
-      # [form_urlencoded crate](rdoc-ref:Ferro::Url::FormUrlencoded) answers
-      # for the walk under way: before one starts, the whole input, and after
-      # one ends, nothing. `dup` and `clone` raise `TypeError`, and so does
-      # sending one to another Ractor on Ruby 4.0; Ruby 4.1 raises
-      # `Ractor::Error` ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). It
-      # reads a copy of the input taken when it was made, so a later change
-      # to the String does not reach it. Each slice encodes one run of bytes,
-      # with Ruby's global VM lock held, and makes one new String, and each
-      # walk starts from a copy of the input, which costs time in proportion
-      # to its length.
+      # It is an Enumerator, with `peek` and `rewind`, and #next raises
+      # `StopIteration` at the end. #next moves it, and so does a walk with
+      # `each`, `to_a`, or any other Enumerable method, which yields the
+      # slices that remain and leaves it at the end, as a Rust `for` loop
+      # takes this iterator. #rewind starts again from the first slice.
+      # #size_hint and #debug answer what the [form_urlencoded
+      # crate](rdoc-ref:Ferro::Url::FormUrlencoded) answers for the iterator
+      # where it stands; a slice #peek has taken is no longer in them.
+      # `dup` and `clone` raise `TypeError`, and so does sending one to
+      # another Ractor on Ruby 4.0; Ruby 4.1 raises `Ractor::Error`
+      # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). It reads a copy of
+      # the input taken when it was made, so a later change to the String
+      # does not reach it. Each slice encodes one run of bytes, with Ruby's
+      # global VM lock held, and makes one new String; #rewind copies the
+      # input again, in time in proportion to its length.
       #
       # The crate's `ByteSerialize` is an iterator: its `next` answers `None`
-      # (Rust's `nil`) at the end, and a Rust caller walks it once. A Ruby
-      # Enumerator raises `StopIteration` there instead, and walks again from
-      # the start, as a new call to the crate's `byte_serialize` would. The
-      # crate's type has neither `Copy` (a bit-for-bit copy wherever it is
-      # passed) nor `Clone` (a copy on request, as `dup` is Ruby's), so a Rust
-      # caller cannot copy one either.
+      # (Rust's `nil`) at the end, where #next raises `StopIteration`, as a
+      # Ruby Enumerator does, and it cannot go back, where #rewind starts a
+      # new one over the same bytes, as a new call to the crate's
+      # `byte_serialize` would. The crate's type has neither `Copy` (a
+      # bit-for-bit copy wherever it is passed) nor `Clone` (a copy on
+      # request, as `dup` is Ruby's), so a Rust caller cannot copy one either.
       #
       # Mirrors the crate's `ByteSerialize`
       # ([src/lib.rs:125-172](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#125-172)).
@@ -50,14 +51,14 @@ module Ferro
       #     slices = Ferro::Url::FormUrlencoded.byte_serialize("bar & baz")
       #     slices.next # => "bar"
       #     slices.peek # => "+"
-      #     slices.to_a # => ["bar", "+", "%26", "+", "baz"]
-      #
-      #     slices = Ferro::Url::FormUrlencoded.byte_serialize("a")
-      #     slices.next # => "a"
+      #     slices.to_a # => ["+", "%26", "+", "baz"]
       #     slices.next # raises StopIteration
+      #
+      #     Ferro::Url::FormUrlencoded.byte_serialize("bar & baz").to_a.join # => "bar+%26+baz"
       class ByteSerialize < Enumerator[String, nil]
         @bytes: String
         @native: Native::ByteSerialize
+        @peeked: String?
 
         # Makes the Enumerator over `input`. Use FormUrlencoded.byte_serialize.
         #
@@ -65,9 +66,51 @@ module Ferro
         # :   String, the bytes to encode.
         private def self.new: (String input) -> instance
 
-        # The bounds on the number of slices that remain in the walk under
-        # way, as `[lower, upper]`: `[0, 0]` at the end, and otherwise at
-        # least one and at most one per byte left. These are Rust's
+        # The next slice, which moves the iterator past it, or
+        # `StopIteration` at the end. Mirrors `ByteSerialize`'s
+        # `Iterator::next`
+        # ([src/lib.rs:138-163](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#138-163)),
+        # which answers `None` there.
+        #
+        # ### Example
+        #
+        #     slices = Ferro::Url::FormUrlencoded.byte_serialize("a b")
+        #     slices.next # => "a"
+        #     slices.next # => "+"
+        def next: () -> String
+        # The slice #next would answer, which stays to come, or
+        # `StopIteration` at the end, as Enumerator#peek does.
+        #
+        # ### Example
+        #
+        #     slices = Ferro::Url::FormUrlencoded.byte_serialize("a b")
+        #     slices.peek # => "a"
+        #     slices.next # => "a"
+        def peek: () -> String
+        # #next, in an Array, as Enumerator#next_values answers it.
+        #
+        # ### Example
+        #
+        #     Ferro::Url::FormUrlencoded.byte_serialize("a").next_values # => ["a"]
+        def next_values: () -> [String]
+        # #peek, in an Array, as Enumerator#peek_values answers it.
+        #
+        # ### Example
+        #
+        #     Ferro::Url::FormUrlencoded.byte_serialize("a").peek_values # => ["a"]
+        def peek_values: () -> [String]
+        # Starts again from the first slice, over a new iterator of the
+        # crate's on the same bytes, and returns `self`.
+        #
+        # ### Example
+        #
+        #     slices = Ferro::Url::FormUrlencoded.byte_serialize("a b")
+        #     slices.to_a # => ["a", "+", "b"]
+        #     slices.rewind.next # => "a"
+        def rewind: () -> self
+        # The bounds on the number of slices that remain, as
+        # `[lower, upper]`: `[0, 0]` at the end, and otherwise at least one
+        # and at most one per byte left. These are Rust's
         # `Iterator::size_hint`, an estimate a caller may use to reserve room,
         # never a count. Mirrors `ByteSerialize`'s `Iterator::size_hint`
         # ([src/lib.rs:165-171](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#165-171)).
@@ -79,10 +122,9 @@ module Ferro
         #     slices.next # => "a"
         #     slices.size_hint # => [1, 2]
         def size_hint: () -> [Integer, Integer?]
-        # The bytes that remain in the walk under way, as the crate's `Debug`
-        # text has them: what Rust's `{:?}` formatting prints, formatted by
-        # Rust. `inspect` stays Ruby's. Mirrors the crate's
-        # `#[derive(Debug)]` on `ByteSerialize`
+        # The bytes that remain, as the crate's `Debug` text has them: what
+        # Rust's `{:?}` formatting prints, formatted by Rust. `inspect` stays
+        # Ruby's. Mirrors the crate's `#[derive(Debug)]` on `ByteSerialize`
         # ([src/lib.rs:126](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#126)).
         #
         # ### Example
@@ -90,8 +132,8 @@ module Ferro
         #     Ferro::Url::FormUrlencoded.byte_serialize("a b").debug # => "ByteSerialize { bytes: [97, 32, 98] }"
         def debug: () -> String
 
-        # Walks a new `byte_serialize` over the input's bytes, yielding each
-        # slice to `slices`, and keeps it for #size_hint and #debug.
+        # Yields to `slices` the slice #peek took, if any, then each slice
+        # that remains, for `each`.
         private def walk: (Enumerator::Yielder slices) -> nil
         # Refuses a copy, as the crate's type has neither `Copy` nor `Clone`.
         private def initialize_copy: (ByteSerialize source) -> void

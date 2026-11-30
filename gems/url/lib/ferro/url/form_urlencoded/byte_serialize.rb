@@ -22,9 +22,35 @@ module Ferro
         def initialize(input) # :nodoc:
           @bytes = Native.bytes(input).freeze
           @native = Native.form_byte_serialize(@bytes)
+          @peeked = nil
           # A lambda rather than a block: Steep fails on a block given to
           # super, as ferro-global-hotkey's IterNames says.
           super(&-> (slices) { walk(slices) })
+        end
+
+        def next
+          slice = peek
+          @peeked = nil
+          slice
+        end
+
+        def peek
+          @peeked ||= Native.byte_serialize_next(@native)
+          @peeked || raise(StopIteration, "iteration reached an end")
+        end
+
+        def next_values
+          [self.next]
+        end
+
+        def peek_values
+          [peek]
+        end
+
+        def rewind
+          @native = Native.form_byte_serialize(@bytes)
+          @peeked = nil
+          self
         end
 
         def size_hint
@@ -36,8 +62,8 @@ module Ferro
         end
 
         private def walk(slices)
-          native = @native = Native.form_byte_serialize(@bytes)
-          while (slice = Native.byte_serialize_next(native))
+          while (slice = @peeked || Native.byte_serialize_next(@native))
+            @peeked = nil
             slices << slice
           end
         end

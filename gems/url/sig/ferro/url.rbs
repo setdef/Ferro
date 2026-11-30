@@ -94,10 +94,8 @@ module Ferro
   #     FormUrlencoded::Serializer target that is neither text nor an object
   #     that answers `as_mut_string` and `finish`, and an `as_mut_string`
   #     that answers anything but a String, raise it too. Also `dup` or
-  #     `clone` of a FormUrlencoded::ByteSerialize, which cannot be copied, or
-  #     of a FormUrlencoded::Parse that `next` or `peek` has started
-  #     (`can't copy execution context`), and sending either to another
-  #     Ractor on Ruby 4.0. Also `dup`, `clone`, or Marshal of a
+  #     `clone` of a FormUrlencoded::ByteSerialize, which cannot be copied,
+  #     and sending one to another Ractor on Ruby 4.0. Also `dup`, `clone`, or Marshal of a
   #     PathSegmentsMut or a FormUrlencoded::Serializer, which cannot be
   #     copied, and sending one to another Ractor on Ruby 4.0
   #     (`can't copy Ferro::Url::PathSegmentsMut: url's PathSegmentsMut is not Clone`).
@@ -163,8 +161,8 @@ module Ferro
   # :   Sending a FormUrlencoded::ByteSerialize, a PathSegmentsMut, or a
   #     FormUrlencoded::Serializer to another Ractor on Ruby 4.1, since none
   #     can be copied, and, on Ruby 4.0, a
-  #     FormUrlencoded::Parse that `next` has not started, since Ruby 4.0
-  #     copies no Enumerator to another Ractor
+  #     FormUrlencoded::Parse, since Ruby 4.0 copies no Enumerator to
+  #     another Ractor
   #     (`can not copy Ferro::Url::FormUrlencoded::Parse object.`).
   #
   #

@@ -93,11 +93,9 @@ class TestRactor < Minitest::Test
     end
   end
 
-  # A Parse is an Enumerator, which Ruby 4.0 cannot copy to another Ractor:
-  # it refuses one with Ractor::Error, and one that next has started with
-  # the TypeError of its clone. Ruby 4.1 copies it through its Marshal
-  # hooks, and the copy's walks start from the first pair, as the
-  # original's do.
+  # A Parse is an Enumerator, which Ruby 4.0 cannot copy to another Ractor.
+  # Ruby 4.1 copies it through its Marshal hooks, where it stands, as Rust
+  # copies a Copy iterator, and the copy moves apart from the original.
   def test_a_parse_arrives_in_another_ractor_as_a_copy_on_ruby_4_1
     result = run_script(<<~RUBY)
       fresh = Ferro::Url::FormUrlencoded.parse("a=1&b=2")
@@ -111,14 +109,14 @@ class TestRactor < Minitest::Test
     RUBY
 
     if RUBY_VERSION >= "4.1"
-      copy = ["Ferro::Url::FormUrlencoded::Parse", [%w[a 1], %w[b 2]], %w[a 1]]
-
-      assert_equal [[copy, %w[a 1]], [copy, %w[b 2]]], result
-    else
       assert_equal [
-        ["Ractor::Error", "can not copy Ferro::Url::FormUrlencoded::Parse object."],
-        ["TypeError", "can't copy execution context"],
+        [["Ferro::Url::FormUrlencoded::Parse", [%w[a 1], %w[b 2]], %w[a 1]], %w[a 1]],
+        [["Ferro::Url::FormUrlencoded::Parse", [%w[b 2]], %w[b 2]], %w[b 2]],
 ], result
+    else
+      refusal = ["Ractor::Error", "can not copy Ferro::Url::FormUrlencoded::Parse object."]
+
+      assert_equal [refusal, refusal], result
     end
   end
 

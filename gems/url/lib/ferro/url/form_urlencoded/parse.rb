@@ -20,30 +20,76 @@ module Ferro
         private_class_method :new
 
         def initialize(native) # :nodoc:
-          @native = native
+          @start = native
+          @native = Native.parse_copy(native)
+          @peeked = nil
           # A lambda rather than a block: Steep fails on a block given to
           # super, as ferro-global-hotkey's IterNames says.
           super(&-> (pairs) { walk(pairs) })
         end
 
-        def into_owned
-          Enumerator.new(&-> (pairs) { walk(pairs) })
+        def next
+          pair = peek
+          @peeked = nil
+          pair
         end
 
-        private def walk(pairs)
-          parse = Native.parse_copy(@native)
+        def peek
+          @peeked ||= Native.parse_next(@native)
+          @peeked || raise(StopIteration, "iteration reached an end")
+        end
+
+        def next_values
+          [self.next]
+        end
+
+        def peek_values
+          [peek]
+        end
+
+        def rewind
+          @native = Native.parse_copy(@start)
+          @peeked = nil
+          self
+        end
+
+        def into_owned
+          snapshot = Native.parse_copy(@native)
+          peeked = @peeked
+          Enumerator.new(&-> (pairs) { Parse.__send__(:walk_from, snapshot, peeked, pairs) })
+        end
+
+        def self.walk_from(native, peeked, pairs)
+          pairs << peeked if peeked
+          parse = Native.parse_copy(native)
           while (pair = Native.parse_next(parse))
             pairs << pair
           end
         end
+        private_class_method :walk_from
+
+        private def walk(pairs)
+          Parse.__send__(:walk_from, @native, @peeked, pairs)
+        end
+
+        private def initialize_copy(source)
+          super
+          @native = Native.parse_copy(source.__send__(:native))
+          Enumerator.instance_method(:initialize).bind_call(self, &-> (pairs) { walk(pairs) })
+        end
 
         private def marshal_dump
-          @native
+          [@start, @native, @peeked]
         end
 
-        private def marshal_load(native)
-          __send__(:initialize, native)
+        private def marshal_load(state)
+          start, native, peeked = state
+          __send__(:initialize, start)
+          @native = native
+          @peeked = peeked
         end
+
+        private attr_reader :native # :nodoc:
       end
 
       #--
