@@ -132,6 +132,24 @@ module Ferro
       # Disturb. macOS requires a special entitlement for it.
       Critical: InterruptionLevel
 
+      # The level an Urgency means: Passive for Low, Active for Normal, and
+      # TimeSensitive, not Critical, for Critical, since Critical needs an
+      # entitlement macOS grants only to an application with Apple's
+      # permission. Raises TypeError for anything but an Urgency. Mirrors
+      # `From<Urgency> for InterruptionLevel`
+      # (`src/macos/unusernotifications.rs:195-203`), the conversion
+      # Builder#urgency applies to an Urgency.
+      #
+      # urgency
+      # :   Urgency.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::InterruptionLevel.from(Ferro::NotifyRust::Urgency::Critical)
+      #     # => Ferro::NotifyRust::InterruptionLevel::TimeSensitive
+      def self.from: (Urgency urgency) -> InterruptionLevel
+
       def initialize: (Symbol name) -> void
       # The variant's `Debug` text, such as `"TimeSensitive"`.
       def debug: () -> String

@@ -429,6 +429,14 @@ pub fn schedule<T: Holds + TypedData>(
 
 // The builder
 
+/// `Native.interruption_level_from_urgency`: `From<Urgency> for
+/// InterruptionLevel` (`unusernotifications.rs:195-203`), given the
+/// `Urgency`'s name, answering the level's name.
+fn interruption_level_from_urgency(ruby: &Ruby, name: Value) -> Result<Symbol, Error> {
+    let level = InterruptionLevel::from(values::urgency_from_ruby(ruby, name)?);
+    Ok(ruby.to_symbol(format!("{level:?}")))
+}
+
 /// `InterruptionLevel` from its name (mac-usernotifications
 /// `src/interrupt.rs:7-20`).
 fn interruption_level_from_ruby(ruby: &Ruby, name: Symbol) -> Result<InterruptionLevel, Error> {
@@ -876,6 +884,10 @@ pub fn define(ruby: &Ruby, notify_rust: RModule, native: RModule) -> Result<(), 
     native.define_singleton_method(
         "get_bundle_identifier_or_default",
         function!(get_bundle_identifier_or_default, 1),
+    )?;
+    native.define_singleton_method(
+        "interruption_level_from_urgency",
+        function!(interruption_level_from_urgency, 1),
     )?;
     native.define_singleton_method(
         "interruption_level_debug",

@@ -118,6 +118,17 @@ class TestUserNotifications < Minitest::Test
     assert_raises(RangeError) { NotifyRust::Notification.new.id(-1) }
   end
 
+  def test_from_maps_each_urgency_as_the_crate_does
+    level = NotifyRust::InterruptionLevel
+    urgency = NotifyRust::Urgency
+
+    assert_same level::Passive, level.from(urgency::Low)
+    assert_same level::Active, level.from(urgency::Normal)
+    assert_same level::TimeSensitive, level.from(urgency::Critical)
+    assert_raises(TypeError) { level.from(level::Critical) }
+    assert_raises(TypeError) { level.from(:Low) }
+  end
+
   # notify-rust deprecates Urgency's export only without the feature
   # (src/lib.rs:229-233), so naming it here warns nothing.
   def test_urgency_is_not_deprecated_with_the_feature

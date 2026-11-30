@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- With `preview-macos-un`, `InterruptionLevel.from(urgency)`, notify-rust's `From<Urgency> for InterruptionLevel`: Low is Passive, Normal is Active, and Critical is TimeSensitive.
+
 ## [0.4.2] - 2026-11-29
 
 ### Fixed

@@ -56,6 +56,14 @@ module Ferro
 
       Critical = new(:Critical)
 
+      def self.from(urgency)
+        unless urgency.is_a?(Urgency)
+          raise TypeError, "no implicit conversion of #{urgency.class} into Ferro::NotifyRust::Urgency"
+        end
+
+        from_native(Native.interruption_level_from_urgency((_ = urgency).__send__(:to_native)))
+      end
+
       def self.from_native(name) # :nodoc:
         { Passive: Passive, Active: Active, TimeSensitive: TimeSensitive, Critical: Critical }.fetch(name)
       end
