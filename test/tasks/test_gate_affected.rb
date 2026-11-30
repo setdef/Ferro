@@ -6,8 +6,10 @@
 #++
 
 require "test_helper"
+require "bundler"
 require "json"
 require "open3"
+require "prism"
 require "rbconfig"
 require_relative "../../tasks/impact"
 
@@ -15,18 +17,44 @@ require_relative "../../tasks/impact"
 # Rakefile: that the gate is Impact::CHECKS, that every task a selection
 # names exists for every gem, that a gem's selection reaches each of that
 # gem's tasks the whole gate reaches, and that gate:affected and
-# test:affected run what Impact chooses. One child rake loads the Rakefile
-# for every test, since a load takes seconds on Windows.
+# test:affected run what Impact chooses, and that Impact's narrower rules
+# for tasks/ and Gemfile.lock leave out no check a change there can reach.
+# One child rake loads the Rakefile for every test, since a load takes
+# seconds on Windows.
 class TestGateAffected < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
   # Loads the Rakefile, answers each question below, and prints the
   # answers as JSON. Every task but the two under test then records its
   # name when it runs, in place of its prerequisites and its work.
+  #
+  # Before the load it records, for each task, every file in tasks/ on the
+  # stack when the task is defined, enhanced, or cleared, so a task a
+  # library defines for a file (Minitest's, RDoc's, rb_sys's) counts for
+  # that file too.
   CHILD = <<~'RUBY'
     require "rake"
     require "json"
     require "set"
+    tasks_dir = File.join(Dir.pwd, "tasks/")
+    definers = Hash.new { |hash, name| hash[name] = Set.new }
+    record = lambda do |name|
+      caller_locations.each do |location|
+        path = location.absolute_path || location.path
+        definers[name] << path.delete_prefix(Dir.pwd + "/") if path&.start_with?(tasks_dir)
+      end
+    end
+    Rake::Application.prepend(Module.new do
+      define_method(:define_task) { |*args, **options, &block| super(*args, **options, &block).tap { |task| record.call(task.name) } }
+    end)
+    Rake::Task.prepend(Module.new do
+      %i[enhance clear clear_actions clear_prerequisites].each do |method|
+        define_method(method) do |*args, &block|
+          record.call(name)
+          super(*args, &block)
+        end
+      end
+    end)
     Rake.application.init("rake", [])
     Rake.application.load_rakefile
 
@@ -48,6 +76,32 @@ class TestGateAffected < Minitest::Test
     answers["missing"] = FERRO_GEMS.flat_map do |gem|
       Impact.new(paths: ["#{gem.dir}/x"], gems: FERRO_GEMS).tasks.reject { |name| Rake::Task.task_defined?(name) }
     end
+    # The tasks of each check that a narrowed push runs for every gem: its
+    # tasks for each gem, RuboCop's on the changed files, and the tasks a
+    # child rake of one of those runs.
+    children = { "compile:strict:%s" => "compile:%s", "rdoc:check" => "rdoc:coverage" }
+    answers["check_files"] = Impact::CHECKS.to_h do |check, templates|
+      names = templates.grep(/%s/).flat_map { |name| FERRO_GEMS.map { |gem| format(name, gem.short_name) } }
+      names << "rubocop:changed" if check == "rubocop"
+      names += children.filter_map { |parent, child| child if templates.include?(parent) }
+        .flat_map { |name| name.include?("%s") ? FERRO_GEMS.map { |gem| format(name, gem.short_name) } : [name] }
+      files = reached.call(names).flat_map do |name|
+        task = Rake::Task[name]
+        actions = task.actions.filter_map { |action| action.source_location&.first&.delete_prefix(Dir.pwd + "/") }
+        [*definers[name], *actions.select { |path| path.start_with?("tasks/") }]
+      end
+      [check, files.uniq.sort]
+    end
+    # The files of each locked gem the Rakefile loads, by the feature a
+    # require would name.
+    answers["rakefile_features"] = Gem.loaded_specs.values.to_h do |spec|
+      features = $LOADED_FEATURES.filter_map do |feature|
+        dir = spec.full_require_paths.find { |path| feature.start_with?(File.join(path, "")) }
+        feature.delete_prefix(File.join(dir, "")).sub(/\.[^.\/]+\z/, "") if dir
+      end
+      [spec.name, features.sort]
+    end.reject { |_, features| features.empty? }
+
     whole = reached.call(["default"])
     answers["unreached"] = FERRO_GEMS.to_h do |gem|
       selection = reached.call(Impact.new(paths: ["#{gem.dir}/x"], gems: FERRO_GEMS).tasks)
@@ -112,5 +166,221 @@ class TestGateAffected < Minitest::Test
   def test_test_affected_runs_rake_test_or_the_selection_s_tests_and_leaves_the_desktop_alone
     assert_equal %w[test], answers.fetch("test:affected[]")
     assert_equal %w[test:tooling], answers.fetch("test:affected[HEAD]")
+  end
+
+  # Each file in tasks/ Impact::TASK_FILES lists runs no check it does not
+  # list: no task of an unlisted check is defined there, and no code such a
+  # task runs is defined there, as far as names show (TaskFileReach).
+  def test_each_task_file_lists_every_check_whose_code_it_holds
+    reach = TaskFileReach.new(ROOT, answers.fetch("check_files"))
+
+    Impact::TASK_FILES.each do |path, checks|
+      assert_empty reach.checks(path) - checks, "#{path} holds code these checks run, which Impact::TASK_FILES leaves out"
+    end
+  end
+
+  # The derivation finds what it should: compile.rake's extension tasks
+  # are what the tests compile, and the helpers reach through a constant,
+  # a method, a require, or a path in a string.
+  def test_the_derivation_follows_definitions_constants_methods_requires_and_paths
+    reach = TaskFileReach.new(ROOT, answers.fetch("check_files"))
+
+    assert_includes reach.checks("tasks/compile.rake"), "test"
+    assert_includes reach.checks("tasks/cargo_output.rb"), "lint:rust"
+    assert_includes reach.checks("tasks/rust.rake"), "test"
+    assert_includes reach.checks("tasks/test_watchdog_guard.rb"), "test"
+    assert_includes reach.checks("tasks/rbs_parity.rb"), "lint:rbs"
+    assert_includes reach.checks("tasks/lint.rb"), "lint:rbs"
+    assert_empty reach.checks("tasks/bump.rb")
+  end
+
+  # Which checks each lint tool's command runs in.
+  TOOL_CHECKS = { "rubocop" => %w[rubocop], "steep" => %w[steep] }.freeze
+
+  # The files of a tool's gem that the Rakefile may load, since they define
+  # only the tool's own rake tasks: RuboCop's requires rake alone, and
+  # loads RuboCop when its task runs.
+  RAKE_TASK_FEATURES = { "rubocop" => %w[rubocop/rake_task] }.freeze
+
+  # A gem Impact::TOOL_GEMS lists reaches only the checks it lists: only
+  # the tools named in TOOL_CHECKS depend on it, it is no default gem
+  # (which Bundler would hand any process that requires it), the
+  # Rakefile loads none of it but a tool's rake tasks (RAKE_TASK_FEATURES),
+  # and no gem's code or tests, and no task, requires it.
+  def test_each_tool_gem_is_one_only_the_tools_that_run_in_its_checks_load
+    lock = Bundler::LockfileParser.new(File.read(File.join(ROOT, "Gemfile.lock")))
+    specs = lock.specs.group_by(&:name)
+    closure = lambda do |names|
+      seen = Set.new
+      queue = names.to_a.dup
+      until queue.empty?
+        name = queue.shift
+        queue.concat(specs.fetch(name, []).flat_map { |spec| spec.dependencies.map(&:name) }) if seen.add?(name)
+      end
+      seen
+    end
+    roots = lock.dependencies.keys.to_h { |root| [root, closure.call([root])] }
+    defaults = Gem::Specification.default_stubs.map(&:name)
+    required = closure.call(RequiredGems.new(ROOT, ignoring: RAKE_TASK_FEATURES.values.flatten).names)
+
+    Impact::TOOL_GEMS.each do |name, checks|
+      assert specs.key?(name), "#{name} is not in Gemfile.lock"
+      refute_includes defaults, name, "#{name} is a default gem of Ruby #{RUBY_VERSION}'s"
+      assert_empty answers.fetch("rakefile_features").fetch(name, []) - RAKE_TASK_FEATURES.fetch(name, []),
+        "the Rakefile loads these files of #{name}"
+      refute_includes required, name, "a gem's code or tests, or a task, requires #{name}"
+      roots.each do |root, reached|
+        next unless reached.include?(name)
+
+        assert TOOL_CHECKS.key?(root), "#{root}, which no check of TOOL_CHECKS runs, depends on #{name}"
+        assert_empty TOOL_CHECKS.fetch(root) - checks, "#{name} is a dependency of #{root}'s"
+      end
+    end
+  end
+
+  # The checks whose code each file in tasks/ holds, from the tasks each
+  # check reaches (the child rake's check_files) and the names the code in
+  # tasks/ defines and uses. A file reaches a check when one of the check's
+  # tasks is defined there, when a gem's tests load it (the tests check) or
+  # its code does (every check), or when a file the check reaches uses a
+  # constant or calls a method with no receiver that the file defines,
+  # loads it with require_relative, or loads or runs it from a string: a
+  # test process's <tt>require "tasks/x"</tt>, or <tt>"x.rb"</tt> beside
+  # the file that names it. Matching by name finds more than a call graph
+  # would, which only widens a check.
+  class TaskFileReach
+    # [root] The repository.
+    # [check_files] Each check's files from the child rake.
+    def initialize(root, check_files)
+      @root = root
+      @uses = Dir[File.join(root, "tasks/*.{rb,rake}")].to_h do |path|
+        [path.delete_prefix("#{root}/"), Names.new.tap { |names| Prism.parse_file(path).value.accept(names) }]
+      end
+      tests = loaded_by(root, "gems/*/test/**/*.rb")
+      code = loaded_by(root, "gems/*/{lib,ext}/**/*.rb")
+      @reached = check_files.to_h { |check, files| [check, close(files + code + ((check == "test") ? tests : []))] }
+    end
+
+    # The checks whose code +path+ holds.
+    def checks(path)
+      @reached.select { |_, files| files.include?(path) }.keys
+    end
+
+    private def loaded_by(root, pattern)
+      Dir[File.join(root, pattern)].flat_map { |path| File.read(path).scan(%r{\brequire ["']tasks/(\w+)["']}).flatten }
+        .uniq.map { |name| "tasks/#{name}.rb" }
+    end
+
+    private def close(files)
+      reached = Set.new(files)
+      queue = files.dup
+      until queue.empty?
+        @uses.fetch(queue.shift, nil)&.then do |names|
+          used(names).each { |file| queue << file if reached.add?(file) }
+        end
+      end
+      reached
+    end
+
+    private def used(names)
+      @uses.select do |file, defined|
+        base = File.basename(file, ".*")
+        names.constants.intersect?(defined.defines) ||
+          names.calls.intersect?(defined.methods) ||
+          names.relatives.include?(File.basename(file)) ||
+          names.strings.any? { |text| text.match?(%r{\brequire ["']tasks/#{base}["']|\A#{base}\.(?:rb|rake)\z}) }
+      end.keys
+    end
+
+    # What one file defines and uses, by name.
+    class Names < Prism::Visitor
+      # Constants and methods the file defines at its top level.
+      attr_reader :defines, :methods
+
+      # Constants it uses, methods it calls with no receiver, files it
+      # loads with require_relative, and its strings.
+      attr_reader :constants, :calls, :relatives, :strings
+
+      def initialize
+        super
+        @defines = Set.new
+        @methods = Set.new
+        @constants = Set.new
+        @calls = Set.new
+        @relatives = Set.new
+        @strings = []
+        @depth = 0
+      end
+
+      def visit_class_node(node)
+        define(node.constant_path) { super }
+      end
+
+      def visit_module_node(node)
+        define(node.constant_path) { super }
+      end
+
+      def visit_constant_write_node(node)
+        @defines << node.name.to_s if @depth.zero?
+        super
+      end
+
+      def visit_def_node(node)
+        @methods << node.name.to_s if @depth.zero? && node.receiver.nil?
+        super
+      end
+
+      def visit_constant_read_node(node)
+        @constants << node.name.to_s
+        super
+      end
+
+      def visit_constant_path_node(node)
+        @constants.merge(node.slice.delete_prefix("::").split("::").first(1))
+        super
+      end
+
+      def visit_call_node(node)
+        if node.receiver.nil?
+          @calls << node.name.to_s
+          argument = node.arguments&.arguments&.first
+          @relatives << File.basename(argument.unescaped).sub(/(?<!\.rb)\z/, ".rb") if node.name == :require_relative && argument.is_a?(Prism::StringNode)
+        end
+        super
+      end
+
+      def visit_string_node(node)
+        @strings << node.unescaped
+        super
+      end
+
+      private def define(path)
+        @defines << path.slice.delete_prefix("::").split("::").first if @depth.zero?
+        @depth += 1
+        yield
+      ensure
+        @depth -= 1
+      end
+    end
+  end
+
+  # The gems Gemfile.lock locks that a file in a gem's lib, test, or ext,
+  # or in tasks/, requires: each feature a require names, found in the
+  # bundle's gems' require paths.
+  class RequiredGems
+    # [root] The repository.
+    # [ignoring] Features to leave out.
+    def initialize(root, ignoring: [])
+      @files = Dir[File.join(root, "{gems/*/{lib,test,ext},tasks}/**/*.{rb,rake}")].reject { |path| path.include?("/vendor/") }
+      @ignoring = ignoring
+    end
+
+    # The names of the gems those features are in.
+    def names
+      features = @files.flat_map { |path| File.read(path).scan(/^\s*require\s*\(?\s*["']([^"']+)["']/).flatten }.uniq - @ignoring
+      Gem.loaded_specs.values.select do |spec|
+        features.any? { |feature| spec.full_require_paths.any? { |dir| Dir.exist?(dir) && !Dir[File.join(dir, "#{feature}.*")].empty? } }
+      end.map(&:name)
+    end
   end
 end

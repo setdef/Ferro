@@ -14,8 +14,12 @@ require_relative "../../tasks/impact"
 # changes (doc/contributors/design/gate.md, "What a push can affect"): each rule that sorts a path, what a selection runs,
 # and how the base the push replaces is read from git.
 class TestImpact < Minitest::Test
-  # Impact reads only a gem's short name and folder.
+  # Impact reads only a gem's short name, name, and folder.
   FakeGem = Data.define(:short_name) do
+    def name
+      "ferro-#{short_name}"
+    end
+
     def dir
       File.join("gems", short_name)
     end
@@ -23,8 +27,76 @@ class TestImpact < Minitest::Test
 
   GEMS = %w[url idna arboard].map { |name| FakeGem.new(name) }.freeze
 
-  private def impact(*paths)
-    Impact.new(paths:, gems: GEMS)
+  # A Gemfile.lock cut down to its shape: two gems of this repository's,
+  # RuboCop and Steep with dependencies of their own, and minitest's prism.
+  LOCK = <<~LOCK
+    PATH
+      remote: gems/url
+      specs:
+        ferro-url (0.4.0)
+          rb_sys (~> 0.9.129)
+
+    PATH
+      remote: gems/idna
+      specs:
+        ferro-idna (0.2.1)
+          rb_sys (~> 0.9.129)
+
+    GEM
+      remote: https://rubygems.org/
+      specs:
+        ffi (1.17.4)
+        ffi (1.17.4-arm64-darwin)
+        minitest (6.0.1)
+          prism (~> 1.5)
+        parser (3.3.12.0)
+        prism (1.9.0)
+        rb_sys (0.9.130)
+        rubocop (1.84.2)
+          parser (>= 3.3.0.2)
+        steep (2.1.0)
+          parser (>= 3.2)
+
+    PLATFORMS
+      arm64-darwin
+      ruby
+
+    DEPENDENCIES
+      ferro-idna!
+      ferro-url!
+      minitest (~> 6.0)
+      rubocop (~> 1.84.0)
+      steep (~> 2.1.0)
+
+    CHECKSUMS
+      ferro-idna (0.2.1)
+      ferro-url (0.4.0)
+      ffi (1.17.4) sha256=aa
+      ffi (1.17.4-arm64-darwin) sha256=bb
+      minitest (6.0.1) sha256=cc
+      parser (3.3.12.0) sha256=dd
+      prism (1.9.0) sha256=ee
+      rb_sys (0.9.130) sha256=ff
+      rubocop (1.84.2) sha256=11
+      steep (2.1.0) sha256=22
+
+    BUNDLED WITH
+      4.0.0
+  LOCK
+
+  private def impact(*paths, lockfiles: nil)
+    Impact.new(paths:, gems: GEMS, lockfiles:)
+  end
+
+  # An Impact for a push that changes Gemfile.lock alone, from LOCK to LOCK
+  # with each pair of +edits+ replaced.
+  private def locked(*edits)
+    changed = edits.each_slice(2).reduce(LOCK) do |text, (from, to)|
+      raise "#{from.inspect} is not in LOCK" unless text.include?(from)
+
+      text.sub(from, to)
+    end
+    impact("Gemfile.lock", lockfiles: [LOCK, changed])
   end
 
   private def selected(*paths)
@@ -111,6 +183,141 @@ class TestImpact < Minitest::Test
     end
   end
 
+  # A file in tasks/ reaches the checks whose tasks, or the code those
+  # tasks call, are in it (Impact::TASK_FILES, held to that by
+  # TestGateAffected), and each of those runs whole, by the task the
+  # default task names.
+  def test_a_task_file_runs_the_checks_it_reaches_whole
+    result = impact("tasks/doc_placement.rb")
+
+    refute_predicate result, :full?
+    assert_equal Impact::WHOLE.dup.insert(Impact::WHOLE.index("reuse:lint"), "docs:placement", "docs:visibility"), result.tasks
+    assert_equal %w[test:tooling], result.test_tasks
+  end
+
+  def test_a_task_file_and_a_gem_run_the_gem_s_checks_and_the_file_s_checks_for_every_gem
+    tasks = impact("tasks/rbs_parity.rb", "gems/url/lib/ferro/url.rb").tasks
+
+    assert_includes tasks, "compile:strict:url"
+    refute_includes tasks, "compile:strict:idna"
+    assert_includes tasks, "lint:rbs"
+    assert_empty tasks.grep(/\Arbs:parity:/)
+  end
+
+  # The release tooling runs in no check of the gate's, so a change to it
+  # runs the tooling's tests and the checks every push runs.
+  def test_a_task_file_no_check_runs_runs_only_the_repository_s_checks
+    %w[tasks/bump.rb tasks/bumps.rake tasks/changelog.rb tasks/release.rb tasks/releases.rake].each do |path|
+      assert_equal Impact::WHOLE, impact(path).tasks, path
+    end
+  end
+
+  # RuboCop over every file, since a change to how RuboCop runs can change
+  # any file's verdict.
+  def test_a_task_file_that_reaches_rubocop_has_it_inspect_every_file
+    result = impact("tasks/lint.rake")
+
+    assert result.whole?("rubocop")
+    refute impact("tasks/bump.rb").whole?("rubocop")
+    assert impact("tasks/gate.rake").whole?("rubocop")
+  end
+
+  # Every task file Impact::TASK_FILES lists is one the repository has.
+  def test_every_task_file_listed_exists
+    root = File.expand_path("../..", __dir__)
+
+    Impact::TASK_FILES.each_key { |path| assert_path_exists File.join(root, path) }
+  end
+
+  def test_a_task_file_not_listed_runs_every_check
+    %w[tasks/ferro_gems.rb tasks/impact.rb tasks/gate.rake tasks/setup.rb tasks/linux_env.rb tasks/new.rb].each do |path|
+      result = impact(path)
+
+      assert_predicate result, :full?, path
+      assert_includes result.reason, path
+    end
+  end
+
+  # Gemfile.lock: what a push changes in it, gem by gem.
+  def test_a_lockfile_with_no_texts_to_compare_runs_every_check
+    result = impact("Gemfile.lock")
+
+    assert_predicate result, :full?
+    assert_includes result.reason, "Gemfile.lock"
+  end
+
+  # A release of one of the repository's gems changes its version in its
+  # folder and in Gemfile.lock.
+  def test_a_locked_version_of_a_gem_here_runs_that_gem_s_checks
+    result = locked("ferro-url (0.4.0)\n      rb_sys", "ferro-url (0.5.0)\n      rb_sys", "  ferro-url (0.4.0)\n", "  ferro-url (0.5.0)\n")
+
+    refute_predicate result, :full?, result.reason
+    assert_equal %w[url], result.gems.map(&:short_name)
+    assert_includes result.tasks, "compile:strict:url"
+  end
+
+  def test_a_locked_tool_runs_the_checks_that_run_it_for_every_gem
+    rubocop = locked("rubocop (1.84.2)", "rubocop (1.85.0)", "rubocop (1.84.2) sha256=11", "rubocop (1.85.0) sha256=33")
+
+    refute_predicate rubocop, :full?, rubocop.reason
+    assert rubocop.whole?("rubocop")
+    assert_empty rubocop.gems
+    assert_equal Impact::WHOLE.map { |name| (name == "rubocop:changed") ? "rubocop" : name }, rubocop.tasks
+
+    steep = locked("steep (2.1.0)\n", "steep (2.1.1)\n")
+
+    refute_predicate steep, :full?, steep.reason
+    assert_includes steep.tasks, "steep"
+    assert_empty steep.tasks.grep(/\Asteep:(?!no_untyped)/)
+    refute_includes steep.tasks, "compile:strict:url"
+    refute steep.whole?("rubocop")
+  end
+
+  # parser is a dependency of RuboCop's and of Steep's, and of nothing else.
+  def test_a_gem_two_tools_load_runs_the_checks_of_both
+    result = locked("parser (3.3.12.0)", "parser (3.3.13.0)")
+
+    assert result.whole?("rubocop")
+    assert_includes result.tasks, "steep"
+  end
+
+  def test_a_locked_gem_impact_does_not_list_runs_every_check
+    result = locked("prism (1.9.0)", "prism (1.9.1)")
+
+    assert_predicate result, :full?
+    assert_includes result.reason, "prism"
+  end
+
+  def test_a_lockfile_change_outside_its_gems_runs_every_check
+    {
+      "a platform" => ["  arm64-darwin\n  ruby", "  arm64-darwin\n  x86_64-linux\n  ruby"],
+      "a requirement" => ["  rubocop (~> 1.84.0)", "  rubocop (~> 1.85.0)"],
+      "Bundler's version" => ["4.0.0", "4.0.1"],
+      "a source" => ["remote: gems/url", "remote: gems/urls"],
+    }.each do |what, (from, to)|
+      assert_predicate locked(from, to), :full?, what
+    end
+  end
+
+  # A gem added to the lock reaches what the tools that need it reach only
+  # once Impact lists it; until then, every check.
+  def test_a_gem_added_to_the_lock_that_impact_does_not_list_runs_every_check
+    result = locked("      parser (>= 3.3.0.2)\n", "      parser (>= 3.3.0.2)\n      newdep (~> 1.0)\n",
+      "    prism (1.9.0)\n", "    newdep (1.0.0)\n    prism (1.9.0)\n")
+
+    assert_predicate result, :full?
+    assert_includes result.reason, "newdep"
+  end
+
+  def test_a_lockfile_with_no_change_runs_only_the_repository_s_checks
+    assert_equal Impact::WHOLE, impact("Gemfile.lock", lockfiles: [LOCK, LOCK]).tasks
+  end
+
+  def test_a_lockfile_one_side_lacks_runs_every_check
+    assert_predicate impact("Gemfile.lock", lockfiles: [nil, LOCK]), :full?
+    assert_predicate impact("Gemfile.lock", lockfiles: [LOCK, nil]), :full?
+  end
+
   def test_a_full_impact_runs_the_whole_gate_and_the_whole_test_task
     result = impact("tasks/gate.rake")
 
@@ -181,6 +388,7 @@ class TestImpact < Minitest::Test
   def test_a_selection_says_which_gems_it_checks_and_why
     assert_includes impact("gems/url/a.rb", "gems/idna/b.rb").description, "url and idna"
     assert_includes impact("README.md").description, "no gem"
+    assert_includes impact("tasks/doc_placement.rb").description, "docs:placement and docs:visibility for every gem"
     assert_includes impact("tasks/gate.rake").description, "every check, since tasks/gate.rake"
   end
 
@@ -236,6 +444,24 @@ class TestImpact < Minitest::Test
       git("commit", "--quiet", "--message", "move")
 
       assert_equal %w[url idna], between(@base).gems.map(&:short_name)
+    end
+
+    # Gemfile.lock is read at the base and at the head, so a release's lock
+    # line counts for the gem it releases.
+    def test_it_compares_gemfile_lock_at_the_base_and_the_head
+      base = commit("Gemfile.lock" => LOCK)
+      commit("Gemfile.lock" => LOCK.sub("ferro-idna (0.2.1)\n      rb_sys", "ferro-idna (0.3.0)\n      rb_sys"))
+
+      result = between(base)
+
+      refute_predicate result, :full?, result.reason
+      assert_equal %w[idna], result.gems.map(&:short_name)
+    end
+
+    def test_a_gemfile_lock_the_base_lacks_runs_every_check
+      commit("Gemfile.lock" => LOCK)
+
+      assert_predicate between(@base), :full?
     end
 
     def test_a_deleted_file_counts_for_its_gem

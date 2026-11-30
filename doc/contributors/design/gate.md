@@ -367,7 +367,12 @@ place:
 | `gems/<name>/**`, for a gem in `FERRO_GEMS` | that gem's checks |
 | `gems/<other>/**`, for any other folder | every check |
 | `doc/**`, `.agents/**`, `.claude/**`, and `README.md`, `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `SECURITY.md` at the root | no gem's checks |
+| a file in `tasks/` that `Impact::TASK_FILES` lists | the checks it lists, for every gem |
+| `Gemfile.lock`, where only the lines of gems `Impact` knows changed | for one of these gems, its checks; for a gem in `Impact::TOOL_GEMS`, the checks it lists, for every gem |
 | anything else | every check |
+
+A check that runs "for every gem" runs as the whole gate runs it, and
+RuboCop then inspects every file, not only the changed ones.
 
 Every push, whatever it changes, runs the checks no gem owns: the
 tooling's tests, RuboCop over the files the push changes, `reuse lint`
@@ -395,6 +400,49 @@ reaches.
 - **An unknown folder under `gems/`.** A gem not yet in `FERRO_GEMS` has
   no tasks, and a push that adds one changes `tasks/ferro_gems.rb` too,
   which runs every check anyway.
+- **A file in `tasks/`.** Rake loads every task file into every rake, but
+  a file's code runs in a check only when the check's tasks are defined
+  there, or call what it defines. `TASK_FILES` lists, for each file, the
+  checks whose code it holds; the gate runs those for every gem, beside
+  the checks every push runs. `test/tasks/test_gate_affected.rb` derives
+  the same list from the Rakefile and fails when `TASK_FILES` gives a file
+  fewer checks. It loads the Rakefile, recording each file in `tasks/`
+  that defines, enhances, or clears each task, so a task Minitest, RDoc,
+  or rb_sys defines for a file counts for it too. Then it follows each
+  check's tasks through their prerequisites, and through the child rakes
+  `compile:strict` and `rdoc:check` start, to the files that define them.
+  From there it follows, by name, each constant a file uses and each
+  method it calls without a receiver to the file that defines it, each
+  `require_relative`, and each file a string loads, as a test process's
+  `require "tasks/desktop"` does, along with what a gem's tests load
+  from `tasks/`. Matching by name finds more than a call graph would,
+  which only widens a check: `rbs_parity.rb` reaches Steep because
+  `rbs.rake` defines Steep's tasks beside the parity check's. A file the
+  list leaves out reaches every check: one every check uses
+  (`ferro_gems.rb`, and `package_check.rb`, which it loads), one that
+  chooses what the gate runs (`impact.rb`, `gate.rake`), one that sets up
+  what every check runs in (`setup.rb`, `linux_env.rb`, `windows_env.rb`,
+  `clang_headers.rb`), and any new file.
+- **`Gemfile.lock`.** `Impact::Lockfile` files each line of the lock
+  under the gem it locks, and each dependency line under the gem that has
+  the dependency, so `Impact` compares the two versions of the file gem by
+  gem. A changed line that locks no gem (a platform, a requirement in
+  `DEPENDENCIES`, a source, Bundler's version) reaches every check. A
+  changed line of one of this repository's gems reaches that gem's
+  checks: a release changes the gem's version there, and no other gem
+  depends on it. A gem in `TOOL_GEMS` reaches the checks that run RuboCop
+  or Steep, which depend on it. Any other gem reaches every check, since a
+  gem's build, its tests, or the rake that runs them can load it.
+  `test/tasks/test_gate_affected.rb` fails when `TOOL_GEMS` lists a gem
+  that is a default gem of the running Ruby (Bundler hands its locked
+  version to any process that requires it), that the Rakefile loads
+  (beyond `rubocop/rake_task`, which defines RuboCop's tasks and loads
+  RuboCop only when they run), that a gem's code or tests or a task
+  requires, or that a gem in the Gemfile depends on when `TOOL_GEMS` lists
+  no check that runs that gem. A gem new to the lock reaches every check
+  until someone adds it to `TOOL_GEMS`, and the test then holds it to the
+  same rules. The hook runs the test on Ruby 4.0 as well as on the Ruby
+  the gate runs, so a default gem of either stays out.
 - **Documents.** No task, gemspec, or test reads `doc/`, the root's
   Markdown, or the skills, except the tooling's tests (`test/skills/`),
   RuboCop, which reads the skills' Ruby, and REUSE, all of which run on
@@ -407,7 +455,7 @@ reaches.
   every check. `rubocop:changed` gives RuboCop only the files a whole run
   would inspect (`--force-exclusion --only-recognized-file-types`), and
   none when none changed, since RuboCop given no files inspects them all.
-- **Everything else.** The tooling, the bundle, the pins, the hook, CI,
+- **Everything else.** The rest of the tooling, the bundle, the pins, the hook, CI,
   the tests under `test/`, the licenses, and REUSE's configuration are
   what every check runs on, so a change to any of them, or to a path no
   rule matches, runs every check.

@@ -37,9 +37,9 @@ namespace :rubocop do
   task :changed, [:base] do |_, args|
     impact = Impact.between(args[:base], gems: FERRO_GEMS)
     arguments = impact.rubocop_arguments
-    # A change to RuboCop's configuration, among others, can change any
-    # file's verdict.
-    if impact.full?
+    # A change to RuboCop's configuration, its version, or how it runs can
+    # change any file's verdict.
+    if impact.whole?("rubocop")
       sh "bundle", "exec", "rubocop"
     elsif arguments.empty?
       puts "rubocop:changed: no file changed that RuboCop inspects"

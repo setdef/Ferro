@@ -15,9 +15,12 @@ require "open3"
 # because trunk moved meanwhile. Each gem is its own Cargo workspace,
 # gemspec, and Steep target, and no gem requires another, so a change
 # inside one gem's folder can break only that gem's checks and the ones
-# that read the whole repository. The tooling, the bundle, the pins, and
-# CI are what every check runs on, so a change to any of them, or to a
-# path no rule here names, runs every check.
+# that read the whole repository. A file in tasks/ reaches the checks
+# whose code it holds (TASK_FILES), and a gem Gemfile.lock locks reaches
+# the checks that load it: one of these gems its own, a lint tool's those
+# that run the tool (TOOL_GEMS). The rest of the tooling, the bundle, the
+# pins, and CI are what every check runs on, so a change to any of them,
+# or to a path no rule here names, runs every check.
 #
 # CI runs every check on every commit after the push, so what the
 # selection leaves out is still checked, on a commit that already landed.
@@ -55,6 +58,75 @@ class Impact
     /\A(?:README|AGENTS|CLAUDE|CONTRIBUTING|SECURITY)\.md\z/,
   ].freeze
 
+  # The checks a change to each file in tasks/ reaches, which then run for
+  # every gem: those whose tasks are defined in the file, or call code
+  # defined there. The checks every push runs whole are left out. A file
+  # not listed reaches every check, as do the ones every check runs on
+  # (ferro_gems.rb, and the setup and environment scripts), and the ones
+  # that choose what the gate runs (impact.rb, gate.rake).
+  # TestGateAffected derives each file's checks from the Rakefile and fails
+  # when this lists fewer.
+  TASK_FILES = {
+    "tasks/bump.rb" => [],
+    "tasks/bumps.rake" => [],
+    "tasks/cargo_output.rb" => %w[compile:strict test lint:rbs docs:visibility lint:rust package:check],
+    "tasks/changelog.rb" => [],
+    "tasks/codes.rake" => [],
+    "tasks/compile.rake" => %w[compile:strict test lint:rbs docs:visibility package:check],
+    "tasks/desktop.rb" => %w[test],
+    "tasks/doc_placement.rb" => %w[docs:placement docs:visibility],
+    "tasks/doc_visibility.rb" => %w[docs:placement docs:visibility],
+    "tasks/docs.rake" => %w[docs:placement docs:visibility],
+    "tasks/gem_version.rb" => [],
+    "tasks/keyboard_types_codes.rb" => [],
+    "tasks/lint.rake" => %w[rubocop rdoc:check],
+    "tasks/lint.rb" => %w[test steep lint:rbs lint:rust package:check],
+    "tasks/package.rake" => %w[package:check],
+    "tasks/pin_check.rb" => [],
+    "tasks/pins.rake" => [],
+    "tasks/platform_gem.rb" => [],
+    "tasks/precompiled.rake" => [],
+    "tasks/rbs.rake" => %w[steep lint:rbs],
+    "tasks/rbs_parity.rb" => %w[steep lint:rbs],
+    "tasks/release.rb" => [],
+    "tasks/releases.rake" => [],
+    "tasks/rust.rake" => %w[test lint:rust package:check],
+    "tasks/test.rake" => %w[test],
+    "tasks/test_watchdog.rb" => %w[test],
+    "tasks/test_watchdog_guard.rb" => %w[test],
+  }.freeze
+
+  # The gems Gemfile.lock locks that only the lint tools load, with the
+  # checks that run those tools, which then run for every gem (RuboCop on
+  # every file). Each is a dependency of RuboCop's or Steep's alone, no
+  # default gem of Ruby's, and nothing the Rakefile loads or a gem's code
+  # or tests require; TestGateAffected holds the list to that. A locked
+  # gem not listed reaches every check: every gem's build, tests, or the
+  # rake that runs them can load it.
+  TOOL_GEMS = {
+    "rubocop" => %w[rubocop],
+    "rubocop-ast" => %w[rubocop],
+    "lint_roller" => %w[rubocop],
+    "parallel" => %w[rubocop],
+    "regexp_parser" => %w[rubocop],
+    "ruby-progressbar" => %w[rubocop],
+    "parser" => %w[rubocop steep],
+    "ast" => %w[rubocop steep],
+    "racc" => %w[rubocop steep],
+    "rainbow" => %w[rubocop steep],
+    "language_server-protocol" => %w[rubocop steep],
+    "unicode-display_width" => %w[rubocop steep],
+    "unicode-emoji" => %w[rubocop steep],
+    "steep" => %w[steep],
+    "concurrent-ruby" => %w[steep],
+    "csv" => %w[steep],
+    "listen" => %w[steep],
+    "rb-fsevent" => %w[steep],
+    "rb-inotify" => %w[steep],
+    "ffi" => %w[steep],
+    "terminal-table" => %w[steep],
+  }.freeze
+
   # The paths that changed between +base+ and +head+ in the repository at
   # +chdir+, as an Impact on +gems+. With no base, a base that is not a
   # commit there, or one +head+ does not descend from, the diff cannot
@@ -72,7 +144,15 @@ class Impact
     listed, status = Open3.capture2e("git", "diff", "--name-only", "--no-renames", "-z", base, head, chdir:)
     raise "git diff #{base} #{head} failed: #{listed}" unless status.success?
 
-    new(paths: listed.split("\0"), gems:, base:)
+    paths = listed.split("\0")
+    lockfiles = [base, head].map { |commit| show(commit, Lockfile::PATH, chdir:) } if paths.include?(Lockfile::PATH)
+    new(paths:, gems:, base:, lockfiles:)
+  end
+
+  # The text of +path+ at +commit+, or +nil+ where it has none.
+  def self.show(commit, path, chdir:)
+    text, status = Open3.capture2("git", "show", "#{commit}:#{path}", chdir:, err: File::NULL)
+    text if status.success?
   end
 
   # The paths changed, relative to the repository.
@@ -83,15 +163,19 @@ class Impact
 
   # [paths] The changed paths, relative to the repository, as git names
   #   them.
-  # [gems] Every gem, in the gate's order; each has a +short_name+ and a
-  #   +dir+.
+  # [gems] Every gem, in the gate's order; each has a +short_name+, a
+  #   +name+, and a +dir+.
   # [reason] Why every check runs, whatever the paths, if it does.
   # [base] The commit the paths changed since, for #description.
-  def initialize(paths:, gems:, reason: nil, base: nil)
+  # [lockfiles] Gemfile.lock's text before and after the change, when the
+  #   paths include it; +nil+ for a side that has none.
+  def initialize(paths:, gems:, reason: nil, base: nil, lockfiles: nil)
     @paths = paths
     @all = gems
     @base = base
-    @reason = reason || paths.lazy.filter_map { |path| shared(path) }.first
+    @selected = []
+    @whole = []
+    @reason = reason || paths.lazy.filter_map { |path| sort(path, lockfiles) }.first
   end
 
   # Whether the gate runs every check.
@@ -99,22 +183,29 @@ class Impact
     !reason.nil?
   end
 
-  # The gems the paths are in, in the gate's order, whose checks the gate
-  # runs unless it runs every check.
+  # Whether +check+ runs for every gem, and RuboCop on every file.
+  def whole?(check)
+    full? || @whole.include?(check)
+  end
+
+  # The gems whose own files, or own line in Gemfile.lock, the change
+  # touches, in the gate's order; the gate runs every check for each.
   def gems
-    @all.select { |gem| paths.any? { |path| path.start_with?("#{gem.dir}/") } }
+    @all.select { |gem| @selected.include?(gem) }
   end
 
   # The tasks the gate runs, in order: +default+, the whole gate, or each
-  # check cut to the selected gems.
+  # check, cut to the gems it runs for, or whole by the task the default
+  # task names, which checks every gem in one run (one Steep, say, not one
+  # for each gem, each loading the core signatures again).
   def tasks
-    full? ? %w[default] : expand(CHECKS.values.flatten)
+    full? ? %w[default] : CHECKS.flat_map { |check, templates| expand(check, templates) }.uniq
   end
 
   # The tasks that run the tests alone, which is what +rake test+ runs for
   # the whole repository.
   def test_tasks
-    full? ? %w[test] : expand(CHECKS.fetch("test"))
+    full? ? %w[test] : expand("test", CHECKS.fetch("test"))
   end
 
   # RuboCop's arguments for the changed files that exist under +root+,
@@ -131,20 +222,103 @@ class Impact
 
     since = @base ? " since #{@base[0, 12]}" : ""
     checked = gems.empty? ? "no gem" : gems.map(&:short_name).join(" and ")
-    "the checks of #{checked}, and the repository's, for #{paths.size} file(s) changed#{since}"
+    whole = @whole.empty? ? "" : ", #{@whole.join(' and ')} for every gem"
+    "the checks of #{checked}#{whole}, and the repository's, for #{paths.size} file(s) changed#{since}"
   end
 
-  # Why +path+ runs every check, or +nil+ if it does not.
-  private def shared(path)
+  # Sorts +path+ into the gems and checks it reaches, and answers why it
+  # runs every check, or +nil+ if it does not.
+  private def sort(path, lockfiles)
     gem = @all.find { |each| path.start_with?("#{each.dir}/") }
     if gem
-      "#{path} is a crate #{gem.dir} vendors, as every gem does" if path.start_with?("#{gem.dir}/vendor/")
+      return "#{path} is a crate #{gem.dir} vendors, as every gem does" if path.start_with?("#{gem.dir}/vendor/")
+
+      @selected << gem
+      nil
+    elsif TASK_FILES.key?(path)
+      @whole |= TASK_FILES.fetch(path)
+      nil
+    elsif path == Lockfile::PATH
+      sort_lockfile(lockfiles)
     elsif DOCUMENTS.none? { |pattern| pattern.match?(path) }
       "#{path} changed, and it is in no gem's folder"
     end
   end
 
-  private def expand(templates)
+  # Sorts each gem whose lines in Gemfile.lock changed: one of these gems,
+  # a lint tool's (TOOL_GEMS), or one every check can load.
+  private def sort_lockfile(lockfiles)
+    before, after = lockfiles
+    return "#{Lockfile::PATH} changed, and the push's diff gives no text to compare" unless before && after
+
+    names = Lockfile.new(before).changed(Lockfile.new(after))
+    return "#{Lockfile::PATH} changed beyond the gems it locks" if names.include?(nil)
+
+    names.each do |name|
+      gem = @all.find { |each| each.name == name }
+      if gem
+        @selected << gem
+      elsif TOOL_GEMS.key?(name)
+        @whole |= TOOL_GEMS.fetch(name)
+      else
+        return "#{Lockfile::PATH} changes #{name}, which every check can load"
+      end
+    end
+    nil
+  end
+
+  private def expand(check, templates)
+    return [check] if whole?(check)
+
     templates.flat_map { |name| name.include?("%s") ? gems.map { |gem| format(name, gem.short_name) } : [name] }.uniq
+  end
+
+  # Gemfile.lock's lines, each under the gem it locks or under the part of
+  # the file it is in, so that two versions of the file compare gem by gem.
+  class Lockfile
+    # Where Bundler writes the lock, relative to the repository.
+    PATH = "Gemfile.lock"
+
+    # The sections whose entries lock gems, one indented line a gem, with
+    # that gem's dependencies indented below it.
+    SPECS = { "GEM" => "    ", "PATH" => "    ", "CHECKSUMS" => "  " }.freeze
+
+    # [text] The file's text.
+    def initialize(text)
+      @entries = Hash.new { |hash, key| hash[key] = [] }
+      section = nil
+      name = nil
+      text.each_line(chomp: true) do |line|
+        section, name = [line, nil] unless line.start_with?(" ") || line.empty?
+        name = entry(section, line, name)
+        @entries[[section, name]] << line
+      end
+    end
+
+    # The names of the gems whose lines differ in +other+, and +nil+ among
+    # them when anything else in the file does.
+    def changed(other)
+      (keys | other.keys).reject { |key| lines(key) == other.lines(key) }.map(&:last).uniq
+    end
+
+    # The lines under +key+: a section and a gem's name, or +nil+.
+    def lines(key)
+      @entries.fetch(key, [])
+    end
+
+    # Every section and gem with lines.
+    def keys
+      @entries.keys
+    end
+
+    # The gem +line+ is under: one it starts, the one before it for a
+    # dependency, or +nil+ for a line that locks no gem.
+    private def entry(section, line, name)
+      indent = SPECS[section&.split&.first]
+      return nil unless indent
+      return name if name && line.start_with?("#{indent}  ")
+
+      line[/\A#{indent}(\S+) \(/, 1]
+    end
   end
 end
