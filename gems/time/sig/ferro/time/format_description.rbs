@@ -37,7 +37,7 @@ module Ferro
     # description goes.
     #
     # Mirrors time's `format_description` module
-    # (`src/format_description/mod.rs`).
+    # ([src/format_description/mod.rs](https://docs.rs/crate/time/0.3.55/source/src/format_description/mod.rs)).
     #
     # ### Examples
     #
@@ -64,7 +64,7 @@ module Ferro
       # the caller's line. time recommends version 3, not version 1.
       #
       # Mirrors time's deprecated `format_description::parse`
-      # (`src/format_description/parse/mod.rs:110-125`).
+      # ([src/format_description/parse/mod.rs:110-124](https://docs.rs/crate/time/0.3.55/source/src/format_description/parse/mod.rs#110-124)).
       #
       # input
       # :   String, the description.
@@ -90,7 +90,7 @@ module Ferro
       # owns what it holds, as parse_owned's does.
       #
       # Mirrors time's `format_description::parse_borrowed`
-      # (`src/format_description/parse/mod.rs:124-153`).
+      # ([src/format_description/parse/mod.rs:126-151](https://docs.rs/crate/time/0.3.55/source/src/format_description/parse/mod.rs#126-151)).
       #
       # version
       # :   Integer, 1, 2, or 3.
@@ -111,10 +111,10 @@ module Ferro
       # parse_borrowed does, into a description that owns its contents.
       # Versions 1 and 2 return one OwnedFormatItem: the description's one
       # item, or a Compound of its items
-      # (`src/format_description/parse/lexer_ast.rs:296-301`).
+      # ([src/format_description/parse/lexer_ast.rs:297-302](https://docs.rs/crate/time/0.3.55/source/src/format_description/parse/lexer_ast.rs#297-302)).
       #
       # Mirrors time's `format_description::parse_owned`
-      # (`src/format_description/parse/mod.rs:155-187`).
+      # ([src/format_description/parse/mod.rs:153-180](https://docs.rs/crate/time/0.3.55/source/src/format_description/parse/mod.rs#153-180)).
       #
       # version
       # :   Integer, 1, 2, or 3.
@@ -140,7 +140,7 @@ module Ferro
       #
       # Mirrors time's
       # `format_description::parse_strftime_borrowed`
-      # (`src/format_description/parse/strftime.rs:12-29`).
+      # ([src/format_description/parse/strftime.rs:12-28](https://docs.rs/crate/time/0.3.55/source/src/format_description/parse/strftime.rs#12-28)).
       #
       # input
       # :   String, the description.
@@ -156,7 +156,7 @@ module Ferro
       # the items.
       #
       # Mirrors time's `format_description::parse_strftime_owned`
-      # (`src/format_description/parse/strftime.rs:31-40`).
+      # ([src/format_description/parse/strftime.rs:30-39](https://docs.rs/crate/time/0.3.55/source/src/format_description/parse/strftime.rs#30-39)).
       #
       # input
       # :   String, the description.

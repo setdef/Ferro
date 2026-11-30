@@ -30,7 +30,8 @@ module Ferro
     # as `Process.clock_gettime(Process::CLOCK_MONOTONIC)` reads it
     # (doc/contributors/design/translation.md), so InstantExt refines Numeric.
     #
-    # Mirrors time's `ext` module (`src/ext/mod.rs`).
+    # Mirrors time's `ext` module
+    # ([src/ext/mod.rs](https://docs.rs/crate/time/0.3.55/source/src/ext/mod.rs)).
     #
     # ### Example
     #
@@ -51,7 +52,7 @@ module Ferro
       # limited capacity.
       #
       # Mirrors time's `ext::NumericalDuration`
-      # (`src/ext/numerical_duration.rs:57-168`).
+      # ([src/ext/numerical_duration.rs:12-166](https://docs.rs/crate/time/0.3.55/source/src/ext/numerical_duration.rs#12-166)).
       #
       # ### Example
       #
@@ -111,7 +112,7 @@ module Ferro
       # otherwise the nanoseconds are truncated and saturate.
       #
       # Mirrors time's `ext::NumericalStdDuration`
-      # (`src/ext/numerical_std_duration.rs:46-212`).
+      # ([src/ext/numerical_std_duration.rs:13-220](https://docs.rs/crate/time/0.3.55/source/src/ext/numerical_std_duration.rs#13-220)).
       #
       # ### Example
       #
@@ -179,7 +180,7 @@ module Ferro
       # std's.
       #
       # Mirrors time's `ext::InstantExt`
-      # (`src/ext/instant.rs:12-114`).
+      # ([src/ext/instant.rs:12-105](https://docs.rs/crate/time/0.3.55/source/src/ext/instant.rs#12-105)).
       #
       # ### Example
       #
@@ -229,7 +230,7 @@ module Ferro
       # a `SystemTime` has no offset, as OffsetDateTime#to_time is.
       #
       # Mirrors time's `ext::SystemTimeExt`
-      # (`src/ext/systemtime.rs:12-75`).
+      # ([src/ext/systemtime.rs:12-82](https://docs.rs/crate/time/0.3.55/source/src/ext/systemtime.rs#12-82)).
       #
       # ### Example
       #

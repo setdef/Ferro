@@ -35,7 +35,7 @@ module Ferro
       # time's parsers never return one.
       #
       # Mirrors time's `format_description::Component`
-      # (`src/format_description/component.rs:9-124`).
+      # ([src/format_description/component.rs:5-124](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#5-124)).
       #
       # ### Example
       #
@@ -58,8 +58,8 @@ module Ferro
         # holds anything else. Mirrors time's
         # `TryFrom<BorrowedFormatItem>` and
         # `TryFrom<OwnedFormatItem>` for `Component`
-        # (`src/format_description/borrowed_format_item.rs:87-97`,
-        # `src/format_description/owned_format_item.rs:133-143`).
+        # ([src/format_description/borrowed_format_item.rs:87-97](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#87-97),
+        # [src/format_description/owned_format_item.rs:133-143](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#133-143)).
         #
         # item
         # :   BorrowedFormatItem or OwnedFormatItem.
@@ -76,8 +76,8 @@ module Ferro
         # it, as time's derived `PartialEq` and its
         # `PartialEq<BorrowedFormatItem>` and
         # `PartialEq<OwnedFormatItem>` for `Component` compare
-        # (`src/format_description/borrowed_format_item.rs:125-130`,
-        # `src/format_description/owned_format_item.rs:171-176`).
+        # ([src/format_description/borrowed_format_item.rs:125-130](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#125-130),
+        # [src/format_description/owned_format_item.rs:171-176](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#171-176)).
         #
         # other
         # :   Object.
@@ -95,7 +95,7 @@ module Ferro
         # Day of the month.
         #
         # Mirrors time's `Component::Day`
-        # (`src/format_description/component.rs:10-11`).
+        # ([src/format_description/component.rs:10-11](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#10-11)).
         class Day
           include Component
         end
@@ -103,7 +103,7 @@ module Ferro
         # Month of the year in the abbreviated form (e.g. "Jan").
         #
         # Mirrors time's `Component::MonthShort`
-        # (`src/format_description/component.rs:12-13`).
+        # ([src/format_description/component.rs:12-13](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#12-13)).
         class MonthShort
           include Component
         end
@@ -111,7 +111,7 @@ module Ferro
         # Month of the year in the full form (e.g. "January").
         #
         # Mirrors time's `Component::MonthLong`
-        # (`src/format_description/component.rs:14-15`).
+        # ([src/format_description/component.rs:14-15](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#14-15)).
         class MonthLong
           include Component
         end
@@ -119,7 +119,7 @@ module Ferro
         # Month of the year in the numerical form (e.g. "1" for January).
         #
         # Mirrors time's `Component::MonthNumerical`
-        # (`src/format_description/component.rs:16-17`).
+        # ([src/format_description/component.rs:16-17](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#16-17)).
         class MonthNumerical
           include Component
         end
@@ -127,7 +127,7 @@ module Ferro
         # Ordinal day of the year.
         #
         # Mirrors time's `Component::Ordinal`
-        # (`src/format_description/component.rs:18-19`).
+        # ([src/format_description/component.rs:18-19](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#18-19)).
         class Ordinal
           include Component
         end
@@ -135,7 +135,7 @@ module Ferro
         # Weekday in the abbreviated form (e.g. "Mon").
         #
         # Mirrors time's `Component::WeekdayShort`
-        # (`src/format_description/component.rs:20-21`).
+        # ([src/format_description/component.rs:20-21](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#20-21)).
         class WeekdayShort
           include Component
         end
@@ -143,7 +143,7 @@ module Ferro
         # Weekday in the full form (e.g. "Monday").
         #
         # Mirrors time's `Component::WeekdayLong`
-        # (`src/format_description/component.rs:22-23`).
+        # ([src/format_description/component.rs:22-23](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#22-23)).
         class WeekdayLong
           include Component
         end
@@ -152,7 +152,7 @@ module Ferro
         # modifier.
         #
         # Mirrors time's `Component::WeekdaySunday`
-        # (`src/format_description/component.rs:24-25`).
+        # ([src/format_description/component.rs:24-25](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#24-25)).
         class WeekdaySunday
           include Component
         end
@@ -161,7 +161,7 @@ module Ferro
         # modifier.
         #
         # Mirrors time's `Component::WeekdayMonday`
-        # (`src/format_description/component.rs:26-27`).
+        # ([src/format_description/component.rs:26-27](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#26-27)).
         class WeekdayMonday
           include Component
         end
@@ -170,7 +170,7 @@ module Ferro
         # on Monday that contains January 4.
         #
         # Mirrors time's `Component::WeekNumberIso`
-        # (`src/format_description/component.rs:28-30`).
+        # ([src/format_description/component.rs:28-30](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#28-30)).
         class WeekNumberIso
           include Component
         end
@@ -179,7 +179,7 @@ module Ferro
         # the calendar year.
         #
         # Mirrors time's `Component::WeekNumberSunday`
-        # (`src/format_description/component.rs:31-32`).
+        # ([src/format_description/component.rs:31-32](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#31-32)).
         class WeekNumberSunday
           include Component
         end
@@ -188,7 +188,7 @@ module Ferro
         # the calendar year.
         #
         # Mirrors time's `Component::WeekNumberMonday`
-        # (`src/format_description/component.rs:33-34`).
+        # ([src/format_description/component.rs:33-34](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#33-34)).
         class WeekNumberMonday
           include Component
         end
@@ -196,7 +196,7 @@ module Ferro
         # The calendar year. Supports the extended range.
         #
         # Mirrors time's `Component::CalendarYearFullExtendedRange`
-        # (`src/format_description/component.rs:35-36`).
+        # ([src/format_description/component.rs:35-36](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#35-36)).
         class CalendarYearFullExtendedRange
           include Component
         end
@@ -204,7 +204,7 @@ module Ferro
         # The calendar year. Does not support the extended range.
         #
         # Mirrors time's `Component::CalendarYearFullStandardRange`
-        # (`src/format_description/component.rs:37-38`).
+        # ([src/format_description/component.rs:37-38](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#37-38)).
         class CalendarYearFullStandardRange
           include Component
         end
@@ -212,7 +212,7 @@ module Ferro
         # The ISO week-based year. Supports the extended range.
         #
         # Mirrors time's `Component::IsoYearFullExtendedRange`
-        # (`src/format_description/component.rs:39-40`).
+        # ([src/format_description/component.rs:39-40](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#39-40)).
         class IsoYearFullExtendedRange
           include Component
         end
@@ -220,7 +220,7 @@ module Ferro
         # The ISO week-based year. Does not support the extended range.
         #
         # Mirrors time's `Component::IsoYearFullStandardRange`
-        # (`src/format_description/component.rs:41-42`).
+        # ([src/format_description/component.rs:41-42](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#41-42)).
         class IsoYearFullStandardRange
           include Component
         end
@@ -229,7 +229,7 @@ module Ferro
         #
         # Mirrors time's
         # `Component::CalendarYearCenturyExtendedRange`
-        # (`src/format_description/component.rs:43-44`).
+        # ([src/format_description/component.rs:43-44](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#43-44)).
         class CalendarYearCenturyExtendedRange
           include Component
         end
@@ -239,7 +239,7 @@ module Ferro
         #
         # Mirrors time's
         # `Component::CalendarYearCenturyStandardRange`
-        # (`src/format_description/component.rs:45-46`).
+        # ([src/format_description/component.rs:45-46](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#45-46)).
         class CalendarYearCenturyStandardRange
           include Component
         end
@@ -247,7 +247,7 @@ module Ferro
         # The century of the ISO week-based year. Supports the extended range.
         #
         # Mirrors time's `Component::IsoYearCenturyExtendedRange`
-        # (`src/format_description/component.rs:47-48`).
+        # ([src/format_description/component.rs:47-48](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#47-48)).
         class IsoYearCenturyExtendedRange
           include Component
         end
@@ -256,7 +256,7 @@ module Ferro
         # extended range.
         #
         # Mirrors time's `Component::IsoYearCenturyStandardRange`
-        # (`src/format_description/component.rs:49-50`).
+        # ([src/format_description/component.rs:49-50](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#49-50)).
         class IsoYearCenturyStandardRange
           include Component
         end
@@ -264,7 +264,7 @@ module Ferro
         # The last two digits of the calendar year.
         #
         # Mirrors time's `Component::CalendarYearLastTwo`
-        # (`src/format_description/component.rs:51-52`).
+        # ([src/format_description/component.rs:51-52](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#51-52)).
         class CalendarYearLastTwo
           include Component
         end
@@ -272,7 +272,7 @@ module Ferro
         # The last two digits of the ISO week-based year.
         #
         # Mirrors time's `Component::IsoYearLastTwo`
-        # (`src/format_description/component.rs:53-54`).
+        # ([src/format_description/component.rs:53-54](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#53-54)).
         class IsoYearLastTwo
           include Component
         end
@@ -280,7 +280,7 @@ module Ferro
         # Hour of the day using the 12-hour clock.
         #
         # Mirrors time's `Component::Hour12`
-        # (`src/format_description/component.rs:55-56`).
+        # ([src/format_description/component.rs:55-56](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#55-56)).
         class Hour12
           include Component
         end
@@ -288,7 +288,7 @@ module Ferro
         # Hour of the day using the 24-hour clock.
         #
         # Mirrors time's `Component::Hour24`
-        # (`src/format_description/component.rs:57-58`).
+        # ([src/format_description/component.rs:57-58](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#57-58)).
         class Hour24
           include Component
         end
@@ -296,7 +296,7 @@ module Ferro
         # Minute within the hour.
         #
         # Mirrors time's `Component::Minute`
-        # (`src/format_description/component.rs:59-60`).
+        # ([src/format_description/component.rs:59-60](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#59-60)).
         class Minute
           include Component
         end
@@ -304,7 +304,7 @@ module Ferro
         # AM/PM part of the time.
         #
         # Mirrors time's `Component::Period`
-        # (`src/format_description/component.rs:61-62`).
+        # ([src/format_description/component.rs:61-62](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#61-62)).
         class Period
           include Component
         end
@@ -312,7 +312,7 @@ module Ferro
         # Second within the minute.
         #
         # Mirrors time's `Component::Second`
-        # (`src/format_description/component.rs:63-64`).
+        # ([src/format_description/component.rs:63-64](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#63-64)).
         class Second
           include Component
         end
@@ -320,7 +320,7 @@ module Ferro
         # Subsecond within the second.
         #
         # Mirrors time's `Component::Subsecond`
-        # (`src/format_description/component.rs:65-66`).
+        # ([src/format_description/component.rs:65-66](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#65-66)).
         class Subsecond
           include Component
         end
@@ -328,7 +328,7 @@ module Ferro
         # Hour of the UTC offset.
         #
         # Mirrors time's `Component::OffsetHour`
-        # (`src/format_description/component.rs:67-68`).
+        # ([src/format_description/component.rs:67-68](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#67-68)).
         class OffsetHour
           include Component
         end
@@ -336,7 +336,7 @@ module Ferro
         # Minute within the hour of the UTC offset.
         #
         # Mirrors time's `Component::OffsetMinute`
-        # (`src/format_description/component.rs:69-70`).
+        # ([src/format_description/component.rs:69-70](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#69-70)).
         class OffsetMinute
           include Component
         end
@@ -344,7 +344,7 @@ module Ferro
         # Second within the minute of the UTC offset.
         #
         # Mirrors time's `Component::OffsetSecond`
-        # (`src/format_description/component.rs:71-72`).
+        # ([src/format_description/component.rs:71-72](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#71-72)).
         class OffsetSecond
           include Component
         end
@@ -353,7 +353,7 @@ module Ferro
         # formatting.
         #
         # Mirrors time's `Component::Ignore`
-        # (`src/format_description/component.rs:73-74`).
+        # ([src/format_description/component.rs:73-74](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#73-74)).
         class Ignore
           include Component
         end
@@ -361,7 +361,7 @@ module Ferro
         # A Unix timestamp in seconds.
         #
         # Mirrors time's `Component::UnixTimestampSecond`
-        # (`src/format_description/component.rs:75-76`).
+        # ([src/format_description/component.rs:75-76](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#75-76)).
         class UnixTimestampSecond
           include Component
         end
@@ -369,7 +369,7 @@ module Ferro
         # A Unix timestamp in milliseconds.
         #
         # Mirrors time's `Component::UnixTimestampMillisecond`
-        # (`src/format_description/component.rs:77-78`).
+        # ([src/format_description/component.rs:77-78](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#77-78)).
         class UnixTimestampMillisecond
           include Component
         end
@@ -377,7 +377,7 @@ module Ferro
         # A Unix timestamp in microseconds.
         #
         # Mirrors time's `Component::UnixTimestampMicrosecond`
-        # (`src/format_description/component.rs:79-80`).
+        # ([src/format_description/component.rs:79-80](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#79-80)).
         class UnixTimestampMicrosecond
           include Component
         end
@@ -385,7 +385,7 @@ module Ferro
         # A Unix timestamp in nanoseconds.
         #
         # Mirrors time's `Component::UnixTimestampNanosecond`
-        # (`src/format_description/component.rs:81-82`).
+        # ([src/format_description/component.rs:81-82](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#81-82)).
         class UnixTimestampNanosecond
           include Component
         end
@@ -395,7 +395,7 @@ module Ferro
         # consumes any input when parsing.
         #
         # Mirrors time's `Component::End`
-        # (`src/format_description/component.rs:83-85`).
+        # ([src/format_description/component.rs:83-85](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#83-85)).
         class End
           include Component
         end
@@ -409,7 +409,7 @@ module Ferro
         # it.
         #
         # Mirrors time's deprecated `Component::Month`
-        # (`src/format_description/component.rs:90-95`).
+        # ([src/format_description/component.rs:90-95](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#90-95)).
         class Month
           include Component
         end
@@ -423,7 +423,7 @@ module Ferro
         # still formats and parses it.
         #
         # Mirrors time's deprecated `Component::Weekday`
-        # (`src/format_description/component.rs:96-101`).
+        # ([src/format_description/component.rs:96-101](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#96-101)).
         class Weekday
           include Component
         end
@@ -437,7 +437,7 @@ module Ferro
         # still formats and parses it.
         #
         # Mirrors time's deprecated `Component::WeekNumber`
-        # (`src/format_description/component.rs:102-107`).
+        # ([src/format_description/component.rs:102-107](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#102-107)).
         class WeekNumber
           include Component
         end
@@ -450,7 +450,7 @@ module Ferro
         # (`ruby -W:deprecated`); time still formats and parses it.
         #
         # Mirrors time's deprecated `Component::Hour`
-        # (`src/format_description/component.rs:108-110`).
+        # ([src/format_description/component.rs:108-110](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#108-110)).
         class Hour
           include Component
         end
@@ -465,7 +465,7 @@ module Ferro
         # still formats and parses it.
         #
         # Mirrors time's deprecated `Component::UnixTimestamp`
-        # (`src/format_description/component.rs:111-117`).
+        # ([src/format_description/component.rs:111-117](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#111-117)).
         class UnixTimestamp
           include Component
         end
@@ -479,7 +479,7 @@ module Ferro
         # still formats and parses it.
         #
         # Mirrors time's deprecated `Component::Year`
-        # (`src/format_description/component.rs:118-123`).
+        # ([src/format_description/component.rs:118-123](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#118-123)).
         class Year
           include Component
         end

@@ -22,7 +22,8 @@ module Ferro
     # not bound: time says "it is not possible for a library to soundly call
     # this method", and a Ruby process cannot vouch for every thread in it.
     #
-    # Mirrors time's `util` (`src/util.rs`).
+    # Mirrors time's `util`
+    # ([src/util.rs](https://docs.rs/crate/time/0.3.55/source/src/util.rs)).
     #
     # ### Examples
     #
@@ -31,7 +32,7 @@ module Ferro
     module Util
       # Whether `year` is a leap year in the proleptic Gregorian calendar.
       # Mirrors time-core's `util::is_leap_year`
-      # (`time-core-0.1.9 src/util.rs:68-101`).
+      # ([time-core src/util.rs:69-88](https://docs.rs/crate/time-core/0.1.9/source/src/util.rs#69-88)).
       #
       # year
       # :   Integer.
@@ -45,7 +46,7 @@ module Ferro
       def self.is_leap_year: (Integer year) -> bool
       # The number of days in `year`: 366 in a leap year, 365 otherwise.
       # Mirrors time-core's `util::days_in_year`
-      # (`time-core-0.1.9 src/util.rs:103-115`).
+      # ([time-core src/util.rs:90-105](https://docs.rs/crate/time-core/0.1.9/source/src/util.rs#90-105)).
       #
       # year
       # :   Integer.
@@ -58,7 +59,7 @@ module Ferro
       def self.days_in_year: (Integer year) -> Integer
       # The number of ISO weeks in `year`: 53 or 52. Mirrors time-core's
       # `util::weeks_in_year`
-      # (`time-core-0.1.9 src/util.rs:117-142`).
+      # ([time-core src/util.rs:107-132](https://docs.rs/crate/time-core/0.1.9/source/src/util.rs#107-132)).
       #
       # year
       # :   Integer.
@@ -70,7 +71,8 @@ module Ferro
       #     Ferro::Time::Util.weeks_in_year(2020) # => 53
       def self.weeks_in_year: (Integer year) -> Integer
       # The number of days in `month` of `year`. Mirrors time's
-      # `util::days_in_month` (`src/util.rs:29-38`).
+      # `util::days_in_month`
+      # ([src/util.rs:29-38](https://docs.rs/crate/time/0.3.55/source/src/util.rs#29-38)).
       #
       # month
       # :   Month.
@@ -92,7 +94,7 @@ module Ferro
       # (`ruby -W:deprecated`), naming the caller's line.
       #
       # Mirrors time's deprecated `util::days_in_year_month`
-      # (`src/util.rs:40-54`).
+      # ([src/util.rs:40-54](https://docs.rs/crate/time/0.3.55/source/src/util.rs#40-54)).
       #
       # year
       # :   Integer.
@@ -112,12 +114,13 @@ module Ferro
       # process, which a Ruby process on Linux never is. On a system that is
       # not Unix, such as Windows, time's fallback has nothing to refresh and
       # returns `true` having done nothing
-      # (`src/sys/refresh_tz/mod.rs:1-2`,
-      # `imp.rs:1-11`). Rust's `Option<()>` is `true` or
+      # ([src/sys/refresh_tz/mod.rs:1-2](https://docs.rs/crate/time/0.3.55/source/src/sys/refresh_tz/mod.rs#1-2),
+      # [src/sys/refresh_tz/imp.rs:1-11](https://docs.rs/crate/time/0.3.55/source/src/sys/refresh_tz/imp.rs#1-11)).
+      # Rust's `Option<()>` is `true` or
       # `nil` here, since Ruby's `nil` alone could not tell the two apart.
       #
       # Mirrors time's `util::refresh_tz`
-      # (`src/util.rs:126-133`).
+      # ([src/util.rs:126-133](https://docs.rs/crate/time/0.3.55/source/src/util.rs#126-133)).
       #
       # ### Example
       #

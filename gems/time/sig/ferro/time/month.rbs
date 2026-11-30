@@ -23,7 +23,9 @@ module Ferro
     # English name. Months compare in calendar order, as time's derived `Ord`
     # does, which assumes the months are in the same year.
     #
-    # Mirrors time's `Month` (`src/month.rs:13-292`). Step with #next
+    # Mirrors time's `Month`
+    # ([src/month.rs:13-292](https://docs.rs/crate/time/0.3.55/source/src/month.rs#13-292)).
+    # Step with #next
     # and #previous, or cycle through the months with Month.iter_from.
     #
     # ### Examples
@@ -74,7 +76,8 @@ module Ferro
 
       # Parses a month from its English name, exactly as time's `Display`
       # writes it, raising Error::InvalidVariant for anything else. Mirrors
-      # time's `FromStr for Month` (`src/month.rs:252-273`).
+      # time's `FromStr for Month`
+      # ([src/month.rs:252-273](https://docs.rs/crate/time/0.3.55/source/src/month.rs#252-273)).
       #
       # text
       # :   String.
@@ -88,7 +91,7 @@ module Ferro
       # The month numbered `value`, from 1 for January to 12 for December,
       # raising Error::ComponentRange for any other number. Mirrors time's
       # `TryFrom<u8> for Month`
-      # (`src/month.rs:282-292`).
+      # ([src/month.rs:282-292](https://docs.rs/crate/time/0.3.55/source/src/month.rs#282-292)).
       #
       # value
       # :   Integer.
@@ -101,7 +104,7 @@ module Ferro
       def self.try_from: (Integer value) -> Month
       # Create an infinite iterator starting at `start`, an Iter::MonthIter.
       # Mirrors time's `Month::iter_from`
-      # (`src/month.rs:178-203`).
+      # ([src/month.rs:179-202](https://docs.rs/crate/time/0.3.55/source/src/month.rs#179-202)).
       #
       # start
       # :   Month.
@@ -119,7 +122,7 @@ module Ferro
       # The number of days in the month of `year`.
       #
       # Mirrors time's `Month::length`
-      # (`src/month.rs:64-73`).
+      # ([src/month.rs:64-73](https://docs.rs/crate/time/0.3.55/source/src/month.rs#64-73)).
       #
       # year
       # :   Integer.
@@ -131,14 +134,14 @@ module Ferro
       #     Ferro::Time::Month::February.length(2021) # => 28
       def length: (Integer year) -> Integer
       # The previous month. Mirrors time's `Month::previous`
-      # (`src/month.rs:75-97`).
+      # ([src/month.rs:75-97](https://docs.rs/crate/time/0.3.55/source/src/month.rs#75-97)).
       #
       # ### Example
       #
       #     Ferro::Time::Month::January.previous # => Ferro::Time::Month::December
       def previous: () -> Month
       # The next month. Mirrors time's `Month::next`
-      # (`src/month.rs:99-121`).
+      # ([src/month.rs:99-121](https://docs.rs/crate/time/0.3.55/source/src/month.rs#99-121)).
       #
       # ### Example
       #
@@ -146,7 +149,7 @@ module Ferro
       def next: () -> Month
       # The month `n` months after this one, wrapping around the year. Mirrors
       # time's `Month::nth_next`
-      # (`src/month.rs:123-149`).
+      # ([src/month.rs:123-149](https://docs.rs/crate/time/0.3.55/source/src/month.rs#123-149)).
       #
       # n
       # :   Integer, from 0 to 255.
@@ -159,7 +162,7 @@ module Ferro
       def nth_next: (Integer n) -> Month
       # The month `n` months before this one, wrapping around the year.
       # Mirrors time's `Month::nth_prev`
-      # (`src/month.rs:151-177`).
+      # ([src/month.rs:151-177](https://docs.rs/crate/time/0.3.55/source/src/month.rs#151-177)).
       #
       # n
       # :   Integer, from 0 to 255.
@@ -172,7 +175,7 @@ module Ferro
       def nth_prev: (Integer n) -> Month
       # The month's number, from 1 for January to 12 for December. Mirrors
       # time's `From<Month> for u8`
-      # (`src/month.rs:275-280`).
+      # ([src/month.rs:275-280](https://docs.rs/crate/time/0.3.55/source/src/month.rs#275-280)).
       #
       # ### Example
       #
@@ -190,7 +193,7 @@ module Ferro
       #     Ferro::Time::Month::March < Ferro::Time::Month::April # => true
       def <=>: (Month other) -> Integer | (Object other) -> Integer?
       # The month's English name, as time's `Display` writes it
-      # (`src/month.rs:205-250`).
+      # ([src/month.rs:205-250](https://docs.rs/crate/time/0.3.55/source/src/month.rs#205-250)).
       #
       # ### Example
       #
@@ -199,7 +202,8 @@ module Ferro
       # time's derived `Debug` text for this month, formatted by Rust: the
       # variant's name. `inspect` stays Ruby's
       # (doc/contributors/design/translation.md). Mirrors time's derived
-      # `Debug` for `Month` (`src/month.rs:13`).
+      # `Debug` for `Month`
+      # ([src/month.rs:13-41](https://docs.rs/crate/time/0.3.55/source/src/month.rs#13-41)).
       #
       # ### Example
       #

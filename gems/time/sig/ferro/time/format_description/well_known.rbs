@@ -23,7 +23,7 @@ module Ferro
       # goes, as Rust passes the unit struct; Iso8601 takes a configuration.
       #
       # Mirrors time's `format_description::well_known`
-      # (`src/format_description/mod.rs:20-29`).
+      # ([src/format_description/mod.rs:19-29](https://docs.rs/crate/time/0.3.55/source/src/format_description/mod.rs#19-29)).
       #
       # ### Examples
       #
@@ -52,7 +52,7 @@ module Ferro
         # lacks what the type needs.
         #
         # Mirrors time's `Rfc2822`
-        # (`src/format_description/well_known/rfc2822.rs:1-30`).
+        # ([src/format_description/well_known/rfc2822.rs:1-30](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/rfc2822.rs#1-30)).
         #
         # ### Examples
         #
@@ -85,7 +85,7 @@ module Ferro
         # refuse.
         #
         # Mirrors time's `Rfc3339`
-        # (`src/format_description/well_known/rfc3339.rs:1-30`).
+        # ([src/format_description/well_known/rfc3339.rs:1-30](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/rfc3339.rs#1-30)).
         #
         # ### Examples
         #

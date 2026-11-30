@@ -26,7 +26,8 @@ module Ferro
     #
     # A PlainDateTime is frozen and shareable between Ractors.
     #
-    # Mirrors time's `PlainDateTime` (`src/plain_date_time.rs`).
+    # Mirrors time's `PlainDateTime`
+    # ([src/plain_date_time.rs:28-45](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#28-45)).
     #
     # ### Examples
     #
@@ -42,16 +43,16 @@ module Ferro
 
       # The smallest value that can be represented by PlainDateTime: midnight
       # on Date::MIN. Mirrors time's `PlainDateTime::MIN`
-      # (`src/plain_date_time.rs:118-122`).
+      # ([src/plain_date_time.rs:118-122](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#118-122)).
       MIN: PlainDateTime
       # The largest value that can be represented by PlainDateTime: Time::MAX
       # on Date::MAX. Mirrors time's `PlainDateTime::MAX`
-      # (`src/plain_date_time.rs:150-154`).
+      # ([src/plain_date_time.rs:150-154](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#150-154)).
       MAX: PlainDateTime
 
       # Creates a PlainDateTime from a Date and a Time. Mirrors time's
       # `PlainDateTime::new`
-      # (`src/plain_date_time.rs:156-169`).
+      # ([src/plain_date_time.rs:156-169](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#156-169)).
       #
       # date
       # :   Date.
@@ -69,7 +70,7 @@ module Ferro
       # the same kinds of description as #format. Raises an Error::Parse
       # variant when the input does not match. Mirrors time's
       # `PlainDateTime::parse`
-      # (`src/plain_date_time.rs:1080-1099`).
+      # ([src/plain_date_time.rs:1080-1099](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#1080-1099)).
       #
       # input
       # :   String, UTF-8 text.
@@ -87,7 +88,7 @@ module Ferro
       # input lacks keeps the value `defaults` gives it. `defaults` is not
       # changed. Mirrors time's
       # `PlainDateTime::parse_with_defaults`
-      # (`src/plain_date_time.rs:1117-1123`).
+      # ([src/plain_date_time.rs:1101-1123](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#1101-1123)).
       #
       # input
       # :   String, read as bytes, as Rust's `&[u8]`.
@@ -102,14 +103,14 @@ module Ferro
       # Error::TryFromParsed variant when it lacks a component the
       # PlainDateTime needs or holds one out of range. Mirrors time's
       # `TryFrom<Parsed> for PlainDateTime`
-      # (`src/parsing/parsed.rs:1299-1306`).
+      # ([src/parsing/parsed.rs:1299-1306](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#1299-1306)).
       #
       # parsed
       # :   Parsing::Parsed.
       def self.try_from: (Parsing::Parsed parsed) -> PlainDateTime
 
       # The date component. Mirrors time's `PlainDateTime::date`
-      # (`src/plain_date_time.rs:171-180`).
+      # ([src/plain_date_time.rs:171-180](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#171-180)).
       #
       # ### Example
       #
@@ -118,7 +119,7 @@ module Ferro
       def date: () -> Date
       # The clock time component. Mirrors time's
       # `PlainDateTime::time`
-      # (`src/plain_date_time.rs:182-191`).
+      # ([src/plain_date_time.rs:182-191](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#182-191)).
       #
       # ### Example
       #
@@ -126,7 +127,7 @@ module Ferro
       #     datetime.time.to_s # => "12:30:45.123456789"
       def time: () -> Time
       # The year of the date. Mirrors time's `PlainDateTime::year`
-      # (`src/plain_date_time.rs:193-204`).
+      # ([src/plain_date_time.rs:193-204](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#193-204)).
       #
       # ### Example
       #
@@ -134,7 +135,7 @@ module Ferro
       #     datetime.year # => 2019
       def year: () -> Integer
       # The month. Mirrors time's `PlainDateTime::month`
-      # (`src/plain_date_time.rs:206-217`).
+      # ([src/plain_date_time.rs:206-217](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#206-217)).
       #
       # ### Example
       #
@@ -143,7 +144,7 @@ module Ferro
       def month: () -> Month
       # The day of the month, from 1 to 31. Mirrors time's
       # `PlainDateTime::day`
-      # (`src/plain_date_time.rs:219-231`).
+      # ([src/plain_date_time.rs:219-231](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#219-231)).
       #
       # ### Example
       #
@@ -152,7 +153,7 @@ module Ferro
       def day: () -> Integer
       # The day of the year, from 1 to 366 (1 to 365 in a common year).
       # Mirrors time's `PlainDateTime::ordinal`
-      # (`src/plain_date_time.rs:233-245`).
+      # ([src/plain_date_time.rs:233-245](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#233-245)).
       #
       # ### Example
       #
@@ -163,7 +164,7 @@ module Ferro
       # week containing its first Thursday, so a date in early January or late
       # December may belong to a week of the next or previous ISO year.
       # Mirrors time's `PlainDateTime::iso_week`
-      # (`src/plain_date_time.rs:247-262`).
+      # ([src/plain_date_time.rs:247-262](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#247-262)).
       #
       # ### Example
       #
@@ -173,7 +174,7 @@ module Ferro
       # The week number, from 0 to 53, where week 1 begins on the first Sunday
       # of the calendar year. Mirrors time's
       # `PlainDateTime::sunday_based_week`
-      # (`src/plain_date_time.rs:264-278`).
+      # ([src/plain_date_time.rs:264-278](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#264-278)).
       #
       # ### Example
       #
@@ -183,7 +184,7 @@ module Ferro
       # The week number, from 0 to 53, where week 1 begins on the first Monday
       # of the calendar year. Mirrors time's
       # `PlainDateTime::monday_based_week`
-      # (`src/plain_date_time.rs:280-294`).
+      # ([src/plain_date_time.rs:280-294](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#280-294)).
       #
       # ### Example
       #
@@ -192,7 +193,7 @@ module Ferro
       def monday_based_week: () -> Integer
       # The year, month, and day, as a three-element Array for Rust's tuple.
       # Mirrors time's `PlainDateTime::to_calendar_date`
-      # (`src/plain_date_time.rs:296-309`).
+      # ([src/plain_date_time.rs:296-309](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#296-309)).
       #
       # ### Example
       #
@@ -201,7 +202,7 @@ module Ferro
       def to_calendar_date: () -> [Integer, Month, Integer]
       # The year and the day of the year, as a two-element Array for Rust's
       # tuple. Mirrors time's `PlainDateTime::to_ordinal_date`
-      # (`src/plain_date_time.rs:311-320`).
+      # ([src/plain_date_time.rs:311-320](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#311-320)).
       #
       # ### Example
       #
@@ -211,7 +212,7 @@ module Ferro
       # The ISO year, ISO week number, and weekday, as a three-element Array
       # for Rust's tuple. The ISO year may differ from #year near the turn of
       # a year. Mirrors time's `PlainDateTime::to_iso_week_date`
-      # (`src/plain_date_time.rs:322-351`).
+      # ([src/plain_date_time.rs:322-351](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#322-351)).
       #
       # ### Example
       #
@@ -220,7 +221,7 @@ module Ferro
       def to_iso_week_date: () -> [Integer, Integer, Weekday]
       # The day of the week. Mirrors time's
       # `PlainDateTime::weekday`
-      # (`src/plain_date_time.rs:353-374`).
+      # ([src/plain_date_time.rs:353-374](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#353-374)).
       #
       # ### Example
       #
@@ -230,7 +231,7 @@ module Ferro
       # The Julian day number: the days since noon UTC on November 24 of 4714
       # BC in the proleptic Gregorian calendar, day 0. Mirrors time's
       # `PlainDateTime::to_julian_day`
-      # (`src/plain_date_time.rs:376-388`).
+      # ([src/plain_date_time.rs:376-388](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#376-388)).
       #
       # ### Example
       #
@@ -239,7 +240,7 @@ module Ferro
       def to_julian_day: () -> Integer
       # The clock hour, from 0 to 23. Mirrors time's
       # `PlainDateTime::hour`
-      # (`src/plain_date_time.rs:447-459`).
+      # ([src/plain_date_time.rs:447-459](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#447-459)).
       #
       # ### Example
       #
@@ -248,7 +249,7 @@ module Ferro
       def hour: () -> Integer
       # The minute within the hour, from 0 to 59. Mirrors time's
       # `PlainDateTime::minute`
-      # (`src/plain_date_time.rs:461-473`).
+      # ([src/plain_date_time.rs:461-473](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#461-473)).
       #
       # ### Example
       #
@@ -257,7 +258,7 @@ module Ferro
       def minute: () -> Integer
       # The second within the minute, from 0 to 59. Mirrors time's
       # `PlainDateTime::second`
-      # (`src/plain_date_time.rs:475-487`).
+      # ([src/plain_date_time.rs:475-487](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#475-487)).
       #
       # ### Example
       #
@@ -266,7 +267,7 @@ module Ferro
       def second: () -> Integer
       # The milliseconds within the second, from 0 to 999. Mirrors time's
       # `PlainDateTime::millisecond`
-      # (`src/plain_date_time.rs:489-501`).
+      # ([src/plain_date_time.rs:489-501](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#489-501)).
       #
       # ### Example
       #
@@ -275,7 +276,7 @@ module Ferro
       def millisecond: () -> Integer
       # The microseconds within the second, from 0 to 999,999. Mirrors time's
       # `PlainDateTime::microsecond`
-      # (`src/plain_date_time.rs:503-518`).
+      # ([src/plain_date_time.rs:503-518](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#503-518)).
       #
       # ### Example
       #
@@ -284,7 +285,7 @@ module Ferro
       def microsecond: () -> Integer
       # The nanoseconds within the second, from 0 to 999,999,999. Mirrors
       # time's `PlainDateTime::nanosecond`
-      # (`src/plain_date_time.rs:520-535`).
+      # ([src/plain_date_time.rs:520-535](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#520-535)).
       #
       # ### Example
       #
@@ -293,7 +294,7 @@ module Ferro
       def nanosecond: () -> Integer
       # The clock hour, minute, and second. An Array for Rust's tuple. Mirrors
       # time's `PlainDateTime::as_hms`
-      # (`src/plain_date_time.rs:390-400`).
+      # ([src/plain_date_time.rs:390-400](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#390-400)).
       #
       # ### Example
       #
@@ -302,7 +303,7 @@ module Ferro
       def as_hms: () -> [Integer, Integer, Integer]
       # The clock hour, minute, second, and millisecond. An Array for Rust's
       # tuple. Mirrors time's `PlainDateTime::as_hms_milli`
-      # (`src/plain_date_time.rs:402-415`).
+      # ([src/plain_date_time.rs:402-415](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#402-415)).
       #
       # ### Example
       #
@@ -311,7 +312,7 @@ module Ferro
       def as_hms_milli: () -> [Integer, Integer, Integer, Integer]
       # The clock hour, minute, second, and microsecond. An Array for Rust's
       # tuple. Mirrors time's `PlainDateTime::as_hms_micro`
-      # (`src/plain_date_time.rs:417-430`).
+      # ([src/plain_date_time.rs:417-430](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#417-430)).
       #
       # ### Example
       #
@@ -320,7 +321,7 @@ module Ferro
       def as_hms_micro: () -> [Integer, Integer, Integer, Integer]
       # The clock hour, minute, second, and nanosecond. An Array for Rust's
       # tuple. Mirrors time's `PlainDateTime::as_hms_nano`
-      # (`src/plain_date_time.rs:432-445`).
+      # ([src/plain_date_time.rs:432-445](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#432-445)).
       #
       # ### Example
       #
@@ -329,7 +330,7 @@ module Ferro
       def as_hms_nano: () -> [Integer, Integer, Integer, Integer]
       # Computes `self + duration`, returning `nil` if an overflow
       # occurred. Mirrors time's `PlainDateTime::checked_add`
-      # (`src/plain_date_time.rs:593-622`).
+      # ([src/plain_date_time.rs:593-622](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#593-622)).
       #
       # duration
       # :   SignedDuration.
@@ -343,7 +344,7 @@ module Ferro
       def checked_add: (SignedDuration duration) -> PlainDateTime?
       # Computes `self - duration`, returning `nil` if an overflow
       # occurred. Mirrors time's `PlainDateTime::checked_sub`
-      # (`src/plain_date_time.rs:624-653`).
+      # ([src/plain_date_time.rs:624-653](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#624-653)).
       #
       # duration
       # :   SignedDuration.
@@ -356,7 +357,7 @@ module Ferro
       # Computes `self + duration`, saturating at the earliest or
       # latest value on overflow. Mirrors time's
       # `PlainDateTime::saturating_add`
-      # (`src/plain_date_time.rs:655-684`).
+      # ([src/plain_date_time.rs:655-684](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#655-684)).
       #
       # duration
       # :   SignedDuration.
@@ -369,7 +370,7 @@ module Ferro
       # Computes `self - duration`, saturating at the earliest or
       # latest value on overflow. Mirrors time's
       # `PlainDateTime::saturating_sub`
-      # (`src/plain_date_time.rs:686-715`).
+      # ([src/plain_date_time.rs:686-715](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#686-715)).
       #
       # duration
       # :   SignedDuration.
@@ -384,9 +385,11 @@ module Ferro
       # raises `RangeError` with time's message, "resulting value is out of
       # range". Ruby's `+=` works through it. Mirrors time's
       # `Add<SignedDuration> for PlainDateTime`
-      # (`src/plain_date_time.rs:1187-1199`). Given Numeric
+      # ([src/plain_date_time.rs:1187-1199](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#1187-1199)).
+      # Given Numeric
       # seconds, it adds a std `Duration`, as
-      # `Add<std::time::Duration>` does (`:1201-1220`),
+      # `Add<std::time::Duration>` does
+      # ([src/plain_date_time.rs:1201-1220](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#1201-1220)),
       # raising `RangeError` with time's message where it panics: "overflow
       # adding duration to date" when the whole days leave the range,
       # "resulting value is out of range" when the clock then wraps past the
@@ -406,7 +409,7 @@ module Ferro
       # This date and time in `offset`, as an OffsetDateTime: the wall-clock
       # reading stays and the offset says where. Mirrors time's
       # `PlainDateTime::assume_offset`
-      # (`src/plain_date_time.rs:537-558`).
+      # ([src/plain_date_time.rs:537-558](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#537-558)).
       #
       # offset
       # :   UtcOffset.
@@ -419,7 +422,7 @@ module Ferro
       def assume_offset: (UtcOffset offset) -> OffsetDateTime
       # This date and time in UTC, as an OffsetDateTime. Mirrors time's
       # `PlainDateTime::assume_utc`
-      # (`src/plain_date_time.rs:560-576`).
+      # ([src/plain_date_time.rs:560-576](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#560-576)).
       #
       # ### Example
       #
@@ -428,7 +431,7 @@ module Ferro
       def assume_utc: () -> OffsetDateTime
       # This date and time in UTC, as a UtcDateTime. Mirrors time's
       # `PlainDateTime::as_utc`
-      # (`src/plain_date_time.rs:578-591`).
+      # ([src/plain_date_time.rs:578-591](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#578-591)).
       #
       # ### Example
       #
@@ -443,7 +446,7 @@ module Ferro
       # `Sub<std::time::Duration>` does, raising `RangeError` with
       # "overflow subtracting duration from date" or "resulting value is out
       # of range" where Rust panics. Mirrors time's `Sub for PlainDateTime`
-      # (`src/plain_date_time.rs:1247-1314`).
+      # ([src/plain_date_time.rs:1247-1314](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#1247-1314)).
       #
       # other
       # :   SignedDuration, PlainDateTime, or Numeric seconds.
@@ -457,7 +460,7 @@ module Ferro
       def -: (SignedDuration | Numeric other) -> PlainDateTime | (PlainDateTime other) -> SignedDuration
       # This date at another clock time. Mirrors time's
       # `PlainDateTime::replace_time`
-      # (`src/plain_date_time.rs:720-736`).
+      # ([src/plain_date_time.rs:720-736](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#720-736)).
       #
       # time
       # :   Time.
@@ -470,7 +473,7 @@ module Ferro
       def replace_time: (Time time) -> PlainDateTime
       # This clock time on another date. Mirrors time's
       # `PlainDateTime::replace_date`
-      # (`src/plain_date_time.rs:738-754`).
+      # ([src/plain_date_time.rs:738-754](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#738-754)).
       #
       # date
       # :   Date.
@@ -485,7 +488,7 @@ module Ferro
       # Error::ComponentRange when the year is out of range, or when the date
       # is February 29 and the new year is not a leap year. Mirrors time's
       # `PlainDateTime::replace_year`
-      # (`src/plain_date_time.rs:756-774`).
+      # ([src/plain_date_time.rs:756-774](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#756-774)).
       #
       # year
       # :   Integer.
@@ -500,7 +503,7 @@ module Ferro
       # Replaces the month of the year. Raises Error::ComponentRange when the
       # day does not exist in the new month. Mirrors time's
       # `PlainDateTime::replace_month`
-      # (`src/plain_date_time.rs:776-794`).
+      # ([src/plain_date_time.rs:776-794](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#776-794)).
       #
       # month
       # :   Month.
@@ -515,7 +518,7 @@ module Ferro
       # Replaces the day of the month. Raises Error::ComponentRange when the
       # day does not exist in the month. Mirrors time's
       # `PlainDateTime::replace_day`
-      # (`src/plain_date_time.rs:796-814`).
+      # ([src/plain_date_time.rs:796-814](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#796-814)).
       #
       # day
       # :   Integer.
@@ -530,7 +533,7 @@ module Ferro
       # Replaces the day of the year. Raises Error::ComponentRange when the
       # day does not exist in the year. Mirrors time's
       # `PlainDateTime::replace_ordinal`
-      # (`src/plain_date_time.rs:816-831`).
+      # ([src/plain_date_time.rs:816-831](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#816-831)).
       #
       # ordinal
       # :   Integer.
@@ -544,7 +547,7 @@ module Ferro
       def replace_ordinal: (Integer ordinal) -> PlainDateTime
       # Replaces the clock hour. Raises Error::ComponentRange outside 0 to 23.
       # Mirrors time's `PlainDateTime::replace_hour`
-      # (`src/plain_date_time.rs:848-865`).
+      # ([src/plain_date_time.rs:848-865](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#848-865)).
       #
       # hour
       # :   Integer.
@@ -559,7 +562,7 @@ module Ferro
       # Replaces the minutes within the hour. Raises Error::ComponentRange
       # outside 0 to 59. Mirrors time's
       # `PlainDateTime::replace_minute`
-      # (`src/plain_date_time.rs:882-899`).
+      # ([src/plain_date_time.rs:882-899](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#882-899)).
       #
       # minute
       # :   Integer.
@@ -574,7 +577,7 @@ module Ferro
       # Replaces the seconds within the minute. Raises Error::ComponentRange
       # outside 0 to 59. Mirrors time's
       # `PlainDateTime::replace_second`
-      # (`src/plain_date_time.rs:916-933`).
+      # ([src/plain_date_time.rs:916-933](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#916-933)).
       #
       # second
       # :   Integer.
@@ -589,7 +592,7 @@ module Ferro
       # Replaces the milliseconds within the second. Raises
       # Error::ComponentRange outside 0 to 999. Mirrors time's
       # `PlainDateTime::replace_millisecond`
-      # (`src/plain_date_time.rs:950-970`).
+      # ([src/plain_date_time.rs:950-970](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#950-970)).
       #
       # millisecond
       # :   Integer.
@@ -604,7 +607,7 @@ module Ferro
       # Replaces the microseconds within the second. Raises
       # Error::ComponentRange outside 0 to 999,999. Mirrors time's
       # `PlainDateTime::replace_microsecond`
-      # (`src/plain_date_time.rs:987-1007`).
+      # ([src/plain_date_time.rs:987-1007](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#987-1007)).
       #
       # microsecond
       # :   Integer.
@@ -619,7 +622,7 @@ module Ferro
       # Replaces the nanoseconds within the second. Raises
       # Error::ComponentRange outside 0 to 999,999,999. Mirrors time's
       # `PlainDateTime::replace_nanosecond`
-      # (`src/plain_date_time.rs:1024-1041`).
+      # ([src/plain_date_time.rs:1024-1041](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#1024-1041)).
       #
       # nanosecond
       # :   Integer.
@@ -633,7 +636,7 @@ module Ferro
       def replace_nanosecond: (Integer nanosecond) -> PlainDateTime
       # The value with every component finer than the day set to zero. Mirrors
       # time's `PlainDateTime::truncate_to_day`
-      # (`src/plain_date_time.rs:833-846`).
+      # ([src/plain_date_time.rs:833-846](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#833-846)).
       #
       # ### Example
       #
@@ -642,7 +645,7 @@ module Ferro
       def truncate_to_day: () -> PlainDateTime
       # The value with every component finer than the hour set to zero.
       # Mirrors time's `PlainDateTime::truncate_to_hour`
-      # (`src/plain_date_time.rs:867-880`).
+      # ([src/plain_date_time.rs:867-880](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#867-880)).
       #
       # ### Example
       #
@@ -651,7 +654,7 @@ module Ferro
       def truncate_to_hour: () -> PlainDateTime
       # The value with every component finer than the minute set to zero.
       # Mirrors time's `PlainDateTime::truncate_to_minute`
-      # (`src/plain_date_time.rs:901-914`).
+      # ([src/plain_date_time.rs:901-914](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#901-914)).
       #
       # ### Example
       #
@@ -660,7 +663,7 @@ module Ferro
       def truncate_to_minute: () -> PlainDateTime
       # The value with every component finer than the second set to zero.
       # Mirrors time's `PlainDateTime::truncate_to_second`
-      # (`src/plain_date_time.rs:935-948`).
+      # ([src/plain_date_time.rs:935-948](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#935-948)).
       #
       # ### Example
       #
@@ -669,7 +672,7 @@ module Ferro
       def truncate_to_second: () -> PlainDateTime
       # The value with every component finer than the millisecond set to zero.
       # Mirrors time's `PlainDateTime::truncate_to_millisecond`
-      # (`src/plain_date_time.rs:972-985`).
+      # ([src/plain_date_time.rs:972-985](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#972-985)).
       #
       # ### Example
       #
@@ -678,7 +681,7 @@ module Ferro
       def truncate_to_millisecond: () -> PlainDateTime
       # The value with every component finer than the microsecond set to zero.
       # Mirrors time's `PlainDateTime::truncate_to_microsecond`
-      # (`src/plain_date_time.rs:1009-1022`).
+      # ([src/plain_date_time.rs:1009-1022](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#1009-1022)).
       #
       # ### Example
       #
@@ -693,7 +696,7 @@ module Ferro
       # when a component cannot be formatted, and `TypeError` when a
       # well-known format needs a component this type lacks, which Rust's
       # compiler refuses. Mirrors time's `PlainDateTime::format`
-      # (`src/plain_date_time.rs:1057-1075`).
+      # ([src/plain_date_time.rs:1057-1075](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#1057-1075)).
       #
       # description
       # :   A format description.
@@ -713,7 +716,7 @@ module Ferro
       # time wrote even when formatting fails partway, as Rust's writer does.
       # A frozen `output` raises `FrozenError` before anything is formatted.
       # Mirrors time's `PlainDateTime::format_into`
-      # (`src/plain_date_time.rs:1046-1055`).
+      # ([src/plain_date_time.rs:1046-1055](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#1046-1055)).
       #
       # output
       # :   String, appended to.

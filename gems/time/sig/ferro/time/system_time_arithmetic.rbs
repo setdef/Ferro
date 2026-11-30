@@ -44,11 +44,12 @@ module Ferro
     #
     # Mirrors time's `Add`, `Sub`, `AddAssign`, and `SubAssign` of
     # SignedDuration for `SystemTime`
-    # (`src/signed_duration.rs:1939-2000`), and its `Sub` of
+    # ([src/signed_duration.rs:1939-2000](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1939-2000)),
+    # and its `Sub` of
     # OffsetDateTime, UtcDateTime, and Timestamp for `SystemTime`
-    # (`src/interop/offsetdatetime_systemtime.rs:19-29`,
-    # `src/interop/utcdatetime_systemtime.rs:20-31`,
-    # `src/interop/systemdatetime_timestamp.rs:25-37`).
+    # ([src/interop/offsetdatetime_systemtime.rs:19-29](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_systemtime.rs#19-29),
+    # [src/interop/utcdatetime_systemtime.rs:20-31](https://docs.rs/crate/time/0.3.55/source/src/interop/utcdatetime_systemtime.rs#20-31),
+    # [src/interop/systemdatetime_timestamp.rs:25-37](https://docs.rs/crate/time/0.3.55/source/src/interop/systemdatetime_timestamp.rs#25-37)).
     #
     # ### Example
     #

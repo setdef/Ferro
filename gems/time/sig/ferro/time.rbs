@@ -86,14 +86,16 @@ module Ferro
     # This type is not currently deprecated, but it likely will be in the
     # future. Use PlainDateTime when writing new code. In time's next breaking
     # release, this alias will be removed. It is the same class. Mirrors
-    # time's `PrimitiveDateTime` (`src/lib.rs:155-166`).
+    # time's `PrimitiveDateTime`
+    # ([src/lib.rs:161-166](https://docs.rs/crate/time/0.3.55/source/src/lib.rs#161-166)).
     PrimitiveDateTime: singleton(PlainDateTime)
     # A SignedDuration under its original name.
     #
     # This type is not currently deprecated, but it likely will be in the
     # future. Use SignedDuration when writing new code. In time's next
     # breaking release, this alias will be removed. It is the same class.
-    # Mirrors time's `Duration` (`src/lib.rs:167-173`).
+    # Mirrors time's `Duration`
+    # ([src/lib.rs:167-172](https://docs.rs/crate/time/0.3.55/source/src/lib.rs#167-172)).
     Duration: singleton(SignedDuration)
 
     type settings = [Integer, bool, bool, Integer, Integer, Integer, Integer]

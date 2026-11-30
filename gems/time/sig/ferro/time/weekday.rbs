@@ -22,7 +22,9 @@ module Ferro
     # after or five days before Friday), Weekday does not compare with
     # `<` or `>`, as time derives no `Ord` for it.
     #
-    # Mirrors time's `Weekday` (`src/weekday.rs:12-247`). Step with #next
+    # Mirrors time's `Weekday`
+    # ([src/weekday.rs:12-247](https://docs.rs/crate/time/0.3.55/source/src/weekday.rs#12-247)).
+    # Step with #next
     # and #previous, or cycle through the week with Weekday.iter_from.
     #
     # ### Examples
@@ -61,7 +63,8 @@ module Ferro
 
       # Parses a weekday from its English name, exactly as time's `Display`
       # writes it, raising Error::InvalidVariant for anything else. Mirrors
-      # time's `FromStr for Weekday` (`src/weekday.rs:231-247`).
+      # time's `FromStr for Weekday`
+      # ([src/weekday.rs:231-247](https://docs.rs/crate/time/0.3.55/source/src/weekday.rs#231-247)).
       #
       # text
       # :   String.
@@ -74,7 +77,7 @@ module Ferro
       def self.from_str: (String text) -> Weekday
       # Create an infinite iterator starting at `start`, an Iter::WeekdayIter.
       # Mirrors time's `Weekday::iter_from`
-      # (`src/weekday.rs:172-192`).
+      # ([src/weekday.rs:173-191](https://docs.rs/crate/time/0.3.55/source/src/weekday.rs#173-191)).
       #
       # start
       # :   Weekday.
@@ -90,14 +93,14 @@ module Ferro
       def self.iter_from: (Weekday start) -> Iter::WeekdayIter
 
       # The previous weekday. Mirrors time's `Weekday::previous`
-      # (`src/weekday.rs:36-53`).
+      # ([src/weekday.rs:36-53](https://docs.rs/crate/time/0.3.55/source/src/weekday.rs#36-53)).
       #
       # ### Example
       #
       #     Ferro::Time::Weekday::Monday.previous # => Ferro::Time::Weekday::Sunday
       def previous: () -> Weekday
       # The next weekday. Mirrors time's `Weekday::next`
-      # (`src/weekday.rs:55-72`).
+      # ([src/weekday.rs:55-72](https://docs.rs/crate/time/0.3.55/source/src/weekday.rs#55-72)).
       #
       # ### Example
       #
@@ -105,7 +108,7 @@ module Ferro
       def next: () -> Weekday
       # The weekday `n` days after this one, wrapping around the week. Mirrors
       # time's `Weekday::nth_next`
-      # (`src/weekday.rs:74-95`).
+      # ([src/weekday.rs:74-95](https://docs.rs/crate/time/0.3.55/source/src/weekday.rs#74-95)).
       #
       # n
       # :   Integer, from 0 to 255.
@@ -118,7 +121,7 @@ module Ferro
       def nth_next: (Integer n) -> Weekday
       # The weekday `n` days before this one, wrapping around the week.
       # Mirrors time's `Weekday::nth_prev`
-      # (`src/weekday.rs:97-118`).
+      # ([src/weekday.rs:97-118](https://docs.rs/crate/time/0.3.55/source/src/weekday.rs#97-118)).
       #
       # n
       # :   Integer, from 0 to 255.
@@ -131,7 +134,7 @@ module Ferro
       def nth_prev: (Integer n) -> Weekday
       # The one-indexed number of days from Monday: Monday is 1. Mirrors
       # time's `Weekday::number_from_monday`
-      # (`src/weekday.rs:120-130`).
+      # ([src/weekday.rs:120-130](https://docs.rs/crate/time/0.3.55/source/src/weekday.rs#120-130)).
       #
       # ### Example
       #
@@ -139,7 +142,7 @@ module Ferro
       def number_from_monday: () -> Integer
       # The one-indexed number of days from Sunday: Sunday is 1. Mirrors
       # time's `Weekday::number_from_sunday`
-      # (`src/weekday.rs:132-141`).
+      # ([src/weekday.rs:132-141](https://docs.rs/crate/time/0.3.55/source/src/weekday.rs#132-141)).
       #
       # ### Example
       #
@@ -147,7 +150,7 @@ module Ferro
       def number_from_sunday: () -> Integer
       # The zero-indexed number of days from Monday: Monday is 0. Mirrors
       # time's `Weekday::number_days_from_monday`
-      # (`src/weekday.rs:143-152`).
+      # ([src/weekday.rs:143-152](https://docs.rs/crate/time/0.3.55/source/src/weekday.rs#143-152)).
       #
       # ### Example
       #
@@ -155,14 +158,14 @@ module Ferro
       def number_days_from_monday: () -> Integer
       # The zero-indexed number of days from Sunday: Sunday is 0. Mirrors
       # time's `Weekday::number_days_from_sunday`
-      # (`src/weekday.rs:154-171`).
+      # ([src/weekday.rs:154-171](https://docs.rs/crate/time/0.3.55/source/src/weekday.rs#154-171)).
       #
       # ### Example
       #
       #     Ferro::Time::Weekday::Monday.number_days_from_sunday # => 1
       def number_days_from_sunday: () -> Integer
       # The weekday's English name, as time's `Display` writes it
-      # (`src/weekday.rs:194-229`).
+      # ([src/weekday.rs:194-229](https://docs.rs/crate/time/0.3.55/source/src/weekday.rs#194-229)).
       #
       # ### Example
       #
@@ -171,7 +174,8 @@ module Ferro
       # time's derived `Debug` text for this weekday, formatted by Rust: the
       # variant's name. `inspect` stays Ruby's
       # (doc/contributors/design/translation.md). Mirrors time's derived
-      # `Debug` for `Weekday` (`src/weekday.rs:12`).
+      # `Debug` for `Weekday`
+      # ([src/weekday.rs:12-33](https://docs.rs/crate/time/0.3.55/source/src/weekday.rs#12-33)).
       #
       # ### Example
       #
@@ -181,7 +185,8 @@ module Ferro
       # `#[repr(u8)]` and fieldless, so Monday is 0 and Sunday 6,
       # and Ruby's own conversion to an Integer stands in for Rust's `as`,
       # which has no name to keep (doc/contributors/design/translation.md).
-      # Mirrors time's `Weekday` (`src/weekday.rs:16-33`).
+      # Mirrors time's `Weekday`
+      # ([src/weekday.rs:12-33](https://docs.rs/crate/time/0.3.55/source/src/weekday.rs#12-33)).
       #
       # ### Example
       #

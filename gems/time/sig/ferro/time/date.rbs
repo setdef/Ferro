@@ -32,9 +32,13 @@ module Ferro
     # such conversion. Ruby's has its own uses; reach for this one when the
     # answer must match time's.
     #
-    # Mirrors time's `Date` (`src/date.rs`). Years run from -9999
+    # Mirrors time's `Date`
+    # ([src/date.rs:45-58](https://docs.rs/crate/time/0.3.55/source/src/date.rs#45-58)).
+    # Years run from -9999
     # to 9999, or from -999,999 to 999,999 with time's
-    # `large-dates` feature (`src/date.rs:33-43`), which
+    # `large-dates` feature
+    # ([src/date.rs:32-43](https://docs.rs/crate/time/0.3.55/source/src/date.rs#32-43)),
+    # which
     # an installer chooses.
     #
     # ### Examples
@@ -50,18 +54,18 @@ module Ferro
 
       # The minimum valid Date, January 1 of -9999, or of -999,999 with
       # `large-dates`. Mirrors time's `Date::MIN`
-      # (`src/date.rs:80-80`).
+      # ([src/date.rs:80](https://docs.rs/crate/time/0.3.55/source/src/date.rs#80)).
       MIN: Date
       # The maximum valid Date, December 31 of 9999, or of 999,999 with
       # `large-dates`. Mirrors time's `Date::MAX`
-      # (`src/date.rs:86-88`).
+      # ([src/date.rs:86-88](https://docs.rs/crate/time/0.3.55/source/src/date.rs#86-88)).
       MAX: Date
 
       # Creates a Date from the year, month, and day, raising
       # Error::ComponentRange when one is out of range or the day does not
       # exist in that month. Mirrors time's
       # `Date::from_calendar_date`
-      # (`src/date.rs:130-174`).
+      # ([src/date.rs:130-174](https://docs.rs/crate/time/0.3.55/source/src/date.rs#130-174)).
       #
       # year
       # :   Integer.
@@ -81,7 +85,7 @@ module Ferro
       # Creates a Date from the year and the day of the year, raising
       # Error::ComponentRange when one is out of range. Mirrors time's
       # `Date::from_ordinal_date`
-      # (`src/date.rs:176-204`).
+      # ([src/date.rs:176-204](https://docs.rs/crate/time/0.3.55/source/src/date.rs#176-204)).
       #
       # year
       # :   Integer.
@@ -98,7 +102,7 @@ module Ferro
       # Creates a Date from the ISO year, ISO week number, and weekday,
       # raising Error::ComponentRange when one is out of range. Mirrors time's
       # `Date::from_iso_week_date`
-      # (`src/date.rs:206-274`).
+      # ([src/date.rs:206-274](https://docs.rs/crate/time/0.3.55/source/src/date.rs#206-274)).
       #
       # year
       # :   Integer, the ISO year.
@@ -118,7 +122,8 @@ module Ferro
       # Creates a Date from its Julian day number, raising
       # Error::ComponentRange outside `Date::MIN.to_julian_day` to
       # `Date::MAX.to_julian_day`. Mirrors time's
-      # `Date::from_julian_day` (`src/date.rs:276-293`).
+      # `Date::from_julian_day`
+      # ([src/date.rs:276-293](https://docs.rs/crate/time/0.3.55/source/src/date.rs#276-293)).
       #
       # julian_day
       # :   Integer.
@@ -132,7 +137,7 @@ module Ferro
       # Parses a Date from `input` with `description`, which takes the same
       # kinds of description as #format. Raises an Error::Parse variant when
       # the input does not match. Mirrors time's `Date::parse`
-      # (`src/date.rs:1493-1509`).
+      # ([src/date.rs:1493-1509](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1493-1509)).
       #
       # input
       # :   String, UTF-8 text.
@@ -149,7 +154,7 @@ module Ferro
       # starting from `defaults` rather than from nothing: a component the
       # input lacks keeps the value `defaults` gives it. `defaults` is not
       # changed. Mirrors time's `Date::parse_with_defaults`
-      # (`src/date.rs:1527-1533`).
+      # ([src/date.rs:1511-1533](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1511-1533)).
       #
       # input
       # :   String, read as bytes, as Rust's `&[u8]`.
@@ -170,7 +175,7 @@ module Ferro
       # The Date that `parsed` describes, raising an Error::TryFromParsed
       # variant when it lacks a component the Date needs or holds one out of
       # range. Mirrors time's `TryFrom<Parsed> for Date`
-      # (`src/parsing/parsed.rs:1139-1228`).
+      # ([src/parsing/parsed.rs:1139-1228](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#1139-1228)).
       #
       # parsed
       # :   Parsing::Parsed.
@@ -185,7 +190,7 @@ module Ferro
       def self.try_from: (Parsing::Parsed parsed) -> Date
 
       # The year of the date. Mirrors time's `Date::year`
-      # (`src/date.rs:344-355`).
+      # ([src/date.rs:344-355](https://docs.rs/crate/time/0.3.55/source/src/date.rs#344-355)).
       #
       # ### Example
       #
@@ -193,7 +198,7 @@ module Ferro
       #     date.year # => 2019
       def year: () -> Integer
       # The month. Mirrors time's `Date::month`
-      # (`src/date.rs:357-386`).
+      # ([src/date.rs:357-386](https://docs.rs/crate/time/0.3.55/source/src/date.rs#357-386)).
       #
       # ### Example
       #
@@ -201,7 +206,8 @@ module Ferro
       #     date.month # => Ferro::Time::Month::January
       def month: () -> Month
       # The day of the month, from 1 to 31. Mirrors time's
-      # `Date::day` (`src/date.rs:388-412`).
+      # `Date::day`
+      # ([src/date.rs:388-412](https://docs.rs/crate/time/0.3.55/source/src/date.rs#388-412)).
       #
       # ### Example
       #
@@ -210,7 +216,7 @@ module Ferro
       def day: () -> Integer
       # The day of the year, from 1 to 366 (1 to 365 in a common year).
       # Mirrors time's `Date::ordinal`
-      # (`src/date.rs:414-426`).
+      # ([src/date.rs:414-426](https://docs.rs/crate/time/0.3.55/source/src/date.rs#414-426)).
       #
       # ### Example
       #
@@ -221,7 +227,7 @@ module Ferro
       # week containing its first Thursday, so a date in early January or late
       # December may belong to a week of the next or previous ISO year.
       # Mirrors time's `Date::iso_week`
-      # (`src/date.rs:440-455`).
+      # ([src/date.rs:440-455](https://docs.rs/crate/time/0.3.55/source/src/date.rs#440-455)).
       #
       # ### Example
       #
@@ -231,7 +237,7 @@ module Ferro
       # The week number, from 0 to 53, where week 1 begins on the first Sunday
       # of the calendar year. Mirrors time's
       # `Date::sunday_based_week`
-      # (`src/date.rs:457-472`).
+      # ([src/date.rs:457-472](https://docs.rs/crate/time/0.3.55/source/src/date.rs#457-472)).
       #
       # ### Example
       #
@@ -241,7 +247,7 @@ module Ferro
       # The week number, from 0 to 53, where week 1 begins on the first Monday
       # of the calendar year. Mirrors time's
       # `Date::monday_based_week`
-      # (`src/date.rs:474-489`).
+      # ([src/date.rs:474-489](https://docs.rs/crate/time/0.3.55/source/src/date.rs#474-489)).
       #
       # ### Example
       #
@@ -250,7 +256,7 @@ module Ferro
       def monday_based_week: () -> Integer
       # The year, month, and day, as a three-element Array for Rust's tuple.
       # Mirrors time's `Date::to_calendar_date`
-      # (`src/date.rs:491-530`).
+      # ([src/date.rs:491-530](https://docs.rs/crate/time/0.3.55/source/src/date.rs#491-530)).
       #
       # ### Example
       #
@@ -259,7 +265,7 @@ module Ferro
       def to_calendar_date: () -> [Integer, Month, Integer]
       # The year and the day of the year, as a two-element Array for Rust's
       # tuple. Mirrors time's `Date::to_ordinal_date`
-      # (`src/date.rs:532-541`).
+      # ([src/date.rs:532-541](https://docs.rs/crate/time/0.3.55/source/src/date.rs#532-541)).
       #
       # ### Example
       #
@@ -269,7 +275,7 @@ module Ferro
       # The ISO year, ISO week number, and weekday, as a three-element Array
       # for Rust's tuple. The ISO year may differ from #year near the turn of
       # a year. Mirrors time's `Date::to_iso_week_date`
-      # (`src/date.rs:543-564`).
+      # ([src/date.rs:543-564](https://docs.rs/crate/time/0.3.55/source/src/date.rs#543-564)).
       #
       # ### Example
       #
@@ -277,7 +283,7 @@ module Ferro
       #     date.to_iso_week_date # => [2019, 1, Ferro::Time::Weekday::Tuesday]
       def to_iso_week_date: () -> [Integer, Integer, Weekday]
       # The day of the week. Mirrors time's `Date::weekday`
-      # (`src/date.rs:566-598`).
+      # ([src/date.rs:566-598](https://docs.rs/crate/time/0.3.55/source/src/date.rs#566-598)).
       #
       # ### Example
       #
@@ -286,7 +292,8 @@ module Ferro
       def weekday: () -> Weekday
       # The Julian day number: the days since noon UTC on November 24 of 4714
       # BC in the proleptic Gregorian calendar, day 0. Mirrors time's
-      # `Date::to_julian_day` (`src/date.rs:767-787`).
+      # `Date::to_julian_day`
+      # ([src/date.rs:767-787](https://docs.rs/crate/time/0.3.55/source/src/date.rs#767-787)).
       #
       # ### Example
       #
@@ -294,7 +301,8 @@ module Ferro
       #     date.to_julian_day # => 2_458_485
       def to_julian_day: () -> Integer
       # The next calendar date, or `nil` after Date::MAX. Mirrors time's
-      # `Date::next_day` (`src/date.rs:600-624`).
+      # `Date::next_day`
+      # ([src/date.rs:600-624](https://docs.rs/crate/time/0.3.55/source/src/date.rs#600-624)).
       #
       # ### Example
       #
@@ -303,7 +311,8 @@ module Ferro
       #     Ferro::Time::Date::MAX.next_day # => nil
       def next_day: () -> Date?
       # The previous calendar date, or `nil` before Date::MIN. Mirrors time's
-      # `Date::previous_day` (`src/date.rs:626-650`).
+      # `Date::previous_day`
+      # ([src/date.rs:626-650](https://docs.rs/crate/time/0.3.55/source/src/date.rs#626-650)).
       #
       # ### Example
       #
@@ -314,7 +323,7 @@ module Ferro
       # The first date on `weekday` strictly later than this one. Where Rust
       # panics because that date is past Date::MAX, this raises `RangeError`
       # with time's message. Mirrors time's `Date::next_occurrence`
-      # (`src/date.rs:652-675`).
+      # ([src/date.rs:652-675](https://docs.rs/crate/time/0.3.55/source/src/date.rs#652-675)).
       #
       # weekday
       # :   Weekday.
@@ -328,7 +337,7 @@ module Ferro
       # The last date on `weekday` strictly earlier than this one. Where Rust
       # panics because that date is before Date::MIN, this raises `RangeError`
       # with time's message. Mirrors time's `Date::prev_occurrence`
-      # (`src/date.rs:677-700`).
+      # ([src/date.rs:677-700](https://docs.rs/crate/time/0.3.55/source/src/date.rs#677-700)).
       #
       # weekday
       # :   Weekday.
@@ -343,7 +352,7 @@ module Ferro
       # panics, because that date is past Date::MAX or because `n` is zero,
       # this raises `RangeError` with time's message. Mirrors time's
       # `Date::nth_next_occurrence`
-      # (`src/date.rs:702-725`).
+      # ([src/date.rs:702-725](https://docs.rs/crate/time/0.3.55/source/src/date.rs#702-725)).
       #
       # weekday
       # :   Weekday.
@@ -361,7 +370,7 @@ module Ferro
       # panics, because that date is before Date::MIN or because `n` is zero,
       # this raises `RangeError` with time's message. Mirrors time's
       # `Date::nth_prev_occurrence`
-      # (`src/date.rs:727-750`).
+      # ([src/date.rs:727-750](https://docs.rs/crate/time/0.3.55/source/src/date.rs#727-750)).
       #
       # weekday
       # :   Weekday.
@@ -377,7 +386,7 @@ module Ferro
       def nth_prev_occurrence: (Weekday weekday, Integer n) -> Date
       # Create an iterator of dates from this date to `end_date` inclusive, an
       # Iter::DateIter. Mirrors time's `Date::iter_to`
-      # (`src/date.rs:752-765`).
+      # ([src/date.rs:752-765](https://docs.rs/crate/time/0.3.55/source/src/date.rs#752-765)).
       #
       # end_date
       # :   Date, time's `end`, which is a Ruby keyword.
@@ -394,7 +403,7 @@ module Ferro
       def iter_to: (Date end_date) -> Iter::DateIter
       # Computes `self + duration`, returning `nil` if an overflow
       # occurred. Mirrors time's `Date::checked_add`
-      # (`src/date.rs:802-862`).
+      # ([src/date.rs:802-862](https://docs.rs/crate/time/0.3.55/source/src/date.rs#802-862)).
       #
       # duration
       # :   SignedDuration.
@@ -408,7 +417,7 @@ module Ferro
       def checked_add: (SignedDuration duration) -> Date?
       # Computes `self - duration`, returning `nil` if an overflow
       # occurred. Mirrors time's `Date::checked_sub`
-      # (`src/date.rs:924-984`).
+      # ([src/date.rs:924-984](https://docs.rs/crate/time/0.3.55/source/src/date.rs#924-984)).
       #
       # duration
       # :   SignedDuration.
@@ -421,7 +430,8 @@ module Ferro
       # Computes `self + duration` for a std `Duration` given as
       # Numeric seconds, returning `nil` if an overflow occurred. Only its
       # whole days count: a part day adds nothing. Mirrors time's
-      # `Date::checked_add_std` (`src/date.rs:864-922`).
+      # `Date::checked_add_std`
+      # ([src/date.rs:864-922](https://docs.rs/crate/time/0.3.55/source/src/date.rs#864-922)).
       #
       # duration
       # :   Numeric seconds, as SignedDuration says a std `Duration` is read.
@@ -437,7 +447,7 @@ module Ferro
       # Computes `self - duration` for a std `Duration` given as
       # Numeric seconds, returning `nil` if an overflow occurred. Only its
       # whole days count. Mirrors time's `Date::checked_sub_std`
-      # (`src/date.rs:986-1044`).
+      # ([src/date.rs:986-1044](https://docs.rs/crate/time/0.3.55/source/src/date.rs#986-1044)).
       #
       # duration
       # :   Numeric seconds.
@@ -452,7 +462,7 @@ module Ferro
       # Computes `self + duration`, saturating at the earliest or
       # latest value on overflow. Mirrors time's
       # `Date::saturating_add`
-      # (`src/date.rs:1110-1149`).
+      # ([src/date.rs:1110-1149](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1110-1149)).
       #
       # duration
       # :   SignedDuration.
@@ -465,7 +475,7 @@ module Ferro
       # Computes `self - duration`, saturating at the earliest or
       # latest value on overflow. Mirrors time's
       # `Date::saturating_sub`
-      # (`src/date.rs:1151-1190`).
+      # ([src/date.rs:1151-1190](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1151-1190)).
       #
       # duration
       # :   SignedDuration.
@@ -480,12 +490,13 @@ module Ferro
       # raises `RangeError` with time's message, "overflow adding duration to
       # date". Ruby's `+=` works through it. Mirrors time's
       # `Add<SignedDuration> for Date`
-      # (`src/date.rs:1661-1672`).
+      # ([src/date.rs:1661-1672](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1661-1672)).
       #
       # Given Numeric seconds instead, it adds the whole days of a std
       # `Duration` of that many seconds, as time's
       # `Add<std::time::Duration> for Date` does
-      # (`src/date.rs:1675-1687`), with the same message: so
+      # ([src/date.rs:1675-1687](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1675-1687)),
+      # with the same message: so
       # `date + 86_400` adds a day and `date + 1` adds
       # none, where Ruby's own `::Date + 1` adds a day.
       # SignedDuration says how a number is read
@@ -509,7 +520,7 @@ module Ferro
       # Date` does. Given Numeric seconds, it subtracts the whole days of a
       # std `Duration`, as `Sub<std::time::Duration>` does, with
       # the same message. Mirrors time's `Sub for Date`
-      # (`src/date.rs:1711-1768`).
+      # ([src/date.rs:1711-1768](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1711-1768)).
       #
       # other
       # :   SignedDuration, Date, or Numeric seconds.
@@ -524,7 +535,8 @@ module Ferro
       # Replaces the year. The month and day are unchanged. Raises
       # Error::ComponentRange when the year is out of range, or when the date
       # is February 29 and the new year is not a leap year. Mirrors time's
-      # `Date::replace_year` (`src/date.rs:1192-1238`).
+      # `Date::replace_year`
+      # ([src/date.rs:1192-1238](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1192-1238)).
       #
       # year
       # :   Integer.
@@ -538,7 +550,8 @@ module Ferro
       def replace_year: (Integer year) -> Date
       # Replaces the month of the year. Raises Error::ComponentRange when the
       # day does not exist in the new month. Mirrors time's
-      # `Date::replace_month` (`src/date.rs:1240-1291`).
+      # `Date::replace_month`
+      # ([src/date.rs:1240-1291](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1240-1291)).
       #
       # month
       # :   Month.
@@ -552,7 +565,8 @@ module Ferro
       def replace_month: (Month month) -> Date
       # Replaces the day of the month. Raises Error::ComponentRange when the
       # day does not exist in the month. Mirrors time's
-      # `Date::replace_day` (`src/date.rs:1293-1324`).
+      # `Date::replace_day`
+      # ([src/date.rs:1293-1324](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1293-1324)).
       #
       # day
       # :   Integer.
@@ -567,7 +581,7 @@ module Ferro
       # Replaces the day of the year. Raises Error::ComponentRange when the
       # day does not exist in the year. Mirrors time's
       # `Date::replace_ordinal`
-      # (`src/date.rs:1326-1349`).
+      # ([src/date.rs:1326-1349](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1326-1349)).
       #
       # ordinal
       # :   Integer.
@@ -580,7 +594,8 @@ module Ferro
       #     date.replace_ordinal(366) # raises Ferro::Time::Error::ComponentRange
       def replace_ordinal: (Integer ordinal) -> Date
       # This date at midnight, a PlainDateTime. Mirrors time's
-      # `Date::midnight` (`src/date.rs:1354-1364`).
+      # `Date::midnight`
+      # ([src/date.rs:1354-1364](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1354-1364)).
       #
       # ### Example
       #
@@ -588,7 +603,8 @@ module Ferro
       #     date.midnight.to_s # => "2019-01-01 0:00:00.0"
       def midnight: () -> PlainDateTime
       # This date at `time`, a PlainDateTime. Mirrors time's
-      # `Date::with_time` (`src/date.rs:1366-1378`).
+      # `Date::with_time`
+      # ([src/date.rs:1366-1378](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1366-1378)).
       #
       # time
       # :   Time.
@@ -601,7 +617,8 @@ module Ferro
       def with_time: (Time time) -> PlainDateTime
       # This date at the given clock time, raising Error::ComponentRange when
       # a component is out of range. Mirrors time's
-      # `Date::with_hms` (`src/date.rs:1380-1398`).
+      # `Date::with_hms`
+      # ([src/date.rs:1380-1398](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1380-1398)).
       #
       # hour
       # :   Integer.
@@ -622,7 +639,7 @@ module Ferro
       # This date at the given clock time and millisecond, raising
       # Error::ComponentRange when a component is out of range. Mirrors time's
       # `Date::with_hms_milli`
-      # (`src/date.rs:1400-1419`).
+      # ([src/date.rs:1400-1419](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1400-1419)).
       #
       # hour
       # :   Integer.
@@ -645,7 +662,7 @@ module Ferro
       # This date at the given clock time and microsecond, raising
       # Error::ComponentRange when a component is out of range. Mirrors time's
       # `Date::with_hms_micro`
-      # (`src/date.rs:1421-1440`).
+      # ([src/date.rs:1421-1440](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1421-1440)).
       #
       # hour
       # :   Integer.
@@ -667,7 +684,8 @@ module Ferro
       def with_hms_micro: (Integer hour, Integer minute, Integer second, Integer microsecond) -> PlainDateTime
       # This date at the given clock time and nanosecond, raising
       # Error::ComponentRange when a component is out of range. Mirrors time's
-      # `Date::with_hms_nano` (`src/date.rs:1442-1461`).
+      # `Date::with_hms_nano`
+      # ([src/date.rs:1442-1461](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1442-1461)).
       #
       # hour
       # :   Integer.
@@ -695,7 +713,7 @@ module Ferro
       # when a component cannot be formatted, and `TypeError` when a
       # well-known format needs a component this type lacks, which Rust's
       # compiler refuses. Mirrors time's `Date::format`
-      # (`src/date.rs:1476-1488`).
+      # ([src/date.rs:1476-1488](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1476-1488)).
       #
       # description
       # :   A format description.
@@ -715,7 +733,7 @@ module Ferro
       # time wrote even when formatting fails partway, as Rust's writer does.
       # A frozen `output` raises `FrozenError` before anything is formatted.
       # Mirrors time's `Date::format_into`
-      # (`src/date.rs:1466-1474`).
+      # ([src/date.rs:1466-1474](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1466-1474)).
       #
       # output
       # :   String, appended to.

@@ -33,9 +33,9 @@ module Ferro
       #
       # Mirrors time's
       # `TryFrom<BorrowedFormatItem> for &[BorrowedFormatItem]`
-      # (`src/format_description/borrowed_format_item.rs:106-116`)
+      # ([src/format_description/borrowed_format_item.rs:106-116](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#106-116))
       # and `TryFrom<OwnedFormatItem> for Vec<OwnedFormatItem>`
-      # (`src/format_description/owned_format_item.rs:152-162`).
+      # ([src/format_description/owned_format_item.rs:152-162](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#152-162)).
       #
       # ### Example
       #
@@ -65,9 +65,9 @@ module Ferro
       #
       # Mirrors time's
       # `PartialEq<BorrowedFormatItem> for &[BorrowedFormatItem]`
-      # (`src/format_description/borrowed_format_item.rs:139-144`)
+      # ([src/format_description/borrowed_format_item.rs:139-144](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#139-144))
       # and `PartialEq<OwnedFormatItem> for &[OwnedFormatItem]`
-      # (`src/format_description/owned_format_item.rs:185-190`).
+      # ([src/format_description/owned_format_item.rs:185-190](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#185-190)).
       #
       # ### Example
       #

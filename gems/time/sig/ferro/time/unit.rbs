@@ -25,8 +25,9 @@ module Ferro
     # order from smallest to largest, and Unit::Unit names them as an enum.
     #
     # Mirrors time's `unit` module, which is time-core's
-    # (`time-core-0.1.9/src/unit.rs`, re-exported at
-    # `src/lib.rs:139`).
+    # ([time-core src/unit.rs](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs),
+    # re-exported at
+    # [src/lib.rs:141](https://docs.rs/crate/time/0.3.55/source/src/lib.rs#141)).
     #
     # Rust's units take a const `N` that defaults to 1: `Second::<60>` is a
     # unit of time representing exactly 60 seconds. Give a unit its `N` with
@@ -35,7 +36,10 @@ module Ferro
     # those of `N = 1` do, so a unit of one `N` is unequal
     # and unordered beside a unit of another, as beside any value that is no
     # unit. `per` and `per_t` exist only where `N` is 1, as time-core
-    # defines them ([unit.rs:22-28](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs#22-28), [:38](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs#38)). `debug`
+    # defines them
+    # ([time-core src/unit.rs:21-28](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs#21-28),
+    # [time-core src/unit.rs:38-72](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs#38-72)).
+    # `debug`
     # leaves `N` out, as Rust's derived `Debug` does; `inspect` shows it.
     #
     # ### Examples
@@ -97,7 +101,7 @@ module Ferro
       # units of the same `N`.
       #
       # Mirrors time's `unit::Unit`
-      # (`time-core-0.1.9/src/unit.rs:289-311`).
+      # ([time-core src/unit.rs:289-311](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs#289-311)).
       #
       # ### Example
       #
@@ -146,7 +150,8 @@ module Ferro
         # This variant of Rust's `Unit` with the const `N` given:
         # `Unit::<60>::Second` is `Unit::Unit::Second[60]`, and `[1]`
         # answers the constant itself. It compares only with variants and
-        # units of the same `N` (`time-core-0.1.9/src/unit.rs:289-311`).
+        # units of the same `N`
+        # ([time-core src/unit.rs:289-311](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs#289-311)).
         #
         # n
         # :   Integer from 0 to `2**128 - 1`, Rust's `u128`; anything else
@@ -191,7 +196,7 @@ module Ferro
         # Rust. `inspect` stays Ruby's
         # (doc/contributors/design/translation.md). Mirrors time-core's
         # derived `Debug` for `Unit`
-        # (`time-core-0.1.9/src/unit.rs:289-309`).
+        # ([time-core src/unit.rs:289-309](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs#289-309)).
         #
         # ### Example
         #

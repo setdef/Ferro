@@ -28,7 +28,7 @@ module Ferro
       # A FormatDescriptionV3 is frozen and shareable between Ractors.
       #
       # Mirrors time's `FormatDescriptionV3`
-      # (`src/format_description/format_description_v3.rs:11-51`).
+      # ([src/format_description/format_description_v3.rs:12-47](https://docs.rs/crate/time/0.3.55/source/src/format_description/format_description_v3.rs#12-47)).
       #
       # ### Examples
       #
@@ -40,7 +40,7 @@ module Ferro
         # borrows its input into one that owns it; a Ruby description always
         # owns what it holds. Mirrors time's
         # `FormatDescriptionV3::to_owned`
-        # (`src/format_description/format_description_v3.rs:35-48`).
+        # ([src/format_description/format_description_v3.rs:36-46](https://docs.rs/crate/time/0.3.55/source/src/format_description/format_description_v3.rs#36-46)).
         #
         # ### Example
         #

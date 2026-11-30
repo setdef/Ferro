@@ -24,7 +24,8 @@ module Ferro
     #
     # A UtcOffset is frozen and shareable between Ractors.
     #
-    # Mirrors time's `UtcOffset` (`src/utc_offset.rs`).
+    # Mirrors time's `UtcOffset`
+    # ([src/utc_offset.rs:53-78](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#53-78)).
     #
     # ### Examples
     #
@@ -38,7 +39,7 @@ module Ferro
       include Comparable
 
       # A UtcOffset that is UTC. Mirrors time's `UtcOffset::UTC`
-      # (`src/utc_offset.rs:148-155`).
+      # ([src/utc_offset.rs:148-155](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#148-155)).
       UTC: UtcOffset
 
       # Creates a UtcOffset from the hours, minutes, and seconds. The sign of
@@ -46,7 +47,7 @@ module Ferro
       # sign takes the hour's, as time's does. Raises Error::ComponentRange
       # when a component is out of range. Mirrors time's
       # `UtcOffset::from_hms`
-      # (`src/utc_offset.rs:183-206`).
+      # ([src/utc_offset.rs:183-206](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#183-206)).
       #
       # hours
       # :   Integer, from -25 to 25.
@@ -66,7 +67,7 @@ module Ferro
       # Creates a UtcOffset from a number of seconds, raising
       # Error::ComponentRange outside -93,599 to 93,599. Mirrors time's
       # `UtcOffset::from_whole_seconds`
-      # (`src/utc_offset.rs:268-280`).
+      # ([src/utc_offset.rs:268-280](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#268-280)).
       #
       # seconds
       # :   Integer.
@@ -81,7 +82,7 @@ module Ferro
       # time-zone rules decide it, so it differs from season to season where
       # daylight saving applies. Mirrors time's
       # `UtcOffset::local_offset_at`
-      # (`src/utc_offset.rs:435-449`).
+      # ([src/utc_offset.rs:435-449](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#435-449)).
       #
       # datetime
       # :   OffsetDateTime.
@@ -95,7 +96,7 @@ module Ferro
       # The system's offset from UTC now, raising Error::IndeterminateOffset
       # when it cannot be determined. Mirrors time's
       # `UtcOffset::current_local_offset`
-      # (`src/utc_offset.rs:451-466`).
+      # ([src/utc_offset.rs:451-466](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#451-466)).
       #
       # ### Example
       #
@@ -105,7 +106,7 @@ module Ferro
       # same kinds of description as #format. Raises an Error::Parse variant
       # when the input does not match. Mirrors time's
       # `UtcOffset::parse`
-      # (`src/utc_offset.rs:499-515`).
+      # ([src/utc_offset.rs:499-515](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#499-515)).
       #
       # input
       # :   String, UTF-8 text.
@@ -122,7 +123,7 @@ module Ferro
       # starting from `defaults` rather than from nothing: a component the
       # input lacks keeps the value `defaults` gives it. `defaults` is not
       # changed. Mirrors time's `UtcOffset::parse_with_defaults`
-      # (`src/utc_offset.rs:535-541`).
+      # ([src/utc_offset.rs:517-541](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#517-541)).
       #
       # input
       # :   String, read as bytes, as Rust's `&[u8]`.
@@ -136,7 +137,7 @@ module Ferro
       # The UtcOffset that `parsed` describes, raising an Error::TryFromParsed
       # variant when it lacks a component the UtcOffset needs or holds one out
       # of range. Mirrors time's `TryFrom<Parsed> for UtcOffset`
-      # (`src/parsing/parsed.rs:1290-1297`).
+      # ([src/parsing/parsed.rs:1290-1297](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#1290-1297)).
       #
       # parsed
       # :   Parsing::Parsed.
@@ -144,7 +145,7 @@ module Ferro
 
       # The hours, minutes, and seconds, all with the offset's sign, as an
       # Array for Rust's tuple. Mirrors time's `UtcOffset::as_hms`
-      # (`src/utc_offset.rs:305-316`).
+      # ([src/utc_offset.rs:305-316](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#305-316)).
       #
       # ### Example
       #
@@ -153,7 +154,7 @@ module Ferro
       def as_hms: () -> [Integer, Integer, Integer]
       # The whole hours of the offset, with its sign. Mirrors time's
       # `UtcOffset::whole_hours`
-      # (`src/utc_offset.rs:326-337`).
+      # ([src/utc_offset.rs:326-337](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#326-337)).
       #
       # ### Example
       #
@@ -162,7 +163,7 @@ module Ferro
       def whole_hours: () -> Integer
       # The whole minutes of the offset, with its sign. Mirrors time's
       # `UtcOffset::whole_minutes`
-      # (`src/utc_offset.rs:339-350`).
+      # ([src/utc_offset.rs:339-350](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#339-350)).
       #
       # ### Example
       #
@@ -171,7 +172,7 @@ module Ferro
       def whole_minutes: () -> Integer
       # The minutes past the whole hours, with the offset's sign. Mirrors
       # time's `UtcOffset::minutes_past_hour`
-      # (`src/utc_offset.rs:352-363`).
+      # ([src/utc_offset.rs:352-363](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#352-363)).
       #
       # ### Example
       #
@@ -180,7 +181,7 @@ module Ferro
       def minutes_past_hour: () -> Integer
       # The offset in seconds, with its sign. Mirrors time's
       # `UtcOffset::whole_seconds`
-      # (`src/utc_offset.rs:375-380`).
+      # ([src/utc_offset.rs:375-380](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#375-380)).
       #
       # ### Example
       #
@@ -189,7 +190,7 @@ module Ferro
       def whole_seconds: () -> Integer
       # The seconds past the whole minutes, with the offset's sign. Mirrors
       # time's `UtcOffset::seconds_past_minute`
-      # (`src/utc_offset.rs:382-393`).
+      # ([src/utc_offset.rs:382-393](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#382-393)).
       #
       # ### Example
       #
@@ -198,7 +199,7 @@ module Ferro
       def seconds_past_minute: () -> Integer
       # Whether the offset is UTC: zero. Mirrors time's
       # `UtcOffset::is_utc`
-      # (`src/utc_offset.rs:395-407`).
+      # ([src/utc_offset.rs:395-407](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#395-407)).
       #
       # ### Example
       #
@@ -207,7 +208,7 @@ module Ferro
       def is_utc: () -> bool
       # Whether the offset is east of UTC. Mirrors time's
       # `UtcOffset::is_positive`
-      # (`src/utc_offset.rs:409-420`).
+      # ([src/utc_offset.rs:409-420](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#409-420)).
       #
       # ### Example
       #
@@ -216,7 +217,7 @@ module Ferro
       def is_positive: () -> bool
       # Whether the offset is west of UTC. Mirrors time's
       # `UtcOffset::is_negative`
-      # (`src/utc_offset.rs:422-433`).
+      # ([src/utc_offset.rs:422-433](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#422-433)).
       #
       # ### Example
       #
@@ -224,7 +225,8 @@ module Ferro
       #     offset.is_negative # => true
       def is_negative: () -> bool
       # The offset with its sign flipped, as time's `Neg` does. Mirrors time's
-      # `Neg for UtcOffset` (`src/utc_offset.rs:618-625`).
+      # `Neg for UtcOffset`
+      # ([src/utc_offset.rs:618-625](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#618-625)).
       #
       # ### Example
       #
@@ -239,7 +241,7 @@ module Ferro
       # when a component cannot be formatted, and `TypeError` when a
       # well-known format needs a component this type lacks, which Rust's
       # compiler refuses. Mirrors time's `UtcOffset::format`
-      # (`src/utc_offset.rs:481-494`).
+      # ([src/utc_offset.rs:481-494](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#481-494)).
       #
       # description
       # :   A format description.
@@ -259,7 +261,7 @@ module Ferro
       # time wrote even when formatting fails partway, as Rust's writer does.
       # A frozen `output` raises `FrozenError` before anything is formatted.
       # Mirrors time's `UtcOffset::format_into`
-      # (`src/utc_offset.rs:471-479`).
+      # ([src/utc_offset.rs:471-479](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#471-479)).
       #
       # output
       # :   String, appended to.

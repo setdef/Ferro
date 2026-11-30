@@ -29,7 +29,8 @@ module Ferro
     # converts both ways, through OffsetDateTime.from and #to_time, as time's
     # conversions with `SystemTime` do.
     #
-    # Mirrors time's `OffsetDateTime` (`src/offset_date_time.rs`).
+    # Mirrors time's `OffsetDateTime`
+    # ([src/offset_date_time.rs:36-41](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#36-41)).
     #
     # ### Examples
     #
@@ -45,12 +46,12 @@ module Ferro
 
       # Midnight, January 1, 1970, in UTC. Mirrors time's
       # `OffsetDateTime::UNIX_EPOCH`
-      # (`src/offset_date_time.rs:85-93`).
+      # ([src/offset_date_time.rs:85-93](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#85-93)).
       UNIX_EPOCH: OffsetDateTime
 
       # The current date and time in UTC, from the system clock. Mirrors
       # time's `OffsetDateTime::now_utc`
-      # (`src/offset_date_time.rs:95-121`).
+      # ([src/offset_date_time.rs:95-121](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#95-121)).
       #
       # ### Example
       #
@@ -60,7 +61,7 @@ module Ferro
       # Error::IndeterminateOffset when the offset cannot be determined from
       # the system's time-zone rules. Mirrors time's
       # `OffsetDateTime::now_local`
-      # (`src/offset_date_time.rs:123-137`).
+      # ([src/offset_date_time.rs:123-137](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#123-137)).
       #
       # ### Example
       #
@@ -68,7 +69,7 @@ module Ferro
       def self.now_local: () -> OffsetDateTime
       # Creates an OffsetDateTime from a Date, a Time, and the UtcOffset they
       # are read in. Mirrors time's `OffsetDateTime::new_in_offset`
-      # (`src/offset_date_time.rs:139-158`).
+      # ([src/offset_date_time.rs:139-158](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#139-158)).
       #
       # date
       # :   Date.
@@ -88,7 +89,7 @@ module Ferro
       def self.new_in_offset: (Date date, Time time, UtcOffset offset) -> OffsetDateTime
       # Creates an OffsetDateTime from a Date and a Time in UTC. Mirrors
       # time's `OffsetDateTime::new_utc`
-      # (`src/offset_date_time.rs:160-175`).
+      # ([src/offset_date_time.rs:160-175](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#160-175)).
       #
       # date
       # :   Date.
@@ -105,7 +106,7 @@ module Ferro
       # Creates an OffsetDateTime in UTC from a Unix timestamp in seconds,
       # raising Error::ComponentRange when the result is outside the supported
       # range. Mirrors time's `OffsetDateTime::from_unix_timestamp`
-      # (`src/offset_date_time.rs:409-471`).
+      # ([src/offset_date_time.rs:409-471](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#409-471)).
       #
       # timestamp
       # :   Integer, seconds since the epoch.
@@ -119,7 +120,7 @@ module Ferro
       # raising Error::ComponentRange when the result is outside the supported
       # range. Mirrors time's
       # `OffsetDateTime::from_unix_timestamp_nanos`
-      # (`src/offset_date_time.rs:473-515`).
+      # ([src/offset_date_time.rs:473-515](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#473-515)).
       #
       # timestamp
       # :   Integer, nanoseconds since the epoch.
@@ -137,7 +138,9 @@ module Ferro
       # Rust panics because the result is outside the supported range, this
       # raises `RangeError` with time's message. Mirrors time's
       # `From<UtcDateTime> for OffsetDateTime`
-      # (`src/interop/offsetdatetime_utcdatetime.rs:71-82, src/interop/offsetdatetime_timestamp.rs:93-107, src/interop/offsetdatetime_systemtime.rs:59-67`).
+      # ([src/interop/offsetdatetime_utcdatetime.rs:71-80](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_utcdatetime.rs#71-80),
+      # [src/interop/offsetdatetime_timestamp.rs:80-92](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_timestamp.rs#80-92),
+      # [src/interop/offsetdatetime_systemtime.rs:59-67](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_systemtime.rs#59-67)).
       #
       # value
       # :   UtcDateTime, Timestamp, or ::Time.
@@ -151,7 +154,7 @@ module Ferro
       # the same kinds of description as #format. Raises an Error::Parse
       # variant when the input does not match. Mirrors time's
       # `OffsetDateTime::parse`
-      # (`src/offset_date_time.rs:1533-1555`).
+      # ([src/offset_date_time.rs:1533-1555](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1533-1555)).
       #
       # input
       # :   String, UTF-8 text.
@@ -169,7 +172,7 @@ module Ferro
       # component the input lacks keeps the value `defaults` gives it.
       # `defaults` is not changed. Mirrors time's
       # `OffsetDateTime::parse_with_defaults`
-      # (`src/offset_date_time.rs:1575-1581`).
+      # ([src/offset_date_time.rs:1557-1581](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1557-1581)).
       #
       # input
       # :   String, read as bytes, as Rust's `&[u8]`.
@@ -184,7 +187,7 @@ module Ferro
       # Error::TryFromParsed variant when it lacks a component the
       # OffsetDateTime needs or holds one out of range. Mirrors time's
       # `TryFrom<Parsed> for OffsetDateTime`
-      # (`src/parsing/parsed.rs:1352-1393`).
+      # ([src/parsing/parsed.rs:1352-1393](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#1352-1393)).
       #
       # parsed
       # :   Parsing::Parsed.
@@ -194,7 +197,7 @@ module Ferro
       # and time leave the supported range, this raises `RangeError` with
       # time's message, "local datetime out of valid range". Mirrors time's
       # `OffsetDateTime::to_offset`
-      # (`src/offset_date_time.rs:177-207`).
+      # ([src/offset_date_time.rs:177-207](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#177-207)).
       #
       # offset
       # :   UtcOffset.
@@ -209,7 +212,7 @@ module Ferro
       # The same instant in `offset`, or `nil` when the local date and time
       # leave the supported range. Mirrors time's
       # `OffsetDateTime::checked_to_offset`
-      # (`src/offset_date_time.rs:209-247`).
+      # ([src/offset_date_time.rs:209-247](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#209-247)).
       #
       # offset
       # :   UtcOffset.
@@ -223,7 +226,7 @@ module Ferro
       # and time in UTC leave the supported range, this raises `RangeError`
       # with time's message, "local datetime out of valid range". Mirrors
       # time's `OffsetDateTime::to_utc`
-      # (`src/offset_date_time.rs:249-270`).
+      # ([src/offset_date_time.rs:249-270](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#249-270)).
       #
       # ### Example
       #
@@ -234,7 +237,7 @@ module Ferro
       # The same instant as a UtcDateTime, or `nil` when it leaves the
       # supported range. Mirrors time's
       # `OffsetDateTime::checked_to_utc`
-      # (`src/offset_date_time.rs:293-313`).
+      # ([src/offset_date_time.rs:293-313](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#293-313)).
       #
       # ### Example
       #
@@ -242,7 +245,7 @@ module Ferro
       def checked_to_utc: () -> UtcDateTime?
       # The offset from UTC. Mirrors time's
       # `OffsetDateTime::offset`
-      # (`src/offset_date_time.rs:517-527`).
+      # ([src/offset_date_time.rs:517-527](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#517-527)).
       #
       # ### Example
       #
@@ -252,7 +255,7 @@ module Ferro
       def offset: () -> UtcOffset
       # The Unix timestamp: whole seconds since the epoch. Mirrors time's
       # `OffsetDateTime::unix_timestamp`
-      # (`src/offset_date_time.rs:529-545`).
+      # ([src/offset_date_time.rs:529-545](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#529-545)).
       #
       # ### Example
       #
@@ -262,7 +265,7 @@ module Ferro
       def unix_timestamp: () -> Integer
       # The Unix timestamp in nanoseconds. Mirrors time's
       # `OffsetDateTime::unix_timestamp_nanos`
-      # (`src/offset_date_time.rs:547-561`).
+      # ([src/offset_date_time.rs:547-561](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#547-561)).
       #
       # ### Example
       #
@@ -271,7 +274,7 @@ module Ferro
       #     datetime.unix_timestamp_nanos # => 1_546_363_845_123_456_789
       def unix_timestamp_nanos: () -> Integer
       # The date component. Mirrors time's `OffsetDateTime::date`
-      # (`src/offset_date_time.rs:569-584`).
+      # ([src/offset_date_time.rs:569-584](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#569-584)).
       #
       # ### Example
       #
@@ -281,7 +284,7 @@ module Ferro
       def date: () -> Date
       # The clock time component. Mirrors time's
       # `OffsetDateTime::time`
-      # (`src/offset_date_time.rs:586-601`).
+      # ([src/offset_date_time.rs:586-601](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#586-601)).
       #
       # ### Example
       #
@@ -290,7 +293,7 @@ module Ferro
       #     datetime.time.to_s # => "12:30:45.123456789"
       def time: () -> Time
       # The year of the date. Mirrors time's `OffsetDateTime::year`
-      # (`src/offset_date_time.rs:603-619`).
+      # ([src/offset_date_time.rs:603-619](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#603-619)).
       #
       # ### Example
       #
@@ -299,7 +302,7 @@ module Ferro
       #     datetime.year # => 2019
       def year: () -> Integer
       # The month. Mirrors time's `OffsetDateTime::month`
-      # (`src/offset_date_time.rs:621-637`).
+      # ([src/offset_date_time.rs:621-637](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#621-637)).
       #
       # ### Example
       #
@@ -309,7 +312,7 @@ module Ferro
       def month: () -> Month
       # The day of the month, from 1 to 31. Mirrors time's
       # `OffsetDateTime::day`
-      # (`src/offset_date_time.rs:639-656`).
+      # ([src/offset_date_time.rs:639-656](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#639-656)).
       #
       # ### Example
       #
@@ -319,7 +322,7 @@ module Ferro
       def day: () -> Integer
       # The day of the year, from 1 to 366 (1 to 365 in a common year).
       # Mirrors time's `OffsetDateTime::ordinal`
-      # (`src/offset_date_time.rs:658-675`).
+      # ([src/offset_date_time.rs:658-675](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#658-675)).
       #
       # ### Example
       #
@@ -331,7 +334,7 @@ module Ferro
       # week containing its first Thursday, so a date in early January or late
       # December may belong to a week of the next or previous ISO year.
       # Mirrors time's `OffsetDateTime::iso_week`
-      # (`src/offset_date_time.rs:677-691`).
+      # ([src/offset_date_time.rs:677-691](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#677-691)).
       #
       # ### Example
       #
@@ -342,7 +345,7 @@ module Ferro
       # The week number, from 0 to 53, where week 1 begins on the first Sunday
       # of the calendar year. Mirrors time's
       # `OffsetDateTime::sunday_based_week`
-      # (`src/offset_date_time.rs:693-707`).
+      # ([src/offset_date_time.rs:693-707](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#693-707)).
       #
       # ### Example
       #
@@ -353,7 +356,7 @@ module Ferro
       # The week number, from 0 to 53, where week 1 begins on the first Monday
       # of the calendar year. Mirrors time's
       # `OffsetDateTime::monday_based_week`
-      # (`src/offset_date_time.rs:709-723`).
+      # ([src/offset_date_time.rs:709-723](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#709-723)).
       #
       # ### Example
       #
@@ -363,7 +366,7 @@ module Ferro
       def monday_based_week: () -> Integer
       # The year, month, and day, as a three-element Array for Rust's tuple.
       # Mirrors time's `OffsetDateTime::to_calendar_date`
-      # (`src/offset_date_time.rs:725-738`).
+      # ([src/offset_date_time.rs:725-738](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#725-738)).
       #
       # ### Example
       #
@@ -373,7 +376,7 @@ module Ferro
       def to_calendar_date: () -> [Integer, Month, Integer]
       # The year and the day of the year, as a two-element Array for Rust's
       # tuple. Mirrors time's `OffsetDateTime::to_ordinal_date`
-      # (`src/offset_date_time.rs:740-752`).
+      # ([src/offset_date_time.rs:740-752](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#740-752)).
       #
       # ### Example
       #
@@ -384,7 +387,7 @@ module Ferro
       # The ISO year, ISO week number, and weekday, as a three-element Array
       # for Rust's tuple. The ISO year may differ from #year near the turn of
       # a year. Mirrors time's `OffsetDateTime::to_iso_week_date`
-      # (`src/offset_date_time.rs:754-783`).
+      # ([src/offset_date_time.rs:754-783](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#754-783)).
       #
       # ### Example
       #
@@ -394,7 +397,7 @@ module Ferro
       def to_iso_week_date: () -> [Integer, Integer, Weekday]
       # The day of the week. Mirrors time's
       # `OffsetDateTime::weekday`
-      # (`src/offset_date_time.rs:785-797`).
+      # ([src/offset_date_time.rs:785-797](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#785-797)).
       #
       # ### Example
       #
@@ -405,7 +408,7 @@ module Ferro
       # The Julian day number: the days since noon UTC on November 24 of 4714
       # BC in the proleptic Gregorian calendar, day 0. Mirrors time's
       # `OffsetDateTime::to_julian_day`
-      # (`src/offset_date_time.rs:799-811`).
+      # ([src/offset_date_time.rs:799-811](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#799-811)).
       #
       # ### Example
       #
@@ -415,7 +418,7 @@ module Ferro
       def to_julian_day: () -> Integer
       # The clock hour, from 0 to 23. Mirrors time's
       # `OffsetDateTime::hour`
-      # (`src/offset_date_time.rs:879-896`).
+      # ([src/offset_date_time.rs:879-896](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#879-896)).
       #
       # ### Example
       #
@@ -425,7 +428,7 @@ module Ferro
       def hour: () -> Integer
       # The minute within the hour, from 0 to 59. Mirrors time's
       # `OffsetDateTime::minute`
-      # (`src/offset_date_time.rs:898-915`).
+      # ([src/offset_date_time.rs:898-915](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#898-915)).
       #
       # ### Example
       #
@@ -435,7 +438,7 @@ module Ferro
       def minute: () -> Integer
       # The second within the minute, from 0 to 59. Mirrors time's
       # `OffsetDateTime::second`
-      # (`src/offset_date_time.rs:917-934`).
+      # ([src/offset_date_time.rs:917-934](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#917-934)).
       #
       # ### Example
       #
@@ -445,7 +448,7 @@ module Ferro
       def second: () -> Integer
       # The milliseconds within the second, from 0 to 999. Mirrors time's
       # `OffsetDateTime::millisecond`
-      # (`src/offset_date_time.rs:939-951`).
+      # ([src/offset_date_time.rs:939-951](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#939-951)).
       #
       # ### Example
       #
@@ -455,7 +458,7 @@ module Ferro
       def millisecond: () -> Integer
       # The microseconds within the second, from 0 to 999,999. Mirrors time's
       # `OffsetDateTime::microsecond`
-      # (`src/offset_date_time.rs:953-968`).
+      # ([src/offset_date_time.rs:953-968](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#953-968)).
       #
       # ### Example
       #
@@ -465,7 +468,7 @@ module Ferro
       def microsecond: () -> Integer
       # The nanoseconds within the second, from 0 to 999,999,999. Mirrors
       # time's `OffsetDateTime::nanosecond`
-      # (`src/offset_date_time.rs:970-985`).
+      # ([src/offset_date_time.rs:970-985](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#970-985)).
       #
       # ### Example
       #
@@ -475,7 +478,7 @@ module Ferro
       def nanosecond: () -> Integer
       # The clock hour, minute, and second. An Array for Rust's tuple. Mirrors
       # time's `OffsetDateTime::to_hms`
-      # (`src/offset_date_time.rs:813-823`).
+      # ([src/offset_date_time.rs:813-823](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#813-823)).
       #
       # ### Example
       #
@@ -485,7 +488,7 @@ module Ferro
       def to_hms: () -> [Integer, Integer, Integer]
       # The clock hour, minute, second, and millisecond. An Array for Rust's
       # tuple. Mirrors time's `OffsetDateTime::to_hms_milli`
-      # (`src/offset_date_time.rs:825-841`).
+      # ([src/offset_date_time.rs:825-841](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#825-841)).
       #
       # ### Example
       #
@@ -495,7 +498,7 @@ module Ferro
       def to_hms_milli: () -> [Integer, Integer, Integer, Integer]
       # The clock hour, minute, second, and microsecond. An Array for Rust's
       # tuple. Mirrors time's `OffsetDateTime::to_hms_micro`
-      # (`src/offset_date_time.rs:843-859`).
+      # ([src/offset_date_time.rs:843-859](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#843-859)).
       #
       # ### Example
       #
@@ -505,7 +508,7 @@ module Ferro
       def to_hms_micro: () -> [Integer, Integer, Integer, Integer]
       # The clock hour, minute, second, and nanosecond. An Array for Rust's
       # tuple. Mirrors time's `OffsetDateTime::to_hms_nano`
-      # (`src/offset_date_time.rs:861-877`).
+      # ([src/offset_date_time.rs:861-877](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#861-877)).
       #
       # ### Example
       #
@@ -515,7 +518,7 @@ module Ferro
       def to_hms_nano: () -> [Integer, Integer, Integer, Integer]
       # Computes `self + duration`, returning `nil` if an overflow
       # occurred. Mirrors time's `OffsetDateTime::checked_add`
-      # (`src/offset_date_time.rs:987-1006`).
+      # ([src/offset_date_time.rs:987-1006](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#987-1006)).
       #
       # duration
       # :   SignedDuration.
@@ -530,7 +533,7 @@ module Ferro
       def checked_add: (SignedDuration duration) -> OffsetDateTime?
       # Computes `self - duration`, returning `nil` if an overflow
       # occurred. Mirrors time's `OffsetDateTime::checked_sub`
-      # (`src/offset_date_time.rs:1008-1027`).
+      # ([src/offset_date_time.rs:1008-1027](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1008-1027)).
       #
       # duration
       # :   SignedDuration.
@@ -543,7 +546,7 @@ module Ferro
       # Computes `self + duration`, saturating at the earliest or
       # latest value on overflow. Mirrors time's
       # `OffsetDateTime::saturating_add`
-      # (`src/offset_date_time.rs:1067-1083`).
+      # ([src/offset_date_time.rs:1067-1083](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1067-1083)).
       #
       # duration
       # :   SignedDuration.
@@ -556,7 +559,7 @@ module Ferro
       # Computes `self - duration`, saturating at the earliest or
       # latest value on overflow. Mirrors time's
       # `OffsetDateTime::saturating_sub`
-      # (`src/offset_date_time.rs:1123-1139`).
+      # ([src/offset_date_time.rs:1123-1139](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1123-1139)).
       #
       # duration
       # :   SignedDuration.
@@ -571,10 +574,12 @@ module Ferro
       # raises `RangeError` with time's message, "resulting value is out of
       # range". Ruby's `+=` works through it. Mirrors time's
       # `Add<SignedDuration> for OffsetDateTime`
-      # (`src/offset_date_time.rs:1672-1684`). Given Numeric
+      # ([src/offset_date_time.rs:1672-1684](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1672-1684)).
+      # Given Numeric
       # seconds, it adds a std `Duration` to the local date and time and keeps
       # the offset, as `Add<std::time::Duration>` does
-      # (`:1686-1706`), raising `RangeError` with "overflow adding
+      # ([src/offset_date_time.rs:1686-1706](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1686-1706)),
+      # raising `RangeError` with "overflow adding
       # duration to date" or "resulting value is out of range" where it
       # panics. SignedDuration says how a number is read.
       #
@@ -591,7 +596,7 @@ module Ferro
       def +: (SignedDuration | Numeric duration) -> OffsetDateTime
       # This date at another clock time, in the same offset. Mirrors time's
       # `OffsetDateTime::replace_time`
-      # (`src/offset_date_time.rs:1144-1166`).
+      # ([src/offset_date_time.rs:1144-1166](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1144-1166)).
       #
       # time
       # :   Time.
@@ -605,7 +610,7 @@ module Ferro
       def replace_time: (Time time) -> OffsetDateTime
       # This clock time on another date, in the same offset. Mirrors time's
       # `OffsetDateTime::replace_date`
-      # (`src/offset_date_time.rs:1168-1186`).
+      # ([src/offset_date_time.rs:1168-1186](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1168-1186)).
       #
       # date
       # :   Date.
@@ -619,7 +624,7 @@ module Ferro
       def replace_date: (Date date) -> OffsetDateTime
       # Another date and time, in the same offset. Mirrors time's
       # `OffsetDateTime::replace_date_time`
-      # (`src/offset_date_time.rs:1188-1206`).
+      # ([src/offset_date_time.rs:1188-1206](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1188-1206)).
       #
       # date_time
       # :   PlainDateTime.
@@ -635,7 +640,7 @@ module Ferro
       # The same date and time read in another offset: a different instant,
       # unlike #to_offset. Mirrors time's
       # `OffsetDateTime::replace_offset`
-      # (`src/offset_date_time.rs:1208-1221`).
+      # ([src/offset_date_time.rs:1208-1221](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1208-1221)).
       #
       # offset
       # :   UtcOffset.
@@ -651,7 +656,7 @@ module Ferro
       # Error::ComponentRange when the year is out of range, or when the date
       # is February 29 and the new year is not a leap year. Mirrors time's
       # `OffsetDateTime::replace_year`
-      # (`src/offset_date_time.rs:1223-1238`).
+      # ([src/offset_date_time.rs:1223-1238](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1223-1238)).
       #
       # year
       # :   Integer.
@@ -667,7 +672,7 @@ module Ferro
       # Replaces the month of the year. Raises Error::ComponentRange when the
       # day does not exist in the new month. Mirrors time's
       # `OffsetDateTime::replace_month`
-      # (`src/offset_date_time.rs:1240-1255`).
+      # ([src/offset_date_time.rs:1240-1255](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1240-1255)).
       #
       # month
       # :   Month.
@@ -683,7 +688,7 @@ module Ferro
       # Replaces the day of the month. Raises Error::ComponentRange when the
       # day does not exist in the month. Mirrors time's
       # `OffsetDateTime::replace_day`
-      # (`src/offset_date_time.rs:1257-1272`).
+      # ([src/offset_date_time.rs:1257-1272](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1257-1272)).
       #
       # day
       # :   Integer.
@@ -699,7 +704,7 @@ module Ferro
       # Replaces the day of the year. Raises Error::ComponentRange when the
       # day does not exist in the year. Mirrors time's
       # `OffsetDateTime::replace_ordinal`
-      # (`src/offset_date_time.rs:1274-1286`).
+      # ([src/offset_date_time.rs:1274-1286](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1274-1286)).
       #
       # ordinal
       # :   Integer.
@@ -714,7 +719,7 @@ module Ferro
       def replace_ordinal: (Integer ordinal) -> OffsetDateTime
       # Replaces the clock hour. Raises Error::ComponentRange outside 0 to 23.
       # Mirrors time's `OffsetDateTime::replace_hour`
-      # (`src/offset_date_time.rs:1304-1318`).
+      # ([src/offset_date_time.rs:1304-1318](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1304-1318)).
       #
       # hour
       # :   Integer.
@@ -730,7 +735,7 @@ module Ferro
       # Replaces the minutes within the hour. Raises Error::ComponentRange
       # outside 0 to 59. Mirrors time's
       # `OffsetDateTime::replace_minute`
-      # (`src/offset_date_time.rs:1336-1350`).
+      # ([src/offset_date_time.rs:1336-1350](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1336-1350)).
       #
       # minute
       # :   Integer.
@@ -746,7 +751,7 @@ module Ferro
       # Replaces the seconds within the minute. Raises Error::ComponentRange
       # outside 0 to 59. Mirrors time's
       # `OffsetDateTime::replace_second`
-      # (`src/offset_date_time.rs:1368-1382`).
+      # ([src/offset_date_time.rs:1368-1382](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1368-1382)).
       #
       # second
       # :   Integer.
@@ -762,7 +767,7 @@ module Ferro
       # Replaces the milliseconds within the second. Raises
       # Error::ComponentRange outside 0 to 999. Mirrors time's
       # `OffsetDateTime::replace_millisecond`
-      # (`src/offset_date_time.rs:1400-1420`).
+      # ([src/offset_date_time.rs:1400-1420](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1400-1420)).
       #
       # millisecond
       # :   Integer.
@@ -778,7 +783,7 @@ module Ferro
       # Replaces the microseconds within the second. Raises
       # Error::ComponentRange outside 0 to 999,999. Mirrors time's
       # `OffsetDateTime::replace_microsecond`
-      # (`src/offset_date_time.rs:1438-1458`).
+      # ([src/offset_date_time.rs:1438-1458](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1438-1458)).
       #
       # microsecond
       # :   Integer.
@@ -794,7 +799,7 @@ module Ferro
       # Replaces the nanoseconds within the second. Raises
       # Error::ComponentRange outside 0 to 999,999,999. Mirrors time's
       # `OffsetDateTime::replace_nanosecond`
-      # (`src/offset_date_time.rs:1476-1493`).
+      # ([src/offset_date_time.rs:1476-1493](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1476-1493)).
       #
       # nanosecond
       # :   Integer.
@@ -809,7 +814,7 @@ module Ferro
       def replace_nanosecond: (Integer nanosecond) -> OffsetDateTime
       # The value with every component finer than the day set to zero. Mirrors
       # time's `OffsetDateTime::truncate_to_day`
-      # (`src/offset_date_time.rs:1288-1302`).
+      # ([src/offset_date_time.rs:1288-1302](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1288-1302)).
       #
       # ### Example
       #
@@ -819,7 +824,7 @@ module Ferro
       def truncate_to_day: () -> OffsetDateTime
       # The value with every component finer than the hour set to zero.
       # Mirrors time's `OffsetDateTime::truncate_to_hour`
-      # (`src/offset_date_time.rs:1320-1334`).
+      # ([src/offset_date_time.rs:1320-1334](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1320-1334)).
       #
       # ### Example
       #
@@ -829,7 +834,7 @@ module Ferro
       def truncate_to_hour: () -> OffsetDateTime
       # The value with every component finer than the minute set to zero.
       # Mirrors time's `OffsetDateTime::truncate_to_minute`
-      # (`src/offset_date_time.rs:1352-1366`).
+      # ([src/offset_date_time.rs:1352-1366](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1352-1366)).
       #
       # ### Example
       #
@@ -839,7 +844,7 @@ module Ferro
       def truncate_to_minute: () -> OffsetDateTime
       # The value with every component finer than the second set to zero.
       # Mirrors time's `OffsetDateTime::truncate_to_second`
-      # (`src/offset_date_time.rs:1384-1398`).
+      # ([src/offset_date_time.rs:1384-1398](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1384-1398)).
       #
       # ### Example
       #
@@ -849,7 +854,7 @@ module Ferro
       def truncate_to_second: () -> OffsetDateTime
       # The value with every component finer than the millisecond set to zero.
       # Mirrors time's `OffsetDateTime::truncate_to_millisecond`
-      # (`src/offset_date_time.rs:1422-1436`).
+      # ([src/offset_date_time.rs:1422-1436](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1422-1436)).
       #
       # ### Example
       #
@@ -859,7 +864,7 @@ module Ferro
       def truncate_to_millisecond: () -> OffsetDateTime
       # The value with every component finer than the microsecond set to zero.
       # Mirrors time's `OffsetDateTime::truncate_to_microsecond`
-      # (`src/offset_date_time.rs:1460-1474`).
+      # ([src/offset_date_time.rs:1460-1474](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1460-1474)).
       #
       # ### Example
       #
@@ -874,10 +879,12 @@ module Ferro
       # `::Time#-` is unchanged, so `time - datetime`
       # stays Ruby's. Given Numeric seconds, it subtracts a std `Duration`, as
       # `Sub<std::time::Duration>` does
-      # (`src/offset_date_time.rs:1747-1767`), with "overflow
+      # ([src/offset_date_time.rs:1747-1767](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1747-1767)),
+      # with "overflow
       # subtracting duration from date" or "resulting value is out of range"
       # where it panics. Mirrors time's `Sub for OffsetDateTime`
-      # (`src/interop/offsetdatetime_utcdatetime.rs, src/interop/offsetdatetime_systemtime.rs`).
+      # ([src/interop/offsetdatetime_utcdatetime.rs:19-30](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_utcdatetime.rs#19-30),
+      # [src/interop/offsetdatetime_systemtime.rs:7-17](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_systemtime.rs#7-17)).
       #
       # other
       # :   SignedDuration, OffsetDateTime, UtcDateTime, Timestamp, ::Time, or
@@ -898,7 +905,8 @@ module Ferro
       # v4.0.9), so `time == datetime` answers through this method
       # too, as time's impls with `SystemTime` on the left do. Mirrors time's
       # `PartialEq for OffsetDateTime`
-      # (`src/interop/offsetdatetime_utcdatetime.rs, src/interop/offsetdatetime_systemtime.rs`).
+      # ([src/interop/offsetdatetime_utcdatetime.rs:39-44](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_utcdatetime.rs#39-44),
+      # [src/interop/offsetdatetime_systemtime.rs:31-36](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_systemtime.rs#31-36)).
       #
       # other
       # :   Object.
@@ -937,7 +945,8 @@ module Ferro
       # else. Ruby's `::Time#<=>` asks this method in turn, so
       # `time < datetime` works too. Mirrors time's `PartialOrd for
       # OffsetDateTime`
-      # (`src/interop/offsetdatetime_utcdatetime.rs, src/interop/offsetdatetime_systemtime.rs`).
+      # ([src/interop/offsetdatetime_utcdatetime.rs](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_utcdatetime.rs),
+      # [src/interop/offsetdatetime_systemtime.rs](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_systemtime.rs)).
       #
       # other
       # :   Object.
@@ -955,7 +964,7 @@ module Ferro
       # because the instant is outside `SystemTime`'s range (narrower on
       # Windows), this raises `RangeError` with std's message. Mirrors time's
       # `From<OffsetDateTime> for SystemTime`
-      # (`src/interop/offsetdatetime_systemtime.rs:69-82`).
+      # ([src/interop/offsetdatetime_systemtime.rs:69-82](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_systemtime.rs#69-82)).
       #
       # ### Example
       #
@@ -972,7 +981,7 @@ module Ferro
       # when a component cannot be formatted, and `TypeError` when a
       # well-known format needs a component this type lacks, which Rust's
       # compiler refuses. Mirrors time's `OffsetDateTime::format`
-      # (`src/offset_date_time.rs:1509-1528`).
+      # ([src/offset_date_time.rs:1509-1528](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1509-1528)).
       #
       # description
       # :   A format description.
@@ -993,7 +1002,7 @@ module Ferro
       # time wrote even when formatting fails partway, as Rust's writer does.
       # A frozen `output` raises `FrozenError` before anything is formatted.
       # Mirrors time's `OffsetDateTime::format_into`
-      # (`src/offset_date_time.rs:1498-1507`).
+      # ([src/offset_date_time.rs:1498-1507](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1498-1507)).
       #
       # output
       # :   String, appended to.

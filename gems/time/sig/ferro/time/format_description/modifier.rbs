@@ -31,7 +31,7 @@ module Ferro
       # Ruby's identity, and a modifier is not a Hash key for its settings.
       #
       # Mirrors time's `format_description::modifier` module
-      # (`src/format_description/modifier.rs`).
+      # ([src/format_description/modifier.rs](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs)).
       #
       # ### Example
       #
@@ -60,7 +60,8 @@ module Ferro
         # warns where Rust code names it.
         #
         # Mirrors time's `modifier::MonthRepr`
-        # (`src/format_description/modifier.rs:254-268`). Variants
+        # ([src/format_description/modifier.rs:254-268](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#254-268)).
+        # Variants
         # compare by identity, as time derives `PartialEq`.
         class MonthRepr < Enum
           # The number of the month (January is 1, December is 12).
@@ -82,7 +83,8 @@ module Ferro
         # warns where Rust code names it.
         #
         # Mirrors time's `modifier::WeekdayRepr`
-        # (`src/format_description/modifier.rs:356-376`). Variants
+        # ([src/format_description/modifier.rs:356-376](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#356-376)).
+        # Variants
         # compare by identity, as time derives `PartialEq`.
         class WeekdayRepr < Enum
           # The short form of the weekday (e.g. "Mon").
@@ -112,7 +114,8 @@ module Ferro
         # category, as rustc warns where Rust code names it.
         #
         # Mirrors time's `modifier::WeekNumberRepr`
-        # (`src/format_description/modifier.rs:463-477`). Variants
+        # ([src/format_description/modifier.rs:463-477](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#463-477)).
+        # Variants
         # compare by identity, as time derives `PartialEq`.
         class WeekNumberRepr < Enum
           # Week 1 is the week that contains January 4.
@@ -134,7 +137,8 @@ module Ferro
         # warns where Rust code names it.
         #
         # Mirrors time's `modifier::YearRepr`
-        # (`src/format_description/modifier.rs:552-566`). Variants
+        # ([src/format_description/modifier.rs:552-566](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#552-566)).
+        # Variants
         # compare by identity, as time derives `PartialEq`.
         class YearRepr < Enum
           # The full value of the year.
@@ -158,7 +162,8 @@ module Ferro
         # warns where Rust code names it.
         #
         # Mirrors time's `modifier::YearRange`
-        # (`src/format_description/modifier.rs:568-585`). Variants
+        # ([src/format_description/modifier.rs:568-585](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#568-585)).
+        # Variants
         # compare by identity, as time derives `PartialEq`.
         class YearRange < Enum
           # Years between -9999 and 9999 are supported.
@@ -181,7 +186,8 @@ module Ferro
         # The number of digits present in a subsecond representation.
         #
         # Mirrors time's `modifier::SubsecondDigits`
-        # (`src/format_description/modifier.rs:916-941`). Variants
+        # ([src/format_description/modifier.rs:916-941](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#916-941)).
+        # Variants
         # compare by identity, as time derives `PartialEq`.
         #
         # ### Example
@@ -219,7 +225,7 @@ module Ferro
         # Type of padding to ensure a minimum width.
         #
         # Mirrors time's `modifier::Padding`
-        # (`src/format_description/modifier.rs:1007-1018`).
+        # ([src/format_description/modifier.rs:1007-1018](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#1007-1018)).
         # Variants compare by identity, as time derives `PartialEq`.
         #
         # ### Example
@@ -246,7 +252,7 @@ module Ferro
         # category, as rustc warns where Rust code names it.
         #
         # Mirrors time's `modifier::UnixTimestampPrecision`
-        # (`src/format_description/modifier.rs:1045-1061`).
+        # ([src/format_description/modifier.rs:1045-1061](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#1045-1061)).
         # Variants compare by identity, as time derives `PartialEq`.
         class UnixTimestampPrecision < Enum
           # Seconds since the Unix epoch.
@@ -267,7 +273,7 @@ module Ferro
         # Whether trailing input after the declared end is permitted.
         #
         # Mirrors time's `modifier::TrailingInput`
-        # (`src/format_description/modifier.rs:1145-1152`).
+        # ([src/format_description/modifier.rs:1145-1152](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#1145-1152)).
         # Variants compare by identity, as time derives `PartialEq`.
         #
         # ### Example
@@ -299,7 +305,7 @@ module Ferro
         # Day of the month.
         #
         # Mirrors time's `modifier::Day`
-        # (`src/format_description/modifier.rs:239-252`).
+        # ([src/format_description/modifier.rs:239-252](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#239-252)).
         #
         # ### Example
         #
@@ -339,7 +345,7 @@ module Ferro
         # builder sets it.
         #
         # Mirrors time's `modifier::MonthShort`
-        # (`src/format_description/modifier.rs:270-282`).
+        # ([src/format_description/modifier.rs:270-282](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#270-282)).
         #
         # ### Example
         #
@@ -380,7 +386,7 @@ module Ferro
         # builder sets it.
         #
         # Mirrors time's `modifier::MonthLong`
-        # (`src/format_description/modifier.rs:284-296`).
+        # ([src/format_description/modifier.rs:284-296](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#284-296)).
         #
         # ### Example
         #
@@ -421,7 +427,7 @@ module Ferro
         # sets it.
         #
         # Mirrors time's `modifier::MonthNumerical`
-        # (`src/format_description/modifier.rs:298-310`).
+        # ([src/format_description/modifier.rs:298-310](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#298-310)).
         #
         # ### Example
         #
@@ -461,7 +467,7 @@ module Ferro
         # category, as rustc warns where Rust code names it.
         #
         # Mirrors time's `modifier::Month`
-        # (`src/format_description/modifier.rs:312-339`).
+        # ([src/format_description/modifier.rs:312-339](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#312-339)).
         class Month < Data
           include Value
 
@@ -507,7 +513,7 @@ module Ferro
         # Ordinal day of the year.
         #
         # Mirrors time's `modifier::Ordinal`
-        # (`src/format_description/modifier.rs:341-354`).
+        # ([src/format_description/modifier.rs:341-354](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#341-354)).
         #
         # ### Example
         #
@@ -546,7 +552,7 @@ module Ferro
         # builder sets it.
         #
         # Mirrors time's `modifier::WeekdayShort`
-        # (`src/format_description/modifier.rs:378-390`).
+        # ([src/format_description/modifier.rs:378-390](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#378-390)).
         #
         # ### Example
         #
@@ -586,7 +592,7 @@ module Ferro
         # builder sets it.
         #
         # Mirrors time's `modifier::WeekdayLong`
-        # (`src/format_description/modifier.rs:392-404`).
+        # ([src/format_description/modifier.rs:392-404](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#392-404)).
         #
         # ### Example
         #
@@ -627,7 +633,7 @@ module Ferro
         # builder sets it.
         #
         # Mirrors time's `modifier::WeekdaySunday`
-        # (`src/format_description/modifier.rs:406-418`).
+        # ([src/format_description/modifier.rs:406-418](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#406-418)).
         #
         # ### Example
         #
@@ -668,7 +674,7 @@ module Ferro
         # builder sets it.
         #
         # Mirrors time's `modifier::WeekdayMonday`
-        # (`src/format_description/modifier.rs:420-432`).
+        # ([src/format_description/modifier.rs:420-432](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#420-432)).
         #
         # ### Example
         #
@@ -708,7 +714,7 @@ module Ferro
         # category, as rustc warns where Rust code names it.
         #
         # Mirrors time's `modifier::Weekday`
-        # (`src/format_description/modifier.rs:434-461`).
+        # ([src/format_description/modifier.rs:434-461](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#434-461)).
         class Weekday < Data
           include Value
 
@@ -760,7 +766,7 @@ module Ferro
         # Monday.
         #
         # Mirrors time's `modifier::WeekNumberIso`
-        # (`src/format_description/modifier.rs:479-493`).
+        # ([src/format_description/modifier.rs:479-493](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#479-493)).
         #
         # ### Example
         #
@@ -799,7 +805,7 @@ module Ferro
         # Week 1 begins on the first Sunday of the calendar year.
         #
         # Mirrors time's `modifier::WeekNumberSunday`
-        # (`src/format_description/modifier.rs:495-509`).
+        # ([src/format_description/modifier.rs:495-509](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#495-509)).
         #
         # ### Example
         #
@@ -838,7 +844,7 @@ module Ferro
         # Week 1 begins on the first Monday of the calendar year.
         #
         # Mirrors time's `modifier::WeekNumberMonday`
-        # (`src/format_description/modifier.rs:511-525`).
+        # ([src/format_description/modifier.rs:511-525](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#511-525)).
         #
         # ### Example
         #
@@ -880,7 +886,7 @@ module Ferro
         # it.
         #
         # Mirrors time's `modifier::WeekNumber`
-        # (`src/format_description/modifier.rs:527-550`).
+        # ([src/format_description/modifier.rs:527-550](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#527-550)).
         class WeekNumber < Data
           include Value
 
@@ -923,7 +929,7 @@ module Ferro
         # builders set them.
         #
         # Mirrors time's `modifier::CalendarYearFullExtendedRange`
-        # (`src/format_description/modifier.rs:587-605`).
+        # ([src/format_description/modifier.rs:587-605](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#587-605)).
         #
         # ### Example
         #
@@ -982,7 +988,7 @@ module Ferro
         # builders set them.
         #
         # Mirrors time's `modifier::CalendarYearFullStandardRange`
-        # (`src/format_description/modifier.rs:607-625`).
+        # ([src/format_description/modifier.rs:607-625](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#607-625)).
         #
         # ### Example
         #
@@ -1040,7 +1046,7 @@ module Ferro
         # builders set them.
         #
         # Mirrors time's `modifier::IsoYearFullExtendedRange`
-        # (`src/format_description/modifier.rs:627-645`).
+        # ([src/format_description/modifier.rs:627-645](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#627-645)).
         #
         # ### Example
         #
@@ -1099,7 +1105,7 @@ module Ferro
         # builders set them.
         #
         # Mirrors time's `modifier::IsoYearFullStandardRange`
-        # (`src/format_description/modifier.rs:647-665`).
+        # ([src/format_description/modifier.rs:647-665](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#647-665)).
         #
         # ### Example
         #
@@ -1159,7 +1165,7 @@ module Ferro
         #
         # Mirrors time's
         # `modifier::CalendarYearCenturyExtendedRange`
-        # (`src/format_description/modifier.rs:667-685`).
+        # ([src/format_description/modifier.rs:667-685](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#667-685)).
         #
         # ### Example
         #
@@ -1222,7 +1228,7 @@ module Ferro
         #
         # Mirrors time's
         # `modifier::CalendarYearCenturyStandardRange`
-        # (`src/format_description/modifier.rs:687-705`).
+        # ([src/format_description/modifier.rs:687-705](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#687-705)).
         #
         # ### Example
         #
@@ -1283,7 +1289,7 @@ module Ferro
         # builders set them.
         #
         # Mirrors time's `modifier::IsoYearCenturyExtendedRange`
-        # (`src/format_description/modifier.rs:707-725`).
+        # ([src/format_description/modifier.rs:707-725](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#707-725)).
         #
         # ### Example
         #
@@ -1343,7 +1349,7 @@ module Ferro
         # builders set them.
         #
         # Mirrors time's `modifier::IsoYearCenturyStandardRange`
-        # (`src/format_description/modifier.rs:727-745`).
+        # ([src/format_description/modifier.rs:727-745](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#727-745)).
         #
         # ### Example
         #
@@ -1399,7 +1405,7 @@ module Ferro
         # sets it.
         #
         # Mirrors time's `modifier::CalendarYearLastTwo`
-        # (`src/format_description/modifier.rs:747-760`).
+        # ([src/format_description/modifier.rs:747-760](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#747-760)).
         #
         # ### Example
         #
@@ -1440,7 +1446,7 @@ module Ferro
         # sets it.
         #
         # Mirrors time's `modifier::IsoYearLastTwo`
-        # (`src/format_description/modifier.rs:762-776`).
+        # ([src/format_description/modifier.rs:762-776](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#762-776)).
         #
         # ### Example
         #
@@ -1480,7 +1486,7 @@ module Ferro
         # category, as rustc warns where Rust code names it.
         #
         # Mirrors time's `modifier::Year`
-        # (`src/format_description/modifier.rs:778-814`).
+        # ([src/format_description/modifier.rs:778-814](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#778-814)).
         class Year < Data
           include Value
 
@@ -1552,7 +1558,7 @@ module Ferro
         # sets it.
         #
         # Mirrors time's `modifier::Hour12`
-        # (`src/format_description/modifier.rs:816-828`).
+        # ([src/format_description/modifier.rs:816-828](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#816-828)).
         #
         # ### Example
         #
@@ -1589,7 +1595,7 @@ module Ferro
         # sets it.
         #
         # Mirrors time's `modifier::Hour24`
-        # (`src/format_description/modifier.rs:830-842`).
+        # ([src/format_description/modifier.rs:830-842](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#830-842)).
         #
         # ### Example
         #
@@ -1626,7 +1632,7 @@ module Ferro
         # Rust code names it.
         #
         # Mirrors time's `modifier::Hour`
-        # (`src/format_description/modifier.rs:844-863`).
+        # ([src/format_description/modifier.rs:844-863](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#844-863)).
         class Hour < Data
           include Value
 
@@ -1662,7 +1668,7 @@ module Ferro
         # Minute within the hour.
         #
         # Mirrors time's `modifier::Minute`
-        # (`src/format_description/modifier.rs:865-878`).
+        # ([src/format_description/modifier.rs:865-878](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#865-878)).
         #
         # ### Example
         #
@@ -1697,7 +1703,7 @@ module Ferro
         # AM/PM part of the time.
         #
         # Mirrors time's `modifier::Period`
-        # (`src/format_description/modifier.rs:880-899`).
+        # ([src/format_description/modifier.rs:880-899](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#880-899)).
         #
         # ### Example
         #
@@ -1752,7 +1758,7 @@ module Ferro
         # Second within the minute.
         #
         # Mirrors time's `modifier::Second`
-        # (`src/format_description/modifier.rs:901-914`).
+        # ([src/format_description/modifier.rs:901-914](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#901-914)).
         #
         # ### Example
         #
@@ -1787,7 +1793,7 @@ module Ferro
         # Subsecond within the second.
         #
         # Mirrors time's `modifier::Subsecond`
-        # (`src/format_description/modifier.rs:943-956`).
+        # ([src/format_description/modifier.rs:943-956](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#943-956)).
         #
         # ### Example
         #
@@ -1824,7 +1830,7 @@ module Ferro
         # Hour of the UTC offset.
         #
         # Mirrors time's `modifier::OffsetHour`
-        # (`src/format_description/modifier.rs:958-975`).
+        # ([src/format_description/modifier.rs:958-975](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#958-975)).
         #
         # ### Example
         #
@@ -1877,7 +1883,7 @@ module Ferro
         # Minute within the hour of the UTC offset.
         #
         # Mirrors time's `modifier::OffsetMinute`
-        # (`src/format_description/modifier.rs:977-990`).
+        # ([src/format_description/modifier.rs:977-990](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#977-990)).
         #
         # ### Example
         #
@@ -1913,7 +1919,7 @@ module Ferro
         # Second within the minute of the UTC offset.
         #
         # Mirrors time's `modifier::OffsetSecond`
-        # (`src/format_description/modifier.rs:992-1005`).
+        # ([src/format_description/modifier.rs:992-1005](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#992-1005)).
         #
         # ### Example
         #
@@ -1951,7 +1957,7 @@ module Ferro
         # This has no effect when formatting.
         #
         # Mirrors time's `modifier::Ignore`
-        # (`src/format_description/modifier.rs:1020-1043`).
+        # ([src/format_description/modifier.rs:1020-1043](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#1020-1043)).
         #
         # ### Example
         #
@@ -2000,7 +2006,7 @@ module Ferro
         # to itself, so its reader is private; the `with_` builder sets it.
         #
         # Mirrors time's `modifier::UnixTimestampSecond`
-        # (`src/format_description/modifier.rs:1063-1075`).
+        # ([src/format_description/modifier.rs:1063-1075](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#1063-1075)).
         #
         # ### Example
         #
@@ -2041,7 +2047,7 @@ module Ferro
         # to itself, so its reader is private; the `with_` builder sets it.
         #
         # Mirrors time's `modifier::UnixTimestampMillisecond`
-        # (`src/format_description/modifier.rs:1077-1089`).
+        # ([src/format_description/modifier.rs:1077-1089](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#1077-1089)).
         #
         # ### Example
         #
@@ -2082,7 +2088,7 @@ module Ferro
         # to itself, so its reader is private; the `with_` builder sets it.
         #
         # Mirrors time's `modifier::UnixTimestampMicrosecond`
-        # (`src/format_description/modifier.rs:1091-1103`).
+        # ([src/format_description/modifier.rs:1091-1103](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#1091-1103)).
         #
         # ### Example
         #
@@ -2123,7 +2129,7 @@ module Ferro
         # to itself, so its reader is private; the `with_` builder sets it.
         #
         # Mirrors time's `modifier::UnixTimestampNanosecond`
-        # (`src/format_description/modifier.rs:1105-1117`).
+        # ([src/format_description/modifier.rs:1105-1117](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#1105-1117)).
         #
         # ### Example
         #
@@ -2165,7 +2171,7 @@ module Ferro
         # category, as rustc warns where Rust code names it.
         #
         # Mirrors time's `modifier::UnixTimestamp`
-        # (`src/format_description/modifier.rs:1119-1143`).
+        # ([src/format_description/modifier.rs:1119-1143](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#1119-1143)).
         class UnixTimestamp < Data
           include Value
 
@@ -2208,7 +2214,7 @@ module Ferro
         # `with_` builder sets it.
         #
         # Mirrors time's `modifier::End`
-        # (`src/format_description/modifier.rs:1154-1167`).
+        # ([src/format_description/modifier.rs:1154-1167](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#1154-1167)).
         #
         # ### Example
         #

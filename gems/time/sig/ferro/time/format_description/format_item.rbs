@@ -38,7 +38,7 @@ module Ferro
       # for its field.
       #
       # Mirrors time's `format_description::BorrowedFormatItem`
-      # (`src/format_description/borrowed_format_item.rs:12-144`).
+      # ([src/format_description/borrowed_format_item.rs:11-144](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#11-144)).
       # Its `Literal` variant, of raw bytes, is deprecated since time 0.3.48
       # in favor of StringLiteral, and naming it warns.
       #
@@ -65,7 +65,7 @@ module Ferro
         # Compound for an Array of borrowed items. Mirrors time's
         # `From<Component>` and
         # `From<&[BorrowedFormatItem]>` for `BorrowedFormatItem`
-        # (`src/format_description/borrowed_format_item.rs:80-104`).
+        # ([src/format_description/borrowed_format_item.rs:80-104](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#80-104)).
         #
         # value
         # :   Component, or an Array of BorrowedFormatItem.
@@ -92,13 +92,13 @@ module Ferro
         # warnings are on (`ruby -W:deprecated`).
         #
         # Mirrors time's deprecated `BorrowedFormatItem::Literal`
-        # (`src/format_description/borrowed_format_item.rs:16-24`).
+        # ([src/format_description/borrowed_format_item.rs:16-24](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#16-24)).
         class Literal
           include BorrowedFormatItem
 
           # Whether `other` is the same item, or a StringLiteral of the same
           # bytes, as time's `PartialEq` has it
-          # (`src/format_description/borrowed_format_item.rs:59-78`).
+          # ([src/format_description/borrowed_format_item.rs:59-78](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#59-78)).
           #
           # other
           # :   Object.
@@ -112,7 +112,7 @@ module Ferro
         # `in StringLiteral[text]`.
         #
         # Mirrors time's `BorrowedFormatItem::StringLiteral`
-        # (`src/format_description/borrowed_format_item.rs:25-26`).
+        # ([src/format_description/borrowed_format_item.rs:25-26](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#25-26)).
         #
         # ### Example
         #
@@ -123,7 +123,7 @@ module Ferro
 
           # Whether `other` is the same item, or a deprecated Literal of the
           # same bytes, as time's `PartialEq` has it
-          # (`src/format_description/borrowed_format_item.rs:59-78`).
+          # ([src/format_description/borrowed_format_item.rs:59-78](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#59-78)).
           #
           # other
           # :   Object.
@@ -137,7 +137,7 @@ module Ferro
         # `in Component[component]`.
         #
         # Mirrors time's `BorrowedFormatItem::Component`
-        # (`src/format_description/borrowed_format_item.rs:27-28`).
+        # ([src/format_description/borrowed_format_item.rs:27-28](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#27-28)).
         #
         # ### Example
         #
@@ -149,7 +149,7 @@ module Ferro
 
           # Whether `other` is the same item, or the component this item
           # holds, as time's `PartialEq<Component>` has it
-          # (`src/format_description/borrowed_format_item.rs:118-123`).
+          # ([src/format_description/borrowed_format_item.rs:118-123](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#118-123)).
           #
           # other
           # :   Object.
@@ -164,7 +164,7 @@ module Ferro
         # `in Compound[items]`.
         #
         # Mirrors time's `BorrowedFormatItem::Compound`
-        # (`src/format_description/borrowed_format_item.rs:29-31`).
+        # ([src/format_description/borrowed_format_item.rs:29-31](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#29-31)).
         # Rust's `TryFrom<BorrowedFormatItem>` for a slice is
         # `Array.try_from(compound)` under SliceConversions, or the
         # pattern `in Compound[items]`.
@@ -179,7 +179,7 @@ module Ferro
 
           # Whether `other` is the same item, or an Array of the same items,
           # as time's `PartialEq<&[Self]>` has it
-          # (`src/format_description/borrowed_format_item.rs:132-137`).
+          # ([src/format_description/borrowed_format_item.rs:132-137](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#132-137)).
           # `array == compound` answers the same under
           # SliceEquality, and stays Ruby's `false` outside it.
           #
@@ -199,7 +199,7 @@ module Ferro
         # `in Optional[item]`.
         #
         # Mirrors time's `BorrowedFormatItem::Optional`
-        # (`src/format_description/borrowed_format_item.rs:32-36`).
+        # ([src/format_description/borrowed_format_item.rs:32-36](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#32-36)).
         #
         # ### Example
         #
@@ -220,7 +220,7 @@ module Ferro
         # does the pattern `in First[items]`.
         #
         # Mirrors time's `BorrowedFormatItem::First`
-        # (`src/format_description/borrowed_format_item.rs:37-41`).
+        # ([src/format_description/borrowed_format_item.rs:37-41](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#37-41)).
         #
         # ### Example
         #
@@ -243,13 +243,14 @@ module Ferro
       # FormatDescription.parse_owned with version 1 or 2 returns one
       # OwnedFormatItem: the item itself when the description has exactly one,
       # and a Compound of its items otherwise, as time shapes it
-      # (`src/format_description/parse/lexer_ast.rs:296-301`).
+      # ([src/format_description/parse/lexer_ast.rs:297-302](https://docs.rs/crate/time/0.3.55/source/src/format_description/parse/lexer_ast.rs#297-302)).
       # FormatDescription.parse_strftime_owned always returns a Compound. In
       # Rust the owned form needs no lifetime; in Ruby both forms hold their
       # own frozen contents.
       #
       # Mirrors time's `format_description::OwnedFormatItem`
-      # (`src/format_description/owned_format_item.rs:12-190`). Its
+      # ([src/format_description/owned_format_item.rs:11-190](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#11-190)).
+      # Its
       # `Literal` variant is deprecated since time 0.3.48 in favor of
       # StringLiteral, and naming it warns.
       #
@@ -275,8 +276,8 @@ module Ferro
         # owned copy of a borrowed item, or a Compound for an Array of
         # borrowed or of owned items (an empty Array is an empty Compound).
         # Mirrors time's `From` impls for `OwnedFormatItem`
-        # (`src/format_description/owned_format_item.rs:78-131`,
-        # `:145-150`).
+        # ([src/format_description/owned_format_item.rs:78-131](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#78-131),
+        # [src/format_description/owned_format_item.rs:145-150](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#145-150)).
         #
         # value
         # :   Component, BorrowedFormatItem, or an Array of BorrowedFormatItem
@@ -304,13 +305,13 @@ module Ferro
         # warnings are on (`ruby -W:deprecated`).
         #
         # Mirrors time's deprecated `OwnedFormatItem::Literal`
-        # (`src/format_description/owned_format_item.rs:15-23`).
+        # ([src/format_description/owned_format_item.rs:15-23](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#15-23)).
         class Literal
           include OwnedFormatItem
 
           # Whether `other` is the same item, or a StringLiteral of the same
           # bytes, as time's `PartialEq` has it
-          # (`src/format_description/owned_format_item.rs:57-76`).
+          # ([src/format_description/owned_format_item.rs:57-76](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#57-76)).
           #
           # other
           # :   Object.
@@ -324,13 +325,13 @@ module Ferro
         # `in StringLiteral[text]`.
         #
         # Mirrors time's `OwnedFormatItem::StringLiteral`
-        # (`src/format_description/owned_format_item.rs:24-25`).
+        # ([src/format_description/owned_format_item.rs:24-25](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#24-25)).
         class StringLiteral
           include OwnedFormatItem
 
           # Whether `other` is the same item, or a deprecated Literal of the
           # same bytes, as time's `PartialEq` has it
-          # (`src/format_description/owned_format_item.rs:57-76`).
+          # ([src/format_description/owned_format_item.rs:57-76](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#57-76)).
           #
           # other
           # :   Object.
@@ -344,13 +345,13 @@ module Ferro
         # `in Component[component]`.
         #
         # Mirrors time's `OwnedFormatItem::Component`
-        # (`src/format_description/owned_format_item.rs:26-27`).
+        # ([src/format_description/owned_format_item.rs:26-27](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#26-27)).
         class Component
           include OwnedFormatItem
 
           # Whether `other` is the same item, or the component this item
           # holds, as time's `PartialEq<Component>` has it
-          # (`src/format_description/owned_format_item.rs:164-169`).
+          # ([src/format_description/owned_format_item.rs:164-169](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#164-169)).
           #
           # other
           # :   Object.
@@ -365,7 +366,7 @@ module Ferro
         # `in Compound[items]`.
         #
         # Mirrors time's `OwnedFormatItem::Compound`
-        # (`src/format_description/owned_format_item.rs:28-30`).
+        # ([src/format_description/owned_format_item.rs:28-30](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#28-30)).
         # Rust's `TryFrom<OwnedFormatItem>` for a `Vec` is
         # `Array.try_from(compound)` under SliceConversions, or the
         # pattern `in Compound[items]`.
@@ -374,7 +375,7 @@ module Ferro
 
           # Whether `other` is the same item, or an Array of the same items,
           # as time's `PartialEq<&[Self]>` has it
-          # (`src/format_description/owned_format_item.rs:178-183`).
+          # ([src/format_description/owned_format_item.rs:178-183](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#178-183)).
           # `array == compound` answers the same under
           # SliceEquality, and stays Ruby's `false` outside it.
           #
@@ -394,7 +395,7 @@ module Ferro
         # `in Optional[item]`.
         #
         # Mirrors time's `OwnedFormatItem::Optional`
-        # (`src/format_description/owned_format_item.rs:31-35`).
+        # ([src/format_description/owned_format_item.rs:31-35](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#31-35)).
         class Optional
           include OwnedFormatItem
         end
@@ -408,7 +409,7 @@ module Ferro
         # the pattern `in First[items]`.
         #
         # Mirrors time's `OwnedFormatItem::First`
-        # (`src/format_description/owned_format_item.rs:36-39`).
+        # ([src/format_description/owned_format_item.rs:36-39](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#36-39)).
         class First
           include OwnedFormatItem
         end

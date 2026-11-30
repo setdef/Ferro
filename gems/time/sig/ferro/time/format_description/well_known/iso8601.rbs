@@ -41,7 +41,7 @@ module Ferro
         # parser does.
         #
         # Mirrors time's `Iso8601`
-        # (`src/format_description/well_known/iso8601.rs:11-90`).
+        # ([src/format_description/well_known/iso8601.rs:11-90](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#11-90)).
         #
         # ### Examples
         #

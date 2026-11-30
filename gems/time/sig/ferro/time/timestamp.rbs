@@ -28,7 +28,9 @@ module Ferro
     #
     # A Timestamp is frozen and shareable between Ractors.
     #
-    # Mirrors time's `Timestamp` (`src/timestamp.rs`). time's
+    # Mirrors time's `Timestamp`
+    # ([src/timestamp.rs:53-73](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#53-73)).
+    # time's
     # `timestamp!` macro checks its input when Rust compiles; its
     # run-time counterparts are Timestamp.new and Timestamp.from a
     # UtcDateTime.
@@ -46,21 +48,23 @@ module Ferro
 
       # The Unix epoch, midnight on January 1, 1970 UTC. Mirrors time's
       # `Timestamp::UNIX_EPOCH`
-      # (`src/timestamp.rs:113`).
+      # ([src/timestamp.rs:112-114](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#112-114)).
       UNIX_EPOCH: Timestamp
       # The smallest value that can be represented by Timestamp, the same
       # instant as UtcDateTime::MIN. Mirrors time's
-      # `Timestamp::MIN` (`src/timestamp.rs:120`).
+      # `Timestamp::MIN`
+      # ([src/timestamp.rs:116-120](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#116-120)).
       MIN: Timestamp
       # The largest value that can be represented by Timestamp, the same
       # instant as UtcDateTime::MAX. Mirrors time's
-      # `Timestamp::MAX` (`src/timestamp.rs:126`).
+      # `Timestamp::MAX`
+      # ([src/timestamp.rs:122-126](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#122-126)).
       MAX: Timestamp
 
       # The current instant, from the system clock. Where Rust panics because
       # the clock is past the supported range, this raises `RangeError` with
       # time's message. Mirrors time's `Timestamp::now`
-      # (`src/timestamp.rs:136`).
+      # ([src/timestamp.rs:128-138](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#128-138)).
       #
       # ### Example
       #
@@ -70,7 +74,8 @@ module Ferro
       # them, raising Error::ComponentRange when either is out of range. The
       # nanoseconds count forward from the seconds, so half a second before
       # the epoch is `new(-1, 500_000_000)`. Mirrors time's
-      # `Timestamp::new` (`src/timestamp.rs:179`).
+      # `Timestamp::new`
+      # ([src/timestamp.rs:170-184](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#170-184)).
       #
       # seconds
       # :   Integer, seconds since the epoch.
@@ -87,7 +92,7 @@ module Ferro
       # Creates a Timestamp from whole Unix seconds, raising
       # Error::ComponentRange when they are out of range. Mirrors time's
       # `Timestamp::from_seconds`
-      # (`src/timestamp.rs:195`).
+      # ([src/timestamp.rs:186-200](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#186-200)).
       #
       # seconds
       # :   Integer.
@@ -100,7 +105,7 @@ module Ferro
       # Creates a Timestamp from Unix milliseconds, raising
       # Error::ComponentRange when they are out of range. Mirrors time's
       # `Timestamp::from_milliseconds`
-      # (`src/timestamp.rs:211`).
+      # ([src/timestamp.rs:202-229](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#202-229)).
       #
       # milliseconds
       # :   Integer.
@@ -113,7 +118,7 @@ module Ferro
       # Creates a Timestamp from Unix microseconds, raising
       # Error::ComponentRange when they are out of range. Mirrors time's
       # `Timestamp::from_microseconds`
-      # (`src/timestamp.rs:240`).
+      # ([src/timestamp.rs:231-258](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#231-258)).
       #
       # microseconds
       # :   Integer.
@@ -126,7 +131,7 @@ module Ferro
       # Creates a Timestamp from Unix nanoseconds, raising
       # Error::ComponentRange when they are out of range. Mirrors time's
       # `Timestamp::from_nanoseconds`
-      # (`src/timestamp.rs:269`).
+      # ([src/timestamp.rs:260-287](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#260-287)).
       #
       # nanoseconds
       # :   Integer.
@@ -147,7 +152,9 @@ module Ferro
       # `From<UtcDateTime> for Timestamp`,
       # `From<OffsetDateTime> for Timestamp`, and
       # `From<SystemTime> for Timestamp`
-      # (`src/interop/timestamp_utcdatetime.rs:60-72, src/interop/offsetdatetime_timestamp.rs:63-78, src/interop/systemdatetime_timestamp.rs:67-86`).
+      # ([src/interop/timestamp_utcdatetime.rs:60-72](https://docs.rs/crate/time/0.3.55/source/src/interop/timestamp_utcdatetime.rs#60-72),
+      # [src/interop/offsetdatetime_timestamp.rs:63-78](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_timestamp.rs#63-78),
+      # [src/interop/systemdatetime_timestamp.rs:67-86](https://docs.rs/crate/time/0.3.55/source/src/interop/systemdatetime_timestamp.rs#67-86)).
       #
       # value
       # :   UtcDateTime, OffsetDateTime, or ::Time.
@@ -163,7 +170,8 @@ module Ferro
       # when the input does not match. Where Rust panics because the date,
       # time, and offset the input names leave the supported range, this
       # raises `RangeError` with time's message. Mirrors time's
-      # `Timestamp::parse` (`src/timestamp.rs:1340`).
+      # `Timestamp::parse`
+      # ([src/timestamp.rs:1326-1345](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1326-1345)).
       #
       # input
       # :   String, UTF-8 text.
@@ -181,7 +189,7 @@ module Ferro
       # starting from `defaults` rather than from nothing: a component the
       # input lacks keeps the value `defaults` gives it. `defaults` is not
       # changed. Mirrors time's `Timestamp::parse_with_defaults`
-      # (`src/timestamp.rs:1363`).
+      # ([src/timestamp.rs:1347-1369](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1347-1369)).
       #
       # input
       # :   String, read as bytes, as Rust's `&[u8]`.
@@ -211,7 +219,7 @@ module Ferro
       # instant. Where Rust panics because that UtcDateTime leaves the
       # supported range, this raises `RangeError` with time's message. Mirrors
       # time's `TryFrom<Parsed> for Timestamp`
-      # (`src/parsing/parsed.rs:1395-1410`).
+      # ([src/parsing/parsed.rs:1395-1410](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#1395-1410)).
       #
       # parsed
       # :   Parsing::Parsed.
@@ -227,7 +235,8 @@ module Ferro
       # The same instant in `offset`. Where Rust panics because the local date
       # and time leave the supported range, this raises `RangeError` with
       # time's message, "local datetime out of valid range". Mirrors time's
-      # `Timestamp::to_offset` (`src/timestamp.rs:302`).
+      # `Timestamp::to_offset`
+      # ([src/timestamp.rs:289-304](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#289-304)).
       #
       # offset
       # :   UtcOffset.
@@ -241,7 +250,7 @@ module Ferro
       # The same instant in `offset`, or `nil` when the local date and time
       # leave the supported range. Mirrors time's
       # `Timestamp::checked_to_offset`
-      # (`src/timestamp.rs:318`).
+      # ([src/timestamp.rs:306-320](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#306-320)).
       #
       # offset
       # :   UtcOffset.
@@ -252,21 +261,23 @@ module Ferro
       #     Ferro::Time::Timestamp::MAX.checked_to_offset(Ferro::Time::UtcOffset.from_hms(1, 0, 0)) # => nil
       def checked_to_offset: (UtcOffset offset) -> OffsetDateTime?
       # The same instant as a UtcDateTime. Mirrors time's
-      # `Timestamp::to_utc` (`src/timestamp.rs:329`).
+      # `Timestamp::to_utc`
+      # ([src/timestamp.rs:322-338](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#322-338)).
       #
       # ### Example
       #
       #     Ferro::Time::Timestamp.new(1_546_398_245, 0).to_utc.to_s # => "2019-01-02 3:04:05.0 +00"
       def to_utc: () -> UtcDateTime
       # The UTC date component. Mirrors time's `Timestamp::date`
-      # (`src/timestamp.rs:417`).
+      # ([src/timestamp.rs:410-419](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#410-419)).
       #
       # ### Example
       #
       #     Ferro::Time::Timestamp.new(1_546_398_245, 0).date.to_s # => "2019-01-02"
       def date: () -> Date
       # The UTC clock time component. Mirrors time's
-      # `Timestamp::time` (`src/timestamp.rs:428`).
+      # `Timestamp::time`
+      # ([src/timestamp.rs:421-446](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#421-446)).
       #
       # ### Example
       #
@@ -274,7 +285,7 @@ module Ferro
       def time: () -> Time
       # The whole seconds since the epoch. Mirrors time's
       # `Timestamp::as_seconds`
-      # (`src/timestamp.rs:355`).
+      # ([src/timestamp.rs:346-357](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#346-357)).
       #
       # ### Example
       #
@@ -283,7 +294,7 @@ module Ferro
       def as_seconds: () -> Integer
       # The whole milliseconds since the epoch, dropping any finer fraction.
       # Mirrors time's `Timestamp::as_milliseconds`
-      # (`src/timestamp.rs:371`).
+      # ([src/timestamp.rs:359-374](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#359-374)).
       #
       # ### Example
       #
@@ -292,7 +303,7 @@ module Ferro
       def as_milliseconds: () -> Integer
       # The whole microseconds since the epoch, dropping any finer fraction.
       # Mirrors time's `Timestamp::as_microseconds`
-      # (`src/timestamp.rs:388`).
+      # ([src/timestamp.rs:376-391](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#376-391)).
       #
       # ### Example
       #
@@ -301,7 +312,7 @@ module Ferro
       def as_microseconds: () -> Integer
       # The nanoseconds since the epoch. Mirrors time's
       # `Timestamp::as_nanoseconds`
-      # (`src/timestamp.rs:405`).
+      # ([src/timestamp.rs:393-408](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#393-408)).
       #
       # ### Example
       #
@@ -309,7 +320,7 @@ module Ferro
       #     at.as_nanoseconds # => 1_546_398_245_006_007_008
       def as_nanoseconds: () -> Integer
       # The year of the UTC date. Mirrors time's `Timestamp::year`
-      # (`src/timestamp.rs:489`).
+      # ([src/timestamp.rs:482-491](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#482-491)).
       #
       # ### Example
       #
@@ -317,7 +328,8 @@ module Ferro
       #     at.year # => 2019
       def year: () -> Integer
       # The month of the UTC date, as a Month. Mirrors time's
-      # `Timestamp::month` (`src/timestamp.rs:501`).
+      # `Timestamp::month`
+      # ([src/timestamp.rs:493-504](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#493-504)).
       #
       # ### Example
       #
@@ -325,7 +337,8 @@ module Ferro
       #     at.month # => Ferro::Time::Month::January
       def month: () -> Month
       # The day of the month of the UTC date. Mirrors time's
-      # `Timestamp::day` (`src/timestamp.rs:515`).
+      # `Timestamp::day`
+      # ([src/timestamp.rs:506-518](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#506-518)).
       #
       # ### Example
       #
@@ -333,7 +346,8 @@ module Ferro
       #     at.day # => 2
       def day: () -> Integer
       # The day of the year of the UTC date. Mirrors time's
-      # `Timestamp::ordinal` (`src/timestamp.rs:529`).
+      # `Timestamp::ordinal`
+      # ([src/timestamp.rs:520-531](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#520-531)).
       #
       # ### Example
       #
@@ -341,7 +355,8 @@ module Ferro
       #     at.ordinal # => 2
       def ordinal: () -> Integer
       # The ISO week number of the UTC date. Mirrors time's
-      # `Timestamp::iso_week` (`src/timestamp.rs:542`).
+      # `Timestamp::iso_week`
+      # ([src/timestamp.rs:533-544](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#533-544)).
       #
       # ### Example
       #
@@ -350,7 +365,7 @@ module Ferro
       def iso_week: () -> Integer
       # The week number of the UTC date, counting weeks from Sunday. Mirrors
       # time's `Timestamp::sunday_based_week`
-      # (`src/timestamp.rs:555`).
+      # ([src/timestamp.rs:546-557](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#546-557)).
       #
       # ### Example
       #
@@ -359,7 +374,7 @@ module Ferro
       def sunday_based_week: () -> Integer
       # The week number of the UTC date, counting weeks from Monday. Mirrors
       # time's `Timestamp::monday_based_week`
-      # (`src/timestamp.rs:568`).
+      # ([src/timestamp.rs:559-570](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#559-570)).
       #
       # ### Example
       #
@@ -368,7 +383,7 @@ module Ferro
       def monday_based_week: () -> Integer
       # The year, month, and day of the UTC date, as an Array with the month
       # as a Month. Mirrors time's `Timestamp::to_calendar_date`
-      # (`src/timestamp.rs:583`).
+      # ([src/timestamp.rs:572-587](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#572-587)).
       #
       # ### Example
       #
@@ -377,7 +392,7 @@ module Ferro
       def to_calendar_date: () -> [Integer, Month, Integer]
       # The year and day of the year of the UTC date, as an Array. Mirrors
       # time's `Timestamp::to_ordinal_date`
-      # (`src/timestamp.rs:596`).
+      # ([src/timestamp.rs:589-599](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#589-599)).
       #
       # ### Example
       #
@@ -387,7 +402,7 @@ module Ferro
       # The ISO year, ISO week, and weekday of the UTC date, as an Array with
       # the weekday as a Weekday. Mirrors time's
       # `Timestamp::to_iso_week_date`
-      # (`src/timestamp.rs:612`).
+      # ([src/timestamp.rs:601-614](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#601-614)).
       #
       # ### Example
       #
@@ -395,7 +410,8 @@ module Ferro
       #     at.to_iso_week_date # => [2019, 1, Ferro::Time::Weekday::Wednesday]
       def to_iso_week_date: () -> [Integer, Integer, Weekday]
       # The day of the week of the UTC date, as a Weekday. Mirrors time's
-      # `Timestamp::weekday` (`src/timestamp.rs:624`).
+      # `Timestamp::weekday`
+      # ([src/timestamp.rs:616-640](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#616-640)).
       #
       # ### Example
       #
@@ -404,7 +420,7 @@ module Ferro
       def weekday: () -> Weekday
       # The Julian day of the UTC date. Mirrors time's
       # `Timestamp::to_julian_day`
-      # (`src/timestamp.rs:649`).
+      # ([src/timestamp.rs:642-652](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#642-652)).
       #
       # ### Example
       #
@@ -413,7 +429,7 @@ module Ferro
       def to_julian_day: () -> Integer
       # The hour, minute, and second of the UTC clock time, as an Array.
       # Mirrors time's `Timestamp::as_hms`
-      # (`src/timestamp.rs:661`).
+      # ([src/timestamp.rs:654-663](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#654-663)).
       #
       # ### Example
       #
@@ -422,7 +438,7 @@ module Ferro
       def as_hms: () -> [Integer, Integer, Integer]
       # The hour, minute, second, and millisecond of the UTC clock time, as an
       # Array. Mirrors time's `Timestamp::as_hms_milli`
-      # (`src/timestamp.rs:672`).
+      # ([src/timestamp.rs:665-674](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#665-674)).
       #
       # ### Example
       #
@@ -431,7 +447,7 @@ module Ferro
       def as_hms_milli: () -> [Integer, Integer, Integer, Integer]
       # The hour, minute, second, and microsecond of the UTC clock time, as an
       # Array. Mirrors time's `Timestamp::as_hms_micro`
-      # (`src/timestamp.rs:686`).
+      # ([src/timestamp.rs:676-688](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#676-688)).
       #
       # ### Example
       #
@@ -440,7 +456,7 @@ module Ferro
       def as_hms_micro: () -> [Integer, Integer, Integer, Integer]
       # The hour, minute, second, and nanosecond of the UTC clock time, as an
       # Array. Mirrors time's `Timestamp::as_hms_nano`
-      # (`src/timestamp.rs:700`).
+      # ([src/timestamp.rs:690-702](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#690-702)).
       #
       # ### Example
       #
@@ -448,7 +464,8 @@ module Ferro
       #     at.as_hms_nano # => [3, 4, 5, 6_007_008]
       def as_hms_nano: () -> [Integer, Integer, Integer, Integer]
       # The hour of the UTC clock time. Mirrors time's
-      # `Timestamp::hour` (`src/timestamp.rs:711`).
+      # `Timestamp::hour`
+      # ([src/timestamp.rs:704-713](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#704-713)).
       #
       # ### Example
       #
@@ -456,7 +473,8 @@ module Ferro
       #     at.hour # => 3
       def hour: () -> Integer
       # The minute of the UTC clock time. Mirrors time's
-      # `Timestamp::minute` (`src/timestamp.rs:722`).
+      # `Timestamp::minute`
+      # ([src/timestamp.rs:715-725](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#715-725)).
       #
       # ### Example
       #
@@ -464,7 +482,8 @@ module Ferro
       #     at.minute # => 4
       def minute: () -> Integer
       # The second of the UTC clock time. Mirrors time's
-      # `Timestamp::second` (`src/timestamp.rs:734`).
+      # `Timestamp::second`
+      # ([src/timestamp.rs:727-736](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#727-736)).
       #
       # ### Example
       #
@@ -473,7 +492,7 @@ module Ferro
       def second: () -> Integer
       # The millisecond of the UTC clock time. Mirrors time's
       # `Timestamp::millisecond`
-      # (`src/timestamp.rs:745`).
+      # ([src/timestamp.rs:738-747](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#738-747)).
       #
       # ### Example
       #
@@ -482,7 +501,7 @@ module Ferro
       def millisecond: () -> Integer
       # The microsecond of the UTC clock time. Mirrors time's
       # `Timestamp::microsecond`
-      # (`src/timestamp.rs:756`).
+      # ([src/timestamp.rs:749-758](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#749-758)).
       #
       # ### Example
       #
@@ -491,7 +510,7 @@ module Ferro
       def microsecond: () -> Integer
       # The nanosecond of the UTC clock time. Mirrors time's
       # `Timestamp::nanosecond`
-      # (`src/timestamp.rs:770`).
+      # ([src/timestamp.rs:760-772](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#760-772)).
       #
       # ### Example
       #
@@ -500,7 +519,7 @@ module Ferro
       def nanosecond: () -> Integer
       # Adds a SignedDuration, or returns `nil` when the result is out of
       # range. Mirrors time's `Timestamp::checked_add`
-      # (`src/timestamp.rs:930`).
+      # ([src/timestamp.rs:915-935](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#915-935)).
       #
       # duration
       # :   SignedDuration.
@@ -512,7 +531,7 @@ module Ferro
       def checked_add: (SignedDuration duration) -> Timestamp?
       # Subtracts a SignedDuration, or returns `nil` when the result is out of
       # range. Mirrors time's `Timestamp::checked_sub`
-      # (`src/timestamp.rs:952`).
+      # ([src/timestamp.rs:937-957](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#937-957)).
       #
       # duration
       # :   SignedDuration.
@@ -524,7 +543,7 @@ module Ferro
       def checked_sub: (SignedDuration duration) -> Timestamp?
       # Adds a SignedDuration, stopping at MIN or MAX. Mirrors time's
       # `Timestamp::saturating_add`
-      # (`src/timestamp.rs:975`).
+      # ([src/timestamp.rs:959-981](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#959-981)).
       #
       # duration
       # :   SignedDuration.
@@ -536,7 +555,7 @@ module Ferro
       def saturating_add: (SignedDuration duration) -> Timestamp
       # Subtracts a SignedDuration, stopping at MIN or MAX. Mirrors time's
       # `Timestamp::saturating_sub`
-      # (`src/timestamp.rs:999`).
+      # ([src/timestamp.rs:983-1005](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#983-1005)).
       #
       # duration
       # :   SignedDuration.
@@ -548,7 +567,7 @@ module Ferro
       def saturating_sub: (SignedDuration duration) -> Timestamp
       # Replaces the UTC clock time, keeping the date. Mirrors time's
       # `Timestamp::replace_time`
-      # (`src/timestamp.rs:1021`).
+      # ([src/timestamp.rs:1010-1032](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1010-1032)).
       #
       # time
       # :   Time.
@@ -561,7 +580,7 @@ module Ferro
       def replace_time: (Time time) -> Timestamp
       # Replaces the UTC date, keeping the clock time. Mirrors time's
       # `Timestamp::replace_date`
-      # (`src/timestamp.rs:1045`).
+      # ([src/timestamp.rs:1034-1055](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1034-1055)).
       #
       # date
       # :   Date.
@@ -575,7 +594,7 @@ module Ferro
       # Replaces the year, raising Error::ComponentRange when it is out of
       # range or the date does not exist in it. Mirrors time's
       # `Timestamp::replace_year`
-      # (`src/timestamp.rs:1071`).
+      # ([src/timestamp.rs:1057-1074](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1057-1074)).
       #
       # year
       # :   Integer.
@@ -587,7 +606,7 @@ module Ferro
       def replace_year: (Integer year) -> Timestamp
       # Replaces the month, raising Error::ComponentRange when the date does
       # not exist in it. Mirrors time's `Timestamp::replace_month`
-      # (`src/timestamp.rs:1094`).
+      # ([src/timestamp.rs:1076-1097](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1076-1097)).
       #
       # month
       # :   Month.
@@ -600,7 +619,7 @@ module Ferro
       # Replaces the day of the month, raising Error::ComponentRange when it
       # is out of range for the month. Mirrors time's
       # `Timestamp::replace_day`
-      # (`src/timestamp.rs:1112`).
+      # ([src/timestamp.rs:1099-1115](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1099-1115)).
       #
       # day
       # :   Integer.
@@ -613,7 +632,7 @@ module Ferro
       # Replaces the day of the year, raising Error::ComponentRange when it is
       # out of range for the year. Mirrors time's
       # `Timestamp::replace_ordinal`
-      # (`src/timestamp.rs:1130`).
+      # ([src/timestamp.rs:1117-1133](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1117-1133)).
       #
       # ordinal
       # :   Integer.
@@ -625,7 +644,7 @@ module Ferro
       def replace_ordinal: (Integer ordinal) -> Timestamp
       # Replaces the hour, raising Error::ComponentRange when it is not 0 to 23.
       # Mirrors time's `Timestamp::replace_hour`
-      # (`src/timestamp.rs:1147`).
+      # ([src/timestamp.rs:1135-1157](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1135-1157)).
       #
       # hour
       # :   Integer.
@@ -637,7 +656,7 @@ module Ferro
       def replace_hour: (Integer hour) -> Timestamp
       # Replaces the minute, raising Error::ComponentRange when it is not 0 to 59.
       # Mirrors time's `Timestamp::replace_minute`
-      # (`src/timestamp.rs:1171`).
+      # ([src/timestamp.rs:1159-1180](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1159-1180)).
       #
       # minute
       # :   Integer.
@@ -649,7 +668,7 @@ module Ferro
       def replace_minute: (Integer minute) -> Timestamp
       # Replaces the second, raising Error::ComponentRange when it is not 0 to 59.
       # Mirrors time's `Timestamp::replace_second`
-      # (`src/timestamp.rs:1194`).
+      # ([src/timestamp.rs:1182-1202](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1182-1202)).
       #
       # second
       # :   Integer.
@@ -661,7 +680,7 @@ module Ferro
       def replace_second: (Integer second) -> Timestamp
       # Replaces the millisecond, raising Error::ComponentRange when it is not
       # 0 to 999. Mirrors time's `Timestamp::replace_millisecond`
-      # (`src/timestamp.rs:1220`).
+      # ([src/timestamp.rs:1204-1227](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1204-1227)).
       #
       # Before the epoch, an instant with a fraction has the fraction replaced
       # as its decimal text writes it (-1.5 with 400 ms is -1.4); a whole
@@ -678,7 +697,7 @@ module Ferro
       # Replaces the microsecond, raising Error::ComponentRange when it is not
       # 0 to 999,999. Mirrors time's
       # `Timestamp::replace_microsecond`
-      # (`src/timestamp.rs:1245`).
+      # ([src/timestamp.rs:1229-1252](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1229-1252)).
       #
       # Before the epoch, an instant with a fraction has the fraction replaced
       # as its decimal text writes it (-1.5 with 400 ms is -1.4); a whole
@@ -695,7 +714,7 @@ module Ferro
       # Replaces the nanosecond, raising Error::ComponentRange when it is not
       # 0 to 999,999,999. Mirrors time's
       # `Timestamp::replace_nanosecond`
-      # (`src/timestamp.rs:1270`).
+      # ([src/timestamp.rs:1254-1273](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1254-1273)).
       #
       # Before the epoch, an instant with a fraction has the fraction replaced
       # as its decimal text writes it (-1.5 with 400 ms is -1.4); a whole
@@ -712,10 +731,12 @@ module Ferro
       # Adds a SignedDuration, raising `RangeError` with time's message,
       # "resulting value is out of range", where Rust panics. Mirrors time's
       # `Add<SignedDuration> for Timestamp`
-      # (`src/timestamp.rs:1450-1462`); the `AddAssign` impls are
+      # ([src/timestamp.rs:1450-1462](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1450-1462));
+      # the `AddAssign` impls are
       # Ruby's `+=`. Given Numeric seconds, it adds a std
       # `Duration`, as `Add<std::time::Duration>` does
-      # (`:1464-1475`), raising `RangeError` with that impl's
+      # ([src/timestamp.rs:1464-1475](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1464-1475)),
+      # raising `RangeError` with that impl's
       # message, "resulting value is out of range: Positive", where it panics.
       # SignedDuration says how a number is read
       # (doc/contributors/design/translation.md).
@@ -737,11 +758,15 @@ module Ferro
       # a ::Time lies so far from the epoch that the span leaves a
       # SignedDuration, this raises `RangeError` with time's message. Mirrors
       # time's `Sub` impls for Timestamp
-      # (`src/timestamp.rs:1499-1561, src/interop/timestamp_utcdatetime.rs:6-16, src/interop/offsetdatetime_timestamp.rs:9-19, src/interop/systemdatetime_timestamp.rs:12-23`).
+      # ([src/timestamp.rs:1499-1561](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1499-1561),
+      # [src/interop/timestamp_utcdatetime.rs:6-16](https://docs.rs/crate/time/0.3.55/source/src/interop/timestamp_utcdatetime.rs#6-16),
+      # [src/interop/offsetdatetime_timestamp.rs:9-19](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_timestamp.rs#9-19),
+      # [src/interop/systemdatetime_timestamp.rs:12-23](https://docs.rs/crate/time/0.3.55/source/src/interop/systemdatetime_timestamp.rs#12-23)).
       #
       # Given Numeric seconds, it subtracts a std `Duration`, as
       # `Sub<std::time::Duration>` does
-      # (`src/timestamp.rs:1513-1524`), raising `RangeError` with
+      # ([src/timestamp.rs:1513-1524](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1513-1524)),
+      # raising `RangeError` with
       # "resulting value is out of range: Negative" where it panics.
       #
       # other
@@ -762,7 +787,10 @@ module Ferro
       # v4.0.9), so `time == timestamp` answers through this method
       # too, as time's impls with `SystemTime` on the left do. Mirrors time's
       # `PartialEq for Timestamp`
-      # (`src/timestamp.rs:82, src/interop/timestamp_utcdatetime.rs, src/interop/offsetdatetime_timestamp.rs, src/interop/systemdatetime_timestamp.rs`).
+      # ([src/timestamp.rs:82-87](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#82-87),
+      # [src/interop/timestamp_utcdatetime.rs:30-36](https://docs.rs/crate/time/0.3.55/source/src/interop/timestamp_utcdatetime.rs#30-36),
+      # [src/interop/offsetdatetime_timestamp.rs:33-39](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_timestamp.rs#33-39),
+      # [src/interop/systemdatetime_timestamp.rs:39-44](https://docs.rs/crate/time/0.3.55/source/src/interop/systemdatetime_timestamp.rs#39-44)).
       #
       # other
       # :   Object.
@@ -797,7 +825,10 @@ module Ferro
       # anything else. Ruby's `::Time#<=>` asks this method in
       # turn, so `time < timestamp` works too. Mirrors time's
       # `PartialOrd for Timestamp`
-      # (`src/timestamp.rs:89-101, src/interop/timestamp_utcdatetime.rs, src/interop/offsetdatetime_timestamp.rs, src/interop/systemdatetime_timestamp.rs`).
+      # ([src/timestamp.rs:89-101](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#89-101),
+      # [src/interop/timestamp_utcdatetime.rs:45-51](https://docs.rs/crate/time/0.3.55/source/src/interop/timestamp_utcdatetime.rs#45-51),
+      # [src/interop/offsetdatetime_timestamp.rs:48-54](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_timestamp.rs#48-54),
+      # [src/interop/systemdatetime_timestamp.rs:53-58](https://docs.rs/crate/time/0.3.55/source/src/interop/systemdatetime_timestamp.rs#53-58)).
       #
       # other
       # :   Object.
@@ -814,7 +845,7 @@ module Ferro
       # this raises `RangeError` with std's message. On Windows the ::Time
       # keeps only whole 100 ns intervals of the nanoseconds, as a SystemTime
       # does. Mirrors time's `From<Timestamp> for SystemTime`
-      # (`src/interop/systemdatetime_timestamp.rs:88-97`).
+      # ([src/interop/systemdatetime_timestamp.rs:88-97](https://docs.rs/crate/time/0.3.55/source/src/interop/systemdatetime_timestamp.rs#88-97)).
       #
       # ### Example
       #
@@ -828,7 +859,7 @@ module Ferro
       # clock time, an offset of UTC, and a Unix timestamp. Raises an
       # Error::Format variant when a component cannot be formatted. Mirrors
       # time's `Timestamp::format`
-      # (`src/timestamp.rs:1319`).
+      # ([src/timestamp.rs:1310-1321](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1310-1321)).
       #
       # description
       # :   A format description.
@@ -842,7 +873,7 @@ module Ferro
       # number of bytes written. What time wrote before a failure stays in
       # `output`, as it does in Rust's writer, and the failure is raised.
       # Mirrors time's `Timestamp::format_into`
-      # (`src/timestamp.rs:1302`).
+      # ([src/timestamp.rs:1300-1308](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1300-1308)).
       #
       # output
       # :   String, appended to.

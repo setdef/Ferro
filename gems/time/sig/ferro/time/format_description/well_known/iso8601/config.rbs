@@ -18,7 +18,7 @@ module Ferro
           # Which components to format.
           #
           # Mirrors time's `iso8601::FormattedComponents`
-          # (`src/format_description/well_known/iso8601.rs:92-110`).
+          # ([src/format_description/well_known/iso8601.rs:92-110](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#92-110)).
           # Variants compare by identity, as time derives `PartialEq`.
           #
           # ### Example
@@ -82,7 +82,7 @@ module Ferro
           # Which format to use for the date.
           #
           # Mirrors time's `iso8601::DateKind`
-          # (`src/format_description/well_known/iso8601.rs:112-121`).
+          # ([src/format_description/well_known/iso8601.rs:112-121](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#112-121)).
           #
           # ### Example
           #
@@ -145,7 +145,7 @@ module Ferro
           # `hash` are Ruby's identity.
           #
           # Mirrors time's `iso8601::TimePrecision`
-          # (`src/format_description/well_known/iso8601.rs:123-146`).
+          # ([src/format_description/well_known/iso8601.rs:123-144](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#123-144)).
           #
           # ### Example
           #
@@ -250,7 +250,7 @@ module Ferro
           # The precision for the UTC offset.
           #
           # Mirrors time's `iso8601::OffsetPrecision`
-          # (`src/format_description/well_known/iso8601.rs:148-155`).
+          # ([src/format_description/well_known/iso8601.rs:146-153](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#146-153)).
           #
           # ### Example
           #
@@ -311,7 +311,7 @@ module Ferro
           # Iso8601s built from equal settings are equal.
           #
           # Mirrors time's `iso8601::Config`
-          # (`src/format_description/well_known/iso8601.rs:157-264`).
+          # ([src/format_description/well_known/iso8601.rs:155-264](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#155-264)).
           #
           # ### Example
           #
@@ -343,7 +343,7 @@ module Ferro
             # A copy that formats `formatted_components`.
             #
             # Mirrors time's `Config::set_formatted_components`
-            # (`src/format_description/well_known/iso8601.rs:212-220`).
+            # ([src/format_description/well_known/iso8601.rs:214-221](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#214-221)).
             #
             # formatted_components
             # :   FormattedComponents.
@@ -359,7 +359,7 @@ module Ferro
             # `:`).
             #
             # Mirrors time's `Config::set_use_separators`
-            # (`src/format_description/well_known/iso8601.rs:222-229`).
+            # ([src/format_description/well_known/iso8601.rs:223-230](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#223-230)).
             #
             # use_separators
             # :   `true` or `false`.
@@ -375,7 +375,7 @@ module Ferro
             # A copy whose years have six digits and a sign.
             #
             # Mirrors time's `Config::set_year_is_six_digits`
-            # (`src/format_description/well_known/iso8601.rs:231-238`).
+            # ([src/format_description/well_known/iso8601.rs:232-239](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#232-239)).
             #
             # year_is_six_digits
             # :   `true` or `false`.
@@ -391,7 +391,7 @@ module Ferro
             # A copy that formats the date as `date_kind`.
             #
             # Mirrors time's `Config::set_date_kind`
-            # (`src/format_description/well_known/iso8601.rs:240-244`).
+            # ([src/format_description/well_known/iso8601.rs:241-245](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#241-245)).
             #
             # date_kind
             # :   DateKind.
@@ -407,7 +407,7 @@ module Ferro
             # A copy that formats the time to `time_precision`.
             #
             # Mirrors time's `Config::set_time_precision`
-            # (`src/format_description/well_known/iso8601.rs:246-255`).
+            # ([src/format_description/well_known/iso8601.rs:247-254](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#247-254)).
             #
             # time_precision
             # :   A TimePrecision variant.
@@ -424,7 +424,7 @@ module Ferro
             # A copy that formats the offset to `offset_precision`.
             #
             # Mirrors time's `Config::set_offset_precision`
-            # (`src/format_description/well_known/iso8601.rs:257-264`).
+            # ([src/format_description/well_known/iso8601.rs:256-263](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#256-263)).
             #
             # offset_precision
             # :   OffsetPrecision.
@@ -443,7 +443,7 @@ module Ferro
             # other usage is unspecified behavior."
             #
             # Mirrors time's `Config::encode`
-            # (`src/format_description/well_known/iso8601/adt_hack.rs:51-87`).
+            # ([src/format_description/well_known/iso8601/adt_hack.rs:51-87](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601/adt_hack.rs#51-87)).
             #
             # ### Example
             #

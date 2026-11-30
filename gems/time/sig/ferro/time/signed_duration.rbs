@@ -49,7 +49,8 @@ module Ferro
     # since `/` by a number divides by a count; its answer is
     # `duration / SignedDuration.try_from(seconds)`.
     #
-    # Mirrors time's `SignedDuration` (`src/signed_duration.rs`).
+    # Mirrors time's `SignedDuration`
+    # ([src/signed_duration.rs:42-57](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#42-57)).
     #
     # ### Examples
     #
@@ -65,53 +66,54 @@ module Ferro
 
       # Equivalent to `SignedDuration.seconds(0)`. Mirrors time's
       # `SignedDuration::ZERO`
-      # (`src/signed_duration.rs:241-247`).
+      # ([src/signed_duration.rs:241-247](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#241-247)).
       ZERO: SignedDuration
       # Equivalent to `SignedDuration.nanoseconds(1)`. Mirrors
       # time's `SignedDuration::NANOSECOND`
-      # (`src/signed_duration.rs:249-255`).
+      # ([src/signed_duration.rs:249-255](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#249-255)).
       NANOSECOND: SignedDuration
       # Equivalent to `SignedDuration.microseconds(1)`. Mirrors
       # time's `SignedDuration::MICROSECOND`
-      # (`src/signed_duration.rs:257-263`).
+      # ([src/signed_duration.rs:257-263](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#257-263)).
       MICROSECOND: SignedDuration
       # Equivalent to `SignedDuration.milliseconds(1)`. Mirrors
       # time's `SignedDuration::MILLISECOND`
-      # (`src/signed_duration.rs:265-271`).
+      # ([src/signed_duration.rs:265-271](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#265-271)).
       MILLISECOND: SignedDuration
       # Equivalent to `SignedDuration.seconds(1)`. Mirrors time's
       # `SignedDuration::SECOND`
-      # (`src/signed_duration.rs:273-279`).
+      # ([src/signed_duration.rs:273-279](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#273-279)).
       SECOND: SignedDuration
       # Equivalent to `SignedDuration.minutes(1)`. Mirrors time's
       # `SignedDuration::MINUTE`
-      # (`src/signed_duration.rs:281-287`).
+      # ([src/signed_duration.rs:281-287](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#281-287)).
       MINUTE: SignedDuration
       # Equivalent to `SignedDuration.hours(1)`. Mirrors time's
       # `SignedDuration::HOUR`
-      # (`src/signed_duration.rs:289-295`).
+      # ([src/signed_duration.rs:289-295](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#289-295)).
       HOUR: SignedDuration
       # Equivalent to `SignedDuration.days(1)`. Mirrors time's
       # `SignedDuration::DAY`
-      # (`src/signed_duration.rs:297-303`).
+      # ([src/signed_duration.rs:297-303](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#297-303)).
       DAY: SignedDuration
       # Equivalent to `SignedDuration.weeks(1)`. Mirrors time's
       # `SignedDuration::WEEK`
-      # (`src/signed_duration.rs:305-311`).
+      # ([src/signed_duration.rs:305-311](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#305-311)).
       WEEK: SignedDuration
       # The minimum possible duration. Adding any negative duration to this
       # will cause an overflow. Mirrors time's
       # `SignedDuration::MIN`
-      # (`src/signed_duration.rs:313-314`).
+      # ([src/signed_duration.rs:313-314](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#313-314)).
       MIN: SignedDuration
       # The maximum possible duration. Adding any positive duration to this
       # will cause an overflow. Mirrors time's
       # `SignedDuration::MAX`
-      # (`src/signed_duration.rs:316-317`).
+      # ([src/signed_duration.rs:316-317](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#316-317)).
       MAX: SignedDuration
 
       # The zero duration, time's `Default`. Mirrors time's `Default for
-      # SignedDuration` (`src/signed_duration.rs:103-108`).
+      # SignedDuration`
+      # ([src/signed_duration.rs:103-108](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#103-108)).
       #
       # ### Example
       #
@@ -122,7 +124,7 @@ module Ferro
       # Where Rust panics because the seconds overflow, this raises
       # `RangeError` with time's message. Mirrors time's
       # `SignedDuration::new`
-      # (`src/signed_duration.rs:428-461`).
+      # ([src/signed_duration.rs:428-461](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#428-461)).
       #
       # seconds
       # :   Integer.
@@ -140,7 +142,7 @@ module Ferro
       # the seconds overflow, this raises `RangeError` with time's message,
       # "overflow constructing `time::SignedDuration`". Mirrors
       # time's `SignedDuration::weeks`
-      # (`src/signed_duration.rs:487-506`).
+      # ([src/signed_duration.rs:487-506](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#487-506)).
       #
       # weeks
       # :   Integer.
@@ -154,7 +156,7 @@ module Ferro
       # seconds overflow, this raises `RangeError` with time's message,
       # "overflow constructing `time::SignedDuration`". Mirrors
       # time's `SignedDuration::days`
-      # (`src/signed_duration.rs:508-526`).
+      # ([src/signed_duration.rs:508-526](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#508-526)).
       #
       # days
       # :   Integer.
@@ -168,7 +170,7 @@ module Ferro
       # the seconds overflow, this raises `RangeError` with time's message,
       # "overflow constructing `time::SignedDuration`". Mirrors
       # time's `SignedDuration::hours`
-      # (`src/signed_duration.rs:528-547`).
+      # ([src/signed_duration.rs:528-547](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#528-547)).
       #
       # hours
       # :   Integer.
@@ -182,7 +184,7 @@ module Ferro
       # because the seconds overflow, this raises `RangeError` with time's
       # message, "overflow constructing `time::SignedDuration`".
       # Mirrors time's `SignedDuration::minutes`
-      # (`src/signed_duration.rs:549-568`).
+      # ([src/signed_duration.rs:549-568](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#549-568)).
       #
       # minutes
       # :   Integer.
@@ -194,7 +196,7 @@ module Ferro
       def self.minutes: (Integer minutes) -> SignedDuration
       # Creates a SignedDuration of `seconds` seconds. Mirrors time's
       # `SignedDuration::seconds`
-      # (`src/signed_duration.rs:570-579`).
+      # ([src/signed_duration.rs:570-579](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#570-579)).
       #
       # seconds
       # :   Integer.
@@ -206,7 +208,7 @@ module Ferro
       def self.seconds: (Integer seconds) -> SignedDuration
       # Creates a SignedDuration of `milliseconds` milliseconds. Mirrors
       # time's `SignedDuration::milliseconds`
-      # (`src/signed_duration.rs:787-804`).
+      # ([src/signed_duration.rs:787-804](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#787-804)).
       #
       # milliseconds
       # :   Integer.
@@ -218,7 +220,7 @@ module Ferro
       def self.milliseconds: (Integer milliseconds) -> SignedDuration
       # Creates a SignedDuration of `microseconds` microseconds. Mirrors
       # time's `SignedDuration::microseconds`
-      # (`src/signed_duration.rs:806-823`).
+      # ([src/signed_duration.rs:806-823](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#806-823)).
       #
       # microseconds
       # :   Integer.
@@ -230,7 +232,7 @@ module Ferro
       def self.microseconds: (Integer microseconds) -> SignedDuration
       # Creates a SignedDuration of `nanoseconds` nanoseconds. Mirrors time's
       # `SignedDuration::nanoseconds`
-      # (`src/signed_duration.rs:825-841`).
+      # ([src/signed_duration.rs:825-841](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#825-841)).
       #
       # nanoseconds
       # :   Integer.
@@ -244,7 +246,7 @@ module Ferro
       # bits. Where Rust panics because the seconds do not fit, this raises
       # `RangeError` with time's message. Mirrors time's
       # `SignedDuration::nanoseconds_i128`
-      # (`src/signed_duration.rs:843-869`).
+      # ([src/signed_duration.rs:843-869](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#843-869)).
       #
       # nanoseconds
       # :   Integer, within a 128-bit signed integer.
@@ -258,7 +260,7 @@ module Ferro
       # for NaN or a value past the range, this raises `RangeError` with
       # time's message. Mirrors time's
       # `SignedDuration::seconds_f64`
-      # (`src/signed_duration.rs:617-641`).
+      # ([src/signed_duration.rs:617-641](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#617-641)).
       #
       # seconds
       # :   Float, in 64-bit precision.
@@ -272,7 +274,7 @@ module Ferro
       # for NaN or a value past the range, this raises `RangeError` with
       # time's message. Mirrors time's
       # `SignedDuration::seconds_f32`
-      # (`src/signed_duration.rs:643-667`).
+      # ([src/signed_duration.rs:643-667](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#643-667)).
       #
       # seconds
       # :   Float, rounded to 32-bit precision as Rust's <tt>as
@@ -286,7 +288,7 @@ module Ferro
       # Creates a SignedDuration from a number of seconds, saturating at MIN
       # or MAX past the range and answering ZERO for NaN. Mirrors time's
       # `SignedDuration::saturating_seconds_f64`
-      # (`src/signed_duration.rs:669-701`).
+      # ([src/signed_duration.rs:669-701](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#669-701)).
       #
       # seconds
       # :   Float, in 64-bit precision.
@@ -299,7 +301,7 @@ module Ferro
       # Creates a SignedDuration from a number of seconds, saturating at MIN
       # or MAX past the range and answering ZERO for NaN. Mirrors time's
       # `SignedDuration::saturating_seconds_f32`
-      # (`src/signed_duration.rs:703-735`).
+      # ([src/signed_duration.rs:703-735](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#703-735)).
       #
       # seconds
       # :   Float, rounded to 32-bit precision.
@@ -312,7 +314,7 @@ module Ferro
       # Creates a SignedDuration from a number of seconds, or `nil` for NaN or
       # a value past the range. Mirrors time's
       # `SignedDuration::checked_seconds_f64`
-      # (`src/signed_duration.rs:737-760`).
+      # ([src/signed_duration.rs:737-760](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#737-760)).
       #
       # seconds
       # :   Float.
@@ -326,7 +328,7 @@ module Ferro
       # Creates a SignedDuration from a number of seconds, or `nil` for NaN or
       # a value past the range. Mirrors time's
       # `SignedDuration::checked_seconds_f32`
-      # (`src/signed_duration.rs:762-785`).
+      # ([src/signed_duration.rs:762-785](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#762-785)).
       #
       # seconds
       # :   Float.
@@ -341,7 +343,7 @@ module Ferro
       # raising Error::ConversionRange when its whole seconds do not fit a
       # 64-bit signed integer. Mirrors time's
       # `TryFrom<std::time::Duration> for SignedDuration`
-      # (`src/signed_duration.rs:1423-1436`).
+      # ([src/signed_duration.rs:1423-1436](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1423-1436)).
       #
       # seconds
       # :   Numeric, as the class RDoc says a std `Duration` is read.
@@ -356,7 +358,7 @@ module Ferro
 
       # Whether the duration is zero. Mirrors time's
       # `SignedDuration::is_zero`
-      # (`src/signed_duration.rs:319-329`).
+      # ([src/signed_duration.rs:319-329](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#319-329)).
       #
       # ### Example
       #
@@ -364,7 +366,7 @@ module Ferro
       def is_zero: () -> bool
       # Whether the duration is less than zero. Mirrors time's
       # `SignedDuration::is_negative`
-      # (`src/signed_duration.rs:331-342`).
+      # ([src/signed_duration.rs:331-342](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#331-342)).
       #
       # ### Example
       #
@@ -372,7 +374,7 @@ module Ferro
       def is_negative: () -> bool
       # Whether the duration is greater than zero. Mirrors time's
       # `SignedDuration::is_positive`
-      # (`src/signed_duration.rs:344-355`).
+      # ([src/signed_duration.rs:344-355](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#344-355)).
       #
       # ### Example
       #
@@ -381,7 +383,7 @@ module Ferro
       # The absolute value of the duration. MIN, whose absolute value does not
       # fit, saturates to MAX, as time's does. Mirrors time's
       # `SignedDuration::abs`
-      # (`src/signed_duration.rs:357-373`).
+      # ([src/signed_duration.rs:357-373](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#357-373)).
       #
       # ### Example
       #
@@ -391,7 +393,7 @@ module Ferro
       # Unlike #abs it never saturates, since a std `Duration` holds the
       # absolute value of MIN. Mirrors time's
       # `SignedDuration::unsigned_abs`
-      # (`src/signed_duration.rs:375-391`).
+      # ([src/signed_duration.rs:375-391](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#375-391)).
       #
       # ### Example
       #
@@ -412,7 +414,7 @@ module Ferro
       # Rational, and `to_r` is Ruby's conversion to one, as
       # OffsetDateTime#to_time is time's `From` into a `SystemTime`. Mirrors
       # time's `TryFrom<SignedDuration> for std::time::Duration`
-      # (`src/signed_duration.rs:1438-1455`).
+      # ([src/signed_duration.rs:1438-1455](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1438-1455)).
       #
       # ### Example
       #
@@ -422,7 +424,7 @@ module Ferro
       def to_r: () -> Rational
       # The whole weeks. Mirrors time's
       # `SignedDuration::whole_weeks`
-      # (`src/signed_duration.rs:871-883`).
+      # ([src/signed_duration.rs:871-883](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#871-883)).
       #
       # ### Example
       #
@@ -430,7 +432,7 @@ module Ferro
       #     duration.whole_weeks # => 0
       def whole_weeks: () -> Integer
       # The whole days. Mirrors time's `SignedDuration::whole_days`
-      # (`src/signed_duration.rs:885-897`).
+      # ([src/signed_duration.rs:885-897](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#885-897)).
       #
       # ### Example
       #
@@ -439,7 +441,7 @@ module Ferro
       def whole_days: () -> Integer
       # The whole hours. Mirrors time's
       # `SignedDuration::whole_hours`
-      # (`src/signed_duration.rs:899-911`).
+      # ([src/signed_duration.rs:899-911](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#899-911)).
       #
       # ### Example
       #
@@ -448,7 +450,7 @@ module Ferro
       def whole_hours: () -> Integer
       # The whole minutes. Mirrors time's
       # `SignedDuration::whole_minutes`
-      # (`src/signed_duration.rs:913-925`).
+      # ([src/signed_duration.rs:913-925](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#913-925)).
       #
       # ### Example
       #
@@ -457,7 +459,7 @@ module Ferro
       def whole_minutes: () -> Integer
       # The whole seconds. Mirrors time's
       # `SignedDuration::whole_seconds`
-      # (`src/signed_duration.rs:927-939`).
+      # ([src/signed_duration.rs:927-939](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#927-939)).
       #
       # ### Example
       #
@@ -466,7 +468,7 @@ module Ferro
       def whole_seconds: () -> Integer
       # The whole milliseconds. Mirrors time's
       # `SignedDuration::whole_milliseconds`
-      # (`src/signed_duration.rs:965-978`).
+      # ([src/signed_duration.rs:965-978](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#965-978)).
       #
       # ### Example
       #
@@ -475,7 +477,7 @@ module Ferro
       def whole_milliseconds: () -> Integer
       # The milliseconds past the whole seconds, with the duration's sign.
       # Mirrors time's `SignedDuration::subsec_milliseconds`
-      # (`src/signed_duration.rs:980-992`).
+      # ([src/signed_duration.rs:980-992](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#980-992)).
       #
       # ### Example
       #
@@ -484,7 +486,7 @@ module Ferro
       def subsec_milliseconds: () -> Integer
       # The whole microseconds. Mirrors time's
       # `SignedDuration::whole_microseconds`
-      # (`src/signed_duration.rs:994-1007`).
+      # ([src/signed_duration.rs:994-1007](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#994-1007)).
       #
       # ### Example
       #
@@ -493,7 +495,7 @@ module Ferro
       def whole_microseconds: () -> Integer
       # The microseconds past the whole seconds, with the duration's sign.
       # Mirrors time's `SignedDuration::subsec_microseconds`
-      # (`src/signed_duration.rs:1009-1021`).
+      # ([src/signed_duration.rs:1009-1021](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1009-1021)).
       #
       # ### Example
       #
@@ -502,7 +504,7 @@ module Ferro
       def subsec_microseconds: () -> Integer
       # The whole nanoseconds. Mirrors time's
       # `SignedDuration::whole_nanoseconds`
-      # (`src/signed_duration.rs:1023-1035`).
+      # ([src/signed_duration.rs:1023-1035](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1023-1035)).
       #
       # ### Example
       #
@@ -511,7 +513,7 @@ module Ferro
       def whole_nanoseconds: () -> Integer
       # The nanoseconds past the whole seconds, with the duration's sign.
       # Mirrors time's `SignedDuration::subsec_nanoseconds`
-      # (`src/signed_duration.rs:1037-1049`).
+      # ([src/signed_duration.rs:1037-1049](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1037-1049)).
       #
       # ### Example
       #
@@ -520,7 +522,7 @@ module Ferro
       def subsec_nanoseconds: () -> Integer
       # The duration in seconds, as a 64-bit float. Mirrors time's
       # `SignedDuration::as_seconds_f64`
-      # (`src/signed_duration.rs:941-951`).
+      # ([src/signed_duration.rs:941-951](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#941-951)).
       #
       # ### Example
       #
@@ -528,7 +530,7 @@ module Ferro
       def as_seconds_f64: () -> Float
       # The duration in seconds, as a 32-bit float, widened exactly to a Ruby
       # Float. Mirrors time's `SignedDuration::as_seconds_f32`
-      # (`src/signed_duration.rs:953-963`).
+      # ([src/signed_duration.rs:953-963](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#953-963)).
       #
       # ### Example
       #
@@ -536,7 +538,7 @@ module Ferro
       def as_seconds_f32: () -> Float
       # Computes `self + rhs`, returning `nil` if an overflow
       # occurred. Mirrors time's `SignedDuration::checked_add`
-      # (`src/signed_duration.rs:1058-1082`).
+      # ([src/signed_duration.rs:1058-1082](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1058-1082)).
       #
       # rhs
       # :   SignedDuration.
@@ -548,7 +550,7 @@ module Ferro
       def checked_add: (SignedDuration rhs) -> SignedDuration?
       # Computes `self - rhs`, returning `nil` if an overflow
       # occurred. Mirrors time's `SignedDuration::checked_sub`
-      # (`src/signed_duration.rs:1084-1111`).
+      # ([src/signed_duration.rs:1084-1111](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1084-1111)).
       #
       # rhs
       # :   SignedDuration.
@@ -560,7 +562,7 @@ module Ferro
       def checked_sub: (SignedDuration rhs) -> SignedDuration?
       # Computes `self + rhs`, saturating at MIN or MAX on
       # overflow. Mirrors time's `SignedDuration::saturating_add`
-      # (`src/signed_duration.rs:1179-1225`).
+      # ([src/signed_duration.rs:1179-1225](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1179-1225)).
       #
       # rhs
       # :   SignedDuration.
@@ -572,7 +574,7 @@ module Ferro
       def saturating_add: (SignedDuration rhs) -> SignedDuration
       # Computes `self - rhs`, saturating at MIN or MAX on
       # overflow. Mirrors time's `SignedDuration::saturating_sub`
-      # (`src/signed_duration.rs:1227-1273`).
+      # ([src/signed_duration.rs:1227-1273](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1227-1273)).
       #
       # rhs
       # :   SignedDuration.
@@ -584,7 +586,7 @@ module Ferro
       def saturating_sub: (SignedDuration rhs) -> SignedDuration
       # Computes `self * rhs`, returning `nil` if an overflow
       # occurred. Mirrors time's `SignedDuration::checked_mul`
-      # (`src/signed_duration.rs:1113-1135`).
+      # ([src/signed_duration.rs:1113-1135](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1113-1135)).
       #
       # rhs
       # :   Integer, within a 32-bit signed integer.
@@ -597,7 +599,7 @@ module Ferro
       # Computes `self / rhs`, returning `nil` if `rhs` is zero or
       # an overflow occurred. Mirrors time's
       # `SignedDuration::checked_div`
-      # (`src/signed_duration.rs:1137-1157`).
+      # ([src/signed_duration.rs:1137-1157](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1137-1157)).
       #
       # rhs
       # :   Integer, within a 32-bit signed integer.
@@ -609,7 +611,7 @@ module Ferro
       def checked_div: (Integer rhs) -> SignedDuration?
       # Computes `self * rhs`, saturating at MIN or MAX on
       # overflow. Mirrors time's `SignedDuration::saturating_mul`
-      # (`src/signed_duration.rs:1275-1310`).
+      # ([src/signed_duration.rs:1275-1310](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1275-1310)).
       #
       # rhs
       # :   Integer, within a 32-bit signed integer.
@@ -621,7 +623,7 @@ module Ferro
       def saturating_mul: (Integer rhs) -> SignedDuration
       # Computes `-self`, returning `nil` if an overflow occurred.
       # Mirrors time's `SignedDuration::checked_neg`
-      # (`src/signed_duration.rs:1159-1177`).
+      # ([src/signed_duration.rs:1159-1177](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1159-1177)).
       #
       # ### Example
       #
@@ -634,7 +636,7 @@ module Ferro
       # seconds, "overflow converting `std::time::Duration` to
       # `time::SignedDuration`: ConversionRange". Mirrors time's
       # `Add for SignedDuration` and `Add<std::time::Duration>`
-      # (`src/signed_duration.rs:1457-1483`).
+      # ([src/signed_duration.rs:1457-1483](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1457-1483)).
       #
       # rhs
       # :   SignedDuration, or Numeric seconds.
@@ -651,7 +653,7 @@ module Ferro
       # durations" or the conversion's message #+ gives, where Rust panics.
       # Mirrors time's `Sub for SignedDuration` and
       # `Sub<std::time::Duration>`
-      # (`src/signed_duration.rs:1547-1573`).
+      # ([src/signed_duration.rs:1547-1573](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1547-1573)).
       #
       # rhs
       # :   SignedDuration, or Numeric seconds.
@@ -665,7 +667,7 @@ module Ferro
       # The negated duration, as time's `Neg` gives it, raising `RangeError`
       # with time's message, "overflow when negating duration", for MIN.
       # Mirrors time's `Neg for SignedDuration`
-      # (`src/signed_duration.rs:1534-1545`).
+      # ([src/signed_duration.rs:1534-1545](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1534-1545)).
       #
       # ### Example
       #
@@ -679,7 +681,7 @@ module Ferro
       # `2 * duration`, reaches this method through #coerce, as
       # time's reflexive `Mul<SignedDuration> for i32` and `f64`
       # reach it. Mirrors time's `Mul<i32> for SignedDuration`
-      # (`src/signed_duration.rs:1640-1755`).
+      # ([src/signed_duration.rs:1640-1755](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1640-1755)).
       #
       # rhs
       # :   Integer or Float.
@@ -701,19 +703,23 @@ module Ferro
       # *   `2 * duration`, by an Integer or a Float, is time's
       #     reflexive `Mul<SignedDuration> for i32` or `for f64`,
       #     `duration * 2`
-      #     (`src/signed_duration.rs:1657-1668, 1757-1768`).
+      #     ([src/signed_duration.rs:1657-1668](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1657-1668),
+      #     [src/signed_duration.rs:1757-1768](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1757-1768)).
       # *   `2 + duration` and `2 - duration` take the
       #     number as a std `Duration` in seconds, as
       #     `Add<SignedDuration>` and
       #     `Sub<SignedDuration> for std::time::Duration` do,
-      #     returning a SignedDuration (`:1485-1497`,
-      #     `:1575-1589`).
+      #     returning a SignedDuration
+      #     ([src/signed_duration.rs:1485-1496](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1485-1496),
+      #     [src/signed_duration.rs:1575-1588](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1575-1588)).
       # *   `2 / duration` is
       #     `Div<SignedDuration> for std::time::Duration`, a Float
-      #     (`:1866-1877`).
+      #     ([src/signed_duration.rs:1866-1877](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1866-1877)).
       # *   `2 < duration` and `2 <=> duration` compare
       #     as `PartialOrd<SignedDuration> for std::time::Duration`
-      #     does (`:1912-1917`); a number no std `Duration` holds,
+      #     does
+      #     ([src/signed_duration.rs:1912-1917](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1912-1917));
+      #     a number no std `Duration` holds,
       #     such as a negative one, compares as `nil`, so `<`
       #     raises Ruby's own `ArgumentError`.
       #
@@ -736,7 +742,8 @@ module Ferro
       # Where Rust panics this raises `RangeError` with the panic's text:
       # time's message for an overflowing or NaN quotient, and Rust's "attempt
       # to divide by zero" for an Integer zero. Mirrors time's `Div for
-      # SignedDuration` (`src/signed_duration.rs:1681-1851`).
+      # SignedDuration`
+      # ([src/signed_duration.rs:1681-1851](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1681-1851)).
       #
       # rhs
       # :   Integer, Float, or SignedDuration.
@@ -751,7 +758,8 @@ module Ferro
       # Whether `other` is the same SignedDuration, by time's `PartialEq`, or
       # the same span as a std `Duration` given as Numeric seconds, by
       # `PartialEq<std::time::Duration>`
-      # (`src/signed_duration.rs:1879-1891`), so a negative
+      # ([src/signed_duration.rs:1879-1891](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1879-1891)),
+      # so a negative
       # duration equals no number. `false` for anything else, and for a number
       # no std `Duration` holds. Ruby's own `Integer#==` asks this
       # method when it is handed a SignedDuration, so
@@ -784,7 +792,8 @@ module Ferro
       # Compares with another SignedDuration by time's `Ord`, or with a std
       # `Duration` given as Numeric seconds by
       # `PartialOrd<std::time::Duration>`
-      # (`src/signed_duration.rs:1893-1910`), so the Comparable
+      # ([src/signed_duration.rs:1893-1910](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1893-1910)),
+      # so the Comparable
       # operators answer as Rust's do; `nil` for anything else, and for a
       # number no std `Duration` holds.
       #
@@ -806,7 +815,7 @@ module Ferro
       # cannot reproduce how time pads each part.
       #
       # Mirrors time's `Display for SignedDuration`
-      # (`src/signed_duration.rs:1331-1419`).
+      # ([src/signed_duration.rs:1332-1421](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1332-1421)).
       #
       # precision
       # :   Integer from 0 to 65,535, or `nil`. Rust's formatter keeps a

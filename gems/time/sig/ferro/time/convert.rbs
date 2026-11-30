@@ -24,7 +24,7 @@ module Ferro
     # deprecated item.
     #
     # Mirrors time's deprecated `convert` module
-    # (`src/lib.rs:94-98`),
+    # ([src/lib.rs:94-98](https://docs.rs/crate/time/0.3.55/source/src/lib.rs#94-98)),
     # `pub use time_core::unit::*`.
     #
     # ### Example

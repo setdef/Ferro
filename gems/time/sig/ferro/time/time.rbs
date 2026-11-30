@@ -26,7 +26,8 @@ module Ferro
     # A Time is frozen and shareable between Ractors. It is not Ruby's ::Time;
     # inside the Ferro namespace, write `::Time` for Ruby's.
     #
-    # Mirrors time's `Time` (`src/time.rs`).
+    # Mirrors time's `Time`
+    # ([src/time.rs:51-85](https://docs.rs/crate/time/0.3.55/source/src/time.rs#51-85)).
     #
     # ### Examples
     #
@@ -40,15 +41,18 @@ module Ferro
       include Comparable
 
       # The Time that is exactly midnight, 0:00. Mirrors time's
-      # `Time::MIDNIGHT` (`src/time.rs:129-138`).
+      # `Time::MIDNIGHT`
+      # ([src/time.rs:129-138](https://docs.rs/crate/time/0.3.55/source/src/time.rs#129-138)).
       MIDNIGHT: Time
       # The Time one nanosecond before midnight, 23:59:59.999999999. Mirrors
-      # time's `Time::MAX` (`src/time.rs:140-149`).
+      # time's `Time::MAX`
+      # ([src/time.rs:140-149](https://docs.rs/crate/time/0.3.55/source/src/time.rs#140-149)).
       MAX: Time
 
       # Creates a Time from the hour, minute, and second, raising
       # Error::ComponentRange when one is out of range. Mirrors time's
-      # `Time::from_hms` (`src/time.rs:179-200`).
+      # `Time::from_hms`
+      # ([src/time.rs:179-200](https://docs.rs/crate/time/0.3.55/source/src/time.rs#179-200)).
       #
       # hour
       # :   Integer, from 0 to 23.
@@ -66,7 +70,8 @@ module Ferro
       def self.from_hms: (Integer hour, Integer minute, Integer second) -> Time
       # Creates a Time from the hour, minute, second, and millisecond, raising
       # Error::ComponentRange when one is out of range. Mirrors time's
-      # `Time::from_hms_milli` (`src/time.rs:219-246`).
+      # `Time::from_hms_milli`
+      # ([src/time.rs:219-246](https://docs.rs/crate/time/0.3.55/source/src/time.rs#219-246)).
       #
       # hour
       # :   Integer, from 0 to 23.
@@ -87,7 +92,8 @@ module Ferro
       def self.from_hms_milli: (Integer hour, Integer minute, Integer second, Integer millisecond) -> Time
       # Creates a Time from the hour, minute, second, and microsecond, raising
       # Error::ComponentRange when one is out of range. Mirrors time's
-      # `Time::from_hms_micro` (`src/time.rs:248-275`).
+      # `Time::from_hms_micro`
+      # ([src/time.rs:248-275](https://docs.rs/crate/time/0.3.55/source/src/time.rs#248-275)).
       #
       # hour
       # :   Integer, from 0 to 23.
@@ -108,7 +114,8 @@ module Ferro
       def self.from_hms_micro: (Integer hour, Integer minute, Integer second, Integer microsecond) -> Time
       # Creates a Time from the hour, minute, second, and nanosecond, raising
       # Error::ComponentRange when one is out of range. Mirrors time's
-      # `Time::from_hms_nano` (`src/time.rs:277-304`).
+      # `Time::from_hms_nano`
+      # ([src/time.rs:277-304](https://docs.rs/crate/time/0.3.55/source/src/time.rs#277-304)).
       #
       # hour
       # :   Integer, from 0 to 23.
@@ -130,7 +137,7 @@ module Ferro
       # Parses a Time from `input` with `description`, which takes the same
       # kinds of description as #format. Raises an Error::Parse variant when
       # the input does not match. Mirrors time's `Time::parse`
-      # (`src/time.rs:926-942`).
+      # ([src/time.rs:926-942](https://docs.rs/crate/time/0.3.55/source/src/time.rs#926-942)).
       #
       # input
       # :   String, UTF-8 text.
@@ -147,7 +154,7 @@ module Ferro
       # starting from `defaults` rather than from nothing: a component the
       # input lacks keeps the value `defaults` gives it. `defaults` is not
       # changed. Mirrors time's `Time::parse_with_defaults`
-      # (`src/time.rs:960-966`).
+      # ([src/time.rs:944-966](https://docs.rs/crate/time/0.3.55/source/src/time.rs#944-966)).
       #
       # input
       # :   String, read as bytes, as Rust's `&[u8]`.
@@ -161,14 +168,14 @@ module Ferro
       # The Time that `parsed` describes, raising an Error::TryFromParsed
       # variant when it lacks a component the Time needs or holds one out of
       # range. Mirrors time's `TryFrom<Parsed> for Time`
-      # (`src/parsing/parsed.rs:1230-1288`).
+      # ([src/parsing/parsed.rs:1230-1288](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#1230-1288)).
       #
       # parsed
       # :   Parsing::Parsed.
       def self.try_from: (Parsing::Parsed parsed) -> Time
 
       # The clock hour, from 0 to 23. Mirrors time's `Time::hour`
-      # (`src/time.rs:382-394`).
+      # ([src/time.rs:382-394](https://docs.rs/crate/time/0.3.55/source/src/time.rs#382-394)).
       #
       # ### Example
       #
@@ -176,7 +183,8 @@ module Ferro
       #     time.hour # => 12
       def hour: () -> Integer
       # The minute within the hour, from 0 to 59. Mirrors time's
-      # `Time::minute` (`src/time.rs:396-408`).
+      # `Time::minute`
+      # ([src/time.rs:396-408](https://docs.rs/crate/time/0.3.55/source/src/time.rs#396-408)).
       #
       # ### Example
       #
@@ -184,7 +192,8 @@ module Ferro
       #     time.minute # => 30
       def minute: () -> Integer
       # The second within the minute, from 0 to 59. Mirrors time's
-      # `Time::second` (`src/time.rs:410-422`).
+      # `Time::second`
+      # ([src/time.rs:410-422](https://docs.rs/crate/time/0.3.55/source/src/time.rs#410-422)).
       #
       # ### Example
       #
@@ -192,7 +201,8 @@ module Ferro
       #     time.second # => 45
       def second: () -> Integer
       # The milliseconds within the second, from 0 to 999. Mirrors time's
-      # `Time::millisecond` (`src/time.rs:424-436`).
+      # `Time::millisecond`
+      # ([src/time.rs:424-436](https://docs.rs/crate/time/0.3.55/source/src/time.rs#424-436)).
       #
       # ### Example
       #
@@ -200,7 +210,8 @@ module Ferro
       #     time.millisecond # => 123
       def millisecond: () -> Integer
       # The microseconds within the second, from 0 to 999,999. Mirrors time's
-      # `Time::microsecond` (`src/time.rs:438-450`).
+      # `Time::microsecond`
+      # ([src/time.rs:438-450](https://docs.rs/crate/time/0.3.55/source/src/time.rs#438-450)).
       #
       # ### Example
       #
@@ -209,7 +220,7 @@ module Ferro
       def microsecond: () -> Integer
       # The nanoseconds within the second, from 0 to 999,999,999. Mirrors
       # time's `Time::nanosecond`
-      # (`src/time.rs:452-464`).
+      # ([src/time.rs:452-464](https://docs.rs/crate/time/0.3.55/source/src/time.rs#452-464)).
       #
       # ### Example
       #
@@ -217,7 +228,8 @@ module Ferro
       #     time.nanosecond # => 123_456_789
       def nanosecond: () -> Integer
       # The clock hour, minute, and second. An Array for Rust's tuple. Mirrors
-      # time's `Time::as_hms` (`src/time.rs:306-316`).
+      # time's `Time::as_hms`
+      # ([src/time.rs:306-316](https://docs.rs/crate/time/0.3.55/source/src/time.rs#306-316)).
       #
       # ### Example
       #
@@ -226,7 +238,7 @@ module Ferro
       def as_hms: () -> [Integer, Integer, Integer]
       # The clock hour, minute, second, and millisecond. An Array for Rust's
       # tuple. Mirrors time's `Time::as_hms_milli`
-      # (`src/time.rs:318-333`).
+      # ([src/time.rs:318-333](https://docs.rs/crate/time/0.3.55/source/src/time.rs#318-333)).
       #
       # ### Example
       #
@@ -235,7 +247,7 @@ module Ferro
       def as_hms_milli: () -> [Integer, Integer, Integer, Integer]
       # The clock hour, minute, second, and microsecond. An Array for Rust's
       # tuple. Mirrors time's `Time::as_hms_micro`
-      # (`src/time.rs:335-353`).
+      # ([src/time.rs:335-353](https://docs.rs/crate/time/0.3.55/source/src/time.rs#335-353)).
       #
       # ### Example
       #
@@ -244,7 +256,7 @@ module Ferro
       def as_hms_micro: () -> [Integer, Integer, Integer, Integer]
       # The clock hour, minute, second, and nanosecond. An Array for Rust's
       # tuple. Mirrors time's `Time::as_hms_nano`
-      # (`src/time.rs:355-373`).
+      # ([src/time.rs:355-373](https://docs.rs/crate/time/0.3.55/source/src/time.rs#355-373)).
       #
       # ### Example
       #
@@ -254,7 +266,7 @@ module Ferro
       # The span from this time forward to `other`, always from zero up to one
       # day, wrapping past midnight when `other` is earlier in the day.
       # Mirrors time's `Time::duration_until`
-      # (`src/time.rs:466-526`).
+      # ([src/time.rs:466-526](https://docs.rs/crate/time/0.3.55/source/src/time.rs#466-526)).
       #
       # other
       # :   Time.
@@ -268,7 +280,7 @@ module Ferro
       # The span from `other` forward to this time, always from zero up to one
       # day, wrapping past midnight when `other` is later in the day. Mirrors
       # time's `Time::duration_since`
-      # (`src/time.rs:528-540`).
+      # ([src/time.rs:528-540](https://docs.rs/crate/time/0.3.55/source/src/time.rs#528-540)).
       #
       # other
       # :   Time.
@@ -281,7 +293,7 @@ module Ferro
       def duration_since: (Time other) -> SignedDuration
       # Replaces the clock hour. Raises Error::ComponentRange outside 0 to 23.
       # Mirrors time's `Time::replace_hour`
-      # (`src/time.rs:684-699`).
+      # ([src/time.rs:684-699](https://docs.rs/crate/time/0.3.55/source/src/time.rs#684-699)).
       #
       # hour
       # :   Integer.
@@ -295,7 +307,7 @@ module Ferro
       def replace_hour: (Integer hour) -> Time
       # Replaces the minutes within the hour. Raises Error::ComponentRange
       # outside 0 to 59. Mirrors time's `Time::replace_minute`
-      # (`src/time.rs:716-731`).
+      # ([src/time.rs:716-731](https://docs.rs/crate/time/0.3.55/source/src/time.rs#716-731)).
       #
       # minute
       # :   Integer.
@@ -309,7 +321,7 @@ module Ferro
       def replace_minute: (Integer minute) -> Time
       # Replaces the seconds within the minute. Raises Error::ComponentRange
       # outside 0 to 59. Mirrors time's `Time::replace_second`
-      # (`src/time.rs:750-765`).
+      # ([src/time.rs:750-765](https://docs.rs/crate/time/0.3.55/source/src/time.rs#750-765)).
       #
       # second
       # :   Integer.
@@ -324,7 +336,7 @@ module Ferro
       # Replaces the milliseconds within the second. Raises
       # Error::ComponentRange outside 0 to 999. Mirrors time's
       # `Time::replace_millisecond`
-      # (`src/time.rs:783-806`).
+      # ([src/time.rs:783-806](https://docs.rs/crate/time/0.3.55/source/src/time.rs#783-806)).
       #
       # millisecond
       # :   Integer.
@@ -339,7 +351,7 @@ module Ferro
       # Replaces the microseconds within the second. Raises
       # Error::ComponentRange outside 0 to 999,999. Mirrors time's
       # `Time::replace_microsecond`
-      # (`src/time.rs:828-851`).
+      # ([src/time.rs:828-851](https://docs.rs/crate/time/0.3.55/source/src/time.rs#828-851)).
       #
       # microsecond
       # :   Integer.
@@ -354,7 +366,7 @@ module Ferro
       # Replaces the nanoseconds within the second. Raises
       # Error::ComponentRange outside 0 to 999,999,999. Mirrors time's
       # `Time::replace_nanosecond`
-      # (`src/time.rs:872-894`).
+      # ([src/time.rs:872-894](https://docs.rs/crate/time/0.3.55/source/src/time.rs#872-894)).
       #
       # nanosecond
       # :   Integer.
@@ -368,7 +380,7 @@ module Ferro
       def replace_nanosecond: (Integer nanosecond) -> Time
       # The value with every component finer than the hour set to zero.
       # Mirrors time's `Time::truncate_to_hour`
-      # (`src/time.rs:701-714`).
+      # ([src/time.rs:701-714](https://docs.rs/crate/time/0.3.55/source/src/time.rs#701-714)).
       #
       # ### Example
       #
@@ -377,7 +389,7 @@ module Ferro
       def truncate_to_hour: () -> Time
       # The value with every component finer than the minute set to zero.
       # Mirrors time's `Time::truncate_to_minute`
-      # (`src/time.rs:733-748`).
+      # ([src/time.rs:733-748](https://docs.rs/crate/time/0.3.55/source/src/time.rs#733-748)).
       #
       # ### Example
       #
@@ -386,7 +398,7 @@ module Ferro
       def truncate_to_minute: () -> Time
       # The value with every component finer than the second set to zero.
       # Mirrors time's `Time::truncate_to_second`
-      # (`src/time.rs:767-781`).
+      # ([src/time.rs:767-781](https://docs.rs/crate/time/0.3.55/source/src/time.rs#767-781)).
       #
       # ### Example
       #
@@ -395,7 +407,7 @@ module Ferro
       def truncate_to_second: () -> Time
       # The value with every component finer than the millisecond set to zero.
       # Mirrors time's `Time::truncate_to_millisecond`
-      # (`src/time.rs:808-826`).
+      # ([src/time.rs:808-826](https://docs.rs/crate/time/0.3.55/source/src/time.rs#808-826)).
       #
       # ### Example
       #
@@ -404,7 +416,7 @@ module Ferro
       def truncate_to_millisecond: () -> Time
       # The value with every component finer than the microsecond set to zero.
       # Mirrors time's `Time::truncate_to_microsecond`
-      # (`src/time.rs:853-870`).
+      # ([src/time.rs:853-870](https://docs.rs/crate/time/0.3.55/source/src/time.rs#853-870)).
       #
       # ### Example
       #
@@ -415,11 +427,12 @@ module Ferro
       # midnight, as time's `Add<SignedDuration>` does. It never
       # fails. Ruby's `+=` works through it. Mirrors time's
       # `Add<SignedDuration> for Time`
-      # (`src/time.rs:1086-1101`).
+      # ([src/time.rs:1086-1101](https://docs.rs/crate/time/0.3.55/source/src/time.rs#1086-1101)).
       #
       # Given Numeric seconds, it adds the part of a std `Duration` shorter
       # than a day, as `Add<std::time::Duration> for Time` does
-      # (`src/time.rs:1110-1125`); SignedDuration says how a number
+      # ([src/time.rs:1110-1125](https://docs.rs/crate/time/0.3.55/source/src/time.rs#1110-1125));
+      # SignedDuration says how a number
       # is read (doc/contributors/design/translation.md).
       #
       # duration
@@ -438,7 +451,8 @@ module Ferro
       # day, as `Sub for Time` does. Given Numeric seconds, it subtracts the
       # part of a std `Duration` shorter than a day, as
       # `Sub<std::time::Duration>` does. Mirrors time's `Sub for
-      # Time` (`src/time.rs:1134-1225`).
+      # Time`
+      # ([src/time.rs:1134-1225](https://docs.rs/crate/time/0.3.55/source/src/time.rs#1134-1225)).
       #
       # other
       # :   SignedDuration, Time, or Numeric seconds.
@@ -457,7 +471,7 @@ module Ferro
       # when a component cannot be formatted, and `TypeError` when a
       # well-known format needs a component this type lacks, which Rust's
       # compiler refuses. Mirrors time's `Time::format`
-      # (`src/time.rs:909-921`).
+      # ([src/time.rs:909-921](https://docs.rs/crate/time/0.3.55/source/src/time.rs#909-921)).
       #
       # description
       # :   A format description.
@@ -477,7 +491,7 @@ module Ferro
       # time wrote even when formatting fails partway, as Rust's writer does.
       # A frozen `output` raises `FrozenError` before anything is formatted.
       # Mirrors time's `Time::format_into`
-      # (`src/time.rs:899-907`).
+      # ([src/time.rs:899-907](https://docs.rs/crate/time/0.3.55/source/src/time.rs#899-907)).
       #
       # output
       # :   String, appended to.

@@ -37,7 +37,8 @@ module Ferro
     # (Error.from, each type's `try_from`, Parse.from, Format.from, and
     # TryFromParsed.from), and #source names the error one holds.
     #
-    # Mirrors time's `Error` (`src/error/mod.rs:40-132`).
+    # Mirrors time's `Error`
+    # ([src/error/mod.rs:41-82](https://docs.rs/crate/time/0.3.55/source/src/error/mod.rs#41-82)).
     #
     # ### Examples
     #
@@ -88,8 +89,10 @@ module Ferro
       def self.from: (Error error) -> Error
       # The error this one holds, as its own top-level class, or `nil` when it
       # holds none. Mirrors time's `Error::source`
-      # (`src/error/mod.rs:109-132`, `format.rs:82-91`,
-      # `parse.rs:41-51`, `try_from_parsed.rs:50-58`).
+      # ([src/error/mod.rs:109-132](https://docs.rs/crate/time/0.3.55/source/src/error/mod.rs#109-132),
+      # [src/error/format.rs:82-91](https://docs.rs/crate/time/0.3.55/source/src/error/format.rs#82-91),
+      # [src/error/parse.rs:41-51](https://docs.rs/crate/time/0.3.55/source/src/error/parse.rs#41-51),
+      # [src/error/try_from_parsed.rs:50-58](https://docs.rs/crate/time/0.3.55/source/src/error/try_from_parsed.rs#50-58)).
       #
       # Error::Format::ComponentRange and Error::TryFromParsed::ComponentRange
       # hold an Error::ComponentRange, and each error under Error::Parse holds
@@ -128,7 +131,8 @@ module Ferro
       # hold a variant this gem predates; for Error::Format::StdIo, whose
       # `std::io::Error`'s `Debug` no Ruby error carries; and for
       # fields of a type no time value holds. Mirrors time's derived `Debug`
-      # on each error type (`src/error/*.rs`;
+      # on each error type
+      # ([src/error/](https://docs.rs/crate/time/0.3.55/source/src/error/);
       # doc/contributors/design/translation.md).
       #
       # ### Example
@@ -144,7 +148,8 @@ module Ferro
       # fields, wherever each was raised and whatever its message.
       #
       # time derives `PartialEq` on every error type but `Error` and `Format`
-      # (`src/error/*.rs`). So an Error::ComponentRange, an
+      # ([src/error/](https://docs.rs/crate/time/0.3.55/source/src/error/)).
+      # So an Error::ComponentRange, an
       # Error::Parse::TryFromParsed::ComponentRange, or any other class under
       # ConversionRange, ComponentRange, DifferentVariant, InvalidVariant,
       # IndeterminateOffset, ParseFromDescription, TryFromParsed, Parse, or
@@ -186,11 +191,13 @@ module Ferro
       # type could not store the initial value.
       #
       # Mirrors time's `error::ConversionRange`
-      # (`src/error/conversion_range.rs`). Its only sources are
+      # ([src/error/conversion_range.rs:7-10](https://docs.rs/crate/time/0.3.55/source/src/error/conversion_range.rs#7-10)).
+      # Its only sources are
       # time's conversions with std's `Duration`: SignedDuration.try_from
       # raises it for seconds past a 64-bit signed integer, and
       # SignedDuration#to_r for a negative duration, which no std `Duration`
-      # holds (`src/signed_duration.rs:1423-1455`).
+      # holds
+      # ([src/signed_duration.rs:1423-1455](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1423-1455)).
       #
       # ### Example
       #
@@ -233,7 +240,7 @@ module Ferro
       # `"day was not in range"`.
       #
       # Mirrors time's `error::ComponentRange`
-      # (`src/error/component_range.rs:6-57`).
+      # ([src/error/component_range.rs:7-17](https://docs.rs/crate/time/0.3.55/source/src/error/component_range.rs#7-17)).
       #
       # ### Example
       #
@@ -251,9 +258,10 @@ module Ferro
         # Mirrors time's `TryFrom<Error>`,
         # `TryFrom<Format>`, and
         # `TryFrom<TryFromParsed>` for `ComponentRange`
-        # (`src/error/component_range.rs:66-76`,
-        # `format.rs:58-68`,
-        # `try_from_parsed.rs:38-48`). A Ruby error is both its
+        # ([src/error/component_range.rs:66-76](https://docs.rs/crate/time/0.3.55/source/src/error/component_range.rs#66-76),
+        # [src/error/format.rs:58-68](https://docs.rs/crate/time/0.3.55/source/src/error/format.rs#58-68),
+        # [src/error/try_from_parsed.rs:38-48](https://docs.rs/crate/time/0.3.55/source/src/error/try_from_parsed.rs#38-48)).
+        # A Ruby error is both its
         # Rust type and the `Error` variant that holds it, so a nested
         # ComponentRange converts from its own type, which succeeds, rather
         # than as an `Error`, which would not.
@@ -300,7 +308,7 @@ module Ferro
       # The system's UTC offset could not be determined at the given datetime.
       #
       # Mirrors time's `error::IndeterminateOffset`
-      # (`src/error/indeterminate_offset.rs`).
+      # ([src/error/indeterminate_offset.rs:7-9](https://docs.rs/crate/time/0.3.55/source/src/error/indeterminate_offset.rs#7-9)).
       #
       # ### Example
       #
@@ -335,7 +343,8 @@ module Ferro
       # original value was of a different variant.
       #
       # Mirrors time's `error::DifferentVariant`
-      # (`src/error/different_variant.rs`). Raised by
+      # ([src/error/different_variant.rs:5-8](https://docs.rs/crate/time/0.3.55/source/src/error/different_variant.rs#5-8)).
+      # Raised by
       # FormatDescription::Component.try_from for a format item that is not a
       # component, and by each error type's `try_from` for an error of
       # another variant.
@@ -373,7 +382,7 @@ module Ferro
       # value was not a valid variant.
       #
       # Mirrors time's `error::InvalidVariant`
-      # (`src/error/invalid_variant.rs`).
+      # ([src/error/invalid_variant.rs:5-8](https://docs.rs/crate/time/0.3.55/source/src/error/invalid_variant.rs#5-8)).
       #
       # ### Example
       #
@@ -412,7 +421,7 @@ module Ferro
       # to write.
       #
       # Mirrors time's `error::Format`
-      # (`src/error/format.rs`).
+      # ([src/error/format.rs:9-24](https://docs.rs/crate/time/0.3.55/source/src/error/format.rs#9-24)).
       #
       # ### Example
       #
@@ -446,7 +455,7 @@ module Ferro
         #
         # Mirrors time's `From<ComponentRange> for Format` and
         # `From<std::io::Error> for Format`
-        # (`src/error/format.rs:44-56`).
+        # ([src/error/format.rs:44-56](https://docs.rs/crate/time/0.3.55/source/src/error/format.rs#44-56)).
         #
         # error
         # :   Error::ComponentRange, IOError, or SystemCallError.
@@ -528,7 +537,7 @@ module Ferro
           private def debug_fields: () -> Array[String | bool | Integer]
           # The Error::ComponentRange this holds, as time's
           # `Format::source` answers it
-          # (`src/error/format.rs:82-91`).
+          # ([src/error/format.rs:82-91](https://docs.rs/crate/time/0.3.55/source/src/error/format.rs#82-91)).
           #
           # ### Example
           #
@@ -580,7 +589,8 @@ module Ferro
           #     IOError.
           def initialize: (?(IOError | SystemCallError | String)? error) -> void
           # The I/O error this holds, as time's `Format::source`
-          # answers it (`src/error/format.rs:82-91`).
+          # answers it
+          # ([src/error/format.rs:82-91](https://docs.rs/crate/time/0.3.55/source/src/error/format.rs#82-91)).
           def source: () -> (IOError | SystemCallError)
           # The variant's one field, the I/O error, positional as Rust leaves
           # it (doc/contributors/design/translation.md), so
@@ -601,7 +611,7 @@ module Ferro
         # Outside the scope, neither class has `try_from`.
         #
         # Mirrors time's `TryFrom<Format> for std::io::Error`
-        # (`src/error/format.rs:70-80`).
+        # ([src/error/format.rs:70-80](https://docs.rs/crate/time/0.3.55/source/src/error/format.rs#70-80)).
         #
         # ### Example
         #
@@ -626,7 +636,7 @@ module Ferro
       # comes from Parsing::Parsed's methods.
       #
       # Mirrors time's `error::ParseFromDescription`
-      # (`src/error/parse_from_description.rs`).
+      # ([src/error/parse_from_description.rs:7-19](https://docs.rs/crate/time/0.3.55/source/src/error/parse_from_description.rs#7-19)).
       #
       # ### Example
       #
@@ -640,8 +650,8 @@ module Ferro
         #
         # Mirrors time's `TryFrom<Error>` and
         # `TryFrom<Parse>` for `ParseFromDescription`
-        # (`src/error/parse_from_description.rs:45-55`,
-        # `parse.rs:79-89`).
+        # ([src/error/parse_from_description.rs:45-55](https://docs.rs/crate/time/0.3.55/source/src/error/parse_from_description.rs#45-55),
+        # [src/error/parse.rs:79-89](https://docs.rs/crate/time/0.3.55/source/src/error/parse.rs#79-89)).
         #
         # error
         # :   Error.
@@ -714,7 +724,7 @@ module Ferro
       # its subclasses; on its own it comes from `try_from` a Parsing::Parsed.
       #
       # Mirrors time's `error::TryFromParsed`
-      # (`src/error/try_from_parsed.rs`).
+      # ([src/error/try_from_parsed.rs:7-17](https://docs.rs/crate/time/0.3.55/source/src/error/try_from_parsed.rs#7-17)).
       #
       # ### Example
       #
@@ -727,8 +737,8 @@ module Ferro
         #
         # Mirrors time's `TryFrom<Error>` and
         # `TryFrom<Parse>` for `TryFromParsed`
-        # (`src/error/try_from_parsed.rs:67-77`,
-        # `parse.rs:60-70`).
+        # ([src/error/try_from_parsed.rs:67-77](https://docs.rs/crate/time/0.3.55/source/src/error/try_from_parsed.rs#67-77),
+        # [src/error/parse.rs:60-70](https://docs.rs/crate/time/0.3.55/source/src/error/parse.rs#60-70)).
         #
         # error
         # :   Error.
@@ -747,7 +757,7 @@ module Ferro
         # `TypeError`.
         #
         # Mirrors time's `From<ComponentRange> for TryFromParsed`
-        # (`src/error/try_from_parsed.rs:31-36`).
+        # ([src/error/try_from_parsed.rs:31-36](https://docs.rs/crate/time/0.3.55/source/src/error/try_from_parsed.rs#31-36)).
         #
         # component_range
         # :   Error::ComponentRange.
@@ -795,7 +805,7 @@ module Ferro
           private def debug_fields: () -> Array[String | bool | Integer]
           # The Error::ComponentRange this holds, as time's
           # `TryFromParsed::source` answers it
-          # (`src/error/try_from_parsed.rs:50-58`).
+          # ([src/error/try_from_parsed.rs:50-58](https://docs.rs/crate/time/0.3.55/source/src/error/try_from_parsed.rs#50-58)).
           #
           # ### Example
           #
@@ -822,7 +832,8 @@ module Ferro
       # for either.
       #
       # Mirrors time's `error::Parse`
-      # (`src/error/parse.rs`). Its deprecated variant,
+      # ([src/error/parse.rs:8-27](https://docs.rs/crate/time/0.3.55/source/src/error/parse.rs#8-27)).
+      # Its deprecated variant,
       # Parse::UnexpectedTrailingCharacters, holds `Infallible`, so its class
       # has no instances.
       #
@@ -841,7 +852,8 @@ module Ferro
         # Error raises DifferentVariant, and anything else `TypeError`.
         #
         # Mirrors time's `TryFrom<Error> for Parse`
-        # ([src/error/parse.rs:103-116](https://docs.rs/crate/time/0.3.55/source/src/error/parse.rs#103-116)), which
+        # ([src/error/parse.rs:103-116](https://docs.rs/crate/time/0.3.55/source/src/error/parse.rs#103-116)),
+        # which
         # takes time's `Error` variants that hold a parse's failure back into
         # a `Parse`.
         #
@@ -865,7 +877,8 @@ module Ferro
         #
         # Mirrors time's `From<TryFromParsed>` and
         # `From<ParseFromDescription>` for `Parse`
-        # (`src/error/parse.rs:53-58`, `:72-77`).
+        # ([src/error/parse.rs:53-58](https://docs.rs/crate/time/0.3.55/source/src/error/parse.rs#53-58),
+        # [src/error/parse.rs:72-77](https://docs.rs/crate/time/0.3.55/source/src/error/parse.rs#72-77)).
         #
         # error
         # :   Error::TryFromParsed or Error::ParseFromDescription.
@@ -889,7 +902,7 @@ module Ferro
         #
         # Mirrors time's deprecated
         # `Parse::UnexpectedTrailingCharacters`
-        # (`src/error/parse.rs:16-26`).
+        # ([src/error/parse.rs:17-26](https://docs.rs/crate/time/0.3.55/source/src/error/parse.rs#17-26)).
         class UnexpectedTrailingCharacters < Parse
         end
 
@@ -903,7 +916,7 @@ module Ferro
         class TryFromParsed < Parse
           # The Error::TryFromParsed this holds, the same variant with the
           # same fields, as time's `Parse::source` answers it
-          # (`src/error/parse.rs:41-51`).
+          # ([src/error/parse.rs:41-51](https://docs.rs/crate/time/0.3.55/source/src/error/parse.rs#41-51)).
           #
           # ### Example
           #
@@ -978,7 +991,7 @@ module Ferro
         class ParseFromDescription < Parse
           # The Error::ParseFromDescription this holds, the same variant with
           # the same fields, as time's `Parse::source` answers it
-          # (`src/error/parse.rs:41-51`).
+          # ([src/error/parse.rs:41-51](https://docs.rs/crate/time/0.3.55/source/src/error/parse.rs#41-51)).
           #
           # ### Example
           #
@@ -1059,7 +1072,7 @@ module Ferro
       # the zero-based byte `index` where the problem is.
       #
       # Mirrors time's `error::InvalidFormatDescription`
-      # (`src/error/invalid_format_description.rs`).
+      # ([src/error/invalid_format_description.rs:8-84](https://docs.rs/crate/time/0.3.55/source/src/error/invalid_format_description.rs#8-84)).
       #
       # ### Example
       #
@@ -1317,7 +1330,7 @@ module Ferro
       #
       # Mirrors time's deprecated
       # `Error::UnexpectedTrailingCharacters`
-      # (`src/error/mod.rs:61-71`).
+      # ([src/error/mod.rs:61-71](https://docs.rs/crate/time/0.3.55/source/src/error/mod.rs#61-71)).
       class UnexpectedTrailingCharacters < Error
       end
     end
