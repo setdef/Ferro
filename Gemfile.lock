@@ -43,7 +43,7 @@ PATH
 PATH
   remote: gems/usage-lib
   specs:
-    ferro-usage-lib (0.2.0)
+    ferro-usage-lib (0.3.0)
       rb_sys (~> 0.9.129)
 
 GEM
@@ -233,7 +233,7 @@ CHECKSUMS
   ferro-rfd (0.3.0)
   ferro-time (0.3.0)
   ferro-url (0.3.0)
-  ferro-usage-lib (0.2.0)
+  ferro-usage-lib (0.3.0)
   ffi (1.17.4) sha256=bcd1642e06f0d16fc9e09ac6d49c3a7298b9789bcb58127302f934e437d60acf
   ffi (1.17.4-aarch64-linux-gnu) sha256=b208f06f91ffd8f5e1193da3cae3d2ccfc27fc36fba577baf698d26d91c080df
   ffi (1.17.4-aarch64-linux-musl) sha256=9286b7a615f2676245283aef0a0a3b475ae3aae2bb5448baace630bb77b91f39
