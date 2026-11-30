@@ -119,7 +119,9 @@ class TestManager < Minitest::Test
 
   # global-hotkey's manager is not Clone (src/lib.rs:135-137), so no Rust
   # caller can copy one, and a Ruby copy would be a second manager over the
-  # same native one. The manager still works after the refusal.
+  # same native one. The manager still answers after the refusal; an empty
+  # register_all reaches it and grabs no key, which on Linux would stay
+  # grabbed until this process's next register.
   def test_a_manager_cannot_be_copied
     copies = [-> { @manager.dup }, -> { @manager.clone }, -> { @manager.clone(freeze: true) }]
     copies.each do |copy|
@@ -127,8 +129,7 @@ class TestManager < Minitest::Test
       assert_equal "allocator undefined for Ferro::GlobalHotkey::GlobalHotKeyManager", error.message
     end
 
-    hotkey = unusual(Code::F18)
-    assert_nil register(hotkey)
+    assert_nil @manager.register_all([])
   end
 
   # Carbon refuses to install the same handler twice, so while one manager
@@ -224,7 +225,9 @@ class TestManager < Minitest::Test
         e.class.name
       end
       before = attempt.call
-      first.register(Ferro::GlobalHotkey::Hotkey::HotKey.from_str("ctrl+alt+shift+super+F18"))
+      # Any register flushes; this one grabs keys no test in the parent
+      # process grabs, whose own unflushed ungrabs could still hold them.
+      first.register(Ferro::GlobalHotkey::Hotkey::HotKey.from_str("ctrl+shift+F18"))
       [before, attempt.call]
     RUBY
     assert_equal ["Ferro::GlobalHotkey::Error::AlreadyRegistered", "nil"], attempts
