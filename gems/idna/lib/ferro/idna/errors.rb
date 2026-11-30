@@ -44,6 +44,21 @@ module Ferro
     #   _text, errors = Ferro::Idna.domain_to_unicode("xn--a.example")
     #   errors # => #<Ferro::Idna::Errors: Errors>
     class Errors < StandardError
+      # The +Errors+ idna's +Default+ answers: one with idna's message. Mirrors
+      # idna's <tt>#[derive(Default)]</tt> on +Errors+
+      # (<tt>src/lib.rs:64</tt>).
+      #
+      # idna's +Errors+ has no +new+. Ruby's +raise+ builds an exception with
+      # +new+, so +new+ stays as well, and +default+ is the name a Rust
+      # developer looks for.
+      #
+      # === Example
+      #
+      #   Ferro::Idna::Errors.default.message # => "Errors"
+      def self.default
+        new
+      end
+
       # Creates the error. Without a +message+, or with +nil+, the message
       # is idna's.
       #

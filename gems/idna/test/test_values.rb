@@ -518,4 +518,15 @@ class TestValues < Minitest::Test
     assert_equal "Errors", Idna::Errors.new.message
     assert_equal "other", Idna::Errors.new("other").message
   end
+
+  # idna derives Default on Errors (src/lib.rs:64), and its Debug text is
+  # the same "Errors" every Errors has.
+  def test_errors_default_is_idnas_default
+    errors = Idna::Errors.default
+
+    assert_instance_of Idna::Errors, errors
+    assert_equal "Errors", errors.message
+    assert_equal errors.debug, Idna::Errors.default.debug
+    refute_same errors, Idna::Errors.default
+  end
 end

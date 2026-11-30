@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Errors.default`, idna's `Default` for `Errors`; `Errors.new` stays, as Ruby's exception constructor.
+
 ### Changed
 
 - `dup` and `clone` of a `Config` answer the `Config` itself, as for idna's other `Copy` values, so a copy stays frozen and Ractor-shareable.

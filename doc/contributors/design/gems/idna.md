@@ -124,8 +124,12 @@ callback are `&[char]`, and reach Ruby as Strings.
 
 idna has one error type, `Errors`, a struct with no fields whose
 `Display` is its `Debug` text, `Errors` (`src/lib.rs:63-84`). Ruby's
-`Errors < StandardError` has that message and carries nothing else, and
-`Errors.new` is idna's `Default`.
+`Errors < StandardError` has that message and carries nothing else.
+`Errors.default` is idna's `Default` (`#[derive(Default)]`,
+`src/lib.rs:64`), as for every type that has it. `Errors.new` stays as
+well, though idna's `Errors` has no `new`: Ruby's `raise` builds an
+exception with `new`, so the class keeps its constructor, with the
+message defaulting to idna's, and `default` answers what `new` does.
 
 The gem raises `Errors` only for what idna returns. A panic inside idna
 raises the gem's base class, `Ferro::Idna::Error`, with the message

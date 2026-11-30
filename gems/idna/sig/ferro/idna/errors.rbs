@@ -4,6 +4,8 @@
 module Ferro
   module Idna
     class Errors < StandardError
+      def self.default: () -> Errors
+
       def initialize: (?String? message) -> void
       def debug: () -> String
     end
