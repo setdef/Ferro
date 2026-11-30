@@ -39,7 +39,7 @@ module Ferro
       def image
         consume("Get#image")
         width, height, bytes = @clipboard.__send__(:native_get_image, @selection)
-        ImageData.new(width:, height:, bytes:)
+        ImageData.new(width:, height:, bytes: bytes.freeze)
       end
 
       def html

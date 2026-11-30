@@ -19,17 +19,39 @@ module Ferro
     class ImageData < Data.define(:width, :height, :bytes)
       include ByIdentity
 
+      def initialize(width:, height:, bytes:) # steep:ignore MethodParameterMismatch
+        # A copy that shares a String with its original must not change it,
+        # as Rust's Clone of the image copies its bytes, so the image holds
+        # them frozen (doc/contributors/design/gems/arboard.md, "ImageData").
+        # Steep checks this method and its super against Object's
+        # initialize, as the core signatures give Data none; sig/ declares
+        # the shape as self.new, as rbs:parity asks of a Data class.
+        frozen = bytes.frozen? ? bytes : bytes.dup.freeze
+        super(width:, height:, bytes: frozen) # steep:ignore UnexpectedKeywordArgument
+      end
+
       def debug
         width, height = dimensions
         Native.image_data_debug(width, height, bytes)
       end
 
       def into_owned_bytes
-        bytes
+        bytes.dup
       end
 
       def to_owned_img
         self
+      end
+
+      private def marshal_dump
+        [width, height, bytes]
+      end
+
+      private def marshal_load(members)
+        # Marshal builds a Data value without its initialize, which would
+        # leave the copy's bytes unfrozen.
+        width, height, bytes = members
+        initialize(width:, height:, bytes:) # steep:ignore UnexpectedKeywordArgument
       end
 
       private def dimensions

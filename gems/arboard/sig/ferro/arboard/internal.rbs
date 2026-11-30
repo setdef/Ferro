@@ -62,6 +62,16 @@ end
 module Ferro
   module Arboard
     class ImageData
+      # The members, for Marshal.
+      private def marshal_dump: () -> [Integer, Integer, String]
+
+      # Builds the copy Marshal loads through #initialize, so its bytes are
+      # frozen too.
+      #
+      # members
+      # :   Array, the width, height, and bytes.
+      private def marshal_load: ([Integer, Integer, String] members) -> void
+
       # The width and height, each an Integer. Rust's type checker would
       # refuse a Float for arboard's `usize` fields, where the extension's
       # conversion would drop its fraction, so any other class raises

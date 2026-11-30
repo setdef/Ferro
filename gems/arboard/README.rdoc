@@ -608,10 +608,11 @@ the gem translates it:
   A Ruby object that works once: a second call raises +IOError+, as a
   closed IO does, where Rust's compiler refuses the code.
 [Borrowed and owned bytes (+Cow+), and a path (+PathBuf+)]
-  A String. Ferro::Arboard::ImageData#into_owned_bytes answers the
-  image's +bytes+, and Ferro::Arboard::ImageData#to_owned_img the image
-  itself, since a Ruby String owns its
-  bytes.
+  A String. An image holds its +bytes+ frozen, so where Rust's +Clone+
+  copies them, a +dup+ shares a String neither image can change.
+  Ferro::Arboard::ImageData#into_owned_bytes answers an unfrozen copy of
+  the bytes, yours to change, and Ferro::Arboard::ImageData#to_owned_img
+  the image itself.
 [An +Instant+ (a point on Rust's monotonic clock)]
   Seconds as any Numeric, a reading of
   <tt>Process.clock_gettime(Process::CLOCK_MONOTONIC)</tt>, for

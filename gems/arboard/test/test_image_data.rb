@@ -14,7 +14,7 @@ require "test_helper"
 class TestImageData < Minitest::Test
   include ClipboardSuite
 
-  RED_THEN_GREEN = [255, 0, 0, 255, 0, 255, 0, 255].pack("C*")
+  RED_THEN_GREEN = [255, 0, 0, 255, 0, 255, 0, 255].pack("C*").freeze
 
   def test_it_is_a_value_with_arboards_fields
     by_keyword = Ferro::Arboard::ImageData.new(width: 2, height: 1, bytes: RED_THEN_GREEN)
@@ -53,10 +53,55 @@ class TestImageData < Minitest::Test
     assert_same image, image.to_owned_img
   end
 
-  def test_into_owned_bytes_answers_the_bytes
+  # arboard's Clone and to_owned_img give an image bytes of its own
+  # (src/common.rs:126, :141-149), so nothing done through a copy reaches
+  # the original. A Ruby image holds its bytes frozen, so a copy that
+  # shares them can change nothing, and the image is shareable.
+  def test_an_image_holds_its_bytes_frozen
+    pixels = RED_THEN_GREEN.dup
+    image = Ferro::Arboard::ImageData.new(width: 2, height: 1, bytes: pixels)
+
+    assert_predicate image.bytes, :frozen?
+    assert Ractor.shareable?(image), "an image with Integer sizes is shareable"
+    refute_predicate pixels, :frozen?, "the caller's String is left as it was"
+    pixels << "\x00\x00\x00\xFF".b
+    assert_equal RED_THEN_GREEN, image.bytes, "a change to the caller's String reached the image"
+  end
+
+  def test_a_frozen_string_is_kept_as_it_is
     image = Ferro::Arboard::ImageData.new(width: 2, height: 1, bytes: RED_THEN_GREEN)
 
-    assert_same image.bytes, image.into_owned_bytes
+    assert_same RED_THEN_GREEN, image.bytes
+  end
+
+  def test_no_copy_can_change_the_original
+    image = Ferro::Arboard::ImageData.new(width: 2, height: 1, bytes: RED_THEN_GREEN.dup)
+
+    {
+      "dup" => image.dup,
+      "clone" => image.clone,
+      "with" => image.with(width: 1),
+      "with new bytes" => image.with(bytes: RED_THEN_GREEN.dup),
+      "to_owned_img" => image.to_owned_img,
+      "Marshal" => Marshal.load(Marshal.dump(image)),
+    }.each do |how, copy|
+      assert_raises(FrozenError, how) { copy.bytes << "\x00".b }
+      assert Ractor.shareable?(copy), "a copy by #{how} is shareable"
+    end
+    assert_equal RED_THEN_GREEN, image.bytes
+  end
+
+  # Rust's into_owned_bytes moves the bytes out to the caller, who owns
+  # them (src/common.rs:135-139): here a String of the caller's own, not
+  # frozen, which the image does not share.
+  def test_into_owned_bytes_answers_a_copy_the_caller_owns
+    image = Ferro::Arboard::ImageData.new(width: 2, height: 1, bytes: RED_THEN_GREEN)
+
+    owned = image.into_owned_bytes
+    owned << "\x00".b
+
+    refute_predicate owned, :frozen?
+    assert_equal RED_THEN_GREEN, image.bytes
   end
 
   def test_into_owned_bytes_does_not_consume_the_image

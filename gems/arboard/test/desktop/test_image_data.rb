@@ -17,7 +17,9 @@ class TestClipboardImageData < Minitest::Test
   def test_a_drawable_image_reaches_the_clipboard
     clipboard.set_image(Ferro::Arboard::ImageData.new(width: 2, height: 1, bytes: RED_THEN_GREEN))
 
-    assert_equal RED_THEN_GREEN, clipboard.get_image.bytes
+    read = clipboard.get_image
+    assert_equal RED_THEN_GREEN, read.bytes
+    assert Ractor.shareable?(read), "an image read from the clipboard holds its bytes frozen"
   end
 
   # Each shape is refused with ConversionFailure, or drawn, as this

@@ -25,8 +25,10 @@ module Ferro
     # screenshot, or a thumbnail, or to read what the person copied from an
     # image editor.
     #
-    # It is a frozen value, a `Data` class, with three members. ImageData.new
-    # checks no sizes: Set#image refuses an image whose `bytes` do not fit
+    # It is a `Data` class with three members, frozen with its bytes, so no
+    # code can change an image, and a Ractor can share one. A `dup`,
+    # `clone`, or `with` shares the frozen bytes, which serves as a copy,
+    # since neither side can change them. ImageData.new checks no sizes: Set#image refuses an image whose `bytes` do not fit
     # its `width` and `height`, and raises `RangeError` for a negative one
     # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). An image
     # Clipboard#get_image returns has a binary String of exactly
@@ -44,7 +46,9 @@ module Ferro
     # so Rust code cannot compare two images either; `==`, `eql?`, and
     # `hash` here are Ruby's identity, where `Data`'s would compare the
     # members. Rust's `bytes` borrow from another buffer or own a
-    # copy (a `Cow`); a Ruby String always owns its bytes.
+    # copy (a `Cow`); a Ruby String always owns its bytes. Rust's `Clone`
+    # copies the bytes, where a Ruby copy shares a String nobody can
+    # change.
     #
     # ### Examples
     #
@@ -77,12 +81,19 @@ module Ferro
       # `TypeError` where the image is used.
       attr_reader height: Integer
       # The pixels: four bytes (red, green, blue, alpha) per pixel, row by
-      # row from the top-left corner. Clipboard#get_image gives a binary
-      # String (`Encoding::BINARY`).
+      # row from the top-left corner, as a frozen String. Clipboard#get_image
+      # gives a binary String (`Encoding::BINARY`).
       attr_reader bytes: String
 
       # Creates an image from its `width`, `height`, and `bytes`, given as
-      # keywords or in that order, and freezes it.
+      # keywords or in that order, and freezes it with its bytes.
+      #
+      # A frozen `bytes` String is kept as it is. One that is not frozen is
+      # copied, and the copy frozen, so a later change to your String never
+      # reaches the image; the copy takes time and memory in proportion to
+      # the bytes, about 8 MB for 1920 by 1080 pixels. Pass a frozen String,
+      # as `bytes.freeze` makes yours, to keep one copy. `with` builds its
+      # image the same way.
       #
       # It checks nothing beyond Data's rules: leaving a member out raises
       # `ArgumentError` (`missing keywords: :height, :bytes`). Set#image
@@ -108,6 +119,11 @@ module Ferro
       #
       #     Ferro::Arboard::ImageData.new(1, 1, [255, 0, 0, 255].pack("C*")).height # => 1
       #
+      #     pixels = [255, 0, 0, 255].pack("C*")
+      #     red = Ferro::Arboard::ImageData.new(width: 1, height: 1, bytes: pixels)
+      #     red.bytes.frozen? # => true
+      #     pixels.frozen? # => false
+      #
       #     Ferro::Arboard::ImageData.new(width: 1)
       #     # raises ArgumentError: missing keywords: :height, :bytes
       def self.new: (Integer width, Integer height, String bytes) -> instance
@@ -130,19 +146,25 @@ module Ferro
       #     # => "ImageData { width: 1, height: 1, bytes: [255, 0, 0, 255] }"
       def debug: () -> String
 
-      # The image's `bytes`, the same String.
+      # A copy of the image's `bytes`, a String of your own that is not
+      # frozen, so you may change it without changing the image. The copy
+      # takes time and memory in proportion to the bytes. To read the
+      # pixels, #bytes answers them with no copy.
       #
       # Mirrors the crate's `ImageData::into_owned_bytes`
       # ([src/common.rs:135-139](https://docs.rs/crate/arboard/3.7.0/source/src/common.rs#135-139)),
       # which returns bytes the caller owns, copying them only if the image
-      # borrowed them. A Ruby image always owns its bytes. The Rust method
-      # takes `self`, using the image up, but a frozen image is not used up,
-      # so it works again after.
+      # borrowed them. A Ruby image always owns its bytes, frozen, so the
+      # String you get is a copy. The Rust method takes `self`, using the
+      # image up, but a frozen image is not used up, so it works again
+      # after.
       #
       # ### Example
       #
       #     image = Ferro::Arboard::ImageData.new(width: 1, height: 1, bytes: [255, 0, 0, 255].pack("C*"))
-      #     image.into_owned_bytes.equal?(image.bytes) # => true
+      #     owned = image.into_owned_bytes
+      #     owned << [0, 255, 0, 255].pack("C*")
+      #     [owned.bytesize, image.bytes.bytesize] # => [8, 4]
       def into_owned_bytes: () -> String
 
       # The image itself.
@@ -150,8 +172,8 @@ module Ferro
       # Mirrors the crate's `ImageData::to_owned_img`
       # ([src/common.rs:141-149](https://docs.rs/crate/arboard/3.7.0/source/src/common.rs#141-149)),
       # which returns an image that owns its bytes, copying them only if
-      # this one borrowed them. A Ruby image always owns its bytes, and is
-      # frozen, so it already owns its bytes.
+      # this one borrowed them. A Ruby image always owns its bytes, frozen,
+      # so nothing done with the image this returns can change this one.
       #
       # ### Example
       #

@@ -216,14 +216,33 @@ the guard runs.
 
 arboard's `ImageData` is a struct with public fields
 (`src/common.rs:126-131`), so it is `ImageData = Data.define(:width,
-:height, :bytes)`, with the bytes as a binary String. Its derived `Clone`
-is `Data#dup` and `#clone`. Its two methods that make bytes owned,
-`into_owned_bytes` and `to_owned_img` (`src/common.rs:135-139`,
-`:141-149`), are bound by the translation table's row for a method that
-only turns a borrowing type into an owning one: `to_owned_img` answers the
-image itself, and `into_owned_bytes` answers its `bytes`. The Rust method
-takes `self`, but a frozen value is not consumed, so the image stays
-usable.
+:height, :bytes)`, with the bytes as a binary String.
+
+`Data` freezes the image but not its members, so a String it held as
+given would stay open to change, and `dup`, `clone`, `with`, and
+`to_owned_img` would share it: a change through one image would reach
+another. arboard's derived `Clone` and its `to_owned_img` give each image
+bytes of its own (`src/common.rs:126`, `:141-149`), so no Rust copy can
+change its original. The image therefore holds its bytes frozen:
+`initialize` keeps a frozen String and freezes a copy of any other, and
+`Get#image` freezes the String the extension made, so it is not copied
+twice. A copy that shares a frozen String cannot be told from one that
+owns a copy, and the image is deeply frozen and shareable. Copying in
+`dup`, `clone`, and `with` instead would still leave each image's bytes
+open to change in place, through the String `bytes` answers, where every
+other member of a `Data` value is fixed. Marshal builds a `Data`
+value without `initialize`, so private `marshal_dump` and `marshal_load`
+send its copy through `initialize` too.
+
+Its two methods that make bytes owned, `into_owned_bytes` and
+`to_owned_img` (`src/common.rs:135-139`, `:141-149`), are bound by the
+translation table's row for a method that only turns a borrowing type into
+an owning one: `to_owned_img` answers the image itself. `into_owned_bytes`
+answers a copy of the bytes that is not frozen, since Rust's returns bytes
+the caller owns and may change, and Ruby raises `FrozenError` for a change
+to the frozen ones.
+The Rust method takes `self`, but a frozen, shareable value is not
+consumed, so the image stays usable.
 
 arboard derives only `Debug` and `Clone` for `ImageData`
 (`src/common.rs:126`), so the class includes `ByIdentity`

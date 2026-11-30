@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Breaking:** an `ImageData` holds its `bytes` frozen, so a `dup`, `clone`, `with`, or `to_owned_img` can no longer change the original's bytes: `ImageData.new` freezes a copy of a String that is not frozen, `Get#image` returns frozen bytes, and `into_owned_bytes` answers an unfrozen copy where it answered the image's String itself.
+
 ## [0.2.0] - 2026-11-30
 
 ### Added
