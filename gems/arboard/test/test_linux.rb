@@ -50,42 +50,41 @@ class TestLinux < Minitest::Test
   # test is that server: it accepts the connection on the TCP port of a
   # display (6000 plus its number), says nothing for a second, and closes
   # it, which ends the wait with Unknown. Meanwhile a thread in the child
-  # that counts keeps counting only if Clipboard.new released Ruby's global
-  # VM lock: held, it stops every other thread for the whole second. It
-  # opens no display, so it is no desktop test.
+  # notes the time every hundredth of a second, which it can do in the
+  # middle of that second only if Clipboard.new released Ruby's global VM
+  # lock: held, it stops every other thread for the whole wait. Comparing
+  # how far the thread counted with an idle stretch instead failed on a
+  # loaded machine, where the thread gets less of the processor. It opens
+  # no display, so it is no desktop test.
   def test_opening_a_clipboard_lets_other_threads_run_while_the_server_answers
     server, display = listen_as_an_x_server
     lib = File.expand_path("../lib", __dir__)
     script = <<~RUBY
       require "ferro/arboard"
       clock = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
-      count = 0
-      Thread.new { loop { count += 1 } }
-      sleep 0.5
-      before = count
-      sleep 0.5
-      idle = count - before
+      noted = [clock.call]
+      Thread.new { loop { noted << clock.call if clock.call - noted.last >= 0.01 } }
       started = clock.call
-      before = count
       error = begin
         Ferro::Arboard::Clipboard.new
         nil
       rescue Ferro::Arboard::Error => e
         e.class.name
       end
-      puts error, clock.call - started, count - before, idle
+      finished = clock.call
+      puts error, finished - started, noted.count { |time| time > started + 0.3 && time < finished - 0.2 }
     RUBY
     child = IO.popen({ "WAYLAND_DISPLAY" => nil, "DISPLAY" => "127.0.0.1:#{display}" }, [RbConfig.ruby, "-I", lib, "-e", script])
     flunk "the child never connected" unless server.wait_readable(30)
     connection = server.accept
     sleep 1
     connection.close
-    error, waited, spins, idle = child.read.lines(chomp: true)
+    error, waited, noted = child.read.lines(chomp: true)
     child.close
 
     assert_equal "Ferro::Arboard::Error::Unknown", error
     assert_operator Float(waited), :>=, 0.9, "Clipboard.new did not wait for the server"
-    assert_operator Integer(spins), :>, Integer(idle), "the counting thread stood still while Clipboard.new waited"
+    assert_predicate Integer(noted), :positive?, "no other thread ran while Clipboard.new waited"
   ensure
     server&.close
   end

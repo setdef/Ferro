@@ -60,8 +60,9 @@ class TestGvl < Minitest::Test
   # takes, so it releases the lock
   # (doc/contributors/design/gems/arboard.md, "Which calls release the
   # GVL"). Each owner below, in a child process, supplies "lazy" two
-  # seconds after it is asked, and a thread here keeps counting while the
-  # read waits only if the lock was released.
+  # seconds after it is asked, and a thread here notes the time every
+  # hundredth of a second, which it can do in the middle of the read only if
+  # the lock was released.
   LAZY_OWNERS = {
     # JavaScript for Automation, which every Mac's osascript runs, with
     # its bridge to AppKit.
@@ -170,8 +171,9 @@ class TestGvl < Minitest::Test
 
   def test_a_read_that_waits_for_the_owner_lets_other_threads_run
     script = LAZY_OWNERS.fetch(PLATFORM) { skip "an owner that supplies its data late needs macOS or Windows" }
-    count = 0
-    counter = Thread.new { loop { count += 1 } }
+    clock = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
+    noted = [clock.call]
+    noter = Thread.new { loop { noted << clock.call if clock.call - noted.last >= 0.01 } }
     Dir.mktmpdir("ferro-lazy-owner") do |dir|
       # A file, not -e, which Ruby on Windows expands as a shell would.
       path = File.join(dir, (PLATFORM == :macos) ? "owner.js" : "owner.rb")
@@ -179,25 +181,21 @@ class TestGvl < Minitest::Test
       command = (PLATFORM == :macos) ? ["osascript", "-l", "JavaScript", path] : [RbConfig.ruby, path]
       IO.popen(command) do |owner|
         assert_equal "ready\n", owner.gets, "the owner never set the clipboard"
-        before = count
-        sleep 0.5
-        idle = count - before
-        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        before = count
+        started = clock.call
 
         text = clipboard.get_text
 
-        waited = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
-        spins = count - before
+        finished = clock.call
         Process.kill(:KILL, owner.pid)
 
         assert_equal "lazy", text
-        assert_operator waited, :>=, 1.5, "the read did not wait for the owner"
-        assert_operator spins, :>, idle, "the counting thread stood still while the read waited"
+        assert_operator finished - started, :>=, 1.5, "the read did not wait for the owner"
+        assert noted.any? { |time| time > started + 0.3 && time < finished - 0.2 },
+          "no other thread ran while the read waited"
       end
     end
   ensure
-    counter&.kill
+    noter&.kill
   end
 
   # Only Linux has a write that waits (SetExtLinux#wait_until).
