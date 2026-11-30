@@ -659,8 +659,11 @@ Ractor loads on the main Ractor, and the value, a frozen `Data` of two
 Integers, is shareable.
 
 The static's type, `miniver::Version`, sits in a private module
-(`src/miniver.rs`), so Rust code outside notify-rust cannot name it or
-call a constructor, only copy `SPEC_VERSION`. Ruby's `Version` is a
+(`src/miniver.rs`), so it is no public item of the crate, and Rust code
+outside notify-rust cannot name it or call `Version::new`. It can copy
+`SPEC_VERSION`, and type inference on that value reaches the type's
+`FromStr` (`src/miniver.rs:17-29`), which the gem leaves unbound (see
+"What the gem does not bind"). Ruby's `Version` is a
 `Data` with `major` and `minor`, `Comparable` in notify-rust's `Ord`,
 whose `new` and `[]` are private. `Version` is defined with the rest of
 the Linux API, so naming it does not talk to D-Bus; only `SPEC_VERSION`
@@ -1115,5 +1118,6 @@ are outside notify-rust's public API, or have no Ruby counterpart:
 | `From<Timeout> for TimeoutMessage`, `TryFrom<&MessageItem> for TimeoutMessage` (Linux, `d`) | `src/timeout.rs:84-88`, `:100-106` | `TimeoutMessage` is `pub` in the private module `timeout` (`src/lib.rs:177`) and no item re-exports it, so no code outside notify-rust can name it |
 | `From<Image> for ImageMessage`, `From<ImageMessage> for MessageItem` (Linux, `d` with `images`) | `src/image.rs:191-195`, `:213-229` | `ImageMessage` is `pub` in the private module `image` (`src/lib.rs:193`), which re-exports only `Image` and `ImageError` (`src/lib.rs:227`), so no code outside notify-rust can name it |
 | `From<dbus_rs::DbusNotificationHandle>` and `From<zbus_rs::ZbusNotificationHandle>` for `NotificationHandle` and for the private `NotificationHandleInner` (Linux) | `src/xdg/mod.rs:357-361`, `:364-368`, `:371-377`, `:380-386` | the sources live in the private modules `dbus_rs` and `zbus_rs` (`src/xdg/mod.rs:20`, `:25`), so no code outside notify-rust can name them; `show` applies the impls |
+| `FromStr for miniver::Version` (Linux, `images`) | `src/miniver.rs:17-29` | `Version` is `pub` in the private module `miniver` (`src/lib.rs:173`), which re-exports nothing, so it is outside the public API; `SPEC_VERSION` hands out a value of it, which `Version` answers ("SPEC_VERSION") |
 | the `server` module | `src/xdg/mod.rs:32-39` | commented out, so notify-rust compiles none of it |
 | `Send` and `Sync` | auto traits | translated: the extension is Ractor-safe, and the values and notifications are shareable |
