@@ -213,13 +213,7 @@ the guard runs.
 arboard's `ImageData` is a struct with public fields
 (`src/common.rs:126-131`), so it is `ImageData = Data.define(:width,
 :height, :bytes)`, with the bytes as a binary String. Its derived `Clone`
-is `Data#dup` and `#clone`. Its two methods that make bytes owned,
-`into_owned_bytes` and `to_owned_img` (`src/common.rs:135-139`,
-`:141-149`), are bound by the translation table's row for a method that
-only turns a borrowing type into an owning one: `to_owned_img` answers the
-image itself, and `into_owned_bytes` answers its `bytes`. The Rust method
-takes `self`, but a frozen value is not consumed, so the image stays
-usable.
+is `Data#dup` and `#clone`.
 
 ### LinuxClipboardKind
 
@@ -616,6 +610,11 @@ no public macro, no method that returns an iterator (`file_list` returns a
 `Vec<PathBuf>`, an Array of Strings), and no feature the gem drops. These
 items have no Ruby counterpart, each for the reason given:
 
+- **`ImageData::into_owned_bytes` and `ImageData::to_owned_img`**
+  (`src/common.rs:135-139`, `:141-149`) turn borrowed bytes into owned
+  ones. A Ruby String always owns its bytes, so `image.bytes` and the
+  image itself already are what they return, and the gem binds neither.
+  `ImageData`'s RDoc says so.
 - **`private::Sealed`** (`src/common.rs:174-181`), the sealed trait the
   extension traits require, is crate-internal; no Ruby code can implement
   the traits.

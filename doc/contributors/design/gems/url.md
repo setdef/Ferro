@@ -141,6 +141,13 @@ with url's text until the gem gives it a class. The Ruby class also
 holds the texts, so that `ParseError::EmptyHost.new` has url's message
 as a raised one does; the tests compare the two.
 
+`ParseError` derives `PartialEq` and `Eq` (`src/parser.rs:55`) and no
+`Hash`, and no variant has a field, so `ParseError#==` answers whether the
+other object is an instance of the same variant class. Ruby's
+`Exception#==` would also compare messages and backtraces, and two
+`EmptyHost`s raised on different lines would differ. `eql?` and `hash`
+stay Ruby's, since url derives no `Hash` for them to follow.
+
 ### Error, for Result<_, ()>
 
 Nine of `Url`'s functions return `Result<_, ()>`: `set_port`,
