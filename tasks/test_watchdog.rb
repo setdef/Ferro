@@ -81,10 +81,22 @@ module TestWatchdog
     private def report(test, elapsed)
       warn "\n❌ #{test} did not finish within #{LIMIT.round} s (it has run #{format('%.1f', elapsed)} s). " \
         "Ruby's threads:"
-      Thread.list.each do |thread|
+      idle, busy = Thread.list.partition { |thread| idle_worker?(thread) }
+      busy.each do |thread|
         warn "#{thread.inspect}\n  #{(thread.backtrace || ['(no backtrace)']).join("\n  ")}"
       end
+      warn "(#{idle.size} idle Minitest workers, waiting for a test to run, not listed)"
+      warn "❌ #{test} did not finish within #{LIMIT.round} s."
       $stderr.flush
+    end
+
+    # Whether +thread+ is one of Minitest's parallel workers, asleep on
+    # its queue. The pre-push hook shows only the end of a failed run's
+    # output, which a line of each one's backtrace filled.
+    private def idle_worker?(thread)
+      trace = thread.backtrace || []
+      trace.first.to_s.include?("Thread::Queue#pop") &&
+        trace.any? { |frame| frame.include?("Minitest::Parallel::Executor#start") }
     end
 
     private def monotonic

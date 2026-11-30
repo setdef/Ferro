@@ -28,6 +28,19 @@ class TestTestWatchdog < Minitest::Test
     assert_match(/in 'Kernel#sleep'/, output)
   end
 
+  # The pre-push hook shows only the last 60 lines of a failed run, and a
+  # backtrace for each idle Minitest worker (about 17 threads, 3 lines
+  # each) pushed the test's name out of them. The workers wait on their
+  # queue whatever hung, so they are counted, not listed, and the name
+  # stays in a tail.
+  def test_idle_minitest_workers_are_counted_not_listed_so_a_tail_keeps_the_name
+    output, = run_suite("def test_hangs; sleep 30; end")
+
+    refute_match(/Thread::Queue#pop/, output)
+    assert_match(/\d+ idle Minitest workers/, output)
+    assert_includes output.lines.last(15).join, "TestFixture#test_hangs did not finish within 1 s"
+  end
+
   # Each test gets the whole limit from its own start, however long the
   # tests before it took together.
   def test_the_limit_is_per_test_and_never_ends_one_early

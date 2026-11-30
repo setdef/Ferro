@@ -47,7 +47,10 @@ Some checks need a word on why they are built the way they are.
   name only once it finishes. Every test process loads
   `tasks/test_watchdog.rb`, which gives each test `FERRO_TEST_TIMEOUT`
   seconds (60 by default) and then prints the test's name and every
-  thread's backtrace and ends the process. A native call that holds the
+  thread's backtrace, and ends the process. It counts Minitest's idle
+  workers instead of listing them, and prints the name again last, since
+  the hook shows only the last 60 lines of a failed run on Ruby 4.0, and
+  the workers' backtraces had pushed the name out of them. A native call that holds the
   GVL keeps the watchdog's thread from running, so a guard process, which
   needs no lock in the test process, kills it a little later, naming the
   test.
