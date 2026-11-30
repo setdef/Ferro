@@ -24,7 +24,7 @@ translations every gem makes, so that each gem makes them the same way.
 | `Result<T, E>` | returns `T`, or raises |
 | `Result<T, String>`, an error that is only a message | raises `RuntimeError` with the message, as Ruby's `raise "text"` does: the crate gives the error no type, so the gem invents none ([`gems/usage-lib.md`](gems/usage-lib.md), "Errors that are only a message") |
 | an error enum | an exception class per variant under the crate's `Error < StandardError`, with the crate's `Display` text as the message |
-| an error type that derives `PartialEq` (url's `ParseError`, idna's `ProcessingError`) | `==` compares as the derive does, by class and fields, not as `Exception#==`, which also compares messages and backtraces; `eql?` and `hash` follow the crate's `Eq` and `Hash` where it derives them |
+| an error type that derives `PartialEq` (url's `ParseError`, idna's `ProcessingError`) | `==` compares as the derive does, by class and fields, not as `Exception#==`, which also compares messages and backtraces; `eql?` and `hash` follow the crate only where it derives `Hash` as well as `Eq`, and stay Ruby's otherwise, since Ruby requires objects that are `eql?` to hash alike |
 | `Option<T>` | `T` or `nil` |
 | `String`, `&str`, `Cow<str>`, `impl Into<Cow<str>>` | `String` |
 | `Vec<u8>`, `&[u8]`, `Cow<[u8]>` | binary `String` |
