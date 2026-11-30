@@ -14,7 +14,13 @@ Gem::Specification.new do |spec|
   spec.email = ["me@kerricklong.com"]
 
   spec.summary = "Dates, times, offsets, and durations for Ruby: time, bound one to one"
-  spec.description = File.read(File.expand_path("README.rdoc", __dir__)).gsub(/^--\n.*?^\+\+\n/m, "")
+  spec.description = <<~DESCRIPTION.tr("\n", " ").strip
+    ferro-time parses, formats, and computes dates, times of day, UTC
+    offsets, and durations in Ruby by the rules of the Rust time crate,
+    bound one to one, so Ruby code accepts and writes the timestamps a Rust
+    program does. It reads and writes RFC 3339, RFC 2822, ISO 8601, and
+    format descriptions of your choosing, with the crate's error messages.
+  DESCRIPTION
   spec.licenses = ["MIT", "Apache-2.0"]
   spec.homepage = "https://github.com/setdef/Ferro/tree/trunk/gems/time"
   spec.required_ruby_version = ">= 4.0"
