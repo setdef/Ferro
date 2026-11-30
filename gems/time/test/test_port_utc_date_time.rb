@@ -7,6 +7,8 @@
 
 require "test_helper"
 
+using Ferro::Time::SystemTimeArithmetic
+
 #--
 # SPDX-SnippetBegin
 # SPDX-License-Identifier: MIT OR Apache-2.0
@@ -649,6 +651,63 @@ class TestPortUtcDateTime < Minitest::Test
     end
   end
 
+  # <tt>utc_date_time.rs:641</tt>, +std_add_duration+: a SystemTime is a
+  # Ruby ::Time, and Add with it on the left is the refinement
+  # SystemTimeArithmetic (doc/contributors/design/gems/time.md,
+  # "System time").
+  def test_std_add_duration
+    [
+      [utc(2019, 1, 1), Duration::ZERO, utc(2019, 1, 1)],
+      [utc(2019, 1, 1), Duration.days(5), utc(2019, 1, 6)],
+      [utc(2019, 12, 31), Duration.days(1), utc(2020, 1, 1)],
+      [utc(2019, 12, 31, 23, 59, 59), Duration.seconds(2), utc(2020, 1, 1, 0, 0, 1)],
+      [utc(2020, 1, 1, 0, 0, 1), Duration.seconds(-2), utc(2019, 12, 31, 23, 59, 59)],
+    ].each do |lhs, duration, expected|
+      assert_equal expected, lhs.to_time + duration
+    end
+  end
+
+  # <tt>utc_date_time.rs:662</tt>, +std_add_assign_duration+: Ruby's
+  # <tt>+=</tt> is <tt>+</tt> and an assignment.
+  def test_std_add_assign_duration
+    [
+      [utc(2019, 1, 1), Duration.days(5), utc(2019, 1, 6)],
+      [utc(2019, 12, 31), Duration.days(1), utc(2020, 1, 1)],
+      [utc(2019, 12, 31, 23, 59, 59), Duration.seconds(2), utc(2020, 1, 1, 0, 0, 1)],
+      [utc(2020, 1, 1, 0, 0, 1), Duration.seconds(-2), utc(2019, 12, 31, 23, 59, 59)],
+    ].each do |lhs, duration, expected|
+      lhs = lhs.to_time
+      lhs += duration
+      assert_equal expected, lhs
+    end
+  end
+
+  # <tt>utc_date_time.rs:684</tt>, +std_sub_duration+.
+  def test_std_sub_duration
+    [
+      [utc(2019, 1, 6), Duration.days(5), utc(2019, 1, 1)],
+      [utc(2020, 1, 1), Duration.days(1), utc(2019, 12, 31)],
+      [utc(2020, 1, 1, 0, 0, 1), Duration.seconds(2), utc(2019, 12, 31, 23, 59, 59)],
+      [utc(2019, 12, 31, 23, 59, 59), Duration.seconds(-2), utc(2020, 1, 1, 0, 0, 1)],
+    ].each do |lhs, duration, expected|
+      assert_equal expected, lhs.to_time - duration
+    end
+  end
+
+  # <tt>utc_date_time.rs:705</tt>, +std_sub_assign_duration+.
+  def test_std_sub_assign_duration
+    [
+      [utc(2019, 1, 6), Duration.days(5), utc(2019, 1, 1)],
+      [utc(2020, 1, 1), Duration.days(1), utc(2019, 12, 31)],
+      [utc(2020, 1, 1, 0, 0, 1), Duration.seconds(2), utc(2019, 12, 31, 23, 59, 59)],
+      [utc(2019, 12, 31, 23, 59, 59), Duration.seconds(-2), utc(2020, 1, 1, 0, 0, 1)],
+    ].each do |lhs, duration, expected|
+      lhs = lhs.to_time
+      lhs -= duration
+      assert_equal expected, lhs
+    end
+  end
+
   # <tt>utc_date_time.rs:719</tt>, +sub_self+.
   def test_sub_self
     [
@@ -658,6 +717,19 @@ class TestPortUtcDateTime < Minitest::Test
       [date(2019, 12, 31).with_hms_nano(0, 0, 0, 0).as_utc, date(2020, 1, 1).with_hms_nano(0, 0, 0, 0).as_utc, Duration.days(-1)],
     ].each do |lhs, rhs, expected|
       assert_case expected, lhs - rhs
+    end
+  end
+
+  # <tt>utc_date_time.rs:736</tt>, +std_sub+: Sub with a SystemTime on the
+  # left is the refinement SystemTimeArithmetic.
+  def test_std_sub
+    [
+      [utc(2019, 1, 2), utc(2019, 1, 1), Duration.days(1)],
+      [utc(2019, 1, 1), utc(2019, 1, 2), Duration.days(-1)],
+      [utc(2020, 1, 1), utc(2019, 12, 31), Duration.days(1)],
+      [utc(2019, 12, 31), utc(2020, 1, 1), Duration.days(-1)],
+    ].each do |lhs, rhs, expected|
+      assert_equal expected, lhs.to_time - rhs
     end
   end
 
