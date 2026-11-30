@@ -100,15 +100,16 @@ replaces only a stub with that line, or writes one where there is none,
 and says so and leaves alone any other hook it finds, so a hook you keep
 there survives.
 
-A stub was chosen over pointing `core.hooksPath` at `.githooks/`, because
-pre-commit refuses to install under `core.hooksPath`. Where you have set
-it yourself, git runs the hooks in that folder and never the clone's, so
-setup still writes the stub and says what follows: a push runs the gate
-only if the pre-push hook in that folder hands off to the stub, and
-pre-commit's hook is not installed.
+Setup writes a stub rather than pointing `core.hooksPath` at
+`.githooks/`, because pre-commit refuses to install under
+`core.hooksPath`. Where you have set it yourself, git runs the hooks in
+that folder and never the clone's, so setup still writes the stub and
+says what follows: a push runs the gate only if the pre-push hook in
+that folder hands off to the stub, and pre-commit's hook is not
+installed.
 
 Off CI and off Windows, setup then runs `pre-commit install`, for the
-commit hook's `bundle check`. `mise.toml` installs pre-commit only on
+commit hook's `bundle check`. `mise.toml` lists pre-commit only for
 Linux and macOS, since mise can install it on Windows only through pipx.
 
 The hook runs setup's two lines itself, with `--gate`, rather than
@@ -124,13 +125,14 @@ stamp that is wrong.
 The gems compile through bindgen, which loads libclang, and clang then
 looks for its own headers, `stdbool.h` among them, beside libclang.
 ferro-rfd links libwayland-client. The tests drive Xvfb with xdotool and
-xmodmap and read notifications through dunst, and CI's Wayland pass needs
-sway and Xwayland. CI installs all of these with sudo, in `ci.yml`'s "Install display
-servers" step. A stock Ubuntu 24.04 or 26.04 install has no
-`libclang-dev`, none of clang's headers, and no xdotool, dunst, or sway
-(`dpkg-query -W` on each), so without root nothing compiles, and without
-those programs ferro-global-hotkey's and ferro-notify-rust's tests skip,
-and the hook would pass while checking less than CI does.
+xmodmap and read notifications through dunst, and CI's Wayland pass
+needs sway and Xwayland. CI installs all of these with sudo, in
+`ci.yml`'s "Install display servers" step. A stock Ubuntu 24.04 or 26.04
+install has no `libclang-dev`, none of clang's headers, and no xdotool,
+dunst, or sway (`dpkg-query -W` on each), so without root nothing
+compiles, and without those programs ferro-global-hotkey's and
+ferro-notify-rust's tests skip, and the hook would pass while checking
+less than CI does.
 
 `bin/linux-env` runs a command with that step's packages in place. Setup
 runs `bundle install` through it, so the packages are fetched during
@@ -164,8 +166,9 @@ A build is kept under a key that digests the package list, dpkg's status
 file, and the checkout's path, so a second run reuses it, and installing
 a system package or changing `ci.yml`'s list builds again, downloading
 only what is new. A lock keeps two runs in one checkout from building at
-once. The list includes sway and xwayland, which only CI's Wayland pass uses: one
-list, read from one place, keeps the hook and CI from drifting.
+once. The list includes sway and xwayland, which only CI's Wayland pass
+uses: one list, read from one place, keeps the hook and CI from
+drifting.
 
 Other ways were weighed. Pointing bindgen at GCC's headers
 (`BINDGEN_EXTRA_CLANG_ARGS="-I$(gcc -print-file-name=include)"`) needs a
@@ -219,14 +222,14 @@ gems workflow reads it from `mise.toml`.
 The 4.1 pins live in `mise.toml` itself, not in a second file under
 `MISE_ENV`. With a second file, every command that builds for 4.1 would
 have to name it, and `mise x` fails on a system that lacks a tool listed
-in such a file for another system. Tokra and Fledge pin 4.1 in their `mise.toml` the same
-way. `mise.toml`'s comments say where each pin comes from and when the
-Windows head build goes.
+in such a file for another system. Tokra and Fledge pin 4.1 in their
+`mise.toml` the same way. `mise.toml`'s comments say where each pin
+comes from and when the Windows head build goes.
 
 `Gemfile.lock` says `BUNDLED WITH 4.0.24`, and Ruby runs that Bundler.
-Bundler 4.0.11 reads `Pathname::SEPARATOR_PAT` when
-it resolves a path source (`bundler/source/path.rb:223`), and every gem in
-Ferro's Gemfile is a path source. Ruby 4.0.10 defines that constant
+Bundler 4.0.11 reads `Pathname::SEPARATOR_PAT` when it resolves a path
+source (`bundler/source/path.rb:223`), and every gem in Ferro's Gemfile
+is a path source. Ruby 4.0.10 defines that constant
 (`pathname_builtin.rb:310-316`) and Ruby 4.1.0-preview1 does not, so
 Bundler 4.0.11 raises `NameError` on 4.1. Bundler 4.0.24 reads
 `Pathname#absolute?` instead (`bundler/source/path.rb:224`), which both
@@ -247,12 +250,13 @@ or leaves.
 
 ## Ruby 4.0 beside the gate
 
-The hook runs the gate on Ruby 4.1, and only CI ran Ruby 4.0, after the
-push, so code and tests that assumed 4.1 reached `trunk`. So the hook
-also runs, at the same time as the gate, `rake test:affected[BASE]` on
-Ruby 4.0: the tooling's tests and those of each gem the push changes, or
-`rake test` when the gate runs every check ([`gate.md`](gate.md), "What a
-push can affect"). The push waits for the slower of the two.
+The hook runs the gate on Ruby 4.1. Were CI the only run on Ruby 4.0,
+after the push, code and tests that assume 4.1 would reach `trunk`. So
+the hook also runs, at the same time as the gate,
+`rake test:affected[BASE]` on Ruby 4.0: the tooling's tests and those of
+each gem the push changes, or `rake test` when the gate runs every check
+([`gate.md`](gate.md), "What a push can affect"). The push waits for the
+slower of the two.
 
 - **The pin.** `mise.ruby40.toml`, laid over `mise.toml` by
   `MISE_ENV=ruby40`, pins Ruby 4.0.10 on every system and installs the
