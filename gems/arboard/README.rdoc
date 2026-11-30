@@ -135,7 +135,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-arboard", git: "https://github.com/setdef/Ferro", tag: "ferro-arboard/v0.1.1",
+  gem "ferro-arboard", git: "https://github.com/setdef/Ferro", tag: "ferro-arboard/v0.2.0",
     glob: "gems/arboard/*.gemspec"
 
 --
@@ -159,7 +159,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem install ferro-arboard-0.1.1.gem
+  gem install ferro-arboard-0.2.0.gem
 
 --
 SPDX-SnippetEnd
@@ -209,7 +209,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem install ferro-arboard-0.1.1.gem -- --features=wayland-data-control
+  gem install ferro-arboard-0.2.0.gem -- --features=wayland-data-control
 
 --
 SPDX-SnippetEnd
