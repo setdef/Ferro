@@ -286,7 +286,7 @@ two Ruby threads from calling Carbon at once: Apple documents its
 The extension is Ractor-safe. Hotkeys, modifiers, codes, events, states,
 and the receiver are shareable between Ractors; a manager stays with the
 Ractor that made it, and set_event_handler works on the main Ractor. On
-Windows, Ruby 4.0.9's scheduler can hang when a Ractor starts a garbage
+Windows, Ruby 4.0's scheduler can hang when a Ractor starts a garbage
 collection while the main Ractor has another thread asleep; Ruby 4.1
 replaces the scheduler involved, and ferro-arboard's README
 (https://github.com/setdef/Ferro/blob/trunk/gems/arboard/README.rdoc)

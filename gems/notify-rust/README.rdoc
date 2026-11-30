@@ -478,7 +478,7 @@ Rust +Debug+ answers +debug+ with that text, formatted by Rust, while
   the app the notifications come from.
 
 The extension is Ractor-safe, and a frozen Notification, Image, or value
-may cross Ractors. On Windows, Ruby 4.0.9's scheduler can hang when a
+may cross Ractors. On Windows, Ruby 4.0's scheduler can hang when a
 Ractor starts a garbage collection while the main Ractor has another
 thread asleep; ferro-arboard's README
 (https://github.com/setdef/Ferro/blob/trunk/gems/arboard/README.rdoc)

@@ -333,7 +333,7 @@ Ruby has no counterpart:
 
 url keeps no state the operating system holds, only a counter that
 numbers opaque origins, so another library in the same process can link
-a second copy of url. On Windows with Ruby 4.0.9, Ruby's scheduler can
+a second copy of url. On Windows with Ruby 4.0, Ruby's scheduler can
 hang when a Ractor starts a garbage collection while the main Ractor has
 another thread asleep and its main thread waits in Ractor#value; it needs
 no URL, and Ruby 4.1 replaces the scheduler involved.

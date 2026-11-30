@@ -415,7 +415,7 @@ An AsyncMessageDialog without a parent is the exception: rfd shows it on
 another thread, from anywhere.
 
 The extension is Ractor-safe, and a builder, handle value, or FileHandle
-made shareable may cross Ractors. On Windows, Ruby 4.0.9's scheduler can
+made shareable may cross Ractors. On Windows, Ruby 4.0's scheduler can
 hang when a Ractor starts a garbage collection while the main Ractor has
 another thread asleep and its main thread waits in Ractor#value, with no
 dialog involved; Ruby 4.1 replaces the scheduler involved, and

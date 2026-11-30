@@ -417,7 +417,7 @@ one passed to <tt>Ractor.new</tt> or <tt>Ractor#send</tt> arrives as a
 copy, which changes apart from the original. The errors and the Arrays
 the gem returns are not frozen, as Ruby leaves exceptions and Arrays.
 
-On Windows, Ruby 4.0.9's scheduler can hang when a Ractor starts a
+On Windows, Ruby 4.0's scheduler can hang when a Ractor starts a
 garbage collection while the main Ractor has another thread asleep (in
 +sleep+ or Queue#pop) and its main thread waits in Ractor#value. It
 happens without ferro-time, and Ruby 4.1 replaces the scheduler

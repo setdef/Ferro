@@ -274,7 +274,7 @@ gem offers no feature to change.
 Every call keeps Ruby's global VM lock. The extension is Ractor-safe;
 Uts46 instances, deny lists, and the enum values are frozen and may cross
 Ractors. One caveat is a bug in Ruby, not in the gem: on Windows, Ruby
-4.0.9's scheduler can hang when a Ractor starts a garbage collection while
+4.0's scheduler can hang when a Ractor starts a garbage collection while
 the main Ractor has another thread asleep and its main thread waits in
 Ractor#value. Ruby 4.1 replaces the Windows scheduler involved;
 ferro-arboard's README
