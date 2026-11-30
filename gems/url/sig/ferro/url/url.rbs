@@ -429,8 +429,8 @@ module Ferro
       #
       # ### Example
       #
-      #     Ferro::Url::Url.parse("ftp://example.com/foo").origin
-      #     # => #<data Ferro::Url::Origin::Tuple scheme="ftp", host=#<data Ferro::Url::Host::Domain domain="example.com">, port=21>
+      #     Ferro::Url::Url.parse("ftp://example.com/foo").origin.debug
+      #     # => "Tuple(\"ftp\", Domain(\"example.com\"), 21)"
       #     Ferro::Url::Url.parse("blob:https://example.com/foo").origin.ascii_serialization # => "https://example.com"
       #     Ferro::Url::Url.parse("file:///tmp/foo").origin.is_tuple # => false
       def origin: () -> Origin
@@ -564,8 +564,7 @@ module Ferro
       #
       # ### Example
       #
-      #     Ferro::Url::Url.parse("https://127.0.0.1/index.html").host
-      #     # => #<data Ferro::Url::Host::Ipv4 address=#<IPAddr: IPv4:127.0.0.1/255.255.255.255>>
+      #     Ferro::Url::Url.parse("https://127.0.0.1/index.html").host.debug # => "Ipv4(127.0.0.1)"
       #     Ferro::Url::Url.parse("data:text/plain,Stuff").host # => nil
       def host: () -> Host?
       # If this URL has a host and it is a domain name (not an IP address),

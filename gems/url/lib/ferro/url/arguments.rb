@@ -33,20 +33,32 @@ module Ferro
       end
 
       def self.host_parts(host)
+        field = (_ = host_value(_ = host)).deconstruct.first
         case host
-        when Host::Domain then ["Domain", host.domain]
-        when Host::Ipv4 then ["Ipv4", address(host.address, :ipv4?)]
-        when Host::Ipv6 then ["Ipv6", address(host.address, :ipv6?)]
-        else raise TypeError, "wrong argument type #{host.class} (expected #{Host})"
+        when Host::Domain then ["Domain", field]
+        when Host::Ipv4 then ["Ipv4", field.to_i]
+        else ["Ipv6", field.to_i]
         end
       end
 
-      def self.address(address, family)
+      def self.host_value(host)
+        return host if host.is_a?(Host::Domain) || host.is_a?(Host::Ipv4) || host.is_a?(Host::Ipv6)
+
+        raise TypeError, "wrong argument type #{host.class} (expected #{Host})"
+      end
+
+      def self.ip_address(address, family)
         expected = "expected an #{(family == :ipv4?) ? 'IPv4' : 'IPv6'} IPAddr"
         raise TypeError, "wrong argument type #{address.class} (#{expected})" unless address.is_a?(IPAddr)
         raise TypeError, "wrong address family (#{expected})" unless address.public_send(family)
 
-        address.to_i
+        Ractor.make_shareable(IPAddr.new_ntoh(address.hton))
+      end
+
+      def self.opaque_origin(opaque)
+        return opaque if opaque.is_a?(OpaqueOrigin)
+
+        raise TypeError, "wrong argument type #{opaque.class} (expected #{OpaqueOrigin})"
       end
 
       def self.origin(parts)
@@ -62,11 +74,10 @@ module Ferro
 
       def self.origin_parts(origin)
         case origin
-        when Origin::Opaque
-          raise TypeError, "wrong argument type #{origin.value.class} (expected #{OpaqueOrigin})" unless origin.value.is_a?(OpaqueOrigin)
-
-          ["Opaque", origin.value.__send__(:native)]
-        when Origin::Tuple then ["Tuple", origin.scheme, host_parts(origin.host), origin.port]
+        when Origin::Opaque then ["Opaque", (_ = origin.deconstruct.first).__send__(:native)]
+        when Origin::Tuple
+          scheme, host, port = _ = origin.deconstruct
+          ["Tuple", scheme, host_parts(host), port]
         else raise TypeError, "wrong argument type #{origin.class} (expected #{Origin})"
         end
       end

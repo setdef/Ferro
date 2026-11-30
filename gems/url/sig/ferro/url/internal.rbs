@@ -34,11 +34,18 @@ module Ferro
       def self.native: (Object url) -> Native::Url
       # The Host a native `[variant, value]` describes.
       def self.host: (host_parts parts) -> Host
-      # The native `[variant, value]` for `host`. Anything but a
-      # Host, or a Host with the wrong value, raises `TypeError`.
+      # The native `[variant, value]` for `host`. Anything but a Host
+      # raises `TypeError`.
       def self.host_parts: (Host host) -> host_parts
-      # The number of `address`, an IPAddr of the family `family` asks for.
-      def self.address: (Object address, :ipv4? | :ipv6? family) -> Integer
+      # `host` itself when it is one of Host's variants, or `TypeError`.
+      def self.host_value: (Object host) -> Host
+      # A frozen, shareable IPAddr of `address`'s address alone, without a
+      # prefix or a zone ID, as Rust's `Ipv4Addr` and `Ipv6Addr` hold it.
+      # Anything but an IPAddr of the family `family` asks for raises
+      # `TypeError`.
+      def self.ip_address: (Object address, :ipv4? | :ipv6? family) -> IPAddr
+      # `opaque` itself when it is an OpaqueOrigin, or `TypeError`.
+      def self.opaque_origin: (Object opaque) -> OpaqueOrigin
       # The Origin a native origin describes.
       def self.origin: (origin_parts parts) -> Origin
       # The native origin for `origin`. Anything but an Origin raises
@@ -72,6 +79,48 @@ module Ferro
       # `pairs`, any Enumerable of two-element pairs, as an Array of String
       # pairs for the native layer. `parameter` is the parameter that took it.
       def self.pairs: (Enumerable[[String, String]] pairs, String parameter) -> Array[[String, String]]
+    end
+  end
+end
+
+module Ferro
+  module Url
+    # What the variants of Host and Origin share, each a tuple variant in
+    # the url crate (url 2.5.9 src/host.rs:46-63, src/origin.rs:58-64):
+    # fields by position, as the tuple-variant row of
+    # doc/contributors/design/translation.md has it, so `in
+    # Host::Domain[domain]` reads as Rust's pattern does. Ruby's `Data`
+    # would name them in readers, keywords, `to_h`, and `with`, so each
+    # variant is a plain class, as ferro-time's, ferro-rfd's, and
+    # ferro-notify-rust's are. It is frozen, and so are its fields, its
+    # `dup`, its `clone`, and a `Marshal` copy, so a Ractor can share it. It
+    # compares by class and fields, and hashes by them, as url's derived
+    # `PartialEq`, `Eq`, and `Hash` do. Private to the gem.
+    module TupleVariant
+      @fields: Array[top]
+
+      # The variant's fields, in order, for Ruby's array patterns.
+      def deconstruct: () -> Array[top]
+      # The variant's fields, in order, as #deconstruct gives them.
+      def to_a: () -> Array[top]
+      # Whether `other` is the same variant with equal fields.
+      def ==: (Object other) -> bool
+      # Whether `other` is the same variant with `eql?` fields, so variants
+      # work as Hash keys and in a Set.
+      def eql?: (Object other) -> bool
+      # A hash of the variant and its fields, agreeing with #eql?.
+      def hash: () -> Integer
+      # The fields, for `Marshal`.
+      def marshal_dump: () -> Array[top]
+      # Builds the copy `Marshal` loads from `fields`, as `new` would,
+      # refusing a field `new` would refuse.
+      def marshal_load: (Array[top] fields) -> void
+
+      # Keeps `fields`, each already frozen as Rust holds it, and freezes the
+      # variant.
+      private def hold: (*top fields) -> void
+      # Keeps a copy frozen, as `dup` and `clone` keep a frozen value.
+      private def initialize_copy: (self original) -> void
     end
   end
 end

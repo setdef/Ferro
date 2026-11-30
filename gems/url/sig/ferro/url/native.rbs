@@ -34,6 +34,8 @@ module Ferro
       def self.url_from_path: (String path, bool directory) -> Url
       def self.url_to_file_path: (Url url) -> String
       def self.url_slice: (Url url, Symbol? start, Symbol? finish) -> String
+      def self.text: (Object text) -> String
+      def self.u16: (Object value) -> Integer
       def self.host_parse: (String input) -> host_parts
       def self.host_parse_opaque: (String input) -> host_parts
       def self.host_to_s: (host_parts parts) -> String
@@ -50,7 +52,6 @@ module Ferro
       def self.syntax_violation_debug: (Symbol name) -> String
       def self.parse_error_debug: (Symbol name) -> String
       def self.position_debug: (Symbol name) -> String
-      def self.form_text: (Object text) -> String
       def self.form_suffix_start: (String target, Integer start_position) -> Integer
       def self.form_serialize: (String target, Integer start_position, operation operation, encodings? encodings) -> String
       def self.form_serialize_tail: (bool has_suffix, operation operation, encodings? encodings) -> String

@@ -244,7 +244,7 @@ SPDX-License-Identifier: MIT-0
   url.username                  # => "alice"
   url.password                  # => "s3cret"
   url.host_str                  # => "shop.example"
-  url.host                      # => #<data Ferro::Url::Host::Domain domain="shop.example">
+  url.host.debug                # => "Domain(\"shop.example\")"
   url.port                      # => 8443
   url.path                      # => "/cart/items"
   url.path_segments.to_a        # => ["cart", "items"]
@@ -511,9 +511,11 @@ translates it:
 [An +Option+ (a value or +None+)]
   The value or +nil+: <tt>url.fragment # => nil</tt>.
 [Enums with data]
-  +Host+ and +Origin+ variants are +Data+ classes, such as
-  <tt>Ferro::Url::Host::Domain</tt>. Rust's IP addresses are +IPAddr+,
-  and a socket address is an +Addrinfo+.
+  +Host+ and +Origin+ variants are frozen classes, such as
+  <tt>Ferro::Url::Host::Domain</tt>, whose fields you read by position,
+  as Rust's tuple variants have no field names: <tt>host.to_a</tt>, or
+  <tt>in Ferro::Url::Host::Domain[domain]</tt>. Rust's IP addresses are
+  +IPAddr+, and a socket address is an +Addrinfo+.
 [Enums without data]
   +Position+ and +SyntaxViolation+ values are frozen constants, such as
   <tt>Ferro::Url::Position::BeforePath</tt>.

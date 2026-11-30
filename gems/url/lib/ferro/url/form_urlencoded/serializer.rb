@@ -96,7 +96,7 @@ module Ferro
           open!
           raise IOError, "url::form_urlencoded::Serializer finished" if @finished
 
-          texts = texts.map { |text| Native.form_text(text) } if @encoding
+          texts = texts.map { |text| Native.text(text) } if @encoding
           operation = operation(name, texts)
           case (target = @target)
           when UrlQuery

@@ -34,7 +34,7 @@ module Ferro
       end
 
       def ==(other)
-        Data.instance_method(:==).bind_call(self, other)
+        TupleVariant.instance_method(:==).bind_call(self, other)
       end
 
       def <=>(other)
@@ -49,16 +49,31 @@ module Ferro
         self
       end
 
-      class Domain < Data.define(:domain)
+      class Domain
+        include TupleVariant
         include Host
+
+        def initialize(domain)
+          hold(-Native.text(domain))
+        end
       end
 
-      class Ipv4 < Data.define(:address)
+      class Ipv4
+        include TupleVariant
         include Host
+
+        def initialize(address)
+          hold(Arguments.ip_address(address, :ipv4?))
+        end
       end
 
-      class Ipv6 < Data.define(:address)
+      class Ipv6
+        include TupleVariant
         include Host
+
+        def initialize(address)
+          hold(Arguments.ip_address(address, :ipv6?))
+        end
       end
     end
 

@@ -28,10 +28,17 @@ module Ferro
     #
     # For more information see https://url.spec.whatwg.org/#origin.
     #
-    # Url#origin returns one of the two variants, each a frozen value class
-    # that includes this module. Origins compare and hash by value, as [the
-    # url crate](rdoc-ref:Ferro::Url@The+url+crate) derives Rust's equality
-    # (`Eq`) and hashing (`Hash`) for them.
+    # Url#origin returns one of the two variants, each a class that
+    # includes this module. An origin is frozen, and so are its fields, so
+    # another Ractor can share it. Its fields are read by position, as Rust
+    # code reads a tuple variant: `origin.to_a` answers `[scheme, host,
+    # port]` for a Tuple, and the pattern
+    # `in Ferro::Url::Origin::Tuple[scheme, host, port]` matches as Rust's
+    # `Origin::Tuple(scheme, host, port)` does. The crate's authors gave the
+    # fields no names, so the class has no readers for them. Origins compare
+    # and hash by value, as
+    # [the url crate](rdoc-ref:Ferro::Url@The+url+crate) derives Rust's
+    # equality (`Eq`) and hashing (`Hash`) for them.
     #
     # Mirrors the crate's `Origin`
     # ([src/origin.rs:40-113](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#40-113)).
@@ -111,8 +118,10 @@ module Ferro
       def debug: () -> String
 
       # An opaque origin: a globally unique identifier, which no other origin
-      # equals. Its `value` is an OpaqueOrigin, and two Opaque origins are
+      # equals. Its one field is an OpaqueOrigin, and two Opaque origins are
       # equal only when they hold the same one, as an origin and its `dup` do.
+      # Read it by position, `opaque, = origin.to_a` or
+      # `in Origin::Opaque[opaque]`, as Rust code does.
       #
       # Url#origin makes a new one on every call for a URL with an opaque
       # origin, so even one URL's opaque origins differ from each other: keep
@@ -125,55 +134,54 @@ module Ferro
       #
       #     sandbox = Ferro::Url::Url.parse("data:text/plain,hi").origin
       #     sandbox.is_tuple # => false
-      #     sandbox.value.class # => Ferro::Url::OpaqueOrigin
+      #     sandbox.to_a.first.class # => Ferro::Url::OpaqueOrigin
       #     sandbox.ascii_serialization # => "null"
       #     sandbox == sandbox.dup # => true
       #
       #     # Wrong: each call makes a new opaque origin, so this is never true.
       #     url = Ferro::Url::Url.parse("data:text/plain,hi")
       #     url.origin == url.origin # => false
-      class Opaque < Data
+      class Opaque
+        include TupleVariant
         include Origin
 
-        # The OpaqueOrigin. Mirrors the field of `Origin::Opaque`
-        # ([src/origin.rs:60](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#60)).
-        attr_reader value: OpaqueOrigin
-
-        # Returns a new Opaque, a frozen value whose member is `value`, the
-        # crate's variant made by hand. Only Origin.new_opaque and Url#origin
-        # make an OpaqueOrigin, so this wraps one taken from an origin you
-        # have, and the result equals that origin, as it does in Rust. Any
-        # other member is taken too, and raises TypeError once the origin is
-        # used, from #ascii_serialization, #unicode_serialization, or #debug
-        # (`wrong argument type String (expected Ferro::Url::OpaqueOrigin)`).
-        # `==` and `hash` compare the member as it is, and never raise
+        # Returns a new Opaque, the crate's variant made by hand. Only
+        # Origin.new_opaque and Url#origin make an OpaqueOrigin, so this wraps
+        # one taken from an origin you have, and the result equals that
+        # origin, as it does in Rust.
+        #
+        # Anything but an OpaqueOrigin raises TypeError (`wrong argument type
+        # String (expected Ferro::Url::OpaqueOrigin)` for a String)
         # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
         # `Origin::Opaque`
         # ([src/origin.rs:59-60](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#59-60)).
         #
-        # value
-        # :   OpaqueOrigin, the `value` of another Opaque.
+        # opaque
+        # :   OpaqueOrigin, the field of another Opaque.
         #
         #
         # ### Examples
         #
         #     sandbox = Ferro::Url::Origin.new_opaque
-        #     Ferro::Url::Origin::Opaque.new(sandbox.value) == sandbox # => true
-        #     Ferro::Url::Origin::Opaque.new(value: sandbox.value).ascii_serialization # => "null"
+        #     opaque, = sandbox.to_a
+        #     Ferro::Url::Origin::Opaque.new(opaque) == sandbox # => true
+        #     Ferro::Url::Origin::Opaque.new(opaque).ascii_serialization # => "null"
         #
         #     # Wrong: only an OpaqueOrigin makes an opaque origin.
-        #     Ferro::Url::Origin::Opaque.new("sandbox").ascii_serialization
+        #     Ferro::Url::Origin::Opaque.new("sandbox")
         #     # raises TypeError, "wrong argument type String (expected Ferro::Url::OpaqueOrigin)"
-        def self.new: (OpaqueOrigin value) -> instance
-                    | (value: OpaqueOrigin) -> instance
+        def initialize: (OpaqueOrigin opaque) -> void
       end
 
       # A tuple origin: the URL's scheme, host, and port, which are equal for
-      # two URLs of the same origin. The `port` is always an Integer: the
-      # scheme's default when the URL has no port, so
-      # `https://example.com` and
-      # `https://example.com:443` have one origin, while Url#port
-      # answers `nil` for the first.
+      # two URLs of the same origin. Its fields, by position, are the scheme,
+      # a frozen String; the Host; and the port, an Integer from 0 to 65535
+      # (Rust's `u16`). The port is always an Integer: the scheme's default
+      # when the URL has no port, so `https://example.com` and
+      # `https://example.com:443` have one origin, while Url#port answers
+      # `nil` for the first. Read them by position, as Rust code does:
+      # `scheme, host, port = origin.to_a`, or
+      # `in Origin::Tuple[scheme, host, port]`.
       #
       # Mirrors the crate's `Origin::Tuple`
       # ([src/origin.rs:62-63](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#62-63)).
@@ -181,60 +189,52 @@ module Ferro
       # ### Examples
       #
       #     url = Ferro::Url::Url.parse("https://example.com/account")
-      #     origin = url.origin
-      #     [origin.scheme, origin.host.to_s, origin.port] # => ["https", "example.com", 443]
+      #     scheme, host, port = url.origin.to_a
+      #     [scheme, host.to_s, port] # => ["https", "example.com", 443]
       #     url.port # => nil
       #
       #     # Two URLs may share data when their origins are equal.
-      #     origin == Ferro::Url::Url.parse("https://example.com:443/login").origin # => true
-      #     origin == Ferro::Url::Url.parse("http://example.com/account").origin # => false
+      #     url.origin == Ferro::Url::Url.parse("https://example.com:443/login").origin # => true
+      #     url.origin == Ferro::Url::Url.parse("http://example.com/account").origin # => false
       #
       #     Ferro::Url::Origin::Tuple.new("https", Ferro::Url::Host::Domain.new("example.com"), 8443)
       #       .ascii_serialization # => "https://example.com:8443"
-      class Tuple < Data
+      class Tuple
+        include TupleVariant
         include Origin
 
-        # The scheme, a String. Mirrors the first field of `Origin::Tuple`
-        # ([src/origin.rs:63](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#63)).
-        attr_reader scheme: String
-        # The Host. Mirrors the second field of `Origin::Tuple`
-        # ([src/origin.rs:63](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#63)).
-        attr_reader host: Host
-        # The port, an Integer from 0 to 65535 (Rust's `u16`): the scheme's
-        # default when the URL has none. Mirrors the third field of
-        # `Origin::Tuple`
-        # ([src/origin.rs:63](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#63)).
-        attr_reader port: Integer
-
-        # Returns a new Tuple, a frozen value whose members are `scheme`,
-        # `host`, and `port`, in that order: the crate's variant made by
-        # hand. Like the crate's variant, it takes the members as given and
-        # lowercases nothing, so a tuple with the scheme `"HTTPS"` equals no
-        # URL's origin, whose scheme is lowercase. #ascii_serialization leaves
-        # out a port that is the scheme's default.
+        # Returns a new Tuple, the crate's variant made by hand, holding
+        # `scheme`, `host`, and `port`, in that order. Like the crate's
+        # variant, it takes the fields as given and lowercases nothing, so a
+        # tuple with the scheme `"HTTPS"` equals no URL's origin, whose scheme
+        # is lowercase. #ascii_serialization leaves out a port that is the
+        # scheme's default. It holds a frozen copy of the scheme, so your
+        # String stays yours.
         #
-        # A member of the wrong type or range is taken too, and raises once
-        # the origin is used, from #ascii_serialization,
-        # #unicode_serialization, or #debug: TypeError for a scheme that is
-        # not text, a host that is not a Host (`wrong argument type String
-        # (expected Ferro::Url::Host)`), or a port that is not an Integer
-        # (`no implicit conversion of String into Integer`), and RangeError
-        # for a port outside 0 to 65535, Rust's `u16`
+        # A field of the wrong type or range raises, as each line below says:
+        # TypeError for a scheme that is not text, for a host that is not a
+        # Host (`wrong argument type String (expected Ferro::Url::Host)`), or
+        # for a port that is not a number (`no implicit conversion of String
+        # into Integer`), EncodingError for a scheme whose bytes are not UTF-8
+        # text, and RangeError for a port outside 0 to 65535
         # (`` fixnum too big to convert into `u16` ``, or
-        # `can't convert negative integer to unsigned`). `==` and `hash`
-        # compare the members as they are, and never raise
+        # `can't convert negative integer to unsigned`)
         # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
         # `Origin::Tuple`
         # ([src/origin.rs:62-63](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#62-63)).
         #
         # scheme
-        # :   String, in lowercase, as a URL's scheme is.
+        # :   String, in lowercase, as a URL's scheme is, read as UTF-8 text.
+        #     A String in another encoding is converted to UTF-8 first, and
+        #     an object that answers `to_str` is converted to a String.
         #
         # host
         # :   Host.
         #
         # port
-        # :   Integer from 0 to 65535.
+        # :   Integer from 0 to 65535. A Float is cut to an Integer, so
+        #     `443.9` is 443, and an object that answers `to_int` is
+        #     converted with it.
         #
         #
         # ### Examples
@@ -242,16 +242,16 @@ module Ferro
         #     shop = Ferro::Url::Origin::Tuple.new("https", Ferro::Url::Host::Domain.new("shop.example"), 443)
         #     shop.ascii_serialization # => "https://shop.example"
         #     shop == Ferro::Url::Url.parse("https://shop.example/cart").origin # => true
-        #     Ferro::Url::Origin::Tuple.new(scheme: "https", host: shop.host, port: 8443).ascii_serialization
+        #     _, host, = shop.to_a
+        #     Ferro::Url::Origin::Tuple.new("https", host, 8443).ascii_serialization
         #     # => "https://shop.example:8443"
         #
         #     # Wrong: the scheme is kept as given, so this is no URL's origin.
-        #     Ferro::Url::Origin::Tuple.new("HTTPS", shop.host, 443) == shop # => false
+        #     Ferro::Url::Origin::Tuple.new("HTTPS", host, 443) == shop # => false
         #
-        #     Ferro::Url::Origin::Tuple.new("https", shop.host, 70_000).ascii_serialization
+        #     Ferro::Url::Origin::Tuple.new("https", host, 70_000)
         #     # raises RangeError, "fixnum too big to convert into `u16`"
-        def self.new: (String scheme, Host host, Integer port) -> instance
-                    | (scheme: String, host: Host, port: Integer) -> instance
+        def initialize: (String scheme, Host host, Integer port) -> void
       end
 
       #--

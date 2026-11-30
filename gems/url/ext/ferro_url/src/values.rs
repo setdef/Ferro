@@ -98,6 +98,25 @@ fn origin_from_ruby(ruby: &Ruby, parts: RArray) -> Result<Origin, Error> {
     }
 }
 
+/// A text argument as url and `form_urlencoded` take it, a `&str` or
+/// `String`: the UTF-8 text magnus converts a Ruby object to, through
+/// `to_str`, raising `TypeError` or `EncodingError` as for every text
+/// argument. The Ruby side reads through it what it holds or hands on as
+/// text before url sees it: a hand-built `Host::Domain`'s domain and
+/// `Origin::Tuple`'s scheme, and each name and value a `Serializer` hands
+/// an encoding override, which `form_urlencoded` calls with that text
+/// (`form_urlencoded` 1.2.3 `src/lib.rs:383-392`).
+const fn text(text: String) -> String {
+    text
+}
+
+/// A `u16` as magnus converts a Ruby object to one, raising `TypeError` or
+/// `RangeError` as for every `u16` argument: an `Origin::Tuple`'s port
+/// (`src/origin.rs:63`).
+const fn u16_value(value: u16) -> u16 {
+    value
+}
+
 /// The class path, under `Ferro::Url`, of url's `ParseError` variant
 /// (`src/parser.rs:87-98`). A variant a later url adds goes to the base
 /// class, since the enum is `#[non_exhaustive]`.
@@ -302,6 +321,8 @@ fn opaque_origin_debug(ruby: &Ruby, origin: &NativeOpaqueOrigin) -> Result<Strin
 }
 
 pub fn define(native: RModule) -> Result<(), Error> {
+    native.define_singleton_method("text", function!(text, 1))?;
+    native.define_singleton_method("u16", function!(u16_value, 1))?;
     native.define_singleton_method("host_parse", function!(host_parse, 1))?;
     native.define_singleton_method("host_parse_opaque", function!(host_parse_opaque, 1))?;
     native.define_singleton_method("host_to_s", function!(host_to_s, 1))?;

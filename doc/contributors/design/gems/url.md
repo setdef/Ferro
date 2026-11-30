@@ -204,20 +204,38 @@ rest), or broken internal offsets, which "Url is an entity" rules out.
 
 ## Values
 
-`Host` and `Origin` are Ruby modules whose variants are `Data` classes,
-with members named as url binds them: `Host::Domain(domain)`,
-`Host::Ipv4(address)`, `Host::Ipv6(address)` (`src/host.rs:66-75`), and
-`Origin::Tuple(scheme, host, port)` (`src/origin.rs:83`). url's source
-binds no name to `Opaque`'s field, so it is `Origin::Opaque(value)`.
-`Data`'s `==` and `hash` are url's `PartialEq` and `Hash` for both
-("Equality"). `Host`'s
+`Host` and `Origin` are Ruby modules, and each of their variants is a
+class that includes one. Every variant is a tuple variant
+(`src/host.rs:46-63`, `src/origin.rs:58-64`), so its fields are
+positional, as the translation table's tuple-variant row has it: `new`
+takes them by position, and `deconstruct` and `to_a` give them back, so
+`in Host::Domain[domain]` reads as Rust's pattern does. The variants are
+plain frozen classes, not `Data`, for the reason
+[`time.md`](time.md), "Items and components", gives: `Data` puts a name
+on every member, in its readers, keyword `new`, `to_h`,
+`deconstruct_keys`, `with`, and `inspect`, and url's authors gave these
+fields no names. The names
+in url's method bodies (`Host::Domain(domain)` in `to_owned`,
+`src/host.rs:66-75`) are local bindings, no part of url's API. A private
+module, `TupleVariant`, gives each variant what it shares with the other
+gems' tuple variants.
+
+`new` refuses a field Rust's type checker would refuse, with the class
+Ruby raises for a wrong type, and holds what Rust holds, frozen: a
+domain or scheme as UTF-8 text, through the conversion every text
+argument goes through (`Native.text`), a port through magnus's `u16`
+conversion (`Native.u16`), and an `IPAddr` as a copy of its address
+alone. An `IPAddr` can hold a prefix length or a zone ID, which Rust's
+`Ipv4Addr` and `Ipv6Addr` cannot, so the copy drops them, and `eql?` and
+`hash` then agree with `==`. Since every field is frozen when it is
+held, every host and origin is deeply frozen and shareable, whether the
+gem made it or a caller did, and a caller's String or `IPAddr` stays the
+caller's, as Rust's move leaves nothing aliased. `Host`'s
 derived `Ord` (`src/host.rs:45`) orders `Domain` before `Ipv4` before
 `Ipv6`, then by value, and the gem asks url for it: `Host#<=>` is a
 native call, with `Comparable`. `Comparable` defines `==` through `<=>`,
-which raises `TypeError` for a hand-built host that holds what url cannot
-(a String for an address), where url's `PartialEq` compares the fields.
-So `Host` defines `==` as `Data`'s, and `Comparable` supplies only the
-order.
+so `Host` defines `==` as `TupleVariant`'s, which compares the fields as
+url's `PartialEq` does, and `Comparable` supplies only the order.
 
 `OpaqueOrigin`'s one field is private (`src/origin.rs:115-117`), so the
 Ruby value holds the native one, made only by `Origin.new_opaque` and
@@ -246,18 +264,15 @@ serialization, as url's impls do (`src/lib.rs:2827-2863`).
 
 ### Equality
 
-Each `Data.define` class and each `==`, `eql?`, or `hash` in `lib/`
+Each `==`, `eql?`, or `hash` in `lib/`
 follows url 2.5.9's and form_urlencoded 1.2.3's derives, as the
 translation table's equality rows have it. `Host` derives `Eq` and
 `Hash` with a hand-written `PartialEq<Host<T>>` (`src/host.rs:45`,
 `:200`), and `Origin` and `OpaqueOrigin` derive `PartialEq`, `Eq`, and
-`Hash` (`src/origin.rs:57`, `:116`), so the `Data` classes of `Host` and
-`Origin` use `Data`'s `==`, `eql?`, and `hash`, which compare what the
-derives compare, except where an IPAddr holds a prefix length or zone ID,
-which Rust's address types lack: `==` follows the address, while `eql?`
-and `hash` follow IPAddr's, which compare those too; the entries say so.
-For `Host`, `Data`'s `==` is named above `Comparable`'s. `Url`
-implements all three by hand, which the gem calls.
+`Hash` (`src/origin.rs:57`, `:116`), so the variants of `Host` and
+`Origin` compare and hash by class and fields, through `TupleVariant`,
+as the derives do. For `Host`, `TupleVariant`'s `==` is named above
+`Comparable`'s. `Url` implements all three by hand, which the gem calls.
 `ParseError` and `SyntaxViolation` derive `PartialEq` and `Eq` and no
 `Hash` (`src/parser.rs:55`, `:112`), so `ParseError#==` is the derive's
 and its `eql?` and `hash` are Ruby's, and `SyntaxViolation`'s variants
@@ -467,7 +482,7 @@ form_urlencoded calls the override with the `&str` it encodes
 (`fu:src/lib.rs:383-392`), so the override only ever sees UTF-8 text,
 and a name or value that is not text fails to compile before it could
 reach the override. So, with an override set, the Ruby side first reads
-each name and value through the native `form_text`, the conversion every
+each name and value through the native `text`, the conversion every
 text argument goes through, and calls the override with what that
 answers and hands the same Strings to the native call. A wrong type or
 bytes that are not text then raise before the override runs, and the
@@ -579,7 +594,7 @@ after `into_string` clones it first.
 `Host::to_owned` turns a `Host<&str>` into a `Host<String>`
 (`src/host.rs:66-75`). A Ruby host always owns its domain, so
 `Host#to_owned`, on all three variants, answers the host itself: a
-frozen `Data` value, which is the copy Rust makes. The translation
+frozen value, which is the copy Rust makes. The translation
 table's row for a method that only turns a borrowing type into an owning
 one has both this and `Parse#into_owned`.
 

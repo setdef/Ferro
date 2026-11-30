@@ -86,7 +86,9 @@ module Ferro
   #     FormUrlencoded::Serializer#extend_keys_only, or the segments of
   #     PathSegmentsMut#extend
   #     (`wrong argument type NilClass for iter (expected an Enumerable)`),
-  #     a String where an IPAddr or a Url goes, a Range of anything but
+  #     a String where an IPAddr, a Host, an OpaqueOrigin, or a Url goes (as
+  #     for the `new` of each variant of Host and Origin), an IPAddr of the
+  #     other family, a Range of anything but
   #     Position values, an inclusive Range, a callback that does not answer
   #     `call`, or an encoding override that returns no String. A
   #     FormUrlencoded::Serializer target that is neither text nor an object
@@ -107,7 +109,8 @@ module Ferro
   #
   # RangeError
   # :   A number outside what the crate takes: a port outside 0 to 65535 for
-  #     Url#set_port (`` fixnum too big to convert into `u16` ``), a
+  #     Url#set_port and Origin::Tuple.new
+  #     (`` fixnum too big to convert into `u16` ``), a
   #     start position for FormUrlencoded::Serializer.for_suffix below 0 or
   #     past what the system can address, or a slice of a Url whose start
   #     falls after its end (`byte range starts at 25 but ends at 12`).

@@ -82,8 +82,8 @@ class TestValues < Minitest::Test
     assert_equal 'Tuple("https", Domain("example.com"), 8443)', url("https://example.com:8443/").origin.debug
     opaque = U::Origin.new_opaque
 
-    assert_match(/\AOpaqueOrigin\(\d+\)\z/, opaque.value.debug)
-    assert_equal "Opaque(#{opaque.value.debug})", opaque.debug
+    assert_match(/\AOpaqueOrigin\(\d+\)\z/, opaque.to_a.first.debug)
+    assert_equal "Opaque(#{opaque.to_a.first.debug})", opaque.debug
     assert_equal "BeforePath", Position::BeforePath.debug
     assert_equal "AfterFragment", Position::AfterFragment.debug
     assert_equal "Backslash", U::SyntaxViolation::Backslash.debug
@@ -169,8 +169,8 @@ class TestValues < Minitest::Test
 
   def test_inspect_is_rubys
     assert_match(/\A#<Ferro::Url::Url:0x\h+ /, url("https://example.net/").inspect)
-    assert_equal '#<data Ferro::Url::Host::Domain domain="example.com">', U::Host.parse("example.com").inspect
-    assert_match(/\A#<Ferro::Url::OpaqueOrigin:0x\h+ /, U::Origin.new_opaque.value.inspect)
+    assert_match(/\A#<Ferro::Url::Host::Domain:0x\h+ @fields=\["example\.com"\]>\z/, U::Host.parse("example.com").inspect)
+    assert_match(/\A#<Ferro::Url::OpaqueOrigin:0x\h+ /, U::Origin.new_opaque.to_a.first.inspect)
     assert_match(/\A#<Ferro::Url::Position:0x\h+ /, Position::BeforePath.inspect)
     assert_match(/\A#<Ferro::Url::SyntaxViolation:0x\h+ /, U::SyntaxViolation::Backslash.inspect)
   end
@@ -396,13 +396,11 @@ class TestValues < Minitest::Test
     assert_equal [domain, v4, v6], [v6, domain, v4].sort
     assert_equal "1.2.3.4", v4.to_s
     assert_equal "[::1]", v6.to_s
-    assert_equal IPAddr.new("::1"), v6.address
+    assert_equal [IPAddr.new("::1")], v6.to_a
     assert_equal U::Host::Domain.new("B%C3%BCcher"), U::Host.parse_opaque("Bücher")
     assert_raises(U::ParseError::InvalidIpv6Address) { U::Host.parse("[x") }
     assert_raises(U::ParseError::InvalidDomainCharacter) { U::Host.parse_opaque("a b") }
     assert_nil domain <=> "example.com"
-    assert_raises(TypeError) { U::Host::Ipv4.new(IPAddr.new("::1")).to_s }
-    assert_raises(TypeError) { U::Host::Ipv4.new("1.2.3.4").to_s }
   end
 
   # url 2.5.9 src/host.rs:200-212: `PartialEq<Host<T>> for Host<S>` is true
@@ -421,14 +419,125 @@ class TestValues < Minitest::Test
     refute_equal U::Host::Domain.new("example.com"), nil
   end
 
-  def test_hand_built_hosts_equal_by_their_members
-    assert_equal U::Host::Ipv4.new("1.2.3.4"), U::Host::Ipv4.new("1.2.3.4")
-    refute_equal U::Host::Ipv4.new("1.2.3.4"), U::Host::Ipv4.new("1.2.3.5")
-    refute_equal U::Host::Ipv4.new("1.2.3.4"), U::Host::Ipv4.new(IPAddr.new("1.2.3.4").to_i)
-    refute_equal U::Host::Ipv6.new(nil), U::Host::Ipv4.new(nil)
-    assert_equal U::Host::Ipv6.new(nil), U::Host::Ipv6.new(nil)
-    assert_equal U::Host::Domain.new(:a), U::Host::Domain.new(:a)
-    assert_equal U::Host::Ipv4.new(IPAddr.new("::1")), U::Host::Ipv4.new(IPAddr.new("::1"))
+  # url 2.5.9 declares every variant of Host and Origin as a tuple variant
+  # (src/host.rs:46-63, src/origin.rs:58-64), so each is positional, as the
+  # tuple-variant row of doc/contributors/design/translation.md has it: no
+  # reader, keyword, to_h, or with names a field url does not name.
+  def test_host_and_origin_variants_are_positional
+    opaque = U::Origin.new_opaque.to_a.first
+    {
+      U::Host::Domain.new("example.com") => ["example.com"],
+      U::Host::Ipv4.new(IPAddr.new("1.2.3.4")) => [IPAddr.new("1.2.3.4")],
+      U::Host::Ipv6.new(IPAddr.new("::1")) => [IPAddr.new("::1")],
+      U::Origin::Opaque.new(opaque) => [opaque],
+      U::Origin::Tuple.new("https", U::Host::Domain.new("example.com"), 443) =>
+        ["https", U::Host::Domain.new("example.com"), 443],
+    }.each do |variant, fields|
+      assert_equal fields, variant.deconstruct
+      assert_equal fields, variant.to_a
+      refute_kind_of Data, variant
+      %i[domain address value scheme host port to_h with deconstruct_keys members].each do |name|
+        refute_respond_to variant, name, "#{variant.class}##{name}"
+      end
+    end
+    url("https://github.com/rust-lang").host => U::Host::Domain[domain]
+
+    assert_equal "github.com", domain
+    assert_raises(TypeError) { U::Host::Domain.new(domain: "example.com") }
+    assert_raises(ArgumentError) { U::Origin::Tuple.new(scheme: "https", host: url("https://a/").host, port: 443) }
+  end
+
+  # A Rust caller cannot build a variant with a field of the wrong type, so
+  # `new` refuses one with the class Ruby raises for a wrong type, and holds
+  # what Rust holds: UTF-8 text, the address alone, a u16.
+  def test_host_and_origin_variants_check_their_fields_as_rust_types_do
+    assert_raises(TypeError) { U::Host::Domain.new(443) }
+    assert_raises(TypeError) { U::Host::Domain.new(nil) }
+    assert_raises(EncodingError) { U::Host::Domain.new("\xff") }
+    error = assert_raises(TypeError) { U::Host::Ipv4.new("1.2.3.4") }
+    assert_equal "wrong argument type String (expected an IPv4 IPAddr)", error.message
+    error = assert_raises(TypeError) { U::Host::Ipv4.new(IPAddr.new("::1")) }
+    assert_equal "wrong address family (expected an IPv4 IPAddr)", error.message
+    error = assert_raises(TypeError) { U::Host::Ipv6.new(IPAddr.new("1.2.3.4")) }
+    assert_equal "wrong address family (expected an IPv6 IPAddr)", error.message
+    error = assert_raises(TypeError) { U::Origin::Opaque.new(:fake) }
+    assert_equal "wrong argument type Symbol (expected Ferro::Url::OpaqueOrigin)", error.message
+    host = U::Host::Domain.new("example.com")
+    error = assert_raises(TypeError) { U::Origin::Tuple.new("https", "example.com", 443) }
+    assert_equal "wrong argument type String (expected Ferro::Url::Host)", error.message
+    assert_raises(TypeError) { U::Origin::Tuple.new(:https, host, 443) }
+    assert_raises(TypeError) { U::Origin::Tuple.new("https", host, "443") }
+    assert_raises(RangeError) { U::Origin::Tuple.new("https", host, 70_000) }
+    assert_raises(RangeError) { U::Origin::Tuple.new("https", host, -1) }
+    assert_equal 443, U::Origin::Tuple.new("https", host, 443.9).to_a.last
+    assert_equal [IPAddr.new("10.0.0.0")], U::Host::Ipv4.new(IPAddr.new("10.1.2.3/8")).to_a
+    assert_equal "[fe80::1]", U::Host::Ipv6.new(IPAddr.new("fe80::1%eth0")).to_s
+  end
+
+  # An IPAddr with a prefix or a zone ID holds more than Rust's address, so
+  # a host keeps the address alone, and `eql?` and `hash` agree with `==`,
+  # as url derives Eq and Hash (src/host.rs:45).
+  def test_a_host_holds_the_address_alone_so_eql_and_hash_follow_equality
+    masked = U::Host::Ipv4.new(IPAddr.new("10.1.2.3/8"))
+    plain = U::Host::Ipv4.new(IPAddr.new("10.0.0.0"))
+
+    assert_equal plain, masked
+    assert_operator plain, :eql?, masked
+    assert_equal plain.hash, masked.hash
+    zoned = U::Host::Ipv6.new(IPAddr.new("fe80::1%eth0"))
+
+    assert_operator U::Host::Ipv6.new(IPAddr.new("fe80::1")), :eql?, zoned
+    assert_nil zoned.to_a.first.zone_id
+  end
+
+  # url's hosts and origins are values nothing changes (src/host.rs:45,
+  # src/origin.rs:57), so every one the gem answers or builds is deeply
+  # frozen and shareable, and a caller's argument stays the caller's.
+  def test_hosts_and_origins_are_deeply_frozen_and_shareable
+    text = +"example.com"
+    address = IPAddr.new("1.2.3.4")
+    values = [
+      url("https://example.com/").host,
+      url("http://127.0.0.1/").host,
+      url("http://[::1]/").host,
+      url("https://example.com/").origin,
+      url("data:text/plain,hi").origin,
+      U::Host.parse("example.com"),
+      U::Host.parse_opaque("a"),
+      U::Origin.new_opaque,
+      U::Host::Domain.new(text),
+      U::Host::Ipv4.new(address),
+      U::Origin::Tuple.new(text, U::Host::Domain.new(text), 443),
+    ]
+
+    values.each do |value|
+      assert_predicate value, :frozen?, value.debug
+      value.to_a.each { |field| assert_predicate field, :frozen?, value.debug }
+      assert Ractor.shareable?(value), value.debug
+      assert_predicate value.dup, :frozen?, value.debug
+      assert_predicate value.clone(freeze: false), :frozen?, value.debug
+      assert_equal value, value.dup, value.debug
+    end
+    refute_predicate text, :frozen?
+    refute_predicate address, :frozen?
+    text << ".org"
+
+    assert_equal "example.com", values[8].to_s
+    assert_raises(FrozenError) { url("https://example.com/").host.to_a.first << "x" }
+  end
+
+  def test_tuple_variants_survive_marshal
+    [
+      U::Host.parse("example.com"),
+      U::Host.parse("1.2.3.4"),
+      U::Host.parse("[::1]"),
+      url("https://example.com:8443/").origin,
+    ].each do |value|
+      copy = Marshal.load(Marshal.dump(value))
+
+      assert_equal value, copy
+      assert_predicate copy, :frozen?
+    end
   end
 
   def test_hosts_that_are_equal_are_eql_and_hash_alike
@@ -452,12 +561,11 @@ class TestValues < Minitest::Test
     opaque = U::Origin.new_opaque
 
     assert_equal opaque, opaque.dup
-    assert_equal opaque.value.hash, opaque.value.dup.hash
+    assert_equal opaque.to_a.first.hash, opaque.to_a.first.dup.hash
     refute_equal opaque, U::Origin.new_opaque
     refute opaque.is_tuple
     assert_equal "null", opaque.ascii_serialization
     assert_raises(NoMethodError) { U::OpaqueOrigin.new(nil) }
-    assert_raises(TypeError) { U::Origin::Opaque.new(:fake).ascii_serialization }
   end
 
   # url derives Eq and Hash for Host (src/host.rs:45) and Origin

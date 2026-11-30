@@ -36,12 +36,22 @@ module Ferro
         Native.origin_debug(Arguments.origin_parts(self))
       end
 
-      class Opaque < Data.define(:value)
+      class Opaque
+        include TupleVariant
         include Origin
+
+        def initialize(opaque)
+          hold(Arguments.opaque_origin(opaque))
+        end
       end
 
-      class Tuple < Data.define(:scheme, :host, :port)
+      class Tuple
+        include TupleVariant
         include Origin
+
+        def initialize(scheme, host, port)
+          hold(-Native.text(scheme), Arguments.host_value(_ = host), Native.u16(port))
+        end
       end
     end
 

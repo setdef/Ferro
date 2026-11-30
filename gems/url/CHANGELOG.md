@@ -12,6 +12,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `Host::Domain`, `Host::Ipv4`, `Host::Ipv6`, `Origin::Opaque`, and `Origin::Tuple` hold their fields by position, as the url crate's tuple variants do: `new` takes them in order, and `to_a` and `deconstruct` give them back, so `in Host::Domain[domain]` matches as Rust's pattern does. They are no longer `Data` classes, so the readers `domain`, `address`, `value`, `scheme`, `host`, and `port`, a `new` with keywords, `to_h`, and `with` are gone.
+- **Breaking:** The `new` of each `Host` and `Origin` variant refuses a field Rust would refuse, raising `TypeError`, `EncodingError`, or `RangeError` at once, where it took any field and raised once the value was used. `Origin::Tuple` takes a port as url's other `u16` arguments do, so `443.9` is 443.
+
+### Fixed
+
+- **Breaking:** Every host and origin, whether the gem answers it or you build it, is frozen down to its fields and `Ractor.shareable?`, so its domain, address, or scheme can no longer be changed in place, and a Hash key stays as it was put in. A variant holds a frozen copy of the String or `IPAddr` you pass, and an `IPAddr`'s prefix length or zone ID is dropped, so `eql?` and `hash` agree with `==`.
+
 ## [0.5.0] - 2026-11-30
 
 ### Added

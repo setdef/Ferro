@@ -18,9 +18,16 @@ module Ferro
     # an address parser and a canonical form. A String would lose which of the
     # three the parser found.
     #
-    # Url#host returns one of the three variants, each a frozen value class
-    # that includes this module. Hosts compare and hash by value, and sort by
-    # variant (Domain, then Ipv4, then Ipv6), then by value, as [the url
+    # Url#host returns one of the three variants, each a class that includes
+    # this module. A host is frozen, and so is the domain or address it
+    # holds, so another Ractor can share it and a Hash key stays as it was
+    # put in. Its one field is read by position, as Rust code reads a tuple
+    # variant: `host.to_a` answers `[domain]` or `[address]`, and the pattern
+    # `in Ferro::Url::Host::Domain[domain]` matches as Rust's
+    # `Host::Domain(domain)` does. The crate's authors gave the field no
+    # name, so the class has no reader for it. Hosts compare and hash by
+    # value, and sort by variant
+    # (Domain, then Ipv4, then Ipv6), then by value, as [the url
     # crate](rdoc-ref:Ferro::Url@The+url+crate) derives Rust's equality
     # (`Eq`), ordering (`Ord`), and hashing (`Hash`) for them. #to_s writes
     # the host as a URL does, an IPv6 address in brackets.
@@ -30,11 +37,13 @@ module Ferro
     #
     # ### Examples
     #
-    #     Ferro::Url::Url.parse("https://github.com/rust-lang").host
-    #     # => #<data Ferro::Url::Host::Domain domain="github.com">
+    #     case Ferro::Url::Url.parse("https://github.com/rust-lang").host
+    #     in Ferro::Url::Host::Domain[domain] then "a domain, #{domain}"
+    #     in Ferro::Url::Host::Ipv4[address] | Ferro::Url::Host::Ipv6[address] then "an address, #{address}"
+    #     end # => "a domain, github.com"
     #
     #     Ferro::Url::Host.parse("[::1]").to_s # => "[::1]"
-    #     Ferro::Url::Host.parse("127.0.0.1").address # => #<IPAddr: IPv4:127.0.0.1/255.255.255.255>
+    #     Ferro::Url::Host.parse("127.0.0.1").to_a # => [#<IPAddr: IPv4:127.0.0.1/255.255.255.255>]
     module Host : Object
       include Comparable
 
@@ -74,7 +83,7 @@ module Ferro
       #
       # ### Examples
       #
-      #     Ferro::Url::Host.parse("Bücher.example") # => #<data Ferro::Url::Host::Domain domain="xn--bcher-kva.example">
+      #     Ferro::Url::Host.parse("Bücher.example").debug # => "Domain(\"xn--bcher-kva.example\")"
       #     Ferro::Url::Host.parse("127.1").to_s # => "127.0.0.1"
       #     Ferro::Url::Host.parse("[::1]").to_s # => "[::1]"
       #
@@ -105,8 +114,8 @@ module Ferro
       #
       # ### Examples
       #
-      #     Ferro::Url::Host.parse_opaque("Bücher") # => #<data Ferro::Url::Host::Domain domain="B%C3%BCcher">
-      #     Ferro::Url::Host.parse_opaque("") # => #<data Ferro::Url::Host::Domain domain="">
+      #     Ferro::Url::Host.parse_opaque("Bücher").debug # => "Domain(\"B%C3%BCcher\")"
+      #     Ferro::Url::Host.parse_opaque("").to_a # => [""]
       #     Ferro::Url::Host.parse_opaque("a b") # raises Ferro::Url::ParseError::InvalidDomainCharacter
       def self.parse_opaque: (String input) -> Host
 
@@ -122,12 +131,9 @@ module Ferro
       def to_s: () -> String
       # Whether `other` is a host of the same variant whose domain or address
       # is `==`, as the crate's `PartialEq` for `Host` is, and `false` for
-      # anything else. Mirrors the crate's `PartialEq<Host<T>>`
+      # anything else. `eql?` and `hash` agree with it, as the crate derives
+      # `Eq` and `Hash`. Mirrors the crate's `PartialEq<Host<T>>`
       # ([src/host.rs:200-212](https://docs.rs/crate/url/2.5.9/source/src/host.rs#200-212)).
-      #
-      # A host you build yourself with something the crate cannot hold, such as
-      # a String for an address, compares by what it holds, where #<=> raises
-      # TypeError.
       #
       # other
       # :   Object.
@@ -180,9 +186,11 @@ module Ferro
       # special URL, or percent encoded for non-special URLs. Hosts for
       # non-special URLs are also called opaque hosts.
       #
-      # #domain answers the text a URL writes, already in Punycode for a
-      # special URL, so compare it with a domain you have put through
-      # Host.parse, not with what a user typed.
+      # Its one field is the domain, a frozen String: the text a URL writes,
+      # already in Punycode for a special URL, so compare it with a domain you
+      # have put through Host.parse, not with what a user typed. Read it by
+      # position, `domain, = host.to_a` or `in Host::Domain[domain]`, as Rust
+      # code does.
       #
       # Mirrors the crate's `Host::Domain`
       # ([src/host.rs:47-51](https://docs.rs/crate/url/2.5.9/source/src/host.rs#47-51)).
@@ -190,95 +198,91 @@ module Ferro
       # ### Examples
       #
       #     host = Ferro::Url::Url.parse("https://Bücher.example/").host
-      #     host.domain # => "xn--bcher-kva.example"
+      #     host.to_a # => ["xn--bcher-kva.example"]
       #     host == Ferro::Url::Host.parse("BÜCHER.example") # => true
       #
       #     case Ferro::Url::Url.parse("https://github.com/rust-lang").host
       #     in Ferro::Url::Host::Domain[domain] then domain
       #     end # => "github.com"
-      class Domain < Data
+      class Domain
+        include TupleVariant
         include Host
 
-        # The domain, a String. Mirrors the field of `Host::Domain`
-        # ([src/host.rs:51](https://docs.rs/crate/url/2.5.9/source/src/host.rs#51)).
-        attr_reader domain: String
-
-        # Returns a new Domain, a frozen value whose member is `domain`, the
-        # crate's variant made by hand. Like the crate's variant, it takes the
-        # text as given: it neither parses it, nor lowercases it, nor turns a
-        # Unicode domain into Punycode, so for the host a URL would hold, call
-        # Host.parse. A member that is not text is taken too, and raises once
-        # the host is used, from #to_s, #debug, or `<=>`: TypeError for one
-        # without `to_str` (`no implicit conversion of Integer into String`),
-        # and EncodingError for bytes that are not UTF-8 text. `==` and
-        # `hash` compare the member as it is, and never raise
+        # Returns a new Domain, the crate's variant made by hand, holding
+        # `domain` as a frozen String of UTF-8 text; your String stays yours,
+        # and a later change to it does not reach the host. Like the crate's
+        # variant, it takes the text as given: it neither parses it, nor
+        # lowercases it, nor turns a Unicode domain into Punycode, so for the
+        # host a URL would hold, call Host.parse.
+        #
+        # A domain that is not text raises TypeError, and bytes that are not
+        # UTF-8 text raise EncodingError, as the `domain` line says
         # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
         # `Host::Domain`
         # ([src/host.rs:47-51](https://docs.rs/crate/url/2.5.9/source/src/host.rs#47-51)).
         #
         # domain
-        # :   String, the domain as a URL writes it.
+        # :   String, the domain as a URL writes it, read as UTF-8 text. A
+        #     String in another encoding is converted to UTF-8 first, and an
+        #     object that answers `to_str` is converted to a String. Invalid
+        #     bytes, or a binary String with a byte over 127, raise
+        #     EncodingError; `nil` and other objects raise TypeError.
         #
         #
         # ### Examples
         #
         #     Ferro::Url::Host::Domain.new("example.com").to_s # => "example.com"
-        #     Ferro::Url::Host::Domain.new(domain: "example.com").debug # => "Domain(\"example.com\")"
+        #     Ferro::Url::Host::Domain.new("example.com").debug # => "Domain(\"example.com\")"
         #
         #     # Wrong: the constructor does not parse, so this is not the host a URL holds.
         #     Ferro::Url::Host::Domain.new("Bücher.example") == Ferro::Url::Host.parse("Bücher.example") # => false
-        #     Ferro::Url::Host.parse("Bücher.example").domain # => "xn--bcher-kva.example"
+        #     Ferro::Url::Host.parse("Bücher.example").to_a # => ["xn--bcher-kva.example"]
         #
-        #     Ferro::Url::Host::Domain.new(443).to_s
+        #     Ferro::Url::Host::Domain.new(443)
         #     # raises TypeError, "no implicit conversion of Integer into String"
-        def self.new: (String domain) -> instance
-                    | (domain: String) -> instance
+        def initialize: (String domain) -> void
       end
 
       # An IPv4 address. Url#host_str returns the serialization of this
       # address, as four decimal integers separated by `.` dots.
       #
-      # #address is an IPAddr from Ruby's `ipaddr` library, so its methods
-      # answer questions about the address, such as whether it is a loopback
-      # or private one.
+      # Its one field is the address, a frozen IPAddr from Ruby's `ipaddr`
+      # library, which ferro-url loads; it stands for Rust's `Ipv4Addr`, and
+      # its methods answer questions about the address, such as whether it is
+      # a loopback or private one. Read it by position, `address, = host.to_a`
+      # or `in Host::Ipv4[address]`, as Rust code does.
       #
       # Mirrors the crate's `Host::Ipv4`
       # ([src/host.rs:53-56](https://docs.rs/crate/url/2.5.9/source/src/host.rs#53-56)).
       #
       # ### Examples
       #
-      #     host = Ferro::Url::Url.parse("http://127.0.0.1:8080/").host
-      #     host.address.to_s # => "127.0.0.1"
-      #     host.address.loopback? # => true
-      #     Ferro::Url::Url.parse("http://10.0.0.7/").host.address.private? # => true
+      #     address, = Ferro::Url::Url.parse("http://127.0.0.1:8080/").host.to_a
+      #     address.to_s # => "127.0.0.1"
+      #     address.loopback? # => true
       #
-      #     Ferro::Url::Host::Ipv4.new(IPAddr.new("127.0.0.1")).to_s # => "127.0.0.1"
-      class Ipv4 < Data
+      #     case Ferro::Url::Url.parse("http://10.0.0.7/").host
+      #     in Ferro::Url::Host::Ipv4[address] then address.private?
+      #     end # => true
+      class Ipv4
+        include TupleVariant
         include Host
 
-        # The address, an IPv4 IPAddr, where Rust holds an `Ipv4Addr`.
-        # Mirrors the field of `Host::Ipv4`
-        # ([src/host.rs:56](https://docs.rs/crate/url/2.5.9/source/src/host.rs#56)).
-        attr_reader address: IPAddr
-
-        # Returns a new Ipv4, a frozen value whose member is `address`, the
-        # crate's variant made by hand. The member is an IPv4 IPAddr, from
-        # Ruby's `ipaddr` library, which ferro-url loads; it stands for Rust's
-        # `Ipv4Addr`. Any other member is taken too, and raises TypeError
-        # once the host is used, from #to_s, #debug, or `<=>`: `wrong argument
-        # type String (expected an IPv4 IPAddr)` for a String, and `wrong
-        # address family (expected an IPv4 IPAddr)` for an IPv6 IPAddr. `==`
-        # and `hash` compare the member as it is, and never raise
-        # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
+        # Returns a new Ipv4, the crate's variant made by hand, holding a
+        # frozen copy of `address`'s address. Your IPAddr stays yours, and a
+        # later change to it does not reach the host.
         #
         # An IPAddr can also hold a prefix length (`10.1.2.3/8`), which an
         # `Ipv4Addr` cannot. IPAddr.new masks the address by it, and the host
-        # keeps the masked address alone, so #to_s writes `10.0.0.0`, and
-        # `==` and `<=>` treat the host as that address. `eql?` and `hash`
-        # follow IPAddr's, which compare the prefix too, so such a host is
-        # `==` to the one made from `IPAddr.new("10.0.0.0")` but not `eql?`,
-        # and a Hash keeps the two apart: make hosts from plain addresses.
-        # Mirrors the crate's `Host::Ipv4`
+        # keeps the masked address alone, so it is the host made from
+        # `IPAddr.new("10.0.0.0")`: `==`, `eql?`, and `hash` agree, and #to_s
+        # writes `10.0.0.0`.
+        #
+        # Anything but an IPAddr raises TypeError (`wrong argument type
+        # String (expected an IPv4 IPAddr)` for a String), and so does an
+        # IPv6 IPAddr (`wrong address family (expected an IPv4 IPAddr)`)
+        # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
+        # `Host::Ipv4`
         # ([src/host.rs:53-56](https://docs.rs/crate/url/2.5.9/source/src/host.rs#53-56)).
         #
         # address
@@ -288,16 +292,15 @@ module Ferro
         # ### Examples
         #
         #     Ferro::Url::Host::Ipv4.new(IPAddr.new("127.0.0.1")).to_s # => "127.0.0.1"
-        #     Ferro::Url::Host::Ipv4.new(address: IPAddr.new("127.0.0.1")).debug # => "Ipv4(127.0.0.1)"
-        #
-        #     # Wrong: a String is taken, and raises once the host is used.
-        #     Ferro::Url::Host::Ipv4.new("127.0.0.1").to_s
-        #     # raises TypeError, "wrong argument type String (expected an IPv4 IPAddr)"
+        #     Ferro::Url::Host::Ipv4.new(IPAddr.new("127.0.0.1")).debug # => "Ipv4(127.0.0.1)"
         #
         #     # A prefix masks the address, and only the address is kept.
         #     Ferro::Url::Host::Ipv4.new(IPAddr.new("10.1.2.3/8")).to_s # => "10.0.0.0"
-        def self.new: (IPAddr address) -> instance
-                    | (address: IPAddr) -> instance
+        #
+        #     # Wrong: a String is not an address.
+        #     Ferro::Url::Host::Ipv4.new("127.0.0.1")
+        #     # raises TypeError, "wrong argument type String (expected an IPv4 IPAddr)"
+        def initialize: (IPAddr address) -> void
       end
 
       # An IPv6 address. Url#host_str returns the serialization of that
@@ -306,8 +309,11 @@ module Ferro
       # Representation): lowercase hexadecimal with maximal `::`
       # compression.
       #
-      # #address is an IPAddr, whose `to_s` has no brackets; Host#to_s and
-      # Url#host_str have them, as a URL writes the address.
+      # Its one field is the address, a frozen IPAddr, which stands for
+      # Rust's `Ipv6Addr`. Its `to_s` has no brackets; Host#to_s and
+      # Url#host_str have them, as a URL writes the address. Read it by
+      # position, `address, = host.to_a` or `in Host::Ipv6[address]`, as Rust
+      # code does.
       #
       # Mirrors the crate's `Host::Ipv6`
       # ([src/host.rs:58-63](https://docs.rs/crate/url/2.5.9/source/src/host.rs#58-63)).
@@ -315,37 +321,29 @@ module Ferro
       # ### Examples
       #
       #     host = Ferro::Url::Url.parse("http://[::1]:8080/").host
-      #     host.address.to_s # => "::1"
+      #     address, = host.to_a
+      #     address.to_s # => "::1"
       #     host.to_s # => "[::1]"
-      #     host.address.loopback? # => true
-      #
-      #     Ferro::Url::Host::Ipv6.new(IPAddr.new("::1")).to_s # => "[::1]"
-      class Ipv6 < Data
+      #     address.loopback? # => true
+      class Ipv6
+        include TupleVariant
         include Host
 
-        # The address, an IPv6 IPAddr, where Rust holds an `Ipv6Addr`.
-        # Mirrors the field of `Host::Ipv6`
-        # ([src/host.rs:63](https://docs.rs/crate/url/2.5.9/source/src/host.rs#63)).
-        attr_reader address: IPAddr
-
-        # Returns a new Ipv6, a frozen value whose member is `address`, the
-        # crate's variant made by hand. The member is an IPv6 IPAddr, from
-        # Ruby's `ipaddr` library, which ferro-url loads; it stands for Rust's
-        # `Ipv6Addr`. Any other member is taken too, and raises TypeError
-        # once the host is used, from #to_s, #debug, or `<=>`: `wrong argument
-        # type String (expected an IPv6 IPAddr)` for a String, and `wrong
-        # address family (expected an IPv6 IPAddr)` for an IPv4 IPAddr. `==`
-        # and `hash` compare the member as it is, and never raise
-        # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
+        # Returns a new Ipv6, the crate's variant made by hand, holding a
+        # frozen copy of `address`'s address. Your IPAddr stays yours, and a
+        # later change to it does not reach the host.
         #
         # An IPAddr can also hold a prefix length (`fe80::/10`) or a zone ID
         # (`fe80::1%eth0`), which an `Ipv6Addr` cannot. The host keeps the
-        # address alone, so #to_s writes `[fe80::1]` for the second, and `==`
-        # and `<=>` treat the host as that address. `eql?` and `hash` follow
-        # IPAddr's, which compare the prefix and the zone ID too, so such a
-        # host is `==` to the one made from the plain address but not `eql?`,
-        # and a Hash keeps the two apart: make hosts from plain addresses.
-        # Mirrors the crate's `Host::Ipv6`
+        # address alone, so the second is the host made from
+        # `IPAddr.new("fe80::1")`: `==`, `eql?`, and `hash` agree, and #to_s
+        # writes `[fe80::1]`.
+        #
+        # Anything but an IPAddr raises TypeError (`wrong argument type
+        # String (expected an IPv6 IPAddr)` for a String), and so does an
+        # IPv4 IPAddr (`wrong address family (expected an IPv6 IPAddr)`)
+        # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
+        # `Host::Ipv6`
         # ([src/host.rs:58-63](https://docs.rs/crate/url/2.5.9/source/src/host.rs#58-63)).
         #
         # address
@@ -355,16 +353,15 @@ module Ferro
         # ### Examples
         #
         #     Ferro::Url::Host::Ipv6.new(IPAddr.new("::1")).to_s # => "[::1]"
-        #     Ferro::Url::Host::Ipv6.new(address: IPAddr.new("::1")).debug # => "Ipv6(::1)"
-        #
-        #     # Wrong: an IPv4 address is the other variant's.
-        #     Ferro::Url::Host::Ipv6.new(IPAddr.new("127.0.0.1")).to_s
-        #     # raises TypeError, "wrong address family (expected an IPv6 IPAddr)"
+        #     Ferro::Url::Host::Ipv6.new(IPAddr.new("::1")).debug # => "Ipv6(::1)"
         #
         #     # A zone ID is dropped, and only the address is kept.
         #     Ferro::Url::Host::Ipv6.new(IPAddr.new("fe80::1%eth0")).to_s # => "[fe80::1]"
-        def self.new: (IPAddr address) -> instance
-                    | (address: IPAddr) -> instance
+        #
+        #     # Wrong: an IPv4 address is the other variant's.
+        #     Ferro::Url::Host::Ipv6.new(IPAddr.new("127.0.0.1"))
+        #     # raises TypeError, "wrong address family (expected an IPv6 IPAddr)"
+        def initialize: (IPAddr address) -> void
       end
 
       #--

@@ -30,9 +30,9 @@ module Ferro
     #
     # ### Example
     #
-    #     a = Ferro::Url::Origin.new_opaque.value
+    #     a = Ferro::Url::Origin.new_opaque.to_a.first
     #     a == a.dup # => true
-    #     a == Ferro::Url::Origin.new_opaque.value # => false
+    #     a == Ferro::Url::Origin.new_opaque.to_a.first # => false
     class OpaqueOrigin
       @native: Native::OpaqueOrigin
 
@@ -52,7 +52,7 @@ module Ferro
       #
       # ### Example
       #
-      #     origin = Ferro::Url::Origin.new_opaque.value
+      #     origin = Ferro::Url::Origin.new_opaque.to_a.first
       #     origin == origin # => true
       def ==: (Object other) -> bool
       alias eql? ==
@@ -63,10 +63,10 @@ module Ferro
       #
       # ### Example
       #
-      #     sandbox = Ferro::Url::Origin.new_opaque.value
+      #     sandbox = Ferro::Url::Origin.new_opaque.to_a.first
       #     storage = { sandbox => "frame data" }
       #     storage[sandbox.dup] # => "frame data"
-      #     storage[Ferro::Url::Origin.new_opaque.value] # => nil
+      #     storage[Ferro::Url::Origin.new_opaque.to_a.first] # => nil
       def hash: () -> Integer
       # The crate's `Debug` text: what Rust's `{:?}` formatting
       # prints, formatted by Rust, such as `OpaqueOrigin(3)`.
@@ -79,7 +79,7 @@ module Ferro
       #
       # ### Example
       #
-      #     Ferro::Url::Origin.new_opaque.value.debug.match?(/\AOpaqueOrigin\(\d+\)\z/) # => true
+      #     Ferro::Url::Origin.new_opaque.to_a.first.debug.match?(/\AOpaqueOrigin\(\d+\)\z/) # => true
       def debug: () -> String
 
       # The native opaque origin, for the native layer.
