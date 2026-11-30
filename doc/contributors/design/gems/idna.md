@@ -166,6 +166,19 @@ the same variant class. Ruby's `Exception#==` would also compare messages
 and backtraces, and two `ValidityError`s raised in different places would
 differ. `Errors` derives no `PartialEq` and keeps `Exception#==`.
 
+The check of every `Data.define` class and every `==`, `eql?`, or `hash`
+in `lib/` against idna 1.1.0's derives: the gem has no `Data` class.
+`ProcessingError` derives `PartialEq` and `Eq` and no `Hash`
+(`src/uts46.rs:422`), so its `==` is the derive's, as above, and its
+`eql?` and `hash` are Ruby's. `AsciiDenyList` derives `PartialEq`, `Eq`,
+and `Copy` and no `Hash` (`src/uts46.rs:270`), so its `==` calls the
+crate's and its `eql?` and `hash` are Ruby's. `Hyphens`, `DnsLength`,
+`ErrorPolicy`, and `ProcessingSuccess` derive `PartialEq` and `Eq` (`:355`,
+`:379`, `:392`, `:404`) and are frozen constants, one per variant, so
+identity is their value equality. `Uts46`, `Idna`, and `Config` derive no
+`PartialEq` and define none. Nothing in the gem breaks the rule, so no
+code changed.
+
 ### Inputs idna panics on
 
 magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.3
