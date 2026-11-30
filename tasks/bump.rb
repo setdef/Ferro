@@ -16,9 +16,11 @@ require_relative "gem_version"
 # which the gemspec reads; the crate's Cargo.toml and the gem's Cargo.lock,
 # which spell it Cargo's way; and the root Gemfile.lock, which records the
 # path gem. Editing them by hand, one is always missed. This bump rewrites
-# them all, releases the CHANGELOG's Unreleased entries, runs the gate, and
-# commits <tt>chore(arboard): release 0.1.0.pre.2</tt>, a scoped
-# Conventional Commit, so <tt>git log -- gems/arboard</tt> shows it.
+# them all, releases the CHANGELOG's Unreleased entries, and commits
+# <tt>chore(arboard): release 0.1.0.pre.2</tt>, a scoped Conventional
+# Commit, so <tt>git log -- gems/arboard</tt> shows it. It runs no gate:
+# the pre-push hook runs the gate on the release commit when it is pushed,
+# and a bump that ran it first would give one changeset two runs.
 # Tagging that commit is a separate step (Release#tag!).
 #
 # Following ratatui_ruby-devtools 0.4.1's bump workflow
@@ -51,12 +53,10 @@ class Bump
 
   # [root] The repository root.
   # [gem] The FerroGem to bump.
-  # [gate] Runs the gate; returns whether it passed.
   # [date] The release date for the CHANGELOG.
-  def initialize(root:, gem:, gate: -> { system("bundle", "exec", "rake", chdir: root) }, date: Date.today)
+  def initialize(root:, gem:, date: Date.today)
     @root = root
     @gem = gem
-    @gate = gate
     @date = date
   end
 
@@ -109,11 +109,9 @@ class Bump
     MESSAGE
   end
 
-  # Writes +target+ over +from+, runs the gate, and commits the release.
+  # Writes +target+ over +from+ and commits the release.
   private def commit!(from, target)
     edit(from, target)
-    raise Failure, "the gate failed; #{target}'s changes are left uncommitted for you to inspect" unless @gate.call
-
     git("add", "--", *files)
     git("commit", "--quiet", "--message", commit_message(target))
     target

@@ -8,10 +8,10 @@
 require_relative "bump"
 
 # bump:<gem>:major, :minor, :patch, and :exact: each sets the gem's
-# version, releases its CHANGELOG's Unreleased entries, runs the gate, and
-# commits chore(<gem>): release X.Y.Z. A label makes a prerelease, an
-# opt-in preview of a coming release: rake bump:arboard:minor[beta] takes
-# 0.1.0 to 0.2.0-beta.1. The first public versions are plain 0.x releases.
+# version, releases its CHANGELOG's Unreleased entries, and commits
+# chore(<gem>): release X.Y.Z. No gate runs: the pre-push hook runs it when
+# the commit is pushed. A label makes a prerelease, an opt-in preview of a
+# coming release: rake bump:arboard:minor[beta] takes 0.1.0 to 0.2.0-beta.1. The first public versions are plain 0.x releases.
 # bump:<gem>:current releases the version the gem has now, such as a new
 # gem's 0.1.0, when no tag here or on origin has it yet. Tag the
 # commit afterwards with release:<gem>:tag.

@@ -13,7 +13,8 @@ require_relative "../../tasks/bump"
 require_relative "../../tasks/ferro_gems"
 
 # Tests bump:<gem>:* in a throwaway repository holding a gem laid out as
-# Ferro's are, with real git. A stand-in replaces the gate.
+# Ferro's are, with real git. A bump runs no gate: the pre-push hook checks
+# the release commit when it is pushed.
 class TestBump < Minitest::Test
   GEM = FerroGem.new(short_name: "demo", name: "ferro-demo", crate: "ext/ferro_demo", extension: "lib/ferro/demo/ferro_demo",
     packaged: [], native_namespace: "Ferro::Demo", platform_sigs: {}, platform_probe: "", smoke: "")
@@ -30,7 +31,6 @@ class TestBump < Minitest::Test
     git("init", "--quiet", "--initial-branch", "trunk")
     git("add", ".")
     commit("init")
-    @gate_runs = 0
   end
 
   def teardown
@@ -59,16 +59,16 @@ class TestBump < Minitest::Test
     IO.popen(["git", "log", "--format=%s", chdir: @root], &:read).lines.map(&:chomp)
   end
 
-  private def bump(gate: true, &)
-    with_identity { bumper(gate:).run!(&) }
+  private def bump(&)
+    with_identity { bumper.run!(&) }
   end
 
   private def release_current
     with_identity { bumper.release_current! }
   end
 
-  private def bumper(gate: true)
-    Bump.new(root: @root, gem: GEM, gate: -> { @gate_runs += 1; gate }, date: Date.new(2026, 10, 25))
+  private def bumper
+    Bump.new(root: @root, gem: GEM, date: Date.new(2026, 10, 25))
   end
 
   private def with_identity
@@ -100,7 +100,6 @@ class TestBump < Minitest::Test
     assert_includes read("gems/demo/CHANGELOG.md"), "## [Unreleased]\n\n## [1.0.0-beta.1] - 2026-10-25\n\n### Added\n\n- A thing.\n"
     assert_includes read("gems/demo/CHANGELOG.md"),
       "[1.0.0-beta.1]: https://github.com/setdef/Ferro/releases/tag/ferro-demo/v1.0.0-beta.1"
-    assert_equal 1, @gate_runs
     assert_equal ["chore(demo): release 1.0.0-beta.1", "init"], log
     assert_equal <<~MESSAGE, IO.popen(["git", "log", "-1", "--format=%B", chdir: @root], &:read).chomp
       chore(demo): release 1.0.0-beta.1
@@ -161,15 +160,6 @@ class TestBump < Minitest::Test
     with_origin
 
     assert_equal "0.4.0", release_current.to_s
-    assert_equal 1, @gate_runs
-  end
-
-  def test_a_failing_gate_leaves_the_bump_uncommitted
-    error = assert_raises(Bump::Failure) { bump(gate: false) { |current| current.next(:major, "beta") } }
-
-    assert_includes error.message, "the gate failed"
-    assert_equal ["init"], log
-    assert_includes read("gems/demo/lib/ferro/demo/version.rb"), %(VERSION = "1.0.0-beta.1")
   end
 
   def test_a_version_file_out_of_step_restores_everything
@@ -179,7 +169,6 @@ class TestBump < Minitest::Test
     error = assert_raises(Bump::Failure) { bump { |current| current.next(:major, "beta") } }
 
     assert_includes error.message, "has no version 0.1.0-pre.1"
-    assert_equal 0, @gate_runs
     assert_empty IO.popen(["git", "status", "--porcelain", chdir: @root], &:read)
   end
 
@@ -212,7 +201,6 @@ class TestBump < Minitest::Test
     assert_includes read("gems/demo/CHANGELOG.md"), "## [1.0.0] - 2026-10-25"
     assert_equal 2, read("Gemfile.lock").scan("ferro-demo (1.0.0)").size
     assert_equal ["chore(demo): release 1.0.0", "init"], log
-    assert_equal 1, @gate_runs
   end
 
   def test_a_gem_past_one_point_oh_releases_patch_minor_and_major_from_trunk
@@ -254,7 +242,6 @@ class TestBump < Minitest::Test
     assert_includes read("gems/demo/CHANGELOG.md"), "## [Unreleased]\n\n## [0.1.0.pre.1] - 2026-10-25\n\n### Added\n\n- A thing.\n"
     assert_includes read("gems/demo/CHANGELOG.md"),
       "[0.1.0.pre.1]: https://github.com/setdef/Ferro/releases/tag/ferro-demo/v0.1.0.pre.1"
-    assert_equal 1, @gate_runs
     assert_equal ["chore(demo): release 0.1.0.pre.1", "init"], log
     assert_empty IO.popen(["git", "status", "--porcelain", chdir: @root], &:read)
   end
@@ -278,7 +265,6 @@ class TestBump < Minitest::Test
     error = assert_raises(Bump::Failure) { release_current }
 
     assert_equal "origin already has ferro-demo/v0.1.0.pre.1, so 0.1.0.pre.1 is released; bump past it", error.message
-    assert_equal 0, @gate_runs
   end
 
   def test_current_is_refused_when_the_changelog_already_has_the_version
@@ -300,7 +286,6 @@ class TestBump < Minitest::Test
     error = assert_raises(Bump::Failure) { release_current }
 
     assert_includes error.message, "nothing under Unreleased to release"
-    assert_equal 0, @gate_runs
     assert_empty IO.popen(["git", "status", "--porcelain", chdir: @root], &:read)
   end
 
@@ -317,6 +302,5 @@ class TestBump < Minitest::Test
     error = assert_raises(Bump::Failure) { release_current }
 
     assert_equal "0.1.0.pre.1 is below 0.2.0, which is released; bump past it", error.message
-    assert_equal 0, @gate_runs
   end
 end
