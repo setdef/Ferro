@@ -57,6 +57,16 @@ module Ferro
           Native.unit_debug(@name, false)
         end
 
+        def dup
+          self
+        end
+
+        def clone(freeze: true)
+          raise ArgumentError, "can't unfreeze #{self.class.name}" if freeze == false
+
+          self
+        end
+
         private attr_reader :name
 
         private attr_reader :place
@@ -126,6 +136,16 @@ module Ferro
 
         def debug
           Native.unit_debug(@name, true)
+        end
+
+        def dup
+          self
+        end
+
+        def clone(freeze: true)
+          raise ArgumentError, "can't unfreeze #{self.class.name}" if freeze == false
+
+          self
         end
 
         private attr_reader :place

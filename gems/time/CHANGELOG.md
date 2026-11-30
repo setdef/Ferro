@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `eql?` and `hash` of a format item (`BorrowedFormatItem`, `OwnedFormatItem`), a `Component`, a modifier, and an `Iso8601::TimePrecision` variant are Ruby's identity, as time derives `PartialEq` and `Eq` for them and no `Hash`; `==` still compares by value, so none is a Hash key for its value.
+- **Breaking:** `dup` and `clone` of a unit of time (`Unit::Second` and the rest, whatever its `N`) and of a `Unit::Unit` variant answer the value itself, as for time's other `Copy` values, and `clone(freeze: false)` raises `ArgumentError`, where each answered a copy, unfrozen for `clone(freeze: false)`.
 
 ## [0.3.0] - 2026-11-29
 

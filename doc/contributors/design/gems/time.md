@@ -926,6 +926,9 @@ each other as Rust's `PartialEq` says, but not `eql?`, as Rust's `Eq`
 and `Hash` are per type. The units and `Unit::Unit` undefine `allocate`,
 so the constants, and the units of another `N` that `[]` makes ("The
 const N"), are the only instances.
+time-core derives `Copy` for the units and `Unit`, so `dup` and `clone`
+answer the value itself, as for the other `Copy` values ("Copy
+values").
 
 `per` answers the number of the receiver in `larger`. Rust's return type
 is "the smallest unsigned integer type that can represent the value"

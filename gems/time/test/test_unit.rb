@@ -141,6 +141,19 @@ class TestUnit < Minitest::Test
     end
   end
 
+  # time-core derives Clone and Copy for the units and Unit (src/unit.rs:25,
+  # :289), so a copy is the value itself, as for an Integer
+  # (doc/contributors/design/translation.md, the Copy row).
+  def test_copies_are_the_value_itself
+    (LENGTHS.keys + VARIANTS + [U::Second[60], U::Unit::Second[60]]).each do |value|
+      assert_same value, value.dup, value.inspect
+      assert_same value, value.clone, value.inspect
+      assert_same value, value.clone(freeze: true), value.inspect
+      error = assert_raises(ArgumentError, value.inspect) { value.clone(freeze: false) }
+      assert_equal "can't unfreeze #{value.class.name}", error.message
+    end
+  end
+
   # time-core's units and Unit take a const N, "exactly N" of the unit
   # (time-core 0.1.9 src/unit.rs:22-28, :289-309); [] gives a unit its N,
   # as Rust's Second::<60> names one.
