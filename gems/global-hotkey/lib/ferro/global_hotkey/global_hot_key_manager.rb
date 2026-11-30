@@ -20,6 +20,10 @@ module Ferro
         @manager = GlobalHotkey.__send__(:settle, Native.manager_new)
       end
 
+      def initialize_copy(_original) # :nodoc:
+        raise TypeError, "allocator undefined for #{self.class}"
+      end
+
       def register(hotkey)
         GlobalHotkey.__send__(:settle, Native.manager_register(@manager, GlobalHotkey.__send__(:parts, hotkey)))
       end

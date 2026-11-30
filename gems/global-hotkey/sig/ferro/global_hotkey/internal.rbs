@@ -215,3 +215,14 @@ module Ferro
     end
   end
 end
+
+module Ferro
+  module GlobalHotkey
+    class GlobalHotKeyManager
+      # Raises `TypeError`: global-hotkey's manager is not `Clone`, so a copy
+      # that shared the native manager would be a second manager Rust code
+      # cannot make. Ruby words it as it does for a class with no allocator.
+      private def initialize_copy: (GlobalHotKeyManager original) -> bot
+    end
+  end
+end

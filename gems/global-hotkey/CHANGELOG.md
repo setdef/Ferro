@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Breaking:** `HotKey.new`, `HotKey#with`, and `Modifiers.from_bits`, `from_bits_truncate`, and `from_bits_retain` raise `TypeError` for an id or bits that is not an Integer, where a Float was cut to an Integer and an object that answers `to_int` was converted; an `id` of `false` raises, where `HotKey.new` ignored it and computed the id.
 - **Breaking:** `GlobalHotKeyEvent.new` and `with` raise `TypeError` for an `id` that is not an Integer or a `state` that is not a `HotKeyState`, and `RangeError` for an `id` outside 0 to 4294967295, where the event was built and `debug` raised.
+- **Breaking:** `GlobalHotKeyManager#dup` and `#clone` raise `TypeError`, as global-hotkey's manager cannot be copied; they answered a second manager over the same registrations.
 
 ## [0.4.0] - 2026-11-29
 

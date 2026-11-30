@@ -749,6 +749,13 @@ allocator, and Ruby 4.1 with `Ractor::Error`. Ruby moves no typed
 object, so a move, which Rust's `Send` allows on Linux and macOS, raises
 too, a limit of Ruby's that the gem cannot lift.
 
+For the same reason `GlobalHotKeyManager#dup` and `#clone` raise
+`TypeError`, worded as Ruby words it for a class with no allocator, as
+ferro-arboard's `Clipboard` and ferro-rfd's `Future` do. Without that,
+`Object#dup` would answer a second Ruby manager holding the same
+`Native::Manager`, two managers over one of global-hotkey's, which no
+Rust caller can make.
+
 On Windows the Ractor tests run in a child Ruby, for Ruby 4.0.9's
 scheduler bug that [`arboard.md`](arboard.md), "Ruby 4.0's Ractor
 barrier on Windows", traces.

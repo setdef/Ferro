@@ -117,6 +117,20 @@ class TestManager < Minitest::Test
     end
   end
 
+  # global-hotkey's manager is not Clone (src/lib.rs:135-137), so no Rust
+  # caller can copy one, and a Ruby copy would be a second manager over the
+  # same native one. The manager still works after the refusal.
+  def test_a_manager_cannot_be_copied
+    copies = [-> { @manager.dup }, -> { @manager.clone }, -> { @manager.clone(freeze: true) }]
+    copies.each do |copy|
+      error = assert_raises(TypeError, &copy)
+      assert_equal "allocator undefined for Ferro::GlobalHotkey::GlobalHotKeyManager", error.message
+    end
+
+    hotkey = unusual(Code::F18)
+    assert_nil register(hotkey)
+  end
+
   # Carbon refuses to install the same handler twice, so while one manager
   # lives, a second fails to install its own (macos/mod.rs:56-70).
   def test_macos_has_one_manager_at_a_time

@@ -44,9 +44,10 @@ module Ferro
     # work every 50 ms, so a call takes up to about 50 ms, with Ruby's global
     # VM lock (the GVL) released, so other Ruby threads run meanwhile. On
     # macOS and Windows each call is one system call that waits for nothing,
-    # and holds the lock. A manager stays in the Ractor that made it: sending
-    # it to another raises TypeError on Ruby 4.0 and Ractor::Error on Ruby
-    # 4.1, as the crate's manager cannot be copied.
+    # and holds the lock. The crate's manager cannot be copied, so neither
+    # can a GlobalHotKeyManager: `dup` and `clone` raise TypeError, and a
+    # manager stays in the Ractor that made it, as sending it to another
+    # raises TypeError on Ruby 4.0 and Ractor::Error on Ruby 4.1.
     #
     # Mirrors the crate's `GlobalHotKeyManager`
     # ([src/lib.rs:135-163](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#135-163)), and on each platform its backend: the
