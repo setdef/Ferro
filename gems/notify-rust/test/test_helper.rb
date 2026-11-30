@@ -187,7 +187,7 @@ module NotifySuite
       end
 
       # Starts Xvfb on a display number it chooses and reports, as
-      # ferro-global-hotkey's suite does, and returns the display, such as
+      # ferro-global_hotkey's suite does, and returns the display, such as
       # <tt>:3</tt>. dunst draws there, whatever display this process
       # runs under.
       private def start_display

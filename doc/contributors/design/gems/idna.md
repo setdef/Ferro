@@ -247,7 +247,7 @@ identity is idna's equality. A Marshal copy would otherwise be a second
 instance, unfrozen and not `==` to its constant, which every method
 would still accept, since the native layer reads only a value's name.
 So each class writes the variant's name in `_dump`, and `_load` answers
-the constant of that name, as ferro-global-hotkey's `HotKeyState` does,
+the constant of that name, as ferro-global_hotkey's `HotKeyState` does,
 and raises `ArgumentError` for any other name. None derives `Ord` or
 `Hash`, so none is `Comparable`. idna marks `Hyphens`, `DnsLength`, and `ErrorPolicy`
 `#[non_exhaustive]` (`src/uts46.rs:354-401`), which Ruby has nothing to

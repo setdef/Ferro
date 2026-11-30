@@ -216,10 +216,10 @@ jobs:
       # default build speaks D-Bus through zbus, pure Rust; its d option
       # sets link libdbus-1, whose headers libdbus-1-dev brings.
       #
-      # ferro-global-hotkey's tests start an Xvfb server of their own, give
+      # ferro-global_hotkey's tests start an Xvfb server of their own, give
       # its keymap the keys they register with xmodmap, and press hotkeys on
       # it with xdotool, so the events global-hotkey's X11 thread reports
-      # are real (gems/global-hotkey/test/test_helper.rb). They use that
+      # are real (gems/global_hotkey/test/test_helper.rb). They use that
       # server under both passes below. global-hotkey speaks X11 through
       # x11rb, pure Rust, so building it needs nothing more.
       #

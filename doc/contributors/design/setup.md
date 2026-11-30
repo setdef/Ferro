@@ -131,7 +131,7 @@ tests read the Wayland clipboard with. CI installs all of these with sudo, in
 `ci.yml`'s "Install display servers" step. A stock Ubuntu 24.04 or 26.04
 install has no `libclang-dev`, none of clang's headers, and no xdotool,
 dunst, or sway (`dpkg-query -W` on each), so without root nothing
-compiles, and without those programs ferro-global-hotkey's and
+compiles, and without those programs ferro-global_hotkey's and
 ferro-notify-rust's tests skip, and the hook would pass while checking
 less than CI does.
 

@@ -1,0 +1,57 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+[package]
+name = "ferro_global_hotkey"
+version = "0.6.0"
+edition = "2021"
+license = "Apache-2.0 OR MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# global-hotkey's features, serde and tracing, are dropped
+# (doc/contributors/design/cargo-features.md; doc/contributors/design/gems/global_hotkey.md,
+# "What the gem does not bind").
+global-hotkey = "=0.10.0"
+# global-hotkey's own channel crate, for a wait Ruby can interrupt and the
+# handler's channel (doc/contributors/design/gems/global_hotkey.md,
+# "Builds and dependencies").
+crossbeam-channel = "0.5"
+magnus = { version = "0.9.3", features = ["rb-sys"] }
+rb-sys = "0.9.130"
+
+[dev-dependencies]
+# keyboard-types' Modifiers gets its FLAGS table from bitflags' Flags
+# trait, which neither keyboard-types nor global-hotkey re-exports; a Rust
+# test reads the real table through it to check Flag#debug
+# (doc/contributors/design/gems/global_hotkey.md, "Debug and inspect"). The
+# version keyboard-types already locks.
+bitflags = "=2.13.2"
+
+[features]
+# Hooks the gem's own tests read inside the native layer, such as how many
+# events wait in the handler's channel (doc/contributors/design/gems/global_hotkey.md,
+# "Test hooks"). global-hotkey has no such methods, and a gem adds
+# nothing its crate lacks, so only the repository's development and test
+# builds turn this on (.agents/skills/bind-crate/SKILL.md, Test hooks).
+# The hooks are off unless the installer passes `--enable-test-hooks` to
+# extconf.rb, which only the repository's own build does, and it is no
+# option an app chooses (doc/contributors/design/cargo-features.md).
+test-hooks = []
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (AGENTS.md).
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (AGENTS.md).
+[lints.rust]
+unsafe_code = "deny"

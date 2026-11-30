@@ -510,8 +510,8 @@ FERRO_GEMS = [
       puts "ferro-notify-rust \#{Ferro::NotifyRust::VERSION} loads its extension (\#{notification.class})"
     RUBY
   FerroGem.new(
-    short_name: "global-hotkey",
-    name: "ferro-global-hotkey",
+    short_name: "global_hotkey",
+    name: "ferro-global_hotkey",
     crate: "ext/ferro_global_hotkey",
     extension: "lib/ferro/global_hotkey/ferro_global_hotkey",
     packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -535,7 +535,7 @@ FERRO_GEMS = [
       # The package is built without the hooks the repository's tests
       # read; a build with them defines Native::TEST_HOOKS.
       abort "the package has test hooks" if Ferro::GlobalHotkey.const_get(:Native).const_defined?(:TEST_HOOKS)
-      puts "ferro-global-hotkey \#{Ferro::GlobalHotkey::VERSION} loads its extension (\#{hotkey.class})"
+      puts "ferro-global_hotkey \#{Ferro::GlobalHotkey::VERSION} loads its extension (\#{hotkey.class})"
     RUBY
   FerroGem.new(
     short_name: "idna",

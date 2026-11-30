@@ -24,7 +24,7 @@ module Ferro
           @native = Native.form_byte_serialize(@bytes)
           @peeked = nil
           # A lambda rather than a block: Steep fails on a block given to
-          # super, as ferro-global-hotkey's IterNames says.
+          # super, as ferro-global_hotkey's IterNames says.
           super(&-> (slices) { walk(slices) })
         end
 

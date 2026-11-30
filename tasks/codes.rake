@@ -7,7 +7,7 @@
 
 require_relative "keyboard_types_codes"
 
-desc "Regenerate ferro-global-hotkey's Hotkey::Code from the keyboard-types its Cargo.lock pins"
-task "codes:global-hotkey" do
+desc "Regenerate ferro-global_hotkey's Hotkey::Code from the keyboard-types its Cargo.lock pins"
+task "codes:global_hotkey" do
   KeyboardTypesCodes.write
 end

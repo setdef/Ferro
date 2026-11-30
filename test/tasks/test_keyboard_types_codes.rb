@@ -8,8 +8,8 @@
 require "test_helper"
 require_relative "../../tasks/keyboard_types_codes"
 
-# The generator for ferro-global-hotkey's Code constants
-# (doc/contributors/design/gems/global-hotkey.md, "Code"), and the file it
+# The generator for ferro-global_hotkey's Code constants
+# (doc/contributors/design/gems/global_hotkey.md, "Code"), and the file it
 # wrote.
 class TestKeyboardTypesCodes < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
@@ -75,9 +75,9 @@ class TestKeyboardTypesCodes < Minitest::Test
     variants = KeyboardTypesCodes.variants(File.read(File.join(dir, "src/code.rs")))
 
     assert_equal KeyboardTypesCodes.render(variants, version), File.read(File.join(ROOT, KeyboardTypesCodes::TARGET)),
-      "code.rb is stale: run bundle exec rake codes:global-hotkey"
+      "code.rb is stale: run bundle exec rake codes:global_hotkey"
     assert_equal KeyboardTypesCodes.render_sig(variants, version),
       File.read(File.join(ROOT, KeyboardTypesCodes::SIG_TARGET)),
-      "code.rbs is stale: run bundle exec rake codes:global-hotkey"
+      "code.rbs is stale: run bundle exec rake codes:global_hotkey"
   end
 end

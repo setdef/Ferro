@@ -449,7 +449,7 @@ discarded. The RDoc and README say so. A future's answer is not lost
 that way ("Futures").
 
 The design is ferro-arboard's ([`arboard.md`](arboard.md), "The GVL and
-the clipboard's lock"). ferro-global-hotkey copies ferro-rfd's, and
+the clipboard's lock"). ferro-global_hotkey copies ferro-rfd's, and
 ferro-notify-rust takes ferro-rfd's wait on a future.
 
 ## Futures

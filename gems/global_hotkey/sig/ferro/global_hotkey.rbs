@@ -1,0 +1,369 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# The top-level namespace of ferro-global_hotkey.
+#
+# Everything this gem defines sits in Ferro::GlobalHotkey, so read that
+# page first. Ferro (https://github.com/setdef/Ferro) is a family of gems,
+# each wrapping one Rust library for Ruby, and each of them adds a module
+# under `Ferro`.
+module Ferro
+  #--
+  # SPDX-SnippetBegin
+  # SPDX-License-Identifier: Apache-2.0 OR MIT
+  # SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
+  # SPDX-SnippetComment: the crate overview from global-hotkey 0.10.0
+  #   src/lib.rs:7-51
+  #++
+
+  # Keyboard shortcuts that fire while any program has focus, on macOS,
+  # Windows, and Linux with an X11 server.
+  #
+  # A shortcut in a Ruby program normally reaches it only through one of
+  # the program's windows, while that window has focus. A push-to-talk key, a screenshot tool, or a
+  # launcher has to see its shortcut while the person types in another
+  # program, and each operating system offers that through a different
+  # API: Carbon hot keys on macOS, `RegisterHotKey` on Windows, and key
+  # grabs on the X server on Linux. Ruby's standard library binds none of
+  # them.
+  #
+  # This module binds the global-hotkey crate, which wraps all three, one to
+  # one. Describe a shortcut as a Hotkey::HotKey, register it with a
+  # GlobalHotKeyManager, and take each press and each release as a
+  # GlobalHotKeyEvent: read them from GlobalHotKeyEvent.receiver, or have
+  # GlobalHotKeyEvent.set_event_handler call a block with each one. An
+  # event carries the HotKey#id of the shortcut, so compare ids to tell
+  # your shortcuts apart.
+  #
+  # ## Names
+  #
+  # A shortcut's class is `Ferro::GlobalHotkey::Hotkey::HotKey`: three
+  # names that differ in case. Each level is one of the crate's.
+  #
+  # `Ferro::GlobalHotkey`
+  # :   This gem, the Ruby counterpart of the crate global-hotkey.
+  #
+  # `Ferro::GlobalHotkey::Hotkey`
+  # :   The crate's `hotkey` module, which holds what describes a shortcut:
+  #     HotKey, Modifiers, Code, CMD_OR_CTRL, and the parse errors.
+  #
+  # `Ferro::GlobalHotkey::Hotkey::HotKey`
+  # :   The crate's `HotKey` type: one shortcut.
+  #
+  # The manager, the events, and Error sit directly in this module, as they
+  # sit at the root of the crate. Assign the module you use most to a
+  # shorter constant, as the examples in this documentation do with
+  # `Hotkey = Ferro::GlobalHotkey::Hotkey`.
+  #
+  # ## The global-hotkey crate
+  #
+  # In this documentation, "the global-hotkey crate", or "the crate" once a
+  # page has named it, means the Rust library this gem binds: global-hotkey
+  # 0.10.0, from the Tauri project. A Rust crate is a library, as a gem is.
+  # The crate takes its types for keys and modifiers from keyboard-types
+  # 0.8.3, the methods of Modifiers from bitflags 2.13.2, and its event
+  # channel from crossbeam-channel 0.5.17, and this release of the gem
+  # builds with exactly those versions.
+  #
+  # *   global-hotkey's documentation:
+  #     https://docs.rs/global-hotkey/0.10.0/global_hotkey/
+  # *   Its source: https://docs.rs/crate/global-hotkey/0.10.0/source/
+  # *   keyboard-types' documentation and source:
+  #     https://docs.rs/keyboard-types/0.8.3/keyboard_types/ and
+  #     https://docs.rs/crate/keyboard-types/0.8.3/source/
+  # *   bitflags' documentation and source:
+  #     https://docs.rs/bitflags/2.13.2/bitflags/ and
+  #     https://docs.rs/crate/bitflags/2.13.2/source/
+  # *   crossbeam-channel's documentation and source:
+  #     https://docs.rs/crossbeam-channel/0.5.17/crossbeam_channel/ and
+  #     https://docs.rs/crate/crossbeam-channel/0.5.17/source/
+  #
+  # Each entry that mirrors an item of one of these crates says which, and
+  # links to the item's file and lines at the version above, such as
+  # [src/lib.rs:135-163](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#135-163)
+  # for GlobalHotKeyManager. A link with no crate named is global-hotkey's.
+  # After what a Ruby caller sees, an entry says where that differs from
+  # calling the crate from Rust.
+  #
+  # ## Platforms and event loops
+  #
+  # Registering a shortcut works on every platform. Receiving its events
+  # needs what each system delivers them through, and this gem starts no
+  # event loop.
+  #
+  # Linux
+  # :   The crate starts a thread that reads the X server, so
+  #     events arrive with no loop. Only X11 delivers them. Under a Wayland
+  #     session with no XWayland, or with no `DISPLAY`, the manager has no
+  #     server to talk to: every call returns `nil` as if it had worked, and
+  #     no event ever arrives.
+  #
+  # macOS
+  # :   An event loop has to run on the main thread, so make the manager
+  #     on the main thread too. Without a loop, registering works and no
+  #     event arrives. A GUI toolkit that runs Cocoa's application loop on
+  #     the main thread runs such a loop. A program with no windows can
+  #     dispatch Carbon's events itself and read the shortcut's events
+  #     between turns, as the Carbon example shows.
+  #
+  # Windows
+  # :   A Win32 message loop has to run on the thread that made the
+  #     manager, which need not be the main thread. Without one,
+  #     registering works and no event arrives. A program with no windows can
+  #     pump the thread's messages itself, as the Win32 example shows.
+  #
+  # One process holds one copy of the crate's state: no other library in
+  # the process may link global-hotkey, or on macOS the copy that started
+  # last takes every shortcut. On macOS, keep one manager for the process:
+  # a second one, made while the first lives, raises Error::OsError.
+  #
+  # ## Exceptions
+  #
+  # A call into this gem raises an instance of one of the classes below,
+  # every one a StandardError. The entry of each method lists the classes it
+  # raises, and links here.
+  #
+  # Error
+  # :   The system refused to register or unregister a shortcut, or to make
+  #     a manager. Each reason the crate gives is a subclass:
+  #     Error::AlreadyRegistered when another registration holds the
+  #     shortcut, Error::FailedToRegister when the system has no key code
+  #     for it, Error::FailedToUnRegister, Error::OsError when a system call
+  #     fails, and Error::FailedToWatchMediaKeyEvent on macOS. GlobalHotKeyManager
+  #     raises them. A reason a later release of the crate adds raises Error
+  #     itself, with the crate's message, and so does a panic inside the
+  #     crate, with the message `global-hotkey panicked: ...`.
+  #     `rescue Ferro::GlobalHotkey::Error` covers all of them.
+  #
+  # Hotkey::HotKeyParseError
+  # :   The text given to Hotkey::HotKey.from_str or Hotkey::HotKey.try_from
+  #     is no shortcut. It is raised as one of three subclasses:
+  #     Hotkey::HotKeyParseError::UnsupportedKey,
+  #     Hotkey::HotKeyParseError::EmptyToken, or
+  #     Hotkey::HotKeyParseError::InvalidFormat. It is no subclass of Error.
+  #
+  # Hotkey::UnrecognizedCodeError
+  # :   The text given to Hotkey::Code.from_str is no key's name.
+  #
+  # GlobalHotKeyEventReceiver::TryRecvError::Empty
+  # :   GlobalHotKeyEventReceiver#try_recv found no event waiting.
+  #
+  # GlobalHotKeyEventReceiver::RecvTimeoutError::Timeout
+  # :   GlobalHotKeyEventReceiver#recv_timeout or
+  #     GlobalHotKeyEventReceiver#recv_deadline waited and no event came.
+  #
+  # TypeError
+  # :   An argument of a class the method does not take, such as `nil` or a
+  #     String where a Hotkey::HotKey goes (`wrong argument type String
+  #     (expected Ferro::GlobalHotkey::Hotkey::HotKey)`), a Symbol where text goes
+  #     (`no implicit conversion of Symbol into String`), something other
+  #     than an Array where an Array of hotkeys goes, an object that does
+  #     not answer `each` where Hotkey::Modifiers.from_iter takes its flags
+  #     (`wrong argument type Integer (must respond to :each)`), a handler
+  #     that does not answer `call`, a String where a number of seconds
+  #     goes, or a Float
+  #     (`no implicit conversion of Float into Integer`) where an Integer
+  #     goes, such as a hotkey's id.
+  #
+  # RangeError
+  # :   An Integer outside 0 to 4294967295 where the crate takes an unsigned
+  #     32-bit number (a `u32`): a hotkey's id, or the bits of a
+  #     Hotkey::Modifiers (`can't convert negative integer to unsigned`). Also
+  #     a deadline for GlobalHotKeyEventReceiver#recv_deadline that is NaN,
+  #     infinite, or too far off for the system clock.
+  #
+  # ArgumentError
+  # :   A call Ruby's rules refuse: a hotkey's fields given both by position
+  #     and by keyword, a handler and a block given together, a timeout
+  #     that is negative, NaN, or 2**64 seconds or more,
+  #     `clone(freeze: false)` on a value that is always frozen,
+  #     or a comparison such as `<` with a value of another class.
+  #
+  # EncodingError
+  # :   Text the gem cannot read as UTF-8: a String in UTF-8 with invalid
+  #     bytes, or a binary String with a byte over 127. A String in another
+  #     encoding, such as UTF-16, is converted to UTF-8 first.
+  #
+  # Ractor::IsolationError
+  # :   GlobalHotKeyEvent.set_event_handler called from a Ractor other than
+  #     the main one.
+  #
+  #
+  # A manager cannot be copied or sent to another Ractor: its `dup` and
+  # `clone` raise TypeError, and sending it raises TypeError on Ruby 4.0 and
+  # Ractor::Error on Ruby 4.1. An exception your event handler
+  # raises does not reach your code: it ends the handler's thread, and Ruby
+  # reports it on standard error (GlobalHotKeyEvent.set_event_handler).
+  #
+  # ### Rescuing the right class
+  #
+  # Rescue what your input can cause. Shortcut text from a settings file can
+  # fail to parse, and the system can refuse the shortcut it describes:
+  #
+  #     Hotkey = Ferro::GlobalHotkey::Hotkey
+  #     manager = Ferro::GlobalHotkey::GlobalHotKeyManager.new
+  #
+  #     def register_setting(manager, text)
+  #       hotkey = Hotkey::HotKey.from_str(text)
+  #       manager.register(hotkey)
+  #       hotkey
+  #     rescue Hotkey::HotKeyParseError, Ferro::GlobalHotkey::Error => e
+  #       warn "Shortcut #{text.inspect} not set: #{e.message}"
+  #     end
+  #
+  #     register_setting(manager, "ctrl+alt+KeyP").to_s # => "control+alt+KeyP"
+  #     register_setting(manager, "ctrl+alt+")
+  #     # prints Shortcut "ctrl+alt+" not set: Found empty token while parsing hotkey: ctrl+alt+
+  #
+  # Hotkey::HotKeyParseError is no subclass of Error, so rescuing Error
+  # alone misses it:
+  #
+  #     # Wrong: Ferro::GlobalHotkey::Error does not cover parse errors.
+  #     begin
+  #       Ferro::GlobalHotkey::Hotkey::HotKey.from_str("ctrl+alt+")
+  #     rescue Ferro::GlobalHotkey::Error
+  #       nil
+  #     end
+  #     # raises Ferro::GlobalHotkey::Hotkey::HotKeyParseError::EmptyToken: Found empty token while parsing hotkey: ctrl+alt+
+  #
+  # ### Examples
+  #
+  # A screen recorder starts and stops on Ctrl+Alt+R. On Linux, events come
+  # with no loop to run:
+  #
+  #     require "ferro/global_hotkey"
+  #
+  #     Hotkey = Ferro::GlobalHotkey::Hotkey
+  #     record = Hotkey::HotKey.from_str("ctrl+alt+KeyR")
+  #     manager = Ferro::GlobalHotkey::GlobalHotKeyManager.new
+  #     manager.register(record)
+  #
+  #     receiver = Ferro::GlobalHotkey::GlobalHotKeyEvent.receiver
+  #     event = receiver.recv # waits until someone presses Ctrl+Alt+R
+  #     event.id == record.id # => true
+  #     event.state.debug # => "Pressed"
+  #     receiver.recv.state.debug # => "Released"
+  #
+  #     manager.unregister(record)
+  #
+  # The Carbon and Win32 examples call the system through
+  # [Fiddle](https://rubygems.org/gems/fiddle), the gem that calls C
+  # functions from Ruby. Ruby includes it as a bundled gem, so in an app
+  # that uses Bundler, add `gem "fiddle"` to the Gemfile, or
+  # `require "fiddle"` raises LoadError.
+  #
+  # The Carbon example: on macOS, a program with no windows takes each
+  # event from Carbon's queue on the main thread and hands it on, through
+  # Fiddle, then reads the shortcut's events between turns. The manager is
+  # made on the main thread:
+  #
+  #     require "fiddle"
+  #     require "ferro/global_hotkey"
+  #
+  #     carbon = Fiddle.dlopen("/System/Library/Frameworks/Carbon.framework/Carbon")
+  #     receive_next_event = Fiddle::Function.new(carbon["ReceiveNextEvent"],
+  #       [Fiddle::TYPE_UINT32_T, Fiddle::TYPE_VOIDP, Fiddle::TYPE_DOUBLE, Fiddle::TYPE_CHAR, Fiddle::TYPE_VOIDP],
+  #       Fiddle::TYPE_INT32_T)
+  #     send_event = Fiddle::Function.new(carbon["SendEventToEventTarget"],
+  #       [Fiddle::TYPE_VOIDP, Fiddle::TYPE_VOIDP], Fiddle::TYPE_INT32_T)
+  #     release_event = Fiddle::Function.new(carbon["ReleaseEvent"], [Fiddle::TYPE_VOIDP], Fiddle::TYPE_VOID)
+  #     dispatcher = Fiddle::Function.new(carbon["GetEventDispatcherTarget"], [], Fiddle::TYPE_VOIDP).call
+  #
+  #     record = Ferro::GlobalHotkey::Hotkey::HotKey.from_str("ctrl+alt+KeyR")
+  #     manager = Ferro::GlobalHotkey::GlobalHotKeyManager.new
+  #     manager.register(record)
+  #     receiver = Ferro::GlobalHotkey::GlobalHotKeyEvent.receiver
+  #     event_ref = Fiddle::Pointer.malloc(Fiddle::SIZEOF_VOIDP, Fiddle::RUBY_FREE)
+  #
+  #     loop do
+  #       # Takes each Carbon event that comes within 0.1 s, and dispatches it.
+  #       while receive_next_event.call(0, nil, 0.1, 1, event_ref).zero?
+  #         send_event.call(event_ref.ptr, dispatcher)
+  #         release_event.call(event_ref.ptr)
+  #       end
+  #       receiver.try_iter.each { |event| puts event.debug }
+  #     end
+  #     # prints GlobalHotKeyEvent { id: 589860, state: Pressed }
+  #     # prints GlobalHotKeyEvent { id: 589860, state: Released }
+  #
+  # The Win32 example: on Windows, a program with no windows pumps the
+  # messages of the thread that made the manager:
+  #
+  #     require "fiddle"
+  #     require "fiddle/import"
+  #     require "ferro/global_hotkey"
+  #
+  #     module User32
+  #       extend Fiddle::Importer
+  #       dlload "user32.dll"
+  #       extern "int PeekMessageW(void*, void*, unsigned int, unsigned int, unsigned int)"
+  #       extern "int TranslateMessage(void*)"
+  #       extern "long long DispatchMessageW(void*)"
+  #     end
+  #
+  #     record = Ferro::GlobalHotkey::Hotkey::HotKey.from_str("ctrl+alt+KeyR")
+  #     manager = Ferro::GlobalHotkey::GlobalHotKeyManager.new
+  #     manager.register(record)
+  #     receiver = Ferro::GlobalHotkey::GlobalHotKeyEvent.receiver
+  #     message = Fiddle::Pointer.malloc(48, Fiddle::RUBY_FREE) # a Win32 MSG
+  #
+  #     loop do
+  #       while User32.PeekMessageW(message, nil, 0, 0, 1) != 0 # 1 is PM_REMOVE
+  #         User32.TranslateMessage(message)
+  #         User32.DispatchMessageW(message)
+  #       end
+  #       receiver.try_iter.each { |event| puts event.debug }
+  #       sleep 0.02
+  #     end
+  #     # prints GlobalHotKeyEvent { id: 589860, state: Pressed }
+  #     # prints GlobalHotKeyEvent { id: 589860, state: Released }
+  module GlobalHotkey
+    # The version of ferro-global_hotkey, a String.
+    #
+    # It follows Semantic Versioning for this gem's Ruby API, whatever the
+    # version of the global-hotkey crate. The version of the crate this gem
+    # binds is in the gemspec's metadata, under `global_hotkey_version`:
+    # `Gem.loaded_specs["ferro-global_hotkey"].metadata["global_hotkey_version"]`
+    # answers `"0.10.0"`.
+    VERSION: String
+
+    type parts = [Integer, String, Integer]
+    type native_field = [:text, String] | [:hotkey, parts] | [:os, Integer?, String] | [:parse, String, String]
+    type native_error = [:error, String, String, native_field?]
+    type native_result[T] = [:ok, T] | native_error
+    type native_event = [Integer, :Pressed | :Released]
+    type native_value = String | parts | [Integer?, String] | [String, String] | SystemCallError | IOError | Hotkey::HotKey | Hotkey::HotKeyParseError
+
+    # The value in `result`, a native `[:ok, value]`, or the
+    # exception a native `[:error, path, message, field]` describes,
+    # raised. `path` is a class path under this module, and `field` the value
+    # its variant carries: `nil`, `[:text, string]`,
+    # `[:hotkey, parts]`, `[:os, code, text]` for an
+    # `OsError`'s `io::Error`, or `[:parse, path, text]`
+    # for an Error::HotKeyParseError's parse error.
+    private def self.settle: [T] (native_result[T] result, ?(:macos | :linux | :windows) platform) -> T
+    # The Ruby value of an `io::Error`: on Unix, the `Errno` class
+    # of its OS error code (a plain `SystemCallError` for a code Ruby has no
+    # `Errno` class for); otherwise, and for an error without a code,
+    # `IOError` with Rust's text, as ferro-rfd and ferro-url do
+    # (doc/contributors/design/gems/rfd.md, "The errors the gem raises
+    # itself"; doc/contributors/design/gems/url.md, "socket_addrs and the
+    # GVL").
+    private def self.io_error: (Integer? code, String text, ?(:macos | :linux | :windows) platform) -> (SystemCallError | IOError)
+    # The parts of `hotkey` the native layer rebuilds the Rust value from: its
+    # modifiers' bits, its key's name, and its id. Anything but a
+    # Hotkey::HotKey raises `TypeError` as Ruby words a wrong argument type.
+    private def self.parts: (Object hotkey) -> parts
+    # `value` as a `u32`: an Integer from 0 to 4294967295. A Float or
+    # anything else that is not an Integer raises `TypeError`, as a Rust
+    # literal of another type would not compile; an Integer outside the range
+    # raises `RangeError`.
+    private def self.u32: (Object value) -> Integer
+    # The event a native `[id, state]` pair describes.
+    private def self.event: (native_event pair) -> GlobalHotKeyEvent
+  end
+
+  #--
+  # SPDX-SnippetEnd
+  #++
+end

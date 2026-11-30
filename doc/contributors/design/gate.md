@@ -192,7 +192,7 @@ sees: it writes or opens the session's clipboard, shows a notification, a
 dialog, or a window, registers a hotkey with the session, or presses keys
 in it. That is a matter of what each test calls, not of its gem. A test
 that does these things on a display, bus, or server the suite starts for
-itself, such as the private Xvfb of ferro-global-hotkey's Linux tests,
+itself, such as the private Xvfb of ferro-global_hotkey's Linux tests,
 does not use the desktop. Nor does a test that makes an app or a window
 that never shows, as ferro-rfd's AppKit parent tests do. A server the
 suite starts must keep off the session's display too: ferro-notify-rust's
@@ -257,7 +257,7 @@ the tests report. Windows has no such probe.
 A desktop test filed among the core tests would reach your desktop the
 first time someone ran the core tasks. So each gem's test helper calls
 `Desktop.guard` on the gem's ways onto the desktop (`Clipboard.new` in
-ferro-arboard, `GlobalHotKeyManager.new` in ferro-global-hotkey, and
+ferro-arboard, `GlobalHotKeyManager.new` in ferro-global_hotkey, and
 showing a notification in ferro-notify-rust), and outside a desktop
 process each raises `Desktop::Outside`, saying what it would have done
 and where the test belongs. Given a block, the guard lets the method run

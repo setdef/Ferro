@@ -442,7 +442,7 @@ url types as `Parse`, `src/lib.rs:1484-1510`) answer a `Parse`, and
 
 Each holds form_urlencoded's iterator, and `next` and `peek` read it
 directly, as global-hotkey's `TryIter` does
-([`global-hotkey.md`](global-hotkey.md), "The receiver"), so `next`
+([`global_hotkey.md`](global_hotkey.md), "The receiver"), so `next`
 moves it as Rust's `next` moves the crate's iterator, and a later walk
 starts where it stands, which an Enumerator's own `next`, run on a
 separate walk of the generator, would not do. A walk with `each` or any

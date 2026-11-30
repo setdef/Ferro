@@ -85,7 +85,7 @@ A test sometimes needs a probe inside the native layer, such as how many
 events wait in a channel. The crate has no such method and a gem adds
 nothing its crate lacks, so the hook exists only in the repository's own
 build. global-hotkey is the model
-(`doc/contributors/design/gems/global-hotkey.md`, "Test hooks"):
+(`doc/contributors/design/gems/global_hotkey.md`, "Test hooks"):
 
 - `Cargo.toml` of the extension declares an empty feature,
   `test-hooks = []`, and the Rust code gates each hook behind

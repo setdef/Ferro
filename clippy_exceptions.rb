@@ -8,9 +8,9 @@
 # Approved #[allow(clippy::...)] exceptions, by path and line. Each entry
 # explains why the code cannot satisfy the lint.
 
-allow "gems/global-hotkey/ext/ferro_global_hotkey/src/manager.rs", line: 44,
+allow "gems/global_hotkey/ext/ferro_global_hotkey/src/manager.rs", line: 44,
   reason: "magnus requires every wrapped type to be Send (magnus 0.9.3 TypedData), and global-hotkey's " \
     "Windows manager holds an HWND, so its wrapper asserts Send and the lint names that field. The handle " \
     "may move: another thread's register and unregister fail through global-hotkey's own errors, and the " \
     "wrapper (owned.rs) defers the destructor to the window's thread, the one DestroyWindow needs " \
-    "(doc/contributors/design/gems/global-hotkey.md, \"The Windows manager and Send\")."
+    "(doc/contributors/design/gems/global_hotkey.md, \"The Windows manager and Send\")."

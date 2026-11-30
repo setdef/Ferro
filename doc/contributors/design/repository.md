@@ -75,7 +75,7 @@ Two technical limits decide what can be split between gems.
 The sources for the table are in Tokra's native layer design
 (`doc/contributors/design/native.md`, "Where each crate lives"), at the
 versions it read, which are not the versions the gems bind
-(ferro-global-hotkey binds global-hotkey 0.10.0): objc2 0.6.3 and 0.6.5
+(ferro-global_hotkey binds global-hotkey 0.10.0): objc2 0.6.3 and 0.6.5
 (`define_class.rs`), tao 0.37.2, wry 0.54.1 and 0.57.1 (commit 40a7032,
 "fix(macOS): panic when loading multiple dylibs"), muda 0.21.2,
 tray-icon 0.26.1, global-hotkey 0.9.0, mac-notification-sys 0.6.15, and
@@ -138,6 +138,13 @@ Submodules would split the history without making a gem clonable on its
 own, since each gem still needs the root tooling. Scoped Conventional
 Commits, such as `fix(arboard): ...`, keep `git log -- gems/arboard`
 reading as the gem's history.
+
+A renamed gem moves to the folder of its new name in one commit, and
+its files keep their contents across the move but for the name, so git
+sees each file as renamed. Its commits from before the move keep the
+former folder and scope: `git log -- gems/global_hotkey
+gems/global-hotkey` reads the whole history of ferro-global_hotkey, and
+`git log --follow` reads one file's.
 
 ## Builds
 
@@ -343,7 +350,13 @@ public constant.
 ## Versions and releases
 
 A gem's README and gemspec metadata name the crate version it binds.
-Release tags carry the gem name: `ferro-arboard/v0.1.0`. A root release
+Release tags carry the gem name: `ferro-arboard/v0.1.0`. A tag keeps the
+name the gem had when the tag was made, so a renamed gem's earlier releases
+stay under their old tags, as ferro-global_hotkey's 0.6.0 is
+`ferro-global-hotkey/v0.6.0`, and its CHANGELOG links them by those. The
+release tasks read a gem's version from its `version.rb` and its release
+commit by subject, never its last tag, so the next release of a renamed
+gem needs nothing from the old ones. A root release
 task replaces `bundler/gem_tasks`, whose `v0.1.0` tags would collide
 between gems. The bump task also points the release tags and gem file
 names in the gem's README, where its install line has one, at the
