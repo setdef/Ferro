@@ -29,8 +29,9 @@ The gem binds usage-lib 7.4.1, the latest release. To read it, run
 `cargo metadata --format-version 1` in `gems/usage-lib` and open the
 directory of usage-lib's `manifest_path`; `Cargo.lock` pins it, with
 tera 2.4.0, which renders the help and Markdown templates, and
-usage-argv 7.4.1. magnus 0.9.3, from the gem's `vendor/magnus`, and
-rb-sys 0.9.130 are the versions every Ferro gem locks.
+usage-argv 7.4.1. magnus 0.9.3, from the gem's
+`vendor/magnus_usage-lib`, and rb-sys 0.9.130 are the versions every
+Ferro gem locks.
 
 Citations are `file:line` under `src/` in usage-lib 7.4.1 unless they
 name another crate. usage-lib is `MIT`, "Copyright (c) 2025 Jeff Dickey"
@@ -810,11 +811,12 @@ rb-sys 0.9.130, and on nothing else. usage-validation 7.4.1 and its
 dependencies, which `validation` adds, are in `Cargo.lock`, and the
 default build links none of them.
 
-The gem carries magnus 0.9.3 in `vendor/magnus`, patched to pass Ruby
-4.1's lengths at their width on Windows, and `extconf.rb` keeps rb_sys's
-Makefile from passing, on Windows, environment variables whose names
-differ only in case. Every Ferro gem carries the same change, for the
-reasons in [`repository.md`](../repository.md), "Builds".
+The gem carries magnus 0.9.3 in `vendor/magnus_usage-lib`, patched to
+pass Ruby 4.1's lengths at their width on Windows, and `extconf.rb`
+keeps rb_sys's Makefile from passing, on Windows, environment variables
+whose names differ only in case. Every Ferro gem carries the same
+change, for the reasons in [`repository.md`](../repository.md),
+"Builds".
 
 usage's help, Markdown, and man page renderers, which its default
 features build, are most of the extension's size, and most of the time

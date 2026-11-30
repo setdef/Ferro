@@ -514,11 +514,11 @@ checks that `FEATURES` names every other feature in the table.
 Beside arboard, the extension depends on magnus 0.9.3, with `bytes` (its
 safe way to copy a String's bytes) and `rb-sys` (its public `protect`,
 which "Running without the GVL" uses; the feature adds no crate, since
-magnus depends on rb-sys already), and on rb-sys 0.9.130. The gem carries
-magnus patched in `vendor/magnus` for Ruby 4.1 on Windows, as every gem
-does ([`repository.md`](../repository.md), "Builds"), and its `extconf.rb`
-keeps rb_sys from handing rb-sys's build script an empty `CPPFLAGS` there,
-as its comment explains.
+magnus depends on rb-sys already), and on rb-sys 0.9.130. The gem
+carries magnus patched in `vendor/magnus_arboard` for Ruby 4.1 on
+Windows, as every gem does ([`repository.md`](../repository.md),
+"Builds"), and its `extconf.rb` keeps rb_sys from handing rb-sys's build
+script an empty `CPPFLAGS` there, as its comment explains.
 
 ### Test hooks
 

@@ -115,10 +115,10 @@ class TestImpact < Minitest::Test
   # Every gem carries the same patched magnus, so a change to one copy is
   # one every gem is meant to share.
   def test_a_vendored_crate_runs_every_check
-    result = impact("gems/url/lib/ferro/url.rb", "gems/idna/vendor/magnus/src/lib.rs")
+    result = impact("gems/url/lib/ferro/url.rb", "gems/idna/vendor/magnus_idna/src/lib.rs")
 
     assert_predicate result, :full?
-    assert_includes result.reason, "gems/idna/vendor/magnus/src/lib.rs"
+    assert_includes result.reason, "gems/idna/vendor/magnus_idna/src/lib.rs"
   end
 
   # A folder under gems/ that no FerroGem describes has no tasks.

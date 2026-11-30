@@ -741,12 +741,13 @@ for the wait's `select!` and cancel channel and for the handler's
 channel; magnus 0.9.3, with its `rb-sys` feature for `protect`; and
 rb-sys 0.9.130. bitflags is a dev-dependency ("Debug and inspect").
 
-The gem carries magnus 0.9.3 in `vendor/magnus`, patched to pass Ruby
-4.1's lengths at their width on Windows, and `extconf.rb` keeps rb_sys's
-Makefile from passing, on Windows, environment variables whose names
-differ only in case. Every Ferro gem carries the same change, for the
-reasons in [`repository.md`](../repository.md), "Builds", and the
-comments in `Cargo.toml` and `extconf.rb` say when each goes.
+The gem carries magnus 0.9.3 in `vendor/magnus_global-hotkey`, patched
+to pass Ruby 4.1's lengths at their width on Windows, and `extconf.rb`
+keeps rb_sys's Makefile from passing, on Windows, environment variables
+whose names differ only in case. Every Ferro gem carries the same
+change, for the reasons in [`repository.md`](../repository.md),
+"Builds", and the comments in `Cargo.toml` and `extconf.rb` say when
+each goes.
 
 With the workspace's release profile, Cargo keeps symbols and leaves out
 debug information, so a backtrace from an installed gem lists Ferro's and

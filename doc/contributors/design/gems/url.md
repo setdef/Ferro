@@ -30,7 +30,7 @@ To read them, run `cargo metadata --format-version 1` in `gems/url` and
 open the directory of each package's `manifest_path`; `Cargo.lock` pins
 them, with idna 1.1.0, which url parses hosts with, and percent-encoding
 2.3.2, which holds url's encode sets. magnus 0.9.3, from the gem's
-`vendor/magnus`, and rb-sys 0.9.130 are the versions every Ferro gem
+`vendor/magnus_url`, and rb-sys 0.9.130 are the versions every Ferro gem
 locks.
 
 Citations are `file:line` in url 2.5.9, or in form_urlencoded 1.2.3
@@ -758,7 +758,7 @@ let `Url.parse` and `Ferro::Idna` disagree about a domain, so
 lockfiles name differs between them, and a change to one gem's idna lock
 is a change to the other's in the same commit.
 
-The gem carries magnus 0.9.3 in `vendor/magnus`, patched, and its
+The gem carries magnus 0.9.3 in `vendor/magnus_url`, patched, and its
 `extconf.rb` keeps rb_sys's Makefile from passing, on Windows, RbConfig
 keys that differ only in case, as every Ferro gem does
 ([`repository.md`](../repository.md), "Builds").

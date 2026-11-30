@@ -188,6 +188,25 @@ copy would need the network and would escape `--locked`. The pin check
 takes a path copy as agreeing with the same version from crates.io, and
 still fails a copy of another version.
 
+Each gem's copy sits in a folder named for the gem, as
+`vendor/magnus_url` in ferro-url, so that no two gems hold a path
+package at the same path. In the shared target directory, Cargo names
+each package's build by a hash of its source, and for a path package
+that is its path relative to the workspace root (Cargo 1.99,
+`SourceId::stable_hash` in `src/workspace/source_id.rs`), whichever gem
+it sits in. While every gem held `vendor/magnus`, the copies of two gems
+whose magnus has the same features were one build there. magnus's build
+script prints no `rerun-if-changed` line, so Cargo fingerprinted it by
+the newest modification time among the copy's files, which differs from
+one checkout of a copy to the next, and each gem's compile left the
+build stale for the next gem. A whole `rake compile` with nothing
+changed rebuilt magnus and five gems' crates in about 23 seconds on
+Linux; with the folders named apart it takes about 2. A target directory
+for each gem would also have stopped it, but then every crate the gems
+share compiles once per gem: 112 seconds from an empty directory against
+86, and 2.9 GB against 1.6. `test/tasks/test_shared_target.rb` fails
+when two gems hold a path package at the same path.
+
 ### magnus and rb-sys on Ruby 4.1
 
 Every gem carries magnus 0.9.3, patched this way, for Ruby 4.1 on

@@ -1118,14 +1118,14 @@ the native layer can build a value notify-rust holds or answers:
 | futures-lite 2.6.1 | `d`, `d_vendored` | the home thread's executor |
 | zbus 6, a Linux dev-dependency | tests | a Rust test builds the error notify-rust wraps |
 
-The gem carries magnus 0.9.3 in `vendor/magnus`, patched to pass Ruby
-4.1's lengths at their width on Windows, and `extconf.rb` keeps rb_sys's
-Makefile from passing, on Windows, environment variables whose names
-differ only in case. Every Ferro gem carries the same change, for the
-reasons in [`repository.md`](../repository.md), "Builds". `extconf.rb`
-also reads `--features` and `--no-default-features`, as
-[`cargo-features.md`](../cargo-features.md), "Choosing at install", has
-every offering gem do.
+The gem carries magnus 0.9.3 in `vendor/magnus_notify-rust`, patched to
+pass Ruby 4.1's lengths at their width on Windows, and `extconf.rb`
+keeps rb_sys's Makefile from passing, on Windows, environment variables
+whose names differ only in case. Every Ferro gem carries the same
+change, for the reasons in [`repository.md`](../repository.md),
+"Builds". `extconf.rb` also reads `--features` and
+`--no-default-features`, as [`cargo-features.md`](../cargo-features.md),
+"Choosing at install", has every offering gem do.
 
 ## What the gem does not bind
 
