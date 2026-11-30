@@ -126,7 +126,7 @@ module Ferro
         include TupleVariant
         include MessageDialogResult
 
-        # Creates the result for the button labelled `label`, to compare with
+        # Creates the result for the button labeled `label`, to compare with
         # the result of a dialog.
         #
         # label
@@ -151,7 +151,7 @@ module Ferro
         def to_s: () -> String
         # Whether `other` is a Custom with the same label.
         #
-        # A standard result never equals a Custom, even one labelled `"Ok"`.
+        # A standard result never equals a Custom, even one labeled `"Ok"`.
         #
         # other
         # :   Any object.

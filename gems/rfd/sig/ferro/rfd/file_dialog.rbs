@@ -407,7 +407,7 @@ module Ferro
       # differently:
       #
       # *   macOS, with one filter, grays out every other type of file. With
-      #     two or more, a menu labelled "Format:" (#set_format_label) lists
+      #     two or more, a menu labeled "Format:" (#set_format_label) lists
       #     each filter by name, and choosing one sets the types allowed. A
       #     name typed without an extension gets the chosen filter's first
       #     one, and macOS questions an extension the filter lacks.

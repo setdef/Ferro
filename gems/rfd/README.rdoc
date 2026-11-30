@@ -124,8 +124,8 @@ result. Other Ruby threads keep running while a dialog is open.
   from another thread also needs that app to have a window, and
   otherwise raises Ferro::Rfd::Error.
 
-rfd also compiles for the BSDs, with the Linux backends, but no build of
-ferro-rfd is made there.
+ferro-rfd supports Linux, macOS, and Windows, and not the BSDs, though
+rfd compiles for them with its Linux backends.
 
 Ruby 4.0 on Windows has a bug that can hang a program using Ractors:
 while the main Ractor's main thread waits in <tt>Ractor#value</tt> and
@@ -152,9 +152,9 @@ SPDX-SnippetEnd
 ++
 
 and run <tt>bundle install</tt>, which checks the tag out and compiles
-the extension. The +tag+ is the release to install. The repository holds several
-gems, and Bundler looks for a gemspec only one folder down, so +glob+
-points it at this gem's.
+the extension. The +tag+ is the release to install. The repository holds
+several gems, and Bundler looks for a gemspec only one folder down, so
++glob+ points it at this gem's.
 
 Each release's page on {GitHub}[https://github.com/setdef/Ferro/releases]
 also carries the gem file, with its SHA-256 in the notes. To install
@@ -321,11 +321,11 @@ Windows' OK and Cancel, and returns <tt>MessageDialogResult::Ok</tt> or
 <tt>MessageDialogResult::Cancel</tt>, but on Linux in the default and
 portal builds, where zenity cannot tell closing from a button, and in the
 GTK4 build, it returns the cancel button's answer:
-<tt>Custom.new("Discard")</tt> here. The GTK3 build returns Cancel. Its async dialog answers a custom
-set's buttons as <tt>MessageDialogResult::Ok</tt>, +Cancel+, +Yes+, or
-+No+, in the order the set lists them, where every other build answers
-+Custom+. Ferro::Rfd::MessageButtons has the table of every set and its
-answers.
+<tt>Custom.new("Discard")</tt> here. The GTK3 build returns Cancel. Its
+async dialog answers a custom set's buttons as
+<tt>MessageDialogResult::Ok</tt>, +Cancel+, +Yes+, or +No+, in the order
+the set lists them, where every other build answers +Custom+.
+Ferro::Rfd::MessageButtons has the table of every set and its answers.
 
 === Keep an event loop running
 
@@ -450,9 +450,10 @@ Where Rust has something Ruby lacks, the gem translates it:
   Ferro::Rfd::MessageButtons::OkCustom, whose values +to_a+ returns.
 [+Default+ (a type's default value)]
   A +default+ class method, such as Ferro::Rfd::MessageLevel.default.
-[+From+ (a conversion of one type into another, called as <tt>FileHandle::from(path)</tt>)]
-  A +from+ class method: <tt>Ferro::Rfd::FileHandle.from(path)</tt>.
-  rfd has no <tt>FileHandle::new</tt>, so neither does the gem.
+[+From+ (a conversion of one type into another)]
+  A +from+ class method: Rust's <tt>FileHandle::from(path)</tt> is
+  <tt>Ferro::Rfd::FileHandle.from(path)</tt>. rfd has no
+  <tt>FileHandle::new</tt>, so neither does the gem.
 [A panic (Rust's crash)]
   Ferro::Rfd::Error, which you can rescue. Inputs rfd is known to panic
   on, such as a parent window of another system, raise +ArgumentError+

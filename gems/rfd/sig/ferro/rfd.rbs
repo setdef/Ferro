@@ -111,8 +111,9 @@ module Ferro
   #     does every later GTK4 dialog in that process. MessageDialog and
   #     MessageButtons say what each build's message dialog answers.
   #
-  # The rfd crate also compiles for the BSDs, with Linux's backends, but no
-  # build of this gem is made or tested there.
+  # ferro-rfd supports Linux, macOS, and Windows. The rfd crate also
+  # compiles for the BSDs, with its Linux backends, but ferro-rfd does not
+  # support the BSDs.
   #
   # ## Build options
   #
@@ -132,10 +133,10 @@ module Ferro
   # | `--features=common-controls-v6` | the default build, with `common-controls-v6` | on Windows, task dialogs that show custom button labels; needs a resource compiler, such as MSYS2's `windres`, to build |
   #
   # rfd's build stops with an error for two Linux backends, or none, and the
-  # install fails with its message. The Linux flags change nothing on macOS or Windows, and
-  # `common-controls-v6` changes nothing elsewhere. FEATURES says which build
-  # loaded. Bundler builds an installed gem once: after you change the
-  # setting, run `bundle pristine ferro-rfd`.
+  # install fails with its message. The Linux flags change nothing on macOS
+  # or Windows, and `common-controls-v6` changes nothing elsewhere. FEATURES
+  # says which build loaded. Bundler builds an installed gem once: after
+  # you change the setting, run `bundle pristine ferro-rfd`.
   #
   # rfd's documentation says that a Rust program built with
   # `common-controls-v6` needs a manifest selecting version 6 of Windows'
@@ -146,8 +147,8 @@ module Ferro
   # ## Exceptions
   #
   # Every exception a call into this gem raises is a StandardError of one of
-  # the classes below, or Ractor::Error, as TypeError says. Each entry also lists the classes it raises, and
-  # links here.
+  # the classes this section lists, or Ractor::Error, as TypeError says.
+  # Each entry also lists the classes it raises, and links here.
   #
   # Error
   # :   rfd panicked: Rust's crash, which ferro-rfd catches. The message is
@@ -298,7 +299,8 @@ module Ferro
   # panic on it there.
   #
   # A handle is read by its kind, the name of its class or of its nearest
-  # named ancestor, and then by the field names above. So a handle from
+  # named ancestor, and then by raw-window-handle's field names, which each
+  # handle class lists. So a handle from
   # another gem crosses as it is when its class is named for the same
   # raw-window-handle struct, such as `MyToolkit::Win32WindowHandle`, and
   # answers that struct's fields. A missing field raises `NoMethodError`,
@@ -307,9 +309,10 @@ module Ferro
   # A wrong Integer cannot crash your process. Windows checks an `HWND`, and
   # a dialog with a stale one fails and returns `nil` or
   # MessageDialogResult::Cancel. The portal receives an X11 window ID as
-  # text. rfd reads nothing through a handle of the other kinds. On macOS, an AppKitWindowHandle holds the window's number,
-  # which ferro-rfd looks up when the dialog runs, where rfd would take a
-  # pointer to the window's view; a number that matches no window raises
+  # text. rfd reads nothing through a handle of the other kinds. On macOS,
+  # an AppKitWindowHandle holds the window's number, which ferro-rfd looks
+  # up when the dialog runs, where rfd would take a pointer to the window's
+  # view; a number that matches no window raises
   # `ArgumentError`. In the default Linux build, rfd would read a Wayland
   # window and display as pointers into libwayland, so that build refuses
   # the pair with `ArgumentError`; every other build takes it.
@@ -329,8 +332,9 @@ module Ferro
   # or Wayland window among your process's GTK windows, and places a file
   # or message dialog over the one it finds; any other window is no parent.
   # The GTK4 build ignores every parent. A parent counts only while its
-  # window exists, so keep the window open until the dialog closes. On Windows, a dialog whose parent another thread owns
-  # waits on that thread's message loop.
+  # window exists, so keep the window open until the dialog closes. On
+  # Windows, a dialog whose parent another thread owns waits on that
+  # thread's message loop.
   #
   # On macOS the window is looked up on the main thread when the dialog
   # runs, or when `debug` describes it. From another thread, the lookup and
@@ -383,7 +387,8 @@ module Ferro
   # *   Its source: https://docs.rs/crate/raw-window-handle/0.6.2/source/
   #
   # Each class and method keeps rfd's name. An entry that mirrors an item of
-  # either crate links to that item's file and lines at the version above,
+  # either crate links to that item's file and lines at the version this
+  # section names,
   # such as
   # [src/file_dialog.rs:144-147](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#144-147)
   # for FileDialog#pick_file, and then says what a Ruby caller sees that a

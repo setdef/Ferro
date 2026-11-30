@@ -19,7 +19,8 @@ module Ferro
     # words instead: "Save", "Discard".
     #
     # The four constants are the standard sets, and Ok is the default. The
-    # three classes below carry labels you choose. Pass any of them to
+    # three classes OkCustom, OkCancelCustom, and YesNoCancelCustom carry
+    # labels you choose. Pass any of them to
     # MessageDialog#set_buttons or AsyncMessageDialog#set_buttons; each is a
     # MessageButtons, so `is_a?(Ferro::Rfd::MessageButtons)` holds for every
     # one.
@@ -141,7 +142,7 @@ module Ferro
       #     Ferro::Rfd::MessageButtons::OkCustom.new("Got it").debug # => "OkCustom(\"Got it\")"
       def debug: () -> String
 
-      # One button, labelled as you choose.
+      # One button, labeled as you choose.
       #
       # The set is frozen. `to_a` and `deconstruct` give its label back, in
       # an Array, so a pattern such as `in OkCustom[label]` reads it, as
@@ -160,7 +161,7 @@ module Ferro
         include TupleVariant
         include MessageButtons
 
-        # Creates the set, labelled `ok`.
+        # Creates the set, labeled `ok`.
         #
         # ok
         # :   String, the button's label, which may be empty. Anything else
@@ -175,7 +176,7 @@ module Ferro
         def initialize: (String ok) -> void
       end
 
-      # Two buttons, labelled as you choose: the one that accepts first, then
+      # Two buttons, labeled as you choose: the one that accepts first, then
       # the one that cancels.
       #
       # The set is frozen. `to_a` and `deconstruct` give the labels back, in
@@ -192,7 +193,7 @@ module Ferro
         include TupleVariant
         include MessageButtons
 
-        # Creates the set, labelled `ok` and `cancel`. Giving one label raises
+        # Creates the set, labeled `ok` and `cancel`. Giving one label raises
         # `ArgumentError`, a label that is no String `TypeError`, and one whose
         # text does not convert to UTF-8 `EncodingError`.
         #
@@ -209,7 +210,7 @@ module Ferro
         def initialize: (String ok, String cancel) -> void
       end
 
-      # Three buttons, labelled as you choose: yes, no, and cancel, in that
+      # Three buttons, labeled as you choose: yes, no, and cancel, in that
       # order.
       #
       # The set is frozen. `to_a` and `deconstruct` give the labels back, in
@@ -227,7 +228,7 @@ module Ferro
         include TupleVariant
         include MessageButtons
 
-        # Creates the set, labelled `yes`, `no`, and `cancel`. A label that is
+        # Creates the set, labeled `yes`, `no`, and `cancel`. A label that is
         # no String raises `TypeError`, and one whose text does not convert to
         # UTF-8 `EncodingError`.
         #
