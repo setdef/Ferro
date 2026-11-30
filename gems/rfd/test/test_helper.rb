@@ -80,8 +80,8 @@ module RfdSuite
   # error.c:1929, at v4.0.9), and a thread so marked runs no interrupts
   # (thread.c:2625), so one the block makes pending stays pending.
   # rb_thread_call_without_gvl2 skips its work while any interrupt is
-  # pending (thread.c:320-327), so the gem used to give up and run the
-  # work with the GVL held, stalling every other thread. The child keeps
+  # pending (thread.c:320-327), so a gem built on it would give up and
+  # run the work with the GVL held, stalling every other thread. The child keeps
   # Ruby's raising state out of the test run.
   WHILE_RAISING = <<~RUBY
     class WhileRaising < StandardError

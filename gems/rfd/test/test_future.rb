@@ -91,8 +91,8 @@ class TestFuture < Minitest::Test
   # for the next value. Under :on_blocking, Ruby defers the pending
   # Interrupt past the check before the wait (thread.c:319-343 at v4.0.9)
   # and raises it at the check after (thread.c:1636-1638), once the read
-  # has finished. The gem used to drop the answer there and poll the
-  # finished future again, which panicked into a lasting Ferro::Rfd::Error.
+  # has finished. A Future that dropped the answer there and polled the
+  # finished future again would panic into a lasting Ferro::Rfd::Error.
   # The writer writes only during that first wait, so a joined writer shows
   # the Interrupt raised after the read.
   def test_an_interrupt_that_raises_as_the_future_finishes_keeps_the_answer
@@ -120,8 +120,8 @@ class TestFuture < Minitest::Test
 
   # Ruby also checks for interrupts as a C method returns, which can
   # discard the native layer's answer before Future keeps it. A TracePoint
-  # raising at that return stands in for the interrupt; the gem used to
-  # answer the next value with "this future has already finished".
+  # raising at that return stands in for the interrupt; a Future that
+  # lost the answer there would answer the next value with "this future has already finished".
   def test_an_exception_raised_as_the_native_answer_returns_keeps_the_answer
     path = File.join(@dir, "file")
     File.write(path, "kept")
