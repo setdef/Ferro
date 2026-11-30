@@ -26,7 +26,7 @@ module Ferro
       # treats bytes that are not well-formed UTF-8 as an error.
       #
       # Mirrors idna's `uts46::Uts46`
-      # (`src/uts46.rs:488-1045`).
+      # ([src/uts46.rs:488-1045](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#488-1045)).
       #
       # ### Examples
       #
@@ -43,7 +43,7 @@ module Ferro
                       | (Object & _Decider)
 
         # The same as Uts46.new, as idna's `Default` is
-        # (`src/uts46.rs:493-498`).
+        # ([src/uts46.rs:493-498](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#493-498)).
         #
         # ### Example
         #
@@ -51,7 +51,7 @@ module Ferro
         def self.default: () -> Uts46
 
         # Constructor using data compiled into the binary. Mirrors idna's
-        # `Uts46::new` (`src/uts46.rs:500-508`).
+        # `Uts46::new` ([src/uts46.rs:501-506](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#501-506)).
         #
         # ### Example
         #
@@ -62,7 +62,7 @@ module Ferro
         # when the domain fails.
         #
         # Mirrors idna's `Uts46::to_ascii`
-        # (`src/uts46.rs:512-586`).
+        # ([src/uts46.rs:512-586](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#512-586)).
         #
         # domain_name
         # :   String, the input domain name as UTF-8 bytes. The
@@ -108,7 +108,7 @@ module Ferro
         # using #to_user_interface instead.
         #
         # Mirrors idna's `Uts46::to_unicode`
-        # (`src/uts46.rs:588-617`).
+        # ([src/uts46.rs:588-617](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#588-617)).
         #
         # domain_name
         # :   String, the input domain name as UTF-8 bytes.
@@ -154,7 +154,7 @@ module Ferro
         # it raises stops later calls (each later label becomes Punycode) and
         # is raised again once idna returns, so the text idna computed is
         # dropped. Mirrors idna's `Uts46::to_user_interface`
-        # (`src/uts46.rs:619-691`).
+        # ([src/uts46.rs:619-691](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#619-691)).
         #
         # domain_name
         # :   String, the input domain name as UTF-8 bytes.
@@ -217,7 +217,7 @@ module Ferro
         # ProcessingError::SinkError never arises. `output_as_unicode` is
         # positional here, since the sinks follow it; it runs as it does for #to_user_interface.
         # Mirrors idna's `Uts46::process`
-        # (`src/uts46.rs:693-1045`).
+        # ([src/uts46.rs:693-1045](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#693-1045)).
         #
         # domain_name
         # :   String, the input domain name as UTF-8 bytes.

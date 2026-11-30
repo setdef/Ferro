@@ -29,7 +29,7 @@ module Ferro
       # Ruby's.
       #
       # Mirrors idna's `uts46::Hyphens`
-      # (`src/uts46.rs:354-376`).
+      # ([src/uts46.rs:354-376](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#354-376)).
       #
       # ### Example
       #
@@ -66,7 +66,7 @@ module Ferro
         private def self.new: (Symbol name) -> instance
 
         # The value itself. idna derives `Copy` and `Clone` for Hyphens
-        # (`src/uts46.rs:355`), so a Rust copy equals its original.
+        # ([src/uts46.rs:355](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#355)), so a Rust copy equals its original.
         # This value is frozen, so a copy would be the same value, as Ruby
         # answers for an Integer.
         #

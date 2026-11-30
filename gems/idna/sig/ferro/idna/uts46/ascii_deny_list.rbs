@@ -32,7 +32,7 @@ module Ferro
       # identity.
       #
       # Mirrors idna's `uts46::AsciiDenyList`
-      # (`src/uts46.rs:269-352`), which idna also re-exports as
+      # ([src/uts46.rs:269-352](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#269-352)), which idna also re-exports as
       # `idna::AsciiDenyList`.
       #
       # ### Examples
@@ -86,7 +86,7 @@ module Ferro
         # checking each byte in idna's order.
         #
         # Mirrors idna's `AsciiDenyList::new`
-        # (`src/uts46.rs:277-322`).
+        # ([src/uts46.rs:277-323](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#277-323)).
         #
         # deny_glyphless
         # :   `true` or `false`.
@@ -117,7 +117,7 @@ module Ferro
         #     Ferro::Idna::Uts46::AsciiDenyList.new(false, "") == Ferro::Idna::Uts46::AsciiDenyList::EMPTY # => true
         def ==: (Object other) -> bool
         # The value itself. idna derives `Copy` and `Clone` for AsciiDenyList
-        # (`src/uts46.rs:270`), so a Rust copy equals its original.
+        # ([src/uts46.rs:270](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#270)), so a Rust copy equals its original.
         # This value is frozen, so a copy would be the same value, as Ruby
         # answers for an Integer.
         #

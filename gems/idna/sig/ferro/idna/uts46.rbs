@@ -8,7 +8,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
     # SPDX-SnippetComment: the uts46 module's docs and verify_dns_length
-    #   from idna 1.1.0 src/uts46.rs:9-21 and :456-486
+    #   from idna 1.1.0 src/uts46.rs:9-22 and :456-486
     #++
 
     # The lower-level API for UTS 46, Unicode IDNA Compatibility Processing
@@ -44,7 +44,7 @@ module Ferro
     #     yet covered by the WHATWG URL Standard, but two of three major
     #     browsers clearly behave as if this was `false`.)
     #
-    # Mirrors idna's `uts46` module (`src/uts46.rs`).
+    # Mirrors idna's `uts46` module ([src/uts46.rs](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs)).
     #
     # ### Examples
     #
@@ -65,7 +65,7 @@ module Ferro
       # builds idna in release mode, where that check is compiled out, so a
       # non-ASCII argument gets the same length verdict, counted in bytes.
       # Mirrors idna's `uts46::verify_dns_length`
-      # (`src/uts46.rs:456-486`).
+      # ([src/uts46.rs:456-486](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#456-486)).
       #
       # domain_name
       # :   String, the ASCII form of a domain.

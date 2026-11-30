@@ -53,7 +53,7 @@ module Ferro
     # metadata names the idna release it binds.
     VERSION: String
     # idna re-exports `uts46::AsciiDenyList` at its root
-    # (`src/lib.rs:53`), so this is the same class as
+    # ([src/lib.rs:53](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#53)), so this is the same class as
     # Uts46::AsciiDenyList.
     AsciiDenyList: singleton(Uts46::AsciiDenyList)
 
@@ -79,7 +79,7 @@ module Ferro
     #
     # `domain` is taken as bytes, whatever its encoding; bytes that are not
     # UTF-8 are an error. Mirrors idna's `domain_to_ascii_cow`
-    # (`src/lib.rs:86-115`).
+    # ([src/lib.rs:86-115](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#86-115)).
     #
     # domain
     # :   String, the domain.
@@ -95,7 +95,7 @@ module Ferro
     # The same as domain_to_ascii_cow. Rust's version takes and returns a
     # borrowed-or-owned value to save a copy, which Ruby has no use for.
     # Mirrors idna's `domain_to_ascii_from_cow`
-    # (`src/lib.rs:117-142`).
+    # ([src/lib.rs:117-142](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#117-142)).
     #
     # domain
     # :   String, the domain.
@@ -113,7 +113,7 @@ module Ferro
     #
     # This function exists for backward compatibility. Consider using
     # domain_to_ascii_cow instead. Raises Errors when the domain fails.
-    # Mirrors idna's `domain_to_ascii` (`src/lib.rs:144-157`).
+    # Mirrors idna's `domain_to_ascii` ([src/lib.rs:144-157](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#144-157)).
     #
     # domain
     # :   String, UTF-8 text.
@@ -129,7 +129,7 @@ module Ferro
     # Note that this rejects various real-world names including YouTube CDN
     # nodes, some GitHub user pages, and pseudo-hosts used by various TXT
     # record-based protocols. Raises Errors when the domain fails. Mirrors
-    # idna's `domain_to_ascii_strict` (`src/lib.rs:159-175`).
+    # idna's `domain_to_ascii_strict` ([src/lib.rs:159-175](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#159-175)).
     #
     # domain
     # :   String, UTF-8 text.
@@ -151,7 +151,7 @@ module Ferro
     # errors with REPLACEMENT CHARACTERs (U+FFFD) to illustrate them to the
     # user. When the second item is an Errors, the text must not be used in a
     # network protocol. Mirrors idna's `domain_to_unicode`
-    # (`src/lib.rs:177-198`).
+    # ([src/lib.rs:177-198](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#177-198)).
     #
     # domain
     # :   String, UTF-8 text.

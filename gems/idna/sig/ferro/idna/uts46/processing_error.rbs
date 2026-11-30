@@ -23,7 +23,7 @@ module Ferro
       # text.
       #
       # Mirrors idna's `uts46::ProcessingError`
-      # (`src/uts46.rs:421-433`).
+      # ([src/uts46.rs:421-433](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#421-433)).
       #
       # ### Example
       #
@@ -37,7 +37,7 @@ module Ferro
       #     end
       class ProcessingError < StandardError
         # Whether `other` is the same variant. idna derives `PartialEq` on
-        # `ProcessingError` (`src/uts46.rs:422`), which compares
+        # `ProcessingError` ([src/uts46.rs:422](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#422)), which compares
         # variants alone; Ruby's Exception#== would also compare the messages
         # and the backtraces, so two errors raised in different places would
         # differ.
@@ -76,7 +76,7 @@ module Ferro
           # idna's `Debug` text for this variant, which Rust formats:
           # `ValidityError`. `inspect` stays Ruby's. Mirrors idna's
           # `#[derive(Debug)]` on `ProcessingError`
-          # (`src/uts46.rs:422`).
+          # ([src/uts46.rs:422](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#422)).
           #
           # ### Example
           #
@@ -108,7 +108,7 @@ module Ferro
           # idna's `Debug` text for this variant, which Rust formats:
           # `SinkError`. `inspect` stays Ruby's. Mirrors idna's
           # `#[derive(Debug)]` on `ProcessingError`
-          # (`src/uts46.rs:422`).
+          # ([src/uts46.rs:422](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#422)).
           #
           # ### Example
           #

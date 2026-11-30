@@ -26,7 +26,7 @@ module Ferro
       # Ruby's.
       #
       # Mirrors idna's `uts46::DnsLength`
-      # (`src/uts46.rs:378-389`).
+      # ([src/uts46.rs:378-389](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#378-389)).
       #
       # ### Example
       #
@@ -54,7 +54,7 @@ module Ferro
         private def self.new: (Symbol name) -> instance
 
         # The value itself. idna derives `Copy` and `Clone` for DnsLength
-        # (`src/uts46.rs:379`), so a Rust copy equals its original.
+        # ([src/uts46.rs:379](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#379)), so a Rust copy equals its original.
         # This value is frozen, so a copy would be the same value, as Ruby
         # answers for an Integer.
         #

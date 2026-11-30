@@ -26,7 +26,7 @@ module Ferro
     # Rust's setters do on a `Copy` value.
     #
     # Mirrors idna's deprecated `Config`
-    # (`src/deprecated.rs:131-248`).
+    # ([src/deprecated.rs:131-248](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#131-248)).
     #
     # ### Example
     #
@@ -53,7 +53,7 @@ module Ferro
       # The configuration with the defaults of <em>beStrict=false</em> in the
       # WHATWG URL Standard: no STD3 rules, no transitional processing, no
       # hyphen checks, and no DNS length check. Mirrors idna's `Default for
-      # Config` (`src/deprecated.rs:142-153`).
+      # Config` ([src/deprecated.rs:142-153](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#142-153)).
       #
       # ### Example
       #
@@ -65,7 +65,7 @@ module Ferro
       #
       # Note that `true` rejects pseudo-hosts used by various TXT record-based
       # protocols. Mirrors idna's `Config::use_std3_ascii_rules`
-      # (`src/deprecated.rs:156-165`).
+      # ([src/deprecated.rs:156-165](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#156-165)).
       #
       # value
       # :   `true` or `false`.
@@ -80,7 +80,7 @@ module Ferro
       # Note that Firefox, Safari, and Chrome do not use transitional
       # processing. Mirrors idna's
       # `Config::transitional_processing`
-      # (`src/deprecated.rs:167-175`).
+      # ([src/deprecated.rs:167-175](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#167-175)).
       #
       # value
       # :   `true` or `false`.
@@ -95,7 +95,7 @@ module Ferro
       # For compatibility with previous behavior, even when set to `true`, the
       # trailing root label dot is allowed contrary to the spec. Mirrors
       # idna's `Config::verify_dns_length`
-      # (`src/deprecated.rs:177-186`).
+      # ([src/deprecated.rs:177-186](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#177-186)).
       #
       # value
       # :   `true` or `false`.
@@ -113,7 +113,7 @@ module Ferro
       # *CheckHyphens*, which also disallows hyphens in the third and fourth
       # positions. Note that `true` rejects real-world names, including some
       # GitHub user pages. Mirrors idna's `Config::check_hyphens`
-      # (`src/deprecated.rs:187-202`).
+      # ([src/deprecated.rs:188-202](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#188-202)).
       #
       # value
       # :   `true` or `false`.
@@ -129,7 +129,7 @@ module Ferro
       # idna panics for `true`; this gem raises `ArgumentError` with idna's
       # message, `IDNA 2008 rules are no longer supported`, instead. Mirrors
       # idna's `Config::use_idna_2008_rules`
-      # (`src/deprecated.rs:204-214`).
+      # ([src/deprecated.rs:204-214](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#204-214)).
       #
       # value
       # :   `false`.
@@ -142,7 +142,7 @@ module Ferro
       # UTS 46 ToASCII (http://www.unicode.org/reports/tr46/#ToASCII), raising
       # Errors when the domain fails. Mirrors idna's
       # `Config::to_ascii`
-      # (`src/deprecated.rs:234-239`).
+      # ([src/deprecated.rs:234-239](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#234-239)).
       #
       # domain
       # :   String, UTF-8 text.
@@ -155,7 +155,7 @@ module Ferro
       # UTS 46 ToUnicode (http://www.unicode.org/reports/tr46/#ToUnicode): the
       # text, and `nil` or an unraised Errors, as Idna.domain_to_unicode
       # returns them. Mirrors idna's `Config::to_unicode`
-      # (`src/deprecated.rs:241-247`).
+      # ([src/deprecated.rs:241-247](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#241-247)).
       #
       # domain
       # :   String, UTF-8 text.
@@ -166,7 +166,7 @@ module Ferro
       #     Ferro::Idna::Config.default.to_unicode("xn--53h.example") # => ["☕.example", nil]
       def to_unicode: (String domain) -> pair
       # The value itself. idna derives `Copy` and `Clone` for Config
-      # (`src/deprecated.rs:132`), so a Rust copy equals its
+      # ([src/deprecated.rs:132](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#132)), so a Rust copy equals its
       # original. This value is frozen, so a copy would be the same value, as
       # Ruby answers for an Integer, and one that Object#dup made would be
       # unfrozen, which no Ractor may share.

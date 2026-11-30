@@ -26,7 +26,7 @@ module Ferro
     # Only what idna returns raises this class. A panic inside idna raises
     # Error, with the message `idna panicked: ...`.
     #
-    # Mirrors idna's `Errors` (`src/lib.rs:63-84`).
+    # Mirrors idna's `Errors` ([src/lib.rs:63-84](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#63-84)).
     #
     # ### Examples
     #
@@ -41,7 +41,7 @@ module Ferro
     class Errors < StandardError
       # The `Errors` idna's `Default` answers: one with idna's message.
       # Mirrors idna's `#[derive(Default)]` on `Errors`
-      # (`src/lib.rs:64`).
+      # ([src/lib.rs:64](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#64)).
       #
       # idna's `Errors` has no `new`. Ruby's `raise` builds an exception with
       # `new`, so `new` stays as well, and `default` is the name a Rust
@@ -66,7 +66,7 @@ module Ferro
       # idna's `Debug` text for an `Errors`, `Errors`, which Rust formats.
       # Whatever the message, an `Errors` is idna's one value. `inspect` stays
       # Ruby's. Mirrors idna's `#[derive(Debug)]` on `Errors`
-      # (`src/lib.rs:64`).
+      # ([src/lib.rs:64](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#64)).
       #
       # ### Example
       #

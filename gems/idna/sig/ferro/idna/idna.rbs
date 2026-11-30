@@ -22,7 +22,7 @@ module Ferro
     # Config and nothing else, so it is frozen and shareable.
     #
     # Mirrors idna's deprecated `Idna`
-    # (`src/deprecated.rs:64-129`).
+    # ([src/deprecated.rs:64-129](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#64-129)).
     #
     # ### Example
     #
@@ -33,7 +33,7 @@ module Ferro
       @config: Config
 
       # The converter with Config.default, as idna's `Default` is
-      # (`src/deprecated.rs:65`).
+      # ([src/deprecated.rs:65](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#65)).
       #
       # ### Example
       #
@@ -41,7 +41,7 @@ module Ferro
       def self.default: () -> Idna
 
       # Creates the converter for `config`. Mirrors idna's
-      # `Idna::new` (`src/deprecated.rs:71-75`).
+      # `Idna::new` ([src/deprecated.rs:72-74](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#72-74)).
       #
       # config
       # :   Config.
@@ -58,7 +58,7 @@ module Ferro
       # Config asks, against all of `out`, and on that failure the appended
       # text stays. When the domain passes through unchanged, idna checks the
       # domain alone and appends nothing on failure. Mirrors idna's
-      # `Idna::to_ascii` (`src/deprecated.rs:76-106`).
+      # `Idna::to_ascii` ([src/deprecated.rs:76-105](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#76-105)).
       #
       # domain
       # :   String, UTF-8 text.
@@ -77,7 +77,7 @@ module Ferro
       # appended to `out`, or Errors raised. On an error, `out` still gets the
       # text with each error marked by U+FFFD. Mirrors idna's
       # `Idna::to_unicode`
-      # (`src/deprecated.rs:108-128`).
+      # ([src/deprecated.rs:107-128](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#107-128)).
       #
       # domain
       # :   String, UTF-8 text.

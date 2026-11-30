@@ -21,7 +21,7 @@ module Ferro
       # identity, as idna derives `PartialEq`.
       #
       # Mirrors idna's `uts46::ProcessingSuccess`
-      # (`src/uts46.rs:403-419`).
+      # ([src/uts46.rs:403-419](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#403-419)).
       #
       # ### Example
       #
@@ -50,14 +50,14 @@ module Ferro
         # idna's `Debug` text for this variant, which Rust formats: the
         # variant's name. `inspect` stays Ruby's. Mirrors idna's
         # `#[derive(Debug)]` on `ProcessingSuccess`
-        # (`src/uts46.rs:404`).
+        # ([src/uts46.rs:404](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#404)).
         #
         # ### Example
         #
         #     Ferro::Idna::Uts46::ProcessingSuccess::Passthrough.debug # => "Passthrough"
         def debug: () -> String
         # The value itself. idna derives `Copy` and `Clone` for
-        # ProcessingSuccess (`src/uts46.rs:404`), so a Rust copy
+        # ProcessingSuccess ([src/uts46.rs:404](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#404)), so a Rust copy
         # equals its original. This value is frozen, so a copy would be the
         # same value, as Ruby answers for an Integer.
         #

@@ -26,7 +26,7 @@ module Ferro
       # Ruby's.
       #
       # Mirrors idna's `uts46::ErrorPolicy`
-      # (`src/uts46.rs:391-401`).
+      # ([src/uts46.rs:391-401](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#391-401)).
       #
       # ### Example
       #
@@ -51,7 +51,7 @@ module Ferro
         private def self.new: (Symbol name) -> instance
 
         # The value itself. idna derives `Copy` and `Clone` for ErrorPolicy
-        # (`src/uts46.rs:392`), so a Rust copy equals its original.
+        # ([src/uts46.rs:392](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#392)), so a Rust copy equals its original.
         # This value is frozen, so a copy would be the same value, as Ruby
         # answers for an Integer.
         #
