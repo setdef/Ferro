@@ -37,9 +37,17 @@ module Ferro
       string = String.try_convert(value)
       raise TypeError, "no implicit conversion of #{value.nil? ? 'nil' : value.class} into String" unless string
 
+      Native.check_string(string)
       -string
     end
     private_class_method :string
+
+    def self.path(value) # :nodoc:
+      path = -File.path(value)
+      Native.check_path(path)
+      path
+    end
+    private_class_method :path
 
     def self.text(value) # :nodoc:
       text = string(value)

@@ -175,6 +175,18 @@ module Ferro
   #     `dup` or `clone` of a Future, and sending a Future to another Ractor
   #     on Ruby 4.0 (Ruby 4.1 raises Ractor::Error).
   #
+  # EncodingError
+  # :   Text that does not convert to UTF-8, which rfd's Rust `String`s
+  #     cannot hold: bytes in a binary String that are not ASCII
+  #     (`expected utf-8, got ASCII-8BIT`), or a String marked UTF-8 whose
+  #     bytes are not (`invalid byte sequence in UTF-8`). The setters that
+  #     take text raise it, before the dialog is used, and so does `new` on
+  #     MessageButtons' custom sets and on MessageDialogResult::Custom. On
+  #     Windows, where paths cross as UTF-8 text, `set_directory` raises it
+  #     for such a path, and FileHandle#file_name, #debug, #read, and #write
+  #     for a handle made from one. Text in another encoding that converts
+  #     to UTF-8, such as ISO-8859-1, is converted and taken.
+  #
   # RangeError
   # :   A handle field that the window system's type cannot hold: zero where
   #     it holds a non-zero number
@@ -426,8 +438,14 @@ module Ferro
 
     # `value` if it is a String (or converts to one implicitly), frozen;
     # otherwise raises `TypeError` in Ruby's words. rfd's
-    # `impl Into<String>` arguments take Strings.
+    # `impl Into<String>` arguments take Strings, which hold UTF-8, so text
+    # that does not convert to UTF-8 raises magnus's `EncodingError`, as
+    # replaying it into rfd would.
     private def self.string: (Object value) -> String
+    # `value` as a frozen path, through `File.path`; on Windows, where rfd's
+    # paths cross as UTF-8 text, a path that is not raises `EncodingError`,
+    # as replaying it into rfd would.
+    private def self.path: (String | _ToPath value) -> String
     # `value` if it is `true` or `false`; otherwise raises `TypeError`, as
     # Rust's type checker refuses anything but a `bool` where rfd takes one.
     private def self.bool: (Object value) -> bool

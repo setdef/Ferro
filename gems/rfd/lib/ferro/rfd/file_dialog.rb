@@ -47,7 +47,7 @@ module Ferro
 
       def set_directory(path)
         live!
-        @directory = -File.path(path)
+        @directory = Rfd.__send__(:path, path)
         self
       end
 

@@ -20,6 +20,8 @@ module Ferro
       def self.message_dialog_result_debug: (native_result result) -> String
       def self.check_filter: (String name, Array[String] extensions) -> nil
       def self.check_text: (String text) -> nil
+      def self.check_string: (String text) -> nil
+      def self.check_path: (String path) -> nil
       def self.features: () -> Array[String]
       def self.check_parent: (native_parent pair) -> nil
       def self.window_handle_debug: (native_window handle) -> String

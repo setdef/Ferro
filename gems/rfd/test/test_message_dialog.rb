@@ -117,6 +117,20 @@ class TestMessageDialog < Minitest::Test
     assert_equal "called `Result::unwrap()` on an `Err` value: NulError(1, [116, 0])", error.message
   end
 
+  # rfd's title and description are impl Into<String>, which cannot hold
+  # text that is not UTF-8, so the setter refuses it as magnus would when
+  # the dialog runs, and the dialog stays usable.
+  def test_text_that_is_not_utf8_is_refused_by_its_setter
+    [Ferro::Rfd::MessageDialog, Ferro::Rfd::AsyncMessageDialog].each do |builder|
+      %i[set_title set_description].each do |setter|
+        subject = builder.new
+        error = assert_raises(EncodingError) { subject.public_send(setter, NOT_UTF8) }
+        assert_equal "expected utf-8, got ASCII-8BIT", error.message
+        assert_equal builder.new.debug, subject.debug
+      end
+    end
+  end
+
   # Rust's type checker would refuse anything else.
   def test_a_level_or_buttons_of_the_wrong_type_raise_type_error
     error = assert_raises(TypeError) { Ferro::Rfd::MessageDialog.new.set_level(:Error) }

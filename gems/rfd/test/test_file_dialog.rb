@@ -180,6 +180,47 @@ class TestFileDialog < Minitest::Test
     assert_equal "no implicit conversion of Symbol into String", error.message
   end
 
+  # rfd's text arguments are impl Into<String>, which cannot hold text
+  # that is not UTF-8, so each setter refuses it as magnus would when the
+  # dialog runs, and the dialog stays usable (test_helper's NOT_UTF8).
+  def test_text_that_is_not_utf8_is_refused_by_its_setter
+    setters = {
+      set_title: [NOT_UTF8],
+      set_file_name: [NOT_UTF8],
+      set_format_label: [NOT_UTF8],
+      add_filter: [NOT_UTF8, ["md"]],
+    }
+    [Ferro::Rfd::FileDialog, Ferro::Rfd::AsyncFileDialog].each do |builder|
+      setters.each do |setter, arguments|
+        subject = builder.new
+        error = assert_raises(EncodingError) { subject.public_send(setter, *arguments) }
+        assert_equal "expected utf-8, got ASCII-8BIT", error.message
+        assert_equal builder.new.debug, subject.debug
+      end
+      error = assert_raises(EncodingError) { builder.new.add_filter("Notes", ["md", BROKEN_UTF8]) }
+      assert_equal "invalid byte sequence in UTF-8", error.message
+    end
+  end
+
+  # Text in another encoding that converts to UTF-8 reaches rfd converted,
+  # as magnus converts it.
+  def test_text_in_another_encoding_reaches_rfd_as_utf8
+    title = "Caf\xE9".dup.force_encoding(Encoding::ISO_8859_1)
+
+    assert_includes dialog.set_title(title).debug, 'title: Some("Café")'
+  end
+
+  # Windows takes a path as UTF-8 text, so there set_directory refuses one
+  # that is not; Linux and macOS take a path's bytes as they are.
+  def test_a_directory_that_is_not_utf8_is_refused_only_on_windows
+    if PLATFORM == :windows
+      error = assert_raises(EncodingError) { dialog.set_directory(NOT_UTF8) }
+      assert_equal "expected utf-8, got ASCII-8BIT", error.message
+    else
+      assert_includes dialog.set_directory(NOT_UTF8).debug, 'starting_directory: Some("Caf\xE9")'
+    end
+  end
+
   # rfd takes a bool (src/file_dialog.rs:110-115), and Rust's type
   # checker would refuse anything else.
   def test_can_create_directories_takes_true_or_false

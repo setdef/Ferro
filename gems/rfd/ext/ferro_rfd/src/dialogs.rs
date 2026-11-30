@@ -131,6 +131,15 @@ fn refuse_text(ruby: &Ruby, text: &[u8]) -> Result<(), Error> {
     })
 }
 
+/// `Native.check_string`: refuses text no Rust `String` can hold, as
+/// magnus refuses it when the dialog replays the text into rfd's
+/// `impl Into<String>` arguments, with the same `EncodingError`
+/// (magnus `RString::to_string`), so a setter refuses it before a
+/// terminal method uses the dialog up.
+pub fn check_string(text: RString) -> Result<(), Error> {
+    text.to_string().map(drop)
+}
+
 /// `Native.check_text`: refuses a title, description, or label rfd would
 /// panic on, when its setter is called rather than when the dialog runs.
 pub fn check_text(ruby: &Ruby, text: RString) -> Result<(), Error> {

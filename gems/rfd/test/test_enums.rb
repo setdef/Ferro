@@ -123,6 +123,24 @@ class TestEnums < Minitest::Test
     assert_raises(TypeError) { Ferro::Rfd::MessageDialogResult::Custom.new(nil) }
   end
 
+  # A variant's labels are Rust Strings, which cannot hold text that is not
+  # UTF-8, so the variant refuses it where it is built, as magnus would
+  # where the dialog runs.
+  def test_a_tuple_variant_refuses_text_that_is_not_utf8
+    variants = [
+      -> { Ferro::Rfd::MessageButtons::OkCustom.new(NOT_UTF8) },
+      -> { Ferro::Rfd::MessageButtons::OkCancelCustom.new("Save", NOT_UTF8) },
+      -> { Ferro::Rfd::MessageButtons::YesNoCancelCustom.new("Save", "Discard", NOT_UTF8) },
+      -> { Ferro::Rfd::MessageDialogResult::Custom.new(NOT_UTF8) },
+    ]
+
+    variants.each do |variant|
+      assert_equal "expected utf-8, got ASCII-8BIT", assert_raises(EncodingError) { variant.call }.message
+    end
+    error = assert_raises(EncodingError) { Ferro::Rfd::MessageButtons::OkCustom.new(BROKEN_UTF8) }
+    assert_equal "invalid byte sequence in UTF-8", error.message
+  end
+
   def test_a_tuple_variant_and_its_copies_are_frozen
     original = Ferro::Rfd::MessageButtons::OkCancelCustom.new(+"Save", +"Discard")
 

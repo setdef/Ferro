@@ -129,7 +129,9 @@ module Ferro
         #
         # label
         # :   String, which may be empty. Anything else raises `TypeError`
-        #     (`no implicit conversion of nil into String`).
+        #     (`no implicit conversion of nil into String`), and text that does
+        #     not convert to UTF-8 `EncodingError`, since rfd holds the label
+        #     as a Rust `String`.
         #
         # ### Example
         #

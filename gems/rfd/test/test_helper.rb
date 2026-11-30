@@ -112,6 +112,12 @@ module RfdSuite
   # and display_handle.
   Parent = Data.define(:window_handle, :display_handle)
 
+  # Text no Rust String can hold: Latin-1's "Café" as binary bytes, which
+  # do not convert to UTF-8, and the same bytes marked as UTF-8, which they
+  # are not.
+  NOT_UTF8 = "Caf\xE9".b.freeze
+  BROKEN_UTF8 = "Caf\xE9".dup.force_encoding(Encoding::UTF_8).freeze
+
   # A child runs outside Bundler: it needs only the gem's lib directory and
   # Ruby's own libraries, so a test may give it a PATH without git.
   UNBUNDLED = %w[BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP BUNDLER_VERSION RUBYOPT RUBYLIB]

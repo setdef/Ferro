@@ -48,6 +48,12 @@ module Ferro
       # It checks nothing: the path may be relative, empty, or name a file
       # that does not exist, and #read and #write fail later if so.
       #
+      # On Windows, rfd takes a path as UTF-8 text, so a path that does not
+      # convert to UTF-8, such as an unpaired surrogate's bytes, makes the
+      # handle, and then #file_name, #debug, #read, and #write raise
+      # `EncodingError` at each call. On Linux and macOS any bytes make a
+      # path.
+      #
       # path
       # :   String, or an object that answers `to_path`, such as a Pathname.
       #     A NUL byte raises `ArgumentError`
@@ -66,8 +72,9 @@ module Ferro
       # The file's name, without its folder: the path's last part.
       #
       # It is empty when the path does not end in a file's name, such as
-      # `""`, `"/"`, or a path that ends in `..`, and when that name is not
-      # valid UTF-8.
+      # `""`, `"/"`, or a path that ends in `..`, and, on Linux and macOS,
+      # when that name is not valid UTF-8. On Windows a path that does not
+      # convert to UTF-8 raises `EncodingError` instead (#new).
       #
       # Mirrors rfd's `FileHandle::file_name`
       # ([src/file_handle/native.rs:20-27](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#20-27)).
@@ -108,7 +115,8 @@ module Ferro
       # one that does not exist or a folder; Future#value raises that as
       # Error, with Rust's description of the system's error, and Rust also
       # prints the crash to standard error. Read with Ruby's `File` to get
-      # Errno classes and to read in parts.
+      # Errno classes and to read in parts. On Windows, a path that does not
+      # convert to UTF-8 raises `EncodingError` at once (#new).
       #
       # Mirrors rfd's `FileHandle::read`
       # ([src/file_handle/native.rs:36-58](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#36-58)),
@@ -130,7 +138,9 @@ module Ferro
       # and macOS, the `Errno` class of the system's error, naming the path,
       # as Ruby's file methods do; on Windows, whose error codes are not
       # errno values, `IOError` with Rust's message, such as
-      # `The system cannot find the path specified. (os error 3)`.
+      # `The system cannot find the path specified. (os error 3)`. On
+      # Windows, a path that does not convert to UTF-8 raises
+      # `EncodingError` at once (#new).
       #
       # data
       # :   String. Its bytes are written as they are, whatever its encoding;
@@ -157,7 +167,9 @@ module Ferro
       #     File.exist?("notes/later.md") # => true
       def write: (String data) -> Future
       # rfd's description of this handle, the text Rust's `Debug` formatting
-      # prints for it: the path, in Rust's quotes. `inspect` stays Ruby's.
+      # prints for it: the path, in Rust's quotes. `inspect` stays Ruby's. On
+      # Windows, a path that does not convert to UTF-8 raises
+      # `EncodingError` (#new).
       #
       # Mirrors rfd's `impl Debug for FileHandle`
       # ([src/file_handle/native.rs:99-103](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#99-103)).

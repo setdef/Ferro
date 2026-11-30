@@ -99,6 +99,14 @@ pub(crate) fn path_from_ruby(path: Value) -> Result<PathBuf, Error> {
     String::try_convert(path).map(PathBuf::from)
 }
 
+/// `Native.check_path`: refuses a path `path_from_ruby` cannot convert,
+/// with the error the dialog would raise when it replays the path: on
+/// Windows, magnus's `EncodingError` for text that is not UTF-8; on Unix,
+/// never.
+fn check_path(path: Value) -> Result<(), Error> {
+    path_from_ruby(path).map(drop)
+}
+
 /// A path for Ruby: its bytes in the filesystem encoding on Unix.
 #[cfg(unix)]
 pub(crate) fn path_to_ruby(ruby: &Ruby, path: &std::path::Path) -> RString {
@@ -189,6 +197,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     )?;
     native.define_singleton_method("check_filter", function!(dialogs::check_filter, 2))?;
     native.define_singleton_method("check_text", function!(dialogs::check_text, 1))?;
+    native.define_singleton_method("check_string", function!(dialogs::check_string, 1))?;
+    native.define_singleton_method("check_path", function!(check_path, 1))?;
     native.define_singleton_method("features", function!(features, 0))?;
     native.define_singleton_method("check_parent", function!(handles::check_parent, 1))?;
     native.define_singleton_method("window_handle_debug", function!(handles::window_debug, 1))?;

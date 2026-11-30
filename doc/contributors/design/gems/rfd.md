@@ -191,6 +191,20 @@ converts to one implicitly, and anything else raises `TypeError`.
 (`src/file_dialog.rs:44-62`), so each element becomes a String with
 `to_s`, since `ToString` formats any `Display` value.
 
+A Rust `String` holds UTF-8 alone, so text that does not convert to it
+has no Rust counterpart. magnus converts a Ruby String when the replay
+hands it to rfd, transcoding one in another encoding and raising
+`EncodingError` for one it cannot (the gem's copy of magnus 0.9.3,
+`vendor/magnus_rfd/src/r_string.rs:1209-1222`, `:1276-1284`). The replay comes after the
+terminal method has used the builder up, so each setter that keeps text
+for a `String`, and `new` on the tuple variants, runs the same
+conversion first (`Native.check_string`) and raises the same
+`EncodingError`, leaving the builder as it was. On Windows a path goes
+to rfd as UTF-8 too, so `set_directory` converts it first there
+(`Native.check_path`). `FileHandle.new` does not: nothing uses a handle
+up, so `file_name`, `debug`, `read`, and `write` raise the
+`EncodingError` at each call, which the RDoc says.
+
 `set_directory` and `FileHandle.new` take a String or any object with
 `to_path`, through `File.path`, which refuses a NUL byte with Ruby's
 `ArgumentError`. On Unix a path passes byte for byte, and a path rfd
@@ -299,6 +313,7 @@ error rule says, and a wait that could never finish raises
 | a call on a used builder or a used `Future` | `IOError` | Rust's move; a closed IO raises it |
 | a frozen builder's setter or terminal method | `FrozenError` | Ruby's class for it |
 | a wrong type for an argument, a parent's handle, or an enum | `TypeError` | Rust's type checker |
+| text that does not convert to UTF-8, at its setter or a tuple variant's `new`, and on Windows a path | `EncodingError` | magnus's conversion to a Rust `String`, run before the replay would ("Strings and paths") |
 | a parent without `window_handle` or `display_handle`, or a handle missing a field of its kind | `NoMethodError` | Ruby's class for it, naming the method |
 | a window number that matches no window, or a window without a content view | `ArgumentError` | a wrong argument; in Rust the parent would be a dangling `NSView` |
 | a Wayland window with a Wayland display, in the default build | `ArgumentError` | rfd's portal would read both addresses as libwayland objects ("Wayland") |

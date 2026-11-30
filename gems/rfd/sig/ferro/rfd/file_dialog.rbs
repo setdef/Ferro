@@ -130,13 +130,15 @@ module Ferro
       #
       # name
       # :   String, the filter's name, which may be empty. Anything else raises
-      #     `TypeError`.
+      #     `TypeError`, and text that does not convert to UTF-8
+      #     `EncodingError`.
       #
       # extensions
       # :   Array of extensions without their dot. Each element becomes a
       #     String with `to_s`, so `2024` and `:csv` work. An empty Array adds
       #     a filter with no extensions. Anything but an Array raises
-      #     `TypeError`, a single String included.
+      #     `TypeError`, a single String included, and an element whose text
+      #     does not convert to UTF-8 `EncodingError`.
       #
       # In the default Linux build, a NUL byte in the name or an extension
       # raises `ArgumentError` with the text of the panic rfd's portal
@@ -173,6 +175,9 @@ module Ferro
       # :   String, or an object that answers `to_path`, such as a Pathname.
       #     A NUL byte raises `ArgumentError`
       #     (`path name contains null byte`), and anything else `TypeError`.
+      #     On Linux and macOS the path's bytes go to rfd as they are. On
+      #     Windows, where they go as UTF-8 text, a path that does not
+      #     convert to UTF-8 raises `EncodingError`.
       #
       # Mirrors rfd's `FileDialog::set_directory`
       # ([src/file_dialog.rs:64-76](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#64-76)).
@@ -190,7 +195,8 @@ module Ferro
       # The dialog fills it in, for the person to keep or change.
       #
       # file_name
-      # :   String. Anything else raises `TypeError`.
+      # :   String. Anything else raises `TypeError`, and text that does not
+      #     convert to UTF-8 `EncodingError`.
       #
       # Mirrors rfd's `FileDialog::set_file_name`
       # ([src/file_dialog.rs:78-85](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#78-85)).
@@ -207,7 +213,8 @@ module Ferro
       # empty String gives an empty title.
       #
       # title
-      # :   String. Anything else raises `TypeError`. In the GTK3 build, a NUL
+      # :   String. Anything else raises `TypeError`, and text that does not
+      #     convert to UTF-8 `EncodingError`. In the GTK3 build, a NUL
       #     byte raises `ArgumentError` with the text of the panic rfd would
       #     raise inside GTK, where it would end your process
       #     ([src/backend/gtk3/file_dialog/dialog_ffi.rs:26](https://docs.rs/crate/rfd/0.18.0/source/src/backend/gtk3/file_dialog/dialog_ffi.rs#26));
@@ -306,7 +313,8 @@ module Ferro
       # macOS alone has the menu; elsewhere rfd ignores the label.
       #
       # label
-      # :   String, which may be empty. Anything else raises `TypeError`.
+      # :   String, which may be empty. Anything else raises `TypeError`, and
+      #     text that does not convert to UTF-8 `EncodingError`.
       #
       # Mirrors rfd's `FileDialog::set_format_label`
       # ([src/file_dialog.rs:127-133](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#127-133)).

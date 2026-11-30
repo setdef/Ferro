@@ -139,7 +139,8 @@ module Ferro
       # default, gives an empty title.
       #
       # text
-      # :   String. Anything else raises `TypeError`. In the GTK3 build, a NUL
+      # :   String. Anything else raises `TypeError`, and text that does not
+      #     convert to UTF-8 `EncodingError`. In the GTK3 build, a NUL
       #     byte raises `ArgumentError` with the text of the panic rfd would
       #     raise inside GTK, where it would end your process
       #     ([src/backend/gtk3/message_dialog.rs:79-80](https://docs.rs/crate/rfd/0.18.0/source/src/backend/gtk3/message_dialog.rs#79-80));
@@ -157,8 +158,9 @@ module Ferro
       # the default, shows no message.
       #
       # text
-      # :   String. Anything else raises `TypeError`, and in the GTK3 build a
-      #     NUL byte raises `ArgumentError`, as in #set_title.
+      # :   String. Anything else raises `TypeError`, text that does not
+      #     convert to UTF-8 `EncodingError`, and in the GTK3 build a NUL byte
+      #     `ArgumentError`, as in #set_title.
       #
       # Mirrors rfd's `MessageDialog::set_description`
       # ([src/message_dialog.rs:48-54](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#48-54)).
