@@ -86,8 +86,12 @@ module Ferro
       # Returns a new GlobalHotKeyEvent, a frozen value with `id` and
       # `state`, given in that order or by keyword. The system makes the
       # events you receive; build one yourself to test the code that handles
-      # them. Neither field is checked here: an event whose fields are not
-      # what the crate's are raises at #debug.
+      # them. A `state` that is not a HotKeyState, or an `id` that is not an
+      # Integer, raises `TypeError`, and an `id` outside 0 to 4294967295
+      # raises `RangeError`, since the crate's two fields are a `u32` and a
+      # `HotKeyState`, and a Rust literal of other types would not compile.
+      # `with` checks the fields it changes the same way
+      # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
       #
       # id
       # :   Integer from 0 to 4294967295, the hotkey's id.
@@ -99,6 +103,12 @@ module Ferro
       # ### Example
       #
       #     Ferro::GlobalHotkey::GlobalHotKeyEvent.new(7, Ferro::GlobalHotkey::HotKeyState::Pressed).id # => 7
+      #
+      #     Ferro::GlobalHotkey::GlobalHotKeyEvent.new(id: 7, state: :Pressed)
+      #     # raises TypeError: wrong argument type Symbol (expected Ferro::GlobalHotkey::HotKeyState)
+      #
+      #     Ferro::GlobalHotkey::GlobalHotKeyEvent.new(id: 1.5, state: Ferro::GlobalHotkey::HotKeyState::Pressed)
+      #     # raises TypeError: no implicit conversion of Float into Integer
       def self.new: (Integer id, HotKeyState state) -> instance
                   | (id: Integer, state: HotKeyState) -> instance
       # The event channel's receiver, which can be used to listen for global
@@ -226,20 +236,40 @@ module Ferro
       def <=>: (Object other) -> Integer?
       # The text Rust prints for the event with `{:?}`, its debugging format,
       # such as `GlobalHotKeyEvent { id: 7, state: Pressed }`, formatted by
-      # Rust from the two fields. `inspect` stays Ruby's. An event whose #id
-      # is outside 0 to 4294967295 raises `RangeError`, and one whose #state
-      # is not a HotKeyState raises `TypeError`, since the crate has no such
-      # event. Mirrors the `Debug` the crate derives
+      # Rust from the two fields. `inspect` stays Ruby's. Mirrors the `Debug`
+      # the crate derives
       # ([src/lib.rs:74](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#74)).
       #
       # ### Examples
       #
       #     Ferro::GlobalHotkey::GlobalHotKeyEvent.new(id: 7, state: Ferro::GlobalHotkey::HotKeyState::Pressed).debug
       #     # => "GlobalHotKeyEvent { id: 7, state: Pressed }"
-      #
-      #     Ferro::GlobalHotkey::GlobalHotKeyEvent.new(id: 7, state: :Pressed).debug
-      #     # raises TypeError: wrong argument type Symbol (expected Ferro::GlobalHotkey::HotKeyState)
       def debug: () -> String
+      # A copy of this event with the given fields changed, and the other as
+      # it is. Each field is checked as GlobalHotKeyEvent.new checks it: a
+      # `state` that is not a HotKeyState, or an `id` that is not an Integer,
+      # raises `TypeError`, an `id` outside 0 to 4294967295 raises
+      # `RangeError`, and a field name the event lacks, or an argument by
+      # position, raises `ArgumentError`
+      # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). Without
+      # fields it answers the event itself.
+      #
+      # This is Rust's struct update syntax, which the compiler type-checks;
+      # Ruby's `Data#with` checks no field.
+      #
+      # changes
+      # :   The fields to change: `id` (Integer from 0 to 4294967295) and
+      #     `state` (HotKeyState).
+      #
+      #
+      # ### Examples
+      #
+      #     event = Ferro::GlobalHotkey::GlobalHotKeyEvent.new(id: 7, state: Ferro::GlobalHotkey::HotKeyState::Pressed)
+      #     event.with(id: 8).id # => 8
+      #
+      #     event.with(id: "8")
+      #     # raises TypeError: no implicit conversion of String into Integer
+      def with: (?id: Integer, ?state: HotKeyState) -> GlobalHotKeyEvent
     end
 
     #--

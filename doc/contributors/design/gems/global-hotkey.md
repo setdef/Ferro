@@ -630,7 +630,11 @@ enum's integer value and the same Marshal round trip as `Code`.
 `HotKeyState` is `Copy` (`src/lib.rs:63`), so it answers `dup` and
 `clone` as `Code` does.
 `GlobalHotKeyEvent` is a `Data.define(:id, :state)`, ordered by `id`
-then `state` (`src/lib.rs:73-81`).
+then `state` (`src/lib.rs:73-81`). Its two fields are public in Rust, so a
+literal of other types does not compile, and `new` and `with` check them
+as `HotKey.new` checks its own: `state` a `HotKeyState` and `id` an
+`Integer`, else `TypeError`, and an `id` outside a `u32` `RangeError`. The
+override is `new`, not `initialize`, for the reason `HotKey`'s is.
 
 ### Modifiers
 

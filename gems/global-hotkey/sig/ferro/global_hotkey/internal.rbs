@@ -198,6 +198,12 @@ module Ferro
       def initialize: () -> void
     end
 
+    class GlobalHotKeyEvent
+      # Raises `TypeError` unless #id is an Integer and #state a HotKeyState,
+      # and `RangeError` for an #id outside 0 to 4294967295.
+      private def check_fields: () -> void
+    end
+
     module Hotkey
       class Code
         def initialize: (Symbol name, Integer index) -> void

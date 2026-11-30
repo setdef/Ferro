@@ -27,8 +27,33 @@ class TestEvent < Minitest::Test
     assert_equal "GlobalHotKeyEvent { id: 7, state: Pressed }", Event.new(id: 7, state: State::Pressed).debug
     assert_match(/\A#<Ferro::GlobalHotkey::HotKeyState:0x\h+ @name=:Released, @index=1>\z/, State::Released.inspect)
     assert_match(/\A#<data Ferro::GlobalHotkey::GlobalHotKeyEvent id=7, state=#<Ferro/, Event.new(id: 7, state: State::Pressed).inspect)
-    assert_raises(TypeError) { Event.new(id: 7, state: :Pressed).debug }
-    assert_raises(RangeError) { Event.new(id: -1, state: State::Pressed).debug }
+  end
+
+  # global-hotkey's GlobalHotKeyEvent has two public fields, an id: u32 and
+  # a state: HotKeyState (src/lib.rs:76-81), so a literal of other types
+  # does not compile: new and with raise at the call that takes them.
+  def test_new_and_with_check_their_fields
+    event = Event.new(id: 7, state: State::Pressed)
+
+    [:Pressed, nil, 1, "Pressed"].each do |state|
+      assert_raises(TypeError, "state #{state.inspect}") { Event.new(id: 7, state:) }
+      assert_raises(TypeError) { Event.new(7, state) }
+      assert_raises(TypeError) { event.with(state:) }
+    end
+    ["x", 1.5, nil, Rational(7), false].each do |id|
+      assert_raises(TypeError, "id #{id.inspect}") { Event.new(id:, state: State::Pressed) }
+      assert_raises(TypeError) { Event.new(id, State::Pressed) }
+      assert_raises(TypeError) { event.with(id:) }
+    end
+    [-1, 1 << 32].each do |id|
+      assert_raises(RangeError) { Event.new(id:, state: State::Pressed) }
+      assert_raises(RangeError) { event.with(id:) }
+    end
+    assert_equal "wrong argument type nil (expected Ferro::GlobalHotkey::HotKeyState)",
+      assert_raises(TypeError) { Event.new(id: 7, state: nil) }.message
+    assert_equal [0, 4_294_967_295], [0, 4_294_967_295].map { |id| Event.new(id:, state: State::Released).id }
+    assert_equal Event.new(id: 8, state: State::Pressed), event.with(id: 8)
+    assert_same event, event.with
   end
 
   # HotKeyState's integer value is Rust's `as u32`: its declaration order.

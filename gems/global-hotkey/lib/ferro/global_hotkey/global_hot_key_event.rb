@@ -19,18 +19,40 @@ module Ferro
       include Comparable
       include HashByIdentity
 
+      def with(**changes)
+        # The crate's struct has two public fields, so a Rust literal of other
+        # types would not compile: each field is checked as the literal path
+        # of HotKey.new checks its own.
+        changed = super
+        changed.__send__(:check_fields) unless changed.equal?(self)
+        changed
+      end
+
       def <=>(other)
         [id, state] <=> [other.id, other.state] if other.is_a?(GlobalHotKeyEvent)
       end
 
       def debug
-        given = state
-        raise TypeError, "wrong argument type #{given.class} (expected #{HotKeyState})" unless given.is_a?(HotKeyState)
+        Native.event_debug(id, state.debug.to_sym)
+      end
 
-        Native.event_debug(id, given.debug.to_sym)
+      private def check_fields
+        GlobalHotkey.__send__(:u32, id)
+        given = state
+        return if given.is_a?(HotKeyState)
+
+        named = [nil, true, false].include?(given) ? given.inspect : given.class
+        raise TypeError, "wrong argument type #{named} (expected #{HotKeyState})"
       end
 
       class << self
+        def new(...)
+          # @type var event: GlobalHotKeyEvent
+          event = super
+          event.__send__(:check_fields)
+          event
+        end
+
         def receiver
           GlobalHotKeyEventReceiver.__send__(:new)
         end
