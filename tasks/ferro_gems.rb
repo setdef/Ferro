@@ -614,19 +614,45 @@ FERRO_GEMS = [
     native_namespace: "Ferro::Usage",
     platform_sigs: {},
     platform_probe: %(require "ferro/usage"; print "any"),
-    # usage-lib's features that change what a parse accepts
+    # usage-lib's features that change what a parse accepts, and its
+    # default renderers left out, all of them or all but cli-help, which
+    # the Markdown and man page renderers need
     # (doc/contributors/design/gems/usage-lib.md, "Cargo features").
     option_sets: {
       "validation" => %w[--features=validation],
       "unstable_choices_env" => %w[--features=unstable_choices_env],
+      "no-default-features" => %w[--no-default-features],
+      "cli-help" => %w[--no-default-features --features=cli-help],
     },
     # SpecChoices#env answers +nil+ in the default build and a String or
     # +nil+ in this one, which also defines #env=, #set_env, and
-    # SpecArgBuilder#choices_env.
+    # SpecArgBuilder#choices_env. A build without usage-lib's defaults has
+    # no renderers, and one with cli-help alone has Docs::Cli and
+    # UsageErr::TeraError but neither the Markdown nor the man page one.
     feature_sigs: {
       "unstable_choices_env" => {
         with: "sig/ferro/usage/spec/choices_with_env.rbs",
         without: "sig/ferro/usage/spec/choices_without_env.rbs",
+      },
+      "no-default-features" => {
+        without: %w[
+          sig/ferro/usage/docs.rbs
+          sig/ferro/usage/internal_cli_help.rbs
+          sig/ferro/usage/native_cli_help.rbs
+          sig/ferro/usage/tera_error.rbs
+          sig/ferro/usage/docs/markdown.rbs
+          sig/ferro/usage/native_markdown.rbs
+          sig/ferro/usage/docs/manpage.rbs
+          sig/ferro/usage/native_manpage.rbs
+        ],
+      },
+      "cli-help" => {
+        without: %w[
+          sig/ferro/usage/docs/markdown.rbs
+          sig/ferro/usage/native_markdown.rbs
+          sig/ferro/usage/docs/manpage.rbs
+          sig/ferro/usage/native_manpage.rbs
+        ],
       },
     },
     smoke: <<~RUBY),
@@ -636,7 +662,14 @@ FERRO_GEMS = [
       # (FERRO_OPTIONS names the option set the check installed), reads a
       # spec, writes it back as KDL, and raises usage's own error for text
       # that is not KDL.
-      chosen = ENV.fetch("FERRO_OPTIONS", "").scan(/usage-lib:([^,]+)/).flatten
+      set = ENV.fetch("FERRO_OPTIONS", "")[/(?<=usage-lib:)[^,]+/]
+      chosen = {
+        nil => %w[docs markdown manpage roff cli-help],
+        "validation" => %w[docs markdown manpage roff cli-help validation],
+        "unstable_choices_env" => %w[docs markdown manpage roff cli-help unstable_choices_env],
+        "no-default-features" => [],
+        "cli-help" => %w[cli-help],
+      }.fetch(set)
       abort "built with \#{Ferro::Usage::FEATURES}, not \#{chosen}" unless Ferro::Usage::FEATURES == chosen
       spec = Ferro::Usage::Spec.from_str(%(bin "smoke"\nflag "-v --verbose"))
       abort "usage did not read the spec: \#{spec}" unless spec.to_s.include?(%(flag "-v --verbose"))

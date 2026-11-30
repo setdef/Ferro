@@ -340,6 +340,8 @@ jobs:
           - time:large-dates
           - usage-lib:validation
           - usage-lib:unstable_choices_env
+          - usage-lib:no-default-features
+          - usage-lib:cli-help
           - notify-rust:d
           - notify-rust:d_vendored
           # arboard's Wayland data-control build, under X11, where it falls

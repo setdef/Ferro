@@ -28,6 +28,11 @@
 mod builder;
 mod complete;
 mod config;
+// usage builds docs::cli with cli-help, docs::markdown with markdown, and
+// docs::manpage with manpage (src/docs/mod.rs:5-15), and the gem binds
+// each only where usage has it (doc/contributors/design/gems/usage-lib.md,
+// "Cargo features").
+#[cfg(feature = "cli-help")]
 mod docs;
 mod failure;
 mod from_ruby;
@@ -36,7 +41,9 @@ mod gvl;
 mod held;
 mod help_template;
 mod macros;
+#[cfg(feature = "manpage")]
 mod manpage;
+#[cfg(feature = "markdown")]
 mod markdown;
 mod miette;
 mod model;
@@ -96,7 +103,12 @@ pub(crate) fn panic_error(ruby: &Ruby, panic: &Panic) -> Error {
 /// whether this extension was built with it, for `Ferro::Usage::FEATURES`
 /// (`doc/contributors/design/cargo-features.md`, "The extension says how
 /// it was built"). A test checks the names against the table.
-pub(crate) const FEATURES: [(&str, bool); 2] = [
+pub(crate) const FEATURES: [(&str, bool); 7] = [
+    ("docs", cfg!(feature = "docs")),
+    ("markdown", cfg!(feature = "markdown")),
+    ("manpage", cfg!(feature = "manpage")),
+    ("roff", cfg!(feature = "roff")),
+    ("cli-help", cfg!(feature = "cli-help")),
     ("validation", cfg!(feature = "validation")),
     (
         "unstable_choices_env",
@@ -178,11 +190,14 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     builder::init(ruby, usage)?;
     config::init(usage, native)?;
     parse::init(ruby, usage, native)?;
+    #[cfg(feature = "cli-help")]
     docs::init(native)?;
     help_template::init(native)?;
     sh::init(native)?;
     miette::init(native)?;
+    #[cfg(feature = "markdown")]
     markdown::init(ruby, usage, native)?;
+    #[cfg(feature = "manpage")]
     manpage::init(ruby, usage, native)?;
     complete::init(native)?;
     sdk::init(native)?;

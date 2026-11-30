@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    module Native
+      def self.markdown_new: (Spec spec) -> Docs::Markdown::MarkdownRenderer
+      def self.markdown_debug: (Docs::Markdown::MarkdownRenderer renderer) -> String
+      def self.markdown_with_header_level: (Docs::Markdown::MarkdownRenderer renderer, Integer level) -> nil
+      def self.markdown_with_multi: (Docs::Markdown::MarkdownRenderer renderer, bool index) -> nil
+      def self.markdown_with_url_prefix: (Docs::Markdown::MarkdownRenderer renderer, String prefix) -> nil
+      def self.markdown_with_html_encode: (Docs::Markdown::MarkdownRenderer renderer, bool encode) -> nil
+      def self.markdown_with_link_extension: (Docs::Markdown::MarkdownRenderer renderer, String extension) -> nil
+      def self.markdown_with_indented_blocks_to_code_fences: (Docs::Markdown::MarkdownRenderer renderer, bool fences) -> nil
+      def self.markdown_with_replace_pre_with_code_fences: (Docs::Markdown::MarkdownRenderer renderer, bool fences) -> nil
+      def self.markdown_with_theme: (Docs::Markdown::MarkdownRenderer renderer, String name) -> nil
+      def self.markdown_with_template: (Docs::Markdown::MarkdownRenderer renderer, String name, String source) -> nil
+      def self.markdown_config_page: (Docs::Markdown::MarkdownRenderer renderer) -> String
+      def self.markdown_config_page_collision: (Docs::Markdown::MarkdownRenderer renderer) -> String?
+      def self.markdown_render_spec: (Docs::Markdown::MarkdownRenderer renderer) -> answer[String]
+      def self.markdown_render_index: (Docs::Markdown::MarkdownRenderer renderer) -> answer[String]
+      def self.markdown_render_config: (Docs::Markdown::MarkdownRenderer renderer) -> answer[String]
+      def self.markdown_render_cmd: (Docs::Markdown::MarkdownRenderer renderer, SpecCommand cmd) -> answer[String]
+      def self.markdown_render_arg: (Docs::Markdown::MarkdownRenderer renderer, SpecArg arg) -> answer[String]
+      def self.markdown_render_flag: (Docs::Markdown::MarkdownRenderer renderer, SpecFlag flag) -> answer[String]
+      def self.markdown_template_debug: (String name) -> String
+      def self.markdown_theme_debug: (String name) -> String
+      def self.markdown_theme_default: () -> String
+    end
+  end
+end

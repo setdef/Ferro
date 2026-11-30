@@ -246,6 +246,9 @@ pub fn classify(error: &UsageErr) -> Failure {
             "FromUtf8Error",
             vec![Field::Bytes(inner.as_bytes().to_vec())],
         ),
+        // usage has the variant only with tera, which cli-help brings
+        // (src/error.rs:88-90).
+        #[cfg(feature = "cli-help")]
         E::TeraError(_) => ("TeraError", vec![Field::Nil]),
         E::KdlError(_) => ("KdlError", vec![Field::Nil]),
         E::FileError(inner, path) => (

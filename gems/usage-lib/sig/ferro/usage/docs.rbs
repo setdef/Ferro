@@ -14,6 +14,13 @@ module Ferro
     # Documentation written from a spec, as usage's module `usage::docs`:
     # Docs::Cli writes the help page `--help` prints, Docs::Markdown a
     # reference in Markdown, and Docs::Manpage a man page.
+    #
+    # The gem compiles them in unless the installer leaves them out
+    # (README, "Choose optional parts of usage"), as usage builds them only
+    # with its Cargo features: Docs and Docs::Cli with `cli-help`,
+    # Docs::Markdown with `markdown`, and Docs::Manpage with `manpage`.
+    # Ferro::Usage::FEATURES lists the features a build has, and a build
+    # without one does not define what it builds.
     module Docs
       # A program's help page, as its `--help` prints it: usage's module
       # `usage::docs::cli`.

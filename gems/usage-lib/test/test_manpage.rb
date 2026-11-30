@@ -7,6 +7,10 @@
 
 require "test_helper"
 
+# usage has Docs::Manpage only with manpage; test_features.rb checks that a build
+# without it lacks it.
+return unless Ferro::Usage::FEATURES.include?("manpage")
+
 # A spec's man page (usage-lib 7.4.1 src/docs/manpage/renderer.rs).
 class TestManpage < Minitest::Test
   include UsageSuite

@@ -25,7 +25,11 @@ class TestReadme < Minitest::Test
     assert_includes README, %(output.flags.to_h { |flag, value| [flag.name, value.to_s] }  # => {"verbose" => "true", "env" => "staging"})
   end
 
+  # The example needs usage's help pages, which a build without cli-help
+  # lacks.
   def test_the_help_example
+    return refute_includes U::FEATURES, "cli-help" unless U.const_defined?(:Docs, false)
+
     spec = deploy_spec
     help = U::Docs::Cli.render_help(spec, spec.cmd.subcommands["rollback"], false)
     printed = README[/^prints\n\n((?:  .*\n|\n)+?)\S/, 1].gsub(/^  /, "").sub(/\n+\z/, "\n")

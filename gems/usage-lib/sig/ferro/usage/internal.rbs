@@ -245,15 +245,6 @@ end
 # (doc/contributors/design/gate.md, "Doc comments in sig/").
 module Ferro
   module Usage
-    module Docs
-      module Cli
-        class Style
-          # Keeps whether the style colours.
-          def initialize: (bool coloured) -> void
-        end
-      end
-    end
-
     module Miette
       class SourceOffset
         # Keeps `value` and freezes the offset.

@@ -220,10 +220,16 @@ class TestParse < Minitest::Test
     assert_empty output.errors
   end
 
+  # usage answers --help with the page only with cli-help, and with the
+  # word "help" without it (src/parse.rs:4681-4730).
   def test_help_raises_its_page
     error = assert_raises(U::Miette::Error) { U::Parser.new(proof).with_env({}).parse(%w[proof --help]) }
 
-    assert_includes error.message, "Proof sends your project"
+    if U::FEATURES.include?("cli-help")
+      assert_includes error.message, "Proof sends your project"
+    else
+      assert_equal "help", error.message
+    end
     assert_kind_of U::Error::UsageErr::Help, U::Parser.new(proof).with_env({}).explain(%w[proof --help]).errors.first
   end
 

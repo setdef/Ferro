@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Usage
+    module Native
+      def self.render_help: (Spec spec, SpecCommand cmd, bool long) -> String
+      def self.render_help_styled: (Spec spec, SpecCommand cmd, bool long, bool coloured) -> String
+      def self.render_runtime_help: (Spec spec, SpecCommand cmd, bool long, bool coloured, Hash[String, String]? env) -> answer[String]
+      def self.style_auto: () -> bool
+      def self.style_debug: (bool coloured) -> String
+    end
+  end
+end

@@ -15,6 +15,12 @@ require "test_helper"
 class TestFuzz < Minitest::Test
   include UsageSuite
 
+  # Whether this build has usage's help pages and man pages, which the
+  # renders below reach only where it does; each draws its random choices
+  # either way, so every build reads the same specs.
+  CLI_HELP = U::FEATURES.include?("cli-help")
+  MANPAGE = U::FEATURES.include?("manpage")
+
   # Pieces of specs, from the KDL usage reads, put together at random.
   PIECES = [
     'flag "-f --force"',
@@ -109,7 +115,8 @@ class TestFuzz < Minitest::Test
       spec = without_panic(text) { U::Spec.from_str(text) }
       next unless spec
 
-      without_panic(text) { U::Docs::Cli.render_help(spec, spec.cmd, random.rand(2).zero?) }
+      long = random.rand(2).zero?
+      without_panic(text) { U::Docs::Cli.render_help(spec, spec.cmd, long) } if CLI_HELP
       line = random_line(random)
       %i[parse explain explain_refused].each do |mode|
         without_panic([text, line]) { U::Parser.new(spec).with_env({}).without_running_commands.public_send(mode, line) }
@@ -119,6 +126,8 @@ class TestFuzz < Minitest::Test
   end
 
   def test_random_specs_render_with_no_panic
+    return refute_includes U::FEATURES, "markdown" unless U::FEATURES.include?("markdown")
+
     random = Random.new(28)
     themes = U::Docs::Markdown::MarkdownTheme.variants_in_order
     200.times do
@@ -133,7 +142,8 @@ class TestFuzz < Minitest::Test
       spec.cmd.flags.each { |flag| without_panic(text) { renderer.render_flag(flag) } }
       spec.cmd.args.each { |arg| without_panic(text) { renderer.render_arg(arg) } }
       without_panic(text) { renderer.config_page_collision }
-      without_panic(text) { U::Docs::Manpage::ManpageRenderer.new(spec).with_section(random.rand(10)).render }
+      section = random.rand(10)
+      without_panic(text) { U::Docs::Manpage::ManpageRenderer.new(spec).with_section(section).render } if MANPAGE
     end
   end
 
@@ -228,7 +238,7 @@ class TestFuzz < Minitest::Test
       spec.cmd = changed
       spec.restamp
       without_panic(spec.to_s) { U::Spec.from_str(spec.to_s) }
-      without_panic(spec.to_s) { U::Docs::Cli.render_help(spec, spec.cmd, true) }
+      without_panic(spec.to_s) { U::Docs::Cli.render_help(spec, spec.cmd, true) } if CLI_HELP
       line = random_line(random)
       without_panic([spec.to_s, line]) { U::Parser.new(spec).with_env({}).without_running_commands.explain(line) }
       without_panic(spec.to_s) { spec.resolve_mount_outputs({}) }

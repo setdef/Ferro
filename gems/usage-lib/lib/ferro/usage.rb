@@ -7,6 +7,13 @@
 
 require_relative "usage/version"
 require "ferro/usage/ferro_usage"
+
+module Ferro
+  module Usage
+    FEATURES = Native.features.map(&:-@).freeze
+  end
+end
+
 require_relative "usage/arguments"
 require_relative "usage/error"
 require_relative "usage/miette"
@@ -34,9 +41,15 @@ require_relative "usage/spec/cmd"
 require_relative "usage/spec/builder"
 require_relative "usage/warn"
 require_relative "usage/parse"
-require_relative "usage/docs"
-require_relative "usage/docs/markdown"
-require_relative "usage/docs/manpage"
+# usage has its help, Markdown, and man page renderers, and the error its
+# template engine raises, only with the features that build them
+# (doc/contributors/design/gems/usage-lib.md, "Cargo features").
+if Ferro::Usage::FEATURES.include?("cli-help")
+  require_relative "usage/tera_error"
+  require_relative "usage/docs"
+end
+require_relative "usage/docs/markdown" if Ferro::Usage::FEATURES.include?("markdown")
+require_relative "usage/docs/manpage" if Ferro::Usage::FEATURES.include?("manpage")
 require_relative "usage/help_template"
 require_relative "usage/sh"
 require_relative "usage/complete"
@@ -46,8 +59,6 @@ require_relative "usage/macros"
 
 module Ferro
   module Usage
-    FEATURES = Native.features.map(&:-@).freeze
-
     private_constant :Native, :Arguments
   end
 end

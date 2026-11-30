@@ -7,6 +7,10 @@
 
 require "test_helper"
 
+# usage has Docs::Cli only with cli-help; test_features.rb checks that a build
+# without it lacks it.
+return unless Ferro::Usage::FEATURES.include?("cli-help")
+
 # Help pages (usage-lib 7.4.1 src/docs/cli/mod.rs).
 class TestDocs < Minitest::Test
   include UsageSuite

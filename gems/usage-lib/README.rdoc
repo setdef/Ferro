@@ -185,12 +185,24 @@ file, give them after <tt>--</tt>:
 
   gem install ferro-usage-lib-0.5.0.gem -- --features=validation,unstable_choices_env
 
+usage's renderers of help pages, Markdown, and man pages are optional
+parts too, compiled in unless you leave them out. Leave them all out
+with <tt>--no-default-features</tt>, or keep the help pages alone with
+<tt>--no-default-features --features=cli-help</tt>:
+
+  bundle config set --local build.ferro-usage-lib "--no-default-features --features=cli-help"
+
+Without the help pages, Ferro::Usage::Docs is not defined and a parse
+answers <tt>--help</tt> with the word +help+ in place of the page;
+without the Markdown or man page renderer, its class is not defined.
+
 Ferro::Usage::FEATURES lists what your copy was compiled with. Bundler
 treats a gem it installed as done, so after changing the setting, run
 <tt>bundle pristine ferro-usage-lib</tt> to compile it again. With
 Bundler's +global_gem_cache+ setting on, one app can receive another's
 build, since the cache does not tell builds apart. A precompiled gem
-has neither part; to compile one with them, add
+has the renderers and neither of the other two parts; to compile one
+otherwise, add
 <tt>force_ruby_platform: true</tt> to the gem's line in your Gemfile.
 
 == Usage
@@ -525,9 +537,10 @@ translates it:
   Ferro::Usage.spec_flag, with the macro's <tt>key = value</tt> pairs as
   keywords.
 [Cargo features (options chosen when the crate is compiled)]
-  usage's default renderers of help, Markdown, and man pages are built
-  in; +validation+ and +unstable_choices_env+ are chosen at install, as
-  "Choose optional parts of usage" describes.
+  usage's renderers of help, Markdown, and man pages are compiled in
+  unless you leave them out, and +validation+ and
+  +unstable_choices_env+ only when you ask, as "Choose optional parts of
+  usage" describes.
 [A panic (Rust's crash)]
   A panic inside usage raises Ferro::Usage::Error, with
   <tt>usage panicked: ...</tt>, and the process keeps running.

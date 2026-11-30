@@ -798,9 +798,6 @@ expand into hundreds of millions of patterns given as `-e`.
 usage-lib's features (its `Cargo.toml`, `[features]`), sorted as
 [`cargo-features.md`](../cargo-features.md) sorts them:
 
-- **Built in:** the default, `docs`, with `markdown`, `manpage`, `roff`,
-  and `cli-help` under it. Ruby reaches `docs::cli`, `docs::markdown`,
-  and `docs::manpage`, and the defaults stay on.
 - **Dropped:** `miette`, which implements the miette crate's
   `Diagnostic` trait for `UsageErr` (`src/error.rs:208-280`), and the
   optional `clap` dependency, which converts clap's `Command` into
@@ -813,8 +810,28 @@ usage-lib's features (its `Cargo.toml`, `[features]`), sorted as
   `src/spec/arg.rs:519-527`); and `unstable_choices_env`, which reads
   choices from an environment variable and adds `SpecChoices::env` and
   `set_env` and `SpecArgBuilder::choices_env`
-  (`src/spec/choices.rs:26-28`, `:86-103`). Each changes behavior a Ruby
-  caller sees, so each is offered at install, with usage's default.
+  (`src/spec/choices.rs:26-28`, `:86-103`); and the default, `docs`,
+  with `markdown`, `manpage`, `roff`, and `cli-help` under it. `cli-help`
+  builds `docs::cli` and the help a parse answers `--help` with, where
+  usage built without it answers with the word `help`
+  (`src/parse.rs:4681-4730`), and brings tera, whose error is
+  `UsageErr::TeraError` (`src/error.rs:88-90`). `markdown` and `manpage`
+  build their renderers and each needs `cli-help`, so a build leaves
+  `cli-help` out only with them. Each changes behavior a Ruby caller
+  sees, so each is offered at install, with usage's default.
+
+The defaults are offered as two option sets. `--no-default-features`
+leaves every renderer out, and `--no-default-features
+--features=cli-help` keeps the help pages and leaves out the Markdown and
+man page renderers, which bring `pulldown-cmark` and `roff`. The gem
+defines each Ruby counterpart only where usage has its item:
+`Ferro::Usage::Docs` and `Docs::Cli` and `UsageErr::TeraError` with
+`cli-help`, `Docs::Markdown` with `markdown`, and `Docs::Manpage` with
+`manpage`, as the translation table's feature row has it. The native
+modules are compiled under the same `cfg`s. Their signatures sit in
+files of their own (`docs.rbs`, `tera_error.rbs`, `docs/markdown.rbs`,
+`docs/manpage.rbs`, and the `native_` and `internal_` files beside
+them), which `feature_sigs` leaves out of the builds that lack them.
 
 An installer chooses an offered feature as Cargo's `--features`
 (`gem install ferro-usage-lib -- --features=validation`, or Bundler's
@@ -841,9 +858,11 @@ it has a signature in both.
 
 ## Builds and dependencies
 
-The native crate depends on `usage-lib = "=7.4.1"` with its default
-features, indexmap 2.14.2 ("Readers and writers"), magnus 0.9.3, and
-rb-sys 0.9.130, and on nothing else. usage-validation 7.4.1 and its
+The native crate depends on `usage-lib = "=7.4.1"`, indexmap 2.14.2
+("Readers and writers"), magnus 0.9.3, and rb-sys 0.9.130, and on
+nothing else. usage-lib's default features come from the native crate's
+`[features]` table, not the dependency line, so `--no-default-features`
+reaches them ("Cargo features"). usage-validation 7.4.1 and its
 dependencies, which `validation` adds, are in `Cargo.lock`, and the
 default build links none of them.
 

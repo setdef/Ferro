@@ -7,6 +7,10 @@
 
 require "test_helper"
 
+# usage has Docs::Markdown only with markdown; test_features.rb checks that a build
+# without it lacks it.
+return unless Ferro::Usage::FEATURES.include?("markdown")
+
 # A spec's reference in Markdown (usage-lib 7.4.1 src/docs/markdown/).
 class TestMarkdown < Minitest::Test
   include UsageSuite

@@ -22,12 +22,15 @@ class TestGem < Minitest::Test
     assert_equal locked("usage-lib"), SPEC.metadata.fetch("usage_lib_version")
   end
 
-  # The crate's default features are built, and no other
-  # (doc/contributors/design/cargo-features.md).
+  # The crate's default features come from the native crate's own default,
+  # so --no-default-features can leave them out, and that default is the
+  # crate's (doc/contributors/design/cargo-features.md).
   def test_the_manifest_pins_that_usage_lib_with_its_defaults
-    line = File.read(File.join(ROOT, "ext/ferro_usage/Cargo.toml"))[/^usage-lib = .*$/]
+    manifest = File.read(File.join(ROOT, "ext/ferro_usage/Cargo.toml"))
 
-    assert_equal %(usage-lib = "=#{locked('usage-lib')}"), line
+    assert_equal %(usage-lib = { version = "=#{locked('usage-lib')}", default-features = false }),
+      manifest[/^usage-lib = .*$/]
+    assert_equal 'default = ["docs"]', manifest[/^default = .*$/]
   end
 
   def test_the_readme_names_that_usage_lib

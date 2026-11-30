@@ -16,9 +16,29 @@ class TestFeatures < Minitest::Test
 
   CHOSEN = ENV.fetch("FERRO_OPTIONS", "").scan(/usage-lib:([^,]+)/).flatten.freeze
 
+  # The features each build has: usage-lib's defaults, and the ones its
+  # option set adds, unless the set leaves the defaults out.
+  BUILT = {
+    "no-default-features" => [],
+    "cli-help" => %w[cli-help],
+  }.fetch(CHOSEN.first) { %w[docs markdown manpage roff cli-help] + CHOSEN }.freeze
+
   def test_features_name_the_build
-    assert_equal CHOSEN, U::FEATURES
+    assert_equal BUILT, U::FEATURES
     assert_predicate U::FEATURES, :frozen?
+  end
+
+  # usage builds docs::cli and the error of its template engine with
+  # cli-help, and each renderer with its feature (src/lib.rs:44-45,
+  # src/docs/mod.rs:5-15, src/error.rs:88-90); a build without one has
+  # nothing of it.
+  def test_the_renderers_need_their_features
+    cli_help = BUILT.include?("cli-help")
+
+    assert_equal cli_help, U.const_defined?(:Docs, false)
+    assert_equal cli_help, U::Error::UsageErr.const_defined?(:TeraError, false)
+    assert_equal BUILT.include?("markdown"), cli_help && U::Docs.const_defined?(:Markdown, false)
+    assert_equal BUILT.include?("manpage"), cli_help && U::Docs.const_defined?(:Manpage, false)
   end
 
   # SPDX-SnippetBegin

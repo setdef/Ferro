@@ -23,8 +23,9 @@ require "rb_sys/mkmf"
 # Makefile leaves out, rb-sys reads from RbConfig.
 #
 # --features and --no-default-features: Cargo's own flags, which choose
-# usage-lib's validation or unstable_choices_env at install, as in gem
-# install ferro-usage-lib -- --features=validation, or Bundler's
+# usage-lib's validation or unstable_choices_env, or leave its renderers
+# out, at install, as in gem install ferro-usage-lib --
+# --features=validation, or Bundler's
 # build.ferro-usage-lib setting (doc/contributors/design/cargo-features.md).
 # mkmf reads them from the arguments RubyGems passes after --, and rb_sys
 # hands them to Cargo, which refuses a feature Cargo.toml lacks. Given

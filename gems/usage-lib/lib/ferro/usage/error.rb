@@ -161,14 +161,6 @@ module Ferro
           end
         end
 
-        class TeraError < UsageErr
-          tuple_fields :none
-
-          def initialize(error)
-            build({ field0: error })
-          end
-        end
-
         class KdlError < UsageErr
           tuple_fields :none
 

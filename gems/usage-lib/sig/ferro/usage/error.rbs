@@ -314,17 +314,6 @@ module Ferro
           include ErrorVariant::TupleMethods
         end
 
-        # A template failed: Tera, the template engine usage renders its
-        # pages with, refused it. Its field, Tera's error, has no Ruby value,
-        # so it reads as `nil`; the message is Tera's. Only usage makes one:
-        # `new` raises `TypeError`.
-        class TeraError < UsageErr
-          # Creates the error from its fields, with usage's message for
-          # them.
-          def initialize: (nil error) -> void
-          include ErrorVariant::TupleMethods
-        end
-
         # The spec is not valid KDL. Its field, the KDL parser's error, has no
         # Ruby value, so it reads as `nil`; the message is
         # `Failed to parse KDL document: ` and the first problem the parser

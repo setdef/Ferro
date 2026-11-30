@@ -78,7 +78,7 @@ class TestError < Minitest::Test
 
   def test_an_error_no_rust_value_stands_for_raises_type_error
     assert_raises(TypeError) { E::UsageErr.new }
-    assert_raises(TypeError) { E::UsageErr::TeraError.new(nil) }
+    assert_raises(TypeError) { E::UsageErr::TeraError.new(nil) } if U::FEATURES.include?("cli-help")
     assert_raises(TypeError) { E::UsageErr::KdlError.new(nil) }
     assert_raises(ArgumentError) { M::Error.new }
   end
