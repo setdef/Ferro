@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `MessageButtons::OkCustom`, `OkCancelCustom`, and `YesNoCancelCustom` compare, hash, and `eql?` by identity, as rfd derives no `PartialEq`, `Eq`, or `Hash` for `MessageButtons`; two sets with the same labels, and a `dup`, `clone`, or `Marshal` copy, no longer equal each other. Compare `to_a` for the labels.
+
 ### Fixed
 
 - `dup` and `clone` of a `MessageLevel` answer the value itself, as for rfd's `Copy` type, so a copy stays one of the three constants; `clone(freeze: false)` raises `ArgumentError`.

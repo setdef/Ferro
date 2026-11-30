@@ -129,7 +129,7 @@ class TestEnums < Minitest::Test
     [original, original.dup, original.clone, Marshal.load(Marshal.dump(original))].each do |copy|
       assert_predicate copy, :frozen?
       assert_predicate copy.to_a, :frozen?
-      assert_equal original, copy
+      assert_equal original.to_a, copy.to_a
     end
     assert_raises(FrozenError) { original.to_a << "more" }
   end
@@ -156,15 +156,42 @@ class TestEnums < Minitest::Test
     refute_equal result::Custom.new("Save"), Class.new(result::Custom).new("Save")
   end
 
-  # rfd derives no PartialEq for MessageButtons (src/message_dialog.rs:161);
-  # its variants compare by class and labels, as Ruby value objects do.
-  def test_custom_buttons_compare_by_their_labels
+  # rfd derives no PartialEq, Eq, or Hash for MessageButtons
+  # (src/message_dialog.rs:161), so a Rust caller cannot compare two sets and
+  # the custom variants compare by identity, as Ruby's default has it.
+  def test_custom_buttons_compare_by_identity
     buttons = Ferro::Rfd::MessageButtons
 
-    assert_equal buttons::OkCancelCustom.new("a", "b"), buttons::OkCancelCustom.new("a", "b")
-    refute_equal buttons::OkCancelCustom.new("a", "b"), buttons::OkCancelCustom.new("b", "a")
-    refute_equal buttons::OkCustom.new("a"), Ferro::Rfd::MessageDialogResult::Custom.new("a")
-    assert_equal buttons::OkCustom.new("a").hash, buttons::OkCustom.new("a").hash
+    [
+      [buttons::OkCustom, ["a"]],
+      [buttons::OkCancelCustom, %w[a b]],
+      [buttons::YesNoCancelCustom, %w[a b c]],
+    ].each do |klass, labels|
+      set = klass.new(*labels)
+      same = klass.new(*labels)
+
+      refute_equal set, same
+      refute set.eql?(same)
+      refute_equal set.hash, same.hash
+      assert_equal set, set
+      assert set.eql?(set)
+      assert_equal 1, { set => 1 }[set]
+      assert_nil({ set => 1 }[same])
+    end
+  end
+
+  # A value without PartialEq has no copy that equals it, so a copy is a new
+  # object, unequal to its original, with the same labels.
+  def test_a_copy_of_custom_buttons_is_a_new_unequal_object
+    set = Ferro::Rfd::MessageButtons::OkCancelCustom.new("a", "b")
+
+    [set.dup, set.clone, Marshal.load(Marshal.dump(set))].each do |copy|
+      refute_same set, copy
+      refute_equal set, copy
+      refute set.eql?(copy)
+      assert_equal set.to_a, copy.to_a
+      assert_predicate copy, :frozen?
+    end
   end
 
   # rfd derives Clone with PartialEq, so a copy equals its original.

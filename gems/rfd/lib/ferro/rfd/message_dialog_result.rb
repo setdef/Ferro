@@ -63,6 +63,18 @@ module Ferro
         def to_s
           "Custom(#{deconstruct.first})"
         end
+
+        def ==(other)
+          other.instance_of?(self.class) && (_ = other).deconstruct == deconstruct
+        end
+
+        def eql?(other)
+          other.instance_of?(self.class) && (_ = other).deconstruct.eql?(deconstruct)
+        end
+
+        def hash
+          [self.class, *@fields].hash
+        end
       end
 
       def debug

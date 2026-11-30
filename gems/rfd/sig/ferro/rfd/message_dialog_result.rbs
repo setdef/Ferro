@@ -121,6 +121,28 @@ module Ferro
         #
         #     Ferro::Rfd::MessageDialogResult::Custom.new("Save").to_s # => "Custom(Save)"
         def to_s: () -> String
+        # Whether `other` is a Custom with the same label, as rfd's derived
+        # `PartialEq` compares (`src/message_dialog.rs:179`): by variant and
+        # field, so a copy equals its original.
+        #
+        # other
+        # :   Object.
+        #
+        #
+        # ### Example
+        #
+        #     Ferro::Rfd::MessageDialogResult::Custom.new("Save") ==
+        #       Ferro::Rfd::MessageDialogResult::Custom.new("Save") # => true
+        def ==: (Object other) -> bool
+        # Whether `other` is a Custom with an `eql?` label, as `==` answers
+        # for rfd's derived `Eq`, so equal results are one Hash key.
+        #
+        # other
+        # :   Object.
+        def eql?: (Object other) -> bool
+        # A hash code that agrees with #eql?. rfd derives no `Hash`; Ruby
+        # needs one consistent with #eql?.
+        def hash: () -> Integer
       end
 
       #--

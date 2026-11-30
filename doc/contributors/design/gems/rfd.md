@@ -155,10 +155,14 @@ variant it inherits.
 `MessageDialogResult` derives `PartialEq` and `Eq`
 (`src/message_dialog.rs:179`), so its `==`, `eql?`, and `hash` compare
 by variant and label, and a copy equals its original. `MessageButtons`
-derives no `PartialEq` (`:161`), and Rust code cannot compare two sets
-at all. Its tuple variants compare by class and labels anyway, as Ruby's
-`Data` and `Struct` compare a frozen value with fields: comparing by
-identity would surprise a Rubyist and buy no fidelity.
+derives no `PartialEq`, `Eq`, or `Hash` (`:161`), so Rust code cannot
+compare two sets, and its tuple variants keep Ruby's identity for
+`==`, `eql?`, and `hash`, as `translation.md` has it for a type with no
+`PartialEq`: the gem adds no equality the crate lacks. A `dup`, a
+`clone`, and a `Marshal` copy are new objects that differ from their
+original, as they are for any such value; `to_a` compares the labels.
+`TupleVariant` therefore defines no equality, and `MessageDialogResult::Custom`
+defines the equality rfd derives for it.
 
 ## Strings and paths
 

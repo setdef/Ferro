@@ -16,18 +16,6 @@ module Ferro
         deconstruct
       end
 
-      def ==(other)
-        other.instance_of?(self.class) && (_ = other).deconstruct == deconstruct
-      end
-
-      def eql?(other)
-        other.instance_of?(self.class) && (_ = other).deconstruct.eql?(deconstruct)
-      end
-
-      def hash
-        [self.class, *@fields].hash
-      end
-
       def marshal_dump
         @fields
       end
