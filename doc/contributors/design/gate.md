@@ -460,6 +460,26 @@ reaches.
   what every check runs on, so a change to any of them, or to a path no
   rule matches, runs every check.
 
+### Checks that run beside the others
+
+The hook's two runs, `gate:affected` and `test:affected`, start the
+tooling's tests (`test:tooling`) in a separate rake before their
+other checks, and wait for that rake after them (`Beside`,
+`tasks/beside.rb`). Every push runs the tooling's tests, which take
+about forty seconds on a build machine, and they read the tooling, not
+what the gems build, so they need not wait for the compiles and the
+gems' tests, nor those for them. The child rake writes what it prints to
+`tmp/test-tooling.log`, and the run shows the log once the child ends,
+so the output of the two does not interleave. A failure in either fails
+the run, once both have ended.
+
+The two share nothing that could make either flaky. The tooling's tests
+use no desktop, build in temporary folders, and only read the
+checkout, while the compiles and the gems' tests write `target/` and each
+gem's `lib/` and `tmp/`. Cargo's locks keep the child's `cargo fetch`
+from racing a build. The whole gate, `bundle exec rake`, still runs its
+checks one at a time.
+
 ### What the selection leaves to CI
 
 CI runs the whole gate on every commit, on Linux, macOS, and Windows, on

@@ -153,19 +153,22 @@ class TestGateAffected < Minitest::Test
     answers.fetch("unreached").each { |gem, tasks| assert_empty tasks, gem }
   end
 
+  # The tooling's tests start in a rake of their own before the rest, and
+  # the gate waits for them after it.
   def test_with_no_base_gate_affected_runs_the_whole_gate
-    assert_equal %w[test:allow_desktop default], answers.fetch("gate:affected[]")
+    assert_equal %w[test:allow_desktop test:tooling:beside default test:tooling:wait], answers.fetch("gate:affected[]")
   end
 
   # The commit checked out changes nothing since itself, so only the
   # checks no gem owns run.
   def test_with_a_base_gate_affected_runs_the_selection_after_allowing_the_desktop_tests
-    assert_equal ["test:allow_desktop", *Impact::WHOLE], answers.fetch("gate:affected[HEAD]")
+    assert_equal ["test:allow_desktop", "test:tooling:beside", *Impact::WHOLE, "test:tooling:wait"],
+      answers.fetch("gate:affected[HEAD]")
   end
 
   def test_test_affected_runs_rake_test_or_the_selection_s_tests_and_leaves_the_desktop_alone
-    assert_equal %w[test], answers.fetch("test:affected[]")
-    assert_equal %w[test:tooling], answers.fetch("test:affected[HEAD]")
+    assert_equal %w[test:tooling:beside test test:tooling:wait], answers.fetch("test:affected[]")
+    assert_equal %w[test:tooling:beside test:tooling test:tooling:wait], answers.fetch("test:affected[HEAD]")
   end
 
   # Each file in tasks/ Impact::TASK_FILES lists runs no check it does not

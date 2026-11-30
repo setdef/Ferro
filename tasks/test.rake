@@ -6,6 +6,7 @@
 #++
 
 require "minitest/test_task"
+require_relative "beside"
 require_relative "desktop"
 
 Rake::Task["test"].clear if Rake::Task.task_defined?("test")
@@ -48,6 +49,19 @@ namespace :test do
   # --offline, which needs every platform's dependencies in Cargo's cache;
   # compiling downloads only this machine's.
   task tooling: "package:fetch"
+
+  # The pre-push hook's runs start the tooling's tests in a separate rake,
+  # beside their other checks, and wait for them at the end
+  # (doc/contributors/design/gate.md, "Checks that run beside the others").
+  tooling = Beside.new(Rake::Task["test:tooling"], log: "tmp/test-tooling.log")
+  task "tooling:beside" do
+    tooling.start
+  end
+  task "tooling:wait" do
+    tooling.wait!
+  rescue Beside::Failure => e
+    abort "❌ #{e.message}"
+  end
 
   FERRO_GEMS.each do |gem|
     desc "Run #{gem.name}'s Rust unit tests"

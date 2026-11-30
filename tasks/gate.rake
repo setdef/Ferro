@@ -33,7 +33,7 @@ namespace :gate do
   task :affected, [:base] => "test:allow_desktop" do |_, args|
     impact = Impact.between(args[:base], gems: FERRO_GEMS)
     puts "gate:affected: #{impact.description}"
-    impact.tasks.each { |name| Rake::Task[name].invoke(args[:base]) }
+    beside_the_tooling_tests { impact.tasks.each { |name| Rake::Task[name].invoke(args[:base]) } }
   end
 end
 
@@ -42,6 +42,18 @@ namespace :test do
   task :affected, [:base] do |_, args|
     impact = Impact.between(args[:base], gems: FERRO_GEMS)
     puts "test:affected: #{impact.description}"
-    impact.test_tasks.each { |name| Rake::Task[name].invoke }
+    beside_the_tooling_tests { impact.test_tasks.each { |name| Rake::Task[name].invoke } }
   end
+end
+
+# Runs the block with the tooling's tests in a separate rake beside it,
+# and waits for both, a failed block too, so nothing still runs in a
+# checkout the next push would move. Every push runs the tooling's tests,
+# which take about forty seconds and read the tooling, not what the gems
+# build, so they need not wait for the compiles and the gems' tests.
+def beside_the_tooling_tests
+  Rake::Task["test:tooling:beside"].invoke
+  yield
+ensure
+  Rake::Task["test:tooling:wait"].invoke
 end
