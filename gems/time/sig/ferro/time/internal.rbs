@@ -1974,3 +1974,52 @@ module Ferro
     private def self.time_of: ([Integer, Integer, Integer, Integer] time) -> Time
   end
 end
+
+# Each `initialize` below is private in Ruby, and so is its class's `new`.
+# RDoc 8.1 publishes a public `new` from any `initialize` it reads, so they
+# are declared here, where it reads none (doc/contributors/design/gate.md,
+# "Doc comments in sig/"). Iso8601#config is protected, which RBS cannot
+# say, and is declared here for the same reason.
+module Ferro
+  module Time
+    class Month
+      def initialize: (Integer number, Symbol name) -> void
+    end
+
+    class Weekday
+      def initialize: (Integer days_from_monday, Symbol name) -> void
+    end
+
+    module Unit
+      class Unit
+        def initialize: (Integer place, Symbol name, ?Integer n) -> void
+      end
+    end
+
+    module FormatDescription
+      module WellKnown
+        class Iso8601
+          # The configuration, which only another Iso8601 reads: Rust offers
+          # no way to read it back from the type.
+          attr_reader config: Config
+
+          class FormattedComponents
+            def initialize: (Integer index, Symbol name) -> void
+          end
+
+          class DateKind
+            def initialize: (Integer index, Symbol name) -> void
+          end
+
+          class OffsetPrecision
+            def initialize: (Integer index, Symbol name) -> void
+          end
+
+          class Config
+            def initialize: (settings settings) -> void
+          end
+        end
+      end
+    end
+  end
+end

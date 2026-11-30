@@ -897,7 +897,7 @@ module Ferro
         # coerce, since Rust has no other operator with a number on the left.
         def method_missing: (Symbol _name, *Object) -> bot
         # Answers `false`: the wrapper responds to no operator but its own.
-        def respond_to_missing?: (Symbol _name, bool _include_private) -> false
+        private def respond_to_missing?: (Symbol _name, bool _include_private) -> false
       end
     end
 

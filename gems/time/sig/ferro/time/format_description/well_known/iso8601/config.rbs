@@ -57,7 +57,6 @@ module Ferro
             # :   Symbol, the variant's name.
             private def self.new: (Integer index, Symbol name) -> instance
 
-            def initialize: (Integer index, Symbol name) -> void
             # time's derived `Debug` text for this variant, formatted by Rust:
             # its name. `inspect` stays Ruby's
             # (doc/contributors/design/translation.md).
@@ -112,7 +111,6 @@ module Ferro
             # :   Symbol, the variant's name.
             private def self.new: (Integer index, Symbol name) -> instance
 
-            def initialize: (Integer index, Symbol name) -> void
             # time's derived `Debug` text for this variant, formatted by Rust:
             # its name. `inspect` stays Ruby's
             # (doc/contributors/design/translation.md).
@@ -280,7 +278,6 @@ module Ferro
             # :   Symbol, the variant's name.
             private def self.new: (Integer index, Symbol name) -> instance
 
-            def initialize: (Integer index, Symbol name) -> void
             # time's derived `Debug` text for this variant, formatted by Rust:
             # its name. `inspect` stays Ruby's
             # (doc/contributors/design/translation.md).
@@ -343,7 +340,6 @@ module Ferro
             # own.
             private def self.with: (settings settings) -> Config
 
-            def initialize: (settings settings) -> void
             # A copy that formats `formatted_components`.
             #
             # Mirrors time's `Config::set_formatted_components`

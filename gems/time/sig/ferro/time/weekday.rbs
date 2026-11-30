@@ -89,7 +89,6 @@ module Ferro
       #     # ... continuing forever
       def self.iter_from: (Weekday start) -> Iter::WeekdayIter
 
-      def initialize: (Integer days_from_monday, Symbol name) -> void
       # The previous weekday. Mirrors time's `Weekday::previous`
       # (`src/weekday.rs:36-53`).
       #

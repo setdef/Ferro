@@ -116,7 +116,6 @@ module Ferro
       #     # ... continuing forever
       def self.iter_from: (Month start) -> Iter::MonthIter
 
-      def initialize: (Integer number, Symbol name) -> void
       # The number of days in the month of `year`.
       #
       # Mirrors time's `Month::length`

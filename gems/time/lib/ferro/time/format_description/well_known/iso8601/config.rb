@@ -22,7 +22,7 @@ module Ferro
           class FormattedComponents
             private_class_method :new
 
-            def initialize(index, name)
+            def initialize(index, name) # :nodoc:
               @index = index
               @name = name
               freeze
@@ -36,7 +36,7 @@ module Ferro
               Native.iso8601_enum_to_i(:FormattedComponents, @index)
             end
 
-            private attr_reader :index
+            private attr_reader :index # :nodoc:
 
             None = new(0, :None)
             Date = new(1, :Date)
@@ -50,7 +50,7 @@ module Ferro
           class DateKind
             private_class_method :new
 
-            def initialize(index, name)
+            def initialize(index, name) # :nodoc:
               @index = index
               @name = name
               freeze
@@ -64,7 +64,7 @@ module Ferro
               Native.iso8601_enum_to_i(:DateKind, @index)
             end
 
-            private attr_reader :index
+            private attr_reader :index # :nodoc:
 
             Calendar = new(0, :Calendar)
             Week = new(1, :Week)
@@ -115,7 +115,7 @@ module Ferro
           class OffsetPrecision
             private_class_method :new
 
-            def initialize(index, name)
+            def initialize(index, name) # :nodoc:
               @index = index
               @name = name
               freeze
@@ -129,7 +129,7 @@ module Ferro
               Native.iso8601_enum_to_i(:OffsetPrecision, @index)
             end
 
-            private attr_reader :index
+            private attr_reader :index # :nodoc:
 
             Hour = new(0, :Hour)
             Minute = new(1, :Minute)
@@ -143,7 +143,7 @@ module Ferro
             end
             private_class_method :with
 
-            def initialize(settings)
+            def initialize(settings) # :nodoc:
               @settings = settings.freeze
               freeze
             end
@@ -186,7 +186,7 @@ module Ferro
               Native.iso8601_config_debug(@settings)
             end
 
-            private attr_reader :settings
+            private attr_reader :settings # :nodoc:
 
             private def replace(index, value)
               settings = @settings.dup

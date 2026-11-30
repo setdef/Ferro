@@ -34,7 +34,7 @@ module Ferro
             Native.iso8601_debug(@config.__send__(:settings))
           end
 
-          protected attr_reader :config
+          protected attr_reader :config # :nodoc:
 
           DEFAULT = new(Config::DEFAULT)
 

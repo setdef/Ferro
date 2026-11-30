@@ -27,7 +27,7 @@ module Ferro
           undef_method :allocate
         end
 
-        def initialize(place, name, n = 1)
+        def initialize(place, name, n = 1) # :nodoc:
           @place = place
           @name = name
           @n = n
@@ -69,9 +69,9 @@ module Ferro
 
         private attr_reader :name
 
-        private attr_reader :place
+        private attr_reader :place # :nodoc:
 
-        private attr_reader :n
+        private attr_reader :n # :nodoc:
 
         class One < Value # :nodoc:
           def per(larger)
@@ -108,7 +108,7 @@ module Ferro
           undef_method :allocate
         end
 
-        def initialize(place, name, n = 1)
+        def initialize(place, name, n = 1) # :nodoc:
           @place = place
           @name = name
           @n = n
@@ -148,9 +148,9 @@ module Ferro
           self
         end
 
-        private attr_reader :place
+        private attr_reader :place # :nodoc:
 
-        private attr_reader :n
+        private attr_reader :n # :nodoc:
 
         Nanosecond = new(0, :Nanosecond)
         Microsecond = new(1, :Microsecond)

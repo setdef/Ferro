@@ -26,7 +26,7 @@ module Ferro
         Iter::WeekdayIter.new(start)
       end
 
-      def initialize(days_from_monday, name)
+      def initialize(days_from_monday, name) # :nodoc:
         @days_from_monday = days_from_monday
         @name = name
         freeze
@@ -76,7 +76,7 @@ module Ferro
         Native.weekday_debug(@days_from_monday)
       end
 
-      private attr_reader :days_from_monday
+      private attr_reader :days_from_monday # :nodoc:
 
       Monday = new(0, :Monday)
       Tuesday = new(1, :Tuesday)

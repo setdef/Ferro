@@ -143,7 +143,6 @@ module Ferro
         # :   Integer, `N`.
         private def self.new: (Integer place, Symbol name, ?Integer n) -> instance
 
-        def initialize: (Integer place, Symbol name, ?Integer n) -> void
         # This variant of Rust's `Unit` with the const `N` given:
         # `Unit::<60>::Second` is `Unit::Unit::Second[60]`, and `[1]`
         # answers the constant itself. It compares only with variants and

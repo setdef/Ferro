@@ -26,7 +26,7 @@ module DocVisibility
   # The gems, by short name, whose RDoc still lists something Ruby keeps
   # private, which the check passes over until each is fixed. A gem leaves
   # the list in the commit that fixes it.
-  NOT_YET = %w[notify-rust time].freeze
+  NOT_YET = %w[notify-rust].freeze
 
   # Each listed method or attribute of the gem in +dir+ that Ruby keeps
   # from callers outside its class, as "Name (file): what", once the

@@ -126,10 +126,6 @@ module Ferro
           #     Ferro::Time::FormatDescription::WellKnown::Iso8601::PARSING.debug
           #     # => "Iso8601 { config: Config { formatted_components: None, use_separators: false, year_is_six_digits: false, date_kind: Calendar, time_precision: Hour { decimal_digits: None }, offset_precision: Hour } }"
           def debug: () -> String
-
-          # The configuration, for the gem: Rust offers no way to read it back
-          # from the type.
-          attr_reader config: Config
         end
 
         #--

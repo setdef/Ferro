@@ -359,7 +359,7 @@ module Ferro
           raise TypeError, "Ferro::Time::SignedDuration can't be coerced into #{@number.class}"
         end
 
-        def respond_to_missing?(_name, _include_private)
+        def respond_to_missing?(_name, _include_private) # :nodoc:
           false
         end
       end

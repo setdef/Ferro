@@ -34,7 +34,7 @@ module Ferro
         end
       end
 
-      def initialize(number, name)
+      def initialize(number, name) # :nodoc:
         @number = number
         @name = name
         freeze
