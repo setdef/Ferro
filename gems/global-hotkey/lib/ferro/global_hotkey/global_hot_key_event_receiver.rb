@@ -39,11 +39,11 @@ module Ferro
       class TryIter < Enumerator
         private_class_method :new
 
-        def initialize(receiver, &) # :nodoc:
+        def initialize(receiver) # :nodoc:
           @receiver = receiver
           # @type ivar @peeked: Array[GlobalHotKeyEvent]
           @peeked = []
-          super(&)
+          super() { |events| walk(events) }
         end
 
         def next
@@ -57,6 +57,20 @@ module Ferro
         def peek
           @peeked << read if @peeked.empty?
           @peeked.first
+        end
+
+        private def walk(events)
+          events << @peeked.shift until @peeked.empty?
+          # Kernel#loop would rescue a StopIteration the consumer's block
+          # raises and end the enumeration silently.
+          while true
+            begin
+              events << @receiver.try_recv
+            rescue TryRecvError
+              break
+            end
+          end
+          nil
         end
 
         private def read
@@ -229,17 +243,7 @@ module Ferro
       end
 
       def try_iter
-        TryIter.__send__(:new, self) do |events|
-          # Kernel#loop would rescue a StopIteration the consumer's block
-          # raises and end the enumeration silently.
-          while true
-            begin
-              events << try_recv
-            rescue TryRecvError
-              break
-            end
-          end
-        end
+        TryIter.__send__(:new, self)
       end
 
       def is_empty

@@ -431,8 +431,9 @@ module Ferro
       # that kept one TryIter and polled it between frames, as Rust code can,
       # would see no event after the first empty read. `each` and `to_a` walk
       # the events that wait when they start and end at the first empty read.
-      # `peek` takes the event out of the channel and keeps it for the `next`
-      # that follows, so no event is lost; `rewind` leaves it there.
+      # `peek` takes the event out of the channel and keeps it, so no event
+      # is lost: the `next` that follows answers it, and so does a walk with
+      # `each` or `to_a`, which yields it first. `rewind` leaves it there.
       #
       # ### Examples
       #
@@ -447,7 +448,7 @@ module Ferro
       # `Receiver::try_iter` answers ([src/channel.rs:1261-1309](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#1261-1309)).
       class TryIter < Enumerator[GlobalHotKeyEvent, nil]
         # Makes the Enumerator. Use GlobalHotKeyEventReceiver#try_iter.
-        private def self.new: (GlobalHotKeyEventReceiver receiver) { (Enumerator::Yielder events) -> void } -> instance
+        private def self.new: (GlobalHotKeyEventReceiver receiver) -> instance
 
         # Takes the next event out of the channel, or raises `StopIteration`
         # when none waits. It reads the channel on every call, so a call

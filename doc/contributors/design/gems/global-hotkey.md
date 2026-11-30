@@ -361,8 +361,8 @@ and overrides `next` and `peek` to read the channel afresh on each call,
 since. `peek`, which Rust's iterator lacks, takes an event out and keeps
 it for the `next` that follows, so none is lost, and `rewind` leaves it.
 `each` and `to_a` stay the Enumerator's, walking what waits when they
-start. The generator and the two overrides read through the receiver's
-`try_recv`, so one read path makes the crate call. The RDoc of
+start, after the kept event. The generator and the two overrides read
+through the receiver's `try_recv`, so one read path makes the crate call. The RDoc of
 `TryIter` says so, and a test pins it against a receiver whose channel
 fills between reads. The receiver does not include `Enumerable`: the
 Enumerator `each` answers already has it, and the receiver is not an

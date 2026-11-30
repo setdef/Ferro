@@ -198,7 +198,9 @@ module Ferro
       def initialize: () -> void
 
       class TryIter
-        def initialize: (GlobalHotKeyEventReceiver receiver) { (Enumerator::Yielder events) -> nil } -> void
+        def initialize: (GlobalHotKeyEventReceiver receiver) -> void
+        # Yields the event #peek kept, then each event that waits, to `events`.
+        private def walk: (Enumerator::Yielder events) -> nil
         # Reads one event, or raises `StopIteration` when none waits.
         private def read: () -> GlobalHotKeyEvent
       end

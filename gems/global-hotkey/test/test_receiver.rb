@@ -332,6 +332,25 @@ class TestReceiver < Minitest::Test
     assert_equal :a, events.next
   end
 
+  def test_each_and_to_a_yield_a_peeked_event_first
+    queue = [:a, :b]
+    subclass = Class.new(Receiver) do
+      define_method(:try_recv) { queue.empty? ? raise(Receiver::TryRecvError::Empty) : queue.shift }
+    end
+    events = subclass.__send__(:new).try_iter
+
+    assert_equal :a, events.peek
+    assert_equal %i[a b], events.to_a
+    assert_empty events.to_a
+    queue.push(:c, :d)
+    assert_equal :c, events.peek
+    seen = []
+    events.each { |event| seen << event }
+
+    assert_equal %i[c d], seen
+    assert_raises(StopIteration) { events.next }
+  end
+
   # A timeout is any Numeric number of seconds
   # (doc/contributors/design/translation.md: durations), a Rational
   # included.

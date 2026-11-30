@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **Breaking:** `GlobalHotKeyEventReceiver::TryIter#next` and `#peek` read the channel on every call, as crossbeam's `TryIter` does, so a `TryIter` that raised `StopIteration` answers an event that arrives later, where it stayed ended until `rewind`.
+- **Breaking:** `GlobalHotKeyEventReceiver::TryIter#next` and `#peek` read the channel on every call, as crossbeam's `TryIter` does, so a `TryIter` that raised `StopIteration` answers an event that arrives later, where it stayed ended until `rewind`; the event `peek` took comes first from `next`, `each`, and `to_a`.
 - **Breaking:** `Hotkey::Modifiers::Flag.new` and `#with` raise `TypeError` for a `name` that is not a String or a `value` that is not a Modifiers, where any object was taken and `is_named` or `debug` failed later; the name is frozen.
 
 ## [0.5.0] - 2026-11-30
