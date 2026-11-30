@@ -7,6 +7,8 @@
 
 require "test_helper"
 
+using Ferro::Time::SystemTimeArithmetic
+
 #--
 # SPDX-SnippetBegin
 # SPDX-License-Identifier: MIT OR Apache-2.0
@@ -19,11 +21,11 @@ require "test_helper"
 # take std's Duration (<tt>add_std_duration</tt>, <tt>add_std_panics</tt>,
 # <tt>sub_std_duration</tt>, <tt>sub_std_panics</tt>,
 # <tt>add_assign_std_duration</tt>, <tt>sub_assign_std_duration</tt>) are
-# in test_port_std_duration.rb, with time's other tests of std's Duration,
-# and <tt>system_time_sub_timestamp</tt> needs <tt>Sub</tt> with a SystemTime
-# on the left, which would change Ruby's ::Time
-# (doc/contributors/design/gems/time.md, "System time"); it
-# pins Ruby's own refusal instead. The rest are all here.
+# in test_port_std_duration.rb, with time's other tests of std's Duration.
+# <tt>system_time_sub_timestamp</tt> needs <tt>Sub</tt> with a SystemTime on
+# the left, which the refinement SystemTimeArithmetic binds
+# (doc/contributors/design/gems/time.md, "System time"). The rest are all
+# here.
 class TestPortTimestamp < Minitest::Test
   include TimeSuite
 
@@ -918,11 +920,11 @@ class TestPortTimestamp < Minitest::Test
   end
 
   # <tt>timestamp.rs:954</tt>, +system_time_sub_timestamp+: Sub with a
-  # SystemTime on the left is Ruby's own ::Time#-, which refuses the
-  # Timestamp (doc/contributors/design/gems/time.md,
-  # "System time").
+  # SystemTime on the left is the refinement SystemTimeArithmetic
+  # (doc/contributors/design/gems/time.md, "System time").
   def test_system_time_sub_timestamp
-    assert_raises(TypeError) { ::Time.at(0) - stamp("0") }
+    assert_equal Duration::ZERO, ::Time.at(0) - stamp("0")
+    assert_equal Duration.seconds(-5), ::Time.at(-5) - stamp("0")
   end
 
   # <tt>timestamp.rs:962</tt>, +timestamp_system_time_partial_eq+.
