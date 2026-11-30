@@ -64,6 +64,9 @@ module Ferro
     # ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]).
     # Every String a Url returns is a new String in UTF-8.
     #
+    # The bytes of <tt>é</tt> in ISO-8859-1 parse once they are marked as
+    # ISO-8859-1, and fail marked as UTF-8:
+    #
     #   latin1 = "https://example.com/caf\xE9".dup.force_encoding("ISO-8859-1")
     #   Ferro::Url::Url.parse(latin1).path # => "/caf%C3%A9"
     #
@@ -73,7 +76,24 @@ module Ferro
     #   Ferro::Url::Url.parse(nil)
     #   # raises TypeError: no implicit conversion of nil into String
     #
-    # === Examples
+    # == Cost
+    #
+    # Every method but #socket_addrs holds Ruby's global VM lock (the GVL)
+    # while the crate works, so no other Ruby thread runs meanwhile. The
+    # work grows with the length of the URL: a URL of a few kilobytes
+    # parses in microseconds, and one of several megabytes takes
+    # milliseconds, all of them with the lock held. Each +set_+ method
+    # rewrites the serialization, and each method that returns a String,
+    # #as_str included, copies it. +dup+ and +clone+ copy the whole URL.
+    #
+    # #path_segments and #query_pairs read a copy of the URL taken when you
+    # call them. #path_segments splits the whole path at once, so on a path
+    # of millions of segments it takes its time before you see the first.
+    # #query_pairs decodes one pair each time you ask for one, so +find+ or
+    # +first+ stops as soon as it has its answer, where +to_a+ decodes
+    # every pair and holds them all in an Array.
+    #
+    # == Examples
     #
     #   url = Ferro::Url::Url.parse("https://github.com/rust-lang/rust/issues?labels=E-easy&state=open")
     #   url.scheme # => "https"
@@ -92,7 +112,9 @@ module Ferro
       include Comparable
 
       class << self
-        # Parses an absolute URL from a string.
+        # Parses an absolute URL from a string. It holds Ruby's GVL for a
+        # time that grows with the length of +input+
+        # ({Cost}[rdoc-ref:Ferro::Url::Url@Cost]).
         #
         # Raises a ParseError variant if +input+ is not an absolute URL,
         # such as ParseError::RelativeUrlWithoutBase for <tt>"/a"</tt> or
@@ -686,7 +708,9 @@ module Ferro
       #
       # When an Enumerator is returned, it always yields at least one
       # string (which may be empty). It holds the segments as they were when
-      # you called this; a later change to the URL does not reach it.
+      # you called this, split all at once, so a later change to the URL
+      # does not reach it, and a path of millions of segments costs its
+      # whole length up front ({Cost}[rdoc-ref:Ferro::Url::Url@Cost]).
       # Mirrors the crate's <tt>Url::path_segments</tt>
       # ({src/lib.rs:1399-1444}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1399-1444]).
       #
@@ -714,7 +738,10 @@ module Ferro
       # Parses the URL's query string, if any, as
       # <tt>application/x-www-form-urlencoded</tt> and returns a
       # FormUrlencoded::Parse of <tt>[key, value]</tt> pairs,
-      # percent-decoded. It reads the query as it was when you called this.
+      # percent-decoded. It reads a copy of the query as it was when you
+      # called this, and decodes one pair each time you ask for one, so
+      # +find+ stops early where +to_a+ decodes them all
+      # ({Cost}[rdoc-ref:Ferro::Url::Url@Cost]).
       # Mirrors the crate's <tt>Url::query_pairs</tt> ({src/lib.rs:1484-1510}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1484-1510]).
       #
       # === Example
