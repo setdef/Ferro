@@ -63,40 +63,177 @@ module Ferro
       #     (-5).weeks == Ferro::Time::Duration.weeks(-5) # => true
       #     1.5.seconds == Ferro::Time::Duration.milliseconds(1_500) # => true
       module NumericalDuration : Numeric
-        # A SignedDuration of this many nanoseconds.
+        # A SignedDuration of this many nanoseconds: `n.nanoseconds` is
+        # `SignedDuration.nanoseconds(n)`.
         #
-        # A SignedDuration of this many nanoseconds, truncated.
+        # On an Integer, as the crate's impl for `i64`: an Integer past 64 bits
+        # raises `RangeError` (`bignum too big to convert into 'long long'`).
+        # On a Float, as the crate's impl for `f64`: the count of nanoseconds
+        # is truncated toward zero, a NaN is zero, and a count past 64 bits
+        # stops at the largest or smallest one, about 292 years, so a Float
+        # never raises.
+        #
+        # ### Example
+        #
+        #     using Ferro::Time::Ext::NumericalDuration
+        #
+        #     3.nanoseconds == Ferro::Time::Duration.nanoseconds(3) # => true
+        #     1.9.nanoseconds == Ferro::Time::Duration.nanoseconds(1) # => true
+        #     (-3).nanoseconds == Ferro::Time::Duration.nanoseconds(-3) # => true
+        #     Float::NAN.nanoseconds == Ferro::Time::Duration::ZERO # => true
+        #     Float::INFINITY.nanoseconds == Ferro::Time::Duration.nanoseconds(2**63 - 1) # => true
+        #     (2**63).nanoseconds # raises RangeError: bignum too big to convert into 'long long'
         def nanoseconds: () -> SignedDuration
-        # A SignedDuration of this many microseconds.
+        # A SignedDuration of this many microseconds: `n.microseconds` is
+        # `SignedDuration.microseconds(n)`.
         #
-        # A SignedDuration of this many microseconds, truncated to the
-        # nanosecond.
+        # On an Integer, as the crate's impl for `i64`: an Integer past 64 bits
+        # raises `RangeError` (`bignum too big to convert into 'long long'`).
+        # On a Float, as the crate's impl for `f64`: the count of nanoseconds
+        # is truncated toward zero, a NaN is zero, and a count past 64 bits
+        # stops at the largest or smallest one, about 292 years, so a Float
+        # never raises.
+        #
+        # ### Example
+        #
+        #     using Ferro::Time::Ext::NumericalDuration
+        #
+        #     3.microseconds == Ferro::Time::Duration.microseconds(3) # => true
+        #     (-3).microseconds == Ferro::Time::Duration.microseconds(-3) # => true
+        #     Float::NAN.microseconds == Ferro::Time::Duration::ZERO # => true
+        #     Float::INFINITY.microseconds == Ferro::Time::Duration.nanoseconds(2**63 - 1) # => true
+        #     (2**63).microseconds # raises RangeError: bignum too big to convert into 'long long'
         def microseconds: () -> SignedDuration
-        # A SignedDuration of this many milliseconds.
+        # A SignedDuration of this many milliseconds: `n.milliseconds` is
+        # `SignedDuration.milliseconds(n)`.
         #
-        # A SignedDuration of this many milliseconds, truncated to the
-        # nanosecond.
+        # On an Integer, as the crate's impl for `i64`: an Integer past 64 bits
+        # raises `RangeError` (`bignum too big to convert into 'long long'`).
+        # On a Float, as the crate's impl for `f64`: the count of nanoseconds
+        # is truncated toward zero, a NaN is zero, and a count past 64 bits
+        # stops at the largest or smallest one, about 292 years, so a Float
+        # never raises.
+        #
+        # ### Example
+        #
+        #     using Ferro::Time::Ext::NumericalDuration
+        #
+        #     3.milliseconds == Ferro::Time::Duration.milliseconds(3) # => true
+        #     (-3).milliseconds == Ferro::Time::Duration.milliseconds(-3) # => true
+        #     Float::NAN.milliseconds == Ferro::Time::Duration::ZERO # => true
+        #     Float::INFINITY.milliseconds == Ferro::Time::Duration.nanoseconds(2**63 - 1) # => true
+        #     (2**63).milliseconds # raises RangeError: bignum too big to convert into 'long long'
         def milliseconds: () -> SignedDuration
-        # A SignedDuration of this many seconds.
+        # A SignedDuration of this many seconds: `n.seconds` is
+        # `SignedDuration.seconds(n)`.
         #
-        # A SignedDuration of this many seconds, truncated to the nanosecond.
+        # On an Integer, as the crate's impl for `i64`: an Integer past 64 bits
+        # raises `RangeError` (`bignum too big to convert into 'long long'`).
+        # On a Float, as the crate's impl for `f64`: the count of nanoseconds
+        # is truncated toward zero, a NaN is zero, and a count past 64 bits
+        # stops at the largest or smallest one, about 292 years, so a Float
+        # never raises.
+        #
+        # ### Example
+        #
+        #     using Ferro::Time::Ext::NumericalDuration
+        #
+        #     3.seconds == Ferro::Time::Duration.seconds(3) # => true
+        #     1.5.seconds == Ferro::Time::Duration.milliseconds(1_500) # => true
+        #     (-3).seconds == Ferro::Time::Duration.seconds(-3) # => true
+        #     Float::NAN.seconds == Ferro::Time::Duration::ZERO # => true
+        #     Float::INFINITY.seconds == Ferro::Time::Duration.nanoseconds(2**63 - 1) # => true
+        #     (2**63).seconds # raises RangeError: bignum too big to convert into 'long long'
         def seconds: () -> SignedDuration
-        # A SignedDuration of this many minutes, raising `RangeError` with
-        # time's message where its seconds would overflow.
+        # A SignedDuration of this many minutes: `n.minutes` is
+        # `SignedDuration.minutes(n)`.
         #
-        # A SignedDuration of this many minutes, truncated to the nanosecond.
+        # On an Integer, as the crate's impl for `i64`: an Integer past 64 bits
+        # raises `RangeError` (`bignum too big to convert into 'long long'`);
+        # one whose count of seconds overflows raises `RangeError` with the
+        # crate's message, ``overflow constructing `time::SignedDuration` ``.
+        # On a Float, as the crate's impl for `f64`: the count of nanoseconds
+        # is truncated toward zero, a NaN is zero, and a count past 64 bits
+        # stops at the largest or smallest one, about 292 years, so a Float
+        # never raises.
+        #
+        # ### Example
+        #
+        #     using Ferro::Time::Ext::NumericalDuration
+        #
+        #     3.minutes == Ferro::Time::Duration.minutes(3) # => true
+        #     1.5.minutes == Ferro::Time::Duration.seconds(90) # => true
+        #     (-3).minutes == Ferro::Time::Duration.minutes(-3) # => true
+        #     Float::NAN.minutes == Ferro::Time::Duration::ZERO # => true
+        #     Float::INFINITY.minutes == Ferro::Time::Duration.nanoseconds(2**63 - 1) # => true
+        #     (2**63).minutes # raises RangeError: bignum too big to convert into 'long long'
+        #     (2**62).minutes # raises RangeError: overflow constructing `time::SignedDuration`
         def minutes: () -> SignedDuration
-        # A SignedDuration of this many hours, as #minutes raises.
+        # A SignedDuration of this many hours: `n.hours` is
+        # `SignedDuration.hours(n)`.
         #
-        # A SignedDuration of this many hours, truncated to the nanosecond.
+        # On an Integer, as the crate's impl for `i64`: an Integer past 64 bits
+        # raises `RangeError` (`bignum too big to convert into 'long long'`);
+        # one whose count of seconds overflows raises `RangeError` with the
+        # crate's message, ``overflow constructing `time::SignedDuration` ``.
+        # On a Float, as the crate's impl for `f64`: the count of nanoseconds
+        # is truncated toward zero, a NaN is zero, and a count past 64 bits
+        # stops at the largest or smallest one, about 292 years, so a Float
+        # never raises.
+        #
+        # ### Example
+        #
+        #     using Ferro::Time::Ext::NumericalDuration
+        #
+        #     3.hours == Ferro::Time::Duration.hours(3) # => true
+        #     (-3).hours == Ferro::Time::Duration.hours(-3) # => true
+        #     Float::NAN.hours == Ferro::Time::Duration::ZERO # => true
+        #     Float::INFINITY.hours == Ferro::Time::Duration.nanoseconds(2**63 - 1) # => true
+        #     (2**63).hours # raises RangeError: bignum too big to convert into 'long long'
         def hours: () -> SignedDuration
-        # A SignedDuration of this many days, as #minutes raises.
+        # A SignedDuration of this many days: `n.days` is
+        # `SignedDuration.days(n)`.
         #
-        # A SignedDuration of this many days, truncated to the nanosecond.
+        # On an Integer, as the crate's impl for `i64`: an Integer past 64 bits
+        # raises `RangeError` (`bignum too big to convert into 'long long'`);
+        # one whose count of seconds overflows raises `RangeError` with the
+        # crate's message, ``overflow constructing `time::SignedDuration` ``.
+        # On a Float, as the crate's impl for `f64`: the count of nanoseconds
+        # is truncated toward zero, a NaN is zero, and a count past 64 bits
+        # stops at the largest or smallest one, about 292 years, so a Float
+        # never raises.
+        #
+        # ### Example
+        #
+        #     using Ferro::Time::Ext::NumericalDuration
+        #
+        #     3.days == Ferro::Time::Duration.days(3) # => true
+        #     (-3).days == Ferro::Time::Duration.days(-3) # => true
+        #     Float::NAN.days == Ferro::Time::Duration::ZERO # => true
+        #     Float::INFINITY.days == Ferro::Time::Duration.nanoseconds(2**63 - 1) # => true
+        #     (2**63).days # raises RangeError: bignum too big to convert into 'long long'
         def days: () -> SignedDuration
-        # A SignedDuration of this many weeks, as #minutes raises.
+        # A SignedDuration of this many weeks: `n.weeks` is
+        # `SignedDuration.weeks(n)`.
         #
-        # A SignedDuration of this many weeks, truncated to the nanosecond.
+        # On an Integer, as the crate's impl for `i64`: an Integer past 64 bits
+        # raises `RangeError` (`bignum too big to convert into 'long long'`);
+        # one whose count of seconds overflows raises `RangeError` with the
+        # crate's message, ``overflow constructing `time::SignedDuration` ``.
+        # On a Float, as the crate's impl for `f64`: the count of nanoseconds
+        # is truncated toward zero, a NaN is zero, and a count past 64 bits
+        # stops at the largest or smallest one, about 292 years, so a Float
+        # never raises.
+        #
+        # ### Example
+        #
+        #     using Ferro::Time::Ext::NumericalDuration
+        #
+        #     3.weeks == Ferro::Time::Duration.weeks(3) # => true
+        #     (-3).weeks == Ferro::Time::Duration.weeks(-3) # => true
+        #     Float::NAN.weeks == Ferro::Time::Duration::ZERO # => true
+        #     Float::INFINITY.weeks == Ferro::Time::Duration.nanoseconds(2**63 - 1) # => true
+        #     (2**63).weeks # raises RangeError: bignum too big to convert into 'long long'
         def weeks: () -> SignedDuration
       end
 
@@ -124,40 +261,183 @@ module Ferro
       #     5.std_milliseconds # => 1/200r
       #     1.5.std_minutes # => 90r
       module NumericalStdDuration : Numeric
-        # A std `Duration` of this many nanoseconds.
+        # A std `Duration` of this many nanoseconds, as a Rational number of
+        # seconds: `3.std_nanoseconds` is `3 * 1/1_000_000_000r`.
         #
-        # A std `Duration` of this many nanoseconds, truncated.
+        # On an Integer, as the crate's impl for `u64`: a negative Integer
+        # raises `RangeError` (`can't convert negative integer to unsigned`),
+        # and so does one past 64 bits.
+        # On a Float, as the crate's impl for `f64`: a negative Float or a NaN
+        # raises `ArgumentError` with the crate's assertion,
+        # `assertion failed: self >= 0.`; the count of nanoseconds is truncated
+        # toward zero, and a count past 64 bits stops at 2**64 - 1
+        # nanoseconds, about 584 years.
+        #
+        # ### Example
+        #
+        #     using Ferro::Time::Ext::NumericalStdDuration
+        #
+        #     3.std_nanoseconds == 3 * 1/1_000_000_000r # => true
+        #     Float::INFINITY.std_nanoseconds # => (2**64 - 1) / 1_000_000_000r
+        #     (-1).std_nanoseconds # raises RangeError: can't convert negative integer to unsigned
+        #     Float::NAN.std_nanoseconds # raises ArgumentError: assertion failed: self >= 0.
         def std_nanoseconds: () -> Rational
-        # A std `Duration` of this many microseconds.
+        # A std `Duration` of this many microseconds, as a Rational number of
+        # seconds: `3.std_microseconds` is `3 * 1/1_000_000r`.
         #
-        # A std `Duration` of this many microseconds, truncated to the
-        # nanosecond.
+        # On an Integer, as the crate's impl for `u64`: a negative Integer
+        # raises `RangeError` (`can't convert negative integer to unsigned`),
+        # and so does one past 64 bits.
+        # On a Float, as the crate's impl for `f64`: a negative Float or a NaN
+        # raises `ArgumentError` with the crate's assertion,
+        # `assertion failed: self >= 0.`; the count of nanoseconds is truncated
+        # toward zero, and a count past 64 bits stops at 2**64 - 1
+        # nanoseconds, about 584 years.
+        #
+        # ### Example
+        #
+        #     using Ferro::Time::Ext::NumericalStdDuration
+        #
+        #     3.std_microseconds == 3 * 1/1_000_000r # => true
+        #     Float::INFINITY.std_microseconds # => (2**64 - 1) / 1_000_000_000r
+        #     (-1).std_microseconds # raises RangeError: can't convert negative integer to unsigned
+        #     Float::NAN.std_microseconds # raises ArgumentError: assertion failed: self >= 0.
         def std_microseconds: () -> Rational
-        # A std `Duration` of this many milliseconds.
+        # A std `Duration` of this many milliseconds, as a Rational number of
+        # seconds: `3.std_milliseconds` is `3 * 1/1_000r`.
         #
-        # A std `Duration` of this many milliseconds, truncated to the
-        # nanosecond.
+        # On an Integer, as the crate's impl for `u64`: a negative Integer
+        # raises `RangeError` (`can't convert negative integer to unsigned`),
+        # and so does one past 64 bits.
+        # On a Float, as the crate's impl for `f64`: a negative Float or a NaN
+        # raises `ArgumentError` with the crate's assertion,
+        # `assertion failed: self >= 0.`; the count of nanoseconds is truncated
+        # toward zero, and a count past 64 bits stops at 2**64 - 1
+        # nanoseconds, about 584 years.
+        #
+        # ### Example
+        #
+        #     using Ferro::Time::Ext::NumericalStdDuration
+        #
+        #     3.std_milliseconds == 3 * 1/1_000r # => true
+        #     Float::INFINITY.std_milliseconds # => (2**64 - 1) / 1_000_000_000r
+        #     (-1).std_milliseconds # raises RangeError: can't convert negative integer to unsigned
+        #     Float::NAN.std_milliseconds # raises ArgumentError: assertion failed: self >= 0.
         def std_milliseconds: () -> Rational
-        # A std `Duration` of this many seconds.
+        # A std `Duration` of this many seconds, as a Rational number of
+        # seconds: `3.std_seconds` is `3 * 1r`.
         #
-        # A std `Duration` of this many seconds, truncated to the nanosecond.
+        # On an Integer, as the crate's impl for `u64`: a negative Integer
+        # raises `RangeError` (`can't convert negative integer to unsigned`),
+        # and so does one past 64 bits.
+        # On a Float, as the crate's impl for `f64`: a negative Float or a NaN
+        # raises `ArgumentError` with the crate's assertion,
+        # `assertion failed: self >= 0.`; the count of nanoseconds is truncated
+        # toward zero, and a count past 64 bits stops at 2**64 - 1
+        # nanoseconds, about 584 years.
+        #
+        # ### Example
+        #
+        #     using Ferro::Time::Ext::NumericalStdDuration
+        #
+        #     3.std_seconds == 3 * 1r # => true
+        #     Float::INFINITY.std_seconds # => (2**64 - 1) / 1_000_000_000r
+        #     (-1).std_seconds # raises RangeError: can't convert negative integer to unsigned
+        #     Float::NAN.std_seconds # raises ArgumentError: assertion failed: self >= 0.
         def std_seconds: () -> Rational
-        # A std `Duration` of this many minutes, raising `RangeError` with
-        # time's message where its seconds would overflow.
+        # A std `Duration` of this many minutes, as a Rational number of
+        # seconds: `3.std_minutes` is `3 * 60r`.
         #
-        # A std `Duration` of this many minutes, truncated to the nanosecond.
+        # On an Integer, as the crate's impl for `u64`: a negative Integer
+        # raises `RangeError` (`can't convert negative integer to unsigned`),
+        # and so does one past 64 bits;
+        # one whose count of seconds overflows raises `RangeError` with the
+        # crate's message, ``overflow constructing `time::SignedDuration` ``.
+        # On a Float, as the crate's impl for `f64`: a negative Float or a NaN
+        # raises `ArgumentError` with the crate's assertion,
+        # `assertion failed: self >= 0.`; the count of nanoseconds is truncated
+        # toward zero, and a count past 64 bits stops at 2**64 - 1
+        # nanoseconds, about 584 years.
+        #
+        # ### Example
+        #
+        #     using Ferro::Time::Ext::NumericalStdDuration
+        #
+        #     3.std_minutes == 3 * 60r # => true
+        #     1.5.std_minutes # => 90r
+        #     Float::INFINITY.std_minutes # => (2**64 - 1) / 1_000_000_000r
+        #     (-1).std_minutes # raises RangeError: can't convert negative integer to unsigned
+        #     Float::NAN.std_minutes # raises ArgumentError: assertion failed: self >= 0.
+        #     (2**63).std_minutes # raises RangeError: overflow constructing `time::SignedDuration`
         def std_minutes: () -> Rational
-        # A std `Duration` of this many hours, as #std_minutes raises.
+        # A std `Duration` of this many hours, as a Rational number of
+        # seconds: `3.std_hours` is `3 * 3_600r`.
         #
-        # A std `Duration` of this many hours, truncated to the nanosecond.
+        # On an Integer, as the crate's impl for `u64`: a negative Integer
+        # raises `RangeError` (`can't convert negative integer to unsigned`),
+        # and so does one past 64 bits;
+        # one whose count of seconds overflows raises `RangeError` with the
+        # crate's message, ``overflow constructing `time::SignedDuration` ``.
+        # On a Float, as the crate's impl for `f64`: a negative Float or a NaN
+        # raises `ArgumentError` with the crate's assertion,
+        # `assertion failed: self >= 0.`; the count of nanoseconds is truncated
+        # toward zero, and a count past 64 bits stops at 2**64 - 1
+        # nanoseconds, about 584 years.
+        #
+        # ### Example
+        #
+        #     using Ferro::Time::Ext::NumericalStdDuration
+        #
+        #     3.std_hours == 3 * 3_600r # => true
+        #     Float::INFINITY.std_hours # => (2**64 - 1) / 1_000_000_000r
+        #     (-1).std_hours # raises RangeError: can't convert negative integer to unsigned
+        #     Float::NAN.std_hours # raises ArgumentError: assertion failed: self >= 0.
         def std_hours: () -> Rational
-        # A std `Duration` of this many days, as #std_minutes raises.
+        # A std `Duration` of this many days, as a Rational number of
+        # seconds: `3.std_days` is `3 * 86_400r`.
         #
-        # A std `Duration` of this many days, truncated to the nanosecond.
+        # On an Integer, as the crate's impl for `u64`: a negative Integer
+        # raises `RangeError` (`can't convert negative integer to unsigned`),
+        # and so does one past 64 bits;
+        # one whose count of seconds overflows raises `RangeError` with the
+        # crate's message, ``overflow constructing `time::SignedDuration` ``.
+        # On a Float, as the crate's impl for `f64`: a negative Float or a NaN
+        # raises `ArgumentError` with the crate's assertion,
+        # `assertion failed: self >= 0.`; the count of nanoseconds is truncated
+        # toward zero, and a count past 64 bits stops at 2**64 - 1
+        # nanoseconds, about 584 years.
+        #
+        # ### Example
+        #
+        #     using Ferro::Time::Ext::NumericalStdDuration
+        #
+        #     3.std_days == 3 * 86_400r # => true
+        #     Float::INFINITY.std_days # => (2**64 - 1) / 1_000_000_000r
+        #     (-1).std_days # raises RangeError: can't convert negative integer to unsigned
+        #     Float::NAN.std_days # raises ArgumentError: assertion failed: self >= 0.
         def std_days: () -> Rational
-        # A std `Duration` of this many weeks, as #std_minutes raises.
+        # A std `Duration` of this many weeks, as a Rational number of
+        # seconds: `3.std_weeks` is `3 * 604_800r`.
         #
-        # A std `Duration` of this many weeks, truncated to the nanosecond.
+        # On an Integer, as the crate's impl for `u64`: a negative Integer
+        # raises `RangeError` (`can't convert negative integer to unsigned`),
+        # and so does one past 64 bits;
+        # one whose count of seconds overflows raises `RangeError` with the
+        # crate's message, ``overflow constructing `time::SignedDuration` ``.
+        # On a Float, as the crate's impl for `f64`: a negative Float or a NaN
+        # raises `ArgumentError` with the crate's assertion,
+        # `assertion failed: self >= 0.`; the count of nanoseconds is truncated
+        # toward zero, and a count past 64 bits stops at 2**64 - 1
+        # nanoseconds, about 584 years.
+        #
+        # ### Example
+        #
+        #     using Ferro::Time::Ext::NumericalStdDuration
+        #
+        #     3.std_weeks == 3 * 604_800r # => true
+        #     Float::INFINITY.std_weeks # => (2**64 - 1) / 1_000_000_000r
+        #     (-1).std_weeks # raises RangeError: can't convert negative integer to unsigned
+        #     Float::NAN.std_weeks # raises ArgumentError: assertion failed: self >= 0.
         def std_weeks: () -> Rational
       end
 
@@ -194,35 +474,72 @@ module Ferro
       #     later.signed_duration_since(start) == Ferro::Time::Duration::SECOND # => true
       #     start.signed_duration_since(later) == -Ferro::Time::Duration::SECOND # => true
       module InstantExt : Numeric
-        # This instant plus `duration`, raising `RangeError` with time's text
-        # where `Instant` cannot hold the result.
+        # This instant plus `duration`, a Rational number of seconds, raising
+        # `RangeError` with the crate's text where `Instant` cannot hold the
+        # result.
         #
         # duration
-        # :   SignedDuration.
+        # :   SignedDuration; anything else raises `TypeError`.
+        #
+        # ### Example
+        #
+        #     using Ferro::Time::Ext::InstantExt
+        #
+        #     100.add_signed(Ferro::Time::Duration.seconds(5)) # => 105r
+        #     100.5.add_signed(Ferro::Time::Duration.milliseconds(250)) # => 403/4r
+        #     100.add_signed(Ferro::Time::Duration.seconds(-5)) # => 95r
         def add_signed: (SignedDuration duration) -> Rational
-        # This instant minus `duration`, raising `RangeError` with time's text
-        # where `Instant` cannot hold the result.
+        # This instant minus `duration`, a Rational number of seconds, raising
+        # `RangeError` with the crate's text where `Instant` cannot hold the
+        # result.
         #
         # duration
-        # :   SignedDuration.
+        # :   SignedDuration; anything else raises `TypeError`.
+        #
+        # ### Example
+        #
+        #     using Ferro::Time::Ext::InstantExt
+        #
+        #     100.sub_signed(Ferro::Time::Duration.seconds(5)) # => 95r
         def sub_signed: (SignedDuration duration) -> Rational
         # This instant plus `duration`, or `nil` where `Instant` cannot hold
-        # the result.
+        # the result. A receiver too far from now to be an `Instant` still
+        # raises `RangeError`.
         #
         # duration
-        # :   SignedDuration.
+        # :   SignedDuration; anything else raises `TypeError`.
+        #
+        # ### Example
+        #
+        #     using Ferro::Time::Ext::InstantExt
+        #
+        #     100.checked_add_signed(Ferro::Time::Duration.seconds(5)) # => 105r
+        #     (2**64).checked_add_signed(Ferro::Time::Duration.seconds(5)) # raises RangeError: overflow when adding duration to instant
         def checked_add_signed: (SignedDuration duration) -> Rational?
         # This instant minus `duration`, or `nil` where `Instant` cannot hold
         # the result.
         #
         # duration
-        # :   SignedDuration.
+        # :   SignedDuration; anything else raises `TypeError`.
+        #
+        # ### Example
+        #
+        #     using Ferro::Time::Ext::InstantExt
+        #
+        #     100.checked_sub_signed(Ferro::Time::Duration.seconds(5)) # => 95r
         def checked_sub_signed: (SignedDuration duration) -> Rational?
         # The SignedDuration from `earlier` to this instant, negative if
         # `earlier` is later, saturating at SignedDuration::MIN and MAX.
         #
         # earlier
         # :   Numeric, a reading of the monotonic clock.
+        #
+        # ### Example
+        #
+        #     using Ferro::Time::Ext::InstantExt
+        #
+        #     100.signed_duration_since(95.5) == Ferro::Time::Duration.milliseconds(4_500) # => true
+        #     95.signed_duration_since(100) == Ferro::Time::Duration.seconds(-5) # => true
         def signed_duration_since: (Numeric earlier) -> SignedDuration
       end
 
@@ -243,14 +560,36 @@ module Ferro
       #     other.signed_duration_since(epoch) == Ferro::Time::Duration::SECOND # => true
       #     epoch.signed_duration_since(other) == -Ferro::Time::Duration::SECOND # => true
       module SystemTimeExt : ::Time
-        # This instant plus `duration`, or `nil` where the result leaves
-        # `SystemTime`'s range.
+        # This instant plus `duration`, a ::Time in UTC, or `nil` where the
+        # result leaves `SystemTime`'s range. A `duration` that is not a
+        # SignedDuration raises `TypeError`.
+        #
+        # ### Example
+        #
+        #     using Ferro::Time::Ext::SystemTimeExt
+        #
+        #     ::Time.at(0).checked_add_signed(Ferro::Time::Duration.days(1)) # => ::Time.utc(1970, 1, 2)
+        #     ::Time.at(0).checked_add_signed(Ferro::Time::Duration.days(1)).utc? # => true
         def checked_add_signed: (SignedDuration duration) -> ::Time?
-        # This instant minus `duration`, or `nil` where the result leaves
-        # `SystemTime`'s range.
+        # This instant minus `duration`, a ::Time in UTC, or `nil` where the
+        # result leaves `SystemTime`'s range. A `duration` that is not a
+        # SignedDuration raises `TypeError`.
+        #
+        # ### Example
+        #
+        #     using Ferro::Time::Ext::SystemTimeExt
+        #
+        #     ::Time.at(0).checked_sub_signed(Ferro::Time::Duration.seconds(5)) # => ::Time.utc(1969, 12, 31, 23, 59, 55)
         def checked_sub_signed: (SignedDuration duration) -> ::Time?
         # The SignedDuration from `earlier` to this instant, negative if
         # `earlier` is later, saturating at SignedDuration::MIN and MAX.
+        #
+        # ### Example
+        #
+        #     using Ferro::Time::Ext::SystemTimeExt
+        #
+        #     ::Time.at(10).signed_duration_since(::Time.at(0)) == Ferro::Time::Duration.seconds(10) # => true
+        #     ::Time.at(0).signed_duration_since(::Time.at(10.5)) == Ferro::Time::Duration.milliseconds(-10_500) # => true
         def signed_duration_since: (::Time earlier) -> SignedDuration
       end
     end
