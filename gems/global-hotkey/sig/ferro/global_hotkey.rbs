@@ -13,8 +13,8 @@ module Ferro
     type native_event = [Integer, :Pressed | :Released]
     type native_value = String | parts | [Integer?, String] | [String, String] | SystemCallError | IOError | Hotkey::HotKey | Hotkey::HotKeyParseError
 
-    private def self.settle: [T] (native_result[T] result) -> T
-    private def self.io_error: (Integer? code, String text) -> (SystemCallError | IOError)
+    private def self.settle: [T] (native_result[T] result, ?(:macos | :linux | :windows) platform) -> T
+    private def self.io_error: (Integer? code, String text, ?(:macos | :linux | :windows) platform) -> (SystemCallError | IOError)
     private def self.parts: (Object hotkey) -> parts
     private def self.event: (native_event pair) -> GlobalHotKeyEvent
 

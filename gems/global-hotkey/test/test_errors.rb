@@ -34,8 +34,10 @@ class TestErrors < Minitest::Test
     Parse::InvalidFormat => "InvalidFormat",
   }.freeze
 
-  private def settle(result)
-    GlobalHotkey.__send__(:settle, result)
+  # +platform+ is the system the error came from, which the tests pass in
+  # so each runs on every system, as CONTRIBUTING.md's "Quality gates" asks.
+  private def settle(result, platform = PLATFORM)
+    GlobalHotkey.__send__(:settle, result, platform)
   end
 
   private def shift_d
@@ -165,30 +167,30 @@ class TestErrors < Minitest::Test
     assert_equal "FailedToUnRegister(#{debug})", Error::FailedToUnRegister.new(shift_d).debug
   end
 
-  # global-hotkey's OsError holds its io::Error (src/error.rs:13-14).
-  def test_an_os_error_carries_its_io_error
-    skip "Unix errno values" if PLATFORM == :windows
+  # global-hotkey's OsError holds its io::Error (src/error.rs:13-14). The
+  # text Rust writes from a code is the system's own, so the tests match
+  # the code Rust appends to it, which is the same everywhere.
+  def test_an_os_error_carries_its_io_error_on_unix
+    %i[linux macos].each do |platform|
+      error = assert_raises(Error::OsError) do
+        settle([:error, "Error::OsError", "Permission denied (os error 13)", [:os, 13, "Permission denied (os error 13)"]], platform)
+      end
 
-    error = assert_raises(Error::OsError) do
-      settle([:error, "Error::OsError", "Permission denied (os error 13)", [:os, 13, "Permission denied (os error 13)"]])
+      io_error, = error.to_a
+      assert_instance_of Errno::EACCES, io_error, platform
+      assert_equal 13, io_error.errno, platform
+      assert_match(/\(os error 13\)\z/, error.message, platform)
+      assert_nil error.cause
+      refute_respond_to error, :io_error
+      assert_match(/\AOsError\(Os \{ code: 13, /, error.debug, platform)
     end
-
-    io_error, = error.to_a
-    assert_instance_of Errno::EACCES, io_error
-    assert_equal 13, io_error.errno
-    assert_equal "Permission denied (os error 13)", error.message
-    assert_nil error.cause
-    refute_respond_to error, :io_error
-    assert_equal 'OsError(Os { code: 13, kind: PermissionDenied, message: "Permission denied" })', error.debug
   end
 
   # An OsError built from a SystemCallError takes the io::Error Rust makes
   # from its code, message and all; from an IOError, one with its text.
   def test_an_os_error_is_built_from_an_io_error
-    skip "Unix errno values" if PLATFORM == :windows
-
     from_errno = Error::OsError.new(Errno::EACCES.new)
-    assert_equal "Permission denied (os error 13)", from_errno.message
+    assert_match(/\(os error 13\)\z/, from_errno.message)
     assert_match(/\AOsError\(Os \{ code: 13, /, from_errno.debug)
 
     from_text = Error::OsError.new(IOError.new("custom"))
@@ -200,14 +202,12 @@ class TestErrors < Minitest::Test
   # the code to the error, so debug shows the crate's Os error. Deleting
   # that hand-off fails here.
   def test_settle_keeps_a_windows_os_errors_code_for_debug
-    skip "Windows has no errno" unless PLATFORM == :windows
-
     error = assert_raises(Error::OsError) do
-      settle([:error, "Error::OsError", "Access is denied. (os error 5)", [:os, 5, "Access is denied. (os error 5)"]])
+      settle([:error, "Error::OsError", "Access is denied. (os error 5)", [:os, 5, "Access is denied. (os error 5)"]], :windows)
     end
 
     assert_instance_of IOError, error.to_a.first
-    assert_equal "Access is denied. (os error 5)", error.message
+    assert_match(/\(os error 5\)\z/, error.message)
     assert_match(/\AOsError\(Os \{ code: 5, /, error.debug)
   end
 

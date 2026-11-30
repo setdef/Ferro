@@ -75,7 +75,7 @@ module Ferro
     # <tt>[:hotkey, parts]</tt>, <tt>[:os, code, text]</tt> for an
     # +OsError+'s +io::Error+, or <tt>[:parse, path, text]</tt> for an
     # Error::HotKeyParseError's parse error.
-    def self.settle(result) # :nodoc:
+    def self.settle(result, platform = PLATFORM) # :nodoc:
       case result
       in [:ok, value]
         value
@@ -91,7 +91,7 @@ module Ferro
           parse_class = parse_path.split("::").reduce(self) { |namespace, name| namespace.const_get(name, false) }
           raise error_class.new(parse_class.new(text))
         in [:os, code, String => text]
-          error = error_class.new(io_error(code, text))
+          error = error_class.new(io_error(code, text, platform))
           error.__send__(:raw_os_error=, code)
           raise error
         end
@@ -106,9 +106,9 @@ module Ferro
     # ferro-rfd and ferro-url do (doc/contributors/design/gems/rfd.md,
     # "The errors the gem raises itself"; doc/contributors/design/gems/url.md,
     # "socket_addrs and the GVL").
-    def self.io_error(code, text) # :nodoc:
+    def self.io_error(code, text, platform = PLATFORM) # :nodoc:
       # Ruby takes a nil message here; Steep's core signature does not.
-      return SystemCallError.new(nil, code) if code && PLATFORM != :windows # steep:ignore ArgumentTypeMismatch
+      return SystemCallError.new(nil, code) if code && platform != :windows # steep:ignore ArgumentTypeMismatch
 
       IOError.new(text)
     end
