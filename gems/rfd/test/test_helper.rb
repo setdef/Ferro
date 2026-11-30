@@ -7,6 +7,7 @@
 
 require "ferro/rfd"
 require "minitest/autorun"
+require "json"
 require "open3"
 require "rbconfig"
 require "tmpdir"
@@ -110,7 +111,7 @@ module RfdSuite
   CHILD_LIMIT = 30
 
   # Runs +script+ in a fresh Ruby with the gem loaded, with +env+ added to
-  # its environment, and returns the value its last expression marshals to
+  # its environment, and returns the value its last expression writes as JSON to
   # standard output, and what it printed to standard error. A dialog test
   # runs in a child, so whatever it leaves queued on the platform's event
   # loop dies with it; a child still running after CHILD_LIMIT seconds is
@@ -127,9 +128,10 @@ module RfdSuite
   private def in_child(script, env = {})
     child = <<~RUBY
       require "ferro/rfd"
+      require "json"
       Warning[:experimental] = false
       value = eval(#{script.dump}, TOPLEVEL_BINDING)
-      $stdout.binmode.write(Marshal.dump(value))
+      $stdout.binmode.write(JSON.generate(value))
     RUBY
     Open3.popen3(UNBUNDLED.merge(env), RbConfig.ruby, "-I", LIB, *BUNDLED_PATHS.flat_map { |path| ["-I", path] }, "-") do |stdin, stdout, stderr, thread|
       stdin.binmode.write(child)
@@ -146,7 +148,7 @@ module RfdSuite
       end
       raise "the child Ruby failed: #{errors.value}" unless thread.value.success?
 
-      [Marshal.load(output.value), errors.value]
+      [JSON.parse(output.value), errors.value]
     end
   end
 end

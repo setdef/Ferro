@@ -136,7 +136,7 @@ class TestAppkitParent < Minitest::Test
       Thread.new do
         sleep 0.1 until AppKit.running?
         debug = Ferro::Rfd::FileDialog.new.set_parent(appkit_parent(AppKit.number(window))).debug
-        $stdout.binmode.write(Marshal.dump([AppKit.running?, debug, AppKit.content_view(window)]))
+        $stdout.binmode.write(JSON.generate([AppKit.running?, debug, AppKit.content_view(window)]))
         $stdout.flush
         exit!(0)
       end
@@ -180,14 +180,14 @@ class TestAppkitParent < Minitest::Test
         order << :inspected
         releaser.join
         result = [[order.pop, order.pop], debug, AppKit.content_view(window)]
-        $stdout.binmode.write(Marshal.dump(result))
+        $stdout.binmode.write(JSON.generate(result))
         $stdout.flush
         exit!(0)
       end
       AppKit.send(app, "run")
     RUBY
 
-    assert_equal %i[released inspected], order
+    assert_equal %w[released inspected], order
     assert_includes debug, "AppKitWindowHandle { ns_view: 0x#{view.to_s(16)} }"
   end
 

@@ -26,7 +26,7 @@ class TestRactor < Minitest::Test
 
     experimental = Warning[:experimental]
     Warning[:experimental] = false
-    eval(script, TOPLEVEL_BINDING)
+    JSON.parse(JSON.generate(eval(script, TOPLEVEL_BINDING)))
   ensure
     Warning[:experimental] = experimental unless PLATFORM == :windows
   end
