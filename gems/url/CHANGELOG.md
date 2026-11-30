@@ -25,12 +25,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Host#==` compares the variant and its domain or address, as url's `PartialEq` for `Host` does, so a host you build with something an address cannot be, such as `Host::Ipv4.new("1.2.3.4")`, is `==` to an equal one instead of raising `TypeError`.
 - `PathSegmentsMut#push` takes an object that answers `to_str`, as every text argument does, instead of changing the URL and then raising `NoMethodError` (or `TypeError` from `debug`, for a Struct).
 - `FormUrlencoded::Serializer` appends to a String target in place, as form_urlencoded does, so a run of `append_pair` calls costs what it writes instead of growing with the square of the target's length.
-- Every `SyntaxViolation` constant is shareable between Ractors: `description` and `to_s` answer a frozen String.
-- `ParseOptions#base_url` keeps a frozen copy of the Url it is given (the Url itself when it is frozen), so a later change to that Url no longer changes what the options parse against, as url's borrowed base cannot.
-- `FormUrlencoded::Serializer#extend_pairs`, `#extend_keys_only`, `PathSegmentsMut#extend`, and `Url.parse_with_params` raise `TypeError`, naming the argument, for one that does not answer `each` (`nil` and a String included), where they raised `NoMethodError` or, for `nil`, appended nothing.
+- **Breaking:** Every `SyntaxViolation` constant is shareable between Ractors: `description` and `to_s` answer a frozen String.
+- **Breaking:** `ParseOptions#base_url` keeps a frozen copy of the Url it is given (the Url itself when it is frozen), so a later change to that Url no longer changes what the options parse against, as url's borrowed base cannot.
+- **Breaking:** `FormUrlencoded::Serializer#extend_pairs`, `#extend_keys_only`, `PathSegmentsMut#extend`, and `Url.parse_with_params` raise `TypeError`, naming the argument, for one that does not answer `each` (`nil` and a String included), where they raised `NoMethodError` or, for `nil`, appended nothing.
 - `FormUrlencoded::Serializer.new` and `.for_suffix` take an object that answers `to_str` for the target, as every other text argument does.
-- `ParseError#==` answers whether the other error is of the same variant class, as url's derived `PartialEq` does, instead of also comparing messages and backtraces.
-- `dup` and `clone` of a `Position`, a `SyntaxViolation`, and a `ParseOptions` answer the value itself, as for url's `Copy` types, so a copy stays frozen and equal to its original; `clone(freeze: false)` raises `ArgumentError`.
+- **Breaking:** `ParseError#==` answers whether the other error is of the same variant class, as url's derived `PartialEq` does, instead of also comparing messages and backtraces.
+- **Breaking:** `dup` and `clone` of a `Position`, a `SyntaxViolation`, and a `ParseOptions` answer the value itself, as for url's `Copy` types, so a copy stays frozen and equal to its original; `clone(freeze: false)` raises `ArgumentError`.
 
 ## [0.3.0] - 2026-11-29
 
