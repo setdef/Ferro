@@ -33,7 +33,7 @@ examples that a row's rule rests on.
 |---|---|
 | crate `arboard` | gem `ferro-arboard`, `require "ferro/arboard"`, module `Ferro::Arboard` |
 | crate with a hyphen, `notify-rust` | gem `ferro-notify_rust`, with folder, task names, and commit scope `notify_rust`; `require "ferro/notify_rust"`, module `Ferro::NotifyRust` |
-| crate whose package and library names differ, `usage-lib` with `[lib] name = "usage"` | gem `ferro-usage-lib`, with folder, task names, commit scope, and tags `usage-lib`; `require "ferro/usage"`, module `Ferro::Usage`, and extension `ferro_usage` |
+| crate whose package and library names differ, `usage-lib` with `[lib] name = "usage"` | named after the package: gem `ferro-usage_lib`, with folder, task names, and commit scope `usage_lib`; `require "ferro/usage_lib"`, module `Ferro::UsageLib` |
 | type, method, and variant names | kept: `Clipboard#get_text`, `ImageData`, `Error::ContentNotAvailable` |
 
 A crate's hyphen becomes an underscore in the gem's name, as Cargo turns
@@ -50,10 +50,13 @@ of the name after `ferro-` is the gem's folder, task names, and commit
 scope, and its tags are its name and version, as
 `ferro-notify_rust/vX.Y.Z`.
 
-Where the package and library names differ, the gem's name, folder,
-task names, commit scope, and tags follow the package, and the require
-path, module, and extension follow the library, as Rust code spells it
-([`gems/usage-lib.md`](gems/usage-lib.md), "Names").
+The gem takes its name from the package, not the library, and so do its
+require path, module, and extension. usage-lib's library is
+`usage`, which Rust code imports, but crates.io and docs.rs list the
+crate as `usage-lib`, the name a dependency on it gives, and `usage` is
+another crate's package, whose gem would be `ferro-usage`. So the gem is
+`ferro-usage_lib`, with `require "ferro/usage_lib"` and the module
+`Ferro::UsageLib` ([`gems/usage_lib.md`](gems/usage_lib.md), "Names").
 
 ### Values
 
@@ -100,7 +103,7 @@ method the crate has stays ([ferro-url's design](gems/url.md),
 | an error type the crate re-exports from another crate's tree (notify-rust's `MacOsError`) | the crate's own tree of classes, as the error-enum row makes it, not folded into a neighbor's |
 
 A crate that gives an error no type gets no invented one from the gem
-([`gems/usage-lib.md`](gems/usage-lib.md), "Errors that are only a
+([`gems/usage_lib.md`](gems/usage_lib.md), "Errors that are only a
 message"). How an error type compares is in the equality rows, and which
 errors a gem raises where its crate would not is [the error
 rule](#the-error-rule).
@@ -133,7 +136,7 @@ A struct the crate takes back into itself, with hidden state, is not a
 `Data` class, because `Data.define` would drop the hidden state and give
 it `with` and a constructor from its fields, which Rust code outside the
 crate cannot write. Its wrapping class keeps Rust's ownership rules
-([`gems/usage-lib.md`](gems/usage-lib.md), "Owned values"):
+([`gems/usage_lib.md`](gems/usage_lib.md), "Owned values"):
 
 - An object a function, a constructor, or `Default` answers is the
   caller's own and not frozen, as Rust's owned value is.
@@ -150,7 +153,7 @@ crate cannot write. Its wrapping class keeps Rust's ownership rules
 Ruby holds every enum variant as a value that does not change (the
 tuple-variant row), so a mutable reference into one, whatever its payload
 (a `bool`, a `String`, a `Vec`), has nothing in Ruby to point at
-([`gems/usage-lib.md`](gems/usage-lib.md), "ParseValue").
+([`gems/usage_lib.md`](gems/usage_lib.md), "ParseValue").
 
 Rust compiles a type for each value of a const parameter, and Ruby has
 one class, so the parameter becomes what the class's instances hold, as
@@ -162,11 +165,11 @@ is a frozen value takes its parameter with `[]`, since it has no `new`,
 and `[]` reads as Rust's turbofish.
 
 Builders and fields of one name are in
-[`gems/usage-lib.md`](gems/usage-lib.md), "Builders" and "A field and a
+[`gems/usage_lib.md`](gems/usage_lib.md), "Builders" and "A field and a
 method of one name". A method and a field that both take no argument
 cannot share a Ruby name, and the class method keeps the crate's name, so
 nothing is invented. `Default` and `new` are in
-[`gems/usage-lib.md`](gems/usage-lib.md), "Default, new, and
+[`gems/usage_lib.md`](gems/usage_lib.md), "Default, new, and
 constructors".
 
 `X::from(v)` and `X::from_iter(iter)` are associated functions, which
@@ -218,7 +221,7 @@ The `Copy` row has three exceptions:
 | a method that consumes `self` | a block form wherever Rust ties something to the end of a scope, as `File.open` takes a block; without a block, a consumed value raises on further use, as a closed `IO` does. A frozen, shareable value is not consumed |
 | a method returning `impl Iterator`, or an iterator type | an `Enumerator`, or a class with Rust's `next` (`nil` at the end, by the `Option` row), `each`, and `Enumerable`; never an `Array` |
 | an iterator type with an inherent method or a `Debug` of its own (bitflags' `IterNames`, crossbeam's `Iter`) | a subclass of `Enumerator` named for the type, adding only those methods, so it keeps `peek`, `rewind`, and `StopIteration` |
-| a public macro that builds a value (usage's `spec_flag!`) | a module function named for the macro, `Usage.spec_flag`, taking what the macro takes as Ruby positional and keyword arguments, where a literal is a String and a `key = value` pair is a keyword, and answering what it expands to, through the builder calls the gem binds |
+| a public macro that builds a value (usage's `spec_flag!`) | a module function named for the macro, `UsageLib.spec_flag`, taking what the macro takes as Ruby positional and keyword arguments, where a literal is a String and a `key = value` pair is a keyword, and answering what it expands to, through the builder calls the gem binds |
 
 An iterator type whose methods go beyond `Iterator`, such as `remaining`
 or its own `Debug` text, is a subclass of `Enumerator`, so that the
@@ -348,7 +351,7 @@ gem's design document records its cases.
   `RangeError` and the panic's text verbatim. A Rust test that drives the
   real panic pins each such refusal.
 - Where no check before the call can find such an input, as with usage's
-  mount `run` (`gems/usage-lib.md`, "Inputs refused when usage panics"),
+  mount `run` (`gems/usage_lib.md`, "Inputs refused when usage panics"),
   the caught panic, known by its whole message, raises that class and
   text instead.
 - Any other caught panic raises the gem's base `Error` as

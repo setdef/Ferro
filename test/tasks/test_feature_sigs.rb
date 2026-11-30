@@ -22,8 +22,8 @@ class TestFeatureSigs < Minitest::Test
   SETS = { "envy" => %w[--features=envy], "other" => %w[--features=other] }.freeze
 
   private def gem(**overrides)
-    FerroGem.new(short_name: "usage-lib", name: "ferro-usage-lib", crate: "ext/ferro_usage",
-      extension: "lib/ferro/usage/ferro_usage", packaged: [], native_namespace: "Ferro::Usage",
+    FerroGem.new(short_name: "usage_lib", name: "ferro-usage_lib", crate: "ext/ferro_usage_lib",
+      extension: "lib/ferro/usage_lib/ferro_usage_lib", packaged: [], native_namespace: "Ferro::UsageLib",
       platform_sigs: {}, platform_probe: "", smoke: "", option_sets: SETS, **overrides)
   end
 
@@ -39,7 +39,7 @@ class TestFeatureSigs < Minitest::Test
   end
 
   private def absent(subject, value)
-    subject.absent_sigs(value, [subject]).map { |path| path.delete_prefix("gems/usage-lib/") }.sort
+    subject.absent_sigs(value, [subject]).map { |path| path.delete_prefix("gems/usage_lib/") }.sort
   end
 
   def test_a_gem_has_no_feature_signatures_unless_it_says_so
@@ -54,15 +54,15 @@ class TestFeatureSigs < Minitest::Test
   end
 
   def test_a_build_with_the_feature_has_its_with_file_and_lacks_its_without_file
-    assert_equal %w[sig/shared.rbs sig/with_other.rbs sig/without_envy.rbs], absent(split_gem, env("usage-lib:envy"))
+    assert_equal %w[sig/shared.rbs sig/with_other.rbs sig/without_envy.rbs], absent(split_gem, env("usage_lib:envy"))
   end
 
   def test_a_file_two_features_share_stays_in_a_build_with_either
     sharing = gem(feature_sigs: { "envy" => { with: "sig/shared.rbs" }, "other" => { with: "sig/shared.rbs" } })
 
     assert_equal %w[sig/shared.rbs], absent(sharing, {})
-    assert_empty absent(sharing, env("usage-lib:envy"))
-    assert_empty absent(sharing, env("usage-lib:other"))
+    assert_empty absent(sharing, env("usage_lib:envy"))
+    assert_empty absent(sharing, env("usage_lib:other"))
   end
 
   def test_a_without_file_two_sets_list_is_left_out_of_a_build_with_either
@@ -72,21 +72,21 @@ class TestFeatureSigs < Minitest::Test
     })
 
     assert_empty absent(narrowing, {})
-    assert_equal %w[sig/a.rbs sig/b.rbs], absent(narrowing, env("usage-lib:envy"))
-    assert_equal %w[sig/b.rbs], absent(narrowing, env("usage-lib:other"))
+    assert_equal %w[sig/a.rbs sig/b.rbs], absent(narrowing, env("usage_lib:envy"))
+    assert_equal %w[sig/b.rbs], absent(narrowing, env("usage_lib:other"))
   end
 
   # Steep leaves out the code an absent signature file describes: its
   # counterpart under lib/, where the gem has one.
   def test_absent_code_is_each_absent_signatures_counterpart_under_lib
-    subject = gem(feature_sigs: { "envy" => { with: %w[sig/ferro/usage/docs.rbs sig/ferro/usage/native.rbs] } })
+    subject = gem(feature_sigs: { "envy" => { with: %w[sig/ferro/usage_lib/docs.rbs sig/ferro/usage_lib/native.rbs] } })
 
-    assert_equal ["gems/usage-lib/lib/ferro/usage/docs.rb"], subject.absent_code({}, [subject])
-    assert_empty subject.absent_code(env("usage-lib:envy"), [subject])
+    assert_equal ["gems/usage_lib/lib/ferro/usage_lib/docs.rb"], subject.absent_code({}, [subject])
+    assert_empty subject.absent_code(env("usage_lib:envy"), [subject])
   end
 
   def test_the_paths_are_relative_to_the_repository
-    assert_equal ["gems/usage-lib/sig/with_envy.rbs"],
+    assert_equal ["gems/usage_lib/sig/with_envy.rbs"],
       gem(feature_sigs: { "envy" => { with: "sig/with_envy.rbs" } }).absent_sigs({}, []).take(1)
   end
 
@@ -95,26 +95,26 @@ class TestFeatureSigs < Minitest::Test
   def test_rbs_validate_names_the_files_of_a_gem_with_signatures_a_build_lacks
     Dir.mktmpdir("ferro-feature-sigs") do |root|
       Dir.chdir(root) do
-        FileUtils.mkdir_p("gems/usage-lib/sig/nested")
-        %w[kept.rbs nested/also.rbs with_envy.rbs without_envy.rbs].each { |name| File.write("gems/usage-lib/sig/#{name}", "") }
+        FileUtils.mkdir_p("gems/usage_lib/sig/nested")
+        %w[kept.rbs nested/also.rbs with_envy.rbs without_envy.rbs].each { |name| File.write("gems/usage_lib/sig/#{name}", "") }
         subject = gem(feature_sigs: { "envy" => { with: "sig/with_envy.rbs", without: "sig/without_envy.rbs" } })
         other = gem(short_name: "idna", feature_sigs: {})
 
         assert_equal [
           "-I",
-          "gems/usage-lib/sig/kept.rbs",
+          "gems/usage_lib/sig/kept.rbs",
           "-I",
-          "gems/usage-lib/sig/nested/also.rbs",
+          "gems/usage_lib/sig/nested/also.rbs",
           "-I",
-          "gems/usage-lib/sig/without_envy.rbs",
+          "gems/usage_lib/sig/without_envy.rbs",
           "-I",
           "gems/idna/sig",
           "validate",
         ], FerroGem.rbs_validate_arguments([subject, other], {}, [subject, other])
-        assert_includes FerroGem.rbs_validate_arguments([subject], env("usage-lib:envy"), [subject]),
-          "gems/usage-lib/sig/with_envy.rbs"
-        refute_includes FerroGem.rbs_validate_arguments([subject], env("usage-lib:envy"), [subject]),
-          "gems/usage-lib/sig/without_envy.rbs"
+        assert_includes FerroGem.rbs_validate_arguments([subject], env("usage_lib:envy"), [subject]),
+          "gems/usage_lib/sig/with_envy.rbs"
+        refute_includes FerroGem.rbs_validate_arguments([subject], env("usage_lib:envy"), [subject]),
+          "gems/usage_lib/sig/without_envy.rbs"
       end
     end
   end

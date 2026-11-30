@@ -1,0 +1,255 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module UsageLib
+    class Spec
+      module ConfigType
+        module Base
+          #--
+          # SPDX-SnippetBegin
+          # SPDX-License-Identifier: MIT
+          # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+          # SPDX-SnippetComment: Base and SpecConfigType, usage-lib 7.4.1
+          #   src/spec/config_type.rs:1-160, their doc comments
+          #++
+
+          # A unit variant: the class of the constants. Private to the gem.
+          class Unit
+            include Model::Frozen
+            include Base
+            # The variant's name.
+            attr_reader name: ::String
+            # Keeps `name` and freezes the variant.
+            def initialize: (::String name) -> void
+          end
+
+          #--
+          # SPDX-SnippetEnd
+          #++
+        end
+      end
+    end
+  end
+end
+
+module Ferro
+  module UsageLib
+    module Parse
+      module TokenRole
+        #--
+        # SPDX-SnippetBegin
+        # SPDX-License-Identifier: MIT
+        # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+        # SPDX-SnippetComment: the parse module of usage-lib 7.4.1, src/parse.rs:217-1317
+        #   and :5663-5817
+        #++
+
+        # A unit variant: the class of the constants. Private to the gem.
+        class Unit
+          include Model::Frozen
+          include TokenRole
+          # The variant's name.
+          attr_reader name: String
+          # Keeps `name` and freezes the role.
+          def initialize: (String name) -> void
+        end
+
+        #--
+        # SPDX-SnippetEnd
+        #++
+      end
+    end
+  end
+end
+
+module Ferro
+  module UsageLib
+    module Parse
+      module ValueOrigin
+        #--
+        # SPDX-SnippetBegin
+        # SPDX-License-Identifier: MIT
+        # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+        # SPDX-SnippetComment: the parse module of usage-lib 7.4.1, src/parse.rs:217-1317
+        #   and :5663-5817
+        #++
+
+        # A unit variant: the class of the constants. Private to the gem.
+        class Unit
+          include Model::Frozen
+          include ValueOrigin
+          # The variant's name.
+          attr_reader name: String
+          # Keeps `name` and freezes the origin.
+          def initialize: (String name) -> void
+        end
+
+        #--
+        # SPDX-SnippetEnd
+        #++
+      end
+    end
+  end
+end
+
+module Ferro
+  module UsageLib
+    interface _BuildsErrors
+      def build_err: (String message, Miette::SourceSpan span) -> Exception
+    end
+
+    interface _HasSpan
+      def offset: () -> Integer
+      def len: () -> Integer
+    end
+
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+    # SPDX-SnippetComment: usage-lib 7.4.1's macros, src/macros.rs:23-376,
+    #   their doc comments
+    #++
+
+    # What the macros of usage-lib 7.4.1 share. Private to the gem.
+    module Macros
+      # The keys `spec_flag!` accepts after its `;`
+      # (`src/macros.rs:130-161`).
+      FLAG_KEYS: Array[Symbol]
+      # The keys `spec_arg!` accepts
+      # (`src/macros.rs:208-233`).
+      ARG_KEYS: Array[Symbol]
+      # The keys `spec_cmd!` accepts
+      # (`src/macros.rs:280-308`).
+      COMMAND_KEYS: Array[Symbol]
+      # `builder` with each of `attributes` set by the builder method that has
+      # its key's name, in the order given, as the macros'
+      # `__spec_*_attr!` helpers do. Raises `ArgumentError`, in
+      # Ruby's words, for a key the macro has no arm for, which rustc rejects
+      # at compile time.
+      def self.apply: [B < Object] (B builder, Hash[Symbol, macro_attribute] attributes, Array[Symbol] keys) -> B
+      # Raises `ArgumentError`, in Ruby's words, unless `spellings` holds one
+      # or two, as a macro takes literals of either shape.
+      def self.check_spellings: (Array[String] spellings) -> void
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+
+    # What every method does with its arguments before the native layer sees
+    # them, and with the native layer's answers: Strings to UTF-8, paths
+    # through `File.path`, and each tagged answer to its value or
+    # its exception (doc/contributors/design/gems/usage_lib.md, "Text and
+    # paths" and "How the halves divide the work"). Private to the gem.
+    module Arguments
+      # `value` as a UTF-8 String, as Rust's `&str` holds text.
+      # Raises `TypeError` for anything but a String, and `EncodingError` for
+      # a String that is not valid in its encoding or has no UTF-8 form.
+      def self.string: (Object value) -> String
+      # `value`'s path, as `File.path` gives it: a String, or the
+      # answer of its `to_path`.
+      def self.path: (String | _ToPath value) -> String
+      # `value`, a Hash of Strings, as Rust's
+      # `HashMap<String, String>`.
+      def self.env: (Object value) -> Hash[String, String]
+      # An Array of Strings, as Rust's `&[String]`. `value` as an
+      # Array, or `TypeError` in Ruby's words.
+      def self.array: (Object value) -> Array[Object]
+      def self.strings: (Object value) -> Array[String]
+      # `value` as one character, which is what a Rust `char` is in Ruby: a
+      # String of exactly one character, or `TypeError`.
+      def self.char: (Object value) -> String
+      # `value`, a Rust `bool`: `true` or `false`, or `TypeError`, since
+      # magnus would read any Ruby value's truth.
+      def self.boolean: (bool value) -> bool
+      # The largest Integer Rust's `usize` holds on a 64-bit system.
+      USIZE_MAX: Integer
+      # `value` as an Integer Rust's `usize` holds, as magnus converts one:
+      # anything that answers `to_int`, so not a String; `TypeError` for the
+      # rest, and `RangeError` for a number below zero or above `usize`'s
+      # largest.
+      def self.usize: (Object value) -> Integer
+      # The value of a native answer, `[:ok, value]`, or raises the
+      # exception of `[:error, path, message, debug, fields]`.
+      def self.settle: [T] (answer[T] answer) -> T
+      # The exception of a native failure,
+      # `[path, message, debug, fields]`: the class at `path` under
+      # Ferro::UsageLib, with usage's texts, holding `fields`. A panic inside
+      # usage is the base Error, which is no variant and holds no fields.
+      def self.failure: ([String, String, String, Array[native_field]] parts) -> Exception
+      # The class path of `klass` under Ferro::UsageLib, as the native layer
+      # names it: `Error::UsageErr::InvalidFlag`.
+      def self.path_of: (Module klass) -> String
+    end
+  end
+end
+
+module Ferro
+  module UsageLib
+    module HelpTemplate
+      interface _Section
+        def call: (String name) -> String?
+      end
+    end
+  end
+end
+
+module Ferro
+  module UsageLib
+    module ErrorVariant
+      # The kinds of the variant's fields, in Rust's order, by name; the names
+      # of a tuple variant's fields are only for this table.
+      def field_kinds: () -> Hash[Symbol, Symbol]
+
+      # Whether the fields have names, as a Rust struct variant's do.
+      def named_fields?: () -> bool
+
+      # Declares a struct variant's fields: a reader each, and `new` with each
+      # as a keyword.
+      private def struct_fields: (**Symbol kinds) -> void
+
+      # Declares a tuple variant's fields, by kind, in Rust's order.
+      private def tuple_fields: (*Symbol kinds) -> void
+
+      # An error the native layer raised, with usage's texts and the fields it
+      # gave, read into Ruby values.
+      private def from_native: (String message, String debug, Array[native_field] fields) -> Exception
+
+      # The Ruby value of a field the native layer gave.
+      def self.decode: (Symbol kind, native_field field) -> field_value
+
+      # The `io::Error` with OS error code `code` and text `text`,
+      # as Ruby holds one: on Unix, the `SystemCallError` of its code;
+      # otherwise an `IOError` with Rust's text, which keeps the code for #debug.
+      def self.io_error: (Integer? code, String text) -> (SystemCallError | IOError)
+
+      # `value`, checked to be of `kind`; `TypeError` otherwise, as Rust's
+      # type checker would refuse it.
+      def self.check: (Symbol kind, Object? value) -> field_value
+
+      # The form in which the native layer takes `value`, a field of `kind`.
+      def self.encode: (Symbol kind, field_value value) -> native_field
+
+      # An `io::Error`'s code and text, from the Ruby value that
+      # holds it.
+      def self.encode_io: (SystemCallError | IOError value) -> native_field
+    end
+  end
+end
+
+# Each `initialize` below is private in Ruby, as is the `new` of its class,
+# and RDoc 8.1 would publish a public `new` from any `initialize` it reads,
+# so they are declared here, where it reads none
+# (doc/contributors/design/gate.md, "Doc comments in sig/").
+module Ferro
+  module UsageLib
+    module Miette
+      class SourceOffset
+        # Keeps `value` and freezes the offset.
+        def initialize: (Integer value) -> void
+      end
+    end
+  end
+end

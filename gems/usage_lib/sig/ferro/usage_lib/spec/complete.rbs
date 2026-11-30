@@ -1,0 +1,104 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module UsageLib
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+    # SPDX-SnippetComment: SpecComplete, usage-lib 7.4.1 src/spec/complete.rs:9-56
+    #++
+
+    # How a shell completes an argument: the command whose output lists the
+    # words, or another program to delegate to. Mirrors usage's `SpecComplete`
+    # ([src/spec/complete.rs:9-27](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/complete.rs#9-27)). Rust names a field `type_`,
+    # since `type` is a Rust keyword; so does Ruby.
+    #
+    # A writer raises `TypeError` for a value of the wrong class, `RangeError`
+    # for an Integer out of range, and `FrozenError` on a frozen object
+    # ([Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions)).
+    class SpecComplete
+      include Model::Owned
+      # A new SpecComplete holding usage's default for each field (Rust's
+      # `Default`), not frozen, for you to fill in with the writers.
+      def self.default: () -> instance
+      # A completer for the argument or flag value named `name`, with no
+      # command yet, as usage's `SpecComplete::new`
+      # ([src/spec/complete.rs:31-36](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/complete.rs#31-36))
+      # makes it. It is not frozen; give it a command with #run or #delegate.
+      def self.new: (String name) -> instance
+      # The name of the argument or flag value the completer is for, in
+      # lowercase, as a spec's `complete "<name>"` gives it. Mirrors the field
+      # `SpecComplete::name`
+      # ([src/spec/complete.rs:12](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/complete.rs#12)).
+      attr_accessor name: String
+      # With no argument, the field `run`, which #run= sets. With one, usage's
+      # builder method `SpecComplete::run`
+      # ([src/spec/complete.rs:39-42](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/complete.rs#39-42)),
+      # which sets the field and answers this object, changed. Rust tells the
+      # two apart by syntax; Ruby has one name for both, so the number of
+      # arguments does.
+      def run: () -> String? | (String run) -> self
+      # Sets the shell command whose output lists the words to offer, one per
+      # line, or `nil` for none. Mirrors the field `SpecComplete::run`
+      # ([src/spec/complete.rs:14](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/complete.rs#14)).
+      def run=: (String? value) -> String?
+      # With no argument, the field `descriptions`, which #descriptions= sets.
+      # With one, usage's builder method `SpecComplete::descriptions`
+      # ([src/spec/complete.rs:51-54](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/complete.rs#51-54)),
+      # which sets the field and answers this object, changed. Rust tells the
+      # two apart by syntax; Ruby has one name for both, so the number of
+      # arguments does.
+      def descriptions: () -> bool | (bool descriptions) -> self
+      # Sets whether each line #run prints carries a description after the
+      # word, which the shell shows beside it. Mirrors the field
+      # `SpecComplete::descriptions`
+      # ([src/spec/complete.rs:16](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/complete.rs#16)).
+      def descriptions=: (bool value) -> bool
+      # A named kind of value to complete, from `type=`, such as `"path"` or
+      # `"none"`, or `nil`. A completer gives one of #run, #delegate, and
+      # this. Rust names the field `type_` because `type` is a Rust keyword,
+      # and so does Ruby. Mirrors the field `SpecComplete::type_`
+      # ([src/spec/complete.rs:18](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/complete.rs#18)).
+      attr_accessor type_: String?
+      # With no argument, the field `delegate`, which #delegate= sets. With
+      # one, usage's builder method `SpecComplete::delegate`
+      # ([src/spec/complete.rs:45-48](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/complete.rs#45-48)),
+      # which sets the field and answers this object, changed. Rust tells the
+      # two apart by syntax; Ruby has one name for both, so the number of
+      # arguments does.
+      def delegate: () -> String? | (String delegate) -> self
+      # A command whose shell completion answers for this argument: a String,
+      # or `nil`. Mirrors the field `SpecComplete::delegate`
+      # ([src/spec/complete.rs:26](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/complete.rs#26)).
+      def delegate=: (String? value) -> String?
+      # The text Rust's `{:?}` formatting prints for this value (usage's
+      # `Debug`, which Rust derives from the fields). `inspect` stays Ruby's.
+      def debug: () -> String
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+
+    class Spec
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT
+      # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+      # SPDX-SnippetComment: SpecComplete, usage-lib 7.4.1 src/spec/complete.rs:9-56
+      #++
+
+      # Rust's module `usage::spec::complete`.
+      module Complete
+        # The same class as Ferro::UsageLib::SpecComplete.
+        SpecComplete: singleton(SpecComplete)
+      end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+    end
+  end
+end

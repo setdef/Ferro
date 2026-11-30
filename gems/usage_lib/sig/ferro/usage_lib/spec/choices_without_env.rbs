@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module UsageLib
+    class SpecChoices
+      def env: () -> nil
+    end
+  end
+end

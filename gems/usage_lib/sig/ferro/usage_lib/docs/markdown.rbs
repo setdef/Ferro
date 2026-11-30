@@ -1,0 +1,349 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module UsageLib
+    module Docs
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT
+      # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+      # SPDX-SnippetComment: usage-lib 7.4.1's docs::markdown, src/docs/markdown/renderer.rs:1-403
+      #   and src/docs/markdown/{spec,cmd,arg,flag,config}.rs
+      #++
+
+      # A spec's reference, in Markdown: usage's module
+      # `usage::docs::markdown`, which the usage CLI's
+      # `usage generate markdown` runs.
+      #
+      # ### Example
+      #
+      # Write a page for `deploy` and a page for each of its commands:
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+      #     renderer = Ferro::UsageLib::Docs::Markdown::MarkdownRenderer.new(spec).with_multi(true)
+      #     File.write("index.md", renderer.render_index)
+      #     spec.cmd.subcommands.each_value { |cmd| File.write("#{cmd.name}.md", renderer.render_cmd(cmd)) }
+      #     Dir["*.md"].sort # => ["index.md", "rollback.md", "run.md"]
+      module Markdown
+        #--
+        # SPDX-SnippetBegin
+        # SPDX-License-Identifier: MIT
+        # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+        # SPDX-SnippetComment: usage-lib 7.4.1's docs::markdown, src/docs/markdown/renderer.rs:1-403
+        #   and src/docs/markdown/{spec,cmd,arg,flag,config}.rs
+        #++
+
+        # One of the templates a MarkdownRenderer renders with: Spec, a
+        # single-file document of the root and every subcommand; Index, the
+        # landing page of multi-file mode; Command, a command and its
+        # arguments, flags, outputs, exits, and examples; Argument and Flag,
+        # the details beneath one argument or flag; and Config, the
+        # configuration reference. MarkdownRenderer#with_template replaces
+        # one. Mirrors usage's `MarkdownTemplate`
+        # ([src/docs/markdown/renderer.rs:8-28](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#8-28)).
+        class MarkdownTemplate
+          extend Model::FieldlessEnum
+          include Model::Variant
+          # A single-file document containing the root and every subcommand.
+          #
+          # Mirrors usage's `MarkdownTemplate::Spec`
+          # ([src/docs/markdown/renderer.rs:17](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#17)).
+          Spec: MarkdownTemplate
+          # The landing page generated in multi-file mode.
+          #
+          # Mirrors usage's `MarkdownTemplate::Index`
+          # ([src/docs/markdown/renderer.rs:19](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#19)).
+          Index: MarkdownTemplate
+          # A command and its arguments, flags, outputs, exits, and examples.
+          #
+          # Mirrors usage's `MarkdownTemplate::Command`
+          # ([src/docs/markdown/renderer.rs:21](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#21)).
+          Command: MarkdownTemplate
+          # The details beneath one positional argument.
+          #
+          # Mirrors usage's `MarkdownTemplate::Argument`
+          # ([src/docs/markdown/renderer.rs:23](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#23)).
+          Argument: MarkdownTemplate
+          # The details beneath one flag.
+          #
+          # Mirrors usage's `MarkdownTemplate::Flag`
+          # ([src/docs/markdown/renderer.rs:25](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#25)).
+          Flag: MarkdownTemplate
+          # The configuration reference appended to a spec or written in
+          # multi-file mode.
+          #
+          # Mirrors usage's `MarkdownTemplate::Config`
+          # ([src/docs/markdown/renderer.rs:27](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#27)).
+          Config: MarkdownTemplate
+          # The variant's name, as Rust's `{:?}` formatting prints it (usage's
+          # derived `Debug`).
+          def debug: () -> String
+        end
+
+        # The built-in presentation of a MarkdownRenderer's pages: Compact,
+        # the default, dense grouped lists for scanning a large reference, or
+        # Detailed, which gives each argument and flag a heading. Mirrors
+        # usage's `MarkdownTheme`
+        # ([src/docs/markdown/renderer.rs:30-38](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#30-38)).
+        class MarkdownTheme
+          extend Model::FieldlessEnum
+          include Model::Variant
+          # Dense grouped lists intended for scanning a large command
+          # reference.
+          #
+          # Mirrors usage's `MarkdownTheme::Compact`
+          # ([src/docs/markdown/renderer.rs:35](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#35)).
+          Compact: MarkdownTheme
+          # Give every argument and flag a heading that a link can point to,
+          # and a block of details.
+          #
+          # Mirrors usage's `MarkdownTheme::Detailed`
+          # ([src/docs/markdown/renderer.rs:37](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#37)).
+          Detailed: MarkdownTheme
+          # The default theme, Compact. Mirrors usage's `Default`, the value
+          # Rust gives when none is chosen.
+          def self.default: () -> MarkdownTheme
+          # The variant's name, as Rust's `{:?}` formatting prints it (usage's
+          # derived `Debug`).
+          def debug: () -> String
+        end
+
+        # Renders a spec's reference in Markdown, as one page or a page per
+        # command.
+        #
+        # Make one with MarkdownRenderer.new, set its options with the
+        # `with_` methods, and render: the whole spec with #render_spec, or in
+        # multi-file mode (#with_multi) the landing page with #render_index
+        # and each command's page with #render_cmd. Each `with_` method
+        # changes the renderer and answers it, so the calls chain; an option
+        # set after a render applies to the next one. Rendering leaves the
+        # renderer as it was. A frozen renderer renders, and refuses the
+        # `with_` methods with `FrozenError`. A `with_` method that takes
+        # `true` or `false` raises `TypeError` for anything else.
+        #
+        # The renderer holds a copy of the spec it was given, so a later
+        # change to that spec does not reach its pages. `dup` and `clone` copy
+        # it, as usage copies one (its `Clone`).
+        #
+        # Rendering releases Ruby's global VM lock (the GVL) while usage
+        # works, so other threads run meanwhile, and Ctrl-C, Timeout.timeout,
+        # and Thread#kill take effect once it returns. A page grows
+        # with the spec: #render_spec writes a few lines for each command,
+        # flag, and argument.
+        #
+        # ### Templates
+        #
+        # The pages come from templates for Tera, the template engine usage
+        # uses, and so does a spec's `source_code_link_template`. Rendering
+        # runs them, which makes them code:
+        #
+        # *   A template that passes something other than a String to usage's
+        #     `escape_md`, `escape_md_indented`, or `repeat` filter, such as
+        #     `{{ spec.cmd | escape_md }}`, or to its `source_code_link`
+        #     function in a `cmd`'s `full_cmd`, makes usage panic, and the
+        #     render raises Ferro::UsageLib::Error
+        #     ([src/docs/markdown/renderer.rs:319](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#319) and
+        #     [:330](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#330), [src/docs/markdown/tera.rs:21](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/tera.rs#21) and
+        #     [:141](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/tera.rs#141)).
+        #     No check can refuse such a template before the render, since
+        #     only Tera's evaluation finds what reaches the filter.
+        # *   **Warning:** a template that asks for more memory than the
+        #     machine has, as `repeat(count=1000000000000)` does, ends the
+        #     Ruby process when it renders, since Rust stops the process where
+        #     Ruby would raise `NoMemoryError`. One that loops without end
+        #     never returns. No check can refuse either before the render,
+        #     since the memory a render needs depends on the machine, and a
+        #     loop that never ends looks like one that does. Render only
+        #     templates and specs from a source you trust.
+        #
+        # Mirrors usage's `MarkdownRenderer`
+        # ([src/docs/markdown/renderer.rs:114-403](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#114-403)).
+        #
+        # A writer raises `TypeError` for a value of the wrong class, `RangeError`
+        # for an Integer out of range, and `FrozenError` on a frozen object
+        # ([Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions)).
+        #
+        # ### Example
+        #
+        # The page of the `run` command in each theme:
+        #
+        #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+        #     md = Ferro::UsageLib::Docs::Markdown
+        #     run = spec.cmd.subcommands["run"]
+        #     compact = md::MarkdownRenderer.new(spec).render_cmd(run)
+        #     detailed = md::MarkdownRenderer.new(spec).with_theme(md::MarkdownTheme::Detailed).render_cmd(run)
+        #     compact.lines.grep(/<version>/) # => ["- **Usage:** `deploy run [--env <env>] <version>`\n", "- **`<version>`** — The version to deploy\n"]
+        #     detailed.lines.grep(/<version>|The version/) # => ["- **Usage:** `deploy run [--env <env>] <version>`\n", "### `<version>`\n", "The version to deploy\n"]
+        class MarkdownRenderer
+          include Model::Owned
+          # A renderer of `spec`, at header level 1, single-file, with no URL
+          # prefix, links ending in `.md`, HTML encoding on,
+          # indented blocks left indented, the Compact theme, and the built-in
+          # templates. Mirrors `MarkdownRenderer::new`
+          # ([src/docs/markdown/renderer.rs:143-156](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#143-156)).
+          #
+          # spec
+          # :   Spec.
+          def self.new: (Spec spec) -> MarkdownRenderer
+          # The text Rust's `{:?}` formatting prints for this value (usage's
+          # `Debug`, which Rust derives from the fields). `inspect` stays
+          # Ruby's.
+          def debug: () -> String
+          # Starts headings at level `header_level`, 1 by default: a page
+          # rendered at level 2 starts with `##`, to sit under a heading of
+          # yours. Answers the renderer. Mirrors
+          # `MarkdownRenderer::with_header_level`.
+          #
+          # Raises `RangeError` for an Integer below zero
+          # (`can't convert negative integer to unsigned`), `TypeError` for
+          # anything but an Integer, and `FrozenError` for a frozen renderer
+          # ([Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions)).
+          #
+          # **Warning:** usage writes a heading as that many `#` characters,
+          # so a level too large for the machine's memory ends the Ruby
+          # process when the page renders, since Rust stops the process where
+          # Ruby would raise `NoMemoryError`. The gem cannot refuse such a
+          # level first, since where it begins depends on the machine's
+          # memory. Give a level a person chose, such as 1 to 6.
+          #
+          # header_level
+          # :   Integer, not below zero.
+          #
+          # ### Example
+          #
+          #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+          #     renderer = Ferro::UsageLib::Docs::Markdown::MarkdownRenderer.new(spec)
+          #     renderer.render_spec.lines.first # => "# `deploy`\n"
+          #     renderer.with_header_level(3).render_spec.lines.first # => "### `deploy`\n"
+          #     renderer.with_header_level(-1)
+          #     # raises RangeError: can't convert negative integer to unsigned
+          def with_header_level: (Integer header_level) -> self
+          # Renders for multi-file mode, a page per command linked from an
+          # index, when `index` is `true`. Mirrors
+          # `MarkdownRenderer::with_multi`.
+          #
+          # index
+          # :   `true` or `false`.
+          def with_multi: (bool index) -> self
+          # Puts `url_prefix` before every page link. Mirrors
+          # `MarkdownRenderer::with_url_prefix`.
+          #
+          # url_prefix
+          # :   String.
+          def with_url_prefix: (String url_prefix) -> self
+          # Whether help text has its `<` written as
+          # `&lt;` outside code, `true` by default. Mirrors
+          # `MarkdownRenderer::with_html_encode`.
+          #
+          # html_encode
+          # :   `true` or `false`.
+          def with_html_encode: (bool html_encode) -> self
+          # Ends page links with `extension`, the dot included: `.md` by
+          # default, `.html` for a rendered site, or `""` for links with none.
+          # You choose the names of the files you write. Mirrors
+          # `MarkdownRenderer::with_link_extension`
+          # ([src/docs/markdown/renderer.rs:230-235](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#230-235)).
+          #
+          # extension
+          # :   String.
+          def with_link_extension: (String extension) -> self
+          # Turns four-space indented blocks in help text into fenced code
+          # blocks when `true`. Mirrors
+          # `MarkdownRenderer::with_indented_blocks_to_code_fences`
+          # ([src/docs/markdown/renderer.rs:237-240](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#237-240)).
+          #
+          # indented_blocks_to_code_fences
+          # :   `true` or `false`.
+          def with_indented_blocks_to_code_fences: (bool indented_blocks_to_code_fences) -> self
+          # The former name of #with_indented_blocks_to_code_fences, which
+          # usage keeps public so existing callers keep working; prefer that
+          # one. Mirrors
+          # `MarkdownRenderer::with_replace_pre_with_code_fences`
+          # ([src/docs/markdown/renderer.rs:242-250](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#242-250)).
+          #
+          # indented_blocks_to_code_fences
+          # :   `true` or `false`.
+          def with_replace_pre_with_code_fences: (bool indented_blocks_to_code_fences) -> self
+          # Renders with `theme`. Mirrors
+          # `MarkdownRenderer::with_theme`.
+          #
+          # theme
+          # :   MarkdownTheme.
+          def with_theme: (MarkdownTheme theme) -> self
+          # Replaces the built-in `template` with `source`, a Tera template;
+          # the others stay, and `source` may include them, as
+          # `{% include "cmd_template.md.tera" %}`. Replacing one
+          # again keeps the last `source`. A template that does not parse
+          # raises its Error::UsageErr::TeraError when the renderer renders.
+          # Mirrors `MarkdownRenderer::with_template`
+          # ([src/docs/markdown/renderer.rs:257-276](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#257-276)).
+          #
+          # template
+          # :   MarkdownTemplate.
+          #
+          # source
+          # :   String.
+          def with_template: (MarkdownTemplate template, String source) -> self
+          # The file name multi-file mode gives the configuration page, always
+          # `configuration.md`. Mirrors
+          # `MarkdownRenderer::config_page`
+          # ([src/docs/markdown/renderer.rs:184-198](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#184-198)).
+          def config_page: () -> String
+          # The name of a visible top-level command whose page would be
+          # written to #config_page, or `nil`. Mirrors
+          # `MarkdownRenderer::config_page_collision`
+          # ([src/docs/markdown/renderer.rs:200-212](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#200-212)).
+          def config_page_collision: () -> String?
+          # The whole spec, one page: the root command, each visible
+          # subcommand, and the configuration. Raises
+          # Error::UsageErr::TeraError for a template that fails. Mirrors
+          # `MarkdownRenderer::render_spec`
+          # ([src/docs/markdown/spec.rs:13-22](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/spec.rs#13-22)).
+          def render_spec: () -> String
+          # Multi-file mode's landing page, linking each command's page and
+          # the configuration page. Mirrors
+          # `MarkdownRenderer::render_index`
+          # ([src/docs/markdown/spec.rs:24-41](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/spec.rs#24-41)).
+          def render_index: () -> String
+          # The page of `cmd`, a command of the spec. Mirrors
+          # `MarkdownRenderer::render_cmd`
+          # ([src/docs/markdown/cmd.rs:6-28](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/cmd.rs#6-28)).
+          #
+          # cmd
+          # :   SpecCommand.
+          def render_cmd: (SpecCommand cmd) -> String
+          # The entry of `arg`, an argument. Mirrors
+          # `MarkdownRenderer::render_arg`
+          # ([src/docs/markdown/arg.rs:6-10](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/arg.rs#6-10)).
+          #
+          # arg
+          # :   SpecArg.
+          def render_arg: (SpecArg arg) -> String
+          # The entry of `flag`, a flag. Mirrors
+          # `MarkdownRenderer::render_flag`
+          # ([src/docs/markdown/flag.rs:6-10](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/flag.rs#6-10)).
+          #
+          # flag
+          # :   SpecFlag.
+          def render_flag: (SpecFlag flag) -> String
+          # The configuration reference, or `""` for a spec with no
+          # `config`. Mirrors `MarkdownRenderer::render_config`
+          # ([src/docs/markdown/config.rs:4-18](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/config.rs#4-18)).
+          def render_config: () -> String
+          # Runs `block`, which changes the renderer, unless it is frozen, and
+          # answers the renderer.
+          private def change: () { () -> void } -> self
+        end
+
+        #--
+        # SPDX-SnippetEnd
+        #++
+      end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+    end
+  end
+end

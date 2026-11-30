@@ -1,0 +1,64 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+#++
+
+require_relative "usage_lib/version"
+require "ferro/usage_lib/ferro_usage_lib"
+
+module Ferro
+  module UsageLib
+    FEATURES = Native.features.map(&:-@).freeze
+  end
+end
+
+require_relative "usage_lib/arguments"
+require_relative "usage_lib/error"
+require_relative "usage_lib/miette"
+require_relative "usage_lib/model"
+require_relative "usage_lib/spec"
+require_relative "usage_lib/spec/admonition"
+require_relative "usage_lib/spec/arg"
+require_relative "usage_lib/spec/flag"
+require_relative "usage_lib/spec/choices"
+require_relative "usage_lib/spec/clause"
+require_relative "usage_lib/spec/complete"
+require_relative "usage_lib/spec/effect"
+require_relative "usage_lib/spec/exit_code"
+require_relative "usage_lib/spec/group"
+require_relative "usage_lib/spec/mount"
+require_relative "usage_lib/spec/output"
+require_relative "usage_lib/spec/unknown_env"
+require_relative "usage_lib/spec/unknown_flags"
+require_relative "usage_lib/spec/view"
+require_relative "usage_lib/spec/flagset"
+require_relative "usage_lib/spec/data_types"
+require_relative "usage_lib/spec/config_type"
+require_relative "usage_lib/spec/config"
+require_relative "usage_lib/spec/cmd"
+require_relative "usage_lib/spec/builder"
+require_relative "usage_lib/warn"
+require_relative "usage_lib/parse"
+# usage has its help, Markdown, and man page renderers, and the error its
+# template engine raises, only with the features that build them
+# (doc/contributors/design/gems/usage_lib.md, "Cargo features").
+if Ferro::UsageLib::FEATURES.include?("cli-help")
+  require_relative "usage_lib/tera_error"
+  require_relative "usage_lib/docs"
+end
+require_relative "usage_lib/docs/markdown" if Ferro::UsageLib::FEATURES.include?("markdown")
+require_relative "usage_lib/docs/manpage" if Ferro::UsageLib::FEATURES.include?("manpage")
+require_relative "usage_lib/help_template"
+require_relative "usage_lib/sh"
+require_relative "usage_lib/complete"
+require_relative "usage_lib/sdk"
+require_relative "usage_lib/go"
+require_relative "usage_lib/macros"
+
+module Ferro
+  module UsageLib
+    private_constant :Native, :Arguments
+  end
+end

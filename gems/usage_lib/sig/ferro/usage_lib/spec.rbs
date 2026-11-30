@@ -1,0 +1,518 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module UsageLib
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+    # SPDX-SnippetComment: Spec and its readers, from usage-lib 7.4.1
+    #   src/spec/mod.rs:48-1717
+    #++
+
+    # A usage spec: the commands, flags, and arguments of a program, read from
+    # the KDL that describes them.
+    #
+    # A program that describes its command line once, in a spec, can parse its
+    # arguments by it (Parser), print its help from it
+    # (Docs::Cli.render_help), and have its reference, man page, and
+    # completions generated from the same file by the usage CLI. Read one with
+    # Spec.from_str or Spec.parse_file; a mistake in it raises an
+    # Error::UsageErr, such as Error::UsageErr::KdlError for text that is not
+    # KDL. Reading a spec runs no command, though parsing a command line by it
+    # can ([Specs that run commands](rdoc-ref:Ferro::UsageLib@Specs+that+run+commands)).
+    #
+    # A spec that a reader, Spec.from, or Spec.default answers is yours to
+    # change. Each field has a writer, such as `name=`, which stores a copy of
+    # what it is given. Each reader answers a frozen copy of the field, so
+    # `spec.cmd.help = "..."` raises `FrozenError`, where it would otherwise
+    # change a copy the spec does not hold. To change a nested value, copy it
+    # with `dup`, change the copy, and write it back, as the example shows. A
+    # frozen spec can be shared between Ractors; an unfrozen one reaches
+    # another Ractor as a copy. #to_s writes the spec back as KDL.
+    #
+    # usage's module `usage::spec` and this class have one Ruby name, so the
+    # class also holds that module's items, such as Spec::Cmd::SpecExample.
+    #
+    # Mirrors usage's `Spec` ([src/spec/mod.rs:48-194](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#48-194)).
+    #
+    # ### Example
+    #
+    # Read a spec, write it back as KDL, and change the help of its root
+    # command:
+    #
+    #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+    #       bin "deploy"
+    #       flag "-v --verbose"
+    #     KDL
+    #     spec.to_s # => "name deploy\nbin deploy\nflag \"-v --verbose\"\n"
+    #
+    #     # Wrong: the reader answers a frozen copy.
+    #     spec.cmd.help = "Deploys the app"
+    #     # raises FrozenError: can't modify frozen Ferro::UsageLib::SpecCommand
+    #
+    #     cmd = spec.cmd.dup
+    #     cmd.help = "Deploys the app"
+    #     spec.cmd = cmd
+    #     spec.cmd.help # => "Deploys the app"
+    class Spec
+      # The program's name, from the spec's `name`, or its `bin` when it has
+      # none; an empty String when it has neither. A help page shows it before
+      # the version. Spec.parse_file gives a spec with neither the file's name.
+      # Mirrors the field `Spec::name`
+      # ([src/spec/mod.rs:51](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#51)).
+      attr_accessor name: String
+      # The command a person types to run the program, from `bin`: help pages,
+      # usage lines, and generated scripts use it. An empty String when the spec
+      # gives none, but for Spec.parse_file, which takes the file's name.
+      # Mirrors the field `Spec::bin`
+      # ([src/spec/mod.rs:52](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#52)).
+      attr_accessor bin: String
+      # The root command: the program's flags, arguments, and subcommands, as
+      # a SpecCommand. Mirrors the field `Spec::cmd`
+      # ([src/spec/mod.rs:53](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#53)).
+      attr_accessor cmd: SpecCommand
+      # The program's version, from `version`, or `nil`. A help page shows it
+      # after the name, and the parser answers `--version` with it. Mirrors the
+      # field `Spec::version`
+      # ([src/spec/mod.rs:56](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#56)).
+      attr_accessor version: String?
+      # A longer version text, from `long_version`, or `nil`. As with #version,
+      # a spec that sets it makes its root command answer `-V` and `--version`.
+      # Mirrors the field `Spec::long_version`
+      # ([src/spec/mod.rs:58](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#58)).
+      attr_accessor long_version: String?
+      # The usage line the spec's `usage` gives, or an empty String. The usage
+      # line a help page shows comes from the root command, SpecCommand#usage,
+      # instead. Mirrors the field `Spec::usage`
+      # ([src/spec/mod.rs:59](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#59)).
+      attr_accessor usage: String
+      # The completers the spec declares with `complete`, by the name of the
+      # argument each completes: a Hash of String names to SpecComplete values.
+      # A shell completion script asks them for an argument's values. Mirrors
+      # the field `Spec::complete`
+      # ([src/spec/mod.rs:60](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#60)).
+      attr_accessor complete: Hash[String, SpecComplete]
+      # Named executable surfaces promoted from commands in this canonical
+      # spec: a Hash of String names to #SpecView values. Mirrors the field
+      # `Spec::views`
+      # ([src/spec/mod.rs:63](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#63)).
+      attr_accessor views: Hash[String, SpecView]
+      # Reusable flag declarations, by name: a Hash of String names to
+      # #SpecFlagSet values. Mirrors the field `Spec::flagsets`
+      # ([src/spec/mod.rs:70](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#70)).
+      attr_accessor flagsets: Hash[String, SpecFlagSet]
+      # Every file this spec was read from: its path, each `include`, and
+      # external output schema files, recursively: an Array of Strings, paths.
+      # Mirrors the field `Spec::sources`
+      # ([src/spec/mod.rs:80](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#80)).
+      attr_accessor sources: Array[String]
+      # A link to each command's source, with a `{{path}}` placeholder for the
+      # command's path, from `source_code_link_template`, or `nil`. The Markdown
+      # reference renders it for each command. It is a Tera template, which the
+      # renderer runs (Docs::Markdown::MarkdownRenderer, "Templates"). Mirrors
+      # the field `Spec::source_code_link_template`
+      # ([src/spec/mod.rs:83](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#83)).
+      attr_accessor source_code_link_template: String?
+      # Where the CLI's source lives, e.g: a String, or `nil`. Mirrors the
+      # field `Spec::repository`
+      # ([src/spec/mod.rs:91](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#91)).
+      attr_accessor repository: String?
+      # The program's author, from `author`, or `nil`. The long help page and
+      # the Markdown reference show it. Mirrors the field `Spec::author`
+      # ([src/spec/mod.rs:93](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#93)).
+      attr_accessor author: String?
+      # A one-line description of the program, from `about`, or `nil`. A help
+      # page shows it under the name and version. Mirrors the field
+      # `Spec::about`
+      # ([src/spec/mod.rs:95](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#95)).
+      attr_accessor about: String?
+      # A longer description, from `about_long` or `long_about`, or `nil`. The
+      # long help page (`--help`) shows it in place of #about. Mirrors the field
+      # `Spec::about_long`
+      # ([src/spec/mod.rs:97](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#97)).
+      attr_accessor about_long: String?
+      # A description in Markdown, from `about_md`, or `nil`. The built-in
+      # templates do not show it; a template of yours can, as `spec.about_md`
+      # (Docs::Markdown::MarkdownRenderer#with_template). Mirrors the field `Spec::about_md`
+      # ([src/spec/mod.rs:99](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#99)).
+      attr_accessor about_md: String?
+      # The program's license, from `license`, or `nil`. The long help page and
+      # the Markdown reference show it. Mirrors the field `Spec::license`
+      # ([src/spec/mod.rs:101](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#101)).
+      attr_accessor license: String?
+      # Art printed on the program's help page, as the author wrote it: a
+      # String, or `nil`. Mirrors the field `Spec::logo`
+      # ([src/spec/mod.rs:111](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#111)).
+      attr_accessor logo: String?
+      # How `Self::logo` is coloured, from the `help_template` style
+      # vocabulary: a String, or `nil`. Mirrors the field `Spec::logo_style`
+      # ([src/spec/mod.rs:118](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#118)).
+      attr_accessor logo_style: String?
+      # Text a help page of the root command shows above everything else, from
+      # `before_help`, or `nil`. A command's SpecCommand#before_help takes its
+      # place on that command's page. Mirrors the field `Spec::before_help`
+      # ([src/spec/mod.rs:120](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#120)).
+      attr_accessor before_help: String?
+      # Text a help page of the root command shows below everything else, from
+      # `after_help`, or `nil`. A command's SpecCommand#after_help takes its
+      # place on that command's page. Mirrors the field `Spec::after_help`
+      # ([src/spec/mod.rs:122](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#122)).
+      attr_accessor after_help: String?
+      # As #before_help, for the long help page (`--help` rather than `-h`),
+      # from `before_long_help` or `before_help_long`, or `nil`. The long page
+      # shows #before_help when this is `nil`. Mirrors the field
+      # `Spec::before_help_long`
+      # ([src/spec/mod.rs:124](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#124)).
+      attr_accessor before_help_long: String?
+      # As #after_help, for the long help page, from `after_long_help` or
+      # `after_help_long`, or `nil`. The long page shows #after_help when this
+      # is `nil`. Mirrors the field `Spec::after_help_long`
+      # ([src/spec/mod.rs:126](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#126)).
+      attr_accessor after_help_long: String?
+      # How every page in this CLI is laid out, as named sections: a String,
+      # or `nil`. Mirrors the field `Spec::help_template`
+      # ([src/spec/mod.rs:137](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#137)).
+      attr_accessor help_template: String?
+      # Whether the spec turns help off with `disable_help`, or `nil` when it
+      # does not say. With `true`, the parser takes `-h`, `--help`, and the
+      # `help` subcommand as ordinary words, and help pages list no help flag.
+      # To drop the help flag of one command, see SpecCommand#disable_help_flag.
+      # Mirrors the field `Spec::disable_help`
+      # ([src/spec/mod.rs:139](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#139)).
+      attr_accessor disable_help: bool?
+      # The oldest release of usage the spec says it needs, from
+      # `min_usage_version`, or `nil`. Reading a spec that asks for a release
+      # newer than 7.4.1 still succeeds: usage writes a warning to its log,
+      # which a Ruby program does not see. Mirrors the field
+      # `Spec::min_usage_version`
+      # ([src/spec/mod.rs:141](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#141)).
+      attr_accessor min_usage_version: String?
+      # Examples of running the program, from the spec's `example` nodes, an
+      # Array of Spec::Cmd::SpecExample values. The long help page, the Markdown
+      # reference, and the man page show them. Mirrors the field
+      # `Spec::examples`
+      # ([src/spec/mod.rs:143](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#143)).
+      attr_accessor examples: Array[Spec::Cmd::SpecExample]
+      # CLI-wide outputs, inherited by every command that does not say
+      # otherwise: an Array of SpecOutput values. Mirrors the field
+      # `Spec::outputs`
+      # ([src/spec/mod.rs:146](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#146)).
+      attr_accessor outputs: Array[SpecOutput]
+      # The CLI-wide flag whose value picks among `Self::outputs`: a String,
+      # or `nil`. Mirrors the field `Spec::select`
+      # ([src/spec/mod.rs:149](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#149)).
+      attr_accessor select: String?
+      # CLI-wide exit codes, refined per command rather than replaced: an
+      # Array of SpecExitCode values. Mirrors the field `Spec::exit_codes`
+      # ([src/spec/mod.rs:152](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#152)).
+      attr_accessor exit_codes: Array[SpecExitCode]
+      # Default subcommand to use when first non-flag argument is not a known
+      # subcommand: a String, or `nil`. Mirrors the field
+      # `Spec::default_subcommand`
+      # ([src/spec/mod.rs:156](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#156)).
+      attr_accessor default_subcommand: String?
+      # Opt in to routing flags of the default command before its first
+      # positional: `true` or `false`. Mirrors the field
+      # `Spec::default_subcommand_flags`
+      # ([src/spec/mod.rs:159](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#159)).
+      attr_accessor default_subcommand_flags: bool
+      # Whether the spec gives `default_subcommand_flags` itself, so that
+      # #default_subcommand_flags is a choice rather than the default `false`.
+      # Spec#merge takes #default_subcommand_flags from the other spec only when
+      # this is `true` there. Mirrors the field
+      # `Spec::default_subcommand_flags_set`
+      # ([src/spec/mod.rs:161](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#161)).
+      attr_accessor default_subcommand_flags_set: bool
+      # Opt in to selecting the default subcommand for empty successful input:
+      # `true` or `false`. Mirrors the field
+      # `Spec::default_subcommand_on_empty`
+      # ([src/spec/mod.rs:164](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#164)).
+      attr_accessor default_subcommand_on_empty: bool
+      # Whether the spec gives `default_subcommand_on_empty` itself, as
+      # #default_subcommand_flags_set records for its flag. Spec#merge takes
+      # #default_subcommand_on_empty from the other spec only when this is
+      # `true` there. Mirrors the field `Spec::default_subcommand_on_empty_set`
+      # ([src/spec/mod.rs:166](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#166)).
+      attr_accessor default_subcommand_on_empty_set: bool
+      # Opt in to appending the default command's help page after the root
+      # page: `true` or `false`. Mirrors the field
+      # `Spec::default_subcommand_help`
+      # ([src/spec/mod.rs:169](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#169)).
+      attr_accessor default_subcommand_help: bool
+      # Whether the spec gives `default_subcommand_help` itself, as
+      # #default_subcommand_flags_set records for its flag. Spec#merge takes
+      # #default_subcommand_help from the other spec only when this is `true`
+      # there. Mirrors the field `Spec::default_subcommand_help_set`
+      # ([src/spec/mod.rs:171](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#171)).
+      attr_accessor default_subcommand_help_set: bool
+      # Whether argv0's basename selects a subcommand (busybox-style applets):
+      # `true` or `false`. Mirrors the field `Spec::multicall`
+      # ([src/spec/mod.rs:179](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#179)).
+      attr_accessor multicall: bool
+      # What to do with a flag-like token that names no declared flag, for the
+      # whole CLI: an UnknownFlags, or `nil`. Mirrors the field
+      # `Spec::unknown_flags`
+      # ([src/spec/mod.rs:189](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#189)).
+      attr_accessor unknown_flags: UnknownFlags?
+      # The config the program reads besides its command line: a
+      # Spec::Config::SpecConfig. Mirrors the field `Spec::config`
+      # ([src/spec/mod.rs:54](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#54)).
+      attr_accessor config: Config::SpecConfig
+      # Refuse environment variables under a prefix that nothing in the spec
+      # declares: a SpecUnknownEnv, or `nil`. Mirrors the field
+      # `Spec::unknown_env`
+      # ([src/spec/mod.rs:193](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#193)).
+      attr_accessor unknown_env: SpecUnknownEnv?
+      # Whether the spec declares nothing: no name, bin, usage, commands,
+      # config, completions, views, or examples. Mirrors
+      # `Spec::is_empty` ([src/spec/mod.rs:376-385](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#376-385)).
+      def is_empty: () -> bool
+      # The completion for `arg` of `cmd`: the one the argument declares, or
+      # the one the spec or the command declares for its name, or `nil`.
+      # Mirrors `Spec::completer`
+      # ([src/spec/mod.rs:397-409](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#397-409)).
+      #
+      # cmd
+      # :   SpecCommand.
+      #
+      # arg
+      # :   SpecArg.
+      def completer: (SpecCommand cmd, SpecArg arg) -> SpecComplete?
+      # The spec of the view whose id is `id`, as a separate program. Raises
+      # Error::UsageErr::InvalidView when the spec declares no such view.
+      # Mirrors `Spec::for_view`
+      # ([src/spec/mod.rs:416-589](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#416-589)).
+      #
+      # id
+      # :   String.
+      def for_view: (String id) -> Spec
+      # The id of the view a program named `program` runs as, or `nil` for the
+      # spec's main program. Mirrors `Spec::view_for_program`
+      # ([src/spec/mod.rs:590-604](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#590-604)).
+      #
+      # program
+      # :   String, such as `$PROGRAM_NAME`.
+      def view_for_program: (String program) -> String?
+      # Reads a spec from KDL `text`, the contents of a `.usage.kdl` file.
+      # Empty text is a spec that declares nothing, with an empty #name and
+      # #bin. Text holds no path, so an `include` with a relative path
+      # raises; use Spec.parse_str_with_path for text that came from a file.
+      # Mirrors `impl FromStr for Spec` ([src/spec/mod.rs:1645-1656](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#1645-1656)),
+      # which Rust's `str::parse` calls to read text.
+      #
+      # Raises Error::UsageErr::KdlError for text that is not KDL, another
+      # Error::UsageErr for KDL that is not a spec, such as
+      # Error::UsageErr::InvalidInput for a node usage does not know, and
+      # `TypeError` or `EncodingError` for an argument that is not text
+      # ([Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions)). The whole text
+      # and the spec it makes are held in memory.
+      #
+      # text
+      # :   String.
+      #
+      # ### Examples
+      #
+      #     Ferro::UsageLib::Spec.from_str(%(bin "deploy")).bin # => "deploy"
+      #     Ferro::UsageLib::Spec.from_str("").is_empty # => true
+      #
+      #     Ferro::UsageLib::Spec.from_str(%(bin "deploy"\nflg "-v"))
+      #     # raises Ferro::UsageLib::Error::UsageErr::InvalidInput: Invalid usage config
+      def self.from_str: (String text) -> Spec
+      # Reads the spec in the file at `path`, and each file its `include`
+      # nodes name, found relative to `path`'s folder. A spec with no `bin`
+      # takes the file's name for its #bin and #name. #sources lists every
+      # file read. Reading runs no command: a `mount` runs when a command
+      # line is parsed. Mirrors `Spec::parse_file` ([src/spec/mod.rs:262-307](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#262-307)).
+      #
+      # Raises Error::UsageErr::FileError for a file that cannot be read,
+      # such as one that does not exist or a folder, and the other
+      # Error::UsageErr classes for one that is not a spec
+      # ([Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions)). It holds each file
+      # in memory whole, and releases Ruby's global VM lock (the GVL) while
+      # it reads, so other threads run meanwhile.
+      #
+      # path
+      # :   String, or an object that answers `to_path`.
+      #
+      # ### Examples
+      #
+      #     File.write("deploy.usage.kdl", DEPLOY_SPEC)
+      #     spec = Ferro::UsageLib::Spec.parse_file("deploy.usage.kdl")
+      #     spec.bin # => "deploy"
+      #     spec.sources # => ["deploy.usage.kdl"]
+      #
+      #     File.write("rollback.usage.kdl", %(flag "--dry-run"))
+      #     Ferro::UsageLib::Spec.parse_file("rollback.usage.kdl").bin # => "rollback.usage.kdl"
+      #
+      #     begin
+      #       Ferro::UsageLib::Spec.parse_file("missing.usage.kdl")
+      #     rescue Ferro::UsageLib::Error::UsageErr::FileError => e
+      #       e.message # => "No such file or directory (os error 2)\nFile: missing.usage.kdl"
+      #     end
+      def self.parse_file: (String | _ToPath path) -> Spec
+      # Reads the spec a script carries in its comments
+      # (`# USAGE ...` lines), at `path`. Mirrors
+      # `Spec::parse_script`
+      # ([src/spec/mod.rs:309-324](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#309-324)).
+      #
+      # path
+      # :   String, or an object that answers `to_path`.
+      def self.parse_script: (String | _ToPath path) -> Spec
+      # Reads the spec a script's text carries in its comments. Mirrors
+      # `Spec::parse_script_str`
+      # ([src/spec/mod.rs:333-335](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#333-335)).
+      #
+      # text
+      # :   String.
+      def self.parse_script_str: (String text) -> Spec
+      # Reads a spec from `text` as if from the file at `path`: relative
+      # `include` paths are found from `path`'s folder, and diagnostics and
+      # #sources name `path`. The file need not exist; usage reads only the
+      # files `text` includes. Mirrors `Spec::parse_str_with_path`
+      # ([src/spec/mod.rs:345-347](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#345-347)).
+      #
+      # Raises Error::UsageErr as Spec.from_str does, and
+      # Error::UsageErr::FileError for an included file that cannot be read
+      # ([Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions)).
+      #
+      # text
+      # :   String.
+      #
+      # path
+      # :   String, or an object that answers `to_path`.
+      #
+      # ### Example
+      #
+      #     spec = Ferro::UsageLib::Spec.parse_str_with_path(DEPLOY_SPEC, "/nowhere/deploy.usage.kdl")
+      #     spec.sources # => ["/nowhere/deploy.usage.kdl"]
+      def self.parse_str_with_path: (String text, String | _ToPath path) -> Spec
+      # As Spec.parse_str_with_path, reading `env` in place of the process
+      # environment where an include's path holds a variable. Mirrors
+      # `Spec::parse_str_with_path_and_env`
+      # ([src/spec/mod.rs:356-364](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#356-364)).
+      #
+      # text
+      # :   String.
+      #
+      # path
+      # :   String, or an object that answers `to_path`.
+      #
+      # env
+      # :   Hash of String to String.
+      def self.parse_str_with_path_and_env: (String text, String | _ToPath path, Hash[String, String] env) -> Spec
+      # Whether `value` is `true`. Mirrors `usage::spec::is_true`
+      # ([src/spec/mod.rs:1709-1712](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#1709-1712)), which the crate's serializer
+      # uses.
+      #
+      # value
+      # :   `true` or `false`.
+      def self.is_true: (bool value) -> bool
+      # Whether `value` is `false`. Mirrors `usage::spec::is_false`
+      # ([src/spec/mod.rs:1714-1717](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#1714-1717)).
+      #
+      # value
+      # :   `true` or `false`.
+      def self.is_false: (bool value) -> bool
+      # The spec as KDL, which Spec.from_str reads back. Mirrors `impl Display
+      # for Spec`
+      # ([src/spec/mod.rs:1281-1643](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#1281-1643)),
+      # the text Rust's `{}` formatting prints.
+      def to_s: () -> String
+      # The text Rust's `{:?}` formatting prints for the spec (usage's
+      # `Debug`, which Rust derives from the fields). `inspect` stays Ruby's.
+      def debug: () -> String
+      include Model::Owned
+      # Recomputes what follows from each command's place in the tree (its
+      # path, its usage line, and the subcommand lookup) after a command is
+      # added by hand, so the spec reads as one that declared the same
+      # commands in KDL. Changes the spec and answers `nil`; a frozen spec
+      # raises `FrozenError`. Mirrors `Spec::restamp`
+      # ([src/spec/mod.rs:197-211](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#197-211)).
+      def restamp: () -> nil
+      # Merges `other` into this spec, as usage merges a file a spec
+      # includes. Each field that `other` sets replaces this spec's: its
+      # #version, its #about, and the others. The lists `other` has, such as
+      # #examples and #complete, join this spec's. Of the root command,
+      # `other`'s flags replace this spec's flags if it has any, and so do its
+      # arguments; its subcommands join this spec's, replacing one of the
+      # same name. `other` stays as it was.
+      #
+      # It changes the spec and answers `nil`, as usage's method changes the
+      # spec in place (it takes `&mut self`, in Rust's words). Ruby's
+      # Hash#merge answers a new value instead; this one does not. A frozen
+      # spec raises `FrozenError`. Mirrors `Spec::merge` ([src/spec/mod.rs:1036-1100](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#1036-1100)).
+      #
+      # other
+      # :   Spec.
+      #
+      # ### Example
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(%(bin "deploy"\nflag "-v --verbose"\ncmd "run"))
+      #     extra = Ferro::UsageLib::Spec.from_str(%(version "2.0.0"\nflag "--dry-run"\ncmd "rollback"))
+      #     spec.merge(extra) # => nil
+      #     spec.version # => "2.0.0"
+      #     spec.cmd.flags.map(&:name) # => ["dry-run"]
+      #     spec.cmd.subcommands.keys # => ["run", "rollback"]
+      def merge: (Spec other) -> nil
+      # Resolves every `mount` from `outputs`, a Hash of each mount's `run`
+      # text to the spec its command would print, without running anything,
+      # then restamps the spec (#restamp). The mounted commands become
+      # subcommands of the command that mounts them. A mount `outputs` lacks
+      # raises Error::UsageErr::MissingMountOutput and leaves the spec as it
+      # was. Answers `nil`; a frozen spec raises `FrozenError`. Mirrors
+      # `Spec::resolve_mount_outputs` ([src/spec/mod.rs:213-261](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#213-261)).
+      #
+      # outputs
+      # :   Hash of String to String.
+      #
+      # ### Example
+      #
+      #     plugin_spec = <<~KDL
+      #       bin "deploy"
+      #       cmd "plugin" {
+      #         mount run="deploy-plugins --usage"
+      #       }
+      #     KDL
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(plugin_spec)
+      #     spec.resolve_mount_outputs({ "deploy-plugins --usage" => %(cmd "notify" help="Tell the team") })
+      #     spec.cmd.subcommands["plugin"].subcommands.keys # => ["notify"]
+      #
+      #     Ferro::UsageLib::Spec.from_str(plugin_spec).resolve_mount_outputs({})
+      #     # raises Ferro::UsageLib::Error::UsageErr::MissingMountOutput: No injected output was provided for mount command: deploy-plugins --usage
+      def resolve_mount_outputs: (Hash[String, String] outputs) -> nil
+      # A spec of `cmd` alone: its name as the spec's #name and #bin, its help
+      # as the spec's #about, restamped. Mirrors `impl From<SpecCommand> for
+      # Spec` ([src/spec/mod.rs:1687-1707](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#1687-1707)), Rust's conversion
+      # from a SpecCommand.
+      #
+      # cmd
+      # :   SpecCommand.
+      #
+      # ### Example
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+      #     run = Ferro::UsageLib::Spec.from(spec.cmd.subcommands["run"])
+      #     [run.bin, run.about] # => ["run", "Deploy a version"]
+      def self.from: (SpecCommand cmd) -> Spec
+      # Reads a spec from KDL `text`, as Spec.from_str does. usage marks it
+      # deprecated (Rust's `#[deprecated]`) with no note, so each call warns
+      # in the `:deprecated` category, which Ruby prints only when
+      # `Warning[:deprecated]` is on. Use Spec.from_str. Mirrors
+      # `Spec::parse_spec` ([src/spec/mod.rs:371-374](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#371-374)).
+      #
+      # text
+      # :   String.
+      def self.parse_spec: (String text) -> Spec
+      # A new Spec holding usage's default for each field (Rust's `Default`),
+      # not frozen, for you to fill in with the writers.
+      def self.default: () -> instance
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

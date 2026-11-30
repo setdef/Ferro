@@ -1,0 +1,216 @@
+// SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+// SPDX-License-Identifier: MIT
+
+//! `usage::Spec` (usage-lib 7.4.1 `src/spec/mod.rs:48-1717`): reading a
+//! spec, and writing it back as KDL.
+
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::str::FromStr;
+use std::sync::Arc;
+
+use magnus::{function, method, prelude::*, typed_data::Obj, Error, RArray, RModule, Ruby, Value};
+use usage::Spec;
+
+use crate::failure::{classify, Failure};
+use crate::from_ruby::FromRuby;
+use crate::held::{Held, Named};
+use crate::model::{owned, value_of, Wraps};
+use crate::Panic;
+use crate::{gvl, on, settle};
+
+/// `Ferro::UsageLib::Spec`, holding a `usage::Spec`
+/// (`doc/contributors/design/gems/usage_lib.md`, "Owned values"; `held.rs`). A
+/// frozen one is shareable, and its writers raise `FrozenError`.
+#[derive(Default)]
+#[magnus::wrap(
+    class = "Ferro::UsageLib::Spec",
+    free_immediately,
+    size,
+    frozen_shareable
+)]
+pub struct RSpec(pub Held<Spec>);
+
+impl Named for Spec {
+    const CLASS: &'static str = "Ferro::UsageLib::Spec";
+}
+
+impl Wraps for RSpec {
+    type Value = Spec;
+
+    fn held(&self) -> &Held<Spec> {
+        &self.0
+    }
+
+    fn wrap(value: Held<Spec>) -> Self {
+        Self(value)
+    }
+}
+
+/// A `Spec` object holding `spec`, the caller's own.
+pub fn wrap_spec(ruby: &Ruby, spec: Spec) -> Value {
+    owned::<RSpec>(ruby, spec)
+}
+
+/// Reads a spec with the GVL released, since a read may read files and run a
+/// `mount`'s command (`doc/contributors/design/gems/usage_lib.md`, "The GVL").
+fn read(
+    ruby: &Ruby,
+    work: impl FnOnce() -> Result<Spec, usage::error::UsageErr>,
+) -> Result<RArray, Error> {
+    let outcome = gvl::released(ruby, || work().map_err(|error| classify(&error)))?;
+    settle(ruby, outcome, |ruby, spec| Ok(wrap_spec(ruby, spec)))
+}
+
+/// `impl FromStr for Spec` (`src/spec/mod.rs:1645-1656`).
+fn spec_from_str(ruby: &Ruby, text: String) -> Result<RArray, Error> {
+    read(ruby, move || Spec::from_str(&text))
+}
+
+/// `Spec::parse_file` (`src/spec/mod.rs:262-265`).
+fn spec_parse_file(ruby: &Ruby, path: PathBuf) -> Result<RArray, Error> {
+    read(ruby, move || Spec::parse_file(&path))
+}
+
+/// `Spec::parse_script` (`src/spec/mod.rs:309-324`).
+fn spec_parse_script(ruby: &Ruby, path: PathBuf) -> Result<RArray, Error> {
+    read(ruby, move || Spec::parse_script(&path))
+}
+
+/// `Spec::parse_script_str` (`src/spec/mod.rs:333-335`).
+fn spec_parse_script_str(ruby: &Ruby, text: String) -> Result<RArray, Error> {
+    read(ruby, move || Spec::parse_script_str(&text))
+}
+
+/// `Spec::parse_str_with_path` (`src/spec/mod.rs:345-347`).
+fn spec_parse_str_with_path(ruby: &Ruby, text: String, path: PathBuf) -> Result<RArray, Error> {
+    read(ruby, move || Spec::parse_str_with_path(&text, &path))
+}
+
+/// `Spec::parse_str_with_path_and_env` (`src/spec/mod.rs:356-364`).
+fn spec_parse_str_with_path_and_env(
+    ruby: &Ruby,
+    text: String,
+    path: PathBuf,
+    env: HashMap<String, String>,
+) -> Result<RArray, Error> {
+    read(ruby, move || {
+        Spec::parse_str_with_path_and_env(&text, &path, &env)
+    })
+}
+
+/// `impl Display for Spec`, the spec as KDL (`src/spec/mod.rs:1281-1643`).
+fn spec_to_s(ruby: &Ruby, spec: &RSpec) -> Result<String, Error> {
+    let spec = spec.0.get(ruby)?;
+    on(ruby, move || spec.to_string())
+}
+
+/// `Spec::parse_spec` (`src/spec/mod.rs:371-374`), deprecated in usage with no
+/// note, and bound as every deprecated item is
+/// (`doc/contributors/design/gems/usage_lib.md`, "The deprecated
+/// `parse_spec`"); Ruby warns.
+fn spec_parse_spec(ruby: &Ruby, text: String) -> Result<RArray, Error> {
+    #[allow(deprecated)]
+    read(ruby, move || Spec::parse_spec(&text))
+}
+
+impl FromRuby for Spec {
+    fn from_ruby(ruby: &Ruby, value: Value) -> Result<Self, Error> {
+        value_of::<RSpec>(ruby, value)
+    }
+}
+
+/// Runs `change` on a copy of the spec `rb_self` holds, under
+/// `catch_unwind`, and stores the copy as Rust's `&mut self` leaves it,
+/// unless usage panicked, which leaves the spec as it was. A frozen spec
+/// raises `FrozenError`.
+fn change<R>(
+    ruby: &Ruby,
+    rb_self: Obj<RSpec>,
+    change: impl FnOnce(&mut Spec) -> R,
+) -> Result<Result<R, Panic>, Error> {
+    rb_self.check_frozen()?;
+    let mut spec = Arc::unwrap_or_clone(rb_self.0.get(ruby)?);
+    let outcome = crate::capture(move || {
+        let answer = change(&mut spec);
+        (spec, answer)
+    });
+    Ok(outcome.map(|(spec, answer)| {
+        rb_self.0.set(Arc::new(spec));
+        answer
+    }))
+}
+
+/// `Spec::restamp` (`src/spec/mod.rs:209-211`).
+fn spec_restamp(ruby: &Ruby, rb_self: Obj<RSpec>) -> Result<(), Error> {
+    change(ruby, rb_self, Spec::restamp)?.map_err(|panic| crate::panic_error(ruby, &panic))
+}
+
+/// `Spec::merge` (`src/spec/mod.rs:1036-1100`), which moves `other` in;
+/// Ruby's `other` keeps its own value.
+fn spec_merge(ruby: &Ruby, rb_self: Obj<RSpec>, other: Value) -> Result<(), Error> {
+    let other = Spec::from_ruby(ruby, other)?;
+    change(ruby, rb_self, move |spec| spec.merge(other))?
+        .map_err(|panic| crate::panic_error(ruby, &panic))
+}
+
+/// `Spec::resolve_mount_outputs` (`src/spec/mod.rs:218-261`): runs
+/// nothing, so with the GVL held. On an error the spec is left as Rust's
+/// `&mut self` leaves it.
+fn spec_resolve_mount_outputs(
+    ruby: &Ruby,
+    rb_self: Obj<RSpec>,
+    outputs: HashMap<String, String>,
+) -> Result<RArray, Error> {
+    let outcome = change(ruby, rb_self, move |spec| {
+        spec.resolve_mount_outputs(&outputs)
+            .map_err(|error| classify(&error))
+    })?
+    .unwrap_or_else(|panic| Err(Failure::panicked(&panic)));
+    settle(ruby, outcome, |ruby, ()| Ok(ruby.qnil().as_value()))
+}
+
+/// `From<SpecCommand> for Spec` (`src/spec/mod.rs:1691-1707`).
+fn spec_from_command(ruby: &Ruby, cmd: Value) -> Result<Value, Error> {
+    let cmd = usage::SpecCommand::from_ruby(ruby, cmd)?;
+    let spec = crate::on(ruby, move || Spec::from(cmd))?;
+    Ok(owned::<RSpec>(ruby, spec))
+}
+
+/// `usage::spec::is_true` and `is_false` (`src/spec/mod.rs:1709-1717`).
+fn spec_is_true(value: bool) -> bool {
+    usage::spec::is_true(&value)
+}
+
+fn spec_is_false(value: bool) -> bool {
+    usage::spec::is_false(&value)
+}
+
+pub fn init(ruby: &Ruby, usage: RModule, native: RModule) -> Result<(), Error> {
+    usage.define_class("Spec", ruby.class_object())?;
+    native.define_singleton_method("spec_from_str", function!(spec_from_str, 1))?;
+    native.define_singleton_method("spec_parse_file", function!(spec_parse_file, 1))?;
+    native.define_singleton_method("spec_parse_script", function!(spec_parse_script, 1))?;
+    native.define_singleton_method("spec_parse_script_str", function!(spec_parse_script_str, 1))?;
+    native.define_singleton_method(
+        "spec_parse_str_with_path",
+        function!(spec_parse_str_with_path, 2),
+    )?;
+    native.define_singleton_method(
+        "spec_parse_str_with_path_and_env",
+        function!(spec_parse_str_with_path_and_env, 3),
+    )?;
+    native.define_singleton_method("spec_to_s", function!(spec_to_s, 1))?;
+    native.define_singleton_method("spec_parse_spec", function!(spec_parse_spec, 1))?;
+    native.define_singleton_method("spec_from_command", function!(spec_from_command, 1))?;
+    let class: magnus::RClass = usage.const_get("Spec")?;
+    class.define_method("restamp", method!(spec_restamp, 0))?;
+    class.define_method("merge", method!(spec_merge, 1))?;
+    native.define_singleton_method(
+        "spec_resolve_mount_outputs",
+        function!(spec_resolve_mount_outputs, 2),
+    )?;
+    native.define_singleton_method("spec_is_true", function!(spec_is_true, 1))?;
+    native.define_singleton_method("spec_is_false", function!(spec_is_false, 1))?;
+    Ok(())
+}

@@ -15,7 +15,7 @@ gemspec path: "gems/global_hotkey"
 gemspec path: "gems/idna"
 gemspec path: "gems/url"
 gemspec path: "gems/time"
-gemspec path: "gems/usage-lib"
+gemspec path: "gems/usage_lib"
 
 gem "irb"
 gem "rake", "~> 13.0"

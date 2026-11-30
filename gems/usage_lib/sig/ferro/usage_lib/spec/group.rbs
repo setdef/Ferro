@@ -1,0 +1,82 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module UsageLib
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+    # SPDX-SnippetComment: SpecGroup, usage-lib 7.4.1 src/spec/group.rs:29-160
+    #++
+
+    # A group of flags and arguments, of which one, or several when
+    # `multiple`, must be given when `required`. Mirrors usage's `SpecGroup`
+    # ([src/spec/group.rs:29-45](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/group.rs#29-45)).
+    #
+    # A writer raises `TypeError` for a value of the wrong class, `RangeError`
+    # for an Integer out of range, and `FrozenError` on a frozen object
+    # ([Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions)).
+    class SpecGroup
+      include Model::Owned
+      # A new SpecGroup holding usage's default for each field (Rust's
+      # `Default`), not frozen, for you to fill in with the writers.
+      def self.default: () -> instance
+      # A group named `name` of the flags `members`, which may not be given
+      # together and need not be given at all, as usage's `SpecGroup::new`
+      # ([src/spec/group.rs:50-60](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/group.rs#50-60))
+      # makes it. It is not frozen.
+      def self.new: (String name, Array[String] members) -> instance
+      # What this group is called: a String. Mirrors the field
+      # `SpecGroup::name`
+      # ([src/spec/group.rs:34](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/group.rs#34)).
+      attr_accessor name: String
+      # The arguments in the group, as selectors: an Array of Strings. Mirrors
+      # the field `SpecGroup::members`
+      # ([src/spec/group.rs:38](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/group.rs#38)).
+      attr_accessor members: Array[String]
+      # Whether at least one member has to be given: `true` or `false`.
+      # Mirrors the field `SpecGroup::required`
+      # ([src/spec/group.rs:41](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/group.rs#41)).
+      attr_accessor required: bool
+      # Whether more than one member may be given: `true` or `false`. Mirrors
+      # the field `SpecGroup::multiple`
+      # ([src/spec/group.rs:44](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/group.rs#44)).
+      attr_accessor multiple: bool
+      # The text Rust's `{:?}` formatting prints for this value (usage's
+      # `Debug`, which Rust derives from the fields). `inspect` stays Ruby's.
+      def debug: () -> String
+      # The group's usage text. Mirrors `SpecGroup::usage`
+      # ([src/spec/group.rs:129-150](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/group.rs#129-150)).
+      def usage: () -> String
+      # The group's usage text, as #usage computes it, not the KDL that
+      # declares it. Mirrors `impl Display for SpecGroup`
+      # ([src/spec/group.rs:151-160](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/group.rs#151-160)),
+      # the text Rust's `{}` formatting prints.
+      def to_s: () -> String
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+
+    class Spec
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT
+      # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+      # SPDX-SnippetComment: SpecGroup, usage-lib 7.4.1 src/spec/group.rs:29-160
+      #++
+
+      # Rust's module `usage::spec::group`.
+      module Group
+        # The same class as Ferro::UsageLib::SpecGroup.
+        SpecGroup: singleton(SpecGroup)
+      end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+    end
+  end
+end

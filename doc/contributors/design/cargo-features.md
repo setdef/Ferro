@@ -82,7 +82,7 @@ One build cannot hold both sides of these.
   `markdown` and `manpage` under it, each need `cli-help`
   (`Cargo.toml:45-64`), so a build can leave `cli-help` out only by
   leaving out the renderers with it, which takes them out of what Ruby
-  can reach ([`gems/usage-lib.md`](gems/usage-lib.md), "Cargo
+  can reach ([`gems/usage_lib.md`](gems/usage_lib.md), "Cargo
   features").
 - rfd's `gtk3`, `gtk4`, and `xdg-portal` exclude each other: its build
   script panics unless exactly one is on (rfd 0.18.0 `build.rs:21-30`).
@@ -138,10 +138,10 @@ the features wanted; rfd's `wayland` is such a case.
 | ferro-rfd | `--features=common-controls-v6` | on Windows, task dialogs with custom button labels; the extension carries the manifest that selects ComCtl32 6, and needs a resource compiler to build ([ferro-rfd's design](gems/rfd.md), "common-controls-v6") | coexists, and changes behavior |
 | ferro-time | `--features=large-dates` | years to ±999,999; `+` before five-digit years; RFC 2822 refuses them | coexists, and changes behavior |
 | ferro-notify_rust | `--features=preview-macos-un` | macOS UserNotifications, for a signed app bundle | coexists, and replaces the macOS API |
-| ferro-usage-lib | `--features=validation` | evaluates an argument's `validate=` expression, where the default build refuses every value of such an argument (usage-lib 7.4.1 `src/parse.rs:3613-3655`); needs a C compiler for its parser's stack guard ([`gems/usage-lib.md`](gems/usage-lib.md), "Cargo features") | coexists, and changes behavior |
-| ferro-usage-lib | `--no-default-features` | leaves out usage's help, Markdown, and man page renderers, with `Docs` and `UsageErr::TeraError`; a parse answers `--help` with the word `help` ([`gems/usage-lib.md`](gems/usage-lib.md), "Cargo features") | replaces the defaults |
-| ferro-usage-lib | `--no-default-features --features=cli-help` | keeps the help pages, `Docs::Cli`, and `TeraError`, and leaves out the Markdown and man page renderers, which need `pulldown-cmark` and `roff` | replaces the defaults |
-| ferro-usage-lib | `--features=unstable_choices_env` | reads choices from an environment variable, and defines `SpecChoices#env=`, `#set_env`, and `SpecArgBuilder#choices_env` | coexists, and changes behavior |
+| ferro-usage_lib | `--features=validation` | evaluates an argument's `validate=` expression, where the default build refuses every value of such an argument (usage-lib 7.4.1 `src/parse.rs:3613-3655`); needs a C compiler for its parser's stack guard ([`gems/usage_lib.md`](gems/usage_lib.md), "Cargo features") | coexists, and changes behavior |
+| ferro-usage_lib | `--no-default-features` | leaves out usage's help, Markdown, and man page renderers, with `Docs` and `UsageErr::TeraError`; a parse answers `--help` with the word `help` ([`gems/usage_lib.md`](gems/usage_lib.md), "Cargo features") | replaces the defaults |
+| ferro-usage_lib | `--no-default-features --features=cli-help` | keeps the help pages, `Docs::Cli`, and `TeraError`, and leaves out the Markdown and man page renderers, which need `pulldown-cmark` and `roff` | replaces the defaults |
+| ferro-usage_lib | `--features=unstable_choices_env` | reads choices from an environment variable, and defines `SpecChoices#env=`, `#set_env`, and `SpecArgBuilder#choices_env` | coexists, and changes behavior |
 | ferro-arboard | `--features=wayland-data-control` | on Linux and the BSDs, a clipboard on a Wayland session tries the Wayland data-control protocol before X11, as arboard leaves off by default; the Secondary selection then raises `ClipboardNotSupported`, a text read after `set_html(html, nil)` returns the HTML, and `wait_once` returns at once ([`arboard.md`](gems/arboard.md), "Wayland") | coexists, and changes behavior |
 | ferro-notify_rust | `--features=d` | dbus-rs beside zbus on Linux, used while `DBUSRS` is set; needs libdbus-1's headers ([`notify_rust.md`](gems/notify_rust.md), "The Linux handle with dbus-rs") | coexists |
 | ferro-notify_rust | `--features=d_vendored` | the same, with libdbus compiled from libdbus-sys's source | coexists |
@@ -329,7 +329,7 @@ since RBS cannot declare one method in two files. A build leaves out the
 other side's files: RBS validation is given the files that remain, Steep
 ignores the others (`ignore_signature`), and `rbs:parity` excludes them.
 The code a left-out file describes, its counterpart under `lib/`, such
-as `lib/ferro/usage/docs.rb` beside `sig/ferro/usage/docs.rbs`, is
+as `lib/ferro/usage_lib/docs.rb` beside `sig/ferro/usage_lib/docs.rbs`, is
 never loaded in that build, so Steep leaves it unchecked and
 `rbs:parity` does not load it (`FerroGem#absent_code`). The chosen set
 decides its own files: a file its `without` side lists is left out even

@@ -520,7 +520,7 @@ end
 #   ruby tasks/rbs_parity.rb --sig gems/arboard/sig --lib gems/arboard/lib \
 #     --native Ferro::Arboard --allow rbs_exceptions.rb \
 #     --exclude-sig gems/arboard/sig/ferro/arboard/linux.rbs \
-#     --exclude-lib gems/usage-lib/lib/ferro/usage/docs.rb
+#     --exclude-lib gems/usage_lib/lib/ferro/usage_lib/docs.rb
 if $PROGRAM_NAME == __FILE__
   require "optparse"
   require_relative "lint"

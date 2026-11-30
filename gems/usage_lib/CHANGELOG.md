@@ -1,0 +1,125 @@
+<!--
+SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: CC-BY-SA-4.0
+-->
+
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Leaving out usage's renderers at install: `--no-default-features` builds none, and `--no-default-features --features=cli-help` keeps the help pages.
+
+### Changed
+
+- **Breaking:** The gem is `ferro-usage_lib`, with `require "ferro/usage_lib"` and the module `Ferro::UsageLib`, where it was `ferro-usage-lib`, with `require "ferro/usage"` and `Ferro::Usage`: the gem takes its name from the crate's package, `usage-lib`, with the underscore RubyGems' naming guide puts between the words of one name. List `ferro-usage_lib` in a Gemfile, with `glob: "gems/usage_lib/*.gemspec"`, choose its features with `bundle config set build.ferro-usage_lib`, and write `Ferro::UsageLib` for `Ferro::Usage`, such as `Ferro::UsageLib::Spec` and `Ferro::UsageLib.spec_flag`; its release tags are `ferro-usage_lib/vX.Y.Z`, and its precompiled gems are named `ferro-usage_lib-X.Y.Z-<platform>.gem`.
+- Rendering Markdown releases the GVL, so other threads run during a long render.
+- **Breaking:** `FEATURES` lists usage's default features, `docs`, `markdown`, `manpage`, `roff`, and `cli-help`, where they are built, so the default build's is no longer empty.
+- **Breaking:** `Parser#parse`, `#explain`, and `#explain_refused` raise `ArgumentError` with usage's panic text for a global flag before a command whose `mount` has a `run` that is not valid shell words, where they raised `Ferro::Usage::Error`.
+- **Breaking:** `Docs::Cli.render_help`, `render_help_styled`, and `render_runtime_help` raise `TypeError` for a `long` that is not `true` or `false`, where they rendered the short page.
+
+## [0.5.0] - 2026-11-29
+
+### Added
+
+- `SpecFlag.usage`, `SpecArg.usage`, `SpecCommand.usage`, and `SpecClause.usage`, usage's `usage()` methods, as class methods that take the receiver, since the field of the same name keeps the instance method's place.
+- `Ferro::Usage::Miette.miette` and `bail`, usage's `miette!` and `bail!` macros as module functions.
+- `Ferro::Usage.bail_parse`, usage's `bail_parse!` macro as a module function over any context that answers `build_err`.
+
+### Changed
+
+- **Breaking:** `ParseValue`, the `Parse::TokenRole` variants, `GoOptions`, `CompleteOptions`, `SdkOptions`, `SdkFile`, and `SdkOutput` compare, `eql?`, and hash by identity, as usage derives no `PartialEq` for them; compare their members or `debug`.
+- **Breaking:** `eql?` and `hash` are Ruby's identity for `ValueOrigin::Env` and `DefaultIf`, `SpecConfigValue`, `SpecConfigType` and its `Base::Custom`, `SourceOffset`, `SourceSpan`, `SpecAdmonition`, `SpecChoice`, `SpecChoiceAlias`, `SpecRequiresIf`, `SpecDefaultIf`, `SpecRequiredIfEq`, `Warning`, and `Selector`'s variants, as usage derives no `Hash` for them; `==` still compares by value, so none is a Hash key for its value.
+- **Breaking:** `Ferro::Usage::Warn.retain_reached` answers `nil`, as usage's function returns `()`, where it answered the Array it changed.
+
+### Fixed
+
+- The RDoc that RubyGems builds at install includes the spec model in `lib/ferro/usage/spec/` (`SpecArg`, `SpecFlag`, `SpecCommand`, and the rest), which RDoc skipped as a test folder.
+
+## [0.4.0] - 2026-11-29
+
+### Changed
+
+- **Breaking:** `Ferro::Usage.spec_flag` refuses a short flag of one character, a long flag shorter than two bytes, and a long flag whose second byte is inside a character (`"-é"`) with `ArgumentError`, and the text of the panic the macro would raise, where it raised `Ferro::Usage::Error`, `usage panicked: ...`.
+
+## [0.3.0] - 2026-11-29
+
+### Added
+
+- `Ferro::Usage.spec_flag`, `spec_arg`, `spec_cmd`, `defaults`, `shorts`, `longs`, and `aliases`, usage's seven macros as module functions.
+- `SpecFlagBuilder.default`, `SpecArgBuilder.default`, and `SpecCommandBuilder.default`, usage's derived `Default` for the builders.
+
+### Fixed
+
+- An unfrozen builder reaches another Ractor as a copy on Ruby 4.1, where it raised `Ractor::Error`.
+- `Miette::Error.new` ends a chain of causes where it comes back to an exception already in it, where it looped until memory ran out.
+- `Miette::SourceOffset.from`, `Miette::SourceSpan.new`, and `Miette::SourceSpan.from` refuse a number above what a `usize` holds and a String, where they kept both.
+
+## [0.2.0] - 2026-11-29
+
+### Added
+
+- A writer for each public field of the spec model, such as `Spec#name=` and `SpecCommand#flags=`, storing a copy of its argument.
+- `.default` for each spec type usage gives `Default`, and `SpecChoice.default` and `SpecChoiceAlias.default`.
+- usage's constructors: `Spec::Cmd::SpecExample.new`, `Spec::Cmd::SpecHeading.new`, `SpecExitCode.new`, `SpecChoices.new`, `SpecOutput.new`, `SpecUnknownEnv.new`, `SpecComplete.new`, `SpecGroup.new`, `SpecMount.new`, and `SpecMount.overriding_default`.
+- `Spec#restamp`, `Spec#merge`, `Spec#resolve_mount_outputs`, and `Spec.from`, a spec of one command.
+- `SpecFlagBuilder`, `SpecArgBuilder`, and `SpecCommandBuilder`, with every builder method usage has, and `SpecFlag.builder`, `SpecArg.builder`, and `SpecCommand.builder`; `build` uses a builder up.
+- `Spec#config` and the config model: `Spec::Config::SpecConfig`, `SpecConfigSource`, `SpecConfigFile`, `SpecConfigChoice`, and `SpecConfigProp`, with readers and writers; `SpecConfigFileScope`, `SpecConfigMerge`, and `SpecConfigScope`; `SpecConfigValue` and its variants; and `Spec::ConfigType::Base` and `Spec::ConfigType::SpecConfigType`, with `from_str`, `simplified`, and `is_optional`.
+- A writer for each field of `Parse::ParseOutput` and `Parse::TokenBinding`.
+- usage-lib's `validation` and `unstable_choices_env` features, chosen at install with `--features`, and `FEATURES`, naming those the extension was built with; with `unstable_choices_env`, `SpecChoices#env=`, `#set_env`, and `SpecArgBuilder#choices_env`.
+- `Spec.parse_spec`, which usage deprecates, warning in Ruby's `:deprecated` category.
+- usage's builder methods on `SpecExample` (`header`, `help`, `lang`), `SpecComplete` (`run`, `delegate`, `descriptions`), `SpecOutput` (`framing`, `media_type`, `help`, `schema`, `default_output`), and `SpecUnknownEnv` (`allow`), each called with an argument; without one, each reads its field.
+- `HelpTemplate::SECTIONS` and `STYLES`, and `HelpTemplate.is_set`, `check`, `substitute`, and `check_style`.
+- `Sh.sh` and `Sh.sh_with_env`, which run a `run=` script without holding the GVL.
+- `Miette::Error.new`, `msg`, and `from`, which build an error around another.
+- `Docs::Markdown::MarkdownRenderer`, with every `with_` method, `config_page`, `config_page_collision`, and `render_spec`, `render_index`, `render_cmd`, `render_arg`, `render_flag`, and `render_config`; `Docs::Markdown::MarkdownTemplate` and `MarkdownTheme`.
+- `Docs::Manpage::ManpageRenderer`, with `with_section` and `render`.
+- `Complete.complete`, `Complete.complete_init`, and `Complete::CompleteOptions`.
+- `Sdk.generate`, `Sdk::Python.generate`, and `Sdk::Typescript.generate`, with `Sdk::SdkLanguage`, `SdkOptions`, `SdkOutput`, and `SdkFile`.
+- `Go.generate`, `Go.generate_with_types`, and `Go.is_valid_package`, with `Go::GoOptions` and `Go::ValueType`.
+
+### Changed
+
+- **Breaking:** a spec, flag, argument, parse output, or other model object that a read, a parse, a constructor, or `.default` answers is the caller's own and not frozen; freeze it to share it between Ractors. An unfrozen one reaches another Ractor as a copy, but for a parse output, which usage cannot copy; `dup` of one raises `TypeError`.
+- **Breaking:** `dup` and `clone` of a model object copy it, as usage's `Clone` does, where they answered the object itself.
+- **Breaking:** every model reader answers a frozen copy, Strings included, so changing what it answers raises `FrozenError`.
+- `Parser.new` holds a frozen copy of its spec, so a later change to the spec leaves the parse as it was.
+
+### Fixed
+
+- `Spec#sources` answers each path as UTF-8 text on Windows too, where it was tagged with the filesystem's encoding.
+
+### Removed
+
+- **Breaking:** `Spec#multicall_set`, which usage hides from its API.
+
+## [0.1.0] - 2026-11-29
+
+### Added
+
+- Binds usage-lib 7.4.1.
+- `Spec.from_str`, `parse_file`, `parse_script`, `parse_script_str`, `parse_str_with_path`, and `parse_str_with_path_and_env`; `Spec#to_s`, writing the spec as KDL, and `#debug`; `Spec.is_true` and `is_false`.
+- `Error::UsageErr`, with a subclass per variant and its fields; `Error::EnumParseError`; and `Error`, raised for a panic inside usage.
+- The spec model, frozen and with a reader for each public field: `Spec`'s readers, `is_empty`, `completer`, `for_view`, and `view_for_program`; `SpecCommand` with `find_subcommand`, `all_subcommands`, `effect_of`, and `max_effect`; `SpecFlag` and `SpecArg` with `from_str`, `env_names`, and comparison by name, and `SpecArg.from`; `SpecChoices` with `values`, `matches`, `values_from_run`, and `resolved_values`; `SpecClause`, `SpecComplete`, `Spec::Cmd::SpecExample`, `Spec::Cmd::SpecHeading`, `SpecExitCode`, `SpecGroup`, `SpecMount`, `SpecOutput` with `select_argv`, `SpecUnknownEnv` with `unknown`, `SpecView`, `SpecFlagSet`, and `Spec::Flagset::SpecUse`.
+- `SpecAdmonition`, `SpecRequiredIfEq`, `SpecRequiresIf`, `SpecDefaultIf`, `SpecChoice`, `SpecChoiceAlias`, and `Selector::Value` and `Selector::Present` as `Data` values.
+- `SpecAdmonitionKind`, `SpecDoubleDashChoices`, `SpecFlagAction`, `SpecCommandEffect`, `Framing`, `UnknownFlags`, and `Spec::DataTypes::SpecDataTypes` as frozen constants.
+- `effective_exit_codes`, `effective_outputs`, `effective_select`, `Spec::Output.has_outputs`, and `Spec::UnknownEnv.declared_env_names`, and each `usage::spec` module's path to the classes above.
+- `Parser` (also `Parse::Parser`) with `with_env`, `with_mount_outputs`, `without_running_commands`, `parse`, `explain`, and `explain_refused`, each of which uses the parser up; `Parse::Refused`, raised by `explain_refused` with the tokens bound.
+- `Parse::ParseOutput`, frozen, with a reader for each public field, `errors`, `is_mounted_flag`, `completion_flags`, `as_env`, and `debug`; `Parse::TokenBinding`; `Parse::TokenRole`, `Parse::ValueOrigin`, and `Parse::ParseValue` and their variants.
+- `Ferro::Usage.parse`, `Parse.parse_partial`, `parse_partial_for_completion`, `multicall_basename`, `multicall_applet`, and `available_flags`.
+- `Warning` and `WarningKind`, and `Warn.version_reaches`, `compare`, `retain_reached`, and `render`.
+- `Docs::Cli.render_help`, `render_help_styled`, and `render_runtime_help`, and `Docs::Cli::Style` with `PLAIN`, `COLOURED`, and `auto`.
+- `Miette::Error` (also `Miette::Report`) with `downcast_ref`, `Miette::MietteError`, `Miette::SourceSpan`, `Miette::SourceOffset`, and `Miette::NamedSource`.
+
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-usage-lib/v0.5.0...HEAD
+[0.5.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage-lib/v0.5.0
+[0.4.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage-lib/v0.4.0
+[0.3.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage-lib/v0.3.0
+[0.2.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage-lib/v0.2.0
+[0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage-lib/v0.1.0

@@ -1,0 +1,170 @@
+// SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+// SPDX-License-Identifier: MIT
+
+//! A Ruby value as one of usage's field types, for the writers
+//! (`doc/contributors/design/gems/usage_lib.md`, "Readers and writers"): the
+//! reverse of `model::ToRuby`.
+//!
+//! Each conversion raises what Ruby raises for the same mistake: a String goes
+//! through the gem's `Arguments.string`, as every String argument does
+//! (`doc/contributors/design/gems/usage_lib.md`, "Text and paths"); a wrong
+//! class raises `TypeError` as
+//! `wrong argument type Integer (expected true or false)`; an Integer out of
+//! the Rust type's range raises magnus's `RangeError`.
+
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+
+use indexmap::IndexMap;
+use magnus::{prelude::*, r_hash::ForEach, Error, RArray, RHash, Ruby, TryConvert, Value};
+
+use crate::model::at;
+
+/// A Ruby value as a Rust one.
+pub trait FromRuby: Sized {
+    fn from_ruby(ruby: &Ruby, value: Value) -> Result<Self, Error>;
+}
+
+/// The `TypeError` for `value`, which is not `expected`.
+pub fn wrong_type(ruby: &Ruby, value: Value, expected: &str) -> Error {
+    let class = value.class().inspect();
+    Error::new(
+        ruby.exception_type_error(),
+        format!("wrong argument type {class} (expected {expected})"),
+    )
+}
+
+/// The value of a field of `T`, for the field `_field` picks: lets a
+/// writer convert before taking the lock, with the type its field has.
+pub fn field_value<T, F: FromRuby>(
+    ruby: &Ruby,
+    value: Value,
+    _field: impl Fn(&T) -> &F,
+) -> Result<F, Error> {
+    F::from_ruby(ruby, value)
+}
+
+/// `value`, which must be an instance of the class at `path` under
+/// `Ferro::UsageLib`, or `TypeError`.
+pub fn instance(ruby: &Ruby, value: Value, path: &str) -> Result<Value, Error> {
+    let class = at(ruby, path)?;
+    if value.funcall::<_, _, bool>("is_a?", (class,))? {
+        Ok(value)
+    } else {
+        Err(wrong_type(ruby, value, &format!("Ferro::UsageLib::{path}")))
+    }
+}
+
+/// The member `name` of `value`, a `Data` of this gem's.
+pub fn member<T: FromRuby>(ruby: &Ruby, value: Value, name: &str) -> Result<T, Error> {
+    T::from_ruby(ruby, value.funcall(name, ())?)
+}
+
+impl FromRuby for String {
+    fn from_ruby(ruby: &Ruby, value: Value) -> Result<Self, Error> {
+        let utf8: Value = at(ruby, "Arguments")?.funcall("string", (value,))?;
+        Self::try_convert(utf8)
+    }
+}
+
+impl FromRuby for bool {
+    fn from_ruby(ruby: &Ruby, value: Value) -> Result<Self, Error> {
+        if value.is_kind_of(ruby.class_true_class()) {
+            Ok(true)
+        } else if value.is_kind_of(ruby.class_false_class()) {
+            Ok(false)
+        } else {
+            Err(wrong_type(ruby, value, "true or false"))
+        }
+    }
+}
+
+impl FromRuby for char {
+    fn from_ruby(ruby: &Ruby, value: Value) -> Result<Self, Error> {
+        let text = String::from_ruby(ruby, value)?;
+        let mut chars = text.chars();
+        match (chars.next(), chars.next()) {
+            (Some(one), None) => Ok(one),
+            _ => Err(Error::new(
+                ruby.exception_type_error(),
+                format!("{text:?} is not one character, as a char is"),
+            )),
+        }
+    }
+}
+
+macro_rules! integer {
+    ($($type:ty),+) => {$(
+        impl FromRuby for $type {
+            fn from_ruby(_ruby: &Ruby, value: Value) -> Result<Self, Error> {
+                Self::try_convert(value)
+            }
+        }
+    )+};
+}
+
+integer!(usize, i64, u8);
+
+impl FromRuby for PathBuf {
+    fn from_ruby(_ruby: &Ruby, value: Value) -> Result<Self, Error> {
+        Self::try_convert(value)
+    }
+}
+
+impl<T: FromRuby> FromRuby for Option<T> {
+    fn from_ruby(ruby: &Ruby, value: Value) -> Result<Self, Error> {
+        if value.is_nil() {
+            Ok(None)
+        } else {
+            T::from_ruby(ruby, value).map(Some)
+        }
+    }
+}
+
+impl<T: FromRuby> FromRuby for Vec<T> {
+    fn from_ruby(ruby: &Ruby, value: Value) -> Result<Self, Error> {
+        RArray::try_convert(value)?
+            .into_iter()
+            .map(|item| T::from_ruby(ruby, item))
+            .collect()
+    }
+}
+
+impl<A: FromRuby, B: FromRuby> FromRuby for (A, B) {
+    fn from_ruby(ruby: &Ruby, value: Value) -> Result<Self, Error> {
+        let pair = RArray::try_convert(value)?;
+        if pair.len() != 2 {
+            return Err(Error::new(
+                ruby.exception_arg_error(),
+                format!("wrong array length (given {}, expected 2)", pair.len()),
+            ));
+        }
+        Ok((
+            A::from_ruby(ruby, pair.entry(0)?)?,
+            B::from_ruby(ruby, pair.entry(1)?)?,
+        ))
+    }
+}
+
+/// A Hash's entries in its order, keys and values converted.
+fn entries<K: FromRuby, V: FromRuby>(ruby: &Ruby, value: Value) -> Result<Vec<(K, V)>, Error> {
+    let hash = RHash::try_convert(value)?;
+    let mut pairs = Vec::with_capacity(hash.len());
+    hash.foreach(|key: Value, value: Value| {
+        pairs.push((K::from_ruby(ruby, key)?, V::from_ruby(ruby, value)?));
+        Ok(ForEach::Continue)
+    })?;
+    Ok(pairs)
+}
+
+impl<K: FromRuby + std::hash::Hash + Eq, V: FromRuby> FromRuby for IndexMap<K, V> {
+    fn from_ruby(ruby: &Ruby, value: Value) -> Result<Self, Error> {
+        Ok(entries(ruby, value)?.into_iter().collect())
+    }
+}
+
+impl<K: FromRuby + Ord, V: FromRuby> FromRuby for BTreeMap<K, V> {
+    fn from_ruby(ruby: &Ruby, value: Value) -> Result<Self, Error> {
+        Ok(entries(ruby, value)?.into_iter().collect())
+    }
+}

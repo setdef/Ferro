@@ -1058,7 +1058,7 @@ reader takes them together. The Ruby side builds the value with the
 checked constructors, which answer the same for input time-macros
 accepted. A refusal raises `ArgumentError` with time-macros' text, as
 usage-lib's macros refuse at run time what rustc refuses as it compiles
-(`gems/usage-lib.md`, "The macros"), and a String rustc cannot lex raises
+(`gems/usage_lib.md`, "The macros"), and a String rustc cannot lex raises
 `ArgumentError` with proc-macro2's "cannot parse string into token
 stream". The extension's Rust tests pin every message time's compile-fail
 tests expect (`tests/integration/compile-fail/invalid_*.rs`), branching on

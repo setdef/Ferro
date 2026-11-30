@@ -178,8 +178,8 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
 
   # The Ruby files that define what the build +env+ chooses lacks,
   # relative to the repository: each absent signature file's counterpart
-  # under +lib/+, where one exists, as <tt>lib/ferro/usage/docs.rb</tt>
-  # stands beside <tt>sig/ferro/usage/docs.rbs</tt>. A gem loads such a
+  # under +lib/+, where one exists, as <tt>lib/ferro/usage_lib/docs.rb</tt>
+  # stands beside <tt>sig/ferro/usage_lib/docs.rbs</tt>. A gem loads such a
   # file only in a build that has its feature, and Steep leaves it
   # unchecked in the others, whose signatures leave it out.
   def absent_code(env = ENV, gems = FERRO_GEMS)
@@ -638,18 +638,18 @@ FERRO_GEMS = [
       puts "ferro-time \#{t::VERSION} loads its extension (\#{at})"
     RUBY
   FerroGem.new(
-    short_name: "usage-lib",
-    name: "ferro-usage-lib",
-    crate: "ext/ferro_usage",
-    extension: "lib/ferro/usage/ferro_usage",
+    short_name: "usage_lib",
+    name: "ferro-usage_lib",
+    crate: "ext/ferro_usage_lib",
+    extension: "lib/ferro/usage_lib/ferro_usage_lib",
     packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
-    native_namespace: "Ferro::Usage",
+    native_namespace: "Ferro::UsageLib",
     platform_sigs: {},
-    platform_probe: %(require "ferro/usage"; print "any"),
+    platform_probe: %(require "ferro/usage_lib"; print "any"),
     # usage-lib's features that change what a parse accepts, and its
     # default renderers left out, all of them or all but cli-help, which
     # the Markdown and man page renderers need
-    # (doc/contributors/design/gems/usage-lib.md, "Cargo features").
+    # (doc/contributors/design/gems/usage_lib.md, "Cargo features").
     option_sets: {
       "validation" => %w[--features=validation],
       "unstable_choices_env" => %w[--features=unstable_choices_env],
@@ -663,38 +663,38 @@ FERRO_GEMS = [
     # UsageErr::TeraError but neither the Markdown nor the man page one.
     feature_sigs: {
       "unstable_choices_env" => {
-        with: "sig/ferro/usage/spec/choices_with_env.rbs",
-        without: "sig/ferro/usage/spec/choices_without_env.rbs",
+        with: "sig/ferro/usage_lib/spec/choices_with_env.rbs",
+        without: "sig/ferro/usage_lib/spec/choices_without_env.rbs",
       },
       "no-default-features" => {
         without: %w[
-          sig/ferro/usage/docs.rbs
-          sig/ferro/usage/internal_cli_help.rbs
-          sig/ferro/usage/native_cli_help.rbs
-          sig/ferro/usage/tera_error.rbs
-          sig/ferro/usage/docs/markdown.rbs
-          sig/ferro/usage/native_markdown.rbs
-          sig/ferro/usage/docs/manpage.rbs
-          sig/ferro/usage/native_manpage.rbs
+          sig/ferro/usage_lib/docs.rbs
+          sig/ferro/usage_lib/internal_cli_help.rbs
+          sig/ferro/usage_lib/native_cli_help.rbs
+          sig/ferro/usage_lib/tera_error.rbs
+          sig/ferro/usage_lib/docs/markdown.rbs
+          sig/ferro/usage_lib/native_markdown.rbs
+          sig/ferro/usage_lib/docs/manpage.rbs
+          sig/ferro/usage_lib/native_manpage.rbs
         ],
       },
       "cli-help" => {
         without: %w[
-          sig/ferro/usage/docs/markdown.rbs
-          sig/ferro/usage/native_markdown.rbs
-          sig/ferro/usage/docs/manpage.rbs
-          sig/ferro/usage/native_manpage.rbs
+          sig/ferro/usage_lib/docs/markdown.rbs
+          sig/ferro/usage_lib/native_markdown.rbs
+          sig/ferro/usage_lib/docs/manpage.rbs
+          sig/ferro/usage_lib/native_manpage.rbs
         ],
       },
     },
     smoke: <<~RUBY),
-      require "ferro/usage"
+      require "ferro/usage_lib"
       # usage is pure computation over a spec unless the spec runs a
       # command, so the smoke test checks the features it was built with
       # (FERRO_OPTIONS names the option set the check installed), reads a
       # spec, writes it back as KDL, and raises usage's own error for text
       # that is not KDL.
-      set = ENV.fetch("FERRO_OPTIONS", "")[/(?<=usage-lib:)[^,]+/]
+      set = ENV.fetch("FERRO_OPTIONS", "")[/(?<=usage_lib:)[^,]+/]
       chosen = {
         nil => %w[docs markdown manpage roff cli-help],
         "validation" => %w[docs markdown manpage roff cli-help validation],
@@ -702,14 +702,14 @@ FERRO_GEMS = [
         "no-default-features" => [],
         "cli-help" => %w[cli-help],
       }.fetch(set)
-      abort "built with \#{Ferro::Usage::FEATURES}, not \#{chosen}" unless Ferro::Usage::FEATURES == chosen
-      spec = Ferro::Usage::Spec.from_str(%(bin "smoke"\nflag "-v --verbose"))
+      abort "built with \#{Ferro::UsageLib::FEATURES}, not \#{chosen}" unless Ferro::UsageLib::FEATURES == chosen
+      spec = Ferro::UsageLib::Spec.from_str(%(bin "smoke"\nflag "-v --verbose"))
       abort "usage did not read the spec: \#{spec}" unless spec.to_s.include?(%(flag "-v --verbose"))
       begin
-        Ferro::Usage::Spec.from_str("flag {")
+        Ferro::UsageLib::Spec.from_str("flag {")
         abort "text that is not KDL read as a spec"
-      rescue Ferro::Usage::Error::UsageErr::KdlError
+      rescue Ferro::UsageLib::Error::UsageErr::KdlError
       end
-      puts "ferro-usage-lib \#{Ferro::Usage::VERSION} loads its extension"
+      puts "ferro-usage_lib \#{Ferro::UsageLib::VERSION} loads its extension"
     RUBY
 ].freeze

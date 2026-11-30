@@ -315,7 +315,7 @@ offered to prereleases it was not built for.
 
 A released version's precompiled gems are built from its tag's sources
 by the tooling of the commit that runs the build. The Platform gems
-workflow builds ferro-url's and ferro-usage-lib's, on macOS, on Linux
+workflow builds ferro-url's and ferro-usage_lib's, on macOS, on Linux
 for x86-64 and ARM64, and on Windows, and keeps them as artifacts; it
 publishes nothing. Before it keeps one, `rake package:deliver:<gem>`
 installs the gem into an empty `GEM_HOME` with no `cargo` or `rustc` on
@@ -328,7 +328,7 @@ Ruby owns each gem's public API, with RDoc and RBS, since Steep and
 RDoc read Ruby and RBS, not Rust ([ADR 005](../adr/005.md)). The native
 layer defines the wrapped types and the methods that reach the crate,
 private except where a gem defines a public method in Rust, as
-ferro-usage-lib does for its spec model's readers. Each public item's
+ferro-usage_lib does for its spec model's readers. Each public item's
 doc comment, a method defined in Rust's included, is a Markdown comment
 on its declaration in the gem's `sig/`, and the gemspec lists the
 signature files for the RDoc RubyGems builds ([`gate.md`](gate.md), "Doc

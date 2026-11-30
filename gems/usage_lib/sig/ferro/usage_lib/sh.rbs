@@ -1,0 +1,67 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module UsageLib
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+    # SPDX-SnippetComment: usage-lib 7.4.1's sh, src/sh.rs:1-158
+    #++
+
+    # Running the shell scripts a spec embeds in `run=`, as usage runs a
+    # `choices run=` or a `mount`: usage's module `usage::sh`. The script
+    # runs as the user running your program, with its environment, so run
+    # only scripts you trust.
+    #
+    # usage hands the script to `sh -c`, the language a spec's `run=` is
+    # written in. On Windows, when no `sh` can be started, it falls back to
+    # `cmd /c`, which runs a plain command but no pipeline, `a; b`, or shebang
+    # script. Standard input is closed and standard error is the process's,
+    # and the script sees `__USAGE` set to usage's version, 7.4.1.
+    #
+    # Both methods release Ruby's global VM lock while the script runs, so
+    # other threads run meanwhile. Neither can be interrupted: usage waits for
+    # the script to end, so Ctrl-C, `Timeout.timeout`, and `Thread#kill`
+    # take effect once it has, however long it runs. Each holds the script's
+    # whole output in memory.
+    #
+    # ### Examples
+    #
+    #     Ferro::UsageLib::Sh.sh("echo staging; echo production") # => "staging\nproduction\n"
+    #     Ferro::UsageLib::Sh.sh_with_env("echo $DEPLOY_ENV", { "DEPLOY_ENV" => "production" }) # => "production\n"
+    #
+    #     begin
+    #       Ferro::UsageLib::Sh.sh("exit 3")
+    #     rescue Ferro::UsageLib::Error::UsageErr::ShellError => e
+    #       e.message # => "exited with code 3\nsh -c exit 3"
+    #     end
+    module Sh
+      # What the script printed to standard output. Raises
+      # Error::UsageErr::ShellError when no shell starts, the script exits
+      # with a status other than 0 or is ended by a signal, or its output is
+      # not valid UTF-8. Mirrors `sh::sh`
+      # ([src/sh.rs:69-87](https://docs.rs/crate/usage-lib/7.4.1/source/src/sh.rs#69-87)).
+      #
+      # script
+      # :   String.
+      def self.sh: (String script) -> String
+      # As Sh.sh, with `env`'s variables added to the process environment the
+      # script inherits, not put in its place: a Hash without `PATH` still
+      # leaves the script its `PATH`. `nil` adds none. Mirrors
+      # `sh::sh_with_env` ([src/sh.rs:89-130](https://docs.rs/crate/usage-lib/7.4.1/source/src/sh.rs#89-130)).
+      #
+      # script
+      # :   String.
+      #
+      # env
+      # :   Hash of String to String, or `nil`.
+      def self.sh_with_env: (String script, Hash[String, String]? env) -> String
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

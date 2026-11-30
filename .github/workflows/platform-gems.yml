@@ -7,9 +7,9 @@
 # (doc/contributors/design/repository.md, "Builds"). It gates nothing. It
 # runs when the maintainer dispatches it, on the branch chosen there, for the
 # gem the tag given names or, with no tag, the gem given, and for each release
-# tag of ferro-url and ferro-usage-lib, the gems with precompiled
+# tag of ferro-url and ferro-usage_lib, the gems with precompiled
 # builds (doc/contributors/design/repository.md, "Builds", and
-# doc/contributors/design/gems/usage-lib.md, "Precompiled gems"). It publishes
+# doc/contributors/design/gems/usage_lib.md, "Precompiled gems"). It publishes
 # nothing: no release, no tag, and no push to RubyGems.org; the maintainer takes
 # the gems from the run's artifacts.
 
@@ -23,11 +23,11 @@ on:
         required: false
         default: ""
       gem:
-        description: "The gem to build, by its short name, when no tag is given, such as url or usage-lib"
+        description: "The gem to build, by its short name, when no tag is given, such as url or usage_lib"
         required: false
         default: "url"
   push:
-    tags: ["ferro-url/v*", "ferro-usage-lib/v*"]
+    tags: ["ferro-url/v*", "ferro-usage_lib/v*"]
 
 permissions:
   contents: read
@@ -72,8 +72,8 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
-      # The gem a release tag names, ferro-usage-lib/v0.1.0 naming
-      # usage-lib, or, with no tag, the one the dispatch gives.
+      # The gem a release tag names, ferro-usage_lib/v0.1.0 naming
+      # usage_lib, or, with no tag, the one the dispatch gives.
       - name: Choose the gem
         env:
           TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
