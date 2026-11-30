@@ -113,7 +113,7 @@ fails them: no test needs a dialog to see what rfd got.
 | the four builders | derived (`src/file_dialog.rs:19`, `:209`; `src/message_dialog.rs:14`, `:92`) | `#debug` |
 | `MessageLevel`, `MessageButtons`, `MessageDialogResult` | derived (`src/message_dialog.rs:153`, `:161`, `:179`) | `#debug` on each variant |
 | `FileHandle` | implemented (`src/file_handle/native.rs:99-103`) | `#debug`, the path's text |
-| the window and display handle structs | derived (raw-window-handle `src/windows.rs:11`, `:51`; `src/unix.rs:7`, `:47`, `:81`, `:121`, `:155`, `:183`; `src/appkit.rs:8`, `:87`) | `#debug`, the struct's text, not the `RawWindowHandle` variant around it |
+| the window and display handle structs | derived, on the line before each struct (raw-window-handle `src/windows.rs:11`, `:51`; `src/unix.rs:7`, `:47`, `:81`, `:121`, `:155`, `:183`; `src/appkit.rs:8`, `:87`; and so on through `src/lib.rs:121-209`, `:274-343`) | `#debug`, the struct's text, not the `RawWindowHandle` variant around it |
 | `Future`, `Error`, the parent protocol | none in rfd | no `debug` |
 
 `AppKitWindowHandle#debug` exists only on macOS. It looks the window up
@@ -177,11 +177,11 @@ stand so: `MessageDialogResult` and its `Custom` follow `PartialEq` and
 `Debug`, `Clone`, `Copy`, and `Default`) and `MessageButtons` define
 none, so they compare by identity; `FileHandle`
 (`src/file_handle/native.rs:9`, `Clone` alone) and the builders define
-none. The ten handle classes are `Data.define` classes for
-raw-window-handle 0.6.2's handle structs (`src/unix.rs`,
-`src/windows.rs`, `src/appkit.rs`), each of which derives `PartialEq`,
-`Eq`, and `Hash`, so `Data`'s `==`, `eql?`, and `hash` are what the
-derives give and the classes add nothing.
+none. The handle classes are `Data.define` classes, one for each of
+raw-window-handle 0.6.2's 29 window and display structs (`src/lib.rs:121-209`,
+`:274-343`), each of which derives `PartialEq`, `Eq`, and `Hash`, so
+`Data`'s `==`, `eql?`, and `hash` are what the derives give and the
+classes add nothing.
 
 ## Strings and paths
 
@@ -256,8 +256,8 @@ not fidelity.
   `src/backend/win_cid/message_dialog.rs:56`), and its macOS backend for
   anything but AppKit (`src/backend/macos/utils.rs:43`). The refusal's
   text includes `unreachable!`'s prefix, `internal error: entered
-  unreachable code: `. A Rust test drives rfd's real panic with an Xlib
-  parent and compares: on macOS through `AsyncFileDialog::pick_file`,
+  unreachable code: `. A Rust test drives rfd's real panic with a parent
+  of each kind of another system and compares: on macOS through `AsyncFileDialog::pick_file`,
   which converts the parent on the calling thread before it builds
   anything (`src/backend/macos/file_dialog.rs:51`), and on Windows
   through `FileDialog::pick_file`, which converts it before it shows
@@ -541,9 +541,10 @@ loop.
 ### Which kinds are sound
 
 A raw handle is an Integer from Ruby that could be anything, and a
-pointer rfd follows would corrupt memory when wrong. So the gem binds a
-kind only as far as rfd never follows it as a pointer, or the gem
-resolves it itself:
+pointer rfd follows would corrupt memory when wrong. So the gem binds
+every kind raw-window-handle has, and lets one cross as Integers only
+where rfd never follows it as a pointer; where rfd would, the gem
+resolves it itself or refuses it:
 
 | Kind | What rfd does with it | ferro-rfd |
 |---|---|---|
@@ -551,11 +552,12 @@ resolves it itself:
 | `XlibWindowHandle`, `XcbWindowHandle` | the portal formats the window ID as text, `x11:<hex>`, and never reads the display (`src/backend/xdg_desktop_portal/window_identifier/mod.rs:24-43`) | bound as raw-window-handle has it |
 | `AppKitWindowHandle` | retains `ns_view` as an `NSView` and asks it for its window (`src/backend/macos/utils.rs:34-45`) | translated: a window number the gem looks up |
 | `WaylandWindowHandle` with `WaylandDisplayHandle` | the portal built with `wayland` reads both as libwayland objects | refused in that build; bound everywhere else |
-| UiKit, Orbital, Web, Android, Haiku, and the rest | passed to no dialog on a system Ruby runs on | not bound |
+| `UiKitWindowHandle`, `OrbitalWindowHandle`, `OhosNdkWindowHandle`, `DrmWindowHandle`, `GbmWindowHandle`, `WinRtWindowHandle`, `WebWindowHandle`, `WebCanvasWindowHandle`, `WebOffscreenCanvasWindowHandle`, `AndroidNdkWindowHandle`, `HaikuWindowHandle` | the portal and GTK3 match none of them and ignore the parent (`window_identifier/mod.rs:39-41`, `src/backend/gtk3/utils.rs:179`), GTK4 ignores every parent (`src/backend/gtk4.rs:251`), and Windows and macOS panic with `unreachable!` before reading one (`src/backend/win_cid/file_dialog/dialog_ffi.rs:171`, `:183`; `src/backend/win_cid/message_dialog.rs:56`; `src/backend/macos/utils.rs:43`) | bound as raw-window-handle has them; taken on Linux, refused on Windows and macOS ("Inputs rfd is known to panic on") |
 
 Display handles carry addresses that rfd reads only in the Wayland pair,
-so the other display kinds are bound as raw-window-handle has them, with
-their addresses kept and never followed. rfd's `parent` is the window
+so every other display kind, `GbmDisplayHandle`'s device and the X11
+displays included, is bound as raw-window-handle has it, with its
+addresses kept and never followed. rfd's `parent` is the window
 handle, and the display rides beside it (`src/message_dialog.rs:72-79`),
 so to rfd a parent that answers only a display is no parent: on macOS an
 async message with one shows the alert rfd shows without a window, not a
@@ -936,10 +938,9 @@ re-exports.
 | WebAssembly: `FileHandle` over a JavaScript `File`, async-only dialogs | `src/file_handle/web.rs`, `src/backend/wasm.rs` | Ruby does not run there |
 | `Send` and `Sync` on the builders | `src/file_dialog.rs:32-35`, `src/message_dialog.rs:24-26` | translated: the extension is Ractor-safe |
 
-From raw-window-handle 0.6.2, the gem binds the window and display
-structs that rfd passes to a dialog on a system Ruby runs on (Win32,
-Windows, Xlib, Xcb, Wayland, and AppKit), and no others: rfd passes no
-other kind to a dialog. raw-window-handle deprecates
+From raw-window-handle 0.6.2, the gem binds every window and display
+struct, since rfd's `set_parent` takes a parent of any kind
+("Which kinds are sound"). raw-window-handle deprecates
 `HasRawWindowHandle` and `HasRawDisplayHandle` (`src/lib.rs:79`,
 `:226`); rfd takes the borrowed `HasWindowHandle` and
 `HasDisplayHandle`, which the parent protocol translates.

@@ -12,6 +12,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A handle class for each of raw-window-handle's other window and display structs, for `set_parent`: `UiKitWindowHandle`, `OrbitalWindowHandle`, `OhosNdkWindowHandle`, `DrmWindowHandle`, `GbmWindowHandle`, `WinRtWindowHandle`, `WebWindowHandle`, `WebCanvasWindowHandle`, `WebOffscreenCanvasWindowHandle`, `AndroidNdkWindowHandle`, and `HaikuWindowHandle`, and `UiKitDisplayHandle`, `OrbitalDisplayHandle`, `OhosDisplayHandle`, `DrmDisplayHandle`, `GbmDisplayHandle`, `WebDisplayHandle`, `AndroidDisplayHandle`, and `HaikuDisplayHandle`. Linux ignores such a window, as rfd does, and Windows and macOS refuse one with `ArgumentError` and rfd's panic text.
+
+### Changed
+
+- **Breaking:** A handle of another gem's class named for one of those structs no longer raises `TypeError`: a window reaches rfd on Linux and raises the `ArgumentError` above on Windows and macOS, and a display reaches rfd everywhere.
+
 ## [0.4.0] - 2026-11-29
 
 ### Changed

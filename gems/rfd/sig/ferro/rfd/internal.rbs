@@ -73,6 +73,19 @@ module Ferro
       def display: () -> Integer?
       def connection: () -> Integer?
       def screen: () -> Integer
+      def ui_view: () -> Integer
+      def ui_view_controller: () -> Integer?
+      def native_window: () -> Integer
+      def plane: () -> Integer
+      def gbm_surface: () -> Integer
+      def core_window: () -> Integer
+      def id: () -> Integer
+      def obj: () -> Integer
+      def a_native_window: () -> Integer
+      def b_window: () -> Integer
+      def b_direct_window: () -> Integer?
+      def fd: () -> Integer
+      def gbm_device: () -> Integer
     end
 
     # The raw-window-handle structs whose values `set_parent` reads, by name.

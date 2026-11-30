@@ -255,6 +255,16 @@ module Ferro
   # | Linux, Wayland | WaylandWindowHandle, a surface's address | WaylandDisplayHandle |
   # | macOS | AppKitWindowHandle, a window's number | AppKitDisplayHandle |
   #
+  # raw-window-handle's other kinds, for systems rfd shows no dialog on or
+  # for drawing with no window system, are values here too:
+  # UiKitWindowHandle, OrbitalWindowHandle, OhosNdkWindowHandle,
+  # DrmWindowHandle, GbmWindowHandle, WinRtWindowHandle, WebWindowHandle,
+  # WebCanvasWindowHandle, WebOffscreenCanvasWindowHandle,
+  # AndroidNdkWindowHandle, and HaikuWindowHandle, and a display handle for
+  # each of those systems. rfd uses none of these windows: Linux ignores one,
+  # and Windows and macOS refuse one with `ArgumentError`, since rfd would
+  # panic on it there.
+  #
   # A handle is read by its kind, the name of its class or of its nearest
   # named ancestor, and then by the field names above. So a handle from
   # another gem crosses as it is when its class is named for the same
@@ -265,7 +275,7 @@ module Ferro
   # A wrong Integer cannot crash your process. Windows checks an `HWND`, and
   # a dialog with a stale one fails and returns `nil` or
   # MessageDialogResult::Cancel. The portal receives an X11 window ID as
-  # text. On macOS, an AppKitWindowHandle holds the window's number,
+  # text. rfd reads nothing through a handle of the other kinds. On macOS, an AppKitWindowHandle holds the window's number,
   # which ferro-rfd looks up when the dialog runs, where rfd would take a
   # pointer to the window's view; a number that matches no window raises
   # `ArgumentError`. In the default Linux build, rfd would read a Wayland
@@ -399,9 +409,13 @@ module Ferro
     type display_handle = BasicObject
 
     type native_window = [:Win32, Integer, Integer?] | [:Xlib, Integer, Integer] | [:Xcb, Integer, Integer?]
-                       | [:Wayland, Integer] | [:AppKit, Integer]
+                       | [:Wayland, Integer] | [:AppKit, Integer] | [:UiKit, Integer, Integer?] | [:Orbital, Integer]
+                       | [:OhosNdk, Integer] | [:Drm, Integer] | [:Gbm, Integer] | [:WinRt, Integer] | [:Web, Integer]
+                       | [:WebCanvas, Integer] | [:WebOffscreenCanvas, Integer] | [:AndroidNdk, Integer]
+                       | [:Haiku, Integer, Integer?]
     type native_display = [:Windows] | [:Xlib, Integer?, Integer] | [:Xcb, Integer?, Integer] | [:Wayland, Integer]
-                        | [:AppKit]
+                        | [:AppKit] | [:UiKit] | [:Orbital] | [:Ohos] | [:Drm, Integer] | [:Gbm, Integer] | [:Web]
+                        | [:Android] | [:Haiku]
     type native_parent = [native_window?, native_display?]
     type native_filter = [String, Array[String]]
     type native_file_settings = [Array[native_filter], String?, String?, String?, native_parent?, bool?, bool?, String?]

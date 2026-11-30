@@ -4,26 +4,32 @@
 //! The parent window rfd's `set_parent` reads
 //! (`doc/contributors/design/gems/rfd.md`, "Parent windows").
 //!
-//! Ruby passes each handle as a tagged Array built from a handle value:
-//! `[:Win32, hwnd, hinstance]`, `[:Xlib, window, visual_id]`,
-//! `[:Xcb, window, visual_id]`, `[:Wayland, surface]`, or
-//! `[:AppKit, window_number]` for the window, and `[:Windows]`,
-//! `[:Xlib, display, screen]`, `[:Xcb, connection, screen]`,
-//! `[:Wayland, display]`, or `[:AppKit]` for the display. They
-//! become a `ParentSpec`, numbers only, under the GVL; the raw handles rfd
-//! takes are built from it in `with_parent`, on the thread that calls rfd.
+//! Ruby passes each handle as a tagged Array built from a handle value,
+//! named for raw-window-handle's variant and holding its struct's fields in
+//! order: `[:Win32, hwnd, hinstance]`, `[:Xlib, window, visual_id]`, or
+//! `[:AppKit, window_number]` for the window, and `[:Windows]` or
+//! `[:Xlib, display, screen]` for the display, and so on for each of
+//! raw-window-handle 0.6.2's kinds (`src/lib.rs:121-209`, `:274-343`).
+//! They become a `ParentSpec`, numbers only, under the GVL; the raw handles
+//! rfd takes are built from it in `with_parent`, on the thread that calls
+//! rfd.
 //!
-//! Only kinds rfd never dereferences, or that the gem resolves itself,
-//! are accepted, so a handle made from a wrong Integer cannot corrupt
-//! memory: an `HWND` is a handle Windows validates, the portal backend
-//! formats an X11 window ID as text without reading the display (rfd
+//! Every kind crosses as numbers only where rfd never dereferences it, so
+//! a handle made from a wrong Integer cannot corrupt memory: an `HWND` is a
+//! handle Windows validates, the portal backend formats an X11 window ID as
+//! text without reading the display (rfd
 //! `src/backend/xdg_desktop_portal/window_identifier/mod.rs:33-43`), and
-//! an `AppKit` window number is looked up by `AppKit`, on the main thread,
-//! which answers nothing for a number that names no window
-//! ("`AppKit` windows by number"). A Wayland surface and display are addresses rfd reads
-//! through only as a pair, in the portal built with `wayland`, where the
-//! gem refuses the pair (`platform::refused_pair`); elsewhere rfd compares
-//! or ignores them ("Wayland").
+//! every backend rfd builds for Linux ignores the kinds of other systems
+//! (`mod.rs:39-41`, `src/backend/gtk3/utils.rs:179`,
+//! `src/backend/gtk4.rs:251`), which its Windows and macOS backends panic
+//! on before reading them, so the gem refuses them there first
+//! (`platform::refused_handle`). The gem resolves the rest itself: an
+//! `AppKit` window number is looked up by `AppKit`, on the main thread,
+//! which answers nothing for a number that names no window ("`AppKit`
+//! windows by number"), and a Wayland surface and display are addresses
+//! rfd reads through only as a pair, in the portal built with `wayland`,
+//! where the gem refuses the pair (`platform::refused_pair`); elsewhere rfd
+//! compares or ignores them ("Wayland").
 
 use std::ffi::{c_int, c_ulong, c_void};
 use std::num::{NonZeroIsize, NonZeroU32, NonZeroUsize};
@@ -31,10 +37,14 @@ use std::ptr::NonNull;
 
 use magnus::{prelude::*, Error, RArray, Ruby, Symbol, Value};
 use raw_window_handle::{
-    AppKitDisplayHandle, DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle,
-    RawDisplayHandle, RawWindowHandle, WaylandDisplayHandle, WaylandWindowHandle,
-    Win32WindowHandle, WindowHandle, WindowsDisplayHandle, XcbDisplayHandle, XcbWindowHandle,
-    XlibDisplayHandle, XlibWindowHandle,
+    AndroidDisplayHandle, AndroidNdkWindowHandle, AppKitDisplayHandle, DisplayHandle,
+    DrmDisplayHandle, DrmWindowHandle, GbmDisplayHandle, GbmWindowHandle, HaikuDisplayHandle,
+    HaikuWindowHandle, HandleError, HasDisplayHandle, HasWindowHandle, OhosDisplayHandle,
+    OhosNdkWindowHandle, OrbitalDisplayHandle, OrbitalWindowHandle, RawDisplayHandle,
+    RawWindowHandle, UiKitDisplayHandle, UiKitWindowHandle, WaylandDisplayHandle,
+    WaylandWindowHandle, WebCanvasWindowHandle, WebDisplayHandle, WebOffscreenCanvasWindowHandle,
+    WebWindowHandle, Win32WindowHandle, WinRtWindowHandle, WindowHandle, WindowsDisplayHandle,
+    XcbDisplayHandle, XcbWindowHandle, XlibDisplayHandle, XlibWindowHandle,
 };
 
 use crate::{capture, platform, Panic};
@@ -61,6 +71,35 @@ pub enum WindowSpec {
     /// raw-window-handle's `AppKitWindowHandle`
     /// (`doc/contributors/design/gems/rfd.md`, "`AppKit` windows by number").
     AppKit { window_number: isize },
+    /// raw-window-handle's `UiKitWindowHandle` (`src/uikit.rs:87-92`).
+    UiKit {
+        ui_view: NonZeroUsize,
+        ui_view_controller: Option<NonZeroUsize>,
+    },
+    /// raw-window-handle's `OrbitalWindowHandle` (`src/redox.rs:49-54`).
+    Orbital { window: NonZeroUsize },
+    /// raw-window-handle's `OhosNdkWindowHandle` (`src/ohos.rs:65-67`).
+    OhosNdk { native_window: NonZeroUsize },
+    /// raw-window-handle's `DrmWindowHandle` (`src/unix.rs:239-242`).
+    Drm { plane: u32 },
+    /// raw-window-handle's `GbmWindowHandle` (`src/unix.rs:293-296`).
+    Gbm { gbm_surface: NonZeroUsize },
+    /// raw-window-handle's `WinRtWindowHandle` (`src/windows.rs:94-97`).
+    WinRt { core_window: NonZeroUsize },
+    /// raw-window-handle's `WebWindowHandle` (`src/web.rs:49-58`).
+    Web { id: u32 },
+    /// raw-window-handle's `WebCanvasWindowHandle` (`src/web.rs:82-99`).
+    WebCanvas { obj: NonZeroUsize },
+    /// raw-window-handle's `WebOffscreenCanvasWindowHandle`
+    /// (`src/web.rs:157-168`).
+    WebOffscreenCanvas { obj: NonZeroUsize },
+    /// raw-window-handle's `AndroidNdkWindowHandle` (`src/android.rs:49-52`).
+    AndroidNdk { a_native_window: NonZeroUsize },
+    /// raw-window-handle's `HaikuWindowHandle` (`src/haiku.rs:49-54`).
+    Haiku {
+        b_window: NonZeroUsize,
+        b_direct_window: Option<NonZeroUsize>,
+    },
 }
 
 /// A display as Ruby named it; addresses are kept as numbers, never
@@ -80,6 +119,18 @@ enum DisplaySpec {
         display: NonZeroUsize,
     },
     AppKit,
+    UiKit,
+    Orbital,
+    Ohos,
+    Drm {
+        fd: i32,
+    },
+    Gbm {
+        gbm_device: NonZeroUsize,
+    },
+    Web,
+    Android,
+    Haiku,
 }
 
 /// A parent as Ruby described it: the window and display, each absent
@@ -167,10 +218,12 @@ impl HasWindowHandle for Parent {
         // borrow lives. rfd only copies the raw handle out
         // (`src/file_dialog.rs:105`), and every kind `window` holds is
         // either never dereferenced (module docs: Windows checks an
-        // `HWND` it is given, an X11 ID becomes text, and a Wayland
-        // surface is compared or ignored, since `parent` refuses it with a
-        // Wayland display in the one build that reads them) or, for
-        // `AppKit`, the content view of a window `AppKit` looked up, which
+        // `HWND` it is given, an X11 ID becomes text, a Wayland surface is
+        // compared or ignored, since `parent` refuses it with a Wayland
+        // display in the one build that reads them, and every other kind
+        // is ignored on Linux and refused by `parent` on Windows and macOS,
+        // where rfd would panic on it before reading it) or, for `AppKit`,
+        // the content view of a window `AppKit` looked up, which
         // `_looked_up` keeps retained for as long as this parent lives,
         // and the parent outlives rfd's call (`with_parent`).
         #[allow(unsafe_code)]
@@ -222,6 +275,45 @@ impl WindowSpec {
                 pointer(surface),
             ))),
             Self::AppKit { .. } => None,
+            Self::UiKit {
+                ui_view,
+                ui_view_controller,
+            } => {
+                let mut handle = UiKitWindowHandle::new(pointer(ui_view));
+                handle.ui_view_controller = ui_view_controller.map(pointer);
+                Some(RawWindowHandle::UiKit(handle))
+            }
+            Self::Orbital { window } => Some(RawWindowHandle::Orbital(OrbitalWindowHandle::new(
+                pointer(window),
+            ))),
+            Self::OhosNdk { native_window } => Some(RawWindowHandle::OhosNdk(
+                OhosNdkWindowHandle::new(pointer(native_window)),
+            )),
+            Self::Drm { plane } => Some(RawWindowHandle::Drm(DrmWindowHandle::new(plane))),
+            Self::Gbm { gbm_surface } => Some(RawWindowHandle::Gbm(GbmWindowHandle::new(pointer(
+                gbm_surface,
+            )))),
+            Self::WinRt { core_window } => Some(RawWindowHandle::WinRt(WinRtWindowHandle::new(
+                pointer(core_window),
+            ))),
+            Self::Web { id } => Some(RawWindowHandle::Web(WebWindowHandle::new(id))),
+            Self::WebCanvas { obj } => Some(RawWindowHandle::WebCanvas(
+                WebCanvasWindowHandle::new(pointer(obj)),
+            )),
+            Self::WebOffscreenCanvas { obj } => Some(RawWindowHandle::WebOffscreenCanvas(
+                WebOffscreenCanvasWindowHandle::new(pointer(obj)),
+            )),
+            Self::AndroidNdk { a_native_window } => Some(RawWindowHandle::AndroidNdk(
+                AndroidNdkWindowHandle::new(pointer(a_native_window)),
+            )),
+            Self::Haiku {
+                b_window,
+                b_direct_window,
+            } => {
+                let mut handle = HaikuWindowHandle::new(pointer(b_window));
+                handle.b_direct_window = b_direct_window.map(pointer);
+                Some(RawWindowHandle::Haiku(handle))
+            }
         }
     }
 }
@@ -240,6 +332,16 @@ impl DisplaySpec {
                 RawDisplayHandle::Wayland(WaylandDisplayHandle::new(pointer(display)))
             }
             Self::AppKit => RawDisplayHandle::AppKit(AppKitDisplayHandle::new()),
+            Self::UiKit => RawDisplayHandle::UiKit(UiKitDisplayHandle::new()),
+            Self::Orbital => RawDisplayHandle::Orbital(OrbitalDisplayHandle::new()),
+            Self::Ohos => RawDisplayHandle::Ohos(OhosDisplayHandle::new()),
+            Self::Drm { fd } => RawDisplayHandle::Drm(DrmDisplayHandle::new(fd)),
+            Self::Gbm { gbm_device } => {
+                RawDisplayHandle::Gbm(GbmDisplayHandle::new(pointer(gbm_device)))
+            }
+            Self::Web => RawDisplayHandle::Web(WebDisplayHandle::new()),
+            Self::Android => RawDisplayHandle::Android(AndroidDisplayHandle::new()),
+            Self::Haiku => RawDisplayHandle::Haiku(HaikuDisplayHandle::new()),
         }
     }
 }
@@ -377,6 +479,41 @@ fn window(ruby: &Ruby, tuple: RArray) -> Result<WindowSpec, Error> {
         "AppKit" => Ok(WindowSpec::AppKit {
             window_number: isize::try_convert(tuple.entry(1)?)?,
         }),
+        "UiKit" => Ok(WindowSpec::UiKit {
+            ui_view: non_zero_usize(ruby, tuple.entry(1)?)?,
+            ui_view_controller: address(ruby, tuple.entry(2)?)?,
+        }),
+        "Orbital" => Ok(WindowSpec::Orbital {
+            window: non_zero_usize(ruby, tuple.entry(1)?)?,
+        }),
+        "OhosNdk" => Ok(WindowSpec::OhosNdk {
+            native_window: non_zero_usize(ruby, tuple.entry(1)?)?,
+        }),
+        "Drm" => Ok(WindowSpec::Drm {
+            plane: u32::try_convert(tuple.entry(1)?)?,
+        }),
+        "Gbm" => Ok(WindowSpec::Gbm {
+            gbm_surface: non_zero_usize(ruby, tuple.entry(1)?)?,
+        }),
+        "WinRt" => Ok(WindowSpec::WinRt {
+            core_window: non_zero_usize(ruby, tuple.entry(1)?)?,
+        }),
+        "Web" => Ok(WindowSpec::Web {
+            id: u32::try_convert(tuple.entry(1)?)?,
+        }),
+        "WebCanvas" => Ok(WindowSpec::WebCanvas {
+            obj: non_zero_usize(ruby, tuple.entry(1)?)?,
+        }),
+        "WebOffscreenCanvas" => Ok(WindowSpec::WebOffscreenCanvas {
+            obj: non_zero_usize(ruby, tuple.entry(1)?)?,
+        }),
+        "AndroidNdk" => Ok(WindowSpec::AndroidNdk {
+            a_native_window: non_zero_usize(ruby, tuple.entry(1)?)?,
+        }),
+        "Haiku" => Ok(WindowSpec::Haiku {
+            b_window: non_zero_usize(ruby, tuple.entry(1)?)?,
+            b_direct_window: address(ruby, tuple.entry(2)?)?,
+        }),
         other => Err(unknown(ruby, "window", other)),
     }
 }
@@ -398,6 +535,18 @@ fn display(ruby: &Ruby, tuple: RArray) -> Result<DisplaySpec, Error> {
             display: non_zero_usize(ruby, tuple.entry(1)?)?,
         }),
         "AppKit" => Ok(DisplaySpec::AppKit),
+        "UiKit" => Ok(DisplaySpec::UiKit),
+        "Orbital" => Ok(DisplaySpec::Orbital),
+        "Ohos" => Ok(DisplaySpec::Ohos),
+        "Drm" => Ok(DisplaySpec::Drm {
+            fd: i32::try_convert(tuple.entry(1)?)?,
+        }),
+        "Gbm" => Ok(DisplaySpec::Gbm {
+            gbm_device: non_zero_usize(ruby, tuple.entry(1)?)?,
+        }),
+        "Web" => Ok(DisplaySpec::Web),
+        "Android" => Ok(DisplaySpec::Android),
+        "Haiku" => Ok(DisplaySpec::Haiku),
         other => Err(unknown(ruby, "display", other)),
     }
 }
@@ -424,9 +573,10 @@ pub fn check_parent(ruby: &Ruby, pair: (Option<RArray>, Option<RArray>)) -> Resu
     parent(ruby, pair).map(|_| ())
 }
 
-/// raw-window-handle's derived `Debug` of the struct inside `raw`
-/// (`src/windows.rs:51`, `src/unix.rs:47`, `:121`, `src/appkit.rs:87`):
-/// the struct's own text, without the enum variant around it.
+/// raw-window-handle's derived `Debug` of the struct inside `raw`, each
+/// struct deriving it on the line before its definition (`src/windows.rs:51`,
+/// `src/unix.rs:47`, `:121`, `src/appkit.rs:87`, and so on): the struct's
+/// own text, without the enum variant around it.
 fn window_struct_debug(raw: RawWindowHandle) -> String {
     match raw {
         RawWindowHandle::Win32(handle) => format!("{handle:?}"),
@@ -434,12 +584,24 @@ fn window_struct_debug(raw: RawWindowHandle) -> String {
         RawWindowHandle::Xcb(handle) => format!("{handle:?}"),
         RawWindowHandle::Wayland(handle) => format!("{handle:?}"),
         RawWindowHandle::AppKit(handle) => format!("{handle:?}"),
+        RawWindowHandle::UiKit(handle) => format!("{handle:?}"),
+        RawWindowHandle::Orbital(handle) => format!("{handle:?}"),
+        RawWindowHandle::OhosNdk(handle) => format!("{handle:?}"),
+        RawWindowHandle::Drm(handle) => format!("{handle:?}"),
+        RawWindowHandle::Gbm(handle) => format!("{handle:?}"),
+        RawWindowHandle::WinRt(handle) => format!("{handle:?}"),
+        RawWindowHandle::Web(handle) => format!("{handle:?}"),
+        RawWindowHandle::WebCanvas(handle) => format!("{handle:?}"),
+        RawWindowHandle::WebOffscreenCanvas(handle) => format!("{handle:?}"),
+        RawWindowHandle::AndroidNdk(handle) => format!("{handle:?}"),
+        RawWindowHandle::Haiku(handle) => format!("{handle:?}"),
         other => format!("{other:?}"),
     }
 }
 
 /// raw-window-handle's derived `Debug` of the struct inside `raw`
-/// (`src/windows.rs:11`, `src/unix.rs:7`, `:81`, `src/appkit.rs:8`).
+/// (`src/windows.rs:11`, `src/unix.rs:7`, `:81`, `src/appkit.rs:8`, and so
+/// on).
 fn display_struct_debug(raw: RawDisplayHandle) -> String {
     match raw {
         RawDisplayHandle::Windows(handle) => format!("{handle:?}"),
@@ -447,6 +609,14 @@ fn display_struct_debug(raw: RawDisplayHandle) -> String {
         RawDisplayHandle::Xcb(handle) => format!("{handle:?}"),
         RawDisplayHandle::Wayland(handle) => format!("{handle:?}"),
         RawDisplayHandle::AppKit(handle) => format!("{handle:?}"),
+        RawDisplayHandle::UiKit(handle) => format!("{handle:?}"),
+        RawDisplayHandle::Orbital(handle) => format!("{handle:?}"),
+        RawDisplayHandle::Ohos(handle) => format!("{handle:?}"),
+        RawDisplayHandle::Drm(handle) => format!("{handle:?}"),
+        RawDisplayHandle::Gbm(handle) => format!("{handle:?}"),
+        RawDisplayHandle::Web(handle) => format!("{handle:?}"),
+        RawDisplayHandle::Android(handle) => format!("{handle:?}"),
+        RawDisplayHandle::Haiku(handle) => format!("{handle:?}"),
         other => format!("{other:?}"),
     }
 }
@@ -710,30 +880,75 @@ mod tests {
         );
     }
 
+    /// A window of every kind raw-window-handle 0.6.2 has but Win32 and
+    /// `AppKit`, whose pointers are `0x10`.
+    #[cfg(any(target_os = "macos", windows))]
+    fn other_systems_windows() -> Vec<WindowSpec> {
+        let address = std::num::NonZeroUsize::new(0x10).expect("non-zero");
+        vec![
+            WindowSpec::Xlib {
+                window: 42,
+                visual_id: 0,
+            },
+            WindowSpec::Xcb {
+                window: NonZeroU32::new(42).expect("non-zero"),
+                visual_id: None,
+            },
+            WindowSpec::Wayland { surface: address },
+            WindowSpec::UiKit {
+                ui_view: address,
+                ui_view_controller: None,
+            },
+            WindowSpec::Orbital { window: address },
+            WindowSpec::OhosNdk {
+                native_window: address,
+            },
+            WindowSpec::Drm { plane: 0 },
+            WindowSpec::Gbm {
+                gbm_surface: address,
+            },
+            WindowSpec::WinRt {
+                core_window: address,
+            },
+            WindowSpec::Web { id: 1 },
+            WindowSpec::WebCanvas { obj: address },
+            WindowSpec::WebOffscreenCanvas { obj: address },
+            WindowSpec::AndroidNdk {
+                a_native_window: address,
+            },
+            WindowSpec::Haiku {
+                b_window: address,
+                b_direct_window: None,
+            },
+        ]
+    }
+
     /// rfd's own panic for a window handle it cannot use is the text the
-    /// gem refuses with (`platform::refused_handle`). On macOS rfd's async
-    /// dialog converts its parent on the calling thread before it builds
-    /// anything (`src/backend/macos/file_dialog.rs:50-51`); on Windows the
-    /// sync dialog converts it after creating the COM dialog object and
-    /// before showing it (`win_cid/file_dialog/dialog_ffi.rs:165-175`). So
-    /// neither opens a dialog. The portal backend panics on none.
+    /// gem refuses with (`platform::refused_handle`), for every kind of
+    /// another system. On macOS rfd's async dialog converts its parent on
+    /// the calling thread before it builds anything
+    /// (`src/backend/macos/file_dialog.rs:50-51`); on Windows the sync
+    /// dialog converts it after creating the COM dialog object and before
+    /// showing it (`win_cid/file_dialog/dialog_ffi.rs:165-175`). So neither
+    /// opens a dialog, and neither reads the handle before it panics. The
+    /// portal backend panics on none.
     #[cfg(any(target_os = "macos", windows))]
     #[test]
     fn rfd_panics_on_a_refused_handle_with_the_refusals_text() {
-        let spec = WindowSpec::Xlib {
-            window: 42,
-            visual_id: 0,
-        };
-        let parent = Parent::without_lookup(ParentSpec::of_window(spec));
-        #[cfg(target_os = "macos")]
-        let panicked = crate::capture(|| {
-            drop(rfd::AsyncFileDialog::new().set_parent(&parent).pick_file());
-        });
-        #[cfg(windows)]
-        let panicked = crate::capture(|| rfd::FileDialog::new().set_parent(&parent).pick_file());
-        assert_eq!(
-            panicked.err().map(|panic| panic.0),
-            crate::platform::refused_handle(&spec).map(str::to_owned)
-        );
+        for spec in other_systems_windows() {
+            let parent = Parent::without_lookup(ParentSpec::of_window(spec));
+            #[cfg(target_os = "macos")]
+            let panicked = crate::capture(|| {
+                drop(rfd::AsyncFileDialog::new().set_parent(&parent).pick_file());
+            });
+            #[cfg(windows)]
+            let panicked =
+                crate::capture(|| rfd::FileDialog::new().set_parent(&parent).pick_file());
+            assert_eq!(
+                panicked.err().map(|panic| panic.0),
+                crate::platform::refused_handle(&spec).map(str::to_owned),
+                "{spec:?}"
+            );
+        }
     }
 }
