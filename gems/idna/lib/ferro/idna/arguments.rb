@@ -9,23 +9,29 @@ module Ferro
   module Idna
     module Arguments # :nodoc:
       def self.bytes(domain)
-        raise TypeError, "no implicit conversion of #{domain.class} into String" unless domain.is_a?(String)
+        raise TypeError, "no implicit conversion of #{named(domain)} into String" unless domain.is_a?(String)
 
         domain
       end
 
       def self.deny_list(list)
         unless list.is_a?(Uts46::AsciiDenyList)
-          raise TypeError, "wrong argument type #{list.class} (expected #{Uts46::AsciiDenyList})"
+          raise TypeError, "wrong argument type #{named(list)} (expected #{Uts46::AsciiDenyList})"
         end
 
         list.__send__(:native)
       end
 
       def self.variant(value, enum)
-        raise TypeError, "wrong argument type #{value.class} (expected #{enum})" unless value.is_a?(enum)
+        raise TypeError, "wrong argument type #{named(value)} (expected #{enum})" unless value.is_a?(enum)
 
         value.__send__(:name)
+      end
+
+      def self.named(value)
+        # Ruby's error.c words a value in a TypeError so: nil, true, and false
+        # by value, anything else by class.
+        [nil, true, false].include?(value) ? value.inspect : value.class
       end
 
       def self.pair(native)

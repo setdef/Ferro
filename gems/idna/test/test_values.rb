@@ -303,6 +303,30 @@ class TestValues < Minitest::Test
     assert_equal "SinkError", Uts46::ProcessingError::SinkError.new.message
   end
 
+  # Ruby's error.c names nil, true, and false by value in a TypeError, and
+  # any other object by its class; each message the gem builds does the same.
+  def test_a_type_error_names_nil_true_and_false_by_value_as_ruby_does
+    uts46 = Uts46::Uts46.new
+    process = -> (sink) { uts46.process("a", URL, Uts46::Hyphens::Allow, Uts46::ErrorPolicy::FailFast, -> (*) { true }, sink, nil) }
+    ascii = -> (domain, list, hyphens) { uts46.to_ascii(domain, list, hyphens, Uts46::DnsLength::Verify) }
+    { nil => "nil", true => "true", false => "false", :sym => "Symbol" }.each do |value, named|
+      assert_equal "no implicit conversion of #{named} into String",
+        assert_raises(TypeError) { Idna.domain_to_ascii_cow(value, URL) }.message
+      assert_equal "no implicit conversion of #{named} into String",
+        assert_raises(TypeError) { ascii.call(value, URL, Uts46::Hyphens::Allow) }.message
+      assert_equal "wrong argument type #{named} (expected Ferro::Idna::Uts46::AsciiDenyList)",
+        assert_raises(TypeError) { Idna.domain_to_ascii_cow("example.com", value) }.message
+      assert_equal "wrong argument type #{named} (expected Ferro::Idna::Uts46::Hyphens)",
+        assert_raises(TypeError) { ascii.call("a", URL, value) }.message
+      assert_equal "wrong argument type #{named} (expected Ferro::Idna::Config)",
+        assert_raises(TypeError) { idna_class.new(value) }.message
+      assert_equal "no implicit conversion of #{named} into String",
+        assert_raises(TypeError) { idna_class.default.to_ascii("a", value) }.message
+      assert_equal "no implicit conversion of #{named} into String",
+        assert_raises(TypeError) { process.call(value) }.message
+    end
+  end
+
   def test_a_refused_sink_stops_the_call_before_idna_runs
     called = false
     decide = -> (*) { called = true }

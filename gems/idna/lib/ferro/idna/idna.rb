@@ -17,7 +17,7 @@ module Ferro
 
     class Idna
       def initialize(config)
-        raise TypeError, "wrong argument type #{config.class} (expected Ferro::Idna::Config)" unless config.is_a?(ConfigType)
+        raise TypeError, "wrong argument type #{Arguments.named(config)} (expected Ferro::Idna::Config)" unless config.is_a?(ConfigType)
 
         @config = config
         freeze
@@ -36,7 +36,7 @@ module Ferro
       end
 
       private def run(function, domain, out)
-        raise TypeError, "no implicit conversion of #{out.class} into String" unless out.is_a?(String)
+        raise TypeError, "no implicit conversion of #{Arguments.named(out)} into String" unless out.is_a?(String)
         raise FrozenError.new("can't modify frozen String: #{out.inspect}", receiver: out) if out.frozen?
 
         text, ok = Native.public_send(function, @config.__send__(:flags), domain, out)

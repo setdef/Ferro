@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Breaking:** a `TypeError` for a wrong argument spells `nil`, `true`, and `false` by value, as Ruby's `TypeError`s do (`no implicit conversion of nil into String`), where `domain_to_ascii_cow`, `domain_to_ascii_from_cow`, the `Uts46` methods, and `Idna` worded them `NilClass`, `TrueClass`, and `FalseClass`; code that matched the old message raises or answers differently.
+
 ## [0.2.1] - 2026-11-29
 
 ### Added

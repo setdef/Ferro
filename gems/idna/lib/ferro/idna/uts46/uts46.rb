@@ -63,7 +63,7 @@ module Ferro
         end
 
         private def check_sink(sink)
-          raise TypeError, "no implicit conversion of #{sink.class} into String" unless sink.is_a?(String)
+          raise TypeError, "no implicit conversion of #{Arguments.named(sink)} into String" unless sink.is_a?(String)
           raise FrozenError.new("can't modify frozen String: #{sink.inspect}", receiver: sink) if sink.frozen?
         end
 
