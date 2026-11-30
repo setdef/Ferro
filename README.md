@@ -14,14 +14,13 @@
 
 Rust crates for Ruby, one gem per crate, each bound one to one.
 
-Ruby's standard library can't read the system clipboard, catch a
-keyboard shortcut while another program has focus, open the system's
-file dialog, or show a desktop notification. Where it reads a URL, a
-domain name, or a date, it follows other rules than a browser or a Rust
-program does. Rust has a crate for each of these. Ferro turns each such
-crate into a Ruby gem that keeps the crate's names, errors, error
-messages, and behavior, so the crate's documentation describes the gem
-too. Each gem's README lists where the
+For some jobs, Rust has a crate and Ruby has nothing to match it:
+reading the system clipboard, catching a keyboard shortcut while another
+program has focus, opening the system's file dialog, or reading a URL,
+a domain name, or a date the way a browser or a Rust program reads it.
+Ferro turns each such crate into a Ruby gem that keeps the crate's
+names, errors, error messages, and behavior, so the crate's
+documentation describes the gem too. Each gem's README lists where the
 gem differs from its crate, and why.
 
 Ferro is for Ruby developers who need what one of those crates does, in
