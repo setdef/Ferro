@@ -34,7 +34,8 @@ module Ferro
       # text
       # :   String.
       def self.warning: (String text) -> SpecAdmonition
-      # usage's derived `Debug` text, formatted by Rust.
+      # The text Rust's `{:?}` formatting prints for this value (usage's
+      # `Debug`, which Rust derives from the fields).
       def debug: () -> String
     end
 
@@ -43,10 +44,12 @@ module Ferro
     class SpecAdmonitionKind
       extend Model::FieldlessEnum
       include Model::Variant
-      # Mirrors usage's `SpecAdmonitionKind::Note`
+      # A note, which a renderer presents as information. Mirrors usage's
+      # `SpecAdmonitionKind::Note`
       # ([src/spec/admonition.rs:7](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/admonition.rs#7)).
       Note: SpecAdmonitionKind
-      # Mirrors usage's `SpecAdmonitionKind::Warning`
+      # A warning, which a renderer presents as a caution. Mirrors usage's
+      # `SpecAdmonitionKind::Warning`
       # ([src/spec/admonition.rs:8](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/admonition.rs#8)).
       Warning: SpecAdmonitionKind
     end

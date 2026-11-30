@@ -41,13 +41,14 @@ module Ferro
       # ([src/spec/effect.rs:41](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/effect.rs#41)).
       Destructive: SpecCommandEffect
       # The variant whose word is `text`, such as `"write"`, or
-      # Error::EnumParseError. Mirrors its `FromStr`.
+      # Error::EnumParseError. Mirrors its `FromStr`, which Rust's
+      # `str::parse` calls to read text.
       #
       # text
       # :   String.
       def self.from_str: (String text) -> SpecCommandEffect
-      # The variant's word, such as `"write"`. Mirrors its
-      # `Display`.
+      # The variant's word, such as `"write"`. Mirrors its `Display`, the text
+      # Rust's `{}` formatting prints.
       def to_s: () -> String
       # The variant's word. Mirrors `SpecCommandEffect::as_str`
       # ([src/spec/effect.rs:51-58](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/effect.rs#51-58)).

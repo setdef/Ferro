@@ -14,22 +14,24 @@ module Ferro
     # usage's `SpecFlagSet` ([src/spec/flagset.rs:49-72](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flagset.rs#49-72)).
     class SpecFlagSet
       include Model::Owned
-      # usage's `Default` for `SpecFlagSet`, a value of the caller's own.
+      # A new SpecFlagSet holding usage's default for each field (Rust's
+      # `Default`), not frozen, for you to fill in with the writers.
       def self.default: () -> instance
-      # Its Rust field `SpecFlagSet::name`
-      # ([src/spec/flagset.rs:52](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flagset.rs#52)), a String.
+      # The set's name, which a command's `use` names to take the set's flags.
+      # Mirrors the field `SpecFlagSet::name`
+      # ([src/spec/flagset.rs:52](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flagset.rs#52)).
       attr_accessor name: String
-      # Flags declared directly in the set. Its Rust field
-      # `SpecFlagSet::flags` ([src/spec/flagset.rs:54](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flagset.rs#54)),
-      # an Array of #SpecFlag values.
+      # Flags declared directly in the set: an Array of SpecFlag values.
+      # Mirrors the field `SpecFlagSet::flags`
+      # ([src/spec/flagset.rs:54](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flagset.rs#54)).
       attr_accessor flags: Array[SpecFlag]
-      # Sets this one composes, so a big set can be assembled from small ones.
-      # Its Rust field `SpecFlagSet::uses`
-      # ([src/spec/flagset.rs:61](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flagset.rs#61)), an Array of #Spec::Flagset::SpecUse
-      # values.
+      # Sets this one composes, so a big set can be assembled from small ones:
+      # an Array of Spec::Flagset::SpecUse values. Mirrors the field
+      # `SpecFlagSet::uses`
+      # ([src/spec/flagset.rs:61](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flagset.rs#61)).
       attr_accessor uses: Array[Spec::Flagset::SpecUse]
-      # usage's derived `Debug` text, formatted by Rust. `inspect` stays
-      # Ruby's.
+      # The text Rust's `{:?}` formatting prints for this value (usage's
+      # `Debug`, which Rust derives from the fields). `inspect` stays Ruby's.
       def debug: () -> String
     end
 
@@ -62,15 +64,16 @@ module Ferro
         # ([src/spec/flagset.rs:75-89](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flagset.rs#75-89)).
         class SpecUse
           include Model::Owned
-          # The sets named, in the order they were written. Its Rust field
-          # `SpecUse::names` ([src/spec/flagset.rs:79](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flagset.rs#79)),
-          # an Array of Strings.
+          # The sets named, in the order they were written: an Array of
+          # Strings. Mirrors the field `SpecUse::names`
+          # ([src/spec/flagset.rs:79](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flagset.rs#79)).
           attr_accessor names: Array[String]
-          # Where the expansion belongs in the owner's flag list. Its Rust
-          # field `SpecUse::at`
-          # ([src/spec/flagset.rs:84](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flagset.rs#84)), an Integer.
+          # Where the expansion belongs in the owner's flag list: an Integer.
+          # Mirrors the field `SpecUse::at`
+          # ([src/spec/flagset.rs:84](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flagset.rs#84)).
           attr_accessor at: Integer
-          # usage's derived `Debug` text, formatted by Rust. `inspect` stays
+          # The text Rust's `{:?}` formatting prints for this value (usage's
+          # `Debug`, which Rust derives from the fields). `inspect` stays
           # Ruby's.
           def debug: () -> String
         end

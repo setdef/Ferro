@@ -26,30 +26,33 @@ module Ferro
         class SpecDataTypes
           extend Model::FieldlessEnum
           include Model::Variant
-          # Mirrors usage's `SpecDataTypes::Null`
+          # No type given, the default. Mirrors usage's `SpecDataTypes::Null`
           # ([src/spec/data_types.rs:12](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/data_types.rs#12)).
           Null: SpecDataTypes
-          # Mirrors usage's `SpecDataTypes::String`
+          # Text. Mirrors usage's `SpecDataTypes::String`
           # ([src/spec/data_types.rs:13](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/data_types.rs#13)).
           String: SpecDataTypes
-          # Mirrors usage's `SpecDataTypes::Integer`
+          # A whole number. Mirrors usage's `SpecDataTypes::Integer`
           # ([src/spec/data_types.rs:14](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/data_types.rs#14)).
           Integer: SpecDataTypes
-          # Mirrors usage's `SpecDataTypes::Float`
+          # A number with a fraction. Mirrors usage's `SpecDataTypes::Float`
           # ([src/spec/data_types.rs:15](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/data_types.rs#15)).
           Float: SpecDataTypes
-          # Mirrors usage's `SpecDataTypes::Boolean`
+          # `true` or `false`. Mirrors usage's `SpecDataTypes::Boolean`
           # ([src/spec/data_types.rs:16](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/data_types.rs#16)).
           Boolean: SpecDataTypes
-          # The default, Null. Mirrors the derived `Default`.
+          # The default, Null. Mirrors usage's `Default`, the value Rust gives
+          # when none is chosen.
           def self.default: () -> SpecDataTypes
           # The variant whose word is `text`, or Error::EnumParseError.
-          # Mirrors its `FromStr`.
+          # Mirrors its `FromStr`, which Rust's `str::parse` calls to read
+          # text.
           #
           # text
           # :   String.
           def self.from_str: (String text) -> SpecDataTypes
-          # The variant's word. Mirrors its `Display`.
+          # The variant's word. Mirrors its `Display`, the text Rust's `{}`
+          # formatting prints.
           def to_s: () -> String
         end
 

@@ -20,31 +20,42 @@ module Ferro
     # which answers `nil` ([src/spec/choices.rs:85-103](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#85-103)).
     class SpecChoices
       include Model::Owned
-      # usage's `Default` for `SpecChoices`, a value of the caller's own.
+      # A new SpecChoices holding usage's default for each field (Rust's
+      # `Default`), not frozen, for you to fill in with the writers.
       def self.default: () -> instance
+      # Choices of the values in `choices`, strict, with no run command, as
       # usage's `SpecChoices::new`
-      # ([src/spec/choices.rs:77-82](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#77-82)), a value of the caller's own.
+      # ([src/spec/choices.rs:77-82](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#77-82))
+      # makes them. They are not frozen.
       def self.new: (Array[String] choices) -> instance
-      # Its Rust field `SpecChoices::choices`
-      # ([src/spec/choices.rs:13](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#13)), an Array of Strings.
+      # The values the spec lists, an Array of Strings, in its order. Mirrors
+      # the field `SpecChoices::choices`
+      # ([src/spec/choices.rs:13](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#13)).
       attr_accessor choices: Array[String]
       # Metadata for canonical values that need more than the shorthand string
-      # form. Its Rust field `SpecChoices::details`
-      # ([src/spec/choices.rs:16](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#16)), an Array of #SpecChoice values.
+      # form: an Array of SpecChoice values. Mirrors the field
+      # `SpecChoices::details`
+      # ([src/spec/choices.rs:16](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#16)).
       attr_accessor details: Array[SpecChoice]
-      # Match canonical values and aliases without regard to ASCII case. Its
-      # Rust field `SpecChoices::ignore_case`
-      # ([src/spec/choices.rs:19](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#19)), `true` or `false`.
+      # Match canonical values and aliases without regard to ASCII case:
+      # `true` or `false`. Mirrors the field `SpecChoices::ignore_case`
+      # ([src/spec/choices.rs:19](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#19)).
       attr_accessor ignore_case: bool
-      # Its Rust field `SpecChoices::strict`
-      # ([src/spec/choices.rs:25](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#25)), `true` or `false`.
+      # Whether a parse refuses a value outside the declared set: `true`, the
+      # default, refuses it, and `false` takes any value. Mirrors the field
+      # `SpecChoices::strict`
+      # ([src/spec/choices.rs:25](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#25)).
       attr_accessor strict: bool
-      # A shell command whose output lists further values, one per line. Its
-      # Rust field `SpecChoices::run`
-      # ([src/spec/choices.rs:36](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#36)), a String, or `nil`.
+      # A shell command whose output lists further values, one per line, or
+      # `nil`. A parse runs it to check a value, as
+      # SpecChoices#values_from_run does ([Specs that run
+      # commands](rdoc-ref:Ferro::Usage@Specs+that+run+commands)); generated
+      # documentation describes it and runs nothing. Mirrors the field
+      # `SpecChoices::run`
+      # ([src/spec/choices.rs:36](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#36)).
       attr_accessor run: String?
-      # usage's derived `Debug` text, formatted by Rust. `inspect` stays
-      # Ruby's.
+      # The text Rust's `{:?}` formatting prints for this value (usage's
+      # `Debug`, which Rust derives from the fields). `inspect` stays Ruby's.
       def debug: () -> String
       # The declared values, as an Array of Strings, without running `run`.
       # Mirrors `SpecChoices::values`
@@ -99,10 +110,12 @@ module Ferro
       # `help`, `hide`, and `aliases`, in that order.
       def self.new: (String value, String? help, bool hide, Array[SpecChoiceAlias] aliases) -> instance
                   | (value: String, help: String?, hide: bool, aliases: Array[SpecChoiceAlias]) -> instance
-      # usage's derived `Default` ([src/spec/choices.rs:57](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#57)): an
-      # empty value, no help, not hidden, no aliases.
+      # usage's default
+      # ([src/spec/choices.rs:57](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#57))
+      # (Rust's `Default`): an empty value, no help, not hidden, no aliases.
       def self.default: () -> instance
-      # usage's derived `Debug` text, formatted by Rust.
+      # The text Rust's `{:?}` formatting prints for this value (usage's
+      # `Debug`, which Rust derives from the fields).
       def debug: () -> String
     end
 
@@ -123,7 +136,8 @@ module Ferro
       # usage's derived `Default` ([src/spec/choices.rs:68](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#68)): an
       # empty value, not hidden.
       def self.default: () -> instance
-      # usage's derived `Debug` text, formatted by Rust.
+      # The text Rust's `{:?}` formatting prints for this value (usage's
+      # `Debug`, which Rust derives from the fields).
       def debug: () -> String
     end
 
