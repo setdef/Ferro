@@ -9,6 +9,7 @@ require "ferro/notify_rust/ferro_notify_rust"
 require_relative "error"
 require_relative "copy_value"
 require_relative "unit_variant"
+require_relative "identity"
 require_relative "urgency"
 require_relative "notification_id"
 require_relative "builder"
@@ -146,6 +147,8 @@ module Ferro
 
     class NotificationSettings < Data.define(:authorization_status, :alert_enabled, :badge_enabled,
       :sound_enabled, :lock_screen_enabled, :notification_center_enabled)
+      include HashByIdentity
+
       def debug
         names = to_h.values.map do |status|
           unless status.is_a?(AuthorizationStatus) || status.is_a?(NotificationSettingStatus)

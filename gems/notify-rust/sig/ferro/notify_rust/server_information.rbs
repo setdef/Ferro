@@ -21,6 +21,11 @@ module Ferro
     # NotifyRust.get_server_information (Linux) returns one. notify-rust
     # defines the type on every platform.
     #
+    # notify-rust derives only `Debug` for `ServerInformation`
+    # (`src/lib.rs:247`), so Rust code cannot compare two, and neither can
+    # Ruby code: `==`, `eql?`, and `hash` are Ruby's identity, where `Data`'s
+    # would compare the fields. To compare them, compare `to_h`.
+    #
     # Mirrors notify-rust's `ServerInformation`
     # (`src/lib.rs:246-257`), and on Linux the private copy
     # get_server_information returns (`src/xdg/mod.rs:549-562`),
@@ -31,6 +36,8 @@ module Ferro
     #     info = Ferro::NotifyRust.get_server_information
     #     puts "#{info.name} #{info.version} by #{info.vendor}, spec #{info.spec_version}"
     class ServerInformation < Data
+      include ByIdentity
+
       # The product name of the server, a String.
       attr_reader name: String
       # The vendor name, a String.

@@ -206,10 +206,10 @@ class TestLinuxDbusNotifications < Minitest::Test
     sender.join
 
     assert_equal [
-      NotifyRust::ActionResponse::Custom.new("clicked_a"),
-      NotifyRust::ActionResponse::Custom.new("default"),
-      NotifyRust::ActionResponse::Closed.new(NotifyRust::CloseReason::Dismissed),
-], responses
+      [NotifyRust::ActionResponse::Custom, ["clicked_a"]],
+      [NotifyRust::ActionResponse::Custom, ["default"]],
+      [NotifyRust::ActionResponse::Closed, [NotifyRust::CloseReason::Dismissed]],
+], responses.map { |response| [response.class, response.to_a] }
   end
 
   # The bytes of every Notify call that reaches the bus while the block

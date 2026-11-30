@@ -119,6 +119,10 @@ module Ferro
     # cannot name it or call a constructor, only copy SPEC_VERSION; here too
     # `new` and `[]` are private. Defined only on Linux.
     #
+    # notify-rust derives `Eq` and writes `PartialEq` by hand, comparing both
+    # numbers, and derives no `Hash` (`src/miniver.rs:4`, `:39-43`), so `==`
+    # compares both numbers, and `eql?` and `hash` are Ruby's identity.
+    #
     # Mirrors notify-rust's `miniver::Version`
     # (`src/miniver.rs:4-45`).
     #
@@ -127,6 +131,7 @@ module Ferro
     #     Ferro::NotifyRust::SPEC_VERSION.major # => 1
     class Version < Data
       include Comparable
+      include HashByIdentity
 
       # The major version, an Integer.
       attr_reader major: Integer

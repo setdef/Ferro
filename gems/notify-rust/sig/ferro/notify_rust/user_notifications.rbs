@@ -263,11 +263,17 @@ module Ferro
     # mac-usernotifications's `NotificationSettings` (mac-usernotifications
     # `src/settings.rs:64-84`).
     #
+    # mac-usernotifications derives `PartialEq` and `Eq` for it and no `Hash`
+    # (`src/settings.rs:70`), so `==` compares the fields, and `eql?` and
+    # `hash` are Ruby's identity.
+    #
     # ### Example
     #
     #     settings = Ferro::NotifyRust.get_notification_settings_blocking
     #     settings.alert_enabled # => Ferro::NotifyRust::NotificationSettingStatus::Enabled
     class NotificationSettings < Data
+      include HashByIdentity
+
       # Whether the application may post notifications, an
       # AuthorizationStatus. Mirrors the field
       # `NotificationSettings::authorization_status`

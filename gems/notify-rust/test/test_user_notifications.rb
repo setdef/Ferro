@@ -65,6 +65,29 @@ class TestUserNotifications < Minitest::Test
     assert_raises(TypeError) { settings.with(badge_enabled: :Enabled).debug }
   end
 
+  # mac-usernotifications derives PartialEq and Eq for NotificationSettings
+  # and no Hash (src/settings.rs:70), so == compares by value, as Data's
+  # does, and eql? and hash stay Ruby's identity.
+  def test_settings_compare_by_value_and_keep_rubys_eql_and_hash
+    status = NotifyRust::NotificationSettingStatus
+    fields = [
+      NotifyRust::AuthorizationStatus::Denied,
+      status::Enabled,
+      status::NotSupported,
+      status::Enabled,
+      status::Disabled,
+      status::Unknown,
+]
+    first = NotifyRust::NotificationSettings.new(*fields)
+    second = NotifyRust::NotificationSettings.new(*fields)
+
+    assert_equal first, second
+    refute first.eql?(second)
+    refute_equal first.hash, second.hash
+    assert first.eql?(first)
+    refute_equal first, first.with(alert_enabled: status::Disabled)
+  end
+
   # The native layer answers the six names in the order of the crate's
   # fields (mac-usernotifications src/settings.rs:70-84); each lands in its
   # own field.

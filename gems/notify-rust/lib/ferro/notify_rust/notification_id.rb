@@ -18,6 +18,8 @@ module Ferro
     #++
 
     module NotificationId
+      include HashByIdentity
+
       class Xdg
         include TupleVariant
         include NotificationId

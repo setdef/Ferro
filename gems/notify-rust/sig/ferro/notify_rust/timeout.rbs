@@ -24,8 +24,10 @@ module Ferro
     #
     # Milliseconds holds its count by position, as Rust's
     # `Timeout::Milliseconds(ms)` does: `to_a` gives it, and
-    # `in Timeout::Milliseconds[ms]` matches it. It compares by
-    # value, as notify-rust's derived `PartialEq` does.
+    # `in Timeout::Milliseconds[ms]` matches it. `==` compares by value, as
+    # notify-rust's derived `PartialEq` does. notify-rust derives no `Hash`
+    # for `Timeout` (`src/timeout.rs:13`), so `eql?` and `hash` are Ruby's
+    # identity, and a timeout is not a Hash key for its value.
     #
     # Timeout is `Copy` in notify-rust, so `dup` and `clone` answer the value
     # itself, as they do for an Integer.
@@ -39,6 +41,8 @@ module Ferro
     #     Ferro::NotifyRust::Timeout.from_str("42") # => Ferro::NotifyRust::Timeout::Milliseconds.new(42)
     #     Ferro::NotifyRust::Timeout.from(0)       # => Ferro::NotifyRust::Timeout::Never
     module Timeout : Object
+      include HashByIdentity
+
       #--
       # SPDX-SnippetBegin
       # SPDX-License-Identifier: MIT OR Apache-2.0

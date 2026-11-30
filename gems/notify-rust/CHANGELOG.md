@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - With `preview-macos-un`, `InterruptionLevel.from(urgency)`, notify-rust's `From<Urgency> for InterruptionLevel`: Low is Passive, Normal is Active, and Critical is TimeSensitive.
 
+### Changed
+
+- `ActionResponse`'s variants and `ServerInformation` compare, `eql?`, and hash by identity, as notify-rust derives no `PartialEq` for either; compare `to_a` or `to_h` for the fields. `Timeout`, `NotificationId`, `Version` (Linux), and (macOS) `NotificationSettings` still compare equal by value but no longer `eql?` or hash alike, as notify-rust derives no `Hash` for them, so none is a Hash key for its value.
+
 ## [0.4.2] - 2026-11-29
 
 ### Fixed
@@ -53,6 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On macOS, `Notification#reply(placeholder)`, notify-rust 4.19.0's inline reply field, whose text arrives as `NotificationResponse::Reply` through `wait_for_response`.
 - On macOS, `NsNotificationExt`, included in `Notification`, with `close_button(label)` and `actions_label(label)`, notify-rust 4.19.0's labels for the close button and the actions dropdown.
 
+
 ### Changed
 
 - Binds notify-rust 4.19.0, which talks to D-Bus through zbus 6 on Linux; it bound 4.18.2. `Error::Zbus` carries zbus 6's messages.
@@ -78,6 +83,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On Linux, `SPEC_VERSION`, notify-rust's own lazily read specification version, loaded the first time it is named, as a `Version` with `major` and `minor` that compares as notify-rust's does.
 - `debug` on `Notification`, `NotificationHandle`, every value (`Urgency`, `Timeout`, `CloseReason`, `NotificationResponse`, `ActionResponse`, `Hint`, `NotificationId`, `ServerInformation`; on Linux `Image`, `DbusStack`, `Version`), and every error, answering notify-rust's `Debug` text as Rust formats it; an error notify-rust raised keeps the text of the value it returned.
 - `Timeout.from` and `Notification#timeout` take a Rust `Duration` as a non-Integer `Numeric` number of seconds, notify-rust's `From<Duration> for Timeout`; an Integer stays milliseconds.
+
 
 ### Changed
 

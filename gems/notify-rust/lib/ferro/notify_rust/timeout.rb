@@ -19,6 +19,8 @@ module Ferro
     #++
 
     module Timeout
+      include HashByIdentity
+
       class Unit # :nodoc:
         include UnitVariant
         include CopyValue

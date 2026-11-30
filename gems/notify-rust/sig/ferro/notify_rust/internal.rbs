@@ -11,7 +11,9 @@ module Ferro
     # `Marshal`, is therefore equal to it, hashes as it does, and is frozen,
     # as a `Data` value's copy is. A `Copy` type also includes CopyValue,
     # whose `dup` and `clone` answer the constant itself, so only `Marshal`
-    # makes a copy of it. Private to the gem.
+    # makes a copy of it. An enum that derives no `Hash` also includes
+    # HashByIdentity, which gives `eql?` and `hash` back to Ruby's identity.
+    # Private to the gem.
     module UnitVariant
       # Whether `other` is the same variant of the same enum.
       #
@@ -52,7 +54,10 @@ module Ferro
     # so each variant is a plain class, as ferro-rfd's and ferro-time's are.
     # It is frozen, and so are its `dup`, its `clone`, and a `Marshal` copy,
     # as a `Data` value's are, so a Ractor can share it. It compares by class
-    # and fields, as notify-rust's derived `PartialEq` does. Private to the
+    # and fields, and hashes by them, as notify-rust's derived `PartialEq`, `Eq`,
+    # and `Hash` do. An enum that derives no `Hash` also includes
+    # HashByIdentity, and one that derives no `PartialEq` ByIdentity, which
+    # give `eql?` and `hash`, and `==`, back to Ruby's identity. Private to the
     # gem.
     #
     # ### Example
@@ -97,6 +102,36 @@ module Ferro
       private def hold: (*top fields) -> void
       # Keeps a copy frozen, as `dup` and `clone` keep a `Data` value.
       private def initialize_copy: (self original) -> void
+    end
+
+    # What a type shares that notify-rust derives `PartialEq` and `Eq` for and
+    # no `Hash`: `eql?` and `hash` are Ruby's identity, which a type with `==`
+    # of its own includes after the module that gives it `eql?` and `hash` by
+    # value (`TupleVariant`, `UnitVariant`, or `Data`). Ruby requires objects
+    # that are `eql?` to hash alike, and Rust has no hash for them to agree
+    # with. Private to the gem.
+    module HashByIdentity
+      # Whether `other` is this object.
+      #
+      # other
+      # :   Object.
+      def eql?: (Object other) -> bool
+      # Ruby's own hash for this object, as `Kernel#hash` gives it.
+      def hash: () -> Integer
+    end
+
+    # What a type shares that notify-rust derives no `PartialEq` for:
+    # `==`, `eql?`, and `hash` are Ruby's identity, as for any Ruby object,
+    # where `TupleVariant` or `Data` would give value equality the crate
+    # lacks. Private to the gem.
+    module ByIdentity
+      include HashByIdentity
+
+      # Whether `other` is this object.
+      #
+      # other
+      # :   Object.
+      def ==: (Object other) -> bool
     end
 
     # The field types notify-rust's variants hold, each as the variant takes

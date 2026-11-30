@@ -564,7 +564,7 @@ class TestLinux < Minitest::Test
     NotifyRust.handle_action(id) { |response| responses << response }
     sender.join
 
-    assert_equal [NotifyRust::ActionResponse::Custom.new("clicked_a")], responses
+    assert_equal [[NotifyRust::ActionResponse::Custom, ["clicked_a"]]], responses.map { |response| [response.class, response.to_a] }
   end
 
   def test_async_methods_run_when_their_value_is_asked

@@ -18,6 +18,8 @@ module Ferro
     #++
 
     class ServerInformation < Data.define(:name, :vendor, :version, :spec_version)
+      include ByIdentity
+
       def debug
         Native.server_information_debug(name, vendor, version, spec_version)
       end

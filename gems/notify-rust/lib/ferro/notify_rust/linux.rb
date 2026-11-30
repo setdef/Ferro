@@ -214,6 +214,7 @@ module Ferro
 
     class Version < Data.define(:major, :minor)
       include Comparable
+      include HashByIdentity
 
       private_class_method :new, :[]
 

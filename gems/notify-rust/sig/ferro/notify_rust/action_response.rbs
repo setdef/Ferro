@@ -23,8 +23,11 @@ module Ferro
     #
     # Each variant holds its field by position, as Rust's pattern
     # `ActionResponse::Custom(key)` reaches it: `to_a` gives it.
-    # notify-rust derives no `PartialEq` for this type, so the variants'
-    # comparison by value is Ruby's, as for any Ruby value object.
+    # notify-rust derives only `Clone` and `Debug` for this type
+    # (`src/response.rs:110`), so Rust code cannot compare two, and neither
+    # can Ruby code: `==`, `eql?`, and `hash` are Ruby's identity, and two
+    # variants with the same field, a `dup`, a `clone`, and a `Marshal`
+    # copy differ. To compare the fields, compare `to_a`.
     #
     # Mirrors notify-rust's `ActionResponse`
     # (`src/response.rs:104-116`).
@@ -38,6 +41,8 @@ module Ferro
     #       end
     #     end
     module ActionResponse : Object
+      include ByIdentity
+
       #--
       # SPDX-SnippetBegin
       # SPDX-License-Identifier: MIT OR Apache-2.0

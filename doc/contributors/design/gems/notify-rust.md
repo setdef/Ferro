@@ -546,8 +546,10 @@ so their rules are the crate's.
 `Hint::Invalid`, `DbusStack::Zbus`, and the UN enums are frozen
 constants, one per variant, with `new` private. They share
 `UnitVariant` (`unit_variant.rb`): a copy made by `dup`, `clone`, or
-`Marshal` equals its constant, hashes as it does, and stays frozen, as
-Rust's `Copy` and `PartialEq` make every copy the same value. Without
+`Marshal` equals its constant, and for a type that derives `Hash` hashes
+as it does, and stays frozen, as Rust's `Copy` and `PartialEq` make every
+copy the same value; `Timeout`'s copy is `==` and not `eql?`, since it
+derives no `Hash`. Without
 that, `Marshal` loaded a copy that compared unequal, so a variant
 holding one compared unequal to its `Marshal` copy, and
 `NotificationResponse::Default.dup.is_default_action` was false.
@@ -585,12 +587,20 @@ that class. Each holds the value Rust would, a frozen String or the
 Integer magnus converted, so `Hint::X.new(1.5)` holds 1, as notify-rust
 sees `X(1)`.
 
-The variants compare by class and fields. notify-rust derives
-`PartialEq` for `Hint`, `Timeout`, `NotificationId`, `CloseReason`, and
-`NotificationResponse`, and `Hash` for all of them but `Timeout` and
-`NotificationId`. `ActionResponse` derives neither
-(`src/response.rs:110`), and its variants compare the same way as any
-Ruby value object does; its RDoc says the comparison is Ruby's there.
+The variants compare as the crate's derives do, by the equality rows of
+the translation table. notify-rust derives `PartialEq` and `Eq` for
+`Hint`, `Timeout`, `NotificationId`, `CloseReason`, and
+`NotificationResponse`, and `Hash` for all of them but `Timeout`
+(`src/timeout.rs:13`) and `NotificationId` (`src/notification_id.rs:19`).
+`TupleVariant` and `UnitVariant` give `==`, `eql?`, and `hash` by class
+and fields, and `HashByIdentity` (`identity.rb`), which `Timeout` and
+`NotificationId` include, gives `eql?` and `hash` back to Ruby's
+identity: Ruby requires objects that are `eql?` to hash alike, and Rust
+has no hash for them to agree with. `ActionResponse` derives only `Clone`
+and `Debug` (`src/response.rs:110`), so it includes `ByIdentity`, which
+gives all three back, and two variants with the same field, a `dup`, a
+`clone`, and a `Marshal` copy differ; its RDoc says so, and that `to_a`
+compares the fields.
 `ActionResponse` is deprecated in its documentation only, and
 `handle_action` still hands one to its closure, so it is bound and its
 RDoc says it.
@@ -602,17 +612,42 @@ RDoc says it.
 root's (`src/lib.rs:246-257`) and, on Linux, the `xdg` copy that
 `get_server_information` answers (`src/xdg/mod.rs:549-562`); their
 derived `Debug` texts are alike, so one Ruby class stands for both.
+Both derive only `Debug`, so the class includes `ByIdentity`, and `Data`'s
+value equality, which the crate lacks, is not there.
 
 On UN, notify-rust answers mac-usernotifications's
 `NotificationSettings`, `AuthorizationStatus`, and
 `NotificationSettingStatus` without exporting their names. Ruby needs a
 name for what a method answers, so these three are named under
 `Ferro::NotifyRust` with the names they have in mac-usernotifications.
-`NotificationSettings` is a struct with six public fields, `Copy` and
-`PartialEq`, so it is a `Data.define` of them
-(mac-usernotifications `src/settings.rs`). The native layer depends on
+`NotificationSettings` is a struct with six public fields, `Copy`,
+`PartialEq`, and `Eq`, and no `Hash` (`src/settings.rs:70`), so it is a
+`Data.define` of them that keeps `Data`'s `==` and includes
+`HashByIdentity`. The native layer depends on
 mac-usernotifications directly, at the version notify-rust locks, to
 build these values for `debug`.
+
+### Equality
+
+Each type's `==`, `eql?`, and `hash` follow the crate's derives at the
+locked versions, as the translation table's equality rows have it:
+
+| Type | Derives | `==` | `eql?`, `hash` |
+|---|---|---|---|
+| `Urgency`, `CloseReason`, `NotificationResponse`, `Hint`, `Image`, and the UN enums | `PartialEq`, `Eq`, `Hash` | value | value |
+| `Timeout`, `NotificationId`, `Version`, `NotificationSettings` | `PartialEq`, `Eq` | value | identity |
+| `ActionResponse`, `ServerInformation` | none | identity | identity |
+
+The check of every `Data.define` class and every `==`, `eql?`, or `hash`
+in `lib/` against the crate's source: `Version` (miniver's `Version`,
+`src/miniver.rs:4`, a hand-written `PartialEq`), `ServerInformation`
+(`src/lib.rs:247`, `src/xdg/mod.rs:550`), and `NotificationSettings`
+(mac-usernotifications `src/settings.rs:70`) are the three `Data` classes,
+as the table has them; `TupleVariant` and `UnitVariant` are the value
+equality of the first row, which the modules above take back where a type
+derives less; `Image`'s `==`, `eql?`, and `hash` call the crate's own
+derives (`src/image.rs:20`). The error classes keep `Exception#==`:
+notify-rust derives no `PartialEq` for `Error` or `ErrorKind`.
 
 ### Conversions
 

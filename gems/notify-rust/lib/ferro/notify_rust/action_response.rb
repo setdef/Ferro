@@ -19,6 +19,8 @@ module Ferro
     #++
 
     module ActionResponse
+      include ByIdentity
+
       class Custom
         include TupleVariant
         include ActionResponse

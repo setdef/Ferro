@@ -124,8 +124,6 @@ class TestValues < Minitest::Test
       close::Other.new(7) => [7],
       NotifyRust::NotificationResponse::Action.new("ok") => ["ok"],
       NotifyRust::NotificationResponse::Closed.new(close::Expired) => [close::Expired],
-      NotifyRust::ActionResponse::Custom.new("clicked_a") => ["clicked_a"],
-      NotifyRust::ActionResponse::Closed.new(close::Dismissed) => [close::Dismissed],
       NotifyRust::NotificationId::Xdg.new(42) => [42],
       NotifyRust::NotificationId::Mac.new("my-app.status") => ["my-app.status"],
       NotifyRust::NotificationResponse::Reply.new("On my way") => ["On my way"],
@@ -290,7 +288,9 @@ class TestValues < Minitest::Test
   end
 
   def test_action_response_from_a_key_is_custom
-    assert_equal NotifyRust::ActionResponse::Custom.new("default"), NotifyRust::ActionResponse.from("default")
+    made = NotifyRust::ActionResponse.from("default")
+    assert_instance_of NotifyRust::ActionResponse::Custom, made
+    assert_equal ["default"], made.to_a
     assert_kind_of NotifyRust::ActionResponse, NotifyRust::ActionResponse::Closed.new(NotifyRust::CloseReason::Expired)
   end
 
@@ -347,8 +347,6 @@ class TestValues < Minitest::Test
     units = [
       urgency::Low,
       urgency::Critical,
-      NotifyRust::Timeout::Default,
-      NotifyRust::Timeout::Never,
       NotifyRust::CloseReason::Expired,
       NotifyRust::CloseReason::CloseAction,
       response::Default,
@@ -369,6 +367,79 @@ class TestValues < Minitest::Test
     refute_equal NotifyRust::CloseReason::Expired, NotifyRust::CloseReason::Dismissed
     refute_equal response::Default, NotifyRust::Timeout::Default
     refute NotifyRust::CloseReason::Expired.eql?(NotifyRust::CloseReason::Dismissed)
+  end
+
+  # notify-rust derives PartialEq and Eq for Timeout (src/timeout.rs:13) and
+  # NotificationId (src/notification_id.rs:19) and no Hash, so == compares
+  # by value and eql? and hash stay Ruby's identity, as
+  # doc/contributors/design/translation.md has it: Ruby requires objects that
+  # are eql? to hash alike, and Rust has no hash for eql? to agree with.
+  def test_a_type_that_derives_eq_without_hash_compares_by_value_and_keeps_rubys_eql_and_hash
+    [
+      [NotifyRust::Timeout::Milliseconds.new(5), NotifyRust::Timeout::Milliseconds.new(5)],
+      [NotifyRust::NotificationId::Xdg.new(7), NotifyRust::NotificationId::Xdg.new(7)],
+      [NotifyRust::NotificationId::Mac.new("id"), NotifyRust::NotificationId::Mac.new("id")],
+      [NotifyRust::Timeout::Never, Marshal.load(Marshal.dump(NotifyRust::Timeout::Never))],
+      [NotifyRust::Timeout::Default, Marshal.load(Marshal.dump(NotifyRust::Timeout::Default))],
+    ].each do |first, second|
+      assert_equal first, second, first.debug
+      refute first.eql?(second), first.debug
+      refute_equal first.hash, second.hash, first.debug
+      assert_nil({ first => 1 }[second], first.debug)
+      assert first.eql?(first), first.debug
+      assert_equal first.hash, first.hash, first.debug
+    end
+    refute_equal NotifyRust::Timeout::Milliseconds.new(5), NotifyRust::Timeout::Milliseconds.new(6)
+    refute_equal NotifyRust::NotificationId::Xdg.new(7), NotifyRust::NotificationId::Mac.new("7")
+    assert_equal 2, [NotifyRust::NotificationId::Xdg.new(7), NotifyRust::NotificationId::Xdg.new(7)].uniq.size
+  end
+
+  # notify-rust derives only Clone and Debug for ActionResponse
+  # (src/response.rs:110), so Rust code cannot compare two, and none of
+  # == (even for the same fields), eql?, and hash goes beyond identity
+  # (doc/contributors/design/translation.md).
+  def test_action_response_compares_by_identity
+    response = NotifyRust::ActionResponse
+    [response::Custom.new("clicked_a"), response::Closed.new(NotifyRust::CloseReason::Dismissed)].each do |first|
+      same = first.is_a?(response::Custom) ? response::Custom.new("clicked_a") : response::Closed.new(NotifyRust::CloseReason::Dismissed)
+      [same, first.dup, first.clone, Marshal.load(Marshal.dump(first))].each do |other|
+        refute_equal first, other, first.debug
+        refute first.eql?(other), first.debug
+        refute_equal first.hash, other.hash, first.debug
+        assert_equal first.to_a, other.to_a, first.debug
+      end
+      assert_equal first, first
+      assert first.eql?(first)
+    end
+  end
+
+  # notify-rust derives only Debug for ServerInformation (src/lib.rs:247,
+  # src/xdg/mod.rs:550), so Data's value equality would add what Rust code
+  # cannot write.
+  def test_server_information_compares_by_identity
+    fields = { name: "dunst", vendor: "knopwob", version: "1.12", spec_version: "1.2" }
+    info = NotifyRust::ServerInformation.new(**fields)
+    [NotifyRust::ServerInformation.new(**fields), info.dup, info.with(name: "dunst")].each do |other|
+      refute_equal info, other
+      refute info.eql?(other)
+      refute_equal info.hash, other.hash
+      assert_equal info.to_h, other.to_h
+    end
+    assert_equal info, info
+    assert info.eql?(info)
+  end
+
+  # miniver's Version derives Eq beside a PartialEq it writes by hand
+  # (src/miniver.rs:4, :39-43), and no Hash.
+  def test_a_spec_version_compares_by_value_and_keeps_rubys_eql_and_hash
+    skip_unless_platform(:linux)
+    first = NotifyRust::Version.__send__(:new, 1, 2)
+    second = NotifyRust::Version.__send__(:new, 1, 2)
+
+    assert_equal first, second
+    refute first.eql?(second)
+    refute_equal first.hash, second.hash
+    assert first.eql?(first)
   end
 
   def test_hints_compare_by_value

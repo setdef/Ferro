@@ -25,7 +25,11 @@ module Ferro
     #
     # Each variant holds its identifier by position, as Rust's pattern
     # `NotificationId::Xdg(id)` reaches it: `to_a` gives it, and
-    # `in NotificationId::Xdg[id]` matches it.
+    # `in NotificationId::Xdg[id]` matches it. `==` compares by class and
+    # field, as notify-rust's derived `PartialEq` does. notify-rust derives
+    # no `Hash` for `NotificationId` (`src/notification_id.rs:19`), so
+    # `eql?` and `hash` are Ruby's identity, and an identifier is not a Hash
+    # key for its value.
     #
     # Mirrors notify-rust's `NotificationId`
     # (`src/notification_id.rs:19-26`).
@@ -35,6 +39,8 @@ module Ferro
     #     Ferro::NotifyRust::NotificationId.from(42)              # => Ferro::NotifyRust::NotificationId::Xdg.new(42)
     #     Ferro::NotifyRust::NotificationId.from("my-app.status") # => Ferro::NotifyRust::NotificationId::Mac.new("my-app.status")
     module NotificationId : Object
+      include HashByIdentity
+
       #--
       # SPDX-SnippetBegin
       # SPDX-License-Identifier: MIT OR Apache-2.0
