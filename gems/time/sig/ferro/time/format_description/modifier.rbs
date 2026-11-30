@@ -17,7 +17,7 @@ module Ferro
       # A component such as `[day]` says what to write, and its
       # modifiers say how: padded with zeroes or spaces, a sign always or only
       # when negative, a month's name in full or short. Each kind of component
-      # has its own modifier, so a setting that means nothing for it cannot be
+      # has a modifier of its kind, so a setting that means nothing for it cannot be
       # written.
       #
       # Each modifier is a frozen value. Start from its `default` (or

@@ -13,19 +13,19 @@ module Ferro
     # A date and a clock time with an offset from UTC: an instant, as a place
     # reads it.
     #
-    # The string `2019-01-01T12:30:45-05:00` names one instant and
+    # The string `2019-01-01T12:30:45-05:00` stands for one instant and
     # how a clock five hours behind UTC showed it. Code that schedules, logs,
     # or exchanges times with other systems needs both halves, and needs to
     # compare two such values by instant, not by their printed digits.
     #
     # An OffsetDateTime is time's `OffsetDateTime`. Build one from a
     # PlainDateTime with an offset, a Unix timestamp, OffsetDateTime.now_utc,
-    # or by parsing RFC 3339, RFC 2822, ISO 8601, or your own description;
+    # or by parsing RFC 3339, RFC 2822, ISO 8601, or a description you write;
     # move it to another offset with #to_offset; read its local parts. Two
     # values compare, order, and hash by instant, as time's do, so
     # `12:00 +00` and `13:00 +01` are equal.
     #
-    # An OffsetDateTime is frozen and shareable between Ractors. Ruby's own ::Time
+    # An OffsetDateTime is frozen and shareable between Ractors. Ruby's ::Time
     # converts both ways, through OffsetDateTime.from and #to_time, as time's
     # conversions with `SystemTime` do.
     #
@@ -337,7 +337,7 @@ module Ferro
       def ordinal: () -> Integer
       # The ISO week number, from 1 to 53. The first ISO week of a year is the
       # week containing its first Thursday, so a date in early January or late
-      # December may belong to a week of the next or previous ISO year.
+      # December may fall in a week of the next or previous ISO year.
       # Mirrors time's `OffsetDateTime::iso_week`
       # ([src/offset_date_time.rs:677-691](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#677-691)).
       #
@@ -659,7 +659,7 @@ module Ferro
       def replace_offset: (UtcOffset offset) -> OffsetDateTime
       # Replaces the year. The month and day are unchanged. Raises
       # Error::ComponentRange when the year is out of range, or when the date
-      # is February 29 and the new year is not a leap year. Mirrors time's
+      # is February 29 and the resulting year is not a leap year. Mirrors time's
       # `OffsetDateTime::replace_year`
       # ([src/offset_date_time.rs:1223-1238](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1223-1238)).
       #
@@ -675,7 +675,7 @@ module Ferro
       #     datetime.replace_year(1_000_000_000) # raises Ferro::Time::Error::ComponentRange
       def replace_year: (Integer year) -> OffsetDateTime
       # Replaces the month of the year. Raises Error::ComponentRange when the
-      # day does not exist in the new month. Mirrors time's
+      # day does not exist in the resulting month. Mirrors time's
       # `OffsetDateTime::replace_month`
       # ([src/offset_date_time.rs:1240-1255](https://docs.rs/crate/time/0.3.55/source/src/offset_date_time.rs#1240-1255)).
       #
@@ -880,7 +880,7 @@ module Ferro
       # Subtracts a SignedDuration, raising `RangeError` with time's message,
       # "resulting value is out of range", where Rust panics; or returns the
       # span from `other` to this instant, given a OffsetDateTime, a
-      # UtcDateTime, or Ruby's ::Time, as time's `Sub` impls do. Ruby's own
+      # UtcDateTime, or Ruby's ::Time, as time's `Sub` impls do. Ruby's
       # `::Time#-` is unchanged, so `time - datetime`
       # stays Ruby's. Given Numeric seconds, it subtracts a std `Duration`, as
       # `Sub<std::time::Duration>` does
@@ -905,7 +905,7 @@ module Ferro
       def -: (SignedDuration | Numeric other) -> OffsetDateTime | (OffsetDateTime | UtcDateTime | Timestamp | ::Time other) -> SignedDuration
       # Whether `other` is the same instant: a OffsetDateTime, a UtcDateTime,
       # a Timestamp, or Ruby's ::Time, by time's `PartialEq` impls. `false`
-      # for anything else. Ruby's own `::Time#<=>` asks the other
+      # for anything else. Ruby's `::Time#<=>` asks the other
       # value when it is not a ::Time (`time.c:3987` at Ruby
       # v4.0.9), so `time == datetime` answers through this method
       # too, as time's impls with `SystemTime` on the left do. Mirrors time's

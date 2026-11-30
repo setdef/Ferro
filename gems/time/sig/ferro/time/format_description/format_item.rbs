@@ -31,7 +31,7 @@ module Ferro
       # FormatDescription.parse_strftime_borrowed, return an Array of them.
       # Pass an item, or an Array of items, to `format` and `parse` on any
       # date and time type. In Rust a borrowed item points into the string it
-      # was parsed from; in Ruby it holds its own frozen copy, so it differs
+      # was parsed from; in Ruby it holds its frozen copy, so it differs
       # from an OwnedFormatItem only by class. time never compares the two,
       # and neither does this gem. time derives no `Hash` for either family, so
       # `eql?` and `hash` are Ruby's identity, and an item is not a Hash key
@@ -239,14 +239,14 @@ module Ferro
       # A complete description of how to format and parse a type, holding its
       # contents.
       #
-      # The same tree as BorrowedFormatItem, in a class of its own.
+      # The same tree as BorrowedFormatItem, in a separate class.
       # FormatDescription.parse_owned with version 1 or 2 returns one
       # OwnedFormatItem: the item itself when the description has exactly one,
       # and a Compound of its items otherwise, as time shapes it
       # ([src/format_description/parse/lexer_ast.rs:297-302](https://docs.rs/crate/time/0.3.55/source/src/format_description/parse/lexer_ast.rs#297-302)).
       # FormatDescription.parse_strftime_owned always returns a Compound. In
-      # Rust the owned form needs no lifetime; in Ruby both forms hold their
-      # own frozen contents.
+      # Rust the owned form needs no lifetime; in Ruby both forms hold frozen
+      # copies of their contents.
       #
       # Mirrors time's `format_description::OwnedFormatItem`
       # ([src/format_description/owned_format_item.rs:11-190](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#11-190)).

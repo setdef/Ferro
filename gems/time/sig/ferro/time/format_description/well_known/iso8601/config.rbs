@@ -67,7 +67,7 @@ module Ferro
             def debug: () -> String
             # The variant's integer value, Rust's `variant as u8`: the enum is
             # fieldless and exhaustive, so `as` reads its discriminant, for
-            # which Ruby's own conversion to an Integer stands in
+            # which Ruby's conversion to an Integer stands in
             # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
             #
             # ### Example
@@ -121,7 +121,7 @@ module Ferro
             def debug: () -> String
             # The variant's integer value, Rust's `variant as u8`: the enum is
             # fieldless and exhaustive, so `as` reads its discriminant, for
-            # which Ruby's own conversion to an Integer stands in
+            # which Ruby's conversion to an Integer stands in
             # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
             #
             # ### Example
@@ -288,7 +288,7 @@ module Ferro
             def debug: () -> String
             # The variant's integer value, Rust's `variant as u8`: the enum is
             # fieldless and exhaustive, so `as` reads its discriminant, for
-            # which Ruby's own conversion to an Integer stands in
+            # which Ruby's conversion to an Integer stands in
             # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
             #
             # ### Example
@@ -336,8 +336,8 @@ module Ferro
             # settings
             # :   Array, the settings in the native layer's order.
             private def self.new: (settings settings) -> instance
-            # The settings as the native layer takes them, a Config of its
-            # own.
+            # The settings as the native layer takes them, a separate
+            # Config.
             private def self.with: (settings settings) -> Config
 
             # A copy that formats `formatted_components`.

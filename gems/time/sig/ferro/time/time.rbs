@@ -14,7 +14,7 @@ module Ferro
     # offset.
     #
     # Opening hours, an alarm, a train that leaves at 9:15 every morning: some
-    # times belong to no particular day. Ruby's ::Time always carries a date
+    # times fall on no particular day. Ruby's ::Time always carries a date
     # and a zone, so a time of day alone ends up as a String or a count of
     # seconds, and the arithmetic that wraps past midnight is yours to write.
     #
@@ -268,8 +268,8 @@ module Ferro
       #     time = Ferro::Time::Time.from_hms_nano(12, 30, 45, 123_456_789)
       #     time.as_hms_nano # => [12, 30, 45, 123_456_789]
       def as_hms_nano: () -> [Integer, Integer, Integer, Integer]
-      # The span from this time forward to `other`, always from zero up to one
-      # day, wrapping past midnight when `other` is earlier in the day.
+      # The span from this time to the next `other`, always from zero up to
+      # one day, wrapping past midnight when `other` is earlier in the day.
       # Mirrors time's `Time::duration_until`
       # ([src/time.rs:466-526](https://docs.rs/crate/time/0.3.55/source/src/time.rs#466-526)).
       #
@@ -282,8 +282,8 @@ module Ferro
       #     time = Ferro::Time::Time.from_hms_nano(12, 30, 45, 123_456_789)
       #     time.duration_until(Ferro::Time::Time.from_hms(13, 0, 0)).to_s # => "29m14s876ms543µs211ns"
       def duration_until: (Time other) -> SignedDuration
-      # The span from `other` forward to this time, always from zero up to one
-      # day, wrapping past midnight when `other` is later in the day. Mirrors
+      # The span from `other` to the next instance of this time, always from
+      # zero up to one day, wrapping past midnight when `other` is later in the day. Mirrors
       # time's `Time::duration_since`
       # ([src/time.rs:528-540](https://docs.rs/crate/time/0.3.55/source/src/time.rs#528-540)).
       #

@@ -14,7 +14,7 @@ module Ferro
     #
     # Ruby code measures spans in Float seconds, which lose nanoseconds past a
     # few months and cannot tell a week from 604,800 unrelated seconds.
-    # Arithmetic on dates and times wants a span that is exact, signed, and
+    # Arithmetic on dates and times needs a span that is exact, signed, and
     # bounded the way the dates it moves are.
     #
     # A SignedDuration is time's `SignedDuration` (until 0.3.54 its
@@ -31,7 +31,7 @@ module Ferro
     # Where time takes Rust's unsigned `std::time::Duration`, this
     # takes any Numeric number of seconds, and where time returns one, this
     # returns a Rational number of seconds, exact to the nanosecond, as Ruby's
-    # own `Time#subsec` is
+    # `Time#subsec` is
     # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
     # So `duration + 1.5`
     # adds a second and a half, as time's
@@ -722,9 +722,9 @@ module Ferro
       #     ([src/signed_duration.rs:1912-1917](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1912-1917));
       #     a number no std `Duration` holds,
       #     such as a negative one, compares as `nil`, so `<`
-      #     raises Ruby's own `ArgumentError`.
+      #     raises Ruby's `ArgumentError`.
       #
-      # Any other operator raises Ruby's own `TypeError`.
+      # Any other operator raises Ruby's `TypeError`.
       #
       # number
       # :   Numeric.
@@ -762,7 +762,7 @@ module Ferro
       # ([src/signed_duration.rs:1879-1891](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1879-1891)),
       # so a negative
       # duration equals no number. `false` for anything else, and for a number
-      # no std `Duration` holds. Ruby's own `Integer#==` asks this
+      # no std `Duration` holds. Ruby's `Integer#==` asks this
       # method when it is handed a SignedDuration, so
       # `60 == Duration::MINUTE` answers the same, as Rust's impl
       # the other way round does.
@@ -824,7 +824,7 @@ module Ferro
       #     65,536 up to `2**63 - 1` (`usize`'s maximum on a 64-bit
       #     platform) raises `RangeError` with that message, "Formatting
       #     argument out of range". A larger one, or a negative one, is no
-      #     `usize`, and raises Ruby's own `RangeError` ("bignum too big to
+      #     `usize`, and raises Ruby's `RangeError` ("bignum too big to
       #     convert into 'unsigned long long'" from `2**64` up).
       #
       #
@@ -869,7 +869,7 @@ module Ferro
 
       # A number on the left of a SignedDuration, as #coerce hands it to
       # Ruby's numeric operators. It answers each operator time has with a
-      # number on the left, and refuses every other with Ruby's own error.
+      # number on the left, and refuses every other with Ruby's error.
       class Scalar
         @number: Numeric
 
@@ -878,7 +878,7 @@ module Ferro
         # `duration` times the number, as time's
         # `Mul<SignedDuration> for i32` and `for f64` compute
         # `rhs * self`. Rust has no such impl for a std `Duration`,
-        # so any other Numeric raises Ruby's own `TypeError`.
+        # so any other Numeric raises Ruby's `TypeError`.
         def *: (SignedDuration other) -> SignedDuration
         # The number as a std `Duration` plus `duration`, as time's
         # `Add<SignedDuration> for std::time::Duration` computes
@@ -896,7 +896,7 @@ module Ferro
         # compares; `nil` for a number no std `Duration` holds.
         def <=>: (SignedDuration other) -> Integer?
         # Whether the number is less than `duration`, by #<=>; `nil`, so that
-        # Ruby raises its own `ArgumentError`, where they do not compare.
+        # Ruby raises its `ArgumentError`, where they do not compare.
         def <: (SignedDuration other) -> bool?
         # See #<.
         def <=: (SignedDuration other) -> bool?
@@ -907,7 +907,7 @@ module Ferro
         # Raises the `TypeError` Ruby raises for an operand that does not
         # coerce, since Rust has no other operator with a number on the left.
         def method_missing: (Symbol _name, *Object) -> bot
-        # Answers `false`: the wrapper responds to no operator but its own.
+        # Answers `false`: the wrapper responds to no operator it does not define.
         private def respond_to_missing?: (Symbol _name, bool _include_private) -> false
       end
     end

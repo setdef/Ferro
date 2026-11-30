@@ -18,7 +18,7 @@ module Ferro
       # `[month]`, `[day]`, each a part of a date or
       # time that changes from value to value. When you build a description in
       # code, or read one FormatDescription.parse_borrowed returned, each
-      # component is a value of its own, holding the modifier that says how to
+      # component is a separate value, holding the modifier that says how to
       # write it.
       #
       # Component is a module, and each of time's variants is a frozen class

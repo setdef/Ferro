@@ -135,7 +135,7 @@ module Ferro
       # `strftime` is the C library's format language
       # (https://man7.org/linux/man-pages/man3/strftime.3.html), which Ruby's
       # `::Time#strftime` speaks too, though not to the letter:
-      # time reads it by its own rules, and the items it returns say exactly
+      # time reads it by its rules, and the items it returns say exactly
       # what each directive means here.
       #
       # Mirrors time's

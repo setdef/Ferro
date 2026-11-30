@@ -14,7 +14,7 @@ module Ferro
     #
     # Ruby's ::Time keeps its offset as a count of seconds or a zone name, and
     # nothing checks either against the range a time library on the other side
-    # will accept. An offset that is its own value can be checked once,
+    # will accept. An offset held as a value of its type can be checked once,
     # compared, negated, and formatted as ISO 8601 writes it.
     #
     # A UtcOffset is time's `UtcOffset`: hours, minutes, and seconds that
@@ -77,7 +77,7 @@ module Ferro
       #
       #     Ferro::Time::UtcOffset.from_whole_seconds(3_723).as_hms # => [1, 2, 3]
       def self.from_whole_seconds: (Integer seconds) -> UtcOffset
-      # The system's offset from UTC at the instant `datetime` names, raising
+      # The system's offset from UTC at the instant `datetime` holds, raising
       # Error::IndeterminateOffset when it cannot be determined. The system's
       # time-zone rules decide it, so it differs from season to season where
       # daylight saving applies. Mirrors time's

@@ -17,10 +17,10 @@ module Ferro
     # always zero. Ruby's ::Time can be in UTC, but nothing keeps it there:
     # one call to `localtime` and the same value prints differently.
     #
-    # A UtcDateTime is time's `UtcDateTime`, the same instant an
-    # OffsetDateTime in UTC names, held without the offset. Build one from a
+    # A UtcDateTime is time's `UtcDateTime`, the instant an
+    # OffsetDateTime in UTC holds, kept without the offset. Build one from a
     # Date and a Time, a Unix timestamp, or UtcDateTime.now; convert it with #to_offset;
-    # compare and subtract it with OffsetDateTime and Ruby's own ::Time.
+    # compare and subtract it with OffsetDateTime and Ruby's ::Time.
     #
     # A UtcDateTime is frozen and shareable between Ractors.
     #
@@ -222,7 +222,7 @@ module Ferro
       def ordinal: () -> Integer
       # The ISO week number, from 1 to 53. The first ISO week of a year is the
       # week containing its first Thursday, so a date in early January or late
-      # December may belong to a week of the next or previous ISO year.
+      # December may fall in a week of the next or previous ISO year.
       # Mirrors time's `UtcDateTime::iso_week`
       # ([src/utc_date_time.rs:483-498](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#483-498)).
       #
@@ -536,7 +536,7 @@ module Ferro
       def replace_date: (Date date) -> UtcDateTime
       # Replaces the year. The month and day are unchanged. Raises
       # Error::ComponentRange when the year is out of range, or when the date
-      # is February 29 and the new year is not a leap year. Mirrors time's
+      # is February 29 and the resulting year is not a leap year. Mirrors time's
       # `UtcDateTime::replace_year`
       # ([src/utc_date_time.rs:890-905](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#890-905)).
       #
@@ -551,7 +551,7 @@ module Ferro
       #     datetime.replace_year(1_000_000_000) # raises Ferro::Time::Error::ComponentRange
       def replace_year: (Integer year) -> UtcDateTime
       # Replaces the month of the year. Raises Error::ComponentRange when the
-      # day does not exist in the new month. Mirrors time's
+      # day does not exist in the resulting month. Mirrors time's
       # `UtcDateTime::replace_month`
       # ([src/utc_date_time.rs:907-924](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#907-924)).
       #
@@ -741,7 +741,7 @@ module Ferro
       # Subtracts a SignedDuration, raising `RangeError` with time's message,
       # "resulting value is out of range", where Rust panics; or returns the
       # span from `other` to this instant, given a UtcDateTime, a
-      # OffsetDateTime, or Ruby's ::Time, as time's `Sub` impls do. Ruby's own
+      # OffsetDateTime, or Ruby's ::Time, as time's `Sub` impls do. Ruby's
       # `::Time#-` is unchanged, so `time - datetime`
       # stays Ruby's. Given Numeric seconds, it subtracts a std `Duration`, as
       # `Sub<std::time::Duration>` does through PlainDateTime#-
@@ -764,7 +764,7 @@ module Ferro
       def -: (SignedDuration | Numeric other) -> UtcDateTime | (UtcDateTime | OffsetDateTime | Timestamp | ::Time other) -> SignedDuration
       # Whether `other` is the same instant: a UtcDateTime, a OffsetDateTime,
       # a Timestamp, or Ruby's ::Time, by time's `PartialEq` impls. `false`
-      # for anything else. Ruby's own `::Time#<=>` asks the other
+      # for anything else. Ruby's `::Time#<=>` asks the other
       # value when it is not a ::Time (`time.c:3987` at Ruby
       # v4.0.9), so `time == datetime` answers through this method
       # too, as time's impls with `SystemTime` on the left do. Mirrors time's

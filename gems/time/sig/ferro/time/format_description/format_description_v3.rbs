@@ -19,11 +19,11 @@ module Ferro
       # the work. A FormatDescriptionV3 is a description time has already
       # parsed and checked, ready to use as often as you like.
       #
-      # Both for forwards compatibility and to enable optimizations, time
+      # Both for forwards compatibility and so that it can optimize it, time
       # keeps this type deliberately opaque: it cannot be built from parts or
       # taken apart, only made by FormatDescription.parse_owned or
       # FormatDescription.parse_borrowed and passed to `format` and `parse`.
-      # It has no equality of its own, as time derives none.
+      # It has no equality but Ruby's identity, as time derives none.
       #
       # A FormatDescriptionV3 is frozen and shareable between Ractors.
       #

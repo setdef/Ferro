@@ -17,8 +17,8 @@ module Ferro
     # code that passes weekdays around as Integers mixes the counts up.
     #
     # Weekday has seven frozen instances, Weekday::Monday to Weekday::Sunday,
-    # which step forward and back and give each of time's four numberings by
-    # name. As order is dependent on context (Sunday could be either two days
+    # which step to the next and previous weekday and give each of time's
+    # four numberings by name. As order is dependent on context (Sunday could be either two days
     # after or five days before Friday), Weekday does not compare with
     # `<` or `>`, as time derives no `Ord` for it.
     #
@@ -184,7 +184,7 @@ module Ferro
       def debug: () -> String
       # The weekday's integer value, Rust's `weekday as u8`: Weekday is
       # `#[repr(u8)]` and fieldless, so Monday is 0 and Sunday 6,
-      # and Ruby's own conversion to an Integer stands in for Rust's `as`,
+      # and Ruby's conversion to an Integer stands in for Rust's `as`,
       # which has no name to keep
       # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
       # Mirrors time's `Weekday`

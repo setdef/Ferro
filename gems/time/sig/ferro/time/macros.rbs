@@ -181,7 +181,7 @@ module Ferro
     # Creates a format description from a statically known string:
     # `format_description!` in Rust.
     #
-    # time-macros' own parser reads the description, by the rules
+    # time-macros' parser reads the description, by the rules
     # FormatDescription.parse_borrowed follows for its version, with one
     # difference: a version 2 description here can hold the nested items
     # `[optional [...]]` and `[first [...]]`, which `parse_borrowed(2, ...)`

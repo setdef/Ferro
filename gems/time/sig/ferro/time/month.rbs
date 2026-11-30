@@ -19,8 +19,8 @@ module Ferro
     # months.
     #
     # Month has twelve frozen instances, Month::January to Month::December.
-    # Each knows its length in a year, steps forward and back, and prints its
-    # English name. Months compare in calendar order, as time's derived `Ord`
+    # Each knows its length in a year, steps to the next and previous month,
+    # and prints its English name. Months compare in calendar order, as time's derived `Ord`
     # does, which assumes the months are in the same year.
     #
     # Mirrors time's `Month`

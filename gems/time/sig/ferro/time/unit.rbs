@@ -15,14 +15,14 @@ module Ferro
     # Conversion between units of time.
     #
     # Code that turns seconds into nanoseconds, or weeks into minutes, tends
-    # to grow its own constants, and a wrong count of zeros in `1_000_000_000`
+    # to grow constants of its making, and a wrong count of zeros in `1_000_000_000`
     # hides in plain sight. time names each unit and answers how many of one
     # fit in another.
     #
     # Each unit, Unit::Nanosecond to Unit::Week, is a frozen value. Ask the
     # smaller unit how many of it fit in a larger one with `per`:
     # `Unit::Nanosecond.per(Unit::Second)` is one billion. Units
-    # order from smallest to largest, and Unit::Unit names them as an enum.
+    # order from smallest to largest, and Unit::Unit lists them as an enum.
     #
     # Mirrors time's `unit` module, which is time-core's
     # ([time-core src/unit.rs](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs),

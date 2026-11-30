@@ -17,11 +17,11 @@ module Ferro
     # billing period, every month from this one on, every weekday of a rota.
     # Stepping by hand with Date#next_day or Month#next works until the end of
     # the range, the wrap from December to January, or the count of what is
-    # left needs its own code.
+    # left needs code written for it.
     #
     # This module holds time's iterators. Iter::DateIter walks the dates from
     # a start to an end, inclusive, from either end. Iter::MonthIter and
-    # Iter::WeekdayIter cycle forever, forward or, through `rev`, backward
+    # Iter::WeekdayIter cycle forever, in order or, through `rev`, in reverse
     # (Iter::Rev). Make them with Date#iter_to, Month.iter_from, and
     # Weekday.iter_from, or with each class's `new`.
     #
@@ -30,7 +30,7 @@ module Ferro
     # `StopIteration`, and advances the iterator in place. Each also includes
     # Enumerable, whose methods walk a copy from the iterator's current place
     # and leave the iterator where it was, since Ruby cannot move an iterator
-    # into a loop as Rust does. time's own methods keep their Rust names:
+    # into a loop as Rust does. time's methods keep their Rust names:
     # `nth`, `next_back`, `len`, `size_hint`, `all`, `any`, `is_sorted`.
     #
     # time's `rev`, `count`, `last`, `max`, `min`, and `is_sorted` take the

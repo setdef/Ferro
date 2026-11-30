@@ -13,7 +13,7 @@ module Ferro
 
     # A unified error type for anything time raises.
     #
-    # time reports each kind of failure with its own type: a component out of
+    # time reports each kind of failure with a separate type: a component out of
     # range, a parse that went wrong, a format description that does not
     # parse. Its `Error` enum holds any of them, for code that does not care
     # which.
@@ -35,7 +35,7 @@ module Ferro
     # Error::Parse::TryFromParsed::ComponentRange from a parse. time's `From`
     # and `TryFrom` conversions between its error types relate them
     # (Error.from, each type's `try_from`, Parse.from, Format.from, and
-    # TryFromParsed.from), and #source names the error one holds.
+    # TryFromParsed.from), and #source answers the error one holds.
     #
     # Mirrors time's `Error`
     # ([src/error/mod.rs:41-82](https://docs.rs/crate/time/0.3.55/source/src/error/mod.rs#41-82)).
@@ -87,7 +87,7 @@ module Ferro
       #       Ferro::Time::Error.from(e).class # => Ferro::Time::Error::TryFromParsed::ComponentRange
       #     end
       def self.from: (Error error) -> Error
-      # The error this one holds, as its own top-level class, or `nil` when it
+      # The error this one holds, as its top-level class, or `nil` when it
       # holds none. Mirrors time's `Error::source`
       # ([src/error/mod.rs:109-132](https://docs.rs/crate/time/0.3.55/source/src/error/mod.rs#109-132),
       # [src/error/format.rs:82-91](https://docs.rs/crate/time/0.3.55/source/src/error/format.rs#82-91),
@@ -100,7 +100,7 @@ module Ferro
       # each answers a new error each call. Every other error answers `nil`. A
       # direct variant of `Error`, such as Error::ComponentRange, is one class
       # for Rust's variant and the type it holds, so it answers `nil`, the
-      # type's own source, where Rust's
+      # type's source, where Rust's
       # `Error::ComponentRange(e).source()` would answer `e`.
       # Error::Format::StdIo answers the I/O error it holds.
       #
@@ -118,7 +118,7 @@ module Ferro
       #
       # Logging `inspect` shows Ruby's view of an exception; a bug report
       # against time, or a comparison with what a Rust program printed, needs
-      # time's own text. A class and its fields name exactly one time value,
+      # time's text. A class and its fields name exactly one time value,
       # the type the class stands for, as #source answers it, so an error
       # raised by time, built in Ruby, or derived through #source and the
       # conversions all answer alike: Error::ComponentRange gives
@@ -127,7 +127,7 @@ module Ferro
       # does. A message given to `new` is no part of the value.
       #
       # `nil` for this class itself, which the gem raises for a panic; for
-      # Error::Format, Error::Parse, and the other enums' own classes, which
+      # Error::Format, Error::Parse, and the other enums' classes, which
       # hold a variant this gem predates; for Error::Format::StdIo, whose
       # `std::io::Error`'s `Debug` no Ruby error carries; and for
       # fields of a type no time value holds. Mirrors time's derived `Debug`
@@ -178,7 +178,7 @@ module Ferro
       # type only, never on a variant, so a variant class, which inherits the
       # method here, refuses it.
       private def self.refuse_unless_enum: (singleton(Error) owner, Symbol name) -> void
-      # The path under Ferro::Time of the nearest class of the gem's own that
+      # The path under Ferro::Time of the nearest class of the gem that
       # `klass` is, so a subclass answers as the class it extends.
       private def self.debug_path: (Class klass) -> String
       # Whether `error`'s class stands for a time type that derives
@@ -263,7 +263,7 @@ module Ferro
         # [src/error/try_from_parsed.rs:38-48](https://docs.rs/crate/time/0.3.55/source/src/error/try_from_parsed.rs#38-48)).
         # A Ruby error is both its
         # Rust type and the `Error` variant that holds it, so a nested
-        # ComponentRange converts from its own type, which succeeds, rather
+        # ComponentRange converts from its Rust type, which succeeds, rather
         # than as an `Error`, which would not.
         #
         # error
@@ -549,7 +549,7 @@ module Ferro
           # answers it: positional as Rust leaves it
           # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
           # `in ComponentRange[range]` reads as Rust's pattern
-          # does. time names no field of its own here; the name and
+          # does. the crate names no field here; the name and
           # conditionality are the held range's.
           def deconstruct: () -> [Error::ComponentRange]
           # The variant's fields as an Array, as #deconstruct gives them.
@@ -565,7 +565,7 @@ module Ferro
         # writes the `io::Error`'s. The two differ for a
         # `SystemCallError`: Rust writes
         # `Broken pipe (os error 32)` where Ruby's message is
-        # `Broken pipe`. The code Rust appends is the system's own, which on
+        # `Broken pipe`. The code Rust appends is the system's, which on
         # Windows is not the C `errno` a Ruby `SystemCallError` carries. A
         # String given to `new`, as `raise` passes one, is the message of a
         # new `IOError` it holds, as `io::Error::other` makes one
@@ -603,7 +603,7 @@ module Ferro
 
         # time's `TryFrom<Format> for std::io::Error`, on Ruby's
         # two I/O error classes, as a refinement, since it converts into
-        # Ruby's own classes: under `using`,
+        # Ruby's classes: under `using`,
         # `IOError.try_from(format)` and
         # `SystemCallError.try_from(format)` answer the error an
         # Error::Format::StdIo holds. Another variant raises
@@ -633,7 +633,7 @@ module Ferro
       # struct.
       #
       # time raises it inside Error::Parse, as
-      # Error::Parse::ParseFromDescription and its subclasses; on its own it
+      # Error::Parse::ParseFromDescription and its subclasses; by itself it
       # comes from Parsing::Parsed's methods.
       #
       # Mirrors time's `error::ParseFromDescription`
@@ -723,7 +723,7 @@ module Ferro
       # another type.
       #
       # time raises it inside Error::Parse, as Error::Parse::TryFromParsed and
-      # its subclasses; on its own it comes from `try_from` a Parsing::Parsed.
+      # its subclasses; by itself it comes from `try_from` a Parsing::Parsed.
       #
       # Mirrors time's `error::TryFromParsed`
       # ([src/error/try_from_parsed.rs:7-17](https://docs.rs/crate/time/0.3.55/source/src/error/try_from_parsed.rs#7-17)).
@@ -818,7 +818,7 @@ module Ferro
           # answers it: positional as Rust leaves it
           # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
           # `in ComponentRange[range]` reads as Rust's pattern
-          # does. time names no field of its own here; the name and
+          # does. the crate names no field here; the name and
           # conditionality are the held range's.
           def deconstruct: () -> [Error::ComponentRange]
           # The variant's fields as an Array, as #deconstruct gives them.

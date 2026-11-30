@@ -12,7 +12,7 @@ module Ferro
 
     # A date in the proleptic Gregorian calendar: a year, a month, and a day.
     #
-    # Ruby's own ::Date reckons in the Julian calendar before 1582 by default,
+    # Ruby's ::Date reckons in the Julian calendar before 1582 by default,
     # carries a calendar reform setting, and accepts dates far outside the
     # range a Rust service will read back. A date you hand to a Rust program,
     # or read from one, follows time's rules instead: years from -9999 to 9999
@@ -29,7 +29,7 @@ module Ferro
     #
     # A Date is frozen and shareable between Ractors. It is not Ruby's ::Date,
     # and ferro-time converts between the two nowhere, because time has no
-    # such conversion. Ruby's has its own uses; reach for this one when the
+    # such conversion. use Ruby's for Ruby's rules, and this one when the
     # answer must match time's.
     #
     # Mirrors time's `Date`
@@ -244,7 +244,7 @@ module Ferro
       def ordinal: () -> Integer
       # The ISO week number, from 1 to 53. The first ISO week of a year is the
       # week containing its first Thursday, so a date in early January or late
-      # December may belong to a week of the next or previous ISO year.
+      # December may fall in a week of the next or previous ISO year.
       # Mirrors time's `Date::iso_week`
       # ([src/date.rs:440-455](https://docs.rs/crate/time/0.3.55/source/src/date.rs#440-455)).
       #
@@ -517,7 +517,7 @@ module Ferro
       # ([src/date.rs:1675-1687](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1675-1687)),
       # with the same message: so
       # `date + 86_400` adds a day and `date + 1` adds
-      # none, where Ruby's own `::Date + 1` adds a day.
+      # none, where Ruby's `::Date + 1` adds a day.
       # Ferro::Time::SignedDuration says how a number
       # is read.
       #
@@ -553,7 +553,7 @@ module Ferro
       def -: (SignedDuration | Numeric other) -> Date | (Date other) -> SignedDuration
       # Replaces the year. The month and day are unchanged. Raises
       # Error::ComponentRange when the year is out of range, or when the date
-      # is February 29 and the new year is not a leap year. Mirrors time's
+      # is February 29 and the resulting year is not a leap year. Mirrors time's
       # `Date::replace_year`
       # ([src/date.rs:1192-1238](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1192-1238)).
       #
@@ -568,7 +568,7 @@ module Ferro
       #     date.replace_year(1_000_000_000) # raises Ferro::Time::Error::ComponentRange
       def replace_year: (Integer year) -> Date
       # Replaces the month of the year. Raises Error::ComponentRange when the
-      # day does not exist in the new month. Mirrors time's
+      # day does not exist in the resulting month. Mirrors time's
       # `Date::replace_month`
       # ([src/date.rs:1240-1291](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1240-1291)).
       #

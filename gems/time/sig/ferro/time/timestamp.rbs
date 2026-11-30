@@ -14,7 +14,7 @@ module Ferro
     #
     # A Timestamp is the cheapest instant time offers. It holds two numbers
     # and works out the date and clock time only when asked, so code that
-    # stores, orders, and subtracts instants, and rarely names their dates,
+    # stores, orders, and subtracts instants, and rarely reads their dates,
     # does less work than with a UtcDateTime. It ranges over the same instants
     # as UtcDateTime, from `-9999-01-01 0:00` to
     # `9999-12-31 23:59:59.999999999`, or over years -999,999 to
@@ -72,7 +72,7 @@ module Ferro
       def self.now: () -> Timestamp
       # Creates a Timestamp from whole Unix seconds and the nanoseconds after
       # them, raising Error::ComponentRange when either is out of range. The
-      # nanoseconds count forward from the seconds, so half a second before
+      # nanoseconds count up from the seconds, so half a second before
       # the epoch is `new(-1, 500_000_000)`. Mirrors time's
       # `Timestamp::new`
       # ([src/timestamp.rs:170-184](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#170-184)).
@@ -168,7 +168,7 @@ module Ferro
       # Parses a Timestamp from `input` with `description`, which takes the
       # same kinds of description as #format. Raises an Error::Parse variant
       # when the input does not match. Where Rust panics because the date,
-      # time, and offset the input names leave the supported range, this
+      # time, and offset the input holds leave the supported range, this
       # raises `RangeError` with time's message. Mirrors time's
       # `Timestamp::parse`
       # ([src/timestamp.rs:1326-1345](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1326-1345)).
@@ -758,7 +758,7 @@ module Ferro
       # "resulting value is out of range", where Rust panics; or returns the
       # span from `other` to this instant, given a Timestamp, a UtcDateTime,
       # an OffsetDateTime, or Ruby's ::Time, as time's `Sub` impls do. Ruby's
-      # own `::Time#-` is unchanged, so
+      # `::Time#-` is unchanged, so
       # `time - timestamp` stays Ruby's. Where Rust panics because
       # a ::Time lies so far from the epoch that the span leaves a
       # SignedDuration, this raises `RangeError` with time's message. Mirrors
@@ -787,7 +787,7 @@ module Ferro
       def -: (SignedDuration | Numeric other) -> Timestamp | (Timestamp | UtcDateTime | OffsetDateTime | ::Time other) -> SignedDuration
       # Whether `other` is the same instant: a Timestamp, a UtcDateTime, an
       # OffsetDateTime, or Ruby's ::Time, by time's `PartialEq` impls. `false`
-      # for anything else. Ruby's own `::Time#<=>` asks the other
+      # for anything else. Ruby's `::Time#<=>` asks the other
       # value when it is not a ::Time (`time.c:3987` at Ruby
       # v4.0.9), so `time == timestamp` answers through this method
       # too, as time's impls with `SystemTime` on the left do. Mirrors time's

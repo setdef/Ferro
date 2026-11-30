@@ -167,7 +167,7 @@ module Ferro
       def ordinal: () -> Integer
       # The ISO week number, from 1 to 53. The first ISO week of a year is the
       # week containing its first Thursday, so a date in early January or late
-      # December may belong to a week of the next or previous ISO year.
+      # December may fall in a week of the next or previous ISO year.
       # Mirrors time's `PlainDateTime::iso_week`
       # ([src/plain_date_time.rs:247-262](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#247-262)).
       #
@@ -491,7 +491,7 @@ module Ferro
       def replace_date: (Date date) -> PlainDateTime
       # Replaces the year. The month and day are unchanged. Raises
       # Error::ComponentRange when the year is out of range, or when the date
-      # is February 29 and the new year is not a leap year. Mirrors time's
+      # is February 29 and the resulting year is not a leap year. Mirrors time's
       # `PlainDateTime::replace_year`
       # ([src/plain_date_time.rs:756-774](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#756-774)).
       #
@@ -506,7 +506,7 @@ module Ferro
       #     datetime.replace_year(1_000_000_000) # raises Ferro::Time::Error::ComponentRange
       def replace_year: (Integer year) -> PlainDateTime
       # Replaces the month of the year. Raises Error::ComponentRange when the
-      # day does not exist in the new month. Mirrors time's
+      # day does not exist in the resulting month. Mirrors time's
       # `PlainDateTime::replace_month`
       # ([src/plain_date_time.rs:776-794](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#776-794)).
       #

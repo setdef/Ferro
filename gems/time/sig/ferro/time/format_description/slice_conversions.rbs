@@ -25,7 +25,7 @@ module Ferro
       # Array.try_from, and SliceEquality widens Array#==.
       #
       # Under it, `Array.try_from(item)` answers a Compound's
-      # items: a BorrowedFormatItem::Compound's own frozen Array, as Rust
+      # items: a BorrowedFormatItem::Compound's frozen Array, as Rust
       # lends the slice, or a new, unfrozen Array of an
       # OwnedFormatItem::Compound's items, as Rust moves them into a `Vec` its
       # caller owns. Any other item raises Error::DifferentVariant, and
@@ -59,7 +59,7 @@ module Ferro
       #
       # Under it, `array == item` is `true` where `item` is a
       # Compound of equal items, as time's `PartialEq<Item>` for a
-      # slice has it, and `false` for any other item; Ruby's own Array#==
+      # slice has it, and `false` for any other item; Ruby's Array#==
       # answers everything else. `compound == array` needs no
       # refinement.
       #
@@ -77,7 +77,7 @@ module Ferro
       #     [literal] == Ferro::Time::FormatDescription::BorrowedFormatItem::Compound.new([literal]) # => true
       module SliceEquality : Array[item]
         # Whether `other` is a Compound of items equal to these, given a
-        # format item; Ruby's own Array#== otherwise.
+        # format item; Ruby's Array#== otherwise.
         #
         # other
         # :   Object.

@@ -30,7 +30,7 @@ module Ferro
     # no offset, and `time - other` takes an OffsetDateTime, a
     # UtcDateTime, or a Timestamp and answers the SignedDuration from it to
     # `time`. Ruby's `+=` and `-=` are Rust's
-    # `AddAssign` and `SubAssign`. Anything else goes to Ruby's own ::Time#+
+    # `AddAssign` and `SubAssign`. Anything else goes to Ruby's ::Time#+
     # and ::Time#-, unchanged. The ::Time crosses as its whole seconds and
     # nanoseconds since the epoch. Where std or time panics (a result outside
     # `SystemTime`'s range, which is narrower on Windows, or a ::Time time's
@@ -62,7 +62,7 @@ module Ferro
     module SystemTimeArithmetic : ::Time
       # This instant plus `other`: time's
       # `Add<SignedDuration> for SystemTime` given a
-      # SignedDuration, and Ruby's own ::Time#+ given anything else.
+      # SignedDuration, and Ruby's ::Time#+ given anything else.
       #
       # other
       # :   SignedDuration, or what ::Time#+ takes.
@@ -70,7 +70,7 @@ module Ferro
       # This instant minus `other`: time's
       # `Sub<SignedDuration> for SystemTime` given a
       # SignedDuration, the SignedDuration from `other` to this instant given
-      # an OffsetDateTime, a UtcDateTime, or a Timestamp, and Ruby's own ::Time#-
+      # an OffsetDateTime, a UtcDateTime, or a Timestamp, and Ruby's ::Time#-
       # given anything else.
       #
       # other
