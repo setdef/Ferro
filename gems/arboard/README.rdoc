@@ -663,8 +663,21 @@ and the CHANGELOG marks each such change *Breaking*.
   states the crate version the gem binds, links the crate's source and
   documentation, describes each system's clipboard, and lists every
   exception under {Exceptions}[rdoc-ref:Ferro::Arboard@Exceptions]. Then
-  read Ferro::Arboard::Clipboard. To build the reference, run this with
-  RDoc 8.1 or later, which reads signatures:
+  read Ferro::Arboard::Clipboard. Build it from the gem's folder with
+  RDoc 8.1 or later. Ruby 4.1.0-preview1 includes RDoc 8.1.0. Ruby 4.0
+  includes RDoc 7.0.4, which reads the doc comments in the signatures but
+  files Ferro::Arboard, the overview with its list of exceptions, and the
+  five modules of system options, such as Ferro::Arboard::SetExtLinux, as
+  top-level modules named +Arboard+, +SetExtLinux+, and so on, and lists a
+  +new+ that Ferro::Arboard::Get, Ferro::Arboard::Set,
+  Ferro::Arboard::Clear, and Ferro::Arboard::LinuxClipboardKind keep
+  private, all without a warning. Check which RDoc runs, and install the
+  latest if it is older than 8.1:
+
+    rdoc --version
+    gem install rdoc
+
+  Then build the reference:
 
     cd "$(bundle info ferro-arboard --path)"
     rdoc --main README.rdoc --op ~/ferro-arboard-doc README.rdoc CHANGELOG.md lib \
