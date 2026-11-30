@@ -119,11 +119,14 @@ module Ferro
       # concept only relevant for HTML: a page served in ISO-8859-1 submits
       # its forms' queries in ISO-8859-1.
       #
-      # `new` is any object that responds to `call`: the parser calls it once
-      # with each query string as UTF-8 text and percent-encodes the bytes of
-      # the String it returns. The path and the fragment stay UTF-8, and so
-      # does the query of a URL whose scheme is not special, such as
-      # `foo:`. It runs inside the parse; after an exception from
+      # `new` is any object that responds to `call`: the parser calls it with
+      # the query as UTF-8 text and percent-encodes the bytes of the String it
+      # returns. It calls it once for each run of the query between the tabs
+      # and newlines that the parser drops, so a query with a tab in it makes
+      # two calls. Only the query of an `http`, `https`, `ftp`, or `file` URL
+      # goes through it: the path and the fragment stay UTF-8, and so does the
+      # query of a URL with any other scheme, `ws` and `wss` included, though
+      # they are special schemes. It runs inside the parse; after an exception from
       # it, the parser encodes the rest of the URL as UTF-8 without calling it
       # again, and #parse raises the exception once the parser returns. A
       # return value that is not a String raises TypeError then.
@@ -149,6 +152,7 @@ module Ferro
       #     options = Ferro::Url::Url.options.encoding_override(latin1)
       #     options.parse("http://example.com/é?q=é").as_str # => "http://example.com/%C3%A9?q=%E9"
       #     options.parse("foo://example.com/?q=é").query # => "q=%C3%A9"
+      #     options.parse("ws://example.com/?q=é").query # => "q=%C3%A9"
       #
       #     # A character the encoding lacks raises from inside the parse:
       #     options.parse("http://example.com/?q=€")

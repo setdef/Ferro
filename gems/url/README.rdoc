@@ -139,7 +139,7 @@ the port past 65535, which a browser refuses.
   A precompiled gem, on a prerelease of Ruby 4.1.0, for macOS on arm64,
   Linux on x86_64 or arm64 with glibc 2.28 or newer, or Windows on x64.
   Each loads only on the Ruby it was built on, which its release notes
-  name. Every other Ruby and system installs from source.
+  list. Every other Ruby and system installs from source.
 
 The gem compiles its Rust extension when you install it, with
 <tt>cargo --locked</tt>, so it builds the exact crate versions in its

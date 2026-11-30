@@ -143,9 +143,11 @@ module Ferro
         # if you change the String's length afterwards. A start inside a
         # character is accepted here and refused by #clear. A frozen String
         # target raises FrozenError at the first call that writes, as for
-        # Serializer.new. A negative or too large
-        # Integer raises RangeError, and anything but an Integer raises
-        # TypeError, as does a target Serializer.new refuses
+        # Serializer.new. A negative start, or one past what the system can
+        # address, raises RangeError. A Float is cut to an Integer, so `1.9`
+        # starts at byte 1, as is any object that answers `to_int`; anything
+        # else, `nil` and a String included, raises TypeError, as does a
+        # target Serializer.new refuses
         # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). The target is read
         # as Serializer.new reads it: one that answers `as_mut_string` and
         # `finish` (the crate's `Target` trait,
@@ -160,7 +162,8 @@ module Ferro
         #     `as_mut_string` and `finish`.
         #
         # start_position
-        # :   Integer, the byte where the pairs start.
+        # :   Integer, the byte where the pairs start, or a number that cuts
+        #     to one.
         #
         #
         # ### Examples

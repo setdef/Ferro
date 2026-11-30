@@ -56,7 +56,8 @@ module Ferro
     # raise `EncodingError`, and `nil`, a Symbol, or another object without
     # `to_str` raises `TypeError`
     # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Every String a Url
-    # returns is a new String in UTF-8.
+    # returns is a new String in UTF-8, except the path #to_file_path
+    # answers on Unix, which is in the file system's encoding.
     #
     # The bytes of `é` in ISO-8859-1 parse once they are marked as
     # ISO-8859-1, and fail marked as UTF-8:
@@ -237,15 +238,20 @@ module Ferro
       #
       # Raises Error if the given path is not absolute or, on Windows, if the
       # prefix is not a disk prefix (such as `C:`) or a UNC prefix
-      # (`\\\`), and `TypeError` if `path` is neither a String nor
-      # an object with `to_path`
+      # (`\\\`), `TypeError` if `path` is neither a String nor
+      # an object with `to_path`, and, on Windows, EncodingError for a path
+      # whose bytes are not text, as the `path` line says
       # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
       # `Url::from_file_path`
       # ([src/lib.rs:2512-2568](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2512-2568)).
       #
       # path
-      # :   String, or an object with `to_path`, such as a Pathname. A
-      #     String's bytes pass to the crate as they are.
+      # :   String, or an object with `to_path`, such as a Pathname. On Unix
+      #     a String's bytes pass to the crate as they are, whatever its
+      #     encoding. On Windows the crate takes the path as UTF-8 text, so a
+      #     String is read as every text argument is: one in another encoding
+      #     is converted to UTF-8 first, and bytes that are not text raise
+      #     EncodingError.
       #
       #
       # ### Examples
@@ -274,13 +280,15 @@ module Ferro
       # `file:///var/www/index.html`, while with
       # `Url.from_file_path("/var/www")` it is
       # `file:///var/index.html`, which might not be what was
-      # intended. Raises Error and `TypeError` as Url.from_file_path does
+      # intended. Raises Error, `TypeError`, and, on Windows, EncodingError as
+      # Url.from_file_path does
       # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
       # `Url::from_directory_path`
       # ([src/lib.rs:2570-2606](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2570-2606)).
       #
       # path
-      # :   String, or an object with `to_path`.
+      # :   String, or an object with `to_path`, read as Url.from_file_path
+      #     reads it.
       #
       #
       # ### Examples
@@ -642,8 +650,9 @@ module Ferro
       # `failed to lookup address information: Name or service not known`.
       # On Unix, a resolver failure with an OS error (`EAI_SYSTEM`) raises
       # that error's `Errno` class. An exception the callable or block raises reaches you
-      # unchanged; one that answers anything but an Integer or `nil`
-      # raises `TypeError`, and one outside 0 to 65535 `RangeError`
+      # unchanged. A Float it answers is cut to an Integer, as is any object
+      # that answers `to_int`; anything else but `nil` raises `TypeError`,
+      # and a number outside 0 to 65535 `RangeError`
       # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). An IPv6 address keeps
       # its scope id, as an Addrinfo can, but not its flow label. Mirrors the
       # crate's `Url::socket_addrs`
@@ -1213,9 +1222,10 @@ module Ferro
       # nonsensical results for other schemes. It is the user's responsibility
       # to check the URL's scheme before calling this.
       #
-      # On Unix the result is the percent-decoded path. On Windows it is a
-      # path with backslashes, and a host other than `localhost` becomes a UNC
-      # prefix.
+      # On Unix the result is the percent-decoded path, its bytes as they
+      # decode, in the file system's encoding (`Encoding.find("filesystem")`,
+      # which follows the locale). On Windows it is a path with backslashes,
+      # in UTF-8, and a host other than `localhost` becomes a UNC prefix.
       #
       # Raises Error if the URL is cannot-be-a-base, if the host is neither
       # empty nor `"localhost"` (except on Windows, where

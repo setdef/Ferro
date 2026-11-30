@@ -55,9 +55,10 @@ module Ferro
   #
   # ## Exceptions
   #
-  # Every exception a call into this gem raises is a StandardError of one of
-  # the classes below. Each method's entry also lists the classes it raises,
-  # and links here.
+  # Every exception the gem raises is a StandardError of one of the classes
+  # below; an exception from code of yours that the gem calls reaches you as
+  # it was raised, as the end of this section says. Each method's entry also
+  # lists the classes it raises, and links here.
   #
   # ParseError
   # :   The text is not a URL, or not a host: Url.parse and its siblings,
@@ -166,9 +167,14 @@ module Ferro
   #     (`can not copy Ferro::Url::FormUrlencoded::Parse object.`).
   #
   #
-  # An exception that your block or callable raises, in Url#socket_addrs,
-  # ParseOptions#encoding_override, ParseOptions#syntax_violation_callback, or
-  # FormUrlencoded::Serializer#encoding_override, reaches you unchanged.
+  # An exception raised by code of yours that the gem calls reaches you
+  # unchanged, whatever its class: your block or callable in
+  # Url#socket_addrs, ParseOptions#encoding_override,
+  # ParseOptions#syntax_violation_callback, or
+  # FormUrlencoded::Serializer#encoding_override; the `as_mut_string` and
+  # `finish` of a FormUrlencoded::Serializer target of your own; and the
+  # `to_str`, `to_path`, `to_int`, or `each` of an argument, which the gem
+  # calls to read it.
   #
   # ### Rescuing the right class
   #

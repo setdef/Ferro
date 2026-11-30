@@ -675,7 +675,8 @@ The native layer finds each offset through url's
 Every `&str` argument is a String that magnus converts to UTF-8, raising
 `EncodingError` when it cannot; the `&[u8]` arguments of
 `FormUrlencoded.parse` and `byte_serialize` take any String's bytes.
-Every result is UTF-8.
+Every result is UTF-8 but the path `to_file_path` answers on Unix, which
+is in the file system's encoding, as the next paragraph says.
 
 `from_file_path` and `from_directory_path` take a String as it is, or
 another object through `File.path`, as Ruby's file methods take one. A
