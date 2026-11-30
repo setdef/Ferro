@@ -286,6 +286,31 @@ class TestReceiver < Minitest::Test
     assert_instance_of Receiver::IntoIter, receiver.each
   end
 
+  # crossbeam's TryIter is not fused (channel.rs:1297-1309): its next reads
+  # the channel again after a None. An Enumerator's next stays ended until
+  # rewind, so a TryIter that has ended answers nothing that arrives
+  # afterwards; each, rewind, and a new try_iter read the channel again.
+  def test_a_try_iter_that_has_ended_stays_ended_until_rewind
+    queue = []
+    subclass = Class.new(Receiver) do
+      define_method(:try_recv) { queue.empty? ? raise(Receiver::TryRecvError::Empty) : queue.shift }
+    end
+    events = subclass.__send__(:new).try_iter
+
+    assert_raises(StopIteration) { events.next }
+    queue << :first
+    assert_raises(StopIteration) { events.next }
+    assert_raises(StopIteration) { events.peek }
+    assert_equal [:first], subclass.__send__(:new).try_iter.to_a
+    queue << :second
+    assert_equal [:second], events.to_a
+    queue << :third
+    events.rewind
+
+    assert_equal :third, events.next
+    assert_raises(StopIteration) { events.next }
+  end
+
   # A timeout is any Numeric number of seconds
   # (doc/contributors/design/translation.md: durations), a Rational
   # included.

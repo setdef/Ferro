@@ -346,7 +346,22 @@ of the kind (`events.rs`, `receiver_iter_debug`). A subclass keeps every
 Enumerator method a caller had, where a new class with Rust's
 `next` would trade `peek`, `rewind`, and `StopIteration` for nothing the
 crate has. Only the receiver makes one: crossbeam's fields are private,
-so `new` is private. The receiver does not include `Enumerable`: the
+so `new` is private.
+
+crossbeam implements `FusedIterator` for `Iter` and `IntoIter`
+(`src/channel.rs:1245`, `:1343`) and not for `TryIter`
+(`src/channel.rs:1297-1309`), whose `next` calls `try_recv` again after
+a `None`, so a Rust program can keep one `TryIter` and poll it between
+frames. An Enumerator's `next` cannot do that: once it raises
+`StopIteration` it raises it on every later call until `rewind`, whatever
+the channel holds. The gem keeps the subclass and records the
+difference: the translation table's iterator rows make an `Enumerator`
+the Ruby counterpart, with the `peek`, `rewind`, and `StopIteration`
+Ruby code expects of one, and a `TryIter` with a different `next` would
+give those up for one case. Ruby's way to read what came since is a new
+`try_iter`, which is what `for event in receiver.try_iter()` is, or
+`rewind`; the RDoc of `TryIter` and `try_iter` says so, with the wrong
+form beside the right one, and a test pins it. The receiver does not include `Enumerable`: the
 Enumerator `each` answers already has it, and the receiver is not an
 iterator.
 

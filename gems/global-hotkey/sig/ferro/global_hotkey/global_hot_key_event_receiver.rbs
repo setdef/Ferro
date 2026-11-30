@@ -424,6 +424,26 @@ module Ferro
       # is an Enumerator in every way, with #debug added, and only
       # GlobalHotKeyEventReceiver#try_iter makes one.
       #
+      # Once `next` has raised `StopIteration` on an empty channel, a
+      # TryIter stays ended until you call `rewind`, as every Enumerator
+      # does, whatever arrives afterwards. Rust's `TryIter` is not fused: its
+      # `next` reads the channel again after a `None`, so a Rust program can
+      # keep one and poll it between frames. Do not hold a TryIter and call
+      # `next` on it each frame. Call GlobalHotKeyEventReceiver#try_iter
+      # each time, or `each` or `to_a` on the same TryIter, which start a new
+      # walk. Calling `rewind` before `next` also reads the channel again.
+      #
+      # ### Examples
+      #
+      #     events = receiver.try_iter
+      #     events.next # raises StopIteration: the channel is empty
+      #     # A hotkey fires.
+      #     events.next # raises StopIteration again: this TryIter has ended
+      #
+      #     receiver.try_iter.to_a # => [the event that fired]
+      #     events.rewind
+      #     events.next # => the event, were one waiting
+      #
       # Mirrors crossbeam-channel's `TryIter`, the iterator
       # `Receiver::try_iter` answers ([src/channel.rs:1261-1309](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#1261-1309)).
       class TryIter < Enumerator[GlobalHotKeyEvent, nil]
@@ -626,6 +646,9 @@ module Ferro
       # An Enumerator, a TryIter, over the events that already wait in the
       # channel, which ends when it is empty and never waits. Each step takes
       # an event out, so a second `to_a` finds what came since the first.
+      # Each call answers a new TryIter: keep calling #try_iter between
+      # frames, not one TryIter, since a TryIter that has ended stays ended
+      # until `rewind` (see TryIter), where Rust's reads the channel again.
       # Mirrors crossbeam-channel's `Receiver::try_iter`, which answers its
       # `TryIter`
       # ([src/channel.rs:1095-1129](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#1095-1129)).
