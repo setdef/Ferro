@@ -11,20 +11,28 @@ module Ferro
     #   src/deprecated.rs:64-129
     #++
 
-    # Deprecated. Use the crate-level functions or Uts46::Uts46.
+    # Deprecated. Use the crate-level functions, such as
+    # Ferro::Idna.domain_to_ascii_cow, or Uts46::Uts46.
     #
-    # Before idna 1.0, a caller made an Idna from a Config and asked it to
-    # append a domain's ToASCII or ToUnicode form to a String it kept. idna
-    # keeps the type to ease migration, and so does this gem.
+    # Before version 1.0 of the idna crate, a caller made an `Idna` from a
+    # Config and asked it to append a domain's ToASCII or ToUnicode form to a
+    # String it kept. The crate keeps the type to ease migration, and so does
+    # this gem, as the class Ferro::Idna::Idna, which this documentation
+    # writes in full, since Ferro::Idna alone is the gem's module.
     #
-    # idna marks the type deprecated, so naming `Ferro::Idna::Idna`
-    # warns when `Warning[:deprecated]` is on. An Idna holds its
-    # Config and nothing else, so it is frozen and shareable.
+    # The crate marks the type deprecated, so naming `Ferro::Idna::Idna`
+    # prints Ruby's warning for a deprecated constant when
+    # `Warning[:deprecated]` is on. A Ferro::Idna::Idna holds its Config and
+    # nothing else, so it is frozen and shareable between Ractors. `dup`
+    # answers an unfrozen copy, as Ruby's `dup` does, and `==` is Ruby's
+    # identity, since the crate defines no equality for `Idna`.
     #
-    # Mirrors idna's deprecated `Idna`
+    # Mirrors the crate's deprecated `Idna`
     # ([src/deprecated.rs:64-129](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#64-129)).
     #
     # ### Example
+    #
+    # Append a domain's ASCII form to a String you keep:
     #
     #     out = +""
     #     Ferro::Idna::Idna.new(Ferro::Idna::Config.default).to_ascii("Bücher.example", out)
@@ -32,65 +40,133 @@ module Ferro
     class Idna
       @config: Config
 
-      # The converter with Config.default, as idna's `Default` is
+      # A converter with Config.default, as the crate's `Default` (Rust's
+      # trait for a type's default value) makes one
       # ([src/deprecated.rs:65](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#65)).
       #
       # ### Example
       #
-      #     Ferro::Idna::Idna.default
+      #     out = +""
+      #     Ferro::Idna::Idna.default.to_ascii("a_b.example", out)
+      #     out # => "a_b.example"
       def self.default: () -> Idna
 
-      # Creates the converter for `config`. Mirrors idna's
-      # `Idna::new` ([src/deprecated.rs:72-74](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#72-74)).
+      # Creates the converter for `config`, frozen. Raises `TypeError` for
+      # anything but a Config
+      # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
+      # `Idna::new`
+      # ([src/deprecated.rs:72-74](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#72-74)).
       #
       # config
       # :   Config.
       #
       #
-      # ### Example
+      # ### Examples
       #
-      #     Ferro::Idna::Idna.new(Ferro::Idna::Config.default)
+      #     strict = Ferro::Idna::Idna.new(Ferro::Idna::Config.default.use_std3_ascii_rules(true))
+      #     out = +""
+      #     strict.to_ascii("a_b.example", out)
+      #     # raises Ferro::Idna::Errors: Errors
+      #
+      #     Ferro::Idna::Idna.new(nil)
+      #     # raises TypeError
       def initialize: (Config config) -> void
-      # UTS 46 ToASCII (http://www.unicode.org/reports/tr46/#ToASCII),
-      # appended to `out`, or Errors raised.
+      # Appends UTS 46 ToASCII (http://www.unicode.org/reports/tr46/#ToASCII)
+      # of `domain` to `out`, under the Config's flags, and answers `nil`;
+      # raises Errors when the domain fails.
       #
-      # When idna rewrites the domain, it checks the DNS length, when its
-      # Config asks, against all of `out`, and on that failure the appended
-      # text stays. When the domain passes through unchanged, idna checks the
-      # domain alone and appends nothing on failure. Mirrors idna's
-      # `Idna::to_ascii` ([src/deprecated.rs:76-105](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#76-105)).
+      # When the crate rewrites the domain, it checks the DNS length, when its
+      # Config asks, against all of `out`, the text you had there included,
+      # and on that failure the appended text stays. When the domain passes
+      # through unchanged, the crate checks the domain alone and appends
+      # nothing on failure. Any other failure leaves `out` as it was.
+      #
+      # `out` stays the same object, and its text changes in place. The gem
+      # reads `out` as text, as it reads `domain`, so `out` comes back in
+      # UTF-8 whatever its encoding was, and `out` in an encoding the gem
+      # cannot read raises `EncodingError` ([Text
+      # arguments](rdoc-ref:Ferro::Idna@Text+arguments)). A frozen `out`
+      # raises `FrozenError`, and an `out` that is not a String `TypeError`,
+      # both before the crate runs
+      # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
+      # `Idna::to_ascii`
+      # ([src/deprecated.rs:76-105](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#76-105)),
+      # which appends to a `&mut String`, a String the caller lends it to
+      # change.
       #
       # domain
-      # :   String, UTF-8 text.
+      # :   String, or an object with `to_str`, read as UTF-8 text.
       #
       # out
       # :   String, which the result is appended to.
       #
       #
-      # ### Example
+      # ### Examples
       #
       #     out = +"host: "
-      #     Ferro::Idna::Idna.default.to_ascii("☕.example", out)
+      #     Ferro::Idna::Idna.default.to_ascii("☕.example", out) # => nil
       #     out # => "host: xn--53h.example"
+      #
+      # A failure leaves `out` as it was:
+      #
+      #     out = +"host: "
+      #     begin
+      #       Ferro::Idna::Idna.default.to_ascii("xn--a.example", out)
+      #     rescue Ferro::Idna::Errors
+      #       out # => "host: "
+      #     end
+      #
+      # The DNS length check counts what `out` held, when the crate rewrites
+      # the domain:
+      #
+      #     checked = Ferro::Idna::Idna.new(Ferro::Idna::Config.default.verify_dns_length(true))
+      #     out = "a" * 250
+      #     begin
+      #       checked.to_ascii("Bücher.example", out)
+      #     rescue Ferro::Idna::Errors
+      #       out.bytesize # => 271
+      #     end
+      #
+      # `out` comes back in UTF-8:
+      #
+      #     out = "caf\xE9 ".dup.force_encoding("ISO-8859-1")
+      #     Ferro::Idna::Idna.default.to_ascii("Bücher.example", out)
+      #     out.encoding # => Encoding::UTF_8
       def to_ascii: (String domain, String out) -> nil
-      # UTS 46 ToUnicode (http://www.unicode.org/reports/tr46/#ToUnicode),
-      # appended to `out`, or Errors raised. On an error, `out` still gets the
-      # text with each error marked by U+FFFD. Mirrors idna's
+      # Appends UTS 46 ToUnicode
+      # (http://www.unicode.org/reports/tr46/#ToUnicode) of `domain` to
+      # `out`, under the Config's flags, and answers `nil`; raises Errors when
+      # the domain fails. On an error, `out` still gets the text with each
+      # error marked by U+FFFD, so a person can see where it went wrong.
+      #
+      # `out` is read and changed as for #to_ascii: the same object, in UTF-8
+      # afterwards. A frozen `out` raises `FrozenError`, and an `out` that is
+      # not a String `TypeError`, both before the crate runs
+      # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
       # `Idna::to_unicode`
       # ([src/deprecated.rs:107-128](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#107-128)).
       #
       # domain
-      # :   String, UTF-8 text.
+      # :   String, or an object with `to_str`, read as UTF-8 text.
       #
       # out
       # :   String, which the result is appended to.
       #
       #
-      # ### Example
+      # ### Examples
       #
       #     out = +""
       #     Ferro::Idna::Idna.default.to_unicode("xn--53h.example", out)
       #     out # => "☕.example"
+      #
+      # An error is marked in `out`, and raised:
+      #
+      #     out = +""
+      #     begin
+      #       Ferro::Idna::Idna.default.to_unicode("xn--a.example", out)
+      #     rescue Ferro::Idna::Errors
+      #       out # => "\u{FFFD}.example"
+      #     end
       def to_unicode: (String domain, String out) -> nil
 
       # Runs the native `function` over `domain` with `out`'s text, then gives
