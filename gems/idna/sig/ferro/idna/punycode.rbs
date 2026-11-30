@@ -11,79 +11,149 @@ module Ferro
     #   idna 1.1.0 src/punycode.rs:9-14, :42-69, :318-344
     #++
 
-    # Punycode (RFC 3492, https://tools.ietf.org/html/rfc3492).
+    # Punycode (RFC 3492, https://tools.ietf.org/html/rfc3492): the encoding
+    # of one label.
     #
     # A non-ASCII label reaches DNS as Punycode: `bücher` becomes
-    # `bcher-kva`, behind the `xn--` prefix UTS 46 adds.
-    # The encoding works one label at a time and knows nothing of domains,
-    # mapping, or the prefix; Uts46 does that part.
+    # `bcher-kva`, behind the `xn--` prefix that UTS #46 adds. The encoding
+    # works on one label at a time: it splits no domain into labels, maps no
+    # upper case to lower case, and adds no prefix. Uts46 and the functions
+    # of Ferro::Idna do all of that, so convert a domain with those.
     #
     # Since Punycode fundamentally works on Unicode code points,
-    # Punycode.encode and Punycode.decode take and return Arrays of
-    # characters, each a one-character String, as String#chars returns.
+    # Punycode.encode and Punycode.decode take and answer Arrays of
+    # characters, each a one-character String, as String#chars answers.
     # Punycode.encode_str and Punycode.decode_to_string are convenience
-    # wrappers that take and return Strings.
+    # wrappers that take and answer Strings.
     #
-    # Mirrors idna's `punycode` module ([src/punycode.rs](https://docs.rs/crate/idna/1.1.0/source/src/punycode.rs)).
+    # Each function converts its text to UTF-8 first, and raises
+    # `EncodingError` for text it cannot read as UTF-8 and `TypeError` for
+    # `nil` or a Symbol ([Text arguments](rdoc-ref:Ferro::Idna@Text+arguments),
+    # [Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). Bad Punycode is no
+    # exception: the decoding functions answer `nil`.
+    #
+    # Punycode can take time that grows with the square of a label's length,
+    # and these functions, unlike UTS #46 processing, take labels of any
+    # length, with the GVL held throughout: decoding a label of 30,000
+    # characters takes tens of milliseconds
+    # ([Cost](rdoc-ref:Ferro::Idna@Cost)).
+    #
+    # Mirrors the idna crate's module `punycode`
+    # ([src/punycode.rs](https://docs.rs/crate/idna/1.1.0/source/src/punycode.rs)).
     #
     # ### Examples
     #
     #     Ferro::Idna::Punycode.encode_str("bücher") # => "bcher-kva"
     #     Ferro::Idna::Punycode.decode_to_string("bcher-kva") # => "bücher"
+    #
+    # The `xn--` prefix is not Punycode, and decoding it with the label gives
+    # wrong text, not `nil`:
+    #
+    #     # Wrong: decode the label without its "xn--".
+    #     Ferro::Idna::Punycode.decode_to_string("xn--bcher-kva") # => "xn--bÊcher"
+    #
+    #     Ferro::Idna::Punycode.decode_to_string("xn--bcher-kva".delete_prefix("xn--")) # => "bücher"
     module Punycode
-      # Converts Punycode to a Unicode String, or `nil` on malformed input or
-      # overflow. Overflow can only happen on inputs that take more than 63
-      # encoded bytes, the DNS limit on domain name labels. Mirrors idna's
-      # `punycode::decode_to_string`
+      # Converts Punycode to a Unicode String, or answers `nil` on malformed
+      # input or overflow. Overflow can only happen on inputs that take more
+      # than 63 encoded bytes, the DNS limit on domain name labels.
+      #
+      # An empty String answers an empty String. Input that holds a
+      # non-ASCII character is malformed. Converts `input` to UTF-8 first
+      # ([Text arguments](rdoc-ref:Ferro::Idna@Text+arguments)). Mirrors the
+      # crate's `punycode::decode_to_string`
       # ([src/punycode.rs:42-55](https://docs.rs/crate/idna/1.1.0/source/src/punycode.rs#42-55)).
       #
       # input
-      # :   String, UTF-8 text.
+      # :   String, or an object with `to_str`: one label's Punycode, without
+      #     the `xn--` prefix.
       #
       #
-      # ### Example
+      # ### Examples
       #
       #     Ferro::Idna::Punycode.decode_to_string("53h") # => "☕"
+      #     Ferro::Idna::Punycode.decode_to_string("") # => ""
+      #     Ferro::Idna::Punycode.decode_to_string("ü") # => nil
       def self.decode_to_string: (String input) -> String?
-      # Converts Punycode to Unicode characters, or `nil` on malformed input
-      # or overflow, which can only happen on inputs that take more than 63
-      # encoded bytes. Mirrors idna's `punycode::decode`
-      # ([src/punycode.rs:57-69](https://docs.rs/crate/idna/1.1.0/source/src/punycode.rs#57-69)).
+      # Converts Punycode to Unicode characters, or answers `nil` on
+      # malformed input or overflow, which can only happen on inputs that
+      # take more than 63 encoded bytes. Each character is a one-character
+      # String, in UTF-8.
+      #
+      # An empty String answers an empty Array. Input that holds a non-ASCII
+      # character is malformed. Converts `input` to UTF-8 first ([Text
+      # arguments](rdoc-ref:Ferro::Idna@Text+arguments)). Mirrors the
+      # crate's `punycode::decode`
+      # ([src/punycode.rs:57-69](https://docs.rs/crate/idna/1.1.0/source/src/punycode.rs#57-69)),
+      # which answers Rust's `char` values; Ruby has no character type.
       #
       # input
-      # :   String, UTF-8 text.
+      # :   String, or an object with `to_str`: one label's Punycode, without
+      #     the `xn--` prefix.
       #
       #
-      # ### Example
+      # ### Examples
       #
       #     Ferro::Idna::Punycode.decode("bcher-kva") # => ["b", "ü", "c", "h", "e", "r"]
+      #     Ferro::Idna::Punycode.decode("abc-") # => ["a", "b", "c"]
+      #     Ferro::Idna::Punycode.decode("") # => []
+      #     Ferro::Idna::Punycode.decode("99999999999") # => nil
       def self.decode: (String input) -> Array[String]?
-      # Converts a Unicode String to Punycode, or `nil` on overflow. This is a
-      # convenience wrapper around Punycode.encode. Mirrors idna's
+      # Converts a Unicode String to Punycode, or answers `nil` on overflow.
+      # This is a convenience wrapper around Punycode.encode.
+      #
+      # It encodes the characters as they are: it maps no upper case to
+      # lower case, and adds no `xn--` prefix. An ASCII label gains a
+      # trailing hyphen, and an empty String answers an empty String.
+      # Converts `input` to UTF-8 first ([Text
+      # arguments](rdoc-ref:Ferro::Idna@Text+arguments)). Mirrors the crate's
       # `punycode::encode_str`
       # ([src/punycode.rs:318-330](https://docs.rs/crate/idna/1.1.0/source/src/punycode.rs#318-330)).
       #
       # input
-      # :   String, UTF-8 text.
+      # :   String, or an object with `to_str`: one label.
       #
       #
-      # ### Example
+      # ### Examples
       #
       #     Ferro::Idna::Punycode.encode_str("☕") # => "53h"
+      #     Ferro::Idna::Punycode.encode_str("") # => ""
+      #     Ferro::Idna::Punycode.encode_str("abc") # => "abc-"
+      #
+      # Upper case stays, where a domain function would map it first:
+      #
+      #     Ferro::Idna::Punycode.encode_str("Bücher") # => "Bcher-kva"
+      #     Ferro::Idna.domain_to_ascii_cow("Bücher", Ferro::Idna::AsciiDenyList::URL) # => "xn--bcher-kva"
       def self.encode_str: (String input) -> String?
-      # Converts Unicode characters to Punycode, or `nil` on overflow, which
-      # can only happen on inputs that would take more than 63 encoded bytes.
-      # Each element is a one-character String; anything else raises
-      # `TypeError`, as converting it to Rust's `char` does. Mirrors idna's
-      # `punycode::encode` ([src/punycode.rs:332-344](https://docs.rs/crate/idna/1.1.0/source/src/punycode.rs#332-344)).
+      # Converts Unicode characters to Punycode, or answers `nil` on
+      # overflow, which can only happen on inputs that would take more than
+      # 63 encoded bytes. An empty Array answers an empty String.
+      #
+      # Each element is a one-character String, which the gem converts to
+      # UTF-8 as it would any text. Raises `TypeError` for anything but an
+      # Array, and for an element that is not a String or holds no character
+      # or more than one (`could not convert string to char, too many
+      # characters in string`), as Rust refuses such a value for its `char`
+      # type; and `EncodingError` for an element it cannot read as UTF-8
+      # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
+      # `punycode::encode`
+      # ([src/punycode.rs:332-344](https://docs.rs/crate/idna/1.1.0/source/src/punycode.rs#332-344)).
       #
       # input
       # :   Array of one-character Strings.
       #
       #
-      # ### Example
+      # ### Examples
       #
       #     Ferro::Idna::Punycode.encode("bücher".chars) # => "bcher-kva"
+      #     Ferro::Idna::Punycode.encode([]) # => ""
+      #
+      #     # Wrong: a String where the Array of its characters goes.
+      #     Ferro::Idna::Punycode.encode("bücher")
+      #     # raises TypeError: no implicit conversion of String into Array
+      #
+      #     Ferro::Idna::Punycode.encode(["bü", "cher"])
+      #     # raises TypeError: could not convert string to char, too many characters in string
       def self.encode: (Array[String] input) -> String?
     end
 

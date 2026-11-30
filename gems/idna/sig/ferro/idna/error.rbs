@@ -3,27 +3,34 @@
 
 module Ferro
   module Idna
-    # A call into idna panicked.
+    # A call into the idna crate panicked.
     #
-    # idna has one error, Errors, and raises it for what idna itself returns:
-    # a domain that fails UTS #46. A panic inside idna would end the Ruby
-    # process, so the gem catches it and raises this class instead, with the
-    # message `idna panicked: ...`. Errors is not a subclass:
-    # rescue the two separately.
+    # The crate has one error, Errors, and the gem raises it for what the
+    # crate returns: a domain that fails UTS #46. A panic is Rust's crash on
+    # a broken assumption, and one inside the crate would otherwise end the
+    # Ruby process, so the gem catches it and raises this class instead, with
+    # the message `idna panicked: ` and the crate's text. Rust also prints
+    # the panic on standard error. Errors is not a subclass of this class, so
+    # rescue the two separately ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)).
     #
-    # The inputs idna is known to panic on never reach it. The gem refuses
-    # them first with `ArgumentError` and idna's panic message, so this class
-    # is for a panic the gem did not foresee.
+    # The inputs the crate is known to panic on never reach it. The gem
+    # refuses them first with `ArgumentError` and the crate's panic message,
+    # so in an installed gem this class is for a panic nobody foresaw. In an
+    # extension compiled in Rust's debug mode, Uts46.verify_dns_length
+    # raises it for text that is not ASCII.
     #
     # ### Example
     #
-    # The rescue is defensive: idna panics on no input the gem passes it.
+    # The rescue is defensive: the crate panics on no input the gem passes
+    # it, and this call raises nothing.
     #
     #     begin
     #       Ferro::Idna.domain_to_ascii_strict("example.com")
     #     rescue Ferro::Idna::Error => e
-    #       warn e.message # => "idna panicked: ..."
+    #       warn "the idna crate failed: #{e.message}"
+    #       nil
     #     end
+    #     # => "example.com"
     class Error < StandardError
     end
   end

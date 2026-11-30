@@ -11,24 +11,35 @@ module Ferro
     #   src/lib.rs:63-84
     #++
 
-    # Indicates that there were errors during UTS #46 processing.
+    # Indicates that there were errors during UTS #46 processing: the domain
+    # is not usable.
     #
     # A domain fails UTS #46 for many reasons: a character it disallows, a
-    # label that breaks the bidi rules, bad Punycode, a hyphen in the wrong
-    # place, a name too long for DNS. idna reports none of them apart. It
-    # answers only that the domain is not usable.
+    # label that breaks the rules for bidirectional text, bad Punycode, a
+    # hyphen in the wrong place, a name too long for DNS. The idna crate
+    # reports none of them apart. It answers only that the domain is not
+    # usable.
     #
-    # So does this class. Its message is idna's text, `Errors`, and it carries
-    # nothing else. The functions that return text even for a bad domain
-    # (Idna.domain_to_unicode, Uts46::Uts46#to_unicode) return an instance
-    # rather than raising one, beside text that marks each error with U+FFFD.
+    # So does this class. Its message is the crate's text, `Errors`, and it
+    # carries nothing else. Ferro::Idna.domain_to_ascii_cow and the other
+    # conversions to ASCII raise it. The functions that answer text even for
+    # a bad domain (Ferro::Idna.domain_to_unicode, Uts46::Uts46#to_unicode,
+    # Uts46::Uts46#to_user_interface, Config#to_unicode) answer an instance
+    # beside the text instead of raising one, and the text marks each error
+    # with U+FFFD.
     #
-    # Only what idna returns raises this class. A panic inside idna raises
-    # Error, with the message `idna panicked: ...`.
+    # Only a domain that fails raises this class. A panic inside the crate
+    # raises Error, a separate class, and Uts46::Uts46#process raises
+    # Uts46::ProcessingError::ValidityError
+    # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). `==` is Ruby's
+    # Exception#==, since the crate defines no equality for `Errors`.
     #
-    # Mirrors idna's `Errors` ([src/lib.rs:63-84](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#63-84)).
+    # Mirrors the crate's `Errors`
+    # ([src/lib.rs:63-84](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#63-84)).
     #
     # ### Examples
+    #
+    # Raised by a conversion to ASCII:
     #
     #     begin
     #       Ferro::Idna.domain_to_ascii_strict("-bad-.example")
@@ -36,15 +47,19 @@ module Ferro
     #       e.message # => "Errors"
     #     end
     #
+    # Answered beside the text by a conversion to Unicode:
+    #
     #     _text, errors = Ferro::Idna.domain_to_unicode("xn--a.example")
     #     errors # => #<Ferro::Idna::Errors: Errors>
+    #     errors.backtrace # => nil
     class Errors < StandardError
-      # The `Errors` idna's `Default` answers: one with idna's message.
-      # Mirrors idna's `#[derive(Default)]` on `Errors`
+      # An Errors with the crate's message, as the crate's `Default` (Rust's
+      # trait for a type's default value) makes one
       # ([src/lib.rs:64](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#64)).
+      # The same as Errors.new.
       #
-      # idna's `Errors` has no `new`. Ruby's `raise` builds an exception with
-      # `new`, so `new` stays as well, and `default` is the name a Rust
+      # The crate's `Errors` has no `new`. Ruby's `raise` builds an exception
+      # with `new`, so `new` stays as well, and `default` is the name a Rust
       # developer looks for.
       #
       # ### Example
@@ -53,24 +68,27 @@ module Ferro
       def self.default: () -> Errors
 
       # Creates the error. Without a `message`, or with `nil`, the message is
-      # idna's.
+      # the crate's, `Errors`.
       #
       # message
       # :   String, the error message.
       #
       #
-      # ### Example
+      # ### Examples
       #
       #     Ferro::Idna::Errors.new.message # => "Errors"
+      #     Ferro::Idna::Errors.new("no such label").message # => "no such label"
       def initialize: (?String? message) -> void
-      # idna's `Debug` text for an `Errors`, `Errors`, which Rust formats.
-      # Whatever the message, an `Errors` is idna's one value. `inspect` stays
-      # Ruby's. Mirrors idna's `#[derive(Debug)]` on `Errors`
+      # The crate's `Debug` text for an `Errors` (the text Rust's `{:?}`
+      # prints for a developer), `Errors`, which Rust formats. Whatever the
+      # message, an `Errors` is the crate's one value. `inspect` stays Ruby's.
+      # Mirrors the `Debug` the crate derives (has Rust generate) for `Errors`
       # ([src/lib.rs:64](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#64)).
       #
-      # ### Example
+      # ### Examples
       #
       #     Ferro::Idna::Errors.new.debug # => "Errors"
+      #     Ferro::Idna::Errors.new("no such label").debug # => "Errors"
       def debug: () -> String
     end
 
