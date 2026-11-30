@@ -645,10 +645,12 @@ rule asks, unless it is one of the cases above.
 
 ## The GVL
 
-Reading a spec reads its file and the files it includes, and resolves a
-`mount` by running its command (`src/spec/mod.rs:209-261`); a parse runs
-a `choices run=` command to check a value (`src/spec/choices.rs:217-255`)
-through `sh -c` (`src/sh.rs:95-130`). Holding the GVL through those
+Reading a spec reads its file and the files it includes, and runs no
+command. A parse resolves a `mount` by running its command once the line
+reaches a word the mounting command does not know (`src/spec/cmd.rs:1156-1199`,
+called from `src/parse.rs:1718` and the parse's other paths), and runs a
+`choices run=` command to check a value (`src/spec/choices.rs:217-255`),
+each through `sh -c` (`src/sh.rs:95-130`). Holding the GVL through those
 would stop every other Ruby thread. So every spec read, every parse,
 `Docs::Cli.render_runtime_help`, `SpecChoices#values_from_run` and
 `#resolved_values`, and `Sh.sh` and `Sh.sh_with_env` run without the
