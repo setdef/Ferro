@@ -412,6 +412,11 @@ the last of them its release candidate. From 1.0.0 on, SemVer's
 contract holds: a breaking change of the gem's API is a major release,
 whether or not the crate's number changed.
 
+A gem's README declares how the gem was made, at the [Total
+level](https://declare-ai.org/1.0.0/total.html) of declare-ai.org: the
+gem is rushed until the maintainer's 1.0.0 review of it, and requested
+from then on.
+
 A gem at 1.0.0 or later releases as every gem does, by a tag on a
 `trunk` commit CI passed, and `rake bump:<name>:<level>` makes the
 release from `trunk` at any version. The task does not stand in for the
