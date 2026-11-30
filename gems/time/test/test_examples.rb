@@ -8,7 +8,7 @@
 require "tempfile"
 require "test_helper"
 
-# Every RDoc example in lib/ runs, and every <tt># => value</tt> and
+# Every RDoc example in sig/ runs, and every <tt># => value</tt> and
 # <tt># raises Class</tt> in it holds. Most examples are time's own doc
 # examples, ported, so this is time's rustdoc as an answer key, and the
 # docs a user reads cannot drift from what the gem does.
@@ -67,19 +67,21 @@ class TestExamples < Minitest::Test
     end
   end
 
-  # Every example section in lib/.
+  # Every example section in sig/, where the doc comments are, in
+  # Markdown: a <tt>### Example</tt> heading, then code indented four
+  # spaces.
   def self.sections
-    Dir.glob(File.join(TimeSuite::LIB, "**", "*.rb")).flat_map do |file|
+    Dir.glob(File.join(TimeSuite::ROOT, "sig", "**", "*.rbs")).flat_map do |file|
       lines = File.readlines(file)
       found = []
       lines.each_with_index do |line, index|
-        next unless line =~ /^\s*# === Examples?\s*$/
+        next unless line =~ /^\s*# ### Examples?\s*$/
 
         code = []
         cursor = index + 1
         cursor += 1 while lines[cursor]&.match?(/^\s*#\s*$/)
-        while lines[cursor]&.match?(/^\s*#(   |\s*$)/)
-          text = lines[cursor].sub(/^\s*#( {3})?/, "").chomp
+        while lines[cursor]&.match?(/^\s*#( {5}|\s*$)/)
+          text = lines[cursor].sub(/^\s*#( {5})?/, "").chomp
           code << [text, cursor + 1]
           cursor += 1
         end

@@ -3,242 +3,1165 @@
 
 module Ferro
   module Time
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: Jacob Pratt et al.
+    # SPDX-SnippetComment: time 0.3.55's error types, their variants, and
+    #   their Display texts and docs (src/error/*.rs)
+    #++
+
+    # A unified error type for anything time raises.
+    #
+    # time reports each kind of failure with its own type: a component out of
+    # range, a parse that went wrong, a format description that does not
+    # parse. Its `Error` enum holds any of them, for code that does not care
+    # which.
+    #
+    # In Ruby each of those types is a class under this one, so
+    # `rescue Ferro::Time::Error` catches everything time raises,
+    # and `rescue Ferro::Time::Error::Parse` only failed parses. An
+    # error type that is itself an enum has a subclass per variant, nested as
+    # Rust nests them. Every message is time's `Display` text.
+    #
+    # A panic inside time that the gem did not foresee raises this class
+    # itself, with `time panicked: ...`, which would otherwise end
+    # the Ruby process. The inputs time is known to panic on raise
+    # `RangeError` with time's message before time runs.
+    #
+    # Because the classes nest as Rust's enums do, one failure can reach Ruby
+    # as more than one class: a component out of range is
+    # Error::ComponentRange from a constructor, but
+    # Error::Parse::TryFromParsed::ComponentRange from a parse. time's `From`
+    # and `TryFrom` conversions between its error types relate them
+    # (ComponentRange.try_from, TryFromParsed.try_from,
+    # ParseFromDescription.try_from, Parse.from, Format.from,
+    # TryFromParsed.from), and #source names the error one holds.
+    #
+    # Mirrors time's `Error` (`src/error/mod.rs:40-132`).
+    #
+    # ### Examples
+    #
+    #     begin
+    #       Ferro::Time::Date.from_ordinal_date(2019, 366)
+    #     rescue Ferro::Time::Error => e
+    #       e.message # => "ordinal was not in range"
+    #     end
     class Error < StandardError
+      # Creates the error with `message`.
+      #
+      # message
+      # :   String, or `nil` for the class name.
       def initialize: (?String? message) -> void
+      # The error this one holds, as its own top-level class, or `nil` when it
+      # holds none. Mirrors time's `Error::source`
+      # (`src/error/mod.rs:109-132`, `format.rs:82-91`,
+      # `parse.rs:41-51`, `try_from_parsed.rs:50-58`).
+      #
+      # Error::Format::ComponentRange and Error::TryFromParsed::ComponentRange
+      # hold an Error::ComponentRange, and each error under Error::Parse holds
+      # its twin under Error::TryFromParsed or Error::ParseFromDescription;
+      # each answers a new error each call. Every other error answers `nil`. A
+      # direct variant of `Error`, such as Error::ComponentRange, is one class
+      # for Rust's variant and the type it holds, so it answers `nil`, the
+      # type's own source, where Rust's
+      # `Error::ComponentRange(e).source()` would answer `e`.
+      # Error::Format::StdIo answers the I/O error it holds.
+      #
+      # ### Example
+      #
+      #     begin
+      #       Ferro::Time::Date.parse("2019-02-30", Ferro::Time::FormatDescription::WellKnown::Iso8601::DATE)
+      #     rescue Ferro::Time::Error::Parse => e
+      #       e.source.class # => Ferro::Time::Error::TryFromParsed::ComponentRange
+      #       e.source.source.class # => Ferro::Time::Error::ComponentRange
+      #     end
       def source: () -> Error?
+      # time's `Debug` text for the error value this exception stands for,
+      # formatted by Rust, or `nil` when no time value stands behind it.
+      #
+      # Logging `inspect` shows Ruby's view of an exception; a bug report
+      # against time, or a comparison with what a Rust program printed, needs
+      # time's own text. A class and its fields name exactly one time value,
+      # the type the class stands for, as #source answers it, so an error
+      # raised by time, built in Ruby, or derived through #source and the
+      # conversions all answer alike: Error::ComponentRange gives
+      # `ComponentRange { name: "day", is_conditional: true }`, and
+      # Error::Parse::TryFromParsed::ComponentRange wraps it as time's `Parse`
+      # does. A message given to `new` is no part of the value.
+      #
+      # `nil` for this class itself, which the gem raises for a panic; for
+      # Error::Format, Error::Parse, and the other enums' own classes, which
+      # hold a variant this gem predates; for Error::Format::StdIo, whose
+      # `std::io::Error`'s `Debug` no Ruby error carries; and for
+      # fields of a type no time value holds. Mirrors time's derived `Debug`
+      # on each error type (`src/error/*.rs`;
+      # doc/contributors/design/translation.md).
+      #
+      # ### Example
+      #
+      #     begin
+      #       Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::February, 29)
+      #     rescue Ferro::Time::Error => e
+      #       e.debug # => "ComponentRange { name: \"day\", is_conditional: true }"
+      #     end
       def debug: () -> String?
+      # Whether `other` is the same time error value, as time's derived
+      # `PartialEq` says: an error of the same time type, holding the same
+      # fields, wherever each was raised and whatever its message.
+      #
+      # time derives `PartialEq` on every error type but `Error` and `Format`
+      # (`src/error/*.rs`). So an Error::ComponentRange, an
+      # Error::Parse::TryFromParsed::ComponentRange, or any other class under
+      # ConversionRange, ComponentRange, DifferentVariant, InvalidVariant,
+      # IndeterminateOffset, ParseFromDescription, TryFromParsed, Parse, or
+      # InvalidFormatDescription compares by value. This class itself,
+      # Error::Format and its variants, and an error with no time value behind
+      # it (#debug answers `nil`) keep Ruby's `Exception#==`, which
+      # compares the class, the message, and the backtrace. Only
+      # Error::ComponentRange derives `Hash` as well, so only it is
+      # `eql?` to an equal error.
+      #
+      # other
+      # :   Object.
+      #
+      #
+      # ### Example
+      #
+      #     first = begin
+      #       Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::February, 29)
+      #     rescue Ferro::Time::Error::ComponentRange => e
+      #       e
+      #     end
+      #     first == Ferro::Time::Error::ComponentRange.new("day", true) # => true
       def ==: (Object other) -> bool
+      # Raises NoMethodError, worded as Ruby words a missing class method,
+      # unless the receiver is `owner`. time's conversions exist on the enum
+      # type only, never on a variant, so a variant class, which inherits the
+      # method here, refuses it.
       private def self.refuse_unless_enum: (singleton(Error) owner, Symbol name) -> void
+      # The path under Ferro::Time of the nearest class of the gem's own that
+      # `klass` is, so a subclass answers as the class it extends.
       private def self.debug_path: (Class klass) -> String
+      # Whether `error`'s class stands for a time type that derives
+      # `PartialEq`.
       private def self.compared: (Error error) -> bool
+      # The fields time's value holds, as `new` takes them.
       private def debug_fields: () -> Array[String | bool | Integer]
 
+      # An error type indicating that a conversion failed because the target
+      # type could not store the initial value.
+      #
+      # Mirrors time's `error::ConversionRange`
+      # (`src/error/conversion_range.rs`). Its only sources are
+      # time's conversions with std's `Duration`: SignedDuration.try_from
+      # raises it for seconds past a 64-bit signed integer, and
+      # SignedDuration#to_r for a negative duration, which no std `Duration`
+      # holds (`src/signed_duration.rs:1423-1455`).
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Error::ConversionRange.new.message # => "Source value is out of range for the target type"
+      #
+      #     (-Ferro::Time::Duration::SECOND).to_r
+      #     # raises Ferro::Time::Error::ConversionRange: Source value is out of range for the target type
       class ConversionRange < Error
+        # Creates the error, with time's message by default.
+        #
+        # message
+        # :   String, or `nil` for time's.
+        def initialize: (?String? message) -> void
       end
 
+      # An error type indicating that a component provided to a method was out
+      # of range, causing a failure.
+      #
+      # A day of 32, an hour of 24, February 29 of a common year: time names
+      # the component and says whether it could have been valid had other
+      # components been different. The message is time's,
+      # `"day was not in range"`.
+      #
+      # Mirrors time's `error::ComponentRange`
+      # (`src/error/component_range.rs:6-57`).
+      #
+      # ### Example
+      #
+      #     begin
+      #       Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::February, 29)
+      #     rescue Ferro::Time::Error::ComponentRange => e
+      #       [e.name, e.is_conditional] # => ["day", true]
+      #     end
       class ComponentRange < Error
+        # The ComponentRange `error` holds: `error` itself, or a new one with
+        # the name and conditionality of an Error::Format::ComponentRange or
+        # Error::TryFromParsed::ComponentRange. Any other Error raises
+        # DifferentVariant, and anything else `TypeError`.
+        #
+        # Mirrors time's `TryFrom<Error>`,
+        # `TryFrom<Format>`, and
+        # `TryFrom<TryFromParsed>` for `ComponentRange`
+        # (`src/error/component_range.rs:66-76`,
+        # `format.rs:58-68`,
+        # `try_from_parsed.rs:38-48`). A Ruby error is both its
+        # Rust type and the `Error` variant that holds it, so a nested
+        # ComponentRange converts from its own type, which succeeds, rather
+        # than as an `Error`, which would not.
+        #
+        # error
+        # :   Error.
+        #
+        #
+        # ### Example
+        #
+        #     held = Ferro::Time::Error::TryFromParsed::ComponentRange.new("day", true)
+        #     Ferro::Time::Error::ComponentRange.try_from(held).message # => "day was not in range"
         def self.try_from: (Error error) -> ComponentRange
 
+        # The name of the component whose value was out of range.
         attr_reader name: String
+        # Whether the value's permitted range is conditional, i.e. whether an
+        # input with this value could have succeeded if the values of other
+        # components were different.
         attr_reader is_conditional: bool
 
+        # Creates the error for the component `name`.
+        #
+        # name
+        # :   String.
+        #
+        # is_conditional
+        # :   `true` or `false`.
         def initialize: (String name, bool is_conditional) -> void
+        # Whether `other` is an equal ComponentRange, as #== says. time
+        # derives `Hash` on ComponentRange, the only error type it does, so an
+        # equal one is also the same Hash key.
+        #
+        # other
+        # :   Object.
         def eql?: (Object other) -> bool
+        # A hash of the value, the same for every equal ComponentRange, as
+        # time's derived `Hash` is.
         def hash: () -> Integer
+        # The fields time's value holds, as `new` takes them.
         private def debug_fields: () -> Array[String | bool | Integer]
       end
 
+      # The system's UTC offset could not be determined at the given datetime.
+      #
+      # Mirrors time's `error::IndeterminateOffset`
+      # (`src/error/indeterminate_offset.rs`).
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Error::IndeterminateOffset.new.message # => "The system's UTC offset could not be determined"
       class IndeterminateOffset < Error
+        # Creates the error, with time's message by default.
+        #
+        # message
+        # :   String, or `nil` for time's.
+        def initialize: (?String? message) -> void
       end
 
+      # An error type indicating that a `TryFrom` call failed because the
+      # original value was of a different variant.
+      #
+      # Mirrors time's `error::DifferentVariant`
+      # (`src/error/different_variant.rs`). Raised by
+      # FormatDescription::Component.try_from for a format item that is not a
+      # component, and by the conversions between time's error types
+      # (ComponentRange.try_from, TryFromParsed.try_from,
+      # ParseFromDescription.try_from) for an error of another variant.
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Error::DifferentVariant.new.message # => "value was of a different variant than required"
       class DifferentVariant < Error
+        # Creates the error, with time's message by default.
+        #
+        # message
+        # :   String, or `nil` for time's.
+        def initialize: (?String? message) -> void
       end
 
+      # An error type indicating that a `FromStr` call failed because the
+      # value was not a valid variant.
+      #
+      # Mirrors time's `error::InvalidVariant`
+      # (`src/error/invalid_variant.rs`).
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Month.from_str("Smarch") # raises Ferro::Time::Error::InvalidVariant
       class InvalidVariant < Error
+        # Creates the error, with time's message by default.
+        #
+        # message
+        # :   String, or `nil` for time's.
+        def initialize: (?String? message) -> void
       end
 
+      # An error occurred when formatting.
+      #
+      # Each variant is a subclass, and a variant a later time adds raises
+      # this class with time's text, since the enum is non-exhaustive. The gem
+      # never raises `StdIo` itself: it formats into Strings, which never fail
+      # to write.
+      #
+      # Mirrors time's `error::Format`
+      # (`src/error/format.rs`).
+      #
+      # ### Example
+      #
+      #     hour = Ferro::Time::FormatDescription.parse_owned(3, "[hour]")
+      #     Ferro::Time::Date::MIN.format(hour) # raises Ferro::Time::Error::Format::InsufficientTypeInformation
       class Format < Error
+        # The Format variant that holds `error`: an
+        # Error::Format::ComponentRange with the name and conditionality of an
+        # Error::ComponentRange, or an Error::Format::StdIo holding one of
+        # Ruby's I/O errors, an `IOError` or a `SystemCallError`, which stand
+        # for Rust's `std::io::Error`. Anything else raises
+        # `TypeError`.
+        #
+        # Mirrors time's `From<ComponentRange> for Format` and
+        # `From<std::io::Error> for Format`
+        # (`src/error/format.rs:44-56`).
+        #
+        # error
+        # :   Error::ComponentRange, IOError, or SystemCallError.
+        #
+        #
+        # ### Example
+        #
+        #     range = Ferro::Time::Error::ComponentRange.new("hour", false)
+        #     Ferro::Time::Error::Format.from(range).class # => Ferro::Time::Error::Format::ComponentRange
+        #     Ferro::Time::Error::Format.from(Errno::EPIPE.new).source.class # => Errno::EPIPE
         def self.from: (Error::ComponentRange | IOError | SystemCallError error) -> Format
+        # The I/O error `format` holds, as
+        # `TryFrom<Format> for std::io::Error` answers it, when it
+        # is a kind of `expected`. Raises Error::DifferentVariant for another
+        # variant, and `TypeError` for a StdIo holding the other of Ruby's two
+        # I/O error classes. Private to the gem: IoErrorConversion calls it.
         private def self.io_error: (Object format, singleton(IOError) | singleton(SystemCallError) expected) -> (IOError | SystemCallError)
 
+        # The type being formatted does not contain sufficient information to
+        # format a component.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::Error::Format::InsufficientTypeInformation.new.message
+        #     # => "The type being formatted does not contain sufficient information to format a component."
         class InsufficientTypeInformation < Format
+          # Creates the error, with time's message by default.
+          #
+          # message
+          # :   String, or `nil` for time's.
+          def initialize: (?String? message) -> void
         end
 
+        # The component named has a value that cannot be formatted into the
+        # requested format. This variant is only returned when using
+        # well-known formats.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::Error::Format::InvalidComponent.new("year").message
+        #     # => "The year component cannot be formatted into the requested format."
         class InvalidComponent < Format
           @component: String
 
+          # Creates the error for `component`.
+          #
+          # component
+          # :   String, the name of the component.
           def initialize: (String component) -> void
+          # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
+          # The variant's one field, the component's name, positional as Rust
+          # leaves it (doc/contributors/design/translation.md), so
+          # `in InvalidComponent[name]` reads as Rust's pattern
+          # does.
           def deconstruct: () -> [String]
+          # The variant's fields as an Array, as #deconstruct gives them.
           def to_a: () -> [String]
         end
 
+        # A component provided was out of range.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::Error::Format::ComponentRange.new("year", false).to_a.first.name # => "year"
         class ComponentRange < Format
           @name: String
           @is_conditional: bool
 
+          # Creates the error for the component `name`.
+          #
+          # name
+          # :   String.
+          #
+          # is_conditional
+          # :   `true` or `false`.
           def initialize: (String name, bool is_conditional) -> void
+          # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
+          # The Error::ComponentRange this holds, as time's
+          # `Format::source` answers it
+          # (`src/error/format.rs:82-91`).
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::Format::ComponentRange.new("year", false).source.class
+          #     # => Ferro::Time::Error::ComponentRange
           def source: () -> Error::ComponentRange
+          # The variant's one field, the Error::ComponentRange it holds, as #source
+          # answers it: positional as Rust leaves it
+          # (doc/contributors/design/translation.md), so
+          # `in ComponentRange[range]` reads as Rust's pattern
+          # does. time names no field of its own here; the name and
+          # conditionality are the held range's.
           def deconstruct: () -> [Error::ComponentRange]
+          # The variant's fields as an Array, as #deconstruct gives them.
           def to_a: () -> [Error::ComponentRange]
         end
 
+        # A value of `std::io::Error` was returned internally.
+        #
+        # Ruby's `IOError` and `SystemCallError` stand for Rust's
+        # `std::io::Error`, and this holds one, positional as
+        # Rust's tuple variant does: #to_a, #deconstruct, and #source answer
+        # it, and its message is the held error's, where time's `Display`
+        # writes the `io::Error`'s. The two differ for a
+        # `SystemCallError`: Rust writes
+        # `Broken pipe (os error 32)` where Ruby's message is
+        # `Broken pipe`. The code Rust appends is the system's own, which on
+        # Windows is not the C `errno` a Ruby `SystemCallError` carries. A
+        # String given to `new`, as `raise` passes one, is the message of a
+        # new `IOError` it holds, as `io::Error::other` makes one
+        # from a message. #debug answers `nil`: Rust's `Debug` of an
+        # `io::Error` names its kind and the system's code, which
+        # no Ruby I/O error carries on every system. The gem formats into
+        # Strings, which never fail to write, so it never raises one itself.
+        #
+        # ### Example
+        #
+        #     error = Ferro::Time::Error::Format::StdIo.new(Errno::EPIPE.new)
+        #     error.message # => "Broken pipe"
+        #     error.source.class # => Errno::EPIPE
+        #     Ferro::Time::Error::Format::StdIo.new("closed stream").source.class # => IOError
         class StdIo < Format
           @error: IOError | SystemCallError
 
+          # Creates the error holding `error`.
+          #
+          # error
+          # :   IOError or SystemCallError, or a String, the message of a new
+          #     IOError.
           def initialize: (?(IOError | SystemCallError | String)? error) -> void
+          # The I/O error this holds, as time's `Format::source`
+          # answers it (`src/error/format.rs:82-91`).
           def source: () -> (IOError | SystemCallError)
+          # The variant's one field, the I/O error, positional as Rust leaves
+          # it (doc/contributors/design/translation.md), so
+          # `in StdIo[error]` reads as Rust's pattern does.
           def deconstruct: () -> [IOError | SystemCallError]
+          # The variant's fields as an Array, as #deconstruct gives them.
           def to_a: () -> [IOError | SystemCallError]
         end
 
+        # time's `TryFrom<Format> for std::io::Error`, on Ruby's
+        # two I/O error classes, as a refinement, since it converts into
+        # Ruby's own classes: under `using`,
+        # `IOError.try_from(format)` and
+        # `SystemCallError.try_from(format)` answer the error an
+        # Error::Format::StdIo holds. Another variant raises
+        # Error::DifferentVariant, and a StdIo holding the other class raises
+        # `TypeError`, since one Rust type stands for two Ruby classes.
+        # Outside the scope, neither class has `try_from`.
+        #
+        # Mirrors time's `TryFrom<Format> for std::io::Error`
+        # (`src/error/format.rs:70-80`).
+        #
+        # ### Example
+        #
+        #     using Ferro::Time::Error::Format::IoErrorConversion
+        #
+        #     format = Ferro::Time::Error::Format.from(Errno::EPIPE.new)
+        #     SystemCallError.try_from(format).class # => Errno::EPIPE
+        #     IOError.try_from(Ferro::Time::Error::Format::InsufficientTypeInformation.new) # raises Ferro::Time::Error::DifferentVariant
         module IoErrorConversion
+          # The IOError `format` holds.
+          #
+          # The SystemCallError `format` holds.
           def try_from: (Object format) -> (IOError | SystemCallError)
         end
       end
 
+      # An error that occurred while parsing the input into time's `Parsed`
+      # struct.
+      #
+      # time raises it inside Error::Parse, as
+      # Error::Parse::ParseFromDescription and its subclasses; on its own it
+      # comes from Parsing::Parsed's methods.
+      #
+      # Mirrors time's `error::ParseFromDescription`
+      # (`src/error/parse_from_description.rs`).
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Error::ParseFromDescription::InvalidComponent.new("year").message
+      #     # => "the 'year' component could not be parsed"
       class ParseFromDescription < Error
+        # The ParseFromDescription `error` holds: `error` itself, or the twin
+        # of an Error::Parse::ParseFromDescription, the same variant with the
+        # same fields. Any other Error raises DifferentVariant, and anything
+        # else `TypeError`.
+        #
+        # Mirrors time's `TryFrom<Error>` and
+        # `TryFrom<Parse>` for `ParseFromDescription`
+        # (`src/error/parse_from_description.rs:45-55`,
+        # `parse.rs:79-89`).
+        #
+        # error
+        # :   Error.
+        #
+        #
+        # ### Example
+        #
+        #     held = Ferro::Time::Error::Parse::ParseFromDescription::InvalidComponent.new("year")
+        #     Ferro::Time::Error::ParseFromDescription.try_from(held).class
+        #     # => Ferro::Time::Error::ParseFromDescription::InvalidComponent
         def self.try_from: (Error error) -> ParseFromDescription
 
+        # A string literal was not what was expected.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::Error::ParseFromDescription::InvalidLiteral.new.message # => "a character literal was not valid"
         class InvalidLiteral < ParseFromDescription
+          # Creates the error, with time's message by default.
+          #
+          # message
+          # :   String, or `nil` for time's.
+          def initialize: (?String? message) -> void
         end
 
+        # A dynamic component was not valid.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::Error::ParseFromDescription::InvalidComponent.new("year").to_a # => ["year"]
         class InvalidComponent < ParseFromDescription
           @name: String
 
+          # Creates the error for the component `name`.
+          #
+          # name
+          # :   String, the name of the component.
           def initialize: (String name) -> void
+          # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
+          # The variant's one field, the component's name, positional as Rust
+          # leaves it (doc/contributors/design/translation.md), so
+          # `in InvalidComponent[name]` reads as Rust's pattern
+          # does.
           def deconstruct: () -> [String]
+          # The variant's fields as an Array, as #deconstruct gives them.
           def to_a: () -> [String]
         end
 
+        # The input was expected to have ended, but there are characters that
+        # remain.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::Error::ParseFromDescription::UnexpectedTrailingCharacters.new.message
+        #     # => "unexpected trailing characters; the end of input was expected"
         class UnexpectedTrailingCharacters < ParseFromDescription
+          # Creates the error, with time's message by default.
+          #
+          # message
+          # :   String, or `nil` for time's.
+          def initialize: (?String? message) -> void
         end
       end
 
+      # An error that occurred when converting time's `Parsed` struct to
+      # another type.
+      #
+      # time raises it inside Error::Parse, as Error::Parse::TryFromParsed and
+      # its subclasses; on its own it comes from `try_from` a Parsing::Parsed.
+      #
+      # Mirrors time's `error::TryFromParsed`
+      # (`src/error/try_from_parsed.rs`).
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Error::TryFromParsed::ComponentRange.new("hour", false).message # => "hour was not in range"
       class TryFromParsed < Error
+        # The TryFromParsed `error` holds: `error` itself, or the twin of an
+        # Error::Parse::TryFromParsed, the same variant with the same fields.
+        # Any other Error raises DifferentVariant, and anything else
+        # `TypeError`.
+        #
+        # Mirrors time's `TryFrom<Error>` and
+        # `TryFrom<Parse>` for `TryFromParsed`
+        # (`src/error/try_from_parsed.rs:67-77`,
+        # `parse.rs:60-70`).
+        #
+        # error
+        # :   Error.
+        #
+        #
+        # ### Example
+        #
+        #     begin
+        #       Ferro::Time::Date.parse("2021-02-30", Ferro::Time::FormatDescription.parse_owned(3, "[year]-[month]-[day]"))
+        #     rescue Ferro::Time::Error::Parse => e
+        #       Ferro::Time::Error::TryFromParsed.try_from(e).class # => Ferro::Time::Error::TryFromParsed::ComponentRange
+        #     end
         def self.try_from: (Error error) -> TryFromParsed
+        # An Error::TryFromParsed::ComponentRange with the name and
+        # conditionality of `component_range`. Anything else raises
+        # `TypeError`.
+        #
+        # Mirrors time's `From<ComponentRange> for TryFromParsed`
+        # (`src/error/try_from_parsed.rs:31-36`).
+        #
+        # component_range
+        # :   Error::ComponentRange.
+        #
+        #
+        # ### Example
+        #
+        #     range = Ferro::Time::Error::ComponentRange.new("hour", false)
+        #     Ferro::Time::Error::TryFromParsed.from(range).class # => Ferro::Time::Error::TryFromParsed::ComponentRange
         def self.from: (Error::ComponentRange component_range) -> TryFromParsed::ComponentRange
 
+        # The `Parsed` struct did not include enough information to construct
+        # the type.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::Error::TryFromParsed::InsufficientInformation.new.message
+        #     # => "the `Parsed` struct did not include enough information to construct the type"
         class InsufficientInformation < TryFromParsed
+          # Creates the error, with time's message by default.
+          #
+          # message
+          # :   String, or `nil` for time's.
+          def initialize: (?String? message) -> void
         end
 
+        # Some component contained an invalid value for the type.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::Error::TryFromParsed::ComponentRange.new("hour", false).to_a.first.name # => "hour"
         class ComponentRange < TryFromParsed
           @name: String
           @is_conditional: bool
 
+          # Creates the error for the component `name`.
+          #
+          # name
+          # :   String.
+          #
+          # is_conditional
+          # :   `true` or `false`.
           def initialize: (String name, bool is_conditional) -> void
+          # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
+          # The Error::ComponentRange this holds, as time's
+          # `TryFromParsed::source` answers it
+          # (`src/error/try_from_parsed.rs:50-58`).
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::TryFromParsed::ComponentRange.new("hour", false).source.class
+          #     # => Ferro::Time::Error::ComponentRange
           def source: () -> Error::ComponentRange
+          # The variant's one field, the Error::ComponentRange it holds, as #source
+          # answers it: positional as Rust leaves it
+          # (doc/contributors/design/translation.md), so
+          # `in ComponentRange[range]` reads as Rust's pattern
+          # does. time names no field of its own here; the name and
+          # conditionality are the held range's.
           def deconstruct: () -> [Error::ComponentRange]
+          # The variant's fields as an Array, as #deconstruct gives them.
           def to_a: () -> [Error::ComponentRange]
         end
       end
 
+      # An error that occurred at some stage of parsing.
+      #
+      # Every `parse` raises one of its leaves: the input did not match the
+      # description (Parse::ParseFromDescription's), or it matched but named a
+      # value the type cannot hold (Parse::TryFromParsed's). Rescue this class
+      # for either.
+      #
+      # Mirrors time's `error::Parse`
+      # (`src/error/parse.rs`). Its deprecated variant,
+      # Parse::UnexpectedTrailingCharacters, holds `Infallible`, so its class
+      # has no instances.
+      #
+      # ### Example
+      #
+      #     begin
+      #       Ferro::Time::Date.parse("2019-02-30", Ferro::Time::FormatDescription::WellKnown::Iso8601::DATE)
+      #     rescue Ferro::Time::Error::Parse => e
+      #       e.message # => "day was not in range"
+      #     end
       class Parse < Error
+        # The Parse variant that holds `error`: the twin under
+        # Error::Parse::TryFromParsed of an Error::TryFromParsed, or under
+        # Error::Parse::ParseFromDescription of an
+        # Error::ParseFromDescription, the same variant with the same fields.
+        # An Error::Parse is returned as it is, as Rust's
+        # `From<T> for T` does. Anything else raises `TypeError`.
+        #
+        # Mirrors time's `From<TryFromParsed>` and
+        # `From<ParseFromDescription>` for `Parse`
+        # (`src/error/parse.rs:53-58`, `:72-77`).
+        #
+        # error
+        # :   Error::TryFromParsed or Error::ParseFromDescription.
+        #
+        #
+        # ### Example
+        #
+        #     insufficient = Ferro::Time::Error::TryFromParsed::InsufficientInformation.new
+        #     Ferro::Time::Error::Parse.from(insufficient).class
+        #     # => Ferro::Time::Error::Parse::TryFromParsed::InsufficientInformation
         def self.from: (Error::TryFromParsed | Error::ParseFromDescription error) -> Parse
 
+        # Deprecated since time 0.3.28: "no longer output. moved to the
+        # `ParseFromDescription` variant". time raises
+        # Error::Parse::ParseFromDescription::UnexpectedTrailingCharacters in
+        # its place.
+        #
+        # Its one field is `Infallible`, so, like
+        # Error::UnexpectedTrailingCharacters, the class has no instances, and
+        # naming it warns when Ruby's deprecation warnings are on.
+        #
+        # Mirrors time's deprecated
+        # `Parse::UnexpectedTrailingCharacters`
+        # (`src/error/parse.rs:16-26`).
         class UnexpectedTrailingCharacters < Parse
         end
 
+        # The input matched the description but described a value the type
+        # cannot hold, or not enough of one.
+        #
+        # ### Example
+        #
+        #     year = Ferro::Time::FormatDescription.parse_owned(3, "[year]")
+        #     Ferro::Time::Date.parse("2020", year) # raises Ferro::Time::Error::Parse::TryFromParsed::InsufficientInformation
         class TryFromParsed < Parse
+          # The Error::TryFromParsed this holds, the same variant with the
+          # same fields, as time's `Parse::source` answers it
+          # (`src/error/parse.rs:41-51`).
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::Parse::TryFromParsed::InsufficientInformation.new.source.class
+          #     # => Ferro::Time::Error::TryFromParsed::InsufficientInformation
           def source: () -> Error::TryFromParsed
+          # The variant's one field, the Error::TryFromParsed it holds, as #source
+          # answers it: positional as Rust leaves it
+          # (doc/contributors/design/translation.md), so
+          # `in TryFromParsed[error]` reads as Rust's pattern does.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::Parse::TryFromParsed::InsufficientInformation.new.to_a.map(&:class)
+          #     # => [Ferro::Time::Error::TryFromParsed::InsufficientInformation]
           def deconstruct: () -> [Error::TryFromParsed]
+          # The variant's fields as an Array, as #deconstruct gives them.
           def to_a: () -> [Error::TryFromParsed]
 
+          # The parsed input did not include enough information to construct
+          # the type.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::Parse::TryFromParsed::InsufficientInformation.new.message
+          #     # => "the `Parsed` struct did not include enough information to construct the type"
           class InsufficientInformation < TryFromParsed
+            # Creates the error, with time's message by default.
+            #
+            # message
+            # :   String, or `nil` for time's.
+            def initialize: (?String? message) -> void
           end
 
+          # Some component contained an invalid value for the type.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Date.parse("2019-02-30", Ferro::Time::FormatDescription::WellKnown::Iso8601::DATE)
+          #     # raises Ferro::Time::Error::Parse::TryFromParsed::ComponentRange
           class ComponentRange < TryFromParsed
             @name: String
             @is_conditional: bool
 
+            # Creates the error for the component `name`.
+            #
+            # name
+            # :   String.
+            #
+            # is_conditional
+            # :   `true` or `false`.
             def initialize: (String name, bool is_conditional) -> void
+            # The fields time's value holds, as `new` takes them.
             private def debug_fields: () -> Array[String | bool | Integer]
+            # The Error::TryFromParsed::ComponentRange this holds, with the
+            # same name and conditionality.
+            #
+            # ### Example
+            #
+            #     Ferro::Time::Error::Parse::TryFromParsed::ComponentRange.new("day", true).source.to_a.first.name
+            #     # => "day"
             def source: () -> Error::TryFromParsed::ComponentRange
           end
         end
 
+        # The input did not match the description.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::Date.parse("x", Ferro::Time::FormatDescription::WellKnown::Iso8601::DATE)
+        #     # raises Ferro::Time::Error::Parse::ParseFromDescription::InvalidComponent
         class ParseFromDescription < Parse
+          # The Error::ParseFromDescription this holds, the same variant with
+          # the same fields, as time's `Parse::source` answers it
+          # (`src/error/parse.rs:41-51`).
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::Parse::ParseFromDescription::InvalidComponent.new("year").source.to_a # => ["year"]
           def source: () -> Error::ParseFromDescription
+          # The variant's one field, the Error::ParseFromDescription it holds,
+          # as #source answers it: positional as Rust leaves it
+          # (doc/contributors/design/translation.md), so
+          # `in ParseFromDescription[error]` reads as Rust's
+          # pattern does.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::Parse::ParseFromDescription::InvalidComponent.new("year").to_a.first.to_a # => ["year"]
           def deconstruct: () -> [Error::ParseFromDescription]
+          # The variant's fields as an Array, as #deconstruct gives them.
           def to_a: () -> [Error::ParseFromDescription]
 
+          # A string literal was not what was expected.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::Parse::ParseFromDescription::InvalidLiteral.new.message
+          #     # => "a character literal was not valid"
           class InvalidLiteral < ParseFromDescription
+            # Creates the error, with time's message by default.
+            #
+            # message
+            # :   String, or `nil` for time's.
+            def initialize: (?String? message) -> void
           end
 
+          # A dynamic component was not valid.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::Parse::ParseFromDescription::InvalidComponent.new("year").message
+          #     # => "the 'year' component could not be parsed"
           class InvalidComponent < ParseFromDescription
             @name: String
 
+            # Creates the error for the component `name`.
+            #
+            # name
+            # :   String, the name of the component.
             def initialize: (String name) -> void
+            # The fields time's value holds, as `new` takes them.
             private def debug_fields: () -> Array[String | bool | Integer]
+            # The Error::ParseFromDescription::InvalidComponent this holds,
+            # naming the same component.
+            #
+            # ### Example
+            #
+            #     Ferro::Time::Error::Parse::ParseFromDescription::InvalidComponent.new("year").source.to_a # => ["year"]
             def source: () -> Error::ParseFromDescription::InvalidComponent
           end
 
+          # The input was expected to have ended, but there are characters
+          # that remain.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::Error::Parse::ParseFromDescription::UnexpectedTrailingCharacters.new.message
+          #     # => "unexpected trailing characters; the end of input was expected"
           class UnexpectedTrailingCharacters < ParseFromDescription
+            # Creates the error, with time's message by default.
+            #
+            # message
+            # :   String, or `nil` for time's.
+            def initialize: (?String? message) -> void
           end
         end
       end
 
+      # The format description provided was not valid.
+      #
+      # Each variant is a subclass carrying the fields time names, among them
+      # the zero-based byte `index` where the problem is.
+      #
+      # Mirrors time's `error::InvalidFormatDescription`
+      # (`src/error/invalid_format_description.rs`).
+      #
+      # ### Example
+      #
+      #     begin
+      #       Ferro::Time::FormatDescription.parse_owned(3, "[foo]")
+      #     rescue Ferro::Time::Error::InvalidFormatDescription => e
+      #       e.message # => "invalid component name `foo` at byte index 1"
+      #     end
       class InvalidFormatDescription < Error
+        # There was a bracket pair that was opened but not closed.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription.parse_owned(3, "[foo") # raises Ferro::Time::Error::InvalidFormatDescription::UnclosedOpeningBracket
         class UnclosedOpeningBracket < InvalidFormatDescription
+          # The zero-based index of the opening bracket.
           attr_reader index: Integer
 
+          # Creates the error.
+          #
+          # index
+          # :   Integer.
           def initialize: (Integer index) -> void
+          # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
         end
 
+        # A component name is not valid.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription.parse_owned(3, "[foo]") # raises Ferro::Time::Error::InvalidFormatDescription::InvalidComponentName
         class InvalidComponentName < InvalidFormatDescription
+          # The name of the invalid component name.
           attr_reader name: String
+          # The zero-based index the component name starts at.
           attr_reader index: Integer
 
+          # Creates the error.
+          #
+          # name
+          # :   String.
+          #
+          # index
+          # :   Integer.
           def initialize: (String name, Integer index) -> void
+          # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
         end
 
+        # A modifier is not valid.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription.parse_owned(3, "[day bar]") # raises Ferro::Time::Error::InvalidFormatDescription::InvalidModifier
         class InvalidModifier < InvalidFormatDescription
+          # The value of the invalid modifier.
           attr_reader value: String
+          # The zero-based index the modifier starts at.
           attr_reader index: Integer
 
+          # Creates the error.
+          #
+          # value
+          # :   String.
+          #
+          # index
+          # :   Integer.
           def initialize: (String value, Integer index) -> void
+          # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
         end
 
+        # A component name is missing.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription.parse_owned(3, "[]") # raises Ferro::Time::Error::InvalidFormatDescription::MissingComponentName
         class MissingComponentName < InvalidFormatDescription
+          # The zero-based index where the component name should start.
           attr_reader index: Integer
 
+          # Creates the error.
+          #
+          # index
+          # :   Integer.
           def initialize: (Integer index) -> void
+          # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
         end
 
+        # A required modifier is missing.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription.parse_owned(3, "[ignore]") # raises Ferro::Time::Error::InvalidFormatDescription::MissingRequiredModifier
         class MissingRequiredModifier < InvalidFormatDescription
+          # The name of the modifier that is missing.
           attr_reader name: String
+          # The zero-based index of the component.
           attr_reader index: Integer
 
+          # Creates the error.
+          #
+          # name
+          # :   String.
+          #
+          # index
+          # :   Integer.
           def initialize: (String name, Integer index) -> void
+          # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
         end
 
+        # Something was expected, but not found.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::Error::InvalidFormatDescription::Expected.new("closing bracket", 3).message
+        #     # => "expected closing bracket at byte index 3"
         class Expected < InvalidFormatDescription
+          # What was expected to be present, but wasn't.
           attr_reader what: String
+          # The zero-based index the item was expected to be found at.
           attr_reader index: Integer
 
+          # Creates the error.
+          #
+          # what
+          # :   String.
+          #
+          # index
+          # :   Integer.
           def initialize: (String what, Integer index) -> void
+          # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
         end
 
+        # Certain behavior is not supported in the given context.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::Error::InvalidFormatDescription::NotSupported.new("x", "", 0).message
+        #     # => "x is not supported at byte index 0"
         class NotSupported < InvalidFormatDescription
+          # The behavior that is not supported.
           attr_reader what: String
+          # The context in which the behavior is not supported.
           attr_reader context: String
+          # The zero-based index the error occurred at.
           attr_reader index: Integer
 
+          # Creates the error. An empty `context` leaves the context out of
+          # the message, as time's `Display` does.
+          #
+          # what
+          # :   String.
+          #
+          # context
+          # :   String.
+          #
+          # index
+          # :   Integer.
           def initialize: (String what, String context, Integer index) -> void
+          # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
         end
 
+        # A modifier was present more than once.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription.parse_owned(3, "[day padding:zero padding:zero]")
+        #     # raises Ferro::Time::Error::InvalidFormatDescription::DuplicateModifier
         class DuplicateModifier < InvalidFormatDescription
+          # The name of the modifier that is duplicated.
           attr_reader name: String
+          # The zero-based index of the second occurrence of the modifier.
           attr_reader index: Integer
 
+          # Creates the error.
+          #
+          # name
+          # :   String.
+          #
+          # index
+          # :   Integer.
           def initialize: (String name, Integer index) -> void
+          # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
         end
 
+        # A combination of modifiers is not valid.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::Error::InvalidFormatDescription::InvalidModifierCombination.new("a", "b", 0).message
+        #     # => "the `a` modifier is not valid at byte index 0 b"
         class InvalidModifierCombination < InvalidFormatDescription
+          # The modifier that is not valid in combination with the other
+          # modifiers.
           attr_reader modifier: String
+          # The context in which the modifier is not valid.
           attr_reader context: String
+          # The zero-based index the error occurred at.
           attr_reader index: Integer
 
+          # Creates the error.
+          #
+          # modifier
+          # :   String.
+          #
+          # context
+          # :   String.
+          #
+          # index
+          # :   Integer.
           def initialize: (String modifier, String context, Integer index) -> void
+          # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
         end
       end
 
-      COMPARED: Array[singleton(Error)]
-
+      # Deprecated since time 0.3.28: "no longer output. moved to the
+      # `ParseFromDescription` variant". time returns
+      # Error::ParseFromDescription::UnexpectedTrailingCharacters, or
+      # Error::Parse::ParseFromDescription::UnexpectedTrailingCharacters from
+      # a parse, in its place.
+      #
+      # time keeps the variant for code that matches on it, and its one field
+      # is `Infallible`, so no value of it exists. The class has no instances,
+      # as Ruby's Integer has no `new`: `new`, `exception`, and `allocate`
+      # raise `NoMethodError`, and so `raise` with it fails, but `rescue` and
+      # `case ... in` name it as Rust matches it. Naming it warns
+      # when Ruby's deprecation warnings are on
+      # (`ruby -W:deprecated`).
+      #
+      # Mirrors time's deprecated
+      # `Error::UnexpectedTrailingCharacters`
+      # (`src/error/mod.rs:61-71`).
       class UnexpectedTrailingCharacters < Error
       end
     end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
   end
 end

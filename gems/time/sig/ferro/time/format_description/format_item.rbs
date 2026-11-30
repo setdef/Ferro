@@ -7,95 +7,418 @@ module Ferro
       type item = BorrowedFormatItem | OwnedFormatItem
       type item_field = String | Component | item | Array[item]
 
-      module Item : Object
-        include TupleVariant[item_field]
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: Jacob Pratt et al.
+      # SPDX-SnippetComment: BorrowedFormatItem, OwnedFormatItem, their variants,
+      #   conversions, and docs from time 0.3.55
+      #   src/format_description/borrowed_format_item.rs and
+      #   src/format_description/owned_format_item.rs
+      #++
 
-        def debug: () -> String
-
-        private
-
-        def check: (item_field field) -> item_field
-      end
-
+      # A complete description of how to format and parse a type, as versions
+      # 1 and 2 and `strftime` descriptions spell it out.
+      #
+      # time recommends version 3 descriptions, whose insides it keeps to
+      # itself. The older versions give you the description as a tree of items
+      # you can read and build by hand: literal text, components, compounds,
+      # optional parts, and alternatives.
+      #
+      # BorrowedFormatItem is a module, and each variant is a frozen class
+      # that includes it, holding one field by position, as Rust's tuple
+      # variants do. FormatDescription.parse_borrowed with version 1 or 2, and
+      # FormatDescription.parse_strftime_borrowed, return an Array of them.
+      # Pass an item, or an Array of items, to `format` and `parse` on any
+      # date and time type. In Rust a borrowed item points into the string it
+      # was parsed from; in Ruby it holds its own frozen copy, so it differs
+      # from an OwnedFormatItem only by class. time never compares the two,
+      # and neither does this gem.
+      #
+      # Mirrors time's `format_description::BorrowedFormatItem`
+      # (`src/format_description/borrowed_format_item.rs:12-144`).
+      # Its `Literal` variant, of raw bytes, is deprecated since time 0.3.48
+      # in favor of StringLiteral, and naming it warns.
+      #
+      # ### Example
+      #
+      #     items = Ferro::Time::FormatDescription.parse_borrowed(2, "[hour]:[minute]")
+      #     items.length # => 3
+      #     items[1] # => Ferro::Time::FormatDescription::BorrowedFormatItem::StringLiteral.new(":")
+      #     Ferro::Time::Time.from_hms(9, 5, 0).format(items) # => "09:05"
       module BorrowedFormatItem : Object
         include Item
 
+        #--
+        # SPDX-SnippetBegin
+        # SPDX-License-Identifier: MIT OR Apache-2.0
+        # SPDX-SnippetCopyrightText: Jacob Pratt et al.
+        # SPDX-SnippetComment: BorrowedFormatItem, OwnedFormatItem, their variants,
+        #   conversions, and docs from time 0.3.55
+        #   src/format_description/borrowed_format_item.rs and
+        #   src/format_description/owned_format_item.rs
+        #++
+
+        # The item that holds `value`: a Component item for a component, and a
+        # Compound for an Array of borrowed items. Mirrors time's
+        # `From<Component>` and
+        # `From<&[BorrowedFormatItem]>` for `BorrowedFormatItem`
+        # (`src/format_description/borrowed_format_item.rs:80-104`).
+        #
+        # value
+        # :   Component, or an Array of BorrowedFormatItem.
+        #
+        #
+        # ### Example
+        #
+        #     day = Ferro::Time::FormatDescription::Component::Day.new(Ferro::Time::FormatDescription::Modifier::Day.default)
+        #     Ferro::Time::FormatDescription::BorrowedFormatItem.from(day)
+        #     # => Ferro::Time::FormatDescription::BorrowedFormatItem::Component.new(day)
         def self.from: (FormatDescription::Component | Array[BorrowedFormatItem] value) -> (Component | Compound)
 
-        LITERALS: Hash[Symbol, singleton(Literal)]
-
+        # Bytes that are formatted as-is.
+        #
+        # These bytes should be UTF-8, but need not be; time passes them
+        # through `String::from_utf8_lossy` when it has to, as
+        # `format` and `debug` do, while `format_into` writes them as they
+        # are. Its one field is a frozen binary copy of the String given,
+        # positional as in Rust: #to_a gives it, and so does the pattern
+        # `in Literal[bytes]`.
+        #
+        # Deprecated since time 0.3.48: "use `StringLiteral` instead; raw
+        # bytes are not recommended". Naming it warns when Ruby's deprecation
+        # warnings are on (`ruby -W:deprecated`).
+        #
+        # Mirrors time's deprecated `BorrowedFormatItem::Literal`
+        # (`src/format_description/borrowed_format_item.rs:16-24`).
         class Literal
           include BorrowedFormatItem
 
+          # Whether `other` is the same item, or a StringLiteral of the same
+          # bytes, as time's `PartialEq` has it
+          # (`src/format_description/borrowed_format_item.rs:59-78`).
+          #
+          # other
+          # :   Object.
           def ==: (Object other) -> bool
         end
 
+        # A string that is formatted as-is.
+        #
+        # Its one field is the text, a frozen UTF-8 String, positional as in
+        # Rust: #to_a gives it, and so does the pattern
+        # `in StringLiteral[text]`.
+        #
+        # Mirrors time's `BorrowedFormatItem::StringLiteral`
+        # (`src/format_description/borrowed_format_item.rs:25-26`).
+        #
+        # ### Example
+        #
+        #     dash = Ferro::Time::FormatDescription::BorrowedFormatItem::StringLiteral.new("-")
+        #     Ferro::Time::Date::MIN.format(dash) # => "-"
         class StringLiteral
           include BorrowedFormatItem
 
+          # Whether `other` is the same item, or a deprecated Literal of the
+          # same bytes, as time's `PartialEq` has it
+          # (`src/format_description/borrowed_format_item.rs:59-78`).
+          #
+          # other
+          # :   Object.
           def ==: (Object other) -> bool
         end
 
+        # A minimal representation of a single non-literal item.
+        #
+        # Its one field is the FormatDescription::Component, positional as in
+        # Rust: #to_a gives it, and so does the pattern
+        # `in Component[component]`.
+        #
+        # Mirrors time's `BorrowedFormatItem::Component`
+        # (`src/format_description/borrowed_format_item.rs:27-28`).
+        #
+        # ### Example
+        #
+        #     minute = Ferro::Time::FormatDescription::Component::Minute.new(Ferro::Time::FormatDescription::Modifier::Minute.default)
+        #     item = Ferro::Time::FormatDescription::BorrowedFormatItem::Component.new(minute)
+        #     item == minute # => true
         class Component
           include BorrowedFormatItem
 
+          # Whether `other` is the same item, or the component this item
+          # holds, as time's `PartialEq<Component>` has it
+          # (`src/format_description/borrowed_format_item.rs:118-123`).
+          #
+          # other
+          # :   Object.
           def ==: (Object other) -> bool
         end
 
+        # A series of literals or components that collectively form a partial
+        # or complete description.
+        #
+        # Its one field is the items, a frozen Array of BorrowedFormatItem,
+        # positional as in Rust: #to_a gives it, and so does the pattern
+        # `in Compound[items]`.
+        #
+        # Mirrors time's `BorrowedFormatItem::Compound`
+        # (`src/format_description/borrowed_format_item.rs:29-31`).
+        # Rust's `TryFrom<BorrowedFormatItem>` for a slice is
+        # `Array.try_from(compound)` under SliceConversions, or the
+        # pattern `in Compound[items]`.
+        #
+        # ### Example
+        #
+        #     literal = Ferro::Time::FormatDescription::BorrowedFormatItem::StringLiteral.new("")
+        #     compound = Ferro::Time::FormatDescription::BorrowedFormatItem::Compound.new([literal])
+        #     compound == [literal] # => true
         class Compound
           include BorrowedFormatItem
 
+          # Whether `other` is the same item, or an Array of the same items,
+          # as time's `PartialEq<&[Self]>` has it
+          # (`src/format_description/borrowed_format_item.rs:132-137`).
+          # `array == compound` answers the same under
+          # SliceEquality, and stays Ruby's `false` outside it.
+          #
+          # other
+          # :   Object.
           def ==: (Object other) -> bool
         end
 
+        # A FormatItem that may or may not be present when parsing. If parsing
+        # fails, there will be no effect on the resulting value.
+        #
+        # This variant has no effect on formatting, as the value is guaranteed
+        # to be present.
+        #
+        # Its one field is the BorrowedFormatItem that may be absent,
+        # positional as in Rust: #to_a gives it, and so does the pattern
+        # `in Optional[item]`.
+        #
+        # Mirrors time's `BorrowedFormatItem::Optional`
+        # (`src/format_description/borrowed_format_item.rs:32-36`).
+        #
+        # ### Example
+        #
+        #     fd = Ferro::Time::FormatDescription
+        #     second = fd::BorrowedFormatItem.from(fd::Component::Second.new(fd::Modifier::Second.default))
+        #     optional = fd::BorrowedFormatItem::Optional.new(second)
+        #     Ferro::Time::Time.from_hms(9, 5, 7).format(optional) # => "07"
         class Optional
           include BorrowedFormatItem
         end
 
+        # A series of FormatItems where, when parsing, the first successful
+        # parse is used. When formatting, the first element of the slice is
+        # used. An empty slice is a no-op when formatting or parsing.
+        #
+        # Its one field is the alternatives, a frozen Array of
+        # BorrowedFormatItem, positional as in Rust: #to_a gives it, and so
+        # does the pattern `in First[items]`.
+        #
+        # Mirrors time's `BorrowedFormatItem::First`
+        # (`src/format_description/borrowed_format_item.rs:37-41`).
+        #
+        # ### Example
+        #
+        #     fd = Ferro::Time::FormatDescription
+        #     first = fd::BorrowedFormatItem::First.new([fd::BorrowedFormatItem::StringLiteral.new("a"), fd::BorrowedFormatItem::StringLiteral.new("b")])
+        #     Ferro::Time::Date::MIN.format(first) # => "a"
         class First
           include BorrowedFormatItem
         end
+
+        #--
+        # SPDX-SnippetEnd
+        #++
       end
 
+      # A complete description of how to format and parse a type, holding its
+      # contents.
+      #
+      # The same tree as BorrowedFormatItem, in a class of its own.
+      # FormatDescription.parse_owned with version 1 or 2 returns one
+      # OwnedFormatItem: the item itself when the description has exactly one,
+      # and a Compound of its items otherwise, as time shapes it
+      # (`src/format_description/parse/lexer_ast.rs:296-301`).
+      # FormatDescription.parse_strftime_owned always returns a Compound. In
+      # Rust the owned form needs no lifetime; in Ruby both forms hold their
+      # own frozen contents.
+      #
+      # Mirrors time's `format_description::OwnedFormatItem`
+      # (`src/format_description/owned_format_item.rs:12-190`). Its
+      # `Literal` variant is deprecated since time 0.3.48 in favor of
+      # StringLiteral, and naming it warns.
+      #
+      # ### Example
+      #
+      #     item = Ferro::Time::FormatDescription.parse_owned(2, "[year]-[month]")
+      #     item.to_a.first.length # => 3
+      #     Ferro::Time::Date.from_ordinal_date(2026, 1).format(item) # => "2026-01"
       module OwnedFormatItem : Object
         include Item
 
+        #--
+        # SPDX-SnippetBegin
+        # SPDX-License-Identifier: MIT OR Apache-2.0
+        # SPDX-SnippetCopyrightText: Jacob Pratt et al.
+        # SPDX-SnippetComment: BorrowedFormatItem, OwnedFormatItem, their variants,
+        #   conversions, and docs from time 0.3.55
+        #   src/format_description/borrowed_format_item.rs and
+        #   src/format_description/owned_format_item.rs
+        #++
+
+        # The owned item for `value`: a Component item for a component, the
+        # owned copy of a borrowed item, or a Compound for an Array of
+        # borrowed or of owned items (an empty Array is an empty Compound).
+        # Mirrors time's `From` impls for `OwnedFormatItem`
+        # (`src/format_description/owned_format_item.rs:78-131`,
+        # `:145-150`).
+        #
+        # value
+        # :   Component, BorrowedFormatItem, or an Array of BorrowedFormatItem
+        #     or of OwnedFormatItem.
+        #
+        #
+        # ### Example
+        #
+        #     borrowed = Ferro::Time::FormatDescription::BorrowedFormatItem::StringLiteral.new("T")
+        #     Ferro::Time::FormatDescription::OwnedFormatItem.from(borrowed)
+        #     # => Ferro::Time::FormatDescription::OwnedFormatItem::StringLiteral.new("T")
         def self.from: (FormatDescription::Component | BorrowedFormatItem | Array[BorrowedFormatItem] | Array[OwnedFormatItem] value) -> OwnedFormatItem
 
-        LITERALS: Hash[Symbol, singleton(Literal)]
-
+        # Bytes that are formatted as-is.
+        #
+        # These bytes should be UTF-8, but need not be; time passes them
+        # through `String::from_utf8_lossy` when it has to, as
+        # `format` and `debug` do, while `format_into` writes them as they
+        # are. Its one field is a frozen binary copy of the String given,
+        # positional as in Rust: #to_a gives it, and so does the pattern
+        # `in Literal[bytes]`.
+        #
+        # Deprecated since time 0.3.48: "use `StringLiteral` instead; raw
+        # bytes are not recommended". Naming it warns when Ruby's deprecation
+        # warnings are on (`ruby -W:deprecated`).
+        #
+        # Mirrors time's deprecated `OwnedFormatItem::Literal`
+        # (`src/format_description/owned_format_item.rs:15-23`).
         class Literal
           include OwnedFormatItem
 
+          # Whether `other` is the same item, or a StringLiteral of the same
+          # bytes, as time's `PartialEq` has it
+          # (`src/format_description/owned_format_item.rs:57-76`).
+          #
+          # other
+          # :   Object.
           def ==: (Object other) -> bool
         end
 
+        # A string that is formatted as-is.
+        #
+        # Its one field is the text, a frozen UTF-8 String, positional as in
+        # Rust: #to_a gives it, and so does the pattern
+        # `in StringLiteral[text]`.
+        #
+        # Mirrors time's `OwnedFormatItem::StringLiteral`
+        # (`src/format_description/owned_format_item.rs:24-25`).
         class StringLiteral
           include OwnedFormatItem
 
+          # Whether `other` is the same item, or a deprecated Literal of the
+          # same bytes, as time's `PartialEq` has it
+          # (`src/format_description/owned_format_item.rs:57-76`).
+          #
+          # other
+          # :   Object.
           def ==: (Object other) -> bool
         end
 
+        # A minimal representation of a single non-literal item.
+        #
+        # Its one field is the FormatDescription::Component, positional as in
+        # Rust: #to_a gives it, and so does the pattern
+        # `in Component[component]`.
+        #
+        # Mirrors time's `OwnedFormatItem::Component`
+        # (`src/format_description/owned_format_item.rs:26-27`).
         class Component
           include OwnedFormatItem
 
+          # Whether `other` is the same item, or the component this item
+          # holds, as time's `PartialEq<Component>` has it
+          # (`src/format_description/owned_format_item.rs:164-169`).
+          #
+          # other
+          # :   Object.
           def ==: (Object other) -> bool
         end
 
+        # A series of literals or components that collectively form a partial
+        # or complete description.
+        #
+        # Its one field is the items, a frozen Array of OwnedFormatItem,
+        # positional as in Rust: #to_a gives it, and so does the pattern
+        # `in Compound[items]`.
+        #
+        # Mirrors time's `OwnedFormatItem::Compound`
+        # (`src/format_description/owned_format_item.rs:28-30`).
+        # Rust's `TryFrom<OwnedFormatItem>` for a `Vec` is
+        # `Array.try_from(compound)` under SliceConversions, or the
+        # pattern `in Compound[items]`.
         class Compound
           include OwnedFormatItem
 
+          # Whether `other` is the same item, or an Array of the same items,
+          # as time's `PartialEq<&[Self]>` has it
+          # (`src/format_description/owned_format_item.rs:178-183`).
+          # `array == compound` answers the same under
+          # SliceEquality, and stays Ruby's `false` outside it.
+          #
+          # other
+          # :   Object.
           def ==: (Object other) -> bool
         end
 
+        # A FormatItem that may or may not be present when parsing. If parsing
+        # fails, there will be no effect on the resulting value.
+        #
+        # This variant has no effect on formatting, as the value is guaranteed
+        # to be present.
+        #
+        # Its one field is the OwnedFormatItem that may be absent, positional
+        # as in Rust: #to_a gives it, and so does the pattern
+        # `in Optional[item]`.
+        #
+        # Mirrors time's `OwnedFormatItem::Optional`
+        # (`src/format_description/owned_format_item.rs:31-35`).
         class Optional
           include OwnedFormatItem
         end
 
+        # A series of FormatItems where, when parsing, the first successful
+        # parse is used. When formatting, the first element is used. An empty
+        # Array is a no-op when formatting or parsing.
+        #
+        # Its one field is the alternatives, a frozen Array of
+        # OwnedFormatItem, positional as in Rust: #to_a gives it, and so does
+        # the pattern `in First[items]`.
+        #
+        # Mirrors time's `OwnedFormatItem::First`
+        # (`src/format_description/owned_format_item.rs:36-39`).
         class First
           include OwnedFormatItem
         end
+
+        #--
+        # SPDX-SnippetEnd
+        #++
       end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
   end
 end

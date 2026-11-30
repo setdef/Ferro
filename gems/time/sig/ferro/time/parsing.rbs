@@ -3,91 +3,701 @@
 
 module Ferro
   module Time
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: Jacob Pratt et al.
+    # SPDX-SnippetComment: Parsed, its methods, and their docs from time 0.3.55
+    #   src/parsing/parsed.rs and src/parsing/mod.rs
+    #++
+
+    # Parsing for various types.
+    #
+    # Mirrors time's `parsing` module (`src/parsing/mod.rs`). Its
+    # sealed `Parsable` trait is the set of descriptions `parse` takes; Parsed
+    # is the rest.
     module Parsing
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: Jacob Pratt et al.
+      # SPDX-SnippetComment: Parsed, its methods, and their docs from time 0.3.55
+      #   src/parsing/parsed.rs and src/parsing/mod.rs
+      #++
+
+      # All information parsed.
+      #
+      # This information is directly used to construct the final values. Most
+      # users will not need to think about it. It is public to allow for
+      # manual control over values, in the instance that the default parser is
+      # insufficient.
+      #
+      # A description parses into a Parsed one component at a time, and a date
+      # or time type is built from what it gathered. Reach for it when the
+      # input lacks a part your type needs: give the missing part a default
+      # with `parse_with_defaults` (Date.parse_with_defaults and the rest), or
+      # fill one in by hand with a setter and convert with `try_from`
+      # (Date.try_from and the rest).
+      #
+      # A Parsed is mutable, as time's setters change it in place; the `with_`
+      # builders return a changed copy instead, and `dup` copies it, as Rust's
+      # `Copy` does. time derives no equality for it, so two are equal only
+      # when they are the same object. Each getter returns `nil` for a
+      # component nothing has set. The setters return `true` when time took
+      # the value and `nil` when it refused it (Rust's
+      # `Option<()>`), so a refusal is never mistaken for success.
+      # Being mutable, a Parsed is not shareable between Ractors; one passed
+      # to Ractor.new or Ractor#send arrives as a copy. time's hidden,
+      # deprecated `offset_minute` and `offset_second` accessors (since 0.3.8)
+      # are not bound; the `_signed` ones replace them.
+      #
+      # Mirrors time's `parsing::Parsed`
+      # (`src/parsing/parsed.rs:126-1137`).
+      #
+      # ### Example
+      #
+      #     parsed = Ferro::Time::Parsing::Parsed.new
+      #     parsed.set_year(2026) # => true
+      #     parsed.set_ordinal(0) # raises RangeError
+      #     parsed.set_ordinal(300) # => true
+      #     Ferro::Time::Date.try_from(parsed).to_s # => "2026-10-27"
       class Parsed
+        # A new Parsed with no information known. Mirrors time's
+        # `Parsed::default`, which is `Parsed::new`
+        # (`src/parsing/parsed.rs:207-218`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::Parsing::Parsed.default.year # => nil
         def self.default: () -> Parsed
+        # Parse a literal byte sequence, returning the rest of `input` as a
+        # binary String, or raising
+        # Error::ParseFromDescription::InvalidLiteral when `input` does not
+        # start with `literal`. Mirrors time's
+        # `Parsed::parse_literal`
+        # (`src/parsing/parsed.rs:583-591`).
+        #
+        # input
+        # :   String, read as bytes.
+        #
+        # literal
+        # :   String, read as bytes.
+        #
+        #
+        # ### Example
+        #
+        #     Ferro::Time::Parsing::Parsed.parse_literal("T09:00", "T") # => "09:00".b
         def self.parse_literal: (String input, String literal) -> String
 
+        # Parse a single BorrowedFormatItem or OwnedFormatItem, changing this
+        # Parsed, and return the rest of `input` as a binary String. Raises an
+        # Error::ParseFromDescription variant when the item does not match.
+        #
+        # If an Optional item is passed, parsing will not fail; the input will
+        # be returned as-is if the expected format is not present.
+        #
+        # Mirrors time's `Parsed::parse_item`
+        # (`src/parsing/parsed.rs:548-560`).
+        #
+        # input
+        # :   String, read as bytes.
+        #
+        # item
+        # :   FormatDescription::BorrowedFormatItem or
+        #     FormatDescription::OwnedFormatItem.
+        #
+        #
+        # ### Example
+        #
+        #     parsed = Ferro::Time::Parsing::Parsed.new
+        #     item = Ferro::Time::FormatDescription.parse_owned(2, "[year]")
+        #     parsed.parse_item("2026-10", item) # => "-10".b
+        #     parsed.year # => 2026
         def parse_item: (String input, FormatDescription::item item) -> String
+        # Parse an Array of BorrowedFormatItem or of OwnedFormatItem, changing
+        # this Parsed, and return the rest of `input` as a binary String.
+        #
+        # This method will fail if any of the items fail to parse, and this
+        # Parsed will not be changed in that case.
+        #
+        # Mirrors time's `Parsed::parse_items`
+        # (`src/parsing/parsed.rs:562-581`).
+        #
+        # input
+        # :   String, read as bytes.
+        #
+        # items
+        # :   Array of FormatDescription::BorrowedFormatItem, or of
+        #     FormatDescription::OwnedFormatItem.
+        #
+        #
+        # ### Example
+        #
+        #     parsed = Ferro::Time::Parsing::Parsed.new
+        #     items = Ferro::Time::FormatDescription.parse_borrowed(2, "[hour]:[minute]")
+        #     parsed.parse_items("09:05 tail", items) # => " tail".b
+        #     parsed.minute # => 5
         def parse_items: (String input, Array[FormatDescription::BorrowedFormatItem] | Array[FormatDescription::OwnedFormatItem] items) -> String
+        # Parse a single component, changing this Parsed, and return the rest
+        # of `input` as a binary String. An Ignore component consumes bytes
+        # without regard for UTF-8 boundaries, as it always has.
+        #
+        # Mirrors time's `Parsed::parse_component`
+        # (`src/parsing/parsed.rs:593-616`).
+        #
+        # input
+        # :   String, read as bytes.
+        #
+        # component
+        # :   FormatDescription::Component.
+        #
+        #
+        # ### Example
+        #
+        #     fd = Ferro::Time::FormatDescription
+        #     parsed = Ferro::Time::Parsing::Parsed.new
+        #     parsed.parse_component("07", fd::Component::Day.new(fd::Modifier::Day.default)) # => "".b
+        #     parsed.day # => 7
         def parse_component: (String input, FormatDescription::Component component) -> String
+        # time's derived `Debug` for Parsed, every field as time stores it.
         def debug: () -> String
+        # Obtain the `year` component, or `nil` when it is unknown. Mirrors
+        # time's `Parsed::year`
+        # (`src/parsing/parsed.rs:622`).
         def year: () -> Integer?
+        # Obtain the `year_last_two` component, or `nil` when it is unknown.
+        # Mirrors time's `Parsed::year_last_two`
+        # (`src/parsing/parsed.rs:649`).
         def year_last_two: () -> Integer?
+        # Obtain the `iso_year` component, or `nil` when it is unknown.
+        # Mirrors time's `Parsed::iso_year`
+        # (`src/parsing/parsed.rs:655`).
         def iso_year: () -> Integer?
+        # Obtain the `iso_year_last_two` component, or `nil` when it is
+        # unknown. Mirrors time's `Parsed::iso_year_last_two`
+        # (`src/parsing/parsed.rs:682`).
         def iso_year_last_two: () -> Integer?
+        # Obtain the `month` component, or `nil` when it is unknown. Mirrors
+        # time's `Parsed::month`
+        # (`src/parsing/parsed.rs:688`).
         def month: () -> Month?
+        # Obtain the `sunday_week_number` component, or `nil` when it is
+        # unknown. Mirrors time's `Parsed::sunday_week_number`
+        # (`src/parsing/parsed.rs:694`).
         def sunday_week_number: () -> Integer?
+        # Obtain the `monday_week_number` component, or `nil` when it is
+        # unknown. Mirrors time's `Parsed::monday_week_number`
+        # (`src/parsing/parsed.rs:700`).
         def monday_week_number: () -> Integer?
+        # Obtain the `iso_week_number` component, or `nil` when it is unknown.
+        # Mirrors time's `Parsed::iso_week_number`
+        # (`src/parsing/parsed.rs:706`).
         def iso_week_number: () -> Integer?
+        # Obtain the `weekday` component, or `nil` when it is unknown. Mirrors
+        # time's `Parsed::weekday`
+        # (`src/parsing/parsed.rs:712`).
         def weekday: () -> Weekday?
+        # Obtain the `ordinal` component, or `nil` when it is unknown. Mirrors
+        # time's `Parsed::ordinal`
+        # (`src/parsing/parsed.rs:718`).
         def ordinal: () -> Integer?
+        # Obtain the `day` component, or `nil` when it is unknown. Mirrors
+        # time's `Parsed::day`
+        # (`src/parsing/parsed.rs:724`).
         def day: () -> Integer?
+        # Obtain the `hour_24` component, or `nil` when it is unknown. Mirrors
+        # time's `Parsed::hour_24`
+        # (`src/parsing/parsed.rs:730`).
         def hour_24: () -> Integer?
+        # Obtain the `hour_12` component, or `nil` when it is unknown. Mirrors
+        # time's `Parsed::hour_12`
+        # (`src/parsing/parsed.rs:736`).
         def hour_12: () -> Integer?
+        # Obtain the `hour_12_is_pm` component, or `nil` when it is unknown.
+        # Mirrors time's `Parsed::hour_12_is_pm`
+        # (`src/parsing/parsed.rs:742`).
         def hour_12_is_pm: () -> bool?
+        # Obtain the `minute` component, or `nil` when it is unknown. Mirrors
+        # time's `Parsed::minute`
+        # (`src/parsing/parsed.rs:748`).
         def minute: () -> Integer?
+        # Obtain the `second` component, or `nil` when it is unknown. Mirrors
+        # time's `Parsed::second`
+        # (`src/parsing/parsed.rs:754`).
         def second: () -> Integer?
+        # Obtain the `subsecond` component, or `nil` when it is unknown.
+        # Mirrors time's `Parsed::subsecond`
+        # (`src/parsing/parsed.rs:760`).
         def subsecond: () -> Integer?
+        # Obtain the `offset_hour` component, or `nil` when it is unknown.
+        # Mirrors time's `Parsed::offset_hour`
+        # (`src/parsing/parsed.rs:766`).
         def offset_hour: () -> Integer?
+        # Obtain the `offset_minute` component, or `nil` when it is unknown.
+        # Mirrors time's `Parsed::offset_minute_signed`
+        # (`src/parsing/parsed.rs:780`).
         def offset_minute_signed: () -> Integer?
+        # Obtain the `offset_second` component, or `nil` when it is unknown.
+        # Mirrors time's `Parsed::offset_second_signed`
+        # (`src/parsing/parsed.rs:798`).
         def offset_second_signed: () -> Integer?
+        # Obtain the `unix_timestamp_nanos` component, or `nil` when it is
+        # unknown. Mirrors time's `Parsed::unix_timestamp_nanos`
+        # (`src/parsing/parsed.rs:808`).
         def unix_timestamp_nanos: () -> Integer?
+        # Obtain the `year_century` component, or `nil` when it is unknown.
+        # Mirrors time's `Parsed::year_century`
+        # (`src/parsing/parsed.rs:631`).
         def year_century: () -> Integer?
+        # Obtain whether the `year_century` component is negative, or `nil`
+        # when it is unknown. Mirrors time's
+        # `Parsed::year_century_is_negative`
+        # (`src/parsing/parsed.rs:640`).
         def year_century_is_negative: () -> bool?
+        # Obtain the `iso_year_century` component, or `nil` when it is
+        # unknown. Mirrors time's `Parsed::iso_year_century`
+        # (`src/parsing/parsed.rs:664`).
         def iso_year_century: () -> Integer?
+        # Obtain whether the `iso_year_century` component is negative, or
+        # `nil` when it is unknown. Mirrors time's
+        # `Parsed::iso_year_century_is_negative`
+        # (`src/parsing/parsed.rs:673`).
         def iso_year_century_is_negative: () -> bool?
+        # Set the `year` component. Returns `true` when time set it, and `nil`
+        # when time refused the value, which it may do for a value out of
+        # range, though time does not promise to. Raises `FrozenError` on a
+        # frozen Parsed. Mirrors time's `Parsed::set_year`
+        # (`src/parsing/parsed.rs:836`).
+        #
+        # value
+        # :   Integer.
         def set_year: (Integer value) -> true?
+        # Set the `year_last_two` component. Returns `true` when time set it,
+        # and `nil` when time refused the value, which it may do for a value
+        # out of range, though time does not promise to. Raises `FrozenError`
+        # on a frozen Parsed. Mirrors time's
+        # `Parsed::set_year_last_two`
+        # (`src/parsing/parsed.rs:855`).
+        #
+        # value
+        # :   Integer.
         def set_year_last_two: (Integer value) -> true?
+        # Set the `iso_year` component. Returns `true` when time set it, and
+        # `nil` when time refused the value, which it may do for a value out
+        # of range, though time does not promise to. Raises `FrozenError` on a
+        # frozen Parsed. Mirrors time's `Parsed::set_iso_year`
+        # (`src/parsing/parsed.rs:856`).
+        #
+        # value
+        # :   Integer.
         def set_iso_year: (Integer value) -> true?
+        # Set the `iso_year_last_two` component. Returns `true` when time set
+        # it, and `nil` when time refused the value, which it may do for a
+        # value out of range, though time does not promise to. Raises
+        # `FrozenError` on a frozen Parsed. Mirrors time's
+        # `Parsed::set_iso_year_last_two`
+        # (`src/parsing/parsed.rs:857`).
+        #
+        # value
+        # :   Integer.
         def set_iso_year_last_two: (Integer value) -> true?
+        # Set the `month` component. Returns `true` when time set it, and
+        # `nil` when time refused the value, which it may do for a value out
+        # of range, though time does not promise to. Raises `FrozenError` on a
+        # frozen Parsed. Mirrors time's `Parsed::set_month`
+        # (`src/parsing/parsed.rs:876`).
+        #
+        # value
+        # :   Month.
         def set_month: (Month value) -> true?
+        # Set the `sunday_week_number` component. Returns `true` when time set
+        # it, and `nil` when time refused the value, which it may do for a
+        # value out of range, though time does not promise to. Raises
+        # `FrozenError` on a frozen Parsed. Mirrors time's
+        # `Parsed::set_sunday_week_number`
+        # (`src/parsing/parsed.rs:877`).
+        #
+        # value
+        # :   Integer.
         def set_sunday_week_number: (Integer value) -> true?
+        # Set the `monday_week_number` component. Returns `true` when time set
+        # it, and `nil` when time refused the value, which it may do for a
+        # value out of range, though time does not promise to. Raises
+        # `FrozenError` on a frozen Parsed. Mirrors time's
+        # `Parsed::set_monday_week_number`
+        # (`src/parsing/parsed.rs:878`).
+        #
+        # value
+        # :   Integer.
         def set_monday_week_number: (Integer value) -> true?
+        # Set the `iso_week_number` component. Returns `true` when time set
+        # it, and `nil` when time refused the value, which it may do for a
+        # value out of range, though time does not promise to. Raises
+        # `FrozenError` on a frozen Parsed. Mirrors time's
+        # `Parsed::set_iso_week_number`
+        # (`src/parsing/parsed.rs:879`).
+        #
+        # value
+        # :   Integer, from 1 (Rust's `NonZero<u8>`).
         def set_iso_week_number: (Integer value) -> true?
+        # Set the `weekday` component. Returns `true` when time set it, and
+        # `nil` when time refused the value, which it may do for a value out
+        # of range, though time does not promise to. Raises `FrozenError` on a
+        # frozen Parsed. Mirrors time's `Parsed::set_weekday`
+        # (`src/parsing/parsed.rs:880`).
+        #
+        # value
+        # :   Weekday.
         def set_weekday: (Weekday value) -> true?
+        # Set the `ordinal` component. Returns `true` when time set it, and
+        # `nil` when time refused the value, which it may do for a value out
+        # of range, though time does not promise to. Raises `FrozenError` on a
+        # frozen Parsed. Mirrors time's `Parsed::set_ordinal`
+        # (`src/parsing/parsed.rs:881`).
+        #
+        # value
+        # :   Integer, from 1 (Rust's `NonZero<u16>`).
         def set_ordinal: (Integer value) -> true?
+        # Set the `day` component. Returns `true` when time set it, and `nil`
+        # when time refused the value, which it may do for a value out of
+        # range, though time does not promise to. Raises `FrozenError` on a
+        # frozen Parsed. Mirrors time's `Parsed::set_day`
+        # (`src/parsing/parsed.rs:882`).
+        #
+        # value
+        # :   Integer, from 1 (Rust's `NonZero<u8>`).
         def set_day: (Integer value) -> true?
+        # Set the `hour_24` component. Returns `true` when time set it, and
+        # `nil` when time refused the value, which it may do for a value out
+        # of range, though time does not promise to. Raises `FrozenError` on a
+        # frozen Parsed. Mirrors time's `Parsed::set_hour_24`
+        # (`src/parsing/parsed.rs:883`).
+        #
+        # value
+        # :   Integer.
         def set_hour_24: (Integer value) -> true?
+        # Set the `hour_12` component. Returns `true` when time set it, and
+        # `nil` when time refused the value, which it may do for a value out
+        # of range, though time does not promise to. Raises `FrozenError` on a
+        # frozen Parsed. Mirrors time's `Parsed::set_hour_12`
+        # (`src/parsing/parsed.rs:884`).
+        #
+        # value
+        # :   Integer, from 1 (Rust's `NonZero<u8>`).
         def set_hour_12: (Integer value) -> true?
+        # Set the `hour_12_is_pm` component. Returns `true` when time set it,
+        # and `nil` when time refused the value, which it may do for a value
+        # out of range, though time does not promise to. Raises `FrozenError`
+        # on a frozen Parsed. Mirrors time's
+        # `Parsed::set_hour_12_is_pm`
+        # (`src/parsing/parsed.rs:885`).
+        #
+        # value
+        # :   true or false.
         def set_hour_12_is_pm: (bool value) -> true?
+        # Set the `minute` component. Returns `true` when time set it, and
+        # `nil` when time refused the value, which it may do for a value out
+        # of range, though time does not promise to. Raises `FrozenError` on a
+        # frozen Parsed. Mirrors time's `Parsed::set_minute`
+        # (`src/parsing/parsed.rs:886`).
+        #
+        # value
+        # :   Integer.
         def set_minute: (Integer value) -> true?
+        # Set the `second` component. Returns `true` when time set it, and
+        # `nil` when time refused the value, which it may do for a value out
+        # of range, though time does not promise to. Raises `FrozenError` on a
+        # frozen Parsed. Mirrors time's `Parsed::set_second`
+        # (`src/parsing/parsed.rs:887`).
+        #
+        # value
+        # :   Integer.
         def set_second: (Integer value) -> true?
+        # Set the `subsecond` component. Returns `true` when time set it, and
+        # `nil` when time refused the value, which it may do for a value out
+        # of range, though time does not promise to. Raises `FrozenError` on a
+        # frozen Parsed. Mirrors time's `Parsed::set_subsecond`
+        # (`src/parsing/parsed.rs:888`).
+        #
+        # value
+        # :   Integer, nanoseconds.
         def set_subsecond: (Integer value) -> true?
+        # Set the `offset_hour` component. Returns `true` when time set it,
+        # and `nil` when time refused the value, which it may do for a value
+        # out of range, though time does not promise to. Raises `FrozenError`
+        # on a frozen Parsed. Mirrors time's
+        # `Parsed::set_offset_hour`
+        # (`src/parsing/parsed.rs:889`).
+        #
+        # value
+        # :   Integer.
         def set_offset_hour: (Integer value) -> true?
+        # Set the `offset_minute` component. Returns `true` when time set it,
+        # and `nil` when time refused the value, which it may do for a value
+        # out of range, though time does not promise to. Raises `FrozenError`
+        # on a frozen Parsed. Mirrors time's
+        # `Parsed::set_offset_minute_signed`
+        # (`src/parsing/parsed.rs:890`).
+        #
+        # value
+        # :   Integer.
         def set_offset_minute_signed: (Integer value) -> true?
+        # Set the `offset_second` component. Returns `true` when time set it,
+        # and `nil` when time refused the value, which it may do for a value
+        # out of range, though time does not promise to. Raises `FrozenError`
+        # on a frozen Parsed. Mirrors time's
+        # `Parsed::set_offset_second_signed`
+        # (`src/parsing/parsed.rs:891`).
+        #
+        # value
+        # :   Integer.
         def set_offset_second_signed: (Integer value) -> true?
+        # Set the `unix_timestamp_nanos` component. Returns `true` when time
+        # set it, and `nil` when time refused the value, which it may do for a
+        # value out of range, though time does not promise to. Raises
+        # `FrozenError` on a frozen Parsed. Mirrors time's
+        # `Parsed::set_unix_timestamp_nanos`
+        # (`src/parsing/parsed.rs:892`).
+        #
+        # value
+        # :   Integer.
         def set_unix_timestamp_nanos: (Integer value) -> true?
+        # Set the `year_century` component. If the value is zero, the sign of
+        # the century is taken from `is_negative`; otherwise the sign is
+        # inferred from the value. Returns `true` when time set it and `nil`
+        # when it refused. Raises `FrozenError` on a frozen Parsed. Mirrors
+        # time's `Parsed::set_year_century`
+        # (`src/parsing/parsed.rs:844`).
+        #
+        # value
+        # :   Integer.
+        #
+        # is_negative
+        # :   true or false.
         def set_year_century: (Integer value, bool is_negative) -> true?
+        # Set the `iso_year_century` component. If the value is zero, the sign
+        # of the century is taken from `is_negative`; otherwise the sign is
+        # inferred from the value. Returns `true` when time set it and `nil`
+        # when it refused. Raises `FrozenError` on a frozen Parsed. Mirrors
+        # time's `Parsed::set_iso_year_century`
+        # (`src/parsing/parsed.rs:865`).
+        #
+        # value
+        # :   Integer.
+        #
+        # is_negative
+        # :   true or false.
         def set_iso_year_century: (Integer value, bool is_negative) -> true?
+        # Set the `year` component in a copy, and return the copy, or `nil`
+        # when time refused the value. This Parsed is unchanged. Mirrors
+        # time's `Parsed::with_year`
+        # (`src/parsing/parsed.rs:933`).
+        #
+        # value
+        # :   Integer.
         def with_year: (Integer value) -> Parsed?
+        # Set the `year_last_two` component in a copy, and return the copy, or
+        # `nil` when time refused the value. This Parsed is unchanged. Mirrors
+        # time's `Parsed::with_year_last_two`
+        # (`src/parsing/parsed.rs:955`).
+        #
+        # value
+        # :   Integer.
         def with_year_last_two: (Integer value) -> Parsed?
+        # Set the `iso_year` component in a copy, and return the copy, or
+        # `nil` when time refused the value. This Parsed is unchanged. Mirrors
+        # time's `Parsed::with_iso_year`
+        # (`src/parsing/parsed.rs:962`).
+        #
+        # value
+        # :   Integer.
         def with_iso_year: (Integer value) -> Parsed?
+        # Set the `iso_year_last_two` component in a copy, and return the
+        # copy, or `nil` when time refused the value. This Parsed is
+        # unchanged. Mirrors time's
+        # `Parsed::with_iso_year_last_two`
+        # (`src/parsing/parsed.rs:984`).
+        #
+        # value
+        # :   Integer.
         def with_iso_year_last_two: (Integer value) -> Parsed?
+        # Set the `month` component in a copy, and return the copy, or `nil`
+        # when time refused the value. This Parsed is unchanged. Mirrors
+        # time's `Parsed::with_month`
+        # (`src/parsing/parsed.rs:991`).
+        #
+        # value
+        # :   Month.
         def with_month: (Month value) -> Parsed?
+        # Set the `sunday_week_number` component in a copy, and return the
+        # copy, or `nil` when time refused the value. This Parsed is
+        # unchanged. Mirrors time's
+        # `Parsed::with_sunday_week_number`
+        # (`src/parsing/parsed.rs:998`).
+        #
+        # value
+        # :   Integer.
         def with_sunday_week_number: (Integer value) -> Parsed?
+        # Set the `monday_week_number` component in a copy, and return the
+        # copy, or `nil` when time refused the value. This Parsed is
+        # unchanged. Mirrors time's
+        # `Parsed::with_monday_week_number`
+        # (`src/parsing/parsed.rs:1005`).
+        #
+        # value
+        # :   Integer.
         def with_monday_week_number: (Integer value) -> Parsed?
+        # Set the `iso_week_number` component in a copy, and return the copy,
+        # or `nil` when time refused the value. This Parsed is unchanged.
+        # Mirrors time's `Parsed::with_iso_week_number`
+        # (`src/parsing/parsed.rs:1012`).
+        #
+        # value
+        # :   Integer, from 1 (Rust's `NonZero<u8>`).
         def with_iso_week_number: (Integer value) -> Parsed?
+        # Set the `weekday` component in a copy, and return the copy, or `nil`
+        # when time refused the value. This Parsed is unchanged. Mirrors
+        # time's `Parsed::with_weekday`
+        # (`src/parsing/parsed.rs:1019`).
+        #
+        # value
+        # :   Weekday.
         def with_weekday: (Weekday value) -> Parsed?
+        # Set the `ordinal` component in a copy, and return the copy, or `nil`
+        # when time refused the value. This Parsed is unchanged. Mirrors
+        # time's `Parsed::with_ordinal`
+        # (`src/parsing/parsed.rs:1026`).
+        #
+        # value
+        # :   Integer, from 1 (Rust's `NonZero<u16>`).
         def with_ordinal: (Integer value) -> Parsed?
+        # Set the `day` component in a copy, and return the copy, or `nil`
+        # when time refused the value. This Parsed is unchanged. Mirrors
+        # time's `Parsed::with_day`
+        # (`src/parsing/parsed.rs:1033`).
+        #
+        # value
+        # :   Integer, from 1 (Rust's `NonZero<u8>`).
         def with_day: (Integer value) -> Parsed?
+        # Set the `hour_24` component in a copy, and return the copy, or `nil`
+        # when time refused the value. This Parsed is unchanged. Mirrors
+        # time's `Parsed::with_hour_24`
+        # (`src/parsing/parsed.rs:1040`).
+        #
+        # value
+        # :   Integer.
         def with_hour_24: (Integer value) -> Parsed?
+        # Set the `hour_12` component in a copy, and return the copy, or `nil`
+        # when time refused the value. This Parsed is unchanged. Mirrors
+        # time's `Parsed::with_hour_12`
+        # (`src/parsing/parsed.rs:1047`).
+        #
+        # value
+        # :   Integer, from 1 (Rust's `NonZero<u8>`).
         def with_hour_12: (Integer value) -> Parsed?
+        # Set the `hour_12_is_pm` component in a copy, and return the copy, or
+        # `nil` when time refused the value. This Parsed is unchanged. Mirrors
+        # time's `Parsed::with_hour_12_is_pm`
+        # (`src/parsing/parsed.rs:1054`).
+        #
+        # value
+        # :   true or false.
         def with_hour_12_is_pm: (bool value) -> Parsed?
+        # Set the `minute` component in a copy, and return the copy, or `nil`
+        # when time refused the value. This Parsed is unchanged. Mirrors
+        # time's `Parsed::with_minute`
+        # (`src/parsing/parsed.rs:1061`).
+        #
+        # value
+        # :   Integer.
         def with_minute: (Integer value) -> Parsed?
+        # Set the `second` component in a copy, and return the copy, or `nil`
+        # when time refused the value. This Parsed is unchanged. Mirrors
+        # time's `Parsed::with_second`
+        # (`src/parsing/parsed.rs:1068`).
+        #
+        # value
+        # :   Integer.
         def with_second: (Integer value) -> Parsed?
+        # Set the `subsecond` component in a copy, and return the copy, or
+        # `nil` when time refused the value. This Parsed is unchanged. Mirrors
+        # time's `Parsed::with_subsecond`
+        # (`src/parsing/parsed.rs:1075`).
+        #
+        # value
+        # :   Integer, nanoseconds.
         def with_subsecond: (Integer value) -> Parsed?
+        # Set the `offset_hour` component in a copy, and return the copy, or
+        # `nil` when time refused the value. This Parsed is unchanged. Mirrors
+        # time's `Parsed::with_offset_hour`
+        # (`src/parsing/parsed.rs:1082`).
+        #
+        # value
+        # :   Integer.
         def with_offset_hour: (Integer value) -> Parsed?
+        # Set the `offset_minute` component in a copy, and return the copy, or
+        # `nil` when time refused the value. This Parsed is unchanged. Mirrors
+        # time's `Parsed::with_offset_minute_signed`
+        # (`src/parsing/parsed.rs:1104`).
+        #
+        # value
+        # :   Integer.
         def with_offset_minute_signed: (Integer value) -> Parsed?
+        # Set the `offset_second` component in a copy, and return the copy, or
+        # `nil` when time refused the value. This Parsed is unchanged. Mirrors
+        # time's `Parsed::with_offset_second_signed`
+        # (`src/parsing/parsed.rs:1126`).
+        #
+        # value
+        # :   Integer.
         def with_offset_second_signed: (Integer value) -> Parsed?
+        # Set the `unix_timestamp_nanos` component in a copy, and return the
+        # copy, or `nil` when time refused the value. This Parsed is
+        # unchanged. Mirrors time's
+        # `Parsed::with_unix_timestamp_nanos`
+        # (`src/parsing/parsed.rs:1133`).
+        #
+        # value
+        # :   Integer.
         def with_unix_timestamp_nanos: (Integer value) -> Parsed?
+        # Set the `year_century` component in a copy, and return the copy, or
+        # `nil` when time refused the value. If the value is zero, the sign of
+        # the century is taken from `is_negative`; otherwise the sign is
+        # inferred from the value. Mirrors time's
+        # `Parsed::with_year_century`
+        # (`src/parsing/parsed.rs:943`).
+        #
+        # value
+        # :   Integer.
+        #
+        # is_negative
+        # :   true or false.
         def with_year_century: (Integer value, bool is_negative) -> Parsed?
+        # Set the `iso_year_century` component in a copy, and return the copy,
+        # or `nil` when time refused the value. If the value is zero, the sign
+        # of the century is taken from `is_negative`; otherwise the sign is
+        # inferred from the value. Mirrors time's
+        # `Parsed::with_iso_year_century`
+        # (`src/parsing/parsed.rs:972`).
+        #
+        # value
+        # :   Integer.
+        #
+        # is_negative
+        # :   true or false.
         def with_iso_year_century: (Integer value, bool is_negative) -> Parsed?
 
-        private
-
-        def check_frozen: () -> void
+        # Ruby's FrozenError for a frozen Parsed, before anything changes.
+        private def check_frozen: () -> void
       end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
   end
 end

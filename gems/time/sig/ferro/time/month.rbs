@@ -3,42 +3,213 @@
 
 module Ferro
   module Time
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: Jacob Pratt et al.
+    # SPDX-SnippetComment: Month, its methods, and their docs from time 0.3.55
+    #   src/month.rs
+    #++
+
+    # Months of the year.
+    #
+    # A month is more than a number from 1 to 12: it has a length that depends
+    # on the year, a name, and neighbors that wrap from December to January.
+    # Passing bare Integers around invites off-by-one months and thirteenth
+    # months.
+    #
+    # Month has twelve frozen instances, Month::January to Month::December.
+    # Each knows its length in a year, steps forward and back, and prints its
+    # English name. Months compare in calendar order, as time's derived `Ord`
+    # does, which assumes the months are in the same year.
+    #
+    # Mirrors time's `Month` (`src/month.rs:13-292`). Step with #next
+    # and #previous, or cycle through the months with Month.iter_from.
+    #
+    # ### Examples
+    #
+    #     Ferro::Time::Month::February.length(2020) # => 29
+    #     Ferro::Time::Month::December.next # => Ferro::Time::Month::January
+    #     Ferro::Time::Month.from_str("March").to_i # => 3
     class Month
       include Comparable
 
+      # January.
       January: Month
+      # February.
       February: Month
+      # March.
       March: Month
+      # April.
       April: Month
+      # May.
       May: Month
+      # June.
       June: Month
+      # July.
       July: Month
+      # August.
       August: Month
+      # September.
       September: Month
+      # October.
       October: Month
+      # November.
       November: Month
+      # December.
       December: Month
-      ALL: Array[Month]
 
       @number: Integer
       @name: Symbol
 
+      # Creates the month numbered `number`. The constants are the only
+      # instances.
+      #
+      # number
+      # :   Integer, from 1 to 12.
+      #
+      # name
+      # :   Symbol, the variant's name.
       private def self.new: (Integer number, Symbol name) -> instance
 
+      # Parses a month from its English name, exactly as time's `Display`
+      # writes it, raising Error::InvalidVariant for anything else. Mirrors
+      # time's `FromStr for Month` (`src/month.rs:252-273`).
+      #
+      # text
+      # :   String.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Month.from_str("January") # => Ferro::Time::Month::January
+      #     Ferro::Time::Month.from_str("january") # raises Ferro::Time::Error::InvalidVariant
       def self.from_str: (String text) -> Month
+      # The month numbered `value`, from 1 for January to 12 for December,
+      # raising Error::ComponentRange for any other number. Mirrors time's
+      # `TryFrom<u8> for Month`
+      # (`src/month.rs:282-292`).
+      #
+      # value
+      # :   Integer.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Month.try_from(12) # => Ferro::Time::Month::December
+      #     Ferro::Time::Month.try_from(13) # raises Ferro::Time::Error::ComponentRange
       def self.try_from: (Integer value) -> Month
+      # Create an infinite iterator starting at `start`, an Iter::MonthIter.
+      # Mirrors time's `Month::iter_from`
+      # (`src/month.rs:178-203`).
+      #
+      # start
+      # :   Month.
+      #
+      #
+      # ### Example
+      #
+      #     iter = Ferro::Time::Month.iter_from(Ferro::Time::Month::January)
+      #     iter.first(13).last # => Ferro::Time::Month::January
+      #     iter.next # => Ferro::Time::Month::January
+      #     iter.next # => Ferro::Time::Month::February
+      #     # ... continuing forever
       def self.iter_from: (Month start) -> Iter::MonthIter
 
       def initialize: (Integer number, Symbol name) -> void
+      # The number of days in the month of `year`.
+      #
+      # Mirrors time's `Month::length`
+      # (`src/month.rs:64-73`).
+      #
+      # year
+      # :   Integer.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Month::February.length(2020) # => 29
+      #     Ferro::Time::Month::February.length(2021) # => 28
       def length: (Integer year) -> Integer
+      # The previous month. Mirrors time's `Month::previous`
+      # (`src/month.rs:75-97`).
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Month::January.previous # => Ferro::Time::Month::December
       def previous: () -> Month
+      # The next month. Mirrors time's `Month::next`
+      # (`src/month.rs:99-121`).
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Month::January.next # => Ferro::Time::Month::February
       def next: () -> Month
+      # The month `n` months after this one, wrapping around the year. Mirrors
+      # time's `Month::nth_next`
+      # (`src/month.rs:123-149`).
+      #
+      # n
+      # :   Integer, from 0 to 255.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Month::January.nth_next(4) # => Ferro::Time::Month::May
+      #     Ferro::Time::Month::July.nth_next(9) # => Ferro::Time::Month::April
       def nth_next: (Integer n) -> Month
+      # The month `n` months before this one, wrapping around the year.
+      # Mirrors time's `Month::nth_prev`
+      # (`src/month.rs:151-177`).
+      #
+      # n
+      # :   Integer, from 0 to 255.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Month::January.nth_prev(4) # => Ferro::Time::Month::September
+      #     Ferro::Time::Month::July.nth_prev(9) # => Ferro::Time::Month::October
       def nth_prev: (Integer n) -> Month
+      # The month's number, from 1 for January to 12 for December. Mirrors
+      # time's `From<Month> for u8`
+      # (`src/month.rs:275-280`).
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Month::March.to_i # => 3
       def to_i: () -> Integer
+      # Compares months in calendar order, as time's derived `Ord` does; `nil`
+      # for anything but a Month.
+      #
+      # other
+      # :   Object.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Month::March < Ferro::Time::Month::April # => true
       def <=>: (Month other) -> Integer | (Object other) -> Integer?
+      # The month's English name, as time's `Display` writes it
+      # (`src/month.rs:205-250`).
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Month::March.to_s # => "March"
       def to_s: () -> String
+      # time's derived `Debug` text for this month, formatted by Rust: the
+      # variant's name. `inspect` stays Ruby's
+      # (doc/contributors/design/translation.md). Mirrors time's derived
+      # `Debug` for `Month` (`src/month.rs:13`).
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Month::March.debug # => "March"
       def debug: () -> String
     end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
   end
 end

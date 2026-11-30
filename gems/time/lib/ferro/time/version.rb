@@ -7,10 +7,6 @@
 
 module Ferro
   module Time
-    # The version of ferro-time.
-    #
-    # It follows this gem's own API, not time's. The gemspec's
-    # <tt>time_version</tt> metadata names the time release it binds.
     VERSION = "0.3.0"
   end
 end

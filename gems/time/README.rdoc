@@ -485,8 +485,9 @@ Ruby cannot do everything Rust does, so some things read differently:
 == Documentation
 
 * The API reference, with every class and method and the time source
-  each one mirrors, as RDoc in
-  {lib/ferro/time}[https://github.com/setdef/Ferro/tree/trunk/gems/time/lib/ferro/time].
+  each one mirrors, as RDoc on the RBS signatures in
+  {sig/ferro/time}[https://github.com/setdef/Ferro/tree/trunk/gems/time/sig/ferro/time],
+  which +ri+ shows once RDoc 8.1 or later has built it.
 * time's documentation, for the behavior behind each method, and its
   book on format descriptions: https://docs.rs/time/0.3.55/time/ and
   https://time-rs.github.io/book/

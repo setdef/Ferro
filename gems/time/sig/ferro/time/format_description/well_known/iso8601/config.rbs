@@ -6,119 +6,468 @@ module Ferro
     module FormatDescription
       module WellKnown
         class Iso8601
+          #--
+          # SPDX-SnippetBegin
+          # SPDX-License-Identifier: MIT OR Apache-2.0
+          # SPDX-SnippetCopyrightText: Jacob Pratt et al.
+          # SPDX-SnippetComment: Iso8601's Config, its enums, and their docs
+          #   from time 0.3.55 src/format_description/well_known/iso8601.rs:92-264
+          #   and iso8601/adt_hack.rs:11-62
+          #++
+
+          # Which components to format.
+          #
+          # Mirrors time's `iso8601::FormattedComponents`
+          # (`src/format_description/well_known/iso8601.rs:92-110`).
+          # Variants compare by identity, as time derives `PartialEq`.
+          #
+          # ### Example
+          #
+          #     iso = Ferro::Time::FormatDescription::WellKnown::Iso8601
+          #     config = iso::Config::DEFAULT.set_formatted_components(iso::FormattedComponents::DateTime)
+          #     Ferro::Time::Date.from_ordinal_date(2019, 1).midnight.format(iso.new(config)) # => "2019-01-01T00:00:00.000000000"
           class FormattedComponents
+            # The configuration can only be used for parsing. Using this to
+            # format a value is unspecified behavior in time, and raises
+            # `TypeError` here.
             None: FormattedComponents
+            # Format only the date.
             Date: FormattedComponents
+            # Format only the time.
             Time: FormattedComponents
+            # Format only the UTC offset.
             Offset: FormattedComponents
+            # Format the date and time.
             DateTime: FormattedComponents
+            # Format the date, time, and UTC offset.
             DateTimeOffset: FormattedComponents
+            # Format the time and UTC offset.
             TimeOffset: FormattedComponents
 
             @index: Integer
             @name: Symbol
 
+            # Creates the variant at `index` named `name`. The constants are
+            # the only instances.
+            #
+            # index
+            # :   Integer, the variant's place in time's enum.
+            #
+            # name
+            # :   Symbol, the variant's name.
             private def self.new: (Integer index, Symbol name) -> instance
 
             def initialize: (Integer index, Symbol name) -> void
+            # time's derived `Debug` text for this variant, formatted by Rust:
+            # its name. `inspect` stays Ruby's
+            # (doc/contributors/design/translation.md).
+            #
+            # ### Example
+            #
+            #     Ferro::Time::FormatDescription::WellKnown::Iso8601::FormattedComponents::Date.debug # => "Date"
             def debug: () -> String
+            # The variant's integer value, Rust's `variant as u8`: the enum is
+            # fieldless and exhaustive, so `as` reads its discriminant, for
+            # which Ruby's own conversion to an Integer stands in
+            # (doc/contributors/design/translation.md).
+            #
+            # ### Example
+            #
+            #     Ferro::Time::FormatDescription::WellKnown::Iso8601::FormattedComponents::Date.to_i # => 1
             def to_i: () -> Integer
 
-            private
-
-            attr_reader index: Integer
+            # The variant's place in time's enum, for the native layer.
+            private attr_reader index: Integer
           end
 
+          # Which format to use for the date.
+          #
+          # Mirrors time's `iso8601::DateKind`
+          # (`src/format_description/well_known/iso8601.rs:112-121`).
+          #
+          # ### Example
+          #
+          #     iso = Ferro::Time::FormatDescription::WellKnown::Iso8601
+          #     config = iso::Config::DEFAULT.set_formatted_components(iso::FormattedComponents::Date)
+          #     week = iso.new(config.set_date_kind(iso::DateKind::Week))
+          #     Ferro::Time::Date.from_calendar_date(2021, Ferro::Time::Month::January, 5).format(week) # => "2021-W01-2"
           class DateKind
+            # Use the year-month-day format.
             Calendar: DateKind
+            # Use the year-week-weekday format.
             Week: DateKind
+            # Use the week-ordinal format.
             Ordinal: DateKind
 
             @index: Integer
             @name: Symbol
 
+            # Creates the variant at `index` named `name`. The constants are
+            # the only instances.
+            #
+            # index
+            # :   Integer, the variant's place in time's enum.
+            #
+            # name
+            # :   Symbol, the variant's name.
             private def self.new: (Integer index, Symbol name) -> instance
 
             def initialize: (Integer index, Symbol name) -> void
+            # time's derived `Debug` text for this variant, formatted by Rust:
+            # its name. `inspect` stays Ruby's
+            # (doc/contributors/design/translation.md).
+            #
+            # ### Example
+            #
+            #     Ferro::Time::FormatDescription::WellKnown::Iso8601::DateKind::Week.debug # => "Week"
             def debug: () -> String
+            # The variant's integer value, Rust's `variant as u8`: the enum is
+            # fieldless and exhaustive, so `as` reads its discriminant, for
+            # which Ruby's own conversion to an Integer stands in
+            # (doc/contributors/design/translation.md).
+            #
+            # ### Example
+            #
+            #     Ferro::Time::FormatDescription::WellKnown::Iso8601::DateKind::Week.to_i # => 1
             def to_i: () -> Integer
 
-            private
-
-            attr_reader index: Integer
+            # The variant's place in time's enum, for the native layer.
+            private attr_reader index: Integer
           end
 
+          # The precision and number of decimal digits present for the time.
+          #
+          # Each variant is a Data class holding `decimal_digits`: `nil` for
+          # none, or an Integer from 1 to 255, Rust's
+          # `Option<NonZero<u8>>`. Each variant's `new` refuses any
+          # other value, which Rust's type cannot hold, as magnus would:
+          # `RangeError` for an Integer out of range, `TypeError` for anything
+          # else.
+          #
+          # Mirrors time's `iso8601::TimePrecision`
+          # (`src/format_description/well_known/iso8601.rs:123-146`).
+          #
+          # ### Example
+          #
+          #     iso = Ferro::Time::FormatDescription::WellKnown::Iso8601
+          #     config = iso::Config::DEFAULT.set_formatted_components(iso::FormattedComponents::Time)
+          #     minutes = iso.new(config.set_time_precision(iso::TimePrecision::Minute.new(decimal_digits: 1)))
+          #     Ferro::Time::Time.from_hms(9, 30, 30).format(minutes) # => "09:30.5"
           module TimePrecision
             type variant = Hour | Minute | Second
 
+            # Format the hour only. Minutes, seconds, and nanoseconds will be
+            # represented with the specified number of decimal digits, if any.
+            #
+            # ### Example
+            #
+            #     Ferro::Time::FormatDescription::WellKnown::Iso8601::TimePrecision::Hour.new(decimal_digits: nil)
             class Hour < Data
+              # The number of decimal digits, from 1 to 255, or `nil` for
+              # none.
               attr_reader decimal_digits: Integer?
 
+              # Refuses a `decimal_digits` Rust's
+              # `Option<NonZero<u8>>` cannot hold: `RangeError`
+              # outside 1 to 255, `TypeError` for anything but an Integer or
+              # `nil`, in magnus's words.
               def self.new: (decimal_digits: Integer?) -> instance
                           | (Integer? decimal_digits) -> instance
+              # time's derived `Debug` text for this precision, formatted by
+              # Rust. `inspect` stays Ruby's
+              # (doc/contributors/design/translation.md).
+              #
+              # ### Example
+              #
+              #     Ferro::Time::FormatDescription::WellKnown::Iso8601::TimePrecision::Hour.new(decimal_digits: 3).debug
+              #     # => "Hour { decimal_digits: Some(3) }"
               def debug: () -> String
             end
 
+            # Format the hour and minute. Seconds and nanoseconds will be
+            # represented with the specified number of decimal digits, if any.
+            #
+            # ### Example
+            #
+            #     Ferro::Time::FormatDescription::WellKnown::Iso8601::TimePrecision::Minute.new(decimal_digits: 2)
             class Minute < Data
+              # The number of decimal digits, from 1 to 255, or `nil` for
+              # none.
               attr_reader decimal_digits: Integer?
 
+              # Refuses a `decimal_digits` Rust's
+              # `Option<NonZero<u8>>` cannot hold: `RangeError`
+              # outside 1 to 255, `TypeError` for anything but an Integer or
+              # `nil`, in magnus's words.
               def self.new: (decimal_digits: Integer?) -> instance
                           | (Integer? decimal_digits) -> instance
+              # time's derived `Debug` text for this precision, formatted by
+              # Rust. `inspect` stays Ruby's
+              # (doc/contributors/design/translation.md).
+              #
+              # ### Example
+              #
+              #     Ferro::Time::FormatDescription::WellKnown::Iso8601::TimePrecision::Minute.new(decimal_digits: 3).debug
+              #     # => "Minute { decimal_digits: Some(3) }"
               def debug: () -> String
             end
 
+            # Format the hour, minute, and second. Nanoseconds will be
+            # represented with the specified number of decimal digits, if any.
+            #
+            # ### Example
+            #
+            #     Ferro::Time::FormatDescription::WellKnown::Iso8601::TimePrecision::Second.new(decimal_digits: 9)
             class Second < Data
+              # The number of decimal digits, from 1 to 255, or `nil` for
+              # none.
               attr_reader decimal_digits: Integer?
 
+              # Refuses a `decimal_digits` Rust's
+              # `Option<NonZero<u8>>` cannot hold: `RangeError`
+              # outside 1 to 255, `TypeError` for anything but an Integer or
+              # `nil`, in magnus's words.
               def self.new: (decimal_digits: Integer?) -> instance
                           | (Integer? decimal_digits) -> instance
+              # time's derived `Debug` text for this precision, formatted by
+              # Rust. `inspect` stays Ruby's
+              # (doc/contributors/design/translation.md).
+              #
+              # ### Example
+              #
+              #     Ferro::Time::FormatDescription::WellKnown::Iso8601::TimePrecision::Second.new(decimal_digits: 3).debug
+              #     # => "Second { decimal_digits: Some(3) }"
               def debug: () -> String
             end
           end
 
+          # The precision for the UTC offset.
+          #
+          # Mirrors time's `iso8601::OffsetPrecision`
+          # (`src/format_description/well_known/iso8601.rs:148-155`).
+          #
+          # ### Example
+          #
+          #     iso = Ferro::Time::FormatDescription::WellKnown::Iso8601
+          #     config = iso::Config::DEFAULT.set_formatted_components(iso::FormattedComponents::Offset)
+          #     hours = iso.new(config.set_offset_precision(iso::OffsetPrecision::Hour))
+          #     Ferro::Time::UtcOffset.from_hms(5, 0, 0).format(hours) # => "+05"
           class OffsetPrecision
+            # Format only the offset hour. Requires the offset minute to be
+            # zero.
             Hour: OffsetPrecision
+            # Format both the offset hour and minute.
             Minute: OffsetPrecision
 
             @index: Integer
             @name: Symbol
 
+            # Creates the variant at `index` named `name`. The constants are
+            # the only instances.
+            #
+            # index
+            # :   Integer, the variant's place in time's enum.
+            #
+            # name
+            # :   Symbol, the variant's name.
             private def self.new: (Integer index, Symbol name) -> instance
 
             def initialize: (Integer index, Symbol name) -> void
+            # time's derived `Debug` text for this variant, formatted by Rust:
+            # its name. `inspect` stays Ruby's
+            # (doc/contributors/design/translation.md).
+            #
+            # ### Example
+            #
+            #     Ferro::Time::FormatDescription::WellKnown::Iso8601::OffsetPrecision::Hour.debug # => "Hour"
             def debug: () -> String
+            # The variant's integer value, Rust's `variant as u8`: the enum is
+            # fieldless and exhaustive, so `as` reads its discriminant, for
+            # which Ruby's own conversion to an Integer stands in
+            # (doc/contributors/design/translation.md).
+            #
+            # ### Example
+            #
+            #     Ferro::Time::FormatDescription::WellKnown::Iso8601::OffsetPrecision::Hour.to_i # => 0
             def to_i: () -> Integer
 
-            private
-
-            attr_reader index: Integer
+            # The variant's place in time's enum, for the native layer.
+            private attr_reader index: Integer
           end
 
+          # Configuration for Iso8601.
+          #
+          # ISO 8601 has many variants, and an Iso8601 formats the one its
+          # Config describes. Start from Config::DEFAULT and change what you
+          # need with the `set_` methods; each returns a new Config and leaves
+          # the receiver as it was, as Rust's setters take `self` by value and
+          # return it. time keeps the settings private, so a Config cannot be
+          # read back, and derives no `PartialEq`, so +==+ is identity; two
+          # Iso8601s built from equal settings are equal.
+          #
+          # Mirrors time's `iso8601::Config`
+          # (`src/format_description/well_known/iso8601.rs:157-264`).
+          #
+          # ### Example
+          #
+          #     iso = Ferro::Time::FormatDescription::WellKnown::Iso8601
+          #     basic = iso::Config::DEFAULT.set_use_separators(false)
+          #     Ferro::Time::UtcDateTime::UNIX_EPOCH.format(iso.new(basic)) # => "19700101T000000.000000000Z"
           class Config
+            # A configuration for Iso8601: the date, time, and UTC offset are
+            # all formatted; separators are included; the year contains four
+            # digits; the date uses the calendar format; the time has
+            # precision to the second and nine decimal digits; the UTC offset
+            # has precision to the minute.
+            #
+            # If you need different behavior, use the setter methods on this
+            # class.
             DEFAULT: Config
 
             @settings: settings
 
+            # Creates the configuration with `settings`.
+            #
+            # settings
+            # :   Array, the settings in the native layer's order.
             private def self.new: (settings settings) -> instance
+            # The settings as the native layer takes them, a Config of its
+            # own.
             private def self.with: (settings settings) -> Config
 
             def initialize: (settings settings) -> void
+            # A copy that formats `formatted_components`.
+            #
+            # Mirrors time's `Config::set_formatted_components`
+            # (`src/format_description/well_known/iso8601.rs:212-220`).
+            #
+            # formatted_components
+            # :   FormattedComponents.
+            #
+            #
+            # ### Example
+            #
+            #     iso = Ferro::Time::FormatDescription::WellKnown::Iso8601
+            #     config = iso::Config::DEFAULT.set_formatted_components(iso::FormattedComponents::Date)
+            #     iso.new(config) == iso::DATE # => true
             def set_formatted_components: (FormattedComponents formatted_components) -> Config
+            # A copy with or without separators (such as `-` and
+            # `:`).
+            #
+            # Mirrors time's `Config::set_use_separators`
+            # (`src/format_description/well_known/iso8601.rs:222-229`).
+            #
+            # use_separators
+            # :   `true` or `false`.
+            #
+            #
+            # ### Example
+            #
+            #     iso = Ferro::Time::FormatDescription::WellKnown::Iso8601
+            #     date = iso.new(iso::Config::DEFAULT.set_formatted_components(iso::FormattedComponents::Date)
+            #       .set_use_separators(false))
+            #     Ferro::Time::Date.from_ordinal_date(2019, 1).format(date) # => "20190101"
             def set_use_separators: (bool use_separators) -> Config
+            # A copy whose years have six digits and a sign.
+            #
+            # Mirrors time's `Config::set_year_is_six_digits`
+            # (`src/format_description/well_known/iso8601.rs:231-238`).
+            #
+            # year_is_six_digits
+            # :   `true` or `false`.
+            #
+            #
+            # ### Example
+            #
+            #     iso = Ferro::Time::FormatDescription::WellKnown::Iso8601
+            #     date = iso.new(iso::Config::DEFAULT.set_formatted_components(iso::FormattedComponents::Date)
+            #       .set_year_is_six_digits(true))
+            #     Ferro::Time::Date.from_ordinal_date(2019, 1).format(date) # => "+002019-01-01"
             def set_year_is_six_digits: (bool year_is_six_digits) -> Config
+            # A copy that formats the date as `date_kind`.
+            #
+            # Mirrors time's `Config::set_date_kind`
+            # (`src/format_description/well_known/iso8601.rs:240-244`).
+            #
+            # date_kind
+            # :   DateKind.
+            #
+            #
+            # ### Example
+            #
+            #     iso = Ferro::Time::FormatDescription::WellKnown::Iso8601
+            #     date = iso.new(iso::Config::DEFAULT.set_formatted_components(iso::FormattedComponents::Date)
+            #       .set_date_kind(iso::DateKind::Ordinal))
+            #     Ferro::Time::Date.from_ordinal_date(2019, 32).format(date) # => "2019-032"
             def set_date_kind: (DateKind date_kind) -> Config
+            # A copy that formats the time to `time_precision`.
+            #
+            # Mirrors time's `Config::set_time_precision`
+            # (`src/format_description/well_known/iso8601.rs:246-255`).
+            #
+            # time_precision
+            # :   A TimePrecision variant.
+            #
+            #
+            # ### Example
+            #
+            #     iso = Ferro::Time::FormatDescription::WellKnown::Iso8601
+            #     precision = iso::TimePrecision::Second.new(decimal_digits: nil)
+            #     time = iso.new(iso::Config::DEFAULT.set_formatted_components(iso::FormattedComponents::Time)
+            #       .set_time_precision(precision))
+            #     Ferro::Time::Time.from_hms_milli(9, 5, 0, 500).format(time) # => "09:05:00"
             def set_time_precision: (TimePrecision::variant time_precision) -> Config
+            # A copy that formats the offset to `offset_precision`.
+            #
+            # Mirrors time's `Config::set_offset_precision`
+            # (`src/format_description/well_known/iso8601.rs:257-264`).
+            #
+            # offset_precision
+            # :   OffsetPrecision.
+            #
+            #
+            # ### Example
+            #
+            #     iso = Ferro::Time::FormatDescription::WellKnown::Iso8601
+            #     offset = iso.new(iso::Config::DEFAULT.set_formatted_components(iso::FormattedComponents::Offset)
+            #       .set_offset_precision(iso::OffsetPrecision::Hour))
+            #     Ferro::Time::UtcOffset.from_hms(-3, 0, 0).format(offset) # => "-03"
             def set_offset_precision: (OffsetPrecision offset_precision) -> Config
+            # time's encoding of the configuration, an Integer. In Rust it is
+            # the const parameter of Iso8601, and "the value returned by this
+            # method must only be used as a const parameter to Iso8601. Any
+            # other usage is unspecified behavior."
+            #
+            # Mirrors time's `Config::encode`
+            # (`src/format_description/well_known/iso8601/adt_hack.rs:51-87`).
+            #
+            # ### Example
+            #
+            #     Ferro::Time::FormatDescription::WellKnown::Iso8601::Config::DEFAULT.encode.is_a?(Integer) # => true
             def encode: () -> Integer
+            # time's derived `Debug` text for the configuration.
+            #
+            # ### Example
+            #
+            #     Ferro::Time::FormatDescription::WellKnown::Iso8601::Config::DEFAULT.debug
+            #     # => "Config { formatted_components: DateTimeOffset, use_separators: true, year_is_six_digits: false, date_kind: Calendar, time_precision: Second { decimal_digits: Some(9) }, offset_precision: Minute }"
             def debug: () -> String
 
-            private
-
-            attr_reader settings: settings
-            def replace: (Integer index, Integer | bool value) -> Config
-            def variant: (FormattedComponents | DateKind | OffsetPrecision value, Class enum) -> Integer
-            def boolean: (bool value) -> bool
+            # The settings, for the native layer.
+            private attr_reader settings: settings
+            # A copy with the setting at `index` replaced by `value`.
+            private def replace: (Integer index, Integer | bool value) -> Config
+            # The place of `value` in `enum`, refusing anything else as Rust's
+            # type checker would.
+            private def variant: (FormattedComponents | DateKind | OffsetPrecision value, Class enum) -> Integer
+            # `value`, refusing anything but `true` or `false`, as Rust's
+            # `bool` does.
+            private def boolean: (bool value) -> bool
           end
+
+          #--
+          # SPDX-SnippetEnd
+          #++
         end
       end
     end

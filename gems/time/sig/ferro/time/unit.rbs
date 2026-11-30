@@ -3,67 +3,167 @@
 
 module Ferro
   module Time
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: Jacob Pratt et al.
+    # SPDX-SnippetComment: the units of time, per, per_t, Unit, and their
+    #   docs from time-core 0.1.9 src/unit.rs, which time 0.3.55 re-exports
+    #   as time::unit
+    #++
+
+    # Conversion between units of time.
+    #
+    # Code that turns seconds into nanoseconds, or weeks into minutes, tends
+    # to grow its own constants, and a wrong count of zeros in `1_000_000_000`
+    # hides in plain sight. time names each unit and answers how many of one
+    # fit in another.
+    #
+    # Each unit, Unit::Nanosecond to Unit::Week, is a frozen value. Ask the
+    # smaller unit how many of it fit in a larger one with `per`:
+    # `Unit::Nanosecond.per(Unit::Second)` is one billion. Units
+    # order from smallest to largest, and Unit::Unit names them as an enum.
+    #
+    # Mirrors time's `unit` module, which is time-core's
+    # (`time-core-0.1.9/src/unit.rs`, re-exported at
+    # `src/lib.rs:139`). Rust's units take a const `N` that
+    # defaults to 1; `per` exists only for 1, so the gem binds that unit and
+    # no other: a different `N` changes only which comparisons Rust compiles.
+    #
+    # ### Examples
+    #
+    #     unit = Ferro::Time::Unit
+    #     unit::Nanosecond.per(unit::Second) # => 1_000_000_000
+    #     unit::Second.per(unit::Day) # => 86_400
+    #     unit::Millisecond.per_t(Float, unit::Second) # => 1000.0
+    #     unit::Second < unit::Minute # => true
     module Unit
       type side = [bool, Integer]
 
-      class Value
-        include Comparable
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: Jacob Pratt et al.
+      # SPDX-SnippetComment: the units of time, per, per_t, Unit, and their
+      #   docs from time-core 0.1.9 src/unit.rs, which time 0.3.55 re-exports
+      #   as time::unit
+      #++
 
-        @place: Integer
-        @name: Symbol
-
-        private def self.new: (Integer place, Symbol name) -> instance
-
-        def initialize: (Integer place, Symbol name) -> void
-        def per: (Value larger) -> Integer
-        def per_t: (singleton(Integer) output, Value larger) -> Integer
-                 | (singleton(Float) output, Value larger) -> Float
-        def <=>: (Value | Unit other) -> Integer | (Object other) -> Integer?
-        def debug: () -> String
-
-        private
-
-        attr_reader name: Symbol
-        attr_reader place: Integer
-      end
-
+      # A unit of time representing exactly one nanosecond.
       Nanosecond: Value
+      # A unit of time representing exactly one microsecond.
       Microsecond: Value
+      # A unit of time representing exactly one millisecond.
       Millisecond: Value
+      # A unit of time representing exactly one second.
       Second: Value
+      # A unit of time representing exactly one minute.
       Minute: Value
+      # A unit of time representing exactly one hour.
       Hour: Value
+      # A unit of time representing exactly one day.
       Day: Value
+      # A unit of time representing exactly one week.
       Week: Value
 
+      # A statically-known multiple of a given unit of time.
+      #
+      # Code that stores or passes a unit, a setting that says "round to the
+      # minute", needs the unit as a value of one type. Unit::Unit is that
+      # enum: eight frozen variants, Unit::Unit::Nanosecond to
+      # Unit::Unit::Week, ordered from smallest to largest.
+      #
+      # A variant equals and compares with the unit it names, as time's
+      # `PartialEq` and `PartialOrd` say, so
+      # `Unit::Unit::Second == Unit::Second`. They stay two values,
+      # as Rust keeps the variant and the struct two types: neither is
+      # `eql?` to the other, and a variant has no `per`.
+      #
+      # Mirrors time's `unit::Unit`
+      # (`time-core-0.1.9/src/unit.rs:289-311`). Rust's `N` is 1
+      # here, as for the units.
+      #
+      # ### Example
+      #
+      #     unit = Ferro::Time::Unit
+      #     unit::Unit::Minute > unit::Unit::Second # => true
+      #     unit::Unit::Minute == unit::Minute # => true
+      #     unit::Unit::Minute.eql?(unit::Minute) # => false
       class Unit
         include Comparable
 
         @place: Integer
         @name: Symbol
 
+        # Nanosecond.
         Nanosecond: Unit
+        # Microsecond.
         Microsecond: Unit
+        # Millisecond.
         Millisecond: Unit
+        # Second.
         Second: Unit
+        # Minute.
         Minute: Unit
+        # Hour.
         Hour: Unit
+        # Day.
         Day: Unit
+        # Week.
         Week: Unit
 
+        # Creates the variant at `place`, from 0 for Nanosecond to 7 for Week.
+        # The constants are the only instances.
+        #
+        # place
+        # :   Integer.
+        #
+        # name
+        # :   Symbol, the variant's name.
         private def self.new: (Integer place, Symbol name) -> instance
 
         def initialize: (Integer place, Symbol name) -> void
+        # Orders variants from smallest to largest, as time derives `Ord`, and
+        # against the units by the unit each names; `nil` for anything else.
+        #
+        # other
+        # :   Object.
+        #
+        #
+        # ### Example
+        #
+        #     Ferro::Time::Unit::Unit::Week <=> Ferro::Time::Unit::Day # => 1
         def <=>: (Value | Unit other) -> Integer | (Object other) -> Integer?
+        # time-core's derived `Debug` text for this variant, formatted by
+        # Rust. `inspect` stays Ruby's
+        # (doc/contributors/design/translation.md). Mirrors time-core's
+        # derived `Debug` for `Unit`
+        # (`time-core-0.1.9/src/unit.rs:289-309`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::Unit::Unit::Hour.debug # => "Hour"
         def debug: () -> String
 
-        private
-
-        attr_reader place: Integer
+        # Where the variant sits from Nanosecond (0) to Week (7).
+        private attr_reader place: Integer
       end
 
+      # The name of the unit `larger` for `per` and `per_t`, refusing anything
+      # but a unit of time with time's diagnostic, as Rust fails to compile a
+      # type without `MultipleOf`.
       private def self.name_of: (Object larger, Symbol small) -> Symbol
+      # time's `PartialOrd` between `side`, a unit or variant as the native
+      # layer reads it, and `other`, or `nil` if `other` is neither.
       private def self.compare: (side side, Object other) -> Integer?
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
   end
 end

@@ -3,98 +3,906 @@
 
 module Ferro
   module Time
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: Jacob Pratt et al.
+    # SPDX-SnippetComment: SignedDuration, its methods, and their docs from time 0.3.55 src/signed_duration.rs
+    #++
+
+    # A span of time with nanosecond precision, positive or negative.
+    #
+    # Ruby code measures spans in Float seconds, which lose nanoseconds past a
+    # few months and cannot tell a week from 604,800 unrelated seconds.
+    # Arithmetic on dates and times wants a span that is exact, signed, and
+    # bounded the way the dates it moves are.
+    #
+    # A SignedDuration is time's `SignedDuration` (until 0.3.54 its
+    # `Duration`, a name time keeps as an alias, and so does this gem):
+    # seconds and nanoseconds with one sign, from about -292 billion to +292
+    # billion years. Build one with SignedDuration.new or a unit such as
+    # SignedDuration.days, read it back in any unit, and add, subtract,
+    # multiply, or divide it. Operations that overflow raise `RangeError` with
+    # time's message where Rust panics, and the `checked_` and `saturating_`
+    # methods answer without raising.
+    #
+    # A SignedDuration is frozen and shareable between Ractors.
+    #
+    # Where time takes Rust's unsigned `std::time::Duration`, this
+    # takes any Numeric number of seconds, and where time returns one, this
+    # returns a Rational number of seconds, exact to the nanosecond, as Ruby's
+    # own `Time#subsec` is
+    # (doc/contributors/design/translation.md). So `duration + 1.5`
+    # adds a second and a half, as time's
+    # `Add<std::time::Duration>` does, while
+    # `duration * 2` still multiplies by a count, as
+    # `Mul<i32>` does: Rust picks the impl by type, and here the
+    # operator picks it: `*` and `/` take counts, and
+    # `+`, `-`, and the comparisons take spans. A Float
+    # crosses as core's `Duration::try_from_secs_f64` reads it,
+    # rounding to the nearest nanosecond, and raises `ArgumentError` with
+    # core's words for a negative, NaN, or infinite one; any other Numeric is
+    # exact, rounded to the nearest nanosecond, and raises `RangeError` where
+    # that rounding leaves it negative or past 2**64 seconds, so
+    # `Rational(-1, 10**10)`, a tenth of a nanosecond below zero,
+    # is zero. `Div<std::time::Duration>` has no operator here,
+    # since `/` by a number divides by a count; its answer is
+    # `duration / SignedDuration.try_from(seconds)`.
+    #
+    # Mirrors time's `SignedDuration` (`src/signed_duration.rs`).
+    #
+    # ### Examples
+    #
+    #     duration = Ferro::Time::Duration.hours(36) + Ferro::Time::Duration.minutes(5)
+    #     duration.whole_days # => 1
+    #     duration.to_s # => "1d12h5m"
+    #     (duration * 2).whole_hours # => 72
+    #
+    #     Ferro::Time::Duration::MAX + Ferro::Time::Duration::NANOSECOND
+    #     # raises RangeError: overflow when adding durations
     class SignedDuration
       include Comparable
 
+      # Equivalent to `SignedDuration.seconds(0)`. Mirrors time's
+      # `SignedDuration::ZERO`
+      # (`src/signed_duration.rs:241-247`).
       ZERO: SignedDuration
+      # Equivalent to `SignedDuration.nanoseconds(1)`. Mirrors
+      # time's `SignedDuration::NANOSECOND`
+      # (`src/signed_duration.rs:249-255`).
       NANOSECOND: SignedDuration
+      # Equivalent to `SignedDuration.microseconds(1)`. Mirrors
+      # time's `SignedDuration::MICROSECOND`
+      # (`src/signed_duration.rs:257-263`).
       MICROSECOND: SignedDuration
+      # Equivalent to `SignedDuration.milliseconds(1)`. Mirrors
+      # time's `SignedDuration::MILLISECOND`
+      # (`src/signed_duration.rs:265-271`).
       MILLISECOND: SignedDuration
+      # Equivalent to `SignedDuration.seconds(1)`. Mirrors time's
+      # `SignedDuration::SECOND`
+      # (`src/signed_duration.rs:273-279`).
       SECOND: SignedDuration
+      # Equivalent to `SignedDuration.minutes(1)`. Mirrors time's
+      # `SignedDuration::MINUTE`
+      # (`src/signed_duration.rs:281-287`).
       MINUTE: SignedDuration
+      # Equivalent to `SignedDuration.hours(1)`. Mirrors time's
+      # `SignedDuration::HOUR`
+      # (`src/signed_duration.rs:289-295`).
       HOUR: SignedDuration
+      # Equivalent to `SignedDuration.days(1)`. Mirrors time's
+      # `SignedDuration::DAY`
+      # (`src/signed_duration.rs:297-303`).
       DAY: SignedDuration
+      # Equivalent to `SignedDuration.weeks(1)`. Mirrors time's
+      # `SignedDuration::WEEK`
+      # (`src/signed_duration.rs:305-311`).
       WEEK: SignedDuration
+      # The minimum possible duration. Adding any negative duration to this
+      # will cause an overflow. Mirrors time's
+      # `SignedDuration::MIN`
+      # (`src/signed_duration.rs:313-314`).
       MIN: SignedDuration
+      # The maximum possible duration. Adding any positive duration to this
+      # will cause an overflow. Mirrors time's
+      # `SignedDuration::MAX`
+      # (`src/signed_duration.rs:316-317`).
       MAX: SignedDuration
 
+      # The zero duration, time's `Default`. Mirrors time's `Default for
+      # SignedDuration` (`src/signed_duration.rs:103-108`).
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration.default.is_zero # => true
       def self.default: () -> SignedDuration
+      # Creates a SignedDuration from seconds and nanoseconds. Nanoseconds of
+      # a billion or more carry into the seconds, and the two take one sign.
+      # Where Rust panics because the seconds overflow, this raises
+      # `RangeError` with time's message. Mirrors time's
+      # `SignedDuration::new`
+      # (`src/signed_duration.rs:428-461`).
+      #
+      # seconds
+      # :   Integer.
+      #
+      # nanoseconds
+      # :   Integer, within a 32-bit signed integer.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration.new(1, 0) == Ferro::Time::Duration.seconds(1) # => true
+      #     Ferro::Time::Duration.new(1, 2_000_000_000) == Ferro::Time::Duration.seconds(3) # => true
       def self.new: (Integer seconds, Integer nanoseconds) -> SignedDuration
+      # Creates a SignedDuration of `weeks` weeks. Where Rust panics because
+      # the seconds overflow, this raises `RangeError` with time's message,
+      # "overflow constructing `time::SignedDuration`". Mirrors
+      # time's `SignedDuration::weeks`
+      # (`src/signed_duration.rs:487-506`).
+      #
+      # weeks
+      # :   Integer.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration.weeks(2).whole_weeks # => 2
       def self.weeks: (Integer weeks) -> SignedDuration
+      # Creates a SignedDuration of `days` days. Where Rust panics because the
+      # seconds overflow, this raises `RangeError` with time's message,
+      # "overflow constructing `time::SignedDuration`". Mirrors
+      # time's `SignedDuration::days`
+      # (`src/signed_duration.rs:508-526`).
+      #
+      # days
+      # :   Integer.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration.days(2).whole_days # => 2
       def self.days: (Integer days) -> SignedDuration
+      # Creates a SignedDuration of `hours` hours. Where Rust panics because
+      # the seconds overflow, this raises `RangeError` with time's message,
+      # "overflow constructing `time::SignedDuration`". Mirrors
+      # time's `SignedDuration::hours`
+      # (`src/signed_duration.rs:528-547`).
+      #
+      # hours
+      # :   Integer.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration.hours(2).whole_hours # => 2
       def self.hours: (Integer hours) -> SignedDuration
+      # Creates a SignedDuration of `minutes` minutes. Where Rust panics
+      # because the seconds overflow, this raises `RangeError` with time's
+      # message, "overflow constructing `time::SignedDuration`".
+      # Mirrors time's `SignedDuration::minutes`
+      # (`src/signed_duration.rs:549-568`).
+      #
+      # minutes
+      # :   Integer.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration.minutes(2).whole_minutes # => 2
       def self.minutes: (Integer minutes) -> SignedDuration
+      # Creates a SignedDuration of `seconds` seconds. Mirrors time's
+      # `SignedDuration::seconds`
+      # (`src/signed_duration.rs:570-579`).
+      #
+      # seconds
+      # :   Integer.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration.seconds(2).whole_seconds # => 2
       def self.seconds: (Integer seconds) -> SignedDuration
+      # Creates a SignedDuration of `milliseconds` milliseconds. Mirrors
+      # time's `SignedDuration::milliseconds`
+      # (`src/signed_duration.rs:787-804`).
+      #
+      # milliseconds
+      # :   Integer.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration.milliseconds(2).whole_milliseconds # => 2
       def self.milliseconds: (Integer milliseconds) -> SignedDuration
+      # Creates a SignedDuration of `microseconds` microseconds. Mirrors
+      # time's `SignedDuration::microseconds`
+      # (`src/signed_duration.rs:806-823`).
+      #
+      # microseconds
+      # :   Integer.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration.microseconds(2).whole_microseconds # => 2
       def self.microseconds: (Integer microseconds) -> SignedDuration
+      # Creates a SignedDuration of `nanoseconds` nanoseconds. Mirrors time's
+      # `SignedDuration::nanoseconds`
+      # (`src/signed_duration.rs:825-841`).
+      #
+      # nanoseconds
+      # :   Integer.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration.nanoseconds(2).whole_nanoseconds # => 2
       def self.nanoseconds: (Integer nanoseconds) -> SignedDuration
+      # Creates a SignedDuration from a number of nanoseconds wider than 64
+      # bits. Where Rust panics because the seconds do not fit, this raises
+      # `RangeError` with time's message. Mirrors time's
+      # `SignedDuration::nanoseconds_i128`
+      # (`src/signed_duration.rs:843-869`).
+      #
+      # nanoseconds
+      # :   Integer, within a 128-bit signed integer.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration.nanoseconds_i128(10**20).whole_seconds # => 100_000_000_000
       def self.nanoseconds_i128: (Integer nanoseconds) -> SignedDuration
+      # Creates a SignedDuration from a number of seconds. Where Rust panics,
+      # for NaN or a value past the range, this raises `RangeError` with
+      # time's message. Mirrors time's
+      # `SignedDuration::seconds_f64`
+      # (`src/signed_duration.rs:617-641`).
+      #
+      # seconds
+      # :   Float, in 64-bit precision.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration.seconds_f64(0.5).whole_milliseconds # => 500
       def self.seconds_f64: (Float seconds) -> SignedDuration
+      # Creates a SignedDuration from a number of seconds. Where Rust panics,
+      # for NaN or a value past the range, this raises `RangeError` with
+      # time's message. Mirrors time's
+      # `SignedDuration::seconds_f32`
+      # (`src/signed_duration.rs:643-667`).
+      #
+      # seconds
+      # :   Float, rounded to 32-bit precision as Rust's <tt>as
+      #
+      #     f32</tt> does.
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration.seconds_f32(0.5).whole_milliseconds # => 500
       def self.seconds_f32: (Float seconds) -> SignedDuration
+      # Creates a SignedDuration from a number of seconds, saturating at MIN
+      # or MAX past the range and answering ZERO for NaN. Mirrors time's
+      # `SignedDuration::saturating_seconds_f64`
+      # (`src/signed_duration.rs:669-701`).
+      #
+      # seconds
+      # :   Float, in 64-bit precision.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration.saturating_seconds_f64(0.5).whole_milliseconds # => 500
       def self.saturating_seconds_f64: (Float seconds) -> SignedDuration
+      # Creates a SignedDuration from a number of seconds, saturating at MIN
+      # or MAX past the range and answering ZERO for NaN. Mirrors time's
+      # `SignedDuration::saturating_seconds_f32`
+      # (`src/signed_duration.rs:703-735`).
+      #
+      # seconds
+      # :   Float, rounded to 32-bit precision.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration.saturating_seconds_f32(0.5).whole_milliseconds # => 500
       def self.saturating_seconds_f32: (Float seconds) -> SignedDuration
+      # Creates a SignedDuration from a number of seconds, or `nil` for NaN or
+      # a value past the range. Mirrors time's
+      # `SignedDuration::checked_seconds_f64`
+      # (`src/signed_duration.rs:737-760`).
+      #
+      # seconds
+      # :   Float.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration.checked_seconds_f64(0.5).whole_milliseconds # => 500
+      #     Ferro::Time::Duration.checked_seconds_f64(Float::NAN) # => nil
       def self.checked_seconds_f64: (Float seconds) -> SignedDuration?
+      # Creates a SignedDuration from a number of seconds, or `nil` for NaN or
+      # a value past the range. Mirrors time's
+      # `SignedDuration::checked_seconds_f32`
+      # (`src/signed_duration.rs:762-785`).
+      #
+      # seconds
+      # :   Float.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration.checked_seconds_f32(0.5).whole_milliseconds # => 500
+      #     Ferro::Time::Duration.checked_seconds_f32(Float::NAN) # => nil
       def self.checked_seconds_f32: (Float seconds) -> SignedDuration?
+      # Converts a std `Duration`, given as a Numeric number of seconds,
+      # raising Error::ConversionRange when its whole seconds do not fit a
+      # 64-bit signed integer. Mirrors time's
+      # `TryFrom<std::time::Duration> for SignedDuration`
+      # (`src/signed_duration.rs:1423-1436`).
+      #
+      # seconds
+      # :   Numeric, as the class RDoc says a std `Duration` is read.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration.try_from(1.5) == Ferro::Time::Duration.milliseconds(1_500) # => true
+      #     Ferro::Time::Duration.try_from(2**63)
+      #     # raises Ferro::Time::Error::ConversionRange: Source value is out of range for the target type
       def self.try_from: (Numeric seconds) -> SignedDuration
 
+      # Whether the duration is zero. Mirrors time's
+      # `SignedDuration::is_zero`
+      # (`src/signed_duration.rs:319-329`).
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration::ZERO.is_zero # => true
       def is_zero: () -> bool
+      # Whether the duration is less than zero. Mirrors time's
+      # `SignedDuration::is_negative`
+      # (`src/signed_duration.rs:331-342`).
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration.seconds(-1).is_negative # => true
       def is_negative: () -> bool
+      # Whether the duration is greater than zero. Mirrors time's
+      # `SignedDuration::is_positive`
+      # (`src/signed_duration.rs:344-355`).
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration.seconds(1).is_positive # => true
       def is_positive: () -> bool
+      # The absolute value of the duration. MIN, whose absolute value does not
+      # fit, saturates to MAX, as time's does. Mirrors time's
+      # `SignedDuration::abs`
+      # (`src/signed_duration.rs:357-373`).
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration.seconds(-1).abs == Ferro::Time::Duration::SECOND # => true
       def abs: () -> SignedDuration
+      # The absolute value as a std `Duration`, a Rational number of seconds.
+      # Unlike #abs it never saturates, since a std `Duration` holds the
+      # absolute value of MIN. Mirrors time's
+      # `SignedDuration::unsigned_abs`
+      # (`src/signed_duration.rs:375-391`).
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration.seconds(-1).unsigned_abs # => 1r
+      #     Ferro::Time::Duration.seconds(-(2**63)).unsigned_abs # => 9_223_372_036_854_775_808r
       def unsigned_abs: () -> Rational
+      # This duration as a std `Duration`, a Rational number of seconds, exact
+      # to the nanosecond. A std `Duration` is unsigned, so a negative
+      # duration raises Error::ConversionRange, the error time's `TryFrom`
+      # returns. Ruby's core calls `to_r` on any object it is handed as a
+      # number before checking that the object is one (`num_exact_check`,
+      # `time.c:561`), so a negative duration given to core raises
+      # this gem's class: `::Time.at(0) + -Duration::MINUTE` raises
+      # Error::ConversionRange, where
+      # `::Time.at(0) + Duration::MINUTE` raises core's
+      # `TypeError`. Rust names this conversion after its target,
+      # `std::time::Duration::try_from`; in Ruby the target is a
+      # Rational, and `to_r` is Ruby's conversion to one, as
+      # OffsetDateTime#to_time is time's `From` into a `SystemTime`. Mirrors
+      # time's `TryFrom<SignedDuration> for std::time::Duration`
+      # (`src/signed_duration.rs:1438-1455`).
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration.milliseconds(1_500).to_r # => 3/2r
+      #     (-Ferro::Time::Duration::SECOND).to_r
+      #     # raises Ferro::Time::Error::ConversionRange: Source value is out of range for the target type
       def to_r: () -> Rational
+      # The whole weeks. Mirrors time's
+      # `SignedDuration::whole_weeks`
+      # (`src/signed_duration.rs:871-883`).
+      #
+      # ### Example
+      #
+      #     duration = Ferro::Time::Duration.new(93_784, 5)
+      #     duration.whole_weeks # => 0
       def whole_weeks: () -> Integer
+      # The whole days. Mirrors time's `SignedDuration::whole_days`
+      # (`src/signed_duration.rs:885-897`).
+      #
+      # ### Example
+      #
+      #     duration = Ferro::Time::Duration.new(93_784, 5)
+      #     duration.whole_days # => 1
       def whole_days: () -> Integer
+      # The whole hours. Mirrors time's
+      # `SignedDuration::whole_hours`
+      # (`src/signed_duration.rs:899-911`).
+      #
+      # ### Example
+      #
+      #     duration = Ferro::Time::Duration.new(93_784, 5)
+      #     duration.whole_hours # => 26
       def whole_hours: () -> Integer
+      # The whole minutes. Mirrors time's
+      # `SignedDuration::whole_minutes`
+      # (`src/signed_duration.rs:913-925`).
+      #
+      # ### Example
+      #
+      #     duration = Ferro::Time::Duration.new(93_784, 5)
+      #     duration.whole_minutes # => 1_563
       def whole_minutes: () -> Integer
+      # The whole seconds. Mirrors time's
+      # `SignedDuration::whole_seconds`
+      # (`src/signed_duration.rs:927-939`).
+      #
+      # ### Example
+      #
+      #     duration = Ferro::Time::Duration.new(93_784, 5)
+      #     duration.whole_seconds # => 93_784
       def whole_seconds: () -> Integer
+      # The whole milliseconds. Mirrors time's
+      # `SignedDuration::whole_milliseconds`
+      # (`src/signed_duration.rs:965-978`).
+      #
+      # ### Example
+      #
+      #     duration = Ferro::Time::Duration.new(93_784, 5)
+      #     duration.whole_milliseconds # => 93_784_000
       def whole_milliseconds: () -> Integer
+      # The milliseconds past the whole seconds, with the duration's sign.
+      # Mirrors time's `SignedDuration::subsec_milliseconds`
+      # (`src/signed_duration.rs:980-992`).
+      #
+      # ### Example
+      #
+      #     duration = Ferro::Time::Duration.new(93_784, 5)
+      #     duration.subsec_milliseconds # => 0
       def subsec_milliseconds: () -> Integer
+      # The whole microseconds. Mirrors time's
+      # `SignedDuration::whole_microseconds`
+      # (`src/signed_duration.rs:994-1007`).
+      #
+      # ### Example
+      #
+      #     duration = Ferro::Time::Duration.new(93_784, 5)
+      #     duration.whole_microseconds # => 93_784_000_000
       def whole_microseconds: () -> Integer
+      # The microseconds past the whole seconds, with the duration's sign.
+      # Mirrors time's `SignedDuration::subsec_microseconds`
+      # (`src/signed_duration.rs:1009-1021`).
+      #
+      # ### Example
+      #
+      #     duration = Ferro::Time::Duration.new(93_784, 5)
+      #     duration.subsec_microseconds # => 0
       def subsec_microseconds: () -> Integer
+      # The whole nanoseconds. Mirrors time's
+      # `SignedDuration::whole_nanoseconds`
+      # (`src/signed_duration.rs:1023-1035`).
+      #
+      # ### Example
+      #
+      #     duration = Ferro::Time::Duration.new(93_784, 5)
+      #     duration.whole_nanoseconds # => 93_784_000_000_005
       def whole_nanoseconds: () -> Integer
+      # The nanoseconds past the whole seconds, with the duration's sign.
+      # Mirrors time's `SignedDuration::subsec_nanoseconds`
+      # (`src/signed_duration.rs:1037-1049`).
+      #
+      # ### Example
+      #
+      #     duration = Ferro::Time::Duration.new(93_784, 5)
+      #     duration.subsec_nanoseconds # => 5
       def subsec_nanoseconds: () -> Integer
+      # The duration in seconds, as a 64-bit float. Mirrors time's
+      # `SignedDuration::as_seconds_f64`
+      # (`src/signed_duration.rs:941-951`).
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration.milliseconds(1_500).as_seconds_f64 # => 1.5
       def as_seconds_f64: () -> Float
+      # The duration in seconds, as a 32-bit float, widened exactly to a Ruby
+      # Float. Mirrors time's `SignedDuration::as_seconds_f32`
+      # (`src/signed_duration.rs:953-963`).
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration.milliseconds(1_500).as_seconds_f32 # => 1.5
       def as_seconds_f32: () -> Float
+      # Computes `self + rhs`, returning `nil` if an overflow
+      # occurred. Mirrors time's `SignedDuration::checked_add`
+      # (`src/signed_duration.rs:1058-1082`).
+      #
+      # rhs
+      # :   SignedDuration.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration::MAX.checked_add(Ferro::Time::Duration::NANOSECOND) # => nil
       def checked_add: (SignedDuration rhs) -> SignedDuration?
+      # Computes `self - rhs`, returning `nil` if an overflow
+      # occurred. Mirrors time's `SignedDuration::checked_sub`
+      # (`src/signed_duration.rs:1084-1111`).
+      #
+      # rhs
+      # :   SignedDuration.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration::MIN.checked_sub(Ferro::Time::Duration::NANOSECOND) # => nil
       def checked_sub: (SignedDuration rhs) -> SignedDuration?
+      # Computes `self + rhs`, saturating at MIN or MAX on
+      # overflow. Mirrors time's `SignedDuration::saturating_add`
+      # (`src/signed_duration.rs:1179-1225`).
+      #
+      # rhs
+      # :   SignedDuration.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration::MAX.saturating_add(Ferro::Time::Duration::SECOND) == Ferro::Time::Duration::MAX # => true
       def saturating_add: (SignedDuration rhs) -> SignedDuration
+      # Computes `self - rhs`, saturating at MIN or MAX on
+      # overflow. Mirrors time's `SignedDuration::saturating_sub`
+      # (`src/signed_duration.rs:1227-1273`).
+      #
+      # rhs
+      # :   SignedDuration.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration::MIN.saturating_sub(Ferro::Time::Duration::SECOND) == Ferro::Time::Duration::MIN # => true
       def saturating_sub: (SignedDuration rhs) -> SignedDuration
+      # Computes `self * rhs`, returning `nil` if an overflow
+      # occurred. Mirrors time's `SignedDuration::checked_mul`
+      # (`src/signed_duration.rs:1113-1135`).
+      #
+      # rhs
+      # :   Integer, within a 32-bit signed integer.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration::MAX.checked_mul(2) # => nil
       def checked_mul: (Integer rhs) -> SignedDuration?
+      # Computes `self / rhs`, returning `nil` if `rhs` is zero or
+      # an overflow occurred. Mirrors time's
+      # `SignedDuration::checked_div`
+      # (`src/signed_duration.rs:1137-1157`).
+      #
+      # rhs
+      # :   Integer, within a 32-bit signed integer.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration::SECOND.checked_div(0) # => nil
       def checked_div: (Integer rhs) -> SignedDuration?
+      # Computes `self * rhs`, saturating at MIN or MAX on
+      # overflow. Mirrors time's `SignedDuration::saturating_mul`
+      # (`src/signed_duration.rs:1275-1310`).
+      #
+      # rhs
+      # :   Integer, within a 32-bit signed integer.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration::MAX.saturating_mul(2) == Ferro::Time::Duration::MAX # => true
       def saturating_mul: (Integer rhs) -> SignedDuration
+      # Computes `-self`, returning `nil` if an overflow occurred.
+      # Mirrors time's `SignedDuration::checked_neg`
+      # (`src/signed_duration.rs:1159-1177`).
+      #
+      # ### Example
+      #
+      #     Ferro::Time::Duration::MIN.checked_neg # => nil
       def checked_neg: () -> SignedDuration?
+      # Adds a duration, as time's `Add` does, or a std `Duration` given as
+      # Numeric seconds, as `Add<std::time::Duration>` does. Where
+      # Rust panics this raises `RangeError` with time's message: "overflow
+      # when adding durations", or, for a std `Duration` past 64-bit signed
+      # seconds, "overflow converting `std::time::Duration` to
+      # `time::SignedDuration`: ConversionRange". Mirrors time's
+      # `Add for SignedDuration` and `Add<std::time::Duration>`
+      # (`src/signed_duration.rs:1457-1483`).
+      #
+      # rhs
+      # :   SignedDuration, or Numeric seconds.
+      #
+      #
+      # ### Example
+      #
+      #     (Ferro::Time::Duration::HOUR + Ferro::Time::Duration::MINUTE).to_s # => "1h1m"
+      #     (Ferro::Time::Duration::HOUR + 1.5).to_s # => "1h1s500ms"
       def +: (SignedDuration | Numeric rhs) -> SignedDuration
+      # Subtracts a duration, as time's `Sub` does, or a std `Duration` given
+      # as Numeric seconds, as `Sub<std::time::Duration>` does,
+      # raising `RangeError` with time's message, "overflow when subtracting
+      # durations" or the conversion's message #+ gives, where Rust panics.
+      # Mirrors time's `Sub for SignedDuration` and
+      # `Sub<std::time::Duration>`
+      # (`src/signed_duration.rs:1547-1573`).
+      #
+      # rhs
+      # :   SignedDuration, or Numeric seconds.
+      #
+      #
+      # ### Example
+      #
+      #     (Ferro::Time::Duration::HOUR - Ferro::Time::Duration::MINUTE).to_s # => "59m"
+      #     (Ferro::Time::Duration::HOUR - 60).to_s # => "59m"
       def -: (SignedDuration | Numeric rhs) -> SignedDuration
+      # The negated duration, as time's `Neg` gives it, raising `RangeError`
+      # with time's message, "overflow when negating duration", for MIN.
+      # Mirrors time's `Neg for SignedDuration`
+      # (`src/signed_duration.rs:1534-1545`).
+      #
+      # ### Example
+      #
+      #     (-Ferro::Time::Duration::SECOND).to_s # => "-1s"
       def -@: () -> SignedDuration
+      # Multiplies by an Integer, as time's `Mul<i32>` does, the
+      # impl Rust picks for an integer literal, or by a Float, as
+      # `Mul<f64>` does. Where Rust panics, on overflow or a NaN
+      # product, this raises `RangeError` with time's message; an Integer
+      # outside 32 bits raises magnus's `RangeError`. A number on the left,
+      # `2 * duration`, reaches this method through #coerce, as
+      # time's reflexive `Mul<SignedDuration> for i32` and `f64`
+      # reach it. Mirrors time's `Mul<i32> for SignedDuration`
+      # (`src/signed_duration.rs:1640-1755`).
+      #
+      # rhs
+      # :   Integer or Float.
+      #
+      #
+      # ### Example
+      #
+      #     (Ferro::Time::Duration::SECOND * 3).to_s # => "3s"
+      #     (Ferro::Time::Duration::SECOND * 1.5).to_s # => "1s500ms"
+      #     (2 * Ferro::Time::Duration::SECOND).to_s # => "2s"
       def *: (Integer | Float rhs) -> SignedDuration
+      # Lets a number on the left of a SignedDuration reach time's impls with
+      # a number on the left. Ruby's numeric operators ask the right-hand
+      # value to coerce the left (`numeric.c`, `rb_num_coerce_bin`
+      # and `rb_num_coerce_relop`, at Ruby v4.0.9), so none of them changes.
+      # The pair returned holds `number` in a private wrapper that answers as
+      # Rust does:
+      #
+      # *   `2 * duration`, by an Integer or a Float, is time's
+      #     reflexive `Mul<SignedDuration> for i32` or `for f64`,
+      #     `duration * 2`
+      #     (`src/signed_duration.rs:1657-1668, 1757-1768`).
+      # *   `2 + duration` and `2 - duration` take the
+      #     number as a std `Duration` in seconds, as
+      #     `Add<SignedDuration>` and
+      #     `Sub<SignedDuration> for std::time::Duration` do,
+      #     returning a SignedDuration (`:1485-1497`,
+      #     `:1575-1589`).
+      # *   `2 / duration` is
+      #     `Div<SignedDuration> for std::time::Duration`, a Float
+      #     (`:1866-1877`).
+      # *   `2 < duration` and `2 <=> duration` compare
+      #     as `PartialOrd<SignedDuration> for std::time::Duration`
+      #     does (`:1912-1917`); a number no std `Duration` holds,
+      #     such as a negative one, compares as `nil`, so `<`
+      #     raises Ruby's own `ArgumentError`.
+      #
+      # Any other operator raises Ruby's own `TypeError`.
+      #
+      # number
+      # :   Numeric.
+      #
+      #
+      # ### Example
+      #
+      #     (2 * Ferro::Time::Duration::SECOND).to_s # => "2s"
+      #     (1.5 * Ferro::Time::Duration::SECOND).to_s # => "1s500ms"
+      #     (2 + Ferro::Time::Duration::SECOND).to_s # => "3s"
+      #     1 < Ferro::Time::Duration::MINUTE # => true
       def coerce: (Numeric number) -> [Scalar, SignedDuration]
+      # Divides by an Integer, as time's `Div<i32>` does; by a
+      # Float, as `Div<f64>` does; or by another SignedDuration,
+      # returning their ratio as a Float, as `Div for SignedDuration` does.
+      # Where Rust panics this raises `RangeError` with the panic's text:
+      # time's message for an overflowing or NaN quotient, and Rust's "attempt
+      # to divide by zero" for an Integer zero. Mirrors time's `Div for
+      # SignedDuration` (`src/signed_duration.rs:1681-1851`).
+      #
+      # rhs
+      # :   Integer, Float, or SignedDuration.
+      #
+      #
+      # ### Example
+      #
+      #     (Ferro::Time::Duration::MINUTE / 4).to_s # => "15s"
+      #     Ferro::Time::Duration::HOUR / Ferro::Time::Duration::MINUTE # => 60.0
+      #     Ferro::Time::Duration::SECOND / 0 # raises RangeError: attempt to divide by zero
       def /: (Integer | Float rhs) -> SignedDuration | (SignedDuration rhs) -> Float
+      # Whether `other` is the same SignedDuration, by time's `PartialEq`, or
+      # the same span as a std `Duration` given as Numeric seconds, by
+      # `PartialEq<std::time::Duration>`
+      # (`src/signed_duration.rs:1879-1891`), so a negative
+      # duration equals no number. `false` for anything else, and for a number
+      # no std `Duration` holds. Ruby's own `Integer#==` asks this
+      # method when it is handed a SignedDuration, so
+      # `60 == Duration::MINUTE` answers the same, as Rust's impl
+      # the other way round does.
+      #
+      # ### Example
+      #
+      #     duration = Ferro::Time::Duration.new(93_784, 5)
+      #     duration == Ferro::Time::Duration::MAX # => false
+      #     duration == duration # => true
+      #     Ferro::Time::Duration::MINUTE == 60 # => true
       def ==: (Object other) -> bool
+      # Whether `other` is an equal SignedDuration, as time's `Eq` says, so
+      # that equal values are the same Hash key.
+      #
+      # ### Example
+      #
+      #     duration = Ferro::Time::Duration.new(93_784, 5)
+      #     duration.eql?(duration) # => true
       def eql?: (Object other) -> bool
+      # A hash of the value, through time's `Hash`, so equal values hash
+      # alike.
+      #
+      # ### Example
+      #
+      #     duration = Ferro::Time::Duration.new(93_784, 5)
+      #     duration.hash == duration.hash # => true
       def hash: () -> Integer
+      # Compares with another SignedDuration by time's `Ord`, or with a std
+      # `Duration` given as Numeric seconds by
+      # `PartialOrd<std::time::Duration>`
+      # (`src/signed_duration.rs:1893-1910`), so the Comparable
+      # operators answer as Rust's do; `nil` for anything else, and for a
+      # number no std `Duration` holds.
+      #
+      # ### Example
+      #
+      #     duration = Ferro::Time::Duration.new(93_784, 5)
+      #     duration <=> Ferro::Time::Duration::MAX # => -1
+      #     Ferro::Time::Duration::MINUTE < 61 # => true
       def <=>: (SignedDuration other) -> Integer | (Object other) -> Integer?
+      # The value as time's `Display` writes it. Without a `precision` it is
+      # the exact, full-precision form, Rust's `{}`. With one it is
+      # the concise form, Rust's `{:.3}`: the largest unit the
+      # duration has at least one of, rounded to `precision` decimal places,
+      # where a day is exactly 24 hours and a minute exactly 60 seconds. time
+      # warns that the form is not stable and must not be relied upon.
+      #
+      # Rust's formatter takes the precision with its width and fill; this
+      # binds the precision alone, since Ruby's padding of the whole String
+      # cannot reproduce how time pads each part.
+      #
+      # Mirrors time's `Display for SignedDuration`
+      # (`src/signed_duration.rs:1331-1419`).
+      #
+      # precision
+      # :   Integer from 0 to 65,535, or `nil`. Rust's formatter keeps a
+      #     precision in 16 bits and panics past it, so a precision from
+      #     65,536 up to `2**63 - 1` (`usize`'s maximum on a 64-bit
+      #     platform) raises `RangeError` with that message, "Formatting
+      #     argument out of range". A larger one, or a negative one, is no
+      #     `usize`, and raises Ruby's own `RangeError` ("bignum too big to
+      #     convert into 'unsigned long long'" from `2**64` up).
+      #
+      #
+      # ### Examples
+      #
+      #     duration = Ferro::Time::Duration.new(93_784, 5)
+      #     duration.to_s # => "1d2h3m4s5ns"
+      #     duration.to_s(3) # => "1.085d"
+      #     Ferro::Time::Duration::ZERO.to_s(3) # => "0.000s"
       def to_s: (?Integer? precision) -> String
+      # The value as time's `Debug` writes it, formatted by Rust. `inspect`
+      # stays Ruby's (doc/contributors/design/translation.md).
+      #
+      # ### Example
+      #
+      #     duration = Ferro::Time::Duration.new(93_784, 5)
+      #     duration.debug # => "SignedDuration { seconds: 93784, nanoseconds: 5 }"
       def debug: () -> String
+      # The value itself. A SignedDuration is `Copy` in Rust and frozen here,
+      # so a copy would be the same value; Ruby answers the same way for an
+      # Integer.
+      #
+      # ### Example
+      #
+      #     duration = Ferro::Time::Duration.new(93_784, 5)
+      #     duration.dup.equal?(duration) # => true
       def dup: () -> self
+      # The value itself, as #dup is. Asking for an unfrozen clone raises
+      # `ArgumentError`, as it does for an Integer, since every value is
+      # frozen.
+      #
+      # freeze
+      # :   `true`, `false`, or `nil`, as Object#clone takes it.
+      #
+      #
+      # ### Example
+      #
+      #     duration = Ferro::Time::Duration.new(93_784, 5)
+      #     duration.clone.equal?(duration) # => true
       def clone: (?freeze: bool?) -> self
 
+      # A number on the left of a SignedDuration, as #coerce hands it to
+      # Ruby's numeric operators. It answers each operator time has with a
+      # number on the left, and refuses every other with Ruby's own error.
       class Scalar
         @number: Numeric
 
+        # Holds `number`, the Numeric on the left.
         def initialize: (Numeric number) -> void
+        # `duration` times the number, as time's
+        # `Mul<SignedDuration> for i32` and `for f64` compute
+        # `rhs * self`. Rust has no such impl for a std `Duration`,
+        # so any other Numeric raises Ruby's own `TypeError`.
         def *: (SignedDuration other) -> SignedDuration
+        # The number as a std `Duration` plus `duration`, as time's
+        # `Add<SignedDuration> for std::time::Duration` computes
+        # `rhs + self`.
         def +: (SignedDuration other) -> SignedDuration
+        # The number as a std `Duration` minus `duration`, as time's
+        # `Sub<SignedDuration> for std::time::Duration` does.
         def -: (SignedDuration other) -> SignedDuration
+        # The number as a std `Duration` divided by `duration`, a Float, as
+        # time's `Div<SignedDuration> for std::time::Duration`
+        # does.
         def /: (SignedDuration other) -> Float
+        # The number as a std `Duration` compared with `duration`, as time's
+        # `PartialOrd<SignedDuration> for std::time::Duration`
+        # compares; `nil` for a number no std `Duration` holds.
         def <=>: (SignedDuration other) -> Integer?
+        # Whether the number is less than `duration`, by #<=>; `nil`, so that
+        # Ruby raises its own `ArgumentError`, where they do not compare.
         def <: (SignedDuration other) -> bool?
+        # See #<.
         def <=: (SignedDuration other) -> bool?
+        # See #<.
         def >: (SignedDuration other) -> bool?
+        # See #<.
         def >=: (SignedDuration other) -> bool?
+        # Raises the `TypeError` Ruby raises for an operand that does not
+        # coerce, since Rust has no other operator with a number on the left.
         def method_missing: (Symbol _name, *Object) -> bot
+        # Answers `false`: the wrapper responds to no operator but its own.
         def respond_to_missing?: (Symbol _name, bool _include_private) -> false
       end
     end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
   end
 end

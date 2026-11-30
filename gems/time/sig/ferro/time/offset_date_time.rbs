@@ -3,90 +3,1057 @@
 
 module Ferro
   module Time
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: Jacob Pratt et al.
+    # SPDX-SnippetComment: OffsetDateTime, its methods, and their docs from time 0.3.55 src/offset_date_time.rs and src/interop
+    #++
+
+    # A date and a clock time with an offset from UTC: an instant, as a place
+    # reads it.
+    #
+    # The string `2019-01-01T12:30:45-05:00` names one instant and
+    # how a clock five hours behind UTC showed it. Code that schedules, logs,
+    # or exchanges times with other systems needs both halves, and needs to
+    # compare two such values by instant, not by their printed digits.
+    #
+    # An OffsetDateTime is time's `OffsetDateTime`. Build one from a
+    # PlainDateTime with an offset, a Unix timestamp, OffsetDateTime.now_utc,
+    # or by parsing RFC 3339, RFC 2822, ISO 8601, or your own description;
+    # move it to another offset with #to_offset; read its local parts. Two
+    # values compare, order, and hash by instant, as time's do, so
+    # `12:00 +00` and `13:00 +01` are equal.
+    #
+    # An OffsetDateTime is frozen and shareable between Ractors. Ruby's own ::Time
+    # converts both ways, through OffsetDateTime.from and #to_time, as time's
+    # conversions with `SystemTime` do.
+    #
+    # Mirrors time's `OffsetDateTime` (`src/offset_date_time.rs`).
+    #
+    # ### Examples
+    #
+    #     rfc3339 = Ferro::Time::FormatDescription::WellKnown::Rfc3339
+    #     at = Ferro::Time::OffsetDateTime.parse("1985-04-12T23:20:50.52Z", rfc3339)
+    #     at.to_offset(Ferro::Time::UtcOffset.from_hms(2, 0, 0)).format(rfc3339)
+    #     # => "1985-04-13T01:20:50.52+02:00"
+    #
+    #     Ferro::Time::OffsetDateTime.parse("2019-13-01T00:00:00Z", rfc3339)
+    #     # raises Ferro::Time::Error::Parse::TryFromParsed::ComponentRange: month was not in range
     class OffsetDateTime
       include Comparable
 
+      # Midnight, January 1, 1970, in UTC. Mirrors time's
+      # `OffsetDateTime::UNIX_EPOCH`
+      # (`src/offset_date_time.rs:85-93`).
       UNIX_EPOCH: OffsetDateTime
 
+      # The current date and time in UTC, from the system clock. Mirrors
+      # time's `OffsetDateTime::now_utc`
+      # (`src/offset_date_time.rs:95-121`).
+      #
+      # ### Example
+      #
+      #     Ferro::Time::OffsetDateTime.now_utc.offset.is_utc # => true
       def self.now_utc: () -> OffsetDateTime
+      # The current date and time in the system's local offset, raising
+      # Error::IndeterminateOffset when the offset cannot be determined from
+      # the system's time-zone rules. Mirrors time's
+      # `OffsetDateTime::now_local`
+      # (`src/offset_date_time.rs:123-137`).
+      #
+      # ### Example
+      #
+      #     Ferro::Time::OffsetDateTime.now_local.offset.whole_seconds # => ::Time.now.utc_offset
       def self.now_local: () -> OffsetDateTime
+      # Creates an OffsetDateTime from a Date, a Time, and the UtcOffset they
+      # are read in. Mirrors time's `OffsetDateTime::new_in_offset`
+      # (`src/offset_date_time.rs:139-158`).
+      #
+      # date
+      # :   Date.
+      #
+      # time
+      # :   Time.
+      #
+      # offset
+      # :   UtcOffset.
+      #
+      #
+      # ### Example
+      #
+      #     date = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1)
+      #     Ferro::Time::OffsetDateTime.new_in_offset(date, Ferro::Time::Time::MIDNIGHT, Ferro::Time::UtcOffset.from_hms(1, 0, 0))
+      #       .unix_timestamp # => 1_546_297_200
       def self.new_in_offset: (Date date, Time time, UtcOffset offset) -> OffsetDateTime
+      # Creates an OffsetDateTime from a Date and a Time in UTC. Mirrors
+      # time's `OffsetDateTime::new_utc`
+      # (`src/offset_date_time.rs:160-175`).
+      #
+      # date
+      # :   Date.
+      #
+      # time
+      # :   Time.
+      #
+      #
+      # ### Example
+      #
+      #     date = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1)
+      #     Ferro::Time::OffsetDateTime.new_utc(date, Ferro::Time::Time::MIDNIGHT).unix_timestamp # => 1_546_300_800
       def self.new_utc: (Date date, Time time) -> OffsetDateTime
+      # Creates an OffsetDateTime in UTC from a Unix timestamp in seconds,
+      # raising Error::ComponentRange when the result is outside the supported
+      # range. Mirrors time's `OffsetDateTime::from_unix_timestamp`
+      # (`src/offset_date_time.rs:409-471`).
+      #
+      # timestamp
+      # :   Integer, seconds since the epoch.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::OffsetDateTime.from_unix_timestamp(0) == Ferro::Time::OffsetDateTime::UNIX_EPOCH # => true
       def self.from_unix_timestamp: (Integer timestamp) -> OffsetDateTime
+      # Creates an OffsetDateTime in UTC from a Unix timestamp in nanoseconds,
+      # raising Error::ComponentRange when the result is outside the supported
+      # range. Mirrors time's
+      # `OffsetDateTime::from_unix_timestamp_nanos`
+      # (`src/offset_date_time.rs:473-515`).
+      #
+      # timestamp
+      # :   Integer, nanoseconds since the epoch.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::OffsetDateTime.from_unix_timestamp_nanos(1_546_300_800_000_000_001).nanosecond # => 1
       def self.from_unix_timestamp_nanos: (Integer timestamp) -> OffsetDateTime
+      # Converts a UtcDateTime, as time's `From<UtcDateTime>` does,
+      # a Timestamp, as `From<Timestamp>` does, or Ruby's ::Time,
+      # as `From<SystemTime>` does, Ruby's ::Time standing for
+      # Rust's `SystemTime`; the result is in UTC. A ::Time keeps its seconds
+      # and nanoseconds since the epoch and drops any finer fraction. Where
+      # Rust panics because the result is outside the supported range, this
+      # raises `RangeError` with time's message. Mirrors time's
+      # `From<UtcDateTime> for OffsetDateTime`
+      # (`src/interop/offsetdatetime_utcdatetime.rs:71-82, src/interop/offsetdatetime_timestamp.rs:93-107, src/interop/offsetdatetime_systemtime.rs:59-67`).
+      #
+      # value
+      # :   UtcDateTime, Timestamp, or ::Time.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::OffsetDateTime.from(::Time.at(0, in: "+09:00")) == Ferro::Time::OffsetDateTime::UNIX_EPOCH # => true
       def self.from: (UtcDateTime | Timestamp | ::Time value) -> OffsetDateTime
+      # Parses a OffsetDateTime from `input` with `description`, which takes
+      # the same kinds of description as #format. Raises an Error::Parse
+      # variant when the input does not match. Mirrors time's
+      # `OffsetDateTime::parse`
+      # (`src/offset_date_time.rs:1533-1555`).
+      #
+      # input
+      # :   String, UTF-8 text.
+      #
+      # description
+      # :   A format description.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::OffsetDateTime.parse("Tue, 01 Jan 2019 12:30:45 -0500", Ferro::Time::FormatDescription::WellKnown::Rfc2822).to_s # => "2019-01-01 12:30:45.0 -05:00:00"
       def self.parse: (String input, FormatDescription::description description) -> OffsetDateTime
+      # Parses a OffsetDateTime from `input` with `description`, as parse
+      # does, but starting from `defaults` rather than from nothing: a
+      # component the input lacks keeps the value `defaults` gives it.
+      # `defaults` is not changed. Mirrors time's
+      # `OffsetDateTime::parse_with_defaults`
+      # (`src/offset_date_time.rs:1575-1581`).
+      #
+      # input
+      # :   String, read as bytes, as Rust's `&[u8]`.
+      #
+      # description
+      # :   A format description.
+      #
+      # defaults
+      # :   Parsing::Parsed.
       def self.parse_with_defaults: (String input, FormatDescription::description description, Parsing::Parsed defaults) -> OffsetDateTime
+      # The OffsetDateTime that `parsed` describes, raising an
+      # Error::TryFromParsed variant when it lacks a component the
+      # OffsetDateTime needs or holds one out of range. Mirrors time's
+      # `TryFrom<Parsed> for OffsetDateTime`
+      # (`src/parsing/parsed.rs:1352-1393`).
+      #
+      # parsed
+      # :   Parsing::Parsed.
       def self.try_from: (Parsing::Parsed parsed) -> OffsetDateTime
 
+      # The same instant in `offset`. Where Rust panics because the local date
+      # and time leave the supported range, this raises `RangeError` with
+      # time's message, "local datetime out of valid range". Mirrors time's
+      # `OffsetDateTime::to_offset`
+      # (`src/offset_date_time.rs:177-207`).
+      #
+      # offset
+      # :   UtcOffset.
+      #
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.to_offset(Ferro::Time::UtcOffset::UTC).hour # => 17
       def to_offset: (UtcOffset offset) -> OffsetDateTime
+      # The same instant in `offset`, or `nil` when the local date and time
+      # leave the supported range. Mirrors time's
+      # `OffsetDateTime::checked_to_offset`
+      # (`src/offset_date_time.rs:209-247`).
+      #
+      # offset
+      # :   UtcOffset.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::PlainDateTime::MAX.assume_utc.checked_to_offset(Ferro::Time::UtcOffset.from_hms(1, 0, 0)) # => nil
       def checked_to_offset: (UtcOffset offset) -> OffsetDateTime?
+      # The same instant as a UtcDateTime. Where Rust panics because the date
+      # and time in UTC leave the supported range, this raises `RangeError`
+      # with time's message, "local datetime out of valid range". Mirrors
+      # time's `OffsetDateTime::to_utc`
+      # (`src/offset_date_time.rs:249-270`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.to_utc.to_s # => "2019-01-01 17:30:45.123456789 +00"
       def to_utc: () -> UtcDateTime
+      # The same instant as a UtcDateTime, or `nil` when it leaves the
+      # supported range. Mirrors time's
+      # `OffsetDateTime::checked_to_utc`
+      # (`src/offset_date_time.rs:293-313`).
+      #
+      # ### Example
+      #
+      #     Ferro::Time::PlainDateTime::MAX.assume_offset(Ferro::Time::UtcOffset.from_hms(-1, 0, 0)).checked_to_utc # => nil
       def checked_to_utc: () -> UtcDateTime?
+      # The offset from UTC. Mirrors time's
+      # `OffsetDateTime::offset`
+      # (`src/offset_date_time.rs:517-527`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.offset.to_s # => "-05:00:00"
       def offset: () -> UtcOffset
+      # The Unix timestamp: whole seconds since the epoch. Mirrors time's
+      # `OffsetDateTime::unix_timestamp`
+      # (`src/offset_date_time.rs:529-545`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.unix_timestamp # => 1_546_363_845
       def unix_timestamp: () -> Integer
+      # The Unix timestamp in nanoseconds. Mirrors time's
+      # `OffsetDateTime::unix_timestamp_nanos`
+      # (`src/offset_date_time.rs:547-561`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.unix_timestamp_nanos # => 1_546_363_845_123_456_789
       def unix_timestamp_nanos: () -> Integer
+      # The date component. Mirrors time's `OffsetDateTime::date`
+      # (`src/offset_date_time.rs:569-584`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.date.to_s # => "2019-01-01"
       def date: () -> Date
+      # The clock time component. Mirrors time's
+      # `OffsetDateTime::time`
+      # (`src/offset_date_time.rs:586-601`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.time.to_s # => "12:30:45.123456789"
       def time: () -> Time
+      # The year of the date. Mirrors time's `OffsetDateTime::year`
+      # (`src/offset_date_time.rs:603-619`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.year # => 2019
       def year: () -> Integer
+      # The month. Mirrors time's `OffsetDateTime::month`
+      # (`src/offset_date_time.rs:621-637`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.month # => Ferro::Time::Month::January
       def month: () -> Month
+      # The day of the month, from 1 to 31. Mirrors time's
+      # `OffsetDateTime::day`
+      # (`src/offset_date_time.rs:639-656`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.day # => 1
       def day: () -> Integer
+      # The day of the year, from 1 to 366 (1 to 365 in a common year).
+      # Mirrors time's `OffsetDateTime::ordinal`
+      # (`src/offset_date_time.rs:658-675`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.ordinal # => 1
       def ordinal: () -> Integer
+      # The ISO week number, from 1 to 53. The first ISO week of a year is the
+      # week containing its first Thursday, so a date in early January or late
+      # December may belong to a week of the next or previous ISO year.
+      # Mirrors time's `OffsetDateTime::iso_week`
+      # (`src/offset_date_time.rs:677-691`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.iso_week # => 1
       def iso_week: () -> Integer
+      # The week number, from 0 to 53, where week 1 begins on the first Sunday
+      # of the calendar year. Mirrors time's
+      # `OffsetDateTime::sunday_based_week`
+      # (`src/offset_date_time.rs:693-707`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.sunday_based_week # => 0
       def sunday_based_week: () -> Integer
+      # The week number, from 0 to 53, where week 1 begins on the first Monday
+      # of the calendar year. Mirrors time's
+      # `OffsetDateTime::monday_based_week`
+      # (`src/offset_date_time.rs:709-723`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.monday_based_week # => 0
       def monday_based_week: () -> Integer
+      # The year, month, and day, as a three-element Array for Rust's tuple.
+      # Mirrors time's `OffsetDateTime::to_calendar_date`
+      # (`src/offset_date_time.rs:725-738`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.to_calendar_date # => [2019, Ferro::Time::Month::January, 1]
       def to_calendar_date: () -> [Integer, Month, Integer]
+      # The year and the day of the year, as a two-element Array for Rust's
+      # tuple. Mirrors time's `OffsetDateTime::to_ordinal_date`
+      # (`src/offset_date_time.rs:740-752`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.to_ordinal_date # => [2019, 1]
       def to_ordinal_date: () -> [Integer, Integer]
+      # The ISO year, ISO week number, and weekday, as a three-element Array
+      # for Rust's tuple. The ISO year may differ from #year near the turn of
+      # a year. Mirrors time's `OffsetDateTime::to_iso_week_date`
+      # (`src/offset_date_time.rs:754-783`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.to_iso_week_date # => [2019, 1, Ferro::Time::Weekday::Tuesday]
       def to_iso_week_date: () -> [Integer, Integer, Weekday]
+      # The day of the week. Mirrors time's
+      # `OffsetDateTime::weekday`
+      # (`src/offset_date_time.rs:785-797`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.weekday # => Ferro::Time::Weekday::Tuesday
       def weekday: () -> Weekday
+      # The Julian day number: the days since noon UTC on November 24 of 4714
+      # BC in the proleptic Gregorian calendar, day 0. Mirrors time's
+      # `OffsetDateTime::to_julian_day`
+      # (`src/offset_date_time.rs:799-811`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.to_julian_day # => 2_458_485
       def to_julian_day: () -> Integer
+      # The clock hour, from 0 to 23. Mirrors time's
+      # `OffsetDateTime::hour`
+      # (`src/offset_date_time.rs:879-896`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.hour # => 12
       def hour: () -> Integer
+      # The minute within the hour, from 0 to 59. Mirrors time's
+      # `OffsetDateTime::minute`
+      # (`src/offset_date_time.rs:898-915`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.minute # => 30
       def minute: () -> Integer
+      # The second within the minute, from 0 to 59. Mirrors time's
+      # `OffsetDateTime::second`
+      # (`src/offset_date_time.rs:917-934`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.second # => 45
       def second: () -> Integer
+      # The milliseconds within the second, from 0 to 999. Mirrors time's
+      # `OffsetDateTime::millisecond`
+      # (`src/offset_date_time.rs:939-951`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.millisecond # => 123
       def millisecond: () -> Integer
+      # The microseconds within the second, from 0 to 999,999. Mirrors time's
+      # `OffsetDateTime::microsecond`
+      # (`src/offset_date_time.rs:953-968`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.microsecond # => 123_456
       def microsecond: () -> Integer
+      # The nanoseconds within the second, from 0 to 999,999,999. Mirrors
+      # time's `OffsetDateTime::nanosecond`
+      # (`src/offset_date_time.rs:970-985`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.nanosecond # => 123_456_789
       def nanosecond: () -> Integer
+      # The clock hour, minute, and second. An Array for Rust's tuple. Mirrors
+      # time's `OffsetDateTime::to_hms`
+      # (`src/offset_date_time.rs:813-823`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.to_hms # => [12, 30, 45]
       def to_hms: () -> [Integer, Integer, Integer]
+      # The clock hour, minute, second, and millisecond. An Array for Rust's
+      # tuple. Mirrors time's `OffsetDateTime::to_hms_milli`
+      # (`src/offset_date_time.rs:825-841`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.to_hms_milli # => [12, 30, 45, 123]
       def to_hms_milli: () -> [Integer, Integer, Integer, Integer]
+      # The clock hour, minute, second, and microsecond. An Array for Rust's
+      # tuple. Mirrors time's `OffsetDateTime::to_hms_micro`
+      # (`src/offset_date_time.rs:843-859`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.to_hms_micro # => [12, 30, 45, 123_456]
       def to_hms_micro: () -> [Integer, Integer, Integer, Integer]
+      # The clock hour, minute, second, and nanosecond. An Array for Rust's
+      # tuple. Mirrors time's `OffsetDateTime::to_hms_nano`
+      # (`src/offset_date_time.rs:861-877`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.to_hms_nano # => [12, 30, 45, 123_456_789]
       def to_hms_nano: () -> [Integer, Integer, Integer, Integer]
+      # Computes `self + duration`, returning `nil` if an overflow
+      # occurred. Mirrors time's `OffsetDateTime::checked_add`
+      # (`src/offset_date_time.rs:987-1006`).
+      #
+      # duration
+      # :   SignedDuration.
+      #
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.checked_add(Ferro::Time::Duration::DAY).to_s # => "2019-01-02 12:30:45.123456789 -05:00:00"
+      #     Ferro::Time::PlainDateTime::MAX.assume_utc.checked_add(Ferro::Time::Duration::DAY) # => nil
       def checked_add: (SignedDuration duration) -> OffsetDateTime?
+      # Computes `self - duration`, returning `nil` if an overflow
+      # occurred. Mirrors time's `OffsetDateTime::checked_sub`
+      # (`src/offset_date_time.rs:1008-1027`).
+      #
+      # duration
+      # :   SignedDuration.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::PlainDateTime::MIN.assume_utc.checked_sub(Ferro::Time::Duration::DAY) # => nil
       def checked_sub: (SignedDuration duration) -> OffsetDateTime?
+      # Computes `self + duration`, saturating at the earliest or
+      # latest value on overflow. Mirrors time's
+      # `OffsetDateTime::saturating_add`
+      # (`src/offset_date_time.rs:1067-1083`).
+      #
+      # duration
+      # :   SignedDuration.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::PlainDateTime::MAX.assume_utc.saturating_add(Ferro::Time::Duration::DAY) == Ferro::Time::PlainDateTime::MAX.assume_utc # => true
       def saturating_add: (SignedDuration duration) -> OffsetDateTime
+      # Computes `self - duration`, saturating at the earliest or
+      # latest value on overflow. Mirrors time's
+      # `OffsetDateTime::saturating_sub`
+      # (`src/offset_date_time.rs:1123-1139`).
+      #
+      # duration
+      # :   SignedDuration.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::PlainDateTime::MIN.assume_utc.saturating_sub(Ferro::Time::Duration::DAY) == Ferro::Time::PlainDateTime::MIN.assume_utc # => true
       def saturating_sub: (SignedDuration duration) -> OffsetDateTime
+      # Adds `duration`, as time's `Add<SignedDuration>` does.
+      # Where Rust panics because the result leaves the supported range, this
+      # raises `RangeError` with time's message, "resulting value is out of
+      # range". Ruby's `+=` works through it. Mirrors time's
+      # `Add<SignedDuration> for OffsetDateTime`
+      # (`src/offset_date_time.rs:1672-1684`). Given Numeric
+      # seconds, it adds a std `Duration` to the local date and time and keeps
+      # the offset, as `Add<std::time::Duration>` does
+      # (`:1686-1706`), raising `RangeError` with "overflow adding
+      # duration to date" or "resulting value is out of range" where it
+      # panics. SignedDuration says how a number is read.
+      #
+      # duration
+      # :   SignedDuration, or Numeric seconds.
+      #
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     (datetime + Ferro::Time::Duration::DAY).to_s # => "2019-01-02 12:30:45.123456789 -05:00:00"
+      #     Ferro::Time::PlainDateTime::MAX.assume_utc + Ferro::Time::Duration::DAY # raises RangeError
       def +: (SignedDuration | Numeric duration) -> OffsetDateTime
+      # This date at another clock time, in the same offset. Mirrors time's
+      # `OffsetDateTime::replace_time`
+      # (`src/offset_date_time.rs:1144-1166`).
+      #
+      # time
+      # :   Time.
+      #
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.replace_time(Ferro::Time::Time::MIDNIGHT).hour # => 0
       def replace_time: (Time time) -> OffsetDateTime
+      # This clock time on another date, in the same offset. Mirrors time's
+      # `OffsetDateTime::replace_date`
+      # (`src/offset_date_time.rs:1168-1186`).
+      #
+      # date
+      # :   Date.
+      #
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.replace_date(Ferro::Time::Date.from_ordinal_date(2019, 2)).day # => 2
       def replace_date: (Date date) -> OffsetDateTime
+      # Another date and time, in the same offset. Mirrors time's
+      # `OffsetDateTime::replace_date_time`
+      # (`src/offset_date_time.rs:1188-1206`).
+      #
+      # date_time
+      # :   PlainDateTime.
+      #
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.replace_date_time(Ferro::Time::Date.from_calendar_date(2020, Ferro::Time::Month::January, 30).with_hms(16, 0, 0)).to_s
+      #     # => "2020-01-30 16:00:00.0 -05:00:00"
       def replace_date_time: (PlainDateTime date_time) -> OffsetDateTime
+      # The same date and time read in another offset: a different instant,
+      # unlike #to_offset. Mirrors time's
+      # `OffsetDateTime::replace_offset`
+      # (`src/offset_date_time.rs:1208-1221`).
+      #
+      # offset
+      # :   UtcOffset.
+      #
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.replace_offset(Ferro::Time::UtcOffset::UTC).unix_timestamp # => 1_546_345_845
       def replace_offset: (UtcOffset offset) -> OffsetDateTime
+      # Replaces the year. The month and day are unchanged. Raises
+      # Error::ComponentRange when the year is out of range, or when the date
+      # is February 29 and the new year is not a leap year. Mirrors time's
+      # `OffsetDateTime::replace_year`
+      # (`src/offset_date_time.rs:1223-1238`).
+      #
+      # year
+      # :   Integer.
+      #
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.replace_year(2020).year # => 2020
+      #     datetime.replace_year(1_000_000_000) # raises Ferro::Time::Error::ComponentRange
       def replace_year: (Integer year) -> OffsetDateTime
+      # Replaces the month of the year. Raises Error::ComponentRange when the
+      # day does not exist in the new month. Mirrors time's
+      # `OffsetDateTime::replace_month`
+      # (`src/offset_date_time.rs:1240-1255`).
+      #
+      # month
+      # :   Month.
+      #
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.replace_month(Ferro::Time::Month::May).month # => Ferro::Time::Month::May
+      #     datetime.replace_day(31).replace_month(Ferro::Time::Month::April) # raises Ferro::Time::Error::ComponentRange
       def replace_month: (Month month) -> OffsetDateTime
+      # Replaces the day of the month. Raises Error::ComponentRange when the
+      # day does not exist in the month. Mirrors time's
+      # `OffsetDateTime::replace_day`
+      # (`src/offset_date_time.rs:1257-1272`).
+      #
+      # day
+      # :   Integer.
+      #
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.replace_day(31).day # => 31
+      #     datetime.replace_day(32) # raises Ferro::Time::Error::ComponentRange
       def replace_day: (Integer day) -> OffsetDateTime
+      # Replaces the day of the year. Raises Error::ComponentRange when the
+      # day does not exist in the year. Mirrors time's
+      # `OffsetDateTime::replace_ordinal`
+      # (`src/offset_date_time.rs:1274-1286`).
+      #
+      # ordinal
+      # :   Integer.
+      #
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.replace_ordinal(32).to_calendar_date # => [2019, Ferro::Time::Month::February, 1]
+      #     datetime.replace_ordinal(366) # raises Ferro::Time::Error::ComponentRange
       def replace_ordinal: (Integer ordinal) -> OffsetDateTime
+      # Replaces the clock hour. Raises Error::ComponentRange outside 0 to 23.
+      # Mirrors time's `OffsetDateTime::replace_hour`
+      # (`src/offset_date_time.rs:1304-1318`).
+      #
+      # hour
+      # :   Integer.
+      #
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.replace_hour(7).hour # => 7
+      #     datetime.replace_hour(24) # raises Ferro::Time::Error::ComponentRange
       def replace_hour: (Integer hour) -> OffsetDateTime
+      # Replaces the minutes within the hour. Raises Error::ComponentRange
+      # outside 0 to 59. Mirrors time's
+      # `OffsetDateTime::replace_minute`
+      # (`src/offset_date_time.rs:1336-1350`).
+      #
+      # minute
+      # :   Integer.
+      #
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.replace_minute(7).minute # => 7
+      #     datetime.replace_minute(60) # raises Ferro::Time::Error::ComponentRange
       def replace_minute: (Integer minute) -> OffsetDateTime
+      # Replaces the seconds within the minute. Raises Error::ComponentRange
+      # outside 0 to 59. Mirrors time's
+      # `OffsetDateTime::replace_second`
+      # (`src/offset_date_time.rs:1368-1382`).
+      #
+      # second
+      # :   Integer.
+      #
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.replace_second(7).second # => 7
+      #     datetime.replace_second(60) # raises Ferro::Time::Error::ComponentRange
       def replace_second: (Integer second) -> OffsetDateTime
+      # Replaces the milliseconds within the second. Raises
+      # Error::ComponentRange outside 0 to 999. Mirrors time's
+      # `OffsetDateTime::replace_millisecond`
+      # (`src/offset_date_time.rs:1400-1420`).
+      #
+      # millisecond
+      # :   Integer.
+      #
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.replace_millisecond(7).nanosecond # => 7_000_000
+      #     datetime.replace_millisecond(1_000) # raises Ferro::Time::Error::ComponentRange
       def replace_millisecond: (Integer millisecond) -> OffsetDateTime
+      # Replaces the microseconds within the second. Raises
+      # Error::ComponentRange outside 0 to 999,999. Mirrors time's
+      # `OffsetDateTime::replace_microsecond`
+      # (`src/offset_date_time.rs:1438-1458`).
+      #
+      # microsecond
+      # :   Integer.
+      #
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.replace_microsecond(7).nanosecond # => 7_000
+      #     datetime.replace_microsecond(1_000_000) # raises Ferro::Time::Error::ComponentRange
       def replace_microsecond: (Integer microsecond) -> OffsetDateTime
+      # Replaces the nanoseconds within the second. Raises
+      # Error::ComponentRange outside 0 to 999,999,999. Mirrors time's
+      # `OffsetDateTime::replace_nanosecond`
+      # (`src/offset_date_time.rs:1476-1493`).
+      #
+      # nanosecond
+      # :   Integer.
+      #
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.replace_nanosecond(7).nanosecond # => 7
+      #     datetime.replace_nanosecond(1_000_000_000) # raises Ferro::Time::Error::ComponentRange
       def replace_nanosecond: (Integer nanosecond) -> OffsetDateTime
+      # The value with every component finer than the day set to zero. Mirrors
+      # time's `OffsetDateTime::truncate_to_day`
+      # (`src/offset_date_time.rs:1288-1302`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.truncate_to_day.to_hms_nano # => [0, 0, 0, 0]
       def truncate_to_day: () -> OffsetDateTime
+      # The value with every component finer than the hour set to zero.
+      # Mirrors time's `OffsetDateTime::truncate_to_hour`
+      # (`src/offset_date_time.rs:1320-1334`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.truncate_to_hour.to_hms_nano # => [12, 0, 0, 0]
       def truncate_to_hour: () -> OffsetDateTime
+      # The value with every component finer than the minute set to zero.
+      # Mirrors time's `OffsetDateTime::truncate_to_minute`
+      # (`src/offset_date_time.rs:1352-1366`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.truncate_to_minute.to_hms_nano # => [12, 30, 0, 0]
       def truncate_to_minute: () -> OffsetDateTime
+      # The value with every component finer than the second set to zero.
+      # Mirrors time's `OffsetDateTime::truncate_to_second`
+      # (`src/offset_date_time.rs:1384-1398`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.truncate_to_second.to_hms_nano # => [12, 30, 45, 0]
       def truncate_to_second: () -> OffsetDateTime
+      # The value with every component finer than the millisecond set to zero.
+      # Mirrors time's `OffsetDateTime::truncate_to_millisecond`
+      # (`src/offset_date_time.rs:1422-1436`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.truncate_to_millisecond.to_hms_nano # => [12, 30, 45, 123_000_000]
       def truncate_to_millisecond: () -> OffsetDateTime
+      # The value with every component finer than the microsecond set to zero.
+      # Mirrors time's `OffsetDateTime::truncate_to_microsecond`
+      # (`src/offset_date_time.rs:1460-1474`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.truncate_to_microsecond.to_hms_nano # => [12, 30, 45, 123_456_000]
       def truncate_to_microsecond: () -> OffsetDateTime
+      # Subtracts a SignedDuration, raising `RangeError` with time's message,
+      # "resulting value is out of range", where Rust panics; or returns the
+      # span from `other` to this instant, given a OffsetDateTime, a
+      # UtcDateTime, or Ruby's ::Time, as time's `Sub` impls do. Ruby's own
+      # `::Time#-` is unchanged, so `time - datetime`
+      # stays Ruby's. Given Numeric seconds, it subtracts a std `Duration`, as
+      # `Sub<std::time::Duration>` does
+      # (`src/offset_date_time.rs:1747-1767`), with "overflow
+      # subtracting duration from date" or "resulting value is out of range"
+      # where it panics. Mirrors time's `Sub for OffsetDateTime`
+      # (`src/interop/offsetdatetime_utcdatetime.rs, src/interop/offsetdatetime_systemtime.rs`).
+      #
+      # other
+      # :   SignedDuration, OffsetDateTime, UtcDateTime, Timestamp, ::Time, or
+      #     Numeric seconds.
+      #
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     (datetime - Ferro::Time::Duration::HOUR).hour # => 11
+      #     (datetime - datetime.replace_time(Ferro::Time::Time::MIDNIGHT)).to_s # => "12h30m45s123ms456µs789ns"
       def -: (SignedDuration | Numeric other) -> OffsetDateTime | (OffsetDateTime | UtcDateTime | Timestamp | ::Time other) -> SignedDuration
+      # Whether `other` is the same instant: a OffsetDateTime, a UtcDateTime,
+      # a Timestamp, or Ruby's ::Time, by time's `PartialEq` impls. `false`
+      # for anything else. Ruby's own `::Time#<=>` asks the other
+      # value when it is not a ::Time (`time.c:3987` at Ruby
+      # v4.0.9), so `time == datetime` answers through this method
+      # too, as time's impls with `SystemTime` on the left do. Mirrors time's
+      # `PartialEq for OffsetDateTime`
+      # (`src/interop/offsetdatetime_utcdatetime.rs, src/interop/offsetdatetime_systemtime.rs`).
+      #
+      # other
+      # :   Object.
+      #
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_700)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime == datetime.to_time # => true
+      #     datetime == datetime.date # => false
       def ==: (Object other) -> bool
+      # Whether `other` is an equal OffsetDateTime, as time's `Eq` says, so
+      # equal values are the same Hash key. Unlike #==, a value of another
+      # type is never `eql?`.
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.eql?(datetime) # => true
+      #     datetime.eql?(datetime.to_time) # => false
       def eql?: (Object other) -> bool
+      # A hash of the value, through time's `Hash`, so equal values hash
+      # alike.
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.hash == datetime.hash # => true
       def hash: () -> Integer
+      # Orders by instant against a OffsetDateTime, a UtcDateTime, a
+      # Timestamp, or Ruby's ::Time, by time's `Ord` and `PartialOrd` impls,
+      # so the Comparable operators answer as Rust's do; `nil` for anything
+      # else. Ruby's `::Time#<=>` asks this method in turn, so
+      # `time < datetime` works too. Mirrors time's `PartialOrd for
+      # OffsetDateTime`
+      # (`src/interop/offsetdatetime_utcdatetime.rs, src/interop/offsetdatetime_systemtime.rs`).
+      #
+      # other
+      # :   Object.
+      #
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime <=> Ferro::Time::OffsetDateTime::UNIX_EPOCH # => 1
       def <=>: (OffsetDateTime | UtcDateTime | Timestamp | ::Time other) -> Integer | (Object other) -> Integer?
+      # This instant as Ruby's ::Time, in UTC: time's
+      # `From<OffsetDateTime> for SystemTime`, with Ruby's ::Time
+      # standing for `SystemTime`, which has no offset. Where std panics
+      # because the instant is outside `SystemTime`'s range (narrower on
+      # Windows), this raises `RangeError` with std's message. Mirrors time's
+      # `From<OffsetDateTime> for SystemTime`
+      # (`src/interop/offsetdatetime_systemtime.rs:69-82`).
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.to_time.to_i # => 1_546_363_845
+      #     datetime.to_time.utc? # => true
       def to_time: () -> ::Time
+      # Formats the value with `description`: a
+      # FormatDescription::FormatDescriptionV3,
+      # FormatDescription::WellKnown::Rfc2822 or
+      # FormatDescription::WellKnown::Rfc3339 (the classes themselves), or a
+      # FormatDescription::WellKnown::Iso8601. Raises an Error::Format variant
+      # when a component cannot be formatted, and `TypeError` when a
+      # well-known format needs a component this type lacks, which Rust's
+      # compiler refuses. Mirrors time's `OffsetDateTime::format`
+      # (`src/offset_date_time.rs:1509-1528`).
+      #
+      # description
+      # :   A format description.
+      #
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.format(Ferro::Time::FormatDescription::WellKnown::Rfc2822) # => "Tue, 01 Jan 2019 12:30:45 -0500"
       def format: (FormatDescription::description description) -> String
+      # Formats the value with `description` onto the end of `output` and
+      # returns the count time's `format_into` returns, which is the number of
+      # bytes written except where time leaves some out, as it does for the
+      # digits of a fraction of a second in RFC 3339 and for an ISO 8601 hour
+      # or minute with a decimal fraction. Rust writes to any
+      # `io::Write`; here `output` is a String, which keeps what
+      # time wrote even when formatting fails partway, as Rust's writer does.
+      # A frozen `output` raises `FrozenError` before anything is formatted.
+      # Mirrors time's `OffsetDateTime::format_into`
+      # (`src/offset_date_time.rs:1498-1507`).
+      #
+      # output
+      # :   String, appended to.
+      #
+      # description
+      # :   A format description.
+      #
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     output = +"on "
+      #     datetime.format_into(output, Ferro::Time::FormatDescription::WellKnown::Rfc2822) # => 31
+      #     output # => "on Tue, 01 Jan 2019 12:30:45 -0500"
       def format_into: (String output, FormatDescription::description description) -> Integer
+      # The value as time's `Display` writes it.
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.to_s # => "2019-01-01 12:30:45.123456789 -05:00:00"
       def to_s: () -> String
+      # The value as time's `Debug` writes it.
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.debug # => "2019-01-01 12:30:45.123456789 -05:00:00"
       def debug: () -> String
+      # The value itself. A OffsetDateTime is `Copy` in Rust and frozen here,
+      # so a copy would be the same value; Ruby answers the same way for an
+      # Integer.
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.dup.equal?(datetime) # => true
       def dup: () -> self
+      # The value itself, as #dup is. Asking for an unfrozen clone raises
+      # `ArgumentError`, as it does for an Integer, since every value is
+      # frozen.
+      #
+      # freeze
+      # :   `true`, `false`, or `nil`, as Object#clone takes it.
+      #
+      #
+      # ### Example
+      #
+      #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789)
+      #       .assume_offset(Ferro::Time::UtcOffset.from_hms(-5, 0, 0))
+      #     datetime.clone.equal?(datetime) # => true
       def clone: (?freeze: bool?) -> self
     end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
   end
 end

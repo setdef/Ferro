@@ -4,869 +4,2251 @@
 module Ferro
   module Time
     module FormatDescription
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: Jacob Pratt et al.
+      # SPDX-SnippetComment: the modifiers, their defaults, and their docs from
+      #   time 0.3.55 src/format_description/modifier.rs
+      #++
+
+      # Various modifiers for components.
+      #
+      # A component such as `[day]` says what to write, and its
+      # modifiers say how: padded with zeroes or spaces, a sign always or only
+      # when negative, a month's name in full or short. Each kind of component
+      # has its own modifier, so a setting that means nothing for it cannot be
+      # written.
+      #
+      # Each modifier is a frozen value. Start from its `default` (or
+      # Ignore.count, since an Ignore needs its count) and change one setting
+      # at a time with its `with_` builders, each of which returns a new
+      # value. time builds its modifiers no other way outside the crate, so
+      # `new` is private. Where time keeps a modifier's fields to itself, the
+      # reader is private too; `inspect`, which is time's `Debug`, still shows
+      # them. Modifiers compare and hash by their settings, as time derives
+      # `PartialEq`.
+      #
+      # Mirrors time's `format_description::modifier` module
+      # (`src/format_description/modifier.rs`).
+      #
+      # ### Example
+      #
+      #     modifier = Ferro::Time::FormatDescription::Modifier
+      #     day = modifier::Day.default.with_padding(modifier::Padding::Space)
+      #     item = Ferro::Time::FormatDescription::BorrowedFormatItem::Component.new(
+      #       Ferro::Time::FormatDescription::Component::Day.new(day)
+      #     )
+      #     Ferro::Time::Date.from_calendar_date(2026, Ferro::Time::Month::March, 7).format(item) # => " 7"
       module Modifier
         type kind = singleton(Enum) | :bool | :count
         type field = Enum | bool | Integer
 
-        module Value : Data
-          def initialize: (**field fields) -> void
-          def debug: () -> String
+        #--
+        # SPDX-SnippetBegin
+        # SPDX-License-Identifier: MIT OR Apache-2.0
+        # SPDX-SnippetCopyrightText: Jacob Pratt et al.
+        # SPDX-SnippetComment: the modifiers, their defaults, and their docs from
+        #   time 0.3.55 src/format_description/modifier.rs
+        #++
 
-          private
-
-          def encode: () -> encoded_component
-        end
-
-        class Enum
-          @index: Integer
-          @name: Symbol
-
-          private def self.new: (Integer index, Symbol name) -> instance
-
-          def initialize: (Integer index, Symbol name) -> void
-          def debug: () -> String
-
-          private
-
-          attr_reader index: Integer
-        end
-
-
+        # The representation of a month.
+        #
+        # Deprecated since time 0.3.48: used only in the deprecated `Month`
+        # component. Naming it warns, in the :deprecated category, as rustc
+        # warns where Rust code names it.
+        #
+        # Mirrors time's `modifier::MonthRepr`
+        # (`src/format_description/modifier.rs:254-268`). Variants
+        # compare by identity, as time derives `PartialEq`.
         class MonthRepr < Enum
+          # The number of the month (January is 1, December is 12).
           Numerical: MonthRepr
+          # The long form of the month name (e.g. "January").
           Long: MonthRepr
+          # The short form of the month name (e.g. "Jan").
           Short: MonthRepr
 
-          ALL: Array[MonthRepr]
-
+          # Creates a modifier that indicates the value uses the `Numerical`
+          # representation. Mirrors time's `Default` for `MonthRepr`.
           def self.default: () -> MonthRepr
         end
 
+        # The representation used for the day of the week.
+        #
+        # Deprecated since time 0.3.48: used only in the deprecated `Weekday`
+        # component. Naming it warns, in the :deprecated category, as rustc
+        # warns where Rust code names it.
+        #
+        # Mirrors time's `modifier::WeekdayRepr`
+        # (`src/format_description/modifier.rs:356-376`). Variants
+        # compare by identity, as time derives `PartialEq`.
         class WeekdayRepr < Enum
+          # The short form of the weekday (e.g. "Mon").
           Short: WeekdayRepr
+          # The long form of the weekday (e.g. "Monday").
           Long: WeekdayRepr
+          # A numerical representation using Sunday as the first day of the
+          # week.
+          #
+          # Sunday is either 0 or 1, depending on the other modifier's value.
           Sunday: WeekdayRepr
+          # A numerical representation using Monday as the first day of the
+          # week.
+          #
+          # Monday is either 0 or 1, depending on the other modifier's value.
           Monday: WeekdayRepr
 
-          ALL: Array[WeekdayRepr]
-
+          # Creates a modifier that indicates the value uses the `Long`
+          # representation. Mirrors time's `Default` for `WeekdayRepr`.
           def self.default: () -> WeekdayRepr
         end
 
+        # The representation used for the week number.
+        #
+        # Deprecated since time 0.3.48: used only in the deprecated
+        # `WeekNumber` component. Naming it warns, in the :deprecated
+        # category, as rustc warns where Rust code names it.
+        #
+        # Mirrors time's `modifier::WeekNumberRepr`
+        # (`src/format_description/modifier.rs:463-477`). Variants
+        # compare by identity, as time derives `PartialEq`.
         class WeekNumberRepr < Enum
+          # Week 1 is the week that contains January 4.
           Iso: WeekNumberRepr
+          # Week 1 begins on the first Sunday of the calendar year.
           Sunday: WeekNumberRepr
+          # Week 1 begins on the first Monday of the calendar year.
           Monday: WeekNumberRepr
 
-          ALL: Array[WeekNumberRepr]
-
+          # Creates a modifier that indicates that the value uses the `Iso`
+          # representation. Mirrors time's `Default` for `WeekNumberRepr`.
           def self.default: () -> WeekNumberRepr
         end
 
+        # The representation used for a year value.
+        #
+        # Deprecated since time 0.3.48: used only in the deprecated `Year`
+        # component. Naming it warns, in the :deprecated category, as rustc
+        # warns where Rust code names it.
+        #
+        # Mirrors time's `modifier::YearRepr`
+        # (`src/format_description/modifier.rs:552-566`). Variants
+        # compare by identity, as time derives `PartialEq`.
         class YearRepr < Enum
+          # The full value of the year.
           Full: YearRepr
+          # All digits except the last two. Includes the sign, if any.
           Century: YearRepr
+          # Only the last two digits of the year.
           LastTwo: YearRepr
 
-          ALL: Array[YearRepr]
-
+          # Creates a modifier that indicates the value uses the `Full`
+          # representation. Mirrors time's `Default` for `YearRepr`.
           def self.default: () -> YearRepr
         end
 
+        # The range of years that are supported.
+        #
+        # This modifier has no effect when the year repr is `LastTwo`.
+        #
+        # Deprecated since time 0.3.48: used only in the deprecated `Year`
+        # component. Naming it warns, in the :deprecated category, as rustc
+        # warns where Rust code names it.
+        #
+        # Mirrors time's `modifier::YearRange`
+        # (`src/format_description/modifier.rs:568-585`). Variants
+        # compare by identity, as time derives `PartialEq`.
         class YearRange < Enum
+          # Years between -9999 and 9999 are supported.
           Standard: YearRange
+          # Years between -999_999 and 999_999 are supported, with the sign
+          # being required if the year contains more than four digits.
+          #
+          # If the `large-dates` feature is not enabled, this
+          # variant is equivalent to `Standard`.
           Extended: YearRange
 
-          ALL: Array[YearRange]
-
+          # Creates a modifier that indicates the value uses the `Extended`
+          # range. Note that this is the default modifier for version 1 and 2
+          # format descriptions. Version 3 format descriptions (which cannot
+          # be manually constructed) use `Standard` as the default. Mirrors
+          # time's `Default` for `YearRange`.
           def self.default: () -> YearRange
         end
 
+        # The number of digits present in a subsecond representation.
+        #
+        # Mirrors time's `modifier::SubsecondDigits`
+        # (`src/format_description/modifier.rs:916-941`). Variants
+        # compare by identity, as time derives `PartialEq`.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::SubsecondDigits.default # => Ferro::Time::FormatDescription::Modifier::SubsecondDigits::OneOrMore
         class SubsecondDigits < Enum
+          # Exactly one digit.
           One: SubsecondDigits
+          # Exactly two digits.
           Two: SubsecondDigits
+          # Exactly three digits.
           Three: SubsecondDigits
+          # Exactly four digits.
           Four: SubsecondDigits
+          # Exactly five digits.
           Five: SubsecondDigits
+          # Exactly six digits.
           Six: SubsecondDigits
+          # Exactly seven digits.
           Seven: SubsecondDigits
+          # Exactly eight digits.
           Eight: SubsecondDigits
+          # Exactly nine digits.
           Nine: SubsecondDigits
+          # Any number of digits (up to nine) that is at least one. When
+          # formatting, the minimum digits necessary will be used.
           OneOrMore: SubsecondDigits
 
-          ALL: Array[SubsecondDigits]
-
+          # Creates a modifier that indicates the stringified value contains
+          # one or more digits. Mirrors time's `Default` for
+          # `SubsecondDigits`.
           def self.default: () -> SubsecondDigits
         end
 
+        # Type of padding to ensure a minimum width.
+        #
+        # Mirrors time's `modifier::Padding`
+        # (`src/format_description/modifier.rs:1007-1018`).
+        # Variants compare by identity, as time derives `PartialEq`.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::Padding.default # => Ferro::Time::FormatDescription::Modifier::Padding::Zero
         class Padding < Enum
+          # A space character (` `) should be used as padding.
           Space: Padding
+          # A zero character (`0`) should be used as padding.
           Zero: Padding
+          # There is no padding. This can result in a width below the
+          # otherwise minimum number of characters.
           None: Padding
 
-          ALL: Array[Padding]
-
+          # Creates a modifier that indicates the value is padded with zeroes.
+          # Mirrors time's `Default` for `Padding`.
           def self.default: () -> Padding
         end
 
+        # The precision of a Unix timestamp.
+        #
+        # Deprecated since time 0.3.48: only used in the deprecated
+        # `UnixTimestamp` component. Naming it warns, in the :deprecated
+        # category, as rustc warns where Rust code names it.
+        #
+        # Mirrors time's `modifier::UnixTimestampPrecision`
+        # (`src/format_description/modifier.rs:1045-1061`).
+        # Variants compare by identity, as time derives `PartialEq`.
         class UnixTimestampPrecision < Enum
+          # Seconds since the Unix epoch.
           Second: UnixTimestampPrecision
+          # Milliseconds since the Unix epoch.
           Millisecond: UnixTimestampPrecision
+          # Microseconds since the Unix epoch.
           Microsecond: UnixTimestampPrecision
+          # Nanoseconds since the Unix epoch.
           Nanosecond: UnixTimestampPrecision
 
-          ALL: Array[UnixTimestampPrecision]
-
+          # Creates a modifier that indicates the value represents the number
+          # of seconds since the Unix epoch. Mirrors time's `Default` for
+          # `UnixTimestampPrecision`.
           def self.default: () -> UnixTimestampPrecision
         end
 
+        # Whether trailing input after the declared end is permitted.
+        #
+        # Mirrors time's `modifier::TrailingInput`
+        # (`src/format_description/modifier.rs:1145-1152`).
+        # Variants compare by identity, as time derives `PartialEq`.
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::TrailingInput.default # => Ferro::Time::FormatDescription::Modifier::TrailingInput::Prohibit
         class TrailingInput < Enum
+          # Trailing input is not permitted and will cause an error.
           Prohibit: TrailingInput
+          # Trailing input is permitted but discarded.
           Discard: TrailingInput
 
-          ALL: Array[TrailingInput]
-
+          # Indicate that any trailing characters after the end of input are
+          # prohibited and will cause an error when used with `parse`. Mirrors
+          # time's `Default` for `TrailingInput`.
           def self.default: () -> TrailingInput
 
+          # The variant's integer value, which Rust's `as u8` computes: 0 for
+          # `Prohibit`, 1 for `Discard`. Only this modifier enum has one, as
+          # the others are `#[non_exhaustive]` and Rust forbids
+          # casting them outside the crate
+          # (doc/contributors/design/translation.md).
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::TrailingInput::Discard.to_i # => 1
           def to_i: () -> Integer
         end
 
+        # Day of the month.
+        #
+        # Mirrors time's `modifier::Day`
+        # (`src/format_description/modifier.rs:239-252`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::Day.default.debug # => "Day { padding: Zero }"
         class Day < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: Day
-
+          # The padding to obtain the minimum width. A Padding.
           attr_reader padding: Padding
 
+          # Returns a new Day, a frozen value whose member is `padding`.
           private def self.new: (padding: Padding) -> instance
                               | (Padding padding) -> instance
 
+          # Creates a modifier that indicates the value is padded with zeroes.
+          # Mirrors time's `Day::default`.
           def self.default: () -> Day
+          # Set the padding type. Returns a new Day, leaving this one as it
+          # is. Mirrors time's `Day::with_padding`.
+          #
+          # padding
+          # :   Padding.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::Day.default.with_padding(Ferro::Time::FormatDescription::Modifier::Padding::Space).debug
+          #     # => "Day { padding: Space }"
           def with_padding: (Padding padding) -> Day
         end
 
+        # Month of the year using the short form of the month name (e.g.
+        # "Jan").
+        #
+        # time keeps its field, `case_sensitive` (is the value case sensitive
+        # when parsing?), to itself, so its reader is private; the `with_`
+        # builder sets it.
+        #
+        # Mirrors time's `modifier::MonthShort`
+        # (`src/format_description/modifier.rs:270-282`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::MonthShort.default.debug # => "MonthShort { case_sensitive: true }"
         class MonthShort < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: MonthShort
-
+          # Returns a new MonthShort, a frozen value whose member is
+          # `case_sensitive`.
           private def self.new: (case_sensitive: bool) -> instance
                               | (bool case_sensitive) -> instance
 
+          # The default modifier. Mirrors time's
+          # `MonthShort::default`.
           def self.default: () -> MonthShort
+          # Set whether the value is case sensitive when parsing. Returns a
+          # new MonthShort, leaving this one as it is. Mirrors time's
+          # `MonthShort::with_case_sensitive`.
+          #
+          # case_sensitive
+          # :   true or false.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::MonthShort.default.with_case_sensitive(false).debug
+          #     # => "MonthShort { case_sensitive: false }"
           def with_case_sensitive: (bool case_sensitive) -> MonthShort
 
-          private
-
-          attr_reader case_sensitive: bool
+          private attr_reader case_sensitive: bool
         end
 
+        # Month of the year using the long form of the month name (e.g.
+        # "January").
+        #
+        # time keeps its field, `case_sensitive` (is the value case sensitive
+        # when parsing?), to itself, so its reader is private; the `with_`
+        # builder sets it.
+        #
+        # Mirrors time's `modifier::MonthLong`
+        # (`src/format_description/modifier.rs:284-296`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::MonthLong.default.debug # => "MonthLong { case_sensitive: true }"
         class MonthLong < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: MonthLong
-
+          # Returns a new MonthLong, a frozen value whose member is
+          # `case_sensitive`.
           private def self.new: (case_sensitive: bool) -> instance
                               | (bool case_sensitive) -> instance
 
+          # The default modifier. Mirrors time's
+          # `MonthLong::default`.
           def self.default: () -> MonthLong
+          # Set whether the value is case sensitive when parsing. Returns a
+          # new MonthLong, leaving this one as it is. Mirrors time's
+          # `MonthLong::with_case_sensitive`.
+          #
+          # case_sensitive
+          # :   true or false.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::MonthLong.default.with_case_sensitive(false).debug
+          #     # => "MonthLong { case_sensitive: false }"
           def with_case_sensitive: (bool case_sensitive) -> MonthLong
 
-          private
-
-          attr_reader case_sensitive: bool
+          private attr_reader case_sensitive: bool
         end
 
+        # Month of the year using a numerical representation (e.g. "1" for
+        # January).
+        #
+        # time keeps its field, `padding` (the padding to obtain the minimum
+        # width), to itself, so its reader is private; the `with_` builder
+        # sets it.
+        #
+        # Mirrors time's `modifier::MonthNumerical`
+        # (`src/format_description/modifier.rs:298-310`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::MonthNumerical.default.debug # => "MonthNumerical { padding: Zero }"
         class MonthNumerical < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: MonthNumerical
-
+          # Returns a new MonthNumerical, a frozen value whose member is
+          # `padding`.
           private def self.new: (padding: Padding) -> instance
                               | (Padding padding) -> instance
 
+          # The default modifier. Mirrors time's
+          # `MonthNumerical::default`.
           def self.default: () -> MonthNumerical
+          # Set the padding type. Returns a new MonthNumerical, leaving this
+          # one as it is. Mirrors time's
+          # `MonthNumerical::with_padding`.
+          #
+          # padding
+          # :   Padding.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::MonthNumerical.default.with_padding(Ferro::Time::FormatDescription::Modifier::Padding::Space).debug
+          #     # => "MonthNumerical { padding: Space }"
           def with_padding: (Padding padding) -> MonthNumerical
 
-          private
-
-          attr_reader padding: Padding
+          private attr_reader padding: Padding
         end
 
+        # Month of the year.
+        #
+        # Deprecated since time 0.3.48: use `MonthShort`, `MonthLong`, or
+        # `MonthNumeric` instead. Naming it warns, in the :deprecated
+        # category, as rustc warns where Rust code names it.
+        #
+        # Mirrors time's `modifier::Month`
+        # (`src/format_description/modifier.rs:312-339`).
         class Month < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: Month
-
+          # The padding to obtain the minimum width. A Padding.
           attr_reader padding: Padding
+          # What form of representation should be used? A MonthRepr.
           attr_reader repr: MonthRepr
+          # Is the value case sensitive when parsing? true or false.
           attr_reader case_sensitive: bool
 
+          # Returns a new Month, a frozen value whose members are `padding`,
+          # `repr`, and `case_sensitive`, in that order.
           private def self.new: (padding: Padding, repr: MonthRepr, case_sensitive: bool) -> instance
                               | (Padding padding, MonthRepr repr, bool case_sensitive) -> instance
 
+          # Creates an instance of this type that indicates the value uses the
+          # `Numerical` representation, is padded with zeroes, and is
+          # case-sensitive when parsing. Mirrors time's
+          # `Month::default`.
           def self.default: () -> Month
+          # Set the padding type. Returns a new Month, leaving this one as it
+          # is. Mirrors time's `Month::with_padding`.
+          #
+          # padding
+          # :   Padding.
           def with_padding: (Padding padding) -> Month
+          # Set the manner in which the month is represented. Returns a new
+          # Month, leaving this one as it is. Mirrors time's
+          # `Month::with_repr`.
+          #
+          # repr
+          # :   MonthRepr.
           def with_repr: (MonthRepr repr) -> Month
+          # Set whether the value is case sensitive when parsing. Returns a
+          # new Month, leaving this one as it is. Mirrors time's
+          # `Month::with_case_sensitive`.
+          #
+          # case_sensitive
+          # :   true or false.
           def with_case_sensitive: (bool case_sensitive) -> Month
         end
 
+        # Ordinal day of the year.
+        #
+        # Mirrors time's `modifier::Ordinal`
+        # (`src/format_description/modifier.rs:341-354`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::Ordinal.default.debug # => "Ordinal { padding: Zero }"
         class Ordinal < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: Ordinal
-
+          # The padding to obtain the minimum width. A Padding.
           attr_reader padding: Padding
 
+          # Returns a new Ordinal, a frozen value whose member is `padding`.
           private def self.new: (padding: Padding) -> instance
                               | (Padding padding) -> instance
 
+          # Creates a modifier that indicates the value is padded with zeroes.
+          # Mirrors time's `Ordinal::default`.
           def self.default: () -> Ordinal
+          # Set the padding type. Returns a new Ordinal, leaving this one as
+          # it is. Mirrors time's `Ordinal::with_padding`.
+          #
+          # padding
+          # :   Padding.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::Ordinal.default.with_padding(Ferro::Time::FormatDescription::Modifier::Padding::Space).debug
+          #     # => "Ordinal { padding: Space }"
           def with_padding: (Padding padding) -> Ordinal
         end
 
+        # Day of the week using the short form of the weekday (e.g. "Mon").
+        #
+        # time keeps its field, `case_sensitive` (is the value case sensitive
+        # when parsing?), to itself, so its reader is private; the `with_`
+        # builder sets it.
+        #
+        # Mirrors time's `modifier::WeekdayShort`
+        # (`src/format_description/modifier.rs:378-390`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::WeekdayShort.default.debug # => "WeekdayShort { case_sensitive: true }"
         class WeekdayShort < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: WeekdayShort
-
+          # Returns a new WeekdayShort, a frozen value whose member is
+          # `case_sensitive`.
           private def self.new: (case_sensitive: bool) -> instance
                               | (bool case_sensitive) -> instance
 
+          # The default modifier. Mirrors time's
+          # `WeekdayShort::default`.
           def self.default: () -> WeekdayShort
+          # Set whether the value is case sensitive when parsing. Returns a
+          # new WeekdayShort, leaving this one as it is. Mirrors time's
+          # `WeekdayShort::with_case_sensitive`.
+          #
+          # case_sensitive
+          # :   true or false.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::WeekdayShort.default.with_case_sensitive(false).debug
+          #     # => "WeekdayShort { case_sensitive: false }"
           def with_case_sensitive: (bool case_sensitive) -> WeekdayShort
 
-          private
-
-          attr_reader case_sensitive: bool
+          private attr_reader case_sensitive: bool
         end
 
+        # Day of the week using the long form of the weekday (e.g. "Monday").
+        #
+        # time keeps its field, `case_sensitive` (is the value case sensitive
+        # when parsing?), to itself, so its reader is private; the `with_`
+        # builder sets it.
+        #
+        # Mirrors time's `modifier::WeekdayLong`
+        # (`src/format_description/modifier.rs:392-404`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::WeekdayLong.default.debug # => "WeekdayLong { case_sensitive: true }"
         class WeekdayLong < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: WeekdayLong
-
+          # Returns a new WeekdayLong, a frozen value whose member is
+          # `case_sensitive`.
           private def self.new: (case_sensitive: bool) -> instance
                               | (bool case_sensitive) -> instance
 
+          # The default modifier. Mirrors time's
+          # `WeekdayLong::default`.
           def self.default: () -> WeekdayLong
+          # Set whether the value is case sensitive when parsing. Returns a
+          # new WeekdayLong, leaving this one as it is. Mirrors time's
+          # `WeekdayLong::with_case_sensitive`.
+          #
+          # case_sensitive
+          # :   true or false.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::WeekdayLong.default.with_case_sensitive(false).debug
+          #     # => "WeekdayLong { case_sensitive: false }"
           def with_case_sensitive: (bool case_sensitive) -> WeekdayLong
 
-          private
-
-          attr_reader case_sensitive: bool
+          private attr_reader case_sensitive: bool
         end
 
+        # Day of the week using a numerical representation with Sunday as the
+        # first day of the week.
+        #
+        # time keeps its field, `one_indexed` (is the value zero or
+        # one-indexed?), to itself, so its reader is private; the `with_`
+        # builder sets it.
+        #
+        # Mirrors time's `modifier::WeekdaySunday`
+        # (`src/format_description/modifier.rs:406-418`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::WeekdaySunday.default.debug # => "WeekdaySunday { one_indexed: true }"
         class WeekdaySunday < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: WeekdaySunday
-
+          # Returns a new WeekdaySunday, a frozen value whose member is
+          # `one_indexed`.
           private def self.new: (one_indexed: bool) -> instance
                               | (bool one_indexed) -> instance
 
+          # The default modifier. Mirrors time's
+          # `WeekdaySunday::default`.
           def self.default: () -> WeekdaySunday
+          # Set whether the value is one-indexed. Returns a new WeekdaySunday,
+          # leaving this one as it is. Mirrors time's
+          # `WeekdaySunday::with_one_indexed`.
+          #
+          # one_indexed
+          # :   true or false.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::WeekdaySunday.default.with_one_indexed(false).debug
+          #     # => "WeekdaySunday { one_indexed: false }"
           def with_one_indexed: (bool one_indexed) -> WeekdaySunday
 
-          private
-
-          attr_reader one_indexed: bool
+          private attr_reader one_indexed: bool
         end
 
+        # Day of the week using a numerical representation with Monday as the
+        # first day of the week.
+        #
+        # time keeps its field, `one_indexed` (is the value zero or
+        # one-indexed?), to itself, so its reader is private; the `with_`
+        # builder sets it.
+        #
+        # Mirrors time's `modifier::WeekdayMonday`
+        # (`src/format_description/modifier.rs:420-432`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::WeekdayMonday.default.debug # => "WeekdayMonday { one_indexed: true }"
         class WeekdayMonday < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: WeekdayMonday
-
+          # Returns a new WeekdayMonday, a frozen value whose member is
+          # `one_indexed`.
           private def self.new: (one_indexed: bool) -> instance
                               | (bool one_indexed) -> instance
 
+          # The default modifier. Mirrors time's
+          # `WeekdayMonday::default`.
           def self.default: () -> WeekdayMonday
+          # Set whether the value is one-indexed. Returns a new WeekdayMonday,
+          # leaving this one as it is. Mirrors time's
+          # `WeekdayMonday::with_one_indexed`.
+          #
+          # one_indexed
+          # :   true or false.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::WeekdayMonday.default.with_one_indexed(false).debug
+          #     # => "WeekdayMonday { one_indexed: false }"
           def with_one_indexed: (bool one_indexed) -> WeekdayMonday
 
-          private
-
-          attr_reader one_indexed: bool
+          private attr_reader one_indexed: bool
         end
 
+        # Day of the week.
+        #
+        # Deprecated since time 0.3.48: use `WeekdayShort`, `WeekdayLong`,
+        # `WeekdaySunday`, or `WeekdayMonday` instead. Naming it warns, in the :deprecated
+        # category, as rustc warns where Rust code names it.
+        #
+        # Mirrors time's `modifier::Weekday`
+        # (`src/format_description/modifier.rs:434-461`).
         class Weekday < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: Weekday
-
+          # What form of representation should be used? A WeekdayRepr.
           attr_reader repr: WeekdayRepr
+          # When using a numerical representation, should it be zero or
+          # one-indexed? true or false.
           attr_reader one_indexed: bool
+          # Is the value case sensitive when parsing? true or false.
           attr_reader case_sensitive: bool
 
+          # Returns a new Weekday, a frozen value whose members are `repr`,
+          # `one_indexed`, and `case_sensitive`, in that order.
           private def self.new: (repr: WeekdayRepr, one_indexed: bool, case_sensitive: bool) -> instance
                               | (WeekdayRepr repr, bool one_indexed, bool case_sensitive) -> instance
 
+          # Creates a modifier that indicates the value uses the `Long`
+          # representation and is case-sensitive when parsing. If the
+          # representation is changed to a numerical one, the instance
+          # defaults to one-based indexing. Mirrors time's
+          # `Weekday::default`.
           def self.default: () -> Weekday
+          # Set the manner in which the weekday is represented. Returns a new
+          # Weekday, leaving this one as it is. Mirrors time's
+          # `Weekday::with_repr`.
+          #
+          # repr
+          # :   WeekdayRepr.
           def with_repr: (WeekdayRepr repr) -> Weekday
+          # Set whether the value is one-indexed when using a numerical
+          # representation. Returns a new Weekday, leaving this one as it is.
+          # Mirrors time's `Weekday::with_one_indexed`.
+          #
+          # one_indexed
+          # :   true or false.
           def with_one_indexed: (bool one_indexed) -> Weekday
+          # Set whether the value is case sensitive when parsing. Returns a
+          # new Weekday, leaving this one as it is. Mirrors time's
+          # `Weekday::with_case_sensitive`.
+          #
+          # case_sensitive
+          # :   true or false.
           def with_case_sensitive: (bool case_sensitive) -> Weekday
         end
 
+        # Week within the year using the ISO week calendar.
+        #
+        # Week 1 is the week that contains January 4. All weeks begin on a
+        # Monday.
+        #
+        # Mirrors time's `modifier::WeekNumberIso`
+        # (`src/format_description/modifier.rs:479-493`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::WeekNumberIso.default.debug # => "WeekNumberIso { padding: Zero }"
         class WeekNumberIso < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: WeekNumberIso
-
+          # The padding to obtain the minimum width. A Padding.
           attr_reader padding: Padding
 
+          # Returns a new WeekNumberIso, a frozen value whose member is
+          # `padding`.
           private def self.new: (padding: Padding) -> instance
                               | (Padding padding) -> instance
 
+          # The default modifier. Mirrors time's
+          # `WeekNumberIso::default`.
           def self.default: () -> WeekNumberIso
+          # Set the padding type. Returns a new WeekNumberIso, leaving this
+          # one as it is. Mirrors time's
+          # `WeekNumberIso::with_padding`.
+          #
+          # padding
+          # :   Padding.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::WeekNumberIso.default.with_padding(Ferro::Time::FormatDescription::Modifier::Padding::Space).debug
+          #     # => "WeekNumberIso { padding: Space }"
           def with_padding: (Padding padding) -> WeekNumberIso
         end
 
+        # Week within the calendar year.
+        #
+        # Week 1 begins on the first Sunday of the calendar year.
+        #
+        # Mirrors time's `modifier::WeekNumberSunday`
+        # (`src/format_description/modifier.rs:495-509`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::WeekNumberSunday.default.debug # => "WeekNumberSunday { padding: Zero }"
         class WeekNumberSunday < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: WeekNumberSunday
-
+          # The padding to obtain the minimum width. A Padding.
           attr_reader padding: Padding
 
+          # Returns a new WeekNumberSunday, a frozen value whose member is
+          # `padding`.
           private def self.new: (padding: Padding) -> instance
                               | (Padding padding) -> instance
 
+          # The default modifier. Mirrors time's
+          # `WeekNumberSunday::default`.
           def self.default: () -> WeekNumberSunday
+          # Set the padding type. Returns a new WeekNumberSunday, leaving this
+          # one as it is. Mirrors time's
+          # `WeekNumberSunday::with_padding`.
+          #
+          # padding
+          # :   Padding.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::WeekNumberSunday.default.with_padding(Ferro::Time::FormatDescription::Modifier::Padding::Space).debug
+          #     # => "WeekNumberSunday { padding: Space }"
           def with_padding: (Padding padding) -> WeekNumberSunday
         end
 
+        # Week within the calendar year.
+        #
+        # Week 1 begins on the first Monday of the calendar year.
+        #
+        # Mirrors time's `modifier::WeekNumberMonday`
+        # (`src/format_description/modifier.rs:511-525`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::WeekNumberMonday.default.debug # => "WeekNumberMonday { padding: Zero }"
         class WeekNumberMonday < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: WeekNumberMonday
-
+          # The padding to obtain the minimum width. A Padding.
           attr_reader padding: Padding
 
+          # Returns a new WeekNumberMonday, a frozen value whose member is
+          # `padding`.
           private def self.new: (padding: Padding) -> instance
                               | (Padding padding) -> instance
 
+          # The default modifier. Mirrors time's
+          # `WeekNumberMonday::default`.
           def self.default: () -> WeekNumberMonday
+          # Set the padding type. Returns a new WeekNumberMonday, leaving this
+          # one as it is. Mirrors time's
+          # `WeekNumberMonday::with_padding`.
+          #
+          # padding
+          # :   Padding.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::WeekNumberMonday.default.with_padding(Ferro::Time::FormatDescription::Modifier::Padding::Space).debug
+          #     # => "WeekNumberMonday { padding: Space }"
           def with_padding: (Padding padding) -> WeekNumberMonday
         end
 
+        # Week within the year.
+        #
+        # Deprecated since time 0.3.48: use `WeekNumberIso`,
+        # `WeekNumberSunday`, or `WeekNumberMonday` instead. Naming it warns,
+        # in the :deprecated category, as rustc warns where Rust code names
+        # it.
+        #
+        # Mirrors time's `modifier::WeekNumber`
+        # (`src/format_description/modifier.rs:527-550`).
         class WeekNumber < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: WeekNumber
-
+          # The padding to obtain the minimum width. A Padding.
           attr_reader padding: Padding
+          # What kind of representation should be used? A WeekNumberRepr.
           attr_reader repr: WeekNumberRepr
 
+          # Returns a new WeekNumber, a frozen value whose members are
+          # `padding` and `repr`, in that order.
           private def self.new: (padding: Padding, repr: WeekNumberRepr) -> instance
                               | (Padding padding, WeekNumberRepr repr) -> instance
 
+          # Creates a modifier that indicates that the value is padded with
+          # zeroes and uses the `Iso` representation. Mirrors time's
+          # `WeekNumber::default`.
           def self.default: () -> WeekNumber
+          # Set the padding type. Returns a new WeekNumber, leaving this one
+          # as it is. Mirrors time's `WeekNumber::with_padding`.
+          #
+          # padding
+          # :   Padding.
           def with_padding: (Padding padding) -> WeekNumber
+          # Set the manner in which the week number is represented. Returns a
+          # new WeekNumber, leaving this one as it is. Mirrors time's
+          # `WeekNumber::with_repr`.
+          #
+          # repr
+          # :   WeekNumberRepr.
           def with_repr: (WeekNumberRepr repr) -> WeekNumber
         end
 
+        # Year of the date. All digits are included, the calendar year is
+        # used, and the range of years supported is ±999,999.
+        #
+        # time keeps its fields, `padding` (the padding to obtain the minimum
+        # width) and `sign_is_mandatory` (whether the `+` sign is
+        # present when a non-negative year contains fewer digits than
+        # necessary), to itself, so their readers are private; the `with_`
+        # builders set them.
+        #
+        # Mirrors time's `modifier::CalendarYearFullExtendedRange`
+        # (`src/format_description/modifier.rs:587-605`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::CalendarYearFullExtendedRange.default.debug # => "CalendarYearFullExtendedRange { padding: Zero, sign_is_mandatory: false }"
         class CalendarYearFullExtendedRange < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: CalendarYearFullExtendedRange
-
+          # Returns a new CalendarYearFullExtendedRange, a frozen value whose
+          # members are `padding` and `sign_is_mandatory`, in that order.
           private def self.new: (padding: Padding, sign_is_mandatory: bool) -> instance
                               | (Padding padding, bool sign_is_mandatory) -> instance
 
+          # The default modifier. Mirrors time's
+          # `CalendarYearFullExtendedRange::default`.
           def self.default: () -> CalendarYearFullExtendedRange
+          # Set the padding type. Returns a new CalendarYearFullExtendedRange,
+          # leaving this one as it is. Mirrors time's
+          # `CalendarYearFullExtendedRange::with_padding`.
+          #
+          # padding
+          # :   Padding.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::CalendarYearFullExtendedRange.default.with_padding(Ferro::Time::FormatDescription::Modifier::Padding::Space).debug
+          #     # => "CalendarYearFullExtendedRange { padding: Space, sign_is_mandatory: false }"
           def with_padding: (Padding padding) -> CalendarYearFullExtendedRange
+          # Set whether the `+` sign is mandatory for non-negative
+          # years with more than four digits. Returns a new
+          # CalendarYearFullExtendedRange, leaving this one as it is. Mirrors
+          # time's
+          # `CalendarYearFullExtendedRange::with_sign_is_mandatory`.
+          #
+          # sign_is_mandatory
+          # :   true or false.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::CalendarYearFullExtendedRange.default.with_sign_is_mandatory(true).debug
+          #     # => "CalendarYearFullExtendedRange { padding: Zero, sign_is_mandatory: true }"
           def with_sign_is_mandatory: (bool sign_is_mandatory) -> CalendarYearFullExtendedRange
 
-          private
-
-          attr_reader padding: Padding
-          attr_reader sign_is_mandatory: bool
+          private attr_reader padding: Padding
+          private attr_reader sign_is_mandatory: bool
         end
 
+        # Year of the date. All digits are included, the calendar year is
+        # used, and the range of years supported is ±9,999.
+        #
+        # time keeps its fields, `padding` (the padding to obtain the minimum
+        # width) and `sign_is_mandatory` (whether the `+` sign is
+        # present when a non-negative year contains fewer digits than
+        # necessary), to itself, so their readers are private; the `with_`
+        # builders set them.
+        #
+        # Mirrors time's `modifier::CalendarYearFullStandardRange`
+        # (`src/format_description/modifier.rs:607-625`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::CalendarYearFullStandardRange.default.debug # => "CalendarYearFullStandardRange { padding: Zero, sign_is_mandatory: false }"
         class CalendarYearFullStandardRange < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: CalendarYearFullStandardRange
-
+          # Returns a new CalendarYearFullStandardRange, a frozen value whose
+          # members are `padding` and `sign_is_mandatory`, in that order.
           private def self.new: (padding: Padding, sign_is_mandatory: bool) -> instance
                               | (Padding padding, bool sign_is_mandatory) -> instance
 
+          # The default modifier. Mirrors time's
+          # `CalendarYearFullStandardRange::default`.
           def self.default: () -> CalendarYearFullStandardRange
+          # Set the padding type. Returns a new CalendarYearFullStandardRange,
+          # leaving this one as it is. Mirrors time's
+          # `CalendarYearFullStandardRange::with_padding`.
+          #
+          # padding
+          # :   Padding.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::CalendarYearFullStandardRange.default.with_padding(Ferro::Time::FormatDescription::Modifier::Padding::Space).debug
+          #     # => "CalendarYearFullStandardRange { padding: Space, sign_is_mandatory: false }"
           def with_padding: (Padding padding) -> CalendarYearFullStandardRange
+          # Set whether the `+` sign is present on non-negative
+          # years. Returns a new CalendarYearFullStandardRange, leaving this
+          # one as it is. Mirrors time's
+          # `CalendarYearFullStandardRange::with_sign_is_mandatory`.
+          #
+          # sign_is_mandatory
+          # :   true or false.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::CalendarYearFullStandardRange.default.with_sign_is_mandatory(true).debug
+          #     # => "CalendarYearFullStandardRange { padding: Zero, sign_is_mandatory: true }"
           def with_sign_is_mandatory: (bool sign_is_mandatory) -> CalendarYearFullStandardRange
 
-          private
-
-          attr_reader padding: Padding
-          attr_reader sign_is_mandatory: bool
+          private attr_reader padding: Padding
+          private attr_reader sign_is_mandatory: bool
         end
 
+        # Year of the date. All digits are included, the ISO week-numbering
+        # year is used, and the range of years supported is ±999,999.
+        #
+        # time keeps its fields, `padding` (the padding to obtain the minimum
+        # width) and `sign_is_mandatory` (whether the `+` sign is
+        # present when a non-negative year contains fewer digits than
+        # necessary), to itself, so their readers are private; the `with_`
+        # builders set them.
+        #
+        # Mirrors time's `modifier::IsoYearFullExtendedRange`
+        # (`src/format_description/modifier.rs:627-645`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::IsoYearFullExtendedRange.default.debug # => "IsoYearFullExtendedRange { padding: Zero, sign_is_mandatory: false }"
         class IsoYearFullExtendedRange < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: IsoYearFullExtendedRange
-
+          # Returns a new IsoYearFullExtendedRange, a frozen value whose
+          # members are `padding` and `sign_is_mandatory`, in that order.
           private def self.new: (padding: Padding, sign_is_mandatory: bool) -> instance
                               | (Padding padding, bool sign_is_mandatory) -> instance
 
+          # The default modifier. Mirrors time's
+          # `IsoYearFullExtendedRange::default`.
           def self.default: () -> IsoYearFullExtendedRange
+          # Set the padding type. Returns a new IsoYearFullExtendedRange,
+          # leaving this one as it is. Mirrors time's
+          # `IsoYearFullExtendedRange::with_padding`.
+          #
+          # padding
+          # :   Padding.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::IsoYearFullExtendedRange.default.with_padding(Ferro::Time::FormatDescription::Modifier::Padding::Space).debug
+          #     # => "IsoYearFullExtendedRange { padding: Space, sign_is_mandatory: false }"
           def with_padding: (Padding padding) -> IsoYearFullExtendedRange
+          # Set whether the `+` sign is mandatory for non-negative
+          # years with more than four digits. Returns a new
+          # IsoYearFullExtendedRange, leaving this one as it is. Mirrors
+          # time's
+          # `IsoYearFullExtendedRange::with_sign_is_mandatory`.
+          #
+          # sign_is_mandatory
+          # :   true or false.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::IsoYearFullExtendedRange.default.with_sign_is_mandatory(true).debug
+          #     # => "IsoYearFullExtendedRange { padding: Zero, sign_is_mandatory: true }"
           def with_sign_is_mandatory: (bool sign_is_mandatory) -> IsoYearFullExtendedRange
 
-          private
-
-          attr_reader padding: Padding
-          attr_reader sign_is_mandatory: bool
+          private attr_reader padding: Padding
+          private attr_reader sign_is_mandatory: bool
         end
 
+        # Year of the date. All digits are included, the ISO week-numbering
+        # year is used, and the range of supported is ±9,999.
+        #
+        # time keeps its fields, `padding` (the padding to obtain the minimum
+        # width) and `sign_is_mandatory` (whether the `+` sign is
+        # present when a non-negative year contains fewer digits than
+        # necessary), to itself, so their readers are private; the `with_`
+        # builders set them.
+        #
+        # Mirrors time's `modifier::IsoYearFullStandardRange`
+        # (`src/format_description/modifier.rs:647-665`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::IsoYearFullStandardRange.default.debug # => "IsoYearFullStandardRange { padding: Zero, sign_is_mandatory: false }"
         class IsoYearFullStandardRange < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: IsoYearFullStandardRange
-
+          # Returns a new IsoYearFullStandardRange, a frozen value whose
+          # members are `padding` and `sign_is_mandatory`, in that order.
           private def self.new: (padding: Padding, sign_is_mandatory: bool) -> instance
                               | (Padding padding, bool sign_is_mandatory) -> instance
 
+          # The default modifier. Mirrors time's
+          # `IsoYearFullStandardRange::default`.
           def self.default: () -> IsoYearFullStandardRange
+          # Set the padding type. Returns a new IsoYearFullStandardRange,
+          # leaving this one as it is. Mirrors time's
+          # `IsoYearFullStandardRange::with_padding`.
+          #
+          # padding
+          # :   Padding.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::IsoYearFullStandardRange.default.with_padding(Ferro::Time::FormatDescription::Modifier::Padding::Space).debug
+          #     # => "IsoYearFullStandardRange { padding: Space, sign_is_mandatory: false }"
           def with_padding: (Padding padding) -> IsoYearFullStandardRange
+          # Set whether the `+` sign is present on non-negative
+          # years. Returns a new IsoYearFullStandardRange, leaving this one as
+          # it is. Mirrors time's
+          # `IsoYearFullStandardRange::with_sign_is_mandatory`.
+          #
+          # sign_is_mandatory
+          # :   true or false.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::IsoYearFullStandardRange.default.with_sign_is_mandatory(true).debug
+          #     # => "IsoYearFullStandardRange { padding: Zero, sign_is_mandatory: true }"
           def with_sign_is_mandatory: (bool sign_is_mandatory) -> IsoYearFullStandardRange
 
-          private
-
-          attr_reader padding: Padding
-          attr_reader sign_is_mandatory: bool
+          private attr_reader padding: Padding
+          private attr_reader sign_is_mandatory: bool
         end
 
+        # Year of the date. Only the century is included (i.e. all digits
+        # except the last two), the calendar year is used, and the range of
+        # years supported is ±999,999.
+        #
+        # time keeps its fields, `padding` (the padding to obtain the minimum
+        # width) and `sign_is_mandatory` (whether the `+` sign is
+        # present when a non-negative year contains fewer digits than
+        # necessary), to itself, so their readers are private; the `with_`
+        # builders set them.
+        #
+        # Mirrors time's
+        # `modifier::CalendarYearCenturyExtendedRange`
+        # (`src/format_description/modifier.rs:667-685`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::CalendarYearCenturyExtendedRange.default.debug # => "CalendarYearCenturyExtendedRange { padding: Zero, sign_is_mandatory: false }"
         class CalendarYearCenturyExtendedRange < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: CalendarYearCenturyExtendedRange
-
+          # Returns a new CalendarYearCenturyExtendedRange, a frozen value
+          # whose members are `padding` and `sign_is_mandatory`, in that
+          # order.
           private def self.new: (padding: Padding, sign_is_mandatory: bool) -> instance
                               | (Padding padding, bool sign_is_mandatory) -> instance
 
+          # The default modifier. Mirrors time's
+          # `CalendarYearCenturyExtendedRange::default`.
           def self.default: () -> CalendarYearCenturyExtendedRange
+          # Set the padding type. Returns a new
+          # CalendarYearCenturyExtendedRange, leaving this one as it is.
+          # Mirrors time's
+          # `CalendarYearCenturyExtendedRange::with_padding`.
+          #
+          # padding
+          # :   Padding.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::CalendarYearCenturyExtendedRange.default.with_padding(Ferro::Time::FormatDescription::Modifier::Padding::Space).debug
+          #     # => "CalendarYearCenturyExtendedRange { padding: Space, sign_is_mandatory: false }"
           def with_padding: (Padding padding) -> CalendarYearCenturyExtendedRange
+          # Set whether the `+` sign is mandatory for non-negative
+          # years with more than four digits. Returns a new
+          # CalendarYearCenturyExtendedRange, leaving this one as it is.
+          # Mirrors time's
+          # `CalendarYearCenturyExtendedRange::with_sign_is_mandatory`.
+          #
+          # sign_is_mandatory
+          # :   true or false.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::CalendarYearCenturyExtendedRange.default.with_sign_is_mandatory(true).debug
+          #     # => "CalendarYearCenturyExtendedRange { padding: Zero, sign_is_mandatory: true }"
           def with_sign_is_mandatory: (bool sign_is_mandatory) -> CalendarYearCenturyExtendedRange
 
-          private
-
-          attr_reader padding: Padding
-          attr_reader sign_is_mandatory: bool
+          private attr_reader padding: Padding
+          private attr_reader sign_is_mandatory: bool
         end
 
+        # Year of the date. Only the century is included (i.e. all digits
+        # except the last two), the calendar year is used, and the range of
+        # years supported is ±9,999.
+        #
+        # time keeps its fields, `padding` (the padding to obtain the minimum
+        # width) and `sign_is_mandatory` (whether the `+` sign is
+        # present when a non-negative year contains fewer digits than
+        # necessary), to itself, so their readers are private; the `with_`
+        # builders set them.
+        #
+        # Mirrors time's
+        # `modifier::CalendarYearCenturyStandardRange`
+        # (`src/format_description/modifier.rs:687-705`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::CalendarYearCenturyStandardRange.default.debug # => "CalendarYearCenturyStandardRange { padding: Zero, sign_is_mandatory: false }"
         class CalendarYearCenturyStandardRange < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: CalendarYearCenturyStandardRange
-
+          # Returns a new CalendarYearCenturyStandardRange, a frozen value
+          # whose members are `padding` and `sign_is_mandatory`, in that
+          # order.
           private def self.new: (padding: Padding, sign_is_mandatory: bool) -> instance
                               | (Padding padding, bool sign_is_mandatory) -> instance
 
+          # The default modifier. Mirrors time's
+          # `CalendarYearCenturyStandardRange::default`.
           def self.default: () -> CalendarYearCenturyStandardRange
+          # Set the padding type. Returns a new
+          # CalendarYearCenturyStandardRange, leaving this one as it is.
+          # Mirrors time's
+          # `CalendarYearCenturyStandardRange::with_padding`.
+          #
+          # padding
+          # :   Padding.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::CalendarYearCenturyStandardRange.default.with_padding(Ferro::Time::FormatDescription::Modifier::Padding::Space).debug
+          #     # => "CalendarYearCenturyStandardRange { padding: Space, sign_is_mandatory: false }"
           def with_padding: (Padding padding) -> CalendarYearCenturyStandardRange
+          # Set whether the `+` sign is present on non-negative
+          # years. Returns a new CalendarYearCenturyStandardRange, leaving
+          # this one as it is. Mirrors time's
+          # `CalendarYearCenturyStandardRange::with_sign_is_mandatory`.
+          #
+          # sign_is_mandatory
+          # :   true or false.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::CalendarYearCenturyStandardRange.default.with_sign_is_mandatory(true).debug
+          #     # => "CalendarYearCenturyStandardRange { padding: Zero, sign_is_mandatory: true }"
           def with_sign_is_mandatory: (bool sign_is_mandatory) -> CalendarYearCenturyStandardRange
 
-          private
-
-          attr_reader padding: Padding
-          attr_reader sign_is_mandatory: bool
+          private attr_reader padding: Padding
+          private attr_reader sign_is_mandatory: bool
         end
 
+        # Year of the date. Only the century is included (i.e. all digits
+        # except the last two), the ISO week-numbering year is used, and the
+        # range of years supported is ±999,999.
+        #
+        # time keeps its fields, `padding` (the padding to obtain the minimum
+        # width) and `sign_is_mandatory` (whether the `+` sign is
+        # present when a non-negative year contains fewer digits than
+        # necessary), to itself, so their readers are private; the `with_`
+        # builders set them.
+        #
+        # Mirrors time's `modifier::IsoYearCenturyExtendedRange`
+        # (`src/format_description/modifier.rs:707-725`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::IsoYearCenturyExtendedRange.default.debug # => "IsoYearCenturyExtendedRange { padding: Zero, sign_is_mandatory: false }"
         class IsoYearCenturyExtendedRange < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: IsoYearCenturyExtendedRange
-
+          # Returns a new IsoYearCenturyExtendedRange, a frozen value whose
+          # members are `padding` and `sign_is_mandatory`, in that order.
           private def self.new: (padding: Padding, sign_is_mandatory: bool) -> instance
                               | (Padding padding, bool sign_is_mandatory) -> instance
 
+          # The default modifier. Mirrors time's
+          # `IsoYearCenturyExtendedRange::default`.
           def self.default: () -> IsoYearCenturyExtendedRange
+          # Set the padding type. Returns a new IsoYearCenturyExtendedRange,
+          # leaving this one as it is. Mirrors time's
+          # `IsoYearCenturyExtendedRange::with_padding`.
+          #
+          # padding
+          # :   Padding.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::IsoYearCenturyExtendedRange.default.with_padding(Ferro::Time::FormatDescription::Modifier::Padding::Space).debug
+          #     # => "IsoYearCenturyExtendedRange { padding: Space, sign_is_mandatory: false }"
           def with_padding: (Padding padding) -> IsoYearCenturyExtendedRange
+          # Set whether the `+` sign is mandatory for non-negative
+          # years with more than four digits. Returns a new
+          # IsoYearCenturyExtendedRange, leaving this one as it is. Mirrors
+          # time's
+          # `IsoYearCenturyExtendedRange::with_sign_is_mandatory`.
+          #
+          # sign_is_mandatory
+          # :   true or false.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::IsoYearCenturyExtendedRange.default.with_sign_is_mandatory(true).debug
+          #     # => "IsoYearCenturyExtendedRange { padding: Zero, sign_is_mandatory: true }"
           def with_sign_is_mandatory: (bool sign_is_mandatory) -> IsoYearCenturyExtendedRange
 
-          private
-
-          attr_reader padding: Padding
-          attr_reader sign_is_mandatory: bool
+          private attr_reader padding: Padding
+          private attr_reader sign_is_mandatory: bool
         end
 
+        # Year of the date. Only the century is included (i.e. all digits
+        # except the last two), the ISO week-numbering year is used, and the
+        # range of years supported is ±9,999.
+        #
+        # time keeps its fields, `padding` (the padding to obtain the minimum
+        # width) and `sign_is_mandatory` (whether the `+` sign is
+        # present when a non-negative year contains fewer digits than
+        # necessary), to itself, so their readers are private; the `with_`
+        # builders set them.
+        #
+        # Mirrors time's `modifier::IsoYearCenturyStandardRange`
+        # (`src/format_description/modifier.rs:727-745`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::IsoYearCenturyStandardRange.default.debug # => "IsoYearCenturyStandardRange { padding: Zero, sign_is_mandatory: false }"
         class IsoYearCenturyStandardRange < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: IsoYearCenturyStandardRange
-
+          # Returns a new IsoYearCenturyStandardRange, a frozen value whose
+          # members are `padding` and `sign_is_mandatory`, in that order.
           private def self.new: (padding: Padding, sign_is_mandatory: bool) -> instance
                               | (Padding padding, bool sign_is_mandatory) -> instance
 
+          # The default modifier. Mirrors time's
+          # `IsoYearCenturyStandardRange::default`.
           def self.default: () -> IsoYearCenturyStandardRange
+          # Set the padding type. Returns a new IsoYearCenturyStandardRange,
+          # leaving this one as it is. Mirrors time's
+          # `IsoYearCenturyStandardRange::with_padding`.
+          #
+          # padding
+          # :   Padding.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::IsoYearCenturyStandardRange.default.with_padding(Ferro::Time::FormatDescription::Modifier::Padding::Space).debug
+          #     # => "IsoYearCenturyStandardRange { padding: Space, sign_is_mandatory: false }"
           def with_padding: (Padding padding) -> IsoYearCenturyStandardRange
+          # Set whether the `+` sign is present on non-negative
+          # years. Returns a new IsoYearCenturyStandardRange, leaving this one
+          # as it is. Mirrors time's
+          # `IsoYearCenturyStandardRange::with_sign_is_mandatory`.
+          #
+          # sign_is_mandatory
+          # :   true or false.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::IsoYearCenturyStandardRange.default.with_sign_is_mandatory(true).debug
+          #     # => "IsoYearCenturyStandardRange { padding: Zero, sign_is_mandatory: true }"
           def with_sign_is_mandatory: (bool sign_is_mandatory) -> IsoYearCenturyStandardRange
 
-          private
-
-          attr_reader padding: Padding
-          attr_reader sign_is_mandatory: bool
+          private attr_reader padding: Padding
+          private attr_reader sign_is_mandatory: bool
         end
 
+        # Year of the date. Only the last two digits are included, and the
+        # calendar year is used.
+        #
+        # time keeps its field, `padding` (the padding to obtain the minimum
+        # width), to itself, so its reader is private; the `with_` builder
+        # sets it.
+        #
+        # Mirrors time's `modifier::CalendarYearLastTwo`
+        # (`src/format_description/modifier.rs:747-760`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::CalendarYearLastTwo.default.debug # => "CalendarYearLastTwo { padding: Zero }"
         class CalendarYearLastTwo < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: CalendarYearLastTwo
-
+          # Returns a new CalendarYearLastTwo, a frozen value whose member is
+          # `padding`.
           private def self.new: (padding: Padding) -> instance
                               | (Padding padding) -> instance
 
+          # The default modifier. Mirrors time's
+          # `CalendarYearLastTwo::default`.
           def self.default: () -> CalendarYearLastTwo
+          # Set the padding type. Returns a new CalendarYearLastTwo, leaving
+          # this one as it is. Mirrors time's
+          # `CalendarYearLastTwo::with_padding`.
+          #
+          # padding
+          # :   Padding.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::CalendarYearLastTwo.default.with_padding(Ferro::Time::FormatDescription::Modifier::Padding::Space).debug
+          #     # => "CalendarYearLastTwo { padding: Space }"
           def with_padding: (Padding padding) -> CalendarYearLastTwo
 
-          private
-
-          attr_reader padding: Padding
+          private attr_reader padding: Padding
         end
 
+        # Year of the date. Only the last two digits are included, and the ISO
+        # week-numbering year is used.
+        #
+        # time keeps its field, `padding` (the padding to obtain the minimum
+        # width), to itself, so its reader is private; the `with_` builder
+        # sets it.
+        #
+        # Mirrors time's `modifier::IsoYearLastTwo`
+        # (`src/format_description/modifier.rs:762-776`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::IsoYearLastTwo.default.debug # => "IsoYearLastTwo { padding: Zero }"
         class IsoYearLastTwo < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: IsoYearLastTwo
-
+          # Returns a new IsoYearLastTwo, a frozen value whose member is
+          # `padding`.
           private def self.new: (padding: Padding) -> instance
                               | (Padding padding) -> instance
 
+          # The default modifier. Mirrors time's
+          # `IsoYearLastTwo::default`.
           def self.default: () -> IsoYearLastTwo
+          # Set the padding type. Returns a new IsoYearLastTwo, leaving this
+          # one as it is. Mirrors time's
+          # `IsoYearLastTwo::with_padding`.
+          #
+          # padding
+          # :   Padding.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::IsoYearLastTwo.default.with_padding(Ferro::Time::FormatDescription::Modifier::Padding::Space).debug
+          #     # => "IsoYearLastTwo { padding: Space }"
           def with_padding: (Padding padding) -> IsoYearLastTwo
 
-          private
-
-          attr_reader padding: Padding
+          private attr_reader padding: Padding
         end
 
+        # Year of the date.
+        #
+        # Deprecated since time 0.3.48: use one of the various
+        # `Year*` components instead. Naming it warns, in the :deprecated
+        # category, as rustc warns where Rust code names it.
+        #
+        # Mirrors time's `modifier::Year`
+        # (`src/format_description/modifier.rs:778-814`).
         class Year < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: Year
-
+          # The padding to obtain the minimum width. A Padding.
           attr_reader padding: Padding
+          # What kind of representation should be used? A YearRepr.
           attr_reader repr: YearRepr
+          # What range of years is supported? A YearRange.
           attr_reader range: YearRange
+          # Whether the value is based on the ISO week number or the Gregorian
+          # calendar. true or false.
           attr_reader iso_week_based: bool
+          # Whether the `+` sign is present when a non-negative
+          # year contains fewer digits than necessary. true or false.
           attr_reader sign_is_mandatory: bool
 
+          # Returns a new Year, a frozen value whose members are `padding`,
+          # `repr`, `range`, `iso_week_based`, and `sign_is_mandatory`, in
+          # that order.
           private def self.new: (padding: Padding, repr: YearRepr, range: YearRange, iso_week_based: bool, sign_is_mandatory: bool) -> instance
                               | (Padding padding, YearRepr repr, YearRange range, bool iso_week_based, bool sign_is_mandatory) -> instance
 
+          # Creates a modifier that indicates the value uses the `Full`
+          # representation, is padded with zeroes, uses the Gregorian calendar
+          # as its base, and only includes the year's sign if necessary.
+          # Mirrors time's `Year::default`.
           def self.default: () -> Year
+          # Set the padding type. Returns a new Year, leaving this one as it
+          # is. Mirrors time's `Year::with_padding`.
+          #
+          # padding
+          # :   Padding.
           def with_padding: (Padding padding) -> Year
+          # Set the manner in which the year is represented. Returns a new
+          # Year, leaving this one as it is. Mirrors time's
+          # `Year::with_repr`.
+          #
+          # repr
+          # :   YearRepr.
           def with_repr: (YearRepr repr) -> Year
+          # Set the range of years that are supported. Returns a new Year,
+          # leaving this one as it is. Mirrors time's
+          # `Year::with_range`.
+          #
+          # range
+          # :   YearRange.
           def with_range: (YearRange range) -> Year
+          # Set whether the year is based on the ISO week number. Returns a
+          # new Year, leaving this one as it is. Mirrors time's
+          # `Year::with_iso_week_based`.
+          #
+          # iso_week_based
+          # :   true or false.
           def with_iso_week_based: (bool iso_week_based) -> Year
+          # Set whether the `+` sign is mandatory for positive
+          # years with fewer than five digits. Returns a new Year, leaving
+          # this one as it is. Mirrors time's
+          # `Year::with_sign_is_mandatory`.
+          #
+          # sign_is_mandatory
+          # :   true or false.
           def with_sign_is_mandatory: (bool sign_is_mandatory) -> Year
         end
 
+        # Hour of the day using a 12-hour clock.
+        #
+        # time keeps its field, `padding` (the padding to obtain the minimum
+        # width), to itself, so its reader is private; the `with_` builder
+        # sets it.
+        #
+        # Mirrors time's `modifier::Hour12`
+        # (`src/format_description/modifier.rs:816-828`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::Hour12.default.debug # => "Hour12 { padding: Zero }"
         class Hour12 < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: Hour12
-
+          # Returns a new Hour12, a frozen value whose member is `padding`.
           private def self.new: (padding: Padding) -> instance
                               | (Padding padding) -> instance
 
+          # The default modifier. Mirrors time's `Hour12::default`.
           def self.default: () -> Hour12
+          # Set the padding type. Returns a new Hour12, leaving this one as it
+          # is. Mirrors time's `Hour12::with_padding`.
+          #
+          # padding
+          # :   Padding.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::Hour12.default.with_padding(Ferro::Time::FormatDescription::Modifier::Padding::Space).debug
+          #     # => "Hour12 { padding: Space }"
           def with_padding: (Padding padding) -> Hour12
 
-          private
-
-          attr_reader padding: Padding
+          private attr_reader padding: Padding
         end
 
+        # Hour of the day using a 24-hour clock.
+        #
+        # time keeps its field, `padding` (the padding to obtain the minimum
+        # width), to itself, so its reader is private; the `with_` builder
+        # sets it.
+        #
+        # Mirrors time's `modifier::Hour24`
+        # (`src/format_description/modifier.rs:830-842`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::Hour24.default.debug # => "Hour24 { padding: Zero }"
         class Hour24 < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: Hour24
-
+          # Returns a new Hour24, a frozen value whose member is `padding`.
           private def self.new: (padding: Padding) -> instance
                               | (Padding padding) -> instance
 
+          # The default modifier. Mirrors time's `Hour24::default`.
           def self.default: () -> Hour24
+          # Set the padding type. Returns a new Hour24, leaving this one as it
+          # is. Mirrors time's `Hour24::with_padding`.
+          #
+          # padding
+          # :   Padding.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::Hour24.default.with_padding(Ferro::Time::FormatDescription::Modifier::Padding::Space).debug
+          #     # => "Hour24 { padding: Space }"
           def with_padding: (Padding padding) -> Hour24
 
-          private
-
-          attr_reader padding: Padding
+          private attr_reader padding: Padding
         end
 
+        # Hour of the day.
+        #
+        # Deprecated since time 0.3.48: use `Hour12` or `Hour24` instead.
+        # Naming it warns, in the :deprecated category, as rustc warns where
+        # Rust code names it.
+        #
+        # Mirrors time's `modifier::Hour`
+        # (`src/format_description/modifier.rs:844-863`).
         class Hour < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: Hour
-
+          # The padding to obtain the minimum width. A Padding.
           attr_reader padding: Padding
+          # Is the hour displayed using a 12 or 24-hour clock? true or false.
           attr_reader is_12_hour_clock: bool
 
+          # Returns a new Hour, a frozen value whose members are `padding` and
+          # `is_12_hour_clock`, in that order.
           private def self.new: (padding: Padding, is_12_hour_clock: bool) -> instance
                               | (Padding padding, bool is_12_hour_clock) -> instance
 
+          # Creates a modifier that indicates the value is padded with zeroes
+          # and has the 24-hour representation. Mirrors time's
+          # `Hour::default`.
           def self.default: () -> Hour
+          # Set the padding type. Returns a new Hour, leaving this one as it
+          # is. Mirrors time's `Hour::with_padding`.
+          #
+          # padding
+          # :   Padding.
           def with_padding: (Padding padding) -> Hour
+          # Set whether the hour uses a 12-hour clock. Returns a new Hour,
+          # leaving this one as it is. Mirrors time's
+          # `Hour::with_is_12_hour_clock`.
+          #
+          # is_12_hour_clock
+          # :   true or false.
           def with_is_12_hour_clock: (bool is_12_hour_clock) -> Hour
         end
 
+        # Minute within the hour.
+        #
+        # Mirrors time's `modifier::Minute`
+        # (`src/format_description/modifier.rs:865-878`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::Minute.default.debug # => "Minute { padding: Zero }"
         class Minute < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: Minute
-
+          # The padding to obtain the minimum width. A Padding.
           attr_reader padding: Padding
 
+          # Returns a new Minute, a frozen value whose member is `padding`.
           private def self.new: (padding: Padding) -> instance
                               | (Padding padding) -> instance
 
+          # Creates a modifier that indicates the value is padded with zeroes.
+          # Mirrors time's `Minute::default`.
           def self.default: () -> Minute
+          # Set the padding type. Returns a new Minute, leaving this one as it
+          # is. Mirrors time's `Minute::with_padding`.
+          #
+          # padding
+          # :   Padding.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::Minute.default.with_padding(Ferro::Time::FormatDescription::Modifier::Padding::Space).debug
+          #     # => "Minute { padding: Space }"
           def with_padding: (Padding padding) -> Minute
         end
 
+        # AM/PM part of the time.
+        #
+        # Mirrors time's `modifier::Period`
+        # (`src/format_description/modifier.rs:880-899`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::Period.default.debug # => "Period { is_uppercase: true, case_sensitive: true }"
         class Period < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: Period
-
+          # Is the period uppercase or lowercase? true or false.
           attr_reader is_uppercase: bool
+          # Is the value case sensitive when parsing? Note that when `false`,
+          # the `is_uppercase` field has no effect on parsing behavior. true
+          # or false.
           attr_reader case_sensitive: bool
 
+          # Returns a new Period, a frozen value whose members are
+          # `is_uppercase` and `case_sensitive`, in that order.
           private def self.new: (is_uppercase: bool, case_sensitive: bool) -> instance
                               | (bool is_uppercase, bool case_sensitive) -> instance
 
+          # Creates a modifier that indicates the value uses the upper-case
+          # representation and is case-sensitive when parsing. Mirrors time's
+          # `Period::default`.
           def self.default: () -> Period
+          # Set whether the period is uppercase. Returns a new Period, leaving
+          # this one as it is. Mirrors time's
+          # `Period::with_is_uppercase`.
+          #
+          # is_uppercase
+          # :   true or false.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::Period.default.with_is_uppercase(false).debug
+          #     # => "Period { is_uppercase: false, case_sensitive: true }"
           def with_is_uppercase: (bool is_uppercase) -> Period
+          # Set whether the value is case sensitive when parsing. Returns a
+          # new Period, leaving this one as it is. Mirrors time's
+          # `Period::with_case_sensitive`.
+          #
+          # case_sensitive
+          # :   true or false.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::Period.default.with_case_sensitive(false).debug
+          #     # => "Period { is_uppercase: true, case_sensitive: false }"
           def with_case_sensitive: (bool case_sensitive) -> Period
         end
 
+        # Second within the minute.
+        #
+        # Mirrors time's `modifier::Second`
+        # (`src/format_description/modifier.rs:901-914`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::Second.default.debug # => "Second { padding: Zero }"
         class Second < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: Second
-
+          # The padding to obtain the minimum width. A Padding.
           attr_reader padding: Padding
 
+          # Returns a new Second, a frozen value whose member is `padding`.
           private def self.new: (padding: Padding) -> instance
                               | (Padding padding) -> instance
 
+          # Creates a modifier that indicates the value is padded with zeroes.
+          # Mirrors time's `Second::default`.
           def self.default: () -> Second
+          # Set the padding type. Returns a new Second, leaving this one as it
+          # is. Mirrors time's `Second::with_padding`.
+          #
+          # padding
+          # :   Padding.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::Second.default.with_padding(Ferro::Time::FormatDescription::Modifier::Padding::Space).debug
+          #     # => "Second { padding: Space }"
           def with_padding: (Padding padding) -> Second
         end
 
+        # Subsecond within the second.
+        #
+        # Mirrors time's `modifier::Subsecond`
+        # (`src/format_description/modifier.rs:943-956`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::Subsecond.default.debug # => "Subsecond { digits: OneOrMore }"
         class Subsecond < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: Subsecond
-
+          # How many digits are present in the component? A SubsecondDigits.
           attr_reader digits: SubsecondDigits
 
+          # Returns a new Subsecond, a frozen value whose member is `digits`.
           private def self.new: (digits: SubsecondDigits) -> instance
                               | (SubsecondDigits digits) -> instance
 
+          # Creates a modifier that indicates the stringified value contains
+          # one or more digits. Mirrors time's
+          # `Subsecond::default`.
           def self.default: () -> Subsecond
+          # Set the number of digits present in the subsecond representation.
+          # Returns a new Subsecond, leaving this one as it is. Mirrors time's
+          # `Subsecond::with_digits`.
+          #
+          # digits
+          # :   SubsecondDigits.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::Subsecond.default.with_digits(Ferro::Time::FormatDescription::Modifier::SubsecondDigits::One).debug
+          #     # => "Subsecond { digits: One }"
           def with_digits: (SubsecondDigits digits) -> Subsecond
         end
 
+        # Hour of the UTC offset.
+        #
+        # Mirrors time's `modifier::OffsetHour`
+        # (`src/format_description/modifier.rs:958-975`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::OffsetHour.default.debug # => "OffsetHour { sign_is_mandatory: false, padding: Zero }"
         class OffsetHour < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: OffsetHour
-
+          # Whether the `+` sign is present on positive values.
+          # true or false.
           attr_reader sign_is_mandatory: bool
+          # The padding to obtain the minimum width. A Padding.
           attr_reader padding: Padding
 
+          # Returns a new OffsetHour, a frozen value whose members are
+          # `sign_is_mandatory` and `padding`, in that order.
           private def self.new: (sign_is_mandatory: bool, padding: Padding) -> instance
                               | (bool sign_is_mandatory, Padding padding) -> instance
 
+          # Creates a modifier that indicates the value only uses a sign for
+          # negative values and is padded with zeroes. Mirrors time's
+          # `OffsetHour::default`.
           def self.default: () -> OffsetHour
+          # Set whether the `+` sign is mandatory for positive
+          # values. Returns a new OffsetHour, leaving this one as it is.
+          # Mirrors time's `OffsetHour::with_sign_is_mandatory`.
+          #
+          # sign_is_mandatory
+          # :   true or false.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::OffsetHour.default.with_sign_is_mandatory(true).debug
+          #     # => "OffsetHour { sign_is_mandatory: true, padding: Zero }"
           def with_sign_is_mandatory: (bool sign_is_mandatory) -> OffsetHour
+          # Set the padding type. Returns a new OffsetHour, leaving this one
+          # as it is. Mirrors time's `OffsetHour::with_padding`.
+          #
+          # padding
+          # :   Padding.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::OffsetHour.default.with_padding(Ferro::Time::FormatDescription::Modifier::Padding::Space).debug
+          #     # => "OffsetHour { sign_is_mandatory: false, padding: Space }"
           def with_padding: (Padding padding) -> OffsetHour
         end
 
+        # Minute within the hour of the UTC offset.
+        #
+        # Mirrors time's `modifier::OffsetMinute`
+        # (`src/format_description/modifier.rs:977-990`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::OffsetMinute.default.debug # => "OffsetMinute { padding: Zero }"
         class OffsetMinute < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: OffsetMinute
-
+          # The padding to obtain the minimum width. A Padding.
           attr_reader padding: Padding
 
+          # Returns a new OffsetMinute, a frozen value whose member is
+          # `padding`.
           private def self.new: (padding: Padding) -> instance
                               | (Padding padding) -> instance
 
+          # Creates a modifier that indicates the value is padded with zeroes.
+          # Mirrors time's `OffsetMinute::default`.
           def self.default: () -> OffsetMinute
+          # Set the padding type. Returns a new OffsetMinute, leaving this one
+          # as it is. Mirrors time's `OffsetMinute::with_padding`.
+          #
+          # padding
+          # :   Padding.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::OffsetMinute.default.with_padding(Ferro::Time::FormatDescription::Modifier::Padding::Space).debug
+          #     # => "OffsetMinute { padding: Space }"
           def with_padding: (Padding padding) -> OffsetMinute
         end
 
+        # Second within the minute of the UTC offset.
+        #
+        # Mirrors time's `modifier::OffsetSecond`
+        # (`src/format_description/modifier.rs:992-1005`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::OffsetSecond.default.debug # => "OffsetSecond { padding: Zero }"
         class OffsetSecond < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: OffsetSecond
-
+          # The padding to obtain the minimum width. A Padding.
           attr_reader padding: Padding
 
+          # Returns a new OffsetSecond, a frozen value whose member is
+          # `padding`.
           private def self.new: (padding: Padding) -> instance
                               | (Padding padding) -> instance
 
+          # Creates a modifier that indicates the value is padded with zeroes.
+          # Mirrors time's `OffsetSecond::default`.
           def self.default: () -> OffsetSecond
+          # Set the padding type. Returns a new OffsetSecond, leaving this one
+          # as it is. Mirrors time's `OffsetSecond::with_padding`.
+          #
+          # padding
+          # :   Padding.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::OffsetSecond.default.with_padding(Ferro::Time::FormatDescription::Modifier::Padding::Space).debug
+          #     # => "OffsetSecond { padding: Space }"
           def with_padding: (Padding padding) -> OffsetSecond
         end
 
+        # Ignore some number of bytes.
+        #
+        # This has no effect when formatting.
+        #
+        # Mirrors time's `modifier::Ignore`
+        # (`src/format_description/modifier.rs:1020-1043`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::Ignore.count(1).debug # => "Ignore { count: 1 }"
         class Ignore < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-
+          # The number of bytes to ignore. An Integer from 1 to 65,535.
           attr_reader count: Integer
 
+          # Returns a new Ignore, a frozen value whose member is `count`.
           private def self.new: (count: Integer) -> instance
                               | (Integer count) -> instance
 
+          # Create an instance of `Ignore` with the provided number of bytes
+          # to ignore. Ignore has no `default`: time asks for the count.
+          # Mirrors time's `Ignore::count`.
+          #
+          # count
+          # :   Integer, from 1 to 65,535 (Rust's `NonZero<u16>`).
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::Ignore.count(4).count # => 4
+          #     Ferro::Time::FormatDescription::Modifier::Ignore.count(0) # raises RangeError
           def self.count: (Integer count) -> Ignore
+          # Set the number of bytes to ignore. Returns a new Ignore, leaving
+          # this one as it is. Mirrors time's `Ignore::with_count`.
+          #
+          # count
+          # :   Integer, from 1 to 65,535.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::Ignore.count(1).with_count(2).debug
+          #     # => "Ignore { count: 2 }"
           def with_count: (Integer count) -> Ignore
         end
 
+        # A Unix timestamp in seconds.
+        #
+        # time keeps its field, `sign_is_mandatory` (whether the
+        # `+` sign must be present for a non-negative timestamp),
+        # to itself, so its reader is private; the `with_` builder sets it.
+        #
+        # Mirrors time's `modifier::UnixTimestampSecond`
+        # (`src/format_description/modifier.rs:1063-1075`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::UnixTimestampSecond.default.debug # => "UnixTimestampSecond { sign_is_mandatory: false }"
         class UnixTimestampSecond < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: UnixTimestampSecond
-
+          # Returns a new UnixTimestampSecond, a frozen value whose member is
+          # `sign_is_mandatory`.
           private def self.new: (sign_is_mandatory: bool) -> instance
                               | (bool sign_is_mandatory) -> instance
 
+          # The default modifier. Mirrors time's
+          # `UnixTimestampSecond::default`.
           def self.default: () -> UnixTimestampSecond
+          # Set whether the `+` sign is mandatory for non-negative
+          # timestamps. Returns a new UnixTimestampSecond, leaving this one as
+          # it is. Mirrors time's
+          # `UnixTimestampSecond::with_sign_is_mandatory`.
+          #
+          # sign_is_mandatory
+          # :   true or false.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::UnixTimestampSecond.default.with_sign_is_mandatory(true).debug
+          #     # => "UnixTimestampSecond { sign_is_mandatory: true }"
           def with_sign_is_mandatory: (bool sign_is_mandatory) -> UnixTimestampSecond
 
-          private
-
-          attr_reader sign_is_mandatory: bool
+          private attr_reader sign_is_mandatory: bool
         end
 
+        # A Unix timestamp in milliseconds.
+        #
+        # time keeps its field, `sign_is_mandatory` (whether the
+        # `+` sign must be present for a non-negative timestamp),
+        # to itself, so its reader is private; the `with_` builder sets it.
+        #
+        # Mirrors time's `modifier::UnixTimestampMillisecond`
+        # (`src/format_description/modifier.rs:1077-1089`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::UnixTimestampMillisecond.default.debug # => "UnixTimestampMillisecond { sign_is_mandatory: false }"
         class UnixTimestampMillisecond < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: UnixTimestampMillisecond
-
+          # Returns a new UnixTimestampMillisecond, a frozen value whose
+          # member is `sign_is_mandatory`.
           private def self.new: (sign_is_mandatory: bool) -> instance
                               | (bool sign_is_mandatory) -> instance
 
+          # The default modifier. Mirrors time's
+          # `UnixTimestampMillisecond::default`.
           def self.default: () -> UnixTimestampMillisecond
+          # Set whether the `+` sign is mandatory for non-negative
+          # timestamps. Returns a new UnixTimestampMillisecond, leaving this
+          # one as it is. Mirrors time's
+          # `UnixTimestampMillisecond::with_sign_is_mandatory`.
+          #
+          # sign_is_mandatory
+          # :   true or false.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::UnixTimestampMillisecond.default.with_sign_is_mandatory(true).debug
+          #     # => "UnixTimestampMillisecond { sign_is_mandatory: true }"
           def with_sign_is_mandatory: (bool sign_is_mandatory) -> UnixTimestampMillisecond
 
-          private
-
-          attr_reader sign_is_mandatory: bool
+          private attr_reader sign_is_mandatory: bool
         end
 
+        # A Unix timestamp in microseconds.
+        #
+        # time keeps its field, `sign_is_mandatory` (whether the
+        # `+` sign must be present for a non-negative timestamp),
+        # to itself, so its reader is private; the `with_` builder sets it.
+        #
+        # Mirrors time's `modifier::UnixTimestampMicrosecond`
+        # (`src/format_description/modifier.rs:1091-1103`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::UnixTimestampMicrosecond.default.debug # => "UnixTimestampMicrosecond { sign_is_mandatory: false }"
         class UnixTimestampMicrosecond < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: UnixTimestampMicrosecond
-
+          # Returns a new UnixTimestampMicrosecond, a frozen value whose
+          # member is `sign_is_mandatory`.
           private def self.new: (sign_is_mandatory: bool) -> instance
                               | (bool sign_is_mandatory) -> instance
 
+          # The default modifier. Mirrors time's
+          # `UnixTimestampMicrosecond::default`.
           def self.default: () -> UnixTimestampMicrosecond
+          # Set whether the `+` sign is mandatory for non-negative
+          # timestamps. Returns a new UnixTimestampMicrosecond, leaving this
+          # one as it is. Mirrors time's
+          # `UnixTimestampMicrosecond::with_sign_is_mandatory`.
+          #
+          # sign_is_mandatory
+          # :   true or false.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::UnixTimestampMicrosecond.default.with_sign_is_mandatory(true).debug
+          #     # => "UnixTimestampMicrosecond { sign_is_mandatory: true }"
           def with_sign_is_mandatory: (bool sign_is_mandatory) -> UnixTimestampMicrosecond
 
-          private
-
-          attr_reader sign_is_mandatory: bool
+          private attr_reader sign_is_mandatory: bool
         end
 
+        # A Unix timestamp in nanoseconds.
+        #
+        # time keeps its field, `sign_is_mandatory` (whether the
+        # `+` sign must be present for a non-negative timestamp),
+        # to itself, so its reader is private; the `with_` builder sets it.
+        #
+        # Mirrors time's `modifier::UnixTimestampNanosecond`
+        # (`src/format_description/modifier.rs:1105-1117`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::UnixTimestampNanosecond.default.debug # => "UnixTimestampNanosecond { sign_is_mandatory: false }"
         class UnixTimestampNanosecond < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: UnixTimestampNanosecond
-
+          # Returns a new UnixTimestampNanosecond, a frozen value whose member
+          # is `sign_is_mandatory`.
           private def self.new: (sign_is_mandatory: bool) -> instance
                               | (bool sign_is_mandatory) -> instance
 
+          # The default modifier. Mirrors time's
+          # `UnixTimestampNanosecond::default`.
           def self.default: () -> UnixTimestampNanosecond
+          # Set whether the `+` sign is mandatory for non-negative
+          # timestamps. Returns a new UnixTimestampNanosecond, leaving this
+          # one as it is. Mirrors time's
+          # `UnixTimestampNanosecond::with_sign_is_mandatory`.
+          #
+          # sign_is_mandatory
+          # :   true or false.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::UnixTimestampNanosecond.default.with_sign_is_mandatory(true).debug
+          #     # => "UnixTimestampNanosecond { sign_is_mandatory: true }"
           def with_sign_is_mandatory: (bool sign_is_mandatory) -> UnixTimestampNanosecond
 
-          private
-
-          attr_reader sign_is_mandatory: bool
+          private attr_reader sign_is_mandatory: bool
         end
 
+        # A Unix timestamp.
+        #
+        # Deprecated since time 0.3.48: use `UnixTimestampSeconds`,
+        # `UnixTimestampMilliseconds`, `UnixTimestampMicroseconds`, or
+        # `UnixTimestampNanoseconds` instead. Naming it warns, in the :deprecated
+        # category, as rustc warns where Rust code names it.
+        #
+        # Mirrors time's `modifier::UnixTimestamp`
+        # (`src/format_description/modifier.rs:1119-1143`).
         class UnixTimestamp < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: UnixTimestamp
-
+          # The precision of the timestamp. A UnixTimestampPrecision.
           attr_reader precision: UnixTimestampPrecision
+          # Whether the `+` sign must be present for a non-negative
+          # timestamp. true or false.
           attr_reader sign_is_mandatory: bool
 
+          # Returns a new UnixTimestamp, a frozen value whose members are
+          # `precision` and `sign_is_mandatory`, in that order.
           private def self.new: (precision: UnixTimestampPrecision, sign_is_mandatory: bool) -> instance
                               | (UnixTimestampPrecision precision, bool sign_is_mandatory) -> instance
 
+          # Creates a modifier that indicates the value represents the number
+          # of seconds since the Unix epoch. The sign is not mandatory.
+          # Mirrors time's `UnixTimestamp::default`.
           def self.default: () -> UnixTimestamp
+          # Set the precision of the timestamp. Returns a new UnixTimestamp,
+          # leaving this one as it is. Mirrors time's
+          # `UnixTimestamp::with_precision`.
+          #
+          # precision
+          # :   UnixTimestampPrecision.
           def with_precision: (UnixTimestampPrecision precision) -> UnixTimestamp
+          # Set whether the `+` sign is mandatory for non-negative
+          # timestamps. Returns a new UnixTimestamp, leaving this one as it
+          # is. Mirrors time's
+          # `UnixTimestamp::with_sign_is_mandatory`.
+          #
+          # sign_is_mandatory
+          # :   true or false.
           def with_sign_is_mandatory: (bool sign_is_mandatory) -> UnixTimestamp
         end
 
+        # The end of input.
+        #
+        # time keeps its field, `trailing_input` (how to handle any input
+        # after this component), to itself, so its reader is private; the
+        # `with_` builder sets it.
+        #
+        # Mirrors time's `modifier::End`
+        # (`src/format_description/modifier.rs:1154-1167`).
+        #
+        # ### Example
+        #
+        #     Ferro::Time::FormatDescription::Modifier::End.default.debug # => "End { trailing_input: Prohibit }"
         class End < Data
           include Value
 
-          KINDS: Hash[Symbol, kind]
-          DEFAULT: End
-
+          # Returns a new End, a frozen value whose member is
+          # `trailing_input`.
           private def self.new: (trailing_input: TrailingInput) -> instance
                               | (TrailingInput trailing_input) -> instance
 
+          # Creates a modifier used to represent the end of input, not
+          # allowing any trailing input (i.e. the input must be fully
+          # consumed). Mirrors time's `End::default`.
           def self.default: () -> End
+          # Set how to handle any input after this component. Returns a new
+          # End, leaving this one as it is. Mirrors time's
+          # `End::with_trailing_input`.
+          #
+          # trailing_input
+          # :   TrailingInput.
+          #
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::Modifier::End.default.with_trailing_input(Ferro::Time::FormatDescription::Modifier::TrailingInput::Discard).debug
+          #     # => "End { trailing_input: Discard }"
           def with_trailing_input: (TrailingInput trailing_input) -> End
 
-          private
-
-          attr_reader trailing_input: TrailingInput
+          private attr_reader trailing_input: TrailingInput
         end
 
-        CLASSES: Hash[Symbol, Class]
+        #--
+        # SPDX-SnippetEnd
+        #++
       end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
   end
 end

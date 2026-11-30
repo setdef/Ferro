@@ -3,39 +3,351 @@
 
 module Ferro
   module Time
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: Jacob Pratt et al.
+    # SPDX-SnippetComment: UtcOffset, its methods, and their docs from time 0.3.55 src/utc_offset.rs
+    #++
+
+    # An offset from UTC, to the second, from -25:59:59 to +25:59:59.
+    #
+    # Ruby's ::Time keeps its offset as a count of seconds or a zone name, and
+    # nothing checks either against the range a time library on the other side
+    # will accept. An offset that is its own value can be checked once,
+    # compared, negated, and formatted as ISO 8601 writes it.
+    #
+    # A UtcOffset is time's `UtcOffset`: hours, minutes, and seconds that
+    # share one sign. Build one with UtcOffset.from_hms or
+    # UtcOffset.from_whole_seconds, or ask the system for its local offset
+    # with UtcOffset.current_local_offset and UtcOffset.local_offset_at.
+    #
+    # A UtcOffset is frozen and shareable between Ractors.
+    #
+    # Mirrors time's `UtcOffset` (`src/utc_offset.rs`).
+    #
+    # ### Examples
+    #
+    #     offset = Ferro::Time::UtcOffset.from_hms(5, 30, 0)
+    #     offset.whole_minutes # => 330
+    #     (-offset).to_s # => "-05:30:00"
+    #
+    #     Ferro::Time::UtcOffset.from_hms(26, 0, 0)
+    #     # raises Ferro::Time::Error::ComponentRange: offset hour was not in range
     class UtcOffset
       include Comparable
 
+      # A UtcOffset that is UTC. Mirrors time's `UtcOffset::UTC`
+      # (`src/utc_offset.rs:148-155`).
       UTC: UtcOffset
 
+      # Creates a UtcOffset from the hours, minutes, and seconds. The sign of
+      # the first non-zero component wins: a minute or second with the other
+      # sign takes the hour's, as time's does. Raises Error::ComponentRange
+      # when a component is out of range. Mirrors time's
+      # `UtcOffset::from_hms`
+      # (`src/utc_offset.rs:183-206`).
+      #
+      # hours
+      # :   Integer, from -25 to 25.
+      #
+      # minutes
+      # :   Integer, from -59 to 59.
+      #
+      # seconds
+      # :   Integer, from -59 to 59.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::UtcOffset.from_hms(1, 2, 3).as_hms # => [1, 2, 3]
+      #     Ferro::Time::UtcOffset.from_hms(1, -2, -3).as_hms # => [1, 2, 3]
       def self.from_hms: (Integer hours, Integer minutes, Integer seconds) -> UtcOffset
+      # Creates a UtcOffset from a number of seconds, raising
+      # Error::ComponentRange outside -93,599 to 93,599. Mirrors time's
+      # `UtcOffset::from_whole_seconds`
+      # (`src/utc_offset.rs:268-280`).
+      #
+      # seconds
+      # :   Integer.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::UtcOffset.from_whole_seconds(3_723).as_hms # => [1, 2, 3]
       def self.from_whole_seconds: (Integer seconds) -> UtcOffset
+      # The system's offset from UTC at the instant `datetime` names, raising
+      # Error::IndeterminateOffset when it cannot be determined. The system's
+      # time-zone rules decide it, so it differs from season to season where
+      # daylight saving applies. Mirrors time's
+      # `UtcOffset::local_offset_at`
+      # (`src/utc_offset.rs:435-449`).
+      #
+      # datetime
+      # :   OffsetDateTime.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::UtcOffset.local_offset_at(Ferro::Time::OffsetDateTime::UNIX_EPOCH).whole_seconds
+      #     # => ::Time.at(0).utc_offset
       def self.local_offset_at: (OffsetDateTime datetime) -> UtcOffset
+      # The system's offset from UTC now, raising Error::IndeterminateOffset
+      # when it cannot be determined. Mirrors time's
+      # `UtcOffset::current_local_offset`
+      # (`src/utc_offset.rs:451-466`).
+      #
+      # ### Example
+      #
+      #     Ferro::Time::UtcOffset.current_local_offset.whole_seconds # => ::Time.now.utc_offset
       def self.current_local_offset: () -> UtcOffset
+      # Parses a UtcOffset from `input` with `description`, which takes the
+      # same kinds of description as #format. Raises an Error::Parse variant
+      # when the input does not match. Mirrors time's
+      # `UtcOffset::parse`
+      # (`src/utc_offset.rs:499-515`).
+      #
+      # input
+      # :   String, UTF-8 text.
+      #
+      # description
+      # :   A format description.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Time::UtcOffset.parse("+05:30", Ferro::Time::FormatDescription.parse_owned(3, "[offset_hour]:[offset_minute]")).to_s # => "+05:30:00"
       def self.parse: (String input, FormatDescription::description description) -> UtcOffset
+      # Parses a UtcOffset from `input` with `description`, as parse does, but
+      # starting from `defaults` rather than from nothing: a component the
+      # input lacks keeps the value `defaults` gives it. `defaults` is not
+      # changed. Mirrors time's `UtcOffset::parse_with_defaults`
+      # (`src/utc_offset.rs:535-541`).
+      #
+      # input
+      # :   String, read as bytes, as Rust's `&[u8]`.
+      #
+      # description
+      # :   A format description.
+      #
+      # defaults
+      # :   Parsing::Parsed.
       def self.parse_with_defaults: (String input, FormatDescription::description description, Parsing::Parsed defaults) -> UtcOffset
+      # The UtcOffset that `parsed` describes, raising an Error::TryFromParsed
+      # variant when it lacks a component the UtcOffset needs or holds one out
+      # of range. Mirrors time's `TryFrom<Parsed> for UtcOffset`
+      # (`src/parsing/parsed.rs:1290-1297`).
+      #
+      # parsed
+      # :   Parsing::Parsed.
       def self.try_from: (Parsing::Parsed parsed) -> UtcOffset
 
+      # The hours, minutes, and seconds, all with the offset's sign, as an
+      # Array for Rust's tuple. Mirrors time's `UtcOffset::as_hms`
+      # (`src/utc_offset.rs:305-316`).
+      #
+      # ### Example
+      #
+      #     offset = Ferro::Time::UtcOffset.from_hms(-1, -2, -3)
+      #     offset.as_hms # => [-1, -2, -3]
       def as_hms: () -> [Integer, Integer, Integer]
+      # The whole hours of the offset, with its sign. Mirrors time's
+      # `UtcOffset::whole_hours`
+      # (`src/utc_offset.rs:326-337`).
+      #
+      # ### Example
+      #
+      #     offset = Ferro::Time::UtcOffset.from_hms(-1, -2, -3)
+      #     offset.whole_hours # => -1
       def whole_hours: () -> Integer
+      # The whole minutes of the offset, with its sign. Mirrors time's
+      # `UtcOffset::whole_minutes`
+      # (`src/utc_offset.rs:339-350`).
+      #
+      # ### Example
+      #
+      #     offset = Ferro::Time::UtcOffset.from_hms(-1, -2, -3)
+      #     offset.whole_minutes # => -62
       def whole_minutes: () -> Integer
+      # The minutes past the whole hours, with the offset's sign. Mirrors
+      # time's `UtcOffset::minutes_past_hour`
+      # (`src/utc_offset.rs:352-363`).
+      #
+      # ### Example
+      #
+      #     offset = Ferro::Time::UtcOffset.from_hms(-1, -2, -3)
+      #     offset.minutes_past_hour # => -2
       def minutes_past_hour: () -> Integer
+      # The offset in seconds, with its sign. Mirrors time's
+      # `UtcOffset::whole_seconds`
+      # (`src/utc_offset.rs:375-380`).
+      #
+      # ### Example
+      #
+      #     offset = Ferro::Time::UtcOffset.from_hms(-1, -2, -3)
+      #     offset.whole_seconds # => -3_723
       def whole_seconds: () -> Integer
+      # The seconds past the whole minutes, with the offset's sign. Mirrors
+      # time's `UtcOffset::seconds_past_minute`
+      # (`src/utc_offset.rs:382-393`).
+      #
+      # ### Example
+      #
+      #     offset = Ferro::Time::UtcOffset.from_hms(-1, -2, -3)
+      #     offset.seconds_past_minute # => -3
       def seconds_past_minute: () -> Integer
+      # Whether the offset is UTC: zero. Mirrors time's
+      # `UtcOffset::is_utc`
+      # (`src/utc_offset.rs:395-407`).
+      #
+      # ### Example
+      #
+      #     offset = Ferro::Time::UtcOffset.from_hms(-1, -2, -3)
+      #     offset.is_utc # => false
       def is_utc: () -> bool
+      # Whether the offset is east of UTC. Mirrors time's
+      # `UtcOffset::is_positive`
+      # (`src/utc_offset.rs:409-420`).
+      #
+      # ### Example
+      #
+      #     offset = Ferro::Time::UtcOffset.from_hms(-1, -2, -3)
+      #     offset.is_positive # => false
       def is_positive: () -> bool
+      # Whether the offset is west of UTC. Mirrors time's
+      # `UtcOffset::is_negative`
+      # (`src/utc_offset.rs:422-433`).
+      #
+      # ### Example
+      #
+      #     offset = Ferro::Time::UtcOffset.from_hms(-1, -2, -3)
+      #     offset.is_negative # => true
       def is_negative: () -> bool
+      # The offset with its sign flipped, as time's `Neg` does. Mirrors time's
+      # `Neg for UtcOffset` (`src/utc_offset.rs:618-625`).
+      #
+      # ### Example
+      #
+      #     offset = Ferro::Time::UtcOffset.from_hms(-1, -2, -3)
+      #     (-offset).to_s # => "+01:02:03"
       def -@: () -> UtcOffset
+      # Formats the value with `description`: a
+      # FormatDescription::FormatDescriptionV3,
+      # FormatDescription::WellKnown::Rfc2822 or
+      # FormatDescription::WellKnown::Rfc3339 (the classes themselves), or a
+      # FormatDescription::WellKnown::Iso8601. Raises an Error::Format variant
+      # when a component cannot be formatted, and `TypeError` when a
+      # well-known format needs a component this type lacks, which Rust's
+      # compiler refuses. Mirrors time's `UtcOffset::format`
+      # (`src/utc_offset.rs:481-494`).
+      #
+      # description
+      # :   A format description.
+      #
+      #
+      # ### Example
+      #
+      #     offset = Ferro::Time::UtcOffset.from_hms(-1, -2, -3)
+      #     offset.format(Ferro::Time::FormatDescription.parse_owned(3, "[offset_hour]:[offset_minute]")) # => "-01:02"
       def format: (FormatDescription::description description) -> String
+      # Formats the value with `description` onto the end of `output` and
+      # returns the count time's `format_into` returns, which is the number of
+      # bytes written except where time leaves some out, as it does for the
+      # digits of a fraction of a second in RFC 3339 and for an ISO 8601 hour
+      # or minute with a decimal fraction. Rust writes to any
+      # `io::Write`; here `output` is a String, which keeps what
+      # time wrote even when formatting fails partway, as Rust's writer does.
+      # A frozen `output` raises `FrozenError` before anything is formatted.
+      # Mirrors time's `UtcOffset::format_into`
+      # (`src/utc_offset.rs:471-479`).
+      #
+      # output
+      # :   String, appended to.
+      #
+      # description
+      # :   A format description.
+      #
+      #
+      # ### Example
+      #
+      #     offset = Ferro::Time::UtcOffset.from_hms(-1, -2, -3)
+      #     output = +"on "
+      #     offset.format_into(output, Ferro::Time::FormatDescription.parse_owned(3, "[offset_hour]:[offset_minute]")) # => 6
+      #     output # => "on -01:02"
       def format_into: (String output, FormatDescription::description description) -> Integer
+      # Whether `other` is the same UtcOffset, by time's `PartialEq`. `false`
+      # for anything else.
+      #
+      # ### Example
+      #
+      #     offset = Ferro::Time::UtcOffset.from_hms(-1, -2, -3)
+      #     offset == Ferro::Time::UtcOffset::UTC # => false
+      #     offset == offset # => true
       def ==: (Object other) -> bool
+      # Whether `other` is an equal UtcOffset, as time's `Eq` says, so that
+      # equal values are the same Hash key.
+      #
+      # ### Example
+      #
+      #     offset = Ferro::Time::UtcOffset.from_hms(-1, -2, -3)
+      #     offset.eql?(offset) # => true
       def eql?: (Object other) -> bool
+      # A hash of the value, through time's `Hash`, so equal values hash
+      # alike.
+      #
+      # ### Example
+      #
+      #     offset = Ferro::Time::UtcOffset.from_hms(-1, -2, -3)
+      #     offset.hash == offset.hash # => true
       def hash: () -> Integer
+      # Compares with another UtcOffset by time's `Ord`, so the Comparable
+      # operators answer as Rust's do; `nil` for anything else.
+      #
+      # ### Example
+      #
+      #     offset = Ferro::Time::UtcOffset.from_hms(-1, -2, -3)
+      #     offset <=> Ferro::Time::UtcOffset::UTC # => -1
       def <=>: (UtcOffset other) -> Integer | (Object other) -> Integer?
+      # The value as time's `Display` writes it.
+      #
+      # ### Example
+      #
+      #     offset = Ferro::Time::UtcOffset.from_hms(-1, -2, -3)
+      #     offset.to_s # => "-01:02:03"
       def to_s: () -> String
+      # The value as time's `Debug` writes it.
+      #
+      # ### Example
+      #
+      #     offset = Ferro::Time::UtcOffset.from_hms(-1, -2, -3)
+      #     offset.debug # => "-01:02:03"
       def debug: () -> String
+      # The value itself. A UtcOffset is `Copy` in Rust and frozen here, so a
+      # copy would be the same value; Ruby answers the same way for an
+      # Integer.
+      #
+      # ### Example
+      #
+      #     offset = Ferro::Time::UtcOffset.from_hms(-1, -2, -3)
+      #     offset.dup.equal?(offset) # => true
       def dup: () -> self
+      # The value itself, as #dup is. Asking for an unfrozen clone raises
+      # `ArgumentError`, as it does for an Integer, since every value is
+      # frozen.
+      #
+      # freeze
+      # :   `true`, `false`, or `nil`, as Object#clone takes it.
+      #
+      #
+      # ### Example
+      #
+      #     offset = Ferro::Time::UtcOffset.from_hms(-1, -2, -3)
+      #     offset.clone.equal?(offset) # => true
       def clone: (?freeze: bool?) -> self
     end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
   end
 end
