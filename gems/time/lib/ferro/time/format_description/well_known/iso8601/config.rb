@@ -36,6 +36,16 @@ module Ferro
               Native.iso8601_enum_to_i(:FormattedComponents, @index)
             end
 
+            def dup
+              self
+            end
+
+            def clone(freeze: true)
+              raise ArgumentError, "can't unfreeze #{self.class.name}" if freeze == false
+
+              self
+            end
+
             private attr_reader :index # :nodoc:
 
             None = new(0, :None)
@@ -62,6 +72,16 @@ module Ferro
 
             def to_i
               Native.iso8601_enum_to_i(:DateKind, @index)
+            end
+
+            def dup
+              self
+            end
+
+            def clone(freeze: true)
+              raise ArgumentError, "can't unfreeze #{self.class.name}" if freeze == false
+
+              self
             end
 
             private attr_reader :index # :nodoc:
@@ -127,6 +147,16 @@ module Ferro
 
             def to_i
               Native.iso8601_enum_to_i(:OffsetPrecision, @index)
+            end
+
+            def dup
+              self
+            end
+
+            def clone(freeze: true)
+              raise ArgumentError, "can't unfreeze #{self.class.name}" if freeze == false
+
+              self
             end
 
             private attr_reader :index # :nodoc:

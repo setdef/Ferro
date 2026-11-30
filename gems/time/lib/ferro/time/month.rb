@@ -76,6 +76,16 @@ module Ferro
         Native.month_debug(@number)
       end
 
+      def dup
+        self
+      end
+
+      def clone(freeze: true)
+        raise ArgumentError, "can't unfreeze #{self.class.name}" if freeze == false
+
+        self
+      end
+
       January = new(1, :January)
       February = new(2, :February)
       March = new(3, :March)

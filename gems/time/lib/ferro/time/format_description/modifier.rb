@@ -50,6 +50,16 @@ module Ferro
             Native.modifier_enum_debug(self.class.name.to_s.split("::").last.to_s.to_sym, @index)
           end
 
+          def dup
+            self
+          end
+
+          def clone(freeze: true)
+            raise ArgumentError, "can't unfreeze #{self.class.name}" if freeze == false
+
+            self
+          end
+
           private attr_reader :index
         end
         private_constant :Enum

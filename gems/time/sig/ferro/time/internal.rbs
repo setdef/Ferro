@@ -421,6 +421,13 @@ module Ferro
           # its name. `inspect` stays Ruby's
           # (doc/contributors/design/translation.md).
           def debug: () -> String
+          # The variant itself: time derives `Copy` for every modifier enum
+          # (src/format_description/modifier.rs:260-1147), as the `Copy` row
+          # of doc/contributors/design/translation.md has it.
+          def dup: () -> self
+          # The variant itself, as #dup is; `ArgumentError` for an unfrozen
+          # clone.
+          def clone: (?freeze: bool?) -> self
 
           # The variant's place in time's enum, for the native layer.
           private attr_reader index: Integer

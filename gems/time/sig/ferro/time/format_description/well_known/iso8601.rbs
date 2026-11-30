@@ -126,6 +126,25 @@ module Ferro
           #     Ferro::Time::FormatDescription::WellKnown::Iso8601::PARSING.debug
           #     # => "Iso8601 { config: Config { formatted_components: None, use_separators: false, year_is_six_digits: false, date_kind: Calendar, time_precision: Hour { decimal_digits: None }, offset_precision: Hour } }"
           def debug: () -> String
+          # The value itself. time derives `Copy` for `Iso8601`
+          # ([src/format_description/well_known/iso8601.rs:31](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#31)), and the value is frozen here, so a copy would be the same
+          # value; Ruby answers the same way for an Integer.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::WellKnown::Iso8601::DEFAULT.dup.equal?(Ferro::Time::FormatDescription::WellKnown::Iso8601::DEFAULT) # => true
+          def dup: () -> self
+          # The value itself, as #dup is. Asking for an unfrozen clone
+          # raises `ArgumentError`, as it does for an Integer, since the value is
+          # frozen.
+          #
+          # freeze
+          # :   `true`, `false`, or `nil`, as Object#clone takes it.
+          #
+          # ### Example
+          #
+          #     Ferro::Time::FormatDescription::WellKnown::Iso8601::DEFAULT.clone.equal?(Ferro::Time::FormatDescription::WellKnown::Iso8601::DEFAULT) # => true
+          def clone: (?freeze: bool?) -> self
         end
 
         #--

@@ -34,6 +34,16 @@ module Ferro
             Native.iso8601_debug(@config.__send__(:settings))
           end
 
+          def dup
+            self
+          end
+
+          def clone(freeze: true)
+            raise ArgumentError, "can't unfreeze #{self.class.name}" if freeze == false
+
+            self
+          end
+
           protected attr_reader :config # :nodoc:
 
           DEFAULT = new(Config::DEFAULT)

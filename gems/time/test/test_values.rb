@@ -51,6 +51,42 @@ class TestValues < Minitest::Test
     end
   end
 
+  # time derives Copy for Month, Weekday, the modifier enums, the ISO 8601
+  # enums, and Iso8601 (src/month.rs:15, src/weekday.rs:17,
+  # src/format_description/modifier.rs:260-1147,
+  # src/format_description/well_known/iso8601.rs:31-148), so a copy of a
+  # variant is the variant itself, as for an Integer
+  # (doc/contributors/design/translation.md, the Copy row).
+  def test_copies_of_copy_variants_are_the_variant_itself
+    copy_variants.each do |value|
+      assert_same value, value.dup, value.inspect
+      assert_same value, value.clone, value.inspect
+      assert_same value, value.clone(freeze: true), value.inspect
+      error = assert_raises(ArgumentError, value.inspect) { value.clone(freeze: false) }
+      assert_equal "can't unfreeze #{value.class.name}", error.message
+    end
+  end
+
+  private def copy_variants
+    modifier = T::FormatDescription::Modifier
+    names = %i[
+      MonthRepr
+      WeekdayRepr
+      WeekNumberRepr
+      YearRepr
+      YearRange
+      SubsecondDigits
+      Padding
+      UnixTimestampPrecision
+      TrailingInput
+    ]
+    enums = quietly { names.map { |name| modifier.const_get(name) } }
+    classes = [Month, Weekday, Iso8601, Iso8601::FormattedComponents, Iso8601::DateKind, Iso8601::OffsetPrecision]
+    (classes + enums).flat_map do |klass|
+      klass.constants.map { |name| klass.const_get(name) }.grep(klass)
+    end
+  end
+
   def test_the_aliases_are_the_same_classes
     assert_same T::PlainDateTime, T::PrimitiveDateTime
     assert_same T::SignedDuration, T::Duration

@@ -76,6 +76,16 @@ module Ferro
         Native.weekday_debug(@days_from_monday)
       end
 
+      def dup
+        self
+      end
+
+      def clone(freeze: true)
+        raise ArgumentError, "can't unfreeze #{self.class.name}" if freeze == false
+
+        self
+      end
+
       private attr_reader :days_from_monday # :nodoc:
 
       Monday = new(0, :Monday)
