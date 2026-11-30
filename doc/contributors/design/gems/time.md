@@ -1011,7 +1011,8 @@ translation table's macro row has it: `Ferro::Time.date("2020-W01-3")`
 is `date!(2020-W01-3)`, and `time`, `offset`, `datetime`, `utc_datetime`,
 and `timestamp` take what their macros take, as one String, since the
 input is tokens and not a literal. Each answers the value the expansion
-builds, through the constructors the gem binds.
+builds, through the constructors the gem binds, but for version 3 of
+`format_description!` (below).
 
 The answers and refusals are time-macros' own. A procedural-macro crate
 runs only inside rustc, so the extension cannot link it, and its
@@ -1552,6 +1553,10 @@ Beside the ports:
   `test_std_duration.rb`, `test_instant_ext.rb`, `test_ext_scope.rb`,
   `test_slice_conversions.rb`, and `test_io_error_conversion.rb` cover
   the std types and the refinements.
+- `test_macros.rb` ports time's macro tests and pins what Ruby sees of
+  each macro's function: its answers, each refusal's `ArgumentError`
+  with time-macros' text, and the frozen Array that versions 1 and 2 of
+  `format_description` answer.
 - `test_local_offset.rb`, `test_iso8601.rb`, `test_gem.rb`, and
   `test_ractor.rb` cover the local offset, ISO 8601, the gem's version
   and features, and Ractors.

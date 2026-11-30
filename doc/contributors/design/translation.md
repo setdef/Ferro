@@ -285,7 +285,7 @@ is not deferred for that reason.
 | Rust | Ruby |
 |---|---|
 | a `#[deprecated]` item | bound, as every public item of the bound version is, and marked deprecated in Ruby the way the gem's RDoc and Ruby's deprecation warnings allow |
-| a `#[doc(hidden)]` item, a Cargo feature that only exposes one (url's `expose_internals`) or only changes one (notify-rust's `debug_namespace`), a macro-support helper (`__*_unchecked`, `__private`) | unbound, and recorded in the gem's design document as outside the crate's public API, never as a deferral |
+| a `#[doc(hidden)]` item, a Cargo feature that only exposes one (url's `expose_internals`) or only changes one (notify-rust's `debug_namespace`), a macro-support helper (`__*_unchecked`, `__private`) | unbound, and recorded in the gem's design document as outside the crate's public API, never as a deferral; a native layer may call one to build what the crate's macro builds, binding nothing from it (ferro-time's `format_description!`) |
 | an item whose type is `pub(crate)`, or `pub` inside a private module that the crate does not re-export | unbound, and recorded in the gem's design document as outside the crate's public API, never as a deferral. A value of such a type that the public API hands out (notify-rust's `SPEC_VERSION`) is bound by what the gem's Ruby answers for it |
 | an impl converting into a type of another crate that the crate does not re-export (arboard's `TryInto<wl_clipboard_rs::…::ClipboardType>`) | unbound; its counterpart belongs to a gem binding that crate, and the gem's RDoc says what a Rust caller has there |
 
