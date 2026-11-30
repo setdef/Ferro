@@ -550,7 +550,12 @@ and computes the id, `mods.bits() << 16 | key as u32`. Fields given both
 positionally and by keyword raise `ArgumentError`. Each path checks its
 fields: `mods` is a `Modifiers` (or `nil` without an `id`), `key` a
 `Code`, and `id` a `u32`, and anything else raises `TypeError` or
-`RangeError`, as a Rust literal of the wrong types would not compile.
+`RangeError`, as a Rust literal of the wrong types would not compile. An
+`id` is an `Integer` or the call raises: magnus's `u32` conversion would
+cut a `Float` to an `Integer`, and take anything that answers `to_int`,
+where a Rust literal takes no number of another type, so
+`GlobalHotkey.u32` checks the class before it reaches the conversion, and
+`Modifiers`'s bits take the same check.
 
 The override is `HotKey.new` itself, not `initialize`, since Steep
 mis-checks an `initialize` override on a Data class, and it builds the

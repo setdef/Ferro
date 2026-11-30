@@ -273,9 +273,10 @@ module Ferro
         # bitflags' `from_bits` ([src/public.rs:176-184](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#176-184)).
         #
         # `bits` is an Integer from 0 to 4294967295. One outside that range
-        # raises `RangeError`, and a String or `nil` raises `TypeError`
-        # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). A Float
-        # is cut to an Integer first. The same holds for
+        # raises `RangeError`, and anything that is not an Integer raises
+        # `TypeError`, a Float, a String, and `nil` included
+        # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). The same
+        # holds for
         # Modifiers.from_bits_truncate and Modifiers.from_bits_retain.
         #
         # bits

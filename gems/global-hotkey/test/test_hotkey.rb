@@ -100,6 +100,19 @@ class TestHotKey < Minitest::Test
     assert_raises(TypeError) { HotKey.new(Mods::ALT, Code::KeyA, "3") }
   end
 
+  # A Rust literal takes no number of another type, so an id that is not an
+  # Integer raises, a Float cut to an Integer and a Rational included.
+  def test_an_id_that_is_not_an_integer_raises_a_type_error
+    [1.5, 3.0, Rational(3), "3", false, true, :three].each do |id|
+      error = assert_raises(TypeError, "id #{id.inspect}") { HotKey.new(Mods::SHIFT, Code::KeyQ, id) }
+      assert_match(/\Ano implicit conversion of .+ into Integer\z/, error.message)
+      assert_raises(TypeError) { HotKey.new(mods: Mods::SHIFT, key: Code::KeyQ, id:) }
+      assert_raises(TypeError) { HotKey.new(Mods::SHIFT, Code::KeyQ).with(id:) }
+    end
+    assert_equal "no implicit conversion of false into Integer",
+      assert_raises(TypeError) { HotKey.new(Mods::SHIFT, Code::KeyQ, false) }.message
+  end
+
   # with is Rust's struct update syntax, `HotKey { id: 3, ..hotkey }`,
   # which the compiler type-checks, so it checks its fields as the literal
   # does and raises where the wrong one is given, not at the next call that

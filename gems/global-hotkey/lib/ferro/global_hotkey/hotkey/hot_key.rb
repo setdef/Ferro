@@ -26,7 +26,7 @@ module Ferro
               key = given_key
               id = given_id
             end
-            return literal(mods, key, id) if id
+            return literal(mods, key, id) unless id.nil?
 
             unless mods.nil? || mods.is_a?(Modifiers)
               raise TypeError, "wrong argument type #{mods.class} (expected #{Modifiers})"
@@ -49,7 +49,7 @@ module Ferro
             raise TypeError, "wrong argument type #{mods.class} (expected #{Modifiers})" unless mods.is_a?(Modifiers)
             raise TypeError, "wrong argument type #{key.class} (expected #{Code})" unless key.is_a?(Code)
 
-            id = Native.u32(id)
+            id = GlobalHotkey.__send__(:u32, id)
             # @type var hotkey: HotKey
             hotkey = allocate
             hotkey.__send__(:initialize, mods:, key:, id:)

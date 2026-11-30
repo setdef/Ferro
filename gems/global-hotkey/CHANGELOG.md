@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Breaking:** `HotKey.new`, `HotKey#with`, and `Modifiers.from_bits`, `from_bits_truncate`, and `from_bits_retain` raise `TypeError` for an id or bits that is not an Integer, where a Float was cut to an Integer and an object that answers `to_int` was converted; an `id` of `false` raises, where `HotKey.new` ignored it and computed the id.
+
 ## [0.4.0] - 2026-11-29
 
 ### Changed

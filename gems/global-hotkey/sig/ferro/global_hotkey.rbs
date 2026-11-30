@@ -158,7 +158,9 @@ module Ferro
   #     (expected Ferro::GlobalHotkey::Hotkey::HotKey)`), a Symbol where text goes
   #     (`no implicit conversion of Symbol into String`), something other
   #     than an Array where an Array of hotkeys goes, a handler that does not
-  #     answer `call`, or a String where a number of seconds goes.
+  #     answer `call`, a String where a number of seconds goes, or a Float
+  #     (`no implicit conversion of Float into Integer`) where an Integer
+  #     goes, such as a hotkey's id.
   #
   # RangeError
   # :   An Integer outside 0 to 4294967295 where the crate takes an unsigned
@@ -341,6 +343,11 @@ module Ferro
     # modifiers' bits, its key's name, and its id. Anything but a
     # Hotkey::HotKey raises `TypeError` as Ruby words a wrong argument type.
     private def self.parts: (Object hotkey) -> parts
+    # `value` as a `u32`: an Integer from 0 to 4294967295. A Float or
+    # anything else that is not an Integer raises `TypeError`, as a Rust
+    # literal of another type would not compile; an Integer outside the range
+    # raises `RangeError`.
+    private def self.u32: (Object value) -> Integer
     # The event a native `[id, state]` pair describes.
     private def self.event: (native_event pair) -> GlobalHotKeyEvent
   end

@@ -131,9 +131,8 @@ module Ferro
         # `(mods:, key:, id:)`; giving both raises `ArgumentError`. A `mods`
         # that is not a Modifiers or `nil`, or a `key` that is not a Code,
         # raises `TypeError`, a String or a Symbol naming one included; an
-        # `id` that is not an Integer raises `TypeError`, except a Float,
-        # which is cut to an Integer; and an id outside 0 to 4294967295
-        # raises `RangeError`
+        # `id` that is not an Integer, a Float included, raises `TypeError`; and
+        # an id outside 0 to 4294967295 raises `RangeError`
         # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
         #
         # mods
@@ -154,6 +153,9 @@ module Ferro
         #
         #     Hotkey::HotKey.new(Hotkey::Modifiers::SHIFT, "KeyQ")
         #     # raises TypeError: wrong argument type String (expected Ferro::GlobalHotkey::Hotkey::Code)
+        #
+        #     Hotkey::HotKey.new(Hotkey::Modifiers::SHIFT, Hotkey::Code::KeyQ, 1.5)
+        #     # raises TypeError: no implicit conversion of Float into Integer
         #
         #     Hotkey::HotKey.new(Hotkey::Modifiers::SHIFT, Hotkey::Code::KeyQ, -1)
         #     # raises RangeError: can't convert negative integer to unsigned

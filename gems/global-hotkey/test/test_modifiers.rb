@@ -101,6 +101,15 @@ class TestModifiers < Minitest::Test
     assert_equal Mods.all, Mods.from_bits_retain(0x1_0000).complement
   end
 
+  def test_bits_that_are_not_an_integer_raise_a_type_error
+    [8.0, 1.5, Rational(8), "8", nil, true].each do |bits|
+      assert_raises(TypeError, "bits #{bits.inspect}") { Mods.from_bits(bits) }
+      assert_raises(TypeError) { Mods.from_bits_truncate(bits) }
+      assert_raises(TypeError) { Mods.from_bits_retain(bits) }
+    end
+    assert_equal "no implicit conversion of nil into Integer", assert_raises(TypeError) { Mods.from_bits(nil) }.message
+  end
+
   def test_from_bits_and_its_variants
     assert_equal Mods::CONTROL, Mods.from_bits(0x8)
     assert_nil Mods.from_bits(0x1_0008)
