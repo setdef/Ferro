@@ -38,7 +38,8 @@ module Ferro
     # === Example
     #
     #   url = Ferro::Url::Url.parse("https://example.net/#top")
-    #   url.query_pairs_mut.append_pair("q", "1").finish # => the url, now https://example.net/?q=1#top
+    #   url.query_pairs_mut.append_pair("q", "1").finish.equal?(url) # => true
+    #   url.as_str # => "https://example.net/?q=1#top"
     class UrlQuery
       private_class_method :new
 

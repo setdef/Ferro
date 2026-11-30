@@ -53,6 +53,26 @@ module Ferro
     # a bug), which would end the Ruby process, raises Error instead, and
     # the Url keeps its value from before the call.
     #
+    # == Text arguments
+    #
+    # A method that takes text, such as Url.parse or #set_path, takes a
+    # String, or any object with +to_str+, and reads it as UTF-8. A String
+    # in another encoding, such as ISO-8859-1, is converted to UTF-8 first,
+    # and a binary String passes when its bytes are ASCII. Bytes that are
+    # not UTF-8 raise +EncodingError+, and +nil+, a Symbol, or another
+    # object without +to_str+ raises +TypeError+
+    # ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]).
+    # Every String a Url returns is a new String in UTF-8.
+    #
+    #   latin1 = "https://example.com/caf\xE9".dup.force_encoding("ISO-8859-1")
+    #   Ferro::Url::Url.parse(latin1).path # => "/caf%C3%A9"
+    #
+    #   Ferro::Url::Url.parse("https://example.com/caf\xE9")
+    #   # raises EncodingError: invalid byte sequence in UTF-8
+    #
+    #   Ferro::Url::Url.parse(nil)
+    #   # raises TypeError: no implicit conversion of nil into String
+    #
     # === Examples
     #
     #   url = Ferro::Url::Url.parse("https://github.com/rust-lang/rust/issues?labels=E-easy&state=open")
@@ -72,42 +92,70 @@ module Ferro
       include Comparable
 
       class << self
-        # Parses an absolute URL from a string, raising a ParseError
-        # variant if it cannot. Mirrors the crate's <tt>Url::parse</tt>
+        # Parses an absolute URL from a string.
+        #
+        # Raises a ParseError variant if +input+ is not an absolute URL,
+        # such as ParseError::RelativeUrlWithoutBase for <tt>"/a"</tt> or
+        # <tt>""</tt>, and +EncodingError+ or +TypeError+ if it is not
+        # UTF-8 text
+        # ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). Mirrors the crate's <tt>Url::parse</tt>
         # ({src/lib.rs:318-342}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#318-342]).
         #
-        # [input] String, UTF-8 text.
+        # [input] String, read as UTF-8 text
+        #         ({Text arguments}[rdoc-ref:Ferro::Url::Url@Text+arguments]).
         #
-        # === Example
+        # === Examples
         #
         #   Ferro::Url::Url.parse("https://example.net").as_str # => "https://example.net/"
+        #   Ferro::Url::Url.parse("HTTPS://Example.NET:443/a/../b").as_str # => "https://example.net/b"
+        #
+        #   Ferro::Url::Url.parse("/docs/index.html")
+        #   # raises Ferro::Url::ParseError::RelativeUrlWithoutBase: relative URL without a base
         def parse(input)
           Arguments.url(Native.url_parse(input))
         end
 
         # Parses an absolute URL from a string and adds params to its query
-        # string. Existing params are not removed. Raises a ParseError
-        # variant if the string does not parse. Mirrors the crate's
+        # string. Existing params are not removed.
+        #
+        # Raises a ParseError variant if +input+ is not an absolute URL,
+        # and +EncodingError+ or +TypeError+ if +input+ or a name or value
+        # is not UTF-8 text ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). Mirrors the crate's
         # <tt>Url::parse_with_params</tt> ({src/lib.rs:344-384}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#344-384]).
         #
-        # [input] String, UTF-8 text.
+        # [input] String, read as UTF-8 text
+        #         ({Text arguments}[rdoc-ref:Ferro::Url::Url@Text+arguments]).
         # [iter] Enumerable of name and value pairs, such as an Array of
-        #   pairs or a Hash.
+        #        pairs or a Hash, each name and value a String
+        #        ({Text arguments}[rdoc-ref:Ferro::Url::Url@Text+arguments]).
         #
         # === Example
         #
         #   Ferro::Url::Url.parse_with_params("https://example.net?dont=clobberme",
         #     [["lang", "rust"], ["browser", "servo"]]).as_str
         #   # => "https://example.net/?dont=clobberme&lang=rust&browser=servo"
+        #
+        #   Ferro::Url::Url.parse_with_params("https://example.net/search", { "q" => "rust url", "page" => "2" }).as_str
+        #   # => "https://example.net/search?q=rust+url&page=2"
+        #
+        # No pairs still give the URL an empty query, and a name or value
+        # must be a String:
+        #
+        #   Ferro::Url::Url.parse_with_params("https://example.net/search", []).as_str
+        #   # => "https://example.net/search?"
+        #   Ferro::Url::Url.parse_with_params("https://example.net/search", { page: 2 })
+        #   # raises TypeError: no implicit conversion of Symbol into String
         def parse_with_params(input, iter)
           Arguments.url(Native.url_parse_with_params(input, Arguments.pairs(iter)))
         end
 
-        # The same as Url.parse, as the crate's +FromStr+ (what Rust's
+        # The same as Url.parse, raising the same exceptions
+        # ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]), as the crate's +FromStr+ (what Rust's
         # <tt>"...".parse()</tt> calls) is
         # ({src/lib.rs:2775-2783}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2775-2783]).
         #
-        # [input] String, UTF-8 text.
+        # [input] String, read as UTF-8 text
+        #         ({Text arguments}[rdoc-ref:Ferro::Url::Url@Text+arguments]).
         #
         # === Example
         #
@@ -116,11 +164,13 @@ module Ferro
           parse(input)
         end
 
-        # The same as Url.parse, as the crate's <tt>TryFrom<&str></tt>
+        # The same as Url.parse, raising the same exceptions
+        # ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]), as the crate's <tt>TryFrom<&str></tt>
         # (Rust's conversion from a string that can fail) is
         # ({src/lib.rs:2785-2791}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2785-2791]).
         #
-        # [input] String, UTF-8 text.
+        # [input] String, read as UTF-8 text
+        #         ({Text arguments}[rdoc-ref:Ferro::Url::Url@Text+arguments]).
         #
         # === Example
         #
@@ -146,15 +196,31 @@ module Ferro
         #
         # Raises Error if the given path is not absolute or, on Windows, if
         # the prefix is not a disk prefix (such as <tt>C:</tt>) or a UNC
-        # prefix (<tt>\\\\</tt>). Mirrors the crate's <tt>Url::from_file_path</tt>
+        # prefix (<tt>\\\\</tt>), and +TypeError+ if +path+ is neither a
+        # String nor an object with +to_path+
+        # ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). Mirrors the
+        # crate's <tt>Url::from_file_path</tt>
         # ({src/lib.rs:2512-2568}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2512-2568]).
         #
-        # [path] String, or an object with +to_path+, such as a Pathname.
+        # [path] String, or an object with +to_path+, such as a Pathname. A
+        #        String's bytes pass to the crate as they are.
         #
-        # === Example
+        # === Examples
         #
-        #   Ferro::Url::Url.from_file_path("/tmp/foo.txt").as_str # => "file:///tmp/foo.txt"
-        #   Ferro::Url::Url.from_file_path("../foo.txt") # raises Ferro::Url::Error
+        # On Unix:
+        #
+        #   Ferro::Url::Url.from_file_path("/tmp/my file.txt").as_str # => "file:///tmp/my%20file.txt"
+        #   require "pathname"
+        #   Ferro::Url::Url.from_file_path(Pathname("/var/www")).as_str # => "file:///var/www"
+        #   Ferro::Url::Url.from_file_path("../foo.txt")
+        #   # raises Ferro::Url::Error: url::Url::from_file_path returned Err(())
+        #
+        # On Windows, where a path starts with a drive or a UNC prefix:
+        #
+        #   Ferro::Url::Url.from_file_path("C:\\Users\\me\\notes.txt").as_str # => "file:///C:/Users/me/notes.txt"
+        #   Ferro::Url::Url.from_file_path("\\\\server\\share\\notes.txt").as_str # => "file://server/share/notes.txt"
+        #   Ferro::Url::Url.from_file_path("/tmp/foo.txt")
+        #   # raises Ferro::Url::Error: url::Url::from_file_path returned Err(())
         def from_file_path(path)
           Arguments.url(Native.url_from_path(Arguments.path(path), false))
         end
@@ -163,19 +229,28 @@ module Ferro
         # trailing slash, so that the entire path is considered when using
         # this URL as a base URL.
         #
-        # For example, <tt>"index.html"</tt> parsed with
+        # For example, on Unix, <tt>"index.html"</tt> parsed with
         # <tt>Url.from_directory_path("/var/www")</tt> as the base URL is
         # <tt>file:///var/www/index.html</tt>, while with
         # <tt>Url.from_file_path("/var/www")</tt> it is
         # <tt>file:///var/index.html</tt>, which might not be what was
-        # intended. Raises Error as Url.from_file_path does. Mirrors the crate's
+        # intended. Raises Error and +TypeError+ as Url.from_file_path does
+        # ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). Mirrors the crate's
         # <tt>Url::from_directory_path</tt> ({src/lib.rs:2570-2606}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2570-2606]).
         #
         # [path] String, or an object with +to_path+.
         #
-        # === Example
+        # === Examples
+        #
+        # On Unix:
         #
         #   Ferro::Url::Url.from_directory_path("/var/www").as_str # => "file:///var/www/"
+        #   Ferro::Url::Url.from_directory_path("/var/www").join("index.html").as_str # => "file:///var/www/index.html"
+        #   Ferro::Url::Url.from_file_path("/var/www").join("index.html").as_str # => "file:///var/index.html"
+        #
+        # On Windows:
+        #
+        #   Ferro::Url::Url.from_directory_path("C:\\inetpub\\wwwroot").as_str # => "file:///C:/inetpub/wwwroot/"
         def from_directory_path(path)
           Arguments.url(Native.url_from_path(Arguments.path(path), true))
         end
@@ -184,8 +259,13 @@ module Ferro
       # A Url is made by Url.parse and its siblings, never by Url.new.
       private_class_method :new
 
-      # Parses a string as a URL, with this URL as the base URL, raising a
-      # ParseError variant if it cannot.
+      # Parses a string as a URL, with this URL as the base URL.
+      #
+      # Raises a ParseError variant if +input+ does not parse against this
+      # base, such as ParseError::RelativeUrlWithCannotBeABaseBase when
+      # this URL is cannot-be-a-base, and +EncodingError+ or +TypeError+ if
+      # +input+ is not UTF-8 text
+      # ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]).
       #
       # The inverse of this is #make_relative.
       #
@@ -202,7 +282,8 @@ module Ferro
       #
       # Mirrors the crate's <tt>Url::join</tt> ({src/lib.rs:412-472}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#412-472]).
       #
-      # [input] String, UTF-8 text.
+      # [input] String, read as UTF-8 text
+      #         ({Text arguments}[rdoc-ref:Ferro::Url::Url@Text+arguments]).
       #
       # === Example
       #
@@ -216,6 +297,10 @@ module Ferro
       #   base.join("//eve.com/b").as_str # => "https://eve.com/b"
       #   base.join("/v1/meta").as_str # => "https://alice.com/v1/meta"
       #   base.join("http://eve.com/b").as_str # => "http://eve.com/b"
+      #
+      # An empty reference is the base without its fragment:
+      #
+      #   Ferro::Url::Url.parse("https://example.net/a?b#c").join("").as_str # => "https://example.net/a?b"
       def join(input)
         Arguments.url(Native.url_join(native, input))
       end
@@ -224,7 +309,8 @@ module Ferro
       #
       # This is the inverse of #join. Returns +nil+ if this URL can't be a
       # base for the given URL. This is for example the case if the scheme,
-      # host or port are not the same. Mirrors the crate's
+      # host or port are not the same. Raises +TypeError+ if +url+ is not
+      # a Url ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). Mirrors the crate's
       # <tt>Url::make_relative</tt> ({src/lib.rs:474-604}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#474-604]).
       #
       # [url] Url.
@@ -236,6 +322,11 @@ module Ferro
       #
       #   base = Ferro::Url::Url.parse("https://example.net/a/b/")
       #   base.make_relative(Ferro::Url::Url.parse("https://example.net/a/d/c.png")) # => "../d/c.png"
+      #
+      # The same URL gives <tt>""</tt>, and another host gives +nil+:
+      #
+      #   base.make_relative(base) # => ""
+      #   base.make_relative(Ferro::Url::Url.parse("https://example.org/a/b/")) # => nil
       def make_relative(url)
         Native.url_make_relative(native, Arguments.native(url))
       end
@@ -547,10 +638,17 @@ module Ferro
       # The crate reads it the same way, under one borrow (Rust's loan of a
       # value that nothing may change while it lasts).
       #
-      # A failure raises the +Errno+ class of its OS error on Unix, or
-      # +IOError+ with Rust's message, such as the crate's
-      # <tt>No host name in the URL</tt>. An IPv6 address keeps its scope
-      # id, as an Addrinfo can, but not its flow label. Mirrors the crate's
+      # A failed lookup raises +IOError+ with its message: the crate's
+      # <tt>No host name in the URL</tt> or <tt>No port number in the
+      # URL</tt>, or the resolver's, such as <tt>failed to lookup address
+      # information: Name or service not known</tt>. On Unix, a resolver
+      # failure with an OS error (+EAI_SYSTEM+) raises that error's +Errno+
+      # class. An exception the block raises reaches you unchanged; a block
+      # that answers anything but an Integer or +nil+ raises +TypeError+,
+      # and one outside 0 to 65535 +RangeError+
+      # ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). An IPv6 address
+      # keeps its scope id, as an Addrinfo can, but not its flow label.
+      # Mirrors the crate's
       # <tt>Url::socket_addrs</tt> ({src/lib.rs:1304-1365}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1304-1365]).
       #
       # === Example
@@ -649,34 +747,84 @@ module Ferro
       end
 
       # Changes this URL's fragment identifier, or removes it for +nil+.
-      # Mirrors the crate's <tt>Url::set_fragment</tt>
+      # The crate percent-encodes what a fragment cannot hold, such as a
+      # space, and keeps the rest as given: a leading <tt>#</tt> becomes
+      # part of the fragment, and <tt>""</tt> leaves an empty one.
+      #
+      # Raises +FrozenError+ on a frozen Url
+      # ({Copies and frozen URLs}[rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs]),
+      # and +EncodingError+ or +TypeError+ if +fragment+ is neither +nil+
+      # nor UTF-8 text ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). Mirrors the
+      # crate's <tt>Url::set_fragment</tt>
       # ({src/lib.rs:1558-1596}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1558-1596]).
       #
-      # [fragment] String, or +nil+.
+      # [fragment] String, read as UTF-8 text ({Text arguments}[rdoc-ref:Ferro::Url::Url@Text+arguments]),
+      #            or +nil+.
       #
-      # === Example
+      # === Examples
       #
       #   url = Ferro::Url::Url.parse("https://example.com/data.csv")
       #   url.set_fragment("cell=4,1-6,2")
       #   url.as_str # => "https://example.com/data.csv#cell=4,1-6,2"
       #   url.set_fragment(nil)
       #   url.as_str # => "https://example.com/data.csv"
+      #
+      # An empty String keeps the <tt>#</tt>, which +nil+ removes:
+      #
+      #   url.set_fragment("")
+      #   url.as_str # => "https://example.com/data.csv#"
+      #   url.fragment # => ""
+      #
+      # Pass the fragment without its <tt>#</tt>:
+      #
+      #   # Wrong: the # becomes part of the fragment.
+      #   url.set_fragment("#top")
+      #   url.as_str # => "https://example.com/data.csv##top"
+      #
+      #   # Right: leave the # out.
+      #   url.set_fragment("top")
+      #   url.as_str # => "https://example.com/data.csv#top"
       def set_fragment(fragment)
         writable!
         Native.url_set_option_str(native, :set_fragment, fragment)
       end
 
-      # Changes this URL's query string. If +query+ is +nil+, this URL's
-      # query string will be cleared. Mirrors the crate's <tt>Url::set_query</tt>
+      # Changes this URL's query string, or removes it for +nil+. The crate
+      # percent-encodes what a query cannot hold, such as a space or a
+      # <tt>#</tt>, and keeps the rest as given: a leading <tt>?</tt>
+      # becomes part of the query, and <tt>""</tt> leaves an empty one.
+      #
+      # Raises +FrozenError+ on a frozen Url
+      # ({Copies and frozen URLs}[rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs]),
+      # and +EncodingError+ or +TypeError+ if +query+ is neither +nil+ nor
+      # UTF-8 text ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). Mirrors the crate's
+      # <tt>Url::set_query</tt>
       # ({src/lib.rs:1616-1666}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1616-1666]).
       #
-      # [query] String, or +nil+.
+      # [query] String, read as UTF-8 text ({Text arguments}[rdoc-ref:Ferro::Url::Url@Text+arguments]),
+      #         or +nil+.
       #
-      # === Example
+      # === Examples
       #
       #   url = Ferro::Url::Url.parse("https://example.com/products")
       #   url.set_query("page=2")
       #   url.as_str # => "https://example.com/products?page=2"
+      #
+      # An empty String and +nil+ differ: the first leaves an empty query
+      # and its <tt>?</tt>, the second removes both.
+      #
+      #   url.set_query("")
+      #   url.as_str # => "https://example.com/products?"
+      #   url.query # => ""
+      #   url.set_query(nil)
+      #   url.as_str # => "https://example.com/products"
+      #   url.query # => nil
+      #
+      # Pass the query without its <tt>?</tt>:
+      #
+      #   # Wrong: the ? becomes part of the query.
+      #   url.set_query("?page=2")
+      #   url.as_str # => "https://example.com/products??page=2"
       def set_query(query)
         writable!
         Native.url_set_option_str(native, :set_query, query)
@@ -691,6 +839,10 @@ module Ferro
       # crate's does: <tt>http://a/b#f</tt> becomes <tt>http://a/b?#f</tt>.
       # Note: <tt>url.query_pairs_mut.clear</tt> is equivalent to
       # <tt>url.set_query("")</tt>, not <tt>url.set_query(nil)</tt>.
+      # Raises +FrozenError+ on a frozen Url
+      # (see
+      # {Copies and frozen URLs}[rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs]
+      # and {Exceptions}[rdoc-ref:Ferro::Url@Exceptions]).
       #
       # With a block, the block gets the serializer and the method returns
       # the block's value. When the block ends, however it ends, the
@@ -733,23 +885,51 @@ module Ferro
       end
 
       # Changes this URL's path. It percent-encodes the given string if it's
-      # not already percent-encoded. Mirrors the crate's <tt>Url::set_path</tt>
-      # ({src/lib.rs:1731-1789}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1731-1789]).
+      # not already percent-encoded: a space, and a <tt>?</tt> or
+      # <tt>#</tt>, which would otherwise start a query or a fragment,
+      # become escapes, and a <tt>%</tt> escape stays as given. On a URL
+      # with a host, a path that does not start with <tt>/</tt> gets one,
+      # and <tt>.</tt> and <tt>..</tt> segments are resolved.
       #
-      # [path] String.
+      # Raises +FrozenError+ on a frozen Url
+      # ({Copies and frozen URLs}[rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs]),
+      # and +EncodingError+ or +TypeError+ if +path+ is not UTF-8 text
+      # ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). Mirrors the crate's
+      # <tt>Url::set_path</tt> ({src/lib.rs:1731-1789}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1731-1789]).
       #
-      # === Example
+      # [path] String, read as UTF-8 text ({Text arguments}[rdoc-ref:Ferro::Url::Url@Text+arguments]).
+      #
+      # === Examples
       #
       #   url = Ferro::Url::Url.parse("https://example.com")
       #   url.set_path("api/some comments")
       #   url.as_str # => "https://example.com/api/some%20comments"
+      #
+      #   url.set_path("/docs/../api/v1?page=2")
+      #   url.as_str # => "https://example.com/api/v1%3Fpage=2"
+      #
+      # An empty path is <tt>/</tt> on a URL of a special scheme such as
+      # +https+, and empty on one of another scheme:
+      #
+      #   url.set_path("")
+      #   url.as_str # => "https://example.com/"
+      #
+      #   other = Ferro::Url::Url.parse("ssh://example.com/home")
+      #   other.set_path("")
+      #   other.as_str # => "ssh://example.com"
       def set_path(path)
         writable!
         Native.url_set_path(native, path)
       end
 
       # Returns a PathSegmentsMut with methods to manipulate this URL's path
-      # segments, or raises Error if this URL is cannot-be-a-base.
+      # segments.
+      #
+      # Raises Error if this URL is cannot-be-a-base, such as a
+      # <tt>mailto:</tt> URL, and +FrozenError+ on a frozen Url
+      # (see
+      # {Copies and frozen URLs}[rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs]
+      # and {Exceptions}[rdoc-ref:Ferro::Url@Exceptions]).
       #
       # With a block, the block gets the PathSegmentsMut and the method
       # returns the block's value. When the block ends, however it ends,
@@ -793,18 +973,39 @@ module Ferro
       # Changes this URL's port number, or removes it for +nil+.
       #
       # Note that default port numbers are not reflected in the
-      # serialization. If this URL is cannot-be-a-base, does not have a
-      # host, or has the +file+ scheme, it does nothing and raises Error.
-      # Mirrors the crate's <tt>Url::set_port</tt> ({src/lib.rs:1818-1897}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1818-1897]).
+      # serialization: setting 443 on an +https+ URL removes its port, and
+      # #port then answers +nil+. A Float is truncated to an Integer, as
+      # <tt>1.9</tt> sets port 1.
+      #
+      # Raises Error, and changes nothing, if this URL is cannot-be-a-base,
+      # does not have a host, or has the +file+ scheme. Raises +RangeError+
+      # for a number outside 0 to 65535, +TypeError+ for anything but a
+      # number or +nil+, such as the String <tt>"80"</tt>, and
+      # +FrozenError+ on a frozen Url
+      # (see
+      # {Copies and frozen URLs}[rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs]
+      # and {Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). Mirrors the crate's
+      # <tt>Url::set_port</tt> ({src/lib.rs:1818-1897}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1818-1897]).
       #
       # [port] Integer from 0 to 65535, or +nil+.
       #
-      # === Example
+      # === Examples
       #
       #   url = Ferro::Url::Url.parse("ssh://example.net:2048/")
       #   url.set_port(4096)
       #   url.as_str # => "ssh://example.net:4096/"
-      #   Ferro::Url::Url.parse("mailto:rms@example.net").set_port(80) # raises Ferro::Url::Error
+      #   url.set_port(nil)
+      #   url.as_str # => "ssh://example.net/"
+      #
+      #   https = Ferro::Url::Url.parse("https://example.net:8443/")
+      #   https.set_port(443)
+      #   https.as_str # => "https://example.net/"
+      #   https.port # => nil
+      #
+      #   url.set_port(70000) # raises RangeError: fixnum too big to convert into `u16`
+      #   url.set_port("80") # raises TypeError: no implicit conversion of String into Integer
+      #   Ferro::Url::Url.parse("mailto:rms@example.net").set_port(80)
+      #   # raises Ferro::Url::Error: url::Url::set_port returned Err(())
       def set_port(port)
         writable!
         Native.url_set_port(native, port)
@@ -813,41 +1014,78 @@ module Ferro
       # Changes this URL's host.
       #
       # Removing the host (calling this with +nil+) will also remove any
-      # username, password, and port number. If this URL is
-      # cannot-be-a-base or there is an error parsing the given +host+, a
-      # ParseError variant is raised. Mirrors the crate's <tt>Url::set_host</tt>
-      # ({src/lib.rs:1938-2082}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1938-2082]).
+      # username, password, and port number. A URL of a special scheme,
+      # such as +https+, cannot lose its host, so +nil+ or <tt>""</tt>
+      # raises ParseError::EmptyHost there. The crate parses +host+ as a
+      # host alone: a <tt>:port</tt> after it is dropped, and the port
+      # stays as it was. Non-ASCII domains become Punycode on a special
+      # URL.
       #
-      # [host] String, or +nil+.
+      # Raises a ParseError variant if this URL is cannot-be-a-base
+      # (ParseError::SetHostOnCannotBeABaseUrl) or +host+ does not parse,
+      # +EncodingError+ or +TypeError+ if +host+ is neither +nil+ nor
+      # UTF-8 text, and +FrozenError+ on a frozen Url
+      # (see
+      # {Copies and frozen URLs}[rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs]
+      # and {Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). Mirrors the crate's
+      # <tt>Url::set_host</tt> ({src/lib.rs:1938-2082}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1938-2082]).
       #
-      # === Example
+      # [host] String, read as UTF-8 text ({Text arguments}[rdoc-ref:Ferro::Url::Url@Text+arguments]),
+      #        or +nil+.
+      #
+      # === Examples
       #
       #   url = Ferro::Url::Url.parse("https://example.net")
       #   url.set_host("rust-lang.org")
       #   url.as_str # => "https://rust-lang.org/"
+      #   url.set_host("bücher.example")
+      #   url.as_str # => "https://xn--bcher-kva.example/"
       #
-      #   url = Ferro::Url::Url.parse("foo://example.net")
+      #   url = Ferro::Url::Url.parse("foo://user@example.net:8080/a")
       #   url.set_host(nil)
-      #   url.as_str # => "foo:/"
+      #   url.as_str # => "foo:/a"
       #
-      #   Ferro::Url::Url.parse("https://example.net").set_host(nil) # raises Ferro::Url::ParseError::EmptyHost
+      #   Ferro::Url::Url.parse("https://example.net").set_host("")
+      #   # raises Ferro::Url::ParseError::EmptyHost: empty host
+      #
+      # Set a port with #set_port, not as part of the host:
+      #
+      #   # Wrong: the crate drops ":8080", and the URL keeps no port.
+      #   url = Ferro::Url::Url.parse("https://example.net")
+      #   url.set_host("example.com:8080")
+      #   url.as_str # => "https://example.com/"
+      #
+      #   # Right: set the port with set_port.
+      #   url.set_port(8080)
+      #   url.as_str # => "https://example.com:8080/"
       def set_host(host)
         writable!
         Native.url_set_host(native, host)
       end
 
-      # Changes this URL's host to the given IP address. If this URL is
-      # cannot-be-a-base, it does nothing and raises Error. Compared to
-      # #set_host, this skips the host parser. Mirrors the crate's
+      # Changes this URL's host to the given IP address. Compared to
+      # #set_host, this skips the host parser.
+      #
+      # Raises Error, and changes nothing, if this URL is cannot-be-a-base.
+      # Raises +TypeError+ if +address+ is not an IPAddr, such as the
+      # String <tt>"127.0.0.1"</tt>, and +FrozenError+ on a frozen Url
+      # (see
+      # {Copies and frozen URLs}[rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs]
+      # and {Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). Mirrors the crate's
       # <tt>Url::set_ip_host</tt> ({src/lib.rs:2127-2176}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2127-2176]).
       #
       # [address] IPAddr, IPv4 or IPv6.
       #
-      # === Example
+      # === Examples
       #
       #   url = Ferro::Url::Url.parse("http://example.com")
       #   url.set_ip_host(IPAddr.new("127.0.0.1"))
       #   url.as_str # => "http://127.0.0.1/"
+      #   url.set_ip_host(IPAddr.new("::1"))
+      #   url.as_str # => "http://[::1]/"
+      #
+      #   url.set_ip_host("127.0.0.1")
+      #   # raises TypeError: wrong argument type String (expected IPAddr)
       def set_ip_host(address)
         writable!
         raise TypeError, "wrong argument type #{address.class} (expected IPAddr)" unless address.is_a?(IPAddr)
@@ -855,40 +1093,83 @@ module Ferro
         Native.url_set_ip_host(native, address.ipv4? ? 4 : 6, address.to_i)
       end
 
-      # Changes this URL's password, or removes it for +nil+. If this URL is
-      # cannot-be-a-base or does not have a host, it does nothing and
-      # raises Error. Mirrors the crate's <tt>Url::set_password</tt>
-      # ({src/lib.rs:2178-2261}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2178-2261]).
+      # Changes this URL's password, or removes it for +nil+ or <tt>""</tt>.
+      # The crate percent-encodes what a password cannot hold, such as
+      # <tt>@</tt>, <tt>:</tt>, and <tt>/</tt>. A URL with no username gets
+      # an empty one before the password.
       #
-      # [password] String, or +nil+.
+      # Raises Error, and changes nothing, if this URL is cannot-be-a-base
+      # or does not have a host. Raises +EncodingError+ or +TypeError+ if
+      # +password+ is neither +nil+ nor UTF-8 text, and
+      # +FrozenError+ on a frozen Url
+      # (see
+      # {Copies and frozen URLs}[rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs]
+      # and {Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). Mirrors the crate's
+      # <tt>Url::set_password</tt> ({src/lib.rs:2178-2261}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2178-2261]).
       #
-      # === Example
+      # [password] String, read as UTF-8 text ({Text arguments}[rdoc-ref:Ferro::Url::Url@Text+arguments]),
+      #            or +nil+.
+      #
+      # === Examples
       #
       #   url = Ferro::Url::Url.parse("ftp://user1:secret1@example.com")
       #   url.set_password("secret_password")
       #   url.password # => "secret_password"
+      #   url.set_password("p@ss:w/rd")
+      #   url.as_str # => "ftp://user1:p%40ss%3Aw%2Frd@example.com/"
+      #
+      # +nil+ and <tt>""</tt> both remove the password:
+      #
+      #   url.set_password("")
+      #   url.as_str # => "ftp://user1@example.com/"
+      #   url.password # => nil
+      #
+      #   anonymous = Ferro::Url::Url.parse("ftp://example.com/")
+      #   anonymous.set_password("secret")
+      #   anonymous.as_str # => "ftp://:secret@example.com/"
       def set_password(password)
         writable!
         Native.url_set_password(native, password)
       end
 
-      # Changes this URL's username. If this URL is cannot-be-a-base or does
-      # not have a host, it does nothing and raises Error. Mirrors the crate's
+      # Changes this URL's username. The crate percent-encodes what a
+      # username cannot hold, such as a space or <tt>@</tt>. <tt>""</tt>
+      # removes the username, and a URL that has a password keeps it after
+      # an empty username.
+      #
+      # Raises Error, and changes nothing, if this URL is cannot-be-a-base
+      # or does not have a host. Raises +EncodingError+ or +TypeError+ if
+      # +username+ is not UTF-8 text, +nil+ included, and
+      # +FrozenError+ on a frozen Url
+      # (see
+      # {Copies and frozen URLs}[rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs]
+      # and {Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). Mirrors the crate's
       # <tt>Url::set_username</tt> ({src/lib.rs:2263-2348}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2263-2348]).
       #
-      # [username] String.
+      # [username] String, read as UTF-8 text ({Text arguments}[rdoc-ref:Ferro::Url::Url@Text+arguments]).
       #
-      # === Example
+      # === Examples
       #
       #   url = Ferro::Url::Url.parse("ftp://:secre1@example.com/")
       #   url.set_username("user1")
       #   url.as_str # => "ftp://user1:secre1@example.com/"
+      #
+      #   url.set_username("")
+      #   url.as_str # => "ftp://:secre1@example.com/"
+      #
+      #   url = Ferro::Url::Url.parse("ftp://user1@example.com/")
+      #   url.set_username("")
+      #   url.as_str # => "ftp://example.com/"
+      #
+      #   url.set_username(nil) # raises TypeError: no implicit conversion of nil into String
       def set_username(username)
         writable!
         Native.url_set_str(native, :set_username, username)
       end
 
-      # Changes this URL's scheme.
+      # Changes this URL's scheme. The crate lowercases it, and ignores a
+      # <tt>:</tt> after it. A port that is the new scheme's default
+      # leaves the serialization.
       #
       # It does nothing and raises Error under the following circumstances:
       #
@@ -901,18 +1182,29 @@ module Ferro
       #   has a non-null port
       # - If this URL's scheme is +file+ and its host is empty or null
       #
-      # See also the URL specification's section on legal scheme state
-      # overrides (https://url.spec.whatwg.org/#scheme-state). Mirrors the crate's
+      # It also raises +EncodingError+ or +TypeError+ if +scheme+ is not
+      # UTF-8 text, and +FrozenError+ on a frozen Url
+      # (see
+      # {Copies and frozen URLs}[rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs]
+      # and {Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). See also the URL
+      # specification's section on legal scheme state overrides
+      # (https://url.spec.whatwg.org/#scheme-state). Mirrors the crate's
       # <tt>Url::set_scheme</tt> ({src/lib.rs:2350-2510}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2350-2510]).
       #
-      # [scheme] String.
+      # [scheme] String, read as UTF-8 text ({Text arguments}[rdoc-ref:Ferro::Url::Url@Text+arguments]).
       #
-      # === Example
+      # === Examples
       #
       #   url = Ferro::Url::Url.parse("https://example.net")
       #   url.set_scheme("http")
       #   url.as_str # => "http://example.net/"
-      #   Ferro::Url::Url.parse("foo://example.net").set_scheme("https") # raises Ferro::Url::Error
+      #
+      #   url = Ferro::Url::Url.parse("http://example.net:443/")
+      #   url.set_scheme("HTTPS")
+      #   url.as_str # => "https://example.net/"
+      #
+      #   Ferro::Url::Url.parse("foo://example.net").set_scheme("https")
+      #   # raises Ferro::Url::Error: url::Url::set_scheme returned Err(())
       def set_scheme(scheme)
         writable!
         Native.url_set_str(native, :set_scheme, scheme)
@@ -925,15 +1217,33 @@ module Ferro
       # nonsensical results for other schemes. It is the user's
       # responsibility to check the URL's scheme before calling this.
       #
-      # Raises Error if the host is neither empty nor <tt>"localhost"</tt>
-      # (except on Windows, where <tt>file:</tt> URLs may have a non-local
-      # host), or if the percent-decoded path contains a NUL byte or, for a
-      # Windows path, is not UTF-8. Mirrors the crate's <tt>Url::to_file_path</tt>
-      # ({src/lib.rs:2693-2757}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2693-2757]).
+      # On Unix the result is the percent-decoded path. On Windows it is a
+      # path with backslashes, and a host other than <tt>localhost</tt>
+      # becomes a UNC prefix.
       #
-      # === Example
+      # Raises Error if the URL is cannot-be-a-base, if the host is neither
+      # empty nor <tt>"localhost"</tt> (except on Windows, where
+      # <tt>file:</tt> URLs may have a non-local host), or, on Windows, if
+      # the path does not start with a drive such as <tt>C:</tt> or a
+      # percent-decoded segment is not UTF-8
+      # ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). The crate's documentation also
+      # says it refuses a percent-decoded NUL byte, but 2.5.9 does not
+      # check: the NUL stays in the path. Mirrors the crate's
+      # <tt>Url::to_file_path</tt> ({src/lib.rs:2693-2757}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2693-2757]).
       #
-      #   Ferro::Url::Url.parse("file:///tmp/foo.txt").to_file_path # => "/tmp/foo.txt"
+      # === Examples
+      #
+      # On Unix:
+      #
+      #   Ferro::Url::Url.parse("file:///tmp/my%20file.txt").to_file_path # => "/tmp/my file.txt"
+      #   Ferro::Url::Url.parse("file://localhost/tmp/foo.txt").to_file_path # => "/tmp/foo.txt"
+      #   Ferro::Url::Url.parse("file://server/share/foo.txt").to_file_path
+      #   # raises Ferro::Url::Error: url::Url::to_file_path returned Err(())
+      #
+      # On Windows:
+      #
+      #   Ferro::Url::Url.parse("file:///C:/Users/me/notes.txt").to_file_path # => "C:\\Users\\me\\notes.txt"
+      #   Ferro::Url::Url.parse("file://server/share/notes.txt").to_file_path # => "\\\\server\\share\\notes.txt"
       def to_file_path
         Native.url_to_file_path(native)
       end
@@ -947,20 +1257,36 @@ module Ferro
       # A bounded or beginless inclusive (<tt>..</tt>) range raises
       # +TypeError+, since the crate slices by exclusive ranges only. A
       # range whose start falls after its end in the serialization raises
-      # +RangeError+ with Rust's message, such as
-      # <tt>byte range starts at 21 but ends at 19</tt>, where Rust's slicing
-      # would panic (crash the program).
+      # +RangeError+ with Rust's message, where Rust's slicing would panic
+      # (crash the program). A range of anything but Position values raises
+      # +TypeError+ ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). A range
+      # over a part the URL lacks, such as a query it does not have, gives
+      # <tt>""</tt>.
       #
       # Mirrors the crate's +Index+ impls (what Rust's <tt>[]</tt> calls)
       # ({src/slicing.rs:13-39}[https://docs.rs/crate/url/2.5.9/source/src/slicing.rs#13-39]).
       #
       # [range] Range of Position values, either end +nil+.
       #
-      # === Example
+      # === Examples
       #
       #   url = Ferro::Url::Url.parse("https://example.com/a?b#c")
       #   url[...Ferro::Url::Position::AfterQuery] # => "https://example.com/a?b"
       #   url[Ferro::Url::Position::BeforePath...Ferro::Url::Position::AfterQuery] # => "/a?b"
+      #
+      #   plain = Ferro::Url::Url.parse("https://example.com/a")
+      #   plain[Ferro::Url::Position::BeforeQuery...Ferro::Url::Position::AfterQuery] # => ""
+      #
+      # Use an exclusive range (<tt>...</tt>), with its start before its
+      # end:
+      #
+      #   # Wrong: the crate has no inclusive slice.
+      #   url[Ferro::Url::Position::BeforePath..Ferro::Url::Position::AfterQuery]
+      #   # raises TypeError: url has no Index<RangeInclusive<Position>>; use an exclusive range (...)
+      #
+      #   # Wrong: the start falls after the end.
+      #   url[Ferro::Url::Position::AfterPath...Ferro::Url::Position::BeforeHost]
+      #   # raises RangeError: byte range starts at 21 but ends at 8
       def [](range)
         raise TypeError, "wrong argument type #{range.class} (expected a Range of Positions)" unless range.is_a?(Range)
 

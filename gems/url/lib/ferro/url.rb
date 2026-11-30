@@ -114,9 +114,10 @@ module Ferro
   #   it.
   # [RangeError]
   #   A number outside what the crate takes: a port outside 0 to 65535 for
-  #   Url#set_port (<tt>fixnum too big to convert into `u16`</tt>), or a
-  #   slice of a Url whose start falls after its end
-  #   (<tt>byte range starts at 25 but ends at 12</tt>).
+  #   Url#set_port (<tt>fixnum too big to convert into `u16`</tt>), a
+  #   start position for FormUrlencoded::Serializer.for_suffix below 0 or
+  #   past what the system can address, or a slice of a Url whose start
+  #   falls after its end (<tt>byte range starts at 25 but ends at 12</tt>).
   # [ArgumentError]
   #   An input the crate would panic on, refused first with Rust's
   #   message: FormUrlencoded::Serializer#clear from a start inside a
@@ -137,14 +138,15 @@ module Ferro
   #   OS error (+EAI_SYSTEM+): the +Errno+ class of that error.
   # [FrozenError]
   #   A method that changes a Url, called on a frozen one: every +set_+
-  #   method, Url#query_pairs_mut, and Url#path_segments_mut.
+  #   method, Url#query_pairs_mut, and Url#path_segments_mut. Also a
+  #   FormUrlencoded::Serializer that writes to a frozen String, such as a
+  #   <tt>""</tt> literal in a file with
+  #   <tt># frozen_string_literal: true</tt>.
   #
   # An exception that your block or callable raises, in
   # Url#socket_addrs, ParseOptions#encoding_override,
   # ParseOptions#syntax_violation_callback, or
   # FormUrlencoded::Serializer#encoding_override, reaches you unchanged.
-  # A value with no +map+ where pairs go, such as +nil+ for
-  # Url.parse_with_params, raises Ruby's NoMethodError.
   #
   # === Rescuing the right class
   #
