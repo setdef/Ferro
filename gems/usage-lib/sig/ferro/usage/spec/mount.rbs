@@ -3,26 +3,70 @@
 
 module Ferro
   module Usage
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+    # SPDX-SnippetComment: SpecMount, usage-lib 7.4.1 src/spec/mount.rs:10-100
+    #++
+
+    # A command whose output is the spec of more commands, mounted at this
+    # one. Mirrors usage's `SpecMount` (`src/spec/mount.rs:10-26`).
     class SpecMount
       include Model::Owned
+      # usage's `Default` for `SpecMount`, a value of the caller's own.
       def self.default: () -> instance
+      # usage's `SpecMount::new`
+      # (`src/spec/mount.rs:30-36`), a value of the caller's own.
       def self.new: (String run) -> instance
+      # usage's `SpecMount::overriding_default`
+      # (`src/spec/mount.rs:39-45`): a mount whose discovered
+      # commands outrank the spec's default subcommand.
       def self.overriding_default: (String run) -> instance
-      def run: () -> String
-      def run=: (String value) -> String
-      def synopsis: () -> String?
-      def synopsis=: (String? value) -> String?
-      def overrides_default: () -> bool
-      def overrides_default=: (bool value) -> bool
+      # Its Rust field `SpecMount::run`
+      # (`src/spec/mount.rs:13`), a String.
+      attr_accessor run: String
+      # Display-only arguments for this unresolved mount; never executes
+      # discovery. Its Rust field `SpecMount::synopsis`
+      # (`src/spec/mount.rs:16`), a String, or `nil`.
+      attr_accessor synopsis: String?
+      # Whether a discovered command may take precedence over
+      # `Spec::default_subcommand`(crate::Spec::default_subcommand).
+      # Its Rust field `SpecMount::overrides_default`
+      # (`src/spec/mount.rs:25`), `true` or `false`.
+      attr_accessor overrides_default: bool
+      # usage's derived `Debug` text, formatted by Rust. `inspect` stays
+      # Ruby's.
       def debug: () -> String
+      # The mount's usage text. Mirrors `SpecMount::usage`
+      # (`src/spec/mount.rs:76-94`).
       def usage: () -> String
+      # The mount as a spec writes it. Mirrors `impl Display for SpecMount`
+      # (`src/spec/mount.rs:95-100`).
       def to_s: () -> String
     end
 
+    #--
+    # SPDX-SnippetEnd
+    #++
+
     class Spec
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT
+      # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+      # SPDX-SnippetComment: SpecMount, usage-lib 7.4.1 src/spec/mount.rs:10-100
+      #++
+
+      # Rust's module `usage::spec::mount`.
       module Mount
+        # The same class as Ferro::Usage::SpecMount.
         SpecMount: singleton(SpecMount)
       end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
   end
 end

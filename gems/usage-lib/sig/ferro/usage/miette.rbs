@@ -3,70 +3,294 @@
 
 module Ferro
   module Usage
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+    # SPDX-SnippetComment: the miette module of usage-lib 7.4.1,
+    #   src/miette.rs:1-176
+    #++
+
+    # usage's small diagnostics module, which keeps the names of the miette
+    # crate's API so code written against it reads the same.
+    #
+    # A parse answers Miette::Error, a box holding either a usage error or a
+    # message. Miette::SourceSpan and Miette::NamedSource say where in a text
+    # an error points.
+    #
+    # Mirrors usage's `miette` module (`src/miette.rs`).
     module Miette
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT
+      # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+      # SPDX-SnippetComment: the miette module of usage-lib 7.4.1,
+      #   src/miette.rs:1-176
+      #++
+
+      # A failed parse, holding the error it stopped at.
+      #
+      # Parser#parse and Ferro::Usage.parse raise it, as Rust's return
+      # `Result<ParseOutput, miette::Error>`. Its message is the
+      # crate's text, and #downcast_ref answers the error it holds: an
+      # Error::UsageErr when the parse stopped at one, as for a flag no
+      # declaration takes, or a MietteError holding a message usage folded
+      # several errors into, such as `Missing required arg: <run>`.
+      # To see each error apart, use Parser#explain.
+      #
+      # #debug is usage's `Debug` text, which renders the diagnostic, with the
+      # line and a marker under the place, where the error has one.
+      #
+      # Build one around another error with Error.new, Error.msg, or
+      # Error.from, as Rust code does to return its own errors where usage
+      # returns this one.
+      #
+      # Mirrors usage's `miette::Error`
+      # (`src/miette.rs:121-176`).
+      #
+      # ### Example
+      #
+      #     begin
+      #       Ferro::Usage::Parser.new(spec).parse(["proof", "--jsn"])
+      #     rescue Ferro::Usage::Miette::Error => e
+      #       flag = e.downcast_ref(Ferro::Usage::Error::UsageErr::InvalidFlag)
+      #       warn "no flag #{flag.token}" if flag
+      #     end
       class Error < StandardError
+        # An error holding `error`, any exception, as Rust's boxes any
+        # `std::error::Error`. Its message is `error`'s, and #downcast_ref
+        # answers `error`. Mirrors `Error::new`
+        # (`src/miette.rs:125-127`).
+        #
+        # #debug renders the diagnostic of one of usage's errors, as Rust's
+        # does, from the error's fields; for an error whose fields hold no
+        # Rust value, such as Error::UsageErr::KdlError, whose KDL error Ruby
+        # cannot hold, #debug raises `TypeError`. For any other exception, #debug
+        # is its message, then a `Caused by:` line for each
+        # exception in its chain of `cause`, Ruby's counterpart of Rust's
+        # `source`, which cannot loop: a chain that comes back to an exception
+        # it holds, through a `cause` method that answers one, ends there.
+        #
+        # error
+        # :   Exception.
         def self.new: (Exception error) -> Error
+        # An error holding a MietteError with `message`. Mirrors
+        # `Error::msg` (`src/miette.rs:129-131`).
+        #
+        # message
+        # :   String.
         def self.msg: (String message) -> Error
+        # An error holding `error`, an Error::UsageErr, as Error.new does.
+        # Mirrors `From<UsageErr> for Error`
+        # (`src/miette.rs:172-176`).
+        #
+        # error
+        # :   Error::UsageErr.
         def self.from: (Usage::Error::UsageErr error) -> Error
+        # The error this one holds if it is a `klass`, or `nil`. Mirrors
+        # usage's `Error::downcast_ref::<T>`, the Rust type given
+        # as a class: Error::UsageErr, one of its variants, or MietteError.
+        #
+        # klass
+        # :   Class or Module.
+        #
+        #
+        # ### Example
+        #
+        #     e.downcast_ref(Ferro::Usage::Error::UsageErr) # => #<Ferro::Usage::Error::UsageErr::InvalidFlag ...>
         def downcast_ref: (Module klass) -> Exception?
+        # usage's `Debug` text for this error, formatted by Rust: the rendered
+        # diagnostic. `inspect` stays Ruby's. Raises `TypeError` for an error
+        # Error.new built around one of usage's errors whose fields hold no
+        # Rust value.
         def debug: () -> String
+        # The `Display` and `Debug` texts of an Error holding `error`, the
+        # `Debug` text `nil` when the native layer cannot make the Rust value:
+        # one of usage's errors from its fields, any other from the messages
+        # of it and its causes.
         private def self.texts_of: (Exception error) -> [String, String?]
+        # An error the native layer raised, holding `fields`' one error.
         private def self.from_native: (String message, String debug, Array[native_field] fields) -> Error
+        # Keeps the inner error and the `Debug` text.
         private def hold: (Exception? inner, String? debug) -> void
       end
 
+      # Rust's `miette::Report`, another name for Error.
       Report: singleton(Error)
 
+      # A message, as usage's diagnostics carry one where no error type fits.
+      # Build one with its message, as Rust's `MietteError::new`.
+      #
+      # Mirrors usage's `MietteError` (`src/miette.rs:104-119`).
+      #
+      # ### Example
+      #
+      #     Ferro::Usage::Miette::MietteError.new("bad spec").message # => "bad spec"
       class MietteError < StandardError
+        # Creates the error from its fields, as Rust builds the variant, with
+        # usage's message for them.
         def initialize: (String text) -> void
         extend ErrorVariant
         include ErrorVariant::Methods
       end
 
+      # An Error holding a MietteError with `message`, as usage's
+      # `miette!` macro builds one. Mirrors the macro
+      # (`src/miette.rs:285-293`), which expands to
+      # `Error::msg(format!(...))`, so this is Error.msg under the
+      # macro's name. The macro's format string and its arguments are Ruby's
+      # own interpolation: give the finished String. The macro's second arm,
+      # which takes an error and uses its `to_s`, is the same call with
+      # `error.to_s`.
+      #
+      # ### Example
+      #
+      #     error = Ferro::Usage::Miette.miette("Missing required arg: <#{name}>")
+      #     error.message # => "Missing required arg: <run>"
+      #
+      # message
+      # :   String.
       def self.miette: (String message) -> Error
+      # Raises what Miette.miette builds, as usage's `bail!` macro
+      # returns it as an `Err`. Mirrors the macro
+      # (`src/miette.rs:295-300`), which expands to
+      # `return Err(miette!(...))`; Rust's early return is Ruby's
+      # `raise`, as the translation of a `Result` has it.
+      #
+      # ### Example
+      #
+      #     begin
+      #       Ferro::Usage::Miette.bail("stop")
+      #     rescue Ferro::Usage::Miette::Error => e
+      #       e.message # => "stop"
+      #     end
+      #
+      # message
+      # :   String.
       def self.bail: (String message) -> bot
 
+      # A place in a text: an offset and a length, in bytes.
+      #
+      # A frozen value, as Rust's `Copy` type is: `dup` and `clone` answer the
+      # span itself. Spans compare by offset and length.
+      #
+      # Mirrors usage's `SourceSpan` (`src/miette.rs:20-55`).
+      #
+      # ### Example
+      #
+      #     span = Ferro::Usage::Miette::SourceSpan.from([3, 2])
+      #     span.offset # => 3
+      #     span.len    # => 2
       class SourceSpan
+        # A span starting at `offset`, a SourceOffset, `len` bytes long.
+        # Mirrors `SourceSpan::new`.
+        #
+        # offset
+        # :   SourceOffset.
+        #
+        # len
+        # :   Integer.
         def initialize: (SourceOffset offset, Integer len) -> void
+        # A span from `value`: an Array of an offset and a length, as Rust's
+        # `From<(usize, usize)>`, or a Range of offsets, as
+        # `From<Range<usize>>`, whose length is never below zero.
+        #
+        # value
+        # :   `[Integer, Integer]` or Range of Integers.
         def self.from: ([Integer, Integer] | Range[Integer] value) -> SourceSpan
+        # The span at offset 0, of length 0, as Rust's derived `Default`.
         def self.default: () -> SourceSpan
+        # The span the native layer gave, `[:span, offset, len]`.
         private def self.from_native: (Array[native_field] field) -> SourceSpan
+        # Where the span starts, in bytes. Mirrors
+        # `SourceSpan::offset`.
         def offset: () -> Integer
+        # How many bytes it covers. Mirrors `SourceSpan::len`.
         def len: () -> Integer
+        # Whether it covers nothing. Mirrors
+        # `SourceSpan::is_empty`.
         def is_empty: () -> bool
+        # Whether `other` is a span at the same place, as Rust's derived
+        # `PartialEq` compares.
         def ==: (Object other) -> bool
         def eql?: (Object other) -> bool
+        # A hash code that agrees with #eql?.
         def hash: () -> Integer
+        # The span itself: it is frozen and `Copy`.
         def dup: () -> self
+        # The span itself; `freeze: false` raises `ArgumentError`,
+        # since the span cannot be unfrozen.
         def clone: (?freeze: bool?) -> self
+        # usage's derived `Debug` text, formatted by Rust.
         def debug: () -> String
       end
 
+      # An offset into a text, in bytes, which only a SourceSpan reads.
+      #
+      # A frozen value, as Rust's `Copy` type is. Rust gives no reader for its
+      # number, so neither does Ruby.
+      #
+      # Mirrors usage's `SourceOffset` (`src/miette.rs:11-18`).
       class SourceOffset
+        # The offset `value` bytes in. Mirrors `From<usize>`.
+        #
+        # value
+        # :   Integer, not below zero.
         def self.from: (Integer value) -> SourceOffset
+        # The offset 0, as Rust's derived `Default`.
         def self.default: () -> SourceOffset
+        # Keeps `value` and freezes the offset.
         def initialize: (Integer value) -> void
+        # Whether `other` is the same offset.
         def ==: (Object other) -> bool
         def eql?: (Object other) -> bool
+        # A hash code that agrees with #eql?.
         def hash: () -> Integer
+        # The offset itself: it is frozen and `Copy`.
         def dup: () -> self
+        # The offset itself; `freeze: false` raises
+        # `ArgumentError`.
         def clone: (?freeze: bool?) -> self
+        # usage's derived `Debug` text, formatted by Rust.
         def debug: () -> String
+        # The number, for SourceSpan.
         private def value: () -> Integer
       end
 
+      # A text with a name, which a SourceSpan points into: the spec an
+      # Error::UsageErr::InvalidInput is about.
+      #
+      # Mirrors usage's `NamedSource<S>` for a String source, the
+      # only kind usage makes (`src/miette.rs:56-77`).
       class NamedSource
+        # A source named `name`, holding `source`. Mirrors
+        # `NamedSource::new`, which takes any `Display` name: Ruby
+        # takes its `to_s`.
+        #
+        # name
+        # :   Object.
+        #
+        # source
+        # :   String.
         def initialize: (Object name, String source) -> void
+        # The source's name. Mirrors `NamedSource::name`.
         def name: () -> String
+        # The text. Mirrors `NamedSource::inner`.
         def inner: () -> String
+        # Whether `other` has the same name and text, as Rust's derived
+        # `PartialEq` compares.
         def ==: (Object other) -> bool
+        # usage's derived `Debug` text, formatted by Rust.
         def debug: () -> String
       end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
 
-    module Native
-      def self.miette_texts: (String path, Array[native_field] fields) -> [String, String]?
-      def self.miette_chain_texts: (Array[String] messages) -> [String, String]
-    end
+    #--
+    # SPDX-SnippetEnd
+    #++
   end
 end

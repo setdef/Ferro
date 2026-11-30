@@ -3,24 +3,89 @@
 
 module Ferro
   module Usage
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+    # SPDX-SnippetComment: SpecUnknownEnv, usage-lib 7.4.1 src/spec/unknown_env.rs:35-210
+    #++
+
+    # The environment variable prefix a spec owns, as `unknown_env` declares
+    # it: a variable under it that nothing declares or `allow` lists is a
+    # mistake. Mirrors usage's `SpecUnknownEnv`
+    # (`src/spec/unknown_env.rs:35-42`).
     class SpecUnknownEnv
       include Model::Owned
+      # usage's `Default` for `SpecUnknownEnv`, a value of the caller's own.
       def self.default: () -> instance
+      # usage's `SpecUnknownEnv::new`
+      # (`src/spec/unknown_env.rs:45-50`), a value of the caller's
+      # own.
       def self.new: (String prefix) -> instance
-      def prefix: () -> String
-      def prefix=: (String value) -> String
+      # Only variables whose names start with this are checked. Its Rust field
+      # `SpecUnknownEnv::prefix`
+      # (`src/spec/unknown_env.rs:39`), a String.
+      attr_accessor prefix: String
+      # With no argument, the field `allow`, as the writer above has it. With
+      # one, usage's builder method `SpecUnknownEnv::allow`
+      # (`src/spec/unknown_env.rs:53-56`), which sets the field and
+      # answers this object, changed. Rust tells the two apart by syntax; Ruby
+      # has one name for both, so the number of arguments does.
       def allow: () -> Array[String] | (String allow) -> self
+      # Variables under the prefix that the spec does not declare but
+      # something still reads. Its Rust field
+      # `SpecUnknownEnv::allow`
+      # (`src/spec/unknown_env.rs:41`), an Array of Strings.
       def allow=: (Array[String] value) -> Array[String]
+      # usage's derived `Debug` text, formatted by Rust. `inspect` stays
+      # Ruby's.
       def debug: () -> String
+      # Whether `other` has the same prefix and allowed names, as usage's
+      # derived `PartialEq` compares.
       def ==: (Object other) -> bool
+      # The variables among `names` under the prefix that `spec` neither
+      # declares nor allows, sorted. Mirrors
+      # `SpecUnknownEnv::unknown`
+      # (`src/spec/unknown_env.rs:100-112`).
+      #
+      # spec
+      # :   Spec.
+      #
+      # names
+      # :   Array of Strings, such as `ENV.keys`.
       def unknown: (Spec spec, Array[String] names) -> Array[String]
     end
 
+    #--
+    # SPDX-SnippetEnd
+    #++
+
     class Spec
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT
+      # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+      # SPDX-SnippetComment: SpecUnknownEnv, usage-lib 7.4.1 src/spec/unknown_env.rs:35-210
+      #++
+
+      # Rust's module `usage::spec::unknown_env`.
       module UnknownEnv
+        # The same class as Ferro::Usage::SpecUnknownEnv.
         SpecUnknownEnv: singleton(SpecUnknownEnv)
+        # Every environment variable `spec` reads, sorted: each flag's and
+        # argument's `env`, `env_fallback`, and `deprecated_env`, across every
+        # command, clauses included. Mirrors
+        # `usage::spec::unknown_env::declared_env_names`
+        # (`src/spec/unknown_env.rs:195-210`).
+        #
+        # spec
+        # :   Spec.
         def self.declared_env_names: (Spec spec) -> Array[String]
       end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
   end
 end

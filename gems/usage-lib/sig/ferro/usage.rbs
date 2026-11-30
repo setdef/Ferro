@@ -1,88 +1,49 @@
 # SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 # SPDX-License-Identifier: MIT
 
+# Gems that bind Rust crates to Ruby one to one.
+#
+# Rust has well-tested crates for jobs Ruby's standard library leaves alone,
+# such as reading a command line by a spec. Each Ferro gem binds one crate,
+# keeps its names and behavior, and adds nothing of its own.
 module Ferro
+  # usage specs, through usage-lib 7.4.1.
+  #
+  # usage (https://usage.jdx.dev) describes a program's command line in KDL:
+  # its commands, flags, and arguments, their help, and what they accept. The
+  # usage CLI generates a program's reference, man page, and shell completions
+  # from that spec, and usage-lib, the library behind it, parses a command
+  # line by it. This module binds usage-lib (https://github.com/jdx/usage),
+  # which Rust code imports as `usage`, one to one.
+  #
+  # Read a spec with Spec.from_str or Spec.parse_file. A mistake in a spec
+  # raises an Error::UsageErr.
+  #
+  # ### Example
+  #
+  #     require "ferro/usage"
+  #
+  #     spec = Ferro::Usage::Spec.from_str(%(bin "mycli"\nflag "-v --verbose"))
   module Usage
+    # The version of ferro-usage-lib.
+    #
+    # It follows this gem's own API, not usage-lib's. The gemspec's
+    # `usage_lib_version` metadata names the usage-lib release it binds.
     VERSION: String
+    # The Cargo features of usage-lib this gem's extension was built with, a
+    # frozen Array of their names: `validation`, which evaluates an argument's
+    # `validate=` expression, and `unstable_choices_env`, which
+    # reads choices from the environment. An installer chooses them, as
+    # Cargo's own `--features`:
+    # `gem install ferro-usage-lib -- --features=validation`. An
+    # item only a feature compiles is defined only in a build with it.
+    #
+    # ### Example
+    #
+    #     Ferro::Usage::FEATURES.include?("validation") # => false, by default
     FEATURES: Array[String]
 
     type native_field = String | Integer | Symbol | nil | Array[native_field]
     type answer[T] = [:ok, T] | [:error, String, String, String, Array[native_field]]
-
-    module Native
-      def self.features: () -> Array[String]
-      def self.error_texts: (String path, Array[native_field] fields) -> [String, String]?
-      def self.span_debug: (Integer offset, Integer len) -> String
-      def self.offset_debug: (Integer offset) -> String
-      def self.named_source_debug: (String name, String source) -> String
-      def self.spec_from_str: (String text) -> answer[Spec]
-      def self.spec_parse_file: (String path) -> answer[Spec]
-      def self.config_value_text: (Spec::Config::SpecConfigValue::variant value, bool debug) -> String
-      def self.config_value_from: (Object value) -> Spec::Config::SpecConfigValue::variant
-      def self.config_base_text: (Spec::ConfigType::Base base, bool debug) -> String
-      def self.config_base_from: (String name) -> Spec::ConfigType::Base::variant
-      def self.config_type_text: (Spec::ConfigType::SpecConfigType kind, bool debug) -> String
-      def self.config_type_from_str: (String text) -> answer[Spec::ConfigType::SpecConfigType::variant]
-      def self.config_type_default: () -> Spec::ConfigType::SpecConfigType::variant
-      def self.config_type_simplified: (Spec::ConfigType::SpecConfigType kind) -> Spec::ConfigType::SpecConfigType::variant
-      def self.config_type_is_optional: (Spec::ConfigType::SpecConfigType kind) -> bool
-      def self.spec_parse_spec: (String text) -> answer[Spec]
-      def self.spec_from_command: (SpecCommand cmd) -> Spec
-      def self.spec_resolve_mount_outputs: (Spec spec, Hash[String, String] outputs) -> answer[nil]
-      def self.spec_parse_script: (String path) -> answer[Spec]
-      def self.spec_parse_script_str: (String text) -> answer[Spec]
-      def self.spec_parse_str_with_path: (String text, String path) -> answer[Spec]
-      def self.spec_parse_str_with_path_and_env: (String text, String path, Hash[String, String] env) -> answer[Spec]
-      def self.spec_to_s: (Spec spec) -> String
-      def self.spec_is_true: (bool value) -> bool
-      def self.spec_is_false: (bool value) -> bool
-      def self.render_help: (Spec spec, SpecCommand cmd, bool long) -> String
-      def self.render_help_styled: (Spec spec, SpecCommand cmd, bool long, bool coloured) -> String
-      def self.render_runtime_help: (Spec spec, SpecCommand cmd, bool long, bool coloured, Hash[String, String]? env) -> answer[String]
-      def self.style_auto: () -> bool
-      def self.style_debug: (bool coloured) -> String
-      def self.parse: (Spec spec, Hash[String, String]? env, Hash[String, String]? mount_outputs, bool run_commands, Array[String] input, Symbol mode) -> (answer[Parse::ParseOutput] | [:refused, Array[Parse::TokenBinding]])
-      def self.output_errors: (Parse::ParseOutput output) -> Array[[:error, String, String, String, Array[native_field]]]
-      def self.output_is_mounted_flag: (Parse::ParseOutput output, SpecFlag flag) -> bool
-      def self.multicall_basename: (String argv0) -> String
-      def self.multicall_applet: (String argv0, String name, String? bin) -> String?
-      def self.available_flags: (Array[SpecCommand] chain) -> Array[SpecFlag]
-      def self.parse_value_text: (String variant, bool | String | Array[bool] | Array[String] value, bool debug) -> String?
-      def self.value_origin_debug: (Array[String?] parts) -> String
-      def self.token_role_debug: (Array[Object?] parts) -> String
-      def self.warning_text: (Array[String?] members, bool debug) -> String
-      def self.warnings_render: (Array[Array[String?]] warnings) -> String
-      def self.warning_new: (Symbol kind, String name, String? message, String? warn_at, String? remove_at) -> Warning
-      def self.version_reaches: (String? current, String? warn_at) -> bool
-      def self.version_compare: (String a, String b) -> Integer?
-      def self.warning_kind_default: () -> WarningKind
-      def self.flag_env_names: (SpecFlag flag) -> Array[String]
-      def self.arg_env_names: (SpecArg arg) -> Array[String]
-      def self.flag_from_str: (String text) -> answer[SpecFlag]
-      def self.arg_from_str: (String text) -> answer[SpecArg]
-      def self.arg_from: (String text) -> SpecArg
-      def self.command_find_subcommand: (SpecCommand command, String name) -> SpecCommand?
-      def self.command_effect_of: (SpecCommand command, Array[SpecFlag] flags, Array[SpecArg] args) -> SpecCommandEffect?
-      def self.choices_matches: (SpecChoices choices, String value) -> bool
-      def self.choices_run_values: (SpecChoices choices, Hash[String, String]? env, bool resolved) -> answer[Array[String]]
-      def self.output_select_argv: (SpecOutput output, SpecCommand command) -> Selector?
-      def self.selector_argv: (Array[String] parts) -> Array[String]
-      def self.selector_debug: (Array[String] parts) -> String
-      def self.unknown_env_unknown: (SpecUnknownEnv unknown_env, Spec spec, Array[String] names) -> Array[String]
-      def self.declared_env_names: (Spec spec) -> Array[String]
-      def self.effective: (:exit_codes, Spec spec, Array[SpecCommand] path) -> Array[SpecExitCode]
-                        | (:outputs, Spec spec, Array[SpecCommand] path) -> Array[SpecOutput]
-                        | (:select, Spec spec, Array[SpecCommand] path) -> String?
-                        | (:has_outputs, Spec spec, Array[SpecCommand] path) -> bool
-      def self.spec_completer: (Spec spec, SpecCommand command, SpecArg arg) -> SpecComplete?
-      def self.spec_for_view: (Spec spec, String id) -> answer[Spec]
-      def self.spec_view_for_program: (Spec spec, String program) -> String?
-      def self.enum_call: (String name, String variant, Symbol call) -> (String | bool)
-      def self.enum_from_str: (String name, String text) -> answer[String]
-      def self.enum_default: (String name) -> String
-      def self.data_debug: (String name, Array[Object?] members) -> String
-      def self.macro_short: (String text) -> String
-      def self.macro_long: (String text) -> String
-    end
   end
 end

@@ -3,24 +3,126 @@
 
 module Ferro
   module Usage
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+    # SPDX-SnippetComment: usage-lib 7.4.1's docs::cli, src/docs/cli/mod.rs:1-40
+    #   and src/docs/cli/style.rs:1-47
+    #++
+
+    # Documentation from a spec: Rust's module `usage::docs`.
+    # Docs::Cli writes a help page, Docs::Markdown a reference in Markdown,
+    # and Docs::Manpage a man page.
     module Docs
+      # A program's help page, as its `--help` prints it: Rust's
+      # module `usage::docs::cli`.
+      #
+      # ### Example
+      #
+      #     spec = Ferro::Usage::Spec.parse_file("proof.usage.kdl")
+      #     puts Ferro::Usage::Docs::Cli.render_help(spec, spec.cmd, false)
       module Cli
+        #--
+        # SPDX-SnippetBegin
+        # SPDX-License-Identifier: MIT
+        # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+        # SPDX-SnippetComment: usage-lib 7.4.1's docs::cli, src/docs/cli/mod.rs:1-40
+        #   and src/docs/cli/style.rs:1-47
+        #++
+
+        # Whether a help page is drawn with ANSI colour: PLAIN or COLOURED. A
+        # frozen value, as Rust's `Copy` type is; styles compare by value, as
+        # its derived `PartialEq` does. Mirrors usage's `Style`
+        # (`src/docs/cli/style.rs:3-47`).
         class Style
           include Model::Frozen
+          # Plain text, for a pipe or a generated file; ANSI escapes the help
+          # itself holds are removed too. Mirrors `Style::PLAIN`.
           PLAIN: Style
+          # ANSI colour, wherever the page goes. Mirrors
+          # `Style::COLOURED`.
           COLOURED: Style
+          # Keeps whether the style colours.
           def initialize: (bool coloured) -> void
+          # COLOURED when the process's standard output (file descriptor 1,
+          # whatever `$stdout` is) is a terminal or
+          # `CLICOLOR_FORCE` is set, and `NO_COLOR` is not; else PLAIN.
+          # Mirrors `Style::auto`
+          # (`src/docs/cli/style.rs:17-34`).
           def self.auto: () -> Style
+          # Whether `other` is the same style.
           def ==: (Object other) -> bool
+          # usage's derived `Debug` text, formatted by Rust.
           def debug: () -> String
+          # Whether the style colours, for the native layer.
           private def coloured: () -> bool
         end
 
+        # The help page of `cmd`, a command of `spec`, in plain text: the
+        # short page, or the long one, as `--help` prints it, when
+        # `long`. Runs nothing: a `choices run=` is described, not
+        # listed. Mirrors `docs::cli::render_help`
+        # (`src/docs/cli/mod.rs:9-11`).
+        #
+        # spec
+        # :   Spec.
+        #
+        # cmd
+        # :   SpecCommand.
+        #
+        # long
+        # :   `true` or `false`.
         def self.render_help: (Spec spec, SpecCommand cmd, bool long) -> String
+        # As Cli.render_help, in `style`. Mirrors
+        # `docs::cli::render_help_styled`
+        # (`src/docs/cli/mod.rs:13-20`).
+        #
+        # spec
+        # :   Spec.
+        #
+        # cmd
+        # :   SpecCommand.
+        #
+        # long
+        # :   `true` or `false`.
+        #
+        # style
+        # :   Style.
         def self.render_help_styled: (Spec spec, SpecCommand cmd, bool long, Style style) -> String
+        # The help page of a program that is running: as
+        # Cli.render_help_styled, but each `choices run=` on the
+        # page is run, with `env` added to its environment, and what it prints
+        # listed. Releases the GVL while the commands run. Mirrors
+        # `docs::cli::render_runtime_help`
+        # (`src/docs/cli/mod.rs:22-40`).
+        #
+        # spec
+        # :   Spec.
+        #
+        # cmd
+        # :   SpecCommand.
+        #
+        # long
+        # :   `true` or `false`.
+        #
+        # style
+        # :   Style.
+        #
+        # env
+        # :   Hash of String to String, or `nil`.
         def self.render_runtime_help: (Spec spec, SpecCommand cmd, bool long, Style style, Hash[String, String]? env) -> String
+        # Whether `style`, a Style, colours.
         private def self.coloured: (Style style) -> bool
+
+        #--
+        # SPDX-SnippetEnd
+        #++
       end
     end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
   end
 end

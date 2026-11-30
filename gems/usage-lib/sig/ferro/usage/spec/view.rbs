@@ -3,29 +3,73 @@
 
 module Ferro
   module Usage
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+    # SPDX-SnippetComment: SpecView, usage-lib 7.4.1 src/spec/view.rs:15-90
+    #++
+
+    # A named program a spec carves out of its commands, such as a second
+    # binary. Mirrors usage's `SpecView`
+    # (`src/spec/view.rs:15-30`).
     class SpecView
       include Model::Owned
+      # usage's `Default` for `SpecView`, a value of the caller's own.
       def self.default: () -> instance
-      def id: () -> String
-      def id=: (String value) -> String
-      def name: () -> String
-      def name=: (String value) -> String
-      def bin: () -> String
-      def bin=: (String value) -> String
-      def root: () -> String
-      def root=: (String value) -> String
-      def all_globals: () -> bool
-      def all_globals=: (bool value) -> bool
-      def globals: () -> Array[String]
-      def globals=: (Array[String] value) -> Array[String]
+      # Stable identifier used to select the view. Its Rust field
+      # `SpecView::id` (`src/spec/view.rs:19`), a
+      # String.
+      attr_accessor id: String
+      # Program name shown in prose. Its Rust field
+      # `SpecView::name` (`src/spec/view.rs:21`), a
+      # String.
+      attr_accessor name: String
+      # Executable name used in usage lines. Its Rust field
+      # `SpecView::bin` (`src/spec/view.rs:23`), a
+      # String.
+      attr_accessor bin: String
+      # Command path promoted to the view's root. Its Rust field
+      # `SpecView::root` (`src/spec/view.rs:25`), a
+      # String.
+      attr_accessor root: String
+      # Carry every root global into the promoted command. Its Rust field
+      # `SpecView::all_globals` (`src/spec/view.rs:27`),
+      # `true` or `false`.
+      attr_accessor all_globals: bool
+      # Root-global selectors to carry when `Self::all_globals` is
+      # false. Its Rust field `SpecView::globals`
+      # (`src/spec/view.rs:29`), an Array of Strings.
+      attr_accessor globals: Array[String]
+      # usage's derived `Debug` text, formatted by Rust. `inspect` stays
+      # Ruby's.
       def debug: () -> String
+      # The view as a spec writes it. Mirrors `impl Display for SpecView`
+      # (`src/spec/view.rs:81-90`).
       def to_s: () -> String
     end
 
+    #--
+    # SPDX-SnippetEnd
+    #++
+
     class Spec
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT
+      # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+      # SPDX-SnippetComment: SpecView, usage-lib 7.4.1 src/spec/view.rs:15-90
+      #++
+
+      # Rust's module `usage::spec::view`.
       module View
+        # The same class as Ferro::Usage::SpecView.
         SpecView: singleton(SpecView)
       end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
   end
 end

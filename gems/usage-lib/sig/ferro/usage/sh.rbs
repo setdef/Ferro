@@ -3,13 +3,58 @@
 
 module Ferro
   module Usage
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+    # SPDX-SnippetComment: usage-lib 7.4.1's sh, src/sh.rs:1-158
+    #++
+
+    # Running the shell scripts a spec embeds in `run=`, as usage
+    # runs a `choices run=` or a `mount`: Rust's module
+    # `usage::sh`.
+    #
+    # usage hands the script to `sh -c`, the language a spec's
+    # `run=` is written in. On Windows, when no `sh` can be
+    # started, it falls back to `cmd /c`, which runs a plain
+    # command but no pipeline, `a; b`, or shebang script. Standard
+    # input is closed and standard error is the process's own, and the script
+    # sees `__USAGE` set to usage's version, 7.4.1.
+    #
+    # Both methods release Ruby's global VM lock while the script runs, so
+    # other threads run meanwhile. Neither can be interrupted: usage waits for
+    # the script as Rust's `Command::output` does, so Ctrl-C,
+    # `Timeout.timeout`, and `Thread#kill` act when the
+    # script has ended.
+    #
+    # ### Example
+    #
+    #     Ferro::Usage::Sh.sh("echo hello") # => "hello\n"
     module Sh
+      # What the script printed to standard output. Raises
+      # Error::UsageErr::ShellError when no shell starts, the script exits
+      # with a status other than 0 or is ended by a signal, or its output is
+      # not valid UTF-8. Mirrors `sh::sh`
+      # (`src/sh.rs:69-87`).
+      #
+      # script
+      # :   String.
       def self.sh: (String script) -> String
+      # As Sh.sh, with `env`'s variables added to the process environment the
+      # script inherits, not put in its place: a Hash without `PATH` still
+      # leaves the script its `PATH`. `nil` adds none. Mirrors
+      # `sh::sh_with_env` (`src/sh.rs:89-130`).
+      #
+      # script
+      # :   String.
+      #
+      # env
+      # :   Hash of String to String, or `nil`.
       def self.sh_with_env: (String script, Hash[String, String]? env) -> String
     end
 
-    module Native
-      def self.sh_with_env: (String script, Hash[String, String]? env) -> answer[String]
-    end
+    #--
+    # SPDX-SnippetEnd
+    #++
   end
 end

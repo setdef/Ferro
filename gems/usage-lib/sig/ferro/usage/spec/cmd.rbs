@@ -3,159 +3,418 @@
 
 module Ferro
   module Usage
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+    # SPDX-SnippetComment: SpecCommand, SpecExample, and SpecHeading, usage-lib 7.4.1 src/spec/cmd.rs:41-1140
+    #++
+
+    # A command of a spec: the root, or one of its subcommands, with its
+    # flags, arguments, and help.
+    #
+    # Spec#cmd is the root; SpecCommand#subcommands holds the commands under
+    # it, by name, and ParseOutput#cmd is the one a command line chose. A
+    # command owns its value, with a reader and a writer for each field. Each
+    # reader returns a frozen copy of what usage holds, so a command read from
+    # a spec or a parse is frozen and its writers raise `FrozenError`. To
+    # change one, copy it with `dup`, change the copy, and write it back.
+    # SpecCommand.default answers a command of your own, which is not frozen.
+    #
+    # Mirrors usage's `SpecCommand` (`src/spec/cmd.rs:41-249`).
+    # Rust's `usage` is both a field and a method of the command; Ruby's #usage
+    # reads the field, which usage writes from the method when it reads a
+    # spec, and SpecCommand.usage is the method.
+    #
+    # ### Example
+    #
+    #     run = spec.cmd.find_subcommand("run")
+    #     run.full_cmd          # => ["run"]
+    #     run.flags.map(&:name) # => ["script", "os", ...]
     class SpecCommand
       include Model::Owned
+      # usage's `Default` for `SpecCommand`, a value of the caller's own.
       def self.default: () -> instance
-      def full_cmd: () -> Array[String]
-      def full_cmd=: (Array[String] value) -> Array[String]
-      def usage: () -> String
-      def usage=: (String value) -> String
+      # Full command path from root (e.g., "git", "remote", "add"). Its Rust
+      # field `SpecCommand::full_cmd`
+      # (`src/spec/cmd.rs:45`), an Array of Strings.
+      attr_accessor full_cmd: Array[String]
+      # Generated usage string, as usage stored it. Its Rust field
+      # `SpecCommand::usage` (`src/spec/cmd.rs:47`), a
+      # String. SpecCommand.usage computes the string from the command as it
+      # is.
+      attr_accessor usage: String
+      # The usage string of `command`, computed from its other fields as
+      # usage's `SpecCommand::usage` does
+      # (`src/spec/cmd.rs:818-820`, which answers
+      # `:826-892`). The instance method #usage reads the field of
+      # the same name, which holds what usage stored when it read the value
+      # and does not follow a later change through a writer; this answers for
+      # the value as it is now.
+      #
+      # It is a class method that takes the command, because Ruby cannot hold
+      # a field reader and a method of one name that both take no argument,
+      # and the field keeps the name. Rust's fully qualified call
+      # `SpecCommand::usage(&command)` is the call
+      # `SpecCommand.usage(command)`.
+      #
+      # command
+      # :   SpecCommand.
       def self.usage: (SpecCommand command) -> String
-      def subcommands: () -> Hash[String, SpecCommand]
-      def subcommands=: (Hash[String, SpecCommand] value) -> Hash[String, SpecCommand]
-      def args: () -> Array[SpecArg]
-      def args=: (Array[SpecArg] value) -> Array[SpecArg]
-      def clause: () -> SpecClause?
-      def clause=: (SpecClause? value) -> SpecClause?
-      def flags: () -> Array[SpecFlag]
-      def flags=: (Array[SpecFlag] value) -> Array[SpecFlag]
-      def mounts: () -> Array[SpecMount]
-      def mounts=: (Array[SpecMount] value) -> Array[SpecMount]
-      def groups: () -> Array[SpecGroup]
-      def groups=: (Array[SpecGroup] value) -> Array[SpecGroup]
-      def deprecated: () -> String?
-      def deprecated=: (String? value) -> String?
-      def deprecated_warn_at: () -> String?
-      def deprecated_warn_at=: (String? value) -> String?
-      def deprecated_remove_at: () -> String?
-      def deprecated_remove_at=: (String? value) -> String?
-      def effect: () -> SpecCommandEffect?
-      def effect=: (SpecCommandEffect? value) -> SpecCommandEffect?
-      def unknown_flags: () -> UnknownFlags?
-      def unknown_flags=: (UnknownFlags? value) -> UnknownFlags?
-      def hide: () -> bool
-      def hide=: (bool value) -> bool
-      def help_heading: () -> String?
-      def help_heading=: (String? value) -> String?
-      def surface: () -> String?
-      def surface=: (String? value) -> String?
-      def available_if: () -> Array[String]
-      def available_if=: (Array[String] value) -> Array[String]
-      def display_order: () -> Integer?
-      def display_order=: (Integer? value) -> Integer?
-      def mounted: () -> bool
-      def mounted=: (bool value) -> bool
-      def flags_from_mount: () -> bool
-      def flags_from_mount=: (bool value) -> bool
-      def subcommand_required: () -> bool
-      def subcommand_required=: (bool value) -> bool
-      def subcommand_help_heading: () -> String?
-      def subcommand_help_heading=: (String? value) -> String?
-      def subcommand_value_name: () -> String?
-      def subcommand_value_name=: (String? value) -> String?
-      def next_line_help: () -> bool
-      def next_line_help=: (bool value) -> bool
-      def flatten_help: () -> bool
-      def flatten_help=: (bool value) -> bool
-      def term_width: () -> Integer?
-      def term_width=: (Integer? value) -> Integer?
-      def max_term_width: () -> Integer?
-      def max_term_width=: (Integer? value) -> Integer?
-      def external_subcommand: () -> bool
-      def external_subcommand=: (bool value) -> bool
-      def arg_required_else_help: () -> bool
-      def arg_required_else_help=: (bool value) -> bool
-      def disable_help_flag: () -> bool
-      def disable_help_flag=: (bool value) -> bool
-      def disable_help_subcommand: () -> bool
-      def disable_help_subcommand=: (bool value) -> bool
-      def disable_version_flag: () -> bool
-      def disable_version_flag=: (bool value) -> bool
-      def dont_delimit_trailing_values: () -> bool
-      def dont_delimit_trailing_values=: (bool value) -> bool
-      def args_override_self: () -> bool
-      def args_override_self=: (bool value) -> bool
-      def subcommand_negates_reqs: () -> bool
-      def subcommand_negates_reqs=: (bool value) -> bool
-      def args_conflicts_with_subcommands: () -> bool
-      def args_conflicts_with_subcommands=: (bool value) -> bool
-      def subcommand_precedence_over_arg: () -> bool
-      def subcommand_precedence_over_arg=: (bool value) -> bool
-      def allow_missing_positional: () -> bool
-      def allow_missing_positional=: (bool value) -> bool
-      def restart_token: () -> String?
-      def restart_token=: (String? value) -> String?
-      def help: () -> String?
-      def help=: (String? value) -> String?
-      def help_long: () -> String?
-      def help_long=: (String? value) -> String?
-      def help_md: () -> String?
-      def help_md=: (String? value) -> String?
-      def name: () -> String
-      def name=: (String value) -> String
-      def aliases: () -> Array[String]
-      def aliases=: (Array[String] value) -> Array[String]
-      def hidden_aliases: () -> Array[String]
-      def hidden_aliases=: (Array[String] value) -> Array[String]
-      def before_help: () -> String?
-      def before_help=: (String? value) -> String?
-      def before_help_long: () -> String?
-      def before_help_long=: (String? value) -> String?
-      def before_help_md: () -> String?
-      def before_help_md=: (String? value) -> String?
-      def after_help: () -> String?
-      def after_help=: (String? value) -> String?
-      def after_help_long: () -> String?
-      def after_help_long=: (String? value) -> String?
-      def after_help_md: () -> String?
-      def after_help_md=: (String? value) -> String?
-      def examples: () -> Array[Spec::Cmd::SpecExample]
-      def examples=: (Array[Spec::Cmd::SpecExample] value) -> Array[Spec::Cmd::SpecExample]
-      def headings: () -> Array[Spec::Cmd::SpecHeading]
-      def headings=: (Array[Spec::Cmd::SpecHeading] value) -> Array[Spec::Cmd::SpecHeading]
-      def outputs: () -> Array[SpecOutput]
-      def outputs=: (Array[SpecOutput] value) -> Array[SpecOutput]
-      def select: () -> String?
-      def select=: (String? value) -> String?
-      def exit_codes: () -> Array[SpecExitCode]
-      def exit_codes=: (Array[SpecExitCode] value) -> Array[SpecExitCode]
-      def complete: () -> Hash[String, SpecComplete]
-      def complete=: (Hash[String, SpecComplete] value) -> Hash[String, SpecComplete]
+      # Nested subcommands indexed by name. Its Rust field
+      # `SpecCommand::subcommands`
+      # (`src/spec/cmd.rs:49`), a Hash of String names to #SpecCommand
+      # values.
+      attr_accessor subcommands: Hash[String, SpecCommand]
+      # Positional arguments for this command. Its Rust field
+      # `SpecCommand::args` (`src/spec/cmd.rs:51`), an
+      # Array of #SpecArg values.
+      attr_accessor args: Array[SpecArg]
+      # A repeatable separator-delimited positional group. Its Rust field
+      # `SpecCommand::clause` (`src/spec/cmd.rs:54`), a #SpecClause,
+      # or `nil`.
+      attr_accessor clause: SpecClause?
+      # Flags/options for this command. Its Rust field
+      # `SpecCommand::flags` (`src/spec/cmd.rs:56`), an
+      # Array of #SpecFlag values.
+      attr_accessor flags: Array[SpecFlag]
+      # Mounted external specs. Its Rust field
+      # `SpecCommand::mounts` (`src/spec/cmd.rs:66`), an
+      # Array of #SpecMount values.
+      attr_accessor mounts: Array[SpecMount]
+      # Sets of flags that relate to one another as a set. Its Rust field
+      # `SpecCommand::groups` (`src/spec/cmd.rs:72`), an
+      # Array of #SpecGroup values.
+      attr_accessor groups: Array[SpecGroup]
+      # Deprecation message if this command is deprecated. Its Rust field
+      # `SpecCommand::deprecated`
+      # (`src/spec/cmd.rs:75`), a String, or `nil`.
+      attr_accessor deprecated: String?
+      # Version at which consumers should begin warning about this command.
+      # Its Rust field `SpecCommand::deprecated_warn_at`
+      # (`src/spec/cmd.rs:78`), a String, or `nil`.
+      attr_accessor deprecated_warn_at: String?
+      # Version at which consumers expect this command to be removed. Its Rust
+      # field `SpecCommand::deprecated_remove_at`
+      # (`src/spec/cmd.rs:81`), a String, or `nil`.
+      attr_accessor deprecated_remove_at: String?
+      # What running this command does to the world: read, write or
+      # destructive. Its Rust field `SpecCommand::effect`
+      # (`src/spec/cmd.rs:85`), a #SpecCommandEffect, or `nil`.
+      attr_accessor effect: SpecCommandEffect?
+      # What to do here with a flag-like token that names no declared flag.
+      # Its Rust field `SpecCommand::unknown_flags`
+      # (`src/spec/cmd.rs:93`), an #UnknownFlags, or `nil`.
+      attr_accessor unknown_flags: UnknownFlags?
+      # Whether to hide this command from help output. Its Rust field
+      # `SpecCommand::hide` (`src/spec/cmd.rs:95`),
+      # `true` or `false`.
+      attr_accessor hide: bool
+      # Help section this command appears under in its parent's command list.
+      # Its Rust field `SpecCommand::help_heading`
+      # (`src/spec/cmd.rs:98`), a String, or `nil`.
+      attr_accessor help_heading: String?
+      # Named audience or contract surface this command belongs to. Its Rust
+      # field `SpecCommand::surface`
+      # (`src/spec/cmd.rs:101`), a String, or `nil`.
+      attr_accessor surface: String?
+      # Descriptive conditions under which this command is available. Its Rust
+      # field `SpecCommand::available_if`
+      # (`src/spec/cmd.rs:104`), an Array of Strings.
+      attr_accessor available_if: Array[String]
+      # Explicit placement within its parent's command section. Its Rust field
+      # `SpecCommand::display_order`
+      # (`src/spec/cmd.rs:107`), an Integer, or `nil`.
+      attr_accessor display_order: Integer?
+      # True when this command came from a `SpecMount`, i.e. Its Rust field
+      # `SpecCommand::mounted` (`src/spec/cmd.rs:118`),
+      # `true` or `false`.
+      attr_accessor mounted: bool
+      # True when a `SpecMount` brought flags of its own onto this command.
+      # Its Rust field `SpecCommand::flags_from_mount`
+      # (`src/spec/cmd.rs:126`), `true` or `false`.
+      attr_accessor flags_from_mount: bool
+      # Whether a subcommand must be provided. Its Rust field
+      # `SpecCommand::subcommand_required`
+      # (`src/spec/cmd.rs:129`), `true` or `false`.
+      attr_accessor subcommand_required: bool
+      # Heading used for this command's subcommand section. Its Rust field
+      # `SpecCommand::subcommand_help_heading`
+      # (`src/spec/cmd.rs:132`), a String, or `nil`.
+      attr_accessor subcommand_help_heading: String?
+      # Placeholder used for subcommands in the synopsis. Its Rust field
+      # `SpecCommand::subcommand_value_name`
+      # (`src/spec/cmd.rs:135`), a String, or `nil`.
+      attr_accessor subcommand_value_name: String?
+      # Put each argument, flag, and subcommand description on the following
+      # line. Its Rust field `SpecCommand::next_line_help`
+      # (`src/spec/cmd.rs:138`), `true` or `false`.
+      attr_accessor next_line_help: bool
+      # Expand each visible subcommand's summary and arguments into this
+      # command's help page. Its Rust field
+      # `SpecCommand::flatten_help`
+      # (`src/spec/cmd.rs:141`), `true` or `false`.
+      attr_accessor flatten_help: bool
+      # Fixed help width. Its Rust field `SpecCommand::term_width`
+      # (`src/spec/cmd.rs:144`), an Integer, or `nil`.
+      attr_accessor term_width: Integer?
+      # Maximum detected terminal width when `term_width` is unset. Its Rust
+      # field `SpecCommand::max_term_width`
+      # (`src/spec/cmd.rs:147`), an Integer, or `nil`.
+      attr_accessor max_term_width: Integer?
+      # Whether an unmatched word is forwarded as an external command plus the
+      # rest of argv. Its Rust field
+      # `SpecCommand::external_subcommand`
+      # (`src/spec/cmd.rs:155`), `true` or `false`.
+      attr_accessor external_subcommand: bool
+      # Whether a bare invocation of this command shows its help. Its Rust
+      # field `SpecCommand::arg_required_else_help`
+      # (`src/spec/cmd.rs:158`), `true` or `false`.
+      attr_accessor arg_required_else_help: bool
+      # Its Rust field `SpecCommand::disable_help_flag`
+      # (`src/spec/cmd.rs:160`), `true` or `false`.
+      attr_accessor disable_help_flag: bool
+      # Its Rust field `SpecCommand::disable_help_subcommand`
+      # (`src/spec/cmd.rs:162`), `true` or `false`.
+      attr_accessor disable_help_subcommand: bool
+      # Its Rust field `SpecCommand::disable_version_flag`
+      # (`src/spec/cmd.rs:164`), `true` or `false`.
+      attr_accessor disable_version_flag: bool
+      # Whether delimiter splitting is disabled after `--` or for
+      # an automatic trailing arg. Its Rust field
+      # `SpecCommand::dont_delimit_trailing_values`
+      # (`src/spec/cmd.rs:167`), `true` or `false`.
+      attr_accessor dont_delimit_trailing_values: bool
+      # Whether a later occurrence of a single-valued argument replaces the
+      # earlier one. Its Rust field
+      # `SpecCommand::args_override_self`
+      # (`src/spec/cmd.rs:170`), `true` or `false`.
+      attr_accessor args_override_self: bool
+      # Whether selecting a subcommand satisfies this command's required
+      # arguments. Its Rust field
+      # `SpecCommand::subcommand_negates_reqs`
+      # (`src/spec/cmd.rs:173`), `true` or `false`.
+      attr_accessor subcommand_negates_reqs: bool
+      # Whether binding an argument prevents selecting a later subcommand. Its
+      # Rust field `SpecCommand::args_conflicts_with_subcommands`
+      # (`src/spec/cmd.rs:176`), `true` or `false`.
+      attr_accessor args_conflicts_with_subcommands: bool
+      # Its Rust field
+      # `SpecCommand::subcommand_precedence_over_arg`
+      # (`src/spec/cmd.rs:178`), `true` or `false`.
+      attr_accessor subcommand_precedence_over_arg: bool
+      # Allow required positionals after optional positionals to claim the
+      # remaining words. Its Rust field
+      # `SpecCommand::allow_missing_positional`
+      # (`src/spec/cmd.rs:181`), `true` or `false`.
+      attr_accessor allow_missing_positional: bool
+      # Token that resets argument parsing, allowing multiple command
+      # invocations. Its Rust field `SpecCommand::restart_token`
+      # (`src/spec/cmd.rs:185`), a String, or `nil`.
+      attr_accessor restart_token: String?
+      # Short help text shown in command listings. Its Rust field
+      # `SpecCommand::help` (`src/spec/cmd.rs:188`), a
+      # String, or `nil`.
+      attr_accessor help: String?
+      # Extended help text shown with --help. Its Rust field
+      # `SpecCommand::help_long`
+      # (`src/spec/cmd.rs:191`), a String, or `nil`.
+      attr_accessor help_long: String?
+      # Markdown-formatted help text. Its Rust field
+      # `SpecCommand::help_md` (`src/spec/cmd.rs:194`),
+      # a String, or `nil`.
+      attr_accessor help_md: String?
+      # Command name (e.g., "install"). Its Rust field
+      # `SpecCommand::name` (`src/spec/cmd.rs:196`), a
+      # String.
+      attr_accessor name: String
+      # Alternative names for this command. Its Rust field
+      # `SpecCommand::aliases` (`src/spec/cmd.rs:198`),
+      # an Array of Strings.
+      attr_accessor aliases: Array[String]
+      # Hidden alternative names (not shown in help). Its Rust field
+      # `SpecCommand::hidden_aliases`
+      # (`src/spec/cmd.rs:200`), an Array of Strings.
+      attr_accessor hidden_aliases: Array[String]
+      # Text displayed before the help content. Its Rust field
+      # `SpecCommand::before_help`
+      # (`src/spec/cmd.rs:203`), a String, or `nil`.
+      attr_accessor before_help: String?
+      # Extended text displayed before help content. Its Rust field
+      # `SpecCommand::before_help_long`
+      # (`src/spec/cmd.rs:206`), a String, or `nil`.
+      attr_accessor before_help_long: String?
+      # Markdown text displayed before help content. Its Rust field
+      # `SpecCommand::before_help_md`
+      # (`src/spec/cmd.rs:209`), a String, or `nil`.
+      attr_accessor before_help_md: String?
+      # Text displayed after the help content. Its Rust field
+      # `SpecCommand::after_help`
+      # (`src/spec/cmd.rs:212`), a String, or `nil`.
+      attr_accessor after_help: String?
+      # Extended text displayed after help content. Its Rust field
+      # `SpecCommand::after_help_long`
+      # (`src/spec/cmd.rs:215`), a String, or `nil`.
+      attr_accessor after_help_long: String?
+      # Markdown text displayed after help content. Its Rust field
+      # `SpecCommand::after_help_md`
+      # (`src/spec/cmd.rs:218`), a String, or `nil`.
+      attr_accessor after_help_md: String?
+      # Usage examples for this command. Its Rust field
+      # `SpecCommand::examples` (`src/spec/cmd.rs:220`),
+      # an Array of #Spec::Cmd::SpecExample values.
+      attr_accessor examples: Array[Spec::Cmd::SpecExample]
+      # Prose introducing this command's help sections, by heading title. Its
+      # Rust field `SpecCommand::headings`
+      # (`src/spec/cmd.rs:222`), an Array of #Spec::Cmd::SpecHeading
+      # values.
+      attr_accessor headings: Array[Spec::Cmd::SpecHeading]
+      # What this command writes, and how a consumer should read it. Its Rust
+      # field `SpecCommand::outputs`
+      # (`src/spec/cmd.rs:228`), an Array of #SpecOutput values.
+      attr_accessor outputs: Array[SpecOutput]
+      # The flag whose **value** picks among `Self::outputs`, e.g.
+      # Its Rust field `SpecCommand::select`
+      # (`src/spec/cmd.rs:234`), a String, or `nil`.
+      attr_accessor select: String?
+      # What this command's exit statuses mean. Its Rust field
+      # `SpecCommand::exit_codes`
+      # (`src/spec/cmd.rs:237`), an Array of #SpecExitCode values.
+      attr_accessor exit_codes: Array[SpecExitCode]
+      # Custom completers for arguments. Its Rust field
+      # `SpecCommand::complete` (`src/spec/cmd.rs:240`),
+      # a Hash of String names to #SpecComplete values.
+      attr_accessor complete: Hash[String, SpecComplete]
+      # usage's derived `Debug` text, formatted by Rust. `inspect` stays
+      # Ruby's.
       def debug: () -> String
+      # Every command under this one, depth first, as an Array of SpecCommand.
+      # Mirrors `SpecCommand::all_subcommands`
+      # (`src/spec/cmd.rs:1123-1130`).
       def all_subcommands: () -> Array[SpecCommand]
+      # The worst effect any use of the command could have, from its own and
+      # every flag's and argument's: a SpecCommandEffect, or `nil` when none
+      # declares one. Mirrors `SpecCommand::max_effect`
+      # (`src/spec/effect.rs:99-106`).
       def max_effect: () -> SpecCommandEffect?
+      # The subcommand `name` or an alias of one names, or `nil`. Mirrors
+      # `SpecCommand::find_subcommand`
+      # (`src/spec/cmd.rs:1132-1160`).
+      #
+      # name
+      # :   String.
       def find_subcommand: (String name) -> SpecCommand?
+      # The worst effect a use of the command with `flags` and `args` could
+      # have: a SpecCommandEffect, or `nil`. Mirrors
+      # `SpecCommand::effect_of`
+      # (`src/spec/effect.rs:72-97`).
+      #
+      # flags
+      # :   Array of SpecFlag.
+      #
+      # args
+      # :   Array of SpecArg.
       def effect_of: (Array[SpecFlag] flags, Array[SpecArg] args) -> SpecCommandEffect?
     end
 
+    #--
+    # SPDX-SnippetEnd
+    #++
+
     class Spec
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT
+      # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+      # SPDX-SnippetComment: SpecCommand, SpecExample, and SpecHeading, usage-lib 7.4.1 src/spec/cmd.rs:41-1140
+      #++
+
+      # Rust's module `usage::spec::cmd`, which holds SpecExample
+      # and SpecHeading, as the crate root does not re-export them.
       module Cmd
+        #--
+        # SPDX-SnippetBegin
+        # SPDX-License-Identifier: MIT
+        # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+        # SPDX-SnippetComment: SpecCommand, SpecExample, and SpecHeading, usage-lib 7.4.1 src/spec/cmd.rs:41-1140
+        #++
+
+        # The same class as Ferro::Usage::SpecCommand.
         SpecCommand: singleton(SpecCommand)
+        # A spec's `example`: a command line, with an optional header and
+        # help. Mirrors usage's `SpecExample`
+        # (`src/spec/cmd.rs:316-357`).
         class SpecExample
           include Model::Owned
+          # usage's `Default` for `SpecExample`, a value of the caller's own.
           def self.default: () -> instance
+          # usage's `SpecExample::new`
+          # (`src/spec/cmd.rs:327-332`), a value of the caller's
+          # own.
           def self.new: (String code) -> instance
-          def code: () -> String
-          def code=: (String value) -> String
+          # Its Rust field `SpecExample::code`
+          # (`src/spec/cmd.rs:319`), a String.
+          attr_accessor code: String
+          # With no argument, the field `header`, as the writer above has it.
+          # With one, usage's builder method `SpecExample::header`
+          # (`src/spec/cmd.rs:335-338`), which sets the field and
+          # answers this object, changed. Rust tells the two apart by syntax;
+          # Ruby has one name for both, so the number of arguments does.
           def header: () -> String? | (String header) -> self
+          # Its Rust field `SpecExample::header`
+          # (`src/spec/cmd.rs:320`), a String, or `nil`.
           def header=: (String? value) -> String?
+          # With no argument, the field `help`, as the writer above has it.
+          # With one, usage's builder method `SpecExample::help`
+          # (`src/spec/cmd.rs:341-344`), which sets the field and
+          # answers this object, changed. Rust tells the two apart by syntax;
+          # Ruby has one name for both, so the number of arguments does.
           def help: () -> String? | (String help) -> self
+          # Its Rust field `SpecExample::help`
+          # (`src/spec/cmd.rs:321`), a String, or `nil`.
           def help=: (String? value) -> String?
+          # With no argument, the field `lang`, as the writer above has it.
+          # With one, usage's builder method `SpecExample::lang`
+          # (`src/spec/cmd.rs:347-350`), which sets the field and
+          # answers this object, changed. Rust tells the two apart by syntax;
+          # Ruby has one name for both, so the number of arguments does.
           def lang: () -> String | (String lang) -> self
+          # Its Rust field `SpecExample::lang`
+          # (`src/spec/cmd.rs:322`), a String.
           def lang=: (String value) -> String
+          # usage's derived `Debug` text, formatted by Rust. `inspect` stays
+          # Ruby's.
           def debug: () -> String
         end
+        # A spec's help heading, with its help. Mirrors usage's `SpecHeading`
+        # (`src/spec/cmd.rs:358-372`).
         class SpecHeading
           include Model::Owned
+          # usage's `Default` for `SpecHeading`, a value of the caller's own.
           def self.default: () -> instance
+          # usage's `SpecHeading::new`
+          # (`src/spec/cmd.rs:327-332`), a value of the caller's
+          # own.
           def self.new: (String title, String help) -> instance
-          def title: () -> String
-          def title=: (String value) -> String
-          def help: () -> String
-          def help=: (String value) -> String
+          # Its Rust field `SpecHeading::title`
+          # (`src/spec/cmd.rs:360`), a String.
+          attr_accessor title: String
+          # Its Rust field `SpecHeading::help`
+          # (`src/spec/cmd.rs:361`), a String.
+          attr_accessor help: String
+          # usage's derived `Debug` text, formatted by Rust. `inspect` stays
+          # Ruby's.
           def debug: () -> String
         end
+
+        #--
+        # SPDX-SnippetEnd
+        #++
       end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
   end
 end

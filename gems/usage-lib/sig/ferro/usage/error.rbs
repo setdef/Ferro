@@ -3,190 +3,442 @@
 
 module Ferro
   module Usage
+    # A panic inside usage, and the namespace of usage's `error` module.
+    #
+    # usage reports what goes wrong with its own errors: UsageErr for a spec
+    # or a command line, EnumParseError for a word an enum does not name, and
+    # Miette::Error from a parse. None of them is a subclass of this class, so
+    # rescue them by name.
+    #
+    # A panic inside usage would otherwise end the Ruby process, since a Rust
+    # panic reaches Ruby as its uncatchable `fatal`. The gem catches every one
+    # and raises this class instead, with the message
+    # `usage panicked: ...`. Two inputs are known to panic, and
+    # each raises this class:
+    #
+    # *   A `mount` whose `run` is not valid shell words, reached with a
+    #     global flag before the mounted command, panics in usage's
+    #     `shell_words::split(..).expect(..)`
+    #     (`src/spec/cmd.rs:1168-1169` in usage-lib 7.4.1).
+    #     Parser#parse and Parser#explain raise this class. Issue #6 in the
+    #     Ferro repository tracks it.
+    # *   A custom Markdown template that passes a value other than a String
+    #     to usage's `escape_md`, `escape_md_indented`, or `repeat` filter
+    #     panics in `as_str().unwrap()`
+    #     (`src/docs/markdown/renderer.rs:319` and
+    #     `:330`, `src/docs/markdown/tera.rs:21`). The
+    #     Docs::Markdown::MarkdownRenderer method that renders the page raises
+    #     this class. Issue #8 tracks it.
+    #
+    # Rust's module `usage::error` and this class have one Ruby
+    # name, so the class holds the module's items: Error::UsageErr and
+    # Error::EnumParseError, as Rust's `usage::error::UsageErr`.
+    #
+    # ### Example
+    #
+    #     begin
+    #       Ferro::Usage::Spec.from_str(text)
+    #     rescue Ferro::Usage::Error::UsageErr => e
+    #       warn e.message
+    #     end
     class Error < StandardError
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT
+      # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+      # SPDX-SnippetComment: EnumParseError, UsageErr, and their Display texts,
+      #   from usage-lib 7.4.1 src/error.rs:6-169
+      #++
+
+      # A word that names none of an enum's variants, such as
+      # `"maybe"` for SpecCommandEffect.from_str. Its message is
+      # usage's: `` invalid enum value `maybe` ``.
+      #
+      # Rust's `EnumParseError(pub String)` holds the word by
+      # position, so #deconstruct and #to_a give it back. Build one with the
+      # word, as Rust does.
+      #
+      # Mirrors usage's `EnumParseError` (`src/error.rs:6-8`).
+      #
+      # ### Example
+      #
+      #     Ferro::Usage::Error::EnumParseError.new("maybe").message # => "invalid enum value `maybe`"
       class EnumParseError < StandardError
+        # Creates the error from its fields, as Rust builds the variant, with
+        # usage's message for them.
         def initialize: (String text) -> void
         extend ErrorVariant
         include ErrorVariant::Methods
         include ErrorVariant::TupleMethods
       end
 
+      # Everything that can go wrong reading a spec or a command line against
+      # one.
+      #
+      # Each variant of usage's enum is a subclass, whose message is usage's
+      # `Display` text and whose #debug is its `Debug` text. A struct variant,
+      # such as InvalidFlag, has a reader for each field and takes them as
+      # keywords; a tuple variant, such as MissingFlag, gives its fields back
+      # by position, with #deconstruct and #to_a, and takes them in order.
+      # Rust's enum is `#[non_exhaustive]`: a variant a later usage
+      # adds raises this class itself; building one raises `TypeError`, since
+      # no Rust value stands for it.
+      #
+      # Spec readers raise these. A parse raises Miette::Error instead, which
+      # holds one of these only when the parse stopped at it; Parser#explain
+      # lists every one in ParseOutput#errors.
+      #
+      # Mirrors usage's `UsageErr` (`src/error.rs:10-169`).
+      #
+      # ### Example
+      #
+      #     case error
+      #     in Ferro::Usage::Error::UsageErr::MissingFlag[name] then warn "give --#{name}"
+      #     in Ferro::Usage::Error::UsageErr::InvalidFlag then warn "no flag #{error.token}"
+      #     else raise error
+      #     end
       class UsageErr < StandardError
         extend ErrorVariant
         include ErrorVariant::Methods
 
+        # A word that looks like a flag and names none, or a flag given where
+        # it cannot be. The message is
+        # `` Invalid flag `TOKEN`: REASON ``.
+        #
+        # ### Example
+        #
+        #     error.token  # => "--jsn"
+        #     error.reason # => "unknown flag"
         class InvalidFlag < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (token: String, reason: String, span: ::Ferro::Usage::Miette::SourceSpan, input: String) -> void
-          def token: () -> String
-          def reason: () -> String
-          def span: () -> ::Ferro::Usage::Miette::SourceSpan
-          def input: () -> String
+          # The word, as it was typed.
+          attr_reader token: String
+          # Why it was refused.
+          attr_reader reason: String
+          # Where the word is in #input, a Miette::SourceSpan.
+          attr_reader span: ::Ferro::Usage::Miette::SourceSpan
+          # The command line the span points into.
+          attr_reader input: String
         end
 
+        # A required flag was not given. Its field is the flag's name; the
+        # message is `Missing required flag: --NAME <NAME>`.
         class MissingFlag < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
         end
 
+        # A flag that cannot repeat was given twice. Its field is the flag's
+        # name; the message is
+        # `Flag --NAME cannot be used multiple times`.
         class DuplicateFlag < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
         end
 
+        # A required group had none of its members given. The message is
+        # `Missing one of the required flags in group GROUP: MEMBERS`.
         class MissingGroup < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (group: String, members: String) -> void
-          def group: () -> String
-          def members: () -> String
+          # The group's name.
+          attr_reader group: String
+          # Its members, as usage lists them in one String.
+          attr_reader members: String
         end
 
+        # The spec is wrong at a place in its text. Its fields are the
+        # message, a Miette::SourceSpan, and the Miette::NamedSource it points
+        # into; the error's own message is `Invalid usage config`.
         class InvalidInput < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (String text, ::Ferro::Usage::Miette::SourceSpan span, ::Ferro::Usage::Miette::NamedSource source) -> void
           include ErrorVariant::TupleMethods
         end
 
+        # The spec is wrong. Its field says how; the message is
+        # `Invalid usage spec: ...`.
         class InvalidSpec < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
         end
 
+        # A required argument was not given. Its field is the argument's name;
+        # the message is `Missing required arg: <NAME>`.
         class MissingArg < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
         end
 
+        # One instance of a repeatable clause lacks a required argument.
         class MissingClauseArg < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (clause: String, instance: Integer, arg: String) -> void
-          def clause: () -> String
-          def instance: () -> Integer
-          def arg: () -> String
+          # The clause's name.
+          attr_reader clause: String
+          # Which instance, an Integer.
+          attr_reader instance: Integer
+          # The argument's name.
+          attr_reader arg: String
         end
 
+        # A command that declares `subcommand_required` was given none. Its
+        # fields are the command and the subcommands it offers, in one String;
+        # the message is
+        # `` `COMMAND` needs a subcommand: one of ... ``.
         class MissingSubcommand < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (String text, String text2) -> void
           include ErrorVariant::TupleMethods
         end
 
+        # An argument that only follows `--` was given before it.
+        # Its field is the argument's name.
         class ArgRequiresDoubleDash < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
         end
 
+        # A help flag was given. Its field, and the message, is the help page.
         class Help < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
         end
 
+        # A version flag was given. Its field, and the message, is the version
+        # text.
         class Version < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
         end
 
+        # usage's own diagnostic layer failed. Its field is the
+        # Miette::MietteError; the message is
+        # `Invalid usage config: ...`.
         class Miette < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (::Ferro::Usage::Miette::MietteError error) -> void
           include ErrorVariant::TupleMethods
         end
 
+        # Reading or running something failed. Its field is the
+        # `io::Error`: on Unix the `SystemCallError` of its code,
+        # otherwise an `IOError` with Rust's text. The message is the
+        # `io::Error`'s.
         class IO < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (SystemCallError | IOError io_error) -> void
           include ErrorVariant::TupleMethods
         end
 
+        # A word named no variant of an enum. Its field is the
+        # Error::EnumParseError, whose message this error has.
         class Strum < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (::Ferro::Usage::Error::EnumParseError error) -> void
           include ErrorVariant::TupleMethods
         end
 
+        # Output that should be UTF-8 was not. Its field is the bytes, a
+        # binary String, as Rust's `FromUtf8Error` holds them.
         class FromUtf8Error < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (String bytes) -> void
           include ErrorVariant::TupleMethods
         end
 
+        # A help template failed. Its field is tera's error, which has no Ruby
+        # value, so it reads as `nil`; the message is tera's. Only usage makes
+        # one: building one raises `TypeError`.
         class TeraError < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (nil error) -> void
           include ErrorVariant::TupleMethods
         end
 
+        # The spec is not valid KDL. Its field is the KDL error of usage's
+        # hidden `kdl` module, which has no Ruby value, so it reads as `nil`;
+        # the message is `Failed to parse KDL document: ...`, with
+        # the first problem found. Only usage makes one: building one raises
+        # `TypeError`.
         class KdlError < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (nil error) -> void
           include ErrorVariant::TupleMethods
         end
 
+        # A file could not be read. Its fields are the `io::Error`,
+        # as for IO, and the path, a String; the message is the error's text
+        # and `File: PATH` on a second line.
         class FileError < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (SystemCallError | IOError io_error, String text) -> void
           include ErrorVariant::TupleMethods
         end
 
+        # A `run=` script could not be run, exited with a failure,
+        # or wrote what usage could not read. Its field, and the message,
+        # names the shell and the script.
         class ShellError < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
         end
 
+        # A variadic argument got fewer values than its `var_min`.
         class VarArgTooFew < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (name: String, min: Integer, got: Integer) -> void
-          def name: () -> String
-          def min: () -> Integer
-          def got: () -> Integer
+          # The argument's name.
+          attr_reader name: String
+          # The fewest values it takes.
+          attr_reader min: Integer
+          # How many it got.
+          attr_reader got: Integer
         end
 
+        # A variadic argument got more values than its `var_max`.
         class VarArgTooMany < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (name: String, max: Integer, got: Integer) -> void
-          def name: () -> String
-          def max: () -> Integer
-          def got: () -> Integer
+          # The argument's name.
+          attr_reader name: String
+          # The most values it takes.
+          attr_reader max: Integer
+          # How many it got.
+          attr_reader got: Integer
         end
 
+        # A variadic flag got fewer values than its `var_min`.
         class VarFlagTooFew < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (name: String, min: Integer, got: Integer) -> void
-          def name: () -> String
-          def min: () -> Integer
-          def got: () -> Integer
+          # The flag's name.
+          attr_reader name: String
+          # The fewest values it takes.
+          attr_reader min: Integer
+          # How many it got.
+          attr_reader got: Integer
         end
 
+        # A variadic flag got more values than its `var_max`.
         class VarFlagTooMany < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (name: String, max: Integer, got: Integer) -> void
-          def name: () -> String
-          def max: () -> Integer
-          def got: () -> Integer
+          # The flag's name.
+          attr_reader name: String
+          # The most values it takes.
+          attr_reader max: Integer
+          # How many it got.
+          attr_reader got: Integer
         end
 
+        # A path was not a file name usage could read. Its field is the path.
         class InvalidPath < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
         end
 
+        # A view the spec does not declare, or declares wrongly. Its field
+        # says how.
         class InvalidView < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
         end
 
+        # A command's `output` and `select` declarations disagree. Its field
+        # says how.
         class InvalidOutput < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
         end
 
+        # A value its declaration refuses. The message is
+        # `Invalid value for NAME: VALUE: REASON`.
         class InvalidValue < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (name: String, value: String, reason: String) -> void
-          def name: () -> String
-          def value: () -> String
-          def reason: () -> String
+          # The flag's or argument's name.
+          attr_reader name: String
+          # The value given.
+          attr_reader value: String
+          # Why it was refused.
+          attr_reader reason: String
         end
 
+        # A shell usage cannot write completions for. Its field is the shell's
+        # name.
         class UnsupportedShell < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
         end
 
+        # A mount whose command Parser#with_mount_outputs gave no output for.
+        # Its field is the command.
         class MissingMountOutput < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
         end
 
+        # Variables under the spec's `unknown_env` prefix that nothing
+        # declares, all at once.
         class UnknownEnv < UsageErr
+          # Creates the error from its fields, as Rust builds the variant,
+          # with usage's message for them.
           def initialize: (prefix: String, names: Array[String]) -> void
-          def prefix: () -> String
-          def names: () -> Array[String]
+          # The prefix.
+          attr_reader prefix: String
+          # The variables, an Array of Strings.
+          attr_reader names: Array[String]
         end
       end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
   end
 end

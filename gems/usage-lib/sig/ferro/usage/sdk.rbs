@@ -3,61 +3,181 @@
 
 module Ferro
   module Usage
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+    # SPDX-SnippetComment: usage-lib 7.4.1's sdk, src/sdk/mod.rs:1-44,
+    #   src/sdk/python/mod.rs:1-49, and src/sdk/typescript/mod.rs:1-45
+    #++
+
+    # Client libraries for a spec's program, which run the program and read
+    # what it prints: Rust's module `usage::sdk`, which the usage
+    # CLI's `usage generate sdk` runs.
+    #
+    # Sdk.generate answers an SdkOutput, whose files a caller writes under a
+    # directory of its choosing.
+    #
+    # ### Example
+    #
+    #     options = Ferro::Usage::Sdk::SdkOptions.new(Ferro::Usage::Sdk::SdkLanguage::Python, nil, nil)
+    #     Ferro::Usage::Sdk.generate(spec, options).files.each do |file|
+    #       File.write(File.join("sdk", file.path), file.content)
+    #     end
     module Sdk
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT
+      # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+      # SPDX-SnippetComment: usage-lib 7.4.1's sdk, src/sdk/mod.rs:1-44,
+      #   src/sdk/python/mod.rs:1-49, and src/sdk/typescript/mod.rs:1-45
+      #++
+
+      # The language of a client library: TypeScript or Python. Mirrors
+      # usage's `SdkLanguage` (`src/sdk/mod.rs:15-19`).
       class SdkLanguage
         extend Model::FieldlessEnum
         include Model::Variant
+        # Mirrors usage's `SdkLanguage::TypeScript`
+        # ([src/sdk/mod.rs:17](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#17)).
         TypeScript: SdkLanguage
+        # Mirrors usage's `SdkLanguage::Python`
+        # ([src/sdk/mod.rs:18](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#18)).
         Python: SdkLanguage
+        # usage's derived `Debug` text for the variant: its name.
         def debug: () -> String
       end
 
+      # What to generate. Mirrors usage's `SdkOptions`
+      # (`src/sdk/mod.rs:21-26`), a struct of public fields, so a
+      # `Data` value.
+      #
+      # language
+      # :   SdkLanguage.
+      #
+      # package_name
+      # :   String, the library's name, or `nil` for the spec's
+      #
+      #     +bin+.
+      #
+      # source_file
+      # :   String for the files' `@generated` comment,
+      #
+      #     or +nil+.
       class SdkOptions < Data
+        # The language to generate the SDK in, an SdkLanguage.
+        # Mirrors the field `SdkOptions::language` ([src/sdk/mod.rs:23](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#23)).
         attr_reader language: SdkLanguage
+        # The name of the generated package, a String, or `nil`.
+        # Mirrors the field `SdkOptions::package_name` ([src/sdk/mod.rs:24](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#24)).
         attr_reader package_name: String?
+        # The source file the generated files name, a String, or `nil`.
+        # Mirrors the field `SdkOptions::source_file` ([src/sdk/mod.rs:25](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#25)).
         attr_reader source_file: String?
+        # Returns a new SdkOptions, a frozen value whose members are
+        # `language`, `package_name`, and `source_file`, in that order.
         def self.new: (SdkLanguage language, String? package_name, String? source_file) -> instance
                     | (language: SdkLanguage, package_name: String?, source_file: String?) -> instance
+        # usage's derived `Debug` text, formatted by Rust.
         def debug: () -> String
       end
 
+      # One file of a client library. Mirrors usage's `SdkFile`
+      # (`src/sdk/mod.rs:33-37`).
+      #
+      # path
+      # :   String, relative to the library's directory, such as
+      #
+      #     <tt>"client.py"</tt>.
+      #
+      # content
+      # :   String.
       class SdkFile < Data
+        # Where the file goes, relative to the SDK's root, a String.
+        # Mirrors the field `SdkFile::path` ([src/sdk/mod.rs:35](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#35)).
         attr_reader path: String
+        # The file's text, a String. Mirrors the field `SdkFile::content` ([src/sdk/mod.rs:36](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#36)).
         attr_reader content: String
+        # Returns a new SdkFile, a frozen value whose members are `path` and
+        # `content`, in that order.
         def self.new: (String path, String content) -> instance
                     | (path: String, content: String) -> instance
+        # usage's derived `Debug` text, formatted by Rust.
         def debug: () -> String
       end
 
+      # The files of a client library. Mirrors usage's `SdkOutput`
+      # (`src/sdk/mod.rs:28-31`).
+      #
+      # files
+      # :   Array of SdkFile.
       class SdkOutput < Data
+        # The generated files, an Array of SdkFile.
+        # Mirrors the field `SdkOutput::files` ([src/sdk/mod.rs:30](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#30)).
         attr_reader files: Array[SdkFile]
+        # Returns a new SdkOutput, a frozen value whose member is `files`.
         def self.new: (Array[SdkFile] files) -> instance
                     | (files: Array[SdkFile]) -> instance
+        # usage's derived `Debug` text, formatted by Rust.
         def debug: () -> String
       end
 
+      # The client library for `spec`'s program in `opts.language`.
+      # Mirrors `sdk::generate`
+      # (`src/sdk/mod.rs:39-44`).
+      #
+      # spec
+      # :   Spec.
+      #
+      # opts
+      # :   SdkOptions.
       def self.generate: (Spec spec, SdkOptions opts) -> SdkOutput
 
+      # The Python client: `types.py`, `client.py`,
+      # `runtime.py`, and `__init__.py`.
       module Python
+        # The Python client library for `spec`'s program, whatever
+        # `opts.language` says. Mirrors
+        # `sdk::python::generate`
+        # (`src/sdk/python/mod.rs:23-49`).
+        #
+        # spec
+        # :   Spec.
+        #
+        # opts
+        # :   SdkOptions.
         def self.generate: (Spec spec, SdkOptions opts) -> SdkOutput
       end
 
+      # The TypeScript client: `types.ts`, `client.ts`,
+      # `runtime.ts`, and `index.ts`.
       module Typescript
+        # The TypeScript client library for `spec`'s program, whatever
+        # `opts.language` says. Mirrors
+        # `sdk::typescript::generate`
+        # (`src/sdk/typescript/mod.rs:10-35`).
+        #
+        # spec
+        # :   Spec.
+        #
+        # opts
+        # :   SdkOptions.
         def self.generate: (Spec spec, SdkOptions opts) -> SdkOutput
       end
 
+      # The members of `opts`, an SdkOptions, as the native layer takes them.
       private def self.members_of: (SdkOptions opts) -> [String, String?, String?]
+      # The SdkOutput of the native layer's files, each a path and its
+      # content.
       private def self.output: (Array[[String, String]] files) -> SdkOutput
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
 
-    module Native
-      def self.sdk_generate: (Spec spec, [String, String?, String?] members) -> Array[[String, String]]
-      def self.sdk_python_generate: (Spec spec, [String, String?, String?] members) -> Array[[String, String]]
-      def self.sdk_typescript_generate: (Spec spec, [String, String?, String?] members) -> Array[[String, String]]
-      def self.sdk_language_debug: (String name) -> String
-      def self.sdk_options_debug: ([String, String?, String?] members) -> String
-      def self.sdk_file_debug: (String path, String content) -> String
-      def self.sdk_output_debug: (Array[[String, String]] files) -> String
-    end
+    #--
+    # SPDX-SnippetEnd
+    #++
   end
 end

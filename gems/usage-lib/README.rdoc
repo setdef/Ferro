@@ -356,8 +356,9 @@ terminal help renderers.
 
 * Source: https://github.com/setdef/Ferro/tree/trunk/gems/usage-lib
 * Changelog: https://github.com/setdef/Ferro/blob/trunk/gems/usage-lib/CHANGELOG.md
-* RDoc for every class and method, in the gem's +lib+:
-  https://github.com/setdef/Ferro/tree/trunk/gems/usage-lib/lib
+* RDoc for every class and method, on its RBS signature in the gem's
+  +sig+, which +ri+ shows once RDoc 8.1 or later has built it:
+  https://github.com/setdef/Ferro/tree/trunk/gems/usage-lib/sig
 * Bug reports, on the setdef forum: https://forum.setdef.com/tags/c/ferro/bug
 * Security problems, reported privately:
   https://github.com/setdef/Ferro/blob/trunk/SECURITY.md

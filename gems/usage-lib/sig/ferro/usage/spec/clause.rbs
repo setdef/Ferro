@@ -3,31 +3,86 @@
 
 module Ferro
   module Usage
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+    # SPDX-SnippetComment: SpecClause, usage-lib 7.4.1 src/spec/clause.rs:10-115
+    #++
+
+    # A repeatable clause of a command: a group of flags and arguments that
+    # repeats, each instance ended by its separator. Mirrors usage's
+    # `SpecClause` (`src/spec/clause.rs:10-22`). Rust's `usage` is
+    # a field and a method; Ruby's #usage reads the field, and
+    # SpecClause.usage is the method.
     class SpecClause
       include Model::Owned
+      # usage's `Default` for `SpecClause`, a value of the caller's own.
       def self.default: () -> instance
-      def name: () -> String
-      def name=: (String value) -> String
-      def separator: () -> String?
-      def separator=: (String? value) -> String?
-      def flags: () -> Array[SpecFlag]
-      def flags=: (Array[SpecFlag] value) -> Array[SpecFlag]
-      def args: () -> Array[SpecArg]
-      def args=: (Array[SpecArg] value) -> Array[SpecArg]
-      def help: () -> String?
-      def help=: (String? value) -> String?
-      def help_long: () -> String?
-      def help_long=: (String? value) -> String?
-      def usage: () -> String
-      def usage=: (String value) -> String
+      # Its Rust field `SpecClause::name`
+      # (`src/spec/clause.rs:13`), a String.
+      attr_accessor name: String
+      # Its Rust field `SpecClause::separator`
+      # (`src/spec/clause.rs:14`), a String, or `nil`.
+      attr_accessor separator: String?
+      # Its Rust field `SpecClause::flags`
+      # (`src/spec/clause.rs:15`), an Array of #SpecFlag values.
+      attr_accessor flags: Array[SpecFlag]
+      # Its Rust field `SpecClause::args`
+      # (`src/spec/clause.rs:16`), an Array of #SpecArg values.
+      attr_accessor args: Array[SpecArg]
+      # Its Rust field `SpecClause::help`
+      # (`src/spec/clause.rs:18`), a String, or `nil`.
+      attr_accessor help: String?
+      # Its Rust field `SpecClause::help_long`
+      # (`src/spec/clause.rs:20`), a String, or `nil`.
+      attr_accessor help_long: String?
+      # Generated usage string, as usage stored it. Its Rust field
+      # `SpecClause::usage` (`src/spec/clause.rs:21`), a
+      # String. SpecClause.usage computes the string from the clause as it is.
+      attr_accessor usage: String
+      # The usage string of `clause`, computed from its other fields as
+      # usage's `SpecClause::usage` does
+      # (`src/spec/clause.rs:108-127`). The instance method #usage
+      # reads the field of the same name, which holds what usage stored when
+      # it read the value and does not follow a later change through a writer;
+      # this answers for the value as it is now.
+      #
+      # It is a class method that takes the clause, because Ruby cannot hold a
+      # field reader and a method of one name that both take no argument, and
+      # the field keeps the name. Rust's fully qualified call
+      # `SpecClause::usage(&clause)` is the call
+      # `SpecClause.usage(clause)`.
+      #
+      # clause
+      # :   SpecClause.
       def self.usage: (SpecClause clause) -> String
+      # usage's derived `Debug` text, formatted by Rust. `inspect` stays
+      # Ruby's.
       def debug: () -> String
     end
 
+    #--
+    # SPDX-SnippetEnd
+    #++
+
     class Spec
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT
+      # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+      # SPDX-SnippetComment: SpecClause, usage-lib 7.4.1 src/spec/clause.rs:10-115
+      #++
+
+      # Rust's module `usage::spec::clause`.
       module Clause
+        # The same class as Ferro::Usage::SpecClause.
         SpecClause: singleton(SpecClause)
       end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
   end
 end

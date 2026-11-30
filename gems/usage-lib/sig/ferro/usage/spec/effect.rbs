@@ -3,23 +3,82 @@
 
 module Ferro
   module Usage
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+    # SPDX-SnippetComment: SpecCommandEffect, usage-lib 7.4.1 src/spec/effect.rs:1-107
+    #++
+
+    # What a command, flag, or argument does to the world: Read, Write, or
+    # Destructive, ordered from least to most dangerous, as usage derives
+    # `Ord`. Mirrors usage's `SpecCommandEffect`
+    # (`src/spec/effect.rs:30-69`).
+    #
+    # ### Example
+    #
+    #     Ferro::Usage::SpecCommandEffect::Write > Ferro::Usage::SpecCommandEffect::Read # => true
     class SpecCommandEffect
       extend Model::FieldlessEnum
       include Model::Variant
       include Model::Ordered
+      # Only inspects state. Running it twice is the same as running it once,
+      # and not running it changes nothing.
+      #
+      # Mirrors usage's `SpecCommandEffect::Read`
+      # ([src/spec/effect.rs:35](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/effect.rs#35)).
       Read: SpecCommandEffect
+      # Creates or modifies state, but does not remove anything the user
+      # cannot recreate by running another command.
+      #
+      # Mirrors usage's `SpecCommandEffect::Write`
+      # ([src/spec/effect.rs:38](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/effect.rs#38)).
       Write: SpecCommandEffect
+      # May delete or irreversibly overwrite something. Deserves a
+      # confirmation prompt.
+      #
+      # Mirrors usage's `SpecCommandEffect::Destructive`
+      # ([src/spec/effect.rs:41](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/effect.rs#41)).
       Destructive: SpecCommandEffect
+      # The variant whose word is `text`, such as `"write"`, or
+      # Error::EnumParseError. Mirrors its `FromStr`.
+      #
+      # text
+      # :   String.
       def self.from_str: (String text) -> SpecCommandEffect
+      # The variant's word, such as `"write"`. Mirrors its
+      # `Display`.
       def to_s: () -> String
+      # The variant's word. Mirrors `SpecCommandEffect::as_str`
+      # (`src/spec/effect.rs:51-58`).
       def as_str: () -> String
+      # How help names the effect. Mirrors
+      # `SpecCommandEffect::label`
+      # (`src/spec/effect.rs:60-68`).
       def label: () -> String
     end
 
+    #--
+    # SPDX-SnippetEnd
+    #++
+
     class Spec
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT
+      # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+      # SPDX-SnippetComment: SpecCommandEffect, usage-lib 7.4.1 src/spec/effect.rs:1-107
+      #++
+
+      # Rust's module `usage::spec::effect`.
       module Effect
+        # The same class as Ferro::Usage::SpecCommandEffect.
         SpecCommandEffect: singleton(SpecCommandEffect)
       end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
   end
 end

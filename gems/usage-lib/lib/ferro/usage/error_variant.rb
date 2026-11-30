@@ -7,57 +7,27 @@
 
 module Ferro
   module Usage
-    # What usage's error classes share: the fields of their Rust variant, the
-    # crate's texts, and the round trip to the native layer
-    # (doc/contributors/design/gems/usage-lib.md, "UsageErr"). Private to the
-    # gem.
-    #
-    # A class extends it and names its fields with ErrorVariant#struct_fields
-    # (a Rust struct variant: a reader each, +new+ by keyword) or
-    # ErrorVariant#tuple_fields (a tuple variant: +deconstruct+ and +to_a+,
-    # +new+ by position). Each field has a kind, which says what Ruby
-    # value it holds and how it crosses to Rust:
-    #
-    # [+:text+] a String: Rust's +String+, or a +PathBuf+'s text.
-    # [+:int+] an Integer: Rust's +usize+.
-    # [+:names+] an Array of Strings: Rust's <tt>Vec<String></tt>.
-    # [+:bytes+] a binary String: a +FromUtf8Error+'s bytes.
-    # [+:span+] a Miette::SourceSpan.
-    # [+:named+] a Miette::NamedSource.
-    # [+:io+] a +SystemCallError+, or an +IOError+: Rust's +io::Error+.
-    # [+:miette+] a Miette::MietteError.
-    # [+:enum_parse+] an Error::EnumParseError.
-    # [+:none+] +nil+: tera's and the hidden +kdl+ module's errors, which
-    #   have no Ruby value.
     module ErrorVariant # :nodoc:
-      # The kinds of the variant's fields, in Rust's order, by name; the
-      # names of a tuple variant's fields are only for this table.
       def field_kinds
         @field_kinds ||= {} #: Hash[Symbol, Symbol]
       end
 
-      # Whether the fields have names, as a Rust struct variant's do.
       def named_fields?
         @named_fields == true
       end
 
-      # Declares a struct variant's fields: a reader each, and +new+ with
-      # each as a keyword.
       private def struct_fields(**kinds)
         @named_fields = true
         @field_kinds = kinds.freeze
         kinds.each_key { |name| define_method(name) { (_ = self).instance_variable_get(:@fields).fetch(name) } }
       end
 
-      # Declares a tuple variant's fields, by kind, in Rust's order.
       private def tuple_fields(*kinds)
         include TupleMethods
         @named_fields = false
         @field_kinds = kinds.each_with_index.to_h { |kind, at| [:"field#{at}", kind] }.freeze
       end
 
-      # An error the native layer raised, with usage's texts and the fields
-      # it gave, read into Ruby values.
       private def from_native(message, debug, fields)
         error = allocate
         values = field_kinds.each_value.zip(fields).map { |kind, field| ErrorVariant.decode(kind, field) }
@@ -66,7 +36,6 @@ module Ferro
         error
       end
 
-      # The Ruby value of a field the native layer gave.
       def self.decode(kind, field)
         parts = _ = field
         case kind
@@ -79,17 +48,12 @@ module Ferro
         end
       end
 
-      # The +io::Error+ with OS error code +code+ and text +text+, as Ruby
-      # holds one: on Unix, the +SystemCallError+ of its code; otherwise an
-      # +IOError+ with Rust's text, which keeps the code for #debug.
       def self.io_error(code, text)
         return (_ = SystemCallError).new(nil, code) if code && !Gem.win_platform?
 
         IOError.new(text).tap { |error| error.instance_variable_set(:@raw_os_error, code) }
       end
 
-      # +value+, checked to be of +kind+; +TypeError+ otherwise, as Rust's
-      # type checker would refuse it.
       def self.check(kind, value)
         value = _ = value
         expected = {
@@ -116,8 +80,6 @@ module Ferro
         raise TypeError, "wrong argument type #{value.class} (expected #{expected})"
       end
 
-      # The form in which the native layer takes +value+, a field of
-      # +kind+.
       def self.encode(kind, value)
         value = _ = value
         case kind
@@ -131,7 +93,6 @@ module Ferro
         end
       end
 
-      # An +io::Error+'s code and text, from the Ruby value that holds it.
       def self.encode_io(value)
         if value.is_a?(SystemCallError)
           [:io, value.errno, value.message]
@@ -140,17 +101,11 @@ module Ferro
         end
       end
 
-      # The instance methods every error class gains.
       module Methods
-        # Creates an error of no variant usage has, which no Rust value
-        # stands for, so it raises +TypeError+, as for any error built with
-        # fields the native layer cannot make a Rust value of.
         def initialize
           build({})
         end
 
-        # Keeps +given+, the fields by name, checked against the class's
-        # kinds, and takes usage's message for them.
         private def build(given)
           klass = _ = self.class
           kinds = klass.field_kinds
@@ -163,33 +118,25 @@ module Ferro
           Exception.instance_method(:initialize).bind_call(self, texts.fetch(0))
         end
 
-        # usage's +Debug+ text for this error, formatted by Rust;
-        # +inspect+ stays Ruby's.
         def debug
           @debug
         end
 
-        # The fields in the form the native layer takes.
         private def native_fields
           (_ = self.class).field_kinds.map { |name, kind| ErrorVariant.encode(kind, @fields.fetch(name)) }
         end
 
-        # Keeps +fields+ and the +Debug+ text.
         private def hold(fields, debug)
           @fields = fields.freeze
           @debug = debug.freeze
         end
       end
 
-      # The instance methods of a tuple variant's class.
       module TupleMethods
-        # The variant's fields, in order, for Ruby's array patterns, as
-        # Rust reaches them by position.
         def deconstruct
           @fields.values
         end
 
-        # The variant's fields, in order, as #deconstruct gives them.
         def to_a
           deconstruct
         end

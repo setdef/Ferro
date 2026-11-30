@@ -3,25 +3,76 @@
 
 module Ferro
   module Usage
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+    # SPDX-SnippetComment: SpecExitCode and effective_exit_codes, usage-lib 7.4.1 src/spec/exit_code.rs:29-115
+    #++
+
+    # An exit status a command documents, and what it means, as `exit_code`
+    # declares it. Mirrors usage's `SpecExitCode`
+    # (`src/spec/exit_code.rs:29-34`).
     class SpecExitCode
       include Model::Owned
+      # usage's `Default` for `SpecExitCode`, a value of the caller's own.
       def self.default: () -> instance
+      # usage's `SpecExitCode::new`
+      # (`src/spec/exit_code.rs:37-42`), a value of the caller's
+      # own.
       def self.new: (Integer code, String help) -> instance
-      def code: () -> Integer
-      def code=: (Integer value) -> Integer
-      def help: () -> String
-      def help=: (String value) -> String
+      # Its Rust field `SpecExitCode::code`
+      # (`src/spec/exit_code.rs:32`), an Integer.
+      attr_accessor code: Integer
+      # Its Rust field `SpecExitCode::help`
+      # (`src/spec/exit_code.rs:33`), a String.
+      attr_accessor help: String
+      # usage's derived `Debug` text, formatted by Rust. `inspect` stays
+      # Ruby's.
       def debug: () -> String
     end
 
+    # The exit codes in force for the command `path` ends at, under `spec`:
+    # the spec's, each replaced by a code of the same number the path's
+    # commands declare, nearest last. Mirrors
+    # `usage::effective_exit_codes`
+    # (`src/spec/exit_code.rs:89-115`); Rust's
+    # `effective_exit_codes_ref` takes the same path by reference, which Ruby
+    # has no other way to give.
+    #
+    # spec
+    # :   Spec.
+    #
+    # path
+    # :   Array of SpecCommand, from below the root.
     def self.effective_exit_codes: (Spec spec, Array[SpecCommand] path) -> Array[SpecExitCode]
 
+    #--
+    # SPDX-SnippetEnd
+    #++
+
     class Spec
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT
+      # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+      # SPDX-SnippetComment: SpecExitCode and effective_exit_codes, usage-lib 7.4.1 src/spec/exit_code.rs:29-115
+      #++
+
+      # Rust's module `usage::spec::exit_code`.
       module ExitCode
+        # The same class as Ferro::Usage::SpecExitCode.
         SpecExitCode: singleton(SpecExitCode)
+        # The same as Ferro::Usage.effective_exit_codes.
         def self.effective_exit_codes: (Spec spec, Array[SpecCommand] path) -> Array[SpecExitCode]
+        # The same as Ferro::Usage.effective_exit_codes, as Rust's
+        # `effective_exit_codes_ref`.
         def self.effective_exit_codes_ref: (Spec spec, Array[SpecCommand] path) -> Array[SpecExitCode]
       end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
   end
 end

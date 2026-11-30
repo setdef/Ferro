@@ -3,261 +3,668 @@
 
 module Ferro
   module Usage
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+    # SPDX-SnippetComment: the parse module of usage-lib 7.4.1, src/parse.rs:217-1317
+    #   and :5663-5817
+    #++
+
+    # Reading a command line by a spec: Rust's module
+    # `usage::parse`.
+    #
+    # Parser reads one command line; ParseOutput says what it found: the
+    # command the words chose, the values of its flags and arguments, what
+    # each word became, and every mistake.
     module Parse
       type values = Hash[SpecFlag, ParseValue]
 
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT
+      # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+      # SPDX-SnippetComment: the parse module of usage-lib 7.4.1, src/parse.rs:217-1317
+      #   and :5663-5817
+      #++
+
+      # A command line read by a spec, as Parser#parse and Parser#explain
+      # answer it.
+      #
+      # #cmd is the command the words chose, and #cmds the chain from the root
+      # to it. #flags and #args map each flag and argument given, or set by
+      # the environment or a default, to its ParseValue; their keys compare by
+      # name, so `output.flags[flag]` finds a flag by any flag of
+      # that name. #tokens says what each word became. #errors, from
+      # Parser#explain, lists every mistake as an Error::UsageErr.
+      #
+      # An output is the caller's own, as Rust's is: each field has a writer,
+      # such as `flags=`, and each reader answers a frozen copy of
+      # what usage holds. The flags and arguments it hands out are the parse's
+      # own, so #is_mounted_flag answers for them as Rust's does. usage's
+      # `ParseOutput` is not `Clone`, so `dup` and `clone` raise `TypeError`,
+      # and another Ractor takes one only frozen.
+      #
+      # Mirrors usage's `ParseOutput` (`src/parse.rs:389-523`).
+      #
+      # ### Example
+      #
+      #     output = Ferro::Usage::Parser.new(spec).parse(%w[proof run test --os linux])
+      #     output.cmd.name # => "run"
+      #     output.flags.to_h { |flag, value| [flag.name, value] }
+      #     # => {"os" => #<Ferro::Usage::Parse::ParseValue::MultiString ["linux"]>}
       class ParseOutput
-        def cmd: () -> SpecCommand
-        def cmd=: (SpecCommand value) -> SpecCommand
-        def cmds: () -> Array[SpecCommand]
-        def cmds=: (Array[SpecCommand] value) -> Array[SpecCommand]
-        def args: () -> Hash[SpecArg, ParseValue]
-        def args=: (Hash[SpecArg, ParseValue] value) -> Hash[SpecArg, ParseValue]
-        def clauses: () -> Hash[String, Array[Hash[SpecArg, ParseValue]]]
-        def clauses=: (Hash[String, Array[Hash[SpecArg, ParseValue]]] value) -> Hash[String, Array[Hash[SpecArg, ParseValue]]]
-        def clause_flags: () -> Hash[String, Array[Hash[SpecFlag, ParseValue]]]
-        def clause_flags=: (Hash[String, Array[Hash[SpecFlag, ParseValue]]] value) -> Hash[String, Array[Hash[SpecFlag, ParseValue]]]
-        def flags: () -> Hash[SpecFlag, ParseValue]
-        def flags=: (Hash[SpecFlag, ParseValue] value) -> Hash[SpecFlag, ParseValue]
-        def tokens: () -> Array[TokenBinding]
-        def tokens=: (Array[TokenBinding] value) -> Array[TokenBinding]
-        def flag_origins: () -> Hash[SpecFlag, Array[ValueOrigin]]
-        def flag_origins=: (Hash[SpecFlag, Array[ValueOrigin]] value) -> Hash[SpecFlag, Array[ValueOrigin]]
-        def arg_origins: () -> Hash[SpecArg, Array[ValueOrigin]]
-        def arg_origins=: (Hash[SpecArg, Array[ValueOrigin]] value) -> Hash[SpecArg, Array[ValueOrigin]]
-        def overridden_flags: () -> Hash[String, String]
-        def overridden_flags=: (Hash[String, String] value) -> Hash[String, String]
-        def available_flags: () -> Hash[String, SpecFlag]
-        def available_flags=: (Hash[String, SpecFlag] value) -> Hash[String, SpecFlag]
-        def flag_awaiting_value: () -> Array[SpecFlag]
-        def flag_awaiting_value=: (Array[SpecFlag] value) -> Array[SpecFlag]
-        def warnings: () -> Array[Warning]
-        def warnings=: (Array[Warning] value) -> Array[Warning]
-        def next_arg: () -> SpecArg?
-        def next_arg=: (SpecArg? value) -> SpecArg?
-        def double_dash_seen: () -> bool
-        def double_dash_seen=: (bool value) -> bool
-        def external: () -> Array[String]?
-        def external=: (Array[String]? value) -> Array[String]?
+        # The command the words chose, a SpecCommand.
+        attr_accessor cmd: SpecCommand
+        # The commands from the root to #cmd, an Array of SpecCommand.
+        attr_accessor cmds: Array[SpecCommand]
+        # Each argument given or defaulted, and its ParseValue, as a Hash in
+        # usage's order.
+        attr_accessor args: Hash[SpecArg, ParseValue]
+        # The arguments of each repeatable clause's instances, by clause name:
+        # a Hash of Arrays of Hashes as #args is.
+        attr_accessor clauses: Hash[String, Array[Hash[SpecArg, ParseValue]]]
+        # The flags of each repeatable clause's instances, by clause name.
+        attr_accessor clause_flags: Hash[String, Array[Hash[SpecFlag, ParseValue]]]
+        # Each flag given or defaulted, and its ParseValue, as a Hash in
+        # usage's order.
+        attr_accessor flags: Hash[SpecFlag, ParseValue]
+        # What each word became, an Array of TokenBinding in argv order, one
+        # per word.
+        attr_accessor tokens: Array[TokenBinding]
+        # Where a flag's value came from when argv did not give it, as a Hash
+        # of flags to Arrays of ValueOrigin.
+        attr_accessor flag_origins: Hash[SpecFlag, Array[ValueOrigin]]
+        # Where an argument's value came from when argv did not give it.
+        attr_accessor arg_origins: Hash[SpecArg, Array[ValueOrigin]]
+        # Flags a later one removed, by name, and the name of the one that
+        # removed each.
+        attr_accessor overridden_flags: Hash[String, String]
+        # Every flag the parse recognized where it stopped, by each of its
+        # spellings (`--long`, `-s`).
+        attr_accessor available_flags: Hash[String, SpecFlag]
+        # The flags still waiting for a value when the words ran out.
+        attr_accessor flag_awaiting_value: Array[SpecFlag]
+        # The deprecated declarations the line used, an Array of Warning.
+        attr_accessor warnings: Array[Warning]
+        # The argument the next word would have filled, a SpecArg, or `nil`.
+        attr_accessor next_arg: SpecArg?
+        # Whether a `--` was read as a separator.
+        attr_accessor double_dash_seen: bool
+        # The words handed to an external subcommand, its name first, or
+        # `nil`.
+        attr_accessor external: Array[String]?
+        # The flags a completion should offer where the parse stopped, by
+        # spelling. Mirrors `ParseOutput::completion_flags`
+        # (`src/parse.rs:495-523`).
         def completion_flags: () -> Hash[String, SpecFlag]
+        # The flags and arguments as environment variables, as usage hands
+        # them to a script: `usage_NAME`, and `usage_cmd` for the subcommand
+        # path. Mirrors `ParseOutput::as_env`
+        # (`src/parse.rs:5663-5703`).
         def as_env: () -> Hash[String, String]
+        # usage's `Debug` text for the output, formatted by Rust: the
+        # commands, values, and tokens, one per line. `inspect` stays Ruby's.
         def debug: () -> String
+        # Every mistake the parse found, each an Error::UsageErr, as an Array.
+        # Empty after Parser#parse, which raises instead; Parser#explain
+        # leaves them here.
         def errors: () -> Array[Error::UsageErr]
+        # Replaces the mistakes, an Array of Error::UsageErr exceptions, each
+        # rebuilt as the Rust value it stands for. Writes the field
+        # `ParseOutput::errors` (`src/parse.rs:435`).
         def errors=: (Array[Error::UsageErr] value) -> Array[Error::UsageErr]
+        # Whether `flag`, one this output handed out, belongs to a mounted
+        # program rather than to the one that mounted it. Compared by
+        # identity, as Rust compares the `Arc`: an equal flag read from a
+        # SpecCommand is never one. Mirrors
+        # `ParseOutput::is_mounted_flag`
+        # (`src/parse.rs:461-473`).
+        #
+        # flag
+        # :   SpecFlag.
         def is_mounted_flag: (SpecFlag flag) -> bool
       end
 
+      # What one word of a command line became.
+      #
+      # Mirrors usage's `TokenBinding` (`src/parse.rs:375-388`).
+      #
+      # ### Example
+      #
+      #     output = Ferro::Usage::Parser.new(spec).explain(%w[proof status --json=1])
+      #     output.tokens.last.roles
+      #     # => [#<data Ferro::Usage::Parse::TokenRole::Flag ...>, #<data ...Refused ...>]
       class TokenBinding
         include Model::Owned
         include Model::Owned
-        def index: () -> Integer
-        def index=: (Integer value) -> Integer
-        def word: () -> String
-        def word=: (String value) -> String
-        def synthesized: () -> bool
-        def synthesized=: (bool value) -> bool
-        def roles: () -> Array[TokenRole]
-        def roles=: (Array[TokenRole] value) -> Array[TokenRole]
+        # Its position in the input, `argv[0]` being 0.
+        attr_accessor index: Integer
+        # The word as it was written.
+        attr_accessor word: String
+        # Whether the roles include those of words usage made from this one,
+        # such as the rest of a short-flag bundle.
+        attr_accessor synthesized: bool
+        # What the word did, an Array of TokenRole: several for
+        # `-abc`, which sets three flags.
+        attr_accessor roles: Array[TokenRole]
+        # usage's derived `Debug` text, formatted by Rust.
         def debug: () -> String
       end
 
+      # One thing a word did. Mirrors usage's `TokenRole`
+      # (`src/parse.rs:310-374`): each unit variant is a frozen
+      # constant, and each struct variant a `Data` class with Rust's field
+      # names.
       module TokenRole
+        # usage's derived `Debug` text for the role, formatted by Rust.
         def debug: () -> String
+        # The variant's name and members, for the native layer.
         private def self.parts: (TokenRole role) -> Array[Object?]
 
-        class Unit
-          include Model::Frozen
-          include TokenRole
-          attr_reader name: String
-          def initialize: (String name) -> void
-        end
-
+        # The program's name, `argv[0]`.
         Program: TokenRole
+        # An explicit `--`, read as a separator.
         Separator: TokenRole
+        # A `restart_token`: the arguments start over.
         Restart: TokenRole
+        # Handed to an external subcommand.
         External: TokenRole
+        # The parse stopped before this word.
         Unread: TokenRole
 
+        # Chose the subcommand `name`.
         class Command < Data
           include TokenRole
+          # The name of the subcommand the word selected, a String. Mirrors the
+          # field of `TokenRole::Command` ([src/parse.rs:320-321](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#320-321)).
           attr_reader name: String
+          # Returns a new Command, a frozen value whose member is `name`.
           def self.new: (String name) -> instance
                       | (name: String) -> instance
         end
 
+        # Named `flag`, a SpecFlag, spelled `spelling`, `negated` for its
+        # `negate` form.
         class Flag < Data
           include TokenRole
+          # The SpecFlag the word named. Mirrors the field of `TokenRole::Flag`
+          # ([src/parse.rs:322-327](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#322-327)).
           attr_reader flag: SpecFlag
+          # The spelling the word named the flag in, a String. Mirrors the field
+          # of `TokenRole::Flag` ([src/parse.rs:322-327](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#322-327)).
           attr_reader spelling: String
+          # Whether the word was the flag's `negate` form, `true` or `false`.
+          # Mirrors the field of `TokenRole::Flag` ([src/parse.rs:322-327](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#322-327)).
           attr_reader negated: bool
+          # Returns a new Flag, a frozen value whose members are `flag`,
+          # `spelling`, and `negated`, in that order.
           def self.new: (SpecFlag flag, String spelling, bool negated) -> instance
                       | (flag: SpecFlag, spelling: String, negated: bool) -> instance
         end
 
+        # Gave `flag` its `values`, `attached` when the value rode on the
+        # flag's word (`--env=prod`, `-j8`).
         class Value < Data
           include TokenRole
+          # The SpecFlag the word gave a value. Mirrors the field of
+          # `TokenRole::Value` ([src/parse.rs:328-335](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#328-335)).
           attr_reader flag: SpecFlag
+          # The values the word supplied, an Array of Strings: several where a
+          # `delimiter` split it. Mirrors the field of `TokenRole::Value`
+          # ([src/parse.rs:328-335](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#328-335)).
           attr_reader values: Array[String]
+          # Whether the value rode on the flag's own word (`--env=prod`, `-j8`)
+          # rather than following it as a word of its own, `true` or `false`.
+          # Mirrors the field of `TokenRole::Value` ([src/parse.rs:332-334](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#332-334)).
           attr_reader attached: bool
+          # Returns a new Value, a frozen value whose members are `flag`,
+          # `values`, and `attached`, in that order.
           def self.new: (SpecFlag flag, Array[String] values, bool attached) -> instance
                       | (flag: SpecFlag, values: Array[String], attached: bool) -> instance
         end
 
+        # Filled `arg`, a SpecArg, with `values`.
         class Arg < Data
           include TokenRole
+          # The SpecArg the word filled. Mirrors the field of `TokenRole::Arg`
+          # ([src/parse.rs:336-340](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#336-340)).
           attr_reader arg: SpecArg
+          # The values the word supplied, an Array of Strings: several where a
+          # `delimiter` split it. Mirrors the field of `TokenRole::Arg`
+          # ([src/parse.rs:336-340](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#336-340)).
           attr_reader values: Array[String]
+          # Returns a new Arg, a frozen value whose members are `arg` and
+          # `values`, in that order.
           def self.new: (SpecArg arg, Array[String] values) -> instance
                       | (arg: SpecArg, values: Array[String]) -> instance
         end
 
+        # A word usage answers itself, as `--help`, spelled
+        # `spelling`.
         class Builtin < Data
           include TokenRole
+          # The word the parser answered itself, a String, such as `"--help"` or
+          # `"-V"`. Mirrors the field of `TokenRole::Builtin`
+          # ([src/parse.rs:343-347](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#343-347)).
           attr_reader spelling: String
+          # Returns a new Builtin, a frozen value whose member is `spelling`.
           def self.new: (String spelling) -> instance
                       | (spelling: String) -> instance
         end
 
+        # A `value_terminator` that ended the run of values `ends` names.
         class ValueTerminator < Data
           include TokenRole
+          # The name of the declaration whose run of values the word closed, a
+          # String. Mirrors the field of `TokenRole::ValueTerminator`
+          # ([src/parse.rs:348-351](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#348-351)).
           attr_reader ends: String
+          # Returns a new ValueTerminator, a frozen value whose member is
+          # `ends`.
           def self.new: (String ends) -> instance
                       | (ends: String) -> instance
         end
 
+        # A flag-like word no declaration matched; `bound_as` is the argument
+        # that took it, or `nil` when it was refused.
         class UnknownFlag < Data
           include TokenRole
+          # The SpecArg that took the word under `unknown_flags="value"`, or `nil`
+          # where the word was refused. Mirrors the field of
+          # `TokenRole::UnknownFlag` ([src/parse.rs:356-358](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#356-358)).
           attr_reader bound_as: SpecArg?
+          # Returns a new UnknownFlag, a frozen value whose member is
+          # `bound_as`.
           def self.new: (SpecArg? bound_as) -> instance
                       | (bound_as: SpecArg?) -> instance
         end
 
+        # The word reached a declaration that would not take it, and was
+        # dropped, for `reason`: the role Proof looks for in
+        # `--json=1`.
         class Refused < Data
           include TokenRole
+          # Why the declaration the word reached would not take it, a String.
+          # Mirrors the field of `TokenRole::Refused` ([src/parse.rs:359-361](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#359-361)).
           attr_reader reason: String
+          # Returns a new Refused, a frozen value whose member is `reason`.
           def self.new: (String reason) -> instance
                       | (reason: String) -> instance
         end
 
+        # Filled `arg` after removing its `sigil`, with `values`.
         class Sigil < Data
           include TokenRole
+          # The sigil-classified SpecArg the word filled. Mirrors the field of
+          # `TokenRole::Sigil` ([src/parse.rs:366-371](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#366-371)).
           attr_reader arg: SpecArg
+          # The declared prefix removed from the word, a String. Mirrors the field
+          # of `TokenRole::Sigil` ([src/parse.rs:366-371](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#366-371)).
           attr_reader sigil: String
+          # The values the word supplied once its prefix was removed, an Array of
+          # Strings. Mirrors the field of `TokenRole::Sigil`
+          # ([src/parse.rs:366-371](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#366-371)).
           attr_reader values: Array[String]
+          # Returns a new Sigil, a frozen value whose members are `arg`,
+          # `sigil`, and `values`, in that order.
           def self.new: (SpecArg arg, String sigil, Array[String] values) -> instance
                       | (arg: SpecArg, sigil: String, values: Array[String]) -> instance
         end
 
+        # Ended one instance of the repeatable clause `name`.
         class ClauseSeparator < Data
           include TokenRole
+          # The name of the repeatable clause whose instance the word ended, a
+          # String. Mirrors the field of `TokenRole::ClauseSeparator`
+          # ([src/parse.rs:372-373](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#372-373)).
           attr_reader name: String
+          # Returns a new ClauseSeparator, a frozen value whose member is
+          # `name`.
           def self.new: (String name) -> instance
                       | (name: String) -> instance
         end
       end
 
+      # Where a value came from when argv did not give it. Mirrors usage's
+      # `ValueOrigin` (`src/parse.rs:276-309`).
       module ValueOrigin
+        # usage's derived `Debug` text, formatted by Rust.
         def debug: () -> String
+        # The variant's name and members, for the native layer.
         private def self.parts: (ValueOrigin origin) -> Array[String?]
 
-        class Unit
-          include Model::Frozen
-          include ValueOrigin
-          attr_reader name: String
-          def initialize: (String name) -> void
-        end
-
+        # A flag given without its value took `default_missing`.
         DefaultMissing: ValueOrigin
+        # A declared `default`.
         Default: ValueOrigin
 
+        # The environment variable its one field names.
         class Env
           include ValueOrigin
+          # The origin of a value read from the variable `name`.
+          #
+          # name
+          # :   String.
           def initialize: (String name) -> void
+          # The variable's name, in an Array of one, for Ruby's array
+          # patterns.
           def deconstruct: () -> [String]
+          # As #deconstruct.
           def to_a: () -> [String]
+          # Whether `other` names the same variable, as Rust's derived
+          # `PartialEq` compares.
           def ==: (Object other) -> bool
           def eql?: (Object other) -> bool
+          # A hash code that agrees with #eql?.
           def hash: () -> Integer
         end
 
+        # A `default_if` whose condition matched: its `selector` and `when`
+        # value.
         class DefaultIf < Data
           include ValueOrigin
+          # The flag selector of the `default_if` whose condition matched, a
+          # String. Mirrors the field of `ValueOrigin::DefaultIf`
+          # ([src/parse.rs:302-308](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#302-308)).
           attr_reader selector: String
+          # The value the condition required of the selector, a String, or `nil`
+          # where the selector only had to be present. Mirrors the field of
+          # `ValueOrigin::DefaultIf` ([src/parse.rs:302-308](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#302-308)).
           attr_reader when: String?
+          # Returns a new DefaultIf, a frozen value whose members are
+          # `selector` and `when`, in that order.
           def self.new: (String selector, String? when) -> instance
                       | (selector: String, when: String?) -> instance
         end
       end
 
+      # A flag's or an argument's value. Mirrors usage's `ParseValue`
+      # (`src/parse.rs:524-616`), whose four tuple variants are
+      # these classes: each holds its value by position, which #deconstruct
+      # and #to_a give back. Values are frozen, so a Rust method that takes
+      # `self`, such as `try_as_bool`, leaves a value usable.
+      #
+      # ### Example
+      #
+      #     case output.flags[flag]
+      #     in Ferro::Usage::Parse::ParseValue::MultiString[values] then values
+      #     in Ferro::Usage::Parse::ParseValue::Bool[true] then ["yes"]
+      #     end
       module ParseValue
+        # The variant's value, in an Array of one.
         def deconstruct: () -> [bool | ::String | Array[bool] | Array[::String]]
+        # As #deconstruct.
         def to_a: () -> [bool | ::String | Array[bool] | Array[::String]]
+        # Whether `other` is the same variant with an equal value.
         def ==: (Object other) -> bool
         def eql?: (Object other) -> bool
+        # A hash code that agrees with #eql?.
         def hash: () -> Integer
+        # The value of a Bool, else `nil`. Mirrors
+        # `ParseValue::try_as_bool`, and `try_as_bool_ref`, the
+        # same without Rust's borrow.
+        #
+        # `try_as_bool_mut` (`src/parse.rs:548`) is impossible to
+        # bind: it answers +&mut+ into the variant's payload, and Ruby holds
+        # every variant as a value that does not change, so a mutable
+        # reference has nothing to point at. Store a new variant instead.
         def try_as_bool: () -> bool?
         def try_as_bool_ref: () -> bool?
+        # The value of a String, else `nil`. Mirrors `try_as_string` and
+        # `try_as_string_ref`.
+        #
+        # `try_as_string_mut` (`src/parse.rs:569`) is impossible to
+        # bind: it answers +&mut+ into the variant's payload, and Ruby holds
+        # every variant as a value that does not change, so a mutable
+        # reference has nothing to point at. Store a new variant instead.
         def try_as_string: () -> ::String?
         def try_as_string_ref: () -> ::String?
+        # The values of a MultiBool, else `nil`. Mirrors `try_as_multi_bool`
+        # and `try_as_multi_bool_ref`.
+        #
+        # `try_as_multi_bool_mut` (`src/parse.rs:590`) is
+        # impossible to bind: it answers +&mut+ into the variant's payload,
+        # and Ruby holds every variant as a value that does not change, so a
+        # mutable reference has nothing to point at. Store a new variant
+        # instead.
         def try_as_multi_bool: () -> Array[bool]?
         def try_as_multi_bool_ref: () -> Array[bool]?
+        # The values of a MultiString, else `nil`. Mirrors
+        # `try_as_multi_string` and `try_as_multi_string_ref`.
+        #
+        # `try_as_multi_string_mut` (`src/parse.rs:611`) is
+        # impossible to bind: it answers +&mut+ into the variant's payload,
+        # and Ruby holds every variant as a value that does not change, so a
+        # mutable reference has nothing to point at. Store a new variant
+        # instead.
         def try_as_multi_string: () -> Array[::String]?
         def try_as_multi_string_ref: () -> Array[::String]?
+        # The value as usage writes it: a boolean as `true` or `false`,
+        # several as one line of shell words. Mirrors `impl Display for
+        # ParseValue` (`src/parse.rs:5705-5714`).
         def to_s: () -> ::String
+        # usage's derived `Debug` text, formatted by Rust.
         def debug: () -> ::String
+        # The variant's name, as Rust names it.
         private def variant_name: () -> ::String
+        # Keeps `value` and freezes the variant.
         private def hold: (bool | ::String | Array[bool] | Array[::String] value) -> void
 
+        # A flag that takes no value: given or not.
         class Bool
           include ParseValue
+          # The variant holding `value`.
+          #
+          # value
+          # :   `true` or `false`.
           def initialize: (bool value) -> void
         end
 
+        # One value.
         class String
           include ParseValue
+          # The variant holding `value`.
+          #
+          # value
+          # :   String.
           def initialize: (::String value) -> void
         end
 
+        # A repeated flag that takes no value, one boolean per occurrence.
         class MultiBool
           include ParseValue
+          # The variant holding `values`.
+          #
+          # values
+          # :   Array of `true` and `false`.
           def initialize: (Array[bool] values) -> void
         end
 
+        # Several values: a `var` flag or argument.
         class MultiString
           include ParseValue
+          # The variant holding `values`.
+          #
+          # values
+          # :   Array of Strings.
           def initialize: (Array[::String] values) -> void
         end
       end
 
+      # Raised by Parser#explain_refused when the binding phase itself refused
+      # the line, holding the tokens it had bound by then, as Rust's
+      # `Err(Vec<TokenBinding>)` holds them. The word that failed
+      # carries a role saying so, and the words after it are
+      # TokenRole::Unread. Ferro adds this class: Rust's `Err` there holds no
+      # error, and Ruby raises only exceptions.
       class Refused < StandardError
+        # The tokens bound when the parse stopped, an Array of TokenBinding.
         attr_reader tokens: Array[TokenBinding]
+        # An error holding `tokens`.
+        #
+        # tokens
+        # :   Array of TokenBinding.
         def initialize: (Array[TokenBinding] tokens) -> void
       end
 
+      # Reads a command line by a spec, as the spec's rules say.
+      #
+      # Create one with the Spec, set its options, then read one line with #parse, #explain,
+      # or #explain_refused. Rust's `Parser` borrows its spec and those
+      # methods take the parser, so a parser works once: any call on a parser
+      # one of them used raises `IOError`, as a closed IO does. A parser
+      # cannot be copied, as Rust's is not `Clone`: `dup` and `clone` raise
+      # `TypeError`.
+      #
+      # A parse releases Ruby's global VM lock while usage reads, since it may
+      # run a `choices run=` or a mount's command; other Ruby
+      # threads run meanwhile. Without #with_env, usage reads the process
+      # environment, which another thread changing `ENV` meanwhile would race
+      # with.
+      #
+      # Mirrors usage's `Parser` (`src/parse.rs:712-845`).
+      #
+      # ### Example
+      #
+      #     spec = Ferro::Usage::Spec.from_str(%(flag "--name <name>" env="NAME"))
+      #     output = Ferro::Usage::Parser.new(spec).with_env({ "NAME" => "john" }).parse(["cmd"])
+      #     output.flags.values.first.to_s # => "john"
       class Parser
+        # A parser for `spec`. Mirrors `Parser::new`, which borrows
+        # the spec, so Rust's cannot change before the parse: the parser holds
+        # a frozen copy, and a later change to `spec` leaves the parse as it
+        # was.
+        #
+        # spec
+        # :   Spec.
         def initialize: (Spec spec) -> void
+        # Reads `env` for environment variables in place of the process
+        # environment. Returns the parser. Mirrors
+        # `Parser::with_env`.
+        #
+        # env
+        # :   Hash of String to String.
         def with_env: (Hash[String, String] env) -> self
+        # Takes each mount command's output from `outputs`, by its `run` text,
+        # in place of running it. Returns the parser. Mirrors
+        # `Parser::with_mount_outputs`.
+        #
+        # outputs
+        # :   Hash of String to String.
         def with_mount_outputs: (Hash[String, String] outputs) -> self
+        # Runs no `choices run=` command while parsing. Returns the
+        # parser. Mirrors `Parser::without_running_commands`.
         def without_running_commands: () -> self
+        # Reads `input`, `argv[0]` first, and returns the
+        # ParseOutput, with defaults and the environment applied. Raises
+        # Miette::Error for any mistake: usage folds all but the one that
+        # stopped the parse into its message, so use #explain to see each. A
+        # help or version flag raises it too, its message the page. Mirrors
+        # `Parser::parse` (`src/parse.rs:781-797`).
+        #
+        # input
+        # :   Array of Strings.
         def parse: (Array[String] input) -> ParseOutput
+        # Reads `input` and returns everything the parse learned, its mistakes
+        # in ParseOutput#errors. Raises Miette::Error only for a failure that
+        # stops the parse, such as a word no declaration takes. Mirrors
+        # `Parser::explain` (`src/parse.rs:799-811`).
+        #
+        # input
+        # :   Array of Strings.
         def explain: (Array[String] input) -> ParseOutput
+        # Reads `input` and returns the binding phase's output, or raises
+        # Refused with the tokens bound when the binding phase stopped.
+        # Mirrors `Parser::explain_refused`
+        # (`src/parse.rs:813-845`).
+        #
+        # input
+        # :   Array of Strings.
         def explain_refused: (Array[String] input) -> ParseOutput
+        # Refuses a copy: Rust's `Parser` is not `Clone`.
         private def initialize_copy: (Parser original) -> void
+        # Raises `IOError` for a parser a terminal method used, and
+        # `FrozenError` for a frozen one.
         private def usable!: () -> void
+        # Uses the parser up and runs the parse.
         private def run: (Array[String] input, Symbol mode, String name) -> ParseOutput
       end
 
+      # Parses `input` by `spec` with usage's defaults. Mirrors
+      # `usage::parse` (`src/parse.rs:1244-1254`), which
+      # is `Parser::new(spec).parse(input)`.
+      #
+      # spec
+      # :   Spec.
+      #
+      # input
+      # :   Array of Strings.
       def self.parse: (Spec spec, Array[String] input) -> ParseOutput
+      # Parses `input` without applying defaults. Raises Miette::Error.
+      # Mirrors `usage::parse::parse_partial`
+      # (`src/parse.rs:1275-1281`).
+      #
+      # spec
+      # :   Spec.
+      #
+      # input
+      # :   Array of Strings.
       def self.parse_partial: (Spec spec, Array[String] input) -> ParseOutput
+      # As Parse.parse_partial, without `default_subcommand_on_empty`, for
+      # completing the word under the cursor. Mirrors
+      # `parse_partial_for_completion` (`src/parse.rs:1256-1273`).
+      #
+      # spec
+      # :   Spec.
+      #
+      # input
+      # :   Array of Strings.
       def self.parse_partial_for_completion: (Spec spec, Array[String] input) -> ParseOutput
+      # Runs a partial parse in `mode`.
       private def self.partial: (Spec spec, Array[String] input, Symbol mode) -> ParseOutput
+      # The last part of `argv0`'s path, without `.exe`. Mirrors
+      # `multicall_basename` (`src/parse.rs:1283-1291`).
+      #
+      # argv0
+      # :   String.
       def self.multicall_basename: (String argv0) -> String
+      # The applet a multicall program was run as, or `nil` when `argv0` names
+      # the program itself, `name` or `bin`. Mirrors `multicall_applet`
+      # (`src/parse.rs:1293-1317`).
+      #
+      # argv0
+      # :   String.
+      #
+      # name
+      # :   String.
+      #
+      # bin
+      # :   String, or `nil`.
       def self.multicall_applet: (String argv0, String name, String? bin) -> String?
+      # The flags a command recognizes at the end of `chain`, the commands
+      # from the root down: its own and the globals above it, merged as a
+      # parse merges them. Mirrors `available_flags`
+      # (`src/parse.rs:217-264`).
+      #
+      # chain
+      # :   Array of SpecCommand.
       def self.available_flags: (Array[SpecCommand] chain) -> Array[SpecFlag]
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
 
+    # The same class as Parse::Parser, as the crate root re-exports it.
     Parser: singleton(Parse::Parser)
+    # The same as Parse.parse, as the crate root re-exports it.
     def self.parse: (Spec spec, Array[String] input) -> Parse::ParseOutput
+    # The same as Parse.available_flags, as the crate root re-exports it.
     def self.available_flags: (Array[SpecCommand] chain) -> Array[SpecFlag]
+
+    #--
+    # SPDX-SnippetEnd
+    #++
   end
 end

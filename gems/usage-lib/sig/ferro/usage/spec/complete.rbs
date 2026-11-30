@@ -3,27 +3,86 @@
 
 module Ferro
   module Usage
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+    # SPDX-SnippetComment: SpecComplete, usage-lib 7.4.1 src/spec/complete.rs:9-56
+    #++
+
+    # How a shell completes an argument: the command whose output lists the
+    # words, or another program to delegate to. Mirrors usage's `SpecComplete`
+    # (`src/spec/complete.rs:9-27`). Rust names a field `type_`,
+    # since `type` is a Rust keyword; so does Ruby.
     class SpecComplete
       include Model::Owned
+      # usage's `Default` for `SpecComplete`, a value of the caller's own.
       def self.default: () -> instance
+      # usage's `SpecComplete::new`
+      # (`src/spec/complete.rs:31-36`), a value of the caller's
+      # own.
       def self.new: (String name) -> instance
-      def name: () -> String
-      def name=: (String value) -> String
+      # Its Rust field `SpecComplete::name`
+      # (`src/spec/complete.rs:12`), a String.
+      attr_accessor name: String
+      # With no argument, the field `run`, as the writer above has it. With
+      # one, usage's builder method `SpecComplete::run`
+      # (`src/spec/complete.rs:39-42`), which sets the field and
+      # answers this object, changed. Rust tells the two apart by syntax; Ruby
+      # has one name for both, so the number of arguments does.
       def run: () -> String? | (String run) -> self
+      # Its Rust field `SpecComplete::run`
+      # (`src/spec/complete.rs:14`), a String, or `nil`.
       def run=: (String? value) -> String?
+      # With no argument, the field `descriptions`, as the writer above has
+      # it. With one, usage's builder method
+      # `SpecComplete::descriptions`
+      # (`src/spec/complete.rs:51-54`), which sets the field and
+      # answers this object, changed. Rust tells the two apart by syntax; Ruby
+      # has one name for both, so the number of arguments does.
       def descriptions: () -> bool | (bool descriptions) -> self
+      # Its Rust field `SpecComplete::descriptions`
+      # (`src/spec/complete.rs:16`), `true` or `false`.
       def descriptions=: (bool value) -> bool
-      def type_: () -> String?
-      def type_=: (String? value) -> String?
+      # Its Rust field `SpecComplete::type_`
+      # (`src/spec/complete.rs:18`), a String, or `nil`.
+      attr_accessor type_: String?
+      # With no argument, the field `delegate`, as the writer above has it.
+      # With one, usage's builder method `SpecComplete::delegate`
+      # (`src/spec/complete.rs:45-48`), which sets the field and
+      # answers this object, changed. Rust tells the two apart by syntax; Ruby
+      # has one name for both, so the number of arguments does.
       def delegate: () -> String? | (String delegate) -> self
+      # A command whose own shell completion answers for this argument. Its
+      # Rust field `SpecComplete::delegate`
+      # (`src/spec/complete.rs:26`), a String, or `nil`.
       def delegate=: (String? value) -> String?
+      # usage's derived `Debug` text, formatted by Rust. `inspect` stays
+      # Ruby's.
       def debug: () -> String
     end
 
+    #--
+    # SPDX-SnippetEnd
+    #++
+
     class Spec
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT
+      # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+      # SPDX-SnippetComment: SpecComplete, usage-lib 7.4.1 src/spec/complete.rs:9-56
+      #++
+
+      # Rust's module `usage::spec::complete`.
       module Complete
+        # The same class as Ferro::Usage::SpecComplete.
         SpecComplete: singleton(SpecComplete)
       end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
   end
 end

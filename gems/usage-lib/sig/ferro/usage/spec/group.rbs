@@ -3,27 +3,70 @@
 
 module Ferro
   module Usage
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+    # SPDX-SnippetComment: SpecGroup, usage-lib 7.4.1 src/spec/group.rs:29-160
+    #++
+
+    # A group of flags and arguments, of which one, or several when
+    # `multiple`, must be given when `required`. Mirrors usage's `SpecGroup`
+    # (`src/spec/group.rs:29-45`).
     class SpecGroup
       include Model::Owned
+      # usage's `Default` for `SpecGroup`, a value of the caller's own.
       def self.default: () -> instance
+      # usage's `SpecGroup::new`
+      # (`src/spec/group.rs:50-60`), a value of the caller's own.
       def self.new: (String name, Array[String] members) -> instance
-      def name: () -> String
-      def name=: (String value) -> String
-      def members: () -> Array[String]
-      def members=: (Array[String] value) -> Array[String]
-      def required: () -> bool
-      def required=: (bool value) -> bool
-      def multiple: () -> bool
-      def multiple=: (bool value) -> bool
+      # What this group is called. Its Rust field `SpecGroup::name`
+      # (`src/spec/group.rs:34`), a String.
+      attr_accessor name: String
+      # The arguments in the group, as selectors. Its Rust field
+      # `SpecGroup::members` (`src/spec/group.rs:38`),
+      # an Array of Strings.
+      attr_accessor members: Array[String]
+      # Whether at least one member has to be given. Its Rust field
+      # `SpecGroup::required` (`src/spec/group.rs:41`),
+      # `true` or `false`.
+      attr_accessor required: bool
+      # Whether more than one member may be given. Its Rust field
+      # `SpecGroup::multiple` (`src/spec/group.rs:44`),
+      # `true` or `false`.
+      attr_accessor multiple: bool
+      # usage's derived `Debug` text, formatted by Rust. `inspect` stays
+      # Ruby's.
       def debug: () -> String
+      # The group's usage text. Mirrors `SpecGroup::usage`
+      # (`src/spec/group.rs:129-150`).
       def usage: () -> String
+      # The group as a spec writes it. Mirrors `impl Display for SpecGroup`
+      # (`src/spec/group.rs:151-160`).
       def to_s: () -> String
     end
 
+    #--
+    # SPDX-SnippetEnd
+    #++
+
     class Spec
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT
+      # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+      # SPDX-SnippetComment: SpecGroup, usage-lib 7.4.1 src/spec/group.rs:29-160
+      #++
+
+      # Rust's module `usage::spec::group`.
       module Group
+        # The same class as Ferro::Usage::SpecGroup.
         SpecGroup: singleton(SpecGroup)
       end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
   end
 end

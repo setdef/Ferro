@@ -7,11 +7,6 @@
 
 module Ferro
   module Usage
-    # The version of ferro-usage-lib.
-    #
-    # It follows this gem's own API, not usage-lib's. The gemspec's
-    # <tt>usage_lib_version</tt> metadata names the usage-lib release it
-    # binds.
     VERSION = "0.4.0"
   end
 end

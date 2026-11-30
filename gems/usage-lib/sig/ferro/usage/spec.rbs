@@ -3,110 +3,362 @@
 
 module Ferro
   module Usage
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+    # SPDX-SnippetComment: Spec and its readers, from usage-lib 7.4.1
+    #   src/spec/mod.rs:48-1717
+    #++
+
+    # A usage spec: the commands, flags, and arguments of a program, read from
+    # the KDL that describes them.
+    #
+    # A program that describes its command line once, in a spec, can parse its
+    # arguments by it (Parser), print its help from it
+    # (Docs::Cli.render_help), and have its reference, man page, and
+    # completions generated from the same file by the usage CLI. Read one with
+    # Spec.from_str or Spec.parse_file; a mistake in it raises an
+    # Error::UsageErr, such as Error::UsageErr::KdlError for text that is not
+    # KDL.
+    #
+    # A spec Spec.from_str or another reader answers is the caller's own, as
+    # Rust returns an owned value, and changes as Rust code changes one. Each
+    # field has a writer, such as `name=`, which stores a copy of
+    # what it is given. Each reader answers a frozen copy of the field, so
+    # changing what it answers raises `FrozenError` where it would otherwise
+    # change a copy the spec does not hold: copy a nested value with `dup`, as
+    # Rust's `Clone`, change the copy, and write it back. A frozen spec is
+    # shareable between Ractors, as usage's `Spec` is `Send` and `Sync`; an
+    # unfrozen one reaches another Ractor as a copy. #to_s writes it back as
+    # KDL.
+    #
+    # Rust's module `usage::spec` and this class have one Ruby
+    # name, so the class also holds that module's items.
+    #
+    # Mirrors usage's `Spec` (`src/spec/mod.rs:48-194`).
+    #
+    # ### Example
+    #
+    #     spec = Ferro::Usage::Spec.from_str(<<~KDL)
+    #       bin "mycli"
+    #       flag "-v --verbose"
+    #       arg "<file>"
+    #     KDL
+    #     spec.to_s # => "name mycli\nbin mycli\nflag \"-v --verbose\"\narg <file>\n"
+    #
+    #     cmd = spec.cmd.dup
+    #     cmd.help = "Prints a file"
+    #     spec.cmd = cmd
+    #     spec.cmd.help # => "Prints a file"
     class Spec
-      def name: () -> String
-      def name=: (String value) -> String
-      def bin: () -> String
-      def bin=: (String value) -> String
-      def cmd: () -> SpecCommand
-      def cmd=: (SpecCommand value) -> SpecCommand
-      def version: () -> String?
-      def version=: (String? value) -> String?
-      def long_version: () -> String?
-      def long_version=: (String? value) -> String?
-      def usage: () -> String
-      def usage=: (String value) -> String
-      def complete: () -> Hash[String, SpecComplete]
-      def complete=: (Hash[String, SpecComplete] value) -> Hash[String, SpecComplete]
-      def views: () -> Hash[String, SpecView]
-      def views=: (Hash[String, SpecView] value) -> Hash[String, SpecView]
-      def flagsets: () -> Hash[String, SpecFlagSet]
-      def flagsets=: (Hash[String, SpecFlagSet] value) -> Hash[String, SpecFlagSet]
-      def sources: () -> Array[String]
-      def sources=: (Array[String] value) -> Array[String]
-      def source_code_link_template: () -> String?
-      def source_code_link_template=: (String? value) -> String?
-      def repository: () -> String?
-      def repository=: (String? value) -> String?
-      def author: () -> String?
-      def author=: (String? value) -> String?
-      def about: () -> String?
-      def about=: (String? value) -> String?
-      def about_long: () -> String?
-      def about_long=: (String? value) -> String?
-      def about_md: () -> String?
-      def about_md=: (String? value) -> String?
-      def license: () -> String?
-      def license=: (String? value) -> String?
-      def logo: () -> String?
-      def logo=: (String? value) -> String?
-      def logo_style: () -> String?
-      def logo_style=: (String? value) -> String?
-      def before_help: () -> String?
-      def before_help=: (String? value) -> String?
-      def after_help: () -> String?
-      def after_help=: (String? value) -> String?
-      def before_help_long: () -> String?
-      def before_help_long=: (String? value) -> String?
-      def after_help_long: () -> String?
-      def after_help_long=: (String? value) -> String?
-      def help_template: () -> String?
-      def help_template=: (String? value) -> String?
-      def disable_help: () -> bool?
-      def disable_help=: (bool? value) -> bool?
-      def min_usage_version: () -> String?
-      def min_usage_version=: (String? value) -> String?
-      def examples: () -> Array[Spec::Cmd::SpecExample]
-      def examples=: (Array[Spec::Cmd::SpecExample] value) -> Array[Spec::Cmd::SpecExample]
-      def outputs: () -> Array[SpecOutput]
-      def outputs=: (Array[SpecOutput] value) -> Array[SpecOutput]
-      def select: () -> String?
-      def select=: (String? value) -> String?
-      def exit_codes: () -> Array[SpecExitCode]
-      def exit_codes=: (Array[SpecExitCode] value) -> Array[SpecExitCode]
-      def default_subcommand: () -> String?
-      def default_subcommand=: (String? value) -> String?
-      def default_subcommand_flags: () -> bool
-      def default_subcommand_flags=: (bool value) -> bool
-      def default_subcommand_flags_set: () -> bool
-      def default_subcommand_flags_set=: (bool value) -> bool
-      def default_subcommand_on_empty: () -> bool
-      def default_subcommand_on_empty=: (bool value) -> bool
-      def default_subcommand_on_empty_set: () -> bool
-      def default_subcommand_on_empty_set=: (bool value) -> bool
-      def default_subcommand_help: () -> bool
-      def default_subcommand_help=: (bool value) -> bool
-      def default_subcommand_help_set: () -> bool
-      def default_subcommand_help_set=: (bool value) -> bool
-      def multicall: () -> bool
-      def multicall=: (bool value) -> bool
-      def unknown_flags: () -> UnknownFlags?
-      def unknown_flags=: (UnknownFlags? value) -> UnknownFlags?
-      def config: () -> Config::SpecConfig
-      def config=: (Config::SpecConfig value) -> Config::SpecConfig
-      def unknown_env: () -> SpecUnknownEnv?
-      def unknown_env=: (SpecUnknownEnv? value) -> SpecUnknownEnv?
+      # Its Rust field `Spec::name`
+      # (`src/spec/mod.rs:51`), a String.
+      attr_accessor name: String
+      # Its Rust field `Spec::bin`
+      # (`src/spec/mod.rs:52`), a String.
+      attr_accessor bin: String
+      # Its Rust field `Spec::cmd`
+      # (`src/spec/mod.rs:53`), a #SpecCommand.
+      attr_accessor cmd: SpecCommand
+      # Its Rust field `Spec::version`
+      # (`src/spec/mod.rs:56`), a String, or `nil`.
+      attr_accessor version: String?
+      # Its Rust field `Spec::long_version`
+      # (`src/spec/mod.rs:58`), a String, or `nil`.
+      attr_accessor long_version: String?
+      # Its Rust field `Spec::usage`
+      # (`src/spec/mod.rs:59`), a String.
+      attr_accessor usage: String
+      # Its Rust field `Spec::complete`
+      # (`src/spec/mod.rs:60`), a Hash of String names to #SpecComplete
+      # values.
+      attr_accessor complete: Hash[String, SpecComplete]
+      # Named executable surfaces promoted from commands in this canonical
+      # spec. Its Rust field `Spec::views`
+      # (`src/spec/mod.rs:63`), a Hash of String names to #SpecView
+      # values.
+      attr_accessor views: Hash[String, SpecView]
+      # Reusable flag declarations, by name. Its Rust field
+      # `Spec::flagsets` (`src/spec/mod.rs:70`), a Hash
+      # of String names to #SpecFlagSet values.
+      attr_accessor flagsets: Hash[String, SpecFlagSet]
+      # Every file this spec was read from: its own path, each `include`, and
+      # external output schema files, recursively. Its Rust field
+      # `Spec::sources` (`src/spec/mod.rs:80`), an Array
+      # of Strings, paths.
+      attr_accessor sources: Array[String]
+      # Its Rust field `Spec::source_code_link_template`
+      # (`src/spec/mod.rs:83`), a String, or `nil`.
+      attr_accessor source_code_link_template: String?
+      # Where the CLI's source lives, e.g. Its Rust field
+      # `Spec::repository` (`src/spec/mod.rs:91`), a
+      # String, or `nil`.
+      attr_accessor repository: String?
+      # Its Rust field `Spec::author`
+      # (`src/spec/mod.rs:93`), a String, or `nil`.
+      attr_accessor author: String?
+      # Its Rust field `Spec::about`
+      # (`src/spec/mod.rs:95`), a String, or `nil`.
+      attr_accessor about: String?
+      # Its Rust field `Spec::about_long`
+      # (`src/spec/mod.rs:97`), a String, or `nil`.
+      attr_accessor about_long: String?
+      # Its Rust field `Spec::about_md`
+      # (`src/spec/mod.rs:99`), a String, or `nil`.
+      attr_accessor about_md: String?
+      # Its Rust field `Spec::license`
+      # (`src/spec/mod.rs:101`), a String, or `nil`.
+      attr_accessor license: String?
+      # Art printed on the program's own help page, as the author wrote it.
+      # Its Rust field `Spec::logo`
+      # (`src/spec/mod.rs:111`), a String, or `nil`.
+      attr_accessor logo: String?
+      # How `Self::logo` is coloured, from the `help_template`
+      # style vocabulary. Its Rust field `Spec::logo_style`
+      # (`src/spec/mod.rs:118`), a String, or `nil`.
+      attr_accessor logo_style: String?
+      # Its Rust field `Spec::before_help`
+      # (`src/spec/mod.rs:120`), a String, or `nil`.
+      attr_accessor before_help: String?
+      # Its Rust field `Spec::after_help`
+      # (`src/spec/mod.rs:122`), a String, or `nil`.
+      attr_accessor after_help: String?
+      # Its Rust field `Spec::before_help_long`
+      # (`src/spec/mod.rs:124`), a String, or `nil`.
+      attr_accessor before_help_long: String?
+      # Its Rust field `Spec::after_help_long`
+      # (`src/spec/mod.rs:126`), a String, or `nil`.
+      attr_accessor after_help_long: String?
+      # How every page in this CLI is laid out, as named sections. Its Rust
+      # field `Spec::help_template`
+      # (`src/spec/mod.rs:137`), a String, or `nil`.
+      attr_accessor help_template: String?
+      # Its Rust field `Spec::disable_help`
+      # (`src/spec/mod.rs:139`), `true` or `false`, or `nil`.
+      attr_accessor disable_help: bool?
+      # Its Rust field `Spec::min_usage_version`
+      # (`src/spec/mod.rs:141`), a String, or `nil`.
+      attr_accessor min_usage_version: String?
+      # Its Rust field `Spec::examples`
+      # (`src/spec/mod.rs:143`), an Array of #Spec::Cmd::SpecExample
+      # values.
+      attr_accessor examples: Array[Spec::Cmd::SpecExample]
+      # CLI-wide outputs, inherited by every command that does not say
+      # otherwise. Its Rust field `Spec::outputs`
+      # (`src/spec/mod.rs:146`), an Array of #SpecOutput values.
+      attr_accessor outputs: Array[SpecOutput]
+      # The CLI-wide flag whose value picks among `Self::outputs`.
+      # Its Rust field `Spec::select`
+      # (`src/spec/mod.rs:149`), a String, or `nil`.
+      attr_accessor select: String?
+      # CLI-wide exit codes, refined per command rather than replaced. Its
+      # Rust field `Spec::exit_codes`
+      # (`src/spec/mod.rs:152`), an Array of #SpecExitCode values.
+      attr_accessor exit_codes: Array[SpecExitCode]
+      # Default subcommand to use when first non-flag argument is not a known
+      # subcommand. Its Rust field `Spec::default_subcommand`
+      # (`src/spec/mod.rs:156`), a String, or `nil`.
+      attr_accessor default_subcommand: String?
+      # Opt in to routing flags of the default command before its first
+      # positional. Its Rust field `Spec::default_subcommand_flags`
+      # (`src/spec/mod.rs:159`), `true` or `false`.
+      attr_accessor default_subcommand_flags: bool
+      # Its Rust field `Spec::default_subcommand_flags_set`
+      # (`src/spec/mod.rs:161`), `true` or `false`.
+      attr_accessor default_subcommand_flags_set: bool
+      # Opt in to selecting the default subcommand for empty successful input.
+      # Its Rust field `Spec::default_subcommand_on_empty`
+      # (`src/spec/mod.rs:164`), `true` or `false`.
+      attr_accessor default_subcommand_on_empty: bool
+      # Its Rust field `Spec::default_subcommand_on_empty_set`
+      # (`src/spec/mod.rs:166`), `true` or `false`.
+      attr_accessor default_subcommand_on_empty_set: bool
+      # Opt in to appending the default command's help page after the root
+      # page. Its Rust field `Spec::default_subcommand_help`
+      # (`src/spec/mod.rs:169`), `true` or `false`.
+      attr_accessor default_subcommand_help: bool
+      # Its Rust field `Spec::default_subcommand_help_set`
+      # (`src/spec/mod.rs:171`), `true` or `false`.
+      attr_accessor default_subcommand_help_set: bool
+      # Whether argv0's basename selects a subcommand (busybox-style applets).
+      # Its Rust field `Spec::multicall`
+      # (`src/spec/mod.rs:179`), `true` or `false`.
+      attr_accessor multicall: bool
+      # What to do with a flag-like token that names no declared flag, for the
+      # whole CLI. Its Rust field `Spec::unknown_flags`
+      # (`src/spec/mod.rs:189`), an #UnknownFlags, or `nil`.
+      attr_accessor unknown_flags: UnknownFlags?
+      # The config the program reads besides its command line. Its Rust field
+      # `Spec::config` (`src/spec/mod.rs:54`), a
+      # Spec::Config::SpecConfig.
+      attr_accessor config: Config::SpecConfig
+      # Refuse environment variables under a prefix that nothing in the spec
+      # declares. Its Rust field `Spec::unknown_env`
+      # (`src/spec/mod.rs:193`), a #SpecUnknownEnv, or `nil`.
+      attr_accessor unknown_env: SpecUnknownEnv?
+      # Whether the spec declares nothing: no name, bin, usage, commands,
+      # config, completions, views, or examples. Mirrors
+      # `Spec::is_empty` (`src/spec/mod.rs:376-385`).
       def is_empty: () -> bool
+      # The completion for `arg` of `cmd`: the argument's own, or the one the
+      # spec or the command declares for its name, or `nil`. Mirrors
+      # `Spec::completer` (`src/spec/mod.rs:397-409`).
+      #
+      # cmd
+      # :   SpecCommand.
+      #
+      # arg
+      # :   SpecArg.
       def completer: (SpecCommand cmd, SpecArg arg) -> SpecComplete?
+      # The spec of the view `id` names, as a program of its own. Raises
+      # Error::UsageErr::InvalidView when the spec declares no such view.
+      # Mirrors `Spec::for_view`
+      # (`src/spec/mod.rs:416-589`).
+      #
+      # id
+      # :   String.
       def for_view: (String id) -> Spec
+      # The id of the view a program named `program` runs as, or `nil` for the
+      # spec's own program. Mirrors `Spec::view_for_program`
+      # (`src/spec/mod.rs:590-604`).
+      #
+      # program
+      # :   String, such as `$PROGRAM_NAME`.
       def view_for_program: (String program) -> String?
+      # Reads a spec from KDL `text`. Mirrors `impl FromStr for Spec`
+      # (`src/spec/mod.rs:1645-1656`): Rust's
+      # `text.parse::<Spec>()`.
+      #
+      # Raises Error::UsageErr for text that is not a spec.
+      #
+      # text
+      # :   String.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Usage::Spec.from_str(%(bin "mycli")).to_s # => "name mycli\nbin mycli\n"
       def self.from_str: (String text) -> Spec
+      # Reads the spec in the file at `path`, with the files it includes, and
+      # runs the command of each `mount` it declares. A spec with no `bin`
+      # takes the file's name. Mirrors `Spec::parse_file`
+      # (`src/spec/mod.rs:262-307`).
+      #
+      # Raises Error::UsageErr::FileError for a file that cannot be read, and
+      # the other Error::UsageErr classes for one that is not a spec.
+      #
+      # path
+      # :   String, or an object that answers `to_path`.
       def self.parse_file: (String | _ToPath path) -> Spec
+      # Reads the spec a script carries in its comments
+      # (`# USAGE ...` lines), at `path`. Mirrors
+      # `Spec::parse_script`
+      # (`src/spec/mod.rs:309-324`).
+      #
+      # path
+      # :   String, or an object that answers `to_path`.
       def self.parse_script: (String | _ToPath path) -> Spec
+      # Reads the spec a script's text carries in its comments. Mirrors
+      # `Spec::parse_script_str`
+      # (`src/spec/mod.rs:333-335`).
+      #
+      # text
+      # :   String.
       def self.parse_script_str: (String text) -> Spec
+      # Reads a spec from `text` as if from the file at `path`, which names it
+      # in diagnostics and is where its includes are found. Mirrors
+      # `Spec::parse_str_with_path`
+      # (`src/spec/mod.rs:345-347`).
+      #
+      # text
+      # :   String.
+      #
+      # path
+      # :   String, or an object that answers `to_path`.
       def self.parse_str_with_path: (String text, String | _ToPath path) -> Spec
+      # As Spec.parse_str_with_path, reading `env` in place of the process
+      # environment where an include names a variable. Mirrors
+      # `Spec::parse_str_with_path_and_env`
+      # (`src/spec/mod.rs:356-364`).
+      #
+      # text
+      # :   String.
+      #
+      # path
+      # :   String, or an object that answers `to_path`.
+      #
+      # env
+      # :   Hash of String to String.
       def self.parse_str_with_path_and_env: (String text, String | _ToPath path, Hash[String, String] env) -> Spec
+      # Whether `value` is `true`. Mirrors `usage::spec::is_true`
+      # (`src/spec/mod.rs:1709-1712`), which the crate's serializer
+      # uses.
+      #
+      # value
+      # :   `true` or `false`.
       def self.is_true: (bool value) -> bool
+      # Whether `value` is `false`. Mirrors `usage::spec::is_false`
+      # (`src/spec/mod.rs:1714-1717`).
+      #
+      # value
+      # :   `true` or `false`.
       def self.is_false: (bool value) -> bool
+      # The spec as KDL, which Spec.from_str reads back. Mirrors `impl Display
+      # for Spec` (`src/spec/mod.rs:1281-1643`).
       def to_s: () -> String
+      # usage's derived `Debug` text for the spec, formatted by Rust.
+      # `inspect` stays Ruby's.
       def debug: () -> String
       include Model::Owned
+      # Recomputes what each command's place in the tree decides (its path,
+      # its usage line, and the subcommand lookup) after a command is added by
+      # hand, so the spec reads as one that declared the same commands in KDL.
+      # Changes the spec and answers `nil`; a frozen spec raises
+      # `FrozenError`. Mirrors `Spec::restamp`
+      # (`src/spec/mod.rs:197-211`).
       def restamp: () -> nil
+      # Merges `other` into this spec: each field `other` sets replaces this
+      # spec's, and its commands, flags, and arguments join this spec's.
+      # Changes the spec and answers `nil`, as Rust's `&mut self`
+      # method does, where Ruby's Hash#merge answers a new value; `other`
+      # stays as it was. Mirrors `Spec::merge`
+      # (`src/spec/mod.rs:1036-1100`).
       def merge: (Spec other) -> nil
+      # Resolves every `mount` from `outputs`, a Hash of each mount's `run`
+      # text to the spec its command would print, without running anything,
+      # then restamps the spec. A mount `outputs` lacks raises
+      # Error::UsageErr::MissingMountOutput, leaving the spec as usage leaves
+      # it. Answers `nil`; a frozen spec raises `FrozenError`. Mirrors
+      # `Spec::resolve_mount_outputs`
+      # (`src/spec/mod.rs:213-261`).
+      #
+      # outputs
+      # :   Hash of String to String.
       def resolve_mount_outputs: (Hash[String, String] outputs) -> nil
+      # A spec of `cmd` alone: its name as the spec's `name` and `bin`, its
+      # help as the spec's `about`, restamped. Mirrors
+      # `impl From<SpecCommand> for Spec`
+      # (`src/spec/mod.rs:1687-1707`).
+      #
+      # cmd
+      # :   SpecCommand.
       def self.from: (SpecCommand cmd) -> Spec
+      # Reads a spec from KDL `text`, as Spec.from_str does. usage marks it
+      # `#[deprecated]` with no note, so each call warns in the
+      # `:deprecated` category, which Ruby prints only when
+      # `Warning[:deprecated]` is on. Mirrors
+      # `Spec::parse_spec` (`src/spec/mod.rs:371-374`).
+      #
+      # text
+      # :   String.
       def self.parse_spec: (String text) -> Spec
+      # usage's `Default` for `Spec`, a value of the caller's own.
       def self.default: () -> instance
     end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
   end
 end

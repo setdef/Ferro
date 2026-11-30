@@ -5,28 +5,73 @@ module Ferro
   module Usage
     type field_value = String | Integer | Array[String] | Miette::SourceSpan | Miette::NamedSource | SystemCallError | IOError | Miette::MietteError | Error::EnumParseError | Exception | nil
 
+    # What usage's error classes share: the fields of their Rust variant, the
+    # crate's texts, and the round trip to the native layer
+    # (doc/contributors/design/gems/usage-lib.md, "UsageErr"). Private to the
+    # gem.
+    #
+    # A class extends it and names its fields with ErrorVariant#struct_fields
+    # (a Rust struct variant: a reader each, `new` by keyword) or
+    # ErrorVariant#tuple_fields (a tuple variant: `deconstruct` and `to_a`,
+    # `new` by position). Each field has a kind, which says what Ruby value it
+    # holds and how it crosses to Rust:
+    #
+    # `:text`
+    # :   a String: Rust's `String`, or a `PathBuf`'s text.
+    #
+    # `:int`
+    # :   an Integer: Rust's `usize`.
+    #
+    # `:names`
+    # :   an Array of Strings: Rust's `Vec<String>`.
+    #
+    # `:bytes`
+    # :   a binary String: a `FromUtf8Error`'s bytes.
+    #
+    # `:span`
+    # :   a Miette::SourceSpan.
+    #
+    # `:named`
+    # :   a Miette::NamedSource.
+    #
+    # `:io`
+    # :   a `SystemCallError`, or an `IOError`: Rust's `io::Error`.
+    #
+    # `:miette`
+    # :   a Miette::MietteError.
+    #
+    # `:enum_parse`
+    # :   an Error::EnumParseError.
+    #
+    # `:none`
+    # :   `nil`: tera's and the hidden `kdl` module's errors, which
+    #
+    #     have no Ruby value.
     module ErrorVariant : Class
-      def field_kinds: () -> Hash[Symbol, Symbol]
-      def named_fields?: () -> bool
-      private def struct_fields: (**Symbol kinds) -> void
-      private def tuple_fields: (*Symbol kinds) -> void
-      private def from_native: (String message, String debug, Array[native_field] fields) -> Exception
-      def self.decode: (Symbol kind, native_field field) -> field_value
-      def self.io_error: (Integer? code, String text) -> (SystemCallError | IOError)
-      def self.check: (Symbol kind, Object? value) -> field_value
-      def self.encode: (Symbol kind, field_value value) -> native_field
-      def self.encode_io: (SystemCallError | IOError value) -> native_field
-
+      # The instance methods every error class gains.
       module Methods : Exception
+        # Creates an error of no variant usage has, which no Rust value stands
+        # for, so it raises `TypeError`, as for any error built with fields
+        # the native layer cannot make a Rust value of.
         def initialize: () -> void
+        # Keeps `given`, the fields by name, checked against the class's
+        # kinds, and takes usage's message for them.
         private def build: (Hash[Symbol, field_value] given) -> void
+        # usage's `Debug` text for this error, formatted by Rust; `inspect`
+        # stays Ruby's.
         def debug: () -> String
+        # The fields in the form the native layer takes.
         private def native_fields: () -> Array[native_field]
+        # Keeps `fields` and the `Debug` text.
         private def hold: (Hash[Symbol, field_value] fields, String debug) -> void
       end
 
+      # The instance methods of a tuple variant's class.
       module TupleMethods
+        # The variant's fields, in order, for Ruby's array patterns, as Rust
+        # reaches them by position.
         def deconstruct: () -> Array[field_value]
+        # The variant's fields, in order, as #deconstruct gives them.
         def to_a: () -> Array[field_value]
       end
     end

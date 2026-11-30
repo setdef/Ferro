@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Breaking:** `Ferro::Usage::Warn.retain_reached` answers `nil`, as usage's function returns `()`, where it answered the Array it changed.
 
+### Fixed
+
+- The RDoc that RubyGems builds at install includes the spec model in `lib/ferro/usage/spec/` (`SpecArg`, `SpecFlag`, `SpecCommand`, and the rest), which RDoc skipped as a test folder.
+
 ## [0.4.0] - 2026-11-29
 
 ### Changed
