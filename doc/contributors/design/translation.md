@@ -104,7 +104,7 @@ rule](#the-error-rule).
 | a tuple variant's fields (`AlreadyRegistered(HotKey)`) | positional, as Rust leaves them: `deconstruct` and `to_a`, so `in AlreadyRegistered[hotkey]` reads as Rust's pattern does; no reader names the crate does not give |
 | a method answering `&mut` into an enum variant's payload (usage's `ParseValue::try_as_bool_mut`) | impossible; Ruby code stores a new variant instead |
 | a borrowing builder (`clipboard.get().text()`) | an object that holds its clipboard: `clipboard.get.text` |
-| an owning builder (`SpecFlag::builder().long("verbose").build()`), each method taking `mut self` and answering `Self` | an object whose methods change it and answer it, so a chain reads as Rust's; the terminal method that takes `self` and answers another type (`build`) uses the builder up, as the consumed-value row has it |
+| an owning builder (`SpecFlag::builder().long("verbose").build()`), each method taking `mut self` and answering `Self` | an object whose methods change it and answer it, so a chain reads as Rust's; the terminal method that takes `self` and answers another type (`build`) uses the builder up, as the consumed-value row has it. A builder that is `Copy` (url's `ParseOptions`) is a frozen value instead, as the `Copy` row has it: each method answers a new one and leaves the receiver as it was, and its terminal method (`parse`) uses nothing up |
 | a builder method and a public field of one name (usage's `SpecExample::header`) | one method, told apart by arity: no argument reads the field, one argument is the builder; where both take none, the field wins and the builder's whole effect is the writer |
 | a method and a public field of one name that both take no argument (usage's `SpecFlag::usage`) | the field keeps the name on the instance; the method is a class method that takes the receiver, as Rust's fully qualified call `SpecFlag::usage(&flag)` spells it |
 | `Default` | `Klass.default`, a value of the caller's own; `new` only where the crate has `new` |
@@ -195,7 +195,10 @@ The `Copy` row has three exceptions:
   `ParseError`, idna's `ProcessingError`).
 - A `Copy` type the gem holds as a mutable value, such as
   form_urlencoded's `Parse` iterator, copies its state where it stands,
-  as Rust's copy of it is independent state.
+  as Rust's copy of it is independent state. `Parse` is an `Enumerator`
+  subclass, so its `initialize_copy` copies the native iterator and
+  re-creates the copy's generator, since `Enumerator`'s copy keeps the
+  original's generator, which walks the original.
 
 ### Functions, closures, and iterators
 
@@ -242,10 +245,22 @@ rule](#the-error-rule) says.
 | a value that implements `Send` and not `Clone`, and is not frozen | another Ractor is refused it, with `TypeError` on Ruby 4.0 and `Ractor::Error` on Ruby 4.1; a frozen one is shareable, and another Ractor gets the object itself (arboard's `Clipboard`, rfd's `Future`) |
 
 Ruby 4.0 makes the copy with `clone`, which runs `initialize_copy`. Ruby
-4.1 makes it only through a Marshal hook, so the class answers private
-`_dump_data` and `_load_data` around a frozen, shareable snapshot of the
-value, which Ruby hands to the receiver as it is
+4.1 copies a typed data object only through a Marshal hook, so the class
+answers private `_dump_data` and `_load_data` around a frozen, shareable
+snapshot of the value, which Ruby hands to the receiver as it is
 ([`gems/time.md`](gems/time.md), "Copies between Ractors").
+
+A plain object (not typed data) is another case on Ruby 4.1.
+4.1.0-preview1 asks it for a Marshal hook too, so its private
+`marshal_dump` runs for the copy. Ruby's master, which RubyInstaller
+builds for Windows, asks only typed data and other non-plain objects for
+a hook, and copies a plain object field by field (`ractor.c`,
+`courier_capture`). So on that Ruby, whatever hooks a plain object
+defines, Ruby copies it, and a hook can neither shape the copy nor
+make Ruby refuse the send. A plain object that must be refused holds a
+typed data field with no hook, which Ruby 4.1 refuses with
+`Ractor::Error` (url's `Native::NoClone`, [ferro-url's
+design](gems/url.md), "Builders that borrow a Url").
 
 A Rust caller can move a value without `Clone` to another thread but
 cannot copy it, so no copy exists for a hook to give, and a hook that
