@@ -42,6 +42,12 @@ module Ferro
     # `Ractor.make_shareable` freezes one and lets it cross
     # Ractors; one that is not frozen reaches another Ractor as a copy.
     #
+    # `FrozenError` comes before every other exception such a method raises,
+    # so a call that would fail anyway still raises it: on a frozen Url,
+    # `set_path(nil)` raises `FrozenError` and not `TypeError`, and
+    # `set_port(80)` on a `mailto:` URL raises it and not Error. Methods that
+    # only read a frozen Url, such as #join and #as_str, work as on any other.
+    #
     # #debug answers the crate's `Debug` text, the form Rust prints for a
     # developer; `inspect` is Ruby's. A panic in the crate (Rust's crash on a
     # bug), which would end the Ruby process, raises Error instead, and the
@@ -1274,7 +1280,8 @@ module Ferro
       # whose start falls after its end in the serialization raises
       # `RangeError` with Rust's message, where Rust's slicing would panic
       # (crash the program). A range of anything but Position values raises
-      # `TypeError` ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). A range
+      # `TypeError`, and so does an argument that is no Range at all, such as
+      # `url[1]` or `url[nil]` ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). A range
       # over a part the URL lacks, such as a query it does not have, gives
       # `""`.
       #
@@ -1304,6 +1311,10 @@ module Ferro
       #     # Wrong: the start falls after the end.
       #     url[Ferro::Url::Position::AfterPath...Ferro::Url::Position::BeforeHost]
       #     # raises RangeError: byte range starts at 21 but ends at 8
+      #
+      #     # Wrong: an offset is no Position, and a Position is no offset.
+      #     url[0..3] # raises TypeError: a Url slices by Position, not Integer
+      #     url[1] # raises TypeError: wrong argument type Integer
       def []: (Range[Position?] range) -> String
       # Whether `other` is a Url with the same serialization, as the crate's
       # `PartialEq` (what Rust's `==` calls) compares
@@ -1351,6 +1362,11 @@ module Ferro
       #     page.frozen? # => true
       #     page.set_path("/blog") # raises FrozenError
       #     page.path_segments_mut { |segments| segments.push("blog") } # raises FrozenError
+      #
+      #     # FrozenError comes before a TypeError, a ParseError, or an Error.
+      #     page.set_path(nil) # raises FrozenError
+      #     page.set_host(nil) # raises FrozenError
+      #     Ferro::Url::Url.parse("mailto:rms@example.net").freeze.set_port(80) # raises FrozenError
       #
       #     page.clone.frozen? # => true
       #     copy = page.dup

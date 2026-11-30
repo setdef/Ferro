@@ -90,7 +90,8 @@ module Ferro
   #     a String where an IPAddr, a Host, an OpaqueOrigin, or a Url goes (as
   #     for the `new` of each variant of Host and Origin), an IPAddr of the
   #     other family, a Range of anything but
-  #     Position values, an inclusive Range, a callback that does not answer
+  #     Position values, an inclusive Range, an argument of Url#[] that is no
+  #     Range, a callback that does not answer
   #     `call`, or an encoding override that returns no String. A
   #     FormUrlencoded::Serializer target that is neither text nor an object
   #     that answers `as_mut_string` and `finish`, and an `as_mut_string`
@@ -144,7 +145,8 @@ module Ferro
   #     error (`EAI_SYSTEM`): the `Errno` class of that error.
   #
   # FrozenError
-  # :   A method that changes a Url, called on a frozen one: every `set_`
+  # :   A method that changes a Url, called on a frozen one, before the call
+  #     can raise anything else: every `set_`
   #     method, Url#query_pairs_mut, and Url#path_segments_mut, and each
   #     method of a PathSegmentsMut, or of a FormUrlencoded::Serializer from
   #     Url#query_pairs_mut, that writes to its Url once the Url is frozen.
