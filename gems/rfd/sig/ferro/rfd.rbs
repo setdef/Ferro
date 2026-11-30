@@ -95,9 +95,11 @@ module Ferro
   #     fallback, rfd shows no title on a file dialog, and starts `zenity`
   #     in the starting directory, so a directory that does not exist makes
   #     the dialog return `nil` without opening. The GTK builds open GTK's
-  #     dialogs instead: GTK3 with no display waits forever, and GTK4 with no
-  #     display raises Error, as does every later GTK4 dialog in that
-  #     process.
+  #     dialogs instead, a GTK message dialog in the GTK3 build and a GTK
+  #     alert dialog in the GTK4 build, and run no `zenity`: GTK3 with no
+  #     display waits forever, and GTK4 with no display raises Error, as
+  #     does every later GTK4 dialog in that process. MessageDialog and
+  #     MessageButtons say what each build's message dialog answers.
   #
   # The rfd crate also compiles for the BSDs, with Linux's backends, but no
   # build of this gem is made or tested there.

@@ -51,11 +51,19 @@ module Ferro
     #     shows there.
     #
     # Linux
-    # :   rfd runs `zenity` for every message, whatever the build: a dialog
-    #     with one button as `zenity --info`, `--warning`, or `--error`, by
-    #     its level, and the rest as `zenity --question`. `zenity` takes no
+    # :   The build ("Build options", on Ferro::Rfd) chooses the dialog.
+    #     Without GTK (the default build, and the portal build without
+    #     Wayland), rfd runs `zenity` for every message: a dialog with one
+    #     button as `zenity --info`, `--warning`, or `--error`, by its
+    #     level, and the rest as `zenity --question`. `zenity` takes no
     #     parent. Without `zenity`, #show returns MessageDialogResult::Cancel
-    #     at once.
+    #     at once. The GTK3 build shows a GTK message dialog, with an icon
+    #     for the level, and the GTK4 build a GTK alert dialog, which has no
+    #     icon and ignores the level; both need a display, as "Which dialog
+    #     each system shows" says
+    #     ([src/backend.rs:8-9](https://docs.rs/crate/rfd/0.18.0/source/src/backend.rs#8-9),
+    #     [src/backend/gtk3/message_dialog.rs:202-212](https://docs.rs/crate/rfd/0.18.0/source/src/backend/gtk3/message_dialog.rs#202-212),
+    #     [src/backend/gtk4.rs:313-365](https://docs.rs/crate/rfd/0.18.0/source/src/backend/gtk4.rs#313-365)).
     #
     # [Exceptions](rdoc-ref:Ferro::Rfd@Exceptions) lists every exception.
     #
@@ -114,8 +122,9 @@ module Ferro
       def initialize: () -> void
       # Sets how serious the message is. Returns the dialog.
       #
-      # Each system shows the level differently, as an icon or, on Linux, as
-      # the kind of `zenity` dialog a single button gets.
+      # Each system shows the level differently: as an icon, or, with
+      # `zenity` on Linux, as the kind of dialog a single button gets. The
+      # GTK4 build ignores it.
       #
       # level
       # :   MessageLevel::Info, MessageLevel::Warning, or MessageLevel::Error.
@@ -223,9 +232,8 @@ module Ferro
       # Blocks until the dialog closes, uses the dialog up, and raises what
       # "Behavior", on MessageDialog, says. A dialog that could not open
       # returns MessageDialogResult::Cancel, and so does one closed without a
-      # button, except on Linux, where `zenity` reports closing as its cancel
-      # button: MessageDialogResult::No for YesNo, and the cancel label for a
-      # custom set (MessageButtons).
+      # button, except in two Linux builds that answer a close as the cancel
+      # button: MessageButtons says which sets and answers.
       #
       # Mirrors rfd's `MessageDialog::show`
       # ([src/message_dialog.rs:81-84](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#81-84)).

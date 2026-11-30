@@ -31,9 +31,19 @@ module Ferro
     #     thread with no running app #show raises Error before anything
     #     opens.
     #
-    # Windows and Linux
+    # Windows
     # :   The dialog opens when Future#value first waits, on a thread rfd
     #     starts. A Future you never wait for opens nothing.
+    #
+    # Linux
+    # :   In a build without GTK, as on Windows: the dialog opens when
+    #     Future#value first waits, and a Future you never wait for opens
+    #     nothing. In the GTK3 and GTK4 builds, the dialog opens as #show
+    #     returns, and stays open until the person closes it, whether or not
+    #     you wait
+    #     ([src/backend/gtk3/gtk_future.rs:54-65](https://docs.rs/crate/rfd/0.18.0/source/src/backend/gtk3/gtk_future.rs#54-65),
+    #     [src/backend/gtk4.rs:61-72](https://docs.rs/crate/rfd/0.18.0/source/src/backend/gtk4.rs#61-72),
+    #     [:442-444](https://docs.rs/crate/rfd/0.18.0/source/src/backend/gtk4.rs#442-444)).
     #
     # ### Behavior
     #
@@ -151,8 +161,11 @@ module Ferro
       # MessageDialog#show returns it.
       #
       # "When the dialog opens", on AsyncMessageDialog, says when the dialog
-      # appears and what raises on macOS. Uses the dialog up. On Linux without
-      # `zenity`, the Future's #value is MessageDialogResult::Cancel.
+      # appears and what raises on macOS. Uses the dialog up. On Linux in a
+      # build without GTK, and without `zenity`, the Future's #value is
+      # MessageDialogResult::Cancel. MessageButtons says what a dialog closed
+      # without a button and a custom set's buttons answer in each Linux
+      # build.
       #
       # Mirrors rfd's `AsyncMessageDialog::show`
       # ([src/message_dialog.rs:147-150](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#147-150)).

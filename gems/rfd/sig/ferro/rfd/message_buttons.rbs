@@ -39,10 +39,29 @@ module Ferro
     # Without it, rfd shows `MessageBoxW`: a custom set shows the standard
     # buttons with as many as it has (OK; OK and Cancel; Yes, No, and
     # Cancel), with Windows' labels, and returns MessageDialogResult::Ok,
-    # Cancel, Yes, or No. A dialog closed without a button returns
-    # MessageDialogResult::Cancel, except on Linux, where `zenity` reports
-    # closing as the set's cancel button: No for YesNo, and `Custom.new(cancel)`
-    # for a custom set.
+    # Cancel, Yes, or No.
+    #
+    # A dialog closed without a button (with Escape, or its close box)
+    # returns MessageDialogResult::Cancel, except in two Linux builds, where
+    # closing answers the set's cancel button: the build without GTK, where
+    # `zenity` reports closing as that button, and the GTK4 build. There
+    # YesNo returns No, and OkCancelCustom and YesNoCancelCustom return the
+    # Custom of their cancel label (`Custom(Discard)` for
+    # `OkCancelCustom.new("Save", "Discard")`); every other set returns
+    # Cancel. The GTK3 build returns Cancel for every set
+    # ([src/backend/linux/zenity.rs:156-242](https://docs.rs/crate/rfd/0.18.0/source/src/backend/linux/zenity.rs#156-242),
+    # [src/backend/gtk4.rs:289-309](https://docs.rs/crate/rfd/0.18.0/source/src/backend/gtk4.rs#289-309),
+    # [:356-364](https://docs.rs/crate/rfd/0.18.0/source/src/backend/gtk4.rs#356-364),
+    # [src/backend/gtk3/message_dialog.rs:159](https://docs.rs/crate/rfd/0.18.0/source/src/backend/gtk3/message_dialog.rs#159),
+    # [:223](https://docs.rs/crate/rfd/0.18.0/source/src/backend/gtk3/message_dialog.rs#223)).
+    #
+    # In the GTK3 build, AsyncMessageDialog answers a custom set's buttons
+    # with the standard results, in the order the set lists them: Ok for
+    # OkCustom, Ok and Cancel for OkCancelCustom, and Yes, No, and Cancel
+    # for YesNoCancelCustom. MessageDialog answers `Custom` there, as it
+    # does in every other build
+    # ([src/backend/gtk3/message_dialog.rs:141-158](https://docs.rs/crate/rfd/0.18.0/source/src/backend/gtk3/message_dialog.rs#141-158),
+    # [:214-227](https://docs.rs/crate/rfd/0.18.0/source/src/backend/gtk3/message_dialog.rs#214-227)).
     #
     # A set compares by identity: `==`, `eql?`, and `hash` are Ruby's, for the constants and the custom sets alike. Two
     # `OkCustom.new("Got it")` differ, and so do a set and its `dup`, its
@@ -65,7 +84,7 @@ module Ferro
     #
     #     labels = Ferro::Rfd::MessageButtons::OkCancelCustom.new("Save", "Discard")
     #     Ferro::Rfd::MessageDialog.new.set_buttons(labels).show.to_s
-    #     # => "Custom(Save)" when Ana clicks Save, on Linux and macOS
+    #     # => "Custom(Save)" when Ana clicks Save, on Linux and macOS, except in the GTK3 build's AsyncMessageDialog
     #
     #     # Wrong: equal labels make no equal sets.
     #     Ferro::Rfd::MessageButtons::OkCustom.new("Got it") == Ferro::Rfd::MessageButtons::OkCustom.new("Got it") # => false

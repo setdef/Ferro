@@ -112,8 +112,10 @@ result. Other Ruby threads keep running while a dialog is open.
   <tt>libdbus-1</tt>; without them, rfd runs
   {zenity}[https://gitlab.gnome.org/GNOME/zenity], and it runs zenity for
   every message dialog. With neither, a file dialog returns +nil+ and a
-  message dialog returns Cancel at once. An app you package should
-  carry <tt>libdbus-1</tt>, a portal, and zenity.
+  message dialog returns Cancel at once. The GTK builds show GTK's
+  dialogs instead, which need GTK and a display. An app you package
+  should carry <tt>libdbus-1</tt>, a portal, and zenity, or be built
+  with GTK and carry GTK.
 [To run, on macOS]
   A dialog opens on the main thread, or from another thread of an app
   that runs its event loop on the main thread. Elsewhere it raises
@@ -296,10 +298,14 @@ Labels you choose show on Linux and macOS, and on Windows in the
 <tt>common-controls-v6</tt> build; elsewhere on Windows the dialog shows
 Windows' OK and Cancel, and returns <tt>MessageDialogResult::Ok</tt> or
 +Cancel+. A dialog closed without a button returns
-<tt>MessageDialogResult::Cancel</tt>, but on Linux, where zenity cannot
-tell closing from a button, it returns the cancel button's answer:
-<tt>Custom.new("Discard")</tt> here. Ferro::Rfd::MessageButtons has the
-table of every set and its answers.
+<tt>MessageDialogResult::Cancel</tt>, but on Linux in the default
+build, where zenity cannot tell closing from a button, and in the GTK4
+build, it returns the cancel button's answer: <tt>Custom.new("Discard")</tt>
+here. The GTK3 build returns Cancel. Its async dialog answers a custom
+set's buttons as <tt>MessageDialogResult::Ok</tt>, +Cancel+, +Yes+, or
++No+, in the order the set lists them, where every other build answers
++Custom+. Ferro::Rfd::MessageButtons has the table of every set and its
+answers.
 
 === Keep an event loop running
 
@@ -325,8 +331,9 @@ SPDX-SnippetEnd
 An async file dialog answers a Ferro::Rfd::FileHandle, whose +path+ is
 the file's. On macOS, start the dialog on the main thread of a running
 app, where rfd opens it as a sheet, and call +value+ from another
-thread. On Windows, and on Linux in the default build, the dialog opens
-when +value+ first waits; in the GTK builds it opens at once.
+thread. On Windows, and on Linux in the default build, an async dialog,
+a message dialog included, opens when +value+ first waits; in the GTK
+builds it opens at once.
 
 === Place a dialog over your window
 
