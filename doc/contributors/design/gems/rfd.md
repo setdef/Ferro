@@ -130,14 +130,15 @@ rfd's unit variants are frozen constants named for the variant:
 constants are its instances. rfd derives `Copy` for it
 (`src/message_dialog.rs:153`), so `dup` and `clone` answer the constant
 itself, as the `Copy` row of the translation table has it, and
-`clone(freeze: false)` raises `ArgumentError`; `MessageButtons` and `MessageDialogResult`
-have tuple variants as well, so each is a module, which a private class
-for the unit constants and each tuple variant's class include, and
-`is_a?(MessageButtons)` holds for every variant, as every variant has
-the enum's type in Rust. A value of any other type raises `TypeError`
-where rfd takes the enum, as Rust's type checker refuses one. rfd's
-`Default` is `.default` on each, and `MessageDialogResult#to_s` is rfd's
-`Display` (`src/message_dialog.rs:189-203`).
+`clone(freeze: false)` raises `ArgumentError`; `MessageButtons` and
+`MessageDialogResult` have tuple variants as well, so each is a module,
+which a private class for the unit constants and each tuple variant's
+class include, and `is_a?(MessageButtons)` holds for every variant, as
+every variant has the enum's type in Rust. A value of any other type
+raises `TypeError` where rfd takes the enum, as Rust's type checker
+refuses one. rfd's `Default` is `.default` on each, and
+`MessageDialogResult#to_s` is rfd's `Display`
+(`src/message_dialog.rs:189-203`).
 
 The tuple variants, `MessageButtons::OkCustom`, `OkCancelCustom`, and
 `YesNoCancelCustom`, and `MessageDialogResult::Custom`
@@ -153,30 +154,31 @@ share. Each value is frozen, and so are its `dup`, `clone`, and
 variant it inherits.
 
 `MessageDialogResult` derives `PartialEq` and `Eq` and no `Hash`
-(`src/message_dialog.rs:179`), so its `==` compares by variant and label,
-and a copy equals its original, while its `eql?` and `hash` stay Ruby's
-identity: Ruby requires objects that are `eql?` to hash alike, and Rust has
-no hash for them to agree with. `MessageButtons`
-derives no `PartialEq`, `Eq`, or `Hash` (`:161`), so Rust code cannot
-compare two sets, and its tuple variants keep Ruby's identity for
-`==`, `eql?`, and `hash`, as `translation.md` has it for a type with no
-`PartialEq`: the gem adds no equality the crate lacks. A `dup`, a
-`clone`, and a `Marshal` copy are new objects that differ from their
-original, as they are for any such value; `to_a` compares the labels.
-`TupleVariant` therefore defines no equality, and `MessageDialogResult::Custom`
-defines the `==` rfd derives for it, and the private `Value` class behind
-`Yes`, `No`, `Ok`, and `Cancel` the same.
+(`src/message_dialog.rs:179`), so its `==` compares by variant and
+label, and a copy equals its original, while its `eql?` and `hash` stay
+Ruby's identity: Ruby requires objects that are `eql?` to hash alike,
+and Rust has no hash for them to agree with. `MessageButtons` derives no
+`PartialEq`, `Eq`, or `Hash` (`:161`), so Rust code cannot compare two
+sets, and its tuple variants keep Ruby's identity for `==`, `eql?`, and
+`hash`, as `translation.md` has it for a type with no `PartialEq`: the
+gem adds no equality the crate lacks. A `dup`, a `clone`, and a
+`Marshal` copy are new objects that differ from their original, as they
+are for any such value; `to_a` compares the labels. `TupleVariant`
+therefore defines no equality, and `MessageDialogResult::Custom` defines
+the `==` rfd derives for it, and the private `Value` class behind `Yes`,
+`No`, `Ok`, and `Cancel` the same.
 
 ### Equality
 
-The check of every `Data.define` class and every `==`, `eql?`, or `hash`
-in `lib/` against the crate's derives at the locked versions:
-`MessageDialogResult` and its `Custom` follow `PartialEq` and `Eq` alone,
-as above; `MessageLevel` (`src/message_dialog.rs:153`, `Debug`, `Clone`,
-`Copy`, and `Default`) and `MessageButtons` define none, so they compare by
-identity; `FileHandle` (`src/file_handle/native.rs:9`, `Clone` alone) and
-the builders define none. The ten handle classes are `Data.define`
-classes for raw-window-handle 0.6.2's handle structs (`src/unix.rs`,
+Against the crate's derives at the locked versions, the gem's
+`Data.define` classes and its `==`, `eql?`, and `hash` methods in `lib/`
+stand so: `MessageDialogResult` and its `Custom` follow `PartialEq` and
+`Eq` alone, as above; `MessageLevel` (`src/message_dialog.rs:153`,
+`Debug`, `Clone`, `Copy`, and `Default`) and `MessageButtons` define
+none, so they compare by identity; `FileHandle`
+(`src/file_handle/native.rs:9`, `Clone` alone) and the builders define
+none. The ten handle classes are `Data.define` classes for
+raw-window-handle 0.6.2's handle structs (`src/unix.rs`,
 `src/windows.rs`, `src/appkit.rs`), each of which derives `PartialEq`,
 `Eq`, and `Hash`, so `Data`'s `==`, `eql?`, and `hash` are what the
 derives give and the classes add nothing.
@@ -735,8 +737,7 @@ function when the module that calls it loads (windows-sys 0.61.2
 `raw-dylib`), so an extension built with the feature and no manifest
 fails to load in `ruby.exe`, whose manifest selects no Common Controls:
 `require` raises `LoadError`, "127: The specified procedure could not be
-found", as a Windows run on RubyInstaller's build of Ruby's master of
-2026-11-10 showed.
+found", on RubyInstaller's build of Ruby's master of 2026-11-10.
 
 A Rust application is an executable, and its manifest selects ComCtl32 6
 for the process. The gem's extension is a DLL in `ruby.exe`'s process,
