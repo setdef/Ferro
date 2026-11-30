@@ -31,7 +31,7 @@ module Ferro
       # +Clone+, so +dup+ and +clone+ raise +TypeError+. It reads its own
       # copy of the input.
       #
-      # Mirrors form_urlencoded's +ByteSerialize+ (<tt>src/lib.rs:125-172</tt>).
+      # Mirrors form_urlencoded's +ByteSerialize+ ({src/lib.rs:125-172}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#125-172]).
       #
       # === Example
       #
@@ -51,7 +51,7 @@ module Ferro
         end
 
         # The next slice, or +nil+ when there are no more. Mirrors
-        # +ByteSerialize+'s +Iterator::next+ (<tt>src/lib.rs:138-163</tt>).
+        # +ByteSerialize+'s +Iterator::next+ ({src/lib.rs:138-163}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#138-163]).
         #
         # === Example
         #
@@ -79,7 +79,7 @@ module Ferro
         # The bounds on the number of slices that remain, as
         # <tt>[lower, upper]</tt>: <tt>[0, 0]</tt> at the end, and otherwise
         # at least one and at most one per byte left. Mirrors
-        # +ByteSerialize+'s +Iterator::size_hint+ (<tt>src/lib.rs:165-171</tt>).
+        # +ByteSerialize+'s +Iterator::size_hint+ ({src/lib.rs:165-171}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#165-171]).
         #
         # === Example
         #
@@ -91,7 +91,7 @@ module Ferro
         # form_urlencoded's +Debug+ text, formatted by Rust: the bytes that
         # remain. +inspect+ stays Ruby's. Mirrors form_urlencoded's
         # <tt>#[derive(Debug)]</tt> on +ByteSerialize+
-        # (<tt>src/lib.rs:126</tt>).
+        # ({src/lib.rs:126}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#126]).
         #
         # === Example
         #

@@ -26,7 +26,7 @@ module Ferro
     # returns a new one and leaves the receiver as it was, so one set of
     # options can serve many parses.
     #
-    # Mirrors url's +ParseOptions+ (<tt>src/lib.rs:251-315</tt>).
+    # Mirrors url's +ParseOptions+ ({src/lib.rs:251-315}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#251-315]).
     #
     # === Examples
     #
@@ -56,7 +56,7 @@ module Ferro
       end
 
       # The value itself. url derives +Copy+ and +Clone+ for ParseOptions
-      # (<tt>src/lib.rs:252</tt>), so a Rust copy equals its original. This
+      # ({src/lib.rs:252}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#252]), so a Rust copy equals its original. This
       # value is frozen, so a copy would be the same value, as Ruby answers
       # for an Integer.
       def dup
@@ -76,7 +76,7 @@ module Ferro
 
       # Changes the base URL. See the notes of Url#join for more details
       # about how this base is considered when parsing. Mirrors url's
-      # <tt>ParseOptions::base_url</tt> (<tt>src/lib.rs:261-268</tt>).
+      # <tt>ParseOptions::base_url</tt> ({src/lib.rs:261-268}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#261-268]).
       #
       # [new] Url, or +nil+ for none.
       #
@@ -97,7 +97,7 @@ module Ferro
       # String it returns. It runs inside the parse; an exception it raises
       # stops later calls (url then encodes UTF-8) and is raised once url
       # returns. Mirrors url's <tt>ParseOptions::encoding_override</tt>
-      # (<tt>src/lib.rs:270-275</tt>).
+      # ({src/lib.rs:270-275}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#270-275]).
       #
       # [new] Callable from a String to a String, or +nil+ for UTF-8.
       #
@@ -117,7 +117,7 @@ module Ferro
       # collects violations through a +RefCell+; a Ruby callable may simply
       # push to an Array it closes over. Mirrors url's
       # <tt>ParseOptions::syntax_violation_callback</tt>
-      # (<tt>src/lib.rs:277-302</tt>).
+      # ({src/lib.rs:277-302}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#277-302]).
       #
       # [new] Callable taking a SyntaxViolation, or +nil+ for none.
       #
@@ -136,7 +136,7 @@ module Ferro
       # Parses a URL string with the configuration so far, raising
       # ParseError when it fails. The base URL is copied first, so a
       # callback that changes it cannot change the parse under way. Mirrors
-      # url's <tt>ParseOptions::parse</tt> (<tt>src/lib.rs:304-314</tt>).
+      # url's <tt>ParseOptions::parse</tt> ({src/lib.rs:304-314}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#304-314]).
       #
       # [input] String, UTF-8 text.
       #

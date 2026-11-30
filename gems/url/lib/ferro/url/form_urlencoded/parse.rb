@@ -34,7 +34,7 @@ module Ferro
       # Rust's +into_owned+, which answers +ParseIntoOwned+: an Enumerator
       # of the same pairs.
       #
-      # Mirrors form_urlencoded's +Parse+ (<tt>src/lib.rs:42-115</tt>).
+      # Mirrors form_urlencoded's +Parse+ ({src/lib.rs:42-115}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#42-115]).
       #
       # === Example
       #
@@ -56,7 +56,7 @@ module Ferro
 
         # The next <tt>[name, value]</tt> pair, or +nil+ when there are no
         # more. Mirrors +Parse+'s +Iterator::next+
-        # (<tt>src/lib.rs:48-71</tt>).
+        # ({src/lib.rs:48-68}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#48-68]).
         #
         # === Example
         #
@@ -93,7 +93,7 @@ module Ferro
         # Rust's iterator it is at the end once it has been read. At the
         # end, Enumerator#next raises +StopIteration+ where #next answers
         # +nil+. Mirrors form_urlencoded's <tt>Parse::into_owned</tt> and
-        # +ParseIntoOwned+ (<tt>src/lib.rs:94-115</tt>).
+        # +ParseIntoOwned+ ({src/lib.rs:95-115}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#95-115]).
         #
         # === Example
         #

@@ -30,7 +30,7 @@ module Ferro
     # +Ord+, and +Hash+: by variant (Domain, then Ipv4, then Ipv6), then by
     # value. #to_s is url's +Display+: an IPv6 address comes in brackets.
     #
-    # Mirrors url's +Host+ (<tt>src/host.rs:43-212</tt>).
+    # Mirrors url's +Host+ ({src/host.rs:43-212}[https://docs.rs/crate/url/2.5.9/source/src/host.rs#43-212]).
     #
     # === Examples
     #
@@ -45,7 +45,7 @@ module Ferro
       # Parses a host: either an IPv6 address in <tt>[]</tt> square
       # brackets, or a domain, which may turn out to be an IPv4 address. A
       # host that does not parse raises ParseError. Mirrors url's
-      # <tt>Host::parse</tt> (<tt>src/host.rs:78-83</tt>), the URL
+      # <tt>Host::parse</tt> ({src/host.rs:78-83}[https://docs.rs/crate/url/2.5.9/source/src/host.rs#78-83]), the URL
       # Standard's host parser (https://url.spec.whatwg.org/#host-parsing).
       #
       # [input] String, UTF-8 text.
@@ -59,7 +59,7 @@ module Ferro
 
       # Parses an opaque host, the host of a URL whose scheme is not
       # special: percent-encoded rather than IDNA-processed. Mirrors url's
-      # <tt>Host::parse_opaque</tt> (<tt>src/host.rs:85-88</tt>), the URL
+      # <tt>Host::parse_opaque</tt> ({src/host.rs:85-88}[https://docs.rs/crate/url/2.5.9/source/src/host.rs#85-88]), the URL
       # Standard's opaque host parser
       # (https://url.spec.whatwg.org/#concept-opaque-host-parser).
       #
@@ -75,7 +75,7 @@ module Ferro
       # The host as a URL writes it: a domain as is, an IPv4 address as
       # four decimal numbers, an IPv6 address between <tt>[</tt> and
       # <tt>]</tt> in RFC 5952 form. Mirrors url's +Display+ for +Host+
-      # (<tt>src/host.rs:186-198</tt>).
+      # ({src/host.rs:186-198}[https://docs.rs/crate/url/2.5.9/source/src/host.rs#186-198]).
       #
       # === Example
       #
@@ -98,7 +98,7 @@ module Ferro
 
       # url's +Debug+ text for this host, formatted by Rust: the variant and
       # its value, as url derives it. +inspect+ stays Ruby's. Mirrors url's
-      # <tt>#[derive(Debug)]</tt> on +Host+ (<tt>src/host.rs:45</tt>).
+      # <tt>#[derive(Debug)]</tt> on +Host+ ({src/host.rs:45}[https://docs.rs/crate/url/2.5.9/source/src/host.rs#45]).
       #
       # === Example
       #
@@ -111,7 +111,7 @@ module Ferro
       # The host itself. Rust's +to_owned+ turns a host that borrows its
       # domain from an +Url+ into one that owns it; a Ruby host always
       # owns what it holds, and is frozen. Mirrors url's
-      # <tt>Host::to_owned</tt> (<tt>src/host.rs:66-75</tt>).
+      # <tt>Host::to_owned</tt> ({src/host.rs:66-75}[https://docs.rs/crate/url/2.5.9/source/src/host.rs#66-75]).
       #
       # === Example
       #

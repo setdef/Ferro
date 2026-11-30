@@ -32,7 +32,7 @@ module Ferro
     # given to a block is dropped when the block ends, and every method
     # then raises +IOError+, as a closed IO does.
     #
-    # Mirrors url's +PathSegmentsMut+ (<tt>src/path_segments.rs:14-267</tt>).
+    # Mirrors url's +PathSegmentsMut+ ({src/path_segments.rs:14-267}[https://docs.rs/crate/url/2.5.9/source/src/path_segments.rs#14-267]).
     #
     # === Example
     #
@@ -55,7 +55,7 @@ module Ferro
 
       # Removes all segments in the path, leaving the minimal
       # <tt>url.path == "/"</tt>. Mirrors url's
-      # <tt>PathSegmentsMut::clear</tt> (<tt>src/path_segments.rs:78-104</tt>).
+      # <tt>PathSegmentsMut::clear</tt> ({src/path_segments.rs:78-104}[https://docs.rs/crate/url/2.5.9/source/src/path_segments.rs#78-104]).
       #
       # === Example
       #
@@ -71,7 +71,7 @@ module Ferro
       # one path trailing slash, if any, unless it is also the initial slash
       # (so this does nothing if <tt>url.path == "/"</tt>). Mirrors url's
       # <tt>PathSegmentsMut::pop_if_empty</tt>
-      # (<tt>src/path_segments.rs:106-146</tt>).
+      # ({src/path_segments.rs:106-146}[https://docs.rs/crate/url/2.5.9/source/src/path_segments.rs#106-146]).
       #
       # === Example
       #
@@ -85,7 +85,7 @@ module Ferro
       # Removes the last segment of this URL's path. If the path only has
       # one segment, makes it empty such that <tt>url.path == "/"</tt>.
       # Mirrors url's <tt>PathSegmentsMut::pop</tt>
-      # (<tt>src/path_segments.rs:148-164</tt>).
+      # ({src/path_segments.rs:148-164}[https://docs.rs/crate/url/2.5.9/source/src/path_segments.rs#148-164]).
       #
       # === Example
       #
@@ -98,7 +98,7 @@ module Ferro
 
       # Appends the given segment at the end of this URL's path. See the
       # documentation for #extend. Mirrors url's
-      # <tt>PathSegmentsMut::push</tt> (<tt>src/path_segments.rs:166-173</tt>).
+      # <tt>PathSegmentsMut::push</tt> ({src/path_segments.rs:166-173}[https://docs.rs/crate/url/2.5.9/source/src/path_segments.rs#166-173]).
       #
       # [segment] String.
       #
@@ -131,7 +131,7 @@ module Ferro
       # In order to make sure that parsing the serialization of a URL gives
       # the same URL, a segment is ignored if it is <tt>"."</tt> or
       # <tt>".."</tt>. Mirrors url's <tt>PathSegmentsMut::extend</tt>
-      # (<tt>src/path_segments.rs:175-266</tt>).
+      # ({src/path_segments.rs:175-266}[https://docs.rs/crate/url/2.5.9/source/src/path_segments.rs#175-266]).
       #
       # [segments] Enumerable of Strings.
       #
@@ -166,8 +166,8 @@ module Ferro
       # of length 21</tt>. Where every slice falls inside, as after a call
       # that lengthens the path, url shows bytes from the wrong place, and
       # so does this. Mirrors url's <tt>#[derive(Debug)]</tt> on
-      # +PathSegmentsMut+ (<tt>src/path_segments.rs:41-47</tt>) and
-      # +Url+'s +Debug+ (<tt>src/lib.rs:2808-2825</tt>).
+      # +PathSegmentsMut+ ({src/path_segments.rs:41-47}[https://docs.rs/crate/url/2.5.9/source/src/path_segments.rs#41-47]) and
+      # +Url+'s +Debug+ ({src/lib.rs:2808-2825}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2808-2825]).
       #
       # === Example
       #

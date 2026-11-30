@@ -27,7 +27,7 @@ module Ferro
     # number private. Two compare equal, and hash alike, by url's +Eq+ and
     # +Hash+. It is frozen and shareable between Ractors.
     #
-    # Mirrors url's +OpaqueOrigin+ (<tt>src/origin.rs:115-117</tt>).
+    # Mirrors url's +OpaqueOrigin+ ({src/origin.rs:115-117}[https://docs.rs/crate/url/2.5.9/source/src/origin.rs#115-117]).
     #
     # === Example
     #
@@ -71,7 +71,7 @@ module Ferro
       # url's +Debug+ text, formatted by Rust, such as
       # <tt>OpaqueOrigin(3)</tt>. +inspect+ stays Ruby's. Mirrors url's
       # <tt>#[derive(Debug)]</tt> on +OpaqueOrigin+
-      # (<tt>src/origin.rs:116</tt>).
+      # ({src/origin.rs:116}[https://docs.rs/crate/url/2.5.9/source/src/origin.rs#116]).
       #
       # === Example
       #

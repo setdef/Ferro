@@ -27,7 +27,7 @@ module Ferro
     # url may add variants in the future. Each compares by identity, as url
     # derives +PartialEq+, and has url's #description.
     #
-    # Mirrors url's +SyntaxViolation+ (<tt>src/parser.rs:106-156</tt>).
+    # Mirrors url's +SyntaxViolation+ ({src/parser.rs:106-156}[https://docs.rs/crate/url/2.5.9/source/src/parser.rs#106-156]).
     #
     # === Example
     #
@@ -51,7 +51,7 @@ module Ferro
       end
 
       # The value itself. url derives +Copy+ and +Clone+ for SyntaxViolation
-      # (<tt>src/parser.rs:112</tt>), so a Rust copy equals its original. This
+      # ({src/parser.rs:112}[https://docs.rs/crate/url/2.5.9/source/src/parser.rs#112]), so a Rust copy equals its original. This
       # value is frozen, so a copy would be the same value, as Ruby answers
       # for an Integer.
       def dup
@@ -70,7 +70,7 @@ module Ferro
       end
 
       # What the violation is, in url's words. Mirrors
-      # <tt>SyntaxViolation::description</tt> (<tt>src/parser.rs:123-131</tt>).
+      # <tt>SyntaxViolation::description</tt> ({src/parser.rs:123-131}[https://docs.rs/crate/url/2.5.9/source/src/parser.rs#123-131]).
       #
       # === Example
       #
@@ -78,7 +78,7 @@ module Ferro
       attr_reader :description
 
       # The same as #description, as url's +Display+ is
-      # (<tt>src/parser.rs:152-156</tt>).
+      # ({src/parser.rs:152-156}[https://docs.rs/crate/url/2.5.9/source/src/parser.rs#152-156]).
       #
       # === Example
       #
@@ -90,7 +90,7 @@ module Ferro
       # url's +Debug+ text for this violation, formatted by Rust: the
       # variant's name. +inspect+ stays Ruby's. Mirrors url's
       # <tt>#[derive(Debug)]</tt> on +SyntaxViolation+
-      # (<tt>src/parser.rs:112</tt>).
+      # ({src/parser.rs:112}[https://docs.rs/crate/url/2.5.9/source/src/parser.rs#112]).
       #
       # === Example
       #

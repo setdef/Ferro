@@ -28,7 +28,7 @@ module Ferro
     # url re-exports the form_urlencoded crate whole, as
     # <tt>url::form_urlencoded</tt>, so this module is that crate's API.
     #
-    # Mirrors form_urlencoded 1.2.3 (<tt>src/lib.rs</tt>).
+    # Mirrors form_urlencoded 1.2.3 ({src/lib.rs}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs]).
     #
     # === Examples
     #
@@ -47,7 +47,7 @@ module Ferro
       # space, and bytes that are not UTF-8 become U+FFFD. For instance,
       # <tt>%23first=%25try%25</tt> will be converted to
       # <tt>[["#first", "%try%"]]</tt>. Mirrors form_urlencoded's +parse+
-      # (<tt>src/lib.rs:31-41</tt>).
+      # ({src/lib.rs:31-41}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#31-41]).
       #
       # [input] String, taken as bytes whatever its encoding.
       #
@@ -62,7 +62,7 @@ module Ferro
       # (https://url.spec.whatwg.org/#concept-urlencoded-byte-serializer):
       # a ByteSerialize, an iterator of String slices, which join into the
       # encoding. Mirrors form_urlencoded's +byte_serialize+
-      # (<tt>src/lib.rs:117-124</tt>).
+      # ({src/lib.rs:117-123}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#117-123]).
       #
       # [input] String, taken as bytes whatever its encoding.
       #

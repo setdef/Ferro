@@ -60,7 +60,7 @@ module Ferro
     # them, which is also the order they appear in a URL. That is all they
     # have: url itself derives no ordering, so there is no +Comparable+.
     #
-    # Mirrors url's +Position+ (<tt>src/slicing.rs:64-122</tt>).
+    # Mirrors url's +Position+ ({src/slicing.rs:64-122}[https://docs.rs/crate/url/2.5.9/source/src/slicing.rs#64-122]).
     #
     # === Example
     #
@@ -82,7 +82,7 @@ module Ferro
       end
 
       # The value itself. url derives +Copy+ and +Clone+ for Position
-      # (<tt>src/slicing.rs:104</tt>), so a Rust copy equals its original.
+      # ({src/slicing.rs:104}[https://docs.rs/crate/url/2.5.9/source/src/slicing.rs#104]), so a Rust copy equals its original.
       # This value is frozen, so a copy would be the same value, as Ruby
       # answers for an Integer.
       def dup
@@ -102,7 +102,7 @@ module Ferro
 
       # url's +Debug+ text for this position, formatted by Rust: the
       # variant's name. +inspect+ stays Ruby's. Mirrors url's
-      # <tt>#[derive(Debug)]</tt> on +Position+ (<tt>src/slicing.rs:104</tt>).
+      # <tt>#[derive(Debug)]</tt> on +Position+ ({src/slicing.rs:104}[https://docs.rs/crate/url/2.5.9/source/src/slicing.rs#104]).
       #
       # === Example
       #

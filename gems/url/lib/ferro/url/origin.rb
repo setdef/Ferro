@@ -36,7 +36,7 @@ module Ferro
     # includes this module. Origins compare by value, as url derives +Eq+
     # and +Hash+.
     #
-    # Mirrors url's +Origin+ (<tt>src/origin.rs:40-113</tt>).
+    # Mirrors url's +Origin+ ({src/origin.rs:40-113}[https://docs.rs/crate/url/2.5.9/source/src/origin.rs#40-113]).
     #
     # === Examples
     #
@@ -46,7 +46,7 @@ module Ferro
     #   Ferro::Url::Url.parse("file:///tmp/foo").origin.is_tuple # => false
     module Origin
       # Creates a new opaque origin that is only equal to itself. Mirrors
-      # url's <tt>Origin::new_opaque</tt> (<tt>src/origin.rs:67-71</tt>).
+      # url's <tt>Origin::new_opaque</tt> ({src/origin.rs:67-71}[https://docs.rs/crate/url/2.5.9/source/src/origin.rs#67-71]).
       #
       # === Example
       #
@@ -57,7 +57,7 @@ module Ferro
 
       # Whether this origin is a (scheme, host, port) tuple (as opposed to
       # an opaque origin). Mirrors url's <tt>Origin::is_tuple</tt>
-      # (<tt>src/origin.rs:73-77</tt>).
+      # ({src/origin.rs:73-77}[https://docs.rs/crate/url/2.5.9/source/src/origin.rs#73-77]).
       #
       # === Example
       #
@@ -70,7 +70,7 @@ module Ferro
       # (https://html.spec.whatwg.org/multipage/#ascii-serialisation-of-an-origin):
       # <tt>null</tt> for an opaque origin, and the port only when it is not
       # the scheme's default. Mirrors url's
-      # <tt>Origin::ascii_serialization</tt> (<tt>src/origin.rs:79-91</tt>).
+      # <tt>Origin::ascii_serialization</tt> ({src/origin.rs:79-91}[https://docs.rs/crate/url/2.5.9/source/src/origin.rs#79-91]).
       #
       # === Example
       #
@@ -84,7 +84,7 @@ module Ferro
       # (https://html.spec.whatwg.org/multipage/#unicode-serialisation-of-an-origin):
       # as #ascii_serialization, with the domain turned back into Unicode.
       # Mirrors url's <tt>Origin::unicode_serialization</tt>
-      # (<tt>src/origin.rs:93-112</tt>).
+      # ({src/origin.rs:93-112}[https://docs.rs/crate/url/2.5.9/source/src/origin.rs#93-112]).
       #
       # === Example
       #
@@ -97,7 +97,7 @@ module Ferro
       # url's +Debug+ text for this origin, formatted by Rust: the variant
       # and its values, as url derives it. +inspect+ stays Ruby's. Mirrors
       # url's <tt>#[derive(Debug)]</tt> on +Origin+
-      # (<tt>src/origin.rs:57</tt>).
+      # ({src/origin.rs:57}[https://docs.rs/crate/url/2.5.9/source/src/origin.rs#57]).
       #
       # === Example
       #
