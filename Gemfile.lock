@@ -25,7 +25,7 @@ PATH
 PATH
   remote: gems/rfd
   specs:
-    ferro-rfd (0.5.0)
+    ferro-rfd (0.6.0)
       rb_sys (~> 0.9.129)
 
 PATH
@@ -198,7 +198,7 @@ CHECKSUMS
   ferro-global-hotkey (0.6.0)
   ferro-idna (0.3.0)
   ferro-notify-rust (0.5.0)
-  ferro-rfd (0.5.0)
+  ferro-rfd (0.6.0)
   ferro-time (0.3.0)
   ferro-url (0.5.0)
   ferro-usage-lib (0.5.0)
