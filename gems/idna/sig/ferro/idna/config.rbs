@@ -60,7 +60,6 @@ module Ferro
       #     Ferro::Idna::Config.default
       def self.default: () -> Config
 
-      def initialize: (bool use_std3_ascii_rules, bool transitional_processing, bool verify_dns_length, bool check_hyphens) -> void
       # Whether to enforce STD3 or WHATWG URL Standard ASCII deny list: `true`
       # for STD3, `false` for no deny list.
       #

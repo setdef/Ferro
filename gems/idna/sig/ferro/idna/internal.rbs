@@ -39,3 +39,40 @@ module Ferro
     end
   end
 end
+
+# Each `initialize` below is private in Ruby, and so is its class's `new`,
+# save AsciiDenyList.new, which takes other arguments. RDoc 8.1 publishes a
+# public `new` from any `initialize` it reads, so they are declared here,
+# where it reads none (doc/contributors/design/gate.md, "Doc comments in
+# sig/").
+module Ferro
+  module Idna
+    class Config
+      # Holds the four flags, frozen.
+      def initialize: (bool use_std3_ascii_rules, bool transitional_processing, bool verify_dns_length, bool check_hyphens) -> void
+    end
+
+    module Uts46
+      class AsciiDenyList
+        # Holds `native`, the crate's value, and freezes both.
+        def initialize: (Native::AsciiDenyList native) -> void
+      end
+
+      class Hyphens
+        def initialize: (Symbol name) -> void
+      end
+
+      class DnsLength
+        def initialize: (Symbol name) -> void
+      end
+
+      class ErrorPolicy
+        def initialize: (Symbol name) -> void
+      end
+
+      class ProcessingSuccess
+        def initialize: (Symbol name) -> void
+      end
+    end
+  end
+end

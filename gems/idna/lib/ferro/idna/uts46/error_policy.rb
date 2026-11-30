@@ -19,7 +19,7 @@ module Ferro
       class ErrorPolicy
         private_class_method :new
 
-        def initialize(name)
+        def initialize(name) # :nodoc:
           @name = name
           freeze
         end
@@ -34,7 +34,7 @@ module Ferro
           self
         end
 
-        private attr_reader :name
+        private attr_reader :name # :nodoc:
 
         FailFast = new(:FailFast)
 

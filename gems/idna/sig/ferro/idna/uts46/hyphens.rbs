@@ -65,7 +65,6 @@ module Ferro
         # :   Symbol, the idna variant's name.
         private def self.new: (Symbol name) -> instance
 
-        def initialize: (Symbol name) -> void
         # The value itself. idna derives `Copy` and `Clone` for Hyphens
         # (`src/uts46.rs:355`), so a Rust copy equals its original.
         # This value is frozen, so a copy would be the same value, as Ruby

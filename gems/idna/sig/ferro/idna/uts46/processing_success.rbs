@@ -47,7 +47,6 @@ module Ferro
         # :   Symbol, the idna variant's name.
         private def self.new: (Symbol name) -> instance
 
-        def initialize: (Symbol name) -> void
         # idna's `Debug` text for this variant, which Rust formats: the
         # variant's name. `inspect` stays Ruby's. Mirrors idna's
         # `#[derive(Debug)]` on `ProcessingSuccess`

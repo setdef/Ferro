@@ -105,12 +105,6 @@ module Ferro
         # The deny list holding `native`.
         private def self.from_native: (Native::AsciiDenyList native) -> AsciiDenyList
 
-        # Holds `native`, idna's value, and freezes both.
-        #
-        # native
-        # :   The native deny list.
-
-        def initialize: (Native::AsciiDenyList native) -> void
         # Whether `other` denies the same characters, by idna's `PartialEq`.
         # `false` for anything but an AsciiDenyList.
         #

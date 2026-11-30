@@ -48,7 +48,7 @@ module Ferro
           self
         end
 
-        private attr_reader :native
+        private attr_reader :native # :nodoc:
 
         EMPTY = from_native(Native.ascii_deny_list_constant(:EMPTY))
 

@@ -22,7 +22,7 @@ module Ferro
         new(false, false, false, false)
       end
 
-      def initialize(use_std3_ascii_rules, transitional_processing, verify_dns_length, check_hyphens)
+      def initialize(use_std3_ascii_rules, transitional_processing, verify_dns_length, check_hyphens) # :nodoc:
         @flags = [use_std3_ascii_rules, transitional_processing, verify_dns_length, check_hyphens].freeze
         freeze
       end
@@ -66,7 +66,7 @@ module Ferro
         self
       end
 
-      private attr_reader :flags
+      private attr_reader :flags # :nodoc:
 
       private def with(index, value)
         std3, transitional, dns_length, hyphens = @flags.each_with_index.map do |flag, place|
