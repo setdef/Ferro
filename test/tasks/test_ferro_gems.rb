@@ -159,9 +159,9 @@ class TestFerroGems < Minitest::Test
     refute FerroGem.hidden_sig?("gems/arboard/sig/ferro/arboard/linux.rbs")
   end
 
-  # RDoc reads a gem's signatures once the gem is listed, every file but
-  # the hidden ones, and before that its lib/ alone.
-  def test_rdoc_reads_a_listed_gem_s_signatures_but_its_hidden_files
+  # RDoc reads every gem's signatures but the hidden files, and its lib/
+  # beside them; no list lets a gem keep its RDoc in lib/ alone.
+  def test_rdoc_reads_every_gem_s_signatures_but_its_hidden_files
     Dir.mktmpdir do |root|
       sig = File.join(root, "gems/notify-rust/sig/ferro/notify_rust")
       FileUtils.mkdir_p(sig)
@@ -170,15 +170,20 @@ class TestFerroGems < Minitest::Test
 
       Dir.chdir(root) do
         assert_equal %w[gems/notify-rust/sig/ferro/notify_rust.rbs gems/notify-rust/sig/ferro/notify_rust/a.rbs],
-          gem.documented_sigs(%w[notify-rust])
-        assert_empty gem.documented_sigs(%w[url])
-        assert_equal ["gems/notify-rust/README.rdoc", "gems/notify-rust/lib/**/*.rb"], gem.rdoc_files(%w[url])
+          gem.documented_sigs
         assert_equal [
           "gems/notify-rust/README.rdoc",
           "gems/notify-rust/lib/**/*.rb",
-          *gem.documented_sigs(%w[notify-rust]),
-], gem.rdoc_files(%w[notify-rust])
+          *gem.documented_sigs,
+        ], gem.rdoc_files
       end
     end
+  end
+
+  def test_no_gem_can_opt_out_of_doc_comments_in_sig
+    refute Object.const_defined?(:DOCS_IN_SIG), "DOCS_IN_SIG lets a gem keep its RDoc in lib/"
+    refute_respond_to gem, :docs_in_sig?
+    assert_raises(ArgumentError) { gem.documented_sigs(%w[url]) }
+    assert_raises(ArgumentError) { gem.rdoc_files(%w[url]) }
   end
 end

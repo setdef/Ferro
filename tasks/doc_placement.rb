@@ -53,13 +53,14 @@ module DocPlacement
       next unless decl.respond_to?(:members)
 
       if decl.is_a?(RBS::AST::Declarations::Module) && decl.name.name == :Native && !FerroGem.hidden_sig?(path)
-        found << "#{path}:#{decl.location.start_line}: the Native module, which belongs in a native file"
+        found << "#{path}:#{decl.location.start_line}: the Native module; " \
+          "move it to native.rbs (or native_<platform>.rbs), which RDoc does not read"
       end
       decl.members.each do |member|
         case member
         when RBS::AST::Members::Private, RBS::AST::Members::Public
           found << "#{path}:#{member.location.start_line}: a #{member.class.name.split('::').last.downcase} line; " \
-            "mark each member instead"
+            "mark each member instead, as in `private def name: ...`"
         else walk.call(member)
         end
       end

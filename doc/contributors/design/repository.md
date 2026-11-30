@@ -261,8 +261,7 @@ RBS, not Rust ([ADR 005](../adr/005.md)). Each public item's doc comment
 is a Markdown comment on its declaration in the gem's `sig/`, a method
 defined in Rust's included, and the gemspec lists the signature files
 for the RDoc RubyGems builds ([`gate.md`](gate.md), "Doc comments in
-sig/"). A gem that `DOCS_IN_SIG` does not list yet keeps its RDoc in
-`lib/`, with a directive for each native method.
+sig/").
 
 A gem exposes only its public API. Its extension's `Native` module, each
 module and class marked `:nodoc:`, and each helper such as `Arguments`

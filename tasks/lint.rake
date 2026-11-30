@@ -11,9 +11,9 @@ require "rubocop/rake_task"
 # rubocop, rubocop:autocorrect, and rubocop:autocorrect_all.
 RuboCop::RakeTask.new
 
-# RDoc reads each gem's lib/, and its sig/ once the gem's doc comments are
-# there (DOCS_IN_SIG), but for the Native module's files: the coverage
-# check counts what a user's RDoc shows (doc/contributors/design/gate.md,
+# RDoc reads each gem's lib/ and its sig/, but for the files that hold
+# what Ruby keeps from users: the coverage check counts what a user's RDoc
+# shows (doc/contributors/design/gate.md,
 # "Doc comments in sig/").
 RDoc::Task.new do |rdoc|
   rdoc.rdoc_dir = ENV["RDOC_OUTPUT"] || "tmp/rdoc"

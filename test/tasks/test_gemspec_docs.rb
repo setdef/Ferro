@@ -36,9 +36,8 @@ class TestGemspecDocs < Minitest::Test
     end
 
     # A user's RDoc reads the same signatures as the repository's: each
-    # but the Native module's once the gem's doc comments are in sig/
-    # (doc/contributors/design/gate.md, "Doc comments in sig/"), and none
-    # before.
+    # but the hidden files (doc/contributors/design/gate.md, "Doc comments
+    # in sig/").
     define_method("test_#{ferro_gem.short_name.tr('-', '_')}_lists_the_signatures_its_rdoc_reads") do
       spec = Dir.chdir(ROOT) { ferro_gem.spec }
       expected = Dir.chdir(ROOT) { ferro_gem.documented_sigs }.map { |path| path.delete_prefix("#{ferro_gem.dir}/") }

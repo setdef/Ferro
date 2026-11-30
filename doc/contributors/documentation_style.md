@@ -121,7 +121,7 @@ Every public class must begin with a **Context-Problem-Solution** narrative.
 
 ### Syntax Standards
 
-Doc comments go on the declarations in the gem's `sig/`, and RDoc reads them as Markdown (`doc/contributors/design/gate.md`, "Doc comments in sig/"). A gem that `DOCS_IN_SIG` in `tasks/ferro_gems.rb` does not list yet keeps RDoc markup in its `lib/` until its comments move.
+Doc comments go on the declarations in the gem's `sig/`, and RDoc reads them as Markdown (`doc/contributors/design/gate.md`, "Doc comments in sig/").
 
 *   **Examples:** All public methods must include at least one usage example, under a `### Example` heading, as a code block indented four spaces.
 *   **Attributes:** Write the comment directly above the `attr_reader` declaration.

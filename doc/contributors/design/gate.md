@@ -134,11 +134,9 @@ there. It also fails on a `private` or `public` line in the gem's `sig/`,
 and on a `Native` module outside a native or internal file. A comment inside a body,
 which says why the code is as it is, and a trailing `# :nodoc:` pass.
 
-The gems move one at a time. `DOCS_IN_SIG` (`tasks/ferro_gems.rb`) lists
-the gems whose doc comments are in `sig/`: RDoc reads their signatures,
-`docs:placement` checks them, and their gemspecs list their signature
-files (`test/tasks/test_gemspec_docs.rb`). A gem not yet listed keeps its
-RDoc in `lib/`, and its `docs:placement` task passes with a note.
+Every gem is held to this: RDoc reads its signatures, `docs:placement`
+checks it, and its gemspec lists its signature files
+(`test/tasks/test_gemspec_docs.rb`).
 
 ## The desktop tests
 

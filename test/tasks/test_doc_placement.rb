@@ -86,8 +86,8 @@ class TestDocPlacement < Minitest::Test
     source = "module A\n  class B\n    def a: () -> void\n\n    private\n\n    def b: () -> void\n    public\n  end\nend\n"
 
     assert_equal [
-      "a.rbs:5: a private line; mark each member instead",
-      "a.rbs:8: a public line; mark each member instead",
+      "a.rbs:5: a private line; mark each member instead, as in `private def name: ...`",
+      "a.rbs:8: a public line; mark each member instead, as in `private def name: ...`",
     ], DocPlacement.sig("a.rbs", source)
   end
 
@@ -98,7 +98,10 @@ class TestDocPlacement < Minitest::Test
   def test_the_native_module_belongs_in_a_native_file
     source = "module Ferro\n  module Url\n    module Native\n      def self.parse: (String) -> String\n    end\n  end\nend\n"
 
-    assert_equal ["sig/ferro/url.rbs:3: the Native module, which belongs in a native file"],
+    assert_equal [
+      "sig/ferro/url.rbs:3: the Native module; " \
+        "move it to native.rbs (or native_<platform>.rbs), which RDoc does not read",
+    ],
       DocPlacement.sig("sig/ferro/url.rbs", source)
     assert_empty DocPlacement.sig("sig/ferro/url/native.rbs", source)
     assert_empty DocPlacement.sig("sig/ferro/url/native_linux.rbs", source)
@@ -113,7 +116,7 @@ class TestDocPlacement < Minitest::Test
 
       assert_equal [
         "#{dir}/lib/ferro/a.rb:1: a comment directly above module A",
-        "#{dir}/sig/ferro/a.rbs:2: a private line; mark each member instead",
+        "#{dir}/sig/ferro/a.rbs:2: a private line; mark each member instead, as in `private def name: ...`",
       ], DocPlacement.violations(lib: File.join(dir, "lib"), sig: File.join(dir, "sig"))
     end
   end

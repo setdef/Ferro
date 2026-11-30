@@ -277,34 +277,19 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
     HIDDEN_SIG.match?(path)
   end
 
-  # Whether the gem's doc comments are on its signatures, which RDoc then
-  # reads, and docs:placement keeps them out of its lib/ (DOCS_IN_SIG).
-  def docs_in_sig?(listed = DOCS_IN_SIG)
-    listed.include?(short_name)
-  end
-
   # The signature files RDoc reads for the gem, relative to the
-  # repository: each but the hidden ones once its doc comments are on
-  # its signatures, and none before.
-  def documented_sigs(listed = DOCS_IN_SIG)
-    return [] unless docs_in_sig?(listed)
-
+  # repository: each but the hidden ones.
+  def documented_sigs
     Dir.glob("**/*.rbs", base: File.join(dir, "sig")).sort.map { |file| File.join(dir, "sig", file) }
       .reject { |path| FerroGem.hidden_sig?(path) }
   end
 
   # The files the repository's RDoc reads for the gem, as patterns
   # relative to the repository.
-  def rdoc_files(listed = DOCS_IN_SIG)
-    ["#{dir}/README.rdoc", "#{dir}/lib/**/*.rb", *documented_sigs(listed)]
+  def rdoc_files
+    ["#{dir}/README.rdoc", "#{dir}/lib/**/*.rb", *documented_sigs]
   end
 end
-
-# The gems whose doc comments are on their signatures in sig/, by short
-# name: RDoc reads their signatures, and docs:placement keeps their lib/
-# free of documentation (doc/contributors/design/gate.md, "Doc comments
-# in sig/"). A gem joins in the commit that moves its comments.
-DOCS_IN_SIG = %w[arboard global-hotkey idna notify-rust rfd time usage-lib url].freeze
 
 # The gems this repository publishes, in dependency order.
 FERRO_GEMS = [

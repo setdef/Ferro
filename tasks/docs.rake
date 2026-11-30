@@ -11,8 +11,6 @@ namespace :docs do
   FERRO_GEMS.each do |gem|
     desc "Fail on documentation in #{gem.name}'s lib/, or a signature RDoc would publish wrongly"
     task "placement:#{gem.short_name}" do
-      next puts "docs:placement:#{gem.short_name}: #{gem.name}'s doc comments are still in lib/" unless gem.docs_in_sig?
-
       found = DocPlacement.violations(lib: File.join(gem.dir, "lib"), sig: File.join(gem.dir, "sig"))
       abort <<~ERROR if found.any?
         ❌ Documentation out of place in #{gem.name} (doc/contributors/design/gate.md, "Doc comments in sig/"):
