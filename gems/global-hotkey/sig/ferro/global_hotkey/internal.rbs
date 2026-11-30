@@ -1,0 +1,158 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+module Ferro
+  module GlobalHotkey
+    # The methods of an error class whose Rust variant is a tuple with one
+    # field, such as `Error::FailedToRegister(String)`.
+    #
+    # Rust builds such a value from its field alone,
+    # `Error::FailedToRegister("F24".into())`, and its message is
+    # the `Display` text the crate derives from that field. So `new` takes the
+    # field, and the message is the crate's text for it, which Rust formats
+    # from the rebuilt value, as #debug formats the `Debug` text. A field of
+    # the wrong type raises `TypeError` there, as Rust's type checker would
+    # refuse it.
+    #
+    # Rust reaches the field by position, with a pattern:
+    # `Err(Error::FailedToRegister(reason)) => ...`. The field has
+    # no name, so the class gives it none either: #deconstruct and #to_a
+    # return it in a one-element Array, and Ruby's pattern
+    # `in Error::FailedToRegister[reason]` reads as Rust's does
+    # (doc/contributors/design/translation.md).
+    #
+    # Each class that includes this says what its field holds: a String, a
+    # Hotkey::HotKey, a Hotkey::HotKeyParseError, or an `io::Error`
+    # as a `SystemCallError` or `IOError`.
+    #
+    # ### Example
+    #
+    #     begin
+    #       manager.register(hotkey)
+    #     rescue Ferro::GlobalHotkey::Error => e
+    #       case e
+    #       in Ferro::GlobalHotkey::Error::AlreadyRegistered[taken] then warn "#{taken} is taken"
+    #       in Ferro::GlobalHotkey::Error::FailedToRegister[reason] then warn reason
+    #       else raise
+    #       end
+    #     end
+    module TupleVariant : Exception
+      type field = String | Hotkey::HotKey | Hotkey::HotKeyParseError | SystemCallError | IOError
+
+      @field: field
+
+      # Creates the error holding `field`, with the crate's message for it.
+      #
+      # field
+      # :   The variant's field, of the type its class names.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::GlobalHotkey::Error::FailedToRegister.new("F24").message # => "Unable to register hotkey: F24"
+      def initialize: (field field) -> void
+      # The variant's field, in an Array of one, for Ruby's array patterns.
+      #
+      # ### Example
+      #
+      #     error in Ferro::GlobalHotkey::Error::FailedToRegister[reason]
+      def deconstruct: () -> [field]
+      # The variant's field, in an Array of one, as #deconstruct.
+      #
+      # ### Example
+      #
+      #     reason, = error.to_a
+      def to_a: () -> [field]
+      # The crate's `Debug` text for this variant, which Rust formats from a
+      # value it rebuilds from the field; `inspect` stays Ruby's.
+      #
+      # ### Example
+      #
+      #     Ferro::GlobalHotkey::Error::FailedToRegister.new("F24").debug # => "FailedToRegister(\"F24\")"
+      def debug: () -> String
+
+      # The field to keep, a String here, as most variants hold; a class whose
+      # field is another type checks for that instead. What converts to a
+      # String implicitly is that String, frozen.
+      private def check: (Object field) -> field
+      # The field as the native layer rebuilds it.
+      private def native_field: () -> native_value
+    end
+
+    PLATFORM: :macos | :linux | :windows
+  end
+end
+
+module Ferro
+  module GlobalHotkey
+    module Hotkey
+      class Modifiers
+        #--
+        # SPDX-SnippetBegin
+        # SPDX-License-Identifier: MIT OR Apache-2.0
+        # SPDX-SnippetCopyrightText: 2017 Pyfisch
+        # SPDX-SnippetComment: Modifiers, its flags, and its docs from
+        #   keyboard-types 0.8.3 src/modifiers.rs:1-55
+        #++
+
+        # Every known flag, computed once and frozen, which Modifiers.all
+        # returns.
+        ALL: Modifiers
+
+        #--
+        # SPDX-SnippetEnd
+        #++
+      end
+    end
+  end
+end
+
+module Ferro
+  module GlobalHotkey
+    module Hotkey
+      class Code
+        # Every code, in keyboard-types' order.
+        ALL: Array[Code]
+      end
+    end
+  end
+end
+
+module Ferro
+  module GlobalHotkey
+    class GlobalHotKeyEvent
+      interface _Handler
+        def call: (GlobalHotKeyEvent event) -> void
+      end
+    end
+  end
+end
+
+module Ferro
+  module GlobalHotkey
+    class Error
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: Apache-2.0 OR MIT
+      # SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
+      # SPDX-SnippetComment: Error, its variants, and their Display text from
+      #   global-hotkey 0.10.0 src/error.rs:9-25
+      #++
+
+      # What the two variants that hold a Hotkey::HotKey share: they keep only
+      # a Hotkey::HotKey, and hand the native layer its parts.
+      module HotKeyField : TupleVariant
+        @field: TupleVariant::field
+
+        # Keeps `hotkey`, which must be a Hotkey::HotKey.
+        private def check: (Object hotkey) -> Hotkey::HotKey
+        # The hotkey as the native layer rebuilds it: its parts.
+        private def native_field: () -> parts
+      end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+    end
+  end
+end

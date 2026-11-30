@@ -564,10 +564,12 @@ keyboard-types' `Code` has 216 variants, three of them deprecated
 (keyboard-types `src/code.rs:13-489`). Each is a frozen constant of
 `Hotkey::Code`, the only instances, with `new` private.
 `tasks/keyboard_types_codes.rb` (`rake codes:global-hotkey`) generates
-`lib/ferro/global_hotkey/hotkey/code.rb` from the `src/code.rs` that the
-gem's `Cargo.lock` pins, each constant with its rustdoc as RDoc, and a
-tooling test (`test/tasks/test_keyboard_types_codes.rb`) fails when the
-committed file is not what the generator writes. Run the task when the
+`lib/ferro/global_hotkey/hotkey/code.rb` and its signatures,
+`sig/ferro/global_hotkey/hotkey/code.rbs`, from the `src/code.rs` that
+the gem's `Cargo.lock` pins, each constant's declaration with its rustdoc
+as Markdown, and a tooling test
+(`test/tasks/test_keyboard_types_codes.rb`) fails when either committed
+file is not what the generator writes. Run the task when the
 lock moves keyboard-types. Only the constants and their docs sit inside
 the keyboard-types snippet; the class's prose and methods are Ferro's.
 

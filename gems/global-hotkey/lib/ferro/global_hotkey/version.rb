@@ -7,11 +7,6 @@
 
 module Ferro
   module GlobalHotkey
-    # The version of ferro-global-hotkey.
-    #
-    # It follows this gem's own API, not global-hotkey's. The gemspec's
-    # <tt>global_hotkey_version</tt> metadata names the global-hotkey
-    # release it binds.
     VERSION = "0.3.0"
   end
 end

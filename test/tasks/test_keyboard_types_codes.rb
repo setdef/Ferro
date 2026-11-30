@@ -36,24 +36,43 @@ class TestKeyboardTypesCodes < Minitest::Test
     assert_nil variants[1].deprecated
   end
 
-  def test_rustdoc_markup_becomes_rdoc
-    assert_equal "Use NumLock for <tt>,<</tt>; (x)", KeyboardTypesCodes.rdoc(KeyboardTypesCodes.variants(SOURCE).last.docs.first)
+  # The documentation goes on the signatures, which RDoc reads as
+  # Markdown (doc/contributors/design/gate.md, "Doc comments in sig/").
+  def test_rustdoc_markup_becomes_markdown
+    assert_equal "Use NumLock for `,<`; (x)", KeyboardTypesCodes.markdown(KeyboardTypesCodes.variants(SOURCE).last.docs.first)
+    assert_equal "`` `~ `` on a US keyboard.", KeyboardTypesCodes.markdown("<kbd>`~</kbd> on a US keyboard.")
   end
 
-  def test_constants_number_from_zero_and_say_what_is_undocumented_or_deprecated
+  def test_a_wrapped_line_never_opens_a_markdown_block
+    assert_equal ["a b", "c"], KeyboardTypesCodes.wrap("a b c", 3)
+    assert_equal ["a b #c"], KeyboardTypesCodes.wrap("a b #c", 3)
+  end
+
+  def test_constants_number_from_zero_and_hide_the_deprecated
     text = KeyboardTypesCodes.constants(KeyboardTypesCodes.variants(SOURCE))
 
-    assert_includes text, "Backquote = new(:Backquote, 0)"
-    assert_includes text, "Abort = new(:Abort, 3)"
-    assert_includes text, "+WakeUp+; keyboard-types describes it no further."
-    assert_includes text, "# Deprecated: marked as legacy in the spec, use Meta instead."
+    assert_includes text, "Backquote = new(:Backquote, 0)\n"
+    assert_includes text, "Hyper = new(:Hyper, 2) # :nodoc:\n"
+    assert_includes text, "Abort = new(:Abort, 3)\n"
+    refute_match(/^\s*# [^:]/, text)
   end
 
-  def test_the_committed_code_rb_is_what_the_generator_writes
-    dir, version = Dir.chdir(ROOT) { KeyboardTypesCodes.locked }
-    expected = KeyboardTypesCodes.render(KeyboardTypesCodes.variants(File.read(File.join(dir, "src/code.rs"))), version)
+  def test_declarations_say_what_is_undocumented_or_deprecated
+    text = KeyboardTypesCodes.declarations(KeyboardTypesCodes.variants(SOURCE))
 
-    assert_equal expected, File.read(File.join(ROOT, KeyboardTypesCodes::TARGET)),
+    assert_includes text, "        # `` `~ `` on a US keyboard.\n        Backquote: Code\n"
+    assert_includes text, "        # The key whose W3C code value is `WakeUp`; keyboard-types describes\n        # it no further.\n"
+    assert_includes text, "        #\n        # Deprecated: marked as legacy in the spec, use Meta instead.\n        Hyper: Code\n"
+  end
+
+  def test_the_committed_files_are_what_the_generator_writes
+    dir, version = Dir.chdir(ROOT) { KeyboardTypesCodes.locked }
+    variants = KeyboardTypesCodes.variants(File.read(File.join(dir, "src/code.rs")))
+
+    assert_equal KeyboardTypesCodes.render(variants, version), File.read(File.join(ROOT, KeyboardTypesCodes::TARGET)),
       "code.rb is stale: run bundle exec rake codes:global-hotkey"
+    assert_equal KeyboardTypesCodes.render_sig(variants, version),
+      File.read(File.join(ROOT, KeyboardTypesCodes::SIG_TARGET)),
+      "code.rbs is stale: run bundle exec rake codes:global-hotkey"
   end
 end

@@ -1,10 +1,62 @@
 # SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 
+# Gems that bind Rust crates to Ruby one to one.
+#
+# Rust has well-tested crates for jobs Ruby's standard library leaves alone,
+# such as global hotkeys. Each Ferro gem binds one crate, keeps its names and
+# behavior, and adds nothing of its own.
 module Ferro
+  #--
+  # SPDX-SnippetBegin
+  # SPDX-License-Identifier: Apache-2.0 OR MIT
+  # SPDX-SnippetCopyrightText: 2022-2022 Tauri Programme within The Commons Conservancy
+  # SPDX-SnippetComment: the crate overview from global-hotkey 0.10.0
+  #   src/lib.rs:5-51
+  #++
+
+  # Global hotkeys for desktop applications, through global-hotkey 0.10.0.
+  #
+  # A keyboard shortcut normally reaches only the window that has focus. A
+  # launcher, a push-to-talk button, or a screenshot tool wants its shortcut
+  # to work from anywhere, and each system offers that its own way: Carbon hot
+  # keys on macOS, `RegisterHotKey` on Windows, X11 key grabs on Linux.
+  #
+  # This module binds global-hotkey
+  # (https://github.com/tauri-apps/global-hotkey) one to one. Build a
+  # Hotkey::HotKey, register it with a GlobalHotKeyManager, and read each
+  # press and release as a GlobalHotKeyEvent from GlobalHotKeyEvent.receiver,
+  # or hand GlobalHotKeyEvent.set_event_handler a block. It works on Windows,
+  # macOS, and Linux (X11 only).
+  #
+  # Events need an event loop, as global-hotkey's own notes say. On Windows a
+  # win32 event loop must be running on the thread. It doesn't need to be the
+  # main thread, but you have to create the manager on the same thread as the
+  # event loop. On macOS an event loop must be running on the main thread, so
+  # you also need to create the manager on the main thread. A windowed app's
+  # loop does this, such as the tao loop Tokra runs. Without one, registering
+  # works and no event ever arrives. On Linux global-hotkey runs a thread of
+  # its own, so events arrive with no loop, but only from an X server.
+  #
+  # ### Examples
+  #
+  #     require "ferro/global_hotkey"
+  #
+  #     hotkey = Ferro::GlobalHotkey::Hotkey
+  #     manager = Ferro::GlobalHotkey::GlobalHotKeyManager.new
+  #     shift_d = hotkey::HotKey.new(hotkey::Modifiers::SHIFT, hotkey::Code::KeyD)
+  #     manager.register(shift_d)
+  #
+  #     # Inside your app's event loop:
+  #     event = Ferro::GlobalHotkey::GlobalHotKeyEvent.receiver.recv
+  #     puts "#{event.state.debug} #{event.id}" if event.id == shift_d.id
   module GlobalHotkey
+    # The version of ferro-global-hotkey.
+    #
+    # It follows this gem's own API, not global-hotkey's. The gemspec's
+    # `global_hotkey_version` metadata names the global-hotkey release it
+    # binds.
     VERSION: String
-    PLATFORM: :macos | :linux | :windows
 
     type parts = [Integer, String, Integer]
     type native_field = [:text, String] | [:hotkey, parts] | [:os, Integer?, String] | [:parse, String, String]
@@ -13,51 +65,31 @@ module Ferro
     type native_event = [Integer, :Pressed | :Released]
     type native_value = String | parts | [Integer?, String] | [String, String] | SystemCallError | IOError | Hotkey::HotKey | Hotkey::HotKeyParseError
 
+    # The value in `result`, a native `[:ok, value]`, or the
+    # exception a native `[:error, path, message, field]` names,
+    # raised. `path` is a class path under this module, and `field` the value
+    # its variant carries: `nil`, `[:text, string]`,
+    # `[:hotkey, parts]`, `[:os, code, text]` for an
+    # `OsError`'s `io::Error`, or `[:parse, path, text]`
+    # for an Error::HotKeyParseError's parse error.
     private def self.settle: [T] (native_result[T] result, ?(:macos | :linux | :windows) platform) -> T
+    # The Ruby value of an `io::Error`: on Unix, the `Errno` class
+    # of its OS error code (a plain `SystemCallError` for a code Ruby has no
+    # `Errno` class for); otherwise, and for an error without a code,
+    # `IOError` with Rust's text, as ferro-rfd and ferro-url do
+    # (doc/contributors/design/gems/rfd.md, "The errors the gem raises
+    # itself"; doc/contributors/design/gems/url.md, "socket_addrs and the
+    # GVL").
     private def self.io_error: (Integer? code, String text, ?(:macos | :linux | :windows) platform) -> (SystemCallError | IOError)
+    # The parts of `hotkey` the native layer rebuilds the Rust value from: its
+    # modifiers' bits, its key's name, and its id. Anything but a
+    # Hotkey::HotKey raises `TypeError` as Ruby words a wrong argument type.
     private def self.parts: (Object hotkey) -> parts
+    # The event a native `[id, state]` pair describes.
     private def self.event: (native_event pair) -> GlobalHotKeyEvent
-
-    module Native
-      def self.manager_new: () -> native_result[Manager]
-      def self.manager_register: (Manager manager, parts hotkey) -> native_result[nil]
-      def self.manager_unregister: (Manager manager, parts hotkey) -> native_result[nil]
-      def self.manager_register_all: (Manager manager, Array[parts] hotkeys) -> native_result[nil]
-      def self.manager_unregister_all: (Manager manager, Array[parts] hotkeys) -> native_result[nil]
-      def self.hotkey_new: (Integer? bits, String key) -> native_result[parts]
-      def self.hotkey_parse: (String text) -> native_result[parts]
-      def self.hotkey_matches: (parts hotkey, Integer bits, String key) -> native_result[bool]
-      def self.hotkey_into_string: (parts hotkey) -> native_result[String]
-      def self.cmd_or_ctrl: () -> Integer
-      def self.code_from_str: (String name) -> native_result[Integer]
-      def self.code_count: () -> Integer
-      def self.modifier_flags: () -> Array[[String, Integer]]
-      def self.u32: (Integer value) -> Integer
-      def self.modifiers_debug: (Integer bits) -> String
-      def self.modifiers_from_name: (String name) -> Integer?
-      def self.receiver_try_recv: () -> native_result[native_event]
-      def self.receiver_recv: (Numeric? seconds) -> native_result[native_event]
-      def self.receiver_recv_deadline: (Numeric remaining) -> native_result[native_event]
-      def self.receive_error_text: (String path) -> String?
-      def self.recv_error_into: (String target) -> String?
-      def self.receiver_len: () -> Integer
-      def self.receiver_is_empty: () -> bool
-      def self.receiver_is_full: () -> bool
-      def self.receiver_capacity: () -> Integer?
-      def self.set_event_handler: (bool forward) -> nil
-      def self.handler_recv: () -> native_result[native_event]
-      def self.handler_close: () -> nil
-      def self.code_debug: (String name) -> String
-      def self.hotkey_debug: (parts hotkey) -> String
-      def self.flag_debug: (String name, Integer bits) -> String
-      def self.state_debug: (Symbol name) -> String
-      def self.event_debug: (Integer id, Symbol state) -> String
-      def self.receiver_debug: () -> String
-      def self.error_debug: (String path, native_value? field) -> String
-      def self.error_display: (String path, native_value field) -> String
-
-      class Manager
-      end
-    end
   end
+
+  #--
+  # SPDX-SnippetEnd
+  #++
 end

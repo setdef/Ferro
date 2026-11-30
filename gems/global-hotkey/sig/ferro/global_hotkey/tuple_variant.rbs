@@ -3,20 +3,10 @@
 
 module Ferro
   module GlobalHotkey
-    module TupleVariant : Exception
-      type field = String | Hotkey::HotKey | Hotkey::HotKeyParseError | SystemCallError | IOError
-
-      @field: field
-
-      def initialize: (field field) -> void
-      def deconstruct: () -> [field]
-      def to_a: () -> [field]
-      def debug: () -> String
-
-      private def check: (Object field) -> field
-      private def native_field: () -> native_value
-    end
-
+    # The path under this module of the gem's class that `error` is an
+    # instance of, which names the Rust type the native layer rebuilds:
+    # `"Error::FailedToRegister"`, or for an instance of a subclass
+    # of it, the same.
     private def self.variant_path: (Exception error) -> String
   end
 end

@@ -4,242 +4,648 @@
 module Ferro
   module GlobalHotkey
     module Hotkey
+      # The physical position of a key.
+      #
+      # A shortcut names a key, but "the key" means different things: the
+      # character it types depends on the layout, so `Z` on a US keyboard is
+      # `Y` on a German one. A global shortcut wants the key in the same place
+      # on every keyboard.
+      #
+      # A Code names that place. The names are based on the US keyboard. If
+      # the key is not present on US keyboards, a name from another layout is
+      # used. Each of the 216 constants is one of keyboard-types' variants,
+      # after the W3C specification (https://w3c.github.io/uievents-code/), in
+      # keyboard-types' order, which is the order `<=>` uses.
+      # `Hyper`, `Super`, and `Turbo` are deprecated, so naming one warns when
+      # `Warning[:deprecated]` is on.
+      #
+      # Not every platform can register every key: macOS has no code for F21
+      # to F35, for one. Registering such a key raises
+      # Error::FailedToRegister.
+      #
+      # Mirrors keyboard-types' `Code` (`src/code.rs:13-489`),
+      # which global-hotkey re-exports as `hotkey::Code`.
+      #
+      # ### Examples
+      #
+      #     code = Ferro::GlobalHotkey::Hotkey::Code
+      #     code::KeyQ.to_s # => "KeyQ"
+      #     code.from_str("F19") # => code::F19
+      #     code::KeyA < code::KeyB # => true
       class Code
         include Comparable
 
+        #--
+        # SPDX-SnippetBegin
+        # SPDX-License-Identifier: MIT OR Apache-2.0
+        # SPDX-SnippetCopyrightText: 2017 Pyfisch
+        # SPDX-SnippetComment: Code's variants and their docs from
+        #   keyboard-types 0.8.3 src/code.rs:13-489
+        #++
+
+        # `` `~ `` on a US keyboard. This is the `半角/全角/漢字`
+        # (hankaku/zenkaku/kanji) key on Japanese keyboards This is also
+        # called a backtick or grave.
         Backquote: Code
+        # Used for both the US `\|` (on the 101-key layout) and also for the
+        # key located between the `"` and `Enter` keys on row C of the 102-,
+        # 104- and 106-key layouts. Labelled `#~` on a UK (102) keyboard.
         Backslash: Code
+        # `[{` on a US keyboard.
         BracketLeft: Code
+        # `]}` on a US keyboard.
         BracketRight: Code
+        # `,<` on a US keyboard.
         Comma: Code
+        # `0)` on a US keyboard.
         Digit0: Code
+        # `1!` on a US keyboard.
         Digit1: Code
+        # `2@` on a US keyboard.
         Digit2: Code
+        # `3#` on a US keyboard.
         Digit3: Code
+        # `4$` on a US keyboard.
         Digit4: Code
+        # `5%` on a US keyboard.
         Digit5: Code
+        # `6^` on a US keyboard.
         Digit6: Code
+        # `7&` on a US keyboard.
         Digit7: Code
+        # `8*` on a US keyboard.
         Digit8: Code
+        # `9(` on a US keyboard.
         Digit9: Code
+        # `=+` on a US keyboard.
         Equal: Code
+        # Located between the left `Shift` and `Z` keys. Labelled `\|` on a UK
+        # keyboard.
         IntlBackslash: Code
+        # Located between the `/` and right `Shift` keys. Labelled `\ろ` (ro)
+        # on a Japanese keyboard.
         IntlRo: Code
+        # Located between the `=` and `Backspace` keys. Labelled `¥` (yen) on
+        # a Japanese keyboard. `\/` on a Russian keyboard.
         IntlYen: Code
+        # `a` on a US keyboard. Labelled `q` on an AZERTY (e.g., French)
+        # keyboard.
         KeyA: Code
+        # `b` on a US keyboard.
         KeyB: Code
+        # `c` on a US keyboard.
         KeyC: Code
+        # `d` on a US keyboard.
         KeyD: Code
+        # `e` on a US keyboard.
         KeyE: Code
+        # `f` on a US keyboard.
         KeyF: Code
+        # `g` on a US keyboard.
         KeyG: Code
+        # `h` on a US keyboard.
         KeyH: Code
+        # `i` on a US keyboard.
         KeyI: Code
+        # `j` on a US keyboard.
         KeyJ: Code
+        # `k` on a US keyboard.
         KeyK: Code
+        # `l` on a US keyboard.
         KeyL: Code
+        # `m` on a US keyboard.
         KeyM: Code
+        # `n` on a US keyboard.
         KeyN: Code
+        # `o` on a US keyboard.
         KeyO: Code
+        # `p` on a US keyboard.
         KeyP: Code
+        # `q` on a US keyboard. Labelled `a` on an AZERTY (e.g., French)
+        # keyboard.
         KeyQ: Code
+        # `r` on a US keyboard.
         KeyR: Code
+        # `s` on a US keyboard.
         KeyS: Code
+        # `t` on a US keyboard.
         KeyT: Code
+        # `u` on a US keyboard.
         KeyU: Code
+        # `v` on a US keyboard.
         KeyV: Code
+        # `w` on a US keyboard. Labelled `z` on an AZERTY (e.g., French)
+        # keyboard.
         KeyW: Code
+        # `x` on a US keyboard.
         KeyX: Code
+        # `y` on a US keyboard. Labelled `z` on a QWERTZ (e.g., German)
+        # keyboard.
         KeyY: Code
+        # `z` on a US keyboard. Labelled `w` on an AZERTY (e.g., French)
+        # keyboard, and `y` on a QWERTZ (e.g., German) keyboard.
         KeyZ: Code
+        # `-_` on a US keyboard.
         Minus: Code
+        # `.>` on a US keyboard.
         Period: Code
+        # `'"` on a US keyboard. This is also called an apostrophe.
         Quote: Code
+        # `;:` on a US keyboard.
         Semicolon: Code
+        # `/?` on a US keyboard.
         Slash: Code
+        # `Alt`, `Option` or `⌥`.
         AltLeft: Code
+        # `Alt`, `Option` or `⌥`. This is labelled `AltGr` key on many
+        # keyboard layouts.
         AltRight: Code
+        # `Backspace` or `⌫`. Labelled `Delete` on Apple keyboards.
         Backspace: Code
+        # `CapsLock` or `⇪`
         CapsLock: Code
+        # The application context menu key, which is typically found between
+        # the right `Meta` key and the right `Control` key.
         ContextMenu: Code
+        # `Control` or `⌃`
         ControlLeft: Code
+        # `Control` or `⌃`
         ControlRight: Code
+        # `Enter` or `↵`. Labelled `Return` on Apple keyboards.
         Enter: Code
+        # The Windows, `⌘`, `Command` or other OS symbol key. In Linux (XKB)
+        # terminology, this is often referred to as the left "Super".
         MetaLeft: Code
+        # The Windows, `⌘`, `Command` or other OS symbol key. In Linux (XKB)
+        # terminology, this is often referred to as the right "Super".
         MetaRight: Code
+        # `Shift` or `⇧`
         ShiftLeft: Code
+        # `Shift` or `⇧`
         ShiftRight: Code
+        # ` ` (space)
         Space: Code
+        # `Tab` or `⇥`
         Tab: Code
+        # Japanese: `変換` (henkan)
         Convert: Code
+        # Japanese: `カタカナ/ひらがな/ローマ字` (katakana/hiragana/romaji)
         KanaMode: Code
+        # Korean: HangulMode `한/영` (han/yeong); Japanese (Mac keyboard): `かな`
+        # (kana)
         Lang1: Code
+        # Korean: Hanja `한자` (hanja); Japanese (Mac keyboard): `英数` (eisu)
         Lang2: Code
+        # Japanese (word-processing keyboard): Katakana
         Lang3: Code
+        # Japanese (word-processing keyboard): Hiragana
         Lang4: Code
+        # Japanese (word-processing keyboard): Zenkaku/Hankaku
         Lang5: Code
+        # Japanese: `無変換` (muhenkan)
         NonConvert: Code
+        # `⌦`. The forward delete key. Note that on Apple keyboards, the key
+        # labelled `Delete` on the main part of the keyboard should be encoded
+        # as Backspace.
         Delete: Code
+        # `End` or `↘`
         End: Code
+        # `Help`. Not present on standard PC keyboards.
         Help: Code
+        # `Home` or `↖`
         Home: Code
+        # `Insert` or `Ins`. Not present on Apple keyboards.
         Insert: Code
+        # `Page Down`, `PgDn` or `⇟`
         PageDown: Code
+        # `Page Up`, `PgUp` or `⇞`
         PageUp: Code
+        # `↓`
         ArrowDown: Code
+        # `←`
         ArrowLeft: Code
+        # `→`
         ArrowRight: Code
+        # `↑`
         ArrowUp: Code
+        # On the Mac, the NumLock code should be used for the numpad `Clear`
+        # key.
         NumLock: Code
+        # `0 Ins` on a keyboard; `0` on a phone or remote control
         Numpad0: Code
+        # `1 End` on a keyboard; `1` or `1 QZ` on a phone or remote control
         Numpad1: Code
+        # `2 ↓` on a keyboard; `2 ABC` on a phone or remote control
         Numpad2: Code
+        # `3 PgDn` on a keyboard; `3 DEF` on a phone or remote control
         Numpad3: Code
+        # `4 ←` on a keyboard; `4 GHI` on a phone or remote control
         Numpad4: Code
+        # `5` on a keyboard; `5 JKL` on a phone or remote control
         Numpad5: Code
+        # `6 →` on a keyboard; `6 MNO` on a phone or remote control
         Numpad6: Code
+        # `7 Home` on a keyboard; `7 PQRS` or `7 PRS` on a phone or remote
+        # control
         Numpad7: Code
+        # `8 ↑` on a keyboard; `8 TUV` on a phone or remote control
         Numpad8: Code
+        # `9 PgUp` on a keyboard; `9 WXYZ` or `9 WXY` on a phone or remote
+        # control
         Numpad9: Code
+        # `+`
         NumpadAdd: Code
+        # Found on the Microsoft Natural Keyboard.
         NumpadBackspace: Code
+        # `C` or `AC` (All Clear). Also for use with numpads that have a
+        # `Clear` key that is separate from the `NumLock` key. On the Mac, the
+        # numpad `Clear` key should always be encoded as NumLock.
         NumpadClear: Code
+        # `CE` (Clear Entry)
         NumpadClearEntry: Code
+        # `,` (thousands separator). For locales where the thousands separator
+        # is a "." (e.g., Brazil), this key may generate a `.`.
         NumpadComma: Code
+        # `. Del`. For locales where the decimal separator is "," (e.g.,
+        # Brazil), this key may generate a `,`.
         NumpadDecimal: Code
+        # `/`
         NumpadDivide: Code
+        # The key whose W3C code value is `NumpadEnter`; keyboard-types
+        # describes it no further.
         NumpadEnter: Code
+        # `=`
         NumpadEqual: Code
+        # `#` on a phone or remote control device. This key is typically found
+        # below the `9` key and to the right of the `0` key.
         NumpadHash: Code
+        # `M+` Add current entry to the value stored in memory.
         NumpadMemoryAdd: Code
+        # `MC` Clear the value stored in memory.
         NumpadMemoryClear: Code
+        # `MR` Replace the current entry with the value stored in memory.
         NumpadMemoryRecall: Code
+        # `MS` Replace the value stored in memory with the current entry.
         NumpadMemoryStore: Code
+        # `M-` Subtract current entry from the value stored in memory.
         NumpadMemorySubtract: Code
+        # `*` on a keyboard. For use with numpads that provide mathematical
+        # operations (`+`, `-`, `*` and `/`).; Use NumpadStar for the `*` key
+        # on phones and remote controls.
         NumpadMultiply: Code
+        # `(` Found on the Microsoft Natural Keyboard.
         NumpadParenLeft: Code
+        # `)` Found on the Microsoft Natural Keyboard.
         NumpadParenRight: Code
+        # `*` on a phone or remote control device. This key is typically found
+        # below the `7` key and to the left of the `0` key.; Use
+        # NumpadMultiply for the `*` key on numeric keypads.
         NumpadStar: Code
+        # `-`
         NumpadSubtract: Code
+        # `Esc` or `⎋`
         Escape: Code
+        # `Fn` This is typically a hardware key that does not generate a
+        # separate code. Most keyboards do not place this key in the function
+        # section, but it is included here to keep it with related keys.
         Fn: Code
+        # `FLock` or `FnLock`. Function Lock key. Found on the Microsoft
+        # Natural Keyboard.
         FnLock: Code
+        # `PrtScr SysRq` or `Print Screen`
         PrintScreen: Code
+        # `Scroll Lock`
         ScrollLock: Code
+        # `Pause Break`
         Pause: Code
+        # Some laptops place this key to the left of the `↑` key.
         BrowserBack: Code
+        # The key whose W3C code value is `BrowserFavorites`; keyboard-types
+        # describes it no further.
         BrowserFavorites: Code
+        # Some laptops place this key to the right of the `↑` key.
         BrowserForward: Code
+        # The key whose W3C code value is `BrowserHome`; keyboard-types
+        # describes it no further.
         BrowserHome: Code
+        # The key whose W3C code value is `BrowserRefresh`; keyboard-types
+        # describes it no further.
         BrowserRefresh: Code
+        # The key whose W3C code value is `BrowserSearch`; keyboard-types
+        # describes it no further.
         BrowserSearch: Code
+        # The key whose W3C code value is `BrowserStop`; keyboard-types
+        # describes it no further.
         BrowserStop: Code
+        # `Eject` or `⏏`. This key is placed in the function section on some
+        # Apple keyboards.
         Eject: Code
+        # Sometimes labelled `My Computer` on the keyboard
         LaunchApp1: Code
+        # Sometimes labelled `Calculator` on the keyboard
         LaunchApp2: Code
+        # The key whose W3C code value is `LaunchMail`; keyboard-types
+        # describes it no further.
         LaunchMail: Code
+        # The key whose W3C code value is `MediaPlayPause`; keyboard-types
+        # describes it no further.
         MediaPlayPause: Code
+        # The key whose W3C code value is `MediaSelect`; keyboard-types
+        # describes it no further.
         MediaSelect: Code
+        # The key whose W3C code value is `MediaStop`; keyboard-types
+        # describes it no further.
         MediaStop: Code
+        # The key whose W3C code value is `MediaTrackNext`; keyboard-types
+        # describes it no further.
         MediaTrackNext: Code
+        # The key whose W3C code value is `MediaTrackPrevious`; keyboard-types
+        # describes it no further.
         MediaTrackPrevious: Code
+        # This key is placed in the function section on some Apple keyboards,
+        # replacing the `Eject` key.
         Power: Code
+        # The key whose W3C code value is `Sleep`; keyboard-types describes it
+        # no further.
         Sleep: Code
+        # The key whose W3C code value is `AudioVolumeDown`; keyboard-types
+        # describes it no further.
         AudioVolumeDown: Code
+        # The key whose W3C code value is `AudioVolumeMute`; keyboard-types
+        # describes it no further.
         AudioVolumeMute: Code
+        # The key whose W3C code value is `AudioVolumeUp`; keyboard-types
+        # describes it no further.
         AudioVolumeUp: Code
+        # The key whose W3C code value is `WakeUp`; keyboard-types describes
+        # it no further.
         WakeUp: Code
+        # The key whose W3C code value is `Hyper`; keyboard-types describes it
+        # no further.
+        #
+        # Deprecated: marked as legacy in the spec, use Meta instead.
         Hyper: Code
+        # The key whose W3C code value is `Super`; keyboard-types describes it
+        # no further.
+        #
+        # Deprecated: marked as legacy in the spec, use Meta instead.
         Super: Code
+        # The key whose W3C code value is `Turbo`; keyboard-types describes it
+        # no further.
+        #
+        # Deprecated: marked as legacy in the spec, use Meta instead.
         Turbo: Code
+        # The key whose W3C code value is `Abort`; keyboard-types describes it
+        # no further.
         Abort: Code
+        # The key whose W3C code value is `Resume`; keyboard-types describes
+        # it no further.
         Resume: Code
+        # The key whose W3C code value is `Suspend`; keyboard-types describes
+        # it no further.
         Suspend: Code
+        # Found on Sun’s USB keyboard.
         Again: Code
+        # Found on Sun’s USB keyboard.
         Copy: Code
+        # Found on Sun’s USB keyboard.
         Cut: Code
+        # Found on Sun’s USB keyboard.
         Find: Code
+        # Found on Sun’s USB keyboard.
         Open: Code
+        # Found on Sun’s USB keyboard.
         Paste: Code
+        # Found on Sun’s USB keyboard.
         Props: Code
+        # Found on Sun’s USB keyboard.
         Select: Code
+        # Found on Sun’s USB keyboard.
         Undo: Code
+        # Use for dedicated `ひらがな` key found on some Japanese word processing
+        # keyboards.
         Hiragana: Code
+        # Use for dedicated `カタカナ` key found on some Japanese word processing
+        # keyboards.
         Katakana: Code
+        # This value code should be used when no other value given in this
+        # specification is appropriate.
         Unidentified: Code
+        # `F1`
         F1: Code
+        # `F2`
         F2: Code
+        # `F3`
         F3: Code
+        # `F4`
         F4: Code
+        # `F5`
         F5: Code
+        # `F6`
         F6: Code
+        # `F7`
         F7: Code
+        # `F8`
         F8: Code
+        # `F9`
         F9: Code
+        # `F10`
         F10: Code
+        # `F11`
         F11: Code
+        # `F12`
         F12: Code
+        # `F13`
         F13: Code
+        # `F14`
         F14: Code
+        # `F15`
         F15: Code
+        # `F16`
         F16: Code
+        # `F17`
         F17: Code
+        # `F18`
         F18: Code
+        # `F19`
         F19: Code
+        # `F20`
         F20: Code
+        # `F21`
         F21: Code
+        # `F22`
         F22: Code
+        # `F23`
         F23: Code
+        # `F24`
         F24: Code
+        # `F25`
         F25: Code
+        # `F26`
         F26: Code
+        # `F27`
         F27: Code
+        # `F28`
         F28: Code
+        # `F29`
         F29: Code
+        # `F30`
         F30: Code
+        # `F31`
         F31: Code
+        # `F32`
         F32: Code
+        # `F33`
         F33: Code
+        # `F34`
         F34: Code
+        # `F35`
         F35: Code
+        # Non-standard code value supported by Chromium.
         BrightnessDown: Code
+        # Non-standard code value supported by Chromium.
         BrightnessUp: Code
+        # Non-standard code value supported by Chromium.
         DisplayToggleIntExt: Code
+        # Non-standard code value supported by Chromium.
         KeyboardLayoutSelect: Code
+        # Non-standard code value supported by Chromium.
         LaunchAssistant: Code
+        # Non-standard code value supported by Chromium.
         LaunchControlPanel: Code
+        # Non-standard code value supported by Chromium.
         LaunchScreenSaver: Code
+        # Non-standard code value supported by Chromium.
         MailForward: Code
+        # Non-standard code value supported by Chromium.
         MailReply: Code
+        # Non-standard code value supported by Chromium.
         MailSend: Code
+        # Non-standard code value supported by Chromium.
         MediaFastForward: Code
+        # Non-standard code value supported by Chromium.
         MediaPause: Code
+        # Non-standard code value supported by Chromium.
         MediaPlay: Code
+        # Non-standard code value supported by Chromium.
         MediaRecord: Code
+        # Non-standard code value supported by Chromium.
         MediaRewind: Code
+        # Non-standard code value supported by Chromium.
         MicrophoneMuteToggle: Code
+        # Non-standard code value supported by Chromium.
         PrivacyScreenToggle: Code
+        # Non-standard code value supported by Chromium.
         KeyboardBacklightToggle: Code
+        # Non-standard code value supported by Chromium.
         SelectTask: Code
+        # Non-standard code value supported by Chromium.
         ShowAllWindows: Code
+        # Non-standard code value supported by Chromium.
         ZoomToggle: Code
-        ALL: Array[Code]
+
+        #--
+        # SPDX-SnippetEnd
+        #++
 
         @name: Symbol
         @index: Integer
 
+        # Creates the code named `name` at `index` in keyboard-types' order.
+        # The constants are the only instances.
+        #
+        # name
+        # :   Symbol, the keyboard-types variant's name.
+        #
+        # index
+        # :   Integer, its discriminant.
         private def self.new: (Symbol name, Integer index) -> instance
 
+        # The Code named `string`, by keyboard-types' `FromStr`: its exact W3C
+        # name, such as `"KeyA"`. Anything else raises
+        # UnrecognizedCodeError.
+        #
+        # string
+        # :   String.
+        #
+        #
+        # ### Example
+        #
+        #     Ferro::GlobalHotkey::Hotkey::Code.from_str("Space") # => Ferro::GlobalHotkey::Hotkey::Code::Space
         def self.from_str: (String string) -> Code
+        # The constant named `name`, for Marshal.
+        #
+        # name
+        # :   String, a dumped code's name.
+        #
+        #
+        # ### Example
+        #
+        #     Ferro::GlobalHotkey::Hotkey::Code._load("KeyA") # => Ferro::GlobalHotkey::Hotkey::Code::KeyA
         def self._load: (String name) -> Code
 
         def initialize: (Symbol name, Integer index) -> void
+        # The code's W3C name, keyboard-types' `Display` text.
+        #
+        # ### Example
+        #
+        #     Ferro::GlobalHotkey::Hotkey::Code::KeyA.to_s # => "KeyA"
         def to_s: () -> String
+        # The code's name, for Marshal: a dumped code loads as the same
+        # constant, so it keeps its identity, order, and hash.
+        #
+        # ### Example
+        #
+        #     Marshal.load(Marshal.dump(Ferro::GlobalHotkey::Hotkey::Code::KeyA)).equal?(Ferro::GlobalHotkey::Hotkey::Code::KeyA) # => true
         def _dump: (Integer level) -> String
+        # The value itself. keyboard-types derives `Copy` for Code
+        # (`src/code.rs:22`), so a Rust copy equals its original.
+        # This value is frozen, so a copy would be the same value, as Ruby
+        # answers for an Integer, and one that Object#dup made would be a
+        # second, unfrozen object, which no Ractor may share.
+        #
+        # ### Example
+        #
+        #     Ferro::GlobalHotkey::Hotkey::Code::KeyA.dup.equal?(Ferro::GlobalHotkey::Hotkey::Code::KeyA) # => true
         def dup: () -> self
+        # The value itself, as #dup is. Asking for an unfrozen clone raises
+        # `ArgumentError`, as it does for an Integer, since every Code is
+        # frozen.
+        #
+        # freeze
+        # :   `true`, `false`, or `nil`, as Object#clone takes it.
+        #
+        #
+        # ### Example
+        #
+        #     Ferro::GlobalHotkey::Hotkey::Code::KeyA.clone.equal?(Ferro::GlobalHotkey::Hotkey::Code::KeyA) # => true
         def clone: (?freeze: bool?) -> self
+        # keyboard-types' derived `Debug` text for this code, formatted by
+        # Rust: the variant's name (`src/code.rs:22`). `inspect`
+        # stays Ruby's.
+        #
+        # ### Example
+        #
+        #     Ferro::GlobalHotkey::Hotkey::Code::KeyA.debug # => "KeyA"
         def debug: () -> String
+        # The code's integer value, Rust's `Code::KeyA as u32`: its
+        # place in keyboard-types' list, which global-hotkey puts in the low
+        # bits of every HotKey#id.
+        #
+        # ### Example
+        #
+        #     Ferro::GlobalHotkey::Hotkey::Code::KeyA.to_i # => 19
         def to_i: () -> Integer
+        # Orders codes as keyboard-types derives `Ord`: by their place in its
+        # list. `nil` for anything but a Code.
+        #
+        # other
+        # :   Object.
+        #
+        #
+        # ### Example
+        #
+        #     Ferro::GlobalHotkey::Hotkey::Code::KeyA <=> Ferro::GlobalHotkey::Hotkey::Code::KeyB # => -1
         def <=>: (Object other) -> Integer?
 
       end

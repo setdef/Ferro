@@ -4,92 +4,471 @@
 module Ferro
   module GlobalHotkey
     module Hotkey
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2017 Pyfisch
+      # SPDX-SnippetComment: Modifiers, its flags, and its docs from
+      #   keyboard-types 0.8.3 src/modifiers.rs:1-55
+      #++
+
+      # Pressed modifier keys.
+      #
+      # Modifier keys like Shift and Control alter the character value and are
+      # used in keyboard shortcuts. A shortcut holds a set of them, and a set
+      # of on-off flags is easy to get wrong as a bare Integer: which bit is
+      # Alt, and which bits mean nothing at all?
+      #
+      # This value is that set, as keyboard-types defines it after the W3C
+      # specification (https://w3c.github.io/uievents-key/#keys-modifier). Use
+      # the constants to match for combinations of the modifier keys, and
+      # combine them with `|`. A hotkey uses only ALT, SHIFT,
+      # CONTROL, and META; HotKey.new turns the deprecated SUPER into META.
+      #
+      # The methods are the ones bitflags gives keyboard-types' type, with the
+      # same names and meanings. A Modifiers is frozen, so the methods that
+      # change a Rust value in place (`insert`, `remove`, `toggle`, `set`,
+      # `truncate`, and `clear`) are not here: `|`, `-`,
+      # `^`, from_bits_truncate, and empty return the same result
+      # as a new value. `|=` and the other assignment operators
+      # work, since Ruby rewrites `mods |= SHIFT` to
+      # `mods = mods | SHIFT`, which is what Rust's does to a
+      # `Copy` value. Rust's `!flags` is `~flags`, since
+      # Ruby's `!` answers true or false.
+      #
+      # Mirrors keyboard-types' `Modifiers`
+      # (`src/modifiers.rs:8-55`) and the methods bitflags 2.13.2
+      # generates for it (`src/public.rs`).
+      #
+      # ### Examples
+      #
+      #     mods = Ferro::GlobalHotkey::Hotkey::Modifiers
+      #     both = mods::SHIFT | mods::CONTROL
+      #     both.contains(mods::SHIFT) # => true
+      #     both.debug # => "Modifiers(CONTROL | SHIFT)"
+      #     (both - mods::SHIFT) == mods::CONTROL # => true
+      #     mods.from_bits(0x8) # => mods::CONTROL
       class Modifiers
         include Comparable
 
+        # An Alt key, or Option on a Mac.
         ALT: Modifiers
+        # The AltGr key.
         ALT_GRAPH: Modifiers
+        # Caps Lock, when it is on.
         CAPS_LOCK: Modifiers
+        # A Control key.
         CONTROL: Modifiers
+        # The Fn key.
         FN: Modifiers
+        # Fn Lock, when it is on.
         FN_LOCK: Modifiers
+        # A Meta key: Command on a Mac, the Windows key on Windows, often
+        # called Super on Linux.
         META: Modifiers
+        # Num Lock, when it is on.
         NUM_LOCK: Modifiers
+        # Scroll Lock, when it is on.
         SCROLL_LOCK: Modifiers
+        # A Shift key.
         SHIFT: Modifiers
+        # The Symbol key.
         SYMBOL: Modifiers
+        # Symbol Lock, when it is on.
         SYMBOL_LOCK: Modifiers
+        # Hyper. Deprecated: marked as legacy in the spec, use META instead.
+        # Bound because Tauri re-exports Modifiers whole, but not part of the
+        # documented API (doc/contributors/design/translation.md).
         HYPER: Modifiers
+        # Super. Deprecated: marked as legacy in the spec, use META instead.
+        # Bound because Tauri re-exports Modifiers whole, but not part of the
+        # documented API.
         SUPER: Modifiers
+        # Every flag keyboard-types defines, in declaration order, as
+        # bitflags' `Flags::FLAGS` lists them (bitflags 2.13.2
+        # `src/traits.rs:134`). All fourteen are named.
+        #
+        # ### Example
+        #
+        #     Ferro::GlobalHotkey::Hotkey::Modifiers::FLAGS.first.name # => "ALT"
         FLAGS: Array[Flag]
 
+        # A defined flag, named or unnamed: bitflags' `Flag` for Modifiers
+        # (bitflags 2.13.2 `src/traits.rs:13-62`), which is generic
+        # over the flags type. Modifiers::FLAGS lists them.
+        #
+        # ### Example
+        #
+        #     flag = Ferro::GlobalHotkey::Hotkey::Modifiers::FLAGS.first
+        #     [flag.name, flag.is_named] # => ["ALT", true]
         class Flag < Data
+          # The flag's name, such as `"ALT"`, or an empty String for an
+          # unnamed flag. Mirrors `Flag::name` (bitflags 2.13.2
+          # [src/traits.rs:30-37](https://docs.rs/crate/bitflags/2.13.2/source/src/traits.rs#30-37)).
           attr_reader name: String
+          # The flag's value, a Modifiers. Mirrors `Flag::value` (bitflags
+          # 2.13.2 [src/traits.rs:39-44](https://docs.rs/crate/bitflags/2.13.2/source/src/traits.rs#39-44)).
           attr_reader value: Modifiers
 
+          # Returns a new Flag, a frozen value whose members are `name` and
+          # `value`, in that order.
           def self.new: (String name, Modifiers value) -> Flag
                       | (name: String, value: Modifiers) -> Flag
 
+          # Whether the flag is named: its name is not empty. Mirrors
+          # `Flag::is_named`.
+          #
+          # ### Example
+          #
+          #     Ferro::GlobalHotkey::Hotkey::Modifiers::FLAGS.first.is_named # => true
           def is_named: () -> bool
+          # Whether the flag is unnamed: its name is empty. Mirrors
+          # `Flag::is_unnamed`.
+          #
+          # ### Example
+          #
+          #     Ferro::GlobalHotkey::Hotkey::Modifiers::FLAGS.first.is_unnamed # => false
           def is_unnamed: () -> bool
+          # bitflags' derived `Debug` text for the flag, formatted by Rust:
+          # `Flag { name: "ALT", value: Modifiers(ALT) }`
+          # (`src/traits.rs:13`). `inspect` stays Data's.
+          #
+          # ### Example
+          #
+          #     Ferro::GlobalHotkey::Hotkey::Modifiers::FLAGS.first.debug
+          #     # => "Flag { name: \"ALT\", value: Modifiers(ALT) }"
           def debug: () -> String
         end
 
+        # The flags as an Integer, a `u32`.
+        #
+        # ### Example
+        #
+        #     Ferro::GlobalHotkey::Hotkey::Modifiers::SHIFT.bits # => 512
         attr_reader bits: Integer
 
+        # Creates the value holding `bits`.
+        #
+        # bits
+        # :   Integer, a `u32`; anything else raises `RangeError` or
+        #
+        #     +TypeError+.
         private def self.new: (Integer bits) -> instance
 
+        # No flags. Mirrors bitflags' `empty`.
+        #
+        # ### Example
+        #
+        #     Ferro::GlobalHotkey::Hotkey::Modifiers.empty.bits # => 0
         def self.empty: () -> Modifiers
-        ALL: Modifiers
 
+        # Every known flag. Mirrors bitflags' `all`.
+        #
+        # ### Example
+        #
+        #     Ferro::GlobalHotkey::Hotkey::Modifiers.all.bits # => 16383
         def self.all: () -> Modifiers
+        # No flags, keyboard-types' derived `Default`.
+        #
+        # ### Example
+        #
+        #     Ferro::GlobalHotkey::Hotkey::Modifiers.default == Ferro::GlobalHotkey::Hotkey::Modifiers.empty # => true
         def self.default: () -> Modifiers
+        # The value for `bits`, or `nil` if any bit names no flag. Mirrors
+        # bitflags' `from_bits`.
+        #
+        # ### Example
+        #
+        #     Ferro::GlobalHotkey::Hotkey::Modifiers.from_bits(0x10000) # => nil
         def self.from_bits: (Integer bits) -> Modifiers?
+        # The value for `bits`, dropping any bit that names no flag. Mirrors
+        # bitflags' `from_bits_truncate`.
+        #
+        # ### Example
+        #
+        #     Ferro::GlobalHotkey::Hotkey::Modifiers.from_bits_truncate(0x10008).bits # => 8
         def self.from_bits_truncate: (Integer bits) -> Modifiers
+        # The value for `bits`, keeping every bit, known or not. Mirrors
+        # bitflags' `from_bits_retain`.
+        #
+        # ### Example
+        #
+        #     Ferro::GlobalHotkey::Hotkey::Modifiers.from_bits_retain(0x10008).bits # => 65544
         def self.from_bits_retain: (Integer bits) -> Modifiers
+        # Every named flag, which is every flag here. Mirrors bitflags'
+        # `Flags::all_named` (`src/traits.rs:155-165`).
+        #
+        # ### Example
+        #
+        #     Ferro::GlobalHotkey::Hotkey::Modifiers.all_named == Ferro::GlobalHotkey::Hotkey::Modifiers.all # => true
         def self.all_named: () -> Modifiers
+        # An Enumerator over each named flag in FLAGS, in declaration order,
+        # as a name and its value. Mirrors bitflags'
+        # `Flags::iter_defined_names` (bitflags 2.13.2
+        # `src/traits.rs:243-246`,
+        # `src/iter.rs:153-182`), which returns an iterator.
+        #
+        # ### Example
+        #
+        #     Ferro::GlobalHotkey::Hotkey::Modifiers.iter_defined_names.first # => ["ALT", Modifiers::ALT]
         def self.iter_defined_names: () -> Enumerator[[String, Modifiers], void]
+        # The flag named exactly `name`, such as `"SHIFT"`, or
+        # `nil`. Mirrors bitflags' `from_name`.
+        #
+        # ### Example
+        #
+        #     Ferro::GlobalHotkey::Hotkey::Modifiers.from_name("SHIFT") # => Modifiers::SHIFT
         def self.from_name: (String name) -> Modifiers?
 
         def initialize: (Integer bits) -> void
+        # Whether no flag is set. Mirrors bitflags' `is_empty`.
+        #
+        # ### Example
+        #
+        #     Ferro::GlobalHotkey::Hotkey::Modifiers.empty.is_empty # => true
         def is_empty: () -> bool
+        # Whether every known flag is set. Mirrors bitflags' `is_all`.
+        #
+        # ### Example
+        #
+        #     Ferro::GlobalHotkey::Hotkey::Modifiers.all.is_all # => true
         def is_all: () -> bool
+        # The bits set here that name a flag. Mirrors bitflags'
+        # `Flags::known_bits` (`src/traits.rs:167-170`).
+        #
+        # ### Example
+        #
+        #     Ferro::GlobalHotkey::Hotkey::Modifiers.from_bits_retain(0x10200).known_bits # => 512
         def known_bits: () -> Integer
+        # The bits set here that name no flag. Mirrors bitflags'
+        # `Flags::unknown_bits`
+        # (`src/traits.rs:172-175`).
+        #
+        # ### Example
+        #
+        #     Ferro::GlobalHotkey::Hotkey::Modifiers.from_bits_retain(0x10200).unknown_bits # => 65536
         def unknown_bits: () -> Integer
+        # Whether any bit is set that names no flag. Mirrors bitflags'
+        # `Flags::contains_unknown_bits`
+        # (`src/traits.rs:177-180`).
+        #
+        # ### Example
+        #
+        #     Ferro::GlobalHotkey::Hotkey::Modifiers.from_bits_retain(0x10000).contains_unknown_bits # => true
         def contains_unknown_bits: () -> bool
+        # Whether every flag in `other` is set here. Mirrors bitflags'
+        # `contains`.
+        #
+        # other
+        # :   Modifiers.
+        #
+        #
+        # ### Example
+        #
+        #     (mods::SHIFT | mods::ALT).contains(mods::SHIFT) # => true
         def contains: (Modifiers other) -> bool
+        # Whether any flag in `other` is set here. Mirrors bitflags'
+        # `intersects`.
+        #
+        # other
+        # :   Modifiers.
+        #
+        #
+        # ### Example
+        #
+        #     mods::SHIFT.intersects(mods::SHIFT | mods::ALT) # => true
         def intersects: (Modifiers other) -> bool
+        # The flags set here or in `other`. Mirrors bitflags' `union` and
+        # `BitOr`.
+        #
+        # other
+        # :   Modifiers.
+        #
+        #
+        # ### Example
+        #
+        #     (mods::SHIFT | mods::ALT).bits # => 513
         def union: (Modifiers other) -> Modifiers
         def |: (Modifiers other) -> Modifiers
+        # The flags set both here and in `other`. Mirrors bitflags'
+        # `intersection` and `BitAnd`.
+        #
+        # other
+        # :   Modifiers.
+        #
+        #
+        # ### Example
+        #
+        #     ((mods::SHIFT | mods::ALT) & mods::ALT) == mods::ALT # => true
         def intersection: (Modifiers other) -> Modifiers
         def &: (Modifiers other) -> Modifiers
+        # The flags set here and not in `other`. Mirrors bitflags'
+        # `difference` and `Sub`.
+        #
+        # other
+        # :   Modifiers.
+        #
+        #
+        # ### Example
+        #
+        #     ((mods::SHIFT | mods::ALT) - mods::ALT) == mods::SHIFT # => true
         def difference: (Modifiers other) -> Modifiers
         def -: (Modifiers other) -> Modifiers
+        # The flags set in exactly one of this and `other`. Mirrors bitflags'
+        # `symmetric_difference` and `BitXor`.
+        #
+        # other
+        # :   Modifiers.
+        #
+        #
+        # ### Example
+        #
+        #     ((mods::SHIFT | mods::ALT) ^ mods::ALT) == mods::SHIFT # => true
         def symmetric_difference: (Modifiers other) -> Modifiers
         def ^: (Modifiers other) -> Modifiers
+        # Every known flag not set here; bits that name no flag are dropped.
+        # Mirrors bitflags' `complement` and `Not`, Rust's
+        # `!flags`.
+        #
+        # ### Example
+        #
+        #     (~mods::all).is_empty # => true
         def complement: () -> Modifiers
         def ~: () -> Modifiers
+        # An Enumerator over each flag set here, as a Modifiers, in
+        # declaration order, then the bits that name no flag, if any, as one
+        # more. Mirrors bitflags' `iter`, which returns an iterator.
+        #
+        # ### Example
+        #
+        #     (mods::SHIFT | mods::ALT).iter.to_a # => [mods::ALT, mods::SHIFT]
         def iter: () -> Enumerator[Modifiers, void]
+        # Yields each flag iter yields; without a block, returns iter's
+        # Enumerator. Mirrors bitflags' `IntoIterator` for the flags type
+        # (bitflags 2.13.2 `src/public.rs:326-335`), whose iterator
+        # is `iter`'s.
+        #
+        # ### Example
+        #
+        #     (mods::SHIFT | mods::ALT).each { |flag| p flag.debug }
         def each: () { (Modifiers flag) -> void } -> void
                 | () -> Enumerator[Modifiers, void]
+        # An Enumerator over each flag set here with its name, in declaration
+        # order. Bits that name no flag are left out. Mirrors bitflags'
+        # `iter_names`, which returns an iterator.
+        #
+        # ### Example
+        #
+        #     (mods::SHIFT | mods::ALT).iter_names.to_a # => [["ALT", mods::ALT], ["SHIFT", mods::SHIFT]]
         def iter_names: () -> Enumerator[[String, Modifiers], void]
+        # An Enumerator over the name of each named flag whose bits are
+        # exactly this value's, in declaration order: one name for a single
+        # flag, none for a combination. Mirrors bitflags'
+        # `Flags::iter_equal_names` (bitflags 2.13.2
+        # `src/traits.rs:248-255`,
+        # `src/iter.rs:184-214`), which returns an iterator.
+        #
+        # ### Example
+        #
+        #     mods::SHIFT.iter_equal_names.to_a # => ["SHIFT"]
+        #     (mods::SHIFT | mods::ALT).iter_equal_names.to_a # => []
         def iter_equal_names: () -> Enumerator[String, void]
+        # Whether a Shift key is pressed. Mirrors keyboard-types'
+        # `Modifiers::shift`.
+        #
+        # ### Example
+        #
+        #     mods::SHIFT.shift # => true
         def shift: () -> bool
+        # Whether a Control key is pressed. Mirrors keyboard-types'
+        # `Modifiers::ctrl`.
+        #
+        # ### Example
+        #
+        #     mods::CONTROL.ctrl # => true
         def ctrl: () -> bool
+        # Whether an Alt key is pressed. Mirrors keyboard-types'
+        # `Modifiers::alt`.
+        #
+        # ### Example
+        #
+        #     mods::ALT.alt # => true
         def alt: () -> bool
+        # Whether a Meta key is pressed. Mirrors keyboard-types'
+        # `Modifiers::meta`.
+        #
+        # ### Example
+        #
+        #     mods::META.meta # => true
         def meta: () -> bool
+        # Orders by bits, as keyboard-types derives `Ord`; `nil` for anything
+        # but a Modifiers.
+        #
+        # other
+        # :   Object.
+        #
+        #
+        # ### Example
+        #
+        #     mods::ALT < mods::SHIFT # => true
         def <=>: (Object other) -> Integer?
+        # Whether `other` is a Modifiers with the same bits, for Hash keys.
+        #
+        # other
+        # :   Object.
+        #
+        #
+        # ### Example
+        #
+        #     { mods::SHIFT => :shift }.key?(mods.from_name("SHIFT")) # => true
         def eql?: (Object other) -> bool
+        # A hash of the bits, so equal values are one Hash key.
+        #
+        # ### Example
+        #
+        #     mods::SHIFT.hash == mods.from_bits(0x200).hash # => true
         def hash: () -> Integer
+        # The value itself. keyboard-types derives `Copy` for Modifiers
+        # (`src/modifiers.rs:13`), so a Rust copy equals its
+        # original. This value is frozen, so a copy would be the same value,
+        # as Ruby answers for an Integer, and one that Object#dup made would
+        # be a second, unfrozen object, which no Ractor may share.
+        #
+        # ### Example
+        #
+        #     mods::SHIFT.dup.equal?(mods::SHIFT) # => true
         def dup: () -> self
+        # The value itself, as #dup is. Asking for an unfrozen clone raises
+        # `ArgumentError`, as it does for an Integer, since every Modifiers is
+        # frozen.
+        #
+        # freeze
+        # :   `true`, `false`, or `nil`, as Object#clone takes it.
+        #
+        #
+        # ### Example
+        #
+        #     mods::SHIFT.clone.equal?(mods::SHIFT) # => true
         def clone: (?freeze: bool?) -> self
+        # bitflags' `Debug` text, formatted by Rust:
+        # `Modifiers(CONTROL | SHIFT)`, `Modifiers(0x0)`
+        # when empty, and unknown bits in hex. `inspect` stays Ruby's.
+        #
+        # ### Example
+        #
+        #     Ferro::GlobalHotkey::Hotkey::Modifiers::SHIFT.debug # => "Modifiers(SHIFT)"
         def debug: () -> String
 
-        private
-
-        def names_and_remaining: () -> [Array[[String, Modifiers]], Integer]
-        def bits_of: (Object other) -> Integer
+        # bitflags' name iterator (bitflags 2.13.2 `src/iter.rs`):
+        # a flag is yielded when all its bits are set here and some are not
+        # yet covered by an earlier flag; what no flag covers remains.
+        private def names_and_remaining: () -> [Array[[String, Modifiers]], Integer]
+        private def bits_of: (Object other) -> Integer
       end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
   end
 end
