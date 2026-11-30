@@ -11,19 +11,20 @@ module Ferro
     #   from idna 1.1.0 src/uts46.rs:9-22 and :456-486
     #++
 
-    # The lower-level API for UTS 46, Unicode IDNA Compatibility Processing
-    # (https://www.unicode.org/reports/tr46/).
+    # The lower-level API for UTS 46,
+    # [Unicode IDNA Compatibility Processing](https://www.unicode.org/reports/tr46/).
     #
-    # The crate-level functions pick the WHATWG URL Standard's settings for
-    # you. A conformance checker, a registrar, or a mail client needs others:
-    # hyphen checks, the DNS length limits, or a display form that shows
-    # misleading labels as Punycode. Uts46#process is the core that the other
-    # convenience methods build on.
+    # The crate-level functions, such as Ferro::Idna.domain_to_ascii_cow,
+    # pick the WHATWG URL Standard's settings for you. A conformance checker,
+    # a registrar, or a mail client needs others: hyphen checks, the DNS
+    # length limits, or a display form that shows misleading labels as
+    # Punycode. Uts46::Uts46 converts with the options you pass it, and
+    # Uts46::Uts46#process is the core that its other methods build on.
     #
     # UTS 46 flags map to this API as follows:
     #
     # *   *CheckHyphens*: `true` is Hyphens::Check, `false` Hyphens::Allow;
-    #     the WHATWG URL Standard sets this to `false` for normal
+    #     the WHATWG URL Standard has it `false` for normal
     #     (non-conformance-checker) user agents.
     # *   *CheckBidi*: always `true`; cannot be configured, since this flag is
     #     `true` even when the WHATWG URL Standard's `beStrict` is `false`.
@@ -36,47 +37,102 @@ module Ferro
     # *   *Transitional_Processing*: always `false`, but could be implemented
     #     as a preprocessing step. This flag is deprecated, and for Web
     #     purposes the transition is over in the sense that all of Firefox,
-    #     Safari, and Chrome set this flag to `false`.
+    #     Safari, and Chrome set this flag to `false`. The deprecated Config
+    #     still offers it.
     # *   *VerifyDnsLength*: `true` is DnsLength::Verify, `false`
-    #     DnsLength::Ignore; the WHATWG URL Standard sets this to `false` for
+    #     DnsLength::Ignore; the WHATWG URL Standard has it `false` for
     #     normal user agents.
     # *   *IgnoreInvalidPunycode*: always `false`; cannot be configured. (Not
     #     yet covered by the WHATWG URL Standard, but two of three major
     #     browsers clearly behave as if this was `false`.)
     #
-    # Mirrors idna's `uts46` module ([src/uts46.rs](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs)).
+    # Mirrors the idna crate's module `uts46`
+    # ([src/uts46.rs](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs)),
+    # whose struct of the same name is Uts46::Uts46 ([The idna
+    # crate](rdoc-ref:Ferro::Idna@The+idna+crate)).
     #
     # ### Examples
+    #
+    # The options of the WHATWG URL Standard, passed one by one:
     #
     #     uts46 = Ferro::Idna::Uts46
     #     uts46::Uts46.new.to_ascii("Bücher.example", uts46::AsciiDenyList::URL,
     #       uts46::Hyphens::Allow, uts46::DnsLength::Ignore) # => "xn--bcher-kva.example"
     #
-    #     uts46.verify_dns_length("example.com.", true) # => true
+    # The DNS length check alone, on a name already in ASCII:
+    #
+    #     Ferro::Idna::Uts46.verify_dns_length("example.com.", true) # => true
     module Uts46
-      # Performs the *VerifyDNSLength* check on the output of the *ToASCII*
-      # operation: no label empty or over 63 bytes, and no more than 253 bytes
-      # in all.
+      # Whether `domain_name`, the ASCII form of a domain, fits DNS's limits:
+      # UTS #46's *VerifyDNSLength* check. Answers `true` when every label has
+      # 1 to 63 bytes and the whole name at most 253, and `false` otherwise,
+      # as for an empty String, a lone dot, or an empty label
+      # (`example..com`).
       #
       # If `allow_trailing_dot` is `true`, the trailing root label dot is
-      # allowed.
+      # allowed. Any value Ruby counts as true does the same, and `nil` counts
+      # as `false`.
       #
-      # idna asserts in debug builds that the argument is ASCII. This gem
-      # builds idna in release mode, where that check is compiled out, so a
-      # non-ASCII argument gets the same length verdict, counted in bytes.
-      # Mirrors idna's `uts46::verify_dns_length`
+      # Pass it the output of a ToASCII operation, such as
+      # Ferro::Idna.domain_to_ascii_cow's. Given text that is not ASCII, the
+      # call behaves as the gem's extension was built:
+      #
+      # *   In a gem that RubyGems or Bundler installed, the extension is a
+      #     release build: rb_sys, which builds it, uses Rust's release mode
+      #     whenever RubyGems runs it, whatever `RB_SYS_CARGO_PROFILE` says.
+      #     Release mode leaves out the crate's check that the text is ASCII,
+      #     and the call counts the text's bytes as they are:
+      #     `bücher.example` is 15 bytes, and passes.
+      # *   In an extension compiled from the gem's source with
+      #     `RB_SYS_CARGO_PROFILE=dev`, a debug build, the check stays, and
+      #     the crate panics on text that is not ASCII. The call raises Error
+      #     (`idna panicked: assertion failed: bytes.is_ascii()`), and Rust
+      #     prints the panic on standard error.
+      #
+      # It converts `domain_name` to UTF-8 first ([Text
+      # arguments](rdoc-ref:Ferro::Idna@Text+arguments)), and raises
+      # `EncodingError` when it cannot, and `TypeError` for `nil` or a Symbol
+      # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). It holds the GVL
+      # while it counts ([Cost](rdoc-ref:Ferro::Idna@Cost)).
+      #
+      # Mirrors the crate's `uts46::verify_dns_length`
       # ([src/uts46.rs:456-486](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#456-486)).
+      # The crate's doc comment says the trailing dot is allowed when the
+      # argument is `false`, and its code allows it when the argument is
+      # `true`; the gem does what the code does.
       #
       # domain_name
-      # :   String, the ASCII form of a domain.
+      # :   String, or an object with `to_str`: the ASCII form of a domain.
       #
       # allow_trailing_dot
       # :   `true` or `false`.
       #
       #
-      # ### Example
+      # ### Examples
+      #
+      # Check a name after converting it:
+      #
+      #     ascii = Ferro::Idna.domain_to_ascii_cow("Bücher.example", Ferro::Idna::AsciiDenyList::URL)
+      #     Ferro::Idna::Uts46.verify_dns_length(ascii, false) # => true
+      #
+      # The root dot, refused and allowed:
       #
       #     Ferro::Idna::Uts46.verify_dns_length("example.com.", false) # => false
+      #     Ferro::Idna::Uts46.verify_dns_length("example.com.", true) # => true
+      #
+      # The limits, at their edges:
+      #
+      #     name = ["a" * 63, "a" * 63, "a" * 63, "a" * 61].join(".")
+      #     name.bytesize # => 253
+      #     Ferro::Idna::Uts46.verify_dns_length(name, false) # => true
+      #     Ferro::Idna::Uts46.verify_dns_length("#{name}a", false) # => false
+      #     Ferro::Idna::Uts46.verify_dns_length("#{name}.", true) # => true
+      #     Ferro::Idna::Uts46.verify_dns_length("#{"a" * 64}.example", false) # => false
+      #
+      # Empty names and empty labels fail:
+      #
+      #     Ferro::Idna::Uts46.verify_dns_length("", true) # => false
+      #     Ferro::Idna::Uts46.verify_dns_length("example..com", false) # => false
       def self.verify_dns_length: (String domain_name, bool allow_trailing_dot) -> bool
     end
 
