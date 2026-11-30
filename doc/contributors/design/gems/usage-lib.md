@@ -228,23 +228,24 @@ only from a spec, and a caller copies it.
 ### Comparison
 
 A type usage compares answers `==`, and one it hashes `eql?` and `hash`,
-by usage's impls; one it does not keeps Ruby's identity. `SpecFlag`
-and `SpecArg` compare and hash by `name` alone (`src/spec/flag.rs:1649-1659`,
-`src/spec/arg.rs:1172-1182`), so a flag read from a command equals the
-same flag a parse handed out.
+by usage's impls; one it does not keeps Ruby's identity. `SpecFlag` and
+`SpecArg` compare and hash by `name` alone
+(`src/spec/flag.rs:1649-1659`, `src/spec/arg.rs:1172-1182`), so a flag
+read from a command equals the same flag a parse handed out.
 
 The translation table's equality rows govern the rest, checked here
 against usage-lib 7.4.1's derives, every `Data.define` class and every
-`==`, `eql?`, or `hash` in `lib/` included. usage derives `Hash` only for
-`SpecFlag` and `SpecArg`, by hand. The `Data` classes `SpecAdmonition`,
-`SpecChoice`, `SpecChoiceAlias`, `SpecRequiresIf`, `SpecDefaultIf`,
-`SpecRequiredIfEq`, `Warning`, `ValueOrigin::DefaultIf`, and `Selector`'s
-`Value` and `Present` derive `PartialEq` and `Eq` and no `Hash`, so they
-keep `Data`'s `==` and include `Model::HashByIdentity`, which gives
-`eql?` and `hash` back to Ruby's identity. `ValueOrigin::Env`,
-`SpecConfigValue`, `SpecConfigType` and its `Base::Custom`, `SourceOffset`,
-and `SourceSpan` derive `PartialEq` and no `Hash`, so each defines `==`
-alone (`Model::Positional` for the config types). `ParseValue`, the
+`==`, `eql?`, or `hash` in `lib/` included. usage derives `Hash` only
+for `SpecFlag` and `SpecArg`, by hand. The `Data` classes
+`SpecAdmonition`, `SpecChoice`, `SpecChoiceAlias`, `SpecRequiresIf`,
+`SpecDefaultIf`, `SpecRequiredIfEq`, `Warning`,
+`ValueOrigin::DefaultIf`, and `Selector`'s `Value` and `Present` derive
+`PartialEq` and `Eq` and no `Hash`, so they keep `Data`'s `==` and
+include `Model::HashByIdentity`, which gives `eql?` and `hash` back to
+Ruby's identity. `ValueOrigin::Env`, `SpecConfigValue`, `SpecConfigType`
+and its `Base::Custom`, `SourceOffset`, and `SourceSpan` derive
+`PartialEq` and no `Hash`, so each defines `==` alone
+(`Model::Positional` for the config types). `ParseValue`, the
 `Parse::TokenRole` variants (`src/parse.rs:317`), `GoOptions`,
 `CompleteOptions`, `SdkOptions`, `SdkFile`, and `SdkOutput` derive no
 `PartialEq`, so the `Data` classes include `Model::ByIdentity` and
@@ -364,12 +365,13 @@ requires for a keyword or a private `Kernel` method's name.
 
 ## The macros
 
-usage's seven macros (`src/macros.rs:52-377`) are module functions
-named for them, as the translation table's macro row has it:
+usage's seven macros (`src/macros.rs:52-377`) are module functions named
+for them, as the translation table's macro row has it:
 `Ferro::Usage.spec_flag`, `spec_arg`, `spec_cmd`, `defaults`, `shorts`,
-`longs`, and `aliases`. Each takes the macro's string literals as Strings
-and its `key = value` pairs as keywords, and answers what the macro
-expands to, through the builders the gem binds (`lib/ferro/usage/macros.rb`).
+`longs`, and `aliases`. Each takes the macro's string literals as
+Strings and its `key = value` pairs as keywords, and answers what the
+macro expands to, through the builders the gem binds
+(`lib/ferro/usage/macros.rb`).
 
 - `spec_flag!("--output" => "<file>")` writes the flag's argument after
   `=>`. Ruby reads `"--output" => "<file>"` as a keyword, so the argument
@@ -794,10 +796,11 @@ With `unstable_choices_env`, `SpecChoices#env=`, `#set_env`, and
 field. Without it the three are undefined and `#env` answers `nil`, as
 Rust's does, and a test branches on `FEATURES` for each side. The
 signatures of each side are in files of their own,
-`sig/ferro/usage/spec/choices_with_env.rbs` and `choices_without_env.rbs`,
-which `feature_sigs` in `tasks/ferro_gems.rb` lists for the option set,
-as [`cargo-features.md`](../cargo-features.md) describes; `SpecChoices#env`
-answers a different type in each build, so it has a signature in both.
+`sig/ferro/usage/spec/choices_with_env.rbs` and
+`choices_without_env.rbs`, which `feature_sigs` in `tasks/ferro_gems.rb`
+lists for the option set, as [`cargo-features.md`](../cargo-features.md)
+describes; `SpecChoices#env` answers a different type in each build, so
+it has a signature in both.
 
 ## Builds and dependencies
 
@@ -832,15 +835,16 @@ carries the default features.
 
 ## Tests
 
-The tests port usage's tests: those that drive the API Ruby reaches, from
-`src/parse.rs`, `src/spec/`, `src/docs/`, `src/complete/`, `src/sdk/`,
-`src/go/`, `src/help_template.rs`, `src/sh.rs`, `src/miette.rs`,
-`src/macros.rs`, and `src/warn.rs`, each between SPDX snippet comments
-citing its source. usage's completion and SDK tests compare against
-snapshot files its package leaves out, so their ports check what each
-script and file must hold. The Markdown and man page tests with inline
-snapshots are ported as they are, and the kitchen-sink spec they share
-(`src/test.rs:11-67`) is the fixture `test/fixtures/kitchen_sink.usage.kdl`.
+The tests port usage's tests: those that drive the API Ruby reaches,
+from `src/parse.rs`, `src/spec/`, `src/docs/`, `src/complete/`,
+`src/sdk/`, `src/go/`, `src/help_template.rs`, `src/sh.rs`,
+`src/miette.rs`, `src/macros.rs`, and `src/warn.rs`, each between SPDX
+snippet comments citing its source. usage's completion and SDK tests
+compare against snapshot files its package leaves out, so their ports
+check what each script and file must hold. The Markdown and man page
+tests with inline snapshots are ported as they are, and the kitchen-sink
+spec they share (`src/test.rs:11-67`) is the fixture
+`test/fixtures/kitchen_sink.usage.kdl`.
 
 `test/fixtures/proof.usage.kdl` is the spec of Proof, the program issue
 #3 asks for, at setdef/Proof `dfe8c169`, under Proof's `MIT` license
