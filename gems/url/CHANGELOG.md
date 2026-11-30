@@ -113,7 +113,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 [Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.3.0...HEAD
 [0.3.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.3.0
-[0.2.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.2.0
+[0.2.0]: https://github.com/setdef/Ferro/commit/97f105f46632af2c7a4fcf5a77530651a7fd8b8b
 [0.1.4]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.1.4
 [0.1.3]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.1.3
 [0.1.2]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.1.2
