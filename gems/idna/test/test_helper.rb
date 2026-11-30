@@ -70,6 +70,15 @@ module IdnaSuite
 
   # Runs +script+ in a fresh Ruby with the gem loaded, and returns the
   # value its last expression marshals to standard output.
+  #
+  # The child reads its program from standard input, not from <tt>-e</tt>.
+  # Ruby on Windows expands the wildcards and braces in its command-line
+  # arguments as a shell would, the braces of a double-quoted argument
+  # included (<tt>w32_cmdvector</tt> and <tt>cmdglob</tt>, Ruby v4.0.10
+  # <tt>win32/win32.c:1597-1615</tt> and <tt>1685-1859</tt>, through
+  # <tt>ruby_brace_expand</tt>, <tt>dir.c:3194-3250</tt>), so a script
+  # that holds comma-separated braces would expand into patterns before
+  # it ran a line.
   private def in_child(script)
     child = <<~RUBY
       require "ferro/idna"
@@ -77,7 +86,7 @@ module IdnaSuite
       value = eval(#{script.dump}, TOPLEVEL_BINDING)
       $stdout.binmode.write(Marshal.dump(value))
     RUBY
-    output, errors, status = Open3.capture3(UNBUNDLED, RbConfig.ruby, "-I", LIB, "-e", child)
+    output, errors, status = Open3.capture3(UNBUNDLED, RbConfig.ruby, "-I", LIB, "-", stdin_data: child)
     raise "the child Ruby failed: #{errors}" unless status.success?
 
     Marshal.load(output)
