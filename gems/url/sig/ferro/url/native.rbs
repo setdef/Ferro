@@ -5,7 +5,6 @@ module Ferro
   module Url
     module Native
       def self.url_parse: (String input) -> Url
-      def self.url_parse_with_params: (String input, Array[[String, String]] pairs) -> Url
       def self.url_options_parse: (String input, Url? base, (^(String) -> String)? encoding, (^(Symbol) -> void)? violation) -> Url
       def self.url_join: (Url url, String input) -> Url
       def self.url_make_relative: (Url url, Url other) -> String?

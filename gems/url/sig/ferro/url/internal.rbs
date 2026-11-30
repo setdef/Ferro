@@ -60,6 +60,10 @@ module Ferro
       # (doc/contributors/design/gems/url.md, "Text, paths, and network
       # types").
       def self.path: (String | _ToPath path) -> String
+      # `value` itself when it answers `each`, as Rust's IntoIterator is,
+      # without reading it. Anything else, `nil` and a String included, raises
+      # `TypeError` naming `name`, the parameter that took it.
+      def self.enumerable: [T] (Enumerable[T] value, String name) -> Enumerable[T]
       # What `value` yields, as an Array: `value` is any object that answers
       # `each`, as Rust's IntoIterator is. Anything else, `nil` and a String
       # included, raises `TypeError` naming `name`, the parameter that took

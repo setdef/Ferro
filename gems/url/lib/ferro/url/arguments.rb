@@ -101,12 +101,16 @@ module Ferro
         end
       end
 
-      def self.enumerated(value, name)
+      def self.enumerable(value, name)
         # The signature says Enumerable, which is what the check is for; the
         # check asks the object, so that a value that is not one is refused.
         raise TypeError, "wrong argument type #{value.class} for #{name} (expected an Enumerable)" unless value.respond_to?(:each) # steep:ignore NoMethod
 
-        value.to_enum(:each).to_a
+        value
+      end
+
+      def self.enumerated(value, name)
+        enumerable(value, name).to_enum(:each).to_a
       end
 
       def self.pairs(pairs, parameter)

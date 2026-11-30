@@ -24,7 +24,10 @@ module Ferro
         end
 
         def parse_with_params(input, iter)
-          Arguments.url(Native.url_parse_with_params(input, Arguments.pairs(iter, "iter")))
+          Arguments.enumerable(iter, "iter")
+          url = parse(input)
+          url.query_pairs_mut.extend_pairs(iter)
+          url
         end
 
         def from_str(input)

@@ -153,19 +153,6 @@ fn url_parse(ruby: &Ruby, input: String) -> Result<NativeUrl, Error> {
     })
 }
 
-/// `Url::parse_with_params(input, pairs)` (`src/lib.rs:344-384`).
-fn url_parse_with_params(
-    ruby: &Ruby,
-    input: String,
-    pairs: Vec<(String, String)>,
-) -> Result<NativeUrl, Error> {
-    guarded(ruby, move || {
-        Url::parse_with_params(&input, &pairs)
-            .map(NativeUrl::new)
-            .map_err(|error| parse_error(ruby, error))
-    })
-}
-
 /// The first exception a Ruby callback raised during a parse, kept so the
 /// callback can answer url and the exception be raised once url returns.
 struct Failures(RefCell<Option<Error>>);
@@ -970,7 +957,6 @@ pub fn define(native: RModule) -> Result<(), Error> {
     #[cfg(feature = "test-hooks")]
     define_test_hooks(native)?;
     native.define_singleton_method("url_parse", function!(url_parse, 1))?;
-    native.define_singleton_method("url_parse_with_params", function!(url_parse_with_params, 2))?;
     native.define_singleton_method("url_options_parse", function!(url_options_parse, 4))?;
     native.define_singleton_method("url_join", function!(url_join, 2))?;
     native.define_singleton_method("url_make_relative", function!(url_make_relative, 2))?;

@@ -139,6 +139,10 @@ module Ferro
       # `EncodingError` or `TypeError` if `input` or a name or value is not
       # UTF-8 text, or `TypeError` if `iter` does not answer `each` (`nil`, a
       # String, or an Integer) ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
+      # The crate parses `input` first and reads `iter` only if that
+      # succeeds, so `iter`'s `each` does not run for an `input` that raises
+      # a ParseError, and a name or value that is not text raises only for
+      # an `input` that parses.
       # Mirrors the crate's `Url::parse_with_params`
       # ([src/lib.rs:344-384](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#344-384)).
       #

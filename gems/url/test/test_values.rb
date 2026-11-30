@@ -1150,6 +1150,27 @@ class TestValues < Minitest::Test
     assert_equal "https://example.net/?a=1", Url.parse_with_params("https://example.net", [%w[a 1]].each).as_str
   end
 
+  # url parses the input first and reads `iter` only when that succeeds
+  # (url 2.5.9 src/lib.rs:377-384), so a failed parse leaves it untouched.
+  def test_parse_with_params_reads_the_pairs_only_after_the_parse_succeeds
+    reads = 0
+    pairs = Object.new
+    pairs.define_singleton_method(:each) do |&block|
+      reads += 1
+      [%w[a 1]].each(&block)
+    end
+
+    assert_raises(U::ParseError::RelativeUrlWithoutBase) { Url.parse_with_params("/relative", pairs) }
+    assert_equal 0, reads
+    assert_equal "https://example.net/?a=1", Url.parse_with_params("https://example.net", pairs).as_str
+    assert_equal 1, reads
+  end
+
+  def test_parse_with_params_raises_the_parse_error_before_a_pair_that_is_not_text
+    assert_raises(U::ParseError::RelativeUrlWithoutBase) { Url.parse_with_params("/relative", [[:a, 1]]) }
+    assert_raises(TypeError) { Url.parse_with_params("https://example.net", [[:a, 1]]) }
+  end
+
   def test_from_str_and_try_from_are_parse
     assert_equal url("https://example.net/"), Url.from_str("https://example.net")
     assert_equal url("https://example.net/"), Url.try_from("https://example.net")

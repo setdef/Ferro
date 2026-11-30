@@ -480,6 +480,11 @@ and a String included, raises `TypeError` naming the argument and its
 class, before anything is written: the crate's `IntoIterator` is not
 something `nil` is, and `nil.to_a` would have made it an empty one.
 
+`parse_with_params` parses `input` first and reads `iter` only if that
+succeeds, as url does (`src/lib.rs:377-384`), so a failed parse leaves
+`iter` unread. It parses with `Url.parse`, then applies the pairs through
+`query_pairs_mut` and `extend_pairs`, which is what the crate's body does.
+
 ## Debug and inspect
 
 A type that implements `Debug` has a `debug` method that answers url's

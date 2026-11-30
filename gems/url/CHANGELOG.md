@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Breaking:** A `FormUrlencoded::Serializer`'s encoding override gets each name and value as UTF-8 text, as form_urlencoded hands it a `&str`, so a String in another encoding reaches it converted and an object that answers `to_str` reaches it as that String, and `nil`, a Symbol, or an Integer raises `TypeError` without calling it, where the override got the argument as passed.
+- **Breaking:** `Url.parse_with_params` parses `input` before it reads `iter`, as url does, so `iter`'s `each` no longer runs for an `input` that raises a `ParseError`, and a name or value that is not text raises `TypeError` only for an `input` that parses, where it raised for an `input` that did not.
 
 ## [0.4.0] - 2026-11-30
 
