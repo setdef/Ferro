@@ -26,11 +26,13 @@ module Ferro
     #
     # url derives +Debug+ for it, but no caller outside url can reach one to
     # format: the serializer keeps its target private
-    # (form_urlencoded <tt>src/lib.rs:176-180</tt>; url
-    # <tt>src/lib.rs:3201-3209</tt> says so). The same holds here, so it has
+    # (form_urlencoded
+    # {src/lib.rs:176-180}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#176-180];
+    # url {src/lib.rs:3200-3208}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#3200-3208]
+    # says so). The same holds here, so it has
     # no +debug+.
     #
-    # Mirrors url's +UrlQuery+ (<tt>src/lib.rs:3193-3230</tt>).
+    # Mirrors url's +UrlQuery+ ({src/lib.rs:3193-3230}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#3193-3230]).
     #
     # === Example
     #
