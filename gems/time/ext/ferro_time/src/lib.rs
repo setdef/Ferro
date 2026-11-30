@@ -40,6 +40,7 @@ mod format;
 mod iso8601;
 mod items;
 mod iter;
+mod macros;
 mod offset;
 mod parsed;
 mod std_duration;
@@ -218,6 +219,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     timestamp::define(native)?;
     iter::define(ruby, time, native)?;
     unit::define(native)?;
+    macros::define(native)?;
     Ok(())
 }
 

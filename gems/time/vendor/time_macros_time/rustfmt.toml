@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: CC0-1.0
+
+# src/ holds time-macros' files as crates.io serves them, patched as
+# ext/ferro_time/src/macros.rs records, so `cargo fmt --all` leaves this
+# crate as it is; the gem's own files here are formatted by hand.
+disable_all_formatting = true

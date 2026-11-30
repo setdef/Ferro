@@ -86,6 +86,7 @@ dependencies = [
  "magnus",
  "rb-sys",
  "time",
+ "time_macros_time",
 ]
 
 [[package]]
@@ -362,6 +363,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7e689342a48d2ea927c87ea50cabf8594854bf940e9310208848d680d668ed85"
 dependencies = [
  "num-conv",
+ "time-core",
+]
+
+[[package]]
+name = "time_macros_time"
+version = "0.2.32"
+dependencies = [
+ "num-conv",
+ "proc-macro2",
  "time-core",
 ]
 

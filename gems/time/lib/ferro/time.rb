@@ -37,6 +37,7 @@ require_relative "time/parsing"
 require_relative "time/util"
 require_relative "time/ext"
 require_relative "time/system_time_arithmetic"
+require_relative "time/macros"
 
 module Ferro
   #--

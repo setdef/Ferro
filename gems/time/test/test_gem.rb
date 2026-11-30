@@ -25,8 +25,8 @@ class TestGem < Minitest::Test
 
   # The features doc/contributors/design/cargo-features.md builds in are on,
   # the ones it drops (serde, rand, quickcheck) are off, and large-dates is
-  # the gem's own feature, forwarding to time's, which an installer
-  # chooses (doc/contributors/design/gems/time.md, "Large dates").
+  # the gem's own feature, forwarding to time's and to the vendored
+  # time-macros', which an installer chooses (doc/contributors/design/gems/time.md, "Large dates").
   def test_the_manifest_pins_that_time_and_offers_large_dates
     manifest = File.read(File.join(ROOT, "ext/ferro_time/Cargo.toml"))
     time = manifest[/^time = .*$/]
@@ -36,7 +36,7 @@ class TestGem < Minitest::Test
     assert_includes time,
       %(features = ["std", "formatting", "parsing", "local-offset", "macros"])
     refute_includes time, "large-dates"
-    assert_equal ['large-dates = ["time/large-dates"]'], table
+    assert_equal ['large-dates = ["time/large-dates", "time_macros/large-dates"]'], table
     refute_includes File.read(File.join(ROOT, "Cargo.lock")), %(name = "rand")
   end
 

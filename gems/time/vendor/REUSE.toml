@@ -11,3 +11,13 @@ version = 1
 path = 'magnus_time/**'
 SPDX-FileCopyrightText = "2021-2023 Matthew Sadler"
 SPDX-License-Identifier = "MIT"
+
+# time-macros 0.2.32's source and license files, as crates.io serves them,
+# with the patch ext/ferro_time/src/macros.rs records and tests
+# (doc/contributors/design/gems/time.md, "Macros"). The gem's own files
+# there, Cargo.toml, rustfmt.toml, src/ferro.rs, and src/proc_macro.rs, carry headers
+# of their own, which take precedence.
+[[annotations]]
+path = 'time_macros_time/**'
+SPDX-FileCopyrightText = "Jacob Pratt et al."
+SPDX-License-Identifier = "MIT OR Apache-2.0"

@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# time-macros 0.2.32's source, built as a library ferro-time's extension
+# calls at run time, since a proc-macro crate runs only inside rustc
+# (doc/contributors/design/gems/time.md, "Macros"). src/ is time-macros'
+# own, patched only as ext/ferro_time/src/macros.rs records and tests,
+# beside two files of the gem's own: src/proc_macro.rs, the compiler API
+# time-macros calls, over proc-macro2's lexer, and src/ferro.rs, the
+# functions the extension calls.
+[package]
+name = "time_macros_time"
+version = "0.2.32"
+edition = "2024"
+rust-version = "1.88.0"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+name = "time_macros"
+path = "src/lib.rs"
+
+# time-macros' own features; formatting and parsing are always on, as
+# time's macros feature builds them, and large-dates follows the gem's.
+[features]
+default = ["formatting", "parsing"]
+formatting = []
+large-dates = []
+parsing = []
+serde = []
+
+[dependencies]
+num-conv = "0.2.2"
+time-core = "=0.1.9"
+# Its fallback lexer and token types, without the compiler's proc_macro,
+# which panics outside a procedural macro.
+proc-macro2 = { version = "1.0.107", default-features = false }
+
+# time-macros 0.2.32's own setting: its code calls num-conv's methods,
+# whose names the standard library may add later.
+[lints.rust.unstable-name-collisions]
+level = "allow"
+priority = 1

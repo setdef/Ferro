@@ -1,0 +1,171 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+module Ferro
+  module Time
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: Jacob Pratt et al.
+    # SPDX-SnippetComment: the macros' docs and examples from time 0.3.55
+    #   src/macros.rs
+    #++
+
+    # Constructs a Date with a statically known value: `date!` in Rust.
+    #
+    # A date written out, `"2020-01-01"`, reads better than
+    # `Date.from_calendar_date(2020, Month::January, 1)`. Three formats are
+    # accepted: year-week-weekday, year-ordinal, and year-month-day. A year
+    # of more than four digits takes an explicit sign.
+    #
+    # In Rust the macro checks its input when the program compiles. Here it
+    # checks it when called, with time-macros' parser, which reads the
+    # String as Rust code, and raises `ArgumentError` with the compile
+    # error's text for what Rust refuses: "invalid component: day was 32".
+    # Input Rust cannot read as tokens at all, such as an unmatched `)`,
+    # raises `ArgumentError`, "cannot parse string into token stream".
+    #
+    # Mirrors time's `date!`
+    # ([src/macros.rs:3-22](https://docs.rs/crate/time/0.3.55/source/src/macros.rs#3-22)),
+    # which time-macros 0.2.32 expands
+    # ([src/date.rs](https://docs.rs/crate/time-macros/0.2.32/source/src/date.rs)).
+    #
+    # input
+    # :   String, what Rust writes between the macro's parentheses.
+    #
+    #
+    # ### Examples
+    #
+    #     t = Ferro::Time
+    #     t.date("2020-W01-3") == t::Date.from_iso_week_date(2020, 1, t::Weekday::Wednesday) # => true
+    #     t.date("2020-001") == t::Date.from_ordinal_date(2020, 1) # => true
+    #     t.date("2020-01-01").to_s # => "2020-01-01"
+    #     t.date("2021-02-29") # raises ArgumentError
+    def self.date: (String input) -> Date
+
+    # Constructs a Time with a statically known value: `time!` in Rust.
+    #
+    # Hours and minutes must be provided, while seconds defaults to zero.
+    # AM/PM is allowed (either uppercase or lowercase). Any number of
+    # subsecond digits may be provided, though any past nine are discarded.
+    # What Rust's compiler refuses raises `ArgumentError` with its text, as
+    # for Time.date.
+    #
+    # Mirrors time's `time!`
+    # ([src/macros.rs:101-135](https://docs.rs/crate/time/0.3.55/source/src/macros.rs#101-135)),
+    # which time-macros 0.2.32 expands
+    # ([src/time.rs](https://docs.rs/crate/time-macros/0.2.32/source/src/time.rs)).
+    #
+    # input
+    # :   String, what Rust writes between the macro's parentheses.
+    #
+    #
+    # ### Examples
+    #
+    #     t = Ferro::Time
+    #     t.time("1:02:03") == t::Time.from_hms(1, 2, 3) # => true
+    #     t.time("1:02:03.004_005_006 pm") == t::Time.from_hms_nano(13, 2, 3, 4_005_006) # => true
+    #     t.time("12 am") == t::Time::MIDNIGHT # => true
+    #     t.time("24:00") # raises ArgumentError
+    def self.time: (String input) -> Time
+
+    # Constructs a UtcOffset with a statically known value: `offset!` in
+    # Rust.
+    #
+    # A sign and the hour must be provided; minutes and seconds default to
+    # zero. `UTC` (both uppercase and lowercase) is also allowed. What
+    # Rust's compiler refuses raises `ArgumentError` with its text.
+    #
+    # Mirrors time's `offset!`
+    # ([src/macros.rs:78-100](https://docs.rs/crate/time/0.3.55/source/src/macros.rs#78-100)),
+    # which time-macros 0.2.32 expands
+    # ([src/offset.rs](https://docs.rs/crate/time-macros/0.2.32/source/src/offset.rs)).
+    #
+    # input
+    # :   String, what Rust writes between the macro's parentheses.
+    #
+    #
+    # ### Examples
+    #
+    #     t = Ferro::Time
+    #     t.offset("UTC") == t::UtcOffset::UTC # => true
+    #     t.offset("-1:30") == t::UtcOffset.from_hms(-1, -30, 0) # => true
+    #     t.offset("+26") # raises ArgumentError
+    def self.offset: (String input) -> UtcOffset
+
+    # Constructs a PlainDateTime or OffsetDateTime with a statically known
+    # value: `datetime!` in Rust.
+    #
+    # The input is a date as Time.date reads it and a time as Time.time
+    # reads it, with an optional offset as Time.offset reads it, all
+    # space-separated. With an offset the result is an OffsetDateTime;
+    # otherwise it is a PlainDateTime. What Rust's compiler refuses raises
+    # `ArgumentError` with its text.
+    #
+    # Mirrors time's `datetime!`
+    # ([src/macros.rs:23-51](https://docs.rs/crate/time/0.3.55/source/src/macros.rs#23-51)),
+    # which time-macros 0.2.32 expands
+    # ([src/datetime.rs](https://docs.rs/crate/time-macros/0.2.32/source/src/datetime.rs)).
+    #
+    # input
+    # :   String, what Rust writes between the macro's parentheses.
+    #
+    #
+    # ### Examples
+    #
+    #     t = Ferro::Time
+    #     t.datetime("2020-01-01 0:00").to_s # => "2020-01-01 0:00:00.0"
+    #     t.datetime("2020-01-01 0:00 -1").to_s # => "2020-01-01 0:00:00.0 -01:00:00"
+    def self.datetime: (String input) -> (PlainDateTime | OffsetDateTime)
+
+    # Constructs a UtcDateTime with a statically known value:
+    # `utc_datetime!` in Rust.
+    #
+    # The input is a date and a time, space-separated, as Time.datetime
+    # reads them, with no offset. What Rust's compiler refuses raises
+    # `ArgumentError` with its text.
+    #
+    # Mirrors time's `utc_datetime!`
+    # ([src/macros.rs:152-168](https://docs.rs/crate/time/0.3.55/source/src/macros.rs#152-168)),
+    # which time-macros 0.2.32 expands
+    # ([src/utc_datetime.rs](https://docs.rs/crate/time-macros/0.2.32/source/src/utc_datetime.rs)).
+    #
+    # input
+    # :   String, what Rust writes between the macro's parentheses.
+    #
+    #
+    # ### Example
+    #
+    #     t = Ferro::Time
+    #     t.utc_datetime("2020-01-01 0:00").to_s # => "2020-01-01 0:00:00.0 +00"
+    def self.utc_datetime: (String input) -> UtcDateTime
+
+    # Constructs a Timestamp with a statically known value: `timestamp!` in
+    # Rust.
+    #
+    # The input is a Unix timestamp, as an integer or a float, or a date
+    # and time as Time.utc_datetime reads them. What Rust's compiler refuses
+    # raises `ArgumentError` with its text: "timestamp is too large".
+    #
+    # Mirrors time's `timestamp!`
+    # ([src/macros.rs:136-151](https://docs.rs/crate/time/0.3.55/source/src/macros.rs#136-151)),
+    # which time-macros 0.2.32 expands
+    # ([src/timestamp.rs](https://docs.rs/crate/time-macros/0.2.32/source/src/timestamp.rs)).
+    #
+    # input
+    # :   String, what Rust writes between the macro's parentheses.
+    #
+    #
+    # ### Examples
+    #
+    #     t = Ferro::Time
+    #     t.timestamp("0") == t::Timestamp::UNIX_EPOCH # => true
+    #     t.timestamp("1970-01-01 0:00") == t::Timestamp::UNIX_EPOCH # => true
+    #     t.timestamp("1_234_567_890").to_s # => "1234567890"
+    def self.timestamp: (String input) -> Timestamp
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

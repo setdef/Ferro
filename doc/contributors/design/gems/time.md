@@ -21,7 +21,8 @@ ferro-time applies them and the cases they leave to the gem.
 
 The gem binds time 0.3.55, the latest release, with time-core 0.1.9,
 whose `unit` module and leap-year functions time re-exports, and
-time-macros 0.2.32, which the `macros` feature builds. magnus 0.9.3 and
+time-macros 0.2.32, which the `macros` feature builds and the gem
+carries for its macros ("Macros"). magnus 0.9.3 and
 rb-sys 0.9.130 are the versions every Ferro gem locks. Run
 `cargo metadata --format-version 1` in `gems/time` and open the directory
 of each package's `manifest_path` to read the source the gem builds.
@@ -428,7 +429,7 @@ the left split two ways:
 The translation table makes std's `Instant` a Numeric number of seconds
 on the clock `Process.clock_gettime(Process::CLOCK_MONOTONIC)` reads, so
 `Ext::InstantExt` refines Numeric with the trait's five methods
-(`ext/instant.rs`). A Ruby reading and a Rust `Instant` are on different
+(time's `src/ext/instant.rs`). A Ruby reading and a Rust `Instant` are on different
 clocks, so each method reads Ruby's clock in nanoseconds and
 `Instant::now()` once, takes the receiver as the `Instant` as far from
 Rust's reading as the receiver is from Ruby's, runs time's method, and
@@ -995,6 +996,65 @@ and `inspect`, Ruby's, shows it.
 The deprecated `convert` module is `Ferro::Time::Convert`, holding
 `Unit`'s constants, and naming it warns ("Deprecated items").
 
+## Macros
+
+time's macros (`src/macros.rs`) are time-macros 0.2.32's procedural
+macros, which read Rust tokens and check them as the program compiles.
+They are module functions of `Ferro::Time` named for each macro, as the
+translation table's macro row has it: `Ferro::Time.date("2020-W01-3")`
+is `date!(2020-W01-3)`, and `time`, `offset`, `datetime`, `utc_datetime`,
+and `timestamp` take what their macros take, as one String, since the
+input is tokens and not a literal. Each answers the value the expansion
+builds, through the constructors the gem binds.
+
+The answers and refusals are time-macros' own. A procedural-macro crate
+runs only inside rustc, so the extension cannot link it, and its
+`proc_macro` types panic anywhere else. The gem carries time-macros'
+source in `vendor/time_macros_time`, built as a library, as
+`repository.md`'s "A crate patched in `vendor/`" has a copy carried. The
+copy is time-macros' files with one change throughout, `proc_macro::`
+naming the stand-in module `crate::proc_macro` instead of the compiler's
+crate, and, in `lib.rs`, the three `#[proc_macro]` attributes removed and
+two modules declared: `proc_macro.rs`, the part of the compiler's API
+time-macros calls, over proc-macro2's fallback lexer and token types, and
+`ferro.rs`, the functions the extension calls. A Rust test,
+`macros::tests::the_vendored_copy_is_time_macros_with_the_recorded_patch`,
+reads the registry copy `Cargo.lock` pins and fails when a vendored file
+differs from it by anything else. proc-macro2 is the dependency this
+adds: its fallback lexer tokenizes a String as rustc tokenizes a macro's
+input, which writing a lexer for the gem would repeat, and its token
+types print as rustc's, which time-macros' messages show ("unexpected
+token: :"). Built without its `proc-macro` feature, it never touches the
+compiler's crate.
+
+`ferro.rs` lexes the String, runs time-macros' entry point for the macro,
+the function rustc would call, and reads the expansion: a
+`compile_error!` is the refusal, and otherwise the integers the expansion
+hands time's `__*_unchecked` constructors, in order. proc-macro2 holds a
+negative integer as a `-` before the literal, as rustc lexes it, and the
+reader takes them together. The Ruby side builds the value with the
+checked constructors, which answer the same for input time-macros
+accepted. A refusal raises `ArgumentError` with time-macros' text, as
+usage-lib's macros refuse at run time what rustc refuses as it compiles
+(`gems/usage-lib.md`, "The macros"), and a String rustc cannot lex raises
+`ArgumentError` with proc-macro2's "cannot parse string into token
+stream". The extension's Rust tests pin every message time's compile-fail
+tests expect (`tests/integration/compile-fail/invalid_*.rs`), branching on
+`large-dates` where time's tests assume it.
+
+`timestamp!` keeps two of time-macros' behaviors before 1970, checked
+against rustc on Linux with time 0.3.55: `UtcDateTime::to_timestamp`
+(`src/utc_datetime.rs`) subtracts a fraction from a billion nanoseconds
+without moving the second back, so `1969-12-31 23:59:59.25` becomes
+`-0.25`, which the gem answers too; and a whole second there becomes a
+billion nanoseconds, which rustc refuses as it evaluates the expansion,
+"`assume` called with `false`", which the gem raises as `ArgumentError`.
+
+`format_description!` (`macros.rs:52-77`) is not bound yet. Its parser
+is time-macros' own and accepts what time's run-time parser refuses, such
+as a version 2 `[optional]` in a borrowed description, and its expansion
+builds version 3 through the hidden `__private` module.
+
 ## Errors
 
 ### One class, two Rust items
@@ -1366,7 +1426,7 @@ counterpart, which the ports leave out: the `f32` operators (`mul_f32`,
 type and panic ("std's Duration"), `display_time_padding` and
 `display_offset_padding`, which Ruby's padding of `to_s` answers
 ("Debug and Display"), the `failed_write_*` tests, which write to a full
-`io::Write`, as a Ruby String never is, the macro tests, `sum_iter_ref`,
+`io::Write`, as a Ruby String never is, `sum_iter_ref`,
 which shares `test_sum_iter` since Ruby has no borrowed iterator, the
 hidden items' tests (`time_fn`, `local_offset_soundness`; "What the gem
 does not bind"), and `meta.rs` and `main.rs`, which check Rust's sizes,
@@ -1402,15 +1462,14 @@ Beside the ports:
 ## Builds and dependencies
 
 The extension depends on time `=0.3.55`, magnus 0.9.3 with its `bytes`
-feature, for reading a String's bytes whatever its encoding, and rb-sys
-0.9.130, and on nothing else. time-macros is a proc-macro crate that runs
-in the compiler and ships no code in the extension.
+feature, for reading a String's bytes whatever its encoding, rb-sys
+0.9.130, and the vendored time-macros, which brings proc-macro2 and
+num-conv ("Macros"), and on nothing else.
 
 time's features sort as `cargo-features.md` has them. `std` (which turns
 on `alloc`), `formatting`, `parsing`, and `local-offset` are built in,
-and `macros` stays on, though it adds no Ruby API, since time's macros
-run in the Rust compiler and the gem binds what each expands to ("What
-the gem does not bind"). `large-dates` is offered at install ("Large
+and `macros` stays on, though the extension's macros run the vendored
+copy of time-macros, not the one the feature builds ("Macros"). `large-dates` is offered at install ("Large
 dates"): the extension's `[features]` table forwards it, `extconf.rb`
 passes Cargo's flags, and `Ferro::Time::FEATURES` names it when built. A
 Rust test checks `FEATURES` against the `[features]` table, so a feature
@@ -1430,7 +1489,9 @@ Ferro's and time's functions.
 ## What the gem does not bind
 
 The gem binds every public item of time 0.3.55, its deprecated items
-included, and defers nothing. time has no `#[cfg(target_os)]` public
+included, but for `format_description!`, which is unfinished work that
+[issue #36](https://github.com/setdef/Ferro/issues/36) tracks ("Macros").
+time has no `#[cfg(target_os)]` public
 item: `local-offset`'s functions exist everywhere and answer per
 platform, so the gem has no platform signature file. time's private
 modules (`date`, `formatting::component_provider`, `num_fmt`,
@@ -1485,16 +1546,6 @@ stands for instead:
 - **The `Mul` and `Div` impls for `f32`, `i8`, `i16`, `u8`, `u16`, and
   `u32`**: Ruby has one Integer and one Float ("Numbers").
 - **`SmartDisplay`**: `to_s` ("Debug and Display").
-- **time's macros** (`date!`, `datetime!`, `format_description!`,
-  `offset!`, `time!`, `timestamp!`, `utc_datetime!`, `macros.rs:1-168`)
-  check their input when Rust compiles, which Ruby has no step for, so
-  each is the run-time constructor it expands to: `date!(2020-01-02)` is
-  `Date.from_calendar_date(2020, Month::January, 2)`; `time!`, `offset!`,
-  `datetime!`, `utc_datetime!`, and `timestamp!` are `Time.from_hms`,
-  `UtcOffset.from_hms`, `PlainDateTime.new` with `assume_offset`,
-  `UtcDateTime.new`, and `Timestamp.new`; and
-  `format_description!(version = 3, "...")` is
-  `FormatDescription.parse_owned(3, "...")`. The README lists them.
 
 ### Cargo features
 

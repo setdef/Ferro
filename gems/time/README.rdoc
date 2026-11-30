@@ -444,14 +444,14 @@ Ruby cannot do everything Rust does, so some things read differently:
   const +N+ with <tt>[]</tt>: <tt>Unit::Second[60]</tt> is Rust's
   <tt>Second::<60></tt>, which compares only with units of the same +N+
   and, like every unit but those with +N+ of 1, has no +per+.
-* time's macros are the run-time constructors they expand to:
-  <tt>date!(2020-01-02)</tt> is <tt>Date.from_calendar_date(2020,
-  Month::January, 2)</tt>; +time!+, +offset!+, +datetime!+, and
-  +utc_datetime!+ are Time.from_hms, UtcOffset.from_hms, PlainDateTime.new
-  with #assume_offset, and UtcDateTime.new; <tt>timestamp!</tt> is
-  Timestamp.new; and <tt>format_description!(version = 3, "...")</tt> is
-  <tt>FormatDescription.parse_owned(3, "...")</tt>, while the macro's
-  default version 1 is <tt>FormatDescription.parse_borrowed(1, "...")</tt>.
+* time's macros are module functions of Ferro::Time that take the
+  macro's input as a String: <tt>Ferro::Time.date("2020-01-02")</tt> is
+  <tt>date!(2020-01-02)</tt>, and +time+, +offset+, +datetime+,
+  +utc_datetime+, and +timestamp+ are their macros. What Rust refuses
+  when it compiles raises +ArgumentError+ with the macro's message, such
+  as "invalid component: day was 32". +format_description!+ is not bound
+  yet; <tt>FormatDescription.parse_owned(3, "...")</tt> reads the same
+  syntax.
 * +rev+, +count+, +last+, +max+, +min+, and +is_sorted+ take an iterator
   by value in Rust, so here they use it up: any later use raises
   +IOError+, as a closed IO does. Enumerable's methods with a block or an

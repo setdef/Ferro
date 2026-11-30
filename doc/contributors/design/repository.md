@@ -207,6 +207,17 @@ share compiles once per gem: 112 seconds from an empty directory against
 86, and 2.9 GB against 1.6. `test/tasks/test_shared_target.rb` fails
 when two gems hold a path package at the same path.
 
+A crate that cannot be linked as it ships, such as a procedural-macro
+crate, whose code runs only inside rustc, is carried the same way, in a
+folder named for the crate and the gem, but as a separate package that
+the extension depends on by path, not as a `[patch.crates-io]`, since
+the crate that uses it, such as time, still needs it as rustc runs it.
+The folder holds the crate's files,
+patched as little as the gem's design document records, beside the
+gem's files, and a Rust test in the extension fails when a vendored
+file differs from the registry copy `Cargo.lock` pins by anything else
+([`gems/time.md`](gems/time.md), "Macros").
+
 ### magnus and rb-sys on Ruby 4.1
 
 Every gem carries magnus 0.9.3, patched this way, for Ruby 4.1 on

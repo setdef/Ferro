@@ -1944,3 +1944,13 @@ module Ferro
     end
   end
 end
+
+module Ferro
+  module Time
+    # The Date a macro's expansion names by year and day of the year.
+    private def self.date_of: ([Integer, Integer] date) -> Date
+    # The Time a macro's expansion names by hour, minute, second, and
+    # nanosecond.
+    private def self.time_of: ([Integer, Integer, Integer, Integer] time) -> Time
+  end
+end

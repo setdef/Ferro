@@ -456,6 +456,12 @@ module Ferro
       def self.unit_per_integer: (Symbol small, Symbol large) -> Integer
       def self.unit_per_float: (Symbol small, Symbol large) -> Float
       def self.unit_n: (Integer n) -> Integer
+      def self.macro_date: (String input) -> [Integer, Integer]
+      def self.macro_time: (String input) -> [Integer, Integer, Integer, Integer]
+      def self.macro_offset: (String input) -> [Integer, Integer, Integer]
+      def self.macro_datetime: (String input) -> [[Integer, Integer], [Integer, Integer, Integer, Integer], [Integer, Integer, Integer]?]
+      def self.macro_utc_datetime: (String input) -> [[Integer, Integer], [Integer, Integer, Integer, Integer]]
+      def self.macro_timestamp: (String input) -> [Integer, Integer]
       def self.unit_cmp: (bool left_variant, Integer left, bool right_variant, Integer right) -> Integer?
     end
   end

@@ -18,7 +18,7 @@ crate-type = ["cdylib"]
 # as it is in time. Ruby reads the features built from Ferro::Time::FEATURES,
 # and a test checks that list against this table.
 [features]
-large-dates = ["time/large-dates"]
+large-dates = ["time/large-dates", "time_macros/large-dates"]
 
 [dependencies]
 # doc/contributors/design/cargo-features.md sorts time's features: std,
@@ -29,6 +29,10 @@ large-dates = ["time/large-dates"]
 time = { version = "=0.3.55", features = ["std", "formatting", "parsing", "local-offset", "macros"] }
 magnus = { version = "0.9.3", features = ["bytes"] }
 rb-sys = "0.9.130"
+# time-macros 0.2.32, vendored and patched to run in the extension, so
+# the macros' module functions accept and refuse exactly what time's
+# macros do (doc/contributors/design/gems/time.md, "Macros").
+time_macros = { package = "time_macros_time", path = "../../vendor/time_macros_time" }
 
 # Each crate states its lints itself instead of inheriting them with
 # `workspace = true`: an installed gem ships only its own workspace.
