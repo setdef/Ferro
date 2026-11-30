@@ -143,7 +143,9 @@ class TestEnums < Minitest::Test
     assert_equal "res: Ok", "res: #{result::Ok}"
   end
 
-  # rfd derives PartialEq and Eq.
+  # rfd derives PartialEq and Eq for MessageDialogResult, and no Hash
+  # (src/message_dialog.rs:179), so == compares by variant and label, and
+  # eql? and hash stay Ruby's identity, as translation.md has it.
   def test_results_compare_as_rfds_do
     result = Ferro::Rfd::MessageDialogResult
 
@@ -151,9 +153,23 @@ class TestEnums < Minitest::Test
     refute_equal result::Custom.new("Save"), result::Custom.new("Discard")
     refute_equal result::Ok, result::Custom.new("Ok")
     assert_equal result::Yes, result::Yes
-    assert result::Custom.new("Save").eql?(result::Custom.new("Save"))
-    assert_equal 1, { result::Custom.new("Save") => 1 }[result::Custom.new("Save")]
     refute_equal result::Custom.new("Save"), Class.new(result::Custom).new("Save")
+  end
+
+  def test_results_keep_rubys_eql_and_hash
+    result = Ferro::Rfd::MessageDialogResult
+    custom = result::Custom.new("Save")
+    same = result::Custom.new("Save")
+
+    refute custom.eql?(same)
+    refute_equal custom.hash, same.hash
+    assert_nil({ custom => 1 }[same])
+    assert custom.eql?(custom)
+    assert_equal custom.hash, custom.hash
+    assert result::Ok.eql?(result::Ok)
+    assert_equal result::Ok.hash, result::Ok.hash
+    refute result::Ok.eql?(Marshal.load(Marshal.dump(result::Ok)))
+    refute_equal result::Ok.hash, Marshal.load(Marshal.dump(result::Ok)).hash
   end
 
   # rfd derives no PartialEq, Eq, or Hash for MessageButtons
@@ -200,8 +216,6 @@ class TestEnums < Minitest::Test
 
     [result::Ok.clone, result::Ok.dup, Marshal.load(Marshal.dump(result::Ok))].each do |copy|
       assert_equal result::Ok, copy
-      assert result::Ok.eql?(copy)
-      assert_equal result::Ok.hash, copy.hash
     end
     refute_equal result::Ok, result::Cancel.dup
     refute_equal result::Ok, Object.new

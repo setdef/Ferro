@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `MessageDialogResult`'s `eql?` and `hash` are Ruby's identity, as rfd derives no `Hash` for it; `==` still compares by variant and label, so a result is no longer a Hash key for its value.
 - `MessageButtons::OkCustom`, `OkCancelCustom`, and `YesNoCancelCustom` compare, hash, and `eql?` by identity, as rfd derives no `PartialEq`, `Eq`, or `Hash` for `MessageButtons`; two sets with the same labels, and a `dup`, `clone`, or `Marshal` copy, no longer equal each other. Compare `to_a` for the labels.
 
 ### Fixed

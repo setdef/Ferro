@@ -152,9 +152,11 @@ share. Each value is frozen, and so are its `dup`, `clone`, and
 `Marshal` copy. `set_buttons` takes a subclass of a custom set as the
 variant it inherits.
 
-`MessageDialogResult` derives `PartialEq` and `Eq`
-(`src/message_dialog.rs:179`), so its `==`, `eql?`, and `hash` compare
-by variant and label, and a copy equals its original. `MessageButtons`
+`MessageDialogResult` derives `PartialEq` and `Eq` and no `Hash`
+(`src/message_dialog.rs:179`), so its `==` compares by variant and label,
+and a copy equals its original, while its `eql?` and `hash` stay Ruby's
+identity: Ruby requires objects that are `eql?` to hash alike, and Rust has
+no hash for them to agree with. `MessageButtons`
 derives no `PartialEq`, `Eq`, or `Hash` (`:161`), so Rust code cannot
 compare two sets, and its tuple variants keep Ruby's identity for
 `==`, `eql?`, and `hash`, as `translation.md` has it for a type with no
@@ -162,7 +164,22 @@ compare two sets, and its tuple variants keep Ruby's identity for
 `clone`, and a `Marshal` copy are new objects that differ from their
 original, as they are for any such value; `to_a` compares the labels.
 `TupleVariant` therefore defines no equality, and `MessageDialogResult::Custom`
-defines the equality rfd derives for it.
+defines the `==` rfd derives for it, and the private `Value` class behind
+`Yes`, `No`, `Ok`, and `Cancel` the same.
+
+### Equality
+
+The check of every `Data.define` class and every `==`, `eql?`, or `hash`
+in `lib/` against the crate's derives at the locked versions:
+`MessageDialogResult` and its `Custom` follow `PartialEq` and `Eq` alone,
+as above; `MessageLevel` (`src/message_dialog.rs:153`, `Debug`, `Clone`,
+`Copy`, and `Default`) and `MessageButtons` define none, so they compare by
+identity; `FileHandle` (`src/file_handle/native.rs:9`, `Clone` alone) and
+the builders define none. The ten handle classes are `Data.define`
+classes for raw-window-handle 0.6.2's handle structs (`src/unix.rs`,
+`src/windows.rs`, `src/appkit.rs`), each of which derives `PartialEq`,
+`Eq`, and `Hash`, so `Data`'s `==`, `eql?`, and `hash` are what the
+derives give and the classes add nothing.
 
 ## Strings and paths
 

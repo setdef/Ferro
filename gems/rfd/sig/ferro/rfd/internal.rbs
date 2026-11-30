@@ -131,14 +131,6 @@ module Ferro
         #
         #     Ferro::Rfd::MessageDialogResult::Ok == Ferro::Rfd::MessageDialogResult::Ok.dup # => true
         def ==: (Object other) -> bool
-        def eql?: (Object other) -> bool
-        # A hash code that agrees with #eql?, so equal results are one Hash
-        # key. rfd derives no `Hash`; Ruby needs one consistent with #eql?.
-        #
-        # ### Example
-        #
-        #     {Ferro::Rfd::MessageDialogResult::Ok => 1}[Ferro::Rfd::MessageDialogResult::Ok.dup] # => 1
-        def hash: () -> Integer
       end
 
       #--

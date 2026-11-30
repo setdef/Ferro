@@ -28,7 +28,9 @@ module Ferro
     # variant of a Rust enum has the enum's type. Results compare with
     # `==`, as rfd's derived `PartialEq` does: by variant, and
     # Custom by its label too, so a copy made with `dup`, `clone`, or
-    # `Marshal` equals its original, as rfd's `Clone` does.
+    # `Marshal` equals its original, as rfd's `Clone` does. rfd derives no
+    # `Hash` for it, so `eql?` and `hash` are Ruby's identity, and a result is
+    # not a Hash key for its value.
     #
     # Mirrors rfd's `MessageDialogResult`
     # (`src/message_dialog.rs:179-203`).
@@ -134,15 +136,6 @@ module Ferro
         #     Ferro::Rfd::MessageDialogResult::Custom.new("Save") ==
         #       Ferro::Rfd::MessageDialogResult::Custom.new("Save") # => true
         def ==: (Object other) -> bool
-        # Whether `other` is a Custom with an `eql?` label, as `==` answers
-        # for rfd's derived `Eq`, so equal results are one Hash key.
-        #
-        # other
-        # :   Object.
-        def eql?: (Object other) -> bool
-        # A hash code that agrees with #eql?. rfd derives no `Hash`; Ruby
-        # needs one consistent with #eql?.
-        def hash: () -> Integer
       end
 
       #--

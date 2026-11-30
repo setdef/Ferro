@@ -36,11 +36,6 @@ module Ferro
         def ==(other)
           other.instance_of?(Value) && to_s == other.to_s
         end
-        alias eql? ==
-
-        def hash
-          [Value, @name].hash
-        end
       end
       private_constant :Value
 
@@ -66,14 +61,6 @@ module Ferro
 
         def ==(other)
           other.instance_of?(self.class) && (_ = other).deconstruct == deconstruct
-        end
-
-        def eql?(other)
-          other.instance_of?(self.class) && (_ = other).deconstruct.eql?(deconstruct)
-        end
-
-        def hash
-          [self.class, *@fields].hash
         end
       end
 
