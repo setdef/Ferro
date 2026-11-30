@@ -110,18 +110,28 @@ rendering samples with RDoc 8.1.0:
   is declared so Steep can check the Ruby that calls it, and
   `private_constant` in Ruby does not hide it from RDoc. So its
   declarations live in files named `native.rbs`, or `native_linux.rbs`
-  for one platform's part, which no RDoc reads. A Ruby method marked
-  `:nodoc:` reappears from its declaration as a public, undocumented
-  method, so a method nothing outside its class calls is private in Ruby
-  and in `sig/` instead. A `Data` class's `self.new` has a comment of its
-  own, since Ruby's `Data.define` gives RDoc nothing to read there.
+  for one platform's part, which no RDoc reads. RDoc also publishes a
+  class or module that Ruby marks `:nodoc:` once a signature declares it,
+  since declaring it clears the mark (`RDoc::CodeObject#record_location`),
+  a private constant only the extension defines, such as a gem's
+  `PLATFORM`, and every interface, as a module. So the declarations of
+  each class, module, or constant that Ruby marks `:nodoc:` or makes
+  private, and of each interface, live in `internal.rbs`, or
+  `internal_linux.rbs`, beside them, except a class RDoc already showed
+  from `lib/`, such as one Ruby only makes private, which stays where it
+  was, so that no reader loses a page. A Ruby method marked `:nodoc:`
+  reappears from its declaration as a public, undocumented method, so a
+  method nothing outside its class calls is private in Ruby and in `sig/`
+  instead. A `:nodoc:` constant stays hidden. A `Data` class's `self.new`
+  has a comment of its own, since Ruby's `Data.define` gives RDoc nothing
+  to read there.
 
 `docs:placement:<name>` (`tasks/doc_placement.rb`) keeps a gem to these
 rules. It fails on a comment directly above a `def`, `class`, `module`,
 constant, attribute, or alias in the gem's `lib/`, where RDoc would read
 it as a second copy of the documentation, and on an RDoc directive
 there. It also fails on a `private` or `public` line in the gem's `sig/`,
-and on a `Native` module outside a native file. A comment inside a body,
+and on a `Native` module outside a native or internal file. A comment inside a body,
 which says why the code is as it is, and a trailing `# :nodoc:` pass.
 
 The gems move one at a time. `DOCS_IN_SIG` (`tasks/ferro_gems.rb`) lists

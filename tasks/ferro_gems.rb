@@ -264,16 +264,17 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
       .map { |path| File.join(dir, path) }
   end
 
-  # A signature file that holds the extension's +Native+ module, which
-  # RDoc does not read: <tt>native.rbs</tt>, or <tt>native_linux.rbs</tt>
-  # for one platform's part (doc/contributors/design/gate.md, "Doc
-  # comments in sig/").
-  NATIVE_SIG = %r{(?:\A|/)native(?:_[a-z0-9]+)?\.rbs\z}
+  # A signature file RDoc does not read: <tt>native.rbs</tt> holds the
+  # extension's +Native+ module, and <tt>internal.rbs</tt> what Ruby keeps
+  # from its users (a class or module marked <tt>:nodoc:</tt>, a private
+  # constant, an interface); <tt>native_linux.rbs</tt> and
+  # <tt>internal_linux.rbs</tt> hold one platform's part
+  # (doc/contributors/design/gate.md, "Doc comments in sig/").
+  HIDDEN_SIG = %r{(?:\A|/)(?:native|internal)(?:_[a-z0-9_]+)?\.rbs\z}
 
-  # Whether +path+ is a signature file for the extension's +Native+
-  # module.
-  def self.native_sig?(path)
-    NATIVE_SIG.match?(path)
+  # Whether RDoc leaves the signature file +path+ unread (HIDDEN_SIG).
+  def self.hidden_sig?(path)
+    HIDDEN_SIG.match?(path)
   end
 
   # Whether the gem's doc comments are on its signatures, which RDoc then
@@ -283,13 +284,13 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
   end
 
   # The signature files RDoc reads for the gem, relative to the
-  # repository: each but the native files once its doc comments are on
+  # repository: each but the hidden ones once its doc comments are on
   # its signatures, and none before.
   def documented_sigs(listed = DOCS_IN_SIG)
     return [] unless docs_in_sig?(listed)
 
     Dir.glob("**/*.rbs", base: File.join(dir, "sig")).sort.map { |file| File.join(dir, "sig", file) }
-      .reject { |path| FerroGem.native_sig?(path) }
+      .reject { |path| FerroGem.hidden_sig?(path) }
   end
 
   # The files the repository's RDoc reads for the gem, as patterns

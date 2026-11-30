@@ -146,22 +146,26 @@ class TestFerroGems < Minitest::Test
       shared.foreign_sigs("macos").sort
   end
 
-  # The Native module's signatures are the extension's, which RDoc does
-  # not read (doc/contributors/design/gate.md, "Doc comments in sig/").
-  def test_a_native_signature_file_is_named_native
-    assert FerroGem.native_sig?("gems/arboard/sig/ferro/arboard/native.rbs")
-    assert FerroGem.native_sig?("gems/arboard/sig/ferro/arboard/native_linux.rbs")
-    refute FerroGem.native_sig?("gems/arboard/sig/ferro/arboard/natives.rbs")
-    refute FerroGem.native_sig?("gems/arboard/sig/ferro/arboard/linux.rbs")
+  # RDoc reads neither the Native module's signatures nor those of what
+  # Ruby keeps internal (doc/contributors/design/gate.md, "Doc comments in
+  # sig/").
+  def test_a_hidden_signature_file_is_named_native_or_internal
+    assert FerroGem.hidden_sig?("gems/arboard/sig/ferro/arboard/native.rbs")
+    assert FerroGem.hidden_sig?("gems/arboard/sig/ferro/arboard/native_linux.rbs")
+    assert FerroGem.hidden_sig?("gems/arboard/sig/ferro/arboard/internal.rbs")
+    assert FerroGem.hidden_sig?("gems/arboard/sig/ferro/arboard/internal_windows.rbs")
+    refute FerroGem.hidden_sig?("gems/arboard/sig/ferro/arboard/natives.rbs")
+    refute FerroGem.hidden_sig?("gems/arboard/sig/ferro/arboard/international.rbs")
+    refute FerroGem.hidden_sig?("gems/arboard/sig/ferro/arboard/linux.rbs")
   end
 
   # RDoc reads a gem's signatures once the gem is listed, every file but
-  # the native ones, and before that its lib/ alone.
-  def test_rdoc_reads_a_listed_gem_s_signatures_but_its_native_files
+  # the hidden ones, and before that its lib/ alone.
+  def test_rdoc_reads_a_listed_gem_s_signatures_but_its_hidden_files
     Dir.mktmpdir do |root|
       sig = File.join(root, "gems/notify-rust/sig/ferro/notify_rust")
       FileUtils.mkdir_p(sig)
-      %w[a.rbs native.rbs native_linux.rbs].each { |file| File.write(File.join(sig, file), "") }
+      %w[a.rbs native.rbs native_linux.rbs internal.rbs].each { |file| File.write(File.join(sig, file), "") }
       File.write(File.join(root, "gems/notify-rust/sig/ferro/notify_rust.rbs"), "")
 
       Dir.chdir(root) do

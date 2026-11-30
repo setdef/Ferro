@@ -52,7 +52,7 @@ module DocPlacement
     walk = lambda do |decl|
       next unless decl.respond_to?(:members)
 
-      if decl.is_a?(RBS::AST::Declarations::Module) && decl.name.name == :Native && !FerroGem.native_sig?(path)
+      if decl.is_a?(RBS::AST::Declarations::Module) && decl.name.name == :Native && !FerroGem.hidden_sig?(path)
         found << "#{path}:#{decl.location.start_line}: the Native module, which belongs in a native file"
       end
       decl.members.each do |member|
