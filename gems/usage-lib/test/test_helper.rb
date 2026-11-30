@@ -7,6 +7,8 @@
 
 require "ferro/usage"
 require "minitest/autorun"
+require "open3"
+require "rbconfig"
 
 # What the usage tests share.
 module UsageSuite
@@ -16,11 +18,63 @@ module UsageSuite
   # The gem's test fixtures.
   FIXTURES = File.join(ROOT, "test", "fixtures")
 
+  # The gem's lib directory, for child processes.
+  LIB = File.join(ROOT, "lib")
+
+  # A child runs outside Bundler: it needs only the gem's lib directory.
+  UNBUNDLED = %w[BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP BUNDLER_VERSION RUBYOPT RUBYLIB]
+    .to_h { |name| [name, nil] }.freeze
+
+  # How long a child may run before it is killed, in seconds: well under
+  # the watchdog's limit.
+  CHILD_LIMIT = 40
+
   U = Ferro::Usage
 
   # The spec in +kdl+, which must read.
   private def spec(kdl)
     U::Spec.from_str(kdl)
+  end
+
+  # The value of +script+, which sends objects to another Ractor. On
+  # Windows it runs in a child process, because of the Ruby 4.0 barrier bug
+  # that doc/contributors/design/gems/arboard.md describes ("Ruby 4.0's
+  # Ractor barrier on Windows"); elsewhere it runs in this process.
+  private def run_ractor_script(script)
+    return in_child(script) if Gem.win_platform?
+
+    experimental = Warning[:experimental]
+    Warning[:experimental] = false
+    # A fresh binding each time, so one script's locals are not another's
+    # outer variables, which a Ractor's block may not touch.
+    eval(script, Object.new.instance_eval { binding })
+  ensure
+    Warning[:experimental] = experimental unless Gem.win_platform?
+  end
+
+  # Runs +script+ in a fresh Ruby with the gem loaded, and returns the
+  # value its last expression marshals to standard output. A child still
+  # running after CHILD_LIMIT seconds is killed and the test fails, so a
+  # deadlock fails rather than hangs.
+  private def in_child(script)
+    child = <<~RUBY
+      require "ferro/usage"
+      Warning[:experimental] = false
+      value = eval(#{script.dump}, TOPLEVEL_BINDING)
+      $stdout.binmode.write(Marshal.dump(value))
+    RUBY
+    Open3.popen3(UNBUNDLED, RbConfig.ruby, "-I", LIB, "-e", child) do |stdin, stdout, stderr, thread|
+      stdin.close
+      output = Thread.new { stdout.binmode.read }
+      errors = Thread.new { stderr.read }
+      unless thread.join(CHILD_LIMIT)
+        Process.kill(:KILL, thread.pid)
+        flunk "the child Ruby ran past #{CHILD_LIMIT} s and was killed: #{errors.value}"
+      end
+      raise "the child Ruby failed: #{errors.value}" unless thread.value.success?
+
+      Marshal.load(output.value)
+    end
   end
 
   # +text+ with the indentation of its least indented line removed, as

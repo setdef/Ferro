@@ -348,14 +348,16 @@ class TestBuilder < Minitest::Test
   end
 
   def test_an_unfrozen_builder_reaches_another_ractor_as_its_own_copy
-    Warning[:experimental] = false
     [F, A, C].each do |klass|
-      builder = klass.new.name("original")
-      built = Ractor.new(builder) { |copy| copy.name("changed").build.name }.value
+      name = klass.name.sub("Ferro::Usage::", "")
+      result = run_ractor_script(<<~RUBY)
+        klass = Ferro::Usage.const_get(#{name.dump})
+        builder = klass.new.name("original")
+        built = Ractor.new(builder) { |copy| copy.name("changed").build.name }.value
+        [built, builder.build.name, Ractor.new(klass.new.freeze) { |shared| Ractor.shareable?(shared) }.value]
+      RUBY
 
-      assert_equal "changed", built
-      assert_equal "original", builder.build.name
-      assert Ractor.new(klass.new.freeze) { |shared| Ractor.shareable?(shared) }.value
+      assert_equal ["changed", "original", true], result
     end
   end
 

@@ -282,14 +282,14 @@ class TestManpage < Minitest::Test
   end
 
   def test_an_unfrozen_renderer_reaches_another_ractor_as_its_own_copy
-    Warning[:experimental] = false
-    renderer = M.new(spec(%(name "ex"
-bin "ex"
-))).with_section(5)
-    page = Ractor.new(renderer) { |copy| copy.with_section(8).render }.value
+    result = run_ractor_script(<<~RUBY)
+      spec = Ferro::Usage::Spec.from_str(%(name "ex"\nbin "ex"\n))
+      renderer = Ferro::Usage::Docs::Manpage::ManpageRenderer.new(spec).with_section(5)
+      [Ractor.new(renderer) { |copy| copy.with_section(8).render }.value, renderer.render]
+    RUBY
 
-    assert_includes page, ".TH EX 8"
-    assert_includes renderer.render, ".TH EX 5"
+    assert_includes result.first, ".TH EX 8"
+    assert_includes result.last, ".TH EX 5"
     assert_raises(NoMethodError) { M.allocate }
   end
 

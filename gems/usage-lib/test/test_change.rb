@@ -160,18 +160,18 @@ class TestChange < Minitest::Test
   end
 
   def test_an_unfrozen_spec_reaches_another_ractor_as_its_own_copy
-    Warning[:experimental] = false
-    spec = spec(%(bin "original"))
-    changed = Ractor.new(spec) do |copy|
-      copy.bin = "changed"
-      copy.bin
-    end.value
+    result = run_ractor_script(<<~RUBY)
+      spec = Ferro::Usage::Spec.from_str(%(bin "original"))
+      changed = Ractor.new(spec) do |copy|
+        copy.bin = "changed"
+        copy.bin
+      end.value
+      original = spec.bin
+      frozen = spec.freeze
+      [changed, original, Ractor.new(frozen) { |shared| [shared.bin, Ractor.shareable?(shared)] }.value]
+    RUBY
 
-    assert_equal "changed", changed
-    assert_equal "original", spec.bin
-    frozen = spec.freeze
-
-    assert_equal ["original", true], Ractor.new(frozen) { |shared| [shared.bin, Ractor.shareable?(shared)] }.value
+    assert_equal ["changed", "original", ["original", true]], result
   end
 
   def test_marshal_still_refuses_a_spec
