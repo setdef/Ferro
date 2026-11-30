@@ -210,6 +210,19 @@ class TestFileDialog < Minitest::Test
     assert_includes dialog.set_title(title).debug, 'title: Some("Café")'
   end
 
+  # rfd's GTK3 backend checks the title for a NUL byte after magnus
+  # converts it to UTF-8, so UTF-16LE text, whose bytes hold zeros, reaches
+  # rfd; only a NUL character in the converted text is refused.
+  def test_a_title_whose_bytes_hold_zeros_reaches_rfd_in_every_build
+    [dialog, Ferro::Rfd::AsyncFileDialog.new].each do |subject|
+      assert_includes subject.set_title("Notes".encode(Encoding::UTF_16LE)).debug, 'title: Some("Notes")'
+    end
+    return unless GTK3
+
+    error = assert_raises(ArgumentError) { dialog.set_title("a\0b".encode(Encoding::UTF_16LE)) }
+    assert_equal "called `Result::unwrap()` on an `Err` value: NulError(1, [97, 0, 98])", error.message
+  end
+
   # Windows takes a path as UTF-8 text, so there set_directory refuses one
   # that is not; Linux and macOS take a path's bytes as they are.
   def test_a_directory_that_is_not_utf8_is_refused_only_on_windows

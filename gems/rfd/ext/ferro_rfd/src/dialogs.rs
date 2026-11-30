@@ -142,8 +142,11 @@ pub fn check_string(text: RString) -> Result<(), Error> {
 
 /// `Native.check_text`: refuses a title, description, or label rfd would
 /// panic on, when its setter is called rather than when the dialog runs.
+/// It checks the text as magnus converts it to UTF-8, as the dialog's
+/// replay into rfd does (`RString::to_string`), so it reads what rfd
+/// reads: text in UTF-16LE holds zero bytes, and no NUL character.
 pub fn check_text(ruby: &Ruby, text: RString) -> Result<(), Error> {
-    refuse_text(ruby, &text.to_bytes())
+    refuse_text(ruby, text.to_string()?.as_bytes())
 }
 
 fn file_settings(ruby: &Ruby, args: FileArgs) -> Result<FileSettings, Error> {

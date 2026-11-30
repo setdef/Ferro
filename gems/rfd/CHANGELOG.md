@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** A handle of another gem's class named for one of those structs no longer raises `TypeError`: a window reaches rfd on Linux and raises the `ArgumentError` above on Windows and macOS, and a display reaches rfd everywhere.
 - **Breaking:** Text that does not convert to UTF-8 raises `EncodingError` from the setter given it (`set_title`, `set_file_name`, `set_format_label`, `set_description`), and from `new` on `MessageButtons`' custom sets and on `MessageDialogResult::Custom`, where it raised later, from the terminal method that had used the dialog up, or not at all; on Windows, so does `set_directory` for such a path.
 
+### Fixed
+
+- With the GTK3 backend, a title, description, or custom label in an encoding with zero bytes, such as UTF-16LE, reaches rfd when its converted text holds no NUL, where the setter raised `ArgumentError`.
+
 ## [0.4.0] - 2026-11-29
 
 ### Changed

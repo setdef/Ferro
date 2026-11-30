@@ -117,6 +117,20 @@ class TestMessageDialog < Minitest::Test
     assert_equal "called `Result::unwrap()` on an `Err` value: NulError(1, [116, 0])", error.message
   end
 
+  # As for a file dialog's title: the NUL check reads the text magnus
+  # converts to UTF-8, so UTF-16LE text, whose bytes hold zeros, reaches rfd.
+  def test_text_whose_bytes_hold_zeros_reaches_rfd_in_every_build
+    utf16 = "Notes".encode(Encoding::UTF_16LE)
+    buttons = Ferro::Rfd::MessageButtons::OkCancelCustom.new(utf16, "Skip")
+    [Ferro::Rfd::MessageDialog, Ferro::Rfd::AsyncMessageDialog].each do |builder|
+      debug = builder.new.set_title(utf16).set_description(utf16).set_buttons(buttons).debug
+
+      assert_includes debug, 'title: "Notes"'
+      assert_includes debug, 'description: "Notes"'
+      assert_includes debug, 'OkCancelCustom("Notes", "Skip")'
+    end
+  end
+
   # rfd's title and description are impl Into<String>, which cannot hold
   # text that is not UTF-8, so the setter refuses it as magnus would when
   # the dialog runs, and the dialog stays usable.
