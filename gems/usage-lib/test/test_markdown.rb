@@ -534,10 +534,21 @@ class TestMarkdown < Minitest::Test
     assert_includes debug, "header_level: 3"
   end
 
-  def test_a_template_that_escapes_no_string_is_a_caught_panic
-    renderer = R.new(spec(%(bin "ex"\n))).with_template(D::MarkdownTemplate::Spec, "{{ spec.cmd | escape_md }}")
-    error = assert_raises(U::Error) { renderer.render_spec }
+  # usage reads each of these values as text with as_str().unwrap()
+  # (src/docs/markdown/renderer.rs:319, :330; src/docs/markdown/tera.rs:21,
+  # :141). Only Tera's evaluation finds a value that is not, so the panic
+  # is caught, not refused first.
+  def test_a_template_that_hands_usage_no_string_is_a_caught_panic
+    [
+      "{{ spec.cmd | escape_md }}",
+      "{{ 1 | escape_md_indented }}",
+      "{{ 1 | repeat(count=2) }}",
+      %({{ source_code_link(spec={"source_code_link_template": "x"}, cmd={"full_cmd": [1]}) }}),
+    ].each do |template|
+      renderer = R.new(spec(%(bin "ex"\n))).with_template(D::MarkdownTemplate::Spec, template)
+      error = assert_raises(U::Error, template) { renderer.render_spec }
 
-    assert_match(/\Ausage panicked: /, error.message)
+      assert_equal "usage panicked: called `Option::unwrap()` on a `None` value", error.message, template
+    end
   end
 end

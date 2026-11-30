@@ -171,8 +171,8 @@ module Ferro
   #     otherwise end the Ruby process. The message is `usage panicked: `
   #     and usage's text. One input is known to panic: a custom Markdown
   #     template that passes a value other than a String to usage's
-  #     `escape_md`, `escape_md_indented`, or `repeat` filter
-  #     ([issue #8](https://github.com/setdef/Ferro/issues/8)).
+  #     `escape_md`, `escape_md_indented`, or `repeat` filter, or to its
+  #     `source_code_link` function in a `cmd`'s `full_cmd` (Error).
   #     `rescue Ferro::Usage::Error` covers it alone.
   #
   # ArgumentError

@@ -12,13 +12,17 @@ module Ferro
     # make usage panic:
     #
     # *   A custom Markdown template that passes a value other than a String
-    #     to usage's `escape_md`, `escape_md_indented`, or `repeat` filter.
-    #     usage takes the value as text without checking it
+    #     to usage's `escape_md`, `escape_md_indented`, or `repeat` filter,
+    #     or a `cmd` whose `full_cmd` holds one to its `source_code_link`
+    #     function. usage takes the value as text without checking it
     #     ([src/docs/markdown/renderer.rs:319](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#319) and
-    #     [:330](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#330), [src/docs/markdown/tera.rs:21](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/tera.rs#21)).
+    #     [:330](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#330), [src/docs/markdown/tera.rs:21](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/tera.rs#21) and
+    #     [:141](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/tera.rs#141)).
     #     The Docs::Markdown::MarkdownRenderer method that renders the page
-    #     raises this class.
-    #     [Issue #8](https://github.com/setdef/Ferro/issues/8) tracks it.
+    #     raises this class. The gem cannot refuse such a template before
+    #     the render: only Tera's evaluation finds what reaches the filter,
+    #     and the panic's text, which Rust writes for any unwrap of nothing,
+    #     does not say which call panicked.
     #
     # usage reports everything else that goes wrong with separate error classes,
     # which are not subclasses of this class: UsageErr for a spec or a

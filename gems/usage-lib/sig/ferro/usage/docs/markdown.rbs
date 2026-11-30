@@ -138,11 +138,14 @@ module Ferro
         #
         # *   A template that passes something other than a String to usage's
         #     `escape_md`, `escape_md_indented`, or `repeat` filter, such as
-        #     `{{ spec.cmd | escape_md }}`, makes usage panic, and the render
-        #     raises Ferro::Usage::Error
+        #     `{{ spec.cmd | escape_md }}`, or to its `source_code_link`
+        #     function in a `cmd`'s `full_cmd`, makes usage panic, and the
+        #     render raises Ferro::Usage::Error
         #     ([src/docs/markdown/renderer.rs:319](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#319) and
-        #     [:330](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#330), [src/docs/markdown/tera.rs:21](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/tera.rs#21);
-        #     [issue #8](https://github.com/setdef/Ferro/issues/8)).
+        #     [:330](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#330), [src/docs/markdown/tera.rs:21](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/tera.rs#21) and
+        #     [:141](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/tera.rs#141)).
+        #     No check can refuse such a template before the render, since
+        #     only Tera's evaluation finds what reaches the filter.
         # *   **Warning:** a template that asks for more memory than the
         #     machine has, as `repeat(count=1000000000000)` does, ends the
         #     Ruby process when it renders, since Rust stops the process where

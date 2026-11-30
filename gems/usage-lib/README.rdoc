@@ -545,9 +545,10 @@ the API; the CHANGELOG marks each such change *Breaking*.
   the parse, since a mounted program's spec can carry the +run+, so
   the commands of mounts the parse reached first may already have run.
 - A custom Markdown template that passes something other than text to
-  usage's +escape_md+, +escape_md_indented+, or +repeat+ filter makes
-  usage panic, and raises Ferro::Usage::Error
-  ({issue #8}[https://github.com/setdef/Ferro/issues/8]).
+  usage's +escape_md+, +escape_md_indented+, or +repeat+ filter, or to
+  its +source_code_link+ function, makes usage panic, and raises
+  Ferro::Usage::Error. No check can refuse it before the render, since
+  only the template engine's evaluation finds what reaches the filter.
 - Two inputs end the Ruby process, since Rust stops a process that asks
   for more memory than the machine has: a Markdown header level in the
   billions, and a template, a custom one or a spec's

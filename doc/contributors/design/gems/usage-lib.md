@@ -626,10 +626,18 @@ as in a Rust program that panics there, and the RDoc says so.
 One of usage's panics is reached from Ruby and raises `Error`:
 
 - A custom Markdown template that passes a value other than a String to
-  usage's `escape_md`, `escape_md_indented`, or `repeat` filter panics
-  in `as_str().unwrap()` (`src/docs/markdown/renderer.rs:319`, `:330`;
-  `src/docs/markdown/tera.rs:21`). Refusing it would mean evaluating the
-  template, which only Tera can do. Issue #8 tracks it.
+  usage's `escape_md`, `escape_md_indented`, or `repeat` filter, or a
+  `cmd` whose `full_cmd` holds one to its `source_code_link` function,
+  panics in `as_str().unwrap()` (`src/docs/markdown/renderer.rs:319`,
+  `:330`; `src/docs/markdown/tera.rs:21`, `:141`). No check can refuse
+  it first: whether a value reaching one of them is a String is known
+  only while Tera evaluates the template. Nor can the gem raise
+  `ArgumentError` once it panics, as it does for a mount: the panic's
+  text, ``called `Option::unwrap()` on a `None` value``, is what Rust
+  writes for any such unwrap, so the gem cannot tell these four calls
+  from any other by it. A panic hook that recorded where each panic happened would
+  tell them apart, but it is process-wide machinery that changes nothing
+  a caller can act on, so the panic stays the base `Error`.
 
 The `Error` RDoc and the renderer's RDoc name these inputs, and a test
 pins each.
