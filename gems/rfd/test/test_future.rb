@@ -185,7 +185,10 @@ class TestFuture < Minitest::Test
   def test_a_frozen_future_raises_what_the_work_raised_at_each_call
     future = Ferro::Rfd::FileHandle.from(File.join(@dir, "missing", "file")).write("x").freeze
 
-    2.times { assert_raises(SystemCallError) { future.value } }
+    # Windows' codes are not errno values, so the write raises IOError there
+    # (ext/ferro_rfd/src/future.rs, io_error).
+    raised = (PLATFORM == :windows) ? IOError : SystemCallError
+    2.times { assert_raises(raised) { future.value } }
   end
 
   # No lock orders waiters of a frozen Future, and the native wait refuses

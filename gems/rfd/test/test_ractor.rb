@@ -95,6 +95,7 @@ class TestRactor < Minitest::Test
   # same outcome to each Ractor, so the file is read once.
   def test_a_shareable_future_answers_in_another_ractor
     answers = run_script(<<~RUBY)
+      require "tmpdir"
       -> do
         path = File.join(Dir.mktmpdir("ferro-rfd"), "file")
         File.write(path, "shared")
