@@ -37,6 +37,7 @@ mod error_debug;
 mod extension;
 mod failure;
 mod format;
+mod integer;
 mod iso8601;
 mod items;
 mod iter;

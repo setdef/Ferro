@@ -19,6 +19,7 @@ use time::formatting::Formattable;
 use time::parsing::Parsed;
 use time::{error, Date, OffsetDateTime, PlainDateTime, Time, Timestamp, UtcDateTime, UtcOffset};
 
+use crate::integer::Int;
 use crate::iso8601::{self, Parts};
 use crate::items::Items;
 use crate::parsed::Checked;
@@ -274,7 +275,7 @@ where
 /// Rust's compiler would refuse.
 fn format_description_parse(
     ruby: &Ruby,
-    version: u8,
+    Int(version): Int<u8>,
     owned: bool,
     input: String,
 ) -> Result<Value, Error> {

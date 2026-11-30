@@ -25,6 +25,7 @@ use time::{OffsetDateTime, SignedDuration, Timestamp};
 use crate::calendar::unknown;
 use crate::datetime::{or_range, LOCAL_OUT_OF_RANGE, OUT_OF_RANGE};
 use crate::duration;
+use crate::integer::{integer, Int};
 use crate::system_time::{since_epoch, system_after_epoch, system_time};
 use crate::values::{
     month, weekday_number, NDate, NDuration, NOffsetDateTime, NTime, NTimestamp, NUtc, NUtcOffset,
@@ -141,27 +142,27 @@ fn now(ruby: &Ruby) -> Result<Value, Error> {
 }
 
 /// `Timestamp::new` (`timestamp.rs:171-191`).
-fn new(ruby: &Ruby, seconds: i64, nanoseconds: u32) -> Result<Value, Error> {
+fn new(ruby: &Ruby, Int(seconds): Int<i64>, Int(nanoseconds): Int<u32>) -> Result<Value, Error> {
     timestamp(ruby, || Ok(Timestamp::new(seconds, nanoseconds)?))
 }
 
 /// `from_seconds` (`timestamp.rs:193-205`).
-fn from_seconds(ruby: &Ruby, seconds: i64) -> Result<Value, Error> {
+fn from_seconds(ruby: &Ruby, Int(seconds): Int<i64>) -> Result<Value, Error> {
     timestamp(ruby, || Ok(Timestamp::from_seconds(seconds)?))
 }
 
 /// `from_milliseconds` (`timestamp.rs:207-234`).
-fn from_milliseconds(ruby: &Ruby, milliseconds: i64) -> Result<Value, Error> {
+fn from_milliseconds(ruby: &Ruby, Int(milliseconds): Int<i64>) -> Result<Value, Error> {
     timestamp(ruby, || Ok(Timestamp::from_milliseconds(milliseconds)?))
 }
 
 /// `from_microseconds` (`timestamp.rs:236-263`).
-fn from_microseconds(ruby: &Ruby, microseconds: i128) -> Result<Value, Error> {
+fn from_microseconds(ruby: &Ruby, Int(microseconds): Int<i128>) -> Result<Value, Error> {
     timestamp(ruby, || Ok(Timestamp::from_microseconds(microseconds)?))
 }
 
 /// `from_nanoseconds` (`timestamp.rs:265-296`).
-fn from_nanoseconds(ruby: &Ruby, nanoseconds: i128) -> Result<Value, Error> {
+fn from_nanoseconds(ruby: &Ruby, Int(nanoseconds): Int<i128>) -> Result<Value, Error> {
     timestamp(ruby, || Ok(Timestamp::from_nanoseconds(nanoseconds)?))
 }
 
@@ -242,43 +243,43 @@ fn replace(ruby: &Ruby, value: &NTimestamp, name: Symbol, number: Value) -> Resu
     let value = value.0;
     let result = match name.as_ref() {
         "replace_year" => {
-            let year = i32::try_convert(number)?;
+            let year = integer::<i32>(number)?;
             guarded(ruby, || Ok(value.replace_year(year)?))?
         }
         "replace_month" => {
-            let number = u8::try_convert(number)?;
+            let number = integer::<u8>(number)?;
             guarded(ruby, || Ok(value.replace_month(month(number)?)?))?
         }
         "replace_day" => {
-            let day = u8::try_convert(number)?;
+            let day = integer::<u8>(number)?;
             guarded(ruby, || Ok(value.replace_day(day)?))?
         }
         "replace_ordinal" => {
-            let ordinal = u16::try_convert(number)?;
+            let ordinal = integer::<u16>(number)?;
             guarded(ruby, || Ok(value.replace_ordinal(ordinal)?))?
         }
         "replace_hour" => {
-            let hour = u8::try_convert(number)?;
+            let hour = integer::<u8>(number)?;
             guarded(ruby, || Ok(value.replace_hour(hour)?))?
         }
         "replace_minute" => {
-            let minute = u8::try_convert(number)?;
+            let minute = integer::<u8>(number)?;
             guarded(ruby, || Ok(value.replace_minute(minute)?))?
         }
         "replace_second" => {
-            let second = u8::try_convert(number)?;
+            let second = integer::<u8>(number)?;
             guarded(ruby, || Ok(value.replace_second(second)?))?
         }
         "replace_millisecond" => {
-            let millisecond = u16::try_convert(number)?;
+            let millisecond = integer::<u16>(number)?;
             guarded(ruby, || Ok(value.replace_millisecond(millisecond)?))?
         }
         "replace_microsecond" => {
-            let microsecond = u32::try_convert(number)?;
+            let microsecond = integer::<u32>(number)?;
             guarded(ruby, || Ok(value.replace_microsecond(microsecond)?))?
         }
         "replace_nanosecond" => {
-            let nanosecond = u32::try_convert(number)?;
+            let nanosecond = integer::<u32>(number)?;
             guarded(ruby, || Ok(value.replace_nanosecond(nanosecond)?))?
         }
         other => return Err(unknown("Timestamp", other).into_error(ruby)),

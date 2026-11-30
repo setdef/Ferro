@@ -27,6 +27,7 @@ use time::{
 use crate::copy::Snapshot;
 use crate::datetime::LOCAL_OUT_OF_RANGE;
 use crate::format::{Description, Formatted};
+use crate::integer::{integer, Int};
 use crate::items::Items;
 use crate::values::{
     self, NDate, NOffsetDateTime, NPlain, NTime, NTimestamp, NUtc, NUtcOffset, Wrapped,
@@ -59,6 +60,10 @@ trait Component: Copy {
     /// zero where Rust takes a `NonZero`.
     fn from_ruby(ruby: &Ruby, value: Self::Ruby) -> Result<Self, Error>;
 
+    /// What Ruby passed, as `Self::Ruby`. An integer crosses through
+    /// `integer`, which refuses a Float or a Rational.
+    fn arg(value: Value) -> Result<Self::Ruby, Error>;
+
     /// The component as Ruby reads it.
     fn to_ruby(self) -> Self::Ruby;
 }
@@ -72,6 +77,10 @@ macro_rules! plain {
                 Ok(value)
             }
 
+            fn arg(value: Value) -> Result<$type, Error> {
+                integer(value)
+            }
+
             fn to_ruby(self) -> $type {
                 self
             }
@@ -79,7 +88,23 @@ macro_rules! plain {
     )+};
 }
 
-plain!(i8, i16, i32, u8, u32, i128, bool);
+plain!(i8, i16, i32, u8, u32, i128);
+
+impl Component for bool {
+    type Ruby = Self;
+
+    fn from_ruby(_: &Ruby, value: Self) -> Result<Self, Error> {
+        Ok(value)
+    }
+
+    fn arg(value: Value) -> Result<Self, Error> {
+        Self::try_convert(value)
+    }
+
+    fn to_ruby(self) -> Self {
+        self
+    }
+}
 
 macro_rules! nonzero {
     ($($type:ty => $name:literal),+) => {$(
@@ -93,6 +118,10 @@ macro_rules! nonzero {
                         concat!("integer 0 too small to convert into `", $name, "`"),
                     )
                 })
+            }
+
+            fn arg(value: Value) -> Result<$type, Error> {
+                integer(value)
             }
 
             fn to_ruby(self) -> $type {
@@ -111,6 +140,10 @@ impl Component for Month {
         values::month(value).map_err(|failure| failure.into_error(ruby))
     }
 
+    fn arg(value: Value) -> Result<u8, Error> {
+        integer(value)
+    }
+
     fn to_ruby(self) -> u8 {
         self.into()
     }
@@ -121,6 +154,10 @@ impl Component for Weekday {
 
     fn from_ruby(ruby: &Ruby, value: u8) -> Result<Self, Error> {
         values::weekday(value).map_err(|failure| failure.into_error(ruby))
+    }
+
+    fn arg(value: Value) -> Result<u8, Error> {
+        integer(value)
     }
 
     fn to_ruby(self) -> u8 {
@@ -140,9 +177,9 @@ macro_rules! accessors {
             /// The setter of the same name (`src/parsing/parsed.rs:814-928`):
             /// `true` when time set the value, `nil` when it refused. A
             /// frozen `Parsed` raises Ruby's `FrozenError` first.
-            fn $set(ruby: &Ruby, parsed: Obj<NParsed>, value: <$type as Component>::Ruby) -> Result<Option<bool>, Error> {
+            fn $set(ruby: &Ruby, parsed: Obj<NParsed>, value: Value) -> Result<Option<bool>, Error> {
                 parsed.check_frozen()?;
-                let value = <$type as Component>::from_ruby(ruby, value)?;
+                let value = <$type as Component>::from_ruby(ruby, <$type as Component>::arg(value)?)?;
                 let mut copy = parsed.get();
                 let set = guarded(ruby, || Ok(copy.$set(value)))?;
                 parsed.set(copy);
@@ -151,8 +188,8 @@ macro_rules! accessors {
 
             /// The builder of the same name (`src/parsing/parsed.rs:930-1137`):
             /// a new `Parsed`, or `nil` when time refused.
-            fn $with(ruby: &Ruby, parsed: &NParsed, value: <$type as Component>::Ruby) -> Result<Option<Obj<NParsed>>, Error> {
-                let value = <$type as Component>::from_ruby(ruby, value)?;
+            fn $with(ruby: &Ruby, parsed: &NParsed, value: Value) -> Result<Option<Obj<NParsed>>, Error> {
+                let value = <$type as Component>::from_ruby(ruby, <$type as Component>::arg(value)?)?;
                 let copy = parsed.get();
                 let built = guarded(ruby, || Ok(copy.$with(value)))?;
                 Ok(built.map(|built| ruby.obj_wrap(NParsed(Mutex::new(built)))))
@@ -214,7 +251,7 @@ macro_rules! centuries {
             /// `is_negative` only when `value` is zero
             /// (`src/parsing/parsed.rs:838-875`). A frozen `Parsed` raises
             /// Ruby's `FrozenError` first.
-            fn $set(ruby: &Ruby, parsed: Obj<NParsed>, value: i16, is_negative: bool) -> Result<Option<bool>, Error> {
+            fn $set(ruby: &Ruby, parsed: Obj<NParsed>, Int(value): Int<i16>, is_negative: bool) -> Result<Option<bool>, Error> {
                 parsed.check_frozen()?;
                 let mut copy = parsed.get();
                 let set = guarded(ruby, || Ok(copy.$set(value, is_negative)))?;
@@ -223,7 +260,7 @@ macro_rules! centuries {
             }
 
             /// The builder of the same name (`src/parsing/parsed.rs:941-982`).
-            fn $with(ruby: &Ruby, parsed: &NParsed, value: i16, is_negative: bool) -> Result<Option<Obj<NParsed>>, Error> {
+            fn $with(ruby: &Ruby, parsed: &NParsed, Int(value): Int<i16>, is_negative: bool) -> Result<Option<Obj<NParsed>>, Error> {
                 let copy = parsed.get();
                 let built = guarded(ruby, || Ok(copy.$with(value, is_negative)))?;
                 Ok(built.map(|built| ruby.obj_wrap(NParsed(Mutex::new(built)))))

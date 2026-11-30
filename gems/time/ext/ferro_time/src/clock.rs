@@ -8,6 +8,7 @@ use magnus::{function, prelude::*, Error, RModule, Ruby, Symbol, Value};
 use time::Time;
 
 use crate::calendar::unknown;
+use crate::integer::{integer, Int};
 use crate::values::{NDuration, NTime};
 use crate::{frozen, guarded, Failure};
 
@@ -28,17 +29,22 @@ fn time_constant(ruby: &Ruby, name: Symbol) -> Result<Value, Error> {
 }
 
 /// `from_hms` (`:183-232`).
-fn time_from_hms(ruby: &Ruby, hour: u8, minute: u8, second: u8) -> Result<Value, Error> {
+fn time_from_hms(
+    ruby: &Ruby,
+    Int(hour): Int<u8>,
+    Int(minute): Int<u8>,
+    Int(second): Int<u8>,
+) -> Result<Value, Error> {
     made(ruby, || Ok(Time::from_hms(hour, minute, second)?))
 }
 
 /// `from_hms_milli` (`:234-261`).
 fn time_from_hms_milli(
     ruby: &Ruby,
-    hour: u8,
-    minute: u8,
-    second: u8,
-    millisecond: u16,
+    Int(hour): Int<u8>,
+    Int(minute): Int<u8>,
+    Int(second): Int<u8>,
+    Int(millisecond): Int<u16>,
 ) -> Result<Value, Error> {
     made(ruby, || {
         Ok(Time::from_hms_milli(hour, minute, second, millisecond)?)
@@ -48,10 +54,10 @@ fn time_from_hms_milli(
 /// `from_hms_micro` (`:263-290`).
 fn time_from_hms_micro(
     ruby: &Ruby,
-    hour: u8,
-    minute: u8,
-    second: u8,
-    microsecond: u32,
+    Int(hour): Int<u8>,
+    Int(minute): Int<u8>,
+    Int(second): Int<u8>,
+    Int(microsecond): Int<u32>,
 ) -> Result<Value, Error> {
     made(ruby, || {
         Ok(Time::from_hms_micro(hour, minute, second, microsecond)?)
@@ -61,10 +67,10 @@ fn time_from_hms_micro(
 /// `from_hms_nano` (`:292-312`).
 fn time_from_hms_nano(
     ruby: &Ruby,
-    hour: u8,
-    minute: u8,
-    second: u8,
-    nanosecond: u32,
+    Int(hour): Int<u8>,
+    Int(minute): Int<u8>,
+    Int(second): Int<u8>,
+    Int(nanosecond): Int<u32>,
 ) -> Result<Value, Error> {
     made(ruby, || {
         Ok(Time::from_hms_nano(hour, minute, second, nanosecond)?)
@@ -148,27 +154,27 @@ fn time_replace(ruby: &Ruby, time: &NTime, name: Symbol, value: Value) -> Result
     let time = time.0;
     match name.as_ref() {
         "replace_hour" => {
-            let hour = u8::try_convert(value)?;
+            let hour = integer::<u8>(value)?;
             made(ruby, || Ok(time.replace_hour(hour)?))
         }
         "replace_minute" => {
-            let minute = u8::try_convert(value)?;
+            let minute = integer::<u8>(value)?;
             made(ruby, || Ok(time.replace_minute(minute)?))
         }
         "replace_second" => {
-            let second = u8::try_convert(value)?;
+            let second = integer::<u8>(value)?;
             made(ruby, || Ok(time.replace_second(second)?))
         }
         "replace_millisecond" => {
-            let millisecond = u16::try_convert(value)?;
+            let millisecond = integer::<u16>(value)?;
             made(ruby, || Ok(time.replace_millisecond(millisecond)?))
         }
         "replace_microsecond" => {
-            let microsecond = u32::try_convert(value)?;
+            let microsecond = integer::<u32>(value)?;
             made(ruby, || Ok(time.replace_microsecond(microsecond)?))
         }
         "replace_nanosecond" => {
-            let nanosecond = u32::try_convert(value)?;
+            let nanosecond = integer::<u32>(value)?;
             made(ruby, || Ok(time.replace_nanosecond(nanosecond)?))
         }
         other => Err(unknown("Time", other).into_error(ruby)),

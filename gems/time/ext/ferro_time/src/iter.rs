@@ -24,6 +24,7 @@ use time::iter::{DateIter, MonthIter, Rev, WeekdayIter};
 use time::{Date, Month, Weekday};
 
 use crate::copy::Snapshot;
+use crate::integer::Int;
 use crate::values::{month, weekday, weekday_number, NDate};
 use crate::{frozen_option, guarded, Failure};
 
@@ -363,7 +364,7 @@ fn date_iter_nth(
     ruby: &Ruby,
     iter: Obj<NDateIter>,
     name: Symbol,
-    n: usize,
+    Int(n): Int<usize>,
 ) -> Result<Value, Error> {
     let name = name.name()?;
     iter.check_frozen()?;
@@ -478,7 +479,7 @@ where
 }
 
 /// `nth` on one of the infinite iterators.
-fn cycle_nth<H: Held>(ruby: &Ruby, iter: Obj<H>, n: usize) -> Result<u8, Error>
+fn cycle_nth<H: Held>(ruby: &Ruby, iter: Obj<H>, Int(n): Int<usize>) -> Result<u8, Error>
 where
     H::Inner: Cycle,
 {

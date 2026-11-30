@@ -9,6 +9,7 @@ use magnus::{function, prelude::*, Error, RModule, Ruby, Symbol, Value};
 use time::UtcOffset;
 
 use crate::calendar::unknown;
+use crate::integer::Int;
 use crate::values::{NOffsetDateTime, NUtcOffset};
 use crate::{frozen, guarded, Failure};
 
@@ -30,12 +31,17 @@ fn utc_offset_constant(ruby: &Ruby, name: Symbol) -> Result<Value, Error> {
 }
 
 /// `from_hms` (`:183-274`).
-fn utc_offset_from_hms(ruby: &Ruby, hours: i8, minutes: i8, seconds: i8) -> Result<Value, Error> {
+fn utc_offset_from_hms(
+    ruby: &Ruby,
+    Int(hours): Int<i8>,
+    Int(minutes): Int<i8>,
+    Int(seconds): Int<i8>,
+) -> Result<Value, Error> {
     made(ruby, || Ok(UtcOffset::from_hms(hours, minutes, seconds)?))
 }
 
 /// `from_whole_seconds` (`:276-305`).
-fn utc_offset_from_whole_seconds(ruby: &Ruby, seconds: i32) -> Result<Value, Error> {
+fn utc_offset_from_whole_seconds(ruby: &Ruby, Int(seconds): Int<i32>) -> Result<Value, Error> {
     made(ruby, || Ok(UtcOffset::from_whole_seconds(seconds)?))
 }
 

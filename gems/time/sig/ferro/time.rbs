@@ -112,13 +112,13 @@ module Ferro
   #     day 32, reaches the crate, which raises Error::ComponentRange.
   # *   `nil`, a String, `true`, or another object that is not a number
   #     raises `TypeError`: `no implicit conversion of String into Integer`.
-  # *   A Float or a Rational where an Integer goes is truncated toward zero
-  #     before the crate sees it, with no error, and a NaN raises
-  #     `FloatDomainError`. Rust would refuse the call. Pass an Integer, or
-  #     use the method made for a Float:
+  # *   A Float or a Rational, or any other number that is not an Integer,
+  #     raises `TypeError` too, as Rust's compiler refuses a float where the
+  #     crate takes an integer: `no implicit conversion of Float into
+  #     Integer`. Pass an Integer, or use the method made for a Float:
   #
-  #         # Wrong: the Float is cut to 1 second.
-  #         Ferro::Time::Duration.seconds(1.9).to_s # => "1s"
+  #         # Wrong: SignedDuration.seconds takes whole seconds.
+  #         Ferro::Time::Duration.seconds(1.9) # raises TypeError
   #
   #         Ferro::Time::Duration.seconds_f64(1.9).to_s # => "1s900ms"
   #
@@ -186,11 +186,13 @@ module Ferro
   #     ends. Also a Parsing::Parsed setter given 0 where the crate takes a
   #     number of at least one.
   #
-  # *   **TypeError**: An argument of a class the method does not take, an
-  #     unknown version for FormatDescription.parse_borrowed (`invalid version
-  #     provided`), a well-known format given a type it cannot format (RFC
-  #     3339 for a Date), and `new` or `allocate` on a class whose values only
-  #     the crate makes (`allocator undefined for Ferro::Time::Date`).
+  # *   **TypeError**: An argument of a class the method does not take, a
+  #     Float or a Rational where an Integer goes
+  #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)), an unknown version for
+  #     FormatDescription.parse_borrowed (`invalid version provided`), a
+  #     well-known format given a type it cannot format (RFC 3339 for a Date),
+  #     and `new` or `allocate` on a class whose values only the crate makes
+  #     (`allocator undefined for Ferro::Time::Date`).
   #
   # *   **ArgumentError**: An input the crate asserts against, refused with
   #     the assertion's text, such as a negative Float for `std_seconds`
@@ -198,9 +200,7 @@ module Ferro
   #     refuses (Ferro::Time.date and the other macro functions); and
   #     `clone(freeze: false)` on a value that cannot be unfrozen.
   #
-  # *   **EncodingError, FloatDomainError**: A String a text method cannot
-  #     read as UTF-8, and a NaN where an Integer goes
-  #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+  # *   **EncodingError**: A String a text method cannot read as UTF-8.
   #
   # *   **FrozenError, IOError**: `format_into` given a frozen String, a
   #     change to a frozen Parsing::Parsed or iterator, and any use of an

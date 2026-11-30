@@ -71,8 +71,9 @@ and `Debug` do.
 ## How the halves divide the work
 
 Ruby holds the public API: every class, constant, RDoc, and RBS
-signature, and every argument check that Rust's type checker would make.
-The extension defines a private module, `Ferro::Time::Native`, with a
+signature, and every argument check that Rust's type checker would make,
+but an integer's, which the native layer makes as it converts the
+integer ("Numbers"). The extension defines a private module, `Ferro::Time::Native`, with a
 function per crate call, and the wrapped types.
 
 Each of time's value types is a wrapped Rust value whose Ruby class is
@@ -312,6 +313,19 @@ refusal ("Timestamp").
 Integers cross through magnus, which raises `RangeError` outside the
 Rust parameter's type: `u8` for a day, `i32` for a year, `i128` for
 nanoseconds.
+
+magnus converts any Numeric through Ruby's `to_int`, which cuts a Float
+or a Rational toward zero, where Rust's compiler refuses a float. So
+before magnus converts an integer argument, the native layer refuses a
+Numeric that is not an Integer with `TypeError`, "no implicit conversion
+of Float into Integer" (`integer.rs`). An object that is not a Numeric
+and answers `to_int` still converts, by Ruby's implicit conversion. The
+check sits beside magnus's range check, as the type in each integer
+parameter's signature (`Int(year): Int<i32>`), because every integer
+argument crosses there, where a check in Ruby would be repeated in each
+of the hundred or so methods that pass one. An integer the gem's Ruby
+computes, such as a month's number or a `::Time`'s seconds, takes
+magnus's conversion alone, since no caller's argument reaches it.
 
 `SignedDuration * n` and `/ n` take an Integer through the `i32` impl,
 the type Rust gives an integer literal, and a Float through the `f64`
@@ -1540,10 +1554,10 @@ Beside the ports:
   `# =>` line with what the code answers.
 - `test_values.rb`, `test_parsed.rb`, `test_iter.rb`, `test_unit.rb`,
   `test_format_items.rb`, `test_errors.rb`, `test_error_conversions.rb`,
-  and `test_deprecated.rb` pin the Ruby-side contracts: frozen and
-  shareable values, no allocator, equality, hashing, ordering, type
-  checks, copies, frozen refusals, consumed iterators, and deprecation
-  warnings.
+  `test_integer_arguments.rb`, and `test_deprecated.rb` pin the
+  Ruby-side contracts: frozen and shareable values, no allocator,
+  equality, hashing, ordering, type checks, copies, frozen refusals,
+  consumed iterators, and deprecation warnings.
 - `test_panics.rb` and `test_timestamp.rb` pin every refusal with
   time's text. `test_timestamp.rb` also runs a seeded fuzz over
   `Timestamp`'s constructors, conversions, arithmetic, and parsers near

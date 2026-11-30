@@ -12,16 +12,17 @@ use std::str::FromStr;
 use magnus::{function, prelude::*, Error, RModule, Ruby, Symbol};
 use time::{util, Month, Weekday};
 
+use crate::integer::Int;
 use crate::values::{month, weekday, weekday_number};
 use crate::{guarded, Failure};
 
 /// `Month::length(year)` (`src/month.rs:63-76`).
-fn month_length(ruby: &Ruby, number: u8, year: i32) -> Result<u8, Error> {
+fn month_length(ruby: &Ruby, number: u8, Int(year): Int<i32>) -> Result<u8, Error> {
     guarded(ruby, || Ok(month(number)?.length(year)))
 }
 
 /// `previous`, `next`, `nth_next`, or `nth_prev` (`src/month.rs:78-176`).
-fn month_step(ruby: &Ruby, number: u8, name: Symbol, n: u8) -> Result<u8, Error> {
+fn month_step(ruby: &Ruby, number: u8, name: Symbol, Int(n): Int<u8>) -> Result<u8, Error> {
     let name = name.name()?;
     guarded(ruby, || {
         let month = month(number)?;
@@ -42,7 +43,7 @@ fn month_from_str(ruby: &Ruby, text: String) -> Result<u8, Error> {
 }
 
 /// `Month`'s `TryFrom<u8>` (`src/month.rs:282-292`).
-fn month_try_from(ruby: &Ruby, value: u8) -> Result<u8, Error> {
+fn month_try_from(ruby: &Ruby, Int(value): Int<u8>) -> Result<u8, Error> {
     guarded(ruby, || Ok(u8::from(month(value)?)))
 }
 
@@ -52,7 +53,7 @@ fn month_display(ruby: &Ruby, number: u8) -> Result<String, Error> {
 }
 
 /// `previous`, `next`, `nth_next`, or `nth_prev` (`src/weekday.rs:35-126`).
-fn weekday_step(ruby: &Ruby, days: u8, name: Symbol, n: u8) -> Result<u8, Error> {
+fn weekday_step(ruby: &Ruby, days: u8, name: Symbol, Int(n): Int<u8>) -> Result<u8, Error> {
     let name = name.name()?;
     guarded(ruby, || {
         let weekday = weekday(days)?;
@@ -94,28 +95,28 @@ fn weekday_display(ruby: &Ruby, days: u8) -> Result<String, Error> {
 }
 
 /// `util::is_leap_year` (time-core 0.1.9 `src/util.rs:68-101`).
-fn util_is_leap_year(ruby: &Ruby, year: i32) -> Result<bool, Error> {
+fn util_is_leap_year(ruby: &Ruby, Int(year): Int<i32>) -> Result<bool, Error> {
     guarded(ruby, || Ok(util::is_leap_year(year)))
 }
 
 /// `util::days_in_year` (time-core 0.1.9 `src/util.rs:103-115`).
-fn util_days_in_year(ruby: &Ruby, year: i32) -> Result<u16, Error> {
+fn util_days_in_year(ruby: &Ruby, Int(year): Int<i32>) -> Result<u16, Error> {
     guarded(ruby, || Ok(util::days_in_year(year)))
 }
 
 /// `util::weeks_in_year` (time-core 0.1.9 `src/util.rs:117-142`).
-fn util_weeks_in_year(ruby: &Ruby, year: i32) -> Result<u8, Error> {
+fn util_weeks_in_year(ruby: &Ruby, Int(year): Int<i32>) -> Result<u8, Error> {
     guarded(ruby, || Ok(util::weeks_in_year(year)))
 }
 
 /// `util::days_in_month` (`src/util.rs:26-39`).
-fn util_days_in_month(ruby: &Ruby, number: u8, year: i32) -> Result<u8, Error> {
+fn util_days_in_month(ruby: &Ruby, number: u8, Int(year): Int<i32>) -> Result<u8, Error> {
     guarded(ruby, || Ok(util::days_in_month(month(number)?, year)))
 }
 
 /// The deprecated `util::days_in_year_month` (`src/util.rs:40-54`).
 #[allow(deprecated)]
-fn util_days_in_year_month(ruby: &Ruby, year: i32, number: u8) -> Result<u8, Error> {
+fn util_days_in_year_month(ruby: &Ruby, Int(year): Int<i32>, number: u8) -> Result<u8, Error> {
     guarded(ruby, || Ok(util::days_in_year_month(year, month(number)?)))
 }
 

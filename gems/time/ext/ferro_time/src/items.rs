@@ -35,6 +35,7 @@ use time::format_description::modifier::{
 use time::format_description::{BorrowedFormatItem, Component, OwnedFormatItem};
 use time_macros::ferro::{Component as MacroComponent, Setting};
 
+use crate::integer::Int;
 use crate::{guarded, Failure};
 
 /// How deep a tree from Ruby may nest: the depth time's own parser stops
@@ -423,7 +424,11 @@ fn v1_v2<T>(
 
 /// `parse_borrowed::<1>` or `::<2>`
 /// (`src/format_description/parse/mod.rs:124-153`), encoded for Ruby.
-fn format_description_items(ruby: &Ruby, version: u8, input: String) -> Result<RArray, Error> {
+fn format_description_items(
+    ruby: &Ruby,
+    Int(version): Int<u8>,
+    input: String,
+) -> Result<RArray, Error> {
     use time::format_description::parse_borrowed;
     let items = guarded(ruby, move || {
         v1_v2(
@@ -437,7 +442,11 @@ fn format_description_items(ruby: &Ruby, version: u8, input: String) -> Result<R
 
 /// `parse_owned::<1>` or `::<2>`
 /// (`src/format_description/parse/mod.rs:155-187`), encoded for Ruby.
-fn format_description_item(ruby: &Ruby, version: u8, input: String) -> Result<RArray, Error> {
+fn format_description_item(
+    ruby: &Ruby,
+    Int(version): Int<u8>,
+    input: String,
+) -> Result<RArray, Error> {
     use time::format_description::parse_owned;
     let item = guarded(ruby, move || {
         v1_v2(

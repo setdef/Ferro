@@ -7,6 +7,7 @@ use magnus::{function, prelude::*, Error, RModule, Ruby, Symbol, Value};
 use time::{Date, SignedDuration, Weekday};
 
 use crate::calendar::unknown;
+use crate::integer::{integer, Int};
 use crate::values::{month, weekday, weekday_number, NDate, NDuration, NPlain, NTime};
 use crate::{frozen, frozen_option, guarded, Failure};
 
@@ -101,26 +102,40 @@ fn date_constant(ruby: &Ruby, name: Symbol) -> Result<Value, Error> {
 }
 
 /// `from_calendar_date` (`:126-187`).
-fn date_from_calendar_date(ruby: &Ruby, year: i32, number: u8, day: u8) -> Result<Value, Error> {
+fn date_from_calendar_date(
+    ruby: &Ruby,
+    Int(year): Int<i32>,
+    number: u8,
+    Int(day): Int<u8>,
+) -> Result<Value, Error> {
     made(ruby, || {
         Ok(Date::from_calendar_date(year, month(number)?, day)?)
     })
 }
 
 /// `from_ordinal_date` (`:189-217`).
-fn date_from_ordinal_date(ruby: &Ruby, year: i32, ordinal: u16) -> Result<Value, Error> {
+fn date_from_ordinal_date(
+    ruby: &Ruby,
+    Int(year): Int<i32>,
+    Int(ordinal): Int<u16>,
+) -> Result<Value, Error> {
     made(ruby, || Ok(Date::from_ordinal_date(year, ordinal)?))
 }
 
 /// `from_iso_week_date` (`:219-286`).
-fn date_from_iso_week_date(ruby: &Ruby, year: i32, week: u8, days: u8) -> Result<Value, Error> {
+fn date_from_iso_week_date(
+    ruby: &Ruby,
+    Int(year): Int<i32>,
+    Int(week): Int<u8>,
+    days: u8,
+) -> Result<Value, Error> {
     made(ruby, || {
         Ok(Date::from_iso_week_date(year, week, weekday(days)?)?)
     })
 }
 
 /// `from_julian_day` (`:288-351`).
-fn date_from_julian_day(ruby: &Ruby, julian_day: i32) -> Result<Value, Error> {
+fn date_from_julian_day(ruby: &Ruby, Int(julian_day): Int<i32>) -> Result<Value, Error> {
     made(ruby, || Ok(Date::from_julian_day(julian_day)?))
 }
 
@@ -186,7 +201,7 @@ fn date_occurrence(
     date: &NDate,
     name: Symbol,
     days: u8,
-    n: u8,
+    Int(n): Int<u8>,
 ) -> Result<Value, Error> {
     let name = name.name()?;
     let date = date.0;
@@ -227,22 +242,22 @@ fn date_difference(ruby: &Ruby, date: &NDate, other: &NDate) -> Result<Value, Er
 fn date_replace(ruby: &Ruby, date: &NDate, name: Symbol, value: Value) -> Result<Value, Error> {
     let name = name.name()?;
     let date = date.0;
-    let year = || i32::try_convert(value);
+    let year = || integer::<i32>(value);
     match name.as_ref() {
         "replace_year" => {
             let year = year()?;
             made(ruby, || Ok(date.replace_year(year)?))
         }
         "replace_month" => {
-            let number = u8::try_convert(value)?;
+            let number = integer::<u8>(value)?;
             made(ruby, || Ok(date.replace_month(month(number)?)?))
         }
         "replace_day" => {
-            let day = u8::try_convert(value)?;
+            let day = integer::<u8>(value)?;
             made(ruby, || Ok(date.replace_day(day)?))
         }
         "replace_ordinal" => {
-            let ordinal = u16::try_convert(value)?;
+            let ordinal = integer::<u16>(value)?;
             made(ruby, || Ok(date.replace_ordinal(ordinal)?))
         }
         other => Err(unknown("Date", other).into_error(ruby)),
@@ -274,9 +289,9 @@ fn date_with_time(ruby: &Ruby, date: &NDate, time: &NTime) -> Result<Value, Erro
 fn date_with_hms(
     ruby: &Ruby,
     date: &NDate,
-    hour: u8,
-    minute: u8,
-    second: u8,
+    Int(hour): Int<u8>,
+    Int(minute): Int<u8>,
+    Int(second): Int<u8>,
 ) -> Result<Value, Error> {
     let date = date.0;
     plain(ruby, || Ok(date.with_hms(hour, minute, second)?))
@@ -286,10 +301,10 @@ fn date_with_hms(
 fn date_with_hms_milli(
     ruby: &Ruby,
     date: &NDate,
-    hour: u8,
-    minute: u8,
-    second: u8,
-    millisecond: u16,
+    Int(hour): Int<u8>,
+    Int(minute): Int<u8>,
+    Int(second): Int<u8>,
+    Int(millisecond): Int<u16>,
 ) -> Result<Value, Error> {
     let date = date.0;
     plain(ruby, || {
@@ -301,10 +316,10 @@ fn date_with_hms_milli(
 fn date_with_hms_micro(
     ruby: &Ruby,
     date: &NDate,
-    hour: u8,
-    minute: u8,
-    second: u8,
-    microsecond: u32,
+    Int(hour): Int<u8>,
+    Int(minute): Int<u8>,
+    Int(second): Int<u8>,
+    Int(microsecond): Int<u32>,
 ) -> Result<Value, Error> {
     let date = date.0;
     plain(ruby, || {
@@ -316,10 +331,10 @@ fn date_with_hms_micro(
 fn date_with_hms_nano(
     ruby: &Ruby,
     date: &NDate,
-    hour: u8,
-    minute: u8,
-    second: u8,
-    nanosecond: u32,
+    Int(hour): Int<u8>,
+    Int(minute): Int<u8>,
+    Int(second): Int<u8>,
+    Int(nanosecond): Int<u32>,
 ) -> Result<Value, Error> {
     let date = date.0;
     plain(ruby, || {

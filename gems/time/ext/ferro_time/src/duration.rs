@@ -19,6 +19,7 @@ use magnus::{function, prelude::*, Error, RModule, Ruby, Symbol, Value};
 use time::SignedDuration;
 
 use crate::calendar::unknown;
+use crate::integer::{integer, Int};
 use crate::values::NDuration;
 use crate::{frozen, frozen_option, guarded, Failure};
 
@@ -184,16 +185,20 @@ fn made(
     Ok(frozen(ruby, NDuration(value)).as_value())
 }
 
-fn duration_new(ruby: &Ruby, seconds: i64, nanoseconds: i32) -> Result<Value, Error> {
+fn duration_new(
+    ruby: &Ruby,
+    Int(seconds): Int<i64>,
+    Int(nanoseconds): Int<i32>,
+) -> Result<Value, Error> {
     made(ruby, || new(seconds, nanoseconds))
 }
 
-fn duration_unit(ruby: &Ruby, name: Symbol, value: i64) -> Result<Value, Error> {
+fn duration_unit(ruby: &Ruby, name: Symbol, Int(value): Int<i64>) -> Result<Value, Error> {
     let name = name.name()?;
     made(ruby, || unit(&name, value))
 }
 
-fn duration_nanoseconds_i128(ruby: &Ruby, value: i128) -> Result<Value, Error> {
+fn duration_nanoseconds_i128(ruby: &Ruby, Int(value): Int<i128>) -> Result<Value, Error> {
     made(ruby, || nanoseconds_i128(value))
 }
 
@@ -307,7 +312,12 @@ fn duration_with(
 
 /// `checked_mul`, `checked_div`, or `saturating_mul` by an `i32`
 /// (`:1108-1296`).
-fn duration_by(ruby: &Ruby, value: &NDuration, name: Symbol, scalar: i32) -> Result<Value, Error> {
+fn duration_by(
+    ruby: &Ruby,
+    value: &NDuration,
+    name: Symbol,
+    Int(scalar): Int<i32>,
+) -> Result<Value, Error> {
     let name = name.name()?;
     let value = value.0;
     let result = guarded(ruby, || {
@@ -349,7 +359,7 @@ fn duration_op(
 /// integer literal; magnus raises `RangeError` outside it
 /// (`doc/contributors/design/gems/time.md`, "Numbers").
 fn scalar(value: Value) -> Result<i128, Error> {
-    i32::try_convert(value).map(i128::from)
+    integer::<i32>(value).map(i128::from)
 }
 
 /// `*` or `/` by an Integer.
@@ -413,7 +423,7 @@ pub fn display_precision(value: SignedDuration, precision: usize) -> Result<Stri
 fn duration_display_precision(
     ruby: &Ruby,
     value: &NDuration,
-    precision: usize,
+    Int(precision): Int<usize>,
 ) -> Result<String, Error> {
     let value = value.0;
     guarded(ruby, || display_precision(value, precision))

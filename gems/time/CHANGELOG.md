@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `eql?` and `hash` of a format item (`BorrowedFormatItem`, `OwnedFormatItem`), a `Component`, a modifier, and an `Iso8601::TimePrecision` variant are Ruby's identity, as time derives `PartialEq` and `Eq` for them and no `Hash`; `==` still compares by value, so none is a Hash key for its value.
 - **Breaking:** `dup` and `clone` of a unit of time (`Unit::Second` and the rest, whatever its `N`) and of a `Unit::Unit` variant answer the value itself, as for time's other `Copy` values, and `clone(freeze: false)` raises `ArgumentError`, where each answered a copy, unfrozen for `clone(freeze: false)`.
 - **Breaking:** `dup` and `clone` of a `Month`, a `Weekday`, a modifier enum's variant (`Padding::Zero` and the rest), an ISO 8601 `FormattedComponents`, `DateKind`, or `OffsetPrecision` variant, and an `Iso8601` answer the value itself, as for time's other `Copy` values, and `clone(freeze: false)` raises `ArgumentError`, where each answered a second instance, unfrozen for `clone(freeze: false)`.
+- **Breaking:** a Float, a Rational, or another number that is not an Integer, given where time takes an integer (`Date.from_calendar_date(2019.7, ...)`, `Duration.seconds(1.9)`, `Parsed#set_day(1.5)`), raises `TypeError` ("no implicit conversion of Float into Integer"), as Rust's compiler refuses it, where the gem cut it toward zero and raised `FloatDomainError` for a NaN.
 
 ## [0.3.0] - 2026-11-29
 

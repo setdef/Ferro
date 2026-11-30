@@ -12,6 +12,7 @@ use magnus::{function, prelude::*, Error, RModule, Ruby, Symbol, Value};
 use time::{OffsetDateTime, PlainDateTime, SignedDuration, UtcDateTime};
 
 use crate::calendar::unknown;
+use crate::integer::{integer, Int};
 use crate::values::{
     month, weekday_number, NDate, NDuration, NOffsetDateTime, NPlain, NTime, NUtc, NUtcOffset,
 };
@@ -136,43 +137,43 @@ macro_rules! datetime {
             let value = value.0;
             let result: $inner = match name.as_ref() {
                 "replace_year" => {
-                    let year = i32::try_convert(number)?;
+                    let year = integer::<i32>(number)?;
                     guarded(ruby, || Ok(value.replace_year(year)?))?
                 }
                 "replace_month" => {
-                    let number = u8::try_convert(number)?;
+                    let number = integer::<u8>(number)?;
                     guarded(ruby, || Ok(value.replace_month(month(number)?)?))?
                 }
                 "replace_day" => {
-                    let day = u8::try_convert(number)?;
+                    let day = integer::<u8>(number)?;
                     guarded(ruby, || Ok(value.replace_day(day)?))?
                 }
                 "replace_ordinal" => {
-                    let ordinal = u16::try_convert(number)?;
+                    let ordinal = integer::<u16>(number)?;
                     guarded(ruby, || Ok(value.replace_ordinal(ordinal)?))?
                 }
                 "replace_hour" => {
-                    let hour = u8::try_convert(number)?;
+                    let hour = integer::<u8>(number)?;
                     guarded(ruby, || Ok(value.replace_hour(hour)?))?
                 }
                 "replace_minute" => {
-                    let minute = u8::try_convert(number)?;
+                    let minute = integer::<u8>(number)?;
                     guarded(ruby, || Ok(value.replace_minute(minute)?))?
                 }
                 "replace_second" => {
-                    let second = u8::try_convert(number)?;
+                    let second = integer::<u8>(number)?;
                     guarded(ruby, || Ok(value.replace_second(second)?))?
                 }
                 "replace_millisecond" => {
-                    let millisecond = u16::try_convert(number)?;
+                    let millisecond = integer::<u16>(number)?;
                     guarded(ruby, || Ok(value.replace_millisecond(millisecond)?))?
                 }
                 "replace_microsecond" => {
-                    let microsecond = u32::try_convert(number)?;
+                    let microsecond = integer::<u32>(number)?;
                     guarded(ruby, || Ok(value.replace_microsecond(microsecond)?))?
                 }
                 "replace_nanosecond" => {
-                    let nanosecond = u32::try_convert(number)?;
+                    let nanosecond = integer::<u32>(number)?;
                     guarded(ruby, || Ok(value.replace_nanosecond(nanosecond)?))?
                 }
                 other => return Err(unknown($owner, other).into_error(ruby)),
@@ -348,12 +349,12 @@ fn utc_new(ruby: &Ruby, date: &NDate, time: &NTime) -> Result<Value, Error> {
 }
 
 /// `from_unix_timestamp` (`utc_date_time.rs:158-202`).
-fn utc_from_unix_timestamp(ruby: &Ruby, timestamp: i64) -> Result<Value, Error> {
+fn utc_from_unix_timestamp(ruby: &Ruby, Int(timestamp): Int<i64>) -> Result<Value, Error> {
     utc(ruby, || Ok(UtcDateTime::from_unix_timestamp(timestamp)?))
 }
 
 /// `from_unix_timestamp_nanos` (`utc_date_time.rs:204-252`).
-fn utc_from_unix_timestamp_nanos(ruby: &Ruby, timestamp: i128) -> Result<Value, Error> {
+fn utc_from_unix_timestamp_nanos(ruby: &Ruby, Int(timestamp): Int<i128>) -> Result<Value, Error> {
     utc(ruby, || {
         Ok(UtcDateTime::from_unix_timestamp_nanos(timestamp)?)
     })
@@ -502,14 +503,17 @@ fn offset_date_time_to_utc(
 }
 
 /// `from_unix_timestamp` (`offset_date_time.rs:410-460`).
-fn offset_date_time_from_unix_timestamp(ruby: &Ruby, timestamp: i64) -> Result<Value, Error> {
+fn offset_date_time_from_unix_timestamp(
+    ruby: &Ruby,
+    Int(timestamp): Int<i64>,
+) -> Result<Value, Error> {
     odt(ruby, || Ok(OffsetDateTime::from_unix_timestamp(timestamp)?))
 }
 
 /// `from_unix_timestamp_nanos` (`offset_date_time.rs:462-515`).
 fn offset_date_time_from_unix_timestamp_nanos(
     ruby: &Ruby,
-    timestamp: i128,
+    Int(timestamp): Int<i128>,
 ) -> Result<Value, Error> {
     odt(ruby, || {
         Ok(OffsetDateTime::from_unix_timestamp_nanos(timestamp)?)
