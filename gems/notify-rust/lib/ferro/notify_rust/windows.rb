@@ -23,16 +23,6 @@ module Ferro
     #++
 
     module Builder
-      # Sets the app's <tt>System.AppUserModel.ID</tt>, which names the app
-      # a toast comes from. Without one, notify-rust shows toasts as
-      # PowerShell's. Defined only on Windows. Mirrors
-      # <tt>Notification::app_id</tt> (<tt>src/notification.rs:207-212</tt>).
-      #
-      # [app_id] String.
-      #
-      # === Example
-      #
-      #   Ferro::NotifyRust::Notification.new.summary("Build done").app_id("Example.App").show
       def app_id(app_id)
         __send__(:native_app_id, app_id)
         self

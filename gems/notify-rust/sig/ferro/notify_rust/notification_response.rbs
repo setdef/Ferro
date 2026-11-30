@@ -3,60 +3,154 @@
 
 module Ferro
   module NotifyRust
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+    # SPDX-SnippetComment: NotificationResponse and its documentation from
+    #   notify-rust 4.19.0 src/response.rs:47-102
+    #++
+
+    # What became of a shown notification: the user clicked it, chose an
+    # action, replied, or it closed.
+    #
+    # A notification with actions asks the user something, and the answer
+    # comes back later. Matching strings such as `"__closed"`, as
+    # NotificationHandle#wait_for_action passes, mixes the actions you named
+    # with notify-rust's own keywords.
+    #
+    # NotificationHandle#wait_for_response yields one of these instead:
+    # Default when the user activated the notification itself, Action with the
+    # key of the button they chose, Reply with the text they typed (only
+    # notify-rust's macOS backends produce it), or Closed with a CloseReason.
+    #
+    # Each variant with data holds it by position, as Rust's pattern
+    # `NotificationResponse::Action(key)` reaches it: `to_a` gives
+    # it, and `in NotificationResponse::Action[key]` matches it.
+    #
+    # Mirrors notify-rust's `NotificationResponse`
+    # (`src/response.rs:47-90`).
+    #
+    # ### Examples
+    #
+    #     handle.wait_for_response do |response|
+    #       case response
+    #       in Ferro::NotifyRust::NotificationResponse::Default then puts "body clicked"
+    #       in Ferro::NotifyRust::NotificationResponse::Action[key] then puts "button '#{key}' clicked"
+    #       in Ferro::NotifyRust::NotificationResponse::Reply[text] then puts "user replied: #{text}"
+    #       in Ferro::NotifyRust::NotificationResponse::Closed[reason] then puts "closed: #{reason.debug}"
+    #       end
+    #     end
     module NotificationResponse : Object
-      class Unit
-        include UnitVariant
-        include NotificationResponse
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+      # SPDX-SnippetComment: NotificationResponse and its documentation from
+      #   notify-rust 4.19.0 src/response.rs:47-102
+      #++
 
-        @name: :Default
-
-        def initialize: (:Default name) -> void
-
-        private
-
-        def to_native: () -> [:Default]
-      end
-
+      # The default action was invoked: the user activated the notification
+      # without choosing a specific button (clicked the body, tapped the
+      # banner). It is the D-Bus `"default"` action key, Apple's
+      # `UNNotificationDefaultActionIdentifier`, and a body click on Windows.
       Default: Unit
 
+      # The user invoked a named action button.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::NotificationResponse::Action.new("reply")
       class Action
         include TupleVariant
         include NotificationResponse
 
+        # Creates the variant from its field, by position.
+        #
+        # key
+        # :   String, the action's identifier: what you passed
+        #     Notification#action first.
         def initialize: (String key) -> void
 
-        private
-
-        def to_native: () -> [:Action, String]
+        private def to_native: () -> [:Action, String]
       end
 
+      # The user submitted an inline text reply. Only notify-rust's macOS
+      # backends produce it; on other platforms it never comes.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::NotificationResponse::Reply.new("On my way")
       class Reply
         include TupleVariant
         include NotificationResponse
 
+        # Creates the variant from its field, by position.
+        #
+        # text
+        # :   String, what the user typed.
         def initialize: (String text) -> void
 
-        private
-
-        def to_native: () -> [:Reply, String]
+        private def to_native: () -> [:Reply, String]
       end
 
+      # The notification closed without any action being taken.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::NotificationResponse::Closed.new(Ferro::NotifyRust::CloseReason::Dismissed)
       class Closed
         include TupleVariant
         include NotificationResponse
 
+        # Creates the variant from its field, by position.
+        #
+        # reason
+        # :   CloseReason, why it closed.
         def initialize: (CloseReason reason) -> void
 
-        private
-
-        def to_native: () -> [:Closed, close_reason_tag]
+        private def to_native: () -> [:Closed, close_reason_tag]
       end
 
+      # The response for the action key `key`: Action. Mirrors
+      # `From<&str> for NotificationResponse`
+      # (`src/response.rs:92-102`).
+      #
+      # key
+      # :   String, the action's identifier.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::NotificationResponse.from("ok").to_a # => ["ok"]
       def self.from: (String key) -> NotificationResponse
+      # The response the native layer's `tag` names.
       private def self.from_native: (response_tag tag) -> NotificationResponse
 
+      # Whether this is Default, the user activating the notification itself.
+      # Mirrors `NotificationResponse::is_default_action`
+      # (`src/response.rs:85-90`).
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::NotificationResponse::Default.is_default_action # => true
       def is_default_action: () -> bool
+      # notify-rust's derived `Debug` text for this response
+      # (`src/response.rs:63`), formatted by Rust. `inspect` stays
+      # Ruby's.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::NotificationResponse::Action.new("ok").debug # => "Action(\"ok\")"
       def debug: () -> String
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
   end
 end

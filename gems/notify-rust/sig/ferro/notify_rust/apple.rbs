@@ -3,50 +3,362 @@
 
 module Ferro
   module NotifyRust
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: Felix Döring <development@felixdoering.com>, Hendrik Sollich <hendrik@hoodie.de>
+    # SPDX-SnippetComment: mac-notification-sys 0.6.15's errors, their
+    #   documentation and Display text, src/error.rs:9-101, and its
+    #   application functions, src/lib.rs:119-158
+    #++
+
+    # Makes notifications come from the application with bundle identifier
+    # `bundle_ident`, such as `"com.apple.Safari"`: its name and
+    # icon show on them. macOS does not let a program set a notification's
+    # icon, but it can pretend to be another app.
+    #
+    # It works by replacing what `NSBundle.mainBundle` reports as
+    # its bundle identifier, once per process. The first call wins: a second
+    # raises MacOsError::Application holding ApplicationError::AlreadySet, and
+    # so does a call after the first notification, which sets the default
+    # (`com.apple.Finder`). An identifier no installed application
+    # has raises MacOsError::Application holding
+    # ApplicationError::CouldNotSet, and notifications then come from
+    # Terminal. These are mac-notification-sys's errors, which
+    # `set_application` returns as they are. No other library in the process
+    # may link notify-rust or mac-notification-sys, since a second copy would
+    # undo this.
+    #
+    # In a build with notify-rust's `preview-macos-un` feature,
+    # notify-rust deprecates it, "these functions have no effect in this
+    # configuration", and it warns so, in Ruby's `deprecated` category, which
+    # Ruby prints only while `Warning[:deprecated]` is on.
+    # mac-notification-sys still replaces the identifier there, so in a
+    # process that is not part of an application bundle every call that would
+    # reach `UNUserNotificationCenter` afterwards raises
+    # MacOsError::NoBundleIdentifier, since the center would end the process.
+    # A failure raises Error::MacNotificationSys there, with
+    # mac-notification-sys's message and `Debug` text, since notify-rust
+    # exports no name for that error in this build. Defined only on macOS.
+    # Mirrors mac-notification-sys's `set_application`
+    # (`src/lib.rs:146-158`), which notify-rust re-exports
+    # (`src/macos/mod.rs:16-21`).
+    #
+    # bundle_ident
+    # :   String.
+    #
+    #
+    # ### Example
+    #
+    #     Ferro::NotifyRust.set_application(Ferro::NotifyRust.get_bundle_identifier_or_default("Safari"))
     def self.set_application: (String bundle_ident) -> nil
+    # The bundle identifier of the application named `app_name`, found by
+    # AppleScript, or `"com.apple.Finder"` when there is none. It
+    # releases Ruby's global VM lock while the script runs. In a build with
+    # `preview-macos-un` it warns, as set_application does. Defined
+    # only on macOS. Mirrors mac-notification-sys's
+    # `get_bundle_identifier_or_default` (`src/lib.rs:119-123`).
+    #
+    # app_name
+    # :   String, such as `"Safari"`.
+    #
+    #
+    # ### Example
+    #
+    #     Ferro::NotifyRust.get_bundle_identifier_or_default("Finder") # => "com.apple.finder"
     def self.get_bundle_identifier_or_default: (String app_name) -> String
+    # set_application in a build with `preview-macos-un`, which
+    # warns and raises Error::MacNotificationSys.
     private def self.deprecated_set_application: (String bundle_ident) -> nil
 
-    module Native
-      def self.get_bundle_identifier_or_default: (String app_name) -> String
-      def self.notification_handle_new: (Notification notification) -> NotificationHandle
-    end
+    #--
+    # SPDX-SnippetEnd
+    #++
 
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+    # SPDX-SnippetComment: Notification::urgency and its documentation from
+    #   notify-rust 4.19.0 src/notification.rs:395-443
+    #++
+
+    # On Linux and Windows a handle reaches the notification it showed, as
+    # Rust's Deref and DerefMut do: every Builder method acts on it.
     class NotificationHandle
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+      # SPDX-SnippetComment: scheduling from notify-rust 4.19.0
+      #   src/notification.rs:521-537 and src/macos/nsusernotifications.rs:275-291
+      #++
+
+      # A handle holding a copy of `notification`, as Builder#show makes one,
+      # and with the same block: the block is the handle's scope. Rust moves
+      # the notification into the handle; Ruby keeps yours, so the handle
+      # holds a copy. notify-rust means to make this private in 5.0 ("TODO:
+      # make private in 5.0"); Builder#show is the usual way.
+      #
+      # Without `preview-macos-un`, nothing is sent until a wait
+      # sends it, or the handle's scope ends: without a block it sends at once
+      # and returns the handle used up, since Ruby has no point where it
+      # drops. With `preview-macos-un`, it sends at once, as
+      # Builder#show does, and returns a live handle; notify-rust panics when
+      # the notification center refuses the notification, which raises Error
+      # with the message
+      # `notify-rust panicked: UNUserNotificationCenter: failed to deliver notification: ...`.
+      # Defined only on macOS. Mirrors `NotificationHandle::new`
+      # (`src/macos/nsusernotifications.rs:14-20`,
+      # `src/macos/unusernotifications.rs:25-40`).
+      #
+      # notification
+      # :   Notification.
+      #
+      #
+      # ### Example
+      #
+      #     notification = Ferro::NotifyRust::Notification.new.summary("Hi").action("ok", "OK")
+      #     Ferro::NotifyRust::NotificationHandle.new(notification) do |handle|
+      #       handle.wait_for_action { |action| puts action }
+      #     end
       def self.new: (Notification notification) -> NotificationHandle
                   | [T] (Notification notification) { (NotificationHandle handle) -> T } -> T
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
 
+    #--
+    # SPDX-SnippetEnd
+    #++
+
     class Error
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: Felix Döring <development@felixdoering.com>, Hendrik Sollich <hendrik@hoodie.de>
+      # SPDX-SnippetComment: mac-notification-sys 0.6.15's errors, their
+      #   documentation and Display text, src/error.rs:9-101, and its
+      #   application functions, src/lib.rs:119-158
+      #++
+
+      # The macOS notification center refused: notify-rust's error around
+      # mac-notification-sys's. notify-rust keeps that error in a private
+      # field, so neither Rust nor Ruby code can take it out; the message is
+      # its text, and #debug shows it. NotifyRust.set_application raises
+      # mac-notification-sys's own error instead, a MacOsError; in a build
+      # with `preview-macos-un`, where notify-rust exports no name
+      # for that error, it raises this class, whose message and #debug are
+      # then that error's. Defined only on macOS.
+      #
+      # ### Example
+      #
+      #     begin
+      #       Ferro::NotifyRust::Notification.new.summary("too late").schedule(::Time.now - 60)
+      #     rescue Ferro::NotifyRust::Error::MacNotificationSys => e
+      #       e.message # => "Can not schedule notification in the past"
+      #     end
       class MacNotificationSys < Error
       end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
 
     class MacOsError < StandardError
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: Felix Döring <development@felixdoering.com>, Hendrik Sollich <hendrik@hoodie.de>
+      # SPDX-SnippetComment: mac-notification-sys 0.6.15's errors, their
+      #   documentation and Display text, src/error.rs:9-101, and its
+      #   application functions, src/lib.rs:119-158
+      #++
+
+      # mac-usernotifications's derived `Debug` text for this error, such as
+      # `"NoBundleIdentifier"`, formatted by Rust; `nil` for the
+      # base class, which stands for no variant.
+
+      # mac-notification-sys's derived `Debug` text for this error, formatted
+      # by Rust, such as
+      # `Application(AlreadySet("com.apple.Safari"))`.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::MacOsError::Notification.new(Ferro::NotifyRust::NotificationError::UnableToDeliver.new).debug
+      #     # => "Notification(UnableToDeliver)"
       def debug: () -> String?
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
 
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+    # SPDX-SnippetComment: Notification::reply and NsNotificationExt, and
+    #   their documentation, from notify-rust 4.19.0
+    #   src/notification.rs:239-254 and src/macos/ns_ext.rs:1-43
+    #++
+
+    # Options that only exist on macOS's notification center, the
+    # `NSUserNotificationCenter` backend notify-rust builds: the label of the
+    # close button, and the label of the button that opens the actions.
+    #
+    # notify-rust adds them as a trait, `NsNotificationExt`, which it
+    # implements for its `Notification` and exports on macOS. Rust brings a
+    # trait's methods into scope with `use`; this module is included in
+    # Notification, so its methods are there already. Both labels sit in
+    # private fields notify-rust reads only when it sends, so no method reads
+    # them back; Notification#debug shows them. Defined only on macOS.
+    #
+    # Mirrors notify-rust's `NsNotificationExt`
+    # (`src/macos/ns_ext.rs:3-31`).
+    #
+    # ### Example
+    #
+    #     Ferro::NotifyRust::Notification.new
+    #       .summary("Pick a pill")
+    #       .action("red", "Red Pill")
+    #       .action("blue", "Blue Pill")
+    #       .actions_label("Pills")
+    #       .close_button("Neither")
+    #       .show
     module NsNotificationExt
+      # Sets the label of the close button, and returns the notification.
+      # Clicking it is reported as CloseReason::Dismissed. Mirrors
+      # `NsNotificationExt::close_button`
+      # (`src/macos/ns_ext.rs:22-25`).
+      #
+      # label
+      # :   String.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.summary("Saved").close_button("Got it")
       def close_button: (String label) -> self
+      # Sets the label of the button that opens the actions dropdown, and
+      # returns the notification. The dropdown appears only when more than one
+      # action is added (Builder#action); the label is `"Options"`
+      # until you set one. Mirrors
+      # `NsNotificationExt::actions_label`
+      # (`src/macos/ns_ext.rs:27-30`).
+      #
+      # label
+      # :   String.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.action("a", "A").action("b", "B").actions_label("Choose")
       def actions_label: (String label) -> self
     end
 
+    #--
+    # SPDX-SnippetEnd
+    #++
+
     module Builder
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+      # SPDX-SnippetComment: scheduling from notify-rust 4.19.0
+      #   src/notification.rs:521-537 and src/macos/nsusernotifications.rs:275-291
+      #++
+
+      # Schedules a copy of the notification for `time`, a Ruby ::Time, read
+      # to the second, and returns a NotificationHandle holding no
+      # notification, as notify-rust's does, whose first wait returns at once
+      # without calling its block and uses it up. Raises
+      # Error::MacNotificationSys, with the message `Can not schedule
+      # notification in the past`, for a time in the past. Defined only on
+      # macOS. Mirrors `Notification::schedule`
+      # (`src/notification.rs:521-528`), which takes a chrono
+      # `DateTime`.
+      #
+      # time
+      # :   ::Time.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.summary("Stand up").schedule(::Time.now + 3600)
       def schedule: (::Time time) -> NotificationHandle
+      # Schedules a copy of the notification for `timestamp`, seconds since
+      # the Unix epoch, as #schedule does. Defined only on macOS. Mirrors
+      # `Notification::schedule_raw`
+      # (`src/notification.rs:530-537`).
+      #
+      # timestamp
+      # :   Float, or another Numeric.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.summary("Stand up").schedule_raw(::Time.now.to_f + 3600)
       def schedule_raw: (Float | Integer timestamp) -> NotificationHandle
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+      # SPDX-SnippetComment: Notification::reply and NsNotificationExt, and
+      #   their documentation, from notify-rust 4.19.0
+      #   src/notification.rs:239-254 and src/macos/ns_ext.rs:1-43
+      #++
+
+      # Shows a text field the user can reply in, with `placeholder` in it
+      # until they type, and returns the notification. Defined only on macOS,
+      # as notify-rust compiles it there.
+      #
+      # The text the user submits arrives as NotificationResponse::Reply,
+      # through NotificationHandle#wait_for_response;
+      # NotificationHandle#wait_for_action passes it as though it were an
+      # action's identifier, and cannot tell the two apart. The macOS
+      # notification center cannot show a text field and action buttons at
+      # once, so the field replaces any actions added with Builder#action;
+      # notify-rust then logs a warning through Rust's `log` crate, which
+      # nothing in the gem prints. notify-rust keeps the placeholder in a
+      # private field, so no method reads it back; Notification#debug shows
+      # it. Mirrors `Notification::reply`
+      # (`src/notification.rs:239-254`).
+      #
+      # placeholder
+      # :   String.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.summary("Lunch?").reply("Where to?").show do |handle|
+      #       handle.wait_for_response do |response|
+      #         puts response.to_a.first if response.is_a?(Ferro::NotifyRust::NotificationResponse::Reply)
+      #       end
+      #     end
       def reply: (String placeholder) -> self
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
 
     class Notification
       include NsNotificationExt
 
-      private
-
-      def native_schedule: (Integer seconds) -> NotificationHandle
-      def native_schedule_raw: (Float | Integer timestamp) -> NotificationHandle
-      def native_reply: (String placeholder) -> void
-      def native_close_button: (String label) -> void
-      def native_actions_label: (String label) -> void
+      private def native_schedule: (Integer seconds) -> NotificationHandle
+      private def native_schedule_raw: (Float | Integer timestamp) -> NotificationHandle
+      private def native_reply: (String placeholder) -> void
+      private def native_close_button: (String label) -> void
+      private def native_actions_label: (String label) -> void
     end
   end
 end

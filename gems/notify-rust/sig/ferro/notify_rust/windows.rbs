@@ -4,7 +4,33 @@
 module Ferro
   module NotifyRust
     module Builder
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+      # SPDX-SnippetComment: Notification::app_id from notify-rust 4.19.0
+      #   src/notification.rs:207-212 and the toast it reaches,
+      #   src/windows.rs:76-79
+      #++
+
+      # Sets the app's `System.AppUserModel.ID`, which names the
+      # app a toast comes from. Without one, notify-rust shows toasts as
+      # PowerShell's. Defined only on Windows. Mirrors
+      # `Notification::app_id`
+      # (`src/notification.rs:207-212`).
+      #
+      # app_id
+      # :   String.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.summary("Build done").app_id("Example.App").show
       def app_id: (String app_id) -> self
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
   end
 end

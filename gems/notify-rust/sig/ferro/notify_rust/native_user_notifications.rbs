@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+module Ferro
+  module NotifyRust
+    module Native
+      def self.check_bundle: () -> nil
+      def self.request_auth_blocking: () -> bool
+      def self.request_auth: () -> bool
+      def self.get_notification_settings_blocking: () -> settings_tag
+      def self.get_notification_settings: () -> settings_tag
+      def self.un_set_application: (String bundle_ident) -> [String, String]?
+      def self.interruption_level_debug: (Symbol name) -> String
+      def self.authorization_status_debug: (Symbol name) -> String
+      def self.notification_setting_status_debug: (Symbol name) -> String
+      def self.notification_settings_debug: (Array[Symbol] names) -> String
+      def self.un_error_debug: (Symbol name) -> String?
+      def self.un_error_message: (Symbol name) -> String?
+    end
+  end
+end

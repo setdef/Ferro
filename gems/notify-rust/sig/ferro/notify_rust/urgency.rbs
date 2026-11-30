@@ -3,29 +3,127 @@
 
 module Ferro
   module NotifyRust
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+    # SPDX-SnippetComment: Urgency, its documentation, and its conversions
+    #   from notify-rust 4.19.0 src/urgency.rs:3-75
+    #++
+
+    # How urgent a notification is: Low, Normal, or Critical.
+    #
+    # Not every notification deserves the same attention. A finished download
+    # can wait; a failing battery cannot. The XDG specification says it:
+    # "Developers must use their own judgement when deciding the urgency of a
+    # notification. Typically, if the majority of programs are using the same
+    # level for a specific type of urgency, other applications should follow
+    # them. For low and normal urgencies, server implementations may display
+    # the notifications how they choose. They should, however, have a sane
+    # expiration timeout dependent on the urgency level. Critical
+    # notifications should not automatically expire, as they are things that
+    # the user will most likely want to know about. They should only be closed
+    # when the user dismisses them, for example, by clicking on the
+    # notification."
+    #
+    # Pass one to Notification#urgency (Linux and Windows) or to
+    # Hint::Urgency. On macOS notify-rust deprecates this type, since macOS
+    # has no urgency without notify-rust's `preview-macos-un`
+    # feature, so referring to it warns when `Warning[:deprecated]`
+    # is on.
+    #
+    # Urgency is `Copy` in notify-rust, so `dup` and `clone` answer the value
+    # itself, as they do for an Integer.
+    #
+    # Mirrors notify-rust's `Urgency` (`src/urgency.rs:27-35`).
+    #
+    # ### Examples
+    #
+    #     Ferro::NotifyRust::Notification.new
+    #       .summary("oh no")
+    #       .icon("dialog-warning")
+    #       .urgency(Ferro::NotifyRust::Urgency::Critical)
+    #       .show
+    #
+    #     Ferro::NotifyRust::Urgency.try_from("high") # => Ferro::NotifyRust::Urgency::Critical
     class Urgency
       include UnitVariant
       include CopyValue
 
+      # The behavior for `Low` urgency depends on the notification server.
       Low: Urgency
+      # The behavior for `Normal` urgency depends on the notification server.
       Normal: Urgency
+      # A critical notification will not time out.
       Critical: Urgency
 
       @name: urgency_tag
 
+      # Creates the urgency named `name`. The three constants are the only
+      # instances.
+      #
+      # name
+      # :   Symbol, the notify-rust variant's name.
       private def self.new: (urgency_tag name) -> instance
+      # The urgency the native layer's `name` names.
       private def self.from_native: (urgency_tag name) -> Urgency
 
+      # The urgency `string` names, in any case: `"low"` or
+      # `"lo"` for Low; `"normal"` or
+      # `"medium"` for Normal; `"critical"`,
+      # `"high"`, or `"hi"` for Critical. Raises
+      # Error::Conversion for anything else. Mirrors
+      # `TryFrom<&str> for Urgency`
+      # (`src/urgency.rs:37-53`).
+      #
+      # string
+      # :   String, the name.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Urgency.try_from("NoRmaL") # => Ferro::NotifyRust::Urgency::Normal
       def self.try_from: (String string) -> Urgency
+      # The urgency a number means on the wire: 0 is Low, 1 is Normal, and 2
+      # or more is Critical; `nil`, no number, is Normal. Mirrors
+      # `From<u64>` and `From<Option<u64>>` for
+      # `Urgency` (`src/urgency.rs:55-75`).
+      #
+      # value
+      # :   Integer from 0 to `2**64 - 1`, or `nil`.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Urgency.from(900) # => Ferro::NotifyRust::Urgency::Critical
+      #     Ferro::NotifyRust::Urgency.from(nil) # => Ferro::NotifyRust::Urgency::Normal
       def self.from: (Integer? value) -> Urgency
 
       def initialize: (urgency_tag name) -> void
+      # notify-rust's derived `Debug` text for this urgency
+      # (`src/urgency.rs:27`), formatted by Rust: the variant's
+      # name. `inspect` stays Ruby's.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Urgency::Low.debug # => "Low"
       def debug: () -> String
+      # The urgency's integer value, Rust's
+      # `Urgency::Critical as u8`: the discriminant notify-rust
+      # declares (`src/urgency.rs:27-35`), Low 0, Normal 1, and
+      # Critical 2, as Rust computes it.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Urgency::Critical.to_i # => 2
       def to_i: () -> Integer
 
-      private
-
-      def to_native: () -> urgency_tag
+      # The name the native layer takes.
+      private def to_native: () -> urgency_tag
     end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
   end
 end

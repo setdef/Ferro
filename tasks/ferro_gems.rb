@@ -304,7 +304,7 @@ end
 # name: RDoc reads their signatures, and docs:placement keeps their lib/
 # free of documentation (doc/contributors/design/gate.md, "Doc comments
 # in sig/"). A gem joins in the commit that moves its comments.
-DOCS_IN_SIG = %w[arboard global-hotkey idna].freeze
+DOCS_IN_SIG = %w[arboard global-hotkey idna notify-rust].freeze
 
 # The gems this repository publishes, in dependency order.
 FERRO_GEMS = [
@@ -399,17 +399,20 @@ FERRO_GEMS = [
     # A build with preview-macos-un has another macOS API, so its
     # signatures are a platform of their own, "macos-un".
     platform_sigs: {
-      "linux" => %w[sig/ferro/notify_rust/linux.rbs sig/ferro/notify_rust/deref.rbs sig/ferro/notify_rust/async.rbs],
+      "linux" => %w[sig/ferro/notify_rust/linux.rbs sig/ferro/notify_rust/native_linux.rbs sig/ferro/notify_rust/deref.rbs sig/ferro/notify_rust/async.rbs],
       "linux-d" => %w[
         sig/ferro/notify_rust/linux.rbs
+        sig/ferro/notify_rust/native_linux.rbs
         sig/ferro/notify_rust/deref.rbs
         sig/ferro/notify_rust/async.rbs
         sig/ferro/notify_rust/dbus.rbs
 ],
-      "macos" => %w[sig/ferro/notify_rust/apple.rbs sig/ferro/notify_rust/apple_ns.rbs],
+      "macos" => %w[sig/ferro/notify_rust/apple.rbs sig/ferro/notify_rust/native_apple.rbs sig/ferro/notify_rust/apple_ns.rbs sig/ferro/notify_rust/native_apple_ns.rbs],
       "macos-un" => %w[
         sig/ferro/notify_rust/apple.rbs
+        sig/ferro/notify_rust/native_apple.rbs
         sig/ferro/notify_rust/user_notifications.rbs
+        sig/ferro/notify_rust/native_user_notifications.rbs
         sig/ferro/notify_rust/deref.rbs
         sig/ferro/notify_rust/async.rbs
 ],

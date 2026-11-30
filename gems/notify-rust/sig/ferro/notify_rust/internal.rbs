@@ -1,0 +1,355 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+module Ferro
+  module NotifyRust
+    # What notify-rust's variants without data share here, such as
+    # `Timeout::Never` or `CloseReason::Expired`. Each
+    # is a constant of its enum, as `Timeout::Never` names one
+    # value in Rust, where every copy of it is that value: the type derives
+    # `PartialEq`. A Ruby copy of the constant, made by `dup`, `clone`, or
+    # `Marshal`, is therefore equal to it, hashes as it does, and is frozen,
+    # as a `Data` value's copy is. A `Copy` type also includes CopyValue,
+    # whose `dup` and `clone` answer the constant itself, so only `Marshal`
+    # makes a copy of it. Private to the gem.
+    module UnitVariant
+      # Whether `other` is the same variant of the same enum.
+      #
+      # other
+      # :   Object.
+      def ==: (Object other) -> bool
+      # Whether `other` is the same variant of the same enum, so variants work
+      # as Hash keys and in a Set.
+      #
+      # other
+      # :   Object.
+      def eql?: (Object other) -> bool
+      # A hash of the enum and the variant, agreeing with #eql?.
+      def hash: () -> Integer
+      # The variant's name, for `Marshal`.
+      def marshal_dump: () -> Symbol
+      # Builds the copy `Marshal` loads from `name`, frozen.
+      #
+      # name
+      # :   Symbol, the variant's name.
+      def marshal_load: (Symbol name) -> void
+
+      # Keeps a copy frozen, as `dup` and `clone` keep a `Data` value.
+      private def initialize_copy: (self original) -> void
+    end
+
+    # What notify-rust's tuple variants share here, such as
+    # `Timeout::Milliseconds(u32)` or
+    # `Hint::Custom(String, String)`. Rust reaches their fields by
+    # position, with a pattern: `Timeout::Milliseconds(ms) => ...`.
+    #
+    # So `new` takes the fields by position, #deconstruct and #to_a give them
+    # back, and no reader names them, since notify-rust names none
+    # (doc/contributors/design/translation.md):
+    # `ms, = timeout.to_a` and the pattern
+    # `in Timeout::Milliseconds[ms]` both read as Rust's does.
+    # Ruby's `Data` would name them in readers, keywords, `to_h`, and `with`,
+    # so each variant is a plain class, as ferro-rfd's and ferro-time's are.
+    # It is frozen, and so are its `dup`, its `clone`, and a `Marshal` copy,
+    # as a `Data` value's are, so a Ractor can share it. It compares by class
+    # and fields, as notify-rust's derived `PartialEq` does. Private to the
+    # gem.
+    #
+    # ### Example
+    #
+    #     Ferro::NotifyRust::Timeout::Milliseconds.new(6000).to_a # => [6000]
+    module TupleVariant
+      @fields: Array[top]
+
+      # The variant's fields, in order, for Ruby's array patterns:
+      # `in Hint::Custom[key, value]`.
+      def deconstruct: () -> Array[top]
+      # The variant's fields, in order, as #deconstruct gives them.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Hint::Custom.new("k", "v").to_a # => ["k", "v"]
+      def to_a: () -> Array[top]
+      # Whether `other` is the same variant with equal fields.
+      #
+      # other
+      # :   Object.
+      def ==: (Object other) -> bool
+      # Whether `other` is the same variant with `eql?` fields, so
+      # variants work as Hash keys and in a Set.
+      #
+      # other
+      # :   Object.
+      def eql?: (Object other) -> bool
+      # A hash of the variant and its fields, agreeing with #eql?.
+      def hash: () -> Integer
+      # The fields, for `Marshal`.
+      def marshal_dump: () -> Array[top]
+      # Builds the copy `Marshal` loads from `fields`, as `new` would,
+      # refusing a field `new` would refuse.
+      #
+      # fields
+      # :   Array, the variant's fields.
+      def marshal_load: (Array[top] fields) -> void
+
+      # Keeps `fields`, each already as Rust holds it, and freezes the
+      # variant.
+      private def hold: (*top fields) -> void
+      # Keeps a copy frozen, as `dup` and `clone` keep a `Data` value.
+      private def initialize_copy: (self original) -> void
+    end
+
+    # The field types notify-rust's variants hold, each as the variant takes
+    # it where it is built. Each returns the value Rust holds, or raises what
+    # Rust's type checker would refuse, in Ruby's words. Private to the gem.
+    module Field
+      # A `String` field: `value` as NotifyRust's `string` takes it, frozen.
+      def self.string: (String value) -> String
+      # A `bool` field: `true` or `false`; anything else raises `TypeError`,
+      # as only a `bool` is one in Rust.
+      def self.bool: (bool value) -> bool
+      # An `i32` field: the Integer magnus converts `value` to, which raises
+      # `TypeError` or `RangeError` as it does.
+      def self.i32: (Integer value) -> Integer
+      # A `u32` field, as #i32 is for an `i32`.
+      def self.u32: (Integer value) -> Integer
+      # A field of the gem's type `type`, such as Urgency: `value` if it is
+      # one; anything else raises `TypeError`.
+      def self.of: [T] (Module type, T value) -> T
+    end
+
+    # What a frozen class whose Rust type is `Copy` shares: `dup` and `clone`
+    # answer the value itself, as for an `Integer`, since a Rust copy cannot
+    # be told from its original. A copy Ruby made would be a second object for
+    # the same value, and an unfrozen one if `clone(freeze: false)`
+    # were allowed. Private to the gem.
+    module CopyValue
+      # The value itself.
+      def dup: () -> self
+      # The value itself. Asking for an unfrozen clone raises `ArgumentError`,
+      # as it does for an `Integer`, since the value is frozen.
+      #
+      # freeze
+      # :   `true`, `false`, or `nil`, as Object#clone takes it.
+      def clone: (?freeze: bool?) -> self
+    end
+  end
+end
+
+module Ferro
+  module NotifyRust
+    module Timeout
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+      # SPDX-SnippetComment: Timeout, its documentation, and its conversions
+      #   from notify-rust 4.19.0 src/timeout.rs:1-78 and
+      #   src/notification.rs:354-393
+      #++
+
+      # A timeout without data: Default or Never.
+      class Unit
+        include UnitVariant
+        include CopyValue
+        include Timeout
+
+        @name: :Default | :Never
+
+        # name
+        # :   Symbol, the notify-rust variant's name.
+        def initialize: (:Default | :Never name) -> void
+
+        private def to_native: () -> (:Default | :Never)
+      end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+    end
+  end
+end
+
+module Ferro
+  module NotifyRust
+    module NotificationResponse
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+      # SPDX-SnippetComment: NotificationResponse and its documentation from
+      #   notify-rust 4.19.0 src/response.rs:47-102
+      #++
+
+      # A response without data.
+      class Unit
+        include UnitVariant
+        include NotificationResponse
+
+        @name: :Default
+
+        # name
+        # :   Symbol, the notify-rust variant's name.
+        def initialize: (:Default name) -> void
+
+        private def to_native: () -> [:Default]
+      end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+    end
+  end
+end
+
+module Ferro
+  module NotifyRust
+    class NotificationHandle
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+      # SPDX-SnippetComment: NotificationHandle's waits and their documentation
+      #   from notify-rust 4.19.0 src/xdg/mod.rs:67-288,
+      #   src/macos/nsusernotifications.rs:5-139, src/windows.rs:99-144
+      #++
+
+      # Whether notify-rust's handle sends its notification when it drops: on
+      # macOS without `preview-macos-un` only.
+      SENDS_AT_DROP: bool
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+    end
+  end
+end
+
+module Ferro
+  module NotifyRust
+    class Notification
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+      # SPDX-SnippetComment: Notification and its documentation from
+      #   notify-rust 4.19.0 src/notification.rs:35-137
+      #++
+
+      # What a Notification hands another Ractor on Ruby 4.1: a frozen copy,
+      # shareable, so Ruby passes it by reference and the receiver copies it
+      # again into a Notification of its own (Notification#_load_data). Ruby 4.1
+      # copies a typed data object for another Ractor only through its Marshal
+      # hooks, where Ruby 4.0 cloned it. notify-rust gives a Notification no
+      # serialized form, so Marshal still refuses one in the words it used
+      # before. Private to the gem.
+      class Snapshot
+        @notification: Notification
+
+        # notification
+        # :   a frozen Notification.
+        def initialize: (Notification notification) -> void
+        # The frozen copy.
+        attr_reader notification: Notification
+        # Refuses Marshal, which reaches here from Notification#_dump_data,
+        # with the TypeError Ruby raised before Notification had the hook.
+        def marshal_dump: () -> bot
+      end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+    end
+  end
+end
+
+module Ferro
+  module NotifyRust
+    module Hint
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+      # SPDX-SnippetComment: Hint, its variants, their documentation, and its
+      #   methods from notify-rust 4.19.0 src/hints.rs:28-145
+      #++
+
+      # Urgency, the type Hint::Urgency holds, kept before macOS deprecates
+      # its constant (apple.rb), so checking a field never warns.
+      URGENCY: Module
+
+      # The hint without data.
+      class Unit
+        include UnitVariant
+        include Hint
+
+        @name: :Invalid
+
+        # name
+        # :   Symbol, the notify-rust variant's name.
+        def initialize: (:Invalid name) -> void
+
+        private def to_native: () -> [:Invalid]
+      end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+    end
+  end
+end
+
+module Ferro
+  module NotifyRust
+    module CloseReason
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+      # SPDX-SnippetComment: CloseReason and its documentation from
+      #   notify-rust 4.19.0 src/response.rs:8-45
+      #++
+
+      # A close reason without data.
+      class Unit
+        include UnitVariant
+        include CopyValue
+        include CloseReason
+
+        @name: :Expired | :Dismissed | :CloseAction
+
+        # name
+        # :   Symbol, the notify-rust variant's name.
+        def initialize: (:Expired | :Dismissed | :CloseAction name) -> void
+
+        private def to_native: () -> (:Expired | :Dismissed | :CloseAction)
+      end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+    end
+  end
+end
+
+module Ferro
+  module NotifyRust
+    module Builder
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+      # SPDX-SnippetComment: the setters, fields, and their documentation of
+      #   notify-rust 4.19.0's Notification, src/notification.rs:35-519
+      #++
+
+      # Stands for "no argument", so `nil` can still reach a setter that
+      # refuses it.
+      NONE: Object
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+    end
+  end
+end

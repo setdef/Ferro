@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+module Ferro
+  module NotifyRust
+    module Native
+      def self.get_capabilities: () -> Array[String]
+      def self.get_server_information: () -> [String, String, String, String]
+      def self.handle_action: (Integer id) -> action_response_tag?
+      def self.dbus_stack: () -> (:Dbus | :Zbus)
+      def self.spec_version: () -> [Integer, Integer]
+      def self.version_debug: (Integer major, Integer minor) -> String
+      def self.dbus_stack_debug: (:Dbus | :Zbus name) -> String
+      def self.image_error_debug: (:TooBig | :WrongDataSize | :CantConvert name) -> String
+    end
+  end
+end

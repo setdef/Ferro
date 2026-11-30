@@ -3,28 +3,93 @@
 
 module Ferro
   module NotifyRust
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+    # SPDX-SnippetComment: Notification and its documentation from
+    #   notify-rust 4.19.0 src/notification.rs:35-137
+    #++
+
+    # A desktop notification, configured step by step and then shown.
+    #
+    # A notification has a summary, a body, an icon, actions, hints, and a
+    # timeout, and each platform reads a different subset of them. Assembling
+    # those for D-Bus, the macOS notification center, or a Windows toast by
+    # hand means three different APIs.
+    #
+    # This class is notify-rust's builder. Each setter (from Builder) returns
+    # the notification, so calls chain, and Builder#show sends it. Most fields
+    # start empty; `appname` starts as the name of the running executable,
+    # which some desktops use to group notifications.
+    #
+    # `dup` and `clone` copy the notification, as Rust's `Clone` does, and
+    # Builder#finalize returns a copy too. A frozen notification refuses its
+    # setters, and can be shared between Ractors. #debug shows notify-rust's
+    # own `Debug` text; `inspect` stays Ruby's.
+    #
+    # Mirrors notify-rust's `Notification`
+    # (`src/notification.rs:35-137`).
+    #
+    # ### Examples
+    #
+    #     Ferro::NotifyRust::Notification.new
+    #       .summary("☝️ A notification")
+    #       .show
+    #
+    #     Ferro::NotifyRust::Notification.new
+    #       .summary("Category:email")
+    #       .body("This has nothing to do with emails.\nIt should not go away until you acknowledge it.")
+    #       .icon("thunderbird")
+    #       .appname("thunderbird")
+    #       .hint(Ferro::NotifyRust::Hint::Category.new("email"))
+    #       .hint(Ferro::NotifyRust::Hint::Resident.new(true)) # this is not supported by all implementations
+    #       .timeout(Ferro::NotifyRust::Timeout::Never) # this however is
+    #       .show
     class Notification
       include Builder
 
+      # The same empty notification as Notification.new, which notify-rust
+      # builds through `Default`. Mirrors `impl Default for Notification`
+      # (`src/notification.rs:604-660`).
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.default.summary # => ""
       def self.default: () -> Notification
 
+      # Creates an empty notification whose `appname` is the executable's
+      # name. Mirrors `Notification::new`
+      # (`src/notification.rs:129-137`).
+      #
+      # ### Example
+      #
+      #     notification = Ferro::NotifyRust::Notification.new
       def initialize: () -> void
+      # notify-rust's `Debug` text for the notification, formatted by Rust:
+      # every field, private ones included. `inspect` stays Ruby's. Mirrors
+      # notify-rust's `#[derive(Debug)]` on `Notification`
+      # (`src/notification.rs:49`).
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.summary("Hi").debug # => "Notification { appname: \"ruby\", summary: \"Hi\", ... }"
       def debug: () -> String
 
-      class Snapshot
-        @notification: Notification
-
-        def initialize: (Notification notification) -> void
-        attr_reader notification: Notification
-        def marshal_dump: () -> bot
-      end
-
-      private
-
-      def initialize_copy: (Notification other) -> void
-      def native_debug: () -> String
-      def _dump_data: () -> Snapshot
-      def _load_data: (Snapshot snapshot) -> void
+      private def initialize_copy: (Notification other) -> void
+      private def native_debug: () -> String
+      # Ruby 4.1's hook for copying the notification to another Ractor: a
+      # shareable Snapshot of a frozen copy, as notify-rust's `Clone` makes.
+      private def _dump_data: () -> Snapshot
+      # Copies `snapshot`, from #_dump_data, into this notification, which the
+      # receiving Ractor allocated, as `initialize_copy` does; a frozen
+      # notification raises `FrozenError`, and anything but a Snapshot
+      # `TypeError`.
+      private def _load_data: (Snapshot snapshot) -> void
     end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
   end
 end

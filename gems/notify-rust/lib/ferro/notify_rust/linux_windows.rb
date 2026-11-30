@@ -26,21 +26,6 @@ module Ferro
     #++
 
     module Builder
-      # Sets the Urgency: Low, Normal, or Critical.
-      #
-      # On Linux it is a hint to the server. Most desktops are fairly
-      # relaxed about urgency and may not change much, but critical
-      # notifications are meant not to time out. On Windows it picks the
-      # toast's scenario: Low and Normal show a standard toast, and Critical
-      # a reminder that stays on screen until the user dismisses it. Defined
-      # only on Linux and Windows. Mirrors <tt>Notification::urgency</tt>
-      # (<tt>src/notification.rs:395-443</tt>).
-      #
-      # [urgency] Urgency.
-      #
-      # === Example
-      #
-      #   Ferro::NotifyRust::Notification.new.summary("oh no").urgency(Ferro::NotifyRust::Urgency::Critical).show
       def urgency(urgency)
         raise TypeError, "no implicit conversion of #{urgency.class} into Ferro::NotifyRust::Urgency" unless urgency.is_a?(Urgency)
 
@@ -49,8 +34,6 @@ module Ferro
       end
     end
 
-    # On Linux and Windows a handle reaches the notification it showed, as
-    # Rust's Deref and DerefMut do: every Builder method acts on it.
     class NotificationHandle
       include Builder
     end

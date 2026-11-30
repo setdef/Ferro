@@ -4,7 +4,36 @@
 module Ferro
   module NotifyRust
     module Builder
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+      # SPDX-SnippetComment: Notification::urgency and its documentation from
+      #   notify-rust 4.19.0 src/notification.rs:395-443
+      #++
+
+      # Sets the Urgency: Low, Normal, or Critical.
+      #
+      # On Linux it is a hint to the server. Most desktops are fairly relaxed
+      # about urgency and may not change much, but critical notifications are
+      # meant not to time out. On Windows it picks the toast's scenario: Low
+      # and Normal show a standard toast, and Critical a reminder that stays
+      # on screen until the user dismisses it. Defined only on Linux and
+      # Windows. Mirrors `Notification::urgency`
+      # (`src/notification.rs:395-443`).
+      #
+      # urgency
+      # :   Urgency.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.summary("oh no").urgency(Ferro::NotifyRust::Urgency::Critical).show
       def urgency: (Urgency urgency) -> self
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
 
     class NotificationHandle

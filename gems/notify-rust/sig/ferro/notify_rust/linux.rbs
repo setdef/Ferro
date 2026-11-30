@@ -3,130 +3,641 @@
 
 module Ferro
   module NotifyRust
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+    # SPDX-SnippetComment: the XDG API and its documentation from
+    #   notify-rust 4.19.0 src/xdg/mod.rs, src/image.rs, src/hints.rs:53-55,
+    #   src/notification.rs:178-183, 214-223, 304-347, 415-419,
+    #   547-565, src/lib.rs:237-244, and src/miniver.rs:4-45
+    #++
+
+    # The capabilities of the running notification server, such as
+    # `"actions"`, `"body"`, `"body-markup"`,
+    # and `"persistence"`. Raises Error::Zbus when there is no
+    # server. Defined only on Linux. Mirrors `get_capabilities`
+    # (`src/xdg/mod.rs:487-493`).
+    #
+    # ### Example
+    #
+    #     Ferro::NotifyRust.get_capabilities.include?("actions") # => true
     def self.get_capabilities: () -> Array[String]
+    # The running notification server's ServerInformation. Raises Error::Zbus
+    # when there is no server. Defined only on Linux. Mirrors
+    # `get_server_information` (`src/xdg/mod.rs:515-523`).
+    #
+    # ### Example
+    #
+    #     Ferro::NotifyRust.get_server_information.name # => "dunst"
     def self.get_server_information: () -> ServerInformation
+    # Waits for the server's signal about the notification with id `id`, then
+    # yields an ActionResponse: Custom with the action's key, or Closed with
+    # the reason. Returns `nil`. Raises `ArgumentError` without a block,
+    # before it waits, since Rust requires the closure.
+    #
+    # Prefer NotificationHandle#wait_for_action. This opens a connection of
+    # its own and waits until the signal comes, with Ruby's global VM lock
+    # released; notify-rust offers no way to cancel it, so Ctrl-C and process
+    # exit wait for it too. Without a session bus notify-rust panics, which
+    # raises Error. Defined only on Linux. Mirrors `handle_action`
+    # (`src/xdg/mod.rs:574-586`).
+    #
+    # id
+    # :   Integer, the notification's id.
+    #
+    #
+    # ### Example
+    #
+    #     id = Ferro::NotifyRust::Notification.new.summary("click me").action("ok", "OK").show.id
+    #     Ferro::NotifyRust.handle_action(id) { |response| puts response.debug }
     def self.handle_action: (Integer id) { (ActionResponse response) -> void } -> nil
+    # The D-Bus implementation in use: DbusStack::Zbus, or in a build with `d`
+    # or `d_vendored` DbusStack::Dbus while the environment has `DBUSRS` set.
+    # Defined only on Linux. Mirrors `dbus_stack`
+    # (`src/xdg/mod.rs:451-475`).
+    #
+    # ### Example
+    #
+    #     Ferro::NotifyRust.dbus_stack # => Ferro::NotifyRust::DbusStack::Zbus
     def self.dbus_stack: () -> DbusStack
 
+    #--
+    # SPDX-SnippetEnd
+    #++
+
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+    # SPDX-SnippetComment: SPEC_VERSION and its documentation from
+    #   notify-rust 4.19.0 src/lib.rs:237-244
+    #++
+
+    # The notification specification version the running server speaks, a
+    # Version, read once per process. notify-rust reads it the first time it
+    # sends an image hint, to choose the hint's name, or the first time this
+    # constant is named, whichever comes first: it asks the server through
+    # get_server_information, with Ruby's global VM lock released, and falls
+    # back to 1.1 when there is no server or its answer does not parse. It is
+    # notify-rust's own value, the one its image hints use, so it can differ
+    # from `get_server_information.spec_version` when that call
+    # failed. Defined only on Linux.
+    #
+    # Mirrors notify-rust's `SPEC_VERSION` (`src/lib.rs:237-244`).
+    #
+    # ### Example
+    #
+    #     Ferro::NotifyRust::SPEC_VERSION # => #<data Ferro::NotifyRust::Version major=1, minor=2>
     SPEC_VERSION: Version
 
+    #--
+    # SPDX-SnippetEnd
+    #++
+
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+    # SPDX-SnippetComment: the XDG API and its documentation from
+    #   notify-rust 4.19.0 src/xdg/mod.rs, src/image.rs, src/hints.rs:53-55,
+    #   src/notification.rs:178-183, 214-223, 304-347, 415-419,
+    #   547-565, src/lib.rs:237-244, and src/miniver.rs:4-45
+    #++
+
+    # A notification specification version, such as SPEC_VERSION.
+    #
+    # The XDG notification specification renamed some hints between versions:
+    # raw image data is `icon_data` in 1.0, `image_data` in 1.1, and
+    # `image-data` from 1.2, and notify-rust picks the name by the
+    # server's version (`src/image.rs:179-185`). Code that sends
+    # hints may need to know which version the server speaks, and compare it
+    # with another.
+    #
+    # A Version holds the two numbers and orders by `major`, then `minor`.
+    # notify-rust's type sits in a private module, so code outside the crate
+    # cannot name it or call a constructor, only copy SPEC_VERSION; here too
+    # `new` and `[]` are private. Defined only on Linux.
+    #
+    # Mirrors notify-rust's `miniver::Version`
+    # (`src/miniver.rs:4-45`).
+    #
+    # ### Example
+    #
+    #     Ferro::NotifyRust::SPEC_VERSION.major # => 1
     class Version < Data
       include Comparable
 
+      # The major version, an Integer.
       attr_reader major: Integer
+      # The minor version, an Integer.
       attr_reader minor: Integer
 
+      # Returns a new Version, a frozen value whose members are `major` and
+      # `minor`, in that order.
       private def self.new: (Integer major, Integer minor) -> instance
                           | (major: Integer, minor: Integer) -> instance
       private def self.[]: (Integer major, Integer minor) -> instance
 
+      # Orders by `major`, then `minor`, as notify-rust's `Ord` does; `nil`
+      # for anything but a Version.
+      #
+      # other
+      # :   Object, the value to compare with.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::SPEC_VERSION <=> Ferro::NotifyRust::SPEC_VERSION # => 0
       def <=>: (Object other) -> Integer?
+      # miniver's derived `Debug` text (`src/miniver.rs:4`),
+      # formatted by Rust from a copy of SPEC_VERSION, the one way to the
+      # type, given these fields. Reading SPEC_VERSION the first time asks the
+      # server, with Ruby's global VM lock released. `inspect` stays Data's.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::SPEC_VERSION.debug # => "Version { major: 1, minor: 2 }"
       def debug: () -> String
     end
 
-    module Native
-      def self.get_capabilities: () -> Array[String]
-      def self.get_server_information: () -> [String, String, String, String]
-      def self.handle_action: (Integer id) -> action_response_tag?
-      def self.dbus_stack: () -> (:Dbus | :Zbus)
-      def self.spec_version: () -> [Integer, Integer]
-      def self.version_debug: (Integer major, Integer minor) -> String
-      def self.dbus_stack_debug: (:Dbus | :Zbus name) -> String
-      def self.image_error_debug: (:TooBig | :WrongDataSize | :CantConvert name) -> String
-    end
-
     class Error
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+      # SPDX-SnippetComment: the XDG API and its documentation from
+      #   notify-rust 4.19.0 src/xdg/mod.rs, src/image.rs, src/hints.rs:53-55,
+      #   src/notification.rs:178-183, 214-223, 304-347, 415-419,
+      #   547-565, src/lib.rs:237-244, and src/miniver.rs:4-45
+      #++
+
+      # The D-Bus connection or call failed: no session bus, no notification
+      # server, or a server that refused the call. The message is zbus's.
+      # Defined only on Linux.
+      #
+      # ### Example
+      #
+      #     begin
+      #       Ferro::NotifyRust::Notification.new.summary("Hi").show
+      #     rescue Ferro::NotifyRust::Error::Zbus => e
+      #       warn "no notification server: #{e.message}"
+      #     end
       class Zbus < Error
       end
 
+      # An image could not be loaded or used; the message is ImageError's.
+      # Defined only on Linux.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.image("/no/such.png")
+      #     # raises Ferro::NotifyRust::Error::Image, "Can't open given path ...\n"
       class Image < Error
       end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
 
+    # An image could not be made.
+    #
+    # Image's constructors return this error type rather than Error, as
+    # notify-rust's do, so each case is a subclass with notify-rust's message.
+    # Each message ends with a newline, as notify-rust writes it. #debug
+    # answers notify-rust's `Debug` text for the error. Defined only on Linux.
+    #
+    # Mirrors notify-rust's `ImageError` (`src/image.rs:126-165`).
+    #
+    # ### Example
+    #
+    #     begin
+    #       Ferro::NotifyRust::Image.from_rgb(2, 2, "\0" * 3)
+    #     rescue Ferro::NotifyRust::ImageError::WrongDataSize => e
+    #       warn e.message
+    #     end
     class ImageError < StandardError
       @debug: String?
 
+      # notify-rust's derived `Debug` text (`src/image.rs:127`) for
+      # the error this exception was raised for, formatted by Rust. `nil` for
+      # one Ruby code made, except for the subclasses whose variant holds
+      # nothing, which Rust formats; CantOpen holds the image crate's error, a
+      # value no Ruby value is. `inspect` stays Ruby's.
+      #
+      # ### Example
+      #
+      #     begin
+      #       Ferro::NotifyRust::Image.from_rgba(1, 1, "\0\0\0")
+      #     rescue Ferro::NotifyRust::ImageError => e
+      #       e.debug # => "WrongDataSize"
+      #     end
       def debug: () -> String?
 
+      # The image is too big: D-Bus has only 32 bits for its width and height.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Image.from_rgb(0x1000_0000, 1, "")
+      #     # raises Ferro::NotifyRust::ImageError::TooBig
       class TooBig < ImageError
+        # notify-rust's `Debug` text for the variant, `TooBig`.
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::ImageError::TooBig.new.debug # => "TooBig"
         def debug: () -> String?
       end
 
+      # The bytes do not match the width, height, and channel count.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Image.from_rgba(1, 1, "\0\0\0")
+      #     # raises Ferro::NotifyRust::ImageError::WrongDataSize
       class WrongDataSize < ImageError
+        # notify-rust's `Debug` text for the variant, `WrongDataSize`.
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::ImageError::WrongDataSize.new.debug # => "WrongDataSize"
         def debug: () -> String?
       end
 
+      # The file could not be opened or decoded; the message names the image
+      # crate's reason.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Image.open("/no/such.png")
+      #     # raises Ferro::NotifyRust::ImageError::CantOpen
       class CantOpen < ImageError
       end
 
+      # The file decoded to a pixel format other than 8-bit RGB or RGBA.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Image.open("grayscale.png")
+      #     # raises Ferro::NotifyRust::ImageError::CantConvert
       class CantConvert < ImageError
+        # notify-rust's `Debug` text for the variant, `CantConvert`.
+        #
+        # ### Example
+        #
+        #     Ferro::NotifyRust::ImageError::CantConvert.new.debug # => "CantConvert"
         def debug: () -> String?
       end
     end
 
+    # Raw image data for an inline notification image.
+    #
+    # An icon name or a path needs the image on disk where the server can read
+    # it. A chart you just drew, or an avatar you downloaded, lives in memory.
+    # The notification specification lets you send the pixels themselves.
+    #
+    # Make one from 8-bit RGB or RGBA pixels, row by row from the top-left
+    # corner, or by decoding a file, and pass it to Builder#image_data or
+    # Hint::ImageData. Images compare by value and are frozen. Defined only on
+    # Linux.
+    #
+    # Mirrors notify-rust's `Image` (`src/image.rs:19-92`).
+    #
+    # ### Examples
+    #
+    #     pixels = (0...64).flat_map { |y| (0...64).flat_map { |x| [x + y, x, y] } }.pack("C*")
+    #     image = Ferro::NotifyRust::Image.from_rgb(64, 64, pixels)
+    #     Ferro::NotifyRust::Notification.new.summary("I can haz image data!").image_data(image).show
+    #
+    #     Ferro::NotifyRust::Notification.new.image_data(Ferro::NotifyRust::Image.open("chart.png"))
     class Image
       private def self.new: () -> Image
 
+      # An image of `width` by `height` RGB pixels: three bytes each, so
+      # `data` holds `width * height * 3` bytes. Raises
+      # ImageError::TooBig for a side over `0x0fff_ffff` and
+      # ImageError::WrongDataSize for another byte count. notify-rust checks
+      # the count with 32-bit arithmetic that wraps, so a product past
+      # `2**31` wraps as it does there. Mirrors
+      # `Image::from_rgb` (`src/image.rs:60-65`).
+      #
+      # width
+      # :   Integer within a 32-bit signed range.
+      #
+      # height
+      # :   Integer within a 32-bit signed range.
+      #
+      # data
+      # :   binary String.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Image.from_rgb(1, 1, "\xFF\x00\x00".b) # one red pixel
       def self.from_rgb: (Integer width, Integer height, String data) -> Image
+      # An image of `width` by `height` RGBA pixels: four bytes each, alpha
+      # last. Raises as ::from_rgb does. Mirrors `Image::from_rgba`
+      # (`src/image.rs:67-72`).
+      #
+      # width
+      # :   Integer within a 32-bit signed range.
+      #
+      # height
+      # :   Integer within a 32-bit signed range.
+      #
+      # data
+      # :   binary String of `width * height * 4` bytes.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Image.from_rgba(1, 1, "\x00\x00\xFF\x80".b) # one half-transparent blue pixel
       def self.from_rgba: (Integer width, Integer height, String data) -> Image
+      # Decodes the image file at `path`, which must decode to 8-bit RGB or
+      # RGBA. Raises ImageError::CantOpen when it cannot be read or decoded,
+      # and ImageError::CantConvert for another pixel format. Decoding
+      # releases Ruby's global VM lock. Mirrors `Image::open`
+      # (`src/image.rs:74-78`).
+      #
+      # path
+      # :   String, or an object with `to_path`.
+      #
+      #
+      # ### Example
+      #
+      #     image = Ferro::NotifyRust::Image.open("avatar.png")
       def self.open: (String | _ToPath path) -> Image
       private def self.native_from_rgb: (Integer width, Integer height, String data) -> Image
       private def self.native_from_rgba: (Integer width, Integer height, String data) -> Image
       private def self.native_open: (String path) -> Image
 
+      # Whether `other` is an Image with the same size, format, and bytes, as
+      # notify-rust's derived `PartialEq` says.
+      #
+      # other
+      # :   any object.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Image.from_rgb(1, 1, "abc") == Ferro::NotifyRust::Image.from_rgb(1, 1, "abc") # => true
       def ==: (Object other) -> bool
       def eql?: (Object other) -> bool
+      # A hash of the image, equal for equal images, so an Image works as a
+      # Hash key and in a Set.
+      #
+      # ### Example
+      #
+      #     { image => "avatar" }
       def hash: () -> Integer
+      # notify-rust's derived `Debug` text (`src/image.rs:20`),
+      # formatted by Rust: the size, format, and every byte. `inspect` stays
+      # Ruby's.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Image.from_rgb(1, 1, "abc").debug
+      #     # => "Image { width: 1, height: 1, rowstride: 3, alpha: false, bits_per_sample: 8, channels: 3, data: [97, 98, 99] }"
       def debug: () -> String
 
-      private
-
-      def native_equal: (Object other) -> bool
-      def native_hash: () -> Integer
-      def native_debug: () -> String
+      private def native_equal: (Object other) -> bool
+      private def native_hash: () -> Integer
+      private def native_debug: () -> String
     end
 
     module Hint
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+      # SPDX-SnippetComment: the XDG API and its documentation from
+      #   notify-rust 4.19.0 src/xdg/mod.rs, src/image.rs, src/hints.rs:53-55,
+      #   src/notification.rs:178-183, 214-223, 304-347, 415-419,
+      #   547-565, src/lib.rs:237-244, and src/miniver.rs:4-45
+      #++
+
+      # Raw image data, an Image. Builder#image_data adds one. Defined only on
+      # Linux.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Hint::ImageData.new(Ferro::NotifyRust::Image.from_rgb(1, 1, "abc"))
       class ImageData
         include TupleVariant
         include Hint
 
+        # Creates the variant from its field, by position.
+        #
+        # value
+        # :   Ferro::NotifyRust::Image.
         def initialize: (Image value) -> void
       end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
 
+    # Which D-Bus implementation notify-rust uses.
+    #
+    # notify-rust can talk to D-Bus through zbus, pure Rust, or dbus-rs, which
+    # links libdbus. ferro-notify-rust builds zbus, notify-rust's default, so
+    # NotifyRust.dbus_stack answers Zbus. Installed with notify-rust's `d` or
+    # `d_vendored` feature, it builds dbus-rs beside it, and notify-rust uses
+    # dbus-rs while the environment has `DBUSRS` set, read at each show, so
+    # NotifyRust.dbus_stack then answers Dbus. Defined only on Linux.
+    #
+    # DbusStack is `Copy` in notify-rust, so `dup` and `clone` answer the
+    # value itself, as they do for an Integer.
+    #
+    # Mirrors notify-rust's `DbusStack` (`src/xdg/mod.rs:401-408`).
+    #
+    # ### Example
+    #
+    #     Ferro::NotifyRust.dbus_stack # => Ferro::NotifyRust::DbusStack::Zbus
     class DbusStack
       include CopyValue
 
+      # dbus-rs (https://docs.rs/dbus), which a build with `d` or `d_vendored`
+      # has.
       Dbus: DbusStack
+      # zbus (https://docs.rs/zbus).
       Zbus: DbusStack
 
       @name: :Dbus | :Zbus
 
+      # Creates the stack named `name`. The two constants are the only
+      # instances.
+      #
+      # name
+      # :   Symbol, the notify-rust variant's name.
       private def self.new: (:Dbus | :Zbus name) -> instance
 
       def initialize: (:Dbus | :Zbus name) -> void
+      # notify-rust's derived `Debug` text for this stack
+      # (`src/xdg/mod.rs:402`), formatted by Rust: the variant's
+      # name. `inspect` stays Ruby's.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::DbusStack::Zbus.debug # => "Zbus"
       def debug: () -> String
     end
 
+    #--
+    # SPDX-SnippetEnd
+    #++
+
     module Builder
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+      # SPDX-SnippetComment: the XDG API and its documentation from
+      #   notify-rust 4.19.0 src/xdg/mod.rs, src/image.rs, src/hints.rs:53-55,
+      #   src/notification.rs:178-183, 214-223, 304-347, 415-419,
+      #   547-565, src/lib.rs:237-244, and src/miniver.rs:4-45
+      #++
+
+      # Adds a Hint. A notification holds each distinct hint once, and one
+      # Hint::Custom or Hint::CustomInt per name: the last one set. Most hints
+      # have no effect on the big XDG desktops. Defined only on Linux; macOS
+      # and Windows have no hints. Mirrors `Notification::hint`
+      # (`src/notification.rs:304-347`).
+      #
+      # hint
+      # :   Hint.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.hint(Ferro::NotifyRust::Hint::Category.new("email"))
       def hint: (Hint hint) -> self
+      # The `hints` field: a Set of the hints notify-rust keeps in its
+      # `HashSet`. As notify-rust warns, it does not hold every hint:
+      # Hint::Custom and Hint::CustomInt added with #hint are held elsewhere.
+      # Defined only on Linux.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.hint(Ferro::NotifyRust::Hint::Resident.new(true)).hints
+      #     # => Set[Ferro::NotifyRust::Hint::Resident.new(true)]
       def hints: () -> Set[Hint]
+      # Assigns the `hints` field, replacing every hint in it with `hints`, an
+      # Enumerable of Hint. Custom hints set with #hint stay. Defined only on
+      # Linux.
+      #
+      # ### Example
+      #
+      #     notification.hints = [Ferro::NotifyRust::Hint::Transient.new(true)]
       def hints=: (Enumerable[Hint] hints) -> void
+      # Adds raw image data, as Hint::ImageData. notify-rust names the hint
+      # for the server's specification version, which it asks the server for
+      # the first time one is sent. Defined only on Linux. Mirrors
+      # `Notification::image_data`
+      # (`src/notification.rs:178-183`).
+      #
+      # image
+      # :   Image.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.image_data(Ferro::NotifyRust::Image.open("chart.png"))
       def image_data: (Image image) -> self
+      # Decodes the image file at `path` and adds it as Hint::ImageData.
+      # Raises Error::Image when it cannot be read or decoded. Defined only on
+      # Linux. Mirrors `Notification::image`
+      # (`src/notification.rs:214-223`).
+      #
+      # path
+      # :   String, or an object with `to_path`.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.summary("New photo").image("photo.jpg").show
       def image: (String | _ToPath path) -> self
+      # As #show_async, but to the server that owns the bus name
+      # `de.hoodie.Notification.` followed by `sub_bus`, its
+      # slashes read as dots, instead of the desktop's. notify-rust's own
+      # tests use it to talk to a server of their own. The Future raises
+      # Error::Msg (`invalid subpath`) for a name D-Bus would refuse. Defined
+      # only on Linux. Mirrors `Notification::show_async_at_bus`
+      # (`src/notification.rs:556-565`).
+      #
+      # sub_bus
+      # :   String.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.summary("test").show_async_at_bus("my_test_server").value
       def show_async_at_bus: (String sub_bus) -> Future[NotificationHandle]
+      # Deprecated: "this was never meant to be public API", as notify-rust
+      # says. Prints the notification's application name, icon, summary, body,
+      # and hints, in notify-rust's words, then shows it as #show does, with
+      # the same block and the same NotificationHandle.
+      #
+      # notify-rust prints with Rust's `println!`, which writes to
+      # the process's standard output itself, so the text can arrive before
+      # anything Ruby's `$stdout` still buffers. It sends through
+      # notify-rust's blocking `show`, with Ruby's global VM lock released, so
+      # an interrupt takes effect once the server has answered. It takes the
+      # notification mutably in Rust, so a frozen one raises `FrozenError`, as
+      # a setter does. Rust warns about a deprecated call when it compiles;
+      # this warns when it runs, under the `deprecated` category, which Ruby
+      # prints only while `Warning[:deprecated]` is on. Defined
+      # only on Linux. Mirrors `Notification::show_debug`
+      # (`src/notification.rs:588-601`).
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.summary("Hi").show_debug(&:id)
+      #     # Notification:
+      #     # ruby: () "Hi" ""
+      #     # hints: [{}]
       def show_debug: () -> NotificationHandle
                     | [T] () { (NotificationHandle handle) -> T } -> T
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
 
     class NotificationHandle
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+      # SPDX-SnippetComment: the XDG API and its documentation from
+      #   notify-rust 4.19.0 src/xdg/mod.rs, src/image.rs, src/hints.rs:53-55,
+      #   src/notification.rs:178-183, 214-223, 304-347, 415-419,
+      #   547-565, src/lib.rs:237-244, and src/miniver.rs:4-45
+      #++
+
+      # A Future that waits, when its `value` runs, for the user to act on the
+      # notification and yields the NotificationResponse to the block, as #wait_for_response
+      # does. It borrows the handle, as notify-rust's does, so the handle
+      # stays usable: another thread may #close_async it meanwhile. Raises
+      # `ArgumentError` without a block, since Rust requires the closure.
+      # Defined only on Linux. Mirrors
+      # `NotificationHandle::wait_for_action_async`
+      # (`src/xdg/mod.rs:146-195`).
+      #
+      # ### Example
+      #
+      #     future = handle.wait_for_action_async { |response| puts response.debug }
+      #     Thread.new { future.value }
       def wait_for_action_async: () { (NotificationResponse response) -> void } -> Future[nil]
 
-      private
+      #--
+      # SPDX-SnippetEnd
+      #++
 
-      def native_handle_id: () -> Integer
-      def native_wait_for_action_async: () -> response_tag?
+      private def native_handle_id: () -> Integer
+      private def native_wait_for_action_async: () -> response_tag?
     end
   end
 end

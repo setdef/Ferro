@@ -24,22 +24,6 @@ module Ferro
 
     major, minor = Native.spec_version
 
-    # The notification specification version the running server speaks,
-    # a Version, read once per process. notify-rust reads it the first
-    # time it sends an image hint, to choose the hint's name, or the first
-    # time this constant is named, whichever comes first: it asks the
-    # server through get_server_information, with Ruby's global VM lock
-    # released, and falls back to 1.1 when there is no server or its
-    # answer does not parse. It is notify-rust's own value, the one its
-    # image hints use, so it can differ from
-    # <tt>get_server_information.spec_version</tt> when that call failed.
-    # Defined only on Linux.
-    #
-    # Mirrors notify-rust's +SPEC_VERSION+ (<tt>src/lib.rs:237-244</tt>).
-    #
-    # === Example
-    #
-    #   Ferro::NotifyRust::SPEC_VERSION # => #<data Ferro::NotifyRust::Version major=1, minor=2>
     SPEC_VERSION = Version.__send__(:new, major, minor)
 
     #--

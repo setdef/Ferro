@@ -1,9 +1,91 @@
 # SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 # SPDX-License-Identifier: MIT OR Apache-2.0
 
+# Gems that bind Rust crates to Ruby one to one.
+#
+# Rust has well-tested crates for jobs Ruby's standard library leaves alone,
+# such as desktop notifications. Each Ferro gem binds one crate, keeps its
+# names and behavior, and adds nothing of its own.
 module Ferro
+  #--
+  # SPDX-SnippetBegin
+  # SPDX-License-Identifier: MIT OR Apache-2.0
+  # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+  # SPDX-SnippetComment: the crate overview from notify-rust 4.19.0
+  #   src/lib.rs:1-141
+  #++
+
+  # Desktop notifications, through notify-rust 4.19.0.
+  #
+  # Desktop notifications are popup messages a program shows to tell the user
+  # something happened: a download finished, a build failed, a message
+  # arrived. Each system shows them its own way: Linux and the BSDs through
+  # the XDG notification server on D-Bus, macOS through its notification
+  # center, Windows as toasts.
+  #
+  # This module binds notify-rust (https://github.com/hoodie/notify-rust) one
+  # to one. Build a Notification, then #show it. On Linux the
+  # NotificationHandle that `show` returns can wait for the user to click an
+  # action, close the notification, or update it in place.
+  #
+  # notify-rust was written for the XDG notification specification, and the
+  # platforms differ. Each method's documentation says where it works; a
+  # method a platform lacks is not defined there, so `respond_to?`
+  # answers. On macOS `appname` and `icon` do nothing, and `hint`, `urgency`,
+  # and the handle's `close` and `update` do not exist, unless the gem was
+  # installed with notify-rust's `preview-macos-un` feature
+  # (FEATURES), which replaces the macOS backend with
+  # `UNUserNotificationCenter` and its API: InterruptionLevel,
+  # NotifyRust.request_auth, NotifyRust.get_notification_settings, and a
+  # handle that updates and closes. That backend serves only a process that is
+  # part of a signed application bundle, as the README says. Careful: nothing
+  # checks whether you set a hint twice. With `urgency=Low` and
+  # `urgency=Critical` both set, the server's behavior is
+  # undefined.
+  #
+  # ### Examples
+  #
+  #     require "ferro/notify_rust"
+  #
+  #     Ferro::NotifyRust::Notification.new
+  #       .summary("Firefox News")
+  #       .body("This will almost look like a real firefox notification.")
+  #       .icon("firefox")
+  #       .timeout(Ferro::NotifyRust::Timeout::Milliseconds.new(6000))
+  #       .show
+  #
+  #     # Ask the user to do something (Linux):
+  #     Ferro::NotifyRust::Notification.new.summary("click me")
+  #       .action("default", "default")
+  #       .action("clicked", "click here")
+  #       .hint(Ferro::NotifyRust::Hint::Resident.new(true))
+  #       .show
+  #       .wait_for_action do |action|
+  #         case action
+  #         when "default" then puts "you clicked \"default\""
+  #         when "clicked" then puts "that was correct"
+  #         when "__closed" then puts "the notification was closed"
+  #         end
+  #       end
   module NotifyRust
+    # The version of ferro-notify-rust.
+    #
+    # It follows this gem's own API, not notify-rust's. The gemspec's
+    # `notify_rust_version` metadata names the notify-rust release it binds.
     VERSION: String
+    # The Cargo features of notify-rust this build was compiled with, as
+    # frozen Strings, chosen when the gem was installed
+    # (doc/contributors/design/cargo-features.md): empty for the default
+    # build, or `["preview-macos-un"]` for one installed with
+    # `gem install ferro-notify-rust -- --features=preview-macos-un`,
+    # notify-rust's `UNUserNotificationCenter` backend for macOS. A feature
+    # builds code only on its own system, and is listed wherever it was
+    # chosen. What a feature compiles is defined only in a build with it, so
+    # `respond_to?` and `defined?` answer.
+    #
+    # ### Example
+    #
+    #     Ferro::NotifyRust::FEATURES.include?("preview-macos-un") # => false, unless installed with it
     FEATURES: Array[String]
 
     type urgency_tag = :Low | :Normal | :Critical
@@ -13,36 +95,13 @@ module Ferro
     type action_response_tag = [:Custom, String] | [:Closed, close_reason_tag]
     type hint_tag = Array[Object]
 
+    # `value` if it is a String (or converts to one implicitly), frozen;
+    # otherwise raises `TypeError` in Ruby's words. notify-rust's
+    # `&str` arguments take Strings.
     private def self.string: (Object value) -> String
-
-    module Native
-      def self.features: () -> Array[String]
-      def self.urgency_try_from: (String string) -> urgency_tag
-      def self.urgency_from: (Integer? value) -> urgency_tag
-      def self.timeout_from_i32: (Integer milliseconds) -> timeout_tag
-      def self.timeout_from_duration: (Float seconds) -> timeout_tag
-      def self.timeout_from_str: (String string) -> timeout_tag
-      def self.timeout_to_i32: (timeout_tag tag) -> Integer
-      def self.i32: (Integer value) -> Integer
-      def self.u32: (Integer value) -> Integer
-      def self.close_reason_from: (Integer raw_reason) -> close_reason_tag
-      def self.notification_response_from: (String key) -> response_tag
-      def self.action_response_from: (String key) -> action_response_tag
-      def self.notification_id_from: (Integer | String value) -> ([:Xdg, Integer] | [:Mac, String])
-      def self.hint_from_key_val: (String name, String value) -> hint_tag
-      def self.hint_as_bool: (hint_tag tag) -> bool?
-      def self.hint_as_i32: (hint_tag tag) -> Integer?
-      def self.hint_as_str: (hint_tag tag) -> String?
-      def self.urgency_debug: (urgency_tag tag) -> String
-      def self.urgency_to_i: (urgency_tag tag) -> Integer
-      def self.timeout_debug: (timeout_tag tag) -> String
-      def self.close_reason_debug: (close_reason_tag tag) -> String
-      def self.notification_response_debug: (response_tag tag) -> String
-      def self.action_response_debug: (action_response_tag tag) -> String
-      def self.hint_debug: (hint_tag tag) -> String
-      def self.notification_id_debug: ([:Xdg, Integer] | [:Mac, String] tag) -> String
-      def self.server_information_debug: (String name, String vendor, String version, String spec_version) -> String
-      def self.error_debug: (Symbol kind, String? text) -> String?
-    end
   end
+
+  #--
+  # SPDX-SnippetEnd
+  #++
 end

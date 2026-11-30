@@ -3,6 +3,52 @@
 
 module Ferro
   module NotifyRust
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+    # SPDX-SnippetComment: the documentation of notify-rust 4.19.0's async
+    #   methods, src/notification.rs:547-580, src/xdg/mod.rs:146-238
+    #++
+
+    # A notification's answer, or its handle, that arrives later.
+    #
+    # notify-rust's async methods return Rust futures, values that finish
+    # while your program does something else and that you `await`. Ruby has no
+    # futures to await.
+    #
+    # This object holds the work a Rust future would do. As a Rust future does
+    # nothing until polled, the work starts when you call #value, which waits
+    # for it, as `.await` does, and returns its result. Methods
+    # that return one: on Linux, Builder#show_async,
+    # Builder#show_async_at_bus, NotificationHandle#close_async, and
+    # NotificationHandle#wait_for_action_async; on macOS, in a build with
+    # notify-rust's `preview-macos-un` feature, Builder#show_async,
+    # NotificationHandle#update_async, NotificationHandle#close_async,
+    # NotifyRust.request_auth, and NotifyRust.get_notification_settings.
+    # Defined only there.
+    #
+    # `.await` takes a Rust future, so a Future works once: the #value
+    # that returns its result, or raises the Error it finished with, uses it
+    # up, and any later #value raises `IOError`, as a closed IO does. The Rust
+    # compiler rejects a second `await` on the same future, and Ruby has no
+    # compiler to do that, so the Future raises when you try. One thread waits
+    # at a time; another waiting on the same Future gets that `IOError` once
+    # the first has the result. Waiting releases Ruby's global VM lock, and an
+    # interrupt (Ctrl-C, `Thread#raise`, `Timeout`) ends the wait
+    # and drops the work, as dropping a Rust future does, without using the
+    # Future up: call #value again to start the work again. A Rust future is
+    # not `Clone`, so neither is this.
+    #
+    # Mirrors the `impl Future` notify-rust's async methods return
+    # (`src/notification.rs:547-565`, `:574-580`,
+    # `src/xdg/mod.rs:146-238`,
+    # `src/macos/unusernotifications.rs:90-107`).
+    #
+    # ### Example
+    #
+    #     future = Ferro::NotifyRust::Notification.new.summary("Hi").show_async
+    #     handle = future.value
     class Future[T]
       @work: ^() -> T
       @lock: Thread::Mutex
@@ -11,33 +57,202 @@ module Ferro
       @value: T?
       @error: StandardError?
 
+      # Holds `work`, which runs when #value first runs.
+      #
+      # work
+      # :   the block to run.
       private def self.new: [T] () { () -> T } -> Future[T]
 
       def initialize: () { () -> T } -> void
+      # Runs the work and returns what it returned: a NotificationHandle from
+      # Builder#show_async, `nil` from the handle's async methods, and on
+      # macOS `true` or `false` from NotifyRust.request_auth and
+      # NotificationSettings from NotifyRust.get_notification_settings. Raises
+      # the Error, or on macOS the MacOsError, it raised. Either uses the
+      # Future up: a later call raises `IOError`.
+      #
+      # ### Example
+      #
+      #     handle = Ferro::NotifyRust::Notification.new.summary("Hi").show_async.value
       def value: () -> T
 
-      private
-
-      def initialize_copy: (Future[T] original) -> bot
-      def settle: () -> void
-      def crate_error?: (StandardError error) -> bool
+      # Raises `TypeError`: a Rust future is not `Clone`, so a copy that
+      # shared the work would answer a second time. Ruby words it as it does
+      # for `Thread`, which has no allocator either.
+      private def initialize_copy: (Future[T] original) -> bot
+      # Runs the work once and keeps its outcome, a value or the error the
+      # crate returned. An interrupt is not an outcome: it propagates, and the
+      # work runs again next time.
+      private def settle: () -> void
+      # Whether `error` stands for an error the crate returned: an Error, or
+      # on macOS with `preview-macos-un` a MacOsError.
+      private def crate_error?: (StandardError error) -> bool
     end
 
+    #--
+    # SPDX-SnippetEnd
+    #++
+
     module Builder
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+      # SPDX-SnippetComment: the XDG API and its documentation from
+      #   notify-rust 4.19.0 src/xdg/mod.rs, src/image.rs, src/hints.rs:53-55,
+      #   src/notification.rs:178-183, 214-223, 304-347, 415-419,
+      #   547-565, src/lib.rs:237-244, and src/miniver.rs:4-45
+      #++
+
+      # Sends a copy of the notification to the notification center, as
+      # Builder#show does, when the Future's `value` runs, and finishes with
+      # its NotificationHandle. The wait for the center ends on an interrupt,
+      # and needs no run loop. Defined only on macOS, in a build with
+      # `preview-macos-un`, and on Linux. Mirrors
+      # `Notification::show_async`
+      # (`src/notification.rs:574-580`).
+      #
+      # ### Example
+      #
+      #     handle = Ferro::NotifyRust::Notification.new.summary("Hi").show_async.value
+
+      # Sends a copy of the notification to the server, as Builder#show does,
+      # when the Future's `value` runs, and finishes with its
+      # NotificationHandle. Defined only on Linux. Mirrors
+      # `Notification::show_async`
+      # (`src/notification.rs:547-554`).
+      #
+      # ### Example
+      #
+      #     handle = Ferro::NotifyRust::Notification.new.summary("Hi").show_async.value
       def show_async: () -> Future[NotificationHandle]
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
 
     class NotificationHandle
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+      # SPDX-SnippetComment: the XDG API and its documentation from
+      #   notify-rust 4.19.0 src/xdg/mod.rs, src/image.rs, src/hints.rs:53-55,
+      #   src/notification.rs:178-183, 214-223, 304-347, 415-419,
+      #   547-565, src/lib.rs:237-244, and src/miniver.rs:4-45
+      #++
+
+      # The NotificationId the notification was sent under:
+      # NotificationId::Mac holding the request's identifier, which macOS made
+      # up unless Builder#id set one. Defined only on macOS, in a build with
+      # `preview-macos-un`, and on Linux. Mirrors
+      # `NotificationHandle::id`
+      # (`src/macos/unusernotifications.rs:61-64`).
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.summary("Hi").show.id
+      #     # => #<Ferro::NotifyRust::NotificationId::Mac ...>
+
+      # The id the server gave the notification. Defined only on Linux.
+      # Mirrors `NotificationHandle::id`
+      # (`src/xdg/mod.rs:319-327`).
+      #
+      # ### Example
+      #
+      #     handle = Ferro::NotifyRust::Notification.new.summary("Hi").show
+      #     handle.id # => 7
       def id: () -> (Integer | NotificationId::Mac)
+      # Asks the notification center to remove the notification and returns
+      # `nil` at once, before it is gone. The handle stays usable, as
+      # notify-rust's `close` borrows it here. Mirrors
+      # `NotificationHandle::close`
+      # (`src/macos/unusernotifications.rs:98-101`).
+      #
+      # ### Example
+      #
+      #     handle.close
+
+      # Closes the notification on the server. notify-rust ignores the
+      # server's error, so this does too. It takes the handle, as
+      # notify-rust's takes `self`, so it uses the handle up; #close_async
+      # borrows it instead. Defined only on Linux. Mirrors
+      # `NotificationHandle::close`
+      # (`src/xdg/mod.rs:197-221`).
+      #
+      # ### Example
+      #
+      #     handle = Ferro::NotifyRust::Notification.new
+      #       .summary("oh no")
+      #       .hint(Ferro::NotifyRust::Hint::Transient.new(true))
+      #       .body("I'll be here till you close me!")
+      #       .hint(Ferro::NotifyRust::Hint::Resident.new(true)) # does not work on kde
+      #       .timeout(Ferro::NotifyRust::Timeout::Never) # works on kde and gnome
+      #       .show
+      #     # ... and then later
+      #     handle.close
       def close: () -> nil
+      # As #close, as a Future whose `value` returns `nil` once the
+      # notification center has removed it. Mirrors
+      # `NotificationHandle::close_async`
+      # (`src/macos/unusernotifications.rs:103-107`).
+      #
+      # ### Example
+      #
+      #     handle.close_async.value
+
+      # A Future that closes the notification, as #close does, when its
+      # `value` runs. It borrows the handle, as notify-rust's does, so the
+      # handle stays usable, and a wait on another thread through #wait_for_action_async
+      # ends with CloseReason::CloseAction. The Future raises `IOError` if the
+      # handle is used up before `value` runs. Defined only on Linux. Mirrors
+      # `NotificationHandle::close_async`
+      # (`src/xdg/mod.rs:223-238`).
+      #
+      # ### Example
+      #
+      #     handle.close_async.value
       def close_async: () -> Future[nil]
+      # Sends the notification again, changed through the handle's setters,
+      # under the same identifier, so macOS replaces the one it shows, and
+      # returns `nil`. It blocks on the main thread's run loop, as
+      # Builder#show does, with Ruby's global VM lock released. Raises
+      # Error::MacUserNotifications. A frozen handle raises `FrozenError`.
+      # Mirrors `NotificationHandle::update`
+      # (`src/macos/unusernotifications.rs:79-88`).
+      #
+      # ### Example
+      #
+      #     handle = Ferro::NotifyRust::Notification.new.summary("1%").show
+      #     handle.summary("50%")
+      #     handle.update
+
+      # Sends the notification again with the same id, so the server replaces
+      # the one it shows; change it first with the Builder setters. Watch out
+      # for differences between servers: on Plasma 5, change the appname too,
+      # so the old message is really replaced and not just amended. Xfce
+      # behaves well. Raises Error::Zbus when the call fails. notify-rust
+      # offers no way to cancel it, so an interrupt takes effect once it
+      # returns. Defined only on Linux. Mirrors
+      # `NotificationHandle::update`
+      # (`src/xdg/mod.rs:290-317`).
+      #
+      # ### Example
+      #
+      #     handle = Ferro::NotifyRust::Notification.new.summary("Latest News").body("Bayern Dortmund 3:2").show
+      #     sleep 1.5
+      #     handle.summary("Latest News (Correction)").body("Bayern Dortmund 3:3")
+      #     handle.update
       def update: () -> nil
 
-      private
+      #--
+      # SPDX-SnippetEnd
+      #++
 
-      def native_close: () -> nil
-      def native_close_async: () -> nil
-      def native_update: () -> nil
+      private def native_close: () -> nil
+      private def native_close_async: () -> nil
+      private def native_update: () -> nil
     end
   end
 end

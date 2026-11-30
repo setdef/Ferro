@@ -3,42 +3,330 @@
 
 module Ferro
   module NotifyRust
-    module Builder
-      NONE: Object
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+    # SPDX-SnippetComment: the setters, fields, and their documentation of
+    #   notify-rust 4.19.0's Notification, src/notification.rs:35-519
+    #++
 
+    # The setters and fields of notify-rust's `Notification`, which every
+    # object holding one shares.
+    #
+    # A Notification has them. So does a NotificationHandle on Linux, Windows,
+    # and macOS with notify-rust's `preview-macos-un` feature,
+    # which reaches the notification it showed the way Rust's `Deref` and
+    # `DerefMut` do: change it there, then call NotificationHandle#update
+    # (Linux, and macOS with `preview-macos-un`) to show the
+    # change.
+    #
+    # Each setter runs notify-rust's own and returns the receiver, so calls
+    # chain. Called without an argument, a method that has a field of the same
+    # name returns the field, which notify-rust stores as the setter left it.
+    # A frozen notification raises `FrozenError` from every setter.
+    #
+    # ### Example
+    #
+    #     notification = Ferro::NotifyRust::Notification.new.summary("Hi").body("there")
+    #     notification.summary # => "Hi"
+    #     notification.body = "everyone"
+    module Builder
+      # Without `appname`, the field: the name of the current executable until
+      # you set another. With it, sets the field. Some desktops use it to
+      # group notifications.
+      #
+      # On macOS this does nothing; use NotifyRust.set_application there.
+      # Mirrors `Notification::appname`
+      # (`src/notification.rs:153-160`).
+      #
+      # appname
+      # :   String.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.appname("thunderbird").appname # => "thunderbird"
       def appname: () -> String
                  | (String appname) -> self
+      # Assigns the `appname` field, as Rust code may.
+      #
+      # ### Example
+      #
+      #     notification.appname = "thunderbird"
       def appname=: (String appname) -> void
+      # Without `summary`, the field. With it, sets the summary: a single line
+      # that often acts as the notification's title. Put more in the body.
+      # Mirrors `Notification::summary`
+      # (`src/notification.rs:162-168`).
+      #
+      # summary
+      # :   String.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.summary("Firefox News")
       def summary: () -> String
                  | (String summary) -> self
+      # Assigns the `summary` field.
+      #
+      # ### Example
+      #
+      #     notification.summary = "Firefox News"
       def summary=: (String summary) -> void
+      # Without `subtitle`, the field: `nil` until set. With it, sets the
+      # subtitle, which only macOS and Windows show; it is not part of the XDG
+      # specification. Mirrors `Notification::subtitle`
+      # (`src/notification.rs:170-176`).
+      #
+      # subtitle
+      # :   String.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.summary("Build").subtitle("main")
       def subtitle: () -> String?
                   | (String subtitle) -> self
+      # Assigns the `subtitle` field: a String, or `nil` for none.
+      #
+      # ### Example
+      #
+      #     notification.subtitle = nil
       def subtitle=: (String? subtitle) -> void
+      # Without `body`, the field. With it, sets the body: the notification's
+      # text, where each line is a paragraph. Simple HTML markup should work,
+      # depending on the server; check NotifyRust.get_capabilities for
+      # `body-markup` and `body-hyperlinks`. Mirrors
+      # `Notification::body`
+      # (`src/notification.rs:270-278`).
+      #
+      # body
+      # :   String.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.body("your <b>body</b> is a <u>wonderland</u>")
       def body: () -> String
               | (String body) -> self
+      # Assigns the `body` field.
+      #
+      # ### Example
+      #
+      #     notification.body = "Done."
       def body=: (String body) -> void
+      # Without `icon`, the field. With it, sets the icon: a name from the
+      # icon theme, usually those in `/usr/share/icons`, or an
+      # absolute path to a file. A `file://` URI works too.
+      #
+      # macOS does not let you set the icon; you can pretend to be another app
+      # with NotifyRust.set_application. Mirrors
+      # `Notification::icon`
+      # (`src/notification.rs:280-291`).
+      #
+      # icon
+      # :   String.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.icon("dialog-information")
       def icon: () -> String
               | (String icon) -> self
+      # Assigns the `icon` field.
+      #
+      # ### Example
+      #
+      #     notification.icon = "firefox"
       def icon=: (String icon) -> void
+      # Sets the icon to the executable's name, which for a Ruby program is
+      # the Ruby interpreter's: `ruby`. macOS ignores the icon. Mirrors
+      # `Notification::auto_icon`
+      # (`src/notification.rs:293-302`).
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.auto_icon.icon # => "ruby"
       def auto_icon: () -> self
+      # Sets the image's path, which goes straight to the platform: the
+      # `image-path` hint on Linux, the content image on the right
+      # of a macOS banner, the toast's image on Windows. Mirrors
+      # `Notification::image_path`
+      # (`src/notification.rs:185-205`).
+      #
+      # path
+      # :   String, a path or, on Linux, a `file://` URI.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.image_path("/tmp/chart.png")
       def image_path: (String path) -> self
+      # Sets the sound to play: on Linux the `sound-name` hint, a
+      # name from the freedesktop.org sound theme; on macOS an
+      # `NSUserNotification` sound name (`"Ping"`, or
+      # `"NSUserNotificationDefaultSoundName"`); on Windows a toast
+      # sound name such as `"Mail"`. Mirrors
+      # `Notification::sound_name`
+      # (`src/notification.rs:225-237`).
+      #
+      # name
+      # :   String.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.sound_name("message-new-instant")
       def sound_name: (String name) -> self
+      # Without `timeout`, the field, a Timeout. With it, sets how long the
+      # notification lasts, often not respected by the server: a Timeout, or
+      # anything Timeout.from reads, as notify-rust takes anything
+      # `Into<Timeout>`. An Integer is milliseconds, where -1
+      # leaves it to the server and 0 means never expire; any other Numeric is
+      # a Rust `Duration` in seconds, so `timeout(2)` is two
+      # milliseconds and `timeout(2.0)` two seconds, as
+      # `timeout(2)` and
+      # `timeout(Duration::from_secs(2))` are in Rust. macOS
+      # ignores it. Mirrors `Notification::timeout`
+      # (`src/notification.rs:354-393`).
+      #
+      # timeout
+      # :   Timeout, Integer milliseconds, or Numeric seconds.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.timeout(6000).timeout
+      #     # => Ferro::NotifyRust::Timeout::Milliseconds.new(6000)
+      #     Ferro::NotifyRust::Notification.new.timeout(1.5).timeout
+      #     # => Ferro::NotifyRust::Timeout::Milliseconds.new(1500)
       def timeout: () -> (Timeout::Unit | Timeout::Milliseconds)
                  | (Timeout | Numeric timeout) -> self
+      # Assigns the `timeout` field, a Timeout, as Rust code may. The field
+      # holds a Timeout (`src/notification.rs:113`), so it takes no
+      # Integer or seconds; use #timeout for those.
+      #
+      # ### Example
+      #
+      #     notification.timeout = Ferro::NotifyRust::Timeout::Never
       def timeout=: (Timeout timeout) -> void
+      # Without `actions`, the field: the actions as a flat Array of
+      # identifier, label, identifier, label. Add one with #action.
+      #
+      # With `actions`, deprecated: "please use .action() only", as
+      # notify-rust says. It replaces every action with `actions`, that flat
+      # Array of Strings, and returns the notification, as notify-rust's
+      # setter does. Rust warns about a deprecated call when it compiles; this
+      # warns when it runs, under the `deprecated` category, which Ruby prints
+      # only while `Warning[:deprecated]` is on
+      # (`-W:deprecated`, or `-w`). Mirrors the field
+      # (`src/notification.rs:80`) and
+      # `Notification::actions`
+      # (`src/notification.rs:461-475`).
+      #
+      # actions
+      # :   Array of Strings.
+      #
+      #
+      # ### Examples
+      #
+      #     Ferro::NotifyRust::Notification.new.action("ok", "OK").actions # => ["ok", "OK"]
+      #     Ferro::NotifyRust::Notification.new.actions(["ok", "OK"]) # deprecated
       def actions: () -> Array[String]
                  | (Array[String] actions) -> self
+      # Assigns the `actions` field, a flat Array of identifier, label,
+      # identifier, label.
+      #
+      # ### Example
+      #
+      #     notification.actions = ["ok", "OK"]
       def actions=: (Array[String] actions) -> void
+      # Adds an action: an `identifier` your program reads back, and the
+      # `label` the user sees. The identifier `"default"` is the
+      # action of clicking the notification itself. Mirrors
+      # `Notification::action`
+      # (`src/notification.rs:477-487`).
+      #
+      # identifier
+      # :   String.
+      #
+      # label
+      # :   String.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.action("clicked_a", "button a")
       def action: (String identifier, String label) -> self
+      # Sets an id ahead of time, so the notification replaces the one the
+      # server knows by that id. NotificationHandle#update is the easier way
+      # to change a notification you showed. On macOS notify-rust ignores it,
+      # unless the gem was built with `preview-macos-un`, whose
+      # `id` also takes a String or a NotificationId. Mirrors
+      # `Notification::id`
+      # (`src/notification.rs:489-500`).
+      #
+      # id
+      # :   Integer from 0 to `2**32 - 1`.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.summary("Volume 40%").id(42).show
       def id: (Integer id) -> self
+      # A copy of the notification, a new Notification. Mirrors
+      # `Notification::finalize`
+      # (`src/notification.rs:514-519`).
+      #
+      # ### Example
+      #
+      #     template = Ferro::NotifyRust::Notification.new.appname("backup")
+      #     done = template.finalize.summary("Backup finished")
       def finalize: () -> Notification
+      # Shows a copy of the notification and returns its NotificationHandle,
+      # or, given a block, yields the handle and returns the block's value.
+      #
+      # On Linux it sends the notification to the server over D-Bus, and on
+      # Windows shows a toast, before it returns. On macOS notify-rust sends
+      # when the handle drops, or when one of its waits sends and waits first;
+      # Ruby has no point where a handle drops, so without a block `show`
+      # sends at once, and with one it sends when the block ends, unless a
+      # wait inside it already did.
+      #
+      # The block is the handle's scope, as a File.open block is the file's:
+      # Rust drops the handle at the end of its scope, so when the block ends,
+      # by an exception too, the handle is used up, and any later call on it
+      # raises `IOError`. On Linux and Windows the handle a `show` without a
+      # block returns stays usable until a call that takes it, as
+      # notify-rust's does. On macOS a `show` without a block uses the handle
+      # up at once, since that is when it sends, so the handle it returns
+      # raises `IOError` too; wait inside a block there.
+      #
+      # Showing releases Ruby's global VM lock. On Linux an interrupt (Ctrl-C,
+      # `Thread#raise`, `Timeout`) ends the wait for the server;
+      # elsewhere it takes effect once the call returns. Raises Error (on
+      # Linux, Error::Zbus without a session bus or server). Mirrors
+      # `Notification::show`
+      # (`src/notification.rs:539-586`).
+      #
+      # ### Examples
+      #
+      #     handle = Ferro::NotifyRust::Notification.new.summary("Done").show
+      #
+      #     Ferro::NotifyRust::Notification.new.summary("click me").action("default", "default").show do |handle|
+      #       handle.wait_for_action { |action| puts action }
+      #     end
       def show: () -> NotificationHandle
               | [T] () { (NotificationHandle handle) -> T } -> T
 
-      private
-
-      def timeout_tag: (Timeout? timeout) -> timeout_tag
+      # The tag the native layer takes for `timeout`, a Timeout.
+      private def timeout_tag: (Timeout? timeout) -> timeout_tag
     end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
   end
 end

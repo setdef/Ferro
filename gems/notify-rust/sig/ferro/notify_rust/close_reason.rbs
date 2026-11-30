@@ -3,42 +3,113 @@
 
 module Ferro
   module NotifyRust
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+    # SPDX-SnippetComment: CloseReason and its documentation from
+    #   notify-rust 4.19.0 src/response.rs:8-45
+    #++
+
+    # Why a notification closed without the user choosing an action.
+    #
+    # A notification can disappear because it timed out, because the user
+    # dismissed it, or because your program closed it. Telling these apart
+    # lets you remind the user later about one they never saw.
+    #
+    # On Linux the reason is the server's `NotificationClosed` signal code.
+    # macOS does not tell them apart; notify-rust reports a dismissal as
+    # Dismissed and a notification that went away by itself as Expired. On
+    # Windows a toast the user cancelled is Dismissed, one that timed out is
+    # Expired, and one the application hid is CloseAction.
+    #
+    # Other holds the platform's code by position, as Rust's
+    # `CloseReason::Other(code)` does: `to_a` gives it, and
+    # `in CloseReason::Other[code]` matches it.
+    #
+    # CloseReason is `Copy` in notify-rust, so `dup` and `clone` answer the
+    # value itself, as they do for an Integer.
+    #
+    # Mirrors notify-rust's `CloseReason` (`src/response.rs:8-34`).
+    #
+    # ### Examples
+    #
+    #     notification.show.on_close do |reason|
+    #       puts "missed it" if reason == Ferro::NotifyRust::CloseReason::Expired
+    #     end
+    #
+    #     Ferro::NotifyRust::CloseReason.from(2) # => Ferro::NotifyRust::CloseReason::Dismissed
     module CloseReason : Object
-      class Unit
-        include UnitVariant
-        include CopyValue
-        include CloseReason
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+      # SPDX-SnippetComment: CloseReason and its documentation from
+      #   notify-rust 4.19.0 src/response.rs:8-45
+      #++
 
-        @name: :Expired | :Dismissed | :CloseAction
-
-        def initialize: (:Expired | :Dismissed | :CloseAction name) -> void
-
-        private
-
-        def to_native: () -> (:Expired | :Dismissed | :CloseAction)
-      end
-
+      # The notification expired (timed out).
       Expired: Unit
+      # The user dismissed the notification.
       Dismissed: Unit
+      # The notification was closed programmatically.
       CloseAction: Unit
 
+      # The platform reported a reason notify-rust does not know, or a
+      # reserved one.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::CloseReason.from(4) # => Ferro::NotifyRust::CloseReason::Other.new(4)
       class Other
         include TupleVariant
         include CopyValue
         include CloseReason
 
+        # Creates the variant from its field, by position.
+        #
+        # raw_reason
+        # :   Integer from 0 to `2**32 - 1`, the platform's code.
         def initialize: (Integer raw_reason) -> void
 
-        private
-
-        def to_native: () -> Integer
+        private def to_native: () -> Integer
       end
 
+      # The reason the XDG specification's code `raw_reason` means: 1 Expired,
+      # 2 Dismissed, 3 CloseAction, anything else Other. Mirrors
+      # `From<u32> for CloseReason`
+      # (`src/response.rs:36-45`).
+      #
+      # raw_reason
+      # :   Integer from 0 to `2**32 - 1`.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::CloseReason.from(1) # => Ferro::NotifyRust::CloseReason::Expired
       def self.from: (Integer raw_reason) -> (Unit | Other)
+      # The reason the native layer's `tag` names: a Symbol or a code.
       private def self.from_native: (close_reason_tag tag) -> (Unit | Other)
+      # The native layer's tag for `reason`, a CloseReason; raises `TypeError`
+      # for anything else, as Rust's types would refuse it.
       private def self.tag_of: (Object reason) -> close_reason_tag
 
+      # notify-rust's derived `Debug` text for this reason
+      # (`src/response.rs:21`), formatted by Rust. `inspect` stays
+      # Ruby's.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::CloseReason::Other.new(7).debug # => "Other(7)"
       def debug: () -> String
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
   end
 end

@@ -4,8 +4,35 @@
 module Ferro
   module NotifyRust
     class Error
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+      # SPDX-SnippetComment: the XDG API and its documentation from
+      #   notify-rust 4.19.0 src/xdg/mod.rs, src/image.rs, src/hints.rs:53-55,
+      #   src/notification.rs:178-183, 214-223, 304-347, 415-419,
+      #   547-565, src/lib.rs:237-244, and src/miniver.rs:4-45
+      #++
+
+      # The D-Bus connection or call failed through dbus-rs, which a build
+      # with notify-rust's `d` or `d_vendored` feature uses while the
+      # environment has `DBUSRS` set; the message is dbus-rs's. Defined only
+      # on Linux, in such a build.
+      #
+      # ### Example
+      #
+      #     ENV["DBUSRS"] = "1"
+      #     begin
+      #       Ferro::NotifyRust::Notification.new.summary("Hi").show
+      #     rescue Ferro::NotifyRust::Error::Dbus => e
+      #       warn "no notification server: #{e.message}"
+      #     end
       class Dbus < Error
       end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
   end
 end

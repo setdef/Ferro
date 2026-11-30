@@ -3,43 +3,157 @@
 
 module Ferro
   module NotifyRust
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+    # SPDX-SnippetComment: Timeout, its documentation, and its conversions
+    #   from notify-rust 4.19.0 src/timeout.rs:1-78 and
+    #   src/notification.rs:354-393
+    #++
+
+    # How long a notification stays before it expires.
+    #
+    # Some notifications matter for a moment, others until the user deals with
+    # them. Servers pick their own default, and many ignore what you ask: the
+    # lifetime is "often not respected by the server".
+    #
+    # A timeout is one of three things: Default, expire as the server decides;
+    # Never, stay until the user closes it; or Milliseconds, expire after that
+    # many. On macOS notify-rust ignores the timeout.
+    #
+    # Milliseconds holds its count by position, as Rust's
+    # `Timeout::Milliseconds(ms)` does: `to_a` gives it, and
+    # `in Timeout::Milliseconds[ms]` matches it. It compares by
+    # value, as notify-rust's derived `PartialEq` does.
+    #
+    # Timeout is `Copy` in notify-rust, so `dup` and `clone` answer the value
+    # itself, as they do for an Integer.
+    #
+    # Mirrors notify-rust's `Timeout` (`src/timeout.rs:3-26`).
+    #
+    # ### Examples
+    #
+    #     Ferro::NotifyRust::Notification.new.summary("Saved").timeout(Ferro::NotifyRust::Timeout::Never)
+    #
+    #     Ferro::NotifyRust::Timeout.from_str("42") # => Ferro::NotifyRust::Timeout::Milliseconds.new(42)
+    #     Ferro::NotifyRust::Timeout.from(0)       # => Ferro::NotifyRust::Timeout::Never
     module Timeout : Object
-      class Unit
-        include UnitVariant
-        include CopyValue
-        include Timeout
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+      # SPDX-SnippetComment: Timeout, its documentation, and its conversions
+      #   from notify-rust 4.19.0 src/timeout.rs:1-78 and
+      #   src/notification.rs:354-393
+      #++
 
-        @name: :Default | :Never
-
-        def initialize: (:Default | :Never name) -> void
-
-        private
-
-        def to_native: () -> (:Default | :Never)
-      end
-
+      # Expires according to the server's default, whatever that might be. The
+      # default.
       Default: Unit
+      # Does not expire: the user has to close it.
       Never: Unit
 
+      # Expires after `value` milliseconds.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Timeout::Milliseconds.new(6000)
       class Milliseconds
         include TupleVariant
         include CopyValue
         include Timeout
 
+        # Creates the variant from its field, by position.
+        #
+        # value
+        # :   Integer from 0 to `2**32 - 1`, the milliseconds.
         def initialize: (Integer value) -> void
 
-        private
-
-        def to_native: () -> Integer
+        private def to_native: () -> Integer
       end
 
+      # Default, the timeout a new Notification has. Mirrors the derived
+      # `Default` (`src/timeout.rs:13-19`).
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Timeout.default # => Ferro::NotifyRust::Timeout::Default
       def self.default: () -> Unit
+      # The timeout `value` means. notify-rust converts two kinds of value,
+      # and the class of `value` picks one, as the type does in Rust:
+      #
+      # *   An Integer is milliseconds, as the notification specification
+      #     reads them: a positive number expires after that many, 0 never
+      #     expires, and a negative number leaves it to the server. Mirrors
+      #     `From<i32> for Timeout`
+      #     (`src/timeout.rs:35-44`). Raises `RangeError` outside a
+      #     32-bit signed range.
+      # *   Any other Numeric is a Rust `Duration`, in seconds: zero never
+      #     expires, more milliseconds than 32 bits hold leaves it to the
+      #     server, and anything else expires after its whole milliseconds.
+      #     Mirrors `From<Duration> for Timeout`
+      #     (`src/timeout.rs:46-56`). A negative, NaN, or infinite
+      #     count, or one past a `Duration`'s range, raises `ArgumentError`
+      #     with Rust's reason, where Rust would panic making the `Duration`.
+      #
+      # So `from(2)` is two milliseconds and `from(2.0)`
+      # two seconds, as `Timeout::from(2)` and
+      # `Timeout::from(Duration::from_secs(2))` are in Rust, where
+      # an integer literal is an `i32`.
+      #
+      # value
+      # :   Integer milliseconds, or Numeric seconds.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Timeout.from(-234) # => Ferro::NotifyRust::Timeout::Default
+      #     Ferro::NotifyRust::Timeout.from(1.5)  # => Ferro::NotifyRust::Timeout::Milliseconds.new(1500)
       def self.from: (Numeric value) -> (Unit | Milliseconds)
+      # The timeout `string` names: `"default"`,
+      # `"never"`, or a number of milliseconds. Raises
+      # `ArgumentError` with Rust's reason for anything else. Mirrors `FromStr
+      # for Timeout` (`src/timeout.rs:68-78`).
+      #
+      # string
+      # :   String to parse.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Timeout.from_str("never") # => Ferro::NotifyRust::Timeout::Never
       def self.from_str: (String string) -> (Unit | Milliseconds)
+      # The timeout the native layer's `tag` names: a Symbol or the
+      # milliseconds.
       private def self.from_native: (timeout_tag tag) -> (Unit | Milliseconds)
 
+      # The timeout as the notification specification sends it: -1 for
+      # Default, 0 for Never, or the milliseconds. Mirrors
+      # `From<Timeout> for i32`
+      # (`src/timeout.rs:58-66`), which wraps milliseconds past
+      # `2**31 - 1` to a negative number, as Rust's `as i32` does.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Timeout::Never.to_i # => 0
       def to_i: () -> Integer
+      # notify-rust's derived `Debug` text for this timeout
+      # (`src/timeout.rs:13`), formatted by Rust. `inspect` stays
+      # Ruby's.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Timeout::Milliseconds.new(6000).debug # => "Milliseconds(6000)"
       def debug: () -> String
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
   end
 end
