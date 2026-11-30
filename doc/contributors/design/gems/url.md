@@ -339,8 +339,12 @@ does not change if the `Url` changes later.
 answers a new one, leaving the receiver as it was. `dup` and `clone`
 answer the value itself, as the `Copy` row of the translation table has
 it. `base_url` takes a
-`Url` or `nil`. `parse` copies the base before it parses, so a callback
-that changes the base cannot change the parse under way.
+`Url` or `nil`. It keeps a frozen copy of the `Url`, or the `Url` itself
+when it is frozen, because Rust's options borrow the base
+(`src/lib.rs:261-268`) and so nothing can change it while they exist
+(the writer row of `translation.md`'s table). A change
+to the `Url` after the call does not reach the options, and a callback
+cannot change the base under a parse.
 
 `encoding_override` takes any object that answers `call`, from a String
 to a String whose bytes url uses, or `nil`; `syntax_violation_callback`

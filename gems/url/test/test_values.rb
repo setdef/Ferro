@@ -277,6 +277,25 @@ class TestValues < Minitest::Test
     assert_raises(NoMethodError) { Url.new }
   end
 
+  # url 2.5.9 src/lib.rs:261-268 borrows the base, so no Rust code can
+  # change it while the options hold it.
+  def test_base_url_keeps_a_frozen_copy_so_a_later_change_does_not_reach_the_options
+    base = url("https://a.example/")
+    options = Url.options.base_url(base)
+    base.set_host("b.example")
+
+    assert_equal "https://a.example/x", options.parse("x").as_str
+    assert_equal "https://b.example/x", Url.options.base_url(base).parse("x").as_str
+    assert_equal "https://a.example/x", options.base_url(url("https://a.example/")).parse("x").as_str
+  end
+
+  def test_base_url_keeps_a_frozen_argument_itself
+    base = url("https://a.example/").freeze
+
+    assert_same base, Url.options.base_url(base).instance_variable_get(:@base_url)
+    assert_nil Url.options.base_url(nil).instance_variable_get(:@base_url)
+  end
+
   def test_parse_options_setters_return_a_new_value
     base = url("https://example.net/a/")
     options = Url.options

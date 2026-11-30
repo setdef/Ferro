@@ -96,11 +96,10 @@ module Ferro
       # cannot-be-a-base base, such as a <tt>data:</tt> URL, it raises
       # ParseError::RelativeUrlWithCannotBeABaseBase.
       #
-      # The options keep +new+ itself, not a copy, and #parse reads it as it
-      # is then: a change to that Url between parses changes what later
-      # parses resolve against. To keep the base fixed, pass a frozen copy,
-      # <tt>url.dup.freeze</tt>. A Rust caller's options borrow the base,
-      # so no Rust code can change it while they exist.
+      # The options keep a frozen copy of +new+, or +new+ itself when it is
+      # already frozen, so a later change to the Url does not reach the
+      # options. A Rust caller's options borrow the base, so no Rust code
+      # can change it while they exist.
       #
       # Anything but a Url or +nil+ raises TypeError
       # ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). Mirrors the crate's
@@ -112,19 +111,20 @@ module Ferro
       # === Examples
       #
       #   page = Ferro::Url::Url.parse("https://example.net/docs/intro.html")
-      #   links = Ferro::Url::Url.options.base_url(page.dup.freeze)
+      #   links = Ferro::Url::Url.options.base_url(page)
       #   links.parse("setup.html").as_str # => "https://example.net/docs/setup.html"
       #   links.parse("/about").as_str # => "https://example.net/about"
       #
-      #   # Wrong: the options keep the Url, so changing it moves later parses.
+      #   # A later change to the Url does not reach the options.
       #   base = Ferro::Url::Url.parse("https://a.example/")
       #   options = Ferro::Url::Url.options.base_url(base)
       #   base.set_host("b.example")
-      #   options.parse("x").as_str # => "https://b.example/x"
+      #   options.parse("x").as_str # => "https://a.example/x"
       def base_url(new)
         raise TypeError, "wrong argument type #{new.class} (expected #{Url})" unless new.nil? || new.is_a?(Url)
 
-        self.class.__send__(:new, new, @encoding_override, @violation_fn)
+        base = new && (new.frozen? ? new : new.dup.freeze)
+        self.class.__send__(:new, base, @encoding_override, @violation_fn)
       end
 
       # Returns options that encode query strings with +new+. This is a
