@@ -1,0 +1,199 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Rfd
+    # What rfd's tuple variants share here: MessageButtons::OkCustom,
+    # OkCancelCustom, and YesNoCancelCustom, and MessageDialogResult::Custom.
+    # Each holds Strings that Rust reaches by position, as in
+    # `MessageDialogResult::Custom(label) => ...`.
+    #
+    # So `new` takes the fields by position, #deconstruct and #to_a give them
+    # back, and no reader names them, since rfd names none
+    # (doc/contributors/design/translation.md). Ruby's `Data` would name them
+    # in readers, keywords, `to_h`, and `with`, so each variant is a plain
+    # class. It is frozen, and so are its `dup`, its `clone`, and a `Marshal`
+    # copy, as a `Data` value's are. It compares by class and fields, as rfd's
+    # derived `PartialEq` does for MessageDialogResult; rfd derives none for
+    # MessageButtons, whose variants compare the same way, as any Ruby value
+    # object does. Private to the gem.
+    module TupleVariant
+      @fields: Array[String]
+
+      # The variant's fields, in order, for Ruby's array patterns:
+      # `in MessageDialogResult::Custom[label]`.
+      def deconstruct: () -> Array[String]
+      # The variant's fields, in order, as #deconstruct gives them.
+      def to_a: () -> Array[String]
+      # Whether `other` is the same variant with equal fields.
+      #
+      # other
+      # :   Object.
+      def ==: (Object other) -> bool
+      # Whether `other` is the same variant with `eql?` fields, so
+      # variants work as Hash keys.
+      #
+      # other
+      # :   Object.
+      def eql?: (Object other) -> bool
+      # A hash of the variant and its fields, agreeing with #eql?.
+      def hash: () -> Integer
+      # The fields, for `Marshal`.
+      def marshal_dump: () -> Array[String]
+      # Restores the fields `Marshal` kept, and freezes the copy.
+      #
+      # fields
+      # :   Array of Strings.
+      def marshal_load: (Array[String] fields) -> void
+
+      # Keeps each of `fields`, which must be Strings, as rfd's variants hold
+      # Strings, and freezes the variant.
+      private def hold: (*Object fields) -> void
+      # Keeps a copy frozen, as `dup` and `clone` keep a `Data` value.
+      private def initialize_copy: (self original) -> void
+    end
+
+    # What the four dialogs share as rfd's builders: rfd's terminal methods
+    # take `self` (`src/file_dialog.rs:144-201`,
+    # `:315-382`, `src/message_dialog.rs:81-84`,
+    # `:147-150`), so a builder works once, and here any call on a
+    # builder a terminal method has used raises `IOError`, as a closed IO does
+    # (doc/contributors/design/translation.md). rfd has no such type, so the
+    # module is private.
+    module Builder
+      @consumed_by: String?
+
+      # Marks this builder used up by `name`, its terminal method; raises
+      # `IOError` if one already did, and `FrozenError` for a frozen builder,
+      # which cannot be used up.
+      private def consume: (String name) -> String
+      # Raises `IOError` once a terminal method has used this builder up.
+      private def live!: () -> void
+    end
+
+    interface _Parent
+      def window_handle: () -> window_handle?
+      def display_handle: () -> display_handle?
+    end
+
+    interface _HandleFields
+      def hwnd: () -> Integer
+      def hinstance: () -> Integer?
+      def window: () -> Integer
+      def visual_id: () -> Integer?
+      def window_number: () -> Integer
+      def surface: () -> Integer
+      def display: () -> Integer?
+      def connection: () -> Integer?
+      def screen: () -> Integer
+    end
+
+    # The raw-window-handle structs whose values `set_parent` reads, by name.
+    # A handle's kind is the name of its class, or of its nearest named
+    # ancestor, without the namespace, so a value from another gem named for
+    # the same struct works too.
+    HANDLE_KINDS: Array[String]
+
+    # Kernel#class, unbound, for class_of.
+    KERNEL_CLASS: UnboundMethod
+  end
+end
+
+module Ferro
+  module Rfd
+    module MessageDialogResult
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT
+      # SPDX-SnippetCopyrightText: 2022 Bartłomiej Maryńczak
+      # SPDX-SnippetComment: MessageDialogResult and its Display from rfd 0.18.0
+      #   src/message_dialog.rs:179-203
+      #++
+
+      # A standard result: the class of the four constants. Private to the
+      # gem; the four constants are its only instances, and their copies.
+      class Value
+        include MessageDialogResult
+
+        @name: Symbol
+
+        private def self.new: (Symbol name) -> instance
+
+        # Creates the result named `name`.
+        #
+        # name
+        # :   Symbol, the rfd variant's name.
+        def initialize: (Symbol name) -> void
+        # The result's name, as rfd displays it: `"Yes"`,
+        # `"No"`, `"Ok"`, or `"Cancel"`.
+        # Mirrors rfd's `Display`
+        # (`src/message_dialog.rs:189-203`).
+        #
+        # ### Example
+        #
+        #     puts "res: #{Ferro::Rfd::MessageDialogResult::Ok}" # prints "res: Ok"
+        def to_s: () -> String
+        # Whether `other` is the same result, as rfd's derived `PartialEq`
+        # compares: by variant, so a copy equals its original.
+        #
+        # other
+        # :   Object.
+        #
+        #
+        # ### Example
+        #
+        #     Ferro::Rfd::MessageDialogResult::Ok == Ferro::Rfd::MessageDialogResult::Ok.dup # => true
+        def ==: (Object other) -> bool
+        def eql?: (Object other) -> bool
+        # A hash code that agrees with #eql?, so equal results are one Hash
+        # key. rfd derives no `Hash`; Ruby needs one consistent with #eql?.
+        #
+        # ### Example
+        #
+        #     {Ferro::Rfd::MessageDialogResult::Ok => 1}[Ferro::Rfd::MessageDialogResult::Ok.dup] # => 1
+        def hash: () -> Integer
+      end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+    end
+  end
+end
+
+module Ferro
+  module Rfd
+    module MessageButtons
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT
+      # SPDX-SnippetCopyrightText: 2022 Bartłomiej Maryńczak
+      # SPDX-SnippetComment: MessageButtons and set_buttons' docs from rfd 0.18.0
+      #   src/message_dialog.rs:56-65, 161-177
+      #++
+
+      # A standard set: the class of the four constants. Private to the gem;
+      # the four constants are its only instances.
+      class Value
+        include MessageButtons
+
+        @name: Symbol
+
+        private def self.new: (Symbol name) -> instance
+
+        # Creates the set named `name`.
+        #
+        # name
+        # :   Symbol, the rfd variant's name.
+        def initialize: (Symbol name) -> void
+
+        # The variant's name, which the native layer takes.
+        private attr_reader name: Symbol
+      end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+    end
+  end
+end

@@ -7,10 +7,6 @@
 
 module Ferro
   module Rfd
-    # The version of ferro-rfd.
-    #
-    # It follows this gem's own API, not rfd's. The gemspec's
-    # <tt>rfd_version</tt> metadata names the rfd release it binds.
     VERSION = "0.3.0"
   end
 end

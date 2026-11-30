@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Rfd
+    module Native
+      def self.file_dialog_debug: (native_file_settings settings) -> String
+      def self.async_file_dialog_debug: (native_file_settings settings) -> String
+      def self.file_dialog: (:pick_file | :pick_folder | :save_file | :pick_file_or_folder call,
+                             native_file_settings settings) -> String?
+                          | (:pick_files | :pick_folders | :pick_files_or_folders call,
+                             native_file_settings settings) -> Array[String]?
+      def self.async_file_dialog: (Symbol call, native_file_settings settings) -> Native::Future
+      def self.message_dialog_debug: (native_message_settings settings) -> String
+      def self.async_message_dialog_debug: (native_message_settings settings) -> String
+      def self.message_dialog: (native_message_settings settings) -> native_result
+      def self.async_message_dialog: (native_message_settings settings) -> Native::Future
+      def self.message_level_debug: (Symbol name) -> String
+      def self.message_buttons_debug: (Array[Symbol | String] buttons) -> String
+      def self.message_dialog_result_debug: (native_result result) -> String
+      def self.check_filter: (String name, Array[String] extensions) -> nil
+      def self.check_text: (String text) -> nil
+      def self.features: () -> Array[String]
+      def self.check_parent: (native_parent pair) -> nil
+      def self.window_handle_debug: (native_window handle) -> String
+      def self.display_handle_debug: (native_display handle) -> String
+      def self.file_name: (String path) -> String
+      def self.file_handle_debug: (String path) -> String
+      def self.read: (String path) -> Native::Future
+      def self.write: (String path, String data) -> Native::Future
+
+      class Future
+        private def native_value: () -> native_outcome
+      end
+    end
+  end
+end

@@ -1,30 +1,94 @@
 # SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 # SPDX-License-Identifier: MIT
 
+# Gems that bind Rust crates to Ruby one to one.
+#
+# Rust has well-tested crates for jobs Ruby's standard library leaves alone,
+# such as native file dialogs. Each Ferro gem binds one crate, keeps its names
+# and behavior, and adds nothing of its own.
 module Ferro
+  #--
+  # SPDX-SnippetBegin
+  # SPDX-License-Identifier: MIT
+  # SPDX-SnippetCopyrightText: 2022 Bartłomiej Maryńczak
+  # SPDX-SnippetComment: the crate overview from rfd 0.18.0 src/lib.rs:1-86
+  #++
+
+  # Native file and message dialogs, through rfd 0.18.0.
+  #
+  # A program that asks the user for a file, or tells them something, looks
+  # foreign unless it uses the system's own dialogs. Each system has a
+  # different API for them: AppKit on macOS, the Common Item Dialog on
+  # Windows, the XDG desktop portal on Linux.
+  #
+  # This module binds rfd (https://github.com/PolyMeilex/rfd), Rusty File
+  # Dialogs, one to one. FileDialog opens and saves files and picks folders;
+  # MessageDialog shows a message with a few buttons. Each has an async twin,
+  # AsyncFileDialog and AsyncMessageDialog, that returns a Future, for apps
+  # that must keep their event loop running while the dialog is open.
+  #
+  # On Linux and the BSDs, ferro-rfd builds rfd's XDG desktop portal backend
+  # unless you choose another at install: rfd's default, which needs no GTK to
+  # build and asks the desktop for its own dialog at run time, falling back to
+  # `zenity`. Cargo's own flags choose rfd's GTK3 or GTK4 backend instead
+  # (`gem install ferro-rfd -- --no-default-features --features=gtk3`),
+  # and FEATURES says which one this process loaded. On Windows,
+  # `--features=common-controls-v6` builds rfd's task dialogs,
+  # which show custom button labels.
+  # `--no-default-features --features=xdg-portal` builds the portal
+  # without Wayland.
+  #
+  # Each type rfd or raw-window-handle gives `Debug` answers `debug` with that
+  # text, formatted by Rust; `inspect` stays Ruby's. rfd's terminal methods
+  # take their builder, so a dialog works once, and a used one raises
+  # `IOError`, as a closed IO does.
+  #
+  # ### Examples
+  #
+  #     require "ferro/rfd"
+  #
+  #     path = Ferro::Rfd::FileDialog.new
+  #       .add_filter("text", ["txt", "rs"])
+  #       .set_directory("/")
+  #       .pick_file
+  #
+  #     Ferro::Rfd::MessageDialog.new
+  #       .set_title("Msg!")
+  #       .set_description("Description!")
+  #       .set_buttons(Ferro::Rfd::MessageButtons::OkCancel)
+  #       .show # => Ferro::Rfd::MessageDialogResult::Ok
   module Rfd
+    # The version of ferro-rfd.
+    #
+    # It follows this gem's own API, not rfd's. The gemspec's `rfd_version`
+    # metadata names the rfd release it binds.
     VERSION: String
+    # The Cargo features this extension was compiled with, a frozen Array of
+    # Strings in the order of the gem's `[features]` table:
+    # `["xdg-portal", "wayland"]` for rfd's defaults, which `gem
+    # install` builds, `["gtk3"]` or `["gtk4"]` for a
+    # GTK backend chosen at install. One process loads one build of the gem,
+    # so the choice is the app's, made when it installs; a precompiled gem
+    # carries the defaults. Code that needs a backend checks this when it
+    # loads.
+    #
+    # Mirrors how a Rust program's `Cargo.toml` chooses rfd's
+    # features (rfd `Cargo.toml`, `[features]`). A Cargo
+    # feature exists only when the extension compiles, so you give the flags
+    # to `gem install` after `--`, or to Bundler with
+    # `bundle config set --local build.ferro-rfd "FLAGS"`, and
+    # rfd's defaults apply when you give none. Bundler builds an installed gem
+    # once, so after you change that setting, run
+    # `bundle pristine ferro-rfd`. A wrong choice fails the
+    # install.
+    #
+    # ### Example
+    #
+    #     Ferro::Rfd::FEATURES.include?("gtk3") # => false, unless installed with gtk3
     FEATURES: Array[String]
 
     type window_handle = BasicObject
     type display_handle = BasicObject
-
-    interface _Parent
-      def window_handle: () -> window_handle?
-      def display_handle: () -> display_handle?
-    end
-
-    interface _HandleFields
-      def hwnd: () -> Integer
-      def hinstance: () -> Integer?
-      def window: () -> Integer
-      def visual_id: () -> Integer?
-      def window_number: () -> Integer
-      def surface: () -> Integer
-      def display: () -> Integer?
-      def connection: () -> Integer?
-      def screen: () -> Integer
-    end
 
     type native_window = [:Win32, Integer, Integer?] | [:Xlib, Integer, Integer] | [:Xcb, Integer, Integer?]
                        | [:Wayland, Integer] | [:AppKit, Integer]
@@ -38,51 +102,53 @@ module Ferro
     type native_outcome = [:handle, String?] | [:handles, Array[String]?] | [:result, native_result]
                         | [:bytes, String] | [:written, nil] | [:raise, Exception]
 
+    # `value` if it is a String (or converts to one implicitly), frozen;
+    # otherwise raises `TypeError` in Ruby's words. rfd's
+    # `impl Into<String>` arguments take Strings.
     private def self.string: (Object value) -> String
+    # `value` if it is `true` or `false`; otherwise raises `TypeError`, as
+    # Rust's type checker refuses anything but a `bool` where rfd takes one.
     private def self.bool: (Object value) -> bool
+    # `value` as #string gives it, for text rfd's GTK3 backend converts to a C
+    # string: a title, a description, or a button's label. With that backend
+    # built, a NUL byte raises `ArgumentError` with the text of the panic rfd
+    # would raise inside a GLib callback, where it aborts the process (rfd
+    # `src/backend/gtk3/file_dialog/dialog_ffi.rs:26`,
+    # `message_dialog.rs:44-82`), which the native layer gives.
+    # Elsewhere rfd takes it.
     private def self.text: (Object value) -> String
+    # A binary copy of `value`, a String (or one that converts implicitly),
+    # for a `&[u8]` argument; otherwise raises `TypeError` as #string
+    # does. The copy is never interned, so a large payload is not kept for the
+    # life of the process.
     private def self.bytes: (Object value) -> String
+    # A filter as the native layer takes it: its name and extensions, as
+    # frozen Strings. Each extension becomes a String with `to_s`, as Rust's
+    # `ToString` formats any value. On Linux a NUL byte raises `ArgumentError`
+    # with the text rfd's portal backend panics with (rfd
+    # `src/backend/xdg_desktop_portal.rs:47-65`), which the native
+    # layer gives; elsewhere rfd takes it.
     private def self.filter: (Object name, Object extensions) -> native_filter
-    HANDLE_KINDS: Array[String]
-    KERNEL_CLASS: UnboundMethod
 
+    # `handle`'s class, asked through Kernel so a BasicObject answers too.
     private def self.class_of: (BasicObject handle) -> Class
+    # The raw-window-handle struct `handle` mirrors, or `nil`.
     private def self.handle_kind: (BasicObject handle) -> String?
+    # The tagged Array the native layer takes for a window handle.
     private def self.native_window: (BasicObject handle) -> native_window
+    # The tagged Array the native layer takes for a display handle.
     private def self.native_display: (BasicObject handle) -> native_display
+    # The `[window, display]` pair the native layer takes for a
+    # parent: each a tagged Array, or `nil` where the parent answered `nil`. A
+    # parent that lacks `window_handle` or `display_handle` raises
+    # `NoMethodError`, and one that returns anything but a handle or `nil`
+    # raises `TypeError`, as Rust's trait bound would refuse it at compile
+    # time. A handle is read by its kind and raw-window-handle's field names,
+    # so one missing a field of its kind raises `NoMethodError`.
     private def self.parent_pair: (_Parent parent) -> native_parent
-
-    module Native
-      def self.file_dialog_debug: (native_file_settings settings) -> String
-      def self.async_file_dialog_debug: (native_file_settings settings) -> String
-      def self.file_dialog: (:pick_file | :pick_folder | :save_file | :pick_file_or_folder call,
-                             native_file_settings settings) -> String?
-                          | (:pick_files | :pick_folders | :pick_files_or_folders call,
-                             native_file_settings settings) -> Array[String]?
-      def self.async_file_dialog: (Symbol call, native_file_settings settings) -> Native::Future
-      def self.message_dialog_debug: (native_message_settings settings) -> String
-      def self.async_message_dialog_debug: (native_message_settings settings) -> String
-      def self.message_dialog: (native_message_settings settings) -> native_result
-      def self.async_message_dialog: (native_message_settings settings) -> Native::Future
-      def self.message_level_debug: (Symbol name) -> String
-      def self.message_buttons_debug: (Array[Symbol | String] buttons) -> String
-      def self.message_dialog_result_debug: (native_result result) -> String
-      def self.check_filter: (String name, Array[String] extensions) -> nil
-      def self.check_text: (String text) -> nil
-      def self.features: () -> Array[String]
-      def self.check_parent: (native_parent pair) -> nil
-      def self.window_handle_debug: (native_window handle) -> String
-      def self.display_handle_debug: (native_display handle) -> String
-      def self.file_name: (String path) -> String
-      def self.file_handle_debug: (String path) -> String
-      def self.read: (String path) -> Native::Future
-      def self.write: (String path, String data) -> Native::Future
-
-      class Future
-        private
-
-        def native_value: () -> native_outcome
-      end
-    end
   end
+
+  #--
+  # SPDX-SnippetEnd
+  #++
 end

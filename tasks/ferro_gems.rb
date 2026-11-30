@@ -304,7 +304,7 @@ end
 # name: RDoc reads their signatures, and docs:placement keeps their lib/
 # free of documentation (doc/contributors/design/gate.md, "Doc comments
 # in sig/"). A gem joins in the commit that moves its comments.
-DOCS_IN_SIG = %w[arboard global-hotkey idna notify-rust].freeze
+DOCS_IN_SIG = %w[arboard global-hotkey idna notify-rust rfd].freeze
 
 # The gems this repository publishes, in dependency order.
 FERRO_GEMS = [

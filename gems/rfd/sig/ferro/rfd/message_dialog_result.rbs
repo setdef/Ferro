@@ -3,40 +3,133 @@
 
 module Ferro
   module Rfd
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT
+    # SPDX-SnippetCopyrightText: 2022 Bartłomiej Maryńczak
+    # SPDX-SnippetComment: MessageDialogResult and its Display from rfd 0.18.0
+    #   src/message_dialog.rs:179-203
+    #++
+
+    # The button the user pressed to close a message dialog.
+    #
+    # A question is only useful if you learn the answer. Each system reports
+    # it differently, and a dialog closed with the Escape key or its close box
+    # reports no button at all.
+    #
+    # MessageDialog#show returns a MessageDialogResult, and an
+    # AsyncMessageDialog's Future#value does too. The four constants are the
+    # standard buttons. A dialog with labels of your own
+    # (MessageButtons::OkCustom and the like) returns Custom with the label of
+    # the button pressed. A dialog closed without a button, or one that could
+    # not open, returns Cancel, the default.
+    #
+    # Every result, Custom included, is a MessageDialogResult, as every
+    # variant of a Rust enum has the enum's type. Results compare with
+    # `==`, as rfd's derived `PartialEq` does: by variant, and
+    # Custom by its label too, so a copy made with `dup`, `clone`, or
+    # `Marshal` equals its original, as rfd's `Clone` does.
+    #
+    # Mirrors rfd's `MessageDialogResult`
+    # (`src/message_dialog.rs:179-203`).
+    #
+    # ### Examples
+    #
+    #     case Ferro::Rfd::MessageDialog.new.set_buttons(Ferro::Rfd::MessageButtons::YesNo).show
+    #     when Ferro::Rfd::MessageDialogResult::Yes then delete_file
+    #     else keep_file
+    #     end
+    #
+    #     result = Ferro::Rfd::MessageDialog.new
+    #       .set_buttons(Ferro::Rfd::MessageButtons::OkCancelCustom.new("Save", "Discard"))
+    #       .show
+    #     save if result == Ferro::Rfd::MessageDialogResult::Custom.new("Save")
+    #     result.to_s # => "Custom(Save)"
     module MessageDialogResult
-      class Value
-        include MessageDialogResult
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT
+      # SPDX-SnippetCopyrightText: 2022 Bartłomiej Maryńczak
+      # SPDX-SnippetComment: MessageDialogResult and its Display from rfd 0.18.0
+      #   src/message_dialog.rs:179-203
+      #++
 
-        @name: Symbol
-
-        private def self.new: (Symbol name) -> instance
-
-        def initialize: (Symbol name) -> void
-        def to_s: () -> String
-        def ==: (Object other) -> bool
-        def eql?: (Object other) -> bool
-        def hash: () -> Integer
-      end
-
+      # The user pressed Yes.
       Yes: MessageDialogResult
+      # The user pressed No.
       No: MessageDialogResult
+      # The user pressed OK.
       Ok: MessageDialogResult
+      # The user pressed Cancel, or closed the dialog without a button, or it
+      # could not open. The default.
       Cancel: MessageDialogResult
 
+      # The result the native layer's `[:Yes]` or
+      # `[:Custom, label]` names.
       private def self.from_native: (native_result tuple) -> MessageDialogResult
+      # The tagged Array the native layer takes for `result`:
+      # `[:Yes]`, or `[:Custom, label]`.
       private def self.to_native: (MessageDialogResult result) -> native_result
 
+      # The result rfd uses when a dialog reports none: Cancel. Mirrors rfd's
+      # derived `Default`.
+      #
+      # ### Example
+      #
+      #     Ferro::Rfd::MessageDialogResult.default # => Ferro::Rfd::MessageDialogResult::Cancel
       def self.default: () -> MessageDialogResult
 
+      # rfd's derived `Debug` text for this result, formatted by Rust: the
+      # variant's name, or `Custom("Save")` with the label as Rust
+      # quotes it. `inspect` stays Ruby's.
+      #
+      # Mirrors rfd's derived `Debug`
+      # (`src/message_dialog.rs:179`).
+      #
+      # ### Example
+      #
+      #     Ferro::Rfd::MessageDialogResult::Yes.debug # => "Yes"
+      #     Ferro::Rfd::MessageDialogResult::Custom.new("Save").debug # => "Custom(\"Save\")"
       def debug: () -> String
 
+      # The user pressed the button with this label, one of those you gave
+      # MessageButtons::OkCustom, OkCancelCustom, or YesNoCancelCustom. rfd's
+      # `Custom(String)`: the label is the variant's one field,
+      # which #deconstruct and #to_a give back, as Rust's pattern
+      # `Custom(label)` reaches it.
+      #
+      # ### Example
+      #
+      #     case result
+      #     in Ferro::Rfd::MessageDialogResult::Custom["Save"] then save
+      #     in Ferro::Rfd::MessageDialogResult::Custom[label] then puts "pressed #{label}"
+      #     else nil
+      #     end
       class Custom
         include TupleVariant
         include MessageDialogResult
 
+        # Creates the result for the button labelled `label`.
+        #
+        # label
+        # :   String; anything else raises `TypeError`, as Rust's type checker
+        #     would refuse it.
         def initialize: (String label) -> void
+        # The result as rfd displays it: `Custom(label)`.
+        #
+        # ### Example
+        #
+        #     Ferro::Rfd::MessageDialogResult::Custom.new("Save").to_s # => "Custom(Save)"
         def to_s: () -> String
       end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
   end
 end
