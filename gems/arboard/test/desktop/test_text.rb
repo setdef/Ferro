@@ -72,4 +72,55 @@ class TestText < Minitest::Test
 
     assert_raises(Ferro::Arboard::Error::ContentNotAvailable) { clipboard.get.file_list }
   end
+
+  # arboard's test_decoding_uri_list (src/platform/linux/mod.rs:465-483)
+  # decodes file:// URIs whose names hold a backslash, a question mark, and
+  # a space; Linux writes a file list as such URIs, percent-encoding those
+  # and a percent sign (mod.rs:61-93). Here the names make the round trip
+  # through a real clipboard. Windows allows neither a backslash nor a
+  # question mark in a file's name, so it round-trips the rest.
+  ESCAPED_NAMES = {
+    windows: ["bar.log", "white space.txt", "100%.txt"],
+    other: ["bar.log", "test\\.txt", "foo?.png", "white space.txt", "100%.txt"],
+  }.freeze
+
+  def test_file_names_a_uri_list_escapes_round_trip
+    names = ESCAPED_NAMES.fetch((PLATFORM == :windows) ? :windows : :other)
+    Dir.mktmpdir("ferro-arboard-names") do |dir|
+      paths = names.map { |name| File.join(dir, name).tap { |path| File.write(path, "") } }
+
+      clipboard.set.file_list(paths)
+
+      assert_equal names, clipboard.get.file_list.map { |path| File.basename(path) }
+    end
+  end
+
+  # Through Wayland's protocol a text read takes any text type, and a file
+  # list is text/uri-list (wl-clipboard-rs src/utils.rs:33-39), so it reads
+  # the list's URIs. Elsewhere a file list holds no text.
+  def test_a_text_read_after_a_file_list
+    readme = File.realpath(File.expand_path("../../README.rdoc", __dir__))
+
+    clipboard.set.file_list([readme])
+
+    if ClipboardSuite.wayland?
+      assert_equal "file://#{readme}", clipboard.get_text
+    else
+      assert_raises(Ferro::Arboard::Error::ContentNotAvailable) { clipboard.get_text }
+    end
+  end
+
+  def test_the_empty_string_round_trips
+    clipboard.set_text("")
+
+    assert_equal "", clipboard.get_text
+  end
+
+  # Text keeps its NUL characters, except that a read on Windows stops at
+  # the first one (clipboard-win 5.4.3 src/raw.rs:541-545).
+  def test_nul_characters_are_kept_except_by_a_windows_read
+    clipboard.set_text("before\0after")
+
+    assert_equal((PLATFORM == :windows) ? "before" : "before\0after", clipboard.get_text)
+  end
 end

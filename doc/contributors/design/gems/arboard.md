@@ -596,7 +596,9 @@ Tests run against the real crate and the real clipboard. The core tests in
 `test_helper.rb` saves the clipboard's text before a desktop run and puts
 it back after (anything other than text is lost). `test_clipboard.rb`
 ports arboard's tests (`src/lib.rs:282-516`), `test_linux.rb` its Linux
-selection and `wait` tests and its `daemonize` example, and the Rust tests
+selection and `wait` tests and its `daemonize` example, `test_text.rb` its
+`test_decoding_uri_list` (`src/platform/linux/mod.rs:465-483`), through
+a real clipboard on every system, and the Rust tests
 in `lib.rs`, `gvl.rs`, and `lock.rs` cover what Ruby cannot reach: the
 predicates, panic capture, the deadline, the `Debug` texts, the messages,
 and the GVL loop.
