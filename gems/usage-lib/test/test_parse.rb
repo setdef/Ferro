@@ -374,19 +374,16 @@ class TestParse < Minitest::Test
   # SPDX-SnippetEnd
 
   def test_a_parse_runs_in_another_ractor
-    # Quarantined on Windows before Ruby 4.1: the test hangs at Ractor#value,
-    # in the test process and in a child Ruby alike (issue #10).
-    skip "hangs at Ractor#value on Windows before Ruby 4.1; cause under investigation (issue #10)" if
-      Gem.win_platform? && RUBY_VERSION < "4.1"
+    result = run_ractor_script(<<~RUBY)
+      ractor = Ractor.new(#{PROOF.dump}) do |kdl|
+        usage = Ferro::Usage
+        output = usage::Parser.new(usage::Spec.from_str(kdl)).with_env({}).parse(%w[proof status --json])
+        [output.cmd.name, output.flags.keys.map(&:name)]
+      end
+      ractor.value
+    RUBY
 
-    Warning[:experimental] = false
-    ractor = Ractor.new(PROOF) do |kdl|
-      usage = Ferro::Usage
-      output = usage::Parser.new(usage::Spec.from_str(kdl)).with_env({}).parse(%w[proof status --json])
-      [output.cmd.name, output.flags.keys.map(&:name)]
-    end
-
-    assert_equal ["status", ["json"]], ractor.value
+    assert_equal ["status", ["json"]], result
   end
 
   def test_a_parse_releases_the_gvl_while_a_command_runs

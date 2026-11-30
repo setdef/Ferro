@@ -723,16 +723,17 @@ builders, and the renderers take this path. `ParseOutput`, which is not
 `Parser` is a plain Ruby object that refuses a copy; frozen, it is
 shareable and refuses every call.
 
-On Windows, three Ractor tests run their script in a child Ruby
+On Windows, the four Ractor tests run their script in a child Ruby
 (`run_ractor_script` in `test/test_helper.rb`): the builder's, the
-spec's `Change`, and the manpage renderer's. Elsewhere they run in the
-test process. The reason is a bug in Ruby 4.0's Windows VM barrier: a full
-suite keeps threads asleep in the test process, and a GC inside a Ractor
-then waits for them forever. `doc/contributors/design/gems/arboard.md`,
-"Ruby 4.0's Ractor barrier on Windows", has the bug. The parse test
-(`test_a_parse_runs_in_another_ractor`) hangs at `Ractor#value` in a child
-too, so it is quarantined: it skips on Windows before Ruby 4.1, pending
-issue #10.
+spec's `Change`, the manpage renderer's, and the parse's. Elsewhere they
+run in the test process. The reason is a bug in Ruby 4.0's Windows VM
+barrier: a full suite keeps threads asleep in the test process, and a GC
+inside a Ractor then waits for them forever.
+`doc/contributors/design/gems/arboard.md`, "Ruby 4.0's Ractor barrier on
+Windows", has the bug. The child reads its program from standard input,
+because Ruby on Windows brace-expands and globs its command-line
+arguments, and the parse test's script, which holds a whole spec, would
+expand into hundreds of millions of patterns given as `-e`.
 
 ## Cargo features
 
