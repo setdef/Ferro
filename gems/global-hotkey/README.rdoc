@@ -523,14 +523,32 @@ break the API, and the CHANGELOG marks each such change *Breaking*.
   folder, with this README as its first page. Start at
   Ferro::GlobalHotkey: it states the crate versions the gem binds, links
   their source, explains the event loops, and lists every exception
-  under {Exceptions}[rdoc-ref:Ferro::GlobalHotkey@Exceptions]. To build
-  the reference, run this with RDoc 8.1 or later:
+  under {Exceptions}[rdoc-ref:Ferro::GlobalHotkey@Exceptions].
+
+  You build the reference with RDoc, Ruby's documentation tool, 8.1 or
+  later. Each Ruby comes with a version of RDoc: Ruby 4.1.0-preview1
+  with RDoc 8.1.0, and Ruby 4.0.10 with RDoc 7.0.4. Check which one
+  runs, and if it is older than 8.1, install the latest from
+  RubyGems.org:
+
+    rdoc --version
+    gem install rdoc
+
+  Then, in your app's folder, go to the gem's folder and build it there:
 
     cd "$(bundle info ferro-global-hotkey --path)"
     rdoc --main README.rdoc --op ~/ferro-global-hotkey-doc README.rdoc CHANGELOG.md lib \
       $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
 
   and open <tt>~/ferro-global-hotkey-doc/index.html</tt>.
+
+  Warning: an older RDoc, such as 7.0.4, runs the same command with no
+  error or warning, and its pages look complete, but they are wrong in
+  two ways. It files the Ferro::GlobalHotkey page, where the reference
+  starts, at the top level as +GlobalHotkey+, beside a top-level
+  +Hotkey+. And it lists a +new+ for classes that keep +new+ private,
+  such as Ferro::GlobalHotkey::Hotkey::Modifiers, where calling it
+  raises NoMethodError.
 - CHANGELOG.md, in the same folder, lists each release's changes.
 - Steep and other RBS type checkers read the same signatures.
 - The global-hotkey crate's
