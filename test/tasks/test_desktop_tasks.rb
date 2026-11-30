@@ -98,9 +98,18 @@ class TestDesktopTasks < Minitest::Test
     refute_empty gems_with_desktop_tests
   end
 
+  # The gems' folders, as git tracks them. A checkout keeps the folder a
+  # gem moved out of, with the build output git ignores still in it, and
+  # that folder is no gem.
+  private def gem_dirs
+    IO.popen(["git", "ls-files", "-z", "--", "gems"], chdir: ROOT, &:read).split("\0")
+      .map { |path| path.split("/").first(2).join("/") }.uniq
+  end
+
   def test_the_core_tasks_run_every_test_file_but_the_desktop_ones
+    refute_empty gem_dirs
     expected = {}
-    Dir.glob("gems/*", base: ROOT).each do |dir|
+    gem_dirs.each do |dir|
       gem = File.basename(dir)
       all = Dir.glob("#{dir}/test/**/test_*.rb", base: ROOT)
       desktop = Dir.glob("#{dir}/test/desktop/**/test_*.rb", base: ROOT)

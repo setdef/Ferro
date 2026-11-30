@@ -25,8 +25,17 @@ class TestLicenses < Minitest::Test
     end
   end
 
+  # The gems' folders, as git tracks them. A checkout keeps the folder a
+  # gem moved out of, with the build output git ignores still in it, and
+  # that folder is no gem.
+  private def gem_dirs
+    IO.popen(["git", "ls-files", "-z", "--", "gems"], chdir: ROOT, &:read).split("\0")
+      .map { |path| path.split("/").first(2).join("/") }.uniq
+  end
+
   def test_each_gem_ships_the_licenses_its_identifiers_name
-    Dir.glob("gems/*", base: ROOT).each do |gem|
+    refute_empty gem_dirs
+    gem_dirs.each do |gem|
       # Each Cargo.lock is CC0-1.0, through its .license file.
       sources = Dir.glob(["#{gem}/{lib,sig,ext}/**/*.{rb,rbs,rs,toml}", "#{gem}/*.{rdoc,md,toml}"], base: ROOT)
       # REUSE-IgnoreStart
