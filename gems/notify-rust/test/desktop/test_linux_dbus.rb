@@ -125,9 +125,14 @@ class TestLinuxDbusNotifications < Minitest::Test
   end
 
   # The threads this process runs for notify-rust's handles. Linux names
-  # a thread's comm in 15 characters.
+  # a thread's comm in 15 characters. A thread that ends between the
+  # listing and the read has no comm file left, and is no longer running.
   private def handle_threads
-    Dir.glob("/proc/self/task/*/comm").count { |path| File.read(path).start_with?("ferro-notify-ru") }
+    Dir.glob("/proc/self/task/*/comm").count do |path|
+      File.read(path).start_with?("ferro-notify-ru")
+    rescue Errno::ENOENT, Errno::ESRCH
+      false
+    end
   end
 
   # The count once collecting handles from earlier tests has stopped
