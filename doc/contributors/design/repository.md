@@ -310,6 +310,14 @@ them its release candidate. From 1.0.0 on, SemVer's contract holds: a
 breaking change of the gem's API is a major release, whether or not the
 crate's number changed.
 
+A gem at 1.0.0 or later releases as every gem does, by a tag on a `trunk`
+commit CI passed, and `rake bump:<name>:<level>` makes the release from
+`trunk` at any version. The task does not stand in for the maintainer's
+approval of a gem's 1.0.0; that approval stays the gate. No gem gets a
+release branch ahead of need. A release branch is cut from a released
+version's tag only when that version needs a fix that `trunk` cannot ship
+as a new release, and the fix lands on `trunk` first.
+
 ## Licenses
 
 A gem's Ruby and Rust code takes the license of the crate it binds:
