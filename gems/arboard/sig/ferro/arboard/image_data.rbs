@@ -12,6 +12,8 @@ module Ferro
                   | (width: Integer, height: Integer, bytes: String) -> instance
 
       def debug: () -> String
+      def into_owned_bytes: () -> String
+      def to_owned_img: () -> self
     end
   end
 end
