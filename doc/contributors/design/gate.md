@@ -497,7 +497,7 @@ tooling's tests beside the rest; "after" is the gate as it is.
 | Steep's version in `Gemfile.lock` | 208 s | 56 s |
 | `tasks/doc_placement.rb` | 208 s | 61 s |
 | `tasks/rbs.rake` | 208 s | 99 s |
-| `tasks/test.rake` | 208 s | 97 s |
+| `tasks/test.rake` | 208 s | 80 s |
 | `tasks/rust.rake` | 208 s | 131 s |
 | Every check (`tasks/ferro_gems.rb`, say) | 208 s | 171 s |
 
@@ -508,9 +508,12 @@ The tooling's tests set the floor, 45 to 60 seconds, which every push
 runs; for a change that reaches no compile, the run on Ruby 4.0 ends
 last. Above the floor, the time is in the compiles. A change that
 reaches every gem's tests, Clippy, or packaging check compiles every gem,
-and a whole `rake compile` with nothing changed still takes about 30
-seconds, since Cargo compiles each gem's vendored magnus and the gem's
-crate again.
+and a whole `rake compile` with nothing changed takes about 2 seconds.
+The row for `tasks/test.rake` was timed after each gem's vendored magnus
+moved to a folder named for the gem ([`repository.md`](repository.md),
+"A crate patched in `vendor/`"), which cut that no-op compile from about
+25 seconds, and the hook's time for that change from 97 seconds. The
+other rows that compile every gem were timed before it.
 
 ### What the selection leaves to CI
 
