@@ -47,6 +47,14 @@ module Ferro
           is_a?(Disconnected)
         end
 
+        def ==(other)
+          other.instance_of?(self.class)
+        end
+
+        def eql?(other)
+          self == other
+        end
+
         class Empty < TryRecvError
           def initialize(message = nil)
             super(message || Native.receive_error_text("TryRecvError::Empty"))
@@ -73,6 +81,14 @@ module Ferro
           super(message || Native.receive_error_text("RecvError"))
         end
 
+        def ==(other)
+          other.instance_of?(self.class)
+        end
+
+        def eql?(other)
+          self == other
+        end
+
         def debug
           Native.error_debug(GlobalHotkey.__send__(:variant_path, self), nil)
         end
@@ -95,6 +111,14 @@ module Ferro
 
         def is_disconnected
           is_a?(Disconnected)
+        end
+
+        def ==(other)
+          other.instance_of?(self.class)
+        end
+
+        def eql?(other)
+          self == other
         end
 
         class Timeout < RecvTimeoutError

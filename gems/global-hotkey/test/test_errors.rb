@@ -270,4 +270,37 @@ class TestErrors < Minitest::Test
     assert_equal "Timeout", receiver::RecvTimeoutError::Timeout.new.debug
     assert_equal "Disconnected", receiver::RecvTimeoutError::Disconnected.new.debug
   end
+
+  # crossbeam derives PartialEq and Eq for its receive errors
+  # (src/err.rs:53-74), so one compares as the derive does: by variant,
+  # not as Exception#==, which also compares messages and backtraces.
+  def test_receive_errors_compare_as_crossbeam_derives
+    receiver = GlobalHotkey::GlobalHotKeyEventReceiver
+    raised = begin
+      receiver::TryRecvError::Empty.new.tap { |error| raise error }
+    rescue receiver::TryRecvError::Empty => e
+      e
+    end
+
+    assert_equal receiver::TryRecvError::Empty.new, raised
+    assert_equal receiver::TryRecvError::Empty.new("other text"), receiver::TryRecvError::Empty.new
+    refute_equal receiver::TryRecvError::Empty.new, receiver::TryRecvError::Disconnected.new
+    refute_equal receiver::TryRecvError::Disconnected.new, receiver::RecvTimeoutError::Disconnected.new
+    refute_equal receiver::RecvTimeoutError::Timeout.new, receiver::RecvTimeoutError::Disconnected.new
+    assert_equal receiver::RecvError.new, receiver::RecvError.new("other text")
+    refute_equal receiver::RecvError.new, StandardError.new(receiver::RecvError.new.message)
+  end
+
+  # Eq makes eql? follow ==; crossbeam derives no Hash, so hash stays the
+  # object's.
+  def test_receive_errors_are_eql_by_variant_and_hash_by_identity
+    receiver = GlobalHotkey::GlobalHotKeyEventReceiver
+    timeout = receiver::RecvTimeoutError::Timeout
+
+    assert timeout.new.eql?(timeout.new("other text"))
+    refute timeout.new.eql?(receiver::RecvTimeoutError::Disconnected.new)
+    refute_equal timeout.new.hash, timeout.new.hash
+    assert receiver::RecvError.new.eql?(receiver::RecvError.new)
+    assert receiver::TryRecvError::Empty.new.eql?(receiver::TryRecvError::Empty.new)
+  end
 end

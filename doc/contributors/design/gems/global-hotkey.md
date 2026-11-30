@@ -459,6 +459,14 @@ Neither global-hotkey's `Error` nor `HotKeyParseError` derives
 `PartialEq` (`src/error.rs:11`, `src/hotkey.rs:38`), so the errors keep
 Ruby's `Exception#==`.
 
+crossbeam's `RecvError`, `TryRecvError`, and `RecvTimeoutError` derive
+`PartialEq` and `Eq` (`src/err.rs:53`, `:59`, `:74`, crossbeam-channel
+0.5.17) and no `Hash`, and none has a field. So `==` answers whether the
+other object is an instance of the same variant class, and `eql?` follows
+it, as `Eq` does; `hash` stays Ruby's. Ruby's `Exception#==` would also
+compare messages and backtraces, so a raised `Empty` would differ from a
+fresh one where Rust's `err == TryRecvError::Empty` is true.
+
 ### Tuple variants
 
 Each variant with a field takes it as Rust's constructor does:
