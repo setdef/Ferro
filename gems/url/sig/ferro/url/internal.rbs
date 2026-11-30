@@ -136,11 +136,7 @@ module Ferro
     end
 
     class Position
-      def initialize: (Symbol name, Integer index) -> void
-
-      # The position's place in the crate's declaration, which Ruby makes
-      # protected, for #<=>.
-      attr_reader index: Integer
+      def initialize: (Symbol name) -> void
     end
 
     class PathSegmentsMut

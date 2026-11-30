@@ -255,7 +255,14 @@ variants in declaration order, which is also URL order. That `<=>` is
 Ruby's requirement, not url's, so `Position` has nothing more: no
 `Comparable`. Both derive `Copy`, so `dup` and `clone` answer the
 constant itself, as the `Copy` row of the translation table has it, and
-`clone(freeze: false)` raises `ArgumentError`. `Parse` derives `Copy` too
+`clone(freeze: false)` raises `ArgumentError`. `Position` is a fieldless
+enum that is not `#[non_exhaustive]`, so Rust code outside url can cast
+it with `as`, and `Position#to_i` is that cast, as the translation
+table's row for a fieldless enum's integer value has it, made by Rust
+(`position_to_i`), so the numbers cannot drift from url's; `<=>` compares
+them. `SyntaxViolation` and `ParseError` are `#[non_exhaustive]`
+(`src/parser.rs:55-56`, `:112-113`), which forbids the cast outside url,
+so they have no `to_i`. `Parse` derives `Copy` too
 but keeps Enumerator's `dup` ("Iterators"), since an iterator that
 advances is not a frozen value.
 

@@ -230,6 +230,13 @@ fn position_debug(ruby: &Ruby, name: Symbol) -> Result<String, Error> {
     debug_text(&position).map_err(|panic| panic.into_error(ruby))
 }
 
+/// The integer value of the `Position` named `name`, Rust's
+/// `position as u8`: a fieldless enum's discriminant, 0 for
+/// `BeforeScheme` to 15 for `AfterFragment` (`src/slicing.rs:104-122`).
+fn position_to_i(ruby: &Ruby, name: Symbol) -> Result<u8, Error> {
+    Ok(position(ruby, name)? as u8)
+}
+
 /// `Host::parse(input)` (`src/host.rs:78-83`).
 fn host_parse(ruby: &Ruby, input: String) -> Result<RArray, Error> {
     guarded(ruby, move || {
@@ -351,6 +358,7 @@ pub fn define(native: RModule) -> Result<(), Error> {
     )?;
     native.define_singleton_method("parse_error_debug", function!(parse_error_debug, 1))?;
     native.define_singleton_method("position_debug", function!(position_debug, 1))?;
+    native.define_singleton_method("position_to_i", function!(position_to_i, 1))?;
     Ok(())
 }
 
@@ -497,4 +505,32 @@ mod tests {
     }
 
     // SPDX-SnippetEnd
+
+    /// `Position as u8`, the integer value Ruby's `Position#to_i` answers,
+    /// counts from 0 in url's declaration order (`src/slicing.rs:104-122`),
+    /// so a url that reorders or adds a variant fails here.
+    #[test]
+    fn each_position_casts_to_its_place_in_urls_declaration() {
+        let positions = [
+            Position::BeforeScheme,
+            Position::AfterScheme,
+            Position::BeforeUsername,
+            Position::AfterUsername,
+            Position::BeforePassword,
+            Position::AfterPassword,
+            Position::BeforeHost,
+            Position::AfterHost,
+            Position::BeforePort,
+            Position::AfterPort,
+            Position::BeforePath,
+            Position::AfterPath,
+            Position::BeforeQuery,
+            Position::AfterQuery,
+            Position::BeforeFragment,
+            Position::AfterFragment,
+        ];
+        for (value, position) in (0_u8..).zip(positions) {
+            assert_eq!(position as u8, value, "{position:?}");
+        }
+    }
 }

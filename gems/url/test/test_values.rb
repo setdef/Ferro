@@ -617,6 +617,37 @@ class TestValues < Minitest::Test
     assert_nil Position::BeforePath <=> 1
   end
 
+  # url 2.5.9's Position is a fieldless enum and not non_exhaustive
+  # (src/slicing.rs:104-122), so Rust code outside the crate can cast it:
+  # `Position::AfterPath as u8` is 11. to_i is that cast, which Rust makes;
+  # SyntaxViolation and ParseError are non_exhaustive, so Rust forbids the
+  # cast and they have no to_i.
+  def test_position_to_i_is_rusts_cast_of_each_variant
+    names = %i[
+      BeforeScheme
+      AfterScheme
+      BeforeUsername
+      AfterUsername
+      BeforePassword
+      AfterPassword
+      BeforeHost
+      AfterHost
+      BeforePort
+      AfterPort
+      BeforePath
+      AfterPath
+      BeforeQuery
+      AfterQuery
+      BeforeFragment
+      AfterFragment
+    ]
+
+    assert_equal (0..15).to_a, names.map { |name| Position.const_get(name).to_i }
+    assert_equal names, Position.constants.sort_by { |name| Position.const_get(name).to_i }
+    refute_respond_to U::SyntaxViolation::Backslash, :to_i
+    refute_respond_to U::ParseError::EmptyHost.new, :to_i
+  end
+
   def test_slicing_takes_exclusive_and_open_ranges_only
     target = url("https://example.com/a?b#c")
 

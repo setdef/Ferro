@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Position#to_i`, the integer value Rust's `as` cast gives each position, from 0 for `BeforeScheme` to 15 for `AfterFragment`.
+
 ### Changed
 
 - **Breaking:** `Host::Domain`, `Host::Ipv4`, `Host::Ipv6`, `Origin::Opaque`, and `Origin::Tuple` hold their fields by position, as the url crate's tuple variants do: `new` takes them in order, and `to_a` and `deconstruct` give them back, so `in Host::Domain[domain]` matches as Rust's pattern does. They are no longer `Data` classes, so the readers `domain`, `address`, `value`, `scheme`, `host`, and `port`, a `new` with keywords, `to_h`, and `with` are gone.

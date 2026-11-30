@@ -18,9 +18,8 @@ module Ferro
     class Position
       private_class_method :new
 
-      def initialize(name, index) # :nodoc:
+      def initialize(name) # :nodoc:
         @name = name
-        @index = index
         freeze
       end
 
@@ -38,30 +37,32 @@ module Ferro
         Native.position_debug(@name)
       end
 
-      def <=>(other)
-        @index <=> other.index if other.is_a?(Position)
+      def to_i
+        Native.position_to_i(@name)
       end
 
-      protected attr_reader :index # :nodoc:
+      def <=>(other)
+        to_i <=> other.to_i if other.is_a?(Position)
+      end
 
       private attr_reader :name # :nodoc:
 
-      BeforeScheme = new(:BeforeScheme, 0)
-      AfterScheme = new(:AfterScheme, 1)
-      BeforeUsername = new(:BeforeUsername, 2)
-      AfterUsername = new(:AfterUsername, 3)
-      BeforePassword = new(:BeforePassword, 4)
-      AfterPassword = new(:AfterPassword, 5)
-      BeforeHost = new(:BeforeHost, 6)
-      AfterHost = new(:AfterHost, 7)
-      BeforePort = new(:BeforePort, 8)
-      AfterPort = new(:AfterPort, 9)
-      BeforePath = new(:BeforePath, 10)
-      AfterPath = new(:AfterPath, 11)
-      BeforeQuery = new(:BeforeQuery, 12)
-      AfterQuery = new(:AfterQuery, 13)
-      BeforeFragment = new(:BeforeFragment, 14)
-      AfterFragment = new(:AfterFragment, 15)
+      BeforeScheme = new(:BeforeScheme)
+      AfterScheme = new(:AfterScheme)
+      BeforeUsername = new(:BeforeUsername)
+      AfterUsername = new(:AfterUsername)
+      BeforePassword = new(:BeforePassword)
+      AfterPassword = new(:AfterPassword)
+      BeforeHost = new(:BeforeHost)
+      AfterHost = new(:AfterHost)
+      BeforePort = new(:BeforePort)
+      AfterPort = new(:AfterPort)
+      BeforePath = new(:BeforePath)
+      AfterPath = new(:AfterPath)
+      BeforeQuery = new(:BeforeQuery)
+      AfterQuery = new(:AfterQuery)
+      BeforeFragment = new(:BeforeFragment)
+      AfterFragment = new(:AfterFragment)
     end
 
     #--

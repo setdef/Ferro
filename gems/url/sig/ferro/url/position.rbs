@@ -53,11 +53,10 @@ module Ferro
     #
     # Ruby builds a bounded Range only from values whose `<=>`
     # answers, so positions have `<=>`, in the order they appear in
-    # a URL. That is all they have: there is no `<` or
-    # `between?`, since [the url
-    # crate](rdoc-ref:Ferro::Url@The+url+crate) gives its `Position` no
-    # ordering, and `==` is identity, since the crate gives it no equality
-    # either.
+    # a URL. Beyond that and #to_i there is no `<` or `between?`, since
+    # [the url crate](rdoc-ref:Ferro::Url@The+url+crate) gives its
+    # `Position` no ordering, and `==` is identity, since the crate gives it
+    # no equality either.
     #
     # Mirrors the crate's `Position`
     # ([src/slicing.rs:64-122](https://docs.rs/crate/url/2.5.9/source/src/slicing.rs#64-122)).
@@ -102,17 +101,13 @@ module Ferro
       AfterFragment: Position
 
       @name: Symbol
-      @index: Integer
 
       # Creates the variant named `name`. The constants are the only
       # instances.
       #
       # name
       # :   Symbol, the crate's name for the variant.
-      #
-      # index
-      # :   Integer, its place in the crate's declaration.
-      private def self.new: (Symbol name, Integer index) -> instance
+      private def self.new: (Symbol name) -> instance
 
       # Returns the receiver. Every Position is frozen, so a copy could not
       # differ from it, as with an Integer. The crate's type is `Copy`: Rust
@@ -147,9 +142,23 @@ module Ferro
       #
       #     Ferro::Url::Position::BeforePath.debug # => "BeforePath"
       def debug: () -> String
+      # The position's integer value: its place in the order the crate
+      # declares the positions in, from 0 for BeforeScheme to 15 for
+      # AfterFragment, which is also the order they appear in a URL. Rust's
+      # `as` cast gives the same number for the crate's `Position`, a
+      # fieldless enum, as `Position::AfterPath as u8` does, and Rust makes
+      # the cast for this method. Mirrors the crate's `Position`
+      # ([src/slicing.rs:104-122](https://docs.rs/crate/url/2.5.9/source/src/slicing.rs#104-122)).
+      #
+      # ### Examples
+      #
+      #     Ferro::Url::Position::BeforeScheme.to_i # => 0
+      #     Ferro::Url::Position::AfterPath.to_i # => 11
+      #     Ferro::Url::Position::AfterFragment.to_i # => 15
+      def to_i: () -> Integer
       # Orders positions as they appear in a URL, which is the order the crate
-      # declares them in. `nil` for anything but a Position. It exists only
-      # because Ruby's Range needs it.
+      # declares them in, by #to_i. `nil` for anything but a Position. It
+      # exists only because Ruby's Range needs it.
       #
       # other
       # :   Object.
