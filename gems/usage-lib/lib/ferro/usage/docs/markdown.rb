@@ -60,7 +60,7 @@ module Ferro
           end
 
           def with_multi(index)
-            change { Native.markdown_with_multi(self, MarkdownRenderer.__send__(:boolean, index)) }
+            change { Native.markdown_with_multi(self, Arguments.boolean(index)) }
           end
 
           def with_url_prefix(url_prefix)
@@ -68,7 +68,7 @@ module Ferro
           end
 
           def with_html_encode(html_encode)
-            change { Native.markdown_with_html_encode(self, MarkdownRenderer.__send__(:boolean, html_encode)) }
+            change { Native.markdown_with_html_encode(self, Arguments.boolean(html_encode)) }
           end
 
           def with_link_extension(extension)
@@ -76,12 +76,12 @@ module Ferro
           end
 
           def with_indented_blocks_to_code_fences(indented_blocks_to_code_fences)
-            fences = MarkdownRenderer.__send__(:boolean, indented_blocks_to_code_fences)
+            fences = Arguments.boolean(indented_blocks_to_code_fences)
             change { Native.markdown_with_indented_blocks_to_code_fences(self, fences) }
           end
 
           def with_replace_pre_with_code_fences(indented_blocks_to_code_fences)
-            fences = MarkdownRenderer.__send__(:boolean, indented_blocks_to_code_fences)
+            fences = Arguments.boolean(indented_blocks_to_code_fences)
             change { Native.markdown_with_replace_pre_with_code_fences(self, fences) }
           end
 
@@ -135,12 +135,6 @@ module Ferro
 
             yield
             self
-          end
-
-          private_class_method def self.boolean(value)
-            raise TypeError, "wrong argument type #{value.class} (expected true or false)" unless [true, false].include?(value)
-
-            value
           end
         end
       end

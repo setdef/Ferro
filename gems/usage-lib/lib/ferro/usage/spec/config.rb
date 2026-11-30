@@ -118,9 +118,7 @@ module Ferro
             include SpecConfigValue
 
             def initialize(value)
-              raise TypeError, "wrong argument type #{value.class} (expected true or false)" unless [true, false].include?(value)
-
-              hold(value)
+              hold(Arguments.boolean(value))
             end
           end
 

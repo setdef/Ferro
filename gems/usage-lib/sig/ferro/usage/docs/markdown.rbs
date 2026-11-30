@@ -326,8 +326,6 @@ module Ferro
           # Runs `block`, which changes the renderer, unless it is frozen, and
           # answers the renderer.
           private def change: () { () -> void } -> self
-          # `value`, which must be `true` or `false`.
-          private def self.boolean: (bool value) -> bool
         end
 
         #--

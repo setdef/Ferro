@@ -43,6 +43,12 @@ module Ferro
         array.map { |entry| Arguments.string(entry) }
       end
 
+      def self.boolean(value)
+        raise TypeError, "wrong argument type #{value.class} (expected true or false)" unless [true, false].include?(value)
+
+        value
+      end
+
       USIZE_MAX = (2 ** 64) - 1
 
       def self.char(value)

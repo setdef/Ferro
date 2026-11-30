@@ -161,6 +161,9 @@ module Ferro
       # `value` as one character, which is what a Rust `char` is in Ruby: a
       # String of exactly one character, or `TypeError`.
       def self.char: (Object value) -> String
+      # `value`, a Rust `bool`: `true` or `false`, or `TypeError`, since
+      # magnus would read any Ruby value's truth.
+      def self.boolean: (bool value) -> bool
       # The largest Integer Rust's `usize` holds on a 64-bit system.
       USIZE_MAX: Integer
       # `value` as an Integer Rust's `usize` holds, as magnus converts one:
