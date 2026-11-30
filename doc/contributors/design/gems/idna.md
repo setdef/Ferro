@@ -89,8 +89,9 @@ idna takes a domain in two forms, and the gem keeps the difference.
 The functions that take `&[u8]` or `Cow<[u8]>` (`domain_to_ascii_cow`,
 `domain_to_ascii_from_cow`, and every `Uts46` method) take a String's
 bytes, whatever its encoding. idna checks that the bytes are UTF-8 and
-treats any that are not as an error in the domain (`src/uts46.rs:517-519`),
-so they raise or mark `Errors` the way any bad domain does.
+treats any that are not as an error in the domain
+(`src/uts46.rs:517-519`), so they raise or mark `Errors` the way any bad
+domain does.
 
 The functions that take `&str` (`domain_to_ascii`,
 `domain_to_ascii_strict`, `domain_to_unicode`, `verify_dns_length`, the
@@ -141,10 +142,10 @@ every bad domain with it.
 ### A Result inside a tuple
 
 `domain_to_unicode`, `Uts46::to_unicode`, `Uts46::to_user_interface`,
-and the deprecated `Config::to_unicode` answer a pair whose second item is
-a `Result<(), Errors>`. Raising the `Err` would lose the first item, and
-idna keeps it on purpose: the text marks each error with U+FFFD for a
-person to read. So each answers a two-element Array, `[text, nil]` for
+and the deprecated `Config::to_unicode` answer a pair whose second item
+is a `Result<(), Errors>`. Raising the `Err` would lose the first item,
+and idna keeps it on purpose: the text marks each error with U+FFFD for
+a person to read. So each answers a two-element Array, `[text, nil]` for
 `Ok(())` and `[text, errors]` with an `Errors` that is made but not
 raised for `Err`. The RDoc of each carries idna's warning that the text
 must not reach a network protocol when the second item is an error.
@@ -164,20 +165,10 @@ wrote before the error is in the caller's sink.
 `ProcessingError#==` answers whether the other object is an instance of
 the same variant class. Ruby's `Exception#==` would also compare messages
 and backtraces, and two `ValidityError`s raised in different places would
-differ. `Errors` derives no `PartialEq` and keeps `Exception#==`.
-
-The check of every `Data.define` class and every `==`, `eql?`, or `hash`
-in `lib/` against idna 1.1.0's derives: the gem has no `Data` class.
-`ProcessingError` derives `PartialEq` and `Eq` and no `Hash`
-(`src/uts46.rs:422`), so its `==` is the derive's, as above, and its
-`eql?` and `hash` are Ruby's. `AsciiDenyList` derives `PartialEq`, `Eq`,
-and `Copy` and no `Hash` (`src/uts46.rs:270`), so its `==` calls the
-crate's and its `eql?` and `hash` are Ruby's. `Hyphens`, `DnsLength`,
-`ErrorPolicy`, and `ProcessingSuccess` derive `PartialEq` and `Eq` (`:355`,
-`:379`, `:392`, `:404`) and are frozen constants, one per variant, so
-identity is their value equality. `Uts46`, `Idna`, and `Config` derive no
-`PartialEq` and define none. Nothing in the gem breaks the rule, so no
-code changed.
+differ. `ProcessingError` derives `Eq` and no `Hash`
+(`src/uts46.rs:422`), so its `eql?` and `hash` are Ruby's. `Errors`
+derives no `PartialEq` and keeps `Exception#==`. "Equality", under
+Values, has every other type.
 
 ### Inputs idna panics on
 
@@ -248,6 +239,21 @@ identity is idna's equality. None derives `Ord` or `Hash`, so none is
 `#[non_exhaustive]` (`src/uts46.rs:354-401`), which Ruby has nothing to
 translate to, so their RDoc says a later idna may add variants.
 
+### Equality
+
+Each type compares as idna 1.1.0 derives, by the equality rows of the
+translation table, and the gem has no `Data` class.
+
+- `ProcessingError` is under Errors: its `==` is the derive's, and its
+  `eql?` and `hash` are Ruby's.
+- `AsciiDenyList` derives `PartialEq`, `Eq`, and `Copy` and no `Hash`
+  (`src/uts46.rs:270`), so its `==` calls the crate's, as
+  "AsciiDenyList" has it, and its `eql?` and `hash` are Ruby's.
+- `Hyphens`, `DnsLength`, `ErrorPolicy`, and `ProcessingSuccess` derive
+  `PartialEq` and `Eq` (`:355`, `:379`, `:392`, `:404`) and are frozen
+  constants, one per variant, so identity is their value equality.
+- `Uts46`, `Idna`, and `Config` derive no `PartialEq` and define none.
+
 ### Copies
 
 Every idna type that derives `Copy` (`AsciiDenyList`, the four enums, and
@@ -288,15 +294,15 @@ Rust tests pin each one.
 `to_user_interface` and `process` take idna's
 `FnMut(&[char], &[char], bool) -> bool`, which idna calls for each label
 that needs a decision. Ruby takes it as the translation table's closure
-row says: `to_user_interface`, whose closure is its last parameter, takes
-a block or any object that answers `call`, exactly one of them; `process`
-takes it positionally, because its two sinks follow it. A block given to
-`process` is ignored, as Ruby ignores a block that a method does not
-take; the error rule raises only for a breach of Ruby's rules, and
-this is none. Each call gets
-the label and the TLD as Strings and the bidi flag, and a truthy answer
-means Unicode. ToASCII is `->(*) { false }` and ToUnicode
-`->(*) { true }`, as idna's docs say (`src/uts46.rs:716-720`).
+row says: `to_user_interface`, whose closure is its last parameter,
+takes a block or any object that answers `call`, exactly one of them;
+`process` takes it positionally, because its two sinks follow it. A
+block given to `process` is ignored, as Ruby ignores a block that a
+method does not take; the error rule raises only for a breach of Ruby's
+rules, and this is none. Each call gets the label and the TLD as Strings
+and the bidi flag, and a truthy answer means Unicode. ToASCII is
+`->(*) { false }` and ToUnicode `->(*) { true }`, as idna's docs say
+(`src/uts46.rs:716-720`).
 
 idna calls the closure inside its processing, on the calling thread, with
 the GVL held, so Ruby code runs in the middle of idna's work. magnus calls
@@ -353,11 +359,11 @@ raises `Errors` if idna failed. A frozen String, or anything but a String,
 raises before idna runs.
 
 `Idna::to_ascii` checks the DNS length, when its `Config` asks, over
-different text depending on idna's outcome. When idna rewrites the domain
-into the String, it checks all of the String, including what the caller
-had there before (`src/deprecated.rs:96-101`), and on failure the rewritten
-text stays appended. When the domain passes through unchanged, it checks
-the domain alone and appends nothing on failure
+different text depending on idna's outcome. When idna rewrites the
+domain into the String, it checks all of the String, including what the
+caller had there before (`src/deprecated.rs:96-101`), and on failure the
+rewritten text stays appended. When the domain passes through unchanged,
+it checks the domain alone and appends nothing on failure
 (`src/deprecated.rs:89-95`).
 
 ## The GVL and Ractors
@@ -425,8 +431,8 @@ reasons in [`repository.md`](../repository.md), "Builds", and the
 comments in `Cargo.toml` and `extconf.rb` say when each goes.
 
 With the workspace's release profile, Cargo keeps symbols and leaves
-out debug information, so a backtrace from an installed gem lists the names of
-Ferro's and idna's functions.
+out debug information, so a backtrace from an installed gem lists the
+names of Ferro's and idna's functions.
 
 ## What the gem does not bind
 
