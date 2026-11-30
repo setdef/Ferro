@@ -34,6 +34,8 @@ Gem::Specification.new do |spec|
     ls.readlines("\x0", chomp: true)
   end
   spec.require_paths = ["lib"]
+  spec.rdoc_options = ["--main", "README.rdoc"]
+  spec.extra_rdoc_files = %w[README.rdoc CHANGELOG.md]
   spec.extensions = ["ext/ferro_notify_rust/extconf.rb"]
 
   spec.add_dependency "rb_sys", "~> 0.9.129"
