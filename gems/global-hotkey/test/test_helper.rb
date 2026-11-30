@@ -7,6 +7,7 @@
 
 require "ferro/global_hotkey"
 require "minitest/autorun"
+require "json"
 require "open3"
 require "rbconfig"
 require "tasks/desktop"
@@ -109,7 +110,7 @@ module HotkeySuite
   end
 
   # Runs +script+ in a fresh Ruby with the gem loaded, with +env+ added to
-  # its environment, and returns the value its last expression marshals to
+  # its environment, and returns the value its last expression writes as JSON to
   # standard output, and what it printed to standard error. A child still
   # running after CHILD_LIMIT seconds is killed and the test fails.
   #
@@ -124,9 +125,10 @@ module HotkeySuite
   private def in_child(script, env = {})
     child = <<~RUBY
       require "ferro/global_hotkey"
+      require "json"
       Warning[:experimental] = false
       value = eval(#{script.dump}, TOPLEVEL_BINDING)
-      $stdout.binmode.write(Marshal.dump(value))
+      $stdout.binmode.write(JSON.generate(value))
     RUBY
     paths = [LIB, *BUNDLED_PATHS].flat_map { |path| ["-I", path] }
     Open3.popen3(UNBUNDLED.merge(env), RbConfig.ruby, *paths, "-") do |stdin, stdout, stderr, thread|
@@ -140,7 +142,7 @@ module HotkeySuite
       end
       raise "the child Ruby failed: #{errors.value}" unless thread.value.success?
 
-      [Marshal.load(output.value), errors.value]
+      [JSON.parse(output.value), errors.value]
     end
   end
 

@@ -148,8 +148,8 @@ class TestMacosEvents < Minitest::Test
         end
       end
     RUBY
-    skip "this process may watch input, so the media-key tap would succeed" if outcome == :may_listen
-    skip "this macOS allowed the media-key tap without input access" if outcome == :tap_allowed
+    skip "this process may watch input, so the media-key tap would succeed" if outcome == "may_listen"
+    skip "this macOS allowed the media-key tap without input access" if outcome == "tap_allowed"
 
     assert_equal [
       "Ferro::GlobalHotkey::Error::FailedToWatchMediaKeyEvent",

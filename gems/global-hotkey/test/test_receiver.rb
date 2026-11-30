@@ -62,7 +62,7 @@ class TestReceiver < Minitest::Test
       sleep 0.2
       waiter.raise(IOError, "stop waiting")
       message = waiter.join(5) ? waiter.value : "the interrupt did not end the wait"
-      $stdout.binmode.write(Marshal.dump(message))
+      $stdout.binmode.write(JSON.generate(message))
       $stdout.flush
       exit!(0)
     RUBY
@@ -76,7 +76,7 @@ class TestReceiver < Minitest::Test
       Thread.pass until waiter.status == "sleep"
       waiter.kill
       status = waiter.join(5) ? waiter.status : "the kill did not end the wait"
-      $stdout.binmode.write(Marshal.dump(status))
+      $stdout.binmode.write(JSON.generate(status))
       $stdout.flush
       exit!(0)
     RUBY
@@ -116,7 +116,7 @@ class TestReceiver < Minitest::Test
     RUBY
 
     assert ran_during, "no other thread ran while the wait waited"
-    assert_equal [:error, "GlobalHotKeyEventReceiver::RecvTimeoutError::Timeout"], outcome
+    assert_equal ["error", "GlobalHotKeyEventReceiver::RecvTimeoutError::Timeout"], outcome
   end
 
   # An interrupt that raises nothing (Thread#wakeup) restarts the wait
@@ -163,7 +163,7 @@ class TestReceiver < Minitest::Test
       waiting = waiter.status
       waiter.raise(IOError, "stop waiting")
       states = [waiting, waiter.join(5) ? waiter.value : "the interrupt did not end the wait"]
-      $stdout.binmode.write(Marshal.dump(states))
+      $stdout.binmode.write(JSON.generate(states))
       $stdout.flush
       exit!(0)
     RUBY

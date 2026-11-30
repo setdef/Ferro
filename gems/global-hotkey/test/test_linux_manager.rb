@@ -77,7 +77,7 @@ class TestLinuxManager < Minitest::Test
       outcomes
     RUBY
 
-    assert_equal %i[refused refused], outcomes
+    assert_equal %w[refused refused], outcomes
   end
 
   private def resume_x_server

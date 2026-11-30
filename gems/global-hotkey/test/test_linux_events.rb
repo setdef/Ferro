@@ -74,7 +74,7 @@ class TestLinuxEvents < Minitest::Test
       [HOTKEY.id, outcome]
     RUBY
 
-    assert_equal [:ok, [id, :Pressed]], outcome
+    assert_equal ["ok", [id, "Pressed"]], outcome
   end
 
   def test_an_unregistered_hotkey_sends_nothing
