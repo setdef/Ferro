@@ -14,7 +14,12 @@ Gem::Specification.new do |spec|
   spec.email = ["me@kerricklong.com"]
 
   spec.summary = "WHATWG URLs for Ruby: url, bound one to one"
-  spec.description = File.read(File.expand_path("README.rdoc", __dir__)).gsub(/^--\n.*?^\+\+\n/m, "")
+  spec.description = <<~DESCRIPTION.tr("\n", " ").strip
+    ferro-url parses, resolves, and changes URLs in Ruby by the WHATWG URL
+    Standard, as browsers do, through the Rust url crate, bound one to one.
+    It also reads and writes the application/x-www-form-urlencoded text of
+    query strings and HTML form bodies.
+  DESCRIPTION
   spec.licenses = ["MIT", "Apache-2.0"]
   spec.homepage = "https://github.com/setdef/Ferro/tree/trunk/gems/url"
   spec.required_ruby_version = ">= 4.0"
