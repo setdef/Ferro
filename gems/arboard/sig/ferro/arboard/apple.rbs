@@ -11,35 +11,47 @@ module Ferro
     #   src/platform/osx.rs:410-438
     #++
 
-    # macOS options for a Set.
+    # The macOS option of a Set: keeping the contents out of clipboard
+    # history apps.
     #
-    # Clipboard history apps record everything you copy, including passwords
-    # and one-time codes. macOS has no official way to opt out, but those apps
-    # honor a community convention.
+    # Clipboard history apps record everything you copy, passwords and
+    # sign-in codes included. macOS has no official way to opt out, but
+    # those apps honor a convention their authors share.
     #
-    # This module adds that opt-out to Set on macOS alone, so
-    # `respond_to?(:exclude_from_history)` tells you whether you
-    # have it here.
+    # This module adds that opt-out to Set, on macOS alone. Linux and
+    # Windows have options of the same name, SetExtLinux#exclude_from_history
+    # and SetExtWindows#exclude_from_history, so
+    # `respond_to?(:exclude_from_history)` on a Set answers whether the
+    # system you run on has one.
     #
-    # Mirrors arboard's `SetExtApple`
-    # (`src/platform/osx.rs:424-438`).
+    # Mirrors the crate's `SetExtApple`
+    # ([src/platform/osx.rs:424-438](https://docs.rs/crate/arboard/3.7.0/source/src/platform/osx.rs#424-438)),
+    # a trait (a set of methods a type can add) that the crate's `Set` has
+    # on macOS.
     #
     # ### Example
     #
-    #     clipboard.set.exclude_from_history.text(password)
+    #     clipboard = Ferro::Arboard::Clipboard.new
+    #     clipboard.set.exclude_from_history.text("492 117") # => nil
     module SetExtApple : Builder
       @exclude_from_history: bool
 
-      # Keeps the contents out of third-party clipboard history apps. Returns
-      # the Set.
+      # Keeps the contents out of third-party clipboard history apps.
+      # Returns this Set.
       #
-      # arboard marks the contents with the
-      # `org.nspasteboard.ConcealedType` type, as the community
-      # standard at http://nspasteboard.org/ describes.
+      # The crate marks the contents with the `org.nspasteboard.ConcealedType`
+      # type, as the convention at http://nspasteboard.org/ describes. An app
+      # that ignores the convention still records them. A used Set raises
+      # `IOError` ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+      #
+      # Mirrors the crate's `SetExtApple::exclude_from_history`
+      # ([src/platform/osx.rs:426-430](https://docs.rs/crate/arboard/3.7.0/source/src/platform/osx.rs#426-430)).
       #
       # ### Example
       #
-      #     clipboard.set.exclude_from_history.text(password)
+      #     clipboard = Ferro::Arboard::Clipboard.new
+      #     clipboard.set.exclude_from_history.text("492 117") # => nil
+      #     clipboard.get_text # => "492 117"
       def exclude_from_history: () -> self
     end
 

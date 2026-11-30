@@ -11,52 +11,77 @@ module Ferro
     #   src/platform/windows.rs:845-880
     #++
 
-    # Windows options for a Set.
+    # The Windows options of a Set: keeping the contents out of clipboard
+    # history and the cloud clipboard.
     #
-    # Windows keeps a clipboard history, and can sync the clipboard to your
-    # other devices through the cloud. A password or one-time code should go
-    # to neither.
+    # Windows keeps a history of what you copy, and can send the clipboard
+    # to your other devices through the cloud. A password or a sign-in code
+    # should go to neither.
     #
-    # This module adds those opt-outs to Set on Windows alone. Each returns
-    # the Set for chaining.
+    # This module adds those opt-outs to Set, on Windows alone, so
+    # `respond_to?(:exclude_from_cloud)` on a Set answers whether you have
+    # them. Each records itself and returns the same Set, for chaining.
+    # Each marks the contents with a clipboard format that Windows reads.
     #
-    # Mirrors arboard's `SetExtWindows`
-    # (`src/platform/windows.rs:845-880`).
+    # Mirrors the crate's `SetExtWindows`
+    # ([src/platform/windows.rs:845-881](https://docs.rs/crate/arboard/3.7.0/source/src/platform/windows.rs#845-881)),
+    # a trait (a set of methods a type can add) that the crate's `Set` has
+    # on Windows.
     #
     # ### Example
     #
-    #     clipboard.set.exclude_from_cloud.exclude_from_history.text(password)
+    #     clipboard = Ferro::Arboard::Clipboard.new
+    #     clipboard.set.exclude_from_cloud.exclude_from_history.text("492 117") # => nil
+    #     clipboard.get_text # => "492 117"
     module SetExtWindows : Builder
       @exclude_from_history: bool
       @exclude_from_monitoring: bool
       @exclude_from_cloud: bool
 
       # Keeps the contents from being processed at all: neither the local
-      # clipboard history nor the cloud clipboard sees them. Returns the Set.
+      # clipboard history nor the cloud clipboard gets them. Returns this
+      # Set.
       #
-      # With this set, #exclude_from_cloud and #exclude_from_history are not
-      # recommended.
+      # With this set, the crate advises against #exclude_from_cloud and
+      # #exclude_from_history. A used Set raises `IOError`
+      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+      #
+      # Mirrors the crate's `SetExtWindows::exclude_from_monitoring`
+      # ([src/platform/windows.rs:847-851](https://docs.rs/crate/arboard/3.7.0/source/src/platform/windows.rs#847-851)).
       #
       # ### Example
       #
-      #     clipboard.set.exclude_from_monitoring.text(password)
+      #     clipboard = Ferro::Arboard::Clipboard.new
+      #     clipboard.set.exclude_from_monitoring.text("492 117") # => nil
       def exclude_from_monitoring: () -> self
-      # Keeps the contents from being uploaded to the Windows 10 and 11 cloud
+
+      # Keeps the contents from going up to the Windows 10 and 11 cloud
       # clipboard
-      # (https://support.microsoft.com/en-us/windows/clipboard-in-windows-c436501e-985d-1c8d-97ea-fe46ddf338c6).
-      # Returns the Set.
+      # ([Clipboard in Windows](https://support.microsoft.com/en-us/windows/clipboard-in-windows-c436501e-985d-1c8d-97ea-fe46ddf338c6)).
+      # Returns this Set. A used Set raises `IOError`
+      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+      #
+      # Mirrors the crate's `SetExtWindows::exclude_from_cloud`
+      # ([src/platform/windows.rs:853-857](https://docs.rs/crate/arboard/3.7.0/source/src/platform/windows.rs#853-857)).
       #
       # ### Example
       #
-      #     clipboard.set.exclude_from_cloud.text(password)
+      #     clipboard = Ferro::Arboard::Clipboard.new
+      #     clipboard.set.exclude_from_cloud.text("492 117") # => nil
       def exclude_from_cloud: () -> self
+
       # Keeps the contents out of the system's clipboard history list
-      # (https://support.microsoft.com/en-us/windows/get-help-with-clipboard-30375039-ce71-9fe4-5b30-21b7aab6b13f).
-      # Returns the Set.
+      # ([Get help with clipboard](https://support.microsoft.com/en-us/windows/get-help-with-clipboard-30375039-ce71-9fe4-5b30-21b7aab6b13f)).
+      # Returns this Set. A used Set raises `IOError`
+      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+      #
+      # Mirrors the crate's `SetExtWindows::exclude_from_history`
+      # ([src/platform/windows.rs:859-863](https://docs.rs/crate/arboard/3.7.0/source/src/platform/windows.rs#859-863)).
       #
       # ### Example
       #
-      #     clipboard.set.exclude_from_history.text(password)
+      #     clipboard = Ferro::Arboard::Clipboard.new
+      #     clipboard.set.exclude_from_history.text("492 117") # => nil
       def exclude_from_history: () -> self
     end
 

@@ -14,241 +14,401 @@ module Ferro
 
     # One of Linux's clipboard selections.
     #
-    # Linux has several clipboards, called selections, and programs use them
-    # in different places. Ctrl+C and Ctrl+V go through one; selecting text
-    # with the mouse and pasting with the middle button go through another.
-    # Reading or writing the wrong one surprises the user.
+    # Linux has several clipboards, called selections, and programs use
+    # them in different places. Ctrl+C and Ctrl+V go through one; selecting
+    # text with the mouse and pasting with the middle button go through
+    # another. Reading or writing the wrong one surprises the person at the
+    # keyboard.
     #
-    # These three values name them. Pass one to GetExtLinux#clipboard,
-    # SetExtLinux#clipboard, or ClearExtLinux#clipboard. Without one,
-    # operations use Clipboard.
+    # The three constants of this class name them, and are its only
+    # instances. Pass one to GetExtLinux#clipboard, SetExtLinux#clipboard,
+    # or ClearExtLinux#clipboard. A read, write, or clear with none
+    # uses LinuxClipboardKind::Clipboard, the selection Ctrl+C and Ctrl+V
+    # use. The freedesktop.org clipboards specification
+    # (https://specifications.freedesktop.org/clipboards-spec/clipboards-0.1.txt)
+    # says how the selections differ.
     #
-    # See
-    # https://specifications.freedesktop.org/clipboards-spec/clipboards-0.1.txt
-    # for how the selections differ.
+    # Defined only on Linux and the other systems the arboard crate serves
+    # through X11 or Wayland, so `defined?(Ferro::Arboard::LinuxClipboardKind)`
+    # answers whether you have it.
     #
-    # Defined only on Linux and the other systems arboard serves through X11
-    # or Wayland. Mirrors arboard's `LinuxClipboardKind`
-    # (`src/platform/linux/mod.rs:95-122`).
+    # Mirrors the crate's `LinuxClipboardKind`
+    # ([src/platform/linux/mod.rs:95-122](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#95-122)),
+    # an enum (a type with a fixed set of variants) whose variants are the
+    # three constants here.
     #
     # ### Examples
     #
-    #     kind = Ferro::Arboard::LinuxClipboardKind::Primary
-    #     Ferro::Arboard::Clipboard.new.set.clipboard(kind).text("middle-click me")
+    # The examples on this page start from this setup:
     #
-    #     Ferro::Arboard::Clipboard.new.get.clipboard(Ferro::Arboard::LinuxClipboardKind::Clipboard).text
+    #     clipboard = Ferro::Arboard::Clipboard.new
+    #     Kind = Ferro::Arboard::LinuxClipboardKind
+    #
+    # Write one text to each selection, and read each back. Through
+    # Wayland's protocol, which only a build with `wayland-data-control`
+    # (FEATURES) speaks, the Secondary selection does not exist:
+    #
+    #     clipboard.set.clipboard(Kind::Clipboard).text("for Ctrl+V") # => nil
+    #     clipboard.set.clipboard(Kind::Primary).text("for the middle button") # => nil
+    #     clipboard.set.clipboard(Kind::Secondary).text("for neither")
+    #     # => nil on X11
+    #     # raises Ferro::Arboard::Error::ClipboardNotSupported: The selected clipboard is not supported with the current system configuration. on Wayland
+    #
+    #     clipboard.get.clipboard(Kind::Clipboard).text # => "for Ctrl+V"
+    #     clipboard.get.clipboard(Kind::Primary).text # => "for the middle button"
+    #     clipboard.get.clipboard(Kind::Secondary).text
+    #     # => "for neither" on X11
+    #     # raises Ferro::Arboard::Error::ClipboardNotSupported: The selected clipboard is not supported with the current system configuration. on Wayland
+    #
+    # A read with no selection reads the Clipboard one:
+    #
+    #     clipboard.get_text # => "for Ctrl+V"
     class LinuxClipboardKind
       # The selection explicit cut, copy, and paste use, as on Windows and
-      # macOS.
+      # macOS: the one Ctrl+C and Ctrl+V go through, and the one a call that
+      # has no selection uses.
+      #
+      # Mirrors the crate's `LinuxClipboardKind::Clipboard`
+      # ([src/platform/linux/mod.rs:106-108](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#106-108)).
       Clipboard: LinuxClipboardKind
-      # The selection that holds the current mouse selection, pasted with the
-      # middle mouse button.
+      # The selection that holds what the mouse last selected, which the
+      # middle mouse button pastes.
       #
-      # Through Wayland's data-control protocol (a build with
-      # `wayland-data-control`, FEATURES), compositors offer it only from
-      # version 2 of the protocol; on older ones, operations on it raise
+      # Through Wayland's protocol (a build with `wayland-data-control`,
+      # FEATURES), a compositor offers it only from version 2 of the
+      # data-control protocol; on an older one, a call on it raises
       # Error::ClipboardNotSupported.
+      #
+      # Mirrors the crate's `LinuxClipboardKind::Primary`
+      # ([src/platform/linux/mod.rs:110-115](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#110-115)).
       Primary: LinuxClipboardKind
-      # A selection rarely used, but available on X11.
+      # A selection few programs use, which only X11 has.
       #
-      # Wayland's data-control protocol lacks it, so operations on it through
-      # that protocol (a build with `wayland-data-control`, FEATURES) raise
+      # Wayland's protocol lacks it, so a call on it through that protocol
+      # (a build with `wayland-data-control`, FEATURES) raises
       # Error::ClipboardNotSupported.
+      #
+      # Mirrors the crate's `LinuxClipboardKind::Secondary`
+      # ([src/platform/linux/mod.rs:117-121](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#117-121)).
       Secondary: LinuxClipboardKind
 
       @name: Symbol
 
-      # Creates the selection named `name`. The three constants are the only
-      # instances.
+      # The three constants are the only instances.
       #
       # name
-      # :   Symbol, the arboard variant's name.
+      # :   Symbol, the crate's variant's name.
       private def self.new: (Symbol name) -> instance
       # The variant name the native layer takes for `selection`, if it is a
       # LinuxClipboardKind; otherwise raises `TypeError` as Ruby does for a
-      # wrong argument type. arboard's enum has no such method, so it stays
-      # private.
+      # wrong argument type. The crate's enum has no such method, so it
+      # stays private.
       private def self.variant: (Object selection) -> Symbol
 
-      # The `Debug` text arboard derives for this variant
-      # (`src/platform/linux/mod.rs:104`), formatted by Rust: its
-      # name. `inspect` stays Ruby's.
+      # The crate's `Debug` text for this selection (the text Rust's `{:?}`
+      # prints), formatted by Rust: its name. `inspect` stays Ruby's.
+      #
+      # Mirrors the crate's derived `Debug`
+      # ([src/platform/linux/mod.rs:104](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#104)).
       #
       # ### Example
       #
       #     Ferro::Arboard::LinuxClipboardKind::Primary.debug # => "Primary"
       def debug: () -> String
-      # The value itself. arboard derives `Copy` and `Clone` for
-      # LinuxClipboardKind (`src/platform/linux/mod.rs:104`), so a
-      # Rust copy equals its original. This value is frozen, so a copy would
-      # be the same value, as Ruby answers for an Integer.
+
+      # The selection itself, not a copy, as Ruby answers for an Integer:
+      # each of the three is frozen, and the only one of its kind.
+      #
+      # The crate derives `Copy` for the enum, so Rust copies a selection
+      # bit for bit and the copy is the same value
+      # ([src/platform/linux/mod.rs:104](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#104)).
+      #
+      # ### Example
+      #
+      #     Ferro::Arboard::LinuxClipboardKind::Primary.dup.equal?(Ferro::Arboard::LinuxClipboardKind::Primary) # => true
       def dup: () -> self
-      # The value itself, as #dup is. Asking for an unfrozen clone raises
-      # `ArgumentError`, as it does for an Integer, since every
+
+      # The selection itself, as #dup answers. Asking for an unfrozen copy
+      # raises `ArgumentError`, as it does for an Integer, since every
       # LinuxClipboardKind is frozen.
       #
       # freeze
       # :   `true`, `false`, or `nil`, as Object#clone takes it.
+      #
+      #
+      # ### Examples
+      #
+      #     Ferro::Arboard::LinuxClipboardKind::Primary.clone.equal?(Ferro::Arboard::LinuxClipboardKind::Primary) # => true
+      #
+      #     Ferro::Arboard::LinuxClipboardKind::Primary.clone(freeze: false)
+      #     # raises ArgumentError: can't unfreeze Ferro::Arboard::LinuxClipboardKind
       def clone: (?freeze: bool?) -> self
     end
 
-    # Linux options for a Get.
+    # The Linux option of a Get: the selection to read.
     #
-    # Get is the same on every platform, but only Linux has more than one
-    # selection to read from. This module adds the choice to Get on Linux
-    # alone, so `respond_to?(:clipboard)` tells you whether you
-    # have it.
+    # A Get is the same on every system, but only Linux has more than one
+    # selection to read from. This module adds that choice to Get, on Linux
+    # alone, so `respond_to?(:clipboard)` on a Get answers whether you have
+    # it.
     #
-    # Mirrors arboard's `GetExtLinux`
-    # (`src/platform/linux/mod.rs:197-211`).
+    # Mirrors the crate's `GetExtLinux`
+    # ([src/platform/linux/mod.rs:197-211](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#197-211)),
+    # a trait (a set of methods a type can add) that the crate's `Get` has
+    # on Linux.
     #
     # ### Example
     #
-    #     clipboard.get.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary).text
+    # Read what the mouse last selected, which the middle button pastes:
+    #
+    #     clipboard = Ferro::Arboard::Clipboard.new
+    #     clipboard.set.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary).text("north,112")
+    #     clipboard.get.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary).text # => "north,112"
     module GetExtLinux : Builder
       @selection: Symbol?
 
-      # Reads from `selection`, a LinuxClipboardKind, instead of the default.
-      # Returns the Get.
+      # Reads from `selection`, a LinuxClipboardKind, in place of the
+      # Clipboard selection, and returns this Get.
       #
-      # In a build with `wayland-data-control` (FEATURES) on a Wayland
-      # session, reading the Secondary selection raises
-      # Error::ClipboardNotSupported.
+      # A `selection` that is not a LinuxClipboardKind raises `TypeError`,
+      # and a used Get raises `IOError`. Through Wayland's protocol (a build
+      # with `wayland-data-control`, FEATURES), the read that follows raises
+      # Error::ClipboardNotSupported for the Secondary selection
+      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
       #
-      # ### Example
+      # Mirrors the crate's `GetExtLinux::clipboard`
+      # ([src/platform/linux/mod.rs:199-203](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#199-203)).
       #
-      #     clipboard.get.clipboard(Ferro::Arboard::LinuxClipboardKind::Secondary).text
+      # selection
+      # :   LinuxClipboardKind, the selection to read.
+      #
+      #
+      # ### Examples
+      #
+      #     clipboard = Ferro::Arboard::Clipboard.new
+      #     clipboard.set.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary).text("north,112")
+      #     clipboard.get.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary).text # => "north,112"
+      #
+      #     clipboard.get.clipboard(:primary)
+      #     # raises TypeError: wrong argument type Symbol (expected Ferro::Arboard::LinuxClipboardKind)
       def clipboard: (LinuxClipboardKind selection) -> self
     end
 
-    # Linux options for a Set.
+    # The Linux options of a Set: the selection to write, keeping the
+    # contents out of clipboard managers, and serving them for longer.
     #
-    # On Linux, under X11 and Wayland alike, the program that last set the
-    # clipboard owns its contents and answers every other program that asks
-    # for them. A short-lived program that copies and exits takes the contents
-    # with it, and you may need to pick a selection or keep the data out of
-    # clipboard managers too.
+    # On Linux, under X11 and Wayland alike, the program that last wrote
+    # the clipboard owns its contents and answers each program that asks
+    # for them. A short-lived program that copies and exits takes the
+    # contents with it.
     #
-    # This module adds those options to Set on Linux alone. Each returns the
-    # Set for chaining.
+    # This module adds the options for that to Set, on Linux alone. Each
+    # records itself and returns the same Set, for chaining. The three
+    # waits, #wait, #wait_until, and #wait_once, each replace the one set
+    # before; the Set keeps the last.
     #
-    # Mirrors arboard's `SetExtLinux`
-    # (`src/platform/linux/mod.rs:307-408`).
+    # Mirrors the crate's `SetExtLinux`
+    # ([src/platform/linux/mod.rs:307-408](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#307-408)),
+    # a trait (a set of methods a type can add) that the crate's `Set` has
+    # on Linux.
     #
     # ### Examples
     #
-    #     clipboard.set.wait.text("stays until someone copies over it")
-    #     clipboard.set.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary).text("middle-click me")
+    #     clipboard = Ferro::Arboard::Clipboard.new
+    #     clipboard.set.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary).text("north,112")
+    #     clipboard.set.exclude_from_history.text("492 117")
     module SetExtLinux : Builder
       @selection: Symbol?
       @wait: (:forever | :once | Float)?
       @exclude_from_history: bool
 
-      # Waits, after setting the contents, until another program replaces
-      # them. Returns the Set.
+      # After the write, waits until another program replaces the contents.
+      # Returns this Set.
       #
       # When a program that owns the clipboard exits, its contents vanish,
-      # since no one is left to serve them. A program that copies and then
-      # exits would rather not wait for the user to copy something else.
-      # Instead, hand the copy to a background process, which can outlive
-      # yours and serves every request until the user copies something else,
-      # then exits quietly.
+      # since no one is left to answer for them. A program that copies and
+      # then exits does not want to wait until the person copies something
+      # else. It can hand the copy to a background process instead, which may
+      # outlive it, answers every request for the contents until the person
+      # copies something else, and then exits quietly.
       #
-      # This option serves the contents, and returns only once they are
-      # overwritten. Keep your process alive until the terminal method
-      # returns, and the contents never vanish from under the user. See
-      # arboard's daemonize example
-      # (https://github.com/1Password/arboard/blob/master/examples/daemonize.rs).
+      # With this option the write sets the contents and then keeps
+      # answering requests for them, and returns only once another program
+      # replaces them. Keep your process alive until it returns, and the
+      # contents never vanish from under the person.
       #
-      # It releases Ruby's global VM lock while it waits, so your other
-      # threads keep running, but Ctrl-C cannot stop it before another program
-      # takes the clipboard. To serve the clipboard after your program exits,
-      # run the wait in a fresh process, as arboard's example does. Do not
-      # `fork`: arboard keeps one X11 connection and the thread that serves it
-      # for the whole process, and a forked child shares the parent's
-      # connection without that thread.
+      # The wait releases Ruby's global VM lock, so your other threads keep
+      # running, but nothing ends it before another program takes the
+      # clipboard: Ctrl-C, `Thread#raise`, and `Thread#kill` take effect only
+      # then. To keep the contents after your program exits, run the write
+      # in a new process, as the crate's daemonize example does
+      # ([examples/daemonize.rs](https://docs.rs/crate/arboard/3.7.0/source/examples/daemonize.rs)).
+      # Do not `fork` for it: the crate keeps one X11 connection, and the
+      # thread that serves it, for the whole process, and a forked child
+      # shares the parent's connection without that thread.
+      #
+      # Mirrors the crate's `SetExtLinux::wait`
+      # ([src/platform/linux/mod.rs:309-334](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#309-334)).
       #
       # ### Example
       #
-      #     script = 'Ferro::Arboard::Clipboard.new.set.wait.text("Hello, world!")'
-      #     pid = Process.spawn(RbConfig.ruby, "-rferro/arboard", "-e", script,
+      # Copy the summary and exit at once, leaving a process that serves
+      # it:
+      #
+      #     script = 'require "ferro/arboard"; Ferro::Arboard::Clipboard.new.set.wait.text("Sales up 12% this week")'
+      #     pid = Process.spawn(RbConfig.ruby, "-e", script,
       #       in: File::NULL, out: File::NULL, err: File::NULL, chdir: "/")
       #     Process.detach(pid)
       def wait: () -> self
-      # Waits, after setting the contents, until they are replaced or
-      # `deadline` passes, whichever comes first. Returns the Set.
+
+      # After the write, waits until another program replaces the contents,
+      # or until `deadline` passes, whichever comes first. Returns this Set.
       #
-      # `deadline` is a time on the monotonic clock, in seconds, as
-      # `Process.clock_gettime(Process::CLOCK_MONOTONIC)` returns
-      # it, which is what arboard's `Instant` measures. Any `Numeric` works,
-      # as any number of seconds stands for a Rust `Duration`; anything else
-      # raises `TypeError`. A deadline already past waits for nothing. One
-      # that is NaN, infinite, or too far off for the clock raises
-      # `RangeError` when the write runs, with the text Rust panics with for
-      # it.
+      # This suits a short-lived program that should not wait until the
+      # person copies something else. `deadline` is a point on the monotonic
+      # clock, in seconds, as `Process.clock_gettime(Process::CLOCK_MONOTONIC)`
+      # returns it, not a Time and not a number of seconds from now. Any
+      # Numeric works. A deadline already past waits for nothing.
       #
-      # This suits short-lived programs that should not block until the user
-      # copies something new. It replaces any earlier #wait or #wait_once.
+      # A `deadline` that is not Numeric raises `TypeError` here. One that
+      # is NaN, infinite, or too far off for the clock raises `RangeError`
+      # when the write runs, with the text Rust stops with (panics, in
+      # Rust's word) for it ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+      # The wait, as for #wait, releases Ruby's global VM lock, and nothing
+      # ends it early. Through Wayland's protocol (a build with
+      # `wayland-data-control`, FEATURES) the write returns at once and
+      # serves the contents in the background.
       #
-      # ### Example
+      # Mirrors the crate's `SetExtLinux::wait_until`
+      # ([src/platform/linux/mod.rs:336-344](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#336-344)),
+      # which takes an `Instant` (a point on Rust's monotonic clock). A Rust
+      # program that builds such an out-of-range `Instant` panics, where
+      # Ruby raises.
       #
-      #     in_ten_seconds = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
-      #     clipboard.set.wait_until(in_ten_seconds).text("pasteable for ten seconds")
+      # deadline
+      # :   Numeric, seconds on the monotonic clock.
+      #
+      #
+      # ### Examples
+      #
+      # Keep the summary pasteable for half a second, then return:
+      #
+      #     clipboard = Ferro::Arboard::Clipboard.new
+      #     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 0.5
+      #     clipboard.set.wait_until(deadline).text("Sales up 12% this week") # => nil
+      #
+      # A Time is no point on the monotonic clock:
+      #
+      #     # Wrong: deadline is not a Time.
+      #     clipboard.set.wait_until(Time.now + 0.5)
+      #     # raises TypeError: wrong argument type Time (expected Numeric)
+      #
+      #     clipboard.set.wait_until(Float::INFINITY).text("Sales up 12% this week")
+      #     # raises RangeError: cannot convert float seconds to Duration: value is either too big or NaN
       def wait_until: (Numeric deadline) -> self
-      # Waits, after setting the contents, until another program reads them
-      # once. Returns the Set. It replaces any earlier #wait or #wait_until.
+
+      # After the write, waits until another program has read the contents
+      # once. Returns this Set.
+      #
+      # Through Wayland's protocol (a build with `wayland-data-control`,
+      # FEATURES) the write returns at once, and serves the contents in the
+      # background for one read; after it, the clipboard is empty. The wait,
+      # as for #wait, releases Ruby's global VM lock, and nothing ends it
+      # early.
+      #
+      # Mirrors the crate's `SetExtLinux::wait_once`
+      # ([src/platform/linux/mod.rs:346-351](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#346-351)).
       #
       # ### Example
       #
-      #     clipboard.set.wait_once.text("paste me once")
+      # Copy a sign-in code for one paste:
+      #
+      #     clipboard = Ferro::Arboard::Clipboard.new
+      #     clipboard.set.wait_once.text("492 117")
       def wait_once: () -> self
-      # Writes to `selection`, a LinuxClipboardKind, instead of the default.
-      # Returns the Set.
+
+      # Writes to `selection`, a LinuxClipboardKind, in place of the
+      # Clipboard selection. Returns this Set.
       #
-      # In a build with `wayland-data-control` (FEATURES) on a Wayland
-      # session, writing the Secondary selection raises
-      # Error::ClipboardNotSupported.
+      # A `selection` that is not a LinuxClipboardKind raises `TypeError`,
+      # and a used Set raises `IOError`. Through Wayland's protocol (a build
+      # with `wayland-data-control`, FEATURES), the write that follows raises
+      # Error::ClipboardNotSupported for the Secondary selection
+      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+      #
+      # Mirrors the crate's `SetExtLinux::clipboard`
+      # ([src/platform/linux/mod.rs:353-373](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#353-373)).
+      #
+      # selection
+      # :   LinuxClipboardKind, the selection to write.
+      #
       #
       # ### Example
       #
-      #     clipboard.set.clipboard(Ferro::Arboard::LinuxClipboardKind::Clipboard).text("for Ctrl+V")
-      #     clipboard.set.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary).text("for middle-click")
+      #     clipboard = Ferro::Arboard::Clipboard.new
+      #     clipboard.set.clipboard(Ferro::Arboard::LinuxClipboardKind::Clipboard).text("for Ctrl+V") # => nil
+      #     clipboard.set.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary).text("for the middle button") # => nil
       def clipboard: (LinuxClipboardKind selection) -> self
-      # Keeps the contents out of desktop clipboard managers' histories.
-      # Returns the Set.
+
+      # Keeps the contents out of the histories of desktop clipboard
+      # managers. Returns this Set.
       #
-      # arboard adds the `x-kde-passwordManagerHint` type to the
-      # selection's data, the most widely adopted convention on Linux.
+      # The crate adds the `x-kde-passwordManagerHint` type to the
+      # selection's data, the convention most widely adopted on Linux. A
+      # clipboard manager that ignores it still records the contents.
+      #
+      # Mirrors the crate's `SetExtLinux::exclude_from_history`
+      # ([src/platform/linux/mod.rs:375-380](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#375-380)).
       #
       # ### Example
       #
-      #     clipboard.set.exclude_from_history.text(password)
+      #     clipboard = Ferro::Arboard::Clipboard.new
+      #     clipboard.set.exclude_from_history.text("492 117") # => nil
+      #     clipboard.get_text # => "492 117"
       def exclude_from_history: () -> self
     end
 
-    # Linux options for a Clear.
+    # The Linux option of a Clear: the selection to empty.
     #
-    # Clipboard#clear empties the default selection only. This module lets a
-    # Clear empty any of them, on Linux alone.
+    # Clipboard#clear empties the Clipboard selection only. This module
+    # lets a Clear empty any of them, on Linux alone.
     #
-    # Mirrors arboard's `ClearExtLinux`
-    # (`src/platform/linux/mod.rs:432-459`).
+    # Mirrors the crate's `ClearExtLinux`
+    # ([src/platform/linux/mod.rs:432-459](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#432-459)),
+    # a trait (a set of methods a type can add) that the crate's `Clear`
+    # has on Linux.
     #
     # ### Example
     #
-    #     clipboard.clear_with.clipboard(Ferro::Arboard::LinuxClipboardKind::Secondary)
+    #     clipboard = Ferro::Arboard::Clipboard.new
+    #     clipboard.set.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary).text("north,112")
+    #     clipboard.clear_with.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary)
     module ClearExtLinux : Builder
       @clipboard: Clipboard
 
-      # Empties `selection`, a LinuxClipboardKind. This finishes the Clear.
+      # Empties `selection`, a LinuxClipboardKind, and answers `nil`. This
+      # finishes the Clear.
       #
-      # In a build with `wayland-data-control` (FEATURES) on a Wayland
-      # session, clearing the Secondary selection raises
-      # Error::ClipboardNotSupported.
+      # A `selection` that is not a LinuxClipboardKind raises `TypeError`,
+      # and a used Clear raises `IOError`. Through Wayland's protocol (a
+      # build with `wayland-data-control`, FEATURES), the Secondary
+      # selection raises Error::ClipboardNotSupported
+      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+      #
+      # Mirrors the crate's `ClearExtLinux::clipboard`
+      # ([src/platform/linux/mod.rs:434-452](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#434-452)).
+      #
+      # selection
+      # :   LinuxClipboardKind, the selection to empty.
+      #
       #
       # ### Example
       #
-      #     clipboard.clear_with.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary)
+      #     clipboard = Ferro::Arboard::Clipboard.new
+      #     clipboard.set.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary).text("north,112")
+      #     clipboard.clear_with.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary) # => nil
+      #     clipboard.get.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary).text
+      #     # raises Ferro::Arboard::Error::ContentNotAvailable: The clipboard contents were not available in the requested format or the clipboard is empty.
       def clipboard: (LinuxClipboardKind selection) -> void
     end
 
