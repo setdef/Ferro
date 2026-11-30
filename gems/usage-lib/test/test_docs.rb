@@ -77,6 +77,17 @@ class TestDocs < Minitest::Test
     assert_raises(NoMethodError) { C::Style.new(true) }
   end
 
+  # usage takes a bool (src/docs/cli/mod.rs:9-40), and magnus would read
+  # any Ruby value's truth, so anything but true or false is refused.
+  def test_long_is_true_or_false
+    proof = spec(PROOF)
+    ["yes", 1, nil].each do |long|
+      assert_raises(TypeError) { C.render_help(proof, proof.cmd, long) }
+      assert_raises(TypeError) { C.render_help_styled(proof, proof.cmd, long, C::Style::PLAIN) }
+      assert_raises(TypeError) { C.render_runtime_help(proof, proof.cmd, long, C::Style::PLAIN, nil) }
+    end
+  end
+
   def test_runtime_help_lists_what_choices_run_prints
     spec = spec(%(bin "ex"\narg "<x>" help="a thing" { choices run="echo listed-value" }\n))
 

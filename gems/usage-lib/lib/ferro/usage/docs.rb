@@ -49,16 +49,16 @@ module Ferro
         end
 
         def self.render_help(spec, cmd, long)
-          Native.render_help(spec, cmd, long == true)
+          Native.render_help(spec, cmd, Arguments.boolean(long))
         end
 
         def self.render_help_styled(spec, cmd, long, style)
-          Native.render_help_styled(spec, cmd, long == true, Cli.__send__(:coloured, style))
+          Native.render_help_styled(spec, cmd, Arguments.boolean(long), Cli.__send__(:coloured, style))
         end
 
         def self.render_runtime_help(spec, cmd, long, style, env)
           Arguments.settle(
-            Native.render_runtime_help(spec, cmd, long == true, Cli.__send__(:coloured, style), env && Arguments.env(env)),
+            Native.render_runtime_help(spec, cmd, Arguments.boolean(long), Cli.__send__(:coloured, style), env && Arguments.env(env)),
           )
         end
 

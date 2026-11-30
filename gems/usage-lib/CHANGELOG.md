@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `Docs::Cli.render_help`, `render_help_styled`, and `render_runtime_help` raise `TypeError` for a `long` that is not `true` or `false`, where they rendered the short page.
+
 ## [0.5.0] - 2026-11-29
 
 ### Added
