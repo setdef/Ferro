@@ -703,7 +703,18 @@ module Ferro
         #
         # Raises `TypeError` for an `input` that is not an Array of Strings,
         # and `IOError` for a parser that already read a line
-        # ([Exceptions](rdoc-ref:Ferro::Usage@Exceptions)). Mirrors
+        # ([Exceptions](rdoc-ref:Ferro::Usage@Exceptions)). Raises
+        # `ArgumentError` with usage's panic text,
+        # `mount command should be valid shell syntax: ParseError`, for a
+        # line with a global flag before a command whose `mount` has a `run`
+        # that is not valid shell words, such as one with an unclosed quote:
+        # usage splits the `run` to put the flag in, and panics where it
+        # cannot
+        # ([src/spec/cmd.rs:1168-1169](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#1168-1169)).
+        # The gem cannot refuse such a line before the parse, since the
+        # `run` can come from a mounted program's spec, so the commands
+        # of mounts the parse reached first may already have run, as in a
+        # Rust program that panics there. Mirrors
         # `Parser::parse` ([src/parse.rs:781-797](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#781-797)).
         #
         # input
@@ -737,7 +748,8 @@ module Ferro
         # raising: a missing argument, say. Raises Miette::Error only for a
         # mistake that stops the parse, such as a word no declaration takes,
         # a flag left without its value, or a value outside its choices.
-        # Takes `input` as #parse does. Mirrors `Parser::explain` ([src/parse.rs:799-811](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#799-811)).
+        # Takes `input`, and raises `ArgumentError` for a mount, as #parse
+        # does. Mirrors `Parser::explain` ([src/parse.rs:799-811](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#799-811)).
         #
         # input
         # :   Array of Strings.
@@ -762,8 +774,9 @@ module Ferro
         # holding the words it bound, the word it stopped at marked with a
         # TokenRole::Refused role, and every word after it
         # TokenRole::Unread. A mistake found after that phase, such as a
-        # missing argument, is in ParseOutput#errors instead. Takes `input`
-        # as #parse does. Mirrors `Parser::explain_refused`
+        # missing argument, is in ParseOutput#errors instead. Takes `input`,
+        # and raises `ArgumentError` for a mount, as #parse does. Mirrors
+        # `Parser::explain_refused`
         # ([src/parse.rs:813-845](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#813-845)).
         #
         # input

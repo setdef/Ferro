@@ -71,6 +71,17 @@ impl Failure {
         }
     }
 
+    /// The `ArgumentError` a known panic raises with the panic's text, as
+    /// translation.md's error rule has it.
+    pub fn refused(panic: &Panic) -> Self {
+        Self {
+            path: "ArgumentError".to_owned(),
+            message: panic.0.clone(),
+            debug: String::new(),
+            fields: Vec::new(),
+        }
+    }
+
     /// The `[:error, path, message, debug, fields]` Ruby reads.
     pub fn to_ruby(&self, ruby: &Ruby) -> Result<RArray, Error> {
         let fields = ruby.ary_new();

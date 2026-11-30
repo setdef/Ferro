@@ -77,6 +77,7 @@ module Ferro
       def self.failure(parts)
         path, message, debug, fields = parts
         return Error.new(message) if path == "Error"
+        return ArgumentError.new(message) if path == "ArgumentError"
 
         klass = path.split("::").reduce(Usage) { |namespace, name| namespace.const_get(name, false) }
         klass.__send__(:from_native, message, debug, fields)

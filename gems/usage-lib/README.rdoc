@@ -539,12 +539,14 @@ the API; the CHANGELOG marks each such change *Breaking*.
 
 == Limitations
 
-- Two inputs make usage panic, and raise Ferro::Usage::Error: a +mount+
-  whose +run+ is not valid shell words, reached with a global flag
-  before the mounted command
-  ({issue #6}[https://github.com/setdef/Ferro/issues/6]), and a custom
-  Markdown template that passes something other than text to usage's
-  +escape_md+, +escape_md_indented+, or +repeat+ filter
+- A command line with a global flag before a command whose +mount+ has
+  a +run+ that is not valid shell words makes usage panic, and the parse
+  raises +ArgumentError+ with usage's text. No check can refuse it before
+  the parse, since a mounted program's spec can carry the +run+, so
+  the commands of mounts the parse reached first may already have run.
+- A custom Markdown template that passes something other than text to
+  usage's +escape_md+, +escape_md_indented+, or +repeat+ filter makes
+  usage panic, and raises Ferro::Usage::Error
   ({issue #8}[https://github.com/setdef/Ferro/issues/8]).
 - Two inputs end the Ruby process, since Rust stops a process that asks
   for more memory than the machine has: a Markdown header level in the

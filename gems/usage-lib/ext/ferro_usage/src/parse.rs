@@ -389,8 +389,34 @@ struct Options {
     run_commands: bool,
 }
 
-/// Runs a parse of `input` by `spec` in `mode`.
+/// The panic usage raises for a mount whose `run` is not valid shell
+/// words, once a global flag precedes the mounted command: `expect`'s
+/// message and the `Debug` text of usage's `shell_words::ParseError`
+/// (`src/spec/cmd.rs:1168-1169`, `src/shell_words.rs:9`). No other code in
+/// usage writes it.
+pub const MOUNT_PANIC: &str = "mount command should be valid shell syntax: ParseError";
+
+/// Runs a parse of `input` by `spec` in `mode`, raising `ArgumentError`
+/// with the panic's text for a mount whose `run` is not valid shell words
+/// (`doc/contributors/design/gems/usage-lib.md`, "Inputs refused when
+/// usage panics"), and the gem's base `Error` for any other panic.
 fn run(spec: &Spec, options: Options, input: &[String], mode: Mode) -> Result<Outcome, Failure> {
+    crate::capture(|| parse_in(spec, options, input, mode)).unwrap_or_else(|panic| {
+        Err(if panic.0 == MOUNT_PANIC {
+            Failure::refused(&panic)
+        } else {
+            Failure::panicked(&panic)
+        })
+    })
+}
+
+/// Runs a parse of `input` by `spec` in `mode`.
+fn parse_in(
+    spec: &Spec,
+    options: Options,
+    input: &[String],
+    mode: Mode,
+) -> Result<Outcome, Failure> {
     let mut parser = usage::Parser::new(spec);
     if let Some(env) = options.env {
         parser = parser.with_env(env);
@@ -796,4 +822,76 @@ pub fn init(ruby: &Ruby, usage: RModule, native: RModule) -> Result<(), Error> {
     native.define_singleton_method("version_compare", function!(version_compare, 2))?;
     native.define_singleton_method("warning_kind_default", function!(warning_kind_default, 0))?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::HashMap;
+
+    use usage::Spec;
+
+    use super::{run, Failure, Mode, Options, MOUNT_PANIC};
+    use crate::{capture, Panic};
+
+    /// A spec with a global flag and a mount whose `run` is not valid shell
+    /// words, the case of usage's `src/spec/cmd.rs:1168-1169`.
+    fn unsplittable() -> Spec {
+        "bin \"ex\"\nflag \"--g\" global=#true\ncmd \"m\" { mount run=\"echo 'unterminated\" }\n"
+            .parse()
+            .unwrap()
+    }
+
+    /// Options that hand the mount no output, so no command runs: usage
+    /// splits the `run` before it looks the output up.
+    fn options() -> Options {
+        Options {
+            env: Some(HashMap::new()),
+            mount_outputs: Some(HashMap::new()),
+            run_commands: false,
+        }
+    }
+
+    fn line(words: &[&str]) -> Vec<String> {
+        words.iter().map(|word| (*word).to_owned()).collect()
+    }
+
+    /// The refusal's text is the real panic's, so a usage release that
+    /// rewords it, or stops panicking, fails here.
+    #[test]
+    fn the_mount_panic_is_usages() {
+        let spec = unsplittable();
+        let real = capture(|| {
+            usage::Parser::new(&spec)
+                .with_env(HashMap::new())
+                .with_mount_outputs(HashMap::new())
+                .parse(&line(&["ex", "--g", "m"]))
+                .is_ok()
+        });
+
+        assert_eq!(real, Err(Panic(MOUNT_PANIC.to_owned())));
+    }
+
+    #[test]
+    fn a_parse_that_reaches_it_is_refused_with_its_text() {
+        for mode in [Mode::Parse, Mode::Explain, Mode::ExplainRefused] {
+            let failure = run(&unsplittable(), options(), &line(&["ex", "--g", "m"]), mode).err();
+
+            assert_eq!(
+                failure,
+                Some(Failure::refused(&Panic(MOUNT_PANIC.to_owned())))
+            );
+        }
+    }
+
+    /// Without a global flag usage hands the `run` to `sh` whole, and with
+    /// no output given it says so: nothing is refused.
+    #[test]
+    fn without_a_global_flag_nothing_is_refused() {
+        let failure = run(&unsplittable(), options(), &line(&["ex", "m"]), Mode::Parse).err();
+
+        assert_eq!(
+            failure.map(|failure| failure.path),
+            Some("Miette::Error".to_owned())
+        );
+    }
 }

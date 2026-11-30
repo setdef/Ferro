@@ -169,11 +169,8 @@ module Ferro
   # Error
   # :   usage panicked (Rust's crash on a broken assumption), which would
   #     otherwise end the Ruby process. The message is `usage panicked: `
-  #     and usage's text. Two inputs are known to panic: a `mount` whose
-  #     `run` is not valid shell words, reached with a global flag before
-  #     the mounted command
-  #     ([issue #6](https://github.com/setdef/Ferro/issues/6)), and a custom
-  #     Markdown template that passes a value other than a String to usage's
+  #     and usage's text. One input is known to panic: a custom Markdown
+  #     template that passes a value other than a String to usage's
   #     `escape_md`, `escape_md_indented`, or `repeat` filter
   #     ([issue #8](https://github.com/setdef/Ferro/issues/8)).
   #     `rescue Ferro::Usage::Error` covers it alone.
@@ -181,7 +178,12 @@ module Ferro
   # ArgumentError
   # :   An input on which usage's macro would panic, refused first with the
   #     panic's text: Ferro::Usage.spec_flag with a short flag of one
-  #     character (`short flag must be -X format`). Also a keyword a
+  #     character (`short flag must be -X format`). Also a parse that puts
+  #     a global flag before a command whose `mount` has a `run` that is not
+  #     valid shell words, raised with usage's panic text
+  #     (`mount command should be valid shell syntax: ParseError`) once
+  #     usage panics, since only the parse finds it (Parse::Parser#parse).
+  #     Also a keyword a
   #     function named for a macro does not take
   #     (`unknown keyword: :global`), and a wrong number of arguments.
   #

@@ -8,16 +8,9 @@ module Ferro
     # A panic is Rust's crash on a broken assumption. It would end the Ruby
     # process, since it reaches Ruby as `fatal`, which no `rescue` catches,
     # so the gem catches every one and raises this class instead, with the
-    # message `usage panicked: ` and usage's text. Two inputs are known to
+    # message `usage panicked: ` and usage's text. One input is known to
     # make usage panic:
     #
-    # *   A `mount` whose `run` is not valid shell words, such as one with an
-    #     unclosed quote, reached by a command line with a global flag before
-    #     the mounted command. usage splits the `run` text into words to
-    #     put the flag in, and panics where it cannot
-    #     ([src/spec/cmd.rs:1168-1169](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#1168-1169)).
-    #     Parser#parse and Parser#explain raise this class.
-    #     [Issue #6](https://github.com/setdef/Ferro/issues/6) tracks it.
     # *   A custom Markdown template that passes a value other than a String
     #     to usage's `escape_md`, `escape_md_indented`, or `repeat` filter.
     #     usage takes the value as text without checking it

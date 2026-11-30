@@ -598,16 +598,33 @@ except where refusing would mean doing usage's work before usage does.
 `spec_flag`'s two expressions ("The macros") are refused with
 `ArgumentError` and the panic's text.
 
+### Inputs refused when usage panics
+
+A `mount` whose `run` is not valid shell words, reached with a global
+flag before the mounted command, panics in
+`shell_words::split(..).expect(..)` (`src/spec/cmd.rs:1168-1169`). No
+check before the parse can find it exactly. The `run` that panics can
+come from a mount command's output, a spec usage reads only after it
+runs that command, and whether a global flag lands before a given
+command is what usage's parse works out as it walks the line. A check
+of the spec alone would refuse too much: without a global flag, the same
+`run` reaches `sh -c`, which accepts some strings `shell_words` refuses.
+
+So the parse runs, and its panic raises `ArgumentError` with the panic's
+text, as the error rule has it for a known panic. The gem tells the
+panic apart by its whole message,
+`mount command should be valid shell syntax: ParseError`: `expect`'s
+text and the `Debug` of usage's `shell_words::ParseError`, which no other
+code in usage writes. Any other panic in a parse stays `Error`. A Rust
+test drives the real parse and compares its panic with that text, so a
+usage release that rewords it or stops panicking fails the test. Mounts
+the parse reached before the panic may already have run their commands,
+as in a Rust program that panics there, and the RDoc says so.
+
 ### Panics caught, not refused
 
-Two of usage's panics are reached from Ruby and raise `Error`:
+One of usage's panics is reached from Ruby and raises `Error`:
 
-- A `mount` whose `run` is not valid shell words, reached with a global
-  flag before the mounted command, panics in
-  `shell_words::split(..).expect(..)` (`src/spec/cmd.rs:1168-1169`).
-  Without a global flag, the same `run` reaches `sh -c`, which accepts
-  some strings `shell_words` refuses, so a check of the spec would
-  refuse specs that work. Issue #6 tracks it.
 - A custom Markdown template that passes a value other than a String to
   usage's `escape_md`, `escape_md_indented`, or `repeat` filter panics
   in `as_str().unwrap()` (`src/docs/markdown/renderer.rs:319`, `:330`;

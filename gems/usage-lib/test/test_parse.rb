@@ -358,15 +358,17 @@ class TestParse < Minitest::Test
   # SPDX-SnippetComment: usage-lib 7.4.1 src/spec/cmd.rs:1168-1169 expects a
   #   mount command to be valid shell syntax, once a global flag precedes it
 
-  def test_a_panic_inside_a_parse_raises_the_gems_error
+  def test_a_mount_that_is_not_shell_words_raises_argument_error
     spec = spec(<<~KDL)
       bin "ex"
       flag "--g" global=#true
       cmd "m" { mount run="echo 'unterminated" }
     KDL
-    error = assert_raises(U::Error) { U::Parser.new(spec).with_env({}).parse(%w[ex --g m]) }
+    %i[parse explain explain_refused].each do |method|
+      error = assert_raises(ArgumentError) { U::Parser.new(spec).with_env({}).public_send(method, %w[ex --g m]) }
 
-    assert_equal "usage panicked: mount command should be valid shell syntax: ParseError", error.message
+      assert_equal "mount command should be valid shell syntax: ParseError", error.message
+    end
     # The same spec reads and parses again: nothing is left poisoned.
     assert_equal "status", U::Parser.new(proof).with_env({}).parse(%w[proof status]).cmd.name
   end

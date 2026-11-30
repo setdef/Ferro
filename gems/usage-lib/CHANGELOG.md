@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** `Parser#parse`, `#explain`, and `#explain_refused` raise `ArgumentError` with usage's panic text for a global flag before a command whose `mount` has a `run` that is not valid shell words, where they raised `Ferro::Usage::Error`.
 - **Breaking:** `Docs::Cli.render_help`, `render_help_styled`, and `render_runtime_help` raise `TypeError` for a `long` that is not `true` or `false`, where they rendered the short page.
 
 ## [0.5.0] - 2026-11-29
