@@ -74,6 +74,26 @@ class TestClipboardImageData < Minitest::Test
     assert_raises(RangeError) { clipboard.set_image(Ferro::Arboard::ImageData.new(width: 2 ** 70, height: 1, bytes: "abcd")) }
   end
 
+  # A Rust caller cannot give arboard's usize fields a fraction, so a Float,
+  # or anything that only converts to an Integer, raises, and no image
+  # reaches the clipboard.
+  def test_a_dimension_that_is_not_an_integer_raises_type_error
+    convertible = Object.new
+    def convertible.to_int = 1
+
+    [1.0, 1.9, Rational(1), "1", nil, convertible].each do |value|
+      [{ width: value, height: 1 }, { width: 1, height: value }].each do |dimensions|
+        clipboard.set_text("keep me")
+        image = Ferro::Arboard::ImageData.new(bytes: "abcd", **dimensions)
+
+        error = assert_raises(TypeError) { clipboard.set_image(image) }
+
+        assert_equal "no implicit conversion of #{value.class} into Integer", error.message
+        assert_equal "keep me", clipboard.get_text
+      end
+    end
+  end
+
   def test_set_image_takes_only_image_data
     error = assert_raises(TypeError) { clipboard.set_image([1, 1, "abcd"]) }
 

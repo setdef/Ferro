@@ -20,6 +20,7 @@ module Ferro
       include ByIdentity
 
       def debug
+        width, height = dimensions
         Native.image_data_debug(width, height, bytes)
       end
 
@@ -29,6 +30,13 @@ module Ferro
 
       def to_owned_img
         self
+      end
+
+      private def dimensions
+        [width, height].each do |value|
+          raise TypeError, "no implicit conversion of #{value.class} into Integer" unless value.is_a?(Integer)
+        end
+        [width, height]
       end
     end
 

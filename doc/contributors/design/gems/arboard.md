@@ -144,8 +144,9 @@ fallback arm in `class_and_message` cannot be reached or tested.
 The gem raises built-in classes for breaches of Ruby's rules, as
 `translation.md`'s error rule says: `TypeError` for an argument Rust's
 type checker would refuse (a `Set#image` given anything but an
-`ImageData`, a selection that is no `LinuxClipboardKind`, a deadline that
-is no `Numeric`), `IOError` for a used builder, `EncodingError` for text
+`ImageData`, an `ImageData` whose `width` or `height`, which arboard
+holds as `usize`, is no Integer, a selection that is no
+`LinuxClipboardKind`, a deadline that is no `Numeric`), `IOError` for a used builder, `EncodingError` for text
 that is not UTF-8, and `RangeError` for a number arboard's `usize` or
 Rust's `Instant` cannot hold.
 

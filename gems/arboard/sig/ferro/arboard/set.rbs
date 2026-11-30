@@ -157,8 +157,10 @@ module Ferro
       # or height of zero, or too few bytes; it draws a longer buffer from
       # its first `width * height * 4` bytes.
       #
-      # Anything but an ImageData raises `TypeError`, a negative `width` or
-      # `height` raises `RangeError`, and a used Set raises `IOError`
+      # Anything but an ImageData raises `TypeError`, as does a `width` or
+      # `height` that is not an Integer, a Float included, since a Rust caller
+      # cannot pass one for arboard's `usize`. A negative `width` or `height`
+      # raises `RangeError`, and a used Set raises `IOError`
       # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
       #
       # Mirrors the crate's `Set::image`

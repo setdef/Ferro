@@ -58,3 +58,15 @@ module Ferro
     end
   end
 end
+
+module Ferro
+  module Arboard
+    class ImageData
+      # The width and height, each an Integer. Rust's type checker would
+      # refuse a Float for arboard's `usize` fields, where the extension's
+      # conversion would drop its fraction, so any other class raises
+      # `TypeError`.
+      private def dimensions: () -> [Integer, Integer]
+    end
+  end
+end

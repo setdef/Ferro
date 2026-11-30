@@ -49,7 +49,7 @@ module Ferro
         consume("Set#image")
         raise TypeError, "wrong argument type #{image.class} (expected #{ImageData})" unless image.is_a?(ImageData)
 
-        @clipboard.__send__(:native_set_image, image.width, image.height, image.bytes, options)
+        @clipboard.__send__(:native_set_image, *image.__send__(:dimensions), image.bytes, options)
       end
 
       def file_list(paths)
