@@ -455,6 +455,7 @@ module Ferro
       def self.unit_per: (Symbol small, Symbol large) -> Integer
       def self.unit_per_integer: (Symbol small, Symbol large) -> Integer
       def self.unit_per_float: (Symbol small, Symbol large) -> Float
+      def self.unit_n: (Integer n) -> Integer
       def self.unit_cmp: (bool left_variant, Integer left, bool right_variant, Integer right) -> Integer?
     end
   end

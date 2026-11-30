@@ -440,7 +440,10 @@ Ruby cannot do everything Rust does, so some things read differently:
   pass and answers the number of bytes it wrote.
 * +Debug+ text is +debug+; +inspect+ is Ruby's.
 * +parse_borrowed+, +parse_owned+, and +per_t+ take as their first
-  argument what Rust takes as a type parameter.
+  argument what Rust takes as a type parameter. A unit of time takes its
+  const +N+ with <tt>[]</tt>: <tt>Unit::Second[60]</tt> is Rust's
+  <tt>Second::<60></tt>, which compares only with units of the same +N+
+  and, like every unit but those with +N+ of 1, has no +per+.
 * time's macros are the run-time constructors they expand to:
   <tt>date!(2020-01-02)</tt> is <tt>Date.from_calendar_date(2020,
   Month::January, 2)</tt>; +time!+, +offset!+, +datetime!+, and

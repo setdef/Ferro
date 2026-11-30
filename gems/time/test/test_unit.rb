@@ -141,6 +141,74 @@ class TestUnit < Minitest::Test
     end
   end
 
+  # time-core's units and Unit take a const N, "exactly N" of the unit
+  # (time-core 0.1.9 src/unit.rs:22-28, :289-309); [] gives a unit its N,
+  # as Rust's Second::<60> names one.
+  def test_a_unit_carries_its_n
+    [U::Second[60], U::Unit::Second[60]].each do |value|
+      assert_predicate value, :frozen?
+      assert Ractor.shareable?(value), value.inspect
+    end
+    assert_same U::Second, U::Second[1]
+    assert_same U::Unit::Week, U::Unit::Week[1]
+    assert_same U::Second, U::Second[60][1]
+    refute_same U::Second[60], U::Second[60]
+  end
+
+  # The derives compare one type with itself, and time-core's impls compare
+  # units and variants of one N (src/unit.rs:95-161), as for N = 1.
+  def test_units_of_one_n_compare_as_time_core_compares_them
+    assert_equal U::Second[60], U::Second[60]
+    assert_operator U::Second[60], :<, U::Minute[60]
+    assert_operator U::Week[0], :>, U::Nanosecond[0]
+    assert_equal U::Second[7], U::Unit::Second[7]
+    assert_equal U::Unit::Second[7], U::Second[7]
+    assert_operator U::Unit::Minute[(2 ** 128) - 1], :>, U::Second[(2 ** 128) - 1]
+    assert U::Second[60].eql?(U::Second[60])
+    assert_equal U::Second[60].hash, U::Second[60].hash
+    assert_equal 1, { U::Second[60] => 1, U::Second[60] => 2 }.size
+    refute U::Second[60].eql?(U::Unit::Second[60])
+  end
+
+  # A Second::<60> and a Second are different types, which Rust never
+  # compares, so they are unequal and unordered, as any other value is.
+  def test_units_of_different_n_do_not_compare
+    assert_nil U::Second[60] <=> U::Second
+    assert_nil U::Second <=> U::Second[60]
+    assert_nil U::Second[60] <=> U::Minute[2]
+    assert_nil U::Unit::Second[60] <=> U::Second
+    refute_equal U::Second[60], U::Second
+    refute_equal U::Unit::Second[2], U::Unit::Second
+    refute U::Second[60].eql?(U::Second)
+    assert_raises(ArgumentError) { U::Second[60] < U::Minute }
+  end
+
+  # per and per_t exist only for N = 1 (impl $t<1>, src/unit.rs:38), and
+  # MultipleOf only for the <1> types.
+  def test_only_a_unit_of_n_one_has_per
+    refute_respond_to U::Second[60], :per
+    refute_respond_to U::Second[60], :per_t
+    assert_raises(NoMethodError) { U::Second[60].per(U::Minute) }
+    error = assert_raises(TypeError) { U::Second.per(U::Minute[60]) }
+    assert_equal "`Minute<60>` is not an integer multiple of `Second`", error.message
+    assert_raises(TypeError) { U::Second.per_t(Integer, U::Minute[60]) }
+  end
+
+  def test_debug_leaves_n_out_as_rusts_derive_does
+    assert_equal "Second", U::Second[60].debug
+    assert_equal "Week", U::Unit::Week[0].debug
+  end
+
+  def test_n_is_a_u128
+    assert_equal U::Second[0], U::Second[0]
+    assert_raises(RangeError) { U::Second[-1] }
+    assert_raises(RangeError) { U::Second[2 ** 128] }
+    assert_raises(RangeError) { U::Unit::Second[-1] }
+    error = assert_raises(TypeError) { U::Second["60"] }
+    assert_equal "no implicit conversion of String into Integer", error.message
+    assert_raises(TypeError) { U::Unit::Second[60.0] }
+  end
+
   def test_no_new_units
     assert_raises(NoMethodError) { U::Unit.new(8, :Fortnight) }
     assert_raises(NameError) { U::Value }

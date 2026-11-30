@@ -26,9 +26,17 @@ module Ferro
     #
     # Mirrors time's `unit` module, which is time-core's
     # (`time-core-0.1.9/src/unit.rs`, re-exported at
-    # `src/lib.rs:139`). Rust's units take a const `N` that
-    # defaults to 1; `per` exists only for 1, so the gem binds that unit and
-    # no other: a different `N` changes only which comparisons Rust compiles.
+    # `src/lib.rs:139`).
+    #
+    # Rust's units take a const `N` that defaults to 1: `Second::<60>` is a
+    # unit of time representing exactly 60 seconds. Give a unit its `N` with
+    # `[]`, as `Unit::Second[60]`, and a variant of Unit::Unit the same way.
+    # Rust compares only units and variants of one `N`, and they compare as
+    # those of `N = 1` do, so a unit of one `N` is unequal
+    # and unordered beside a unit of another, as beside any value that is no
+    # unit. `per` and `per_t` exist only where `N` is 1, as time-core
+    # defines them ([unit.rs:22-28](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs#22-28), [:38](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs#38)). `debug`
+    # leaves `N` out, as Rust's derived `Debug` does; `inspect` shows it.
     #
     # ### Examples
     #
@@ -37,8 +45,12 @@ module Ferro
     #     unit::Second.per(unit::Day) # => 86_400
     #     unit::Millisecond.per_t(Float, unit::Second) # => 1000.0
     #     unit::Second < unit::Minute # => true
+    #
+    #     unit::Second[60] < unit::Minute[60] # => true
+    #     unit::Second[60] == unit::Second # => false
+    #     unit::Second[60].respond_to?(:per) # => false
     module Unit
-      type side = [bool, Integer]
+      type side = [bool, Integer, Integer]
 
       #--
       # SPDX-SnippetBegin
@@ -50,21 +62,21 @@ module Ferro
       #++
 
       # A unit of time representing exactly one nanosecond.
-      Nanosecond: Value
+      Nanosecond: Value::One
       # A unit of time representing exactly one microsecond.
-      Microsecond: Value
+      Microsecond: Value::One
       # A unit of time representing exactly one millisecond.
-      Millisecond: Value
+      Millisecond: Value::One
       # A unit of time representing exactly one second.
-      Second: Value
+      Second: Value::One
       # A unit of time representing exactly one minute.
-      Minute: Value
+      Minute: Value::One
       # A unit of time representing exactly one hour.
-      Hour: Value
+      Hour: Value::One
       # A unit of time representing exactly one day.
-      Day: Value
+      Day: Value::One
       # A unit of time representing exactly one week.
-      Week: Value
+      Week: Value::One
 
       # A statically-known multiple of a given unit of time.
       #
@@ -79,9 +91,13 @@ module Ferro
       # as Rust keeps the variant and the struct two types: neither is
       # `eql?` to the other, and a variant has no `per`.
       #
+      # Rust's `Unit` takes a const `N` too, 1 by default, and the
+      # constants are its variants for `N = 1`; `Unit::Unit::Second[60]` is
+      # Rust's `Unit::<60>::Second`, which compares only with variants and
+      # units of the same `N`.
+      #
       # Mirrors time's `unit::Unit`
-      # (`time-core-0.1.9/src/unit.rs:289-311`). Rust's `N` is 1
-      # here, as for the units.
+      # (`time-core-0.1.9/src/unit.rs:289-311`).
       #
       # ### Example
       #
@@ -94,6 +110,7 @@ module Ferro
 
         @place: Integer
         @name: Symbol
+        @n: Integer
 
         # Nanosecond.
         Nanosecond: Unit
@@ -112,19 +129,41 @@ module Ferro
         # Week.
         Week: Unit
 
-        # Creates the variant at `place`, from 0 for Nanosecond to 7 for Week.
-        # The constants are the only instances.
+        # Creates the variant at `place`, from 0 for Nanosecond to 7 for Week,
+        # with time-core's const `N`. The constants and the variants `[]`
+        # makes are the only instances.
         #
         # place
         # :   Integer.
         #
         # name
         # :   Symbol, the variant's name.
-        private def self.new: (Integer place, Symbol name) -> instance
+        #
+        # n
+        # :   Integer, `N`.
+        private def self.new: (Integer place, Symbol name, ?Integer n) -> instance
 
-        def initialize: (Integer place, Symbol name) -> void
+        def initialize: (Integer place, Symbol name, ?Integer n) -> void
+        # This variant of Rust's `Unit` with the const `N` given:
+        # `Unit::<60>::Second` is `Unit::Unit::Second[60]`, and `[1]`
+        # answers the constant itself. It compares only with variants and
+        # units of the same `N` (`time-core-0.1.9/src/unit.rs:289-311`).
+        #
+        # n
+        # :   Integer from 0 to `2**128 - 1`, Rust's `u128`; anything else
+        #     raises `TypeError`, and an Integer outside that range
+        #     `RangeError`.
+        #
+        #
+        # ### Example
+        #
+        #     unit = Ferro::Time::Unit
+        #     unit::Unit::Second[60] == unit::Second[60] # => true
+        #     unit::Unit::Second[60] == unit::Unit::Second # => false
+        def []: (Object n) -> Unit
         # Orders variants from smallest to largest, as time derives `Ord`, and
-        # against the units by the unit each names; `nil` for anything else.
+        # against the units by the unit each names, when both have the same
+        # `N`; `nil` for another `N` and for anything else.
         #
         # other
         # :   Object.
@@ -133,7 +172,22 @@ module Ferro
         # ### Example
         #
         #     Ferro::Time::Unit::Unit::Week <=> Ferro::Time::Unit::Day # => 1
-        def <=>: (Value | Unit other) -> Integer | (Object other) -> Integer?
+        def <=>: (Value | Unit other) -> Integer? | (Object other) -> Integer?
+        # Whether `other` is the same variant with the same `N`, as time-core's
+        # derived `Eq` and `Hash` say for one type; a unit is another type,
+        # and never `eql?`.
+        #
+        # other
+        # :   Object.
+        #
+        #
+        # ### Example
+        #
+        #     unit = Ferro::Time::Unit
+        #     unit::Unit::Day[7].eql?(unit::Unit::Day[7]) # => true
+        def eql?: (Object other) -> bool
+        # A hash of the variant and its `N`, the same for every `eql?` variant.
+        def hash: () -> Integer
         # time-core's derived `Debug` text for this variant, formatted by
         # Rust. `inspect` stays Ruby's
         # (doc/contributors/design/translation.md). Mirrors time-core's
@@ -147,6 +201,8 @@ module Ferro
 
         # Where the variant sits from Nanosecond (0) to Week (7).
         private attr_reader place: Integer
+        # time-core's const `N`.
+        private attr_reader n: Integer
       end
 
       # The name of the unit `larger` for `per` and `per_t`, refusing anything
@@ -156,6 +212,9 @@ module Ferro
       # time's `PartialOrd` between `side`, a unit or variant as the native
       # layer reads it, and `other`, or `nil` if `other` is neither.
       private def self.compare: (side side, Object other) -> Integer?
+      # `n` as Rust's `u128` holds it, refusing anything else as magnus
+      # refuses it.
+      private def self.const_n: (Object n) -> Integer
 
       #--
       # SPDX-SnippetEnd

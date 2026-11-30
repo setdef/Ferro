@@ -108,6 +108,7 @@ rule](#the-error-rule).
 | a builder method and a public field of one name (usage's `SpecExample::header`) | one method, told apart by arity: no argument reads the field, one argument is the builder; where both take none, the field wins and the builder's whole effect is the writer |
 | a method and a public field of one name that both take no argument (usage's `SpecFlag::usage`) | the field keeps the name on the instance; the method is a class method that takes the receiver, as Rust's fully qualified call `SpecFlag::usage(&flag)` spells it |
 | `Default` | `Klass.default`, a value of the caller's own; `new` only where the crate has `new` |
+| a const generic parameter (time's `Iso8601<CONFIG>`, time-core's `Second<N>`, `parse_borrowed::<VERSION>`) | on a function, a leading positional argument (`parse_borrowed(3, s)`); on a type, a value the Ruby object holds, given where Rust code names the type (`Iso8601.new(config)`, or `Unit::Second[60]` where the type's Ruby counterpart is a value and not a class), the parameter's default being the plain constant. Values of different parameters are different types: `==` is false and `<=>` `nil` between them, and a method Rust gives only some parameters (`per` on `Second<1>`) exists only on those values |
 
 `Data` gives `==`, `eql?`, and `hash` by value, which the equality rows
 allow only where the crate derives what they follow. So a `Data` class
@@ -139,6 +140,15 @@ Ruby holds every enum variant as a value that does not change (the
 tuple-variant row), so a mutable reference into one, whatever its payload
 (a `bool`, a `String`, a `Vec`), has nothing in Ruby to point at
 ([`gems/usage-lib.md`](gems/usage-lib.md), "ParseValue").
+
+Rust compiles a type for each value of a const parameter, and Ruby has
+one class, so the parameter becomes what the class's instances hold, as
+ferro-time's `Iso8601` holds its `Config`. Rust compares only values of
+one parameter, even where no method reads it, so a Ruby value of another
+parameter is as unrelated as a value of another class
+([`gems/time.md`](gems/time.md), "Units"). A unit whose Ruby counterpart
+is a frozen value takes its parameter with `[]`, since it has no `new`,
+and `[]` reads as Rust's turbofish.
 
 Builders and fields of one name are in
 [`gems/usage-lib.md`](gems/usage-lib.md), "Builders" and "A field and a

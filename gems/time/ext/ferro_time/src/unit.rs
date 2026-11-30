@@ -204,8 +204,17 @@ fn unit_cmp(
     })
 }
 
+/// A unit's const `N` (`src/unit.rs:27`, `:290`), a `u128`, which
+/// magnus refuses outside that type's range. No function of time-core
+/// reads `N`: it only decides which types meet in a comparison, which the
+/// Ruby side checks.
+const fn unit_n(n: u128) -> u128 {
+    n
+}
+
 /// Defines the unit functions on `Native`.
 pub fn define(native: RModule) -> Result<(), Error> {
+    native.define_singleton_method("unit_n", function!(unit_n, 1))?;
     native.define_singleton_method("unit_per", function!(unit_per, 2))?;
     native.define_singleton_method("unit_per_integer", function!(unit_per_integer, 2))?;
     native.define_singleton_method("unit_per_float", function!(unit_per_float, 2))?;
@@ -301,5 +310,33 @@ mod tests {
         }
         assert_eq!(pairs, 256);
         assert!(side(false, 8).is_err());
+    }
+
+    /// time-core's comparisons are generic over `N` and never read it
+    /// (`src/unit.rs:95-161`), and its `Debug` prints the name alone, so a
+    /// unit of any `N` answers as the `N = 1` unit the gem compares with.
+    #[test]
+    fn a_unit_of_any_n_compares_and_debugs_as_one_of_n_one() {
+        use time::unit::{Minute, Second, Unit, Week};
+
+        assert_eq!(
+            Second::<60>.partial_cmp(&Minute::<60>),
+            Second::<1>.partial_cmp(&Minute::<1>)
+        );
+        assert_eq!(
+            Week::<0>.partial_cmp(&Second::<0>),
+            Week::<1>.partial_cmp(&Second::<1>)
+        );
+        assert_eq!(
+            Second::<7> == Unit::<7>::Second,
+            Second::<1> == Unit::<1>::Second
+        );
+        assert_eq!(
+            Unit::<{ u128::MAX }>::Minute.partial_cmp(&Second::<{ u128::MAX }>),
+            Unit::<1>::Minute.partial_cmp(&Second::<1>)
+        );
+        assert_eq!(format!("{:?}", Second::<60>), "Second");
+        assert_eq!(format!("{:?}", Unit::<60>::Week), "Week");
+        assert_eq!(super::unit_n(u128::MAX), u128::MAX);
     }
 }

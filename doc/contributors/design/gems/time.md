@@ -917,13 +917,14 @@ one value each, and time-core orders them (`Nanosecond < Second`). A Ruby
 class's `<` and `<=>` already mean "is a subclass of", so each unit is a
 frozen, shareable instance, as `Month::January` is: `Unit::Second` is the
 value, and `Unit::Second.per(Unit::Minute)` calls Rust's
-`Second::per(Minute)`. The eight share one private class, `Unit::Value`,
-and `Unit::Unit` is the enum, with eight frozen variants of its own. Rust
-keeps the struct `Second` and the variant `Unit::Second` apart, and so
-does the gem: different objects, `==` to each other as Rust's
-`PartialEq` says, but not `eql?`, as Rust's `Eq` and `Hash` are per
-type. The units and `Unit::Unit` undefine `allocate`, so the constants
-stay the only instances.
+`Second::per(Minute)`. The eight share one private class,
+`Unit::Value::One`, and `Unit::Unit` is the enum, with eight frozen
+variants of its own. Rust keeps the struct `Second` and the variant
+`Unit::Second` apart, and so does the gem: different objects, `==` to
+each other as Rust's `PartialEq` says, but not `eql?`, as Rust's `Eq`
+and `Hash` are per type. The units and `Unit::Unit` undefine `allocate`,
+so the constants, and the units of another `N` that `[]` makes ("The
+const N"), are the only instances.
 
 `per` answers the number of the receiver in `larger`. Rust's return type
 is "the smallest unsigned integer type that can represent the value"
@@ -954,6 +955,42 @@ time-core orders every unit after the smaller ones, derives `Ord` on
 `Comparable`, and `<=>` calls the real impls for every pair. `==` is
 `Comparable`'s, which agrees with Rust's `PartialEq` because time-core's
 `eq` and `partial_cmp` agree, as a Rust test checks for all 256 pairs.
+
+### The const N
+
+time-core's unit structs and `Unit` take a const `N: u128 = 1`, "a unit
+of time representing exactly `N`" of it (time-core 0.1.9
+`src/unit.rs:22-28`, `:289-309`). No method reads `N`, but Rust compares
+only types of one `N`: the derives compare a type with itself, and the
+hand-written impls compare `Second<N>` with `Minute<N>` and with
+`Unit<N>` for one `N` (`:95-161`), so a `Second::<60>` compares with a
+`Minute::<60>`, never with a `Second`. `per` and `per_t` exist only on
+the `<1>` types (`impl $t<1>`, `:38`), and every `MultipleOf` is
+implemented for the `<1>` types only. `Debug` prints the name alone.
+
+Rust compiles a type for each `N`, and the gem's Ruby has one class for
+the units and one for the variants, so `N` is what each value holds, as
+`Iso8601` holds its `Config` ("ISO 8601"; `translation.md`, the
+const-parameter row). The constants hold 1. `Unit::Second[60]` is
+`Second::<60>`, and `Unit::Unit::Second[60]` is `Unit::<60>::Second`; a
+unit is a value and not a class, so there is no `new` to take `N`, and
+`[]` reads as Rust's turbofish. `[1]` answers the constant, and `[]` on a
+unit of another `N` answers the same unit with the `N` given. `N` crosses
+the native layer as a `u128` (`Native.unit_n`), so magnus refuses what
+Rust's type cannot hold.
+
+`<=>` answers `nil` for two values of different `N`, as for a value that
+is no unit, so `==` is false and `<` raises `ArgumentError`. For one `N`,
+it calls the `N = 1` impls, which run the code every `N` runs, as a Rust
+test checks at `N` of 0, 7, 60, and `u128::MAX`. `eql?` and `hash` follow
+the struct or variant, its place, and its `N`, since `Eq` and `Hash` are
+per type. The constants and the units of `N = 1` are instances of a
+private `Unit::Value::One`, which alone has `per` and `per_t`; a unit of
+any other `N` is a `Unit::Value`, so `respond_to?(:per)` answers as
+Rust's impl does. `per` refuses a `larger` of another `N` with
+time-core's diagnostic, filled with the type as `Minute<60>`, since no
+`MultipleOf` exists for it. `debug` leaves `N` out, as the derive does,
+and `inspect`, Ruby's, shows it.
 
 The deprecated `convert` module is `Ferro::Time::Convert`, holding
 `Unit`'s constants, and naming it warns ("Deprecated items").
@@ -1424,7 +1461,6 @@ translation table's hidden-item row has it, and unbound.
 | time 0.3.55 | Citation | Why |
 |---|---|---|
 | `util::refresh_tz_unchecked` | `util.rs:86-125` | time says "it is not possible for a library to soundly call this method" (`util.rs:111`): the caller must vouch that no other thread, Rust or not, changes the environment, and a Ruby process holds threads the gem cannot see, from Ruby and from other extensions, and Ruby's `ENV[]=` runs `setenv` on any of them. The `unsafe` block a binding needs would have nothing for its `SAFETY` comment to cite. `Util.refresh_tz` is the sound binding |
-| the const `N` of the unit structs and `Unit` | time-core 0.1.9 `src/unit.rs:22-28`, `:289-309` | `per` and `per_t` exist only for `N = 1` (`impl $t<1>`, `:38`), and every `MultipleOf` is implemented for the `<1>` types only, so `N` changes only which comparisons compile: a `Second::<60>` compares with a `Minute::<60>`, never with a `Second`, and its `Debug` is "Second". A Ruby `N` would print, compare, and hash like the `N = 1` unit while refusing to compare with it, a distinction no method acts on. The gem binds `N = 1`, the default |
 
 ### No Ruby counterpart
 

@@ -33,21 +33,21 @@ module Ferro
     #     Ferro::Time::Convert::Second.equal?(Ferro::Time::Unit::Second) # => true
     module Convert
       # Unit::Nanosecond.
-      Nanosecond: Ferro::Time::Unit::Value
+      Nanosecond: Ferro::Time::Unit::Value::One
       # Unit::Microsecond.
-      Microsecond: Ferro::Time::Unit::Value
+      Microsecond: Ferro::Time::Unit::Value::One
       # Unit::Millisecond.
-      Millisecond: Ferro::Time::Unit::Value
+      Millisecond: Ferro::Time::Unit::Value::One
       # Unit::Second.
-      Second: Ferro::Time::Unit::Value
+      Second: Ferro::Time::Unit::Value::One
       # Unit::Minute.
-      Minute: Ferro::Time::Unit::Value
+      Minute: Ferro::Time::Unit::Value::One
       # Unit::Hour.
-      Hour: Ferro::Time::Unit::Value
+      Hour: Ferro::Time::Unit::Value::One
       # Unit::Day.
-      Day: Ferro::Time::Unit::Value
+      Day: Ferro::Time::Unit::Value::One
       # Unit::Week.
-      Week: Ferro::Time::Unit::Value
+      Week: Ferro::Time::Unit::Value::One
       # Unit::Unit, the enum of the units.
       Unit: singleton(Ferro::Time::Unit::Unit)
     end

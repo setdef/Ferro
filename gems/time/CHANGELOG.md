@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `Error.from(error)`, time's `From<T> for Error`, answering the error itself, or for an `Error::Parse`, the `Error::TryFromParsed` or `Error::ParseFromDescription` holding what it holds.
 - `try_from(error)` on `Error::ConversionRange`, `Error::Format`, `Error::IndeterminateOffset`, `Error::InvalidFormatDescription`, `Error::Parse`, `Error::DifferentVariant`, and `Error::InvalidVariant`, time's `TryFrom<Error>` for each, answering the error or raising `Error::DifferentVariant` for another kind; `Error::Parse.try_from` also takes an `Error::TryFromParsed` or `Error::ParseFromDescription` into the `Error::Parse` variant holding it.
+- `[]` on each unit of time and each `Unit::Unit` variant, time-core's const `N`: `Unit::Second[60]` is Rust's `Second::<60>`, a unit of exactly 60 seconds, which compares only with units and variants of the same `N`; only a unit whose `N` is 1, as every constant's is, has `per` and `per_t`.
 
 ### Changed
 
