@@ -39,6 +39,32 @@ module Ferro
       class TryIter < Enumerator
         private_class_method :new
 
+        def initialize(receiver, &) # :nodoc:
+          @receiver = receiver
+          # @type ivar @peeked: Array[GlobalHotKeyEvent]
+          @peeked = []
+          super(&)
+        end
+
+        def next
+          # crossbeam's TryIter is not fused: each next reads the channel
+          # again, where an Enumerator's next stays ended until rewind.
+          return @peeked.shift unless @peeked.empty?
+
+          read
+        end
+
+        def peek
+          @peeked << read if @peeked.empty?
+          @peeked.first
+        end
+
+        private def read
+          @receiver.try_recv
+        rescue TryRecvError
+          raise StopIteration, "iteration reached an end"
+        end
+
         def debug
           Native.receiver_iter_debug(:try_iter)
         end
@@ -203,7 +229,7 @@ module Ferro
       end
 
       def try_iter
-        TryIter.__send__(:new) do |events|
+        TryIter.__send__(:new, self) do |events|
           # Kernel#loop would rescue a StopIteration the consumer's block
           # raises and end the enumeration silently.
           while true

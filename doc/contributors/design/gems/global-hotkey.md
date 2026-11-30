@@ -352,16 +352,19 @@ crossbeam implements `FusedIterator` for `Iter` and `IntoIter`
 (`src/channel.rs:1245`, `:1343`) and not for `TryIter`
 (`src/channel.rs:1297-1309`), whose `next` calls `try_recv` again after
 a `None`, so a Rust program can keep one `TryIter` and poll it between
-frames. An Enumerator's `next` cannot do that: once it raises
-`StopIteration` it raises it on every later call until `rewind`, whatever
-the channel holds. The gem keeps the subclass and records the
-difference: the translation table's iterator rows make an `Enumerator`
-the Ruby counterpart, with the `peek`, `rewind`, and `StopIteration`
-Ruby code expects of one, and a `TryIter` with a different `next` would
-give those up for one case. Ruby's way to read what came since is a new
-`try_iter`, which is what `for event in receiver.try_iter()` is, or
-`rewind`; the RDoc of `TryIter` and `try_iter` says so, with the wrong
-form beside the right one, and a test pins it. The receiver does not include `Enumerable`: the
+frames. An Enumerator's `next` cannot: once it raises `StopIteration`
+it raises it on every later call until `rewind`, whatever the channel
+holds. Ruby can do what Rust does here, so `TryIter` does: it stays an
+`Enumerator` subclass, as the translation table's iterator rows have it,
+and overrides `next` and `peek` to read the channel afresh on each call,
+`StopIteration` when nothing waits and the event when one has arrived
+since. `peek`, which Rust's iterator lacks, takes an event out and keeps
+it for the `next` that follows, so none is lost, and `rewind` leaves it.
+`each` and `to_a` stay the Enumerator's, walking what waits when they
+start. The generator and the two overrides read through the receiver's
+`try_recv`, so one read path makes the crate call. The RDoc of
+`TryIter` says so, and a test pins it against a receiver whose channel
+fills between reads. The receiver does not include `Enumerable`: the
 Enumerator `each` answers already has it, and the receiver is not an
 iterator.
 

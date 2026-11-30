@@ -196,6 +196,12 @@ module Ferro
 
     class GlobalHotKeyEventReceiver
       def initialize: () -> void
+
+      class TryIter
+        def initialize: (GlobalHotKeyEventReceiver receiver) { (Enumerator::Yielder events) -> nil } -> void
+        # Reads one event, or raises `StopIteration` when none waits.
+        private def read: () -> GlobalHotKeyEvent
+      end
     end
 
     class GlobalHotKeyEvent

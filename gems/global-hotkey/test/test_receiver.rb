@@ -286,11 +286,11 @@ class TestReceiver < Minitest::Test
     assert_instance_of Receiver::IntoIter, receiver.each
   end
 
-  # crossbeam's TryIter is not fused (channel.rs:1297-1309): its next reads
-  # the channel again after a None. An Enumerator's next stays ended until
-  # rewind, so a TryIter that has ended answers nothing that arrives
-  # afterwards; each, rewind, and a new try_iter read the channel again.
-  def test_a_try_iter_that_has_ended_stays_ended_until_rewind
+  # crossbeam's TryIter is not fused (channel.rs:1297-1309): each next reads
+  # the channel again, so a TryIter that returned None answers an event that
+  # arrives later. An Enumerator's next would stay ended until rewind, so
+  # TryIter overrides next and peek to read the channel afresh.
+  def test_a_try_iter_that_has_ended_answers_what_arrives_after
     queue = []
     subclass = Class.new(Receiver) do
       define_method(:try_recv) { queue.empty? ? raise(Receiver::TryRecvError::Empty) : queue.shift }
@@ -298,17 +298,38 @@ class TestReceiver < Minitest::Test
     events = subclass.__send__(:new).try_iter
 
     assert_raises(StopIteration) { events.next }
-    queue << :first
-    assert_raises(StopIteration) { events.next }
     assert_raises(StopIteration) { events.peek }
-    assert_equal [:first], subclass.__send__(:new).try_iter.to_a
-    queue << :second
-    assert_equal [:second], events.to_a
-    queue << :third
+    queue << :first
+
+    assert_equal :first, events.next
+    assert_raises(StopIteration) { events.next }
+    queue.push(:a, :b)
+
+    assert_equal :a, events.peek
+    assert_equal :a, events.peek
+    assert_equal :a, events.next
+    assert_equal :b, events.next
+    assert_raises(StopIteration) { events.next }
+    queue.push(:c, :d)
+
+    assert_equal %i[c d], events.to_a
+    queue << :e
+
+    assert_equal [:e], events.each.to_a
+    assert_empty events.to_a
+  end
+
+  def test_an_event_a_try_iter_peeked_is_not_lost_to_each_or_rewind
+    queue = [:a]
+    subclass = Class.new(Receiver) do
+      define_method(:try_recv) { queue.empty? ? raise(Receiver::TryRecvError::Empty) : queue.shift }
+    end
+    events = subclass.__send__(:new).try_iter
+
+    assert_equal :a, events.peek
     events.rewind
 
-    assert_equal :third, events.next
-    assert_raises(StopIteration) { events.next }
+    assert_equal :a, events.next
   end
 
   # A timeout is any Numeric number of seconds

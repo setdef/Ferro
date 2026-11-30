@@ -424,31 +424,56 @@ module Ferro
       # is an Enumerator in every way, with #debug added, and only
       # GlobalHotKeyEventReceiver#try_iter makes one.
       #
-      # Once `next` has raised `StopIteration` on an empty channel, a
-      # TryIter stays ended until you call `rewind`, as every Enumerator
-      # does, whatever arrives afterwards. Rust's `TryIter` is not fused: its
-      # `next` reads the channel again after a `None`, so a Rust program can
-      # keep one and poll it between frames. Do not hold a TryIter and call
-      # `next` on it each frame. Call GlobalHotKeyEventReceiver#try_iter
-      # each time, or `each` or `to_a` on the same TryIter, which start a new
-      # walk. Calling `rewind` before `next` also reads the channel again.
+      # Like Rust's `TryIter`, which is not fused, a TryIter reads the
+      # channel again on every `next` and `peek`: after `StopIteration` on an
+      # empty channel, the next call answers an event that arrived since. An
+      # Enumerator's `next` would stay ended until `rewind`, so a program
+      # that kept one TryIter and polled it between frames, as Rust code can,
+      # would see no event after the first empty read. `each` and `to_a` walk
+      # the events that wait when they start and end at the first empty read.
+      # `peek` takes the event out of the channel and keeps it for the `next`
+      # that follows, so no event is lost; `rewind` leaves it there.
       #
       # ### Examples
       #
       #     events = receiver.try_iter
       #     events.next # raises StopIteration: the channel is empty
       #     # A hotkey fires.
-      #     events.next # raises StopIteration again: this TryIter has ended
+      #     events.next # => the event
       #
-      #     receiver.try_iter.to_a # => [the event that fired]
-      #     events.rewind
-      #     events.next # => the event, were one waiting
+      #     receiver.try_iter.to_a # => every event that waits now
       #
       # Mirrors crossbeam-channel's `TryIter`, the iterator
       # `Receiver::try_iter` answers ([src/channel.rs:1261-1309](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#1261-1309)).
       class TryIter < Enumerator[GlobalHotKeyEvent, nil]
         # Makes the Enumerator. Use GlobalHotKeyEventReceiver#try_iter.
-        private def self.new: () { (Enumerator::Yielder events) -> void } -> instance
+        private def self.new: (GlobalHotKeyEventReceiver receiver) { (Enumerator::Yielder events) -> void } -> instance
+
+        # Takes the next event out of the channel, or raises `StopIteration`
+        # when none waits. It reads the channel on every call, so a call
+        # after a `StopIteration` answers an event that arrived since, as
+        # Rust's `TryIter::next` does after a `None`
+        # ([src/channel.rs:1303-1307](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#1303-1307)).
+        # An event that #peek took comes first.
+        #
+        # ### Example
+        #
+        #     events = receiver.try_iter
+        #     events.next # raises StopIteration: the channel is empty
+        #     # A hotkey fires.
+        #     events.next # => the event
+        def next: () -> GlobalHotKeyEvent
+
+        # The event the next #next answers, without a second read: it takes
+        # the event out of the channel and keeps it. Raises `StopIteration`
+        # when none waits, and reads the channel again on the next call. Rust's
+        # `TryIter` has no `peek`; this is Enumerator's.
+        #
+        # ### Example
+        #
+        #     events.peek # => the event
+        #     events.next # => the same event
+        def peek: () -> GlobalHotKeyEvent
 
         # The text Rust prints for the iterator with `{:?}`, its debugging
         # format: `TryIter { .. }`, which shows nothing of its state.
@@ -646,9 +671,6 @@ module Ferro
       # An Enumerator, a TryIter, over the events that already wait in the
       # channel, which ends when it is empty and never waits. Each step takes
       # an event out, so a second `to_a` finds what came since the first.
-      # Each call answers a new TryIter: keep calling #try_iter between
-      # frames, not one TryIter, since a TryIter that has ended stays ended
-      # until `rewind` (see TryIter), where Rust's reads the channel again.
       # Mirrors crossbeam-channel's `Receiver::try_iter`, which answers its
       # `TryIter`
       # ([src/channel.rs:1095-1129](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#1095-1129)).
