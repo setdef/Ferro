@@ -596,20 +596,24 @@ built from, each under its license.
 
 == How ferro-global-hotkey is made
 
-I use three words for how code and prose comes to exist. Code or prose I
+I use four words for how code and prose comes to exist. Code or prose I
 wrote, I typed by hand, with nothing generated. Code or prose I wrought,
 an AI agent generated while I iterated with it, and I reviewed every
-change before committing it, so I take responsibility for every diff.
-Code or prose I requested, an agent built with little or no review from
-me, in the style of a "dark factory."
+change before committing it, so I own every diff. Code or prose I
+requested, an agent built with little or no review from me, but I take
+ownership of the outcome or product because I tested and iterated. Code
+or prose I rushed, an agent built with little or no feedback from me,
+and may or may not be useful (or safe).
 
-ferro-global-hotkey is requested: AI agents generated its code, tests,
-and documentation, this README included, under the rules of Ferro's
+ferro-global-hotkey is rushed: AI agents built its code, tests, and
+documentation, this README included, with little or no feedback from the
+maintainer, under the rules of Ferro's
 {AGENTS.md}[https://github.com/setdef/Ferro/blob/trunk/AGENTS.md] and
 {CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md].
-In place of review, a gate checks each commit before it is pushed, and CI
-checks it again on Linux, macOS, and Windows: tests that register real
-shortcuts and deliver real events through the crate on each system, with
-RuboCop, Steep, RBS, RDoc coverage, Clippy, REUSE, and a check that
-installs the packaged gem outside the repository.
-{declare-ai.org}[https://declare-ai.org/1.0.0/creative.html].
+In place of review, a gate checks each commit before it is pushed, and
+CI checks it again on Linux, macOS, and Windows: tests that register
+real shortcuts and deliver real events through the crate on each system,
+with RuboCop, Steep, RBS, RDoc coverage, Clippy, REUSE, and a check that
+installs the packaged gem outside the repository. This is the
+{Total}[https://declare-ai.org/1.0.0/total.html] level of
+declare-ai.org.
