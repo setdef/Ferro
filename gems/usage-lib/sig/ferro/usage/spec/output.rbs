@@ -13,6 +13,10 @@ module Ferro
     # One thing a command can write, as `output` declares it: its name, media
     # type, framing, and the flag that selects it. Mirrors usage's
     # `SpecOutput` ([src/spec/output.rs:145-177](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/output.rs#145-177)).
+    #
+    # A writer raises `TypeError` for a value of the wrong class, `RangeError`
+    # for an Integer out of range, and `FrozenError` on a frozen object
+    # ([Exceptions](rdoc-ref:Ferro::Usage@Exceptions)).
     class SpecOutput
       include Model::Owned
       # A new SpecOutput holding usage's default for each field (Rust's

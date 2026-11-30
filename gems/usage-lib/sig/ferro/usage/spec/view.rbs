@@ -13,6 +13,10 @@ module Ferro
     # A named program a spec carves out of its commands, such as a second
     # binary. Mirrors usage's `SpecView`
     # ([src/spec/view.rs:15-30](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/view.rs#15-30)).
+    #
+    # A writer raises `TypeError` for a value of the wrong class, `RangeError`
+    # for an Integer out of range, and `FrozenError` on a frozen object
+    # ([Exceptions](rdoc-ref:Ferro::Usage@Exceptions)).
     class SpecView
       include Model::Owned
       # A new SpecView holding usage's default for each field (Rust's

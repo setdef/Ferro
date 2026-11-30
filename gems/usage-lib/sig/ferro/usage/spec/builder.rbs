@@ -21,6 +21,10 @@ module Ferro
     # `SpecFlagBuilder`
     # ([src/spec/builder.rs:41-514](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#41-514)).
     #
+    # A writer raises `TypeError` for a value of the wrong class, `RangeError`
+    # for an Integer out of range, and `FrozenError` on a frozen object
+    # ([Exceptions](rdoc-ref:Ferro::Usage@Exceptions)).
+    #
     # ### Example
     #
     #     flag = Ferro::Usage::SpecFlagBuilder.new.name("verbose").short("v").long("verbose").help("Enable verbose output").build
@@ -284,6 +288,10 @@ module Ferro
     # `SpecArgBuilder`
     # ([src/spec/builder.rs:517-852](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#517-852)).
     #
+    # A writer raises `TypeError` for a value of the wrong class, `RangeError`
+    # for an Integer out of range, and `FrozenError` on a frozen object
+    # ([Exceptions](rdoc-ref:Ferro::Usage@Exceptions)).
+    #
     # ### Example
     #
     #     arg = Ferro::Usage::SpecArgBuilder.new.name("files").var(true).var_min(1).help("Input files").build
@@ -474,6 +482,10 @@ module Ferro
     # reaches another Ractor as a copy. SpecCommand.builder answers a new one
     # too. Mirrors usage's `SpecCommandBuilder`
     # ([src/spec/builder.rs:854-1157](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#854-1157)).
+    #
+    # A writer raises `TypeError` for a value of the wrong class, `RangeError`
+    # for an Integer out of range, and `FrozenError` on a frozen object
+    # ([Exceptions](rdoc-ref:Ferro::Usage@Exceptions)).
     #
     # ### Example
     #

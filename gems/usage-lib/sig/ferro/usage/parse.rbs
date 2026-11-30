@@ -139,6 +139,10 @@ module Ferro
       #
       # Mirrors usage's `TokenBinding` ([src/parse.rs:375-388](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#375-388)).
       #
+      # A writer raises `TypeError` for a value of the wrong class, `RangeError`
+      # for an Integer out of range, and `FrozenError` on a frozen object
+      # ([Exceptions](rdoc-ref:Ferro::Usage@Exceptions)).
+      #
       # ### Example
       #
       #     spec = Ferro::Usage::Spec.from_str(DEPLOY_SPEC)

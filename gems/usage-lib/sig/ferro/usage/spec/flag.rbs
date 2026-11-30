@@ -28,6 +28,10 @@ module Ferro
     #
     # Mirrors usage's `SpecFlag` ([src/spec/flag.rs:114-327](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#114-327)).
     #
+    # A writer raises `TypeError` for a value of the wrong class, `RangeError`
+    # for an Integer out of range, and `FrozenError` on a frozen object
+    # ([Exceptions](rdoc-ref:Ferro::Usage@Exceptions)).
+    #
     # ### Example
     #
     #     flag = Ferro::Usage::SpecFlag.from_str("-e --env <env>")

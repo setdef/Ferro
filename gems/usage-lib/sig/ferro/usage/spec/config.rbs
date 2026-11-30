@@ -28,6 +28,10 @@ module Ferro
         # them. Its readers answer frozen copies and its writers replace a
         # field, as the rest of the spec model's do. Mirrors usage's
         # `SpecConfig` ([src/spec/config.rs:203](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#203)).
+        #
+        # A writer raises `TypeError` for a value of the wrong class, `RangeError`
+        # for an Integer out of range, and `FrozenError` on a frozen object
+        # ([Exceptions](rdoc-ref:Ferro::Usage@Exceptions)).
         class SpecConfig
           include Model::Owned
           # A new SpecConfig holding usage's default for each field (Rust's
@@ -103,6 +107,10 @@ module Ferro
         # copies and its writers replace a field, as the rest of the spec
         # model's do. Mirrors usage's `SpecConfigFile`
         # ([src/spec/config.rs:233](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#233)).
+        #
+        # A writer raises `TypeError` for a value of the wrong class, `RangeError`
+        # for an Integer out of range, and `FrozenError` on a frozen object
+        # ([Exceptions](rdoc-ref:Ferro::Usage@Exceptions)).
         class SpecConfigFile
           include Model::Owned
           # A new SpecConfigFile holding usage's default for each field
@@ -164,6 +172,10 @@ module Ferro
         # its documentation. Its readers answer frozen copies and its writers
         # replace a field, as the rest of the spec model's do. Mirrors usage's
         # `SpecConfigProp` ([src/spec/config.rs:408](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#408)).
+        #
+        # A writer raises `TypeError` for a value of the wrong class, `RangeError`
+        # for an Integer out of range, and `FrozenError` on a frozen object
+        # ([Exceptions](rdoc-ref:Ferro::Usage@Exceptions)).
         class SpecConfigProp
           include Model::Owned
           # A new SpecConfigProp holding usage's default for each field

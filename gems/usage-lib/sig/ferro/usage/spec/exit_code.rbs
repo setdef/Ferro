@@ -13,6 +13,10 @@ module Ferro
     # An exit status a command documents, and what it means, as `exit_code`
     # declares it. Mirrors usage's `SpecExitCode`
     # ([src/spec/exit_code.rs:29-34](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/exit_code.rs#29-34)).
+    #
+    # A writer raises `TypeError` for a value of the wrong class, `RangeError`
+    # for an Integer out of range, and `FrozenError` on a frozen object
+    # ([Exceptions](rdoc-ref:Ferro::Usage@Exceptions)).
     class SpecExitCode
       include Model::Owned
       # A new SpecExitCode holding usage's default for each field (Rust's

@@ -153,6 +153,10 @@ module Ferro
         # Mirrors usage's `MarkdownRenderer`
         # ([src/docs/markdown/renderer.rs:114-403](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#114-403)).
         #
+        # A writer raises `TypeError` for a value of the wrong class, `RangeError`
+        # for an Integer out of range, and `FrozenError` on a frozen object
+        # ([Exceptions](rdoc-ref:Ferro::Usage@Exceptions)).
+        #
         # ### Example
         #
         # The page of the `run` command in each theme:
