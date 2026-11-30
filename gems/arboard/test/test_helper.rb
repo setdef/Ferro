@@ -25,6 +25,15 @@ module ClipboardSuite
   # The platform the extension was built for, as arboard's cfg decides it.
   PLATFORM = Ferro::Arboard.const_get(:PLATFORM)
 
+  # Whether arboard takes the Wayland data-control protocol in this process:
+  # a build with wayland-data-control, on a Wayland session, tries it before
+  # X11 (src/platform/linux/mod.rs:132-149). Without the feature arboard
+  # always speaks X11, whatever the session, and the tests branch on this so
+  # each build is held to its own behavior.
+  def self.wayland?
+    PLATFORM == :linux && Ferro::Arboard::FEATURES.include?("wayland-data-control") && ENV.key?("WAYLAND_DISPLAY")
+  end
+
   if Desktop.allowed? && !Desktop.session_unavailable_reason
     saved = begin
       Ferro::Arboard::Clipboard.new.get_text
@@ -75,10 +84,11 @@ module ClipboardSuite
       end
     RUBY
 
-    # Whether arboard speaks X11 in this process: on Linux, unless a
-    # Wayland display is there to take first (src/platform/linux/mod.rs:131-150).
+    # Whether arboard speaks X11 in this process: on Linux, unless a build
+    # with wayland-data-control has a Wayland display to take first
+    # (src/platform/linux/mod.rs:132-149).
     def self.x11?
-      PLATFORM == :linux && ENV["WAYLAND_DISPLAY"].nil?
+      PLATFORM == :linux && !ClipboardSuite.wayland?
     end
 
     # Waits until arboard's server thread has handled every event sent to

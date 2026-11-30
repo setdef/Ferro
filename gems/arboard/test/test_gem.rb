@@ -22,12 +22,38 @@ class TestGem < Minitest::Test
     assert_equal locked_arboard, SPEC.metadata.fetch("arboard_version")
   end
 
-  def test_the_manifest_pins_that_arboard_with_every_feature
+  # arboard's default, image-data, is built in, on the dependency line, where
+  # --no-default-features cannot remove it. wayland-data-control is the
+  # gem's feature, forwarding to arboard's, off unless an installer asks
+  # (doc/contributors/design/gems/arboard.md, "Dependencies and Cargo
+  # features").
+  def test_the_manifest_pins_that_arboard_and_forwards_wayland_data_control
     manifest = File.read(File.join(ROOT, "ext/ferro_arboard/Cargo.toml"))
     arboard = manifest[/^arboard = .*$/]
 
     assert_includes arboard, %(version = "=#{locked_arboard}")
-    assert_includes arboard, %(features = ["image-data", "wayland-data-control"])
+    assert_includes arboard, %(default-features = false, features = ["image-data"])
+    assert_includes manifest.lines(chomp: true), %(wayland-data-control = ["arboard/wayland-data-control"])
+    refute_match(/^default = /, manifest)
+  end
+
+  # The build reports what the repository's compile chose: arboard's
+  # defaults unless FERRO_OPTIONS names the gem's option set
+  # (tasks/ferro_gems.rb), so a build fails here when the feature leaks
+  # into the default, or never reaches Cargo.
+  def test_the_build_reports_the_features_it_was_compiled_with
+    set = ENV.fetch("FERRO_OPTIONS", "").split(",").map(&:strip).find { |each| each.start_with?("arboard:") }
+    expected = {
+      nil => [],
+      "arboard:wayland-data-control" => %w[wayland-data-control],
+    }.fetch(set)
+
+    assert_equal expected, Ferro::Arboard::FEATURES
+  end
+
+  def test_features_are_frozen_strings
+    assert_predicate Ferro::Arboard::FEATURES, :frozen?
+    assert(Ferro::Arboard::FEATURES.all? { |name| name.is_a?(String) && name.frozen? })
   end
 
   def test_the_readme_names_that_arboard

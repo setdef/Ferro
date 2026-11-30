@@ -117,8 +117,10 @@ run_gate() {
   fi
   case "$(uname -s)" in
     Linux)
-      # arboard takes a Wayland desktop before the X display xvfb-run gives
-      # it, and the tests would then write the desktop's own clipboard.
+      # A build of arboard with wayland-data-control (a FERRO_OPTIONS set)
+      # takes a Wayland desktop before the X display xvfb-run gives it, and
+      # the tests would then write the desktop's own clipboard. The default
+      # build the gate tests never does; this keeps a chosen one from it.
       unset WAYLAND_DISPLAY
       # bin/linux-env brings ci.yml's packages where they are missing.
       mise x -- bin/linux-env xvfb-run --auto-servernum bundle exec rake "$@" ;;

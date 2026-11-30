@@ -125,7 +125,7 @@ The gems compile through bindgen, which loads libclang, and clang then
 looks for its own headers, `stdbool.h` among them, beside libclang.
 ferro-rfd links libwayland-client. The tests drive Xvfb with xdotool and
 xmodmap and read notifications through dunst, and CI's Wayland pass needs
-sway. CI installs all of these with sudo, in `ci.yml`'s "Install display
+sway and Xwayland. CI installs all of these with sudo, in `ci.yml`'s "Install display
 servers" step. A stock Ubuntu 24.04 or 26.04 install has no
 `libclang-dev`, none of clang's headers, and no xdotool, dunst, or sway
 (`dpkg-query -W` on each), so without root nothing compiles, and without
@@ -164,7 +164,7 @@ A build is kept under a key that digests the package list, dpkg's status
 file, and the checkout's path, so a second run reuses it, and installing
 a system package or changing `ci.yml`'s list builds again, downloading
 only what is new. A lock keeps two runs in one checkout from building at
-once. The list includes sway, which only CI's Wayland pass uses: one
+once. The list includes sway and xwayland, which only CI's Wayland pass uses: one
 list, read from one place, keeps the hook and CI from drifting.
 
 Other ways were weighed. Pointing bindgen at GCC's headers

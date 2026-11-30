@@ -4,6 +4,7 @@
 module Ferro
   module Arboard
     module Native
+      def self.features: () -> Array[String]
       def self.error_debug: (Symbol name, String? description) -> String
       def self.image_data_debug: (Integer width, Integer height, String bytes) -> String
     end

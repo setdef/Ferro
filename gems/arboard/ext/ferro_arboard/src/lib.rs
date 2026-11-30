@@ -785,6 +785,27 @@ fn define_test_hooks(class: magnus::RClass, native: magnus::RModule) -> Result<(
     Ok(())
 }
 
+/// The features of the gem's `[features]` table (`Cargo.toml`), `test-hooks`
+/// aside since no installer chooses it, each with whether this extension was
+/// built with it, for `Ferro::Arboard::FEATURES`
+/// (`doc/contributors/design/cargo-features.md`, "The extension says how it
+/// was built"). A test checks the names against the table.
+const FEATURES: [(&str, bool); 1] = [(
+    "wayland-data-control",
+    cfg!(feature = "wayland-data-control"),
+)];
+
+/// `Native.features`: the features of the gem's `[features]` table this
+/// extension was built with, in the table's order, which Ruby freezes as
+/// `Ferro::Arboard::FEATURES`.
+fn features() -> Vec<&'static str> {
+    FEATURES
+        .iter()
+        .filter(|(_, built)| *built)
+        .map(|(name, _)| *name)
+        .collect()
+}
+
 #[magnus::init]
 fn init(ruby: &Ruby) -> Result<(), Error> {
     // SAFETY: Ruby asks a Ractor-safe extension to share no unshareable
@@ -841,6 +862,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     let native = arboard.define_module("Native")?;
     #[cfg(feature = "test-hooks")]
     define_test_hooks(class, native)?;
+    native.define_singleton_method("features", function!(features, 0))?;
     native.define_singleton_method("error_debug", function!(error_debug, 2))?;
     native.define_singleton_method("image_data_debug", function!(image_data_debug, 3))?;
     #[cfg(all(
@@ -863,6 +885,25 @@ mod tests {
     use std::borrow::Cow;
     use std::panic::{self, AssertUnwindSafe};
     use std::time::{Duration, Instant};
+
+    /// `FEATURES` names exactly the features of the `[features]` table in
+    /// the crate's `Cargo.toml`, `test-hooks` aside, so a feature added
+    /// there cannot be missing from `Ferro::Arboard::FEATURES`.
+    #[test]
+    fn features_name_the_cargo_feature_table() {
+        let manifest = include_str!("../Cargo.toml");
+        let table: Vec<&str> = manifest
+            .lines()
+            .skip_while(|line| line.trim() != "[features]")
+            .skip(1)
+            .take_while(|line| !line.starts_with('['))
+            .filter(|line| !line.starts_with('#'))
+            .filter_map(|line| line.split_once('=').map(|(name, _)| name.trim()))
+            .filter(|name| *name != "test-hooks")
+            .collect();
+        let names: Vec<&str> = super::FEATURES.iter().map(|(name, _)| *name).collect();
+        assert_eq!(names, table);
+    }
 
     /// The message `operation` panics with, or `None` if it returns.
     fn panic_text<T>(operation: impl FnOnce() -> T) -> Option<String> {

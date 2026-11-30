@@ -28,10 +28,10 @@ class TestLinuxClipboard < Minitest::Test
     Ferro::Arboard::LinuxClipboardKind
   end
 
-  # The Secondary selection does not exist under Wayland; ferro-arboard
-  # always builds arboard's Wayland support.
+  # The Secondary selection does not exist through Wayland's data-control
+  # protocol, which only a build with wayland-data-control speaks.
   private def secondary?
-    ENV["WAYLAND_DISPLAY"].nil?
+    !ClipboardSuite.wayland?
   end
 
   def test_each_selection_holds_its_own_text
@@ -94,7 +94,7 @@ class TestLinuxClipboard < Minitest::Test
   # becoming readable and the setter starting to wait; the subprocess's
   # startup covers it.
   def test_wait_once_returns_after_another_program_reads_the_text
-    skip "X11 only: on Wayland, wait_once returns before the read" if ENV["WAYLAND_DISPLAY"]
+    skip "X11 only: through Wayland, wait_once returns before the read" if ClipboardSuite.wayland?
     lib = File.expand_path("../../lib", __dir__)
     fired, marker = IO.pipe
     watchdog_script = %(sleep 30; puts "fired"; $stdout.flush; require "ferro/arboard"; Ferro::Arboard::Clipboard.new.set_text("watchdog"))
@@ -223,9 +223,10 @@ class TestLinuxClipboard < Minitest::Test
   # Wayland has no Secondary selection, so arboard refuses it
   # (src/platform/linux/wayland.rs:30-54). With DISPLAY set, arboard could
   # fall back to X11 (src/platform/linux/mod.rs:133-150), so the test runs
-  # only where CI's sway pass runs it: Wayland with DISPLAY unset.
-  def test_secondary_is_not_supported_on_wayland
-    skip "Wayland with DISPLAY unset only" unless ENV["WAYLAND_DISPLAY"] && ENV["DISPLAY"].nil?
+  # only where CI's sway pass runs it: a build with wayland-data-control on
+  # Wayland with DISPLAY unset.
+  def test_secondary_is_not_supported_through_wayland_data_control
+    skip "a build with wayland-data-control on Wayland with DISPLAY unset only" unless ClipboardSuite.wayland? && ENV["DISPLAY"].nil?
     calls = {
       get: -> { clipboard.get.clipboard(kinds::Secondary).text },
       set: -> { clipboard.set.clipboard(kinds::Secondary).text("x") },
@@ -236,6 +237,21 @@ class TestLinuxClipboard < Minitest::Test
       error = assert_raises(Ferro::Arboard::Error::ClipboardNotSupported, name.to_s, &call)
       assert_equal NOT_SUPPORTED, error.message
     end
+  end
+
+  # Without wayland-data-control, as arboard ships by default, arboard
+  # always speaks X11 (src/platform/linux/mod.rs:132-149 compiles no
+  # Wayland branch), so a Wayland session's X11 server, Xwayland, serves
+  # the clipboard, and the Secondary selection works. The Secondary
+  # selection exists only on X11, so its round trip shows which protocol
+  # served it.
+  def test_a_build_without_wayland_data_control_speaks_x11_on_a_wayland_session
+    skip "a build without wayland-data-control on a Wayland session with an X11 display only" unless
+      ENV.key?("WAYLAND_DISPLAY") && ENV.key?("DISPLAY") && !Ferro::Arboard::FEATURES.include?("wayland-data-control")
+
+    clipboard.set.clipboard(kinds::Secondary).text("served by X11")
+
+    assert_equal "served by X11", clipboard.get.clipboard(kinds::Secondary).text
   end
 
   def test_a_selection_must_be_a_kind

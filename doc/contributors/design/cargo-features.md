@@ -62,6 +62,10 @@ replaces the macOS backend and its API (notify-rust 4.19.0
 `src/lib.rs:183-204`), and works only inside a signed app bundle that
 Launch Services started; its tests build one around the test's Ruby
 ([`notify-rust.md`](gems/notify-rust.md), "macOS with preview-macos-un").
+arboard's `wayland-data-control` makes a clipboard on a Wayland session try
+the Wayland protocol before X11 (arboard 3.7.0
+`src/platform/linux/mod.rs:132-149`), which changes what a Ruby caller reads
+and writes there ([`arboard.md`](gems/arboard.md), "Wayland").
 
 Some features need what not every machine has. rfd's `gtk3` and `gtk4`
 need GTK's headers; `common-controls-v6` makes the extension fail to load in a
@@ -89,6 +93,7 @@ features wanted; rfd's `wayland` is the first such case.
 | ferro-notify-rust | `--features=preview-macos-un` | macOS UserNotifications, for a signed app bundle | coexists, and replaces the macOS API |
 | ferro-usage-lib | `--features=validation` | evaluates an argument's `validate=` expression, where the default build refuses every value of such an argument (usage-lib 7.4.1 `src/parse.rs:3613-3655`); needs a C compiler for its parser's stack guard ([`gems/usage-lib.md`](gems/usage-lib.md), "Cargo features") | coexists, and changes behavior |
 | ferro-usage-lib | `--features=unstable_choices_env` | reads choices from an environment variable, and defines `SpecChoices#env=`, `#set_env`, and `SpecArgBuilder#choices_env` | coexists, and changes behavior |
+| ferro-arboard | `--features=wayland-data-control` | on Linux and the BSDs, a clipboard on a Wayland session tries the Wayland data-control protocol before X11, as arboard leaves off by default; the Secondary selection then raises `ClipboardNotSupported`, a text read after `set_html(html, nil)` returns the HTML, and `wait_once` returns at once ([`arboard.md`](gems/arboard.md), "Wayland") | coexists, and changes behavior |
 | ferro-notify-rust | `--features=d` | dbus-rs beside zbus on Linux, used while `DBUSRS` is set; needs libdbus-1's headers ([`notify-rust.md`](gems/notify-rust.md), "The Linux handle with dbus-rs") | coexists |
 | ferro-notify-rust | `--features=d_vendored` | the same, with libdbus compiled from libdbus-sys's source | coexists |
 

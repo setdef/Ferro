@@ -14,7 +14,7 @@ ferro-arboard is for Ruby programs that share data with the user's other
 apps: a command-line tool that copies a token, an editor or a desktop app
 with copy and paste, a password manager that clears what it copied. Each
 system has a different clipboard (NSPasteboard on macOS, X11 selections
-or a Wayland protocol on Linux, the Win32 clipboard on Windows), and the
+or, if you choose it, a Wayland protocol on Linux, the Win32 clipboard on Windows), and the
 gem speaks to whichever one your program runs on, in process, with no
 helper program.
 
@@ -75,10 +75,12 @@ clipboard only when the user asks it to copy.
 [macOS] Any Mac that runs that Ruby, in a login session. A process
         outside one, as some launchd daemons are, gets
         Error::ClipboardNotSupported.
-[Linux] An X11 server (XWayland included), or a Wayland compositor with
-        the <tt>ext-data-control-v1</tt> or
+[Linux] An X11 server, which a Wayland desktop provides as XWayland. A
+        build with <tt>wayland-data-control</tt> (see below) also speaks to a
+        Wayland compositor with the <tt>ext-data-control-v1</tt> or
         <tt>wlr-data-control-unstable-v1</tt> protocol, as sway has. With
-        neither, Clipboard.new raises Error::Unknown.
+        no server or compositor it can use, Clipboard.new raises
+        Error::Unknown.
 [Windows] 64-bit Windows with RubyInstaller's Ruby.
 
 The gem compiles a Rust extension when it installs, so the machine that
@@ -94,8 +96,9 @@ installs it needs:
 
 The extension links no system library on Linux, since arboard's X11 and
 Wayland clients are written in Rust, and the system frameworks on macOS
-and Windows. It builds in every arboard feature, images and Wayland
-included, so the gem has no build options.
+and Windows. It builds arboard's default feature, which adds the image
+methods. arboard's other feature, Wayland support, is yours to choose;
+see below.
 
 Some behavior comes from the system, and arboard leaves it as it is:
 
@@ -146,6 +149,70 @@ The build runs <tt>cargo --locked</tt>, so it compiles exactly the
 dependency versions in the gem's <tt>Cargo.lock</tt>. To let Cargo pick newer
 ones, set the +RB_SYS_EXTRA_CARGO_ARGS+ environment variable, to an empty
 string if you have nothing else to pass; it replaces <tt>--locked</tt>.
+
+== Choosing Wayland support on Linux
+
+arboard talks to the clipboard of an X11 server, and, when you build it
+with its <tt>wayland-data-control</tt> feature, to a Wayland compositor's
+data-control protocol. arboard leaves the feature off, so the gem does
+too: on a Wayland desktop, a clipboard then goes through XWayland, as
+any X11 program's does. The gem compiles when it installs, and Cargo
+features exist only at compile time, so you choose with Cargo's flag:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  bundle config set --local build.ferro-arboard "--features=wayland-data-control"
+  bundle install
+
+--
+SPDX-SnippetEnd
+++
+
+That writes +BUNDLE_BUILD__FERRO___ARBOARD+ to your app's
+<tt>.bundle/config</tt>; commit the file, or set the variable wherever
+your app is built. With RubyGems alone, the flag goes after <tt>--</tt>:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  gem install --local ferro-arboard-0.1.1.gem -- --features=wayland-data-control
+
+--
+SPDX-SnippetEnd
+++
+
+With the feature built, a clipboard on a Wayland session (one where
++WAYLAND_DISPLAY+ is set) tries the data-control protocol first, and
+falls back to X11 if that fails. Through Wayland:
+
+* The Secondary selection raises Error::ClipboardNotSupported, and so
+  does Primary on a compositor older than version 2 of the protocol.
+* A text read after <tt>set_html(html, nil)</tt> returns the HTML.
+* SetExtLinux#wait_once returns at once.
+
+On an X11 desktop, and on macOS and Windows, the feature changes
+nothing. <tt>Ferro::Arboard::FEATURES</tt> says which build loaded:
+<tt>["wayland-data-control"]</tt> with the feature, <tt>[]</tt> without.
+A process loads one build of the gem, so the choice is your app's.
+
+A wrong choice fails the install, in the words of the tool that refuses
+it: Cargo reports a feature the gem lacks, and
+<tt>--features wayland-data-control</tt>, with a space, fails with a
+message to write <tt>--features=wayland-data-control</tt>.
+
+Bundler builds an installed gem once, so after you change
++build.ferro-arboard+, run <tt>bundle pristine ferro-arboard</tt> to
+compile it again with the flag. Bundler's +global_gem_cache+ setting
+keys the extensions it shares between apps by gem version, not by flags,
+so with it on, one app can receive another app's build; +FEATURES+ shows
+which.
 
 == Usage
 
@@ -200,7 +267,7 @@ message:
 [Error::ContentNotAvailable] The clipboard is empty, or holds something
                              other than what you asked for.
 [Error::ClipboardNotSupported] This system has no such clipboard, as for
-                               the Secondary selection on Wayland.
+                               the Secondary selection through Wayland.
 [Error::ClipboardOccupied] Another program, or another thread, has the
                            clipboard open.
 [Error::ConversionFailure] The data could not be converted, such as an

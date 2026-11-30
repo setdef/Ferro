@@ -14,7 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `FEATURES` lists the Cargo features the extension was built with, `["wayland-data-control"]` or `[]`.
 - `ImageData#into_owned_bytes` answers the image's `bytes` and `ImageData#to_owned_img` the image itself, as arboard's two methods that make an image own its bytes.
+
+### Changed
+
+- **Breaking:** the extension builds arboard without its `wayland-data-control` feature, as arboard ships it, so on Linux a clipboard always uses X11, through XWayland on a Wayland desktop. Install with `--features=wayland-data-control` to keep the Wayland data-control clipboard, where the Secondary selection raises `ClipboardNotSupported`, a text read after `set_html(html, nil)` returns the HTML, and `wait_once` returns at once.
 
 ### Fixed
 

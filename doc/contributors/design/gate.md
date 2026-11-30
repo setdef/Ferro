@@ -259,10 +259,14 @@ or else the other run's.
 - **On Linux** the gate runs as CI's first pass runs it, under
   `xvfb-run --auto-servernum`, through `bin/linux-env`, which brings CI's
   packages where the machine lacks them ([`setup.md`](setup.md)). The hook
-  unsets `WAYLAND_DISPLAY`, because arboard takes a Wayland desktop before
-  the X display `xvfb-run` gives it, and the tests would then write the
-  desktop's clipboard. CI's second pass, the Ruby tests under Wayland,
-  stays CI's.
+  unsets `WAYLAND_DISPLAY`, because arboard built with
+  `wayland-data-control` (a `FERRO_OPTIONS` set; the default build ignores
+  the variable) takes a Wayland desktop before the X display `xvfb-run`
+  gives it, and the tests would then write the desktop's clipboard. CI's
+  second pass, the Ruby tests under Wayland, stays CI's; it runs
+  ferro-arboard's default build with an Xwayland server beside the
+  compositor, and then builds arboard with `wayland-data-control` for every
+  gem's tests with no X server.
 - **On Windows** the gate runs through `mise x -- ruby bin/windows-env`,
   which sets what CI's earlier steps set for Rust and bindgen, with
   `A=--verbose`, so each test prints its name and time, and the last name

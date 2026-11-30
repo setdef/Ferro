@@ -44,12 +44,15 @@ module Ferro
       # The selection that holds the current mouse selection, pasted with the
       # middle mouse button.
       #
-      # Wayland compositors offer it only from version 2 of the protocol; on
-      # older ones, operations on it raise Error::ClipboardNotSupported.
+      # Through Wayland's data-control protocol (a build with
+      # `wayland-data-control`, FEATURES), compositors offer it only from
+      # version 2 of the protocol; on older ones, operations on it raise
+      # Error::ClipboardNotSupported.
       Primary: LinuxClipboardKind
       # A selection rarely used, but available on X11.
       #
-      # Wayland lacks it, so operations on it there raise
+      # Wayland's data-control protocol lacks it, so operations on it through
+      # that protocol (a build with `wayland-data-control`, FEATURES) raise
       # Error::ClipboardNotSupported.
       Secondary: LinuxClipboardKind
 
@@ -109,7 +112,8 @@ module Ferro
       # Reads from `selection`, a LinuxClipboardKind, instead of the default.
       # Returns the Get.
       #
-      # With Wayland support available, reading the Secondary selection raises
+      # In a build with `wayland-data-control` (FEATURES) on a Wayland
+      # session, reading the Secondary selection raises
       # Error::ClipboardNotSupported.
       #
       # ### Example
@@ -202,7 +206,8 @@ module Ferro
       # Writes to `selection`, a LinuxClipboardKind, instead of the default.
       # Returns the Set.
       #
-      # With Wayland support available, writing the Secondary selection raises
+      # In a build with `wayland-data-control` (FEATURES) on a Wayland
+      # session, writing the Secondary selection raises
       # Error::ClipboardNotSupported.
       #
       # ### Example
@@ -238,8 +243,9 @@ module Ferro
 
       # Empties `selection`, a LinuxClipboardKind. This finishes the Clear.
       #
-      # With Wayland support available, clearing the Secondary selection
-      # raises Error::ClipboardNotSupported.
+      # In a build with `wayland-data-control` (FEATURES) on a Wayland
+      # session, clearing the Secondary selection raises
+      # Error::ClipboardNotSupported.
       #
       # ### Example
       #

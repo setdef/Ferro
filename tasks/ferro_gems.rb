@@ -322,8 +322,18 @@ FERRO_GEMS = [
     },
     platform_probe: %(require "ferro/arboard"; print Ferro::Arboard.const_get(:PLATFORM)),
     test_hooks: true,
+    # arboard's Wayland data-control clipboard, which arboard leaves off and
+    # which changes the clipboard a Ruby caller reaches on a Wayland session
+    # (doc/contributors/design/gems/arboard.md, "Dependencies and Cargo
+    # features").
+    option_sets: { "wayland-data-control" => %w[--features=wayland-data-control] },
     smoke: <<~RUBY),
       require "ferro/arboard"
+      # The features the package was built with (FERRO_OPTIONS names the
+      # option set the check installed).
+      chosen = ENV.fetch("FERRO_OPTIONS", "")[/(?<=arboard:)[^,]+/]
+      features = { nil => [], "wayland-data-control" => %w[wayland-data-control] }.fetch(chosen)
+      abort "built with \#{Ferro::Arboard::FEATURES}, not \#{features}" unless Ferro::Arboard::FEATURES == features
       %i[get_text set_text set_html get_image set_image clear clear_with get set].each do |name|
         abort "Clipboard lacks \#{name}" unless Ferro::Arboard::Clipboard.method_defined?(name)
       end

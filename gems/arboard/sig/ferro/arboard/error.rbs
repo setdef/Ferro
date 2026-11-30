@@ -84,10 +84,11 @@ module Ferro
       # The selected clipboard is not supported by the current system or
       # environment.
       #
-      # This happens when you use the Primary clipboard with an older Wayland
+      # This happens, in a build with `wayland-data-control` (FEATURES) on a
+      # Wayland session, when you use the Primary clipboard with an older
       # compositor (one that lacks version 2 of the protocol), or the
-      # Secondary clipboard on Wayland. On macOS, it happens when the process
-      # has no pasteboard at all, as under some launchd daemons.
+      # Secondary clipboard. On macOS, it happens when the process has no
+      # pasteboard at all, as under some launchd daemons.
       #
       # ### Example
       #

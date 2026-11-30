@@ -73,8 +73,10 @@ module Ferro
       # On macOS, arboard wraps `html` in `<html>`,
       # `<head>`, and `<body>` tags with a UTF-8 `meta`
       # tag, because some programs would read it as Windows Latin 1 otherwise.
-      # On Wayland, a text read with no `alt_text` returns `html` itself,
-      # since it takes any text type the clipboard offers.
+      # Through Wayland's data-control protocol, which only a build with
+      # `wayland-data-control` speaks (FEATURES), a text read with no
+      # `alt_text` returns `html` itself, since it takes any text type the
+      # clipboard offers.
       #
       # Mirrors arboard's `Set::html`
       # (`src/lib.rs:234-246`).

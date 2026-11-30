@@ -17,8 +17,8 @@ module Ferro
     #
     # Programs copy and paste through a clipboard the operating system owns,
     # and each system speaks its own protocol: NSPasteboard on macOS, X11
-    # selections or Wayland's data-control protocol on Linux, the Win32
-    # clipboard on Windows. Writing to all three by hand means three sets of
+    # selections, or Wayland's data-control protocol in a build that has it
+    # (FEATURES), on Linux, the Win32 clipboard on Windows. Writing to all three by hand means three sets of
     # native calls, encodings, and failure modes.
     #
     # This class speaks to whichever one you run on. It reads and writes text,

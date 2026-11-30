@@ -32,7 +32,7 @@ class TestClipboard < Minitest::Test
   # Elsewhere the system or arboard's Wayland thread holds the contents, and
   # the test drops every clipboard as arboard's does.
   def test_text_round_trips_and_outlives_its_clipboard
-    keeper = Ferro::Arboard::Clipboard.new if PLATFORM == :linux && !ENV["WAYLAND_DISPLAY"]
+    keeper = Ferro::Arboard::Clipboard.new if PLATFORM == :linux && !ClipboardSuite.wayland?
     clipboard.set_text("some string")
     assert_equal "some string", clipboard.get_text
 
@@ -62,15 +62,16 @@ class TestClipboard < Minitest::Test
     assert_no_text
   end
 
-  # arboard's test expects no text, which holds everywhere but Wayland.
-  # There a text read takes any text type the clipboard offers, text/html
-  # included (wl-clipboard-rs 0.9.4 src/paste.rs:441-443 and
-  # src/utils.rs:33-39), so the HTML reads back as the text.
-  def test_html_without_alt_text_leaves_no_plain_text_except_on_wayland
+  # arboard's test expects no text, which holds everywhere but a build with
+  # wayland-data-control on a Wayland session. There a text read takes any
+  # text type the clipboard offers, text/html included (wl-clipboard-rs
+  # 0.9.4 src/paste.rs:441-443 and src/utils.rs:33-39), so the HTML reads
+  # back as the text.
+  def test_html_without_alt_text_leaves_no_plain_text_except_through_wayland_data_control
     html = "<b>hello</b> <i>world</i>!"
     clipboard.set_html(html, nil)
 
-    if PLATFORM == :linux && ENV["WAYLAND_DISPLAY"]
+    if ClipboardSuite.wayland?
       assert_equal html, clipboard.get_text
     else
       assert_no_text

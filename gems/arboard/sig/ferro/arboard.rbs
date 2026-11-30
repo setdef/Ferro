@@ -37,5 +37,31 @@ module Ferro
     # It follows this gem's own API, not arboard's. The gemspec's
     # `arboard_version` metadata names the arboard release it binds.
     VERSION: String
+
+    # The Cargo features this build of the extension has, from the ones
+    # ferro-arboard offers at install: `"wayland-data-control"` when built with
+    # it, and none otherwise, as arboard ships.
+    #
+    # On Linux, with `wayland-data-control` built, a clipboard on a Wayland
+    # session (`WAYLAND_DISPLAY` set) tries the Wayland data-control protocol
+    # first and falls back to X11 if that fails (arboard
+    # `src/platform/linux/mod.rs:132-149`); without it, a clipboard always
+    # uses X11, which a Wayland desktop serves through XWayland. On Wayland
+    # the Secondary selection raises ClipboardNotSupported, a text read after
+    # `set_html` without alt text returns the HTML, and `wait_once` returns at
+    # once. On every other system the feature changes nothing.
+    #
+    # Mirrors how a Rust program's `Cargo.toml` chooses arboard's features. A
+    # Cargo feature exists only when the extension compiles, so you give the
+    # flag to `gem install` after `--` (`gem install ferro-arboard --
+    # --features=wayland-data-control`), or to Bundler with `bundle config set
+    # --local build.ferro-arboard "--features=wayland-data-control"`. Bundler
+    # builds an installed gem once, so after you change that setting, run
+    # `bundle pristine ferro-arboard`. A wrong choice fails the install.
+    #
+    # ### Example
+    #
+    #     Ferro::Arboard::FEATURES.include?("wayland-data-control") # => false, unless installed with it
+    FEATURES: Array[String]
   end
 end

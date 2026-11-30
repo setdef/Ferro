@@ -7,8 +7,9 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ferro-arboard binds arboard, the clipboard crate 1Password maintains, to
 Ruby as `Ferro::Arboard`. arboard reads and writes text, HTML, images, and
-file lists through NSPasteboard on macOS, X11 selections or Wayland's
-data-control protocol on Linux, and the Win32 clipboard on Windows. This
+file lists through NSPasteboard on macOS, X11 selections on Linux (and
+Wayland's data-control protocol in a build that offers it), and the Win32
+clipboard on Windows. This
 document explains how the gem is built and why, for the people who change
 it. The translation rules every gem follows are in
 [`translation.md`](../translation.md); this document records how
@@ -75,10 +76,12 @@ matches, so `defined?` and `respond_to?` answer as the crate compiles.
 Each platform's RBS is a separate file, listed in the gem's
 `platform_sigs` in `tasks/ferro_gems.rb`.
 
-On Linux, arboard picks Wayland when `WAYLAND_DISPLAY` is set and its
-data-control clipboard opens, and falls back to X11 otherwise
-(`src/platform/linux/mod.rs:131-150`). Much of what follows differs
-between the two.
+On Linux, arboard built with `wayland-data-control` picks Wayland when
+`WAYLAND_DISPLAY` is set and its data-control clipboard opens, and falls
+back to X11 otherwise; built without it, arboard always uses X11
+(`src/platform/linux/mod.rs:132-149`). The gem builds without it unless an
+installer asks ("Dependencies and Cargo features"). Much of what follows
+differs between the two.
 
 ## Builders
 
@@ -473,17 +476,31 @@ shares the connection without the thread.
 arboard 3.7.0 declares six features (`Cargo.toml:32-44`, with
 `wl-clipboard-rs` an optional dependency): `image-data` (the default),
 `core-graphics`, `image`, `windows-sys`, `wayland-data-control`, and
-`wl-clipboard-rs`. The gem builds all six in, by
-[`cargo-features.md`](../cargo-features.md)'s sorting: `image-data` adds
-`ImageData` and the image methods and implies `core-graphics`, `image`,
-and `windows-sys`; `wayland-data-control` adds the Wayland clipboard and
-implies `wl-clipboard-rs`. Ruby reaches each, none excludes another, and
-none needs a system library, since wl-clipboard-rs's client is pure Rust
-(wayland-backend's default leaves `wayland-sys` without its `client`
-feature, so its build script links nothing, wayland-sys 0.31.11
-`build.rs:4-12`). None is dropped or offered, so all six are on arboard's
-dependency line in `Cargo.toml`, the gem's `[features]` table declares
-none of them, and the gem defines no `FEATURES`.
+`wl-clipboard-rs`. [`cargo-features.md`](../cargo-features.md) sorts them.
+`image-data`, arboard's one default, adds `ImageData` and the image
+methods and implies `core-graphics`, `image`, and `windows-sys`. Ruby
+reaches each and none excludes another, so it is built in, on arboard's
+dependency line, which takes `default-features = false` so that
+`--no-default-features` cannot remove it.
+
+`wayland-data-control` adds the Wayland clipboard and implies
+`wl-clipboard-rs`. It is offered, because it changes which clipboard a
+Ruby caller reaches on a Wayland session: arboard leaves it off, so
+`gem install` gives what a Rust program depending on arboard gets, a
+clipboard that is always X11's, which a Wayland desktop serves through
+XWayland. The gem's `[features]` table forwards it
+(`wayland-data-control = ["arboard/wayland-data-control"]`), and an
+installer builds it with `--features=wayland-data-control`, which
+`extconf.rb` hands to Cargo as rfd's does. `Ferro::Arboard::FEATURES`
+names it when built. The feature needs no system library, since
+wl-clipboard-rs's client is pure Rust (wayland-backend's default leaves
+`wayland-sys` without its `client` feature, so its build script links
+nothing, wayland-sys 0.31.11 `build.rs:4-12`), so the option set costs
+CI a job but no package. The feature changes nothing on macOS and
+Windows, whose arboard code never reaches it, and the gem accepts it
+there as Cargo does. `FEATURES` leaves out `test-hooks`, which sits in the
+same table but is no option an app chooses ("Test hooks"); a Rust test
+checks that `FEATURES` names every other feature in the table.
 
 Beside arboard, the extension depends on magnus 0.9.3, with `bytes` (its
 safe way to copy a String's bytes) and `rb-sys` (its public `protect`,
@@ -567,6 +584,13 @@ cleared clipboard, fails tests for reasons that are not arboard's.
 
 ### Wayland
 
+What follows holds for a build with `wayland-data-control`, on a Wayland
+session. Without the feature arboard speaks X11 whatever the session, so
+the default build's tests on a Wayland session assert the X11 behavior:
+the Secondary selection works, and the HTML written without alt text reads
+back as no text. The tests take the build from `Ferro::Arboard::FEATURES`
+and the session from `WAYLAND_DISPLAY` (`ClipboardSuite.wayland?`).
+
 On Wayland the Secondary selection raises `ClipboardNotSupported`
 (`src/platform/linux/wayland.rs:30-54`), and so does Primary on a
 compositor without version 2 of the data-control protocol. A text read
@@ -578,10 +602,18 @@ on Wayland: arboard copies in the background unless it waits forever
 (`wayland.rs:63-68`), and wl-clipboard-rs serves the one request from a
 separate thread (`src/copy.rs:1043-1050`), so the `wait_once` test runs on
 X11 only. A read from the same process is served without a request
-(`x11.rs:307-308`), so that test reads from a subprocess. CI's second
-Linux pass runs the gem's tests under sway's headless compositor with
-`DISPLAY` unset, so arboard cannot fall back to X11; weston lacks the
-data-control protocols.
+(`x11.rs:307-308`), so that test reads from a subprocess.
+
+Each build's tests run against the real clipboard under both display
+protocols. CI's first Linux pass runs the default build under Xvfb. Its
+second pass runs the gem's tests under sway's headless compositor twice.
+The default build runs with `WAYLAND_DISPLAY` set and with `DISPLAY` set to
+an Xwayland server of its own, so that a build that wrongly took Wayland
+would fail, since it would raise `ClipboardNotSupported` for the Secondary
+selection the default build serves. The `wayland-data-control` build runs
+with `DISPLAY` unset, so arboard cannot fall back to X11. The
+`options` job runs that build under Xvfb, where `WAYLAND_DISPLAY` is
+unset and arboard takes X11. weston lacks the data-control protocols.
 
 ### Ruby 4.0's Ractor barrier on Windows
 

@@ -19,6 +19,8 @@ require_relative "arboard/windows"
 
 module Ferro
   module Arboard
+    FEATURES = Native.features.map(&:-@).freeze
+
     private_constant :PLATFORM, :Native
   end
 end

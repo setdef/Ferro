@@ -12,14 +12,15 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-# Every arboard feature is built in (doc/contributors/design/cargo-features.md;
-# doc/contributors/design/gems/arboard.md, "Dependencies and Cargo features"):
-# image-data, the default, adds ImageData and the image methods, and implies
-# core-graphics, image, and windows-sys; wayland-data-control adds the Wayland
-# clipboard, whose client is pure Rust, and implies wl-clipboard-rs. Ruby
-# reaches each, none excludes another, and none needs a system library, so none
-# is dropped or offered, and the crate declares no [features] of its own.
-arboard = { version = "=3.7.0", features = ["image-data", "wayland-data-control"] }
+# image-data, arboard's default, adds ImageData and the image methods, and
+# implies core-graphics, image, and windows-sys. Ruby reaches each and none
+# excludes another, so it is built in, on this line, where
+# --no-default-features cannot remove it. wayland-data-control, which
+# arboard leaves off, changes which clipboard a Ruby caller reaches on a
+# Wayland session, so it is the gem's own feature below
+# (doc/contributors/design/cargo-features.md;
+# doc/contributors/design/gems/arboard.md, "Dependencies and Cargo features").
+arboard = { version = "=3.7.0", default-features = false, features = ["image-data"] }
 magnus = { version = "0.9.3", features = ["bytes", "rb-sys"] }
 rb-sys = "0.9.130"
 
@@ -39,6 +40,13 @@ image = { version = "=0.25.10", default-features = false, features = ["png"] }
 # only the repository's own build does, and it is no option an app
 # chooses (doc/contributors/design/cargo-features.md).
 test-hooks = []
+# arboard's wayland-data-control, off as arboard ships it: on a Wayland
+# session, arboard then tries the data-control protocol before X11
+# (arboard 3.7.0 src/platform/linux/mod.rs:132-149). It implies
+# wl-clipboard-rs, whose client is pure Rust, so it needs no system library.
+# An installer chooses it with `--features=wayland-data-control`
+# (doc/contributors/design/cargo-features.md, "Choosing at install").
+wayland-data-control = ["arboard/wayland-data-control"]
 
 # Each crate states its lints itself instead of inheriting them with
 # `workspace = true`: an installed gem ships only its own workspace.

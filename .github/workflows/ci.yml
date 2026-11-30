@@ -230,7 +230,7 @@ jobs:
         run: |
           echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries > /dev/null
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends xvfb xauth sway libclang-dev libwayland-dev pkg-config \
+          sudo apt-get install --yes --no-install-recommends xvfb xauth sway xwayland libclang-dev libwayland-dev pkg-config \
             dbus dunst xdotool x11-xserver-utils libgtk-3-dev libgtk-4-dev libdbus-1-dev
 
       # Minitest prints each test's name and time (A is Minitest::TestTask's
@@ -244,12 +244,22 @@ jobs:
         run: xvfb-run --auto-servernum bundle exec rake
 
       # The gate ran each gem's tests against X11. This runs them again on
-      # Wayland. DISPLAY stays unset so arboard cannot fall back to X11
-      # (src/platform/linux/mod.rs:133-150): a failed Wayland connection
-      # fails the tests instead of passing on X11.
+      # Wayland, in sway's headless compositor, which has no X server of its
+      # own here: a run that needs one gets an Xwayland server that the step
+      # starts.
+      #
+      # ferro-arboard's default build never takes Wayland, as arboard
+      # ships it (src/platform/linux/mod.rs:132-149): on a Wayland session
+      # it speaks X11 through XWayland. So its tests run first with
+      # WAYLAND_DISPLAY and DISPLAY both set, and they fail if the build
+      # takes Wayland. Then FERRO_OPTIONS builds arboard with
+      # wayland-data-control, the one build that takes Wayland, and every
+      # gem's tests run with DISPLAY unset, so that a failed Wayland
+      # connection fails the tests instead of passing on X11. That build
+      # replaces the default one in lib, so it runs last.
       - name: Run the gems' tests under Wayland
         if: runner.os == 'Linux'
-        timeout-minutes: 10
+        timeout-minutes: 20
         # test:ruby is not the gate, so it runs the desktop tests only
         # with FERRO_DESKTOP=1 (doc/contributors/design/gate.md, "The tasks and the variable").
         env:
@@ -262,14 +272,30 @@ jobs:
           WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 \
             sway --config "$RUNNER_TEMP/sway.conf" > "$RUNNER_TEMP/sway.log" 2>&1 &
           sway=$!
-          trap 'kill "$sway" || true' EXIT
+          trap 'kill "$sway" ${xwayland:-} || true' EXIT
           for _ in $(seq 50); do
             socket=$(find "$XDG_RUNTIME_DIR" -maxdepth 1 -name 'wayland-*' -type s -print -quit)
             [ -n "$socket" ] && break
             sleep 0.2
           done
           [ -n "$socket" ] || { cat "$RUNNER_TEMP/sway.log"; echo "::error::sway did not start"; exit 1; }
-          env -u DISPLAY WAYLAND_DISPLAY="$(basename "$socket")" bundle exec rake test:ruby
+          export WAYLAND_DISPLAY="$(basename "$socket")"
+          unset DISPLAY
+
+          display=300
+          while [ -e "/tmp/.X$display-lock" ]; do display=$((display + 1)); done
+          Xwayland ":$display" -noreset -nolisten tcp > "$RUNNER_TEMP/xwayland.log" 2>&1 &
+          xwayland=$!
+          for _ in $(seq 50); do
+            [ -S "/tmp/.X11-unix/X$display" ] && break
+            sleep 0.2
+          done
+          [ -S "/tmp/.X11-unix/X$display" ] || { cat "$RUNNER_TEMP/xwayland.log"; echo "::error::Xwayland did not start"; exit 1; }
+          DISPLAY=":$display" bundle exec rake test:ruby:arboard
+          kill "$xwayland"
+          xwayland=
+
+          FERRO_OPTIONS=arboard:wayland-data-control bundle exec rake test:ruby
 
       - name: Run the gate
         if: runner.os != 'Linux'
@@ -309,6 +335,10 @@ jobs:
           - usage-lib:unstable_choices_env
           - notify-rust:d
           - notify-rust:d_vendored
+          # arboard's Wayland data-control build, under X11, where it falls
+          # back to X11's clipboard. Its Wayland run is the gate job's
+          # Wayland step, which already has sway.
+          - arboard:wayland-data-control
         include:
           - option: rfd:common-controls-v6
             os: windows-latest
