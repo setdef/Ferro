@@ -19,38 +19,41 @@ module Ferro
         @native = native
         @lock = Thread::Mutex.new
         @consumed = false
-        @done = false
-        @value = nil
-        @error = nil
       end
 
       def initialize_copy(_original) # :nodoc:
         raise TypeError, "allocator undefined for #{self.class}"
       end
 
-      def value
-        @lock.synchronize do
-          raise IOError, "#{self.class} consumed by Future#value" if @consumed
-
-          settle unless @done
-          @consumed = true
-        end
-        error = @error
-        raise error if error
-
-        @value
+      def freeze # :nodoc:
+        # A Mutex cannot be shared between Ractors, so a frozen Future, which
+        # Ractor.make_shareable makes by calling this, lets go of its lock.
+        @lock = nil
+        super
       end
 
-      private def settle
-        tag, payload = @native.__send__(:native_value)
-        case tag
-        when :handle then @value = payload && FileHandle.from(payload)
-        when :handles then @value = payload&.map { |path| FileHandle.from(path) }
-        when :result then @value = MessageDialogResult.__send__(:from_native, payload)
-        when :raise then @error = payload
-        else @value = payload
+      def value
+        lock = @lock
+        answer(lock ? lock.synchronize { await } : await)
+      end
+
+      private def await
+        raise IOError, "#{self.class} consumed by Future#value" if @consumed
+
+        # The native future keeps what rfd's future finished with and answers
+        # it at every call, so an interrupt that discards this reply loses
+        # nothing.
+        @native.__send__(:native_value).tap { @consumed = true unless frozen? }
+      end
+
+      private def answer(outcome)
+        case outcome
+        in [:handle, path] then path && FileHandle.from(path)
+        in [:handles, paths] then paths&.map { |path| FileHandle.from(path) }
+        in [:result, result] then MessageDialogResult.__send__(:from_native, result)
+        in [:raise, error] then raise error
+        in [_, payload] then payload
         end
-        @done = true
       end
     end
   end

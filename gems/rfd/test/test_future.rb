@@ -160,6 +160,67 @@ class TestFuture < Minitest::Test
     assert_equal "Ferro::Rfd::Future consumed by Future#value", error.message
   end
 
+  # A frozen, shareable value is not consumed (the consumed-value row of
+  # doc/contributors/design/translation.md): a frozen Future cannot record
+  # that it was used up, so each value answers what rfd's future finished
+  # with, as the native future keeps it.
+  def test_a_frozen_future_answers_its_value_at_each_call
+    path = File.join(@dir, "file")
+    File.write(path, "again")
+    future = Ferro::Rfd::FileHandle.from(path).read.freeze
+
+    assert_equal "again", future.value
+    assert_equal "again", future.value
+  end
+
+  def test_a_frozen_future_waits_for_a_pending_answer
+    future = read_source.freeze
+    writer = Thread.new { @source.release("late") }
+
+    assert_equal "late", future.value
+    writer.join
+    assert_equal "late", future.value
+  end
+
+  def test_a_frozen_future_raises_what_the_work_raised_at_each_call
+    future = Ferro::Rfd::FileHandle.from(File.join(@dir, "missing", "file")).write("x").freeze
+
+    2.times { assert_raises(SystemCallError) { future.value } }
+  end
+
+  # No lock orders waiters of a frozen Future, and the native wait refuses
+  # a second one rather than hold the GVL its first needs back.
+  def test_a_second_waiter_on_a_frozen_future_raises_thread_error
+    future = read_source.freeze
+    first = Thread.new { future.value }
+    Thread.pass until first.status == "sleep"
+
+    error = assert_raises(ThreadError) { future.value }
+    assert_equal "another thread is waiting on this future", error.message
+    @source.release("done")
+    assert_equal "done", first.value
+  end
+
+  # A Future used up before it was frozen stays used up.
+  def test_a_future_used_up_before_it_was_frozen_stays_used_up
+    path = File.join(@dir, "file")
+    File.write(path, "once")
+    future = Ferro::Rfd::FileHandle.from(path).read
+
+    assert_equal "once", future.value
+    assert_raises(IOError) { future.freeze.value }
+  end
+
+  def test_a_future_made_shareable_answers_its_value_at_each_call
+    path = File.join(@dir, "file")
+    File.write(path, "shared")
+    future = Ractor.make_shareable(Ferro::Rfd::FileHandle.from(path).read)
+
+    assert Ractor.shareable?(future)
+    assert_equal "shared", future.value
+    assert_equal "shared", future.value
+  end
+
   # A second thread waiting on the same Future gets the IOError once the
   # first has the answer.
   def test_a_second_waiter_finds_the_future_used_up

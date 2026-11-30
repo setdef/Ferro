@@ -27,6 +27,14 @@ module Ferro
     # waiting on the same Future gets that `IOError` once the first has the
     # answer.
     #
+    # A frozen Future is never used up, since Ruby cannot mark a frozen
+    # object as used: each #value answers again what the work finished with,
+    # as Rust code awaits a copy of a value nothing can change. A Future
+    # used up before it was frozen stays used up. A frozen Future does not
+    # make a second thread wait its turn: a thread that calls #value while
+    # another is still waiting on it raises `ThreadError`, since no
+    # lock orders them.
+    #
     # Waiting releases Ruby's global VM lock, so other threads run. An
     # interrupt, such as Ctrl-C, `Thread#raise`, `Thread#kill`, or `Timeout`,
     # ends the wait at once without closing the dialog: call #value again to
@@ -43,9 +51,11 @@ module Ferro
     # on any system.
     # `dup` and `clone` raise `TypeError`
     # (`allocator undefined for Ferro::Rfd::Future`), as for a Thread: a
-    # copy would answer a second time. A Future stays in the Ractor that made it: sending one to
-    # another Ractor raises `TypeError` on Ruby 4.0, and Ractor::Error on
-    # Ruby 4.1.
+    # copy would answer a second time. A Future that is not frozen stays in
+    # the Ractor that made it: sending one to another Ractor raises
+    # `TypeError` on Ruby 4.0, and Ractor::Error on Ruby 4.1. A frozen
+    # Future, such as `Ractor.make_shareable` makes, crosses as itself, and
+    # any Ractor may wait on it.
     #
     # Mirrors the futures rfd's async methods return
     # ([src/backend.rs:63-67](https://docs.rs/crate/rfd/0.18.0/source/src/backend.rs#63-67)).
@@ -70,11 +80,8 @@ module Ferro
       type value = FileHandle | Array[FileHandle] | MessageDialogResult | String | nil
 
       @native: Native::Future
-      @lock: Thread::Mutex
+      @lock: Thread::Mutex?
       @consumed: bool
-      @done: bool
-      @value: value
-      @error: Exception?
 
       # Wraps rfd's future, which the native layer holds.
       #
@@ -97,7 +104,8 @@ module Ferro
       # or on Windows an `IOError`, when FileHandle#write fails. On macOS,
       # waiting on the main thread for a sheet raises `ThreadError` at once,
       # since the sheet finishes on that thread's event loop. A second #value,
-      # after an answer or an exception, raises `IOError`
+      # after an answer or an exception, raises `IOError`, unless the Future
+      # is frozen, which answers again
       # ([Exceptions](rdoc-ref:Ferro::Rfd@Exceptions)).
       #
       # It blocks until the work finishes, with Ruby's global VM lock
@@ -115,11 +123,14 @@ module Ferro
       #     # raises Ferro::Rfd::Error: rfd panicked: called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
       def value: () -> value
 
-      # Waits for the native layer's tagged outcome and keeps it. An interrupt
-      # can raise before this keeps it, even as the native call returns; the
-      # native layer keeps the outcome too, and hands it over again on the
-      # next call.
-      private def settle: () -> void
+      # Raises `IOError` if #value used this Future up, and else answers the
+      # native layer's tagged outcome, using the Future up unless it is
+      # frozen.
+      private def await: () -> native_outcome
+
+      # The Ruby value for a tagged outcome the native layer answered, or
+      # raises the exception it carries.
+      private def answer: (native_outcome outcome) -> value
     end
   end
 end

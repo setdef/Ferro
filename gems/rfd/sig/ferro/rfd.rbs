@@ -193,8 +193,8 @@ module Ferro
   #     (`wrong argument type String (expected Ferro::Rfd::MessageLevel)`), or a parent whose `window_handle` or
   #     `display_handle` returns something other than a handle or `nil`
   #     (`wrong argument type String (expected a window handle)`). Also
-  #     `dup` or `clone` of a Future, and sending a Future to another Ractor
-  #     on Ruby 4.0 (Ruby 4.1 raises Ractor::Error).
+  #     `dup` or `clone` of a Future, and sending a Future that is not frozen
+  #     to another Ractor on Ruby 4.0 (Ruby 4.1 raises Ractor::Error).
   #
   # EncodingError
   # :   Text that does not convert to UTF-8, which rfd's Rust `String`s
@@ -221,7 +221,8 @@ module Ferro
   #
   # IOError
   # :   A dialog or Future used up by its terminal method or by Future#value
-  #     (`Ferro::Rfd::FileDialog consumed by FileDialog#pick_file`). Also
+  #     (`Ferro::Rfd::FileDialog consumed by FileDialog#pick_file`); a frozen
+  #     one is never used up. Also
   #     a failed FileHandle#write on Windows, with Rust's message, such as
   #     `The system cannot find the path specified. (os error 3)`.
   #
@@ -374,8 +375,9 @@ module Ferro
   # MessageDialogResult values, and FileHandle are frozen, so Ractors can
   # share them. A dialog sent to another Ractor arrives as a copy, unless it
   # is frozen and shareable, as `Ractor.make_shareable` makes it; then the
-  # Ractors share it, and it is never used up. A Future stays with the
-  # Ractor that made it.
+  # Ractors share it, and it is never used up. A Future arrives as itself
+  # in the same way, and any Ractor may wait on it; one that is not frozen
+  # stays with the Ractor that made it.
   #
   # ## The rfd crate
   #

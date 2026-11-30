@@ -194,8 +194,16 @@ fn wait_for(ruby: &Ruby, pending: &mut Pending, needs_main_loop: bool) -> Result
 ///
 /// rfd's futures are `Send` (rfd `src/backend.rs:64-65`), and a Ruby
 /// object may be reached from several threads, so the future sits behind
-/// a `Mutex`. Ruby's `Future#value` lets one thread wait at a time.
-#[magnus::wrap(class = "Ferro::Rfd::Native::Future", free_immediately, size)]
+/// a `Mutex`. Ruby's `Future#value` lets one thread wait at a time. A
+/// `Mutex<Slot>` is `Sync` because `Slot` is `Send`, so a frozen instance
+/// may be shared between Ractors, and `Future#value` on it asks this
+/// lock like any other (`doc/contributors/design/gems/rfd.md`, "Ractors").
+#[magnus::wrap(
+    class = "Ferro::Rfd::Native::Future",
+    free_immediately,
+    size,
+    frozen_shareable
+)]
 pub struct Future(Mutex<Slot>);
 
 impl Future {

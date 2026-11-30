@@ -485,6 +485,16 @@ exception the work finished with, uses the `Future` up, and a later
 `value` raises `IOError`. A Ruby `Mutex` lets one thread wait at a time;
 a second waiter gets that `IOError` once the first has the answer.
 
+A frozen `Future` is not used up, as the consumed-value row's last
+sentence has it: a frozen object cannot record the mark. The native
+future already answers the same outcome at every call, so the Ruby
+`Future` keeps no copy of it, and `value` on a frozen one asks again. A
+`Future` used up before it was frozen stays used up. `freeze` also drops
+the `Mutex`, which no Ractor can share, so `Ractor.make_shareable`, which
+calls it, can make a `Future`; a frozen `Future` has nothing to order its
+waiters by, and a second thread that waits while another does gets the
+native layer's `ThreadError`, as the `__send__` case below does.
+
 `value` polls once with the GVL held, in case the answer is there, then
 waits with the GVL released and an unblocking function that unparks the
 waiting thread. So Ctrl-C, `Thread#raise`, `Thread#kill`, and `Timeout`
@@ -896,6 +906,15 @@ another Ractor, with `TypeError` on Ruby 4.0, which copies through
 `initialize_copy`, and `Ractor::Error` on Ruby 4.1, which copies a typed
 data object only through `_dump_data` and `_load_data`, as
 `translation.md`'s row for a `Send` value without `Clone` has it.
+
+A frozen `Future` is shareable, and another Ractor gets the object
+itself, as the same row has it. `Native::Future` is magnus's
+`frozen_shareable`: its `Mutex<Slot>` is `Sync` because `Slot` is
+`Send`, and the gem mutates a frozen one only under that lock, as
+`arboard.md`'s "Ractors" reads Ruby's rule against mutating a
+frozen-shareable object's data. Ruby's `Mutex` is the other thing that
+would keep `Ractor.make_shareable` from making one, which "Futures"
+says `freeze` drops.
 
 On Windows, the Ractor tests run in a child Ruby, because Ruby 4.0.9's
 Windows scheduler can hang when a Ractor starts a garbage collection

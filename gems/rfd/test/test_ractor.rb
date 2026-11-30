@@ -88,4 +88,21 @@ class TestRactor < Minitest::Test
     refute_nil refusal, "the future crossed to another Ractor"
     assert_includes refusal.last, "Future"
   end
+
+  # A frozen Future is shareable: another Ractor gets the object itself, and
+  # waits on it as the main Ractor does (the Send-without-Clone row of
+  # doc/contributors/design/translation.md). The native future answers the
+  # same outcome to each Ractor, so the file is read once.
+  def test_a_shareable_future_answers_in_another_ractor
+    answers = run_script(<<~RUBY)
+      -> do
+        path = File.join(Dir.mktmpdir("ferro-rfd"), "file")
+        File.write(path, "shared")
+        future = Ractor.make_shareable(Ferro::Rfd::FileHandle.from(path).read)
+        [Ractor.new(future) { |shared| shared.value }.value, future.value]
+      end.call
+    RUBY
+
+    assert_equal %w[shared shared], answers
+  end
 end

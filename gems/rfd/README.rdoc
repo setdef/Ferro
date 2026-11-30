@@ -393,8 +393,8 @@ threads run, but nothing closes it early: Ctrl-C, <tt>Thread#raise</tt>,
 and +Timeout+ take effect when the person closes it, and the answer is
 then lost. An interrupt ends a wait in <tt>Future#value</tt> at once
 instead, and a later +value+ waits on. The extension is Ractor-safe, and
-a handle, a FileHandle, or a dialog that <tt>Ractor.make_shareable</tt>
-froze can be shared between Ractors.
+a handle, a FileHandle, a dialog, or a Future that
+<tt>Ractor.make_shareable</tt> froze can be shared between Ractors.
 
 rfd has no error type, and crashes on a few calls; ferro-rfd
 catches each crash as Ferro::Rfd::Error. Reading a file a person chose
@@ -437,7 +437,8 @@ Where Rust has something Ruby lacks, the gem translates it:
   The value or +nil+.
 [An +impl Future+ (a value that finishes later, waited for with <tt>.await</tt>)]
   A Ferro::Rfd::Future, and <tt>Future#value</tt> waits. It answers
-  once, as <tt>.await</tt> takes the future.
+  once, as <tt>.await</tt> takes the future, unless it is frozen, which
+  answers again.
 [A trait bound on +set_parent+ (any value that can give both handles)]
   Any object that answers +window_handle+ and +display_handle+.
 [+Debug+ (the text Rust's <tt>{:?}</tt> prints)]

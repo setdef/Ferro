@@ -218,6 +218,10 @@ module Ferro
       # shared the native future would answer a second time. Ruby words it as
       # it does for `Thread`, which has no allocator either.
       private def initialize_copy: (Future original) -> bot
+      # Lets go of the lock before it freezes, since a Mutex cannot be shared
+      # between Ractors, and a frozen Future is never used up, so needs none
+      # (doc/contributors/design/gems/rfd.md, "Futures").
+      def freeze: () -> self
     end
 
     class MessageLevel
