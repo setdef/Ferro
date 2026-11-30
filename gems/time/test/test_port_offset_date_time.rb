@@ -7,6 +7,8 @@
 
 require "test_helper"
 
+using Ferro::Time::SystemTimeArithmetic
+
 #--
 # SPDX-SnippetBegin
 # SPDX-License-Identifier: MIT OR Apache-2.0
@@ -691,12 +693,14 @@ class TestPortOffsetDateTime < Minitest::Test
     end
   end
 
-  # <tt>offset_date_time.rs:627</tt>, +arithmetic_regression+, its
-  # SignedDuration half.
+  # <tt>offset_date_time.rs:627</tt>, +arithmetic_regression+, with a
+  # SignedDuration and with std's Duration, a Rational number of seconds.
   def test_arithmetic_regression
     val = T::Date::MIN.next_day.midnight.assume_offset(offset(12, 0, 1))
     assert_equal val, val + Duration::ZERO
     assert_equal val, val - Duration::ZERO
+    assert_equal val, val + Rational(0)
+    assert_equal val, val - Rational(0)
   end
 
   # <tt>offset_date_time.rs:646</tt>, +add_duration+.
@@ -752,6 +756,63 @@ class TestPortOffsetDateTime < Minitest::Test
     end
   end
 
+  # <tt>offset_date_time.rs:772</tt>, +std_add_duration+: a SystemTime is a
+  # Ruby ::Time, and Add with it on the left is the refinement
+  # SystemTimeArithmetic (doc/contributors/design/gems/time.md,
+  # "System time").
+  def test_std_add_duration
+    [
+      [in_utc(2019, 1, 1), Duration::ZERO, in_utc(2019, 1, 1)],
+      [in_utc(2019, 1, 1), Duration.days(5), in_utc(2019, 1, 6)],
+      [in_utc(2019, 12, 31), Duration.days(1), in_utc(2020, 1, 1)],
+      [in_utc(2019, 12, 31, 23, 59, 59), Duration.seconds(2), in_utc(2020, 1, 1, 0, 0, 1)],
+      [in_utc(2020, 1, 1, 0, 0, 1), Duration.seconds(-2), in_utc(2019, 12, 31, 23, 59, 59)],
+    ].each do |input, duration, expected|
+      assert_equal expected.to_time, input.to_time + duration
+    end
+  end
+
+  # <tt>offset_date_time.rs:793</tt>, +std_add_assign_duration+: Ruby's
+  # <tt>+=</tt> is <tt>+</tt> and an assignment.
+  def test_std_add_assign_duration
+    [
+      [in_utc(2019, 1, 1), Duration.days(5), in_utc(2019, 1, 6)],
+      [in_utc(2019, 12, 31), Duration.days(1), in_utc(2020, 1, 1)],
+      [in_utc(2019, 12, 31, 23, 59, 59), Duration.seconds(2), in_utc(2020, 1, 1, 0, 0, 1)],
+      [in_utc(2020, 1, 1, 0, 0, 1), Duration.seconds(-2), in_utc(2019, 12, 31, 23, 59, 59)],
+    ].each do |input, duration, expected|
+      input = input.to_time
+      input += duration
+      assert_equal expected, input
+    end
+  end
+
+  # <tt>offset_date_time.rs:823</tt>, +std_sub_duration+.
+  def test_std_sub_duration
+    [
+      [in_utc(2019, 1, 6), Duration.days(5), in_utc(2019, 1, 1)],
+      [in_utc(2020, 1, 1), Duration.days(1), in_utc(2019, 12, 31)],
+      [in_utc(2020, 1, 1, 0, 0, 1), Duration.seconds(2), in_utc(2019, 12, 31, 23, 59, 59)],
+      [in_utc(2019, 12, 31, 23, 59, 59), Duration.seconds(-2), in_utc(2020, 1, 1, 0, 0, 1)],
+    ].each do |input, duration, expected|
+      assert_equal expected.to_time, input.to_time - duration
+    end
+  end
+
+  # <tt>offset_date_time.rs:844</tt>, +std_sub_assign_duration+.
+  def test_std_sub_assign_duration
+    [
+      [in_utc(2019, 1, 6), Duration.days(5), in_utc(2019, 1, 1)],
+      [in_utc(2020, 1, 1), Duration.days(1), in_utc(2019, 12, 31)],
+      [in_utc(2020, 1, 1, 0, 0, 1), Duration.seconds(2), in_utc(2019, 12, 31, 23, 59, 59)],
+      [in_utc(2019, 12, 31, 23, 59, 59), Duration.seconds(-2), in_utc(2020, 1, 1, 0, 0, 1)],
+    ].each do |input, duration, expected|
+      input = input.to_time
+      input -= duration
+      assert_equal expected, input
+    end
+  end
+
   # <tt>offset_date_time.rs:863</tt>, +sub_self+.
   def test_sub_self
     [
@@ -762,6 +823,19 @@ class TestPortOffsetDateTime < Minitest::Test
       *(LARGE_DATES ? [[odt(999_999, 12, 31, 23, 59, 59, 999_999_999, offset(-23, -59, -59)), odt(-999_999, 1, 1, 0, 0, 0, 0, offset(23, 59, 59)), Duration.new(63_113_872_550_397, 999_999_999)]] : []),
     ].each do |a, b, expected|
       assert_case expected, a - b
+    end
+  end
+
+  # <tt>offset_date_time.rs:884</tt>, +std_sub+: Sub with a SystemTime on
+  # the left is the refinement SystemTimeArithmetic.
+  def test_std_sub
+    [
+      [in_utc(2019, 1, 2), in_utc(2019, 1, 1), Duration.days(1)],
+      [in_utc(2019, 1, 1), in_utc(2019, 1, 2), Duration.days(-1)],
+      [in_utc(2020, 1, 1), in_utc(2019, 12, 31), Duration.days(1)],
+      [in_utc(2019, 12, 31), in_utc(2020, 1, 1), Duration.days(-1)],
+    ].each do |system, datetime, expected|
+      assert_equal expected, system.to_time - datetime
     end
   end
 
