@@ -88,6 +88,10 @@ One build cannot hold both sides of these.
   script panics unless exactly one is on (rfd 0.18.0 `build.rs:21-30`).
 - time's `large-dates` widens years to ±999,999 and changes `Display`
   and RFC 2822 ([`gems/time.md`](gems/time.md), "Large dates").
+  ferro-time forwards it to time and to its vendored time-macros
+  (`time_macros/large-dates`), as time's own feature turns on
+  time-macros' (time 0.3.55 `Cargo.toml`), so the gem's macros read the
+  wider years too.
 - notify-rust's `preview-macos-un` replaces the macOS backend and its
   API (notify-rust 4.19.0 `src/lib.rs:183-204`), and works only inside a
   signed app bundle that Launch Services started; its tests build one

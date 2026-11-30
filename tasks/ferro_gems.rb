@@ -573,7 +573,9 @@ FERRO_GEMS = [
     platform_sigs: {},
     platform_probe: %(require "ferro/time"; print "any"),
     # time's wider years, which change Display and RFC 2822
-    # (doc/contributors/design/gems/time.md, "Large dates").
+    # (doc/contributors/design/gems/time.md, "Large dates"). The
+    # extension's [features] table forwards it to time and to the vendored
+    # time-macros, so the macros read the wider years too.
     option_sets: { "large-dates" => %w[--features=large-dates] },
     smoke: <<~RUBY),
       require "ferro/time"
