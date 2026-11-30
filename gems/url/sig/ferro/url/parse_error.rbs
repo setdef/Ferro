@@ -97,6 +97,9 @@ module Ferro
       # The scheme needs a host, and the input gives an empty one, as in
       # `http://`. Host.parse of an empty String raises it too.
       #
+      # Mirrors the crate's `ParseError::EmptyHost`
+      # ([src/parser.rs:88](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#88)).
+      #
       # ### Example
       #
       #     Ferro::Url::Url.parse("http://")
@@ -122,6 +125,9 @@ module Ferro
       # U+0080, a control character. In a URL whose scheme is not special, a
       # space raises InvalidDomainCharacter instead.
       #
+      # Mirrors the crate's `ParseError::IdnaError`
+      # ([src/parser.rs:89](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#89)).
+      #
       # ### Examples
       #
       #     Ferro::Url::Url.parse("http://xn--a/")
@@ -144,6 +150,9 @@ module Ferro
       # digits, as in `:99999`, `:-1`, or
       # `:8080:1`.
       #
+      # Mirrors the crate's `ParseError::InvalidPort`
+      # ([src/parser.rs:90](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#90)).
+      #
       # ### Example
       #
       #     Ferro::Url::Url.parse("http://example.com:99999/")
@@ -164,6 +173,9 @@ module Ferro
       # A host whose last label is a number is read as an IPv4 address, and
       # this one is not a valid address: five parts, or a part over 255.
       #
+      # Mirrors the crate's `ParseError::InvalidIpv4Address`
+      # ([src/parser.rs:91](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#91)).
+      #
       # ### Example
       #
       #     Ferro::Url::Url.parse("http://1.2.3.4.5/")
@@ -183,6 +195,9 @@ module Ferro
       end
 
       # A host in `[]` brackets is not a valid IPv6 address.
+      #
+      # Mirrors the crate's `ParseError::InvalidIpv6Address`
+      # ([src/parser.rs:92](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#92)).
       #
       # ### Example
       #
@@ -205,6 +220,9 @@ module Ferro
       # Host.parse_opaque, holds a character no host may, such as a space. In
       # a special URL the same space raises IdnaError.
       #
+      # Mirrors the crate's `ParseError::InvalidDomainCharacter`
+      # ([src/parser.rs:93](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#93)).
+      #
       # ### Example
       #
       #     Ferro::Url::Url.parse("foo://exa mple/")
@@ -225,6 +243,9 @@ module Ferro
       # The input has no scheme, so it is a relative reference, and there is
       # no base URL to resolve it against. An empty String raises it too.
       # Parse it with Url#join, or with ParseOptions#base_url set.
+      #
+      # Mirrors the crate's `ParseError::RelativeUrlWithoutBase`
+      # ([src/parser.rs:94](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#94)).
       #
       # ### Example
       #
@@ -250,6 +271,9 @@ module Ferro
       # `data:` or `mailto:` URL (a cannot-be-a-base
       # URL). A reference that is only a fragment still works.
       #
+      # Mirrors the crate's `ParseError::RelativeUrlWithCannotBeABaseBase`
+      # ([src/parser.rs:95](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#95)).
+      #
       # ### Examples
       #
       #     Ferro::Url::Url.parse("data:text/plain,Stuff").join("other")
@@ -271,6 +295,9 @@ module Ferro
       # Url#set_host on a cannot-be-a-base URL, such as a `mailto:`
       # one, which has no host to set, with any argument, `nil` included.
       #
+      # Mirrors the crate's `ParseError::SetHostOnCannotBeABaseUrl`
+      # ([src/parser.rs:96](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#96)).
+      #
       # ### Example
       #
       #     Ferro::Url::Url.parse("mailto:rms@example.net").set_host("example.com")
@@ -291,6 +318,9 @@ module Ferro
       # The URL would be longer than 4 GB, which the crate does not support.
       # Reaching it takes an input or a change of over 4 GB, so the example
       # shows only the message.
+      #
+      # Mirrors the crate's `ParseError::Overflow`
+      # ([src/parser.rs:97](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#97)).
       #
       # ### Example
       #

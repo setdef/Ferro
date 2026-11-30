@@ -110,6 +110,9 @@ module Ferro
       # origin, so even one URL's opaque origins differ from each other: keep
       # the one you got to compare against later.
       #
+      # Mirrors the crate's `Origin::Opaque`
+      # ([src/origin.rs:59-60](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#59-60)).
+      #
       # ### Examples
       #
       #     sandbox = Ferro::Url::Url.parse("data:text/plain,hi").origin
@@ -124,7 +127,8 @@ module Ferro
       class Opaque < Data
         include Origin
 
-        # The OpaqueOrigin.
+        # The OpaqueOrigin. Mirrors the field of `Origin::Opaque`
+        # ([src/origin.rs:60](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#60)).
         attr_reader value: OpaqueOrigin
 
         # Returns a new Opaque, a frozen value whose member is `value`.
@@ -138,6 +142,9 @@ module Ferro
       # `https://example.com` and
       # `https://example.com:443` have one origin, while Url#port
       # answers `nil` for the first.
+      #
+      # Mirrors the crate's `Origin::Tuple`
+      # ([src/origin.rs:62-63](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#62-63)).
       #
       # ### Examples
       #
@@ -155,11 +162,16 @@ module Ferro
       class Tuple < Data
         include Origin
 
-        # The scheme, a String.
+        # The scheme, a String. Mirrors the first field of `Origin::Tuple`
+        # ([src/origin.rs:63](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#63)).
         attr_reader scheme: String
-        # The Host.
+        # The Host. Mirrors the second field of `Origin::Tuple`
+        # ([src/origin.rs:63](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#63)).
         attr_reader host: Host
-        # The port, an Integer: the scheme's default when the URL has none.
+        # The port, an Integer from 0 to 65535 (Rust's `u16`): the scheme's
+        # default when the URL has none. Mirrors the third field of
+        # `Origin::Tuple`
+        # ([src/origin.rs:63](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#63)).
         attr_reader port: Integer
 
         # Returns a new Tuple, a frozen value whose members are `scheme`,

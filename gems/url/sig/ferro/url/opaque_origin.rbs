@@ -43,6 +43,8 @@ module Ferro
       private def self.new: (Native::OpaqueOrigin native) -> instance
 
       # Whether `other` is the same opaque origin, by the crate's `Eq`.
+      # Mirrors the crate's `#[derive(Eq, PartialEq)]` on `OpaqueOrigin`
+      # ([src/origin.rs:116](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#116)).
       #
       # other
       # :   Object.
@@ -55,7 +57,9 @@ module Ferro
       def ==: (Object other) -> bool
       alias eql? ==
       # The hash of the crate's `Hash`, so equal origins hash alike and an
-      # opaque origin can key a Hash.
+      # opaque origin can key a Hash. Mirrors the crate's `#[derive(Hash)]`
+      # on `OpaqueOrigin`
+      # ([src/origin.rs:116](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#116)).
       #
       # ### Example
       #

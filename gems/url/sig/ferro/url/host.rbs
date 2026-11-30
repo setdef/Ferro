@@ -139,7 +139,9 @@ module Ferro
       #     Ferro::Url::Host.parse("127.0.0.1") == Ferro::Url::Host.parse("example.com") # => false
       def ==: (Object other) -> bool
       # Orders hosts as the crate's `Ord` does: Domain before Ipv4 before
-      # Ipv6, then by value. `nil` for anything but a Host.
+      # Ipv6, then by value. `nil` for anything but a Host. Mirrors the
+      # crate's `#[derive(Ord, PartialOrd)]` on `Host`
+      # ([src/host.rs:45](https://docs.rs/crate/url/2.5.9/source/src/host.rs#45)).
       #
       # other
       # :   Object.
@@ -182,6 +184,9 @@ module Ferro
       # special URL, so compare it with a domain you have put through
       # Host.parse, not with what a user typed.
       #
+      # Mirrors the crate's `Host::Domain`
+      # ([src/host.rs:47-51](https://docs.rs/crate/url/2.5.9/source/src/host.rs#47-51)).
+      #
       # ### Examples
       #
       #     host = Ferro::Url::Url.parse("https://Bücher.example/").host
@@ -194,7 +199,8 @@ module Ferro
       class Domain < Data
         include Host
 
-        # The domain, a String.
+        # The domain, a String. Mirrors the field of `Host::Domain`
+        # ([src/host.rs:51](https://docs.rs/crate/url/2.5.9/source/src/host.rs#51)).
         attr_reader domain: String
 
         # Returns a new Domain, a frozen value whose member is `domain`.
@@ -209,6 +215,9 @@ module Ferro
       # answer questions about the address, such as whether it is a loopback
       # or private one.
       #
+      # Mirrors the crate's `Host::Ipv4`
+      # ([src/host.rs:53-56](https://docs.rs/crate/url/2.5.9/source/src/host.rs#53-56)).
+      #
       # ### Examples
       #
       #     host = Ferro::Url::Url.parse("http://127.0.0.1:8080/").host
@@ -220,7 +229,9 @@ module Ferro
       class Ipv4 < Data
         include Host
 
-        # The address, an IPv4 IPAddr.
+        # The address, an IPv4 IPAddr, where Rust holds an `Ipv4Addr`.
+        # Mirrors the field of `Host::Ipv4`
+        # ([src/host.rs:56](https://docs.rs/crate/url/2.5.9/source/src/host.rs#56)).
         attr_reader address: IPAddr
 
         # Returns a new Ipv4, a frozen value whose member is `address`.
@@ -237,6 +248,9 @@ module Ferro
       # #address is an IPAddr, whose `to_s` has no brackets; Host#to_s and
       # Url#host_str have them, as a URL writes the address.
       #
+      # Mirrors the crate's `Host::Ipv6`
+      # ([src/host.rs:58-63](https://docs.rs/crate/url/2.5.9/source/src/host.rs#58-63)).
+      #
       # ### Examples
       #
       #     host = Ferro::Url::Url.parse("http://[::1]:8080/").host
@@ -248,7 +262,9 @@ module Ferro
       class Ipv6 < Data
         include Host
 
-        # The address, an IPv6 IPAddr.
+        # The address, an IPv6 IPAddr, where Rust holds an `Ipv6Addr`.
+        # Mirrors the field of `Host::Ipv6`
+        # ([src/host.rs:63](https://docs.rs/crate/url/2.5.9/source/src/host.rs#63)).
         attr_reader address: IPAddr
 
         # Returns a new Ipv6, a frozen value whose member is `address`.
