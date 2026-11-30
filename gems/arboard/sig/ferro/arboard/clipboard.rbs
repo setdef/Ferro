@@ -66,12 +66,12 @@ module Ferro
     #
     # A call that can wait releases Ruby's global VM lock (the GVL, which
     # lets one Ruby thread run at a time) while the crate works, so other
-    # threads run meanwhile. Those calls are, on Linux, Clipboard.new,
-    # which connects to the display server and waits for its answers; every
-    # read, which asks the program that owns the clipboard for the data and
-    # waits up to 4 seconds for it; and every write with SetExtLinux#wait,
-    # SetExtLinux#wait_until, or SetExtLinux#wait_once; and on every system,
-    # a call that waits its turn. Every other call keeps the lock, since it
+    # threads run meanwhile. Those calls are, on every system, every read,
+    # which waits for the program that owns the clipboard (see #get_text
+    # for how long), and a call that waits its turn; and on Linux,
+    # Clipboard.new, which connects to the display server and waits for its
+    # answers, and every write with SetExtLinux#wait,
+    # SetExtLinux#wait_until, or SetExtLinux#wait_once. Every other call keeps the lock, since it
     # returns sooner than handing the lock over and taking it back would
     # take. Ctrl-C, `Thread#raise`, and `Thread#kill` end a wait for a turn.
     # Once the crate is running a call, nothing stops it: an interrupt takes
@@ -176,10 +176,16 @@ module Ferro
       # speaks, this reads any text type: HTML written with no alternative
       # text, and the `file://` URIs of a file list, read back as text.
       #
-      # On Linux this asks the program that owns the clipboard for the text,
-      # and waits up to 4 seconds for it, with Ruby's global VM lock
-      # released, so other threads run meanwhile. On macOS and Windows it
-      # waits for nothing. The same as `get.text` (Get#text).
+      # This waits for the program that owns the clipboard, with Ruby's
+      # global VM lock released, so other threads run meanwhile. On X11 the
+      # owner is asked for the text, and the read waits up to 4 seconds for
+      # it. On macOS and Windows the owner usually wrote the text already
+      # and the read takes no wait, but a program may promise its data and
+      # supply it only when a reader asks: then the read waits for it, on
+      # macOS for as long as that program takes, with no limit, and on
+      # Windows up to 30 seconds, when Windows gives up and the read raises
+      # Error::ContentNotAvailable. Nothing ends the wait early. The same as
+      # `get.text` (Get#text).
       #
       # Mirrors the crate's `Clipboard::get_text`
       # ([src/lib.rs:85-92](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#85-92)).

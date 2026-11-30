@@ -9,9 +9,13 @@
 //! Only some calls block for long: on Linux, a `Set` with `wait`,
 //! `wait_until`, or `wait_once` serves the clipboard until another program
 //! takes it (arboard `src/platform/linux/x11.rs:281-296`; on Wayland,
-//! `wayland.rs:63-68` runs wl-clipboard-rs in the foreground), and a read
-//! polls the owning program for up to four seconds (`x11.rs:101`,
-//! `:371-378`). Holding the GVL through those would stop every other Ruby
+//! `wayland.rs:63-68` runs wl-clipboard-rs in the foreground); on Linux,
+//! opening a clipboard waits for the X server (`x11.rs:139-172`); and on
+//! every system a read waits for the program that owns the clipboard: X11
+//! polls it for up to four seconds (`x11.rs:101`, `:371-378`), macOS waits
+//! as long as an owner that promised its data takes to supply it, and
+//! Windows up to 30 seconds for an owner that renders its data only when
+//! asked. Holding the GVL through those would stop every other Ruby
 //! thread. Releasing it has a cost too: getting it back waits for each
 //! thread that wants it to use up its time slice, which Ruby warns about
 //! for short calls (`thread.c:1721-1723` at Ruby v4.0.9). So the callers in

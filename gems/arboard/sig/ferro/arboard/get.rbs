@@ -76,10 +76,10 @@ module Ferro
       # holds no text, Error::ConversionFailure when another program put
       # text there that is not valid UTF-8, on Linux and Windows, and
       # `IOError` when this Get was used
-      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). On Linux the read
-      # waits up to 4 seconds for the program that owns the clipboard, with
-      # Ruby's global VM lock released. Clipboard#get_text says what it
-      # returns after HTML or a file list on each system.
+      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). The read waits
+      # for the program that owns the clipboard, with Ruby's global VM lock
+      # released. Clipboard#get_text says how long on each system, and what
+      # it returns after HTML or a file list.
       #
       # Mirrors the crate's `Get::text`
       # ([src/lib.rs:188-191](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#188-191)).

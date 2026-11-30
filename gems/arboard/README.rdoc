@@ -579,10 +579,13 @@ contents once.
 === Threads and Ractors
 
 A call that can wait releases Ruby's global VM lock while the crate
-works, so other Ruby threads run meanwhile: on Linux,
-Ferro::Arboard::Clipboard.new, which waits for the display server to
-answer, every read, which waits up to 4 seconds for the program that owns
-the clipboard, and every write with +wait+, +wait_until+, or +wait_once+. Other calls keep the
+works, so other Ruby threads run meanwhile. On every system that is every
+read, which waits for the program that owns the clipboard: up to 4 seconds
+on X11, and, when a program supplies what it copied only once someone
+pastes it, up to 30 seconds on Windows and as long as that program takes
+on macOS. On Linux it is also Ferro::Arboard::Clipboard.new, which waits
+for the display server to answer, and every write with +wait+,
++wait_until+, or +wait_once+. Other calls keep the
 lock, since they return sooner than handing it over would take. Calls on
 one Ferro::Arboard::Clipboard from several threads take turns, and a call
 that waits its turn can be ended with Ctrl-C, <tt>Thread#raise</tt>, or

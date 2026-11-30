@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Breaking:** `SetExtLinux#wait_until` with `-Float::INFINITY`, or a deadline further in the past than Rust's `Instant` reaches, raises `RangeError` with Rust's panic text when the write runs, as a NaN or `Float::INFINITY` deadline does; it waited for nothing.
+- On macOS and Windows, every read releases Ruby's global VM lock while it waits for the program that owns the clipboard, which a program that supplies its data only when asked can make last as long as it takes on macOS and up to 30 seconds on Windows; it held the lock.
 - On Linux, `Clipboard.new` releases Ruby's global VM lock while it connects to the display server, so other threads run while a remote X server that does not answer keeps it waiting; it held the lock.
 - **Breaking:** an `ImageData` holds its `bytes` frozen, so a `dup`, `clone`, `with`, or `to_owned_img` can no longer change the original's bytes: `ImageData.new` freezes a copy of a String that is not frozen, `Get#image` returns frozen bytes, and `into_owned_bytes` answers an unfrozen copy where it answered the image's String itself.
 

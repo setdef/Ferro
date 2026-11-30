@@ -11,9 +11,9 @@ require "rbconfig"
 
 # Calls that can block release Ruby's global VM lock; short calls keep it,
 # since releasing and retaking it costs a time slice per competing thread
-# (doc/contributors/design/gems/arboard.md, "Which calls release the GVL"). On
-# Linux every read can block on the owning program, and so can a write that
-# waits; on macOS and Windows none does.
+# (doc/contributors/design/gems/arboard.md, "Which calls release the GVL").
+# On every system a read can block on the program that owns the clipboard,
+# and on Linux so can a write that waits.
 #
 # These tests count the releases (gvl.rs RELEASES) rather than time a
 # spinning thread. A released lock does not promise another thread runs:
@@ -44,17 +44,160 @@ class TestGvl < Minitest::Test
     clipboard.__send__(:native_gvl_releases) - before
   end
 
-  # Which platforms' reads can block, and so release the lock
-  # (BLOCKS_ON_READS in ext/ferro_arboard/src/lib.rs), as a value the test
-  # reads, so that every system checks its own entry.
-  READS_RELEASE_THE_LOCK = { linux: true, macos: false, windows: false }.freeze
-
-  def test_reads_release_the_lock_where_they_can_block
+  # Every platform's reads can block, and so release the lock
+  # (BLOCKS_ON_READS in ext/ferro_arboard/src/lib.rs).
+  def test_reads_release_the_lock
     clipboard.set_text("read me")
 
-    expected = READS_RELEASE_THE_LOCK.fetch(PLATFORM) ? 1 : 0
+    assert_equal 1, releases { clipboard.get_text }
+  end
 
-    assert_equal expected, releases { clipboard.get_text }
+  # A read waits for the program that owns the clipboard to supply what it
+  # promised. On macOS an owner may promise its data and supply it only
+  # when a program reads it (an NSPasteboardItem data provider); on Windows
+  # it may set a format with delayed rendering and render it only when
+  # asked (WM_RENDERFORMAT). Either way the read lasts as long as the owner
+  # takes, so it releases the lock
+  # (doc/contributors/design/gems/arboard.md, "Which calls release the
+  # GVL"). Each owner below, in a child process, supplies "lazy" two
+  # seconds after it is asked, and a thread here keeps counting while the
+  # read waits only if the lock was released.
+  LAZY_OWNERS = {
+    # JavaScript for Automation, which every Mac's osascript runs, with
+    # its bridge to AppKit.
+    macos: <<~JAVASCRIPT,
+      ObjC.import("AppKit");
+      ObjC.registerSubclass({
+        name: "FerroArboardLazyOwner",
+        protocols: ["NSPasteboardItemDataProvider"],
+        methods: {
+          "pasteboard:item:provideDataForType:": {
+            types: ["void", ["id", "id", "id"]],
+            implementation: function (pasteboard, item, type) {
+              delay(2);
+              item.setStringForType($("lazy"), type);
+            },
+          },
+          "pasteboardFinishedWithDataProvider:": {
+            types: ["void", ["id"]],
+            implementation: function (pasteboard) {},
+          },
+        },
+      });
+      var owner = $.FerroArboardLazyOwner.alloc.init;
+      var item = $.NSPasteboardItem.alloc.init;
+      item.setDataProviderForTypes(owner, $(["public.utf8-plain-text"]));
+      $.NSPasteboard.generalPasteboard.clearContents;
+      $.NSPasteboard.generalPasteboard.writeObjects($([item]));
+      $.NSFileHandle.fileHandleWithStandardOutput.writeData($("ready\\n").dataUsingEncoding($.NSUTF8StringEncoding));
+      $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(60));
+    JAVASCRIPT
+    # Ruby, with Fiddle: a hidden window that owns CF_UNICODETEXT, set with
+    # no data, and renders it when WM_RENDERFORMAT asks.
+    windows: <<~RUBY,
+      require "fiddle"
+      require "fiddle/import"
+
+      module User32
+        extend Fiddle::Importer
+        dlload "user32.dll"
+        extern "unsigned short RegisterClassW(void*)"
+        extern "void* CreateWindowExW(unsigned int, void*, void*, unsigned int, int, int, int, int, void*, void*, void*, void*)"
+        extern "long long DefWindowProcW(void*, unsigned int, unsigned long long, long long)"
+        extern "int GetMessageW(void*, void*, unsigned int, unsigned int)"
+        extern "int TranslateMessage(void*)"
+        extern "long long DispatchMessageW(void*)"
+        extern "int OpenClipboard(void*)"
+        extern "int EmptyClipboard()"
+        extern "void* SetClipboardData(unsigned int, void*)"
+        extern "int CloseClipboard()"
+      end
+
+      module Kernel32
+        extend Fiddle::Importer
+        dlload "kernel32.dll"
+        extern "void* GlobalAlloc(unsigned int, unsigned long long)"
+        extern "void* GlobalLock(void*)"
+        extern "int GlobalUnlock(void*)"
+        extern "void* GetModuleHandleW(void*)"
+      end
+
+      CF_UNICODETEXT = 13
+      WM_RENDERFORMAT = 0x0305
+      WM_RENDERALLFORMATS = 0x0306
+
+      procedure = Fiddle::Closure::BlockCaller.new(Fiddle::TYPE_LONG_LONG,
+        [Fiddle::TYPE_VOIDP, Fiddle::TYPE_UINT, Fiddle::TYPE_ULONG_LONG, Fiddle::TYPE_LONG_LONG]) do |window, message, wparam, lparam|
+        if message == WM_RENDERFORMAT && wparam == CF_UNICODETEXT
+          sleep 2
+          text = "lazy\\0".encode(Encoding::UTF_16LE).b
+          memory = Kernel32.GlobalAlloc(2, text.bytesize) # GMEM_MOVEABLE
+          Fiddle::Pointer.new(Kernel32.GlobalLock(memory).to_i)[0, text.bytesize] = text
+          Kernel32.GlobalUnlock(memory)
+          User32.SetClipboardData(CF_UNICODETEXT, memory)
+          0
+        elsif message == WM_RENDERALLFORMATS
+          0
+        else
+          User32.DefWindowProcW(window, message, wparam, lparam)
+        end
+      end
+
+      name = "FerroArboardLazyOwner\\0".encode(Encoding::UTF_16LE).b
+      class_name = Fiddle::Pointer.malloc(name.bytesize, Fiddle::RUBY_FREE)
+      class_name[0, name.bytesize] = name
+      instance = Kernel32.GetModuleHandleW(nil)
+      # A WNDCLASSW (winuser.h), 72 bytes on x64: style, the procedure,
+      # two counts of extra bytes, the instance, three handles, the menu's
+      # name, and the class's name.
+      window_class = [0, procedure.to_i, 0, 0, instance.to_i, 0, 0, 0, 0, class_name.to_i].pack("L x4 Q l l Q Q Q Q Q Q")
+      User32.RegisterClassW(Fiddle::Pointer[window_class]).nonzero? or abort "RegisterClassW failed"
+      window = User32.CreateWindowExW(0, class_name, class_name, 0, 0, 0, 0, 0, nil, nil, instance, nil)
+      abort "CreateWindowExW failed" if window.to_i.zero?
+      User32.OpenClipboard(window).nonzero? or abort "OpenClipboard failed"
+      User32.EmptyClipboard
+      User32.SetClipboardData(CF_UNICODETEXT, nil)
+      User32.CloseClipboard
+      $stdout.puts "ready"
+      $stdout.flush
+      message = Fiddle::Pointer.malloc(48, Fiddle::RUBY_FREE)
+      while User32.GetMessageW(message, nil, 0, 0).positive?
+        User32.TranslateMessage(message)
+        User32.DispatchMessageW(message)
+      end
+    RUBY
+  }.freeze
+
+  def test_a_read_that_waits_for_the_owner_lets_other_threads_run
+    script = LAZY_OWNERS.fetch(PLATFORM) { skip "an owner that supplies its data late needs macOS or Windows" }
+    count = 0
+    counter = Thread.new { loop { count += 1 } }
+    Dir.mktmpdir("ferro-lazy-owner") do |dir|
+      # A file, not -e, which Ruby on Windows expands as a shell would.
+      path = File.join(dir, (PLATFORM == :macos) ? "owner.js" : "owner.rb")
+      File.write(path, script)
+      command = (PLATFORM == :macos) ? ["osascript", "-l", "JavaScript", path] : [RbConfig.ruby, path]
+      IO.popen(command) do |owner|
+        assert_equal "ready\n", owner.gets, "the owner never set the clipboard"
+        before = count
+        sleep 0.5
+        idle = count - before
+        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        before = count
+
+        text = clipboard.get_text
+
+        waited = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+        spins = count - before
+        Process.kill(:KILL, owner.pid)
+
+        assert_equal "lazy", text
+        assert_operator waited, :>=, 1.5, "the read did not wait for the owner"
+        assert_operator spins, :>, idle, "the counting thread stood still while the read waited"
+      end
+    end
+  ensure
+    counter&.kill
   end
 
   # Only Linux has a write that waits (SetExtLinux#wait_until).

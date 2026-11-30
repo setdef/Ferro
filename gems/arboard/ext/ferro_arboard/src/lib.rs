@@ -384,11 +384,13 @@ mod platform {
     /// `src/platform/osx.rs:111-129`), which waits for no other program.
     pub const BLOCKS_ON_NEW: bool = false;
 
-    /// arboard's `NSPasteboard` reads have no wait or timeout of their own
-    /// (arboard `src/platform/osx.rs:135-153`, `:224-249`). An app that
-    /// promises its data lazily can still make one wait; that case is
-    /// unmeasured and keeps the GVL.
-    pub const BLOCKS_ON_READS: bool = false;
+    /// A program can promise its pasteboard data and supply it only when a
+    /// reader asks, and arboard's read (`src/platform/osx.rs:135-153`,
+    /// `:224-249`) then waits for it, with no timeout: a run measured 70
+    /// seconds against an owner that took that long
+    /// (`doc/contributors/design/gems/arboard.md`, "Which calls release the
+    /// GVL").
+    pub const BLOCKS_ON_READS: bool = true;
 
     pub struct GetOptions;
 
@@ -466,10 +468,15 @@ mod platform {
     /// `src/platform/windows.rs:535-537`).
     pub const BLOCKS_ON_NEW: bool = false;
 
-    /// Opening the clipboard retries five times, five milliseconds apart
-    /// (arboard `src/platform/windows.rs:533-560`), too short to be worth
-    /// releasing the GVL.
-    pub const BLOCKS_ON_READS: bool = false;
+    /// A program can set a format with delayed rendering and render it only
+    /// when a reader asks (`WM_RENDERFORMAT`), and arboard's read
+    /// (`src/platform/windows.rs:585-608`, through clipboard-win 5.4.3
+    /// `src/raw.rs:523-551`) then waits for it: a run measured up to 30
+    /// seconds, when Windows gives up
+    /// (`doc/contributors/design/gems/arboard.md`, "Which calls release the
+    /// GVL"). Writes wait at most for five tries to open the clipboard, five
+    /// milliseconds apart (`windows.rs:533-560`), and keep the GVL.
+    pub const BLOCKS_ON_READS: bool = true;
 
     pub struct GetOptions;
 

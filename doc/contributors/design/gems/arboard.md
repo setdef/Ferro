@@ -354,9 +354,17 @@ A call releases Ruby's global VM lock only if it can block:
   `src/rust_connection/stream.rs:165`). arboard's constructor cannot be
   cut short, so the unblocking function the gem gives Ruby for it does
   nothing, and an interrupt takes effect once it returns.
-- On Linux, every read, since X11 asks the owning program for the data and
-  polls for up to four seconds (`src/platform/linux/x11.rs:101`,
-  `:371-378`), and wl-clipboard-rs reads a pipe the owner writes.
+- On every system, every read, since each waits for the program that owns
+  the clipboard. X11 asks the owner for the data and polls for up to four
+  seconds (`src/platform/linux/x11.rs:101`, `:371-378`), and
+  wl-clipboard-rs reads a pipe the owner writes. On macOS a program can
+  promise its data with an `NSPasteboardItem` data provider and supply it
+  only when a reader asks, and arboard's read (`src/platform/osx.rs:135-153`,
+  `:224-249`) waits for it. On Windows a program can set a format with
+  delayed rendering, `SetClipboardData` with no data, and render it on
+  `WM_RENDERFORMAT`, and `GetClipboardData` waits for it (arboard
+  `src/platform/windows.rs:585-608`, clipboard-win 5.4.3
+  `src/raw.rs:523-551`).
 - On Linux, every write with `wait`, `wait_until`, or `wait_once`, which
   serves the clipboard until another program takes it (`x11.rs:281-296`;
   `src/platform/linux/wayland.rs:63-68`).
@@ -366,13 +374,28 @@ A call releases Ruby's global VM lock only if it can block:
 Every other call keeps the GVL. A thread that retakes it waits out a time
 slice for each other thread that wants it, a cost Ruby's maintainers note
 for short calls (Ruby v4.0.9 `thread.c:1721-1723`), so releasing it around
-every call slows down every program with busy threads. macOS reads have no
-wait or timeout (`src/platform/osx.rs:135-153`, `:224-249`), and arboard
-opens the Windows clipboard with at most five retries 5 ms apart
-(`src/platform/windows.rs:533-560`). `BLOCKS_ON_READS`, in each platform
-module of `lib.rs`, holds this choice. A macOS app that promises its
-pasteboard data lazily can still make a read wait, with the GVL held; how
-long such a wait lasts has not been measured.
+every call slows down every program with busy threads. arboard opens the
+Windows clipboard with at most five retries 5 ms apart
+(`src/platform/windows.rs:533-560`), so a write there keeps the GVL.
+`BLOCKS_ON_READS`, in each platform module of `lib.rs`, holds the choice
+for reads, and `BLOCKS_ON_NEW` for opening.
+
+How long a macOS or Windows read waits was measured, since the choice
+rests on it. A probe owner, in a child process, offered plain text it
+supplied only when asked, after sleeping 3, 20, or 70 seconds, and a Ruby
+thread counted while `Clipboard#get_text` read it, with the GVL held as
+the gem then held it. On macOS, an Apple silicon Mac in a GUI session, with
+an `NSPasteboardItem` data provider, the read lasted 3.15, 20.15, and
+70.13 seconds and returned the text: the pasteboard has no timeout. On
+Windows 11, x64, with delayed rendering, it lasted 3.00, 20.00, and 30.01
+seconds; after 30 seconds Windows gave up, and the read raised
+`ContentNotAvailable`. The counting thread made no progress during any of
+the reads. Both ran arboard 3.7.0, on Ruby 4.1.0-preview1 (macOS) and
+RubyInstaller's head build of 4.1.0dev (Windows). So reads release the
+GVL on every system. `test_a_read_that_waits_for_the_owner_lets_other_threads_run`
+plays such an owner on macOS, through JavaScript for Automation, and on
+Windows, through Fiddle, and checks that another thread runs while the read
+waits.
 
 ### Running without the GVL
 
