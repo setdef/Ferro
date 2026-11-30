@@ -116,6 +116,24 @@ class TestGtkDialogs < Minitest::Test
     assert_operator presses, :>=, 1
   end
 
+  # Escape closes a one-button message as Cancel in both backends. GTK3
+  # maps the close to Cancel (src/backend/gtk3/message_dialog.rs:159).
+  # GTK4 sets the cancel button to index 1, past the one button, so GTK
+  # answers the close with an error, which rfd maps to 1 and then Cancel
+  # (src/backend/gtk4.rs:289-293, :323-327, :351-361).
+  def test_a_one_button_message_returns_cancel_when_closed
+    result, presses = gtk(<<~RUBY)
+      done = false
+      closer = close_with_escape(-> { done })
+      result = Ferro::Rfd::MessageDialog.new.set_title("ferro-rfd").set_description("Close me").show
+      done = true
+      [result.to_s, closer.value]
+    RUBY
+
+    assert_equal "Cancel", result
+    assert_operator presses, :>=, 1
+  end
+
   # GTK3's sync dialogs wait forever without a display, so the core suite
   # leaves them to these tests (SYNC_SHOWS_A_DIALOG); GTK4 raises without a
   # display, which the core suite checks.
