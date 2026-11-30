@@ -178,6 +178,62 @@ module Ferro
     #     t.timestamp("1969-12-31 23:59:59") # raises ArgumentError
     def self.timestamp: (String input) -> Timestamp
 
+    # Creates a format description from a statically known string:
+    # `format_description!` in Rust.
+    #
+    # time-macros' own parser reads the description, by the rules
+    # FormatDescription.parse_borrowed follows for its version, with one
+    # difference: a version 2 description here can hold the nested items
+    # `[optional [...]]` and `[first [...]]`, which `parse_borrowed(2, ...)`
+    # refuses. time-macros also merges items where formatting and parsing
+    # stay the same, so version 2's `'a\[b'` is one literal here and three
+    # items from `parse_borrowed`.
+    #
+    # Versions 1 and 2 answer a frozen Array of FormatDescription::BorrowedFormatItem,
+    # the slice Rust's `StaticFormatDescription` is, which `format` and
+    # `parse` take; version 3 answers a FormatDescription::FormatDescriptionV3.
+    # What Rust's compiler refuses raises `ArgumentError` with time-macros'
+    # text, as for Time.date: "invalid component", or "invalid format
+    # description version" for a version other than 1, 2, or 3.
+    # Where time-macros panics, as on some version 1 descriptions such as
+    # `"[optional [[[day]]]"`, which rustc reports as a compile error, this
+    # raises `ArgumentError` with the panic's text.
+    # A description nested more than 255 levels deep, past what time's
+    # parser takes, raises `ArgumentError`, "format items nested more than
+    # 255 levels deep", since time-macros has no limit and would overflow
+    # the native stack.
+    #
+    # Mirrors time's `format_description!`
+    # ([src/macros.rs:52-77](https://docs.rs/crate/time/0.3.55/source/src/macros.rs#52-77)),
+    # which time-macros 0.2.32 expands
+    # ([src/lib.rs](https://docs.rs/crate/time-macros/0.2.32/source/src/lib.rs)).
+    #
+    # text
+    # :   String, the macro's string literal. A binary String is a byte
+    #     string literal, `b"..."`, whose bytes need not be UTF-8: versions 1
+    #     and 2 hold bytes that are not as a deprecated `Literal` item, and
+    #     time-macros refuses a byte string for version 3. A byte from 0xA0
+    #     to 0xFF raises `ArgumentError`, "attempt to multiply with
+    #     overflow": time-macros 0.2.32 overflows reading the escapes that
+    #     write those bytes in Rust, and panics with that text, or builds
+    #     other bytes where overflow is not checked.
+    #
+    # version
+    # :   Integer, the macro's `version = N`; 1 when not given, as in Rust.
+    #     Anything but an Integer raises `TypeError`.
+    #
+    #
+    # ### Examples
+    #
+    #     t = Ferro::Time
+    #     date = t::Date.from_calendar_date(2021, t::Month::January, 2)
+    #     date.format(t.format_description("[year]-[month]-[day]")) # => "2021-01-02"
+    #     v3 = t.format_description("[month]/[day]", version: 3)
+    #     date.format(v3) # => "01/02"
+    #     t.format_description("[optional [[day]]]", version: 2).first.class # => Ferro::Time::FormatDescription::BorrowedFormatItem::Optional
+    #     t.format_description("[foo]") # raises ArgumentError
+    def self.format_description: (String text, ?version: Integer) -> (Array[FormatDescription::BorrowedFormatItem] | FormatDescription::FormatDescriptionV3)
+
     #--
     # SPDX-SnippetEnd
     #++

@@ -462,6 +462,7 @@ module Ferro
       def self.macro_datetime: (String input) -> [[Integer, Integer], [Integer, Integer, Integer, Integer], [Integer, Integer, Integer]?]
       def self.macro_utc_datetime: (String input) -> [[Integer, Integer], [Integer, Integer, Integer, Integer]]
       def self.macro_timestamp: (String input) -> [Integer, Integer]
+      def self.macro_format_description: (String version, String text, bool bytes) -> (Array[encoded_item] | FormatDescription::FormatDescriptionV3)
       def self.unit_cmp: (bool left_variant, Integer left, bool right_variant, Integer right) -> Integer?
     end
   end

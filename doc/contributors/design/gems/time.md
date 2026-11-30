@@ -705,9 +705,12 @@ that depth is built or handed to time. time's parser stops at that
 depth, since it counts nesting in a `u8`
 (`format_description/parse/lexer_ast.rs:330`, `:502-509`), and a deeper
 tree built by hand would run the native recursion, and time's, toward a
-stack overflow, which aborts the process instead of raising. `debug` on
-such a tree raises the same `ArgumentError`, since it rebuilds the tree
-too.
+native stack overflow. Ruby cannot raise from that soundly: it either
+dies, or, as Ruby 4.1 on Linux does, turns the fault into
+`SystemStackError` by a `longjmp` across the Rust frames, which skips
+their unwinding. `debug` on such a tree raises the same `ArgumentError`,
+since it rebuilds the tree too, and `Ferro::Time.format_description`
+refuses a description nested as deep with it ("Macros").
 
 ### Versions 1 and 2, and strftime
 
@@ -1059,10 +1062,96 @@ and the gem raises that text as `ArgumentError`. The RDoc of
 time-macros release that fixes `to_timestamp` fails that test when the
 gem moves to it.
 
-`format_description!` (`macros.rs:52-77`) is not bound yet. Its parser
-is time-macros' own and accepts what time's run-time parser refuses, such
-as a version 2 `[optional]` in a borrowed description, and its expansion
-builds version 3 through the hidden `__private` module.
+`format_description!` (`macros.rs:52-77`) is
+`Ferro::Time.format_description(text, version: 1)`: its string literal
+is the String, and its `version = N` the keyword, as the macro row has
+it. The version is an Integer, lexed with the rest as rustc lexes it, so
+`-1` is two tokens and gets time-macros' "expected 1, 2, or 3". A binary
+String is a byte string literal, by the bytes row, so versions 1 and 2
+hold bytes that are not UTF-8 as a `Literal`, and time-macros refuses
+one for version 3, "byte strings are not permitted". `ferro.rs` hands
+time-macros the tokens `version = N, "..."` and reads the expansion's
+tree back: each item's variant, and each component's name and the
+`with_*` calls on its modifier's `default()`. The extension rebuilds
+each component through time's public builders, as it rebuilds a Ruby
+item ("Crossing to Rust").
+
+time-macros 0.2.32 overflows a `u8` reading the escapes `\xA0` to
+`\xFF` (`src/helpers/string.rs:154-161`), the only way to write those
+bytes in a Rust byte string: with overflow checks it panics, and
+without them it builds other bytes. The gem refuses such a byte before
+time-macros runs, in every build, with the panic's text, "attempt to
+multiply with overflow", rather than answer wrong bytes.
+`a_byte_escape_from_a0_panics_time_macros_as_the_refusal_says` drives
+the real panic.
+
+time-macros 0.2.32 also panics on some version 1 descriptions time's
+parser accepts, such as `[optional [[[day]]]`, where a `[[` escape inside
+a nested description is followed by more of it: "internal error:
+entered unreachable code: internal error: closing bracket should have
+been consumed by `parse_component`" (`src/format_description/ast.rs:122`).
+Rust reports a procedural macro's panic as a compile error, "proc macro
+panicked", as it reports the macro's other refusals, so within the
+expansion every panic is the macro refusing its input. `ferro.rs` runs
+the expansion under `catch_unwind` and answers a panic as a refusal,
+which the gem raises as `ArgumentError` with the panic's text, and the
+extension runs it under `quietly`, so the hook prints nothing. Catching
+is sound there, since the expansion is pure computation on data it
+owns. This holds for time-macros' expansion alone: time's own calls keep
+the error rule, so a panic no check foresaw there still raises
+`Ferro::Time::Error`. `a_time_macros_panic_is_a_refusal_with_its_text`
+drives the real panic.
+
+time-macros has no nesting limit: its lexer counts depth in a `u32`, and
+its parser, its optimizer, and its expansion recurse at every level, as
+the gem's reader of the expansion does. A description a few thousand
+levels deep overflows the native stack (checked on Linux with Ruby 4.1:
+5,000 levels on a Ruby thread, 20,000 on the main one), which Ruby
+cannot survive soundly ("Crossing to Rust"), and rustc, running the
+macro, would crash too. So `ferro.rs` counts the nesting first, as
+time-macros' lexer counts it (`src/format_description/lexer.rs:132-292`:
+`[` and `]`, version 1's `[[`, and the escapes of versions 2 and 3), and
+refuses a description deeper than 255 with the `ArgumentError` the gem
+refuses a deeper item tree with, "format items nested more than 255
+levels deep". 255 is the limit of time's run-time parser for the same
+descriptions, and the Rust test `the_nesting_limit_is_times_own`
+checks that the count refuses exactly where `parse_owned` does, around
+inners of both parities, escapes, and `[[`. The count copies the
+lexer's rules by hand, so a time-macros release that changes
+`lexer.rs`, which the vendored-copy test reports, means checking the
+count against it again. An input both malformed and too deep gets the
+depth refusal, where time-macros would report its first error.
+
+What the expansion builds differs from what time's run-time parser
+answers for the same text, in two ways the gem keeps. time-macros parses
+with its own code, which lets a version 2 description nest
+`[optional [...]]` and `[first [...]]` in the borrowed slice that
+`parse_borrowed(2, ...)` refuses, and lets version 3 hold an unescaped
+`]` outside a component, which `parse_owned(3, ...)` refuses. It also
+optimizes the tree (`src/format_description/public/optimizing.rs`): it
+merges neighboring literals and unwraps one-item compounds and
+`first`s. So versions 1 and 2 answer the expansion's slice, a frozen
+Array of `BorrowedFormatItem` (a `&'static` slice is lent, as
+`SliceConversions` lends a borrowed `Compound`'s), and version 3
+answers the `FormatDescriptionV3` the expansion builds.
+
+The version 3 expansion calls time's hidden `__private` module: it builds
+a `FormatDescriptionV3Inner` and calls `into_opaque`. The extension calls
+the same two, with the owned variants where the expansion borrows
+`'static` slices, which time formats, parses, and debugs alike. This is
+the one place the gem calls a hidden item, and nothing from it reaches
+Ruby. `parse_owned::<3>` is no substitute: it answers the unoptimized
+tree, whose `debug` differs (`'a\[b'` is one literal from the macro and
+three from the parser), and it is other code, which may refuse what the
+macro accepts. time is pinned at `=0.3.55`, and `__private` has no
+semver promise, so a Rust test,
+`the_private_api_builds_what_times_parser_builds`, builds a description
+through it and compares it with `parse_owned::<3>`, and a bump that
+changes the module fails to compile there or fails that test. Another,
+`every_component_is_what_times_parser_answers`, runs every component
+with every modifier value through the macro and compares it with time's
+parser, which needs no optimizing for one component, so a modifier the
+reader misses fails it.
 
 ## Errors
 
@@ -1374,6 +1463,9 @@ beside `last_two` (`:579-582`, `:591-594`). time's tests never meet it,
 since their `fd!` defaults to version 1. The gem answers as time does,
 `test_version_3_last_two_years_parse_as_time_parses_them` pins it, and
 the README says so.
+time-macros accepts the same description, so
+`Ferro::Time.format_description("[year repr:last_two]", version: 3)`
+answers a description where `parse_owned(3, ...)` raises ("Macros").
 
 Nothing in the gem hard-codes a year limit; the tests that assume
 four-digit years read the limit from the build, through
@@ -1498,8 +1590,7 @@ Ferro's and time's functions.
 ## What the gem does not bind
 
 The gem binds every public item of time 0.3.55, its deprecated items
-included, but for `format_description!`, which is unfinished work that
-[issue #36](https://github.com/setdef/Ferro/issues/36) tracks ("Macros").
+included.
 time has no `#[cfg(target_os)]` public
 item: `local-offset`'s functions exist everywhere and answer per
 platform, so the gem has no platform signature file. time's private
@@ -1517,7 +1608,7 @@ translation table's hidden-item row has it, and unbound.
 | `Instant` (also deprecated) | `lib.rs:145-148`, `instant.rs:31-36` | time's old wrapper of std's `Instant`, which `InstantExt` and Numeric seconds stand for |
 | `SignedDuration::time_fn` (also deprecated) | `signed_duration.rs:1315-1330` | times a closure |
 | `Date::__from_ordinal_date_unchecked`, `Time::__from_hms_nanos_unchecked`, `UtcOffset::__from_hms_unchecked`, `Timestamp::__new_unchecked` | `date.rs:121-124`, `time.rs:159-162`, `utc_offset.rs:169-172`, `timestamp.rs:146-149` | `unsafe` constructors for time's macros |
-| `format_description::__private` (`FormatDescriptionV3Inner`, its `into_opaque`, version 3's `Component`) | `format_description/mod.rs:36-39` | the macros' view of a version 3 description |
+| `format_description::__private` (`FormatDescriptionV3Inner`, its `into_opaque`, version 3's `Component`) | `format_description/mod.rs:36-39` | the macros' view of a version 3 description, which the extension calls to build what `format_description!` builds, and binds nothing from ("Macros") |
 | `FormatItem` (also deprecated) | `format_description/mod.rs:42-44` | an alias of `BorrowedFormatItem` |
 | `DoNotRelyOnWhatThisIs` | `format_description/well_known/iso8601/adt_hack.rs:11-12` | the integer an encoded `Config` is |
 | `Parsed::offset_minute`, `offset_second`, and their `set_` and `with_` forms (also deprecated) | `parsing/parsed.rs:771-794`, `:896-921`, `:1088-1121` | unsigned forms the `_signed` accessors replace |

@@ -44,6 +44,16 @@ module Ferro
       Timestamp.new(seconds, nanoseconds)
     end
 
+    def self.format_description(text, version: 1)
+      raise TypeError, "no implicit conversion of #{text.class} into String" unless text.is_a?(String)
+      raise TypeError, "no implicit conversion of #{version.class} into Integer" unless version.is_a?(Integer)
+
+      expanded = Native.macro_format_description(version.to_s, text, text.encoding == Encoding::BINARY)
+      return expanded unless expanded.is_a?(Array)
+
+      expanded.map { |item| Arguments.decode_borrowed(item) }.freeze
+    end
+
     def self.date_of(date)
       Date.from_ordinal_date(date[0], date[1])
     end

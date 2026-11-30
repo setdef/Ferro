@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `try_from(error)` on `Error::ConversionRange`, `Error::Format`, `Error::IndeterminateOffset`, `Error::InvalidFormatDescription`, `Error::Parse`, `Error::DifferentVariant`, and `Error::InvalidVariant`, time's `TryFrom<Error>` for each, answering the error or raising `Error::DifferentVariant` for another kind; `Error::Parse.try_from` also takes an `Error::TryFromParsed` or `Error::ParseFromDescription` into the `Error::Parse` variant holding it.
 - `[]` on each unit of time and each `Unit::Unit` variant, time-core's const `N`: `Unit::Second[60]` is Rust's `Second::<60>`, a unit of exactly 60 seconds, which compares only with units and variants of the same `N`; only a unit whose `N` is 1, as every constant's is, has `per` and `per_t`.
 - `Ferro::Time.date`, `time`, `offset`, `datetime`, `utc_datetime`, and `timestamp`, time's `date!`, `time!`, `offset!`, `datetime!`, `utc_datetime!`, and `timestamp!`, each taking the macro's input as a String and answering what the macro builds; what the macro refuses raises `ArgumentError` with its message.
+- `Ferro::Time.format_description(text, version: 1)`, time's `format_description!`, answering what the macro builds: for versions 1 and 2 a frozen Array of `BorrowedFormatItem`, nested `optional` and `first` items included, and for version 3 a `FormatDescriptionV3`; a binary String is a byte string literal, and what the macro refuses raises `ArgumentError` with its message.
 
 ### Changed
 

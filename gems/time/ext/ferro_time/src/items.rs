@@ -33,6 +33,7 @@ use time::format_description::modifier::{
     WeekNumberRepr, WeekdayRepr, YearRange, YearRepr,
 };
 use time::format_description::{BorrowedFormatItem, Component, OwnedFormatItem};
+use time_macros::ferro::{Component as MacroComponent, Setting};
 
 use crate::{guarded, Failure};
 
@@ -92,6 +93,20 @@ trait Field: Copy + PartialEq + Sized + 'static {
         let index = Self::DOMAIN.iter().position(|value| *value == self)?;
         Some(Encoded::Int(index as u64))
     }
+
+    /// Each value's variant name, in `DOMAIN`'s order.
+    const NAMES: &'static [&'static str] = &[];
+
+    /// The value a `format_description!` expansion names, or `None`.
+    fn named(setting: &Setting) -> Option<Self> {
+        match setting {
+            Setting::Variant(name) => {
+                let index = Self::NAMES.iter().position(|known| known == name)?;
+                Self::DOMAIN.get(index).copied()
+            }
+            Setting::Bool(_) | Setting::Count(_) => None,
+        }
+    }
 }
 
 impl Field for bool {
@@ -107,12 +122,20 @@ impl Field for bool {
     fn encode(self) -> Option<Encoded> {
         Some(Encoded::Bool(self))
     }
+
+    fn named(setting: &Setting) -> Option<Self> {
+        match setting {
+            Setting::Bool(flag) => Some(*flag),
+            Setting::Variant(_) | Setting::Count(_) => None,
+        }
+    }
 }
 
 macro_rules! fields {
     ($($type:ty => [$($variant:ident),+]),+ $(,)?) => {$(
         impl Field for $type {
             const DOMAIN: &'static [Self] = &[$(<$type>::$variant),+];
+            const NAMES: &'static [&'static str] = &[$(stringify!($variant)),+];
         }
     )+};
 }
@@ -167,6 +190,34 @@ macro_rules! modifiers {
                     Some(Encoded::Int(count)) => {
                         let count = u16::try_from(count).ok().and_then(NonZero::new);
                         let count = count.ok_or_else(|| unknown("ignore count"))?;
+                        Ok(Component::Ignore(modifier::Ignore::count(count)))
+                    }
+                    _ => Err(unknown("ignore count")),
+                },
+                _ => Err(unknown("component")),
+            }
+        }
+
+        /// The component a `format_description!` expansion builds: its
+        /// modifier's `default()`, then each setting through its `with_*`
+        /// builder, or `Ignore::count`.
+        pub fn build_named(component: &MacroComponent) -> Result<Component, Failure> {
+            match component.name.as_str() {
+                $(stringify!($name) => {
+                    let mut modifier = modifier::$name::default();
+                    for (field, setting) in &component.settings {
+                        modifier = match field.as_str() {
+                            $(stringify!($field) => modifier.$with(
+                                <$type as Field>::named(setting).ok_or_else(|| unknown("modifier value"))?,
+                            ),)+
+                            _ => return Err(unknown("modifier field")),
+                        };
+                    }
+                    Ok(Component::$name(modifier))
+                })+
+                "Ignore" => match component.settings.as_slice() {
+                    [(field, Setting::Count(count))] if field == "count" => {
+                        let count = NonZero::new(*count).ok_or_else(|| unknown("ignore count"))?;
                         Ok(Component::Ignore(modifier::Ignore::count(count)))
                     }
                     _ => Err(unknown("ignore count")),
@@ -341,7 +392,7 @@ fn item_to(ruby: &Ruby, item: &OwnedFormatItem) -> Result<RArray, Error> {
 }
 
 /// `items` as Ruby reads them.
-fn items_to(ruby: &Ruby, items: &[OwnedFormatItem]) -> Result<RArray, Error> {
+pub fn items_to(ruby: &Ruby, items: &[OwnedFormatItem]) -> Result<RArray, Error> {
     let array = ruby.ary_new_capa(items.len());
     for item in items {
         array.push(item_to(ruby, item)?)?;
