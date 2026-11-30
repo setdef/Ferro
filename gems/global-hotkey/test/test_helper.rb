@@ -60,8 +60,8 @@ module HotkeySuite
   # error.c:1929, at v4.0.9), and a thread so marked runs no interrupts
   # (thread.c:2625), so one the block makes pending stays pending.
   # rb_thread_call_without_gvl2 skips its work while any interrupt is
-  # pending (thread.c:320-327), so the gem used to poll the channel with
-  # the GVL held, in a loop, stalling every other thread. The block must
+  # pending (thread.c:320-327), so a gem built on it would poll the
+  # channel with the GVL held, in a loop, stalling every other thread. The block must
   # not raise: an exception raised there becomes a fatal jump that the
   # outer raise drops (eval.c:542, :561, :612-615), so it reads the
   # native wait's tagged result rather than calling recv, which raises on
