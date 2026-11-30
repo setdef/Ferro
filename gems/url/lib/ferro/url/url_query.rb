@@ -18,12 +18,12 @@ module Ferro
     class UrlQuery
       private_class_method :new
 
-      def initialize(url)
+      def initialize(url) # :nodoc:
         @url = url
         freeze
       end
 
-      private attr_reader :url
+      private attr_reader :url # :nodoc:
     end
 
     #--

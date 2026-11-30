@@ -64,7 +64,6 @@ module Ferro
       # :   Url.
       private def self.new: (Url url) -> instance
 
-      def initialize: (Url url) -> void
       # Removes all segments in the path, leaving the minimal
       # `url.path == "/"`. Mirrors the crate's
       # `PathSegmentsMut::clear`

@@ -139,8 +139,6 @@ module Ferro
       #
       #     Ferro::Url::SyntaxViolation::Backslash.description # => "backslash"
       attr_reader description: String
-
-      def initialize: (Symbol name) -> void
       # Returns the receiver. Every SyntaxViolation is frozen, so a copy could
       # not differ from it, as with an Integer. The crate's type is `Copy`:
       # Rust copies such a value bit for bit wherever it is passed, so a copy

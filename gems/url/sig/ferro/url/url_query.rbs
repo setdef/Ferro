@@ -45,8 +45,6 @@ module Ferro
       # :   Url.
       private def self.new: (Url url) -> instance
 
-      def initialize: (Url url) -> void
-
       # The Url this target writes to, for the Serializer.
       private attr_reader url: Url
     end

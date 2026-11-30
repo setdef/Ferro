@@ -18,7 +18,7 @@ module Ferro
     class SyntaxViolation
       private_class_method :new
 
-      def initialize(name)
+      def initialize(name) # :nodoc:
         @name = name
         @description = Native.syntax_violation_description(name).freeze
         freeze

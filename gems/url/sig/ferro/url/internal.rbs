@@ -64,3 +64,49 @@ module Ferro
     end
   end
 end
+
+# Each `initialize` below is private in Ruby, as is the `new` of its class,
+# and RDoc 8.1 would publish a public `new` from any `initialize` it reads,
+# so they are declared here, where it reads none
+# (doc/contributors/design/gate.md, "Doc comments in sig/").
+module Ferro
+  module Url
+    class OpaqueOrigin
+      def initialize: (Native::OpaqueOrigin native) -> void
+    end
+
+    class Position
+      def initialize: (Symbol name, Integer index) -> void
+
+      # The position's place in the crate's declaration, which Ruby makes
+      # protected, for #<=>.
+      attr_reader index: Integer
+    end
+
+    class PathSegmentsMut
+      def initialize: (Url url) -> void
+    end
+
+    class UrlQuery
+      def initialize: (Url url) -> void
+    end
+
+    class ParseOptions
+      def initialize: (Url? base_url, Object? encoding_override, Object? violation_fn) -> void
+    end
+
+    class SyntaxViolation
+      def initialize: (Symbol name) -> void
+    end
+
+    module FormUrlencoded
+      class Parse
+        def initialize: (Native::Parse native) -> void
+      end
+
+      class ByteSerialize
+        def initialize: (Native::ByteSerialize native) -> void
+      end
+    end
+  end
+end

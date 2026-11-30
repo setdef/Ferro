@@ -60,7 +60,6 @@ module Ferro
         # :   The native Parse.
         private def self.new: (Native::Parse native) -> instance
 
-        def initialize: (Native::Parse native) -> void
         # The next `[name, value]` pair, or `nil` when there are no
         # more. Mirrors `Parse`'s `Iterator::next`
         # ([src/lib.rs:48-68](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#48-68)).

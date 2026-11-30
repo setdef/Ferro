@@ -18,7 +18,7 @@ module Ferro
     class Position
       private_class_method :new
 
-      def initialize(name, index)
+      def initialize(name, index) # :nodoc:
         @name = name
         @index = index
         freeze
@@ -42,9 +42,9 @@ module Ferro
         @index <=> other.index if other.is_a?(Position)
       end
 
-      protected attr_reader :index
+      protected attr_reader :index # :nodoc:
 
-      private attr_reader :name
+      private attr_reader :name # :nodoc:
 
       BeforeScheme = new(:BeforeScheme, 0)
       AfterScheme = new(:AfterScheme, 1)

@@ -114,7 +114,6 @@ module Ferro
       # :   Integer, its place in the crate's declaration.
       private def self.new: (Symbol name, Integer index) -> instance
 
-      def initialize: (Symbol name, Integer index) -> void
       # Returns the receiver. Every Position is frozen, so a copy could not
       # differ from it, as with an Integer. The crate's type is `Copy`: Rust
       # copies such a value bit for bit wherever it is passed, so a copy
@@ -160,9 +159,6 @@ module Ferro
       #
       #     Ferro::Url::Position::BeforeHost <=> Ferro::Url::Position::AfterHost # => -1
       def <=>: (Object other) -> Integer?
-
-      # The position's place in the crate's declaration.
-      attr_reader index: Integer
 
       # The position's name, for the native layer.
       private attr_reader name: Symbol

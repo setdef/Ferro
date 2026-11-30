@@ -18,7 +18,7 @@ module Ferro
     class ParseOptions
       private_class_method :new
 
-      def initialize(base_url, encoding_override, violation_fn)
+      def initialize(base_url, encoding_override, violation_fn) # :nodoc:
         @base_url = base_url
         @encoding_override = encoding_override
         @violation_fn = violation_fn

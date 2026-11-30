@@ -42,7 +42,6 @@ module Ferro
       # :   The native opaque origin.
       private def self.new: (Native::OpaqueOrigin native) -> instance
 
-      def initialize: (Native::OpaqueOrigin native) -> void
       # Whether `other` is the same opaque origin, by the crate's `Eq`.
       #
       # other

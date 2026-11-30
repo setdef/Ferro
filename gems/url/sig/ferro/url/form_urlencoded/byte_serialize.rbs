@@ -52,7 +52,6 @@ module Ferro
         # :   The native ByteSerialize.
         private def self.new: (Native::ByteSerialize native) -> instance
 
-        def initialize: (Native::ByteSerialize native) -> void
         # The next slice, or `nil` when there are no more. Mirrors
         # `ByteSerialize`'s `Iterator::next`
         # ([src/lib.rs:138-163](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#138-163)).

@@ -18,7 +18,7 @@ module Ferro
     class OpaqueOrigin
       private_class_method :new
 
-      def initialize(native)
+      def initialize(native) # :nodoc:
         @native = native.freeze
         freeze
       end
@@ -37,7 +37,7 @@ module Ferro
         Native.opaque_origin_debug(@native)
       end
 
-      private attr_reader :native
+      private attr_reader :native # :nodoc:
     end
 
     #--

@@ -21,7 +21,7 @@ module Ferro
 
         private_class_method :new
 
-        def initialize(native)
+        def initialize(native) # :nodoc:
           @native = native
         end
 
@@ -47,7 +47,7 @@ module Ferro
           @native = Native.parse_copy(source.__send__(:native))
         end
 
-        private attr_reader :native
+        private attr_reader :native # :nodoc:
       end
 
       #--

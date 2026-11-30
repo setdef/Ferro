@@ -18,7 +18,7 @@ module Ferro
     class PathSegmentsMut
       private_class_method :new
 
-      def initialize(url)
+      def initialize(url) # :nodoc:
         @url = url
         @start = Native.url_clone(Arguments.native(url))
         @operations = []

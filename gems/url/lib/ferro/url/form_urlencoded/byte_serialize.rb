@@ -21,7 +21,7 @@ module Ferro
 
         private_class_method :new
 
-        def initialize(native)
+        def initialize(native) # :nodoc:
           @native = native
         end
 

@@ -56,7 +56,6 @@ module Ferro
       # :   Callable or `nil`.
       private def self.new: (Url? base_url, Object? encoding_override, Object? violation_fn) -> instance
 
-      def initialize: (Url? base_url, Object? encoding_override, Object? violation_fn) -> void
       # Returns the receiver. Every ParseOptions is frozen, so a copy could
       # not differ from it, as with an Integer. The crate derives `Copy` and
       # `Clone` (Rust's copy on request, as `dup` is Ruby's) for
