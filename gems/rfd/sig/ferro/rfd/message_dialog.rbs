@@ -199,8 +199,10 @@ module Ferro
       # Keeps the dialog in front of `parent`'s window. Returns the dialog.
       #
       # rfd uses the parent on Windows, and on macOS, where the alert becomes
-      # a sheet on that window. On Linux `zenity` takes no parent, so the
-      # parent is ignored there. FileDialog#set_parent says what `parent`
+      # a sheet on that window. On Linux the default build runs `zenity`,
+      # which takes no parent, so it ignores the parent; the GTK3 build
+      # places the dialog over it when it is one of your process's GTK
+      # windows; and the GTK4 build ignores it. FileDialog#set_parent says what `parent`
       # answers and what it raises, and
       # [Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows) which handles
       # each system takes.

@@ -299,8 +299,13 @@ module Ferro
   # the pair with `ArgumentError`; every other build takes it.
   #
   # A handle of another system raises `ArgumentError` on Windows and macOS,
-  # as rfd would panic there. Linux ignores a handle it cannot use, and
-  # message dialogs there run `zenity`, which takes no parent. A parent
+  # as rfd would panic there. On Linux what a parent does depends on the
+  # build. The default build hands an X11 window to the portal, which places
+  # a file dialog over it, and runs `zenity` for a message dialog, which
+  # takes no parent. The GTK3 build looks for an X11 or Wayland window
+  # among your process's GTK windows, and places a file or message
+  # dialog over the one it finds; any other window is no parent. The GTK4
+  # build ignores every parent. A parent
   # counts only while its window exists, so keep the window open until the
   # dialog closes. On Windows, a dialog whose parent another thread owns
   # waits on that thread's message loop.

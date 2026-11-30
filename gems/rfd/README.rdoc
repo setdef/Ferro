@@ -323,7 +323,8 @@ SPDX-SnippetEnd
 An async file dialog answers a Ferro::Rfd::FileHandle, whose +path+ is
 the file's. On macOS, start the dialog on the main thread of a running
 app, where rfd opens it as a sheet, and call +value+ from another
-thread. On Windows and Linux the dialog opens when +value+ first waits.
+thread. On Windows, and on Linux in the default build, the dialog opens
+when +value+ first waits; in the GTK builds it opens at once.
 
 === Place a dialog over your window
 
@@ -351,7 +352,10 @@ SPDX-SnippetEnd
 takes. No wrong number can crash your process: Windows checks an
 +HWND+, and on macOS ferro-rfd takes a window's number and looks the
 window up, where rfd would take a pointer. A handle of another system
-raises +ArgumentError+ on Windows and macOS.
+raises +ArgumentError+ on Windows and macOS. On Linux, the default build
+places a file dialog over an X11 window, the GTK3 build places a dialog
+over one of your process's GTK windows, and the GTK4 build ignores
+the parent.
 
 === Threads, interrupts, and errors
 

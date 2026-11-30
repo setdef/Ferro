@@ -96,8 +96,9 @@ module Ferro
     # ignores an ID of no window. Return one from your parent
     # object's `window_handle`;
     # [Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows) says more. The
-    # GTK builds ignore it, and Windows and macOS refuse it with
-    # `ArgumentError`.
+    # GTK3 build places a dialog over it only when it is one of your
+    # process's GTK windows, the GTK4 build ignores it, and Windows and
+    # macOS refuse it with `ArgumentError`.
     #
     # It is a frozen `Data` value, equal to another with the same fields.
     #

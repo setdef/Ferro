@@ -238,8 +238,10 @@ module Ferro
       def set_title: (String title) -> self
       # Keeps the dialog in front of `parent`'s window. Returns the dialog.
       #
-      # rfd uses the parent on Windows, on macOS, and with the XDG portal on
-      # Linux. Both handles are read now, and the window is used when the
+      # rfd uses the parent on Windows, on macOS, and on Linux with the XDG
+      # portal, which takes an X11 window. On Linux the GTK3 build uses it
+      # only when it is one of your process's GTK windows, and the GTK4
+      # build ignores it. Both handles are read now, and the window is used when the
       # dialog opens, so keep it open until then.
       # [Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows), on Ferro::Rfd,
       # lists the handles each system takes, with an example for each.

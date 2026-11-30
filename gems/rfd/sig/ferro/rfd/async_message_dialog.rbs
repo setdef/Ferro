@@ -129,7 +129,9 @@ module Ferro
       #     # => "AsyncMessageDialog(MessageDialog { title: \"\", description: \"\", level: Info, buttons: YesNo, parent: None, parent_display: None })"
       def set_buttons: (MessageButtons btn) -> self
       # Keeps the dialog in front of `parent`'s window, and on macOS opens it
-      # as a sheet on that window. Returns the dialog. Linux ignores it.
+      # as a sheet on that window. Returns the dialog. On Linux the default
+      # build and the GTK4 build ignore it, and the GTK3 build uses it only
+      # when it is one of your process's GTK windows.
       # FileDialog#set_parent says what `parent` answers and what it raises,
       # and [Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows) which
       # handles each system takes.
