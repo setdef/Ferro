@@ -408,13 +408,17 @@ state, the extension keeps no Ruby value in a static besides magnus's
 class lookups, and its one wrapped type holds a `Copy` value that nothing
 changes.
 
-Every value the gem makes is frozen when made, and shareable: deny lists,
-`Uts46` instances, enum values, and `Config`. So another Ractor receives
-the object itself, and nothing has to copy one. That matters on Ruby 4.1,
-which copies an unshareable typed data object for another Ractor only
-through a Marshal hook (Ruby v4.1.0-preview1 `ractor.c:2484-2493`), and
-the gem defines none. A value that a later change leaves unfrozen would
-need one, as the translation table's Ractor rows say.
+Every value of idna's that the gem holds is frozen when made, and
+shareable: deny lists, `Uts46` instances, enum values, `Config`, and
+`Idna`. So another Ractor receives the object itself, and nothing has to
+copy one. That matters on Ruby 4.1, which copies an unshareable typed
+data object for another Ractor only through `_dump_data` and
+`_load_data` (Ruby v4.1.0-preview1 `ractor.c:2484-2493`), and the gem
+defines neither. A value that a later change leaves unfrozen would need
+them, as the translation table's Ractor rows say. What a call answers
+is the caller's own and not frozen: its Strings, the `Errors` in a
+`to_unicode` pair, and the exceptions it raises, which are plain Ruby
+objects that Ruby copies for another Ractor.
 
 On Windows, the Ractor tests run in a child Ruby, because Ruby 4.0.9's
 Windows scheduler can hang when a Ractor starts a garbage collection

@@ -531,8 +531,14 @@ Ferro::Idna::Uts46::Uts46#to_user_interface or a callable you give
 Ferro::Idna::Uts46::Uts46#process runs inside the call, so a slow one
 holds every other thread up with it.
 
-Every value the gem makes, such as a deny list, a Uts46, or a Hyphens
-constant, is frozen and shareable, so a Ractor can use the same object:
+A deny list, an option constant such as
+Ferro::Idna::Uts46::Hyphens::Allow, a Ferro::Idna::Uts46::Uts46, a
+Ferro::Idna::Config, and a Ferro::Idna::Idna are frozen when made and
+shareable, so another Ractor can use the same object. The Strings the gem
+answers, the Ferro::Idna::Errors that Ferro::Idna.domain_to_unicode and
+the +to_unicode+ methods answer beside their text, and the exceptions the
+gem raises are new objects that are not frozen, which your code may
+change:
 
 --
 SPDX-SnippetBegin
@@ -541,8 +547,12 @@ SPDX-License-Identifier: MIT-0
 ++
 
   Ractor.shareable?(Ferro::Idna::AsciiDenyList::URL) # => true
+  Ractor.shareable?(Ferro::Idna::Uts46::Uts46.new)   # => true
   Ractor.new { Ferro::Idna.domain_to_ascii_cow("Bücher.example", Ferro::Idna::AsciiDenyList::URL) }.value
   # => "xn--bcher-kva.example"
+
+  text, errors = Ferro::Idna.domain_to_unicode("xn--a.example")
+  [text.frozen?, errors.frozen?] # => [false, false]
 
 --
 SPDX-SnippetEnd
@@ -576,9 +586,13 @@ gem translates it:
   A String you can change, which the call appends to.
 [Enums]
   Each variant is a frozen constant, such as
-  Ferro::Idna::Uts46::Hyphens::Allow. The classes have no public +new+.
+  Ferro::Idna::Uts46::Hyphens::Allow, and a copy made with +Marshal+
+  loads as the same constant. The classes have no public +new+.
 [+Copy+ (a value Rust copies bit for bit)]
   +dup+ and +clone+ answer the value itself, which stays frozen and equal.
+[A type without +Clone+ (one Rust code cannot copy)]
+  +dup+ and +clone+ raise +TypeError+, as on Ferro::Idna::Uts46::Uts46
+  and Ferro::Idna::Idna; make another with +new+.
 [+Default+ (a type's default value)]
   A +default+ class method, such as
   Ferro::Idna::Uts46::Uts46.default.
@@ -612,13 +626,29 @@ break the API; the CHANGELOG marks each such change *Breaking*.
   to start: it says which crate version the gem binds and links the
   crate's source, and its {Exceptions}[rdoc-ref:Ferro::Idna@Exceptions]
   section lists every exception. Ferro::Idna::Uts46 explains each option.
-  To build it, run this in the gem's folder with RDoc 8.1 or later:
+
+  Building it takes RDoc 8.1 or later. RDoc is Ruby's documentation
+  tool, and each Ruby includes a version of it: Ruby 4.1.0-preview1
+  includes RDoc 8.1.0, and Ruby 4.0.10 includes RDoc 7.0.4. Check which
+  one runs, and if it is older than 8.1, install the latest from
+  RubyGems.org:
+
+    rdoc --version
+    gem install rdoc
+
+  Then build the reference from the gem's folder:
 
     cd "$(bundle info ferro-idna --path)"
     rdoc --main README.rdoc --op ~/ferro-idna-doc README.rdoc CHANGELOG.md lib \
       $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
 
-  then open <tt>~/ferro-idna-doc/index.html</tt>.
+  and open <tt>~/ferro-idna-doc/index.html</tt>.
+
+  Warning: an older RDoc, such as 7.0.4, runs the same command without
+  a warning and builds pages that look complete. It puts Ferro::Idna,
+  the page to start from, at the top level as +Idna+, beside the gem's
+  +Uts46+ and +Punycode+, and it lists a public +new+ for classes, such
+  as Ferro::Idna::Config, that keep +new+ private.
 - CHANGELOG.md, in the same folder, records each release's changes.
 - Steep and other RBS type checkers read the same signatures.
 - The idna crate's {documentation}[https://docs.rs/idna/1.1.0/idna/]
