@@ -288,6 +288,11 @@ module Ferro
   # | Linux, Wayland | WaylandWindowHandle, a surface's address | WaylandDisplayHandle |
   # | macOS | AppKitWindowHandle, a window's number | AppKitDisplayHandle |
   #
+  # Each handle is a frozen `Data` value. Where Rust code sets a field after
+  # `new`, as in `handle.hinstance = Some(instance)`, give the field to
+  # `new`, or call `with`, which returns a new handle:
+  # `Ferro::Rfd::Win32WindowHandle.new(0x40A2C).with(hinstance: 0x400000)`.
+  #
   # raw-window-handle's other kinds, for systems rfd shows no dialog on or
   # for drawing with no window system, are values here too:
   # UiKitWindowHandle, OrbitalWindowHandle, OhosNdkWindowHandle,

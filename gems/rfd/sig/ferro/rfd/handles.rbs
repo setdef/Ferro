@@ -58,12 +58,16 @@ module Ferro
       # ([src/windows.rs:83-88](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/windows.rs#83-88)),
       # which fills `hinstance` with `None`. raw-window-handle marks the
       # struct `#[non_exhaustive]`, so Rust code outside it makes one only
-      # with `new`; Ruby's `Data` takes every field as well.
+      # with `new`, and then sets `hinstance` by assignment
+      # (`handle.hinstance = Some(instance)`). A Ruby handle is a frozen
+      # `Data` value, so `new` takes `hinstance` too, and `with` returns a
+      # copy with it set.
       #
       # ### Examples
       #
       #     Ferro::Rfd::Win32WindowHandle.new(0x40A2C).debug # => "Win32WindowHandle { hwnd: 264748, hinstance: None }"
       #     Ferro::Rfd::Win32WindowHandle.new(0x40A2C, 0x400000).debug # => "Win32WindowHandle { hwnd: 264748, hinstance: Some(4194304) }"
+      #     Ferro::Rfd::Win32WindowHandle.new(0x40A2C).with(hinstance: 0x400000).debug # => "Win32WindowHandle { hwnd: 264748, hinstance: Some(4194304) }"
       #     Ferro::Rfd::Win32WindowHandle.new(0).debug # raises RangeError: number would be zero for non-zero type
       def self.new: (Integer hwnd, ?Integer? hinstance) -> instance
                   | (hwnd: Integer, ?hinstance: Integer?) -> instance

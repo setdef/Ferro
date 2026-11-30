@@ -566,6 +566,24 @@ with 0, Xcb's with `None` (raw-window-handle `src/windows.rs:83-88`,
 `src/unix.rs:71-76`, `:145-150`). The Ruby values default those fields
 the same way, so `Win32WindowHandle.new(hwnd)` works as Rust's does.
 
+`translation.md` binds a `#[non_exhaustive]` struct that the crate takes
+back into itself as a class that wraps the native value, with a writer
+per field, and rfd's `set_parent` takes these structs back. The handle
+classes are `Data` classes all the same. That row keeps a struct's hidden state, which
+`Data` would drop, and keeps Rust's ownership rules for a value Rust
+code changes in place. raw-window-handle's structs have neither: every
+field is public, and each derives `Copy`, `PartialEq`, `Eq`, and `Hash`
+(raw-window-handle `src/windows.rs:49-56`, and the others alike), so the
+`Copy` row's first exception, a `Copy` type bound as a `Data` class,
+applies. Rust code sets an optional field by assignment after `new`
+(`let mut h = Win32WindowHandle::new(hwnd); h.hinstance = Some(i);`),
+which changes a copy no one else holds; `with`, or `new` with every
+field, makes the same value. `#[non_exhaustive]` keeps Rust code
+outside raw-window-handle from writing a struct literal, and `Data`'s
+`new` with every field is that literal, but it makes no value `new` and
+assignment cannot, so it adds nothing the crate lacks. The RDoc says
+which Ruby call stands for the assignment.
+
 A handle is read by its kind, not by its class. Its kind is the name of
 the raw-window-handle struct it mirrors, which is also the variant rfd
 matches on: the last segment of the name of the handle's class or its
