@@ -51,6 +51,7 @@ module Ferro
       def self.syntax_violation_debug: (Symbol name) -> String
       def self.parse_error_debug: (Symbol name) -> String
       def self.position_debug: (Symbol name) -> String
+      def self.form_text: (Object text) -> String
       def self.form_suffix_start: (String target, Integer start_position) -> Integer
       def self.form_serialize: (String target, Integer start_position, operation operation, encodings? encodings) -> String
       def self.form_serialize_tail: (bool has_suffix, operation operation, encodings? encodings) -> String

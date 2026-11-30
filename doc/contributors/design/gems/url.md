@@ -433,6 +433,18 @@ that would be a form_urlencoded whose order the gem does not know, and
 the Rust tests pin the order of this one. String targets take the same
 path, to keep one.
 
+form_urlencoded calls the override with the `&str` it encodes
+(`fu:src/lib.rs:383-392`), so the override only ever sees UTF-8 text,
+and a name or value that is not text fails to compile before it could
+reach the override. So, with an override set, the Ruby side first reads
+each name and value through the native `form_text`, the conversion every
+text argument goes through, and calls the override with what that
+answers and hands the same Strings to the native call. A wrong type or
+bytes that are not text then raise before the override runs, and the
+override and form_urlencoded see one text, even from an object whose
+`to_str` answers differently each time. Without an override the native
+call converts each argument itself, as before.
+
 `parse_with_params` and `extend_pairs` take any object that answers
 `each` and yields two-element pairs, a Hash included, as Rust takes any
 iterator of pairs. `extend_keys_only` and `PathSegmentsMut#extend` take

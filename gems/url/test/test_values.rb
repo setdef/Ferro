@@ -729,6 +729,53 @@ class TestValues < Minitest::Test
     assert_equal "http://x/?A=B&C=D#f", target.as_str
   end
 
+  # form_urlencoded 1.2.3 calls an encoding override with the &str it
+  # serializes (src/lib.rs:383-392), so the override gets UTF-8 text, and a
+  # name or value that is not text never reaches it.
+  def test_an_encoding_override_gets_each_name_and_value_as_utf8_text
+    seen = []
+    bytes = lambda { |text|
+      seen << text
+      text.b
+    }
+
+    assert_equal "q=%C3%A9", U::FormUrlencoded::Serializer.new(+"").encoding_override(bytes)
+      .append_pair("q", "é".encode("ISO-8859-1")).finish
+    assert_equal ["q", "é"], seen
+    assert_equal [Encoding::UTF_8, Encoding::UTF_8], seen.map(&:encoding)
+    seen.clear
+    text = Class.new { def to_str = "v" }.new
+    target = url("http://x/")
+    target.query_pairs_mut.encoding_override(bytes).append_pair("k", text).append_key_only(text)
+
+    assert_equal "http://x/?k=v&v", target.as_str
+    assert_equal [String, String, String], seen.map(&:class)
+  end
+
+  def test_a_name_or_value_that_is_not_text_never_reaches_an_encoding_override
+    seen = []
+    bytes = lambda { |text|
+      seen << text
+      text.b
+    }
+    calls = {
+      "append_pair" => -> (serializer, value) { serializer.append_pair("q", value) },
+      "append_key_only" => -> (serializer, value) { serializer.append_key_only(value) },
+      "extend_pairs" => -> (serializer, value) { serializer.extend_pairs([["a", "1"], ["q", value]]) },
+      "extend_keys_only" => -> (serializer, value) { serializer.extend_keys_only(["a", value]) },
+    }
+    calls.each do |name, call|
+      { nil => TypeError, :a => TypeError, 1 => TypeError, "\xFF".b => EncodingError }.each do |value, error|
+        target = +"a=1"
+        serializer = U::FormUrlencoded::Serializer.new(target).encoding_override(bytes)
+        assert_raises(error, "#{name}(#{value.inspect})") { call.call(serializer, value) }
+
+        assert_empty seen, "#{name}(#{value.inspect})"
+        assert_equal "a=1", target
+      end
+    end
+  end
+
   def test_query_pairs_mut_gives_the_url_a_query_as_url_does
     target = url("http://a/b#f")
 

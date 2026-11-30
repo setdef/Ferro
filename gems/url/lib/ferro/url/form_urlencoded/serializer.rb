@@ -48,7 +48,7 @@ module Ferro
         end
 
         def clear
-          run([:clear], [])
+          run(:clear, [])
         end
 
         def encoding_override(new)
@@ -60,21 +60,19 @@ module Ferro
         end
 
         def append_pair(name, value)
-          run([:append_pair, name, value], [name, value])
+          run(:append_pair, [name, value])
         end
 
         def append_key_only(name)
-          run([:append_key_only, name], [name])
+          run(:append_key_only, [name])
         end
 
         def extend_pairs(iter)
-          pairs = Arguments.pairs(iter, "iter")
-          run([:extend_pairs, pairs], pairs.flatten(1))
+          run(:extend_pairs, Arguments.pairs(iter, "iter").flatten(1))
         end
 
         def extend_keys_only(iter)
-          names = Arguments.enumerated(iter, "iter")
-          run([:extend_keys_only, names], names)
+          run(:extend_keys_only, Arguments.enumerated(iter, "iter"))
         end
 
         def finish
@@ -94,10 +92,12 @@ module Ferro
           raise IOError, "url::form_urlencoded::Serializer dropped at the end of Url#query_pairs_mut's block" if @dropped
         end
 
-        private def run(operation, texts)
+        private def run(name, texts)
           open!
           raise IOError, "url::form_urlencoded::Serializer finished" if @finished
 
+          texts = texts.map { |text| Native.form_text(text) } if @encoding
+          operation = operation(name, texts)
           encodings = encode(texts)
           target = @target
           if target.is_a?(UrlQuery)
@@ -108,6 +108,14 @@ module Ferro
             write(target, operation, encodings)
           end
           self
+        end
+
+        private def operation(name, texts)
+          case name
+          when :extend_pairs then [name, texts.each_slice(2).to_a]
+          when :extend_keys_only then [name, texts]
+          else [name, *texts]
+          end
         end
 
         private def write(target, operation, encodings)

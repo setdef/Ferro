@@ -200,7 +200,7 @@ module Ferro
 
     type host_parts = [String, String | Integer]
     type origin_parts = [String, Native::OpaqueOrigin] | [String, String, host_parts, Integer]
-    type operation = Array[Symbol | String | Array[String] | Array[[String, String]]]
+    type operation = Array[Symbol | String | Array[String] | Array[[String, String]] | Array[Array[String]]]
     type encodings = Array[[String, String]]
     type address = [String, Integer, Integer]
   end

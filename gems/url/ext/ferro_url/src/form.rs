@@ -189,6 +189,16 @@ fn refusal(target: &str, start_position: usize, operation: &Operation) -> Option
     }
 }
 
+/// A name or value as `form_urlencoded` takes it, a `&str`: the UTF-8 text
+/// magnus converts a Ruby text argument to, through `to_str`, raising
+/// `TypeError` or `EncodingError` as for every text argument. The Ruby
+/// `Serializer` reads each name and value through it before it calls an
+/// encoding override, which `form_urlencoded` calls with that text
+/// (`src/lib.rs:383-392`).
+const fn form_text(text: String) -> String {
+    text
+}
+
 /// The start a `Serializer::for_suffix(target, start_position)` keeps, which
 /// the Ruby `Serializer` stores (`doc/contributors/design/gems/url.md`,
 /// "Serializer").
@@ -270,6 +280,7 @@ fn tail(has_suffix: bool, operation: &Operation, encodings: &Encodings) -> Resul
 }
 
 pub fn define(native: RModule) -> Result<(), Error> {
+    native.define_singleton_method("form_text", function!(form_text, 1))?;
     native.define_singleton_method("form_suffix_start", function!(form_suffix_start, 2))?;
     native.define_singleton_method("form_serialize", function!(form_serialize, 4))?;
     native.define_singleton_method("form_serialize_tail", function!(form_serialize_tail, 3))?;

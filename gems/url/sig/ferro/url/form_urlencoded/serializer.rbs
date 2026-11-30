@@ -169,7 +169,13 @@ module Ferro
         # percent-encoding.
         #
         # `new` is any object that responds to `call`: it takes each name and
-        # value as a String and returns the String whose bytes are encoded.
+        # value as a UTF-8 String and returns the String whose bytes are
+        # encoded. Each name and value is read as every text argument is
+        # read, through `to_str` and converted to UTF-8, before the callable
+        # sees it, as the crate hands it a `&str` (Rust's UTF-8 text): an
+        # ISO-8859-1 `"é"` reaches it as the UTF-8 `"é"`, and `nil`, a
+        # Symbol, an Integer, or bytes that are not text raise TypeError or
+        # EncodingError without calling it.
         # The serializer calls it for every name and value of an operation, in
         # the order the crate encodes them, before the crate runs; an
         # exception it raises stops the operation with nothing written, and
@@ -196,6 +202,11 @@ module Ferro
         #     latin1 = ->(text) { text.encode("ISO-8859-1").b }
         #     Ferro::Url::FormUrlencoded::Serializer.new(+"").encoding_override(latin1)
         #       .append_pair("q", "é").finish # => "q=%E9"
+        #
+        #     # The callable gets UTF-8, whatever the encoding of the String passed:
+        #     raw = ->(text) { text.b }
+        #     Ferro::Url::FormUrlencoded::Serializer.new(+"").encoding_override(raw)
+        #       .append_pair("q", "é".encode("ISO-8859-1")).finish # => "q=%C3%A9"
         #
         #     # A character the encoding lacks raises; replace it to go on.
         #     replacing = ->(text) { text.encode("ISO-8859-1", undef: :replace).b }
@@ -320,9 +331,15 @@ module Ferro
         private def drop: () -> void
         # Refuses a call once this serializer is dropped.
         private def open!: () -> void
-        # Runs one operation on the target, with the encodings of `texts`
-        # computed first, and returns `self`.
-        private def run: (operation operation, Array[String] texts) -> self
+        # Runs the operation `name` on `texts`, its names and values in the
+        # order the crate encodes them, and returns `self`. With an encoding
+        # override, each text is converted to UTF-8 first, as the crate's
+        # `&str` takes it, and the override's encodings are computed before
+        # the operation runs.
+        private def run: (Symbol name, Array[String] texts) -> self
+        # The native layer's `[name, args...]` for the operation `name` on
+        # `texts`.
+        private def operation: (Symbol name, Array[String] texts) -> operation
         # Applies `operation` to the String `target`. A String that is valid
         # UTF-8 is changed in place: an append adds the text form_urlencoded
         # pushes, as its own `push_str` does, and `clear` cuts the target at
