@@ -109,8 +109,8 @@ class TestGvl < Minitest::Test
   # rb_get_backtrace, error.c:1929, at v4.0.9). A thread so marked runs no
   # interrupts (thread.c:2625), so one made pending there stays pending.
   # rb_thread_call_without_gvl2 skips its work while any interrupt is
-  # pending (thread.c:320-327), so the gem used to give up, run the read
-  # with the GVL held, and refuse the busy lock with ClipboardOccupied.
+  # pending (thread.c:320-327), so a gem built on it would give up, run
+  # the read with the GVL held, and refuse the busy lock with ClipboardOccupied.
   # Raised inside a backtrace, that exception turns into a fatal jump
   # (eval.c:542, :561, :612-615) that the outer raise drops, so the read
   # returned nothing. Now the read waits for the lock with the GVL
