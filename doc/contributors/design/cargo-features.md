@@ -8,78 +8,90 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 A Rust crate's Cargo features are optional parts chosen at compile time.
 A Rust app developer picks them in their own `Cargo.toml`. A Ferro gem
-compiles on the app developer's machine at install, so the same choice can
-be theirs. This document says how each gem sorts its crate's features, and
-how an app developer chooses one at install.
+compiles on the app developer's machine at install, so the same choice
+can be theirs. This document says how each gem sorts its crate's
+features, and how an app developer chooses one at install. Read it
+before you bind a crate's features, offer one, or change how a gem
+builds them.
 
-The sorting is built: every gem's `Cargo.toml` follows it. Choosing at
-install is built for each gem that the offered-features table lists, and
-the repository's tasks serve any gem that offers a feature. Every other
-gem builds its crate's defaults plus its built-in features.
+Every gem's `Cargo.toml` follows the sorting. The gems in the
+offered-features table take a choice at install, through tasks the
+repository shares among them; every other gem builds its crate's
+defaults plus its built-in features.
 
 ## Built in, dropped, or offered
 
 Every feature is one of three kinds.
 
-| Kind | Rule | Today |
+| Kind | Rule | Features |
 |---|---|---|
 | **built in** | adds something Ruby code reaches, or the gem's native layer uses, and excludes nothing | every feature not listed below |
 | **dropped** | reaches only Rust: another crate's traits, a Rust runtime or logger, a target Ruby lacks, a crate's own test harness | time's `rand`, `rand08`, `rand09`, `rand010`, `quickcheck`, `wasm-bindgen`; notify-rust's `tokio`, `z-with-tokio`, `env_logger`, `debug_namespace`; url's `debugger_visualizer`; url's, global-hotkey's, and time's `serde`, global-hotkey's `tracing`, time's `serde-human-readable` and `serde-well-known`, and usage-lib's `miette` and `clap` |
-| **offered** | changes or replaces behavior a Ruby caller can observe, excludes another feature, or needs a library or environment not every machine has; the default for every feature that is not built in or dropped | below |
+| **offered** | changes or replaces behavior a Ruby caller can observe, excludes another feature, or needs a library or environment not every machine has; the default for every feature that is not built in or dropped | the offered-features table |
 
-A dropped feature is translated away, like a lifetime: no flag reaches it.
-An offered feature keeps the crate's own default. The gem's default build
-is the crate's default features plus every built-in one, so `gem install`
-gives what a Rust program depending on the crate gets.
+A dropped feature is translated away, like a lifetime: no flag reaches
+it. An offered feature keeps the crate's default. The gem's default
+build is the crate's default features plus every built-in one, so
+`gem install` gives what a Rust program depending on the crate gets.
 
-The reasons fall into the three kinds. Some features reach only Rust.
-time's `rand08`, `rand09`, `rand010`, and `quickcheck` implement other
-crates' traits; notify-rust's `tokio` and `z-with-tokio` only choose
-the runtime zbus runs its connections and its `block_on` on
-(notify-rust 4.19.0 `Cargo.toml:68`, `:74-78`; zbus 6.5.0
-`src/runtime/mod.rs:57-93`, `src/utils.rs:139-184`), which leaves
-notify-rust's API, errors, and messages as they are, while the gem
-drives every future it polls itself ([`notify-rust.md`](gems/notify-rust.md),
-"tokio and z-with-tokio"); its
-`env_logger` is an optional dependency that `src/` never names
-(`Cargo.toml:119-121`); its `debug_namespace` only switches
-`NOTIFICATION_DEFAULT_BUS`, a `#[doc(hidden)]` static, to
-`de.hoodie.Notifications` (`src/xdg/mod.rs:41-48`), which puts it with
-the features below that reach only hidden items; time's
-`wasm-bindgen` compiles only for WebAssembly; url's `debugger_visualizer`
-cannot build from the published crate ([`gems/url.md`](gems/url.md),
-"Cargo features").
+### Features that reach only Rust
 
-Some features change or replace behavior, so one build cannot hold both
-sides. usage-lib's `validation` evaluates expressions its default build
-refuses, and its `unstable_choices_env` reads choices from the
-environment. rfd's `gtk3`, `gtk4`, and `xdg-portal` exclude each other: its
-build script panics unless exactly one is on (rfd 0.18.0 `build.rs:21-30`).
-time's
-`large-dates` widens years to ±999,999 and changes `Display` and RFC 2822
-([`gems/time.md`](gems/time.md), "Large dates"). notify-rust's `preview-macos-un`
-replaces the macOS backend and its API (notify-rust 4.19.0
-`src/lib.rs:183-204`), and works only inside a signed app bundle that
-Launch Services started; its tests build one around the test's Ruby
-([`notify-rust.md`](gems/notify-rust.md), "macOS with preview-macos-un").
-arboard's `wayland-data-control` makes a clipboard on a Wayland session try
-the Wayland protocol before X11 (arboard 3.7.0
-`src/platform/linux/mod.rs:132-149`), which changes what a Ruby caller reads
-and writes there ([`arboard.md`](gems/arboard.md), "Wayland").
+- time's `rand08`, `rand09`, `rand010`, and `quickcheck` implement other
+  crates' traits, and time's `wasm-bindgen` compiles only for
+  WebAssembly.
+- notify-rust's `tokio` and `z-with-tokio` only choose the runtime zbus
+  runs its connections and its `block_on` on (notify-rust 4.19.0
+  `Cargo.toml:68`, `:74-78`; zbus 6.5.0 `src/runtime/mod.rs:57-93`,
+  `src/utils.rs:139-184`). That leaves notify-rust's API, errors, and
+  messages as they are, while the gem drives every future it polls
+  itself ([`notify-rust.md`](gems/notify-rust.md), "tokio and
+  z-with-tokio").
+- notify-rust's `env_logger` is an optional dependency that `src/` never
+  uses (`Cargo.toml:119-121`).
+- notify-rust's `debug_namespace` only switches
+  `NOTIFICATION_DEFAULT_BUS`, a `#[doc(hidden)]` static, to
+  `de.hoodie.Notifications` (`src/xdg/mod.rs:41-48`), which puts it with
+  the features that reach only hidden items (the offered-features
+  section's last paragraph).
+- url's `debugger_visualizer` cannot build from the published crate
+  ([`gems/url.md`](gems/url.md), "Cargo features").
 
-Some features need what not every machine has. rfd's `gtk3` and `gtk4`
-need GTK's headers; `common-controls-v6` makes the extension fail to load in a
-`ruby.exe` whose manifest does not select ComCtl32 v6, as the stock one's does,
-which is a requirement the crate puts on its host application, so the gem
-supplies the equivalent, a manifest in its extension
-([ferro-rfd's design](gems/rfd.md), "common-controls-v6"); notify-rust's `d` links
-`libdbus-1`, and `d_vendored` builds it from source
-([`notify-rust.md`](gems/notify-rust.md), "Cargo features and
-dependencies").
+### Features that change or replace behavior
 
-A default feature that needs a system library may be left out at install
-where the crate allows it, through `--no-default-features` and the
-features wanted; rfd's `wayland` is the first such case.
+One build cannot hold both sides of these.
+
+- usage-lib's `validation` evaluates expressions its default build
+  refuses, and its `unstable_choices_env` reads choices from the
+  environment.
+- rfd's `gtk3`, `gtk4`, and `xdg-portal` exclude each other: its build
+  script panics unless exactly one is on (rfd 0.18.0 `build.rs:21-30`).
+- time's `large-dates` widens years to ±999,999 and changes `Display`
+  and RFC 2822 ([`gems/time.md`](gems/time.md), "Large dates").
+- notify-rust's `preview-macos-un` replaces the macOS backend and its
+  API (notify-rust 4.19.0 `src/lib.rs:183-204`), and works only inside a
+  signed app bundle that Launch Services started; its tests build one
+  around the test's Ruby ([`notify-rust.md`](gems/notify-rust.md),
+  "macOS with preview-macos-un").
+- arboard's `wayland-data-control` makes a clipboard on a Wayland
+  session try the Wayland protocol before X11 (arboard 3.7.0
+  `src/platform/linux/mod.rs:132-149`), which changes what a Ruby caller
+  reads and writes there ([`arboard.md`](gems/arboard.md), "Wayland").
+
+### Features that need what not every machine has
+
+- rfd's `gtk3` and `gtk4` need GTK's headers.
+- rfd's `common-controls-v6` makes the extension fail to load in a
+  `ruby.exe` whose manifest does not select ComCtl32 v6, as the stock
+  one's does not. That is a requirement the crate puts on its host
+  application, so the gem supplies the equivalent, a manifest in its
+  extension ([ferro-rfd's design](gems/rfd.md), "common-controls-v6").
+- notify-rust's `d` links `libdbus-1`, and `d_vendored` builds it from
+  source ([`notify-rust.md`](gems/notify-rust.md), "Cargo features and
+  dependencies").
+
+A default feature that needs a system library may be left out at
+install where the crate allows it, through `--no-default-features` and
+the features wanted; rfd's `wayland` is such a case.
 
 ## Offered features
 
@@ -98,30 +110,34 @@ features wanted; rfd's `wayland` is the first such case.
 | ferro-notify-rust | `--features=d_vendored` | the same, with libdbus compiled from libdbus-sys's source | coexists |
 
 A feature is offered unless offering it is impossible. The crate is the
-only answer key ([CONTRIBUTING.md](../../../CONTRIBUTING.md), "The Tao of
-Ferro"), so a feature that changes what a Ruby caller sees is part of what
-the crate offers, and leaving it out until a project asks would leave the
-crate's behavior unbound. A reason to drop or to leave a feature
-unoffered is one of these only:
+only answer key ([CONTRIBUTING.md](../../../CONTRIBUTING.md), "The Tao
+of Ferro"), so a feature that changes what a Ruby caller sees is part of
+what the crate offers, and leaving it out until a project asks would
+leave the crate's behavior unbound. A reason to drop a feature or to
+leave it unoffered is one of these only:
 
 - It reaches only Rust, as the dropped kind says.
 - Building it is impossible, as url's `debugger_visualizer` is.
 - It has no meaning outside what the crate's own harness does.
 
-These are not reasons: no spec or project uses the feature; the
-feature needs something a Rust application supplies and Ruby's
-executable cannot, where the gem can supply the equivalent
-([translation.md](translation.md), the host-application row); the
-feature's tests need a resource a test cannot yet launch, such as a
-signed application bundle; the crate calls the feature unsettled or
-unstable, since the gem binds what the crate's latest release offers and
-a later release is a later gem release; or an offered set costs a CI
-job.
+These are not reasons:
 
-A feature a plan has not yet offered is unfinished work, listed in that
-plan with the step that finishes it. Offering one is a `Cargo.toml` line,
-an option set in `tasks/ferro_gems.rb`, a test job, and a CHANGELOG
-entry. A feature that only exposes `#[doc(hidden)]` items, such as url's
+- No spec or project uses the feature.
+- The feature needs something a Rust application supplies and Ruby's
+  executable cannot, where the gem can supply the equivalent
+  ([translation.md](translation.md), the host-application row).
+- The feature's tests need a resource a test cannot yet launch, such as
+  a signed application bundle.
+- The crate calls the feature unsettled or unstable, since the gem binds
+  what the crate's latest release offers, and a later release is a later
+  gem release.
+- An offered set costs a CI job.
+
+A feature not yet offered is unfinished work, with an issue of its own.
+Offering one is a `Cargo.toml` line, an option set in
+`tasks/ferro_gems.rb`, a test job, and a CHANGELOG entry.
+
+A feature that only exposes `#[doc(hidden)]` items, such as url's
 `expose_internals`, or only changes one, such as notify-rust's
 `debug_namespace`, is not offered, because those items are outside the
 crate's public API ([translation.md](translation.md), the hidden-item
@@ -139,36 +155,43 @@ bundle config set --local build.ferro-rfd "--no-default-features --features=gtk3
 
 The second writes `BUNDLE_BUILD__FERRO___RFD` to the app's
 `.bundle/config`; commit it, or set that variable where the app builds.
-
-Cargo's own flags keep the crate's vocabulary. Ruby's idiom,
-`--enable-gtk3` through `enable_config`, would be a second vocabulary for
-Cargo's, with no way to say "without the defaults", and it shares
-`$configure_args` with Ruby's own build flags. A gem per combination, such
-as `ferro-rfd-gtk3`, multiplies releases, and an app with two of them loads
-two copies of a crate, which notify-rust must not have
-([repository.md](repository.md), "Which crates, in which gem"). A Ferro
-environment variable, or rb_sys's `RB_SYS_CARGO_FEATURES`, is not stored
-per app by Bundler and is forgotten by `gem pristine`, and rb_sys's
-applies to every rb_sys gem and only once a feature is already passed.
 Cargo features exist only at compile time, so there is no choice at run
 time.
 
-Each gem's `Cargo.toml` names the crate's defaults and offered features in
-its own `[features]` table, each forwarding to the crate's
+Cargo's flags keep the crate's vocabulary. The alternatives each lose
+something:
+
+- Ruby's idiom, `--enable-gtk3` through `enable_config`, would be a
+  second vocabulary for Cargo's, with no way to say "without the
+  defaults", and it shares `$configure_args` with Ruby's own build
+  flags.
+- A gem per combination, such as `ferro-rfd-gtk3`, multiplies releases,
+  and an app with two of them loads two copies of a crate, which
+  notify-rust must not have ([repository.md](repository.md), "Which
+  crates, in which gem").
+- A Ferro environment variable, or rb_sys's `RB_SYS_CARGO_FEATURES`, is
+  not stored per app by Bundler and is forgotten by `gem pristine`, and
+  rb_sys's applies to every rb_sys gem and only once a feature is
+  already passed.
+
+Each gem's `Cargo.toml` lists the crate's defaults and offered features
+in its `[features]` table, each forwarding to the crate's
 (`gtk3 = ["rfd/gtk3"]`), with `default` listing the crate's defaults and
 the dependency taking `default-features = false`. Built-in features stay
 on the dependency line, so `--no-default-features` cannot remove them.
+
 `extconf.rb` reads `arg_config("--features")` and
 `arg_config("--no-default-features")` and hands them to rb_sys as
-`r.features` and `r.extra_cargo_args`, beside `--locked`: six lines,
-which `gems/rfd/ext/ferro_rfd/extconf.rb` holds, copied into each gem that
-offers a feature, since an installed gem ships only its own folder. A gem
-with no offered feature declares no `[features]` of its crate's; once its
-`extconf.rb` reads the flags too, any `--features` it is given meets
-Cargo's refusal, where today mkmf ignores it.
+`r.features` and `r.extra_cargo_args`, beside `--locked`. Those six
+lines, which `gems/rfd/ext/ferro_rfd/extconf.rb` holds, are copied into
+each gem that offers a feature, since an installed gem ships only its
+own folder. A gem with no offered feature declares no `[features]` of
+its crate's, and its `extconf.rb` reads no flags, so mkmf ignores any
+`--features` it is given; once its `extconf.rb` reads the flags too,
+such a `--features` meets Cargo's refusal.
 
 The `test-hooks` feature some gems declare is not an option an app
-chooses: only the repository's own build turns it on (the `bind-crate`
+chooses: only the repository's build turns it on (the `bind-crate`
 skill, "Test hooks").
 
 ### Bad choices fail at install, in the crate's words
@@ -181,9 +204,10 @@ Every refusal comes before the gem loads, as `Gem::Ext::BuildError`:
   the crate: rfd's
   ``You need to enable exactly one backend feature: `gtk3`, `gtk4` or `xdg-portal` for ...``.
   Where an exclusion lives only in a crate's docs, `extconf.rb` refuses
-  before Cargo runs, naming both features. None does today.
+  before Cargo runs, naming both features. No crate a gem binds has such
+  an exclusion.
 - `--features` without `=` and a list, which mkmf reads as `true`, gets
-  `extconf.rb`'s own message: `--features takes a comma-separated list, as
+  `extconf.rb`'s message: `--features takes a comma-separated list, as
   Cargo's does: --features=gtk3`.
 
 ### The extension says how it was built
@@ -192,25 +216,25 @@ A gem with offered features defines `FEATURES`, a frozen Array of the
 feature names in its `[features]` table that its extension was compiled
 with, read with `cfg!(feature = ...)`, as `Ferro::Rfd::PLATFORM` reports
 the platform. An item a feature gates is defined only when that feature
-is built, as the platform row of [translation.md](translation.md) has it,
-so `respond_to?` answers. The process holds one copy of each gem, so the
-choice is the app's. A library that needs a feature checks `FEATURES` when
-required and raises, as a library that needs time's default range of years
-does for `large-dates`.
+is built, as the platform row of [translation.md](translation.md) has
+it, so `respond_to?` answers. The process holds one copy of each gem, so
+the choice is the app's. A library that needs a feature checks
+`FEATURES` when required and raises, as a library that needs time's
+default range of years does for `large-dates`.
 
 ### Precompiled gems carry the defaults
 
 A platform gem runs no `extconf.rb`, so it ignores build options and
 carries the default build. Ferro never ships one per option set. An app
-that wants an option asks for the source gem as well:
+developer who wants an option asks for the source gem as well:
 
 ```ruby
 gem "ferro-rfd", force_ruby_platform: true
 ```
 
-`FEATURES` shows which build loaded. Fledge, which compiles an app's gems
-for its bundle, passes the bundle's `build.<gem>` settings through; how is
-Fledge's to design, asked of it when Ferro ships a precompiled gem.
+`FEATURES` shows which build loaded. Fledge, which compiles an app's
+gems for its bundle, passes the bundle's `build.<gem>` settings through;
+how is Fledge's to design.
 
 ### Bundler's caveats
 
@@ -228,89 +252,93 @@ instead.
 
 `tasks/ferro_gems.rb` gives each gem's option sets, by name, as the
 arguments that choose them (`FerroGem#option_sets`), which Cargo and
-`extconf.rb` both take. `FERRO_OPTIONS=<gem>:<set>`, several separated by
-commas, chooses a set for the repository's own build; a gem or set that
+`extconf.rb` both take. `FERRO_OPTIONS=<gem>:<set>`, several separated
+by commas, chooses a set for the repository's build; a gem or set that
 does not exist stops rake before anything compiles.
 
 - **The compile task** passes the chosen set to `extconf.rb` as
   rake-compiler's config options (rake-compiler 1.3.2
-  `extensiontask.rb:100-107`), and configures in `tmp/options/<gem>/<set>`,
-  so a later default build never reuses that set's Makefile. **The Rust
-  tests** take the same arguments.
+  `extensiontask.rb:100-107`), and configures in
+  `tmp/options/<gem>/<set>`, so a later default build never reuses that
+  set's Makefile. **The Rust tests** take the same arguments.
 - **The gate** runs Clippy once more per option set (`cargo clippy
   --locked --all-targets` plus the set), on every platform, so code a
   feature gates still compiles warning-free. Linux needs each set's
-  libraries for that, so ci.yml's "Install display servers" step names
+  libraries for that, so ci.yml's "Install display servers" step lists
   them, and `bin/linux-env` brings them where they are missing.
 - **CI** adds one job per option set, the `options` job's matrix, on the
   platform where the feature changes code and the newest Ruby:
   `FERRO_OPTIONS` chooses the set, then the gem's tests run, the desktop
-  tests included. Tests branch on `FEATURES`, so each build fails when its
-  own side of a gated behavior is wrong, and the default build fails when
-  an option leaks into it. `test/tasks/test_option_sets.rb` fails when a
-  set has no job.
+  tests included. Tests branch on `FEATURES`, so each build fails when
+  its side of a gated behavior is wrong, and the default build fails
+  when an option leaks into it. `test/tasks/test_option_sets.rb` fails
+  when a set has no job.
 - **The package check's full mode** installs each set from the built
-  `.gem` with `gem install --local <gem> -- <set>`, into a `GEM_HOME` of
-  its own, and runs the gem's smoke script with `FERRO_OPTIONS` naming the
-  set, proving the arguments reach Cargo and `--locked` holds from
-  packaged files alone.
+  `.gem` with `gem install --local <gem> -- <set>`, into a separate
+  `GEM_HOME`, and runs the gem's smoke script with `FERRO_OPTIONS`
+  naming the set, proving the arguments reach Cargo and `--locked` holds
+  from packaged files alone.
 
 A method only a build with a feature defines has a signature only that
 build reads: RBS validation, Steep, and `rbs:parity` read one build's
-signatures, and `rbs:parity` reports a signature the build lacks as declared
-but not defined. `FerroGem#feature_sigs` lists, for an option set, the
-signature files only a build with it has (`with`) and, where a signature
-differs between the builds, such as the return type of `SpecChoices#env`,
-the files only a build without it has (`without`), since RBS cannot declare
-one method in two files. A build leaves out the other side's files: RBS
-validation is given the files that remain, Steep ignores the others
-(`ignore_signature`), and `rbs:parity` excludes them. The gate checks the
-default side, and the `options` job runs `rbs:validate`, Steep, and
-`rbs:parity` under each set's `FERRO_OPTIONS`, so each side is checked
-against the build it describes. A feature that changes behavior without
-adding a method has no signature file.
+signatures, and `rbs:parity` reports a signature the build lacks as
+declared but not defined. `FerroGem#feature_sigs` lists, for an option
+set, the signature files only a build with it has (`with`) and, where a
+signature differs between the builds, such as the return type of
+`SpecChoices#env`, the files only a build without it has (`without`),
+since RBS cannot declare one method in two files. A build leaves out the
+other side's files: RBS validation is given the files that remain, Steep
+ignores the others (`ignore_signature`), and `rbs:parity` excludes them.
+The gate checks the default side, and the `options` job runs
+`rbs:validate`, Steep, and `rbs:parity` under each set's
+`FERRO_OPTIONS`, so each side is checked against the build it
+describes. A feature that changes behavior without adding a method has
+no signature file.
 
-Since Cargo locks every declared feature, the committed `Cargo.lock`
-holds each option's crates, they pass the license review with the rest,
-and an install builds any option offline.
+Cargo locks every declared feature, so the committed `Cargo.lock` holds
+each option's crates, they pass the license review with the rest, and an
+install builds any option offline.
 
 ## What the tools do with a build option
 
-- **RubyGems** passes everything after `--` in `gem install ferro-x -- ...`
-  to `extconf.rb` as arguments (RubyGems 4.0.20,
+- **RubyGems** passes everything after `--` in `gem install ferro-x --
+  ...` to `extconf.rb` as arguments (RubyGems 4.0.20,
   `rubygems/ext/ext_conf_builder.rb:24-27`), records them in
   `build_info/<gem>.info` (`rubygems/installer.rb:902-918`), and
-  `gem pristine` reuses them (`rubygems/commands/pristine_command.rb:205`).
+  `gem pristine` reuses them
+  (`rubygems/commands/pristine_command.rb:205`).
 - **Bundler** reads `build.<gem>` from its settings, splits it like a
   shell, and passes it as those same arguments (Bundler 4.0.4,
-  `installer/gem_installer.rb:44-60`). Inside an app,
-  `bundle config set` writes the app's `.bundle/config` unless told
-  `--global` (`cli/config.rb:178-191`, `settings.rb:130-134`), under the key
+  `installer/gem_installer.rb:44-60`). Inside an app, `bundle config
+  set` writes the app's `.bundle/config` unless told `--global`
+  (`cli/config.rb:178-191`, `settings.rb:130-134`), under the key
   `BUNDLE_BUILD__FERRO___RFD`, which the environment can also set
   (`settings.rb:522-530`). Gemfile options have no build key
   (`dsl.rb:19-20`), and `Gemfile.lock` records none.
-- **mkmf** merges Ruby's own `configure_args`, the `CONFIGURE_ARGS`
+- **mkmf** merges Ruby's `configure_args`, the `CONFIGURE_ARGS`
   environment variable, and `ARGV` into one table, `$configure_args`,
   folding `_` to `-` in each flag's name (Ruby 4.0.9 `mkmf.rb:110-127`).
   `arg_config`, `with_config`, and `enable_config` read that table
   (`:1741-1814`). A flag given with a space, `--features gtk3`, stores
   `true` and drops the next word (`:117-126`). A Ruby's table holds the
-  flags of its own build, such as `--enable-yjit` and
+  flags of that Ruby's build, such as `--enable-yjit` and
   `--enable-load-relative`.
 - **rb_sys** 0.9.130 builds `--features` from `r.features` only when the
   list is non-empty (`cargo_builder.rb:77`) and writes the list into the
   Makefile as `RB_SYS_CARGO_FEATURES ?= ...` (`mkmf.rb:73`, `:219`,
   `:336-344`), so an environment variable of that name replaces it, for
   every rb_sys gem in that install, and only when `extconf.rb` passed a
-  feature. rb_sys forwards none of `extconf.rb`'s arguments to Cargo: its
-  `ARGV` copy tests an empty array and never runs (`mkmf.rb:171-172`), and
-  `Gem::Command.build_args` (`cargo_builder.rb:80`) is empty in
-  `extconf.rb`'s own process. Each gem's `extconf.rb` passes only
-  `--locked`, and `--enable-test-hooks` where the gem has test hooks.
-- **Cargo** resolves `Cargo.lock` over every feature a workspace declares,
-  so declaring a forwarding feature adds its crates to the lockfile even
-  while it is off. Asked for a feature the package lacks, Cargo stops with
-  `the package 'ferro_time' does not contain this feature: nope`.
+  feature. rb_sys forwards none of `extconf.rb`'s arguments to Cargo:
+  its `ARGV` copy tests an empty array and never runs
+  (`mkmf.rb:171-172`), and `Gem::Command.build_args`
+  (`cargo_builder.rb:80`) is empty in `extconf.rb`'s process. Each gem's
+  `extconf.rb` passes only `--locked`, and `--enable-test-hooks` where
+  the gem has test hooks.
+- **Cargo** resolves `Cargo.lock` over every feature a workspace
+  declares, so declaring a forwarding feature adds its crates to the
+  lockfile even while it is off. Asked for a feature the package lacks,
+  Cargo stops with `the package 'ferro_time' does not contain this
+  feature: nope`.
 - **Precompiled gems** carry no `extconf.rb`, so RubyGems builds nothing
   and ignores build arguments without a word
   (`rubygems/ext/builder.rb:257-258`). Bundler can refuse a gem's
