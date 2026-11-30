@@ -44,20 +44,25 @@ class TestGvl < Minitest::Test
     clipboard.__send__(:native_gvl_releases) - before
   end
 
-  def test_linux_reads_and_waiting_writes_release_the_lock
-    skip_unless_platform(:linux)
-    clipboard.set_text("read me")
-    past = Process.clock_gettime(Process::CLOCK_MONOTONIC) - 1
+  # Which platforms' reads can block, and so release the lock
+  # (BLOCKS_ON_READS in ext/ferro_arboard/src/lib.rs), as a value the test
+  # reads, so that every system checks its own entry.
+  READS_RELEASE_THE_LOCK = { linux: true, macos: false, windows: false }.freeze
 
-    assert_equal 1, releases { clipboard.get_text }
-    assert_equal 1, releases { clipboard.set.wait_until(past).text("waited") }
+  def test_reads_release_the_lock_where_they_can_block
+    clipboard.set_text("read me")
+
+    expected = READS_RELEASE_THE_LOCK.fetch(PLATFORM) ? 1 : 0
+
+    assert_equal expected, releases { clipboard.get_text }
   end
 
-  def test_reads_keep_the_lock_off_linux
-    skip "Linux reads release the lock; see test_linux_reads_and_waiting_writes_release_the_lock" if PLATFORM == :linux
-    clipboard.set_text("read me")
+  # Only Linux has a write that waits (SetExtLinux#wait_until).
+  def test_a_write_that_waits_releases_the_lock
+    skip_unless_platform(:linux)
+    past = Process.clock_gettime(Process::CLOCK_MONOTONIC) - 1
 
-    assert_equal 0, releases { clipboard.get_text }
+    assert_equal 1, releases { clipboard.set.wait_until(past).text("waited") }
   end
 
   def test_writes_that_do_not_wait_keep_the_lock
