@@ -25,7 +25,7 @@ class TestFileHandle < Minitest::Test
   end
 
   def test_a_handle_is_its_path
-    handle = Ferro::Rfd::FileHandle.new(path)
+    handle = Ferro::Rfd::FileHandle.from(path)
 
     assert_equal path, handle.path
     assert_equal path, handle.inner
@@ -34,14 +34,26 @@ class TestFileHandle < Minitest::Test
     assert_predicate handle, :frozen?
   end
 
+  # rfd has no FileHandle::new: Rust code outside rfd makes a handle through
+  # From<PathBuf> (src/file_handle/native.rs:12-18, :105-109), which is
+  # FileHandle.from, as translation.md's From row has it, and new is private.
+  def test_from_makes_a_handle_and_new_is_private
+    handle = Ferro::Rfd::FileHandle.from(path)
+
+    assert_instance_of Ferro::Rfd::FileHandle, handle
+    assert_equal path, handle.path
+    error = assert_raises(NoMethodError) { Ferro::Rfd::FileHandle.new(path) }
+    assert_match(/private method 'new' called for class Ferro::Rfd::FileHandle/, error.message)
+  end
+
   def test_a_handle_takes_any_object_with_to_path
-    assert_equal path, Ferro::Rfd::FileHandle.new(Pathname.new(path)).path
+    assert_equal path, Ferro::Rfd::FileHandle.from(Pathname.new(path)).path
   end
 
   # rfd's Debug is the path's (src/file_handle/native.rs:99-103);
   # inspect stays Ruby's.
   def test_debug_is_rfds_debug
-    handle = Ferro::Rfd::FileHandle.new("/tmp/report.csv")
+    handle = Ferro::Rfd::FileHandle.from("/tmp/report.csv")
 
     assert_equal "\"/tmp/report.csv\"", handle.debug
     assert_match(%r{\A#<Ferro::Rfd::FileHandle:0x\h+ @path="/tmp/report.csv">\z}, handle.inspect)
@@ -54,26 +66,26 @@ class TestFileHandle < Minitest::Test
   # paths"), so Ruby cannot pass a name that is not UTF-8, an unpaired
   # surrogate's bytes included, and raises EncodingError instead.
   def test_file_name_is_empty_where_rfd_has_none
-    assert_equal "", Ferro::Rfd::FileHandle.new("/").file_name
+    assert_equal "", Ferro::Rfd::FileHandle.from("/").file_name
     if PLATFORM == :windows
       surrogate = "C:\\tmp\\\xED\xA0\x80.txt"
-      assert_raises(EncodingError) { Ferro::Rfd::FileHandle.new(surrogate).file_name }
-      assert_raises(EncodingError) { Ferro::Rfd::FileHandle.new("C:\\tmp\\\xFF.txt".b).file_name }
+      assert_raises(EncodingError) { Ferro::Rfd::FileHandle.from(surrogate).file_name }
+      assert_raises(EncodingError) { Ferro::Rfd::FileHandle.from("C:\\tmp\\\xFF.txt".b).file_name }
     else
-      assert_equal "", Ferro::Rfd::FileHandle.new("/tmp/\xFF.txt".b).file_name
+      assert_equal "", Ferro::Rfd::FileHandle.from("/tmp/\xFF.txt".b).file_name
     end
   end
 
   def test_ruby_file_methods_take_a_handle
     File.write(path, "hello")
 
-    assert_equal "hello", File.read(Ferro::Rfd::FileHandle.new(path))
+    assert_equal "hello", File.read(Ferro::Rfd::FileHandle.from(path))
   end
 
   # rfd's read and write borrow the handle (src/file_handle/native.rs:41,
   # :65), so one handle serves both, and again.
   def test_write_then_read_round_trips_bytes
-    handle = Ferro::Rfd::FileHandle.new(path)
+    handle = Ferro::Rfd::FileHandle.from(path)
     bytes = [0, 255, 10, 13].pack("C*")
 
     assert_nil handle.write(bytes).value
@@ -88,7 +100,7 @@ class TestFileHandle < Minitest::Test
   # panics inside rfd; the panic arrives as Ferro::Rfd::Error, and uses
   # the Future up, as a panic ends an .await.
   def test_reading_a_missing_file_raises_rfds_panic
-    future = Ferro::Rfd::FileHandle.new(path("missing")).read
+    future = Ferro::Rfd::FileHandle.from(path("missing")).read
 
     error = assert_raises(Ferro::Rfd::Error) { future.value }
     assert_match(/\Arfd panicked: called `Result::unwrap\(\)` on an `Err` value: /, error.message)
@@ -96,7 +108,7 @@ class TestFileHandle < Minitest::Test
   end
 
   def test_a_failed_write_raises_rubys_error_for_it
-    future = Ferro::Rfd::FileHandle.new(path("missing/notes.txt")).write("x")
+    future = Ferro::Rfd::FileHandle.from(path("missing/notes.txt")).write("x")
 
     if PLATFORM == :windows
       assert_raises(IOError) { future.value }
@@ -107,6 +119,6 @@ class TestFileHandle < Minitest::Test
   end
 
   def test_write_takes_a_string
-    assert_raises(TypeError) { Ferro::Rfd::FileHandle.new(path).write(42) }
+    assert_raises(TypeError) { Ferro::Rfd::FileHandle.from(path).write(42) }
   end
 end

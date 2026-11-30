@@ -387,7 +387,7 @@ SPDX-License-Identifier: MIT-0
 ++
 
   def read_note(path)
-    Ferro::Rfd::FileHandle.new(path).read.value
+    Ferro::Rfd::FileHandle.from(path).read.value
   rescue Ferro::Rfd::Error
     nil
   end
@@ -429,6 +429,9 @@ Where Rust has something Ruby lacks, the gem translates it:
   Ferro::Rfd::MessageButtons::OkCustom, whose values +to_a+ returns.
 [+Default+ (a type's default value)]
   A +default+ class method, such as Ferro::Rfd::MessageLevel.default.
+[+From+ (a conversion of one type into another, called as <tt>FileHandle::from(path)</tt>)]
+  A +from+ class method: <tt>Ferro::Rfd::FileHandle.from(path)</tt>.
+  rfd has no <tt>FileHandle::new</tt>, so neither does the gem.
 [A panic (Rust's crash)]
   Ferro::Rfd::Error, which you can rescue. Inputs rfd is known to panic
   on, such as a parent window of another system, raise +ArgumentError+

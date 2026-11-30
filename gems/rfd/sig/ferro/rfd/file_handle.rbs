@@ -36,14 +36,16 @@ module Ferro
     #
     # ### Examples
     #
-    #     note = Ferro::Rfd::FileHandle.new("notes/groceries.md")
+    #     note = Ferro::Rfd::FileHandle.from("notes/groceries.md")
     #     note.file_name # => "groceries.md"
     #     File.read(note) # => "milk\neggs\n"
     #     note.read.value # => "milk\neggs\n"
     class FileHandle
       @path: String
 
-      # Creates a handle for `path`.
+      # Makes a handle for `path`. This is how you make one yourself, to
+      # call #read or #write on a path you already have; the async dialogs
+      # make theirs.
       #
       # It checks nothing: the path may be relative, empty, or name a file
       # that does not exist, and #read and #write fail later if so.
@@ -61,28 +63,41 @@ module Ferro
       #
       # Mirrors rfd's `From<PathBuf> for FileHandle`
       # ([src/file_handle/native.rs:105-109](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#105-109)),
-      # Rust's conversion of a path into a handle.
+      # Rust's conversion of a path into a handle, which Rust code calls as
+      # `FileHandle::from(path)`. rfd has no `FileHandle::new`, so the class
+      # has no public `new` either.
       #
       # ### Examples
       #
-      #     Ferro::Rfd::FileHandle.new("notes/groceries.md").path # => "notes/groceries.md"
-      #     Ferro::Rfd::FileHandle.new("").path # => ""
-      #     Ferro::Rfd::FileHandle.new(nil) # raises TypeError: no implicit conversion of nil into String
-      def initialize: (String | _ToPath path) -> void
+      #     Ferro::Rfd::FileHandle.from("notes/groceries.md").path # => "notes/groceries.md"
+      #     Ferro::Rfd::FileHandle.from("").path # => ""
+      #     Ferro::Rfd::FileHandle.from(nil) # raises TypeError: no implicit conversion of nil into String
+      #
+      #     # Wrong: rfd has no FileHandle::new, and neither does the gem.
+      #     Ferro::Rfd::FileHandle.new("notes/groceries.md")
+      #     # raises NoMethodError: private method 'new' called for class Ferro::Rfd::FileHandle
+      def self.from: (String | _ToPath path) -> FileHandle
+
+      # Makes the handle ::from returns. Private, as rfd's constructor is.
+      #
+      # path
+      # :   String, or an object that answers `to_path`.
+      private def self.new: (String | _ToPath path) -> FileHandle
+
       # The file's name, without its folder: the path's last part.
       #
       # It is empty when the path does not end in a file's name, such as
       # `""`, `"/"`, or a path that ends in `..`, and, on Linux and macOS,
       # when that name is not valid UTF-8. On Windows a path that does not
-      # convert to UTF-8 raises `EncodingError` instead (#new).
+      # convert to UTF-8 raises `EncodingError` instead (::from).
       #
       # Mirrors rfd's `FileHandle::file_name`
       # ([src/file_handle/native.rs:20-27](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#20-27)).
       #
       # ### Examples
       #
-      #     Ferro::Rfd::FileHandle.new("/home/ana/notes/groceries.md").file_name # => "groceries.md"
-      #     Ferro::Rfd::FileHandle.new("/").file_name # => ""
+      #     Ferro::Rfd::FileHandle.from("/home/ana/notes/groceries.md").file_name # => "groceries.md"
+      #     Ferro::Rfd::FileHandle.from("/").file_name # => ""
       def file_name: () -> String
       # The file's path, as the handle was given it or as the dialog returned
       # it.
@@ -92,7 +107,7 @@ module Ferro
       #
       # ### Example
       #
-      #     Ferro::Rfd::FileHandle.new("/home/ana/notes/groceries.md").path # => "/home/ana/notes/groceries.md"
+      #     Ferro::Rfd::FileHandle.from("/home/ana/notes/groceries.md").path # => "/home/ana/notes/groceries.md"
       def path: () -> String
       # The file's path, the same as #path.
       #
@@ -104,7 +119,7 @@ module Ferro
       #
       # ### Example
       #
-      #     Ferro::Rfd::FileHandle.new("/home/ana/notes/groceries.md").inner # => "/home/ana/notes/groceries.md"
+      #     Ferro::Rfd::FileHandle.from("/home/ana/notes/groceries.md").inner # => "/home/ana/notes/groceries.md"
       def inner: () -> String
       # Starts reading the whole file. Returns a Future, whose #value is the
       # file's bytes, as a binary String.
@@ -116,7 +131,7 @@ module Ferro
       # Error, with Rust's description of the system's error, and Rust also
       # prints the crash to standard error. Read with Ruby's `File` to get
       # Errno classes and to read in parts. On Windows, a path that does not
-      # convert to UTF-8 raises `EncodingError` at once (#new).
+      # convert to UTF-8 raises `EncodingError` at once (::from).
       #
       # Mirrors rfd's `FileHandle::read`
       # ([src/file_handle/native.rs:36-58](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#36-58)),
@@ -124,9 +139,9 @@ module Ferro
       #
       # ### Examples
       #
-      #     Ferro::Rfd::FileHandle.new("notes/groceries.md").read.value # => "milk\neggs\n"
+      #     Ferro::Rfd::FileHandle.from("notes/groceries.md").read.value # => "milk\neggs\n"
       #
-      #     Ferro::Rfd::FileHandle.new("notes").read.value
+      #     Ferro::Rfd::FileHandle.from("notes").read.value
       #     # raises Ferro::Rfd::Error: rfd panicked: called `Result::unwrap()` on an `Err` value: Os { code: 21, kind: IsADirectory, message: "Is a directory" }
       def read: () -> Future
       # Starts writing `data` to the file, replacing what it held. Returns a
@@ -140,7 +155,7 @@ module Ferro
       # errno values, `IOError` with Rust's message, such as
       # `The system cannot find the path specified. (os error 3)`. On
       # Windows, a path that does not convert to UTF-8 raises
-      # `EncodingError` at once (#new).
+      # `EncodingError` at once (::from).
       #
       # data
       # :   String. Its bytes are written as they are, whatever its encoding;
@@ -153,15 +168,15 @@ module Ferro
       #
       # ### Examples
       #
-      #     todo = Ferro::Rfd::FileHandle.new("notes/todo.md")
+      #     todo = Ferro::Rfd::FileHandle.from("notes/todo.md")
       #     todo.write("call Bo\n").value # => nil
       #     File.read(todo) # => "call Bo\n"
       #
-      #     Ferro::Rfd::FileHandle.new("drafts/todo.md").write("call Bo\n").value
+      #     Ferro::Rfd::FileHandle.from("drafts/todo.md").write("call Bo\n").value
       #     # raises Errno::ENOENT: No such file or directory - drafts/todo.md
       #
       #     # Wrong: the write has not happened until value waits.
-      #     pending = Ferro::Rfd::FileHandle.new("notes/later.md").write("later\n")
+      #     pending = Ferro::Rfd::FileHandle.from("notes/later.md").write("later\n")
       #     File.exist?("notes/later.md") # => false
       #     pending.value
       #     File.exist?("notes/later.md") # => true
@@ -169,14 +184,14 @@ module Ferro
       # rfd's description of this handle, the text Rust's `Debug` formatting
       # prints for it: the path, in Rust's quotes. `inspect` stays Ruby's. On
       # Windows, a path that does not convert to UTF-8 raises
-      # `EncodingError` (#new).
+      # `EncodingError` (::from).
       #
       # Mirrors rfd's `impl Debug for FileHandle`
       # ([src/file_handle/native.rs:99-103](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#99-103)).
       #
       # ### Example
       #
-      #     Ferro::Rfd::FileHandle.new("/home/ana/notes/groceries.md").debug # => "\"/home/ana/notes/groceries.md\""
+      #     Ferro::Rfd::FileHandle.from("/home/ana/notes/groceries.md").debug # => "\"/home/ana/notes/groceries.md\""
       def debug: () -> String
       # The file's path, so that `File.read(handle)` and the other methods
       # that take a path take the handle.
@@ -187,7 +202,7 @@ module Ferro
       #
       # ### Example
       #
-      #     File.exist?(Ferro::Rfd::FileHandle.new("notes/groceries.md")) # => true
+      #     File.exist?(Ferro::Rfd::FileHandle.from("notes/groceries.md")) # => true
       def to_path: () -> String
     end
 

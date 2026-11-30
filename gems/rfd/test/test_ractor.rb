@@ -45,7 +45,7 @@ class TestRactor < Minitest::Test
     names = run_script(<<~RUBY)
       Ractor.new do
         [Ferro::Rfd::MessageDialog.new.set_level(Ferro::Rfd::MessageLevel::Warning).debug,
-          Ferro::Rfd::FileHandle.new("/tmp/report.csv").file_name]
+          Ferro::Rfd::FileHandle.from("/tmp/report.csv").file_name]
       end.value
     RUBY
 
@@ -77,7 +77,7 @@ class TestRactor < Minitest::Test
   def test_an_unfrozen_future_is_refused_to_another_ractor
     refusal = run_script(<<~RUBY)
       -> do
-        future = Ferro::Rfd::FileHandle.new("/tmp/report.csv").read
+        future = Ferro::Rfd::FileHandle.from("/tmp/report.csv").read
         Ractor.new(future) { |copy| copy }.value
         nil
       rescue TypeError, Ractor::Error => e

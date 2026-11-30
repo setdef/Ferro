@@ -238,7 +238,7 @@ module Ferro
   # can fail with Error, and writing one with SystemCallError:
   #
   #     def read_note(path)
-  #       Ferro::Rfd::FileHandle.new(path).read.value
+  #       Ferro::Rfd::FileHandle.from(path).read.value
   #     rescue Ferro::Rfd::Error
   #       nil
   #     end
@@ -251,7 +251,7 @@ module Ferro
   #
   #     # Wrong: a failed write raises Errno::ENOENT, not Ferro::Rfd::Error.
   #     begin
-  #       Ferro::Rfd::FileHandle.new("drafts/todo.md").write("call Bo\n").value
+  #       Ferro::Rfd::FileHandle.from("drafts/todo.md").write("call Bo\n").value
   #     rescue Ferro::Rfd::Error
   #       nil
   #     end

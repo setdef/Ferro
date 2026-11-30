@@ -206,11 +206,11 @@ for a `String`, and `new` on the tuple variants, runs the same
 conversion first (`Native.check_string`) and raises the same
 `EncodingError`, leaving the builder as it was. On Windows a path goes
 to rfd as UTF-8 too, so `set_directory` converts it first there
-(`Native.check_path`). `FileHandle.new` does not: nothing uses a handle
+(`Native.check_path`). `FileHandle.from` does not: nothing uses a handle
 up, so `file_name`, `debug`, `read`, and `write` raise the
 `EncodingError` at each call, which the RDoc says.
 
-`set_directory` and `FileHandle.new` take a String or any object with
+`set_directory` and `FileHandle.from` take a String or any object with
 `to_path`, through `File.path`, which refuses a NUL byte with Ruby's
 `ArgumentError`. On Unix a path passes byte for byte, and a path rfd
 returns comes back in the filesystem encoding. Windows stores paths as
@@ -520,9 +520,16 @@ rfd's `FileHandle` wraps a path in a private field
 (`src/file_handle/native.rs:8-10`), so the Ruby `FileHandle` is a class,
 not `Data`, holding the path, frozen and shareable, and each method
 rebuilds rfd's handle from the path and runs rfd's code on it.
-`From<PathBuf>` becomes `FileHandle.new(path)`, and `From<FileHandle>
-for PathBuf` becomes `to_path`, Ruby's conversion to a path, so
-`File.read(handle)` works. rfd's methods borrow the handle
+rfd gives `FileHandle` no public constructor: `wrap` is `pub(crate)`
+(`native.rs:12-18`), and Rust code outside rfd makes a handle through
+`From<PathBuf>` (`:105-109`). So `From<PathBuf>` becomes
+`FileHandle.from(path)`, as `translation.md`'s `From` row has it, and
+`new` is private, as the `Default` row gives a type `new` only where
+the crate has one. The handles a dialog returns come through `from`
+too. `From<FileHandle> for PathBuf` converts
+into std's `PathBuf`, whose Ruby counterpart is a String, a core class
+the gem does not change, so it becomes `to_path`, Ruby's conversion of
+an object to a path, which `File.read(handle)` calls. rfd's methods borrow the handle
 (`native.rs:20-96`), and `From<&FileHandle> for PathBuf` exists beside
 the consuming one (`:105-121`), so a handle stays reusable. `read` and
 `write` answer futures, as `async fn` does; rfd runs each on a thread it

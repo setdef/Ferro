@@ -38,7 +38,7 @@ module Ferro
     # ### Examples
     #
     #     begin
-    #       Ferro::Rfd::FileHandle.new("notes/missing.md").read.value
+    #       Ferro::Rfd::FileHandle.from("notes/missing.md").read.value
     #     rescue Ferro::Rfd::Error => e
     #       e.message
     #     end

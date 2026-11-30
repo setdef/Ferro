@@ -18,7 +18,13 @@ module Ferro
     #++
 
     class FileHandle
-      def initialize(path)
+      private_class_method :new
+
+      def self.from(path)
+        new(path)
+      end
+
+      def initialize(path) # :nodoc:
         @path = -File.path(path)
         freeze
       end

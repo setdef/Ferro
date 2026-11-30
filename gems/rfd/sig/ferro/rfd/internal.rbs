@@ -209,5 +209,9 @@ module Ferro
     class MessageLevel
       def initialize: (Symbol name) -> void
     end
+
+    class FileHandle
+      def initialize: (String | _ToPath path) -> void
+    end
   end
 end

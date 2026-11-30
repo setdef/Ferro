@@ -27,7 +27,7 @@ class TestFuture < Minitest::Test
   end
 
   private def read_source
-    Ferro::Rfd::FileHandle.new(@source.path).read
+    Ferro::Rfd::FileHandle.from(@source.path).read
   end
 
   # The writer runs only if the waiting thread released the GVL; with it
@@ -86,7 +86,7 @@ class TestFuture < Minitest::Test
         Thread.pass until reader.status == "sleep"
         source.release("written meanwhile")
       end
-      future = Ferro::Rfd::FileHandle.new(source.path).read
+      future = Ferro::Rfd::FileHandle.from(source.path).read
       value = WhileRaising.run { Thread.current.wakeup; future.value }
       writer.join
       value
@@ -133,7 +133,7 @@ class TestFuture < Minitest::Test
   def test_an_exception_raised_as_the_native_answer_returns_keeps_the_answer
     path = File.join(@dir, "file")
     File.write(path, "kept")
-    future = Ferro::Rfd::FileHandle.new(path).read
+    future = Ferro::Rfd::FileHandle.from(path).read
     raised = false
     trace = TracePoint.new(:c_return) do |point|
       next if raised || point.method_id != :native_value

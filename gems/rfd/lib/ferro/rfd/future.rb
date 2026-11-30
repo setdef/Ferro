@@ -44,8 +44,8 @@ module Ferro
       private def settle
         tag, payload = @native.__send__(:native_value)
         case tag
-        when :handle then @value = payload && FileHandle.new(payload)
-        when :handles then @value = payload&.map { |path| FileHandle.new(path) }
+        when :handle then @value = payload && FileHandle.from(payload)
+        when :handles then @value = payload&.map { |path| FileHandle.from(path) }
         when :result then @value = MessageDialogResult.__send__(:from_native, payload)
         when :raise then @error = payload
         else @value = payload
