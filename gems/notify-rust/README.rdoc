@@ -525,3 +525,26 @@ ferro-notify-rust's code is MIT OR Apache-2.0, as notify-rust's is. The
 copy of magnus in <tt>vendor/</tt> is MIT, as magnus is. This README is
 CC-BY-SA-4.0, and its code examples are MIT-0, so paste them freely. The
 lockfile is CC0-1.0. The license texts are in LICENSES/.
+
+== How ferro-notify-rust is made
+
+I use four words for how code and prose comes to exist. Code or prose I
+wrote, I typed by hand, with nothing generated. Code or prose I wrought,
+an AI agent generated while I iterated with it, and I reviewed every
+change before committing it, so I own every diff. Code or prose I
+requested, an agent built with little or no review from me, but I take
+ownership of the outcome or product because I tested and iterated. Code
+or prose I rushed, an agent built with little or no feedback from me,
+and may or may not be useful (or safe).
+
+ferro-notify-rust is rushed: AI agents built its code, tests, and
+documentation, this README included, with little or no feedback from the
+maintainer, under the rules in Ferro's
+{AGENTS.md}[https://github.com/setdef/Ferro/blob/trunk/AGENTS.md] and
+{CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md].
+In place of review, a gate checks each commit before its push, and CI
+checks it again on Linux, macOS, and Windows: tests that show real
+notifications to a real server, RuboCop, Steep, RBS, RDoc coverage,
+Clippy, REUSE, and a check that installs the packaged gem outside the
+repository. This is the {Total}[https://declare-ai.org/1.0.0/total.html]
+level of declare-ai.org.
