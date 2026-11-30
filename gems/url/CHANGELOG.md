@@ -24,11 +24,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `Host#==` compares the variant and its domain or address, as url's `PartialEq` for `Host` does, so a host you build with something an address cannot be, such as `Host::Ipv4.new("1.2.3.4")`, is `==` to an equal one instead of raising `TypeError`.
 - `PathSegmentsMut#push` takes an object that answers `to_str`, as every text argument does, instead of changing the URL and then raising `NoMethodError` (or `TypeError` from `debug`, for a Struct).
-
-## [0.4.0] - 2026-11-29
-
-### Fixed
-
 - `FormUrlencoded::Serializer` appends to a String target in place, as form_urlencoded does, so a run of `append_pair` calls costs what it writes instead of growing with the square of the target's length.
 - Every `SyntaxViolation` constant is shareable between Ractors: `description` and `to_s` answer a frozen String.
 - `ParseOptions#base_url` keeps a frozen copy of the Url it is given (the Url itself when it is frozen), so a later change to that Url no longer changes what the options parse against, as url's borrowed base cannot.
@@ -131,8 +126,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ParseError` with a subclass per variant, and `Error` for url's `Err(())` results. A panic inside url raises `Error` instead of ending the process.
 - Built with url's `serde` and `expose_internals` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.4.0...HEAD
-[0.4.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.4.0
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.3.0...HEAD
 [0.3.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.3.0
 [0.2.0]: https://github.com/setdef/Ferro/commit/97f105f46632af2c7a4fcf5a77530651a7fd8b8b
 [0.1.4]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.1.4
