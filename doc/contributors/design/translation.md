@@ -287,6 +287,7 @@ is not deferred for that reason.
 | a `#[deprecated]` item | bound, as every public item of the bound version is, and marked deprecated in Ruby the way the gem's RDoc and Ruby's deprecation warnings allow |
 | a `#[doc(hidden)]` item, a Cargo feature that only exposes one (url's `expose_internals`) or only changes one (notify-rust's `debug_namespace`), a macro-support helper (`__*_unchecked`, `__private`) | unbound, and recorded in the gem's design document as outside the crate's public API, never as a deferral |
 | an item whose type is `pub(crate)`, or `pub` inside a private module that the crate does not re-export | unbound, and recorded in the gem's design document as outside the crate's public API, never as a deferral. A value of such a type that the public API hands out (notify-rust's `SPEC_VERSION`) is bound by what the gem's Ruby answers for it |
+| an impl converting into a type of another crate that the crate does not re-export (arboard's `TryInto<wl_clipboard_rs::…::ClipboardType>`) | unbound; its counterpart belongs to a gem binding that crate, and the gem's RDoc says what a Rust caller has there |
 
 Each gem's design document (`doc/contributors/design/gems/<folder>.md`)
 says how it marks a deprecated item, and a gem does it one way
@@ -304,6 +305,13 @@ either. [notify-rust's design](gems/notify-rust.md), "What the gem does
 not bind", lists its `HintMessage`, `TimeoutMessage`, `ImageMessage`,
 and handle conversions as the example.
 
+An impl that converts into a type of another crate, one the crate does not
+re-export, is no part of what the gem binds either: the gem has no Ruby
+class for that type, so the impl has nothing to return. A gem that binds
+the other crate holds the counterpart. The RDoc says what a Rust caller
+has there, so a reader who finds the impl in the crate learns where
+the Ruby code goes instead.
+
 ## The error rule
 
 Errors a gem raises where its crate would not follow one rule. Each
@@ -314,6 +322,10 @@ gem's design document records its cases.
   requires, with the crate's own variant, or with `ArgumentError` or
   `RangeError` and the panic's text verbatim. A Rust test that drives the
   real panic pins each such refusal.
+- Where no check before the call can find such an input, as with usage's
+  mount `run` (`gems/usage-lib.md`, "Inputs refused when usage panics"),
+  the caught panic, known by its whole message, raises that class and
+  text instead.
 - Any other caught panic raises the gem's base `Error` as
   "<crate> panicked: ...".
 - A method the crate makes panic with `unimplemented!` for the receiver
