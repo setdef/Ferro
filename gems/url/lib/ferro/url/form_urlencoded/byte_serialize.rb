@@ -16,26 +16,15 @@ module Ferro
       #   1.2.3 src/lib.rs:117-172
       #++
 
-      class ByteSerialize
-        include Enumerable
-
+      class ByteSerialize < Enumerator
         private_class_method :new
 
-        def initialize(native) # :nodoc:
-          @native = native
-        end
-
-        def next
-          Native.byte_serialize_next(@native)
-        end
-
-        def each
-          return enum_for(:each) unless block_given?
-
-          while (slice = self.next)
-            yield slice
-          end
-          self
+        def initialize(input) # :nodoc:
+          @bytes = Native.bytes(input).freeze
+          @native = Native.form_byte_serialize(@bytes)
+          # A lambda rather than a block: Steep fails on a block given to
+          # super, as ferro-global-hotkey's IterNames says.
+          super(&-> (slices) { walk(slices) })
         end
 
         def size_hint
@@ -44,6 +33,13 @@ module Ferro
 
         def debug
           Native.byte_serialize_debug(@native)
+        end
+
+        private def walk(slices)
+          native = @native = Native.form_byte_serialize(@bytes)
+          while (slice = Native.byte_serialize_next(native))
+            slices << slice
+          end
         end
 
         private def initialize_copy(_source)

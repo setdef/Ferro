@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! `form_urlencoded`'s iterators, `Parse` and `ByteSerialize`
-//! (`form_urlencoded` 1.2.3 `src/lib.rs:31-172`), held by Ruby objects that
-//! call `next` one item at a time (`doc/contributors/design/translation.md`:
-//! an iterator type is a class with `next`, `each`, and `Enumerable`;
+//! (`form_urlencoded` 1.2.3 `src/lib.rs:31-172`), held by Ruby Enumerators
+//! whose walks call `next` one item at a time
+//! (`doc/contributors/design/translation.md`: an iterator type with an
+//! inherent method or a `Debug` of its own is a subclass of `Enumerator`;
 //! `doc/contributors/design/gems/url.md`, "Iterators").
 //!
 //! Each iterator borrows the bytes it reads, and a Ruby object outlives the
@@ -206,6 +207,14 @@ fn form_byte_serialize(ruby: &Ruby, input: RString) -> Result<NativeByteSerializ
     Ok(NativeByteSerialize(Mutex::new(chunks)))
 }
 
+/// A copy of `input`'s bytes, as a binary String: what a `&[u8]` argument
+/// takes. The Ruby `ByteSerialize` keeps it, so that each walk of the
+/// Enumerator starts a new `form_urlencoded::byte_serialize` over the same
+/// bytes (`doc/contributors/design/gems/url.md`, "Iterators").
+fn bytes(ruby: &Ruby, input: RString) -> RString {
+    ruby.str_from_slice(&input.to_bytes())
+}
+
 /// `ByteSerialize::next` (`src/lib.rs:138-163`): the next slice, or `nil`.
 fn byte_serialize_next(ruby: &Ruby, bytes: &NativeByteSerialize) -> Result<Option<String>, Error> {
     let mut bytes = bytes.lock();
@@ -235,6 +244,7 @@ pub fn define(native: RModule) -> Result<(), Error> {
     native.define_singleton_method("form_parse", function!(form_parse, 1))?;
     native.define_singleton_method("parse_next", function!(parse_next, 1))?;
     native.define_singleton_method("parse_copy", function!(parse_copy, 1))?;
+    native.define_singleton_method("bytes", function!(bytes, 1))?;
     native.define_singleton_method("form_byte_serialize", function!(form_byte_serialize, 1))?;
     native.define_singleton_method("byte_serialize_next", function!(byte_serialize_next, 1))?;
     native.define_singleton_method(

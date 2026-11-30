@@ -16,38 +16,34 @@ module Ferro
       #   src/lib.rs:31-115
       #++
 
-      class Parse
-        include Enumerable
-
+      class Parse < Enumerator
         private_class_method :new
 
         def initialize(native) # :nodoc:
           @native = native
-        end
-
-        def next
-          Native.parse_next(@native)
-        end
-
-        def each
-          return enum_for(:each) unless block_given?
-
-          while (pair = self.next)
-            yield pair
-          end
-          self
+          # A lambda rather than a block: Steep fails on a block given to
+          # super, as ferro-global-hotkey's IterNames says.
+          super(&-> (pairs) { walk(pairs) })
         end
 
         def into_owned
-          dup.each
+          Enumerator.new(&-> (pairs) { walk(pairs) })
         end
 
-        private def initialize_copy(source)
-          super
-          @native = Native.parse_copy(source.__send__(:native))
+        private def walk(pairs)
+          parse = Native.parse_copy(@native)
+          while (pair = Native.parse_next(parse))
+            pairs << pair
+          end
         end
 
-        private attr_reader :native # :nodoc:
+        private def marshal_dump
+          @native
+        end
+
+        private def marshal_load(native)
+          __send__(:initialize, native)
+        end
       end
 
       #--

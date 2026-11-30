@@ -21,7 +21,7 @@ module Ferro
       end
 
       def self.byte_serialize(input)
-        ByteSerialize.__send__(:new, Native.form_byte_serialize(input))
+        ByteSerialize.__send__(:new, input)
       end
     end
 

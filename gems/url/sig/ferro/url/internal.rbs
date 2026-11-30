@@ -174,7 +174,7 @@ module Ferro
       end
 
       class ByteSerialize
-        def initialize: (Native::ByteSerialize native) -> void
+        def initialize: (String input) -> void
       end
     end
   end

@@ -58,6 +58,7 @@ module Ferro
       def self.form_parse: (String input) -> Parse
       def self.parse_next: (Parse parse) -> [String, String]?
       def self.parse_copy: (Parse parse) -> Parse
+      def self.bytes: (String input) -> String
       def self.form_byte_serialize: (String input) -> ByteSerialize
       def self.byte_serialize_next: (ByteSerialize bytes) -> String?
       def self.byte_serialize_size_hint: (ByteSerialize bytes) -> [Integer, Integer?]

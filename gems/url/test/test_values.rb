@@ -1174,48 +1174,92 @@ class TestValues < Minitest::Test
     assert_equal [%w[x 1]], pairs.to_a
   end
 
-  def test_parse_is_an_iterator_whose_copies_keep_their_place
+  # form_urlencoded's Parse has an inherent method, into_owned
+  # (src/lib.rs:95-100), so it is a subclass of Enumerator, as the
+  # translation table's row for such an iterator type has it: next, peek,
+  # rewind, and StopIteration are Enumerator's, and each walk starts from the
+  # first pair, as a new Rust iterator would.
+  def test_parse_is_an_enumerator_whose_walks_start_from_the_first_pair
     pairs = U::FormUrlencoded.parse("a=1&&b=2&c")
 
-    assert_kind_of Enumerable, pairs
+    assert_kind_of Enumerator, pairs
     assert_equal %w[a 1], pairs.next
-    copy = pairs.dup
+    assert_equal %w[b 2], pairs.peek
+    assert_equal %w[b 2], pairs.next
+    assert_equal ["c", ""], pairs.next
+    assert_raises(StopIteration) { pairs.next }
+    pairs.rewind
 
-    assert_equal [%w[b 2], ["c", ""]], pairs.to_a
-    assert_nil pairs.next
-    assert_empty pairs.to_a
-    assert_equal %w[b 2], copy.next
-    assert_equal [%w[c]], copy.map { |name, _value| [name] }
-    assert_instance_of Enumerator, U::FormUrlencoded.parse("a").each
+    assert_equal %w[a 1], pairs.next
+    assert_equal [%w[a 1], %w[b 2], ["c", ""]], pairs.to_a
+    assert_equal [%w[c]], pairs.drop(2).map { |name, _value| [name] }
+    assert_equal %w[b 2], pairs.next
   end
 
-  def test_parse_into_owned_enumerates_the_remaining_pairs_and_leaves_the_parse_as_it_was
-    pairs = U::FormUrlencoded.parse("a=1&b=%C3%A9&c=3")
+  # Parse is Copy, so a copy is its own iterator, but Ruby cannot copy an
+  # Enumerator once next has started it.
+  def test_a_parse_copies_until_next_starts_it
+    pairs = U::FormUrlencoded.parse("a=1&b=2")
+    copy = pairs.dup
+
+    assert_equal %w[a 1], copy.next
+    assert_equal %w[b 2], copy.next
+    assert_equal %w[a 1], pairs.next
+    error = assert_raises(TypeError) { pairs.dup }
+    assert_equal "can't copy execution context", error.message
+  end
+
+  def test_parse_into_owned_enumerates_the_pairs_each_yields
+    pairs = U::FormUrlencoded.parse("a=1&b=%C3%A9")
     pairs.next
     owned = pairs.into_owned
 
     assert_instance_of Enumerator, owned
-    assert_equal [%w[b é], %w[c 3]], owned.to_a
-    assert_empty owned.to_a
+    assert_equal [%w[a 1], %w[b é]], owned.to_a
+    assert_equal %w[a 1], owned.next
+    assert_equal %w[b é], owned.next
+    assert_raises(StopIteration) { owned.next }
     assert_equal %w[b é], pairs.next
-    assert_equal [%w[c 3]], pairs.into_owned.to_a
-    assert_equal %w[c 3], pairs.next
-    assert_empty pairs.into_owned.to_a
-    assert_equal [%w[x 1]], U::FormUrlencoded.parse("x=1").into_owned.to_a
+    name, = owned.first
+
+    refute_predicate name, :frozen?
   end
 
-  def test_parse_into_owned_enumerator_is_lazy_and_its_strings_are_the_callers
-    pairs = U::FormUrlencoded.parse("a=1&b=2")
-    owned = pairs.into_owned
+  # ByteSerialize derives Debug and overrides size_hint (src/lib.rs:126,
+  # :165-171), so it is a subclass of Enumerator too. Its debug and size_hint
+  # describe the walk under way, as Rust's describe the iterator where it
+  # stands, and it is neither Copy nor Clone, so it refuses a copy.
+  def test_byte_serialize_is_an_enumerator_with_urls_debug_and_size_hint
+    chunks = U::FormUrlencoded.byte_serialize("a b")
 
-    assert_equal %w[a 1], owned.next
-    assert_equal %w[b 2], owned.next
-    assert_raises(StopIteration) { owned.next }
-    name, = U::FormUrlencoded.parse("a=1").into_owned.first
+    assert_kind_of Enumerator, chunks
+    assert_equal "ByteSerialize { bytes: [97, 32, 98] }", chunks.debug
+    assert_equal [1, 3], chunks.size_hint
+    assert_equal "a", chunks.next
+    assert_equal "ByteSerialize { bytes: [32, 98] }", chunks.debug
+    assert_equal [1, 2], chunks.size_hint
+    assert_equal "+", chunks.peek
+    assert_equal "+", chunks.next
+    assert_equal "b", chunks.next
+    assert_raises(StopIteration) { chunks.next }
+    assert_equal "ByteSerialize { bytes: [] }", chunks.debug
+    assert_equal [0, 0], chunks.size_hint
+    chunks.rewind
 
-    assert_equal "a", name
-    refute_predicate name, :frozen?
-    assert_equal %w[a 1], pairs.next
+    assert_equal "a", chunks.next
+    assert_equal %w[a + b], chunks.to_a
+    assert_raises(TypeError) { chunks.dup }
+    assert_raises(TypeError) { chunks.clone }
+    assert_raises(TypeError) { U::FormUrlencoded.byte_serialize("x").dup }
+  end
+
+  def test_byte_serialize_reads_a_copy_of_its_input
+    input = +"a b"
+    chunks = U::FormUrlencoded.byte_serialize(input)
+    input << "&"
+
+    assert_equal %w[a + b], chunks.to_a
+    assert_raises(TypeError) { U::FormUrlencoded.byte_serialize(nil) }
   end
 
   def test_host_to_owned_answers_the_host_itself
@@ -1227,23 +1271,6 @@ class TestValues < Minitest::Test
     domain = U::Host::Domain.new("a")
 
     assert_same domain, domain.to_owned
-  end
-
-  def test_byte_serialize_is_an_iterator_with_urls_debug_and_size_hint
-    chunks = U::FormUrlencoded.byte_serialize("a b")
-
-    assert_kind_of Enumerable, chunks
-    assert_equal "ByteSerialize { bytes: [97, 32, 98] }", chunks.debug
-    assert_equal [1, 3], chunks.size_hint
-    assert_equal "a", chunks.next
-    assert_equal "ByteSerialize { bytes: [32, 98] }", chunks.debug
-    assert_equal [1, 2], chunks.size_hint
-    assert_equal %w[+ b], chunks.to_a
-    assert_nil chunks.next
-    assert_equal "ByteSerialize { bytes: [] }", chunks.debug
-    assert_equal [0, 0], chunks.size_hint
-    assert_raises(TypeError) { chunks.dup }
-    assert_raises(TypeError) { chunks.clone }
   end
 
   def test_form_urlencoded_parse_and_byte_serialize_take_bytes

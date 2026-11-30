@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Breaking:** `Host::Domain`, `Host::Ipv4`, `Host::Ipv6`, `Origin::Opaque`, and `Origin::Tuple` hold their fields by position, as the url crate's tuple variants do: `new` takes them in order, and `to_a` and `deconstruct` give them back, so `in Host::Domain[domain]` matches as Rust's pattern does. They are no longer `Data` classes, so the readers `domain`, `address`, `value`, `scheme`, `host`, and `port`, a `new` with keywords, `to_h`, and `with` are gone.
+- **Breaking:** `FormUrlencoded::Parse` and `FormUrlencoded::ByteSerialize` are subclasses of `Enumerator`, so they have `peek` and `rewind`, and `next` raises `StopIteration` at the end, where it answered `nil`. Each walk (`each`, `to_a`, `find`, or `next` after `rewind`) starts from the first item, where it read on from where `next` had stopped, and `Parse#into_owned` answers every pair. `dup` of a `Parse` that `next` has started raises `TypeError`, and Ruby 4.0 refuses to send a `Parse` to another Ractor, as it does any Enumerator.
 - **Breaking:** The `new` of each `Host` and `Origin` variant refuses a field Rust would refuse, raising `TypeError`, `EncodingError`, or `RangeError` at once, where it took any field and raised once the value was used. `Origin::Tuple` takes a port as url's other `u16` arguments do, so `443.9` is 443.
 
 ### Fixed

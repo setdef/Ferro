@@ -76,15 +76,49 @@ class TestRactor < Minitest::Test
     assert_equal "https://example.com/a", result.last
   end
 
-  def test_a_parse_arrives_in_another_ractor_where_it_stands_and_moves_apart
+  # A Parse is an Enumerator, which Ruby 4.0 cannot copy to another Ractor:
+  # it refuses one with Ractor::Error, and one that next has started with
+  # the TypeError of its clone. Ruby 4.1 copies it through its Marshal
+  # hooks, and the copy's walks start from the first pair, as the
+  # original's do.
+  def test_a_parse_arrives_in_another_ractor_as_a_copy_on_ruby_4_1
     result = run_script(<<~RUBY)
-      pairs = Ferro::Url::FormUrlencoded.parse("a=1&b=2&c=3")
-      pairs.next
-      rest = Ractor.new(pairs) { |copy| [copy.next, copy.next, copy.next] }.value
-      [rest, pairs.next]
+      fresh = Ferro::Url::FormUrlencoded.parse("a=1&b=2")
+      started = Ferro::Url::FormUrlencoded.parse("a=1&b=2")
+      started.next
+      [fresh, started].map do |pairs|
+        [Ractor.new(pairs) { |copy| [copy.class.name, copy.to_a, copy.next] }.value, pairs.next]
+      rescue Ractor::Error, TypeError => e
+        [e.class.name, e.message]
+      end
     RUBY
 
-    assert_equal [[["b", "2"], ["c", "3"], nil], ["b", "2"]], result
+    if RUBY_VERSION >= "4.1"
+      copy = ["Ferro::Url::FormUrlencoded::Parse", [%w[a 1], %w[b 2]], %w[a 1]]
+
+      assert_equal [[copy, %w[a 1]], [copy, %w[b 2]]], result
+    else
+      assert_equal [
+        ["Ractor::Error", "can not copy Ferro::Url::FormUrlencoded::Parse object."],
+        ["TypeError", "can't copy execution context"],
+], result
+    end
+  end
+
+  # ByteSerialize is neither Copy nor Clone, so no copy of it exists to
+  # send: Ruby 4.0's clone raises the TypeError of its initialize_copy, and
+  # Ruby 4.1 finds no hook to copy it with, as the translation table's
+  # Ractor row has it.
+  def test_a_byte_serialize_is_refused_to_another_ractor
+    result = run_script(<<~RUBY)
+      begin
+        Ractor.new(Ferro::Url::FormUrlencoded.byte_serialize("a")) { |copy| copy.to_a }.value
+      rescue Ractor::Error, TypeError => e
+        e.class.name
+      end
+    RUBY
+
+    assert_equal((RUBY_VERSION >= "4.1") ? "Ractor::Error" : "TypeError", result)
   end
 
   # Ruby 4.1 copies the native values inside through _dump_data on the
@@ -104,22 +138,22 @@ class TestRactor < Minitest::Test
     assert_equal "https://example.com/b?q=1", native.url_as_str(copy)
     assert_equal "https://example.com/a?q=1", url.as_str
 
-    pairs = Ferro::Url::FormUrlencoded.parse("a=1&b=2")
-    pairs.next
-    snapshot = pairs.__send__(:native).__send__(:_dump_data)
+    pairs = native.form_parse("a=1&b=2")
+    native.parse_next(pairs)
+    snapshot = pairs.__send__(:_dump_data)
     moved = Class.instance_method(:allocate).bind_call(native::Parse)
     moved.__send__(:_load_data, snapshot)
 
     assert_equal ["b", "2"], native.parse_next(moved)
     assert_nil native.parse_next(moved)
-    assert_equal ["b", "2"], pairs.next
+    assert_equal ["b", "2"], native.parse_next(pairs)
   end
 
   def test_the_ractor_copy_hooks_refuse_a_frozen_copy_and_a_snapshot_of_another_class
     native = Ferro::Url.const_get(:Native)
     url = Ferro::Url::Url.parse("https://example.com/")
     snapshot = url.__send__(:native).__send__(:_dump_data)
-    parse = Ferro::Url::FormUrlencoded.parse("a=1").__send__(:native)
+    parse = native.form_parse("a=1")
 
     frozen = Class.instance_method(:allocate).bind_call(native::Url).freeze
     assert_raises(FrozenError) { frozen.__send__(:_load_data, snapshot) }
@@ -140,13 +174,13 @@ class TestRactor < Minitest::Test
     assert_equal "https://example.com/b?q=1", native.url_as_str(copy)
     assert_equal "https://example.com/a?q=1", url.as_str
 
-    pairs = Ferro::Url::FormUrlencoded.parse("a=1&b=2")
-    pairs.next
-    moved = pairs.__send__(:native).dup
+    pairs = native.form_parse("a=1&b=2")
+    native.parse_next(pairs)
+    moved = pairs.dup
 
     assert_equal ["b", "2"], native.parse_next(moved)
     assert_nil native.parse_next(moved)
-    assert_equal ["b", "2"], pairs.next
+    assert_equal ["b", "2"], native.parse_next(pairs)
   end
 
   # An original of the other native class is refused by the method's own
@@ -155,7 +189,7 @@ class TestRactor < Minitest::Test
   def test_initialize_copy_refuses_a_frozen_copy_and_an_original_of_another_class
     native = Ferro::Url.const_get(:Native)
     url = Ferro::Url::Url.parse("https://example.com/").__send__(:native)
-    parse = Ferro::Url::FormUrlencoded.parse("a=1").__send__(:native)
+    parse = native.form_parse("a=1")
 
     assert_raises(FrozenError) { url.dup.freeze.__send__(:initialize_copy, url) }
     assert_raises(TypeError) { url.dup.__send__(:initialize_copy, parse) }
