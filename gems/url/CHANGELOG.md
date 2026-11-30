@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A syntax violation the gem has no constant for, which a later url release may report, reaches the `ParseOptions#syntax_violation_callback` callable as a `SyntaxViolation` with url's description and `Debug` text, where looking it up would have raised `NameError` out of the parse.
 - **Breaking:** `FormUrlencoded::Serializer#extend_pairs` and `Url.parse_with_params` raise `ArgumentError` for an item that is an Array of other than two elements, and `TypeError` for one that is no Array, naming the item's index as `Array#to_h` does, before they write anything, where they dropped a third element and read a missing value as `nil`.
 - **Breaking:** `PathSegmentsMut` and `FormUrlencoded::Serializer` cannot be copied, as the url crate's types have no `Clone`: `dup`, `clone`, and `Marshal.dump` raise `TypeError`, and sending one to another Ractor raises `TypeError` on Ruby 4.0 and `Ractor::Error` on Ruby 4.1, where each made a copy that shared the original's state.
 - **Breaking:** Every host and origin, whether the gem answers it or you build it, is frozen down to its fields and `Ractor.shareable?`, so its domain, address, or scheme can no longer be changed in place, and a Hash key stays as it was put in. A variant holds a frozen copy of the String or `IPAddr` you pass, and an `IPAddr`'s prefix length or zone ID is dropped, so `eql?` and `hash` agree with `==`.

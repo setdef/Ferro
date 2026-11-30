@@ -243,11 +243,22 @@ Ruby value holds the native one, made only by `Origin.new_opaque` and
 `Hash` through native calls. Two opaque origins are equal only when one
 is a copy of the other.
 
-`Position` and `SyntaxViolation` are classes whose only instances are
+`Position` and `SyntaxViolation` are classes whose instances are
 frozen constants, one per variant, with `new` private.
 `SyntaxViolation#description` and `#to_s` are url's text.
 `SyntaxViolation` derives `PartialEq` and `Eq` (`src/parser.rs:112`), so
-`==` by identity is url's equality. `Position` derives only `Copy`,
+`==` compares the variant, by its `Debug` name, which for the constants
+is identity. It is `#[non_exhaustive]` (`src/parser.rs:113`), so a later
+url may report a variant the gem has no constant for. The native
+callback hands Ruby each violation's `Debug` name and its description,
+and `SyntaxViolation.reported` answers the constant of that name, or a
+new frozen `SyntaxViolation` holding both, so the callback still gets
+the value, where a lookup alone would raise `NameError` out of the
+parse. Rust cannot list a non-exhaustive enum's variants, so
+`test_the_gem_names_every_syntax_violation_url_declares` reads the
+variants from url's `src/parser.rs`, at the version `Cargo.lock` pins, as
+the conformance tests read url's data ("Conformance tests"), and fails
+when url declares one the gem has no constant for. `Position` derives only `Copy`,
 `Clone`, and `Debug` (`src/slicing.rs:104`); its `==` is Ruby's
 identity, which every Ruby object has. Ruby builds a bounded `Range`
 only from values whose `<=>` answers, so `Position#<=>` compares the

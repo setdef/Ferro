@@ -72,7 +72,7 @@ module Ferro
         report = @violation_fn
         return unless report
 
-        -> (name) { report.method(:call).call(SyntaxViolation.const_get(name, false)) }
+        -> (name, description) { report.method(:call).call(SyntaxViolation.__send__(:reported, name, description)) }
       end
     end
 

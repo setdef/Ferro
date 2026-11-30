@@ -21,9 +21,12 @@ module Ferro
     #
     # Pass a callable to ParseOptions#syntax_violation_callback, and the
     # parser calls it with one of these constants for each violation it
-    # forgives. The constants are the only instances: each is frozen, compares
-    # equal only to itself, and has the crate's #description. The crate marks
-    # the enum `non_exhaustive`, so a later release of it may add violations.
+    # forgives. Each constant is frozen, compares equal only to itself, and
+    # has the crate's #description. The crate marks the enum
+    # `non_exhaustive`, so a later release of it may add violations. The
+    # callback gets such a violation too, as a frozen SyntaxViolation that is
+    # no constant, with the crate's #description and #debug text, equal to
+    # another of its kind.
     #
     # Mirrors the crate's `SyntaxViolation`
     # ([src/parser.rs:106-156](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#106-156)).
@@ -123,13 +126,26 @@ module Ferro
 
       @name: Symbol
       @description: String
+      @debug: String
 
-      # Creates the variant named `name`. The constants are the only
-      # instances.
+      # Creates the variant named `name`, with the crate's description and
+      # `Debug` text for it.
       #
       # name
       # :   Symbol, the crate's name for the variant.
-      private def self.new: (Symbol name) -> instance
+      #
+      # description
+      # :   String, the crate's description.
+      #
+      # debug
+      # :   String, the crate's `Debug` text.
+      private def self.new: (Symbol name, ?String description, ?String debug) -> instance
+
+      # The violation the callback gets for `name` and `description`, which
+      # the native layer read from the crate: the constant named `name`, or,
+      # for a variant the gem has no constant for, a new SyntaxViolation
+      # holding both.
+      private def self.reported: (String name, String description) -> SyntaxViolation
 
       # What the violation is, in the crate's words. Mirrors
       # `SyntaxViolation::description`
@@ -180,6 +196,21 @@ module Ferro
       #
       #     Ferro::Url::SyntaxViolation::Backslash.debug # => "Backslash"
       def debug: () -> String
+      # Whether `other` is the same violation, as the crate's derived
+      # `PartialEq` compares variants. Each constant equals only itself; a
+      # violation that is no constant equals another with its #debug text.
+      # Mirrors the crate's `#[derive(PartialEq, Eq)]` on `SyntaxViolation`
+      # ([src/parser.rs:112](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#112)).
+      #
+      # other
+      # :   Object.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Url::SyntaxViolation::Backslash == Ferro::Url::SyntaxViolation::Backslash # => true
+      #     Ferro::Url::SyntaxViolation::Backslash == Ferro::Url::SyntaxViolation::C0SpaceIgnored # => false
+      def ==: (Object other) -> bool
     end
 
     #--

@@ -48,7 +48,12 @@ module UrlSuite
 
   # The contents of +name+ in url's tests directory.
   def self.crate_test_file(name)
-    File.read(File.join(crate_dir, "tests", name), encoding: "UTF-8")
+    crate_file(File.join("tests", name))
+  end
+
+  # The contents of +path+ in url's source.
+  def self.crate_file(path)
+    File.read(File.join(crate_dir, path), encoding: "UTF-8")
   end
 
   private def url(input)

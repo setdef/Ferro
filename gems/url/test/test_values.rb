@@ -677,6 +677,40 @@ class TestValues < Minitest::Test
 
   # url 2.5.9 src/parser.rs:106-146: a fieldless Copy enum, so its values
   # are Sync and a frozen one is shareable.
+  # url 2.5.9's SyntaxViolation is non_exhaustive (src/parser.rs:112-113),
+  # so a later url may report a violation the gem has no constant for. The
+  # callback gets it all the same, as a SyntaxViolation with url's
+  # description and Debug text, equal to another of its variant, as url
+  # derives PartialEq.
+  def test_a_violation_the_gem_has_no_constant_for_reaches_the_callback
+    reported = U::SyntaxViolation.__send__(:reported, "FutureViolation", "a future violation")
+
+    assert_instance_of U::SyntaxViolation, reported
+    assert_equal "a future violation", reported.description
+    assert_equal "a future violation", reported.to_s
+    assert_equal "FutureViolation", reported.debug
+    assert_predicate reported, :frozen?
+    assert Ractor.shareable?(reported)
+    assert_equal reported, U::SyntaxViolation.__send__(:reported, "FutureViolation", "a future violation")
+    refute_equal reported, U::SyntaxViolation::Backslash
+    assert_same U::SyntaxViolation::Backslash, U::SyntaxViolation.__send__(:reported, "Backslash", "backslash")
+    refute_respond_to U::SyntaxViolation, :reported
+  end
+
+  # The gem names every variant url's source declares, so a url that adds
+  # one fails here, and the native layer knows each name the gem has.
+  def test_the_gem_names_every_syntax_violation_url_declares
+    source = UrlSuite.crate_file("src/parser.rs")
+    block = source[/^syntax_violation_enum! \{\n(.*?)^\}/m, 1]
+    declared = block.scan(/^    (\w+) =>/).flatten.map(&:to_sym)
+
+    assert_equal 11, declared.size
+    assert_equal declared.sort, U::SyntaxViolation.constants.sort
+    declared.each do |name|
+      assert_equal name.to_s, U::SyntaxViolation.const_get(name).debug
+    end
+  end
+
   def test_every_syntax_violation_constant_is_shareable
     violations = U::SyntaxViolation.constants.map { |name| U::SyntaxViolation.const_get(name) }
       .grep(U::SyntaxViolation)

@@ -18,10 +18,22 @@ module Ferro
     class SyntaxViolation
       private_class_method :new
 
-      def initialize(name) # :nodoc:
+      def initialize(name, description = Native.syntax_violation_description(name), debug = Native.syntax_violation_debug(name)) # :nodoc:
         @name = name
-        @description = Native.syntax_violation_description(name).freeze
+        @description = -description
+        @debug = -debug
         freeze
+      end
+
+      def self.reported(name, description)
+        return const_get(name, false) if const_defined?(name, false)
+
+        new(name.to_sym, description, name)
+      end
+      private_class_method :reported
+
+      def ==(other)
+        other.is_a?(SyntaxViolation) && other.debug == @debug
       end
 
       def dup
@@ -41,7 +53,7 @@ module Ferro
       end
 
       def debug
-        Native.syntax_violation_debug(@name)
+        @debug
       end
 
       Backslash = new(:Backslash)

@@ -215,8 +215,9 @@ module Ferro
       # The callable the native layer calls for the encoding override: text
       # in, the bytes of the user's String out.
       private def encoder: () -> (^(String) -> String)?
-      # The callable the native layer calls for a violation, by variant name.
-      private def reporter: () -> (^(Symbol) -> void)?
+      # The callable the native layer calls for a violation, with its variant
+      # name and description.
+      private def reporter: () -> (^(String name, String description) -> void)?
     end
 
     #--
