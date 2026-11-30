@@ -22,4 +22,4 @@ If you aren't sure that a problem is a vulnerability, report it privately anyway
 
 ## Which versions get fixes
 
-[The README's Compatibility section](README.md#compatibility) lists the systems, Ruby versions, and Rust versions Ferro's gems run on. It makes no promise that an earlier release of a gem gets a fix. A fix ships in a new release of that gem, so change its `tag` in your Gemfile to [the latest release](https://github.com/setdef/Ferro/releases), as [Upgrading](README.md#upgrading) says.
+Each gem's README, which [the README's list of gems](README.md#the-gems) links, says under Compatibility which systems, Ruby versions, and Rust versions the gem runs on. Ferro makes no promise that an earlier release of a gem gets a fix. A fix ships in a new release of that gem, so change its `tag` in your Gemfile to [the latest release](https://github.com/setdef/Ferro/releases), as the gem's README shows where it says how to install the gem.
