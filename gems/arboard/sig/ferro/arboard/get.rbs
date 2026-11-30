@@ -11,34 +11,52 @@ module Ferro
     #   src/lib.rs:176-213
     #++
 
-    # A read from the clipboard, waiting for you to say what to read.
+    # A read from the clipboard, before you choose what to read.
     #
     # Most reads need nothing but a format, and Clipboard#get_text and
-    # Clipboard#get_image cover the common ones. Some platforms offer more
-    # choices, such as which Linux selection to read, and a method per
-    # combination would multiply fast.
+    # Clipboard#get_image cover the common two. Linux also has a choice of
+    # selection to read from, and a method for each format and each
+    # selection would make many methods for one read.
     #
-    # So Clipboard#get returns this builder. Platform options, where they
-    # exist, return the builder for chaining (GetExtLinux#clipboard on Linux),
-    # and one of the format methods below finishes the read.
+    # So Clipboard#get returns a Get, the only way to make one. On Linux,
+    # GetExtLinux#clipboard chooses the selection and returns the same Get,
+    # and one of the format methods below then does the read. A Get opens
+    # nothing until then. Each format method raises
+    # Error::ContentNotAvailable when the clipboard is empty or holds no
+    # data of that format, but for #html on Windows, which raises
+    # Error::Unknown ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
     #
-    # Each format method raises Error::ContentNotAvailable when the clipboard
-    # is empty or holds another format.
+    # A Get reads once. Its format method uses it up, even when the read
+    # raises, and any later call on it raises `IOError`, as a closed IO
+    # does. Take a new one from Clipboard#get for each read.
     #
-    # Mirrors arboard's `Get` (`src/lib.rs:176-213`). arboard's
-    # format methods take `self`, so a builder works once: here any call on a
-    # Get that a format method has used, even one that raised, raises
-    # `IOError`, as a closed IO does. Take a fresh one from Clipboard#get for
-    # each read.
+    # Mirrors the crate's `Get`
+    # ([src/lib.rs:176-213](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#176-213)),
+    # a builder (an object that collects a call's options before the call).
+    # Its format methods take `self` in Rust, so the compiler refuses a
+    # second use, where Ruby raises.
     #
     # ### Examples
     #
-    #     clipboard = Ferro::Arboard::Clipboard.new
-    #     text = clipboard.get.text
-    #     html = clipboard.get.html
+    # The examples on this page start from this setup:
     #
-    #     # On Linux, read the selection the middle mouse button pastes.
-    #     clipboard.get.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary).text
+    #     clipboard = Ferro::Arboard::Clipboard.new
+    #     clipboard.set_text("Sales up 12% this week")
+    #
+    # Read the text:
+    #
+    #     clipboard.get.text # => "Sales up 12% this week"
+    #
+    # A Get works once, so keep none for a second read:
+    #
+    #     # Wrong: the first read used this Get up.
+    #     read = clipboard.get
+    #     read.text # => "Sales up 12% this week"
+    #     read.text
+    #     # raises IOError: Ferro::Arboard::Get consumed by Get#text
+    #
+    #     # Right: take a new Get for each read.
+    #     clipboard.get.text # => "Sales up 12% this week"
     class Get
       include Builder
 
@@ -46,66 +64,130 @@ module Ferro
       @selection: Symbol?
       @consumed_by: String?
 
-      # Creates a read from `clipboard`. Use Clipboard#get.
+      # A Get comes only from Clipboard#get.
       #
       # clipboard
       # :   Clipboard, the clipboard to read.
       private def self.new: (Clipboard clipboard) -> instance
 
-      # Reads UTF-8 text.
+      # Reads text from the clipboard, as a new UTF-8 String.
       #
-      # Mirrors arboard's `Get::text`
-      # (`src/lib.rs:188-191`).
+      # Raises Error::ContentNotAvailable when the clipboard is empty or
+      # holds no text, Error::ConversionFailure when another program put
+      # text there that is not valid UTF-8, on Linux and Windows, and
+      # `IOError` when this Get was used
+      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). On Linux the read
+      # waits up to 4 seconds for the program that owns the clipboard, with
+      # Ruby's global VM lock released. Clipboard#get_text says what it
+      # returns after HTML or a file list on each system.
+      #
+      # Mirrors the crate's `Get::text`
+      # ([src/lib.rs:188-191](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#188-191)).
       #
       # ### Example
       #
-      #     clipboard.get.text # => "copied text"
+      #     clipboard.get.text # => "Sales up 12% this week"
       def text: () -> String
-      # Reads an image and returns its decoded pixels as ImageData.
+
+      # Reads an image from the clipboard, and returns its pixels as an
+      # ImageData whose `bytes` are a binary String of `width * height * 4`
+      # bytes.
       #
-      # Any image Set#image put there reads back. An image another program
-      # copied may be in a format arboard cannot decode, which raises
-      # Error::ConversionFailure.
+      # An image Set#image put there reads back with the same pixels. An
+      # image another program copied may be in a format the crate cannot
+      # decode, which raises Error::ConversionFailure. An empty clipboard, or
+      # one with no image, raises Error::ContentNotAvailable, and a used Get
+      # raises `IOError` ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+      # Decoding costs time and memory that grow with the image, as
+      # Clipboard#get_image says.
       #
-      # Mirrors arboard's `Get::image`
-      # (`src/lib.rs:193-202`).
+      # Mirrors the crate's `Get::image`
+      # ([src/lib.rs:193-202](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#193-202)).
       #
       # ### Example
       #
-      #     image = clipboard.get.image
-      #     image.width # => 640
+      #     clipboard.get.image
+      #     # raises Ferro::Arboard::Error::ContentNotAvailable: The clipboard contents were not available in the requested format or the clipboard is empty.
+      #
+      #     clipboard.set_image(Ferro::Arboard::ImageData.new(width: 1, height: 1, bytes: [0, 128, 255, 255].pack("C*")))
+      #     clipboard.get.image.bytes.unpack("C*") # => [0, 128, 255, 255]
       def image: () -> ImageData
-      # Reads HTML.
+
+      # Reads HTML from the clipboard, as a new UTF-8 String.
       #
-      # On macOS the result is wrapped in the `<html>`,
-      # `<head>`, and `<body>` tags that Set#html adds
-      # there to mark the text as UTF-8.
+      # When the clipboard holds no HTML, as after Clipboard#set_text, this
+      # raises Error::ContentNotAvailable on macOS and Linux, and
+      # Error::Unknown on Windows, with the description `failed to read
+      # clipboard string`, as it does for HTML another program put there
+      # that is not valid UTF-8. On Linux such HTML raises
+      # Error::ConversionFailure. A used Get raises `IOError`
+      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). So to read HTML
+      # that may not be there, on every system, rescue Error.
       #
-      # Mirrors arboard's `Get::html`
-      # (`src/lib.rs:204-207`).
+      # On macOS the HTML that Set#html wrote comes back inside the
+      # `<html>`, `<head>`, and `<body>` tags it adds there. On Windows the
+      # crate reads the fragment that Set#html marked, so the HTML comes
+      # back as it was written.
       #
-      # ### Example
+      # Mirrors the crate's `Get::html`
+      # ([src/lib.rs:204-207](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#204-207)),
+      # and on Windows its read of the clipboard's HTML format
+      # ([src/platform/windows.rs:611-622](https://docs.rs/crate/arboard/3.7.0/source/src/platform/windows.rs#611-622)).
       #
-      #     clipboard.get.html # => "<b>bold</b>"
+      # ### Examples
+      #
+      #     clipboard.set_html("<p>Sales up <b>12%</b> this week</p>", "Sales up 12% this week")
+      #     clipboard.get.html
+      #     # => "<p>Sales up <b>12%</b> this week</p>" on Linux and Windows
+      #     # => "<html><head><meta http-equiv=\"content-type\" content=\"text/html; charset=utf-8\"></head><body><p>Sales up <b>12%</b> this week</p></body></html>" on macOS
+      #
+      # Text alone is no HTML:
+      #
+      #     clipboard.set_text("Sales up 12% this week")
+      #     clipboard.get.html
+      #     # raises Ferro::Arboard::Error::ContentNotAvailable: The clipboard contents were not available in the requested format or the clipboard is empty. on macOS and Linux
+      #     # raises Ferro::Arboard::Error::Unknown: Unknown error while interacting with the clipboard: failed to read clipboard string on Windows
+      #
+      #     html = begin
+      #       clipboard.get.html
+      #     rescue Ferro::Arboard::Error
+      #       nil
+      #     end
+      #     html # => nil
       def html: () -> String
-      # Reads a list of file paths, as Strings. On Windows they come back as
-      # Windows writes them, with backslashes (`D:\a\report.pdf`),
-      # not with the forward slashes File.realpath gives: arboard resolves
-      # each path it sets with `GetFinalPathNameByHandleW`
-      # (`src/platform/windows.rs:923-952`).
+
+      # Reads a list of files from the clipboard, as a file manager's copy
+      # puts there, and returns their absolute paths as Strings.
       #
-      # A Windows path is UTF-16 and may hold a lone surrogate, which no UTF-8
-      # String can, though Rust's `PathBuf` keeps it. Such a path comes back
+      # Raises Error::ContentNotAvailable when the clipboard holds no file
+      # list, and `IOError` when this Get was used
+      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+      #
+      # On Windows the paths come back as Windows writes them, with
+      # backslashes (`D:\a\report.csv`), not with the forward slashes
+      # `File.realpath` gives, since the crate stores each path as Windows
+      # resolves it
+      # ([src/platform/windows.rs:921-952](https://docs.rs/crate/arboard/3.7.0/source/src/platform/windows.rs#921-952)).
+      # A Windows path is UTF-16, and may hold half of a UTF-16 pair (a lone
+      # surrogate), which no UTF-8 String can hold. Such a path comes back
       # with U+FFFD in its place, the String Ruby's `Dir` gives for the same
-      # name. Paths on macOS and Linux arrive as UTF-8, so they come back
-      # exactly.
+      # name. On Linux a line of the list that is no `file://` URI, or whose
+      # path is not UTF-8, is left out
+      # ([src/platform/linux/mod.rs:51-59](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#51-59)).
       #
-      # Mirrors arboard's `Get::file_list`
-      # (`src/lib.rs:209-212`).
+      # Mirrors the crate's `Get::file_list`
+      # ([src/lib.rs:209-212](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#209-212)),
+      # which returns Rust's `PathBuf` paths, and on Windows clipboard-win's
+      # list ([src/raw.rs:603-638](https://docs.rs/crate/clipboard-win/5.4.3/source/src/raw.rs#603-638)).
       #
       # ### Example
       #
-      #     clipboard.get.file_list # => ["/path/to/report.pdf"]
+      # With `report.csv` in the current folder:
+      #
+      #     clipboard.set.file_list(["report.csv"])
+      #     paths = clipboard.get.file_list
+      #     paths.map { |path| File.basename(path) } # => ["report.csv"]
+      #     File.absolute_path?(paths.first) # => true
       def file_list: () -> Array[String]
     end
 

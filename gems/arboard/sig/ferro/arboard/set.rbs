@@ -11,32 +11,59 @@ module Ferro
     #   src/lib.rs:215-264
     #++
 
-    # A write to the clipboard, waiting for you to say what to write.
+    # A write to the clipboard, before you choose what to write.
     #
-    # A plain write needs only the data, and Clipboard#set_text covers it.
-    # Platforms add options: keeping a password out of clipboard history,
-    # picking a Linux selection, or serving the contents until another program
-    # takes them. A method per combination would multiply fast.
+    # A plain write needs only the data, and Clipboard#set_text covers the
+    # most common one. Each system adds options: keeping a password out of
+    # clipboard history, choosing a Linux selection, or serving the
+    # contents until another program takes them. A method for each
+    # combination would make many methods for one write.
     #
-    # So Clipboard#set returns this builder. Each option returns the builder
-    # for chaining, and one of the format methods below finishes the write.
-    # The options are defined only on the platforms that have them:
-    # SetExtLinux, SetExtApple, and SetExtWindows.
+    # So Clipboard#set returns a Set, the only way to make one. Each option
+    # records itself and returns the same Set, so options chain, and one of
+    # the format methods below then does the write, in place of whatever
+    # the clipboard held, and answers `nil`. The options exist only on the
+    # system that has them: SetExtLinux, SetExtApple, and SetExtWindows. A
+    # Set opens nothing until its format method runs.
     #
-    # Mirrors arboard's `Set` (`src/lib.rs:215-264`). arboard's
-    # format methods take `self`, so a builder works once: here any call on a
-    # Set that a format method has used, even one that raised, raises
-    # `IOError`, as a closed IO does, options included. Take a fresh one from
-    # Clipboard#set for each write.
+    # A Set writes once. Its format method uses it up, even when the write
+    # raises, and any later call on it, an option's included, raises
+    # `IOError`, as a closed IO does. Take a new one from Clipboard#set for
+    # each write.
+    #
+    # Mirrors the crate's `Set`
+    # ([src/lib.rs:215-264](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#215-264)),
+    # a builder (an object that collects a call's options before the call).
+    # Its format methods take `self` in Rust, so the compiler refuses a
+    # second use, where Ruby raises.
     #
     # ### Examples
     #
-    #     clipboard = Ferro::Arboard::Clipboard.new
-    #     clipboard.set.text("plain")
-    #     clipboard.set.html("<i>rich</i>", "rich")
+    # The examples on this page start from this setup, with `report.csv`
+    # and `chart.png` in the current folder:
     #
-    #     # Keep a one-time code out of clipboard managers.
-    #     clipboard.set.exclude_from_history.text("492 117")
+    #     clipboard = Ferro::Arboard::Clipboard.new
+    #     summary = "Sales up 12% this week"
+    #
+    # Write text, then HTML with its plain text:
+    #
+    #     clipboard.set.text(summary)
+    #     clipboard.set.html("<p>Sales up <b>12%</b> this week</p>", summary)
+    #
+    # Keep a sign-in code out of clipboard history, on the systems that
+    # have the option:
+    #
+    #     write = clipboard.set
+    #     write = write.exclude_from_history if write.respond_to?(:exclude_from_history)
+    #     write.text("492 117")
+    #
+    # A Set works once, so keep none for a second write:
+    #
+    #     # Wrong: the first write used this Set up.
+    #     write = clipboard.set
+    #     write.text(summary)
+    #     write.text("492 117")
+    #     # raises IOError: Ferro::Arboard::Set consumed by Set#text
     class Set
       include Builder
 
@@ -48,76 +75,175 @@ module Ferro
       @exclude_from_cloud: bool
       @consumed_by: String?
 
-      # Creates a write to `clipboard`. Use Clipboard#set.
+      # A Set comes only from Clipboard#set.
       #
       # clipboard
       # :   Clipboard, the clipboard to write.
       private def self.new: (Clipboard clipboard) -> instance
 
-      # Puts `text` on the clipboard. Any valid UTF-8 string works; a String
-      # in another encoding is converted, and one that cannot be raises
-      # `EncodingError`.
+      # Puts `text` on the clipboard, and answers `nil`.
       #
-      # Mirrors arboard's `Set::text`
-      # (`src/lib.rs:227-232`).
+      # `text` is a String, or an object with `to_str`. A String in another
+      # encoding is converted to UTF-8 first. The empty String is text too,
+      # and reads back as `""`. `nil`, a Symbol, or a number raises
+      # `TypeError`, text that cannot be converted to UTF-8 raises
+      # `EncodingError`, and a used Set raises `IOError`
+      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). The write takes
+      # time that grows with the text, as Clipboard#set_text says.
       #
-      # ### Example
+      # Mirrors the crate's `Set::text`
+      # ([src/lib.rs:227-232](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#227-232)).
       #
-      #     clipboard.set.text("Copied!")
+      # text
+      # :   String, or an object with `to_str`: the text to copy.
+      #
+      #
+      # ### Examples
+      #
+      #     clipboard.set.text(summary) # => nil
+      #     clipboard.get_text # => "Sales up 12% this week"
+      #
+      #     clipboard.set.text("caf\xC3\xA9".b)
+      #     # raises EncodingError: expected utf-8, got ASCII-8BIT
       def text: (String text) -> void
-      # Puts `html` on the clipboard, with `alt_text` as the plain-text
-      # version for programs that cannot paste HTML, or `nil` for none. Any
-      # valid UTF-8 string works.
+
+      # Puts `html` on the clipboard, with `alt_text` as the plain text that
+      # programs that paste no HTML get, or `nil` for none, and answers
+      # `nil`.
       #
-      # On macOS, arboard wraps `html` in `<html>`,
-      # `<head>`, and `<body>` tags with a UTF-8 `meta`
-      # tag, because some programs would read it as Windows Latin 1 otherwise.
-      # Through Wayland's data-control protocol, which only a build with
-      # `wayland-data-control` speaks (FEATURES), a text read with no
-      # `alt_text` returns `html` itself, since it takes any text type the
-      # clipboard offers.
+      # Each argument takes what #text takes, and raises as it does. The
+      # crate raises only if neither could be stored.
       #
-      # Mirrors arboard's `Set::html`
-      # (`src/lib.rs:234-246`).
+      # On macOS the crate wraps `html` in `<html>`, `<head>`, and `<body>`
+      # tags with a UTF-8 `meta` tag, since some programs would read it as
+      # Windows Latin-1 otherwise. A text read after HTML with `alt_text`
+      # `nil` raises Error::ContentNotAvailable on macOS and X11, returns
+      # `""` on Windows, and returns `html` itself through Wayland's
+      # protocol, which only a build with `wayland-data-control` (FEATURES)
+      # speaks, since it reads any text type the clipboard offers.
+      #
+      # Mirrors the crate's `Set::html`
+      # ([src/lib.rs:234-246](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#234-246)).
+      # A Rust caller passes `None` where you pass `nil`.
+      #
+      # html
+      # :   String, or an object with `to_str`: the HTML to copy.
+      #
+      # alt_text
+      # :   String, an object with `to_str`, or `nil`: the plain text.
+      #
       #
       # ### Example
       #
-      #     clipboard.set.html("<h1>Title</h1>", "Title")
+      #     clipboard.set.html("<p>Sales up <b>12%</b> this week</p>", summary) # => nil
+      #     clipboard.get_text # => "Sales up 12% this week"
       def html: (String html, String? alt_text) -> void
-      # Puts `image`, an ImageData, on the clipboard.
+
+      # Puts `image`, an ImageData, on the clipboard, and answers `nil`.
       #
-      # arboard stores it as an NSImage on macOS, as a PNG under the
-      # `image/png` type on Linux, and as `CF_DIB` (then
-      # `CF_BITMAP`) on Windows. On Linux and Windows, an image with a zero
-      # width or height, or a byte count other than
-      # `width * height * 4`, raises Error::ConversionFailure
-      # without reaching arboard, whose PNG encoder would panic on it. On
-      # macOS only an image with no bytes, or a size too large to count,
-      # raises it before arboard sees it; arboard raises it itself for a zero
-      # width or height or too few bytes, and draws a longer buffer from its
-      # first `width * height * 4` bytes.
+      # The crate stores it as an NSImage on macOS, as a PNG under the
+      # `image/png` type on Linux, and as a PNG and a `CF_DIBV5` bitmap on
+      # Windows. Encoding takes time that grows with the image, as
+      # Clipboard#set_image says.
       #
-      # Mirrors arboard's `Set::image`
-      # (`src/lib.rs:248-258`).
+      # An image whose bytes do not fit its size raises
+      # Error::ConversionFailure, and the clipboard keeps what it held. On
+      # Linux and Windows that is an image with a width or height of zero,
+      # or a byte count other than `width * height * 4`. ferro-arboard
+      # refuses those itself, before the crate sees them, since the PNG
+      # encoder there stops the program (panics, in Rust's word) on such an
+      # image. On macOS it refuses an image with no bytes, or a size too
+      # large to count, for the same reason, and the crate refuses a width
+      # or height of zero, or too few bytes; it draws a longer buffer from
+      # its first `width * height * 4` bytes.
       #
-      # ### Example
+      # Anything but an ImageData raises `TypeError`, a negative `width` or
+      # `height` raises `RangeError`, and a used Set raises `IOError`
+      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
       #
-      #     white = ([255] * 16).pack("C*")
-      #     clipboard.set.image(Ferro::Arboard::ImageData.new(width: 2, height: 2, bytes: white))
+      # Mirrors the crate's `Set::image`
+      # ([src/lib.rs:248-258](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#248-258)).
+      # A Rust program that passes such an image panics, where Ruby raises.
+      #
+      # image
+      # :   ImageData, the pixels to copy.
+      #
+      #
+      # ### Examples
+      #
+      # A two-pixel chart, a red bar and a green one:
+      #
+      #     chart = Ferro::Arboard::ImageData.new(width: 2, height: 1, bytes: [255, 0, 0, 255, 0, 255, 0, 255].pack("C*"))
+      #     clipboard.set.image(chart) # => nil
+      #
+      # The same bytes, with a height of 2, are too few:
+      #
+      #     clipboard.set.image(chart.with(height: 2))
+      #     # raises Ferro::Arboard::Error::ConversionFailure: The image or the text that was about the be transferred to/from the clipboard could not be converted to the appropriate format.
+      #
+      #     clipboard.set.image("chart.png")
+      #     # raises TypeError: wrong argument type String (expected Ferro::Arboard::ImageData)
       def image: (ImageData image) -> void
-      # Puts a list of files on the clipboard, as a file manager's copy does.
-      # `paths` is an Array of Strings, or of objects such as Pathname that
-      # respond to `to_path`.
+
+      # Puts a list of files on the clipboard, as a file manager's copy
+      # does, and answers `nil`.
       #
-      # arboard stores each file's real, absolute path and skips any that do
-      # not exist. If none exist, this raises Error::ConversionFailure.
+      # `paths` is an Array of Strings, or of objects that answer `to_path`,
+      # such as Pathname. The crate stores each file's absolute, real path,
+      # with links resolved, so a relative path is read from the current
+      # folder. A folder counts as a file. The crate leaves out each path
+      # where no file exists, and keeps the rest in order, repeats included.
       #
-      # Mirrors arboard's `Set::file_list`
-      # (`src/lib.rs:260-263`).
+      # If no file exists at any path in the list, as with `[]`, this raises
+      # Error::ConversionFailure. On macOS the crate empties the clipboard
+      # before it finds that out, so nothing is left on it; on Linux and
+      # Windows the clipboard keeps what it held. An argument that is not an
+      # Array raises `TypeError`, as does an element that is neither a
+      # String nor has `to_path`, and a used Set raises `IOError`
+      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
       #
-      # ### Example
+      # Mirrors the crate's `Set::file_list`
+      # ([src/lib.rs:260-263](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#260-263)),
+      # which takes any slice of Rust paths, and its platform code, which
+      # skips missing files on macOS
+      # ([src/platform/osx.rs:363-392](https://docs.rs/crate/arboard/3.7.0/source/src/platform/osx.rs#363-392)),
+      # Linux
+      # ([src/platform/linux/mod.rs:61-93](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#61-93)),
+      # and Windows
+      # ([src/platform/windows.rs:729-795](https://docs.rs/crate/arboard/3.7.0/source/src/platform/windows.rs#729-795)).
       #
-      #     clipboard.set.file_list(["report.pdf", Pathname("chart.png")])
+      # paths
+      # :   Array of Strings, or of objects with `to_path`: the files to
+      #     copy.
+      #
+      #
+      # ### Examples
+      #
+      # With `report.csv` and `chart.png` in the current folder:
+      #
+      #     clipboard.set.file_list(["report.csv", Pathname("chart.png")]) # => nil
+      #     clipboard.get.file_list.map { |path| File.basename(path) } # => ["report.csv", "chart.png"]
+      #
+      # A missing file is left out:
+      #
+      #     clipboard.set.file_list(["report.csv", "missing.csv"])
+      #     clipboard.get.file_list.map { |path| File.basename(path) } # => ["report.csv"]
+      #
+      # A list with no file raises, and what the clipboard holds afterward
+      # differs:
+      #
+      #     clipboard.set_text(summary)
+      #     clipboard.set.file_list([])
+      #     # raises Ferro::Arboard::Error::ConversionFailure: The image or the text that was about the be transferred to/from the clipboard could not be converted to the appropriate format.
+      #     clipboard.get_text
+      #     # => "Sales up 12% this week" on Linux and Windows
+      #     # raises Ferro::Arboard::Error::ContentNotAvailable: The clipboard contents were not available in the requested format or the clipboard is empty. on macOS
+      #
+      # One path alone is still a list:
+      #
+      #     # Wrong: a String is no Array.
+      #     clipboard.set.file_list("report.csv")
+      #     # raises TypeError: no implicit conversion of String into Array
       def file_list: (Array[String | _ToPath] paths) -> void
 
       # The options the native layer takes, in its order: the Linux selection,

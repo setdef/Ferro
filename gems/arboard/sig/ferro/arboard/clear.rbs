@@ -11,47 +11,73 @@ module Ferro
     #   src/lib.rs:266-278
     #++
 
-    # A clear of the clipboard, waiting for you to say which clipboard.
+    # A clear of the clipboard, before you choose which clipboard.
     #
-    # Clipboard#clear empties the platform's default clipboard. On Linux you
-    # may want to empty another selection instead, and a separate method for
-    # each would clutter Clipboard.
+    # Clipboard#clear empties the system's default clipboard. On Linux you
+    # may want to empty another selection instead, and a method on Clipboard
+    # for each would make three methods for one clear.
     #
-    # So Clipboard#clear_with returns this builder. Finish it with #default,
-    # or on Linux with ClearExtLinux#clipboard.
+    # So Clipboard#clear_with returns a Clear, the only way to make one.
+    # Finish it with #default, or on Linux with ClearExtLinux#clipboard. A
+    # Clear opens nothing until then.
     #
-    # Mirrors arboard's `Clear` (`src/lib.rs:266-278`). arboard's
-    # finishing methods take `self`, so a builder works once: here any call on
-    # a Clear that one has used, even one that raised, raises `IOError`, as a
+    # A Clear clears once. The method that finishes it uses it up, even when
+    # the clear raises, and any later call on it raises `IOError`, as a
     # closed IO does.
+    #
+    # Mirrors the crate's `Clear`
+    # ([src/lib.rs:266-278](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#266-278)),
+    # a builder (an object that collects a call's options before the call).
+    # Its finishing methods take `self` in Rust, so the compiler refuses a
+    # second use, where Ruby raises.
     #
     # ### Examples
     #
-    #     clipboard = Ferro::Arboard::Clipboard.new
-    #     clipboard.clear_with.default
+    # The examples on this page start from this setup:
     #
-    #     # On Linux, empty the middle-click selection.
-    #     clipboard.clear_with.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary)
+    #     clipboard = Ferro::Arboard::Clipboard.new
+    #     clipboard.set_text("492 117")
+    #
+    # Clear the default clipboard:
+    #
+    #     clipboard.clear_with.default # => nil
+    #
+    # A Clear works once:
+    #
+    #     # Wrong: the first clear used this Clear up.
+    #     wipe = clipboard.clear_with
+    #     wipe.default
+    #     wipe.default
+    #     # raises IOError: Ferro::Arboard::Clear consumed by Clear#default
     class Clear
       include Builder
 
       @clipboard: Clipboard
       @consumed_by: String?
 
-      # Creates a clear of `clipboard`. Use Clipboard#clear_with.
+      # A Clear comes only from Clipboard#clear_with.
       #
       # clipboard
       # :   Clipboard, the clipboard to clear.
       private def self.new: (Clipboard clipboard) -> instance
 
-      # Removes whatever the default clipboard holds, in any format.
+      # Removes whatever the system's default clipboard holds, in any
+      # format, and answers `nil`. Clearing an empty clipboard does the same.
+      # On Linux that is the Clipboard selection.
       #
-      # Mirrors arboard's `Clear::default`
-      # (`src/lib.rs:272-277`).
+      # On Linux and Windows this raises a subclass of Error if the system
+      # refuses, and a used Clear raises `IOError`
+      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). On X11, text
+      # written right after a clear can vanish, as Clipboard#clear says.
+      #
+      # Mirrors the crate's `Clear::default`
+      # ([src/lib.rs:273-277](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#273-277)).
       #
       # ### Example
       #
-      #     clipboard.clear_with.default
+      #     clipboard.clear_with.default # => nil
+      #     clipboard.get_text
+      #     # raises Ferro::Arboard::Error::ContentNotAvailable: The clipboard contents were not available in the requested format or the clipboard is empty.
       def default: () -> void
     end
 

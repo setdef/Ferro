@@ -13,218 +13,414 @@ module Ferro
     #   src/lib.rs:36-174
     #++
 
-    # The system clipboard.
+    # The system clipboard, open for reading and writing.
     #
-    # Programs copy and paste through a clipboard the operating system owns,
-    # and each system speaks its own protocol: NSPasteboard on macOS, X11
-    # selections, or Wayland's data-control protocol in a build that has it
-    # (FEATURES), on Linux, the Win32 clipboard on Windows. Writing to all three by hand means three sets of
+    # Programs copy and paste through a clipboard the operating system
+    # keeps, and each system speaks a different protocol: NSPasteboard on macOS,
+    # X11 selections or Wayland's data-control protocol on Linux, the Win32
+    # clipboard on Windows. Writing to all three by hand means three sets of
     # native calls, encodings, and failure modes.
     #
-    # This class speaks to whichever one you run on. It reads and writes text,
-    # HTML, images, and lists of files, and raises an Error subclass when the
-    # clipboard cannot do what you asked.
+    # A Clipboard speaks to whichever one your program runs on. It reads and
+    # writes text, HTML, images, and lists of files, and raises a subclass of
+    # Error when the clipboard cannot do what you asked
+    # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). Use it to copy a
+    # result for the person to paste elsewhere, to read what they copied, or
+    # to clear something sensitive once they have pasted it.
     #
-    # Use it to copy a result for the user to paste elsewhere, to read what
-    # they copied, or to clear something sensitive once it is used.
-    #
-    # Any number of clipboards may exist at once, on any threads. Running
-    # operations in parallel can still fail with Error::ClipboardOccupied. A
-    # call that can block (on Linux, a read, or a write that waits) releases
-    # Ruby's global VM lock while arboard works, so other Ruby threads run
-    # meanwhile; a short call keeps it, since giving it up and taking it back
-    # costs up to a time slice per waiting thread. A call that finds this
-    # Clipboard busy with another thread's call, such as a write that waits,
-    # waits its turn with the lock released, and never fails for that; Ctrl-C,
-    # `Thread#raise`, and `Thread#kill` end that wait.
-    # arboard cannot cancel a call already running, though, so they take
-    # effect when it returns, and the process does not exit until a thread
-    # stuck in one finishes.
-    #
-    # arboard asks that every clipboard be dropped before the program exits.
-    # Ruby frees each one when the garbage collector collects it, and frees
-    # any left at a normal exit. `exit!` skips that.
-    #
-    # Any Ractor may open a clipboard, and a frozen one can be shared with
-    # other Ractors (`Ractor.make_shareable`), since arboard's
-    # clipboard is safe to use from any thread.
+    # The methods named for a format, such as #get_text and #set_image, do
+    # the common thing in one call. #get, #set, and #clear_with return a
+    # Get, a Set, or a Clear instead, which take the options one system has,
+    # such as a Linux selection, before they do the work.
     #
     # ### Platform behavior
     #
-    # arboard abstracts over each platform, but some differences leak through,
-    # and they may shape whether you open a clipboard per operation or keep
-    # one around.
+    # The arboard crate hides most of what differs between systems, but some
+    # of it shapes whether you open a clipboard for each copy or keep one
+    # open.
     #
-    # On Linux, under both X11 and Wayland, the clipboard's contents live
-    # inside the program that last set them. When that program's last
-    # clipboard is dropped, the contents may vanish for other programs. See
-    # SetExtLinux#wait. On X11, arboard then offers them to the desktop's
-    # clipboard manager but waits at most 100 ms for it
-    # (`src/platform/linux/x11.rs:788-801`), so a busy manager can
-    # end up with nothing. Keep a clipboard open for as long as the contents
-    # should stay; while any clipboard in the process is open, the others'
-    # contents stay too.
+    # On Linux, under X11 and Wayland alike, your process holds what it
+    # wrote and hands it to each program that pastes. Once your process's
+    # last Clipboard is freed, or the process exits, the contents may be
+    # gone. On X11 the crate then offers them to the desktop's clipboard
+    # manager, if one runs, and waits at most 100 ms for it to take them. So
+    # keep a Clipboard open for as long as the contents should stay: while
+    # any Clipboard in the process is open, the contents of the others stay
+    # too. SetExtLinux#wait serves them until another program replaces
+    # them.
     #
-    # On Windows, the clipboard is a global object that only one thread may
-    # open at a time, so arboard opens it only for the length of each
-    # operation. Operations in parallel are likely to fail or deadlock, so
-    # avoid using clipboards from more than one thread.
+    # On Windows the clipboard is one object for the whole system, which one
+    # thread at a time may open. The crate opens it for each call and closes
+    # it after, so Clipboards can exist on several threads at once, but
+    # calls on several threads at once are likely to raise
+    # Error::ClipboardOccupied, or to wait on one another. Use clipboards
+    # from one thread there.
     #
-    # Mirrors arboard's `Clipboard` (`src/lib.rs:36-174`).
+    # ### Threads, Ractors, and cost
+    #
+    # Any number of Clipboards may exist at once, on any threads. Calls on
+    # one Clipboard from several Ruby threads take turns: a call that finds
+    # another thread's call running waits for it, and never raises for
+    # that. Calls on separate Clipboards at the same moment can raise
+    # Error::ClipboardOccupied, as they are likely to on Windows.
+    #
+    # A call that can wait releases Ruby's global VM lock (the GVL, which
+    # lets one Ruby thread run at a time) while the crate works, so other
+    # threads run meanwhile. Those calls are, on Linux, every read, which
+    # asks the program that owns the clipboard for the data and waits up to
+    # 4 seconds for it, and every write with SetExtLinux#wait,
+    # SetExtLinux#wait_until, or SetExtLinux#wait_once; and on every system,
+    # a call that waits its turn. Every other call keeps the lock, since it
+    # returns sooner than handing the lock over and taking it back would
+    # take. Ctrl-C, `Thread#raise`, and `Thread#kill` end a wait for a turn.
+    # Once the crate is running a call, nothing stops it: an interrupt takes
+    # effect when the call returns, and the process does not exit until a
+    # thread in such a call finishes.
+    #
+    # Any Ractor may open a Clipboard. A frozen one can go to other Ractors,
+    # since the crate's clipboard is safe to use from several threads:
+    # freeze it with `Ractor.make_shareable`. Sending one that is not frozen
+    # raises Ractor::Error on Ruby 4.1 and `TypeError` on Ruby 4.0, since a
+    # Clipboard cannot be copied: `dup` and `clone` raise `TypeError`.
+    #
+    # The crate asks that every clipboard be dropped (freed, in Rust's word)
+    # before the program exits. Ruby frees each Clipboard when its garbage
+    # collector collects it, and frees any left at a normal exit; `exit!`
+    # skips that. On X11, freeing the process's last Clipboard waits up to
+    # 100 ms for a clipboard manager, during a garbage collection.
+    #
+    # Mirrors the crate's `Clipboard`
+    # ([src/lib.rs:36-174](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#36-174)).
+    # Where Rust needs a `&mut` borrow (a reference that lets one caller at a
+    # time change the value) to call a method, a Clipboard here takes calls
+    # from any thread, in turns.
     #
     # ### Examples
     #
+    # The examples on this page start from this setup, a sales report tool
+    # with a summary to copy, and `report.csv` and `chart.png` in the
+    # current folder:
+    #
+    #     require "ferro/arboard"
+    #
     #     clipboard = Ferro::Arboard::Clipboard.new
-    #     clipboard.set_text("Hello, world!")
-    #     clipboard.get_text # => "Hello, world!"
+    #     summary = "Sales up 12% this week"
     #
-    #     clipboard.set_html("<b>Hello</b>, world!", "Hello, world!")
-    #     clipboard.get.html
+    # Copy the summary, and read back what the person copied:
     #
-    #     clipboard.set.file_list(["/etc/hosts"])
-    #     clipboard.get.file_list # => ["/etc/hosts"] (or its real path)
+    #     clipboard.set_text(summary)
+    #     clipboard.get_text # => "Sales up 12% this week"
+    #
+    # Copy the summary as HTML, with the text for programs that paste no
+    # HTML:
+    #
+    #     clipboard.set_html("<p>Sales up <b>12%</b> this week</p>", summary)
+    #     clipboard.get_text # => "Sales up 12% this week"
+    #
+    # Copy the report's files, as a file manager does:
+    #
+    #     clipboard.set.file_list(["report.csv", "chart.png"])
+    #     clipboard.get.file_list.map { |path| File.basename(path) } # => ["report.csv", "chart.png"]
+    #
+    # Clear the clipboard when you are done:
     #
     #     clipboard.clear
     class Clipboard
       # Opens the clipboard.
       #
-      # Some platforms or desktop environments have no clipboard, and some
-      # processes (a launchd daemon on macOS, say) cannot reach it. Then this
-      # raises an Error subclass, usually Error::ClipboardNotSupported. You
-      # may retry.
+      # On macOS this takes the general pasteboard. On Linux it connects to
+      # the X server, or, in a build with `wayland-data-control` (FEATURES)
+      # on a Wayland session, to the compositor. On X11 every Clipboard in a
+      # process shares one connection, and one thread of the crate's that
+      # answers other programs' requests: the first Clipboard makes them,
+      # and the others reuse them while any is open
+      # ([src/platform/linux/x11.rs:938-956](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/x11.rs#938-956)).
+      # On Windows it opens nothing: each call opens the clipboard for as
+      # long as it runs.
       #
-      # Mirrors arboard's `Clipboard::new`
-      # (`src/lib.rs:75-83`).
+      # Raises Error::ClipboardNotSupported on macOS in a process with no
+      # login session, such as some launchd daemons, and Error::Unknown on
+      # Linux when the crate cannot reach an X server, with the description
+      # `X11 server connection timed out because it was unreachable`
+      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). The crate's
+      # advice is that you may try again.
+      #
+      # Mirrors the crate's `Clipboard::new`
+      # ([src/lib.rs:75-83](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#75-83)).
       #
       # ### Example
       #
       #     clipboard = Ferro::Arboard::Clipboard.new
       def self.new: () -> instance
 
-      # Reads UTF-8 text from the clipboard.
+      # Reads text from the clipboard, as a new UTF-8 String.
       #
-      # Raises Error::ContentNotAvailable when the clipboard is empty or holds
-      # no text. The same as `get.text`.
+      # Raises Error::ContentNotAvailable when the clipboard is empty or
+      # holds no text, as after #set_image, and Error::ConversionFailure when
+      # another program put text there that is not valid UTF-8, on Linux and
+      # Windows ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). Text
+      # written as the empty String reads back as `""`. On X11, text another
+      # program offers only as Latin-1 is converted. Through Wayland's
+      # protocol, which only a build with `wayland-data-control` (FEATURES)
+      # speaks, this reads any text type: HTML written with no alternative
+      # text, and the `file://` URIs of a file list, read back as text.
       #
-      # Mirrors arboard's `Clipboard::get_text`
-      # (`src/lib.rs:85-92`).
+      # On Linux this asks the program that owns the clipboard for the text,
+      # and waits up to 4 seconds for it, with Ruby's global VM lock
+      # released, so other threads run meanwhile. On macOS and Windows it
+      # waits for nothing. The same as `get.text` (Get#text).
       #
-      # ### Example
+      # Mirrors the crate's `Clipboard::get_text`
+      # ([src/lib.rs:85-92](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#85-92)).
       #
-      #     clipboard.get_text # => "what the user copied"
-      def get_text: () -> String
-      # Puts `text` on the clipboard, replacing what was there. Any valid
-      # UTF-8 string works; a String in another encoding is converted, and one
-      # that cannot be raises `EncodingError`. The same as
-      # `set.text(text)`.
+      # ### Examples
       #
-      # Mirrors arboard's `Clipboard::set_text`
-      # (`src/lib.rs:94-101`).
+      #     clipboard.set_text(summary)
+      #     clipboard.get_text # => "Sales up 12% this week"
       #
-      # ### Example
+      # An empty clipboard has no text to read:
       #
-      #     clipboard.set_text("Copied!")
-      def set_text: (String text) -> void
-      # Puts `html` on the clipboard, with `alt_text` as the plain-text
-      # version for programs that cannot paste HTML. Pass `nil` for no plain
-      # text. Raises only if both failed to be stored. The same as
-      # `set.html(html, alt_text)`.
-      #
-      # Mirrors arboard's `Clipboard::set_html`
-      # (`src/lib.rs:103-116`).
-      #
-      # ### Example
-      #
-      #     clipboard.set_html("<b>Bold</b> move", "Bold move")
-      def set_html: (String html, String? alt_text) -> void
-      # Reads an image from the clipboard and returns its pixels as ImageData.
-      #
-      # Any image put there with #set_image reads back. An image another
-      # program copied may be in a format arboard cannot decode; then this
-      # raises Error::ConversionFailure. An empty clipboard, or one holding no
-      # image, raises Error::ContentNotAvailable. The same as
-      # `get.image`.
-      #
-      # Mirrors arboard's `Clipboard::get_image`
-      # (`src/lib.rs:118-131`).
-      #
-      # ### Example
-      #
-      #     image = clipboard.get_image
-      #     puts "#{image.width}x#{image.height}"
-      def get_image: () -> ImageData
-      # Puts `image`, an ImageData, on the clipboard.
-      #
-      # arboard stores it as an NSImage on macOS, as a PNG under the
-      # `image/png` type on Linux, and as `CF_DIB` (then
-      # `CF_BITMAP`) on Windows. Raises Error::ConversionFailure if the image
-      # cannot be converted, including any image with a zero width or height
-      # or too few bytes, and, except on macOS, too many. The same as
-      # `set.image(image)`, where Set#image says which shapes each
-      # platform refuses.
-      #
-      # Mirrors arboard's `Clipboard::set_image`
-      # (`src/lib.rs:133-148`).
-      #
-      # ### Example
-      #
-      #     pixel = [0, 128, 255, 255].pack("C*")
-      #     clipboard.set_image(Ferro::Arboard::ImageData.new(width: 1, height: 1, bytes: pixel))
-      def set_image: (ImageData image) -> void
-      # Removes whatever the clipboard holds, in any format. The same as
-      # `clear_with.default`.
-      #
-      # On Windows and Linux this raises an Error subclass if the clipboard
-      # cannot be cleared. Clearing an empty clipboard succeeds.
-      #
-      # On X11, arboard clears by giving up the selection, and the X server
-      # answers with a SelectionClear event that arboard's server thread
-      # handles later by dropping whatever the process holds for that
-      # selection (`src/platform/linux/x11.rs:233-242`,
-      # `:835-856`). Text set right after a clear, from any
-      # clipboard in the process, can be dropped by that late event: the
-      # process still owns the selection but has nothing to offer, so reads
-      # raise Error::ContentNotAvailable.
-      #
-      # Mirrors arboard's `Clipboard::clear`
-      # (`src/lib.rs:150-158`).
-      #
-      # ### Example
-      #
-      #     clipboard.set_text(password)
-      #     # ... the user pastes it ...
       #     clipboard.clear
+      #     clipboard.get_text
+      #     # raises Ferro::Arboard::Error::ContentNotAvailable: The clipboard contents were not available in the requested format or the clipboard is empty.
+      #
+      # To read text that may not be there, rescue that class:
+      #
+      #     pasted = begin
+      #       clipboard.get_text
+      #     rescue Ferro::Arboard::Error::ContentNotAvailable
+      #       ""
+      #     end
+      #     pasted # => ""
+      def get_text: () -> String
+
+      # Puts `text` on the clipboard, in place of whatever it held in any
+      # format, and answers `nil`.
+      #
+      # `text` is a String, or an object with `to_str`. A String in another
+      # encoding, such as UTF-16, is converted to UTF-8 first. The empty
+      # String is text too, and reads back as `""`. Line endings are kept as
+      # they are, and so are NUL characters, except that on Windows a read
+      # stops at the first one. `nil`, a Symbol, or a number raises
+      # `TypeError`, and text that cannot be converted to UTF-8 raises
+      # `EncodingError` ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+      #
+      # The crate copies the text once, so the time grows with its size: 10
+      # MB takes milliseconds. On Linux your process then serves the text to
+      # each program that pastes it (see "Platform behavior"). The same as
+      # `set.text(text)` (Set#text).
+      #
+      # Mirrors the crate's `Clipboard::set_text`
+      # ([src/lib.rs:94-101](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#94-101)).
+      #
+      # text
+      # :   String, or an object with `to_str`: the text to copy.
+      #
+      #
+      # ### Examples
+      #
+      #     clipboard.set_text(summary) # => nil
+      #     clipboard.get_text # => "Sales up 12% this week"
+      #
+      #     clipboard.set_text("Ventas: 12 % más".encode("UTF-16LE"))
+      #     clipboard.get_text # => "Ventas: 12 % más"
+      #
+      #     clipboard.set_text(nil)
+      #     # raises TypeError: no implicit conversion of nil into String
+      def set_text: (String text) -> void
+
+      # Puts `html` on the clipboard, with `alt_text` as the plain text that
+      # programs that paste no HTML get, in place of whatever it held, and
+      # answers `nil`.
+      #
+      # Both arguments are required: pass `nil` as `alt_text` for no plain
+      # text. Each takes what #set_text takes, and raises as it does. The
+      # crate raises only if neither could be stored.
+      #
+      # What a read gets back differs by system. On macOS, Get#html returns
+      # `html` inside `<html>`, `<head>`, and `<body>` tags, which the crate
+      # adds there so that other programs read it as UTF-8. With `alt_text`
+      # `nil`, #get_text raises Error::ContentNotAvailable on macOS and X11,
+      # returns `""` on Windows, and returns `html` itself through Wayland.
+      # The same as `set.html(html, alt_text)` (Set#html).
+      #
+      # Mirrors the crate's `Clipboard::set_html`
+      # ([src/lib.rs:103-116](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#103-116)).
+      # A Rust caller passes `None` where you pass `nil`.
+      #
+      # html
+      # :   String, or an object with `to_str`: the HTML to copy.
+      #
+      # alt_text
+      # :   String, an object with `to_str`, or `nil`: the plain text.
+      #
+      #
+      # ### Examples
+      #
+      #     clipboard.set_html("<p>Sales up <b>12%</b> this week</p>", summary) # => nil
+      #     clipboard.get_text # => "Sales up 12% this week"
+      #
+      # Without the plain text, a program that pastes text gets none, except
+      # on Windows and through Wayland:
+      #
+      #     clipboard.set_html("<p>Sales up <b>12%</b> this week</p>", nil)
+      #     clipboard.get_text
+      #     # raises Ferro::Arboard::Error::ContentNotAvailable: The clipboard contents were not available in the requested format or the clipboard is empty. on macOS and X11
+      #     # => "" on Windows
+      #     # => "<p>Sales up <b>12%</b> this week</p>" on Wayland
+      #
+      # Leaving out `alt_text` is no way to say "none":
+      #
+      #     # Wrong: alt_text has no default.
+      #     clipboard.set_html("<p>Sales up <b>12%</b> this week</p>")
+      #     # raises ArgumentError: wrong number of arguments (given 1, expected 2)
+      def set_html: (String html, String? alt_text) -> void
+
+      # Reads an image from the clipboard, and returns its pixels as an
+      # ImageData whose `bytes` are a binary String of `width * height * 4`
+      # bytes.
+      #
+      # An image #set_image put there reads back with the same pixels,
+      # translucent ones included. An image another program copied may be in
+      # a format the crate cannot decode, which raises
+      # Error::ConversionFailure; an empty clipboard, or one that holds no
+      # image, raises Error::ContentNotAvailable
+      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+      #
+      # The crate decodes the system's format into pixels: a TIFF on macOS, a
+      # PNG on Linux, and a PNG or a bitmap on Windows. Decoding takes time
+      # and memory that grow with the image: a 1920 by 1080 image takes
+      # milliseconds and a String of about 8 MB. On Linux the read also waits
+      # for the program that owns the clipboard, as #get_text does. The same
+      # as `get.image` (Get#image).
+      #
+      # Mirrors the crate's `Clipboard::get_image`
+      # ([src/lib.rs:118-131](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#118-131)).
+      #
+      # ### Examples
+      #
+      #     chart = Ferro::Arboard::ImageData.new(width: 2, height: 1, bytes: [255, 0, 0, 255, 0, 255, 0, 255].pack("C*"))
+      #     clipboard.set_image(chart)
+      #     image = clipboard.get_image
+      #     [image.width, image.height] # => [2, 1]
+      #     image.bytes.unpack("C*") # => [255, 0, 0, 255, 0, 255, 0, 255]
+      #
+      #     clipboard.set_text(summary)
+      #     clipboard.get_image
+      #     # raises Ferro::Arboard::Error::ContentNotAvailable: The clipboard contents were not available in the requested format or the clipboard is empty.
+      def get_image: () -> ImageData
+
+      # Puts `image`, an ImageData, on the clipboard, in place of whatever it
+      # held, and answers `nil`.
+      #
+      # The crate stores it as an NSImage on macOS, as a PNG under the
+      # `image/png` type on Linux, and as a PNG and a `CF_DIBV5` bitmap on
+      # Windows. Encoding takes time that grows with the image: up to tens
+      # of milliseconds for 1920 by 1080 pixels on Linux.
+      #
+      # An image whose bytes do not fit its size raises
+      # Error::ConversionFailure, and leaves the clipboard as it was: on
+      # every system, one with a width or height of zero or with fewer than
+      # `width * height * 4` bytes, and on Linux and Windows, one with more.
+      # On macOS the crate draws such an image from its first `width *
+      # height * 4` bytes. Anything but an ImageData raises `TypeError`, and
+      # a negative `width` or `height` raises `RangeError`
+      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). The same as
+      # `set.image(image)` (Set#image).
+      #
+      # Mirrors the crate's `Clipboard::set_image`
+      # ([src/lib.rs:133-148](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#133-148)).
+      #
+      # image
+      # :   ImageData, the pixels to copy.
+      #
+      #
+      # ### Examples
+      #
+      #     chart = Ferro::Arboard::ImageData.new(width: 2, height: 1, bytes: [255, 0, 0, 255, 0, 255, 0, 255].pack("C*"))
+      #     clipboard.set_image(chart) # => nil
+      #
+      #     empty = Ferro::Arboard::ImageData.new(width: 0, height: 0, bytes: "")
+      #     clipboard.set_image(empty)
+      #     # raises Ferro::Arboard::Error::ConversionFailure: The image or the text that was about the be transferred to/from the clipboard could not be converted to the appropriate format.
+      def set_image: (ImageData image) -> void
+
+      # Removes whatever the clipboard holds, in any format, and answers
+      # `nil`. Clearing an empty clipboard does the same.
+      #
+      # On Linux and Windows this raises a subclass of Error if the system
+      # refuses ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)); on macOS
+      # it raises nothing. On Linux it clears the Clipboard selection only;
+      # ClearExtLinux#clipboard clears another. The same as
+      # `clear_with.default` (Clear#default).
+      #
+      # On X11, text you write right after a clear can vanish. The crate
+      # clears by giving up the selection, and the X server answers with a
+      # notice that the crate's thread handles later, by dropping whatever
+      # the process then holds for that selection, from any Clipboard in the
+      # process
+      # ([src/platform/linux/x11.rs:233-242](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/x11.rs#233-242),
+      # [:835-857](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/x11.rs#835-857)).
+      # The process still owns the selection, with nothing to offer, so a
+      # read raises Error::ContentNotAvailable. To replace the contents,
+      # write them without clearing first.
+      #
+      # Mirrors the crate's `Clipboard::clear`
+      # ([src/lib.rs:150-158](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#150-158)).
+      #
+      # ### Example
+      #
+      # Copy a sign-in code, and clear it once it is pasted:
+      #
+      #     clipboard.set_text("492 117")
+      #     clipboard.clear # => nil
+      #     clipboard.get_text
+      #     # raises Ferro::Arboard::Error::ContentNotAvailable: The clipboard contents were not available in the requested format or the clipboard is empty.
       def clear: () -> void
-      # Begins a clear operation. Finish it with Clear#default, or on Linux
-      # with ClearExtLinux#clipboard to pick the selection.
+
+      # Starts a clear, as a Clear: finish it with Clear#default, or on Linux
+      # with ClearExtLinux#clipboard to choose the selection.
       #
-      # Mirrors arboard's `Clipboard::clear_with`
-      # (`src/lib.rs:160-163`).
+      # Each call returns a new Clear, which opens nothing until it is
+      # finished, and can be finished once.
+      #
+      # Mirrors the crate's `Clipboard::clear_with`
+      # ([src/lib.rs:160-163](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#160-163)).
       #
       # ### Example
       #
-      #     clipboard.clear_with.default
+      #     clipboard.clear_with.default # => nil
       def clear_with: () -> Clear
-      # Begins a get operation. Finish it with Get#text, Get#html, Get#image,
-      # or Get#file_list.
+
+      # Starts a read, as a Get: finish it with Get#text, Get#html,
+      # Get#image, or Get#file_list, after GetExtLinux#clipboard on Linux if
+      # you choose a selection.
       #
-      # Mirrors arboard's `Clipboard::get`
-      # (`src/lib.rs:165-168`).
+      # Each call returns a new Get, which opens nothing until it is
+      # finished, and can be finished once.
+      #
+      # Mirrors the crate's `Clipboard::get`
+      # ([src/lib.rs:165-168](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#165-168)).
       #
       # ### Example
       #
-      #     clipboard.get.html
+      #     clipboard.set_text(summary)
+      #     clipboard.get.text # => "Sales up 12% this week"
       def get: () -> Get
-      # Begins a set operation. Choose its options (on Linux, for example,
-      # SetExtLinux#wait), then finish it with Set#text, Set#html, Set#image,
-      # or Set#file_list.
+
+      # Starts a write, as a Set: choose its options, then finish it with
+      # Set#text, Set#html, Set#image, or Set#file_list.
       #
-      # Mirrors arboard's `Clipboard::set`
-      # (`src/lib.rs:170-173`).
+      # Each call returns a new Set, which opens nothing until it is
+      # finished, and can be finished once. Its options exist on one system
+      # each: SetExtLinux, SetExtApple, and SetExtWindows.
+      #
+      # Mirrors the crate's `Clipboard::set`
+      # ([src/lib.rs:170-173](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#170-173)).
       #
       # ### Example
       #
-      #     clipboard.set.exclude_from_history.text(one_time_code)
+      #     clipboard.set.file_list(["report.csv"]) # => nil
       def set: () -> Set
 
       private def native_get_text: (Symbol? selection) -> String
