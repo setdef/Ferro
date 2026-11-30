@@ -11,8 +11,8 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
-    # SPDX-SnippetComment: ParseError, its variants, and their Display text
-    #   from url 2.5.9 src/parser.rs:49-98
+    # SPDX-SnippetComment: ParseError, its variants, their Display text, and
+    #   the conversion from idna's Errors from url 2.5.9 src/parser.rs:49-104
     #++
 
     class ParseError < StandardError
@@ -29,6 +29,15 @@ module Ferro
         Overflow: "URLs more than 4 GB are not supported",
       }.freeze
       private_constant :MESSAGES
+
+      def self.from(errors)
+        expected = "Ferro::Idna::Errors"
+        unless errors.class.ancestors.any? { |ancestor| ancestor.name == expected }
+          raise TypeError, "wrong argument type #{errors.class} (expected #{expected})"
+        end
+
+        IdnaError.new
+      end
 
       def ==(other)
         other.instance_of?(self.class)

@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `ParseError.from`, which answers `ParseError::IdnaError` for a `Ferro::Idna::Errors` and raises `TypeError` for anything else, as url's `From<idna::Errors> for ParseError` converts. The gem takes the value by its class name and does not depend on ferro-idna.
+
 ### Changed
 
 - **Breaking:** `Url#socket_addrs` takes a callable or a block for `default_port_number`, which url requires, and raises `ArgumentError` for both or neither, where it took a block only and treated a missing one as `nil`. Pass `-> {}` or `{ nil }` for the old answer.

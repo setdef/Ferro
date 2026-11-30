@@ -108,6 +108,47 @@ class TestValues < Minitest::Test
   # url derives PartialEq and Eq on ParseError, which compare variants, and
   # no Hash; Ruby's Exception#== would compare backtraces too
   # (doc/contributors/design/gems/url.md, "ParseError").
+  # url 2.5.9 src/parser.rs:100-104: `From<::idna::Errors> for ParseError` is
+  # `Self::IdnaError`. The gem takes ferro-idna's value by its class name and
+  # does not depend on that gem (repository.md, "Window handles between
+  # gems"), so this test needs only the class: the one beside this gem in the
+  # repository, whose Ruby source has no native code behind `new`, or an
+  # installed ferro-idna. It skips where neither is there.
+  def test_parse_error_from_answers_idna_error_for_ferro_idnas_errors
+    errors = ferro_idna_errors_class.new
+    error = U::ParseError.from(errors)
+
+    assert_instance_of U::ParseError::IdnaError, error
+    assert_equal "invalid international domain name", error.message
+    assert_equal U::ParseError::IdnaError.new, error
+    assert_instance_of U::ParseError::IdnaError, U::ParseError.from(Class.new(ferro_idna_errors_class).new)
+  end
+
+  def test_parse_error_from_refuses_anything_but_ferro_idnas_errors
+    lookalike = Module.new.tap { |namespace| namespace.const_set(:Errors, Class.new(StandardError)) }::Errors
+    [nil, "Errors", :Errors, StandardError.new("Errors"), lookalike.new, U::ParseError::IdnaError.new].each do |other|
+      error = assert_raises(TypeError, other.inspect) { U::ParseError.from(other) }
+
+      assert_equal "wrong argument type #{other.class} (expected Ferro::Idna::Errors)", error.message
+    end
+  end
+
+  def ferro_idna_errors_class
+    return Ferro::Idna::Errors if defined?(Ferro::Idna::Errors)
+
+    beside = File.join(ROOT, "..", "idna", "lib", "ferro", "idna", "errors.rb")
+    if File.exist?(beside)
+      load beside
+    else
+      begin
+        require "ferro/idna"
+      rescue LoadError
+        skip "ferro-idna is neither beside this gem nor installed"
+      end
+    end
+    Ferro::Idna::Errors
+  end
+
   def test_parse_errors_compare_by_variant
     raised = 2.times.map do
       url("http://")

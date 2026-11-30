@@ -148,6 +148,18 @@ other object is an instance of the same variant class. Ruby's
 `EmptyHost`s raised on different lines would differ. `eql?` and `hash`
 stay Ruby's, since url derives no `Hash` for them to follow.
 
+`ParseError.from` is url's `From<idna::Errors> for ParseError`
+(`src/parser.rs:100-104`), which drops the `Errors` and answers
+`IdnaError`. ferro-idna binds `Errors` as `Ferro::Idna::Errors`, and this
+gem does not depend on ferro-idna, so `from` takes the value by its class
+name, as [`repository.md`](../repository.md), "Window handles between
+gems", has ferro-rfd take a handle: any object whose class or an ancestor
+is named `Ferro::Idna::Errors` converts, and anything else raises
+`TypeError`. The test loads `Errors` from `gems/idna` when it sits beside
+this gem, since the class needs no native code to be made, and from an
+installed ferro-idna otherwise, and skips, saying so, where neither is
+there.
+
 ### Error, for Result<_, ()>
 
 Nine of `Url`'s functions return `Result<_, ()>`: `set_port`,
@@ -749,7 +761,6 @@ mean:
 
 | url 2.5.9 | Citation | Why |
 |---|---|---|
-| `From<idna::Errors> for ParseError` | `src/parser.rs:100-104` | a conversion url applies inside its host parser; Ruby code never holds an `idna::Errors` that url made |
 | `Error` for `ParseError`, from `std` or from `core` | `src/parser.rs:81-85` | translated: `ParseError < StandardError` |
 | `form_urlencoded::Target` and its `as_mut_string`, `finish`, and `Finished` | `fu:src/lib.rs:182-206` | a trait Ruby code cannot implement; its two reachable impls are the targets a `Serializer` takes ("Serializer") |
 | `Send` and `Sync` on every type | auto traits | translated: the extension is Ractor-safe ("Ractors") |

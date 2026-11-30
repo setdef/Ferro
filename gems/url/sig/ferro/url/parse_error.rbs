@@ -7,8 +7,8 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
-    # SPDX-SnippetComment: ParseError, its variants, and their Display text
-    #   from url 2.5.9 src/parser.rs:49-98
+    # SPDX-SnippetComment: ParseError, its variants, their Display text, and
+    #   the conversion from idna's Errors from url 2.5.9 src/parser.rs:49-104
     #++
 
     # Errors that can occur during parsing.
@@ -52,6 +52,29 @@ module Ferro
       #
       #     Ferro::Url::ParseError::EmptyHost.new.message # => "empty host"
       def initialize: (?String? message) -> void
+      # Converts the error of idna's domain processing to url's, as the
+      # crate does inside its host parser: every `Errors` is
+      # ParseError::IdnaError, which has no detail of its own, since idna's
+      # `Errors` has none. Mirrors the crate's `From<idna::Errors>` for
+      # `ParseError`
+      # ([src/parser.rs:100-104](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#100-104)).
+      #
+      # This gem does not depend on ferro-idna, which binds `Errors`. It takes
+      # the value by its class name, `Ferro::Idna::Errors`, as ferro-rfd takes a
+      # window handle, so an instance of that class or of a subclass of it
+      # converts. Anything else raises `TypeError`, for there is no other
+      # `From` to a `ParseError`.
+      #
+      # errors
+      # :   `Ferro::Idna::Errors`.
+      #
+      #
+      # ### Example
+      #
+      #     _text, errors = Ferro::Idna.domain_to_unicode("xn--a.example")
+      #     Ferro::Url::ParseError.from(errors)
+      #     # => #<Ferro::Url::ParseError::IdnaError: invalid international domain name>
+      def self.from: (Object errors) -> IdnaError
       # Whether `other` is an error of the same variant, whatever the two
       # messages and backtraces. Ruby's Exception#== compares those too, so
       # two errors raised in different places would differ; this compares as
