@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-29
+
 ### Changed
 
 - **Breaking:** `Modifiers::Flag` compares, `eql?`, and hashes by identity, as bitflags derives no `PartialEq` for it; compare `to_h`. `GlobalHotKeyEvent` is `==` by value but no longer `eql?` or hash alike, as global-hotkey derives no `Hash` for it.
@@ -87,7 +89,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Error` with a subclass per global-hotkey error variant, `Hotkey::HotKeyParseError` with its three, `Hotkey::UnrecognizedCodeError`, and crossbeam's receive errors. A panic inside global-hotkey raises `Error` instead of ending the process.
 - Built with global-hotkey's `serde` and `tracing` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global-hotkey/v0.3.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global-hotkey/v0.4.0...HEAD
+[0.4.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global-hotkey/v0.4.0
 [0.3.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global-hotkey/v0.3.0
 [0.2.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global-hotkey/v0.2.0
 [0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global-hotkey/v0.1.0
