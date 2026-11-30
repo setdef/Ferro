@@ -62,6 +62,13 @@ module Ferro
   # for Unicode 18.0.0 (icu_normalizer and icu_properties 2.4.0). This release
   # of the gem builds with exactly those versions.
   #
+  # A Rust application can give the crate another Unicode back end, such as
+  # unicode-rs or an older ICU4X, by pinning an older release of
+  # idna_adapter in the application's lockfile, as the crate's README
+  # describes. That choice is a dependency's version, not an option of the
+  # crate, so the gem does not offer it: every install builds with the
+  # latest idna_adapter release, whose back end is ICU4X.
+  #
   # *   The crate's documentation:
   #     [docs.rs/idna/1.1.0/idna](https://docs.rs/idna/1.1.0/idna/)
   # *   Its source:

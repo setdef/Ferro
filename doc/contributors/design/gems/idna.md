@@ -483,6 +483,20 @@ idna's crate-private items (`to_ascii_from_cow`, `map_transitional`,
 `Decoder`, `PunycodeCaller`, `PunycodeEncodeError`, `AlreadyAsciiLabel`,
 the masks) are not part of its public API.
 
+### The Unicode back end
+
+idna reads Unicode's data through idna_adapter, and a Rust application
+chooses idna's Unicode back end by pinning a release line of idna_adapter
+in its own `Cargo.lock`: 1.2.x for ICU4X, 1.1.x for unicode-rs, 1.0.x for
+none (idna 1.1.0 `README.md:31-33`; idna_adapter 1.2.2 `README.md:5-7`).
+idna has no Cargo feature for the choice, since Cargo has no features
+that exclude one another across a build. The release a build uses is a dependency's
+version, not a Cargo feature, so the translation table's row for a Cargo
+feature does not reach it, and the gem does not offer it at install. The
+gem builds `--locked` against the latest idna_adapter release, 1.2.2,
+whose back end is ICU4X, and moves with each new one as it does with
+idna. The RDoc says so once, under "The idna crate".
+
 ### Cargo features
 
 idna has three features (`Cargo.toml`, `[features]`), and the gem builds
