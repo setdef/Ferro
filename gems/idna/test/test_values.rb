@@ -360,6 +360,64 @@ class TestValues < Minitest::Test
     assert_empty sink
   end
 
+  # The gem appends idna's output with <<, sink first, once idna returns
+  # (doc/contributors/design/gems/idna.md, "Sinks"), so a sink Ruby cannot
+  # append to raises after idna ran, and sink has its output by the time
+  # ascii_sink refuses.
+  def test_an_ascii_sink_ruby_cannot_append_to_raises_after_sink_took_its_output
+    sink = +""
+    ascii_sink = "lookup: ".encode("UTF-16LE")
+
+    error = assert_raises(Encoding::CompatibilityError) do
+      Uts46::Uts46.new.process("Bücher.example", URL, Uts46::Hyphens::Allow, Uts46::ErrorPolicy::FailFast,
+        -> (*) { true }, sink, ascii_sink)
+    end
+    assert_equal "incompatible character encodings: UTF-16LE and UTF-8", error.message
+    assert_equal "bücher.example", sink
+    assert_equal "lookup: ".encode("UTF-16LE"), ascii_sink
+  end
+
+  def test_a_sink_ruby_cannot_append_to_raises_before_ascii_sink_is_touched
+    sink = "display: ".encode("UTF-16LE")
+    ascii_sink = +""
+
+    assert_raises(Encoding::CompatibilityError) do
+      Uts46::Uts46.new.process("Bücher.example", URL, Uts46::Hyphens::Allow, Uts46::ErrorPolicy::FailFast,
+        -> (*) { true }, sink, ascii_sink)
+    end
+    assert_equal "display: ".encode("UTF-16LE"), sink
+    assert_empty ascii_sink
+  end
+
+  # The append comes before the outcome is settled, so the encoding error
+  # takes the place of ValidityError.
+  def test_a_refused_append_raises_in_place_of_a_validity_error
+    sink = "\xFF".b
+
+    assert_raises(Encoding::CompatibilityError) do
+      Uts46::Uts46.new.process("xn--a.example", URL, Uts46::Hyphens::Allow, Uts46::ErrorPolicy::MarkErrors,
+        -> (*) { true }, sink, nil)
+    end
+    assert_equal "\xFF".b, sink
+  end
+
+  # Ruby appends an empty String to any String, and an empty String takes
+  # what is appended to it, UTF-8 included.
+  def test_an_empty_output_or_an_empty_sink_appends_in_any_encoding
+    sink = "display: ".encode("UTF-16LE")
+
+    assert_same Uts46::ProcessingSuccess::Passthrough,
+      Uts46::Uts46.new.process("example.com", URL, Uts46::Hyphens::Allow, Uts46::ErrorPolicy::FailFast,
+        -> (*) { true }, sink, nil)
+    assert_equal "display: ".encode("UTF-16LE"), sink
+    empty = "".encode("UTF-16LE")
+    Uts46::Uts46.new.process("Bücher.example", URL, Uts46::Hyphens::Allow, Uts46::ErrorPolicy::FailFast,
+      -> (*) { true }, empty, nil)
+
+    assert_equal "bücher.example", empty
+    assert_equal Encoding::UTF_8, empty.encoding
+  end
+
   def test_verify_dns_length_counts_the_bytes_of_a_non_ascii_name
     assert Uts46.verify_dns_length("é.example", false)
     refute Uts46.verify_dns_length("#{'é' * 32}.example", false)

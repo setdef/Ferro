@@ -345,7 +345,14 @@ fails, so `SinkError` never arises from Ruby, though the class exists
 because idna's enum has the variant; a Rust test drives idna to
 `SinkError` with a failing sink written in Rust. A frozen sink, or one
 that is not a String, raises before idna runs, so a refused call leaves
-both sinks as they were.
+both sinks as they were. The appends use Ruby's `<<`, `sink` first and
+then `ascii_sink`, before the outcome is settled, so a sink Ruby cannot
+append to (a non-empty UTF-16 String for any output, or a binary one
+holding a high byte for output that is not ASCII) raises
+`Encoding::CompatibilityError` in place of the answer or of
+`ValidityError`, after idna ran, and `sink` already holds its output
+when the append to `ascii_sink` fails. The RDoc states those cases, and tests pin
+the order.
 
 The gem does not take any object that answers `<<` as a sink. idna writes
 piece by piece, so such a sink would run Ruby code for every piece, and

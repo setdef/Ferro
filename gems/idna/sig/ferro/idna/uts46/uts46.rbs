@@ -318,17 +318,31 @@ module Ferro
         # length limits and are not more restrictive than the limits imposed
         # by ICU4C ([Cost](rdoc-ref:Ferro::Idna@Cost)).
         #
-        # The sinks are mutable Strings. The gem appends to them once the
-        # crate returns, `sink` first, whether the call succeeded or raised
-        # ValidityError, so a String given as both sinks gets both outputs, one
-        # after the other. Appending follows Ruby's rules for `<<`: `sink` keeps
-        # its encoding if the output is ASCII, and an empty `sink` takes the
-        # output's UTF-8, but a `sink` that holds non-ASCII text in another
-        # encoding, such as a binary String, raises
-        # Encoding::CompatibilityError for output that is not ASCII, after the
-        # crate has run, and both sinks keep what they held. A String never
-        # fails as the crate's sinks can, so ProcessingError::SinkError never
-        # arises.
+        # The sinks are mutable Strings. The gem appends the crate's output
+        # to them with `<<` once the crate returns, `sink` first and then
+        # `ascii_sink`, whether the call succeeded or raised ValidityError, so
+        # a String given as both sinks gets both outputs, one after the other.
+        # The output is UTF-8, and each append follows Ruby's rules for `<<`.
+        # An empty output appends to any sink. An empty sink takes the output
+        # and its encoding. A sink in an ASCII-compatible encoding keeps that
+        # encoding for ASCII output, and becomes UTF-8 for other output if it
+        # held only ASCII. When the sink and the output are both non-empty,
+        # Ruby refuses the append with Encoding::CompatibilityError in two
+        # cases:
+        #
+        # *   The sink's encoding is not ASCII-compatible, such as UTF-16LE,
+        #     whatever the output.
+        # *   The sink holds non-ASCII text in an encoding other than UTF-8,
+        #     such as a binary String with a byte over 127, and the output is
+        #     not ASCII.
+        #
+        # The refusal comes after the crate has run, and before the method
+        # answers or raises ValidityError, so Encoding::CompatibilityError
+        # takes the place of either. A sink Ruby cannot append to keeps what
+        # it held. When that sink is `sink`, `ascii_sink` is left as it was;
+        # when it is `ascii_sink`, `sink` has already received its output. A
+        # String never fails as the crate's sinks can, so
+        # ProcessingError::SinkError never arises.
         #
         # `output_as_unicode` is positional here, since the sinks follow it; it
         # runs as it does for #to_user_interface, and a block given to this
@@ -433,6 +447,19 @@ module Ferro
         #     converter.process("Bücher.example", uts46::AsciiDenyList::URL, uts46::Hyphens::Allow,
         #       uts46::ErrorPolicy::FailFast, ->(*) { true }, binary, nil)
         #     # raises Encoding::CompatibilityError: incompatible character encodings: BINARY (ASCII-8BIT) and UTF-8
+        #
+        # Ruby appends no output, not even ASCII, to a non-empty `ascii_sink`
+        # in UTF-16LE, and the call raises after `sink` has received its
+        # output:
+        #
+        #     # Wrong: Ruby appends no UTF-8 text to a non-empty UTF-16LE String.
+        #     display = +""
+        #     lookup = "Host: ".encode("UTF-16LE")
+        #     converter.process("Bücher.example", uts46::AsciiDenyList::URL, uts46::Hyphens::Allow,
+        #       uts46::ErrorPolicy::FailFast, ->(*) { true }, display, lookup)
+        #     # raises Encoding::CompatibilityError: incompatible character encodings: UTF-16LE and UTF-8
+        #     display # => "bücher.example"
+        #     lookup.encode("UTF-8") # => "Host: "
         def process: (String domain_name, AsciiDenyList ascii_deny_list, Hyphens hyphens, ErrorPolicy error_policy, callable output_as_unicode, String sink, String? ascii_sink) -> ProcessingSuccess
 
         # The callable that decides for each label: `output_as_unicode` or

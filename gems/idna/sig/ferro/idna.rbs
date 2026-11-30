@@ -185,10 +185,15 @@ module Ferro
   #     an invalid byte (`invalid byte sequence in UTF-8`), or a binary String
   #     with a byte over 127 (`expected utf-8, got ASCII-8BIT`) ([Text
   #     arguments](rdoc-ref:Ferro::Idna@Text+arguments)). Also its subclass
-  #     Encoding::CompatibilityError from Uts46::Uts46#process, when `sink`
-  #     holds non-ASCII text in an encoding other than UTF-8 and the output
-  #     is not ASCII; the crate has run by then, and both sinks keep what
-  #     they held.
+  #     Encoding::CompatibilityError from Uts46::Uts46#process, when Ruby
+  #     cannot append the output to a sink: a non-empty sink in an encoding
+  #     that is not ASCII-compatible, such as UTF-16LE, or one that holds
+  #     non-ASCII text in an encoding other than UTF-8 while the output is
+  #     not ASCII. The crate has run by then, the error takes the place of
+  #     the answer or of ValidityError, and the sink Ruby could not append
+  #     to keeps what it held. Ruby appends to `ascii_sink` after `sink`, so
+  #     when the append to `ascii_sink` fails, `sink` already has its
+  #     output.
   #
   # FrozenError
   # :   A frozen `sink` or `ascii_sink` for Uts46::Uts46#process, or a frozen
