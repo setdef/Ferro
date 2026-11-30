@@ -95,9 +95,9 @@ ratatui, so a Ferro gem for them waits until RatatuiRuby can build on it
 instead. muda's keyboard accelerators on Windows also need the loop that
 owns the window to call `TranslateAcceleratorW`.
 
-tao, wry, muda, tray-icon, and window-vibrancy are each their own gem.
-In Rust each is used on its own, apart from tray-icon's use of muda's
-menus. wry, muda, and window-vibrancy take a window through
+tao, wry, muda, tray-icon, and window-vibrancy would each be a gem of its
+own. In Rust each is used on its own, apart from tray-icon's use of
+muda's menus. wry, muda, and window-vibrancy take a window through
 raw-window-handle or a native handle (wry 0.54.1
 `WebViewBuilder::build<W: HasWindowHandle>`, `src/lib.rs:1438`; muda
 0.17.1 `init_for_hwnd`, `src/menu.rs:226`; window-vibrancy 0.6.0

@@ -135,9 +135,9 @@ crate cannot write. Its wrapping class keeps Rust's ownership rules
   value compares as the crate's impl compares (`PartialEq` and `Hash`, or
   Ruby's identity where the crate has none).
 
-Ruby holds every enum variant as a value that does not change (the tuple
-and struct variant rows), so a mutable reference into one, whatever its
-payload (a `bool`, a `String`, a `Vec`), has nothing in Ruby to point at
+Ruby holds every enum variant as a value that does not change (the
+tuple-variant row), so a mutable reference into one, whatever its payload
+(a `bool`, a `String`, a `Vec`), has nothing in Ruby to point at
 ([`gems/usage-lib.md`](gems/usage-lib.md), "ParseValue").
 
 Builders and fields of one name are in
@@ -322,10 +322,11 @@ the trait, as the table's `#[cfg(target_os)]` row has it.
 
 ## Ractors
 
-Ferro owns no Ractor design. A gem exposes the crate's types as plain
-Ruby objects. It marks the extension Ractor-safe only where the crate's
-types allow calls from any thread, and it freezes and shares objects
-only where the crate's types are `Sync`. Tokra's Ractor rules stay in
+Ferro adds no Ractor design beyond the table's rows for sending a value
+to another Ractor. A gem exposes the crate's types as plain Ruby
+objects. It marks the extension Ractor-safe only where the crate's types
+allow calls from any thread, and it freezes and shares objects only
+where the crate's types are `Sync`. Tokra's Ractor rules stay in
 Tokra's plugins, which decide where a Ferro object lives. `unsafe`
 beyond what magnus wrapping needs, such as marking an extension
 Ractor-safe or releasing the GVL, carries what AGENTS.md asks of it.
