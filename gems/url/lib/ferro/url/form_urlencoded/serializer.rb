@@ -42,6 +42,7 @@ module Ferro
           @encoding = nil
           @finished = false
           @dropped = false
+          @no_clone = Native.no_clone
         end
 
         def clear
@@ -86,6 +87,10 @@ module Ferro
 
         private def drop
           @dropped = true
+        end
+
+        private def initialize_copy(_source)
+          raise TypeError, "can't copy #{self.class}: form_urlencoded's Serializer is not Clone"
         end
 
         private def open!

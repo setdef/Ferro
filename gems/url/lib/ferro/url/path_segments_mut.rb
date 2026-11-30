@@ -23,6 +23,7 @@ module Ferro
         @start = Native.url_clone(Arguments.native(url))
         @operations = []
         @dropped = false
+        @no_clone = Native.no_clone
       end
 
       def clear
@@ -70,6 +71,10 @@ module Ferro
 
       private def drop
         @dropped = true
+      end
+
+      private def initialize_copy(_source)
+        raise TypeError, "can't copy #{self.class}: url's PathSegmentsMut is not Clone"
       end
 
       private def open!

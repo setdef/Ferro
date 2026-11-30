@@ -326,6 +326,25 @@ Ruby code.
 Each `PathSegmentsMut` method answers the receiver, so a chain reads as
 Rust's.
 
+Neither builder can be copied. url's `PathSegmentsMut` derives only
+`Debug` (`src/path_segments.rs:41`), and form_urlencoded's `Serializer`
+derives nothing (`fu:src/lib.rs:174-180`) and, holding an
+`EncodingOverride` (`fu:src/lib.rs:425`), is not `Send` either, so no
+Rust caller can copy one, and a Ruby copy would share the original's
+record of calls, or write to its target after a `finish`. So each
+refuses `dup` and `clone` in `initialize_copy`, with `TypeError`, as
+`ByteSerialize` does. Ruby 4.0 copies an object for another Ractor with
+`clone`, so it refuses the send with that `TypeError`. Ruby 4.1 copies
+a plain object field by field without `clone`, and refuses only a typed
+data object that has no Marshal hook, with `Ractor::Error`; so each
+builder also holds a `Native::NoClone`, a typed data object that holds
+nothing and has no hook, and Ruby 4.1 refuses the builder for it, as the
+translation table's Ractor row has it. Marshal refuses it too, with
+`TypeError`. A Marshal hook that raised would have done for Ruby
+4.1.0-preview1, which asks every object for one, but Ruby's master, as
+RubyInstaller builds it for Windows, asks only typed data objects, and
+copied the builders.
+
 ### Serializer
 
 `FormUrlencoded::Serializer` keeps `finish`'s rule: `finish` takes the
@@ -754,12 +773,11 @@ that block in `ext/ferro_url/src/lib.rs` gives the reasons from Ruby's
 gets the object itself. Ractors that share a `Url` contend for its lock,
 which is safe only because nothing of Ruby's happens under it.
 
-A `Url` that is not frozen and a `PathSegmentsMut` hold native values
-that Rust clones and sends to another thread, so another Ractor gets a
-copy of each, as the
-translation table's Ractor rows have it. The Ruby objects are plain, and
-Ruby copies their instance variables itself; only the native values
-inside need anything. Ruby 4.0 copies them with `clone` (Ruby v4.0.9
+A `Url` that is not frozen holds a native value that Rust clones and
+sends to another thread, so another Ractor gets a copy of it, as the
+translation table's Ractor rows have it. The Ruby object is plain, and
+Ruby copies its instance variables itself; only the native value
+inside needs anything. Ruby 4.0 copies them with `clone` (Ruby v4.0.9
 `ractor.c`, `copy_enter`), which runs `initialize_copy`. Ruby 4.1 calls
 no `clone`: it copies a typed data object only through `_dump_data` on
 the sender's object and `_load_data` on one it allocates for the

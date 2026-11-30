@@ -28,7 +28,11 @@ module Ferro
       # the String, what your object's `finish` answers, or the Url. #finish
       # uses the serializer up: any later call raises `IOError`, as a closed
       # IO does. One that Url#query_pairs_mut gave a block is spent when the
-      # block ends, and raises `IOError` the same way.
+      # block ends, and raises `IOError` the same way. A serializer cannot be
+      # copied, since a copy would write to the same target: `dup`, `clone`,
+      # and Marshal raise `TypeError`, and so does sending it to another
+      # Ractor on Ruby 4.0, where Ruby 4.1 raises `Ractor::Error`
+      # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
       #
       # In Rust the target is any value whose type implements `Target`, a
       # trait of the [form_urlencoded crate](rdoc-ref:Ferro::Url::FormUrlencoded)
@@ -43,7 +47,10 @@ module Ferro
       # `IOError` carries the panic's message. A serializer from
       # Url#query_pairs_mut borrows the URL, which means no other code may use
       # the URL until the serializer is dropped (goes out of scope); the
-      # block's end stands for the drop.
+      # block's end stands for the drop. The crate's `Serializer` has no
+      # `Clone` (Rust's copy on request), and with an encoding override it
+      # is not `Send` either, so a Rust caller can neither copy one nor hand
+      # it to another thread.
       #
       # Each call appends to a String target in place, as the crate does, so
       # its cost grows with what it writes, not with the target's length, and
@@ -421,6 +428,8 @@ module Ferro
         # `[[text, bytes], ...]` for each of `texts` through the
         # encoding override, or `nil` without one.
         private def encode: (Array[String] texts) -> encodings?
+        # Refuses a copy, as form_urlencoded's `Serializer` has no `Clone`.
+        private def initialize_copy: (Serializer[F] source) -> bot
       end
 
       #--

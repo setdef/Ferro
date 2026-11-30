@@ -63,17 +63,34 @@ class TestRactor < Minitest::Test
     assert_equal [["https://example.com/b?q=1&r=2", false], "https://example.com/a?q=1", false], result
   end
 
-  def test_a_path_segments_mut_arrives_in_another_ractor_as_its_own_copy
+  # Neither url's PathSegmentsMut nor form_urlencoded's Serializer is Clone,
+  # and the Serializer is not Send either, so no copy of one exists to send:
+  # Ruby 4.0's clone raises the TypeError of initialize_copy, and Ruby 4.1
+  # refuses the native value each holds for the purpose, as the translation
+  # table's Ractor row has it (doc/contributors/design/gems/url.md,
+  # "Builders that borrow a Url").
+  def test_a_path_segments_mut_and_a_serializer_are_refused_to_another_ractor
     result = run_script(<<~RUBY)
       url = Ferro::Url::Url.parse("https://example.com/a")
-      segments = url.path_segments_mut
-      pushed = Ractor.new(segments) { |copy| copy.push("b").debug }.value
-      [pushed, segments.debug, url.as_str]
+      [url.path_segments_mut, url.query_pairs_mut, Ferro::Url::FormUrlencoded::Serializer.new(+"")].map do |value|
+        Ractor.new(value) { |copy| copy.class.name }.value
+      rescue Ractor::Error, TypeError => e
+        [e.class.name, e.message]
+      end
     RUBY
 
-    assert_includes result.first, 'path: "/a/b"'
-    refute_includes result[1], "/a/b"
-    assert_equal "https://example.com/a", result.last
+    if RUBY_VERSION >= "4.1"
+      result.each do |name, message|
+        assert_equal "Ractor::Error", name
+        assert_match(/\Acan not copy (a )?Ferro::Url::/, message)
+      end
+    else
+      assert_equal [
+        ["TypeError", "can't copy Ferro::Url::PathSegmentsMut: url's PathSegmentsMut is not Clone"],
+        ["TypeError", "can't copy Ferro::Url::FormUrlencoded::Serializer: form_urlencoded's Serializer is not Clone"],
+        ["TypeError", "can't copy Ferro::Url::FormUrlencoded::Serializer: form_urlencoded's Serializer is not Clone"],
+], result
+    end
   end
 
   # A Parse is an Enumerator, which Ruby 4.0 cannot copy to another Ractor:

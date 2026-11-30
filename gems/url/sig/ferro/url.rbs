@@ -97,7 +97,10 @@ module Ferro
   #     `clone` of a FormUrlencoded::ByteSerialize, which cannot be copied, or
   #     of a FormUrlencoded::Parse that `next` or `peek` has started
   #     (`can't copy execution context`), and sending either to another
-  #     Ractor on Ruby 4.0.
+  #     Ractor on Ruby 4.0. Also `dup`, `clone`, or Marshal of a
+  #     PathSegmentsMut or a FormUrlencoded::Serializer, which cannot be
+  #     copied, and sending one to another Ractor on Ruby 4.0
+  #     (`can't copy Ferro::Url::PathSegmentsMut: url's PathSegmentsMut is not Clone`).
   #
   # EncodingError
   # :   A String the gem cannot read as UTF-8 text: one in UTF-8 that holds
@@ -153,8 +156,9 @@ module Ferro
   #     raises it. `loop` rescues it and ends.
   #
   # Ractor::Error
-  # :   Sending a FormUrlencoded::ByteSerialize to another Ractor on Ruby
-  #     4.1, since it cannot be copied, and, on Ruby 4.0, a
+  # :   Sending a FormUrlencoded::ByteSerialize, a PathSegmentsMut, or a
+  #     FormUrlencoded::Serializer to another Ractor on Ruby 4.1, since none
+  #     can be copied, and, on Ruby 4.0, a
   #     FormUrlencoded::Parse that `next` has not started, since Ruby 4.0
   #     copies no Enumerator to another Ractor
   #     (`can not copy Ferro::Url::FormUrlencoded::Parse object.`).

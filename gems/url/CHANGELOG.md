@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Breaking:** `PathSegmentsMut` and `FormUrlencoded::Serializer` cannot be copied, as the url crate's types have no `Clone`: `dup`, `clone`, and `Marshal.dump` raise `TypeError`, and sending one to another Ractor raises `TypeError` on Ruby 4.0 and `Ractor::Error` on Ruby 4.1, where each made a copy that shared the original's state.
+
 - **Breaking:** Every host and origin, whether the gem answers it or you build it, is frozen down to its fields and `Ractor.shareable?`, so its domain, address, or scheme can no longer be changed in place, and a Hash key stays as it was put in. A variant holds a frozen copy of the String or `IPAddr` you pass, and an `IPAddr`'s prefix length or zone ID is dropped, so `eql?` and `hash` agree with `==`.
 
 ## [0.5.0] - 2026-11-30

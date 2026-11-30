@@ -37,7 +37,7 @@ use std::fmt::{Debug, Display};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::panic::{self, AssertUnwindSafe};
 
-use magnus::{prelude::*, Error, ExceptionClass, RModule, Ruby, Value};
+use magnus::{function, prelude::*, Error, ExceptionClass, RModule, Ruby, Value};
 
 use crate::iter::NativeParse;
 use crate::native_url::NativeUrl;
@@ -177,6 +177,21 @@ pub(crate) fn guarded<T>(
     capture(operation).unwrap_or_else(|panic| Err(error(ruby, panicked(&panic))))
 }
 
+/// The Ruby `Ferro::Url::Native::NoClone`, which a Ruby `PathSegmentsMut`
+/// and `Serializer` hold because url's and `form_urlencoded`'s types have
+/// no `Clone`. It holds nothing and has no Marshal hook, so Ruby 4.1, which
+/// copies a plain object for another Ractor field by field, refuses the
+/// object that holds it, as the translation table's Ractor row has it, and
+/// Marshal refuses it too (`doc/contributors/design/gems/url.md`, "Builders
+/// that borrow a Url").
+#[magnus::wrap(class = "Ferro::Url::Native::NoClone", free_immediately, size)]
+struct NoClone;
+
+/// A new `NoClone`.
+const fn no_clone() -> NoClone {
+    NoClone
+}
+
 #[magnus::init]
 fn init(ruby: &Ruby) -> Result<(), Error> {
     // SAFETY: Ruby asks a Ractor-safe extension to share no unshareable
@@ -195,7 +210,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // (`copy.rs`). The
     // crate's own statics, `gvl.rs`'s counter and switch and the tests' hold
     // on lookups in `native_url.rs`, are atomics and a `Mutex` with a
-    // `Condvar` over a `bool`, and hold no Ruby value. The unblocking
+    // `Condvar` over a `bool`, and hold no Ruby value. `NoClone` holds
+    // nothing. The unblocking
     // function `gvl.rs` gives Ruby may run on another Ractor's thread, and
     // only sends a message on a channel of Rust values; the lookup thread
     // touches nothing of Ruby's. Every other value a function touches is an
@@ -219,6 +235,10 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     native
         .define_class("ByteSerialize", ruby.class_object())?
         .undef_default_alloc_func();
+    native
+        .define_class("NoClone", ruby.class_object())?
+        .undef_default_alloc_func();
+    native.define_singleton_method("no_clone", function!(no_clone, 0))?;
     // Ruby 4.1 does, for the copy of a `Url` or `Parse` it sends to another
     // Ractor: it allocates one and loads the copy into it (`copy.rs`).
     copy::define(ruby, native)?;

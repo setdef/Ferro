@@ -27,7 +27,11 @@ module Ferro
     # change it through its other methods. One given to a block is spent when
     # the block ends: every method then raises `IOError`, as a closed IO does.
     # Every method that changes the path raises FrozenError once the Url is
-    # frozen, even if it was not when this value was made
+    # frozen, even if it was not when this value was made. It cannot be
+    # copied, as the crate's `PathSegmentsMut` has no `Clone` (Rust's copy
+    # on request): `dup`, `clone`, and Marshal raise `TypeError`, and so does
+    # sending it to another Ractor on Ruby 4.0, where Ruby 4.1 raises
+    # `Ractor::Error`
     # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
     #
     # Each call rewrites the URL's text from the path on, in time in
@@ -56,6 +60,7 @@ module Ferro
       @start: Native::Url
       @operations: Array[operation]
       @dropped: bool
+      @no_clone: Native::NoClone
 
       # Holds `url`, the Url whose path it changes, a copy of it as it is now,
       # and no operations yet, for #debug.
@@ -232,6 +237,8 @@ module Ferro
       private def drop: () -> void
       # Refuses a call once this value is dropped.
       private def open!: () -> void
+      # Refuses a copy, as the crate's `PathSegmentsMut` has no `Clone`.
+      private def initialize_copy: (PathSegmentsMut source) -> bot
     end
 
     #--

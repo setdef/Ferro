@@ -541,7 +541,10 @@ translates it:
   the same pairs, and Ferro::Url::Host#to_owned answers the host
   itself, since a Ruby String always owns its text.
 [+Clone+ (an explicit copy)]
-  +dup+ and +clone+ copy a Url.
+  +dup+ and +clone+ copy a Url. Ferro::Url::PathSegmentsMut,
+  Ferro::Url::FormUrlencoded::Serializer, and
+  Ferro::Url::FormUrlencoded::ByteSerialize, which have no +Clone+ in
+  the crate, raise +TypeError+ instead.
 [+Debug+ (the text Rust's <tt>{:?}</tt> prints)]
   +debug+ answers it; +inspect+ stays Ruby's.
 [<tt>AsRef<str></tt> and +Display+ (a URL as text)]
