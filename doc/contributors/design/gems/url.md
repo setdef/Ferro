@@ -441,6 +441,9 @@ as it was when made and a record of the calls made on it, and `debug`
 makes a real `PathSegmentsMut` on that copy, runs the same calls, and
 formats it. The record holds frozen copies of each segment, so a caller
 who changes a String or Array after passing it cannot change `debug`.
+An object that answers `to_str`, which `push` and `extend` read as every
+text argument is read, is recorded as the String it answered, which the
+crate took.
 
 url's `Debug` for a `PathSegmentsMut` over a URL with a query or a
 fragment is broken. `take_after_path` cuts the query and fragment from

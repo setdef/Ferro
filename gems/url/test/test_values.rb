@@ -842,6 +842,29 @@ class TestValues < Minitest::Test
     assert_includes expected, 'path: "/a/b/c/d"'
   end
 
+  # url 2.5.9 src/path_segments.rs:166-173: `push` takes the `&str`, which the
+  # Ruby side reads through `to_str`; the record `debug` replays must hold
+  # that String, as it holds the String of a String argument.
+  def test_path_segments_mut_push_records_a_plain_object_that_answers_to_str
+    assert_push_records_the_string_to_str_answered(Class.new { def to_str = "c" }.new)
+  end
+
+  # A Struct answers `map`, so a record that tells Strings from Arrays by
+  # their methods takes it for the segments of an `extend`.
+  def test_path_segments_mut_push_records_a_struct_that_answers_to_str
+    assert_push_records_the_string_to_str_answered(Struct.new(:left) { def to_str = "c" }.new("x"))
+  end
+
+  def assert_push_records_the_string_to_str_answered(segment)
+    expected = url("https://example.com/a").path_segments_mut.push("b").push("c").debug
+    target = url("https://example.com/a")
+    segments = target.path_segments_mut.push("b")
+
+    assert_same segments, segments.push(segment)
+    assert_equal "https://example.com/a/b/c", target.as_str
+    assert_equal expected, segments.debug
+  end
+
   def test_path_segments_mut_returns_itself
     target = url("https://github.com/servo/rust-url/")
     segments = target.path_segments_mut

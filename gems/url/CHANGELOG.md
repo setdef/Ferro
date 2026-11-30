@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `PathSegmentsMut#push` takes an object that answers `to_str`, as every text argument does, instead of changing the URL and then raising `NoMethodError` (or `TypeError` from `debug`, for a Struct).
+
 ## [0.4.0] - 2026-11-29
 
 ### Fixed

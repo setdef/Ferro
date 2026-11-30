@@ -62,8 +62,8 @@ module Ferro
         operation.map do |part|
           case part
           when Symbol then part
-          when String then part.dup.freeze
-          else part.map { |segment| String(segment).dup.freeze }.freeze
+          when Array then part.map { |segment| String(segment).dup.freeze }.freeze
+          else String(part).dup.freeze
           end
         end.freeze
       end

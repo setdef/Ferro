@@ -105,7 +105,8 @@ module Ferro
       # encoded, a `"."` or `".."` is ignored, and an
       # empty one adds a trailing slash.
       #
-      # The segment is read as UTF-8 text: a String in another encoding is
+      # The segment is read as UTF-8 text: an object that answers `to_str`
+      # is read through it, and a String in another encoding is
       # converted first. `nil` or an Integer raises TypeError, and invalid
       # bytes, or a binary String with a byte over 127, raise EncodingError,
       # before the URL changes ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
@@ -113,7 +114,7 @@ module Ferro
       # ([src/path_segments.rs:166-173](https://docs.rs/crate/url/2.5.9/source/src/path_segments.rs#166-173)).
       #
       # segment
-      # :   String.
+      # :   String, or an object with `to_str`.
       #
       #
       # A path with a trailing slash ends in an empty segment, so a push there
