@@ -24,16 +24,24 @@ module Ferro
       # serializer appends pairs to a target, separating and encoding them
       # as the URL Standard says.
       #
-      # The target is a String, which the serializer changes in place, as
-      # Rust's <tt>&mut String</tt> target is changed, or the UrlQuery that
-      # Url#query_pairs_mut makes. Each method returns +self+ until #finish
-      # returns the target: the String, or the Url. #finish takes the target
-      # out, so the serializer is spent: any later call raises +IOError+, as
-      # a closed IO does, with form_urlencoded's panic message, where Rust
-      # would panic. One that Url#query_pairs_mut gave a block is dropped
-      # when the block ends, and raises +IOError+ the same way.
+      # The target is a String, which the serializer changes in place, or
+      # the URL's query, for a serializer from Url#query_pairs_mut. Each
+      # method returns +self+ until #finish returns the target: the String,
+      # or the Url. #finish uses the serializer up: any later call raises
+      # +IOError+, as a closed IO does. One that Url#query_pairs_mut gave a
+      # block is spent when the block ends, and raises +IOError+ the same
+      # way.
       #
-      # Mirrors form_urlencoded's +Serializer+ ({src/lib.rs:174-345}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#174-345]).
+      # In Rust the target is a <tt>&mut String</tt>, a reference through
+      # which the serializer changes the caller's String. After #finish the
+      # {form_urlencoded crate}[rdoc-ref:Ferro::Url::FormUrlencoded] panics
+      # (stops with an error Rust code cannot catch as a value), and the
+      # +IOError+ carries the panic's message. A serializer from
+      # Url#query_pairs_mut borrows the URL, which means no other code may
+      # use the URL until the serializer is dropped (goes out of scope); the
+      # block's end stands for the drop.
+      #
+      # Mirrors the crate's +Serializer+ ({src/lib.rs:174-345}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#174-345]).
       #
       # === Example
       #
@@ -49,7 +57,7 @@ module Ferro
           #
           # If the target is non-empty, its content is assumed to already be
           # in <tt>application/x-www-form-urlencoded</tt> syntax. Mirrors
-          # form_urlencoded's <tt>Serializer::new</tt>
+          # the crate's <tt>Serializer::new</tt>
           # ({src/lib.rs:209-215}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#209-215]).
           #
           # [target] String, which the serializer appends to.
@@ -70,7 +78,7 @@ module Ferro
           # +start_position+ exceeds the target's length, it is set to the
           # target's length. The serializer keeps that start for its life,
           # even if you change the String's length afterwards. Mirrors
-          # form_urlencoded's <tt>Serializer::for_suffix</tt>
+          # the crate's <tt>Serializer::for_suffix</tt>
           # ({src/lib.rs:217-231}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#217-231]).
           #
           # [target] String, which the serializer appends to.
@@ -112,9 +120,10 @@ module Ferro
 
         # Removes any existing name/value pair. Raises +IOError+ if called
         # after #finish. A start position inside a character of a String
-        # target, which form_urlencoded accepts until +clear+ truncates
-        # there and std panics, raises +ArgumentError+ with std's message.
-        # Mirrors form_urlencoded's <tt>Serializer::clear</tt>
+        # target raises +ArgumentError+, with the message of the panic
+        # Rust's standard library raises when the crate cuts the String
+        # there. The crate accepts such a start until +clear+ cuts there.
+        # Mirrors the crate's <tt>Serializer::clear</tt>
         # ({src/lib.rs:233-239}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#233-239]).
         #
         # === Example
@@ -130,10 +139,11 @@ module Ferro
         # +new+ is any object that responds to +call+: it takes each name and
         # value as a String and returns the String whose bytes are encoded.
         # The serializer calls it for every name and value of an operation,
-        # in form_urlencoded's order, before form_urlencoded runs; an
+        # in the order the crate encodes them, before the crate runs; an
         # exception it raises stops the operation with nothing written. It
-        # does not touch the target, so it works after #finish, as in Rust.
-        # Mirrors form_urlencoded's <tt>Serializer::encoding_override</tt>
+        # does not touch the target, so it works after #finish, as it does
+        # in Rust.
+        # Mirrors the crate's <tt>Serializer::encoding_override</tt>
         # ({src/lib.rs:241-245}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#241-245]).
         #
         # [new] Callable from a String to a String, or +nil+ for UTF-8.
@@ -152,7 +162,7 @@ module Ferro
         end
 
         # Serializes and appends a name/value pair. Raises +IOError+ if
-        # called after #finish. Mirrors form_urlencoded's
+        # called after #finish. Mirrors the crate's
         # <tt>Serializer::append_pair</tt> ({src/lib.rs:247-259}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#247-259]).
         #
         # [name] String.
@@ -166,7 +176,7 @@ module Ferro
         end
 
         # Serializes and appends a name of parameter without any value.
-        # Raises +IOError+ if called after #finish. Mirrors form_urlencoded's
+        # Raises +IOError+ if called after #finish. Mirrors the crate's
         # <tt>Serializer::append_key_only</tt> ({src/lib.rs:261-272}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#261-272]).
         #
         # [name] String.
@@ -180,7 +190,7 @@ module Ferro
 
         # Serializes and appends a number of name/value pairs. This simply
         # calls #append_pair repeatedly. Raises +IOError+ if called after
-        # #finish. Mirrors form_urlencoded's
+        # #finish. Mirrors the crate's
         # <tt>Serializer::extend_pairs</tt> ({src/lib.rs:274-302}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#274-302]).
         #
         # [iter] Enumerable of name and value pairs, such as a Hash.
@@ -195,7 +205,7 @@ module Ferro
 
         # Serializes and appends a number of names without values. This
         # simply calls #append_key_only repeatedly. Raises +IOError+ if
-        # called after #finish. Mirrors form_urlencoded's
+        # called after #finish. Mirrors the crate's
         # <tt>Serializer::extend_keys_only</tt> ({src/lib.rs:304-325}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#304-325]).
         #
         # [iter] Enumerable of Strings.
@@ -210,7 +220,7 @@ module Ferro
 
         # Returns the target: the String, or the Url for a serializer from
         # Url#query_pairs_mut. Raises +IOError+ if called more than once,
-        # where form_urlencoded panics. Mirrors form_urlencoded's
+        # where the crate panics. Mirrors the crate's
         # <tt>Serializer::finish</tt> ({src/lib.rs:327-345}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#327-345]).
         #
         # === Example
@@ -225,7 +235,7 @@ module Ferro
           target.is_a?(UrlQuery) ? target.__send__(:url) : target
         end
 
-        # Ends this serializer's scope, as Rust's +Drop+ does at the end of
+        # Ends this serializer's scope, as Rust drops it at the end of
         # Url#query_pairs_mut's block.
         private def drop
           @dropped = true

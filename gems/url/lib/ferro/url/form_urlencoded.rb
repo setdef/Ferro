@@ -25,10 +25,14 @@ module Ferro
     # close, but its rules are not the URL Standard's: which bytes it
     # leaves alone, and how it decodes bad percent escapes, differ.
     #
-    # url re-exports the form_urlencoded crate whole, as
-    # <tt>url::form_urlencoded</tt>, so this module is that crate's API.
+    # This module binds the \form_urlencoded crate, version 1.2.3, which
+    # {the url crate}[rdoc-ref:Ferro::Url@The+url+crate] re-exports whole
+    # as <tt>url::form_urlencoded</tt>. Its documentation is at
+    # https://docs.rs/form_urlencoded/1.2.3. On this page and on the pages
+    # of Parse, ByteSerialize, and Serializer, "the crate" means
+    # \form_urlencoded.
     #
-    # Mirrors form_urlencoded 1.2.3 ({src/lib.rs}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs]).
+    # Mirrors \form_urlencoded 1.2.3 ({src/lib.rs}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs]).
     #
     # === Examples
     #
@@ -46,7 +50,7 @@ module Ferro
       # The names and values are percent-decoded, with <tt>+</tt> as a
       # space, and bytes that are not UTF-8 become U+FFFD. For instance,
       # <tt>%23first=%25try%25</tt> will be converted to
-      # <tt>[["#first", "%try%"]]</tt>. Mirrors form_urlencoded's +parse+
+      # <tt>[["#first", "%try%"]]</tt>. Mirrors the crate's +parse+
       # ({src/lib.rs:31-41}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#31-41]).
       #
       # [input] String, taken as bytes whatever its encoding.
@@ -61,7 +65,7 @@ module Ferro
       # The <tt>application/x-www-form-urlencoded</tt> byte serializer
       # (https://url.spec.whatwg.org/#concept-urlencoded-byte-serializer):
       # a ByteSerialize, an iterator of String slices, which join into the
-      # encoding. Mirrors form_urlencoded's +byte_serialize+
+      # encoding. Mirrors the crate's +byte_serialize+
       # ({src/lib.rs:117-123}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#117-123]).
       #
       # [input] String, taken as bytes whatever its encoding.

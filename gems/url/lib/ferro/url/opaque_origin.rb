@@ -18,16 +18,18 @@ module Ferro
     # Opaque identifier for URLs that have file or other schemes.
     #
     # Two URLs with an opaque origin are never same-origin, even when they
-    # are the same string, so the identifier cannot be the URL. url hands
-    # out a fresh number each time instead, and an origin is equal only to
-    # itself and its copies.
+    # are the same string, so the identifier cannot be the URL. The
+    # {the url crate}[rdoc-ref:Ferro::Url@The+url+crate] hands out a fresh number each time
+    # instead, from a counter the whole process shares, and an opaque
+    # origin is equal only to itself and its copies.
     #
     # You get one from Origin.new_opaque or Url#origin, inside an
-    # Origin::Opaque; there is no other constructor, as url keeps the
-    # number private. Two compare equal, and hash alike, by url's +Eq+ and
-    # +Hash+. It is frozen and shareable between Ractors.
+    # Origin::Opaque; there is no other constructor, as the crate keeps
+    # the number private. Two compare equal, and hash alike, only when
+    # they hold the same number, as the crate's equality (+Eq+) and hashing
+    # (+Hash+) say. One you get is frozen and shareable between Ractors.
     #
-    # Mirrors url's +OpaqueOrigin+ ({src/origin.rs:115-117}[https://docs.rs/crate/url/2.5.9/source/src/origin.rs#115-117]).
+    # Mirrors the crate's +OpaqueOrigin+ ({src/origin.rs:115-117}[https://docs.rs/crate/url/2.5.9/source/src/origin.rs#115-117]).
     #
     # === Example
     #
@@ -37,7 +39,7 @@ module Ferro
     class OpaqueOrigin
       private_class_method :new
 
-      # Holds +native+, url's value, and freezes both.
+      # Holds +native+, the crate's value, and freezes both.
       #
       # [native] The native opaque origin.
       def initialize(native)
@@ -45,7 +47,7 @@ module Ferro
         freeze
       end
 
-      # Whether +other+ is the same opaque origin, by url's +Eq+.
+      # Whether +other+ is the same opaque origin, by the crate's +Eq+.
       #
       # [other] Object.
       #
@@ -59,7 +61,7 @@ module Ferro
 
       alias eql? ==
 
-      # The hash of url's +Hash+, so equal origins hash alike.
+      # The hash of the crate's +Hash+, so equal origins hash alike.
       #
       # === Example
       #
@@ -68,8 +70,9 @@ module Ferro
         [OpaqueOrigin, Native.opaque_origin_hash(@native)].hash
       end
 
-      # url's +Debug+ text, formatted by Rust, such as
-      # <tt>OpaqueOrigin(3)</tt>. +inspect+ stays Ruby's. Mirrors url's
+      # The crate's +Debug+ text: what Rust's <tt>{:?}</tt> formatting
+      # prints, formatted by Rust, such as <tt>OpaqueOrigin(3)</tt>.
+      # +inspect+ stays Ruby's. Mirrors the crate's
       # <tt>#[derive(Debug)]</tt> on +OpaqueOrigin+
       # ({src/origin.rs:116}[https://docs.rs/crate/url/2.5.9/source/src/origin.rs#116]).
       #

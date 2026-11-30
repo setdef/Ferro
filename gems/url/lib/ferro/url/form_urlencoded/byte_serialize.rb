@@ -21,17 +21,21 @@ module Ferro
       # <tt>application/x-www-form-urlencoded</tt> encoding of the input.
       #
       # A large body need not be encoded whole before it is written out:
-      # this encodes one run of bytes each time you ask, as Rust's iterator
-      # does.
+      # this encodes one run of bytes each time you ask.
       #
-      # #next answers the next slice, or +nil+ at the end, as Rust's +next+
-      # answers +None+. #each yields the slices that remain and leaves the
-      # iterator at the end, so it includes +Enumerable+. #size_hint and
-      # #debug are form_urlencoded's. Rust's value is neither +Copy+ nor
-      # +Clone+, so +dup+ and +clone+ raise +TypeError+. It reads its own
-      # copy of the input.
+      # #next answers the next slice, or +nil+ at the end. #each yields the
+      # slices that remain and leaves the iterator at the end, so it
+      # includes +Enumerable+. #size_hint and #debug answer what the
+      # {form_urlencoded crate}[rdoc-ref:Ferro::Url::FormUrlencoded]
+      # answers. +dup+ and +clone+ raise +TypeError+. It reads a copy of the input
+      # taken when it was made.
       #
-      # Mirrors form_urlencoded's +ByteSerialize+ ({src/lib.rs:125-172}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#125-172]).
+      # The crate's iterator answers +None+ (Rust's +nil+) at the end, as
+      # #next answers +nil+. Its type has neither +Copy+ (a bit-for-bit copy
+      # wherever it is passed) nor +Clone+ (a copy on request, as +dup+ is
+      # Ruby's), so a Rust caller cannot copy one either.
+      #
+      # Mirrors the crate's +ByteSerialize+ ({src/lib.rs:125-172}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#125-172]).
       #
       # === Example
       #
@@ -43,7 +47,7 @@ module Ferro
 
         private_class_method :new
 
-        # Holds +native+, form_urlencoded's iterator.
+        # Holds +native+, the crate's iterator.
         #
         # [native] The native ByteSerialize.
         def initialize(native)
@@ -61,8 +65,9 @@ module Ferro
         end
 
         # Yields each slice that remains, then leaves the iterator at the
-        # end, as Rust's <tt>for slice in slices.by_ref()</tt> does. Without
-        # a block, returns an Enumerator.
+        # end. Without a block, returns an Enumerator. Rust's
+        # <tt>for slice in slices.by_ref()</tt> loop, which leaves the
+        # iterator usable afterwards, does the same.
         #
         # === Example
         #
@@ -78,7 +83,9 @@ module Ferro
 
         # The bounds on the number of slices that remain, as
         # <tt>[lower, upper]</tt>: <tt>[0, 0]</tt> at the end, and otherwise
-        # at least one and at most one per byte left. Mirrors
+        # at least one and at most one per byte left. These are Rust's
+        # <tt>Iterator::size_hint</tt>, an estimate a caller may use to
+        # reserve room, never a count. Mirrors
         # +ByteSerialize+'s +Iterator::size_hint+ ({src/lib.rs:165-171}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#165-171]).
         #
         # === Example
@@ -88,8 +95,9 @@ module Ferro
           Native.byte_serialize_size_hint(@native)
         end
 
-        # form_urlencoded's +Debug+ text, formatted by Rust: the bytes that
-        # remain. +inspect+ stays Ruby's. Mirrors form_urlencoded's
+        # The bytes that remain, as the crate's +Debug+ text has them: what
+        # Rust's <tt>{:?}</tt> formatting prints, formatted by Rust.
+        # +inspect+ stays Ruby's. Mirrors the crate's
         # <tt>#[derive(Debug)]</tt> on +ByteSerialize+
         # ({src/lib.rs:126}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#126]).
         #
@@ -100,7 +108,7 @@ module Ferro
           Native.byte_serialize_debug(@native)
         end
 
-        # Refuses a copy, as Rust's value has neither +Copy+ nor +Clone+.
+        # Refuses a copy, as the crate's type has neither +Copy+ nor +Clone+.
         private def initialize_copy(_source)
           raise TypeError, "can't copy #{self.class}: form_urlencoded's ByteSerialize is not Clone"
         end

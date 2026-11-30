@@ -18,16 +18,19 @@ module Ferro
     # Non-fatal syntax violations that can occur during parsing.
     #
     # The URL Standard forgives a lot: a backslash for a slash, a missing
-    # pair of slashes, a stray tab. url fixes each and parses on, so the
-    # result never says what it forgave. A linter, or a form that wants to
-    # warn its user, needs to know.
+    # pair of slashes, a stray tab. The parser of
+    # {the url crate}[rdoc-ref:Ferro::Url@The+url+crate] fixes each and
+    # parses on, so the result never says what it forgave. A linter, or a
+    # form that warns its user about a link, needs to know.
     #
-    # Pass a callable to ParseOptions#syntax_violation_callback and url
-    # calls it with one of these constants for each violation it forgives.
-    # url may add variants in the future. Each compares by identity, as url
-    # derives +PartialEq+, and has url's #description.
+    # Pass a callable to ParseOptions#syntax_violation_callback, and the
+    # parser calls it with one of these constants for each violation it
+    # forgives. The constants are the only instances: each is frozen,
+    # compares equal only to itself, and has the crate's #description. The
+    # crate marks the enum +non_exhaustive+, so a later release of it may
+    # add violations.
     #
-    # Mirrors url's +SyntaxViolation+ ({src/parser.rs:106-156}[https://docs.rs/crate/url/2.5.9/source/src/parser.rs#106-156]).
+    # Mirrors the crate's +SyntaxViolation+ ({src/parser.rs:106-156}[https://docs.rs/crate/url/2.5.9/source/src/parser.rs#106-156]).
     #
     # === Example
     #
@@ -43,33 +46,43 @@ module Ferro
       # Creates the variant named +name+. The constants are the only
       # instances.
       #
-      # [name] Symbol, the url variant's name.
+      # [name] Symbol, the crate's name for the variant.
       def initialize(name)
         @name = name
         @description = Native.syntax_violation_description(name)
         freeze
       end
 
-      # The value itself. url derives +Copy+ and +Clone+ for SyntaxViolation
-      # ({src/parser.rs:112}[https://docs.rs/crate/url/2.5.9/source/src/parser.rs#112]), so a Rust copy equals its original. This
-      # value is frozen, so a copy would be the same value, as Ruby answers
-      # for an Integer.
+      # Returns the receiver. Every SyntaxViolation is frozen, so a copy
+      # could not differ from it, as with an Integer. The crate's type is
+      # +Copy+: Rust copies such a value bit for bit wherever it is passed,
+      # so a copy cannot be told from its original
+      # ({src/parser.rs:112}[https://docs.rs/crate/url/2.5.9/source/src/parser.rs#112]).
+      #
+      # === Example
+      #
+      #   Ferro::Url::SyntaxViolation::Backslash.dup.equal?(Ferro::Url::SyntaxViolation::Backslash) # => true
       def dup
         self
       end
 
-      # The value itself, as #dup is. Asking for an unfrozen clone raises
-      # +ArgumentError+, as it does for an Integer, since every
-      # SyntaxViolation is frozen.
+      # Returns the receiver, as #dup does. <tt>clone(freeze: false)</tt>
+      # raises +ArgumentError+, as it does for an Integer, since a
+      # SyntaxViolation cannot be unfrozen.
       #
       # [freeze] +true+, +false+, or +nil+, as Object#clone takes it.
+      #
+      # === Example
+      #
+      #   Ferro::Url::SyntaxViolation::Backslash.clone(freeze: false)
+      #   # raises ArgumentError, "can't unfreeze Ferro::Url::SyntaxViolation"
       def clone(freeze: true)
         raise ArgumentError, "can't unfreeze #{self.class}" if freeze == false
 
         self
       end
 
-      # What the violation is, in url's words. Mirrors
+      # What the violation is, in the crate's words. Mirrors
       # <tt>SyntaxViolation::description</tt> ({src/parser.rs:123-131}[https://docs.rs/crate/url/2.5.9/source/src/parser.rs#123-131]).
       #
       # === Example
@@ -77,7 +90,8 @@ module Ferro
       #   Ferro::Url::SyntaxViolation::Backslash.description # => "backslash"
       attr_reader :description
 
-      # The same as #description, as url's +Display+ is
+      # The same text as #description. The crate's +Display+ (what Rust's
+      # <tt>{}</tt> formatting prints, as +to_s+ is for Ruby) prints it
       # ({src/parser.rs:152-156}[https://docs.rs/crate/url/2.5.9/source/src/parser.rs#152-156]).
       #
       # === Example
@@ -87,8 +101,9 @@ module Ferro
         @description
       end
 
-      # url's +Debug+ text for this violation, formatted by Rust: the
-      # variant's name. +inspect+ stays Ruby's. Mirrors url's
+      # The variant's name, as the crate's +Debug+ text has it: what
+      # Rust's <tt>{:?}</tt> formatting prints, formatted by Rust.
+      # +inspect+ stays Ruby's. Mirrors the crate's
       # <tt>#[derive(Debug)]</tt> on +SyntaxViolation+
       # ({src/parser.rs:112}[https://docs.rs/crate/url/2.5.9/source/src/parser.rs#112]).
       #

@@ -32,11 +32,12 @@ module Ferro
     #
     # For more information see https://url.spec.whatwg.org/#origin.
     #
-    # Url#origin returns one of the two variants, each a value class that
-    # includes this module. Origins compare by value, as url derives +Eq+
-    # and +Hash+.
+    # Url#origin returns one of the two variants, each a frozen value
+    # class that includes this module. Origins compare and hash by value,
+    # as {the url crate}[rdoc-ref:Ferro::Url@The+url+crate] derives Rust's equality
+    # (+Eq+) and hashing (+Hash+) for them.
     #
-    # Mirrors url's +Origin+ ({src/origin.rs:40-113}[https://docs.rs/crate/url/2.5.9/source/src/origin.rs#40-113]).
+    # Mirrors the crate's +Origin+ ({src/origin.rs:40-113}[https://docs.rs/crate/url/2.5.9/source/src/origin.rs#40-113]).
     #
     # === Examples
     #
@@ -46,7 +47,7 @@ module Ferro
     #   Ferro::Url::Url.parse("file:///tmp/foo").origin.is_tuple # => false
     module Origin
       # Creates a new opaque origin that is only equal to itself. Mirrors
-      # url's <tt>Origin::new_opaque</tt> ({src/origin.rs:67-71}[https://docs.rs/crate/url/2.5.9/source/src/origin.rs#67-71]).
+      # the crate's <tt>Origin::new_opaque</tt> ({src/origin.rs:67-71}[https://docs.rs/crate/url/2.5.9/source/src/origin.rs#67-71]).
       #
       # === Example
       #
@@ -56,7 +57,7 @@ module Ferro
       end
 
       # Whether this origin is a (scheme, host, port) tuple (as opposed to
-      # an opaque origin). Mirrors url's <tt>Origin::is_tuple</tt>
+      # an opaque origin). Mirrors the crate's <tt>Origin::is_tuple</tt>
       # ({src/origin.rs:73-77}[https://docs.rs/crate/url/2.5.9/source/src/origin.rs#73-77]).
       #
       # === Example
@@ -69,7 +70,7 @@ module Ferro
       # The ASCII serialization of an origin
       # (https://html.spec.whatwg.org/multipage/#ascii-serialisation-of-an-origin):
       # <tt>null</tt> for an opaque origin, and the port only when it is not
-      # the scheme's default. Mirrors url's
+      # the scheme's default. Mirrors the crate's
       # <tt>Origin::ascii_serialization</tt> ({src/origin.rs:79-91}[https://docs.rs/crate/url/2.5.9/source/src/origin.rs#79-91]).
       #
       # === Example
@@ -83,7 +84,7 @@ module Ferro
       # The Unicode serialization of an origin
       # (https://html.spec.whatwg.org/multipage/#unicode-serialisation-of-an-origin):
       # as #ascii_serialization, with the domain turned back into Unicode.
-      # Mirrors url's <tt>Origin::unicode_serialization</tt>
+      # Mirrors the crate's <tt>Origin::unicode_serialization</tt>
       # ({src/origin.rs:93-112}[https://docs.rs/crate/url/2.5.9/source/src/origin.rs#93-112]).
       #
       # === Example
@@ -94,9 +95,10 @@ module Ferro
         Native.origin_unicode_serialization(Arguments.origin_parts(self))
       end
 
-      # url's +Debug+ text for this origin, formatted by Rust: the variant
-      # and its values, as url derives it. +inspect+ stays Ruby's. Mirrors
-      # url's <tt>#[derive(Debug)]</tt> on +Origin+
+      # The variant and its values, as the crate's +Debug+ text has them:
+      # what Rust's <tt>{:?}</tt> formatting prints, formatted by Rust.
+      # +inspect+ stays Ruby's. Mirrors the crate's
+      # <tt>#[derive(Debug)]</tt> on +Origin+
       # ({src/origin.rs:57}[https://docs.rs/crate/url/2.5.9/source/src/origin.rs#57]).
       #
       # === Example
@@ -138,7 +140,7 @@ module Ferro
 
         ##
         # :attr_reader: port
-        # The port, an Integer: the scheme's default when the URL names
+        # The port, an Integer: the scheme's default when the URL has
         # none.
       end
     end

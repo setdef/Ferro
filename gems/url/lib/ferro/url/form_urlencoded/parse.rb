@@ -20,21 +20,23 @@ module Ferro
       # iterator of <tt>[name, value]</tt> pairs, percent-decoded.
       #
       # A form body or a query string can be long, and a program often
-      # wants only the first pair that matches. An Array would decode every
-      # pair first; this decodes one pair each time you ask, as Rust's
-      # iterator does.
+      # needs only the first pair that matches. An Array would decode every
+      # pair first; this decodes one pair each time you ask.
       #
-      # #next answers the next pair, or +nil+ at the end, as Rust's +next+
-      # answers +None+. #each yields the pairs that remain and leaves the
-      # iterator at the end, so it includes +Enumerable+: <tt>to_a</tt>,
-      # +find+, and the rest read from where the iterator is. Like Rust's
-      # +Copy+ value, +dup+ copies it where it stands, and the copy goes on
-      # alone. It reads its own copy of the input, so a later change to the
-      # String or the Url it came from does not reach it. #into_owned is
-      # Rust's +into_owned+, which answers +ParseIntoOwned+: an Enumerator
-      # of the same pairs.
+      # #next answers the next pair, or +nil+ at the end. #each yields the
+      # pairs that remain and leaves the iterator at the end, so it includes
+      # +Enumerable+: <tt>to_a</tt>, +find+, and the rest read from where
+      # the iterator is. +dup+ copies it where it stands, and the copy goes
+      # on alone. It reads a copy of the input taken when it was made, so a
+      # later change to the String or the Url it came from does not reach
+      # it. #into_owned answers an Enumerator of the pairs that remain.
       #
-      # Mirrors form_urlencoded's +Parse+ ({src/lib.rs:42-115}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#42-115]).
+      # The iterator of the
+      # {form_urlencoded crate}[rdoc-ref:Ferro::Url::FormUrlencoded] answers
+      # +None+ (Rust's +nil+) at the end, as #next answers +nil+. Its type is +Copy+, which in Rust means a value copied bit
+      # for bit wherever it is passed, so a Rust copy also goes on alone.
+      #
+      # Mirrors the crate's +Parse+ ({src/lib.rs:42-115}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#42-115]).
       #
       # === Example
       #
@@ -47,7 +49,7 @@ module Ferro
 
         private_class_method :new
 
-        # Holds +native+, form_urlencoded's iterator.
+        # Holds +native+, the crate's iterator.
         #
         # [native] The native Parse.
         def initialize(native)
@@ -68,8 +70,9 @@ module Ferro
         end
 
         # Yields each pair that remains, then leaves the iterator at the
-        # end, as Rust's <tt>for pair in pairs.by_ref()</tt> does. Without a
-        # block, returns an Enumerator.
+        # end. Without a block, returns an Enumerator. Rust's
+        # <tt>for pair in pairs.by_ref()</tt> loop, which leaves the
+        # iterator usable afterwards, does the same.
         #
         # === Example
         #
@@ -83,16 +86,19 @@ module Ferro
           self
         end
 
-        # An Enumerator of the pairs that remain, which Rust's
-        # +into_owned+ answers as +ParseIntoOwned+: pairs of +String+
-        # instead of pairs of +Cow<str>+. A Ruby pair is always two Strings
-        # that the caller owns, so the pairs are the ones #each yields;
-        # the Enumerator is what +ParseIntoOwned+ is, an iterator over them.
-        # Rust's +into_owned+ takes a +Copy+ value, so this Parse keeps its
-        # place: the Enumerator reads a copy of it, as +dup+ does, and like
-        # Rust's iterator it is at the end once it has been read. At the
-        # end, Enumerator#next raises +StopIteration+ where #next answers
-        # +nil+. Mirrors form_urlencoded's <tt>Parse::into_owned</tt> and
+        # An Enumerator of the pairs that remain, the same pairs #each
+        # yields. This Parse keeps its place: the Enumerator reads a copy of
+        # it, as +dup+ makes, and is at the end once it has been read. At
+        # the end, Enumerator#next raises +StopIteration+ where #next
+        # answers +nil+.
+        #
+        # In Rust, +into_owned+ answers a +ParseIntoOwned+, which yields
+        # pairs of +String+ instead of pairs of <tt>Cow<str></tt> (a string
+        # that may point into the input instead of copying it). A Ruby pair
+        # is always two Strings of the caller's, so the Enumerator is what
+        # +ParseIntoOwned+ is, an iterator over the same pairs. The crate's
+        # +into_owned+ takes a +Copy+ value, so the Rust caller's iterator
+        # keeps its place too. Mirrors the crate's <tt>Parse::into_owned</tt> and
         # +ParseIntoOwned+ ({src/lib.rs:95-115}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#95-115]).
         #
         # === Example

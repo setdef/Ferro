@@ -19,14 +19,17 @@ module Ferro
     #
     # Url.parse takes a string and nothing else. Parsing a link against
     # the page it came from, encoding a form's query in a legacy encoding,
-    # or collecting the mistakes url forgave each needs one more setting.
+    # or collecting the mistakes the parser forgave each needs one more
+    # setting.
     #
     # Start from Url.options, chain the settings you need, and call #parse.
-    # A ParseOptions is a frozen value, as url's is +Copy+: each setter
-    # returns a new one and leaves the receiver as it was, so one set of
-    # options can serve many parses.
+    # A ParseOptions is frozen: each setter returns a new one and leaves
+    # the receiver as it was, so one set of options can serve many parses.
+    # The type in {the url crate}[rdoc-ref:Ferro::Url@The+url+crate] is +Copy+, which in
+    # Rust means a value copied bit for bit wherever it is passed, so a
+    # copy cannot be told from its original.
     #
-    # Mirrors url's +ParseOptions+ ({src/lib.rs:251-315}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#251-315]).
+    # Mirrors the crate's +ParseOptions+ ({src/lib.rs:251-315}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#251-315]).
     #
     # === Examples
     #
@@ -55,19 +58,31 @@ module Ferro
         freeze
       end
 
-      # The value itself. url derives +Copy+ and +Clone+ for ParseOptions
-      # ({src/lib.rs:252}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#252]), so a Rust copy equals its original. This
-      # value is frozen, so a copy would be the same value, as Ruby answers
-      # for an Integer.
+      # Returns the receiver. Every ParseOptions is frozen, so a copy could
+      # not differ from it, as with an Integer. The crate derives +Copy+ and
+      # +Clone+ (Rust's copy on request, as +dup+ is Ruby's) for
+      # +ParseOptions+
+      # ({src/lib.rs:252}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#252]),
+      # so a Rust copy cannot be told from its original either.
+      #
+      # === Example
+      #
+      #   options = Ferro::Url::Url.options
+      #   options.dup.equal?(options) # => true
       def dup
         self
       end
 
-      # The value itself, as #dup is. Asking for an unfrozen clone raises
-      # +ArgumentError+, as it does for an Integer, since every ParseOptions
-      # is frozen.
+      # Returns the receiver, as #dup does. <tt>clone(freeze: false)</tt>
+      # raises +ArgumentError+, as it does for an Integer, since a
+      # ParseOptions cannot be unfrozen.
       #
       # [freeze] +true+, +false+, or +nil+, as Object#clone takes it.
+      #
+      # === Example
+      #
+      #   Ferro::Url::Url.options.clone(freeze: false)
+      #   # raises ArgumentError, "can't unfreeze Ferro::Url::ParseOptions"
       def clone(freeze: true)
         raise ArgumentError, "can't unfreeze #{self.class}" if freeze == false
 
@@ -75,7 +90,7 @@ module Ferro
       end
 
       # Changes the base URL. See the notes of Url#join for more details
-      # about how this base is considered when parsing. Mirrors url's
+      # about how this base is considered when parsing. Mirrors the crate's
       # <tt>ParseOptions::base_url</tt> ({src/lib.rs:261-268}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#261-268]).
       #
       # [new] Url, or +nil+ for none.
@@ -92,11 +107,12 @@ module Ferro
       # Overrides the character encoding of query strings. This is a legacy
       # concept only relevant for HTML.
       #
-      # +new+ is any object that responds to +call+: url calls it with each
-      # query string as UTF-8 text and percent-encodes the bytes of the
-      # String it returns. It runs inside the parse; an exception it raises
-      # stops later calls (url then encodes UTF-8) and is raised once url
-      # returns. Mirrors url's <tt>ParseOptions::encoding_override</tt>
+      # +new+ is any object that responds to +call+: the parser calls it
+      # with each query string as UTF-8 text and percent-encodes the bytes
+      # of the String it returns. It runs inside the parse; after an
+      # exception from it, the parser encodes the rest of the URL as UTF-8
+      # without calling it again, and #parse raises the exception once the
+      # parser returns. Mirrors the crate's <tt>ParseOptions::encoding_override</tt>
       # ({src/lib.rs:270-275}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#270-275]).
       #
       # [new] Callable from a String to a String, or +nil+ for UTF-8.
@@ -112,10 +128,12 @@ module Ferro
       # Calls +new+ for each non-fatal SyntaxViolation that occurs during
       # parsing, with the violation.
       #
-      # It runs inside the parse, as #encoding_override's callable does. url
-      # takes an +Fn+, which may not change its own state, so a Rust caller
-      # collects violations through a +RefCell+; a Ruby callable may simply
-      # push to an Array it closes over. Mirrors url's
+      # It runs inside the parse, as #encoding_override's callable does. A
+      # Ruby callable may push to an Array it closes over, as the example
+      # does. The crate takes an +Fn+, a Rust closure that may not change
+      # what it captures, so a Rust caller collects violations through a
+      # +RefCell+, a cell whose contents can change behind a shared
+      # reference. Mirrors the crate's
       # <tt>ParseOptions::syntax_violation_callback</tt>
       # ({src/lib.rs:277-302}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#277-302]).
       #
@@ -136,7 +154,7 @@ module Ferro
       # Parses a URL string with the configuration so far, raising
       # ParseError when it fails. The base URL is copied first, so a
       # callback that changes it cannot change the parse under way. Mirrors
-      # url's <tt>ParseOptions::parse</tt> ({src/lib.rs:304-314}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#304-314]).
+      # the crate's <tt>ParseOptions::parse</tt> ({src/lib.rs:304-314}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#304-314]).
       #
       # [input] String, UTF-8 text.
       #

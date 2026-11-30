@@ -56,11 +56,13 @@ module Ferro
     # <tt>url[x..]</tt>.
     #
     # Ruby builds a bounded Range only from values whose <tt><=></tt>
-    # answers, so positions have <tt><=></tt>, in the order url declares
-    # them, which is also the order they appear in a URL. That is all they
-    # have: url itself derives no ordering, so there is no +Comparable+.
+    # answers, so positions have <tt><=></tt>, in the order they appear in
+    # a URL. That is all they have: there is no <tt><</tt> or +between?+,
+    # since {the url crate}[rdoc-ref:Ferro::Url@The+url+crate] gives its +Position+ no
+    # ordering, and +==+ is identity, since the crate gives it no
+    # equality either.
     #
-    # Mirrors url's +Position+ ({src/slicing.rs:64-122}[https://docs.rs/crate/url/2.5.9/source/src/slicing.rs#64-122]).
+    # Mirrors the crate's +Position+ ({src/slicing.rs:64-122}[https://docs.rs/crate/url/2.5.9/source/src/slicing.rs#64-122]).
     #
     # === Example
     #
@@ -73,35 +75,46 @@ module Ferro
       # Creates the variant named +name+. The constants are the only
       # instances.
       #
-      # [name] Symbol, the url variant's name.
-      # [index] Integer, its place in url's declaration.
+      # [name] Symbol, the crate's name for the variant.
+      # [index] Integer, its place in the crate's declaration.
       def initialize(name, index)
         @name = name
         @index = index
         freeze
       end
 
-      # The value itself. url derives +Copy+ and +Clone+ for Position
-      # ({src/slicing.rs:104}[https://docs.rs/crate/url/2.5.9/source/src/slicing.rs#104]), so a Rust copy equals its original.
-      # This value is frozen, so a copy would be the same value, as Ruby
-      # answers for an Integer.
+      # Returns the receiver. Every Position is frozen, so a copy could not
+      # differ from it, as with an Integer. The crate's type is +Copy+:
+      # Rust copies such a value bit for bit wherever it is passed, so a
+      # copy cannot be told from its original
+      # ({src/slicing.rs:104}[https://docs.rs/crate/url/2.5.9/source/src/slicing.rs#104]).
+      #
+      # === Example
+      #
+      #   Ferro::Url::Position::BeforePath.dup.equal?(Ferro::Url::Position::BeforePath) # => true
       def dup
         self
       end
 
-      # The value itself, as #dup is. Asking for an unfrozen clone raises
-      # +ArgumentError+, as it does for an Integer, since every Position is
-      # frozen.
+      # Returns the receiver, as #dup does. <tt>clone(freeze: false)</tt>
+      # raises +ArgumentError+, as it does for an Integer, since a Position
+      # cannot be unfrozen.
       #
       # [freeze] +true+, +false+, or +nil+, as Object#clone takes it.
+      #
+      # === Example
+      #
+      #   Ferro::Url::Position::BeforePath.clone(freeze: false)
+      #   # raises ArgumentError, "can't unfreeze Ferro::Url::Position"
       def clone(freeze: true)
         raise ArgumentError, "can't unfreeze #{self.class}" if freeze == false
 
         self
       end
 
-      # url's +Debug+ text for this position, formatted by Rust: the
-      # variant's name. +inspect+ stays Ruby's. Mirrors url's
+      # The variant's name, as the crate's +Debug+ text has it: what Rust's
+      # <tt>{:?}</tt> formatting prints, formatted by Rust. +inspect+ stays
+      # Ruby's. Mirrors the crate's
       # <tt>#[derive(Debug)]</tt> on +Position+ ({src/slicing.rs:104}[https://docs.rs/crate/url/2.5.9/source/src/slicing.rs#104]).
       #
       # === Example
@@ -111,9 +124,9 @@ module Ferro
         Native.position_debug(@name)
       end
 
-      # Orders positions as url declares them, which is the order they
-      # appear in a URL. +nil+ for anything but a Position. It exists only
-      # because Ruby's Range needs it.
+      # Orders positions as they appear in a URL, which is the order the
+      # crate declares them in. +nil+ for anything but a Position. It exists
+      # only because Ruby's Range needs it.
       #
       # [other] Object.
       #
@@ -124,7 +137,7 @@ module Ferro
         @index <=> other.index if other.is_a?(Position)
       end
 
-      # The position's place in url's declaration.
+      # The position's place in the crate's declaration.
       protected attr_reader :index
 
       # The position's name, for the native layer.

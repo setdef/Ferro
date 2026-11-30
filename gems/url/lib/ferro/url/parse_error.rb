@@ -17,17 +17,19 @@ module Ferro
 
     # Errors that can occur during parsing.
     #
-    # A URL fails to parse for a handful of reasons, each with its own
+    # A URL fails to parse for a handful of reasons, each with a different
     # remedy: a relative reference needs a base, a port must be a number
     # under 65536, a host cannot be empty. One error for all of them would
     # leave you guessing which.
     #
-    # Each of url's variants is a subclass with url's message, the text a
-    # Tauri app shows for a bad argument, and url's +Debug+ text as
-    # +debug+. url may add variants in the future; one this gem does not
-    # know yet raises this class itself, with url's message.
+    # Each variant of +ParseError+ in {the url crate}[rdoc-ref:Ferro::Url@The+url+crate]
+    # is a subclass, whose message is the crate's text for it and whose
+    # +debug+ is its name. Rescue ParseError for any of them, or one
+    # subclass for one cause. The crate marks the enum +non_exhaustive+, so
+    # a later release of it may add variants; one this gem does not know
+    # raises ParseError itself, with the crate's message.
     #
-    # Mirrors url's +ParseError+ ({src/parser.rs:49-98}[https://docs.rs/crate/url/2.5.9/source/src/parser.rs#49-98]).
+    # Mirrors the crate's +ParseError+ ({src/parser.rs:49-98}[https://docs.rs/crate/url/2.5.9/source/src/parser.rs#49-98]).
     #
     # === Examples
     #
@@ -43,7 +45,7 @@ module Ferro
     #     e.class # => Ferro::Url::ParseError::InvalidIpv6Address
     #   end
     class ParseError < StandardError
-      # url's message for each variant, by class name.
+      # The crate's message for each variant, by class name.
       MESSAGES = {
         EmptyHost: "empty host",
         IdnaError: "invalid international domain name",
@@ -58,12 +60,13 @@ module Ferro
       }.freeze
       private_constant :MESSAGES
 
-      # Whether +other+ is the same variant. url derives +PartialEq+ and +Eq+
-      # on +ParseError+ ({src/parser.rs:55}[https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55]), which compare variants
-      # alone, since no variant has a field; Ruby's Exception#== would also
-      # compare the messages and the backtraces, so two errors raised in
-      # different places would differ. url derives no +Hash+, so +eql?+ and
-      # +hash+ stay Ruby's.
+      # Whether +other+ is an error of the same variant, whatever the two
+      # messages and backtraces. Ruby's Exception#== compares those too, so
+      # two errors raised in different places would differ; this compares
+      # as the crate's equality (+PartialEq+ and +Eq+, derived on
+      # +ParseError+ at {src/parser.rs:55}[https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55])
+      # does, by variant alone, since no variant has a field. The crate
+      # derives no hashing (+Hash+), so +eql?+ and +hash+ stay Ruby's.
       #
       # [other] Object.
       #
@@ -76,7 +79,7 @@ module Ferro
       end
 
       # Creates the error. Without a +message+, or with +nil+, a variant's
-      # message is url's.
+      # message is the crate's.
       #
       # [message] String, the error message.
       #
@@ -93,8 +96,9 @@ module Ferro
       #
       #   Ferro::Url::Url.parse("http://") # raises Ferro::Url::ParseError::EmptyHost
       class EmptyHost < ParseError
-        # url's +Debug+ text for this variant, formatted by Rust:
-        # <tt>EmptyHost</tt>. +inspect+ stays Ruby's. Mirrors url's
+        # The variant's name, <tt>EmptyHost</tt>, as the crate's +Debug+ text has
+        # it: what Rust's <tt>{:?}</tt> formatting prints, formatted by Rust.
+        # +inspect+ stays Ruby's. Mirrors the crate's
         # <tt>#[derive(Debug)]</tt> on +ParseError+ ({src/parser.rs:55}[https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55]).
         #
         # === Example
@@ -112,8 +116,9 @@ module Ferro
       #
       #   Ferro::Url::Url.parse("http://xn--a/") # raises Ferro::Url::ParseError::IdnaError
       class IdnaError < ParseError
-        # url's +Debug+ text for this variant, formatted by Rust:
-        # <tt>IdnaError</tt>. +inspect+ stays Ruby's. Mirrors url's
+        # The variant's name, <tt>IdnaError</tt>, as the crate's +Debug+ text has
+        # it: what Rust's <tt>{:?}</tt> formatting prints, formatted by Rust.
+        # +inspect+ stays Ruby's. Mirrors the crate's
         # <tt>#[derive(Debug)]</tt> on +ParseError+ ({src/parser.rs:55}[https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55]).
         #
         # === Example
@@ -130,8 +135,9 @@ module Ferro
       #
       #   Ferro::Url::Url.parse("http://example.com:99999/") # raises Ferro::Url::ParseError::InvalidPort
       class InvalidPort < ParseError
-        # url's +Debug+ text for this variant, formatted by Rust:
-        # <tt>InvalidPort</tt>. +inspect+ stays Ruby's. Mirrors url's
+        # The variant's name, <tt>InvalidPort</tt>, as the crate's +Debug+ text has
+        # it: what Rust's <tt>{:?}</tt> formatting prints, formatted by Rust.
+        # +inspect+ stays Ruby's. Mirrors the crate's
         # <tt>#[derive(Debug)]</tt> on +ParseError+ ({src/parser.rs:55}[https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55]).
         #
         # === Example
@@ -148,8 +154,9 @@ module Ferro
       #
       #   Ferro::Url::Url.parse("http://1.2.3.4.5/") # raises Ferro::Url::ParseError::InvalidIpv4Address
       class InvalidIpv4Address < ParseError
-        # url's +Debug+ text for this variant, formatted by Rust:
-        # <tt>InvalidIpv4Address</tt>. +inspect+ stays Ruby's. Mirrors url's
+        # The variant's name, <tt>InvalidIpv4Address</tt>, as the crate's +Debug+ text has
+        # it: what Rust's <tt>{:?}</tt> formatting prints, formatted by Rust.
+        # +inspect+ stays Ruby's. Mirrors the crate's
         # <tt>#[derive(Debug)]</tt> on +ParseError+ ({src/parser.rs:55}[https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55]).
         #
         # === Example
@@ -166,8 +173,9 @@ module Ferro
       #
       #   Ferro::Url::Url.parse("http://[:::1]") # raises Ferro::Url::ParseError::InvalidIpv6Address
       class InvalidIpv6Address < ParseError
-        # url's +Debug+ text for this variant, formatted by Rust:
-        # <tt>InvalidIpv6Address</tt>. +inspect+ stays Ruby's. Mirrors url's
+        # The variant's name, <tt>InvalidIpv6Address</tt>, as the crate's +Debug+ text has
+        # it: what Rust's <tt>{:?}</tt> formatting prints, formatted by Rust.
+        # +inspect+ stays Ruby's. Mirrors the crate's
         # <tt>#[derive(Debug)]</tt> on +ParseError+ ({src/parser.rs:55}[https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55]).
         #
         # === Example
@@ -184,8 +192,9 @@ module Ferro
       #
       #   Ferro::Url::Url.parse("foo://exa mple/") # raises Ferro::Url::ParseError::InvalidDomainCharacter
       class InvalidDomainCharacter < ParseError
-        # url's +Debug+ text for this variant, formatted by Rust:
-        # <tt>InvalidDomainCharacter</tt>. +inspect+ stays Ruby's. Mirrors url's
+        # The variant's name, <tt>InvalidDomainCharacter</tt>, as the crate's +Debug+ text has
+        # it: what Rust's <tt>{:?}</tt> formatting prints, formatted by Rust.
+        # +inspect+ stays Ruby's. Mirrors the crate's
         # <tt>#[derive(Debug)]</tt> on +ParseError+ ({src/parser.rs:55}[https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55]).
         #
         # === Example
@@ -202,8 +211,9 @@ module Ferro
       #
       #   Ferro::Url::Url.parse("../main.css") # raises Ferro::Url::ParseError::RelativeUrlWithoutBase
       class RelativeUrlWithoutBase < ParseError
-        # url's +Debug+ text for this variant, formatted by Rust:
-        # <tt>RelativeUrlWithoutBase</tt>. +inspect+ stays Ruby's. Mirrors url's
+        # The variant's name, <tt>RelativeUrlWithoutBase</tt>, as the crate's +Debug+ text has
+        # it: what Rust's <tt>{:?}</tt> formatting prints, formatted by Rust.
+        # +inspect+ stays Ruby's. Mirrors the crate's
         # <tt>#[derive(Debug)]</tt> on +ParseError+ ({src/parser.rs:55}[https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55]).
         #
         # === Example
@@ -221,8 +231,9 @@ module Ferro
       #
       #   Ferro::Url::Url.parse("data:text/plain,Stuff").join("other") # raises Ferro::Url::ParseError::RelativeUrlWithCannotBeABaseBase
       class RelativeUrlWithCannotBeABaseBase < ParseError
-        # url's +Debug+ text for this variant, formatted by Rust:
-        # <tt>RelativeUrlWithCannotBeABaseBase</tt>. +inspect+ stays Ruby's. Mirrors url's
+        # The variant's name, <tt>RelativeUrlWithCannotBeABaseBase</tt>, as the crate's +Debug+ text has
+        # it: what Rust's <tt>{:?}</tt> formatting prints, formatted by Rust.
+        # +inspect+ stays Ruby's. Mirrors the crate's
         # <tt>#[derive(Debug)]</tt> on +ParseError+ ({src/parser.rs:55}[https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55]).
         #
         # === Example
@@ -240,8 +251,9 @@ module Ferro
       #   Ferro::Url::Url.parse("mailto:rms@example.net").set_host("example.com")
       #   # raises Ferro::Url::ParseError::SetHostOnCannotBeABaseUrl
       class SetHostOnCannotBeABaseUrl < ParseError
-        # url's +Debug+ text for this variant, formatted by Rust:
-        # <tt>SetHostOnCannotBeABaseUrl</tt>. +inspect+ stays Ruby's. Mirrors url's
+        # The variant's name, <tt>SetHostOnCannotBeABaseUrl</tt>, as the crate's +Debug+ text has
+        # it: what Rust's <tt>{:?}</tt> formatting prints, formatted by Rust.
+        # +inspect+ stays Ruby's. Mirrors the crate's
         # <tt>#[derive(Debug)]</tt> on +ParseError+ ({src/parser.rs:55}[https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55]).
         #
         # === Example
@@ -252,14 +264,15 @@ module Ferro
         end
       end
 
-      # The URL would be longer than 4 GB, which url does not support.
+      # The URL would be longer than 4 GB, which the crate does not support.
       #
       # === Example
       #
       #   Ferro::Url::ParseError::Overflow.new.message # => "URLs more than 4 GB are not supported"
       class Overflow < ParseError
-        # url's +Debug+ text for this variant, formatted by Rust:
-        # <tt>Overflow</tt>. +inspect+ stays Ruby's. Mirrors url's
+        # The variant's name, <tt>Overflow</tt>, as the crate's +Debug+ text has
+        # it: what Rust's <tt>{:?}</tt> formatting prints, formatted by Rust.
+        # +inspect+ stays Ruby's. Mirrors the crate's
         # <tt>#[derive(Debug)]</tt> on +ParseError+ ({src/parser.rs:55}[https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55]).
         #
         # === Example
