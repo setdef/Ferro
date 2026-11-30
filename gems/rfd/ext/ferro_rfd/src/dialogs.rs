@@ -622,6 +622,14 @@ pub fn message_dialog_result_debug(ruby: &Ruby, tuple: RArray) -> Result<String,
     result_from_ruby(ruby, tuple).map(|result| format!("{result:?}"))
 }
 
+/// `Native.message_dialog_result_display`: rfd's `Display` of the result
+/// a tagged Array names (rfd `src/message_dialog.rs:189-203`), which is
+/// `MessageDialogResult#to_s`, formatted by rfd so it cannot drift from
+/// it.
+pub fn message_dialog_result_display(ruby: &Ruby, tuple: RArray) -> Result<String, Error> {
+    result_from_ruby(ruby, tuple).map(|result| result.to_string())
+}
+
 /// A result as Ruby rebuilds it: `[:Yes]`, or `[:Custom, text]` (rfd
 /// `src/message_dialog.rs:179-187`).
 pub fn result_to_ruby(ruby: &Ruby, result: MessageDialogResult) -> RArray {

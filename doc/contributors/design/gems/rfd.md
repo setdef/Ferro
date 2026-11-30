@@ -138,7 +138,8 @@ every variant has the enum's type in Rust. A value of any other type
 raises `TypeError` where rfd takes the enum, as Rust's type checker
 refuses one. rfd's `Default` is `.default` on each, and
 `MessageDialogResult#to_s` is rfd's `Display`
-(`src/message_dialog.rs:189-203`).
+(`src/message_dialog.rs:189-203`), formatted by Rust as `debug` is, so
+a later rfd that rewords it changes `to_s` with it.
 
 The tuple variants, `MessageButtons::OkCustom`, `OkCancelCustom`, and
 `YesNoCancelCustom`, and `MessageDialogResult::Custom`

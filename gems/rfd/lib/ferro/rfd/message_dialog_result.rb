@@ -14,8 +14,8 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2022 Bartłomiej Maryńczak
-    # SPDX-SnippetComment: MessageDialogResult and its Display from rfd 0.18.0
-    #   src/message_dialog.rs:179-203
+    # SPDX-SnippetComment: MessageDialogResult from rfd 0.18.0
+    #   src/message_dialog.rs:179-187
     #++
 
     module MessageDialogResult
@@ -30,12 +30,14 @@ module Ferro
         end
 
         def to_s
-          @name.to_s
+          Native.message_dialog_result_display([name])
         end
 
         def ==(other)
-          other.instance_of?(Value) && to_s == other.to_s
+          other.instance_of?(Value) && name == other.__send__(:name)
         end
+
+        private attr_reader :name
       end
       private_constant :Value
 
@@ -56,7 +58,7 @@ module Ferro
         end
 
         def to_s
-          "Custom(#{deconstruct.first})"
+          Native.message_dialog_result_display([:Custom, *deconstruct])
         end
 
         def ==(other)
@@ -75,7 +77,7 @@ module Ferro
       def self.to_native(result) # :nodoc:
         case result
         when Custom then [:Custom, *result.deconstruct]
-        else [result.to_s.to_sym]
+        else [(_ = result).__send__(:name)]
         end
       end
       private_class_method :to_native

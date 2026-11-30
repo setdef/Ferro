@@ -140,7 +140,7 @@ module Ferro
         # The result as rfd displays it: `Custom(` and the label and `)`,
         # with no quotes.
         #
-        # Mirrors rfd's `Display` for `MessageDialogResult`
+        # rfd's `Display` for `MessageDialogResult` formats it
         # ([src/message_dialog.rs:189-203](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#189-203)).
         #
         # ### Example

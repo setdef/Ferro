@@ -125,8 +125,7 @@ module Ferro
         # :   Symbol, the rfd variant's name.
         def initialize: (Symbol name) -> void
         # The result's name, as rfd displays it: `"Yes"`,
-        # `"No"`, `"Ok"`, or `"Cancel"`.
-        # Mirrors rfd's `Display`
+        # `"No"`, `"Ok"`, or `"Cancel"`, formatted by rfd's `Display`
         # (`src/message_dialog.rs:189-203`).
         #
         # ### Example
@@ -144,6 +143,9 @@ module Ferro
         #
         #     Ferro::Rfd::MessageDialogResult::Ok == Ferro::Rfd::MessageDialogResult::Ok.dup # => true
         def ==: (Object other) -> bool
+
+        # The variant's name, which the native layer takes.
+        private attr_reader name: Symbol
       end
 
       #--
