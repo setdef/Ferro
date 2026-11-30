@@ -56,7 +56,7 @@ module Ferro
     # a URL. That is all they have: there is no `<` or
     # `between?`, since [the url
     # crate](rdoc-ref:Ferro::Url@The+url+crate) gives its `Position` no
-    # ordering, and +==+ is identity, since the crate gives it no equality
+    # ordering, and `==` is identity, since the crate gives it no equality
     # either.
     #
     # Mirrors the crate's `Position`

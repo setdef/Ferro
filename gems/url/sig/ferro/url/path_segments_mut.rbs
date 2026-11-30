@@ -37,7 +37,7 @@ module Ferro
     # them: one #extend with every segment costs one rewrite and one record.
     #
     # In Rust the value borrows the URL, which means no other code may use the
-    # URL until the value is dropped (goes out of scope). The [the url
+    # URL until the value is dropped (goes out of scope). [The url
     # crate](rdoc-ref:Ferro::Url@The+url+crate) takes the query and fragment
     # off the URL when it makes the value, and puts them back when the value
     # is dropped. Here each call does both, so the URL is whole between calls,

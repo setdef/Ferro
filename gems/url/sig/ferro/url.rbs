@@ -184,9 +184,10 @@ module Ferro
   module Url
     # The version of ferro-url.
     #
-    # It follows this gem's own API, not url's. The gemspec's `url_version`
-    # and `form_urlencoded_version` metadata name the url and form_urlencoded
-    # releases it binds.
+    # It follows Semantic Versioning for this gem's Ruby API, whatever the
+    # version of the url crate. The versions of the url and form_urlencoded
+    # crates the gem binds are in the gemspec's `url_version` and
+    # `form_urlencoded_version` metadata.
     VERSION: String
 
     type host_parts = [String, String | Integer]

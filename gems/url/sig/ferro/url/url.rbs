@@ -1249,12 +1249,24 @@ module Ferro
       #
       #     { Ferro::Url::Url.parse("https://example.net") => 1 }[Ferro::Url::Url.parse("https://example.net/")] # => 1
       def hash: () -> Integer
-      # Freezes this Url and its native URL, so the native URL refuses every
-      # change, even when reached through another Url.
+      # Freezes the Url and returns it, as Object#freeze does. A frozen Url
+      # refuses every method that changes it with `FrozenError`, including the
+      # methods #path_segments_mut and #query_pairs_mut; `clone` keeps it
+      # frozen, and `dup` gives a copy that can change ([Copies and frozen
+      # URLs](rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs)).
       #
-      # ### Example
+      # ### Examples
       #
-      #     Ferro::Url::Url.parse("https://example.net").freeze.frozen? # => true
+      #     page = Ferro::Url::Url.parse("https://example.net/docs").freeze
+      #     page.frozen? # => true
+      #     page.set_path("/blog") # raises FrozenError
+      #     page.path_segments_mut { |segments| segments.push("blog") } # raises FrozenError
+      #
+      #     page.clone.frozen? # => true
+      #     copy = page.dup
+      #     copy.set_path("/blog")
+      #     copy.as_str # => "https://example.net/blog"
+      #     page.as_str # => "https://example.net/docs"
       def freeze: () -> self
 
       # Holds `native`, a native URL.
