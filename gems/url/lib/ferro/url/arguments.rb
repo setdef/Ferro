@@ -103,10 +103,22 @@ module Ferro
         end
       end
 
+      # What +value+ yields, as an Array: +value+ is any object that
+      # answers +each+, as Rust's IntoIterator is. Anything else, +nil+
+      # and a String included, raises +TypeError+ naming +name+, the
+      # parameter that took it.
+      def self.enumerated(value, name)
+        # The signature says Enumerable, which is what the check is for; the
+        # check asks the object, so that a value that is not one is refused.
+        raise TypeError, "wrong argument type #{value.class} for #{name} (expected an Enumerable)" unless value.respond_to?(:each) # steep:ignore NoMethod
+
+        value.to_enum(:each).to_a
+      end
+
       # +pairs+, any Enumerable of two-element pairs, as an Array of String
-      # pairs for the native layer.
-      def self.pairs(pairs)
-        pairs.map do |pair|
+      # pairs for the native layer. +parameter+ is the parameter that took it.
+      def self.pairs(pairs, parameter)
+        enumerated(pairs, parameter).map do |pair|
           name, value = pair
           [name, value]
         end

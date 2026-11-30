@@ -98,7 +98,12 @@ module Ferro
   # [TypeError]
   #   An argument of a class the method does not take: +nil+, a Symbol, or
   #   an Integer where text goes (<tt>no implicit conversion of nil into
-  #   String</tt>), a String where an IPAddr or a Url goes, a Range of
+  #   String</tt>), +nil+, a String, or an Integer where an Enumerable
+  #   goes, as for the pairs of Url.parse_with_params and
+  #   FormUrlencoded::Serializer#extend_pairs, the names of
+  #   FormUrlencoded::Serializer#extend_keys_only, or the segments of
+  #   PathSegmentsMut#extend (<tt>wrong argument type NilClass for iter
+  #   (expected an Enumerable)</tt>), a String where an IPAddr or a Url goes, a Range of
   #   anything but Position values, an inclusive Range, a callback that
   #   does not answer +call+, or an encoding override that returns no
   #   String. Also +dup+ or +clone+ of a FormUrlencoded::ByteSerialize,

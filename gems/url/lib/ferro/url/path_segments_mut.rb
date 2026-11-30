@@ -168,7 +168,10 @@ module Ferro
       # segment is ignored if it is <tt>"."</tt> or <tt>".."</tt>. No
       # segments leave the path as it was. Each segment is read as #push
       # reads one, and a segment that raises leaves the URL as it was.
-      # Mirrors the crate's <tt>PathSegmentsMut::extend</tt>
+      # +segments+ that does not answer +each+ (+nil+, a String, or an
+      # Integer) raises TypeError
+      # ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]) before the URL is
+      # touched. Mirrors the crate's <tt>PathSegmentsMut::extend</tt>
       # ({src/path_segments.rs:175-266}[https://docs.rs/crate/url/2.5.9/source/src/path_segments.rs#175-266]).
       #
       # [segments] Enumerable of Strings.
@@ -183,7 +186,7 @@ module Ferro
       #   url.path_segments_mut.extend(["..", "rust-url", ".", "pulls"])
       #   url.as_str # => "https://github.com/servo/rust-url/pulls"
       def extend(segments)
-        run([:extend, segments.to_a])
+        run([:extend, Arguments.enumerated(segments, "segments")])
       end
 
       # The URL as the Rust value holds it, with what follows the path cut

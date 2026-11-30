@@ -71,11 +71,16 @@ module Ferro
           # that writes to a frozen String raises FrozenError
           # ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). A String literal
           # is frozen in a file with <tt># frozen_string_literal: true</tt>,
-          # so start from <tt>+""</tt> or <tt>String.new</tt>. Mirrors the
-          # crate's <tt>Serializer::new</tt>
+          # so start from <tt>+""</tt> or <tt>String.new</tt>. An object
+          # that answers +to_str+ is read through it, as any text argument
+          # is, and the serializer changes the String +to_str+ answered:
+          # #finish returns that String. Anything else, +nil+ included,
+          # raises TypeError ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]).
+          # Mirrors the crate's <tt>Serializer::new</tt>
           # ({src/lib.rs:209-215}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#209-215]).
           #
-          # [target] String, which the serializer appends to.
+          # [target] String, or an object with +to_str+, which the
+          #          serializer appends to.
           #
           # === Examples
           #
@@ -100,12 +105,15 @@ module Ferro
           # inside a character is accepted here and refused by #clear. The
           # target must not be frozen, as for Serializer.new. A negative or
           # too large Integer raises RangeError, and anything but an
-          # Integer raises TypeError
+          # Integer raises TypeError, as does a target that is not a String
+          # or an object with +to_str+, which is read as Serializer.new
+          # reads it
           # ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). Mirrors the
           # crate's <tt>Serializer::for_suffix</tt>
           # ({src/lib.rs:217-231}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#217-231]).
           #
-          # [target] String, which the serializer appends to.
+          # [target] String, or an object with +to_str+, which the
+          #          serializer appends to.
           # [start_position] Integer, the byte where the pairs start.
           #
           # === Examples
@@ -118,8 +126,10 @@ module Ferro
           #   Ferro::Url::FormUrlencoded::Serializer.for_suffix(+"?", -1)
           #   # raises RangeError, "can't convert negative integer to unsigned"
           def for_suffix(target, start_position)
-            raise TypeError, "no implicit conversion of #{target.class} into String" unless target.is_a?(String)
+            string = String.try_convert(target)
+            raise TypeError, "no implicit conversion of #{target.class} into String" unless string
 
+            target = string
             serializer = allocate
             serializer.__send__(:initialize, target, Native.form_suffix_start(target, start_position))
             serializer
@@ -263,8 +273,10 @@ module Ferro
         # Serializes and appends a number of name/value pairs, in order, as
         # #append_pair does for each, in one copy of a String target. A
         # name that comes twice is written twice, and no pairs write
-        # nothing. Raises +IOError+ if called after #finish, and FrozenError
-        # for a frozen String target
+        # nothing. Raises +IOError+ if called after #finish, FrozenError
+        # for a frozen String target, and TypeError, before anything is
+        # written, if +iter+ does not answer +each+ (+nil+, a String, or an
+        # Integer)
         # ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). Mirrors the crate's
         # <tt>Serializer::extend_pairs</tt> ({src/lib.rs:274-302}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#274-302]).
         #
@@ -275,14 +287,16 @@ module Ferro
         #   Ferro::Url::FormUrlencoded::Serializer.new(+"").extend_pairs({ "a" => "1", "b" => "2" }).finish # => "a=1&b=2"
         #   Ferro::Url::FormUrlencoded::Serializer.new(+"").extend_pairs([["a", "1"], ["a", "2"]]).finish # => "a=1&a=2"
         def extend_pairs(iter)
-          pairs = Arguments.pairs(iter)
+          pairs = Arguments.pairs(iter, "iter")
           run([:extend_pairs, pairs], pairs.flatten(1))
         end
 
         # Serializes and appends a number of names without values, in order,
         # as #append_key_only does for each, in one copy of a String
-        # target. Raises +IOError+ if called after #finish, and FrozenError
-        # for a frozen String target
+        # target. Raises +IOError+ if called after #finish, FrozenError for
+        # a frozen String target, and TypeError, before anything is
+        # written, if +iter+ does not answer +each+ (+nil+, a String, or an
+        # Integer)
         # ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). Mirrors the crate's
         # <tt>Serializer::extend_keys_only</tt> ({src/lib.rs:304-325}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#304-325]).
         #
@@ -292,7 +306,7 @@ module Ferro
         #
         #   Ferro::Url::FormUrlencoded::Serializer.new(+"").extend_keys_only(["a", "b"]).finish # => "a&b"
         def extend_keys_only(iter)
-          names = iter.to_a
+          names = Arguments.enumerated(iter, "iter")
           run([:extend_keys_only, names], names)
         end
 

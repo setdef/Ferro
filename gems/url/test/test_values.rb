@@ -441,6 +441,56 @@ class TestValues < Minitest::Test
     assert_raises(FrozenError) { U::FormUrlencoded::Serializer.new("frozen").append_pair("a", "b") }
   end
 
+  # The crate's extend methods take an IntoIterator
+  # (form_urlencoded 1.2.3 src/lib.rs:274-325, url 2.5.9
+  # src/path_segments.rs:175-266), which nil, a String, and a number are not.
+  def test_the_extend_methods_refuse_what_is_not_an_enumerable_with_type_error
+    calls = {
+      "Serializer#extend_pairs" => -> (value) { U::FormUrlencoded::Serializer.new(+"").extend_pairs(value) },
+      "Serializer#extend_keys_only" => -> (value) { U::FormUrlencoded::Serializer.new(+"").extend_keys_only(value) },
+      "Url#query_pairs_mut extend_pairs" => -> (value) { url("https://example.net/").query_pairs_mut.extend_pairs(value) },
+      "PathSegmentsMut#extend" => -> (value) { url("https://example.net/").path_segments_mut.extend(value) },
+      "Url.parse_with_params" => -> (value) { Url.parse_with_params("https://example.net/", value) },
+    }
+    calls.each do |name, call|
+      [nil, "a=1", 5, :a].each do |value|
+        error = assert_raises(TypeError, "#{name}(#{value.inspect})") { call.call(value) }
+
+        assert_includes error.message, value.class.to_s, name
+        assert_includes error.message, "Enumerable", name
+      end
+    end
+  end
+
+  def test_a_refused_extend_changes_nothing
+    target = +"a=1"
+    assert_raises(TypeError) { U::FormUrlencoded::Serializer.new(target).extend_keys_only(nil) }
+    assert_equal "a=1", target
+    segments = url("https://example.net/a")
+    assert_raises(TypeError) { segments.path_segments_mut.extend(nil) }
+    assert_equal "https://example.net/a", segments.as_str
+  end
+
+  def test_the_extend_methods_take_any_object_that_enumerates
+    assert_equal "a&b", U::FormUrlencoded::Serializer.new(+"").extend_keys_only(%w[a b].each).finish
+    assert_equal "a&b", U::FormUrlencoded::Serializer.new(+"").extend_keys_only(Set["a", "b"]).finish
+    assert_equal "a=1", U::FormUrlencoded::Serializer.new(+"").extend_pairs({ "a" => "1" }.each).finish
+  end
+
+  def test_serializer_new_and_for_suffix_take_an_object_that_answers_to_str
+    target = Class.new do
+      def initialize(string) = (@string = string)
+      def to_str = @string
+    end.new(+"a=1")
+    finished = U::FormUrlencoded::Serializer.new(target).append_pair("b", "2").finish
+
+    assert_equal "a=1&b=2", finished
+    assert_equal "a=1&b=2", target.to_str
+    assert_equal "?q=1", U::FormUrlencoded::Serializer.for_suffix(target.class.new(+"?"), 1).append_pair("q", "1").finish
+    assert_raises(TypeError) { U::FormUrlencoded::Serializer.new(nil) }
+    assert_raises(TypeError) { U::FormUrlencoded::Serializer.new(:a) }
+  end
+
   def test_for_suffix_keeps_the_prefix
     target = +"?"
     U::FormUrlencoded::Serializer.for_suffix(target, 1).append_pair("q", "1").append_key_only("flag").clear

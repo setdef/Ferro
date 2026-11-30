@@ -266,7 +266,8 @@ later call raises `IOError` with form_urlencoded's panic text, as a
 consumed value does under the error rule. `encoding_override` does not
 touch the target, so it works after `finish`, as in Rust. A String
 target is changed in place, as a `&mut String` is; `Serializer.new` and
-`for_suffix` take one. A `Serializer` over a `UrlQuery` comes only from
+`for_suffix` take one, or an object that answers `to_str`, as every text
+argument does, and the serializer changes the String `to_str` answered. A `Serializer` over a `UrlQuery` comes only from
 `Url#query_pairs_mut`, and its `finish` answers the `Url`.
 
 A String-target `Serializer` keeps its String, its start, and its
@@ -362,8 +363,13 @@ that would be a form_urlencoded whose order the gem does not know, and
 the Rust tests pin the order of this one. String targets take the same
 path, to keep one.
 
-`parse_with_params` and `extend_pairs` take any `Enumerable` of
-two-element pairs, a Hash included, as Rust takes any iterator of pairs.
+`parse_with_params` and `extend_pairs` take any object that answers
+`each` and yields two-element pairs, a Hash included, as Rust takes any
+iterator of pairs. `extend_keys_only` and `PathSegmentsMut#extend` take
+one that yields Strings. An argument that does not answer `each`, `nil`
+and a String included, raises `TypeError` naming the argument and its
+class, before anything is written: the crate's `IntoIterator` is not
+something `nil` is, and `nil.to_a` would have made it an empty one.
 
 ## Debug and inspect
 

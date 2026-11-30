@@ -142,7 +142,9 @@ module Ferro
         #
         # Raises a ParseError variant if +input+ is not an absolute URL,
         # and +EncodingError+ or +TypeError+ if +input+ or a name or value
-        # is not UTF-8 text ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). Mirrors the crate's
+        # is not UTF-8 text, or +TypeError+ if +iter+ does not answer +each+
+        # (+nil+, a String, or an Integer)
+        # ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). Mirrors the crate's
         # <tt>Url::parse_with_params</tt> ({src/lib.rs:344-384}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#344-384]).
         #
         # [input] String, read as UTF-8 text
@@ -168,7 +170,7 @@ module Ferro
         #   Ferro::Url::Url.parse_with_params("https://example.net/search", { page: 2 })
         #   # raises TypeError: no implicit conversion of Symbol into String
         def parse_with_params(input, iter)
-          Arguments.url(Native.url_parse_with_params(input, Arguments.pairs(iter)))
+          Arguments.url(Native.url_parse_with_params(input, Arguments.pairs(iter, "iter")))
         end
 
         # The same as Url.parse, raising the same exceptions
