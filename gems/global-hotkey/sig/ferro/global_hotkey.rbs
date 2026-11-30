@@ -174,8 +174,9 @@ module Ferro
   #
   # ArgumentError
   # :   A call Ruby's rules refuse: a hotkey's fields given both by position
-  #     and by keyword, a handler and a block given together, a negative or
-  #     NaN timeout, `clone(freeze: false)` on a value that is always frozen,
+  #     and by keyword, a handler and a block given together, a timeout
+  #     that is negative, NaN, or 2**64 seconds or more,
+  #     `clone(freeze: false)` on a value that is always frozen,
   #     or a comparison such as `<` with a value of another class.
   #
   # EncodingError
@@ -188,8 +189,9 @@ module Ferro
   #     the main one.
   #
   #
-  # A manager cannot be sent to another Ractor: Ruby 4.0 raises TypeError
-  # and Ruby 4.1 raises Ractor::Error. An exception your event handler
+  # A manager cannot be copied or sent to another Ractor: its `dup` and
+  # `clone` raise TypeError, and sending it raises TypeError on Ruby 4.0 and
+  # Ractor::Error on Ruby 4.1. An exception your event handler
   # raises does not reach your code: it ends the handler's thread, and Ruby
   # reports it on standard error (GlobalHotKeyEvent.set_event_handler).
   #

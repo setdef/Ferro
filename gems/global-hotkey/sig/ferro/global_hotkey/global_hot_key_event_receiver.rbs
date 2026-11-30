@@ -518,18 +518,20 @@ module Ferro
       # Ruby's global VM lock, and an interrupt ends it, as #recv's does.
       #
       # `timeout` is any `Numeric`: Integer, Float, or Rational seconds. A
-      # negative or NaN `timeout` raises `ArgumentError`, with the text Rust
-      # gives for it, and anything but a number, such as a String or `nil`,
-      # raises `TypeError`
-      # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). A
-      # timeout too long for the system clock, such as `1e30`, waits until
-      # an event or an interrupt, as crossbeam-channel's does. Mirrors
+      # `timeout` that is negative, NaN, or 2**64 seconds or more (about
+      # 1.8e19), which no Rust `Duration` holds, raises `ArgumentError` with
+      # the text Rust gives for it, and anything but a number, such as a
+      # String or `nil`, raises `TypeError`
+      # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). Below
+      # that, a timeout too long for the system clock to add to the present
+      # waits until an event or an interrupt, as crossbeam-channel's does, so
+      # `1.8e19` (about 570 billion years) waits that long or forever. Mirrors
       # crossbeam-channel's `Receiver::recv_timeout`, whose `Duration`, Rust's
       # span of time, is seconds here
       # ([src/channel.rs:846-889](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#846-889)).
       #
       # timeout
-      # :   Numeric, the seconds to wait, 0 or more.
+      # :   Numeric, the seconds to wait, 0 or more and below 2**64.
       #
       #
       # ### Examples
@@ -539,6 +541,11 @@ module Ferro
       #
       #     receiver.recv_timeout(-1)
       #     # raises ArgumentError: cannot convert float seconds to Duration: value is negative
+      #
+      #     receiver.recv_timeout(1e30)
+      #     # raises ArgumentError: cannot convert float seconds to Duration: value is either too big or NaN
+      #
+      #     receiver.recv_timeout(1.8e19) # waits until an event or an interrupt
       #
       #     receiver.recv_timeout("1")
       #     # raises TypeError: can't convert String into Float

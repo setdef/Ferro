@@ -175,6 +175,11 @@ class TestReceiver < Minitest::Test
     error = assert_raises(ArgumentError) { receiver.recv_timeout(-1) }
     assert_equal "cannot convert float seconds to Duration: value is negative", error.message
     assert_raises(ArgumentError) { receiver.recv_timeout(Float::NAN) }
+    # From 2 ** 64 seconds on, no Duration holds the timeout, and Rust's
+    # Duration::from_secs_f64 would panic (events.rs, timeout).
+    error = assert_raises(ArgumentError) { receiver.recv_timeout(1e30) }
+    assert_equal "cannot convert float seconds to Duration: value is either too big or NaN", error.message
+    assert_raises(ArgumentError) { receiver.recv_timeout(2 ** 64) }
     assert_raises(TypeError) { receiver.recv_timeout(nil) }
     assert_raises(TypeError) { receiver.recv_timeout("1") }
   end
