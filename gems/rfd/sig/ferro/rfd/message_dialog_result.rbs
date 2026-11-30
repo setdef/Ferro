@@ -33,7 +33,7 @@ module Ferro
     # not a Hash key for its value.
     #
     # Mirrors rfd's `MessageDialogResult`
-    # (`src/message_dialog.rs:179-203`).
+    # ([src/message_dialog.rs:179-203](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#179-203)).
     #
     # ### Examples
     #
@@ -86,7 +86,7 @@ module Ferro
       # quotes it. `inspect` stays Ruby's.
       #
       # Mirrors rfd's derived `Debug`
-      # (`src/message_dialog.rs:179`).
+      # ([src/message_dialog.rs:179](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#179)).
       #
       # ### Example
       #
@@ -124,7 +124,7 @@ module Ferro
         #     Ferro::Rfd::MessageDialogResult::Custom.new("Save").to_s # => "Custom(Save)"
         def to_s: () -> String
         # Whether `other` is a Custom with the same label, as rfd's derived
-        # `PartialEq` compares (`src/message_dialog.rs:179`): by variant and
+        # `PartialEq` compares ([src/message_dialog.rs:179](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#179)): by variant and
         # field, so a copy equals its original.
         #
         # other

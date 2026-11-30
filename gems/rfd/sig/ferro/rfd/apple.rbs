@@ -18,7 +18,7 @@ module Ferro
       # Defined only on macOS, whose open panel can offer both at once.
       #
       # Mirrors rfd's `FileDialog::pick_file_or_folder`
-      # (`src/file_dialog.rs:164-170`).
+      # ([src/file_dialog.rs:164-170](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#164-170)).
       #
       # ### Example
       #
@@ -30,7 +30,7 @@ module Ferro
       # Defined only on macOS.
       #
       # Mirrors rfd's `FileDialog::pick_files_or_folders`
-      # (`src/file_dialog.rs:172-178`).
+      # ([src/file_dialog.rs:172-178](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#172-178)).
       #
       # ### Example
       #
@@ -57,7 +57,7 @@ module Ferro
       # Defined only on macOS.
       #
       # Mirrors rfd's `AsyncFileDialog::pick_file_or_folder`
-      # (`src/file_dialog.rs:341-347`).
+      # ([src/file_dialog.rs:341-347](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#341-347)).
       #
       # ### Example
       #
@@ -69,7 +69,7 @@ module Ferro
       # Defined only on macOS.
       #
       # Mirrors rfd's `AsyncFileDialog::pick_files_or_folders`
-      # (`src/file_dialog.rs:349-355`).
+      # ([src/file_dialog.rs:349-355](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#349-355)).
       #
       # ### Example
       #
@@ -94,7 +94,7 @@ module Ferro
       # app. Defined only on macOS: elsewhere no window number names a view.
       #
       # Mirrors raw-window-handle's derived `Debug` for `AppKitWindowHandle`
-      # (raw-window-handle 0.6.2 `src/appkit.rs:87-91`).
+      # (raw-window-handle 0.6.2 [src/appkit.rs:87-91](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/appkit.rs#87-91)).
       #
       # ### Example
       #

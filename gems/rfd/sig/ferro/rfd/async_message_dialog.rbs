@@ -30,7 +30,7 @@ module Ferro
     # call on it raises `IOError`, as rfd's `show` takes the builder.
     #
     # Mirrors rfd's `AsyncMessageDialog`
-    # (`src/message_dialog.rs:87-151`), which wraps a
+    # ([src/message_dialog.rs:87-151](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#87-151)), which wraps a
     # `MessageDialog` as this one does.
     #
     # ### Example
@@ -51,9 +51,9 @@ module Ferro
       # A dialog with rfd's defaults, the same as `new` gives.
       #
       # Mirrors rfd's derived `Default` for `AsyncMessageDialog`
-      # (`src/message_dialog.rs:92`), which
+      # ([src/message_dialog.rs:92](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#92)), which
       # `AsyncMessageDialog::new` calls
-      # (`src/message_dialog.rs:96-98`).
+      # ([src/message_dialog.rs:96-98](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#96-98)).
       #
       # ### Example
       #
@@ -63,7 +63,7 @@ module Ferro
       # Creates a dialog with rfd's defaults, as MessageDialog.new does.
       #
       # Mirrors rfd's `AsyncMessageDialog::new`
-      # (`src/message_dialog.rs:96-98`).
+      # ([src/message_dialog.rs:96-98](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#96-98)).
       #
       # ### Example
       #
@@ -73,7 +73,7 @@ module Ferro
       # MessageDialog#set_level.
       #
       # Mirrors rfd's `AsyncMessageDialog::set_level`
-      # (`src/message_dialog.rs:100-107`).
+      # ([src/message_dialog.rs:100-107](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#100-107)).
       #
       # ### Example
       #
@@ -82,7 +82,7 @@ module Ferro
       # Titles the dialog `text`. Returns the dialog.
       #
       # Mirrors rfd's `AsyncMessageDialog::set_title`
-      # (`src/message_dialog.rs:109-113`).
+      # ([src/message_dialog.rs:109-113](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#109-113)).
       #
       # ### Example
       #
@@ -91,7 +91,7 @@ module Ferro
       # Sets the message itself, `text`. Returns the dialog.
       #
       # Mirrors rfd's `AsyncMessageDialog::set_description`
-      # (`src/message_dialog.rs:115-121`).
+      # ([src/message_dialog.rs:115-121](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#115-121)).
       #
       # ### Example
       #
@@ -101,7 +101,7 @@ module Ferro
       # MessageDialog#set_buttons.
       #
       # Mirrors rfd's `AsyncMessageDialog::set_buttons`
-      # (`src/message_dialog.rs:123-132`).
+      # ([src/message_dialog.rs:123-132](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#123-132)).
       #
       # ### Example
       #
@@ -111,7 +111,7 @@ module Ferro
       # See FileDialog#set_parent.
       #
       # Mirrors rfd's `AsyncMessageDialog::set_parent`
-      # (`src/message_dialog.rs:134-145`).
+      # ([src/message_dialog.rs:134-145](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#134-145)).
       #
       # ### Example
       #
@@ -121,7 +121,7 @@ module Ferro
       # for the button the user pressed.
       #
       # Mirrors rfd's `AsyncMessageDialog::show`
-      # (`src/message_dialog.rs:147-150`).
+      # ([src/message_dialog.rs:147-150](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#147-150)).
       #
       # ### Example
       #
@@ -133,7 +133,7 @@ module Ferro
       # window up as the dialog would, and from another thread waits for the
       # main thread's run loop, uninterruptibly (FileDialog#debug).
       #
-      # Mirrors rfd's derived `Debug` (`src/message_dialog.rs:92`).
+      # Mirrors rfd's derived `Debug` ([src/message_dialog.rs:92](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#92)).
       #
       # ### Example
       #

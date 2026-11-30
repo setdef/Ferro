@@ -21,7 +21,7 @@ module Ferro
     # dialog waiting on that thread's message loop.
     #
     # Mirrors raw-window-handle's `Win32WindowHandle` (raw-window-handle 0.6.2,
-    # `src/windows.rs:52-57`), which rfd takes.
+    # [src/windows.rs:52-57](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/windows.rs#52-57)), which rfd takes.
     #
     # ### Examples
     #
@@ -37,7 +37,7 @@ module Ferro
 
       # Creates a handle for `hwnd`, with `hinstance` `nil` unless given, as
       # raw-window-handle's `Win32WindowHandle::new(hwnd)` does
-      # (`src/windows.rs:83-88`). The struct is
+      # ([src/windows.rs:83-88](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/windows.rs#83-88)). The struct is
       # `#[non_exhaustive]`, so `new` is how Rust code makes one.
       #
       # hwnd
@@ -53,7 +53,7 @@ module Ferro
       # field the struct could not hold, as `set_parent` does.
       #
       # Mirrors raw-window-handle 0.6.2's derived `Debug`
-      # (`src/windows.rs:51`).
+      # ([src/windows.rs:51](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/windows.rs#51)).
       #
       # ### Example
       #
@@ -74,7 +74,7 @@ module Ferro
     # FileDialog#set_parent explains the protocol.
     #
     # Mirrors raw-window-handle's `XlibWindowHandle` (raw-window-handle 0.6.2,
-    # `src/unix.rs:48-53`).
+    # [src/unix.rs:48-53](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#48-53)).
     #
     # ### Examples
     #
@@ -88,7 +88,7 @@ module Ferro
 
       # Creates a handle for `window`, with `visual_id` 0 unless given, as
       # raw-window-handle's `XlibWindowHandle::new(window)` does
-      # (`src/unix.rs:71-76`).
+      # ([src/unix.rs:71-76](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#71-76)).
       #
       # window
       # :   The window's X11 ID, an Integer.
@@ -102,7 +102,7 @@ module Ferro
       # Rust. `inspect` stays Data's.
       #
       # Mirrors raw-window-handle 0.6.2's derived `Debug`
-      # (`src/unix.rs:47`).
+      # ([src/unix.rs:47](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#47)).
       #
       # ### Example
       #
@@ -116,7 +116,7 @@ module Ferro
     # non-zero 32-bit Integer. rfd's portal backend treats both alike.
     #
     # Mirrors raw-window-handle's `XcbWindowHandle` (raw-window-handle 0.6.2,
-    # `src/unix.rs:122-127`).
+    # [src/unix.rs:122-127](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#122-127)).
     #
     # ### Examples
     #
@@ -131,7 +131,7 @@ module Ferro
 
       # Creates a handle for `window`, with `visual_id` `nil` unless given, as
       # raw-window-handle's `XcbWindowHandle::new(window)` does
-      # (`src/unix.rs:145-150`).
+      # ([src/unix.rs:145-150](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#145-150)).
       #
       # window
       # :   The window's X11 ID, an Integer.
@@ -146,7 +146,7 @@ module Ferro
       # field the struct could not hold, as `set_parent` does.
       #
       # Mirrors raw-window-handle 0.6.2's derived `Debug`
-      # (`src/unix.rs:121`).
+      # ([src/unix.rs:121](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#121)).
       #
       # ### Example
       #
@@ -176,7 +176,7 @@ module Ferro
     # another platform. FileDialog#set_parent explains the protocol.
     #
     # Mirrors raw-window-handle's `WaylandWindowHandle` (raw-window-handle 0.6.2,
-    # `src/unix.rs:181-207`).
+    # [src/unix.rs:181-207](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#181-207)).
     #
     # ### Example
     #
@@ -195,7 +195,7 @@ module Ferro
       # Rust. `inspect` stays Data's. Reads nothing through the address.
       #
       # Mirrors raw-window-handle 0.6.2's derived `Debug`
-      # (`src/unix.rs:183`).
+      # ([src/unix.rs:183](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#183)).
       #
       # ### Example
       #
@@ -210,7 +210,7 @@ module Ferro
     # display with a Wayland window.
     #
     # Mirrors raw-window-handle's `WaylandDisplayHandle` (raw-window-handle 0.6.2,
-    # `src/unix.rs:153-179`).
+    # [src/unix.rs:153-179](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#153-179)).
     #
     # ### Example
     #
@@ -229,7 +229,7 @@ module Ferro
       # Rust. `inspect` stays Data's. Reads nothing through the address.
       #
       # Mirrors raw-window-handle 0.6.2's derived `Debug`
-      # (`src/unix.rs:155`).
+      # ([src/unix.rs:155](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#155)).
       #
       # ### Example
       #
@@ -258,7 +258,7 @@ module Ferro
     # would get; elsewhere it has no `debug`.
     #
     # Translates raw-window-handle's `AppKitWindowHandle` (raw-window-handle 0.6.2,
-    # `src/appkit.rs:46-110`): the kind is the same, and the field
+    # [src/appkit.rs:46-111](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/appkit.rs#46-111)): the kind is the same, and the field
     # is a number AppKit checks in place of the pointer, which no Ruby value
     # can keep valid.
     #
@@ -283,7 +283,7 @@ module Ferro
     # reads only the window.
     #
     # Mirrors raw-window-handle's `AppKitDisplayHandle` (raw-window-handle 0.6.2,
-    # `src/appkit.rs:6-24`).
+    # [src/appkit.rs:6-24](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/appkit.rs#6-24)).
     #
     # ### Example
     #
@@ -296,7 +296,7 @@ module Ferro
       # Rust. `inspect` stays Data's.
       #
       # Mirrors raw-window-handle 0.6.2's derived `Debug`
-      # (`src/appkit.rs:8`).
+      # ([src/appkit.rs:8](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/appkit.rs#8)).
       #
       # ### Example
       #
@@ -310,7 +310,7 @@ module Ferro
     # Windows has one, and this value names it; it carries nothing.
     #
     # Mirrors raw-window-handle's `WindowsDisplayHandle` (raw-window-handle 0.6.2,
-    # `src/windows.rs:12`).
+    # [src/windows.rs:12](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/windows.rs#12)).
     #
     # ### Example
     #
@@ -323,7 +323,7 @@ module Ferro
       # Rust. `inspect` stays Data's.
       #
       # Mirrors raw-window-handle 0.6.2's derived `Debug`
-      # (`src/windows.rs:11`).
+      # ([src/windows.rs:11](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/windows.rs#11)).
       #
       # ### Example
       #
@@ -337,7 +337,7 @@ module Ferro
     # be `nil`; an Integer address is kept but never followed.
     #
     # Mirrors raw-window-handle's `XlibDisplayHandle` (raw-window-handle 0.6.2,
-    # `src/unix.rs:8-21`).
+    # [src/unix.rs:8-21](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#8-21)).
     #
     # ### Example
     #
@@ -358,7 +358,7 @@ module Ferro
       # field the struct could not hold, as `set_parent` does.
       #
       # Mirrors raw-window-handle 0.6.2's derived `Debug`
-      # (`src/unix.rs:7`).
+      # ([src/unix.rs:7](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#7)).
       #
       # ### Example
       #
@@ -372,7 +372,7 @@ module Ferro
     # may be `nil`; an Integer address is kept but never followed.
     #
     # Mirrors raw-window-handle's `XcbDisplayHandle` (raw-window-handle 0.6.2,
-    # `src/unix.rs:82-95`).
+    # [src/unix.rs:82-95](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#82-95)).
     #
     # ### Example
     #
@@ -393,7 +393,7 @@ module Ferro
       # field the struct could not hold, as `set_parent` does.
       #
       # Mirrors raw-window-handle 0.6.2's derived `Debug`
-      # (`src/unix.rs:81`).
+      # ([src/unix.rs:81](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#81)).
       #
       # ### Example
       #

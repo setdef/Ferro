@@ -51,7 +51,7 @@ module Ferro
     # built with rfd's `common-controls-v6` feature; MessageButtons
     # says what each shows.
     #
-    # Mirrors rfd's `MessageDialog` (`src/message_dialog.rs:9-85`).
+    # Mirrors rfd's `MessageDialog` ([src/message_dialog.rs:9-85](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#9-85)).
     #
     # ### Examples
     #
@@ -77,9 +77,9 @@ module Ferro
       # A dialog with rfd's defaults, the same as `new` gives.
       #
       # Mirrors rfd's derived `Default` for `MessageDialog`
-      # (`src/message_dialog.rs:14`), which
+      # ([src/message_dialog.rs:14](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#14)), which
       # `MessageDialog::new` calls
-      # (`src/message_dialog.rs:29-31`).
+      # ([src/message_dialog.rs:29-31](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#29-31)).
       #
       # ### Example
       #
@@ -90,7 +90,7 @@ module Ferro
       # MessageLevel::Info, MessageButtons::Ok, and no parent.
       #
       # Mirrors rfd's `MessageDialog::new`
-      # (`src/message_dialog.rs:29-31`), which is its `Default`.
+      # ([src/message_dialog.rs:29-31](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#29-31)), which is its `Default`.
       #
       # ### Example
       #
@@ -102,7 +102,7 @@ module Ferro
       # user whether the message is an error, a warning, or information.
       #
       # Mirrors rfd's `MessageDialog::set_level`
-      # (`src/message_dialog.rs:33-40`).
+      # ([src/message_dialog.rs:33-40](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#33-40)).
       #
       # ### Example
       #
@@ -111,11 +111,11 @@ module Ferro
       # Titles the dialog `text`. Returns the dialog. With rfd's GTK3 backend
       # built (FEATURES), a NUL byte raises `ArgumentError` with the text rfd
       # would panic with on GTK's thread, where its panic would abort the
-      # process (`src/backend/gtk3/message_dialog.rs:79-80`), as #set_description
+      # process ([src/backend/gtk3/message_dialog.rs:79-80](https://docs.rs/crate/rfd/0.18.0/source/src/backend/gtk3/message_dialog.rs#79-80)), as #set_description
       # and a custom label in #set_buttons do.
       #
       # Mirrors rfd's `MessageDialog::set_title`
-      # (`src/message_dialog.rs:42-46`).
+      # ([src/message_dialog.rs:42-46](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#42-46)).
       #
       # ### Example
       #
@@ -125,7 +125,7 @@ module Ferro
       # backend built, a NUL byte raises `ArgumentError`, as in #set_title.
       #
       # Mirrors rfd's `MessageDialog::set_description`
-      # (`src/message_dialog.rs:48-54`).
+      # ([src/message_dialog.rs:48-54](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#48-54)).
       #
       # ### Example
       #
@@ -143,7 +143,7 @@ module Ferro
       #     in #set_title.
       #
       # Mirrors rfd's `MessageDialog::set_buttons`
-      # (`src/message_dialog.rs:56-65`).
+      # ([src/message_dialog.rs:56-65](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#56-65)).
       #
       # ### Example
       #
@@ -156,7 +156,7 @@ module Ferro
       # parent.
       #
       # Mirrors rfd's `MessageDialog::set_parent`
-      # (`src/message_dialog.rs:67-79`).
+      # ([src/message_dialog.rs:67-79](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#67-79)).
       #
       # ### Example
       #
@@ -166,7 +166,7 @@ module Ferro
       # the user pressed.
       #
       # Mirrors rfd's `MessageDialog::show`
-      # (`src/message_dialog.rs:81-84`).
+      # ([src/message_dialog.rs:81-84](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#81-84)).
       #
       # ### Example
       #
@@ -178,7 +178,7 @@ module Ferro
       # window up as the dialog would, and from another thread waits for the
       # main thread's run loop, uninterruptibly (FileDialog#debug).
       #
-      # Mirrors rfd's derived `Debug` (`src/message_dialog.rs:14`).
+      # Mirrors rfd's derived `Debug` ([src/message_dialog.rs:14](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#14)).
       #
       # ### Example
       #

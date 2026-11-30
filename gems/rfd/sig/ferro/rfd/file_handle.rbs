@@ -29,7 +29,7 @@ module Ferro
     # as Future explains.
     #
     # Mirrors rfd's `FileHandle`
-    # (`src/file_handle/native.rs:8-121`).
+    # ([src/file_handle/native.rs:8-121](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#8-121)).
     #
     # ### Examples
     #
@@ -48,7 +48,7 @@ module Ferro
       # Wraps `path`, a String or an object with `to_path`.
       #
       # Mirrors rfd's `From<PathBuf> for FileHandle`
-      # (`src/file_handle/native.rs:105-109`).
+      # ([src/file_handle/native.rs:105-109](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#105-109)).
       #
       # ### Example
       #
@@ -58,7 +58,7 @@ module Ferro
       # final component or the name is not valid UTF-8.
       #
       # Mirrors rfd's `FileHandle::file_name`
-      # (`src/file_handle/native.rs:20-27`).
+      # ([src/file_handle/native.rs:20-27](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#20-27)).
       #
       # ### Example
       #
@@ -67,7 +67,7 @@ module Ferro
       # The file's path.
       #
       # Mirrors rfd's `FileHandle::path`
-      # (`src/file_handle/native.rs:29-34`).
+      # ([src/file_handle/native.rs:29-34](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#29-34)).
       #
       # ### Example
       #
@@ -77,7 +77,7 @@ module Ferro
       # returns it for code that reads the file itself. The same as #path.
       #
       # Mirrors rfd's `FileHandle::inner`
-      # (`src/file_handle/native.rs:84-96`).
+      # ([src/file_handle/native.rs:84-96](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#84-96)).
       #
       # ### Example
       #
@@ -91,7 +91,7 @@ module Ferro
       # (`rfd panicked: ...`).
       #
       # Mirrors rfd's `FileHandle::read`
-      # (`src/file_handle/native.rs:36-58`).
+      # ([src/file_handle/native.rs:36-58](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#36-58)).
       #
       # ### Example
       #
@@ -106,7 +106,7 @@ module Ferro
       # Rust's message.
       #
       # Mirrors rfd's `FileHandle::write`
-      # (`src/file_handle/native.rs:60-82`).
+      # ([src/file_handle/native.rs:60-82](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#60-82)).
       #
       # ### Example
       #
@@ -116,7 +116,7 @@ module Ferro
       # stays Ruby's.
       #
       # Mirrors rfd's `impl Debug for FileHandle`
-      # (`src/file_handle/native.rs:99-103`).
+      # ([src/file_handle/native.rs:99-103](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#99-103)).
       #
       # ### Example
       #
@@ -126,7 +126,7 @@ module Ferro
       # that take a path accept the handle.
       #
       # Mirrors rfd's `From<FileHandle> for PathBuf`
-      # (`src/file_handle/native.rs:111-121`).
+      # ([src/file_handle/native.rs:111-121](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#111-121)).
       #
       # ### Example
       #

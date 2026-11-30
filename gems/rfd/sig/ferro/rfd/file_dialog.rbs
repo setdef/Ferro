@@ -62,7 +62,7 @@ module Ferro
     # dialog returns `nil` at once. If you package an app, ship a portal
     # backend and `zenity` with it.
     #
-    # Mirrors rfd's `FileDialog` (`src/file_dialog.rs:15-202`).
+    # Mirrors rfd's `FileDialog` ([src/file_dialog.rs:15-202](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#15-202)).
     #
     # ### Examples
     #
@@ -95,9 +95,9 @@ module Ferro
       # A dialog with rfd's defaults, the same as `new` gives.
       #
       # Mirrors rfd's derived `Default` for `FileDialog`
-      # (`src/file_dialog.rs:19`), which
+      # ([src/file_dialog.rs:19](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#19)), which
       # `FileDialog::new` calls
-      # (`src/file_dialog.rs:38-42`).
+      # ([src/file_dialog.rs:38-42](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#38-42)).
       #
       # ### Example
       #
@@ -108,7 +108,7 @@ module Ferro
       # directory or file name, the system's title, and no parent.
       #
       # Mirrors rfd's `FileDialog::new`
-      # (`src/file_dialog.rs:38-42`), which is its `Default`.
+      # ([src/file_dialog.rs:38-42](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#38-42)), which is its `Default`.
       #
       # ### Example
       #
@@ -130,7 +130,7 @@ module Ferro
       # may panic the crate, and that panic prints to standard error.
       #
       # Mirrors rfd's `FileDialog::add_filter`
-      # (`src/file_dialog.rs:44-62`).
+      # ([src/file_dialog.rs:44-62](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#44-62)).
       #
       # ### Example
       #
@@ -142,7 +142,7 @@ module Ferro
       # Supported on Linux, Windows, and macOS.
       #
       # Mirrors rfd's `FileDialog::set_directory`
-      # (`src/file_dialog.rs:64-76`).
+      # ([src/file_dialog.rs:64-76](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#64-76)).
       #
       # ### Example
       #
@@ -153,7 +153,7 @@ module Ferro
       # Supported on Windows, Linux, and macOS.
       #
       # Mirrors rfd's `FileDialog::set_file_name`
-      # (`src/file_dialog.rs:78-85`).
+      # ([src/file_dialog.rs:78-85](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#78-85)).
       #
       # ### Example
       #
@@ -165,12 +165,12 @@ module Ferro
       # message). With rfd's GTK3 backend built (FEATURES), a NUL byte raises
       # `ArgumentError` with the text rfd would panic with on GTK's thread,
       # where its panic would abort the process
-      # (`src/backend/gtk3/file_dialog/dialog_ffi.rs:26`). GTK4
+      # ([src/backend/gtk3/file_dialog/dialog_ffi.rs:26](https://docs.rs/crate/rfd/0.18.0/source/src/backend/gtk3/file_dialog/dialog_ffi.rs#26)). GTK4
       # ends the title at the NUL byte instead, and the other backends pass it
       # on.
       #
       # Mirrors rfd's `FileDialog::set_title`
-      # (`src/file_dialog.rs:87-94`).
+      # ([src/file_dialog.rs:87-94](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#87-94)).
       #
       # ### Example
       #
@@ -223,7 +223,7 @@ module Ferro
       # dialog closes.
       #
       # Mirrors rfd's `FileDialog::set_parent`
-      # (`src/file_dialog.rs:96-108`).
+      # ([src/file_dialog.rs:96-108](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#96-108)).
       #
       # ### Example
       #
@@ -240,7 +240,7 @@ module Ferro
       # it.
       #
       # Mirrors rfd's `FileDialog::set_can_create_directories`
-      # (`src/file_dialog.rs:110-115`).
+      # ([src/file_dialog.rs:110-115](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#110-115)).
       #
       # ### Example
       #
@@ -254,10 +254,10 @@ module Ferro
       # portal and GTK4 backends ignore it. On Windows only `true` has an
       # effect: it adds `FOS_FORCESHOWHIDDEN`, and `false` leaves the setting
       # as Windows has it
-      # (`src/backend/win_cid/file_dialog/dialog_ffi.rs:290-297`).
+      # ([src/backend/win_cid/file_dialog/dialog_ffi.rs:290-297](https://docs.rs/crate/rfd/0.18.0/source/src/backend/win_cid/file_dialog/dialog_ffi.rs#290-297)).
       #
       # Mirrors rfd's `FileDialog::set_show_hidden_files`
-      # (`src/file_dialog.rs:117-125`).
+      # ([src/file_dialog.rs:117-125](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#117-125)).
       #
       # ### Example
       #
@@ -271,7 +271,7 @@ module Ferro
       # ignores it.
       #
       # Mirrors rfd's `FileDialog::set_format_label`
-      # (`src/file_dialog.rs:127-133`).
+      # ([src/file_dialog.rs:127-133](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#127-133)).
       #
       # ### Example
       #
@@ -285,7 +285,7 @@ module Ferro
       # cancels.
       #
       # Mirrors rfd's `FileDialog::pick_file`
-      # (`src/file_dialog.rs:144-147`).
+      # ([src/file_dialog.rs:144-147](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#144-147)).
       #
       # ### Example
       #
@@ -296,7 +296,7 @@ module Ferro
       # the user cancels.
       #
       # Mirrors rfd's `FileDialog::pick_files`
-      # (`src/file_dialog.rs:149-152`).
+      # ([src/file_dialog.rs:149-152](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#149-152)).
       #
       # ### Example
       #
@@ -306,7 +306,7 @@ module Ferro
       # cancels.
       #
       # Mirrors rfd's `FileDialog::pick_folder`
-      # (`src/file_dialog.rs:154-157`).
+      # ([src/file_dialog.rs:154-157](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#154-157)).
       #
       # ### Example
       #
@@ -316,7 +316,7 @@ module Ferro
       # if the user cancels.
       #
       # Mirrors rfd's `FileDialog::pick_folders`
-      # (`src/file_dialog.rs:159-162`).
+      # ([src/file_dialog.rs:159-162](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#159-162)).
       #
       # ### Example
       #
@@ -342,7 +342,7 @@ module Ferro
       #     `test.png.txt`.
       #
       # Mirrors rfd's `FileDialog::save_file`
-      # (`src/file_dialog.rs:180-201`).
+      # ([src/file_dialog.rs:180-201](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#180-201)).
       #
       # ### Example
       #
@@ -358,7 +358,7 @@ module Ferro
       # run loop, uninterruptibly, as #set_parent explains; with no running
       # app there, it raises `ThreadError`.
       #
-      # Mirrors rfd's derived `Debug` (`src/file_dialog.rs:19`).
+      # Mirrors rfd's derived `Debug` ([src/file_dialog.rs:19](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#19)).
       #
       # ### Example
       #

@@ -45,7 +45,7 @@ module Ferro
     # Yes, or No for them.
     #
     # rfd derives no `PartialEq`, `Eq`, or `Hash` for `MessageButtons`
-    # (`src/message_dialog.rs:161`), so Rust code cannot compare two sets,
+    # ([src/message_dialog.rs:161](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#161)), so Rust code cannot compare two sets,
     # and neither does a set here: `==`, `eql?`, and `hash` are Ruby's
     # identity, for the custom classes as for the four constants. Two
     # `OkCustom.new("Got it")` are two objects that differ, and `dup`,
@@ -53,7 +53,7 @@ module Ferro
     # original. To compare labels, compare `to_a`.
     #
     # Mirrors rfd's `MessageButtons`
-    # (`src/message_dialog.rs:161-177`).
+    # ([src/message_dialog.rs:161-177](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#161-177)).
     #
     # ### Examples
     #
@@ -105,7 +105,7 @@ module Ferro
       # `OkCustom("Got it")`. `inspect` stays Ruby's.
       #
       # Mirrors rfd's derived `Debug`
-      # (`src/message_dialog.rs:161`).
+      # ([src/message_dialog.rs:161](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#161)).
       #
       # ### Example
       #

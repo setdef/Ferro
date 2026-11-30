@@ -24,7 +24,7 @@ module Ferro
     # `new`.
     #
     # Mirrors rfd's `MessageLevel`
-    # (`src/message_dialog.rs:153-159`).
+    # ([src/message_dialog.rs:153-159](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#153-159)).
     #
     # ### Examples
     #
@@ -67,14 +67,14 @@ module Ferro
       # variant's name. `inspect` stays Ruby's.
       #
       # Mirrors rfd's derived `Debug`
-      # (`src/message_dialog.rs:153`).
+      # ([src/message_dialog.rs:153](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#153)).
       #
       # ### Example
       #
       #     Ferro::Rfd::MessageLevel::Error.debug # => "Error"
       def debug: () -> String
       # The value itself. rfd derives `Copy` and `Clone` for MessageLevel
-      # (`src/message_dialog.rs:153`), so a Rust copy equals its
+      # ([src/message_dialog.rs:153](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#153)), so a Rust copy equals its
       # original. This value is frozen, so a copy would be the same value, as
       # Ruby answers for an Integer.
       def dup: () -> self

@@ -44,7 +44,7 @@ module Ferro
     # until the user closes it.
     #
     # Mirrors the `impl Future` rfd's async methods return (rfd 0.18.0
-    # `src/backend.rs:63-67`).
+    # [src/backend.rs:63-67](https://docs.rs/crate/rfd/0.18.0/source/src/backend.rs#63-67)).
     #
     # ### Examples
     #

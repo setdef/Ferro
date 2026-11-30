@@ -43,6 +43,25 @@ module Ferro
   # take their builder, so a dialog works once, and a used one raises
   # `IOError`, as a closed IO does.
   #
+  # ## The rfd crate
+  #
+  # In this documentation, "rfd", or "the rfd crate", means the Rust library
+  # this gem binds: rfd 0.18.0. A Rust crate is a library, as a gem is. The
+  # window and display handles a dialog's parent gives come from a second
+  # crate, raw-window-handle 0.6.2, the version rfd takes them from. This
+  # release of the gem builds with exactly those versions.
+  #
+  # *   rfd's documentation: https://docs.rs/rfd/0.18.0/rfd/
+  # *   Its source: https://docs.rs/crate/rfd/0.18.0/source/
+  # *   raw-window-handle's documentation:
+  #     https://docs.rs/raw-window-handle/0.6.2/raw_window_handle/
+  # *   Its source: https://docs.rs/crate/raw-window-handle/0.6.2/source/
+  #
+  # An entry that mirrors an item of either crate links to that item's file
+  # and lines at the version above, such as
+  # [src/file_dialog.rs:144-147](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#144-147)
+  # for FileDialog#pick_file.
+  #
   # ### Examples
   #
   #     require "ferro/rfd"
@@ -113,7 +132,7 @@ module Ferro
     # string: a title, a description, or a button's label. With that backend
     # built, a NUL byte raises `ArgumentError` with the text of the panic rfd
     # would raise inside a GLib callback, where it aborts the process (rfd
-    # `src/backend/gtk3/file_dialog/dialog_ffi.rs:26`,
+    # [src/backend/gtk3/file_dialog/dialog_ffi.rs:26](https://docs.rs/crate/rfd/0.18.0/source/src/backend/gtk3/file_dialog/dialog_ffi.rs#26),
     # `message_dialog.rs:44-82`), which the native layer gives.
     # Elsewhere rfd takes it.
     private def self.text: (Object value) -> String
@@ -126,7 +145,7 @@ module Ferro
     # frozen Strings. Each extension becomes a String with `to_s`, as Rust's
     # `ToString` formats any value. On Linux a NUL byte raises `ArgumentError`
     # with the text rfd's portal backend panics with (rfd
-    # `src/backend/xdg_desktop_portal.rs:47-65`), which the native
+    # [src/backend/xdg_desktop_portal.rs:47-65](https://docs.rs/crate/rfd/0.18.0/source/src/backend/xdg_desktop_portal.rs#47-65)), which the native
     # layer gives; elsewhere rfd takes it.
     private def self.filter: (Object name, Object extensions) -> native_filter
 

@@ -47,7 +47,7 @@ module Ferro
     # it raises `IOError`, as rfd's terminal methods take the builder.
     #
     # Mirrors rfd's `AsyncFileDialog`
-    # (`src/file_dialog.rs:203-383`), which wraps a `FileDialog` as
+    # ([src/file_dialog.rs:204-383](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#204-383)), which wraps a `FileDialog` as
     # this one does.
     #
     # ### Examples
@@ -73,9 +73,9 @@ module Ferro
       # A dialog with rfd's defaults, the same as `new` gives.
       #
       # Mirrors rfd's derived `Default` for `AsyncFileDialog`
-      # (`src/file_dialog.rs:209`), which
+      # ([src/file_dialog.rs:209](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#209)), which
       # `AsyncFileDialog::new` calls
-      # (`src/file_dialog.rs:215-218`).
+      # ([src/file_dialog.rs:215-218](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#215-218)).
       #
       # ### Example
       #
@@ -85,7 +85,7 @@ module Ferro
       # Creates a dialog with rfd's defaults, as FileDialog.new does.
       #
       # Mirrors rfd's `AsyncFileDialog::new`
-      # (`src/file_dialog.rs:215-218`).
+      # ([src/file_dialog.rs:215-218](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#215-218)).
       #
       # ### Example
       #
@@ -95,12 +95,12 @@ module Ferro
       # FileDialog#add_filter. On Linux a NUL byte in the name or an extension
       # raises `ArgumentError` here, although rfd's async portal dialog would
       # panic on a thread of its own and resolve to `nil`
-      # (`src/backend/xdg_desktop_portal.rs:28-32`): no Ruby input
+      # ([src/backend/xdg_desktop_portal.rs:28-32](https://docs.rs/crate/rfd/0.18.0/source/src/backend/xdg_desktop_portal.rs#28-32)): no Ruby input
       # may panic the crate, even on rfd's thread, which also prints to
       # standard error.
       #
       # Mirrors rfd's `AsyncFileDialog::add_filter`
-      # (`src/file_dialog.rs:220-235`).
+      # ([src/file_dialog.rs:220-235](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#220-235)).
       #
       # ### Example
       #
@@ -110,7 +110,7 @@ module Ferro
       # FileDialog#set_directory.
       #
       # Mirrors rfd's `AsyncFileDialog::set_directory`
-      # (`src/file_dialog.rs:237-244`).
+      # ([src/file_dialog.rs:237-244](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#237-244)).
       #
       # ### Example
       #
@@ -120,7 +120,7 @@ module Ferro
       # See FileDialog#set_file_name.
       #
       # Mirrors rfd's `AsyncFileDialog::set_file_name`
-      # (`src/file_dialog.rs:246-254`).
+      # ([src/file_dialog.rs:246-254](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#246-254)).
       #
       # ### Example
       #
@@ -130,7 +130,7 @@ module Ferro
       # FileDialog#set_title.
       #
       # Mirrors rfd's `AsyncFileDialog::set_title`
-      # (`src/file_dialog.rs:256-264`).
+      # ([src/file_dialog.rs:256-264](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#256-264)).
       #
       # ### Example
       #
@@ -141,7 +141,7 @@ module Ferro
       # each platform takes.
       #
       # Mirrors rfd's `AsyncFileDialog::set_parent`
-      # (`src/file_dialog.rs:266-277`).
+      # ([src/file_dialog.rs:266-277](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#266-277)).
       #
       # ### Example
       #
@@ -151,7 +151,7 @@ module Ferro
       # FileDialog#set_can_create_directories.
       #
       # Mirrors rfd's `AsyncFileDialog::set_can_create_directories`
-      # (`src/file_dialog.rs:279-284`).
+      # ([src/file_dialog.rs:279-284](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#279-284)).
       #
       # ### Example
       #
@@ -161,7 +161,7 @@ module Ferro
       # FileDialog#set_show_hidden_files.
       #
       # Mirrors rfd's `AsyncFileDialog::set_show_hidden_files`
-      # (`src/file_dialog.rs:286-294`).
+      # ([src/file_dialog.rs:286-294](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#286-294)).
       #
       # ### Example
       #
@@ -171,7 +171,7 @@ module Ferro
       # FileDialog#set_format_label.
       #
       # Mirrors rfd's `AsyncFileDialog::set_format_label`
-      # (`src/file_dialog.rs:296-302`).
+      # ([src/file_dialog.rs:296-302](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#296-302)).
       #
       # ### Example
       #
@@ -181,7 +181,7 @@ module Ferro
       # `nil` if the user cancels.
       #
       # Mirrors rfd's `AsyncFileDialog::pick_file`
-      # (`src/file_dialog.rs:315-318`).
+      # ([src/file_dialog.rs:315-318](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#315-318)).
       #
       # ### Example
       #
@@ -191,7 +191,7 @@ module Ferro
       # FileHandle objects, or of `nil` if the user cancels.
       #
       # Mirrors rfd's `AsyncFileDialog::pick_files`
-      # (`src/file_dialog.rs:320-323`).
+      # ([src/file_dialog.rs:320-323](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#320-323)).
       #
       # ### Example
       #
@@ -201,7 +201,7 @@ module Ferro
       # `nil` if the user cancels.
       #
       # Mirrors rfd's `AsyncFileDialog::pick_folder`
-      # (`src/file_dialog.rs:325-331`).
+      # ([src/file_dialog.rs:325-331](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#325-331)).
       #
       # ### Example
       #
@@ -211,7 +211,7 @@ module Ferro
       # FileHandle objects, or of `nil` if the user cancels.
       #
       # Mirrors rfd's `AsyncFileDialog::pick_folders`
-      # (`src/file_dialog.rs:333-339`).
+      # ([src/file_dialog.rs:333-339](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#333-339)).
       #
       # ### Example
       #
@@ -222,7 +222,7 @@ module Ferro
       # each platform treats filters here.
       #
       # Mirrors rfd's `AsyncFileDialog::save_file`
-      # (`src/file_dialog.rs:357-382`).
+      # ([src/file_dialog.rs:357-382](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#357-382)).
       #
       # ### Example
       #
@@ -234,7 +234,7 @@ module Ferro
       # window up as the dialog would, and from another thread waits for the
       # main thread's run loop, uninterruptibly (FileDialog#debug).
       #
-      # Mirrors rfd's derived `Debug` (`src/file_dialog.rs:209`).
+      # Mirrors rfd's derived `Debug` ([src/file_dialog.rs:209](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#209)).
       #
       # ### Example
       #
