@@ -132,8 +132,8 @@ the features wanted; rfd's `wayland` is such a case.
 
 | Gem | Option | What it does | With the defaults |
 |---|---|---|---|
-| ferro-rfd | `--no-default-features --features=gtk3` | GTK3 dialogs on Linux and the BSDs, as Tauri's dialog plugin builds; needs GTK 3's headers | excludes `xdg-portal`, so it replaces the defaults; `wayland` serves only the portal (`src/backend/xdg_desktop_portal/window_identifier/mod.rs:8`) |
-| ferro-rfd | `--no-default-features --features=gtk4` | GTK4 dialogs on Linux and the BSDs; needs GTK 4.10's headers or later | the same |
+| ferro-rfd | `--no-default-features --features=gtk3` | GTK3 dialogs on Linux, as Tauri's dialog plugin builds; needs GTK 3's headers | excludes `xdg-portal`, so it replaces the defaults; `wayland` serves only the portal (`src/backend/xdg_desktop_portal/window_identifier/mod.rs:8`) |
+| ferro-rfd | `--no-default-features --features=gtk4` | GTK4 dialogs on Linux; needs GTK 4.10's headers or later | the same |
 | ferro-rfd | `--no-default-features --features=xdg-portal` | the portal without `wayland`, so the extension builds and runs without libwayland; a Wayland parent is no parent ([ferro-rfd's design](gems/rfd.md), "Backends and Cargo features") | leaves out the default `wayland` |
 | ferro-rfd | `--features=common-controls-v6` | on Windows, task dialogs with custom button labels; the extension carries the manifest that selects ComCtl32 6, and needs a resource compiler to build ([ferro-rfd's design](gems/rfd.md), "common-controls-v6") | coexists, and changes behavior |
 | ferro-time | `--features=large-dates` | years to ±999,999; `+` before five-digit years; RFC 2822 refuses them | coexists, and changes behavior |
