@@ -468,7 +468,7 @@ class TestTimestamp < Minitest::Test
       parsed.set_unix_timestamp_nanos(seconds * 1_000_000_000 + nanos) if rng.rand(4).zero?
       expect.call("try_from") { t::Timestamp.try_from(parsed) }
     end
-    puts Marshal.dump([problems.first(20), tally]).unpack1("H*")
+    puts JSON.generate([problems.first(20), tally])
   RUBY
 
   # Runs the fuzz script in a fresh Ruby, and returns its problems, its
@@ -478,9 +478,9 @@ class TestTimestamp < Minitest::Test
   private def fuzz(count:, seed:)
     env = UNBUNDLED.merge("FUZZ_COUNT" => count.to_s, "FUZZ_SEED" => seed.to_s)
     out, err, status = Open3.capture3(env, RbConfig.ruby, "-I", LIB, "-",
-      stdin_data: "require 'ferro/time'; Warning[:experimental] = false; #{FUZZ}")
+      stdin_data: "require 'ferro/time'; require 'json'; Warning[:experimental] = false; #{FUZZ}")
     flunk "the fuzz child failed: #{err}\n#{out}" unless status.success?
-    problems, tally = Marshal.load([out.lines.last.strip].pack("H*"))
+    problems, tally = JSON.parse(out.lines.last)
     [problems, tally, err]
   end
 
@@ -488,7 +488,7 @@ class TestTimestamp < Minitest::Test
     problems, tally, err = fuzz(count: 3_000, seed: 20_261_101)
     assert_empty problems
     assert_empty err, "Rust wrote to standard error"
-    assert_operator tally[:ok], :>, 10_000
-    assert_operator tally[:refused], :>, 100
+    assert_operator tally["ok"], :>, 10_000
+    assert_operator tally["refused"], :>, 100
   end
 end
