@@ -29,8 +29,9 @@ module Ferro
     #
     # Each setter returns the dialog, so calls chain. #show uses the dialog
     # up: any later call on it raises `IOError`, even after a #show that
-    # raised; `dup` an unused dialog to show it again. A frozen dialog raises
-    # `FrozenError` from its setters and #show.
+    # raised; `dup` an unused dialog to show it again. A frozen dialog is
+    # never used up: #show shows it at each call, and its setters raise
+    # `FrozenError`.
     #
     # #show blocks its thread until the person closes the dialog, with Ruby's
     # global VM lock released, so other threads run. Nothing interrupts it:

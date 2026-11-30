@@ -48,10 +48,11 @@ module Ferro
     # ### Behavior
     #
     # Like MessageDialog, a dialog works once: #show uses it up, and any later
-    # call on it raises `IOError`. A frozen dialog raises `FrozenError` from
-    # its setters and #show. Each option means what it means on
-    # MessageDialog, and is refused as it is there.
-    # [Exceptions](rdoc-ref:Ferro::Rfd@Exceptions) lists every exception.
+    # call on it raises `IOError`. A frozen dialog is never used up: #show
+    # starts it at each call, and its setters raise `FrozenError`. Each
+    # option means what it means on MessageDialog, and is refused as it is
+    # there. [Exceptions](rdoc-ref:Ferro::Rfd@Exceptions) lists every
+    # exception.
     #
     # Mirrors rfd's `AsyncMessageDialog`
     # ([src/message_dialog.rs:87-151](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#87-151)),

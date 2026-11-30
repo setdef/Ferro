@@ -62,10 +62,10 @@ module Ferro
     #
     # Like FileDialog, a dialog works once: a terminal method uses it up, and
     # any later call on it raises `IOError`; `dup` an unused dialog to start
-    # it again. A frozen dialog raises `FrozenError` from its setters and
-    # terminal methods. Each option means what it means on FileDialog, and is
-    # refused as it is there. [Exceptions](rdoc-ref:Ferro::Rfd@Exceptions)
-    # lists every exception.
+    # it again. A frozen dialog is never used up: each terminal method starts
+    # it again, and its setters raise `FrozenError`. Each option means what
+    # it means on FileDialog, and is refused as it is there.
+    # [Exceptions](rdoc-ref:Ferro::Rfd@Exceptions) lists every exception.
     #
     # Mirrors rfd's `AsyncFileDialog`
     # ([src/file_dialog.rs:204-383](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#204-383)),

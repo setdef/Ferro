@@ -70,6 +70,15 @@ module Ferro
   #     open_note.dup.pick_file # => "/home/ana/notes/groceries.md" when Ana picks it
   #     open_note.dup.pick_file # => nil when Ana cancels
   #
+  # A frozen dialog is never used up, since Ruby cannot mark a frozen
+  # object as used: each terminal method shows it again, as Rust code
+  # shows a dialog it clones before each call. Its setters raise
+  # `FrozenError`.
+  #
+  #     open_note = Ferro::Rfd::FileDialog.new.add_filter("Notes", ["md", "txt"]).freeze
+  #     open_note.pick_file # => "/home/ana/notes/groceries.md" when Ana picks it
+  #     open_note.pick_file # => nil when Ana cancels
+  #
   # `debug` on any dialog returns rfd's description of its options (the
   # text Rust's `Debug` formatting prints), without opening anything.
   #
@@ -220,7 +229,7 @@ module Ferro
   #     the path, as Ruby's file methods do.
   #
   # FrozenError
-  # :   A setter or a terminal method of a frozen dialog.
+  # :   A setter of a frozen dialog.
   #
   # ThreadError
   # :   On macOS, a wait that could never end: Future#value on the main
@@ -347,8 +356,10 @@ module Ferro
   # (an AsyncFileDialog also needs the app to have a window there).
   # The handle values, the MessageLevel, MessageButtons, and
   # MessageDialogResult values, and FileHandle are frozen, so Ractors can
-  # share them. A dialog sent to another Ractor arrives as a copy. A Future
-  # stays with the Ractor that made it.
+  # share them. A dialog sent to another Ractor arrives as a copy, unless it
+  # is frozen and shareable, as `Ractor.make_shareable` makes it; then the
+  # Ractors share it, and it is never used up. A Future stays with the
+  # Ractor that made it.
   #
   # ## The rfd crate
   #

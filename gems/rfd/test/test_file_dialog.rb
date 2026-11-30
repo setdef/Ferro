@@ -297,17 +297,26 @@ class TestFileDialog < Minitest::Test
     refute_includes subject.inspect, "FileDialog {"
   end
 
-  # A frozen dialog cannot be used up, so its terminal methods raise
-  # FrozenError, Ruby's own, before rfd runs.
-  def test_a_frozen_dialog_refuses_its_terminal_methods
-    frozen = dialog.freeze
+  # A frozen dialog is not used up: Rust's move of a value nothing can
+  # change cannot be told from a copy, and a frozen object cannot record
+  # the mark (doc/contributors/design/translation.md, the consumed-value
+  # row). So each terminal method runs rfd's call, as often as it is
+  # called. Windows and GTK3 show a real dialog for a sync call, so
+  # test/desktop checks both there (SYNC_SHOWS_A_DIALOG).
+  unless SYNC_SHOWS_A_DIALOG
+    def test_a_frozen_dialog_is_not_used_up
+      [dialog.set_title("again").freeze, Ractor.make_shareable(dialog.set_title("again"))].each do |frozen|
+        answers = where_no_dialog_opens do
+          %i[pick_file pick_files pick_folder pick_folders save_file pick_file].map do |call|
+            first_terminal_call { frozen.public_send(call) }
+          end
+        end
 
-    where_no_dialog_opens do
-      %i[pick_file pick_files pick_folder pick_folders save_file].each do |call|
-        assert_raises(FrozenError, call.to_s) { frozen.public_send(call) }
+        assert_equal [nil] * 6, answers unless REFUSES_WITHOUT_A_DESKTOP
+        assert_includes frozen.debug, 'title: Some("again")'
+        assert_raises(FrozenError) { frozen.set_title("changed") }
       end
     end
-    assert_equal DEFAULT, frozen.debug
   end
 
   # rfd's terminal methods take self (src/file_dialog.rs:144-201), so a

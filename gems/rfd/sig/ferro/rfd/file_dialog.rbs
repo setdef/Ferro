@@ -36,9 +36,9 @@ module Ferro
     # any later call on it, a setter, a terminal method, or #debug, raises
     # `IOError`, even after a terminal method that raised. `dup` an unused
     # dialog to show it again; the copy shares nothing with it. A frozen
-    # dialog raises `FrozenError` from its setters and its terminal methods,
-    # since a terminal method marks the dialog used, and still answers
-    # #debug and `dup`.
+    # dialog is never used up: its terminal methods show it at each call, as
+    # Rust code shows a dialog it clones before each call, and its setters
+    # raise `FrozenError`. `Ractor.make_shareable` freezes one.
     #
     # A terminal method blocks its thread until the person closes the dialog,
     # with Ruby's global VM lock released, so other threads run. Nothing

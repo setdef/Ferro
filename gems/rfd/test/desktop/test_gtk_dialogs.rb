@@ -168,6 +168,28 @@ class TestGtkDialogs < Minitest::Test
     assert_nil second
   end
 
+  # A frozen dialog is not used up (doc/contributors/design/translation.md,
+  # the consumed-value row): it shows its dialog at each call.
+  def test_a_frozen_sync_file_dialog_shows_at_each_call
+    skip_unless_gtk3
+    first, second = gtk(<<~RUBY)
+      frozen = Ferro::Rfd::FileDialog.new.set_title("ferro-rfd frozen").freeze
+      answers = 2.times.map do
+        done = false
+        closer = close_with_escape(-> { done })
+        answer = frozen.save_file
+        done = true
+        [answer, closer.value]
+      end
+      answers
+    RUBY
+
+    assert_nil first[0]
+    assert_nil second[0]
+    assert_operator first[1], :>=, 1
+    assert_operator second[1], :>=, 1
+  end
+
   def test_a_sync_message_is_used_up_by_the_call_that_shows_it
     skip_unless_gtk3
     messages = gtk(<<~RUBY)

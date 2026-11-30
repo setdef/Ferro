@@ -93,10 +93,19 @@ a method that consumes `self` has it: any later call on it, a setter, a
 terminal method, or `debug`, raises `IOError` naming the method that
 used it up, as a closed IO does. A private module, `Builder`, holds the
 mark and the check. The mark is set as the call starts, so a call that
-raises still uses the builder up, as Rust's move would. A frozen builder
-cannot take the mark, so its terminal methods raise `FrozenError`, and
-`dup` gives an unused copy, as rfd's `Clone` does. There is no block
-form, since rfd ties nothing to the end of a builder's scope.
+raises still uses the builder up, as Rust's move would. `dup` gives an
+unused copy, as rfd's `Clone` does. There is no block form, since rfd
+ties nothing to the end of a builder's scope.
+
+A frozen builder is not used up, as the consumed-value row's last
+sentence has it: a frozen object cannot record the mark without
+changing, and rfd's builders are `Clone`, so Rust's move of a builder
+nothing can change cannot be told from a call on a clone. Its terminal
+methods run rfd's call at each call, and its setters raise
+`FrozenError`. So a builder that `Ractor.make_shareable` froze, which
+Ractors share, can be shown, where raising would leave it nothing to do
+but `debug` and `dup`. A builder used up before it was frozen stays used
+up.
 
 ## Debug and inspect
 
@@ -328,7 +337,7 @@ error rule says, and a wait that could never finish raises
 | Case | Class | Why |
 |---|---|---|
 | a call on a used builder or a used `Future` | `IOError` | Rust's move; a closed IO raises it |
-| a frozen builder's setter or terminal method | `FrozenError` | Ruby's class for it |
+| a frozen builder's setter | `FrozenError` | Ruby's class for it |
 | a wrong type for an argument, a parent's handle, or an enum | `TypeError` | Rust's type checker |
 | text that does not convert to UTF-8, at its setter or a tuple variant's `new`, and on Windows a path | `EncodingError` | magnus's conversion to a Rust `String`, run before the replay would ("Strings and paths") |
 | a parent without `window_handle` or `display_handle`, or a handle missing a field of its kind | `NoMethodError` | Ruby's class for it, naming the method |

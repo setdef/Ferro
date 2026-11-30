@@ -264,6 +264,23 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
+A frozen dialog is never used up, since Ruby cannot mark a frozen object
+as used, so it shows at each call; its setters raise +FrozenError+:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  export = Ferro::Rfd::FileDialog.new.add_filter("CSV", ["csv"]).set_file_name("report.csv").freeze
+  export.save_file # => "/home/ana/report.csv" when Ana keeps the name
+  export.save_file # => nil when she cancels
+
+--
+SPDX-SnippetEnd
+++
+
 To check a dialog's options without opening it, call +debug+, which
 returns rfd's description of them:
 
@@ -373,7 +390,8 @@ threads run, but nothing closes it early: Ctrl-C, <tt>Thread#raise</tt>,
 and +Timeout+ take effect when the person closes it, and the answer is
 then lost. An interrupt ends a wait in <tt>Future#value</tt> at once
 instead, and a later +value+ waits on. The extension is Ractor-safe, and
-a frozen dialog, handle, or FileHandle can be shared between Ractors.
+a handle, a FileHandle, or a dialog that <tt>Ractor.make_shareable</tt>
+froze can be shared between Ractors.
 
 rfd has no error type, and crashes on a few calls; ferro-rfd
 catches each crash as Ferro::Rfd::Error. Reading a file a person chose
@@ -411,7 +429,7 @@ Where Rust has something Ruby lacks, the gem translates it:
 
 [A builder method that takes +self+ (Rust moves the builder into the call)]
   The terminal method uses the dialog up; a later call raises +IOError+.
-  +dup+ is rfd's +Clone+.
+  +dup+ is rfd's +Clone+. A frozen dialog is never used up.
 [+Option+ (a value or nothing)]
   The value or +nil+.
 [An +impl Future+ (a value that finishes later, waited for with <tt>.await</tt>)]

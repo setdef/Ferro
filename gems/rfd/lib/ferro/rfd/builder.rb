@@ -10,7 +10,7 @@ module Ferro
     module Builder # :nodoc:
       private def consume(name)
         live!
-        @consumed_by = name
+        @consumed_by = name unless frozen?
       end
 
       private def live!

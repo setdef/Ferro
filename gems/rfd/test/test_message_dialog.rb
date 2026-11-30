@@ -235,11 +235,28 @@ class TestMessageDialog < Minitest::Test
     end
   end
 
-  def test_a_frozen_dialog_cannot_be_shown
-    dialogs = [async_message_that_opens_nothing.freeze, Ferro::Rfd::MessageDialog.new.freeze]
+  # A frozen dialog is not used up (doc/contributors/design/translation.md,
+  # the consumed-value row), so show runs rfd's call each time. A sync show
+  # opens a real dialog on Windows and under GTK3, so the desktop tests
+  # check that there (SYNC_SHOWS_A_DIALOG).
+  def test_a_frozen_dialog_is_not_used_up
+    dialogs = [async_message_that_opens_nothing.freeze, Ractor.make_shareable(async_message_that_opens_nothing)]
+    unless SYNC_SHOWS_A_DIALOG
+      dialogs += [Ferro::Rfd::MessageDialog.new.freeze, Ractor.make_shareable(Ferro::Rfd::MessageDialog.new)]
+    end
 
     where_no_dialog_opens do
-      dialogs.each { |frozen| assert_raises(FrozenError, frozen.class.name) { frozen.show } }
+      dialogs.each do |frozen|
+        2.times do
+          if REFUSES_WITHOUT_A_DESKTOP
+            assert_raises(Ferro::Rfd::Error, frozen.class.name) { frozen.show }
+          else
+            frozen.show
+          end
+        end
+      end
     end
+
+    dialogs.each { |frozen| assert_raises(FrozenError) { frozen.set_title("changed") } }
   end
 end

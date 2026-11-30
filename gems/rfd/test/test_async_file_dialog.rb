@@ -117,13 +117,23 @@ class TestAsyncFileDialog < Minitest::Test
     assert_raises(IOError) { subject.set_format_label("l") }
   end
 
-  def test_a_frozen_dialog_refuses_its_terminal_methods
-    frozen = dialog.freeze
-
-    where_no_dialog_opens do
-      %i[pick_file pick_files pick_folder pick_folders save_file].each do |call|
-        assert_raises(FrozenError, call.to_s) { frozen.public_send(call) }
+  # A frozen dialog is not used up (doc/contributors/design/translation.md,
+  # the consumed-value row), so each terminal method starts rfd's call, as
+  # often as it is called; where rfd refuses, the refusal leaves it unused.
+  def test_a_frozen_dialog_is_not_used_up
+    [dialog.set_title("again").freeze, Ractor.make_shareable(dialog.set_title("again"))].each do |frozen|
+      where_no_dialog_opens do
+        %i[pick_file pick_files pick_folder pick_folders save_file pick_file].each do |call|
+          if REFUSES_WITHOUT_A_DESKTOP
+            assert_raises(Ferro::Rfd::Error, call.to_s) { frozen.public_send(call) }
+          else
+            assert_instance_of Ferro::Rfd::Future, frozen.public_send(call), call.to_s
+          end
+        end
       end
+
+      assert_includes frozen.debug, 'title: Some("again")'
+      assert_raises(FrozenError) { frozen.set_title("changed") }
     end
   end
 end

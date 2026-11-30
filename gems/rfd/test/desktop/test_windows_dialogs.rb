@@ -252,6 +252,24 @@ class TestWindowsDialogs < Minitest::Test
     assert_nil second
   end
 
+  # A frozen dialog is not used up (doc/contributors/design/translation.md,
+  # the consumed-value row): it shows its dialog at each call.
+  def test_a_frozen_sync_file_dialog_shows_at_each_call
+    (first, second), = in_child(<<~RUBY)
+      #{WIN32}
+      frozen = Ferro::Rfd::FileDialog.new.set_title("ferro-rfd frozen").freeze
+      2.times.map do
+        closer = Dialogs.close("ferro-rfd frozen")
+        answer = frozen.save_file
+        closer.value
+        answer
+      end
+    RUBY
+
+    assert_nil first
+    assert_nil second
+  end
+
   def test_a_sync_message_is_used_up_by_the_call_that_shows_it
     (answer, messages), = in_child(<<~RUBY)
       #{WIN32}

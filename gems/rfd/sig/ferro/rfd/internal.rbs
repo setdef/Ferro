@@ -44,16 +44,16 @@ module Ferro
     # take `self` (`src/file_dialog.rs:144-201`,
     # `:315-382`, `src/message_dialog.rs:81-84`,
     # `:147-150`), so a builder works once, and here any call on a
-    # builder a terminal method has used raises `IOError`, as a closed IO does
-    # (doc/contributors/design/translation.md). rfd has no such type, so the
-    # module is private.
+    # builder a terminal method has used raises `IOError`, as a closed IO does.
+    # A frozen builder is never used up, as the consumed-value row of
+    # doc/contributors/design/translation.md has it. rfd has no such type, so
+    # the module is private.
     module Builder
       @consumed_by: String?
 
-      # Marks this builder used up by `name`, its terminal method; raises
-      # `IOError` if one already did, and `FrozenError` for a frozen builder,
-      # which cannot be used up.
-      private def consume: (String name) -> String
+      # Marks this builder used up by `name`, its terminal method, unless it
+      # is frozen; raises `IOError` if a terminal method already used it up.
+      private def consume: (String name) -> String?
       # Raises `IOError` once a terminal method has used this builder up.
       private def live!: () -> void
     end
