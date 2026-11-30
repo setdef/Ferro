@@ -6,30 +6,35 @@
 #++
 
 require "test_helper"
+require "blocking_source"
 
 # Future#value waits for rfd's future with the GVL released and an unblocking
-# function (doc/contributors/design/gems/rfd.md, "Futures"). A FIFO makes a
-# future that finishes only when the test says: rfd's reader thread blocks
-# opening it until a writer comes.
+# function (doc/contributors/design/gems/rfd.md, "Futures"). A BlockingSource
+# makes a future that finishes only when the test says: a FIFO on Unix, whose
+# open blocks until a writer comes, and a named pipe on Windows, whose read
+# blocks until its server writes.
 class TestFuture < Minitest::Test
   include RfdSuite
 
   def setup
-    skip "needs a FIFO (mkfifo), which Windows lacks" if PLATFORM == :windows
     @dir = Dir.mktmpdir("ferro-rfd")
-    @fifo = File.join(@dir, "fifo")
-    File.mkfifo(@fifo)
+    @source = BlockingSource.for(PLATFORM, @dir)
   end
 
   def teardown
+    @source&.close
     FileUtils.remove_entry(@dir) if @dir
+  end
+
+  private def read_source
+    Ferro::Rfd::FileHandle.new(@source.path).read
   end
 
   # The writer runs only if the waiting thread released the GVL; with it
   # held, the wait never ends and the watchdog fails the test.
   def test_value_lets_other_threads_run_while_it_waits
-    future = Ferro::Rfd::FileHandle.new(@fifo).read
-    writer = Thread.new { File.write(@fifo, "from another thread") }
+    future = read_source
+    writer = Thread.new { @source.release("from another thread") }
 
     assert_equal "from another thread", future.value
     writer.join
@@ -38,28 +43,28 @@ class TestFuture < Minitest::Test
   # An interrupt ends the wait without ending rfd's future; the next value
   # waits on and finishes.
   def test_an_interrupted_wait_leaves_the_future_pending
-    future = Ferro::Rfd::FileHandle.new(@fifo).read
+    future = read_source
     waiter = Thread.new { future.value }
     waiter.report_on_exception = false
     Thread.pass until waiter.status == "sleep"
     waiter.raise(Interrupt)
 
     assert_raises(Interrupt) { waiter.join }
-    writer = Thread.new { File.write(@fifo, "later") }
+    writer = Thread.new { @source.release("later") }
 
     assert_equal "later", future.value
     writer.join
   end
 
   def test_thread_kill_ends_a_wait_and_leaves_the_future_pending
-    future = Ferro::Rfd::FileHandle.new(@fifo).read
+    future = read_source
     waiter = Thread.new { future.value }
     Thread.pass until waiter.status == "sleep"
     waiter.kill
     waiter.join
 
     assert_equal false, waiter.status
-    writer = Thread.new { File.write(@fifo, "after the kill") }
+    writer = Thread.new { @source.release("after the kill") }
 
     assert_equal "after the kill", future.value
     writer.join
@@ -73,12 +78,15 @@ class TestFuture < Minitest::Test
   def test_a_wait_begun_while_raising_with_an_interrupt_pending_releases_the_gvl
     value, = in_child(<<~RUBY)
       #{WHILE_RAISING}
+      require #{File.expand_path('blocking_source', __dir__).dump}
+      Dir.mkdir(#{File.join(@dir, 'child').dump})
+      source = BlockingSource.for(#{PLATFORM.inspect}, #{File.join(@dir, 'child').dump})
       reader = Thread.current
       writer = Thread.new do
         Thread.pass until reader.status == "sleep"
-        File.write(#{@fifo.dump}, "written meanwhile")
+        source.release("written meanwhile")
       end
-      future = Ferro::Rfd::FileHandle.new(#{@fifo.dump}).read
+      future = Ferro::Rfd::FileHandle.new(source.path).read
       value = WhileRaising.run { Thread.current.wakeup; future.value }
       writer.join
       value
@@ -96,12 +104,12 @@ class TestFuture < Minitest::Test
   # The writer writes only during that first wait, so a joined writer shows
   # the Interrupt raised after the read.
   def test_an_interrupt_that_raises_as_the_future_finishes_keeps_the_answer
-    future = Ferro::Rfd::FileHandle.new(@fifo).read
+    future = read_source
     reader = Thread.current
     first_wait = true
     writer = Thread.new do
       Thread.pass until reader.status == "sleep" && first_wait
-      File.write(@fifo, "kept")
+      @source.release("kept")
     end
 
     assert_raises(Interrupt) do
@@ -143,8 +151,8 @@ class TestFuture < Minitest::Test
   # raises IOError, as a closed IO does
   # (doc/contributors/design/translation.md).
   def test_value_uses_the_future_up
-    future = Ferro::Rfd::FileHandle.new(@fifo).read
-    writer = Thread.new { File.write(@fifo, "once") }
+    future = read_source
+    writer = Thread.new { @source.release("once") }
 
     assert_equal "once", future.value
     writer.join
@@ -155,13 +163,13 @@ class TestFuture < Minitest::Test
   # A second thread waiting on the same Future gets the IOError once the
   # first has the answer.
   def test_a_second_waiter_finds_the_future_used_up
-    future = Ferro::Rfd::FileHandle.new(@fifo).read
+    future = read_source
     first = Thread.new { future.value }
     Thread.pass until first.status == "sleep"
     second = Thread.new { future.value }
     second.report_on_exception = false
     Thread.pass until second.status == "sleep"
-    File.write(@fifo, "first")
+    @source.release("first")
 
     assert_equal "first", first.value
     assert_raises(IOError) { second.join }
@@ -173,26 +181,26 @@ class TestFuture < Minitest::Test
   # doc/contributors/design/translation.md). Only a __send__ past the Future's own lock
   # reaches it.
   def test_a_second_native_wait_raises_thread_error
-    future = Ferro::Rfd::FileHandle.new(@fifo).read
+    future = read_source
     first = Thread.new { future.value }
     Thread.pass until first.status == "sleep"
 
     error = assert_raises(ThreadError) { future.instance_variable_get(:@native).__send__(:native_value) }
     assert_equal "another thread is waiting on this future", error.message
-    File.write(@fifo, "done")
+    @source.release("done")
     assert_equal "done", first.value
   end
 
   # A Rust future is not Clone: a copy sharing the native future would
   # answer again after the original had.
   def test_a_future_cannot_be_copied
-    future = Ferro::Rfd::FileHandle.new(@fifo).read
+    future = read_source
 
     %i[dup clone].each do |copy|
       error = assert_raises(TypeError, copy.to_s) { future.public_send(copy) }
       assert_equal "allocator undefined for Ferro::Rfd::Future", error.message
     end
-    writer = Thread.new { File.write(@fifo, "done") }
+    writer = Thread.new { @source.release("done") }
 
     assert_equal "done", future.value
     writer.join

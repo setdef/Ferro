@@ -880,9 +880,14 @@ killed and fails the test.
 - **Windows.** A desktop test shows each custom set and presses a button
   through window messages, and checks the labels and answers of the
   build it runs in, with `common-controls-v6` or without.
-- **Futures.** A FIFO makes a read that finishes only when another
-  thread writes, so the interrupt tests control exactly when rfd's
-  future finishes.
+- **Futures.** A read that finishes only when the test says controls
+  exactly when rfd's future finishes, so the interrupt tests can order
+  everything around it. `BlockingSource` makes it: a FIFO where there is
+  one, which blocks rfd's reader thread opening it until a writer comes,
+  and on Windows, which has none, a named pipe made through Fiddle,
+  whose read blocks until its server writes. The server closes its end
+  once the reader has the bytes, which the reader takes as the end of the
+  file; disconnecting the pipe fails the reader's next read instead.
 - **Consumption.** The tests call every terminal method only where no
   dialog can open should the gem fail to refuse it: on macOS on a Ruby
   thread with no running app, where the gem's thread refusal fires
@@ -890,8 +895,9 @@ killed and fails the test.
   polled (`where_no_dialog_opens` in `test/test_helper.rb`; it skips
   under GTK, which starts a dialog as the future is made).
 
-Fiddle is a bundled gem, so only child processes, which run outside
-Bundler, load it.
+Fiddle is a bundled gem that the Gemfile names, so the test process
+loads it for `BlockingSource` on Windows, and child processes, which run
+outside Bundler, find it through `BUNDLED_PATHS` in `test/test_helper.rb`.
 
 ### What no test reaches
 
