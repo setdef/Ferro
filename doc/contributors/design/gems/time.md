@@ -1293,7 +1293,7 @@ auto traits, and compile failures.
 
 Beside the ports:
 
-- `test_examples.rb` runs every RDoc example in `lib/`, comparing each
+- `test_examples.rb` runs every RDoc example in `sig/`, comparing each
   `# =>` line with what the code answers.
 - `test_values.rb`, `test_parsed.rb`, `test_iter.rb`, `test_unit.rb`,
   `test_format_items.rb`, `test_errors.rb`, `test_error_conversions.rb`,

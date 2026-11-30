@@ -67,7 +67,7 @@ signature. The extension defines one private module,
 wrapped types that hold usage's values (the spec model, the builders,
 the parse output, and the renderers). The readers and writers of the
 wrapped types are defined natively, beside the conversions they are,
-and documented in Ruby with RDoc's `:attr_accessor:` directive.
+and documented on their attribute declarations in `sig/`.
 
 A private Ruby module, `Arguments`, converts what every method takes
 before the native layer sees it: text to UTF-8 ("Text and paths"), a

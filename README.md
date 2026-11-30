@@ -246,8 +246,9 @@ gems you use depend on, at the tag of the version they pin.
   of that gem can see.
 - The crate's page on docs.rs, linked from the same table at the version
   each gem binds, documents the crate's API under the names the gem keeps.
-- Every public Ruby method has RDoc in the gem's `lib/` and an RBS
-  signature in its `sig/`.
+- Every public Ruby method has an RBS signature in the gem's `sig/`, and
+  its RDoc on that signature, which `ri` shows once RDoc 8.1 or later has
+  built it.
 
 ## Reporting problems
 
