@@ -738,8 +738,8 @@ module Ferro
       # ([src/timestamp.rs:1464-1475](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1464-1475)),
       # raising `RangeError` with that impl's
       # message, "resulting value is out of range: Positive", where it panics.
-      # SignedDuration says how a number is read
-      # (doc/contributors/design/translation.md).
+      # Ferro::Time::SignedDuration says how a number
+      # is read.
       #
       # duration
       # :   SignedDuration, or Numeric seconds.

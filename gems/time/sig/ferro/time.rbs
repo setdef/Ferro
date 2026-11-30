@@ -1,11 +1,12 @@
 # SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 # SPDX-License-Identifier: MIT OR Apache-2.0
 
-# Gems that bind Rust crates to Ruby one to one.
+# The top-level namespace of ferro-time.
 #
-# Rust has well-tested crates for jobs Ruby's standard library leaves alone,
-# or does by other rules. Each Ferro gem binds one crate, keeps its names and
-# behavior, and adds nothing of its own.
+# ferro-time adds one module to it, Ferro::Time, which holds the date and
+# time types of Rust's time crate for Ruby code. Start there. Other gems of
+# the [Ferro project](https://github.com/setdef/Ferro) add their modules
+# beside it, each binding another Rust library.
 module Ferro
   #--
   # SPDX-SnippetBegin
@@ -15,30 +16,45 @@ module Ferro
   #   time 0.3.55 src/lib.rs
   #++
 
-  # Date and time, through time 0.3.55.
+  # Dates, times of day, UTC offsets, and durations, parsed, formatted, and
+  # computed by the rules of Rust's time crate.
   #
-  # Ruby's ::Time and ::Date answer most questions, by Ruby's rules. A program
-  # that exchanges dates with a Rust service, or must agree with Tauri, needs
-  # the Rust side's rules instead: which ISO 8601 strings parse, what an RFC
-  # 2822 date looks like, how far a date may range, and the words an error
-  # uses.
+  # Ruby's ::Time and ::Date read generously: `Time.parse` reads
+  # `2026-02-30T00:00:00Z` as March 2, and `Time.iso8601` reads a timestamp
+  # with no offset in the zone of the machine it runs on. A Rust program that
+  # uses the time crate refuses both. When your Ruby code reads timestamps a
+  # Rust program wrote, or writes ones a Rust program reads, both sides need
+  # the same rules: which strings parse, how a value prints, how far a date
+  # may range, and what an error says.
   #
-  # This module binds time (https://github.com/time-rs/time), Rust's date and
-  # time library, one to one: Date, Time, PlainDateTime, UtcDateTime,
-  # OffsetDateTime, Timestamp, UtcOffset, SignedDuration, Month, Weekday, the
-  # iterators of Iter, the units of time in Unit, the format descriptions in
-  # every version with the format items they parse into, the well-known
-  # formats, Parsing::Parsed, every error, Util, and the extension traits of
-  # Ext, as refinements. Years run from -9999 to 9999, or to -999,999 and
-  # 999,999 with time's `large-dates` feature, which an installer
-  # chooses (FEATURES).
+  # This module binds the time crate one to one
+  # ([The time crate](rdoc-ref:Ferro::Time@The+time+crate)). Choose a class
+  # by what you hold:
   #
-  # Ferro::Time::Time and Ferro::Time::Date are time's types, not Ruby's.
-  # Inside the Ferro namespace a bare `Time` now names this module, so code
-  # there writes `::Time` and `::Date` for Ruby's own.
-  # OffsetDateTime and UtcDateTime convert to and from Ruby's ::Time, as
-  # time's do with Rust's `SystemTime`; nothing converts to or from Ruby's ::Date,
-  # as time has no such conversion.
+  # *   A calendar date: Date. A time of day: Time. Both, with no UTC
+  #     offset: PlainDateTime. Both, with an offset: OffsetDateTime, or
+  #     UtcDateTime in UTC. Seconds and nanoseconds since 1970: Timestamp.
+  # *   An offset from UTC alone: UtcOffset. A month or a weekday: Month and
+  #     Weekday. A length of time, negative or positive: SignedDuration
+  #     (Duration is the same class).
+  # *   To parse or format text: FormatDescription::WellKnown holds RFC 3339,
+  #     RFC 2822, and ISO 8601, and FormatDescription.parse_borrowed reads a
+  #     description you write, such as `"[year]-[month]-[day]"`.
+  #     Parsing::Parsed holds what a parse found, component by component.
+  # *   To walk days, months, or weekdays: Iter. To name units of time, as
+  #     `Unit::Second`: Unit. For leap years and the length of a month: Util.
+  # *   For `5.seconds` and arithmetic on Ruby's ::Time and on the monotonic
+  #     clock: the refinements in Ext.
+  #
+  # OffsetDateTime, UtcDateTime, and Timestamp convert to and from Ruby's
+  # ::Time (`OffsetDateTime.from(time)`, OffsetDateTime#to_time). Nothing
+  # converts to or from Ruby's ::Date, since the crate has no such
+  # conversion, and no class here holds a named time zone, such as
+  # `America/Chicago`: a value holds a fixed offset, and
+  # OffsetDateTime.now_local reads the system's offset now.
+  #
+  # Years run from -9999 to 9999, or from -999,999 to 999,999 in a gem
+  # installed with the crate's `large-dates` feature (FEATURES).
   #
   # ### Examples
   #
@@ -48,14 +64,257 @@ module Ferro
   #     at = t::OffsetDateTime.parse("2026-10-26T12:00:00.000Z", t::FormatDescription::WellKnown::Iso8601::DEFAULT)
   #     at.unix_timestamp # => 1_793_016_000
   #     (at + t::Duration.days(1)).weekday # => Ferro::Time::Weekday::Tuesday
+  #     at.format(t::FormatDescription::WellKnown::Rfc2822) # => "Mon, 26 Oct 2026 12:00:00 +0000"
   #
-  #     t::OffsetDateTime.parse("2026-13-01T00:00:00Z", t::FormatDescription::WellKnown::Iso8601::DEFAULT)
-  #     # raises Ferro::Time::Error::Parse::ParseFromDescription::UnexpectedTrailingCharacters
+  #     # February has no 30th, so the parse fails after it reads every component.
+  #     t::OffsetDateTime.parse("2026-02-30T00:00:00Z", t::FormatDescription::WellKnown::Rfc3339)
+  #     # raises Ferro::Time::Error::Parse::TryFromParsed::ComponentRange: day was not in range
+  #
+  # ## The time crate
+  #
+  # In this documentation, "the time crate", or "the crate" once an entry has
+  # named it, means the Rust library this gem binds: time 0.3.55, with
+  # time-core 0.1.9, whose units and leap-year functions the crate
+  # re-exports, and time-macros 0.2.32, which reads the crate's macros. A
+  # Rust crate is a library, as a gem is. This release of the gem builds
+  # with exactly those versions.
+  #
+  # *   The crate's documentation:
+  #     [docs.rs/time/0.3.55/time](https://docs.rs/time/0.3.55/time/)
+  # *   Its source:
+  #     [docs.rs/crate/time/0.3.55/source](https://docs.rs/crate/time/0.3.55/source/)
+  #
+  # The crate's types and modules are here under the same names. Its `Time`
+  # type, a time of day, is Ferro::Time::Time, and its `Date` is
+  # Ferro::Time::Date: neither is Ruby's ::Time or ::Date. This
+  # documentation writes Ruby's classes with a leading `::`, and so does
+  # Ruby code inside a `module Ferro` block, where a bare `Time` refers to this
+  # module.
+  #
+  # An entry that mirrors an item of the crate links to that item's file and
+  # lines at the version above, such as
+  # [src/date.rs:130-174](https://docs.rs/crate/time/0.3.55/source/src/date.rs#130-174)
+  # for Date.from_calendar_date, and then says what a Ruby caller sees that
+  # a Rust caller would not.
+  #
+  # ## Arguments
+  #
+  # The crate's functions take Rust's fixed-size integers, and the gem
+  # converts each Integer argument to that size:
+  #
+  # *   An Integer outside the size raises `RangeError`, before the crate
+  #     runs: `Date.from_calendar_date(2**31, ...)` raises
+  #     ``fixnum too big to convert into `i32` ``, and a negative day raises
+  #     `can't convert negative integer to unsigned`. An Integer inside the
+  #     size but outside what the value allows, such as day 32, reaches the
+  #     crate, which raises Error::ComponentRange.
+  # *   `nil`, a String, `true`, or another object that is not a number
+  #     raises `TypeError`: `no implicit conversion of String into Integer`.
+  # *   A Float or a Rational where an Integer goes is truncated toward zero
+  #     before the crate sees it, with no error, and a NaN raises
+  #     `FloatDomainError`. Rust would refuse the call. Pass an Integer, or
+  #     use the method made for a Float:
+  #
+  #         # Wrong: the Float is cut to 1 second.
+  #         Ferro::Time::Duration.seconds(1.9).to_s # => "1s"
+  #
+  #         Ferro::Time::Duration.seconds_f64(1.9).to_s # => "1s900ms"
+  #
+  # A Month, Weekday, SignedDuration, format description, or Parsing::Parsed
+  # argument takes an instance of that class and nothing else, so the Symbol
+  # `:January` or the Integer 1 for a month raises `TypeError`. Where the
+  # crate takes a std `Duration` or a `SystemTime`, the gem takes a Numeric
+  # number of seconds or a Ruby ::Time, as each entry says.
+  #
+  # Text comes in two forms, as in the crate. Every `parse` method, and
+  # FormatDescription.parse_borrowed and parse_owned, read the String as
+  # text: they convert it to UTF-8 first, take an object that answers
+  # `to_str`, and raise `EncodingError` for bytes that are not valid in the
+  # String's encoding. Every `parse_with_defaults` method, and
+  # Parsing::Parsed#parse_item, #parse_items, and #parse_component, read its
+  # bytes as they are, whatever its encoding
+  # says, so a UTF-16 String fails to parse there with an Error::Parse
+  # instead:
+  #
+  #     iso = Ferro::Time::FormatDescription::WellKnown::Iso8601::DATE
+  #     utf16 = "2020-01-02".encode("UTF-16LE")
+  #     Ferro::Time::Date.parse(utf16, iso).to_s # => "2020-01-02"
+  #
+  #     # Wrong: parse_with_defaults reads UTF-16's bytes, not its text.
+  #     Ferro::Time::Date.parse_with_defaults(utf16, iso, Ferro::Time::Parsing::Parsed.new)
+  #     # raises Ferro::Time::Error::Parse::ParseFromDescription::InvalidComponent
+  #
+  # Every String the gem answers is a new, unfrozen String in UTF-8.
+  #
+  # ## Exceptions
+  #
+  # Every exception a call into this gem raises is a StandardError of one of
+  # the classes below. This list holds what every call shares; an entry lists
+  # the classes particular to it, such as the Error::ComponentRange
+  # Date.from_calendar_date raises for day 32.
+  #
+  # *   **Error and its subclasses**: The crate returned an error. Each of the
+  #     crate's error types is a class under Error, and each variant a class
+  #     under its type, nested as the crate nests them, with the crate's
+  #     message: Error::ComponentRange for a value out of range (`day was not
+  #     in range`), Error::Parse for a failed parse, Error::Format for a
+  #     failed format, Error::InvalidFormatDescription for a description that
+  #     does not parse, and Error::ConversionRange,
+  #     Error::IndeterminateOffset, Error::DifferentVariant, and
+  #     Error::InvalidVariant for the conversions that name them. A failure
+  #     can arrive as different classes from different calls: a day out of
+  #     range is Error::ComponentRange from a constructor and
+  #     Error::Parse::TryFromParsed::ComponentRange from a parse. `rescue
+  #     Ferro::Time::Error` covers them all, and `rescue
+  #     Ferro::Time::Error::Parse` failed parses alone.
+  #
+  # *   **Error itself**: The crate panicked (Rust's crash on a broken
+  #     assumption), which would otherwise end the Ruby process. The message
+  #     is `time panicked: ` and the crate's text. The gem refuses first every
+  #     input the crate is known to panic on, so this is for a panic nobody
+  #     foresaw.
+  #
+  # *   **RangeError**: An Integer argument too large or too small for the
+  #     crate's integer type ([Arguments](rdoc-ref:Ferro::Time@Arguments)),
+  #     and every input the crate is documented to panic on, refused first
+  #     with the crate's message: arithmetic that overflows (`Date::MAX +
+  #     Duration.days(1)` raises `overflow adding duration to date`; the
+  #     `checked_` methods answer `nil` and the `saturating_` methods stop at
+  #     the limit instead), and `count` or `last` on an iterator that never
+  #     ends. Also a Parsing::Parsed setter given 0 where the crate takes a
+  #     number of at least one.
+  #
+  # *   **TypeError**: An argument of a class the method does not take, an
+  #     unknown version for FormatDescription.parse_borrowed (`invalid version
+  #     provided`), a well-known format given a type it cannot format (RFC
+  #     3339 for a Date), and `new` or `allocate` on a class whose values only
+  #     the crate makes (`allocator undefined for Ferro::Time::Date`).
+  #
+  # *   **ArgumentError**: An input the crate asserts against, refused with
+  #     the assertion's text, such as a negative Float for `std_seconds`
+  #     (`assertion failed: self >= 0.`); a macro's input that time-macros
+  #     refuses (Ferro::Time.date and the other macro functions); and
+  #     `clone(freeze: false)` on a value that cannot be unfrozen.
+  #
+  # *   **EncodingError, FloatDomainError**: A String a text method cannot
+  #     read as UTF-8, and a NaN where an Integer goes
+  #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+  #
+  # *   **FrozenError, IOError**: `format_into` given a frozen String, a
+  #     change to a frozen Parsing::Parsed or iterator, and any use of an
+  #     iterator after a method that uses it up, such as `count`
+  #     (`Ferro::Time::Iter::DateIter consumed by DateIter#count`), as a
+  #     closed IO raises. `format_into` also raises
+  #     `Encoding::CompatibilityError` for an output String Ruby cannot append
+  #     UTF-8 to, such as one in UTF-16.
+  #
+  # *   **NoMethodError**: A method the crate's type lacks, such as `<` on a
+  #     Weekday, which the crate leaves unordered.
+  #
+  # The wrong rescue misses one of these:
+  #
+  #     def ordinal_date(year, ordinal)
+  #       Ferro::Time::Date.from_ordinal_date(year, ordinal).to_s
+  #     rescue Ferro::Time::Error, RangeError, TypeError => e
+  #       e.message
+  #     end
+  #
+  #     ordinal_date(2019, 365)  # => "2019-12-31"
+  #     ordinal_date(2019, 366)  # => "ordinal was not in range"
+  #     ordinal_date(2**40, 1)   # => "fixnum too big to convert into `i32`"
+  #     ordinal_date("2019", 1)  # => "no implicit conversion of String into Integer"
+  #
+  # A rescue of Ferro::Time::Error alone would miss the last two.
+  #
+  # ## Cost
+  #
+  # Every call keeps Ruby's global VM lock while the crate works, since each
+  # is a few microseconds of CPU work or one system call, for the clock or
+  # the local offset. Measured on Linux with Ruby 4.1, a constructor or an
+  # addition takes under half a microsecond, parsing an RFC 3339 timestamp
+  # about 1 µs, parsing ISO 8601 about 3 µs, and formatting RFC 3339 under
+  # 1 µs. A description you write costs more: formatting or parsing with
+  # an Array of format items from parse_borrowed takes 14 to 23 µs, as the
+  # gem hands the description to the crate on each call. A version 3
+  # FormatDescriptionV3, from `parse_owned(3, ...)`, formats more than a
+  # hundred times faster than the same items in an Array, so parse a long
+  # description once, as version 3, and keep it. Parsing and formatting
+  # grow with the input and the description; a parse stops at the first
+  # character it cannot use, so a 1 MB String with a timestamp at its start
+  # fails in under 0.1 ms.
+  #
+  # Values are frozen and shareable between Ractors. The mutable objects,
+  # Parsing::Parsed and the iterators, are not: another Ractor gets a copy.
+  #
+  # An iterator that never ends, from Month.iter_from or Weekday.iter_from,
+  # never ends in Ruby either: `to_a`, `map`, or `each` without a `break`
+  # runs until memory runs out. Take a bounded number with `first(n)`, or
+  # `lazy`.
+  #
+  # ## Coming from Rust
+  #
+  # The classes and methods have the crate's names, and the crate's
+  # documentation applies. Where Rust has something Ruby lacks, the gem
+  # translates it:
+  #
+  # *   **A `Result` (Rust's return value that holds a value or an error)**:
+  #     The method returns the value or raises the error's class.
+  #
+  # *   **An `Option` (a value or `None`)**: The value or `nil`.
+  #
+  # *   **A `Copy` type (one Rust copies by value, as Ruby copies an
+  #     Integer)**: Every date, time, offset, and duration value is frozen,
+  #     and `dup` and `clone` answer the value itself.
+  #
+  # *   **`Debug` and `Display` (the texts Rust's `{:?}` and `{}` print)**:
+  #     `debug` answers the `Debug` text, formatted by the crate; `inspect`
+  #     stays Ruby's. `to_s` answers the `Display` text.
+  #
+  # *   **`PartialEq`, `Eq`, `Hash`, `Ord` (the traits behind Rust's `==`,
+  #     hashing, and `<`)**: `==`, `eql?`, `hash`, and `<=>` follow the
+  #     crate's: two values are equal where the crate finds them equal. A type
+  #     the crate does not order, such as Weekday, has no `<`.
+  #
+  # *   **A fieldless enum's number (`month as u8`)**: `to_i`.
+  #
+  # *   **A tuple variant (an enum variant whose fields have no names)**: Its
+  #     fields are positional, as `to_a` and `deconstruct` answer them, so `in
+  #     Ferro::Time::Error::Format::InvalidComponent[name]` reads as Rust's
+  #     pattern does.
+  #
+  # *   **std's `Duration` and `Instant`**: A std `Duration` going in is any
+  #     Numeric number of seconds, and coming out a Rational number of
+  #     seconds, exact to the nanosecond. An `Instant` is a Numeric reading of
+  #     the monotonic clock, in seconds, as
+  #     `Process.clock_gettime(Process::CLOCK_MONOTONIC)` answers.
+  #     `SystemTime` is Ruby's ::Time.
+  #
+  # *   **An extension trait (methods a crate adds to a type it does not
+  #     own)**: A refinement, which you bring into scope with `using`, as Rust
+  #     code brings the trait in with `use`: Ext.
+  #
+  # *   **A method that takes `self` by value (one that consumes its
+  #     receiver)**: On an iterator, it uses the iterator up, and a later call
+  #     raises `IOError`.
+  #
+  # *   **A macro (`date!(2020-01-01)`)**: A module function of this module,
+  #     given the macro's input as a String: `Ferro::Time.date("2020-01-01")`.
+  #
+  # *   **A panic (Rust's crash)**: Refused first with `RangeError` or
+  #     `ArgumentError` and the crate's message, or raised as Error
+  #     ([Exceptions](rdoc-ref:Ferro::Time@Exceptions)).
+  #
+  # The gem leaves out the crate's serde and rand support, which serve Rust
+  # libraries that Ruby code cannot call, and its hidden items, which the
+  # crate leaves out of its documented API. The `Instant` wrapper the crate
+  # deprecates is among them: a Numeric reading of the monotonic clock
+  # stands for it.
   module Time
-    # The version of ferro-time.
+    # The version of ferro-time, a String such as `"0.3.0"`.
     #
-    # It follows this gem's own API, not time's. The gemspec's `time_version`
-    # metadata names the time release it binds.
+    # It follows this gem's Ruby API, not the crate's version. The gemspec's
+    # `time_version` metadata holds the release of the time crate the gem
+    # binds.
     VERSION: String
     # The Cargo features this extension was compiled with, a frozen Array of
     # Strings in the order of the gem's `[features]` table: empty
@@ -65,16 +324,17 @@ module Ferro
     #
     # With `large-dates`, years run from -999,999 to 999,999
     # instead of -9999 to 9999, so Date::MIN and Date::MAX and every type's
-    # range widen; `to_s` writes a `+` before a year of five or
-    # more digits; RFC 2822 refuses such a year; and format descriptions
+    # range widen; `to_s` writes a `+` before a year of five or more digits;
+    # the crate refuses such a year in RFC 2822; and format descriptions
     # accept and produce the extended year range. One process loads one build
     # of the gem, so the choice is the app's, made when it installs; a
     # precompiled gem carries the default. Code that needs one range checks
     # this when it loads.
     #
-    # Mirrors how a Rust program's `Cargo.toml` chooses time's
-    # features (time `Cargo.toml`, `[features]`;
-    # doc/contributors/design/cargo-features.md).
+    # A Rust program chooses the crate's features in its `Cargo.toml`; a Ruby
+    # app chooses them when it installs the gem. With Bundler, run
+    # `bundle config set --local build.ferro-time "--features=large-dates"`
+    # before `bundle install`.
     #
     # ### Example
     #
@@ -83,18 +343,18 @@ module Ferro
     FEATURES: Array[String]
     # A PlainDateTime under its original name.
     #
-    # This type is not currently deprecated, but it likely will be in the
-    # future. Use PlainDateTime when writing new code. In time's next breaking
-    # release, this alias will be removed. It is the same class. Mirrors
-    # time's `PrimitiveDateTime`
+    # The time crate does not deprecate this name at 0.3.55, and says it
+    # likely will. Use PlainDateTime in new code: the crate's next breaking
+    # release removes the alias. It is the same class. Mirrors the crate's
+    # `PrimitiveDateTime`
     # ([src/lib.rs:161-166](https://docs.rs/crate/time/0.3.55/source/src/lib.rs#161-166)).
     PrimitiveDateTime: singleton(PlainDateTime)
     # A SignedDuration under its original name.
     #
-    # This type is not currently deprecated, but it likely will be in the
-    # future. Use SignedDuration when writing new code. In time's next
-    # breaking release, this alias will be removed. It is the same class.
-    # Mirrors time's `Duration`
+    # The time crate does not deprecate this name at 0.3.55, and says it
+    # likely will. Use SignedDuration in new code: the crate's next breaking
+    # release removes the alias. It is the same class. Mirrors the crate's
+    # `Duration`
     # ([src/lib.rs:167-172](https://docs.rs/crate/time/0.3.55/source/src/lib.rs#167-172)).
     Duration: singleton(SignedDuration)
 

@@ -201,7 +201,8 @@ module Ferro
       def to_s: () -> String
       # time's derived `Debug` text for this month, formatted by Rust: the
       # variant's name. `inspect` stays Ruby's
-      # (doc/contributors/design/translation.md). Mirrors time's derived
+      # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+      # Mirrors time's derived
       # `Debug` for `Month`
       # ([src/month.rs:13-41](https://docs.rs/crate/time/0.3.55/source/src/month.rs#13-41)).
       #

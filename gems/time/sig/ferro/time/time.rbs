@@ -432,8 +432,7 @@ module Ferro
       # Given Numeric seconds, it adds the part of a std `Duration` shorter
       # than a day, as `Add<std::time::Duration> for Time` does
       # ([src/time.rs:1110-1125](https://docs.rs/crate/time/0.3.55/source/src/time.rs#1110-1125));
-      # SignedDuration says how a number
-      # is read (doc/contributors/design/translation.md).
+      # Ferro::Time::SignedDuration says how a number is read.
       #
       # duration
       # :   SignedDuration, or Numeric seconds.

@@ -21,14 +21,15 @@ module Ferro
     # Each trait is a module here holding refinements of the Ruby classes that
     # stand for the Rust types time implements it for, brought into scope with
     # `using` as Rust's is with `use`; outside that file or module nothing
-    # changes (doc/contributors/design/translation.md). Ruby's Integer stands
+    # changes. Ruby's Integer stands
     # for `i64` or `u64`, so an Integer outside it raises `RangeError`; Float
     # stands for `f64`; ::Time stands for `SystemTime`, as everywhere in this
     # gem.
     #
     # std's `Instant` is a Numeric number of seconds on the monotonic clock,
     # as `Process.clock_gettime(Process::CLOCK_MONOTONIC)` reads it
-    # (doc/contributors/design/translation.md), so InstantExt refines Numeric.
+    # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)),
+    # so InstantExt refines Numeric.
     #
     # Mirrors time's `ext` module
     # ([src/ext/mod.rs](https://docs.rs/crate/time/0.3.55/source/src/ext/mod.rs)).
@@ -101,7 +102,8 @@ module Ferro
 
       # Creates std +Duration+s from numbers, each a Rational number of
       # seconds, exact to the nanosecond, as a std `Duration` is in this gem
-      # (doc/contributors/design/translation.md): `5.std_minutes`
+      # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)):
+      # `5.std_minutes`
       # is `300r`.
       #
       # Refines Integer as time's impl for `u64` does, so a negative Integer,
@@ -162,7 +164,7 @@ module Ferro
       # SignedDuration arithmetic on std's `Instant`, which is a Numeric
       # number of seconds on the monotonic clock here, the reading
       # `Process.clock_gettime(Process::CLOCK_MONOTONIC)` answers
-      # (doc/contributors/design/translation.md).
+      # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
       #
       # Each method reads that clock and Rust's `Instant::now()`
       # once, takes the receiver as the `Instant` as far from Rust's reading

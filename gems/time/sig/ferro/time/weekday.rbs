@@ -173,7 +173,8 @@ module Ferro
       def to_s: () -> String
       # time's derived `Debug` text for this weekday, formatted by Rust: the
       # variant's name. `inspect` stays Ruby's
-      # (doc/contributors/design/translation.md). Mirrors time's derived
+      # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+      # Mirrors time's derived
       # `Debug` for `Weekday`
       # ([src/weekday.rs:12-33](https://docs.rs/crate/time/0.3.55/source/src/weekday.rs#12-33)).
       #
@@ -184,7 +185,8 @@ module Ferro
       # The weekday's integer value, Rust's `weekday as u8`: Weekday is
       # `#[repr(u8)]` and fieldless, so Monday is 0 and Sunday 6,
       # and Ruby's own conversion to an Integer stands in for Rust's `as`,
-      # which has no name to keep (doc/contributors/design/translation.md).
+      # which has no name to keep
+      # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
       # Mirrors time's `Weekday`
       # ([src/weekday.rs:12-33](https://docs.rs/crate/time/0.3.55/source/src/weekday.rs#12-33)).
       #

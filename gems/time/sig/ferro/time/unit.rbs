@@ -194,7 +194,8 @@ module Ferro
         def hash: () -> Integer
         # time-core's derived `Debug` text for this variant, formatted by
         # Rust. `inspect` stays Ruby's
-        # (doc/contributors/design/translation.md). Mirrors time-core's
+        # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+        # Mirrors time-core's
         # derived `Debug` for `Unit`
         # ([time-core src/unit.rs:289-309](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs#289-309)).
         #

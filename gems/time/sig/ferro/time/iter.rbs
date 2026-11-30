@@ -36,7 +36,7 @@ module Ferro
     # time's `rev`, `count`, `last`, `max`, `min`, and `is_sorted` take the
     # iterator by value in Rust, so here each uses it up: any later use, `dup`
     # and comparison included, raises `IOError`, as a closed IO does, naming
-    # the method that used it (doc/contributors/design/translation.md). A
+    # the method that used it. A
     # frozen iterator is used up the same way, as Ruby closes a frozen IO and
     # Rust moves a binding that is not `mut`. Enumerable's `count`, `max`, and
     # `min`, with an argument or a block, walk a copy and use up nothing.

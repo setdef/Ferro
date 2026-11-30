@@ -32,7 +32,8 @@ module Ferro
     # takes any Numeric number of seconds, and where time returns one, this
     # returns a Rational number of seconds, exact to the nanosecond, as Ruby's
     # own `Time#subsec` is
-    # (doc/contributors/design/translation.md). So `duration + 1.5`
+    # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+    # So `duration + 1.5`
     # adds a second and a half, as time's
     # `Add<std::time::Duration>` does, while
     # `duration * 2` still multiplies by a count, as
@@ -835,7 +836,8 @@ module Ferro
       #     Ferro::Time::Duration::ZERO.to_s(3) # => "0.000s"
       def to_s: (?Integer? precision) -> String
       # The value as time's `Debug` writes it, formatted by Rust. `inspect`
-      # stays Ruby's (doc/contributors/design/translation.md).
+      # stays Ruby's
+      # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
       #
       # ### Example
       #

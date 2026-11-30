@@ -393,8 +393,8 @@ module Ferro
       # raising `RangeError` with time's message where it panics: "overflow
       # adding duration to date" when the whole days leave the range,
       # "resulting value is out of range" when the clock then wraps past the
-      # last day. SignedDuration says how a number is read
-      # (doc/contributors/design/translation.md).
+      # last day. Ferro::Time::SignedDuration says how a number
+      # is read.
       #
       # duration
       # :   SignedDuration, or Numeric seconds.

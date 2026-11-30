@@ -133,7 +133,7 @@ module Ferro
       # fields of a type no time value holds. Mirrors time's derived `Debug`
       # on each error type
       # ([src/error/](https://docs.rs/crate/time/0.3.55/source/src/error/);
-      # doc/contributors/design/translation.md).
+      # [Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
       #
       # ### Example
       #
@@ -508,7 +508,8 @@ module Ferro
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
           # The variant's one field, the component's name, positional as Rust
-          # leaves it (doc/contributors/design/translation.md), so
+          # leaves it
+          # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
           # `in InvalidComponent[name]` reads as Rust's pattern
           # does.
           def deconstruct: () -> [String]
@@ -546,7 +547,7 @@ module Ferro
           def source: () -> Error::ComponentRange
           # The variant's one field, the Error::ComponentRange it holds, as #source
           # answers it: positional as Rust leaves it
-          # (doc/contributors/design/translation.md), so
+          # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
           # `in ComponentRange[range]` reads as Rust's pattern
           # does. time names no field of its own here; the name and
           # conditionality are the held range's.
@@ -593,7 +594,7 @@ module Ferro
           # ([src/error/format.rs:82-91](https://docs.rs/crate/time/0.3.55/source/src/error/format.rs#82-91)).
           def source: () -> (IOError | SystemCallError)
           # The variant's one field, the I/O error, positional as Rust leaves
-          # it (doc/contributors/design/translation.md), so
+          # it ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
           # `in StdIo[error]` reads as Rust's pattern does.
           def deconstruct: () -> [IOError | SystemCallError]
           # The variant's fields as an Array, as #deconstruct gives them.
@@ -693,7 +694,8 @@ module Ferro
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
           # The variant's one field, the component's name, positional as Rust
-          # leaves it (doc/contributors/design/translation.md), so
+          # leaves it
+          # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
           # `in InvalidComponent[name]` reads as Rust's pattern
           # does.
           def deconstruct: () -> [String]
@@ -814,7 +816,7 @@ module Ferro
           def source: () -> Error::ComponentRange
           # The variant's one field, the Error::ComponentRange it holds, as #source
           # answers it: positional as Rust leaves it
-          # (doc/contributors/design/translation.md), so
+          # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
           # `in ComponentRange[range]` reads as Rust's pattern
           # does. time names no field of its own here; the name and
           # conditionality are the held range's.
@@ -925,7 +927,7 @@ module Ferro
           def source: () -> Error::TryFromParsed
           # The variant's one field, the Error::TryFromParsed it holds, as #source
           # answers it: positional as Rust leaves it
-          # (doc/contributors/design/translation.md), so
+          # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
           # `in TryFromParsed[error]` reads as Rust's pattern does.
           #
           # ### Example
@@ -999,7 +1001,7 @@ module Ferro
           def source: () -> Error::ParseFromDescription
           # The variant's one field, the Error::ParseFromDescription it holds,
           # as #source answers it: positional as Rust leaves it
-          # (doc/contributors/design/translation.md), so
+          # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
           # `in ParseFromDescription[error]` reads as Rust's
           # pattern does.
           #
