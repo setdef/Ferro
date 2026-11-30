@@ -19,14 +19,14 @@ module Ferro
     # *   A `mount` whose `run` is not valid shell words, reached with a
     #     global flag before the mounted command, panics in usage's
     #     `shell_words::split(..).expect(..)`
-    #     (`src/spec/cmd.rs:1168-1169` in usage-lib 7.4.1).
+    #     ([src/spec/cmd.rs:1168-1169](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#1168-1169) in usage-lib 7.4.1).
     #     Parser#parse and Parser#explain raise this class. Issue #6 in the
     #     Ferro repository tracks it.
     # *   A custom Markdown template that passes a value other than a String
     #     to usage's `escape_md`, `escape_md_indented`, or `repeat` filter
     #     panics in `as_str().unwrap()`
-    #     (`src/docs/markdown/renderer.rs:319` and
-    #     `:330`, `src/docs/markdown/tera.rs:21`). The
+    #     ([src/docs/markdown/renderer.rs:319](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#319) and
+    #     [:330](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#330), [src/docs/markdown/tera.rs:21](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/tera.rs#21)). The
     #     Docs::Markdown::MarkdownRenderer method that renders the page raises
     #     this class. Issue #8 tracks it.
     #
@@ -58,7 +58,7 @@ module Ferro
       # position, so #deconstruct and #to_a give it back. Build one with the
       # word, as Rust does.
       #
-      # Mirrors usage's `EnumParseError` (`src/error.rs:6-8`).
+      # Mirrors usage's `EnumParseError` ([src/error.rs:6-8](https://docs.rs/crate/usage-lib/7.4.1/source/src/error.rs#6-8)).
       #
       # ### Example
       #
@@ -88,7 +88,7 @@ module Ferro
       # holds one of these only when the parse stopped at it; Parser#explain
       # lists every one in ParseOutput#errors.
       #
-      # Mirrors usage's `UsageErr` (`src/error.rs:10-169`).
+      # Mirrors usage's `UsageErr` ([src/error.rs:10-169](https://docs.rs/crate/usage-lib/7.4.1/source/src/error.rs#10-169)).
       #
       # ### Example
       #

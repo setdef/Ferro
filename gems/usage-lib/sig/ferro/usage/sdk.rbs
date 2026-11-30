@@ -34,7 +34,7 @@ module Ferro
       #++
 
       # The language of a client library: TypeScript or Python. Mirrors
-      # usage's `SdkLanguage` (`src/sdk/mod.rs:15-19`).
+      # usage's `SdkLanguage` ([src/sdk/mod.rs:15-19](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#15-19)).
       class SdkLanguage
         extend Model::FieldlessEnum
         include Model::Variant
@@ -49,7 +49,7 @@ module Ferro
       end
 
       # What to generate. Mirrors usage's `SdkOptions`
-      # (`src/sdk/mod.rs:21-26`), a struct of public fields, so a
+      # ([src/sdk/mod.rs:21-26](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#21-26)), a struct of public fields, so a
       # `Data` value.
       #
       # language
@@ -85,7 +85,7 @@ module Ferro
       end
 
       # One file of a client library. Mirrors usage's `SdkFile`
-      # (`src/sdk/mod.rs:33-37`).
+      # ([src/sdk/mod.rs:33-37](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#33-37)).
       #
       # path
       # :   String, relative to the library's directory, such as
@@ -111,7 +111,7 @@ module Ferro
       end
 
       # The files of a client library. Mirrors usage's `SdkOutput`
-      # (`src/sdk/mod.rs:28-31`).
+      # ([src/sdk/mod.rs:28-31](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#28-31)).
       #
       # files
       # :   Array of SdkFile.
@@ -130,7 +130,7 @@ module Ferro
 
       # The client library for `spec`'s program in `opts.language`.
       # Mirrors `sdk::generate`
-      # (`src/sdk/mod.rs:39-44`).
+      # ([src/sdk/mod.rs:39-44](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#39-44)).
       #
       # spec
       # :   Spec.
@@ -145,7 +145,7 @@ module Ferro
         # The Python client library for `spec`'s program, whatever
         # `opts.language` says. Mirrors
         # `sdk::python::generate`
-        # (`src/sdk/python/mod.rs:23-49`).
+        # ([src/sdk/python/mod.rs:23-49](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/python/mod.rs#23-49)).
         #
         # spec
         # :   Spec.
@@ -161,7 +161,7 @@ module Ferro
         # The TypeScript client library for `spec`'s program, whatever
         # `opts.language` says. Mirrors
         # `sdk::typescript::generate`
-        # (`src/sdk/typescript/mod.rs:10-35`).
+        # ([src/sdk/typescript/mod.rs:10-35](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/typescript/mod.rs#10-35)).
         #
         # spec
         # :   Spec.

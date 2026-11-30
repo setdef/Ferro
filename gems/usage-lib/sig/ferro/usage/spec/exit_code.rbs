@@ -12,20 +12,20 @@ module Ferro
 
     # An exit status a command documents, and what it means, as `exit_code`
     # declares it. Mirrors usage's `SpecExitCode`
-    # (`src/spec/exit_code.rs:29-34`).
+    # ([src/spec/exit_code.rs:29-34](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/exit_code.rs#29-34)).
     class SpecExitCode
       include Model::Owned
       # usage's `Default` for `SpecExitCode`, a value of the caller's own.
       def self.default: () -> instance
       # usage's `SpecExitCode::new`
-      # (`src/spec/exit_code.rs:37-42`), a value of the caller's
+      # ([src/spec/exit_code.rs:37-42](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/exit_code.rs#37-42)), a value of the caller's
       # own.
       def self.new: (Integer code, String help) -> instance
       # Its Rust field `SpecExitCode::code`
-      # (`src/spec/exit_code.rs:32`), an Integer.
+      # ([src/spec/exit_code.rs:32](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/exit_code.rs#32)), an Integer.
       attr_accessor code: Integer
       # Its Rust field `SpecExitCode::help`
-      # (`src/spec/exit_code.rs:33`), a String.
+      # ([src/spec/exit_code.rs:33](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/exit_code.rs#33)), a String.
       attr_accessor help: String
       # usage's derived `Debug` text, formatted by Rust. `inspect` stays
       # Ruby's.
@@ -36,7 +36,7 @@ module Ferro
     # the spec's, each replaced by a code of the same number the path's
     # commands declare, nearest last. Mirrors
     # `usage::effective_exit_codes`
-    # (`src/spec/exit_code.rs:89-115`); Rust's
+    # ([src/spec/exit_code.rs:89-115](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/exit_code.rs#89-115)); Rust's
     # `effective_exit_codes_ref` takes the same path by reference, which Ruby
     # has no other way to give.
     #

@@ -18,7 +18,7 @@ module Ferro
     # as Rust's `Clone` does. A frozen builder raises `FrozenError` and is
     # shareable between Ractors; an unfrozen one reaches another Ractor as a
     # copy. SpecFlag.builder answers a new one too. Mirrors usage's
-    # `SpecFlagBuilder` (`src/spec/builder.rs:41-514`).
+    # `SpecFlagBuilder` ([src/spec/builder.rs:41-514](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#41-514)).
     #
     # ### Example
     #
@@ -39,219 +39,219 @@ module Ferro
       # usage's derived `Debug` text for the builder, formatted by Rust.
       def debug: () -> String
       # Set the flag name. Mirrors `SpecFlagBuilder::name`
-      # (`src/spec/builder.rs:54-57`).
+      # ([src/spec/builder.rs:54-57](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#54-57)).
       def name: (String name) -> self
       # Add a short flag character (can be called multiple times). Mirrors
       # `SpecFlagBuilder::short`
-      # (`src/spec/builder.rs:60-63`).
+      # ([src/spec/builder.rs:60-63](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#60-63)).
       def short: (String c) -> self
       # Add multiple short flags at once. Mirrors
       # `SpecFlagBuilder::shorts`
-      # (`src/spec/builder.rs:66-69`).
+      # ([src/spec/builder.rs:66-69](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#66-69)).
       def shorts: (Array[String] chars) -> self
       # Add a long flag name (can be called multiple times). Mirrors
       # `SpecFlagBuilder::long`
-      # (`src/spec/builder.rs:72-75`).
+      # ([src/spec/builder.rs:72-75](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#72-75)).
       def long: (String name) -> self
       # Add multiple long flags at once. Mirrors
       # `SpecFlagBuilder::longs`
-      # (`src/spec/builder.rs:78-85`).
+      # ([src/spec/builder.rs:78-85](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#78-85)).
       def longs: (Array[String] names) -> self
       # Add a default value (can be called multiple times for var flags).
       # Mirrors `SpecFlagBuilder::default_value`
-      # (`src/spec/builder.rs:88-92`).
+      # ([src/spec/builder.rs:88-92](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#88-92)).
       def default_value: (String value) -> self
       # Add multiple default values at once. Mirrors
       # `SpecFlagBuilder::default_values`
-      # (`src/spec/builder.rs:95-107`).
+      # ([src/spec/builder.rs:95-107](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#95-107)).
       def default_values: (Array[String] values) -> self
       # Set help text. Mirrors `SpecFlagBuilder::help`
-      # (`src/spec/builder.rs:110-113`).
+      # ([src/spec/builder.rs:110-113](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#110-113)).
       def help: (String text) -> self
       # Set long help text. Mirrors `SpecFlagBuilder::help_long`
-      # (`src/spec/builder.rs:116-119`).
+      # ([src/spec/builder.rs:116-119](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#116-119)).
       def help_long: (String text) -> self
       # Set markdown help text. Mirrors `SpecFlagBuilder::help_md`
-      # (`src/spec/builder.rs:122-125`).
+      # ([src/spec/builder.rs:122-125](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#122-125)).
       def help_md: (String text) -> self
       # Add a semantic note rendered in help and generated documentation.
       # Mirrors `SpecFlagBuilder::note`
-      # (`src/spec/builder.rs:128-131`).
+      # ([src/spec/builder.rs:128-131](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#128-131)).
       def note: (String text) -> self
       # Add a semantic warning rendered in help and generated documentation.
       # Mirrors `SpecFlagBuilder::warning`
-      # (`src/spec/builder.rs:134-137`).
+      # ([src/spec/builder.rs:134-137](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#134-137)).
       def warning: (String text) -> self
       # Label the audience or compatibility surface this flag belongs to.
       # Mirrors `SpecFlagBuilder::surface`
-      # (`src/spec/builder.rs:140-143`).
+      # ([src/spec/builder.rs:140-143](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#140-143)).
       def surface: (String surface) -> self
       # Add a descriptive availability condition. Mirrors
       # `SpecFlagBuilder::available_if`
-      # (`src/spec/builder.rs:146-149`).
+      # ([src/spec/builder.rs:146-149](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#146-149)).
       def available_if: (String condition) -> self
       # Set as variadic (can be specified multiple times). Mirrors
       # `SpecFlagBuilder::var`
-      # (`src/spec/builder.rs:152-155`).
+      # ([src/spec/builder.rs:152-155](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#152-155)).
       def var: (bool is_var) -> self
       # Set minimum count for variadic flag. Mirrors
       # `SpecFlagBuilder::var_min`
-      # (`src/spec/builder.rs:158-161`).
+      # ([src/spec/builder.rs:158-161](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#158-161)).
       def var_min: (Integer min) -> self
       # Set maximum count for variadic flag. Mirrors
       # `SpecFlagBuilder::var_max`
-      # (`src/spec/builder.rs:164-167`).
+      # ([src/spec/builder.rs:164-167](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#164-167)).
       def var_max: (Integer max) -> self
       # Set as required. Mirrors `SpecFlagBuilder::required`
-      # (`src/spec/builder.rs:170-173`).
+      # ([src/spec/builder.rs:170-173](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#170-173)).
       def required: (bool is_required) -> self
       # Add a flag whose presence makes this flag required. Mirrors
       # `SpecFlagBuilder::required_if`
-      # (`src/spec/builder.rs:176-179`).
+      # ([src/spec/builder.rs:176-179](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#176-179)).
       def required_if: (String flag) -> self
       # Add flags whose presence makes this flag required. Mirrors
       # `SpecFlagBuilder::required_if_any`
-      # (`src/spec/builder.rs:182-191`).
+      # ([src/spec/builder.rs:182-191](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#182-191)).
       def required_if_any: (Array[String] flags) -> self
       # Add a selector/value condition that makes this flag required. Mirrors
       # `SpecFlagBuilder::required_if_eq`
-      # (`src/spec/builder.rs:194-200`).
+      # ([src/spec/builder.rs:194-200](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#194-200)).
       def required_if_eq: (String selector, String value) -> self
       # Set selector/value conditions which must all match to require this
       # flag. Mirrors `SpecFlagBuilder::required_if_eq_all`
-      # (`src/spec/builder.rs:203-220`).
+      # ([src/spec/builder.rs:203-220](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#203-220)).
       def required_if_eq_all: (Array[[String, String]] conditions) -> self
       # Add a flag whose absence makes this flag required. Mirrors
       # `SpecFlagBuilder::required_unless`
-      # (`src/spec/builder.rs:223-226`).
+      # ([src/spec/builder.rs:223-226](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#223-226)).
       def required_unless: (String flag) -> self
       # Add flags where the absence of all of them makes this flag required.
       # Mirrors `SpecFlagBuilder::required_unless_any`
-      # (`src/spec/builder.rs:229-238`).
+      # ([src/spec/builder.rs:229-238](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#229-238)).
       def required_unless_any: (Array[String] flags) -> self
       # Add selectors which must all be present to waive this flag's
       # requirement. Mirrors `SpecFlagBuilder::required_unless_all`
-      # (`src/spec/builder.rs:241-250`).
+      # ([src/spec/builder.rs:241-250](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#241-250)).
       def required_unless_all: (Array[String] flags) -> self
       # Set as global (available to subcommands). Mirrors
       # `SpecFlagBuilder::global`
-      # (`src/spec/builder.rs:253-256`).
+      # ([src/spec/builder.rs:253-256](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#253-256)).
       def global: (bool is_global) -> self
       # Set as hidden. Mirrors `SpecFlagBuilder::hide`
-      # (`src/spec/builder.rs:259-262`).
+      # ([src/spec/builder.rs:259-262](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#259-262)).
       def hide: (bool is_hidden) -> self
       # Set as count flag. Mirrors `SpecFlagBuilder::count`
-      # (`src/spec/builder.rs:265-268`).
+      # ([src/spec/builder.rs:265-268](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#265-268)).
       def count: (bool is_count) -> self
       # Allow this flag's value to start with `-`. Mirrors
       # `SpecFlagBuilder::allow_hyphen_values`
-      # (`src/spec/builder.rs:271-281`).
+      # ([src/spec/builder.rs:271-281](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#271-281)).
       def allow_hyphen_values: (bool allow) -> self
       # Require `--flag=value` and refuse
       # `--flag value`. Mirrors
       # `SpecFlagBuilder::require_equals`
-      # (`src/spec/builder.rs:284-287`).
+      # ([src/spec/builder.rs:284-287](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#284-287)).
       def require_equals: (bool require) -> self
       # Allow this flag to be present without a value. Mirrors
       # `SpecFlagBuilder::value_optional`
-      # (`src/spec/builder.rs:290-293`).
+      # ([src/spec/builder.rs:290-293](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#290-293)).
       def value_optional: (bool optional) -> self
       # Allow `--flag=true` and `--flag=false` on a
       # boolean switch. Mirrors `SpecFlagBuilder::bool_value`
-      # (`src/spec/builder.rs:296-299`).
+      # ([src/spec/builder.rs:296-299](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#296-299)).
       def bool_value: (bool enabled) -> self
       # Value used when the flag is present but no value is given. Mirrors
       # `SpecFlagBuilder::default_missing`
-      # (`src/spec/builder.rs:302-305`).
+      # ([src/spec/builder.rs:302-305](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#302-305)).
       def default_missing: (String value) -> self
       # Set the argument spec for flags that take values. Mirrors
       # `SpecFlagBuilder::arg`
-      # (`src/spec/builder.rs:308-316`).
+      # ([src/spec/builder.rs:308-316](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#308-316)).
       def arg: (SpecArg arg) -> self
       # Set negate string. Mirrors `SpecFlagBuilder::negate`
-      # (`src/spec/builder.rs:319-322`).
+      # ([src/spec/builder.rs:319-322](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#319-322)).
       def negate: (String negate) -> self
       # Add a flag that this flag mutually overrides. Mirrors
       # `SpecFlagBuilder::override_with`
-      # (`src/spec/builder.rs:325-328`).
+      # ([src/spec/builder.rs:325-328](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#325-328)).
       def override_with: (String flag) -> self
       # Add flags that this flag mutually overrides. Mirrors
       # `SpecFlagBuilder::overrides_with`
-      # (`src/spec/builder.rs:331-340`).
+      # ([src/spec/builder.rs:331-340](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#331-340)).
       def overrides_with: (Array[String] flags) -> self
       # Add a flag that must also be given when this one is. Mirrors
       # `SpecFlagBuilder::require`
-      # (`src/spec/builder.rs:343-346`). Call it with a receiver,
+      # ([src/spec/builder.rs:343-346](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#343-346)). Call it with a receiver,
       # as Ruby requires for a name that is a private Kernel method.
       def require: (String flag) -> self
       # Add flags that must also be given when this one is. Mirrors
       # `SpecFlagBuilder::requires`
-      # (`src/spec/builder.rs:349-358`).
+      # ([src/spec/builder.rs:349-358](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#349-358)).
       def requires: (Array[String] flags) -> self
       # Add a flag required when this flag is explicitly given `value`.
       # Mirrors `SpecFlagBuilder::requires_if`
-      # (`src/spec/builder.rs:361-367`).
+      # ([src/spec/builder.rs:361-367](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#361-367)).
       def requires_if: (String value, String flag) -> self
       # Add value-conditional flag requirements. Mirrors
       # `SpecFlagBuilder::requires_ifs`
-      # (`src/spec/builder.rs:370-387`).
+      # ([src/spec/builder.rs:370-387](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#370-387)).
       def requires_ifs: (Array[[String, String]] requirements) -> self
       # Bind `value` on this flag when `selector` is present. clap's
       # `default_value_if(id, ArgPredicate::IsPresent, value)`.
       # Mirrors `SpecFlagBuilder::default_if`
-      # (`src/spec/builder.rs:392-399`).
+      # ([src/spec/builder.rs:392-399](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#392-399)).
       def default_if: (String selector, String value) -> self
       # Bind `value` on this flag when `selector` is explicitly `when`. clap's
       # `default_value_if(id, ArgPredicate::Equals(when), value)`.
       # Mirrors `SpecFlagBuilder::default_if_eq`
-      # (`src/spec/builder.rs:404-416`).
+      # ([src/spec/builder.rs:404-416](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#404-416)).
       def default_if_eq: (String selector, String when, String value) -> self
       # Add several conditional defaults, in first-match-wins order. Mirrors
       # `SpecFlagBuilder::default_ifs`
-      # (`src/spec/builder.rs:419-425`).
+      # ([src/spec/builder.rs:419-425](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#419-425)).
       def default_ifs: (Array[SpecDefaultIf] conditions) -> self
       # Heading to list this under in help output. Mirrors
       # `SpecFlagBuilder::help_heading`
-      # (`src/spec/builder.rs:428-431`).
+      # ([src/spec/builder.rs:428-431](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#428-431)).
       def help_heading: (String help_heading) -> self
       # Make this flag request help or version output instead of binding a
       # value. Mirrors `SpecFlagBuilder::action`
-      # (`src/spec/builder.rs:434-437`).
+      # ([src/spec/builder.rs:434-437](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#434-437)).
       def action: (SpecFlagAction action) -> self
       # Sets `env`. Mirrors `SpecFlagBuilder::env`
-      # (`src/spec/builder.rs:439-442`).
+      # ([src/spec/builder.rs:439-442](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#439-442)).
       def env: (String env) -> self
       # Add an environment variable fallback, consulted in declaration order.
       # Mirrors `SpecFlagBuilder::env_fallback`
-      # (`src/spec/builder.rs:445-448`).
+      # ([src/spec/builder.rs:445-448](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#445-448)).
       def env_fallback: (String env) -> self
       # Add a deprecated environment variable alias. Mirrors
       # `SpecFlagBuilder::deprecated_env`
-      # (`src/spec/builder.rs:451-454`).
+      # ([src/spec/builder.rs:451-454](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#451-454)).
       def deprecated_env: (String env) -> self
       # Set deprecated message. Mirrors
       # `SpecFlagBuilder::deprecated`
-      # (`src/spec/builder.rs:457-460`).
+      # ([src/spec/builder.rs:457-460](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#457-460)).
       def deprecated: (String msg) -> self
       # Sets `deprecated_warn_at`. Mirrors
       # `SpecFlagBuilder::deprecated_warn_at`
-      # (`src/spec/builder.rs:462-465`).
+      # ([src/spec/builder.rs:462-465](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#462-465)).
       def deprecated_warn_at: (String version) -> self
       # Sets `deprecated_remove_at`. Mirrors
       # `SpecFlagBuilder::deprecated_remove_at`
-      # (`src/spec/builder.rs:467-470`).
+      # ([src/spec/builder.rs:467-470](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#467-470)).
       def deprecated_remove_at: (String version) -> self
       # Set the rendered usage string. `build` derives this when unset.
       # Mirrors `SpecFlagBuilder::usage`
-      # (`src/spec/builder.rs:473-476`).
+      # ([src/spec/builder.rs:473-476](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#473-476)).
       def usage: (String usage) -> self
       # Set the first line of help text. Derived from `help` when unset.
       # Mirrors `SpecFlagBuilder::help_first_line`
-      # (`src/spec/builder.rs:479-482`).
+      # ([src/spec/builder.rs:479-482](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#479-482)).
       def help_first_line: (String text) -> self
       # Raise the command's effect when this flag is supplied. Mirrors
       # `SpecFlagBuilder::effect`
-      # (`src/spec/builder.rs:485-488`).
+      # ([src/spec/builder.rs:485-488](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#485-488)).
       def effect: (SpecCommandEffect effect) -> self
     end
 
@@ -279,7 +279,7 @@ module Ferro
     # as Rust's `Clone` does. A frozen builder raises `FrozenError` and is
     # shareable between Ractors; an unfrozen one reaches another Ractor as a
     # copy. SpecArg.builder answers a new one too. Mirrors usage's
-    # `SpecArgBuilder` (`src/spec/builder.rs:517-852`).
+    # `SpecArgBuilder` ([src/spec/builder.rs:517-852](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#517-852)).
     #
     # ### Example
     #
@@ -301,146 +301,146 @@ module Ferro
       def debug: () -> String
       # Label the audience or compatibility surface this argument belongs to.
       # Mirrors `SpecArgBuilder::surface`
-      # (`src/spec/builder.rs:529-532`).
+      # ([src/spec/builder.rs:529-532](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#529-532)).
       def surface: (String surface) -> self
       # Add a descriptive availability condition. Mirrors
       # `SpecArgBuilder::available_if`
-      # (`src/spec/builder.rs:535-538`).
+      # ([src/spec/builder.rs:535-538](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#535-538)).
       def available_if: (String condition) -> self
       # Set the argument name. Mirrors `SpecArgBuilder::name`
-      # (`src/spec/builder.rs:541-544`).
+      # ([src/spec/builder.rs:541-544](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#541-544)).
       def name: (String name) -> self
       # Classify this positional by a leading token prefix and strip it on
       # binding. Mirrors `SpecArgBuilder::sigil`
-      # (`src/spec/builder.rs:547-550`).
+      # ([src/spec/builder.rs:547-550](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#547-550)).
       def sigil: (String sigil) -> self
       # Set the ordered placeholders for a fixed-arity value. Mirrors
       # `SpecArgBuilder::value_names`
-      # (`src/spec/builder.rs:553-569`).
+      # ([src/spec/builder.rs:553-569](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#553-569)).
       def value_names: (Array[String] names) -> self
       # Add a default value (can be called multiple times for var args).
       # Mirrors `SpecArgBuilder::default_value`
-      # (`src/spec/builder.rs:572-576`).
+      # ([src/spec/builder.rs:572-576](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#572-576)).
       def default_value: (String value) -> self
       # Add multiple default values at once. Mirrors
       # `SpecArgBuilder::default_values`
-      # (`src/spec/builder.rs:579-591`).
+      # ([src/spec/builder.rs:579-591](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#579-591)).
       def default_values: (Array[String] values) -> self
       # Set help text. Mirrors `SpecArgBuilder::help`
-      # (`src/spec/builder.rs:594-597`).
+      # ([src/spec/builder.rs:594-597](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#594-597)).
       def help: (String text) -> self
       # Set long help text. Mirrors `SpecArgBuilder::help_long`
-      # (`src/spec/builder.rs:600-603`).
+      # ([src/spec/builder.rs:600-603](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#600-603)).
       def help_long: (String text) -> self
       # Set markdown help text. Mirrors `SpecArgBuilder::help_md`
-      # (`src/spec/builder.rs:606-609`).
+      # ([src/spec/builder.rs:606-609](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#606-609)).
       def help_md: (String text) -> self
       # Add a semantic note rendered in help and generated documentation.
       # Mirrors `SpecArgBuilder::note`
-      # (`src/spec/builder.rs:612-615`).
+      # ([src/spec/builder.rs:612-615](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#612-615)).
       def note: (String text) -> self
       # Add a semantic warning rendered in help and generated documentation.
       # Mirrors `SpecArgBuilder::warning`
-      # (`src/spec/builder.rs:618-621`).
+      # ([src/spec/builder.rs:618-621](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#618-621)).
       def warning: (String text) -> self
       # Set as variadic (accepts multiple values). Mirrors
       # `SpecArgBuilder::var`
-      # (`src/spec/builder.rs:624-627`).
+      # ([src/spec/builder.rs:624-627](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#624-627)).
       def var: (bool is_var) -> self
       # Set minimum count for variadic argument. Mirrors
       # `SpecArgBuilder::var_min`
-      # (`src/spec/builder.rs:630-633`).
+      # ([src/spec/builder.rs:630-633](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#630-633)).
       def var_min: (Integer min) -> self
       # Set maximum count for variadic argument. Mirrors
       # `SpecArgBuilder::var_max`
-      # (`src/spec/builder.rs:636-639`).
+      # ([src/spec/builder.rs:636-639](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#636-639)).
       def var_max: (Integer max) -> self
       # Set as required. Mirrors `SpecArgBuilder::required`
-      # (`src/spec/builder.rs:642-645`).
+      # ([src/spec/builder.rs:642-645](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#642-645)).
       def required: (bool is_required) -> self
       # Add arguments that must be satisfied when this positional is present.
       # Mirrors `SpecArgBuilder::requires`
-      # (`src/spec/builder.rs:648-657`).
+      # ([src/spec/builder.rs:648-657](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#648-657)).
       def requires: (Array[String] selectors) -> self
       # Add selectors whose presence makes this positional required. Mirrors
       # `SpecArgBuilder::required_if_any`
-      # (`src/spec/builder.rs:660-669`).
+      # ([src/spec/builder.rs:660-669](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#660-669)).
       def required_if_any: (Array[String] selectors) -> self
       # Add a selector/value condition that makes this positional required.
       # Mirrors `SpecArgBuilder::required_if_eq`
-      # (`src/spec/builder.rs:672-678`).
+      # ([src/spec/builder.rs:672-678](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#672-678)).
       def required_if_eq: (String selector, String value) -> self
       # Set selector/value conditions which must all match to require this
       # positional. Mirrors `SpecArgBuilder::required_if_eq_all`
-      # (`src/spec/builder.rs:681-698`).
+      # ([src/spec/builder.rs:681-698](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#681-698)).
       def required_if_eq_all: (Array[[String, String]] conditions) -> self
       # Add selectors where any presence waives this positional's requirement.
       # Mirrors `SpecArgBuilder::required_unless_any`
-      # (`src/spec/builder.rs:701-710`).
+      # ([src/spec/builder.rs:701-710](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#701-710)).
       def required_unless_any: (Array[String] selectors) -> self
       # Add selectors which must all be present to waive this positional's
       # requirement. Mirrors `SpecArgBuilder::required_unless_all`
-      # (`src/spec/builder.rs:713-722`).
+      # ([src/spec/builder.rs:713-722](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#713-722)).
       def required_unless_all: (Array[String] selectors) -> self
       # Set as hidden. Mirrors `SpecArgBuilder::hide`
-      # (`src/spec/builder.rs:725-728`).
+      # ([src/spec/builder.rs:725-728](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#725-728)).
       def hide: (bool is_hidden) -> self
       # Set environment variable name Heading to list this under in help
       # output. Mirrors `SpecArgBuilder::help_heading`
-      # (`src/spec/builder.rs:732-735`).
+      # ([src/spec/builder.rs:732-735](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#732-735)).
       def help_heading: (String help_heading) -> self
       # Sets `env`. Mirrors `SpecArgBuilder::env`
-      # (`src/spec/builder.rs:737-740`).
+      # ([src/spec/builder.rs:737-740](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#737-740)).
       def env: (String env) -> self
       # Add an environment fallback, consulted after the canonical variable.
       # Mirrors `SpecArgBuilder::env_fallback`
-      # (`src/spec/builder.rs:743-746`).
+      # ([src/spec/builder.rs:743-746](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#743-746)).
       def env_fallback: (String env) -> self
       # Add a deprecated environment alias, consulted after ordinary
       # fallbacks. Mirrors `SpecArgBuilder::deprecated_env`
-      # (`src/spec/builder.rs:749-752`).
+      # ([src/spec/builder.rs:749-752](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#749-752)).
       def deprecated_env: (String env) -> self
       # Set the double-dash behavior. Mirrors
       # `SpecArgBuilder::double_dash`
-      # (`src/spec/builder.rs:755-758`).
+      # ([src/spec/builder.rs:755-758](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#755-758)).
       def double_dash: (SpecDoubleDashChoices behavior) -> self
       # Set choices for this argument. Mirrors
       # `SpecArgBuilder::choices`
-      # (`src/spec/builder.rs:761-773`).
+      # ([src/spec/builder.rs:761-773](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#761-773)).
       def choices: (Array[String] choices) -> self
       # Set a portable expr expression that must accept each raw value.
       # Mirrors `SpecArgBuilder::validate`
-      # (`src/spec/builder.rs:776-779`).
+      # ([src/spec/builder.rs:776-779](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#776-779)).
       def validate: (String expression) -> self
       # Set the message reported when validation returns false. Mirrors
       # `SpecArgBuilder::validate_error`
-      # (`src/spec/builder.rs:782-785`).
+      # ([src/spec/builder.rs:782-785](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#782-785)).
       def validate_error: (String message) -> self
       # Take further choices from the lines a shell command prints
       # (`choices run=`). The command runs when a value is checked,
       # a word is completed, or a running program shows its help; generated
       # docs and code describe it without running it. Mirrors
       # `SpecArgBuilder::choices_run`
-      # (`src/spec/builder.rs:791-795`).
+      # ([src/spec/builder.rs:791-795](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#791-795)).
       def choices_run: (String run) -> self
       # Set the rendered usage string. `build` derives this when unset.
       # Mirrors `SpecArgBuilder::usage`
-      # (`src/spec/builder.rs:806-809`).
+      # ([src/spec/builder.rs:806-809](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#806-809)).
       def usage: (String usage) -> self
       # Set the first line of help text. Derived from `help` when unset.
       # Mirrors `SpecArgBuilder::help_first_line`
-      # (`src/spec/builder.rs:812-815`).
+      # ([src/spec/builder.rs:812-815](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#812-815)).
       def help_first_line: (String text) -> self
       # Raise the command's effect when this argument is supplied. Mirrors
       # `SpecArgBuilder::effect`
-      # (`src/spec/builder.rs:818-821`).
+      # ([src/spec/builder.rs:818-821](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#818-821)).
       def effect: (SpecCommandEffect effect) -> self
       # Attach a completer to this argument itself, the builder form of a
       # `complete` node written inside `arg`. It wins over a `complete` found
       # by name. `build` sets the completer's name to the argument's,
       # lowercased, replacing any name it was given. Mirrors
       # `SpecArgBuilder::complete`
-      # (`src/spec/builder.rs:826-829`).
+      # ([src/spec/builder.rs:826-829](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#826-829)).
       def complete: (SpecComplete complete) -> self
     end
 
@@ -469,7 +469,7 @@ module Ferro
     # `FrozenError` and is shareable between Ractors; an unfrozen one reaches
     # another Ractor as a copy. SpecCommand.builder answers a new one too.
     # Mirrors usage's `SpecCommandBuilder`
-    # (`src/spec/builder.rs:854-1157`).
+    # ([src/spec/builder.rs:854-1157](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#854-1157)).
     #
     # ### Example
     #
@@ -492,182 +492,182 @@ module Ferro
       def debug: () -> String
       # Label the audience or compatibility surface this command belongs to.
       # Mirrors `SpecCommandBuilder::surface`
-      # (`src/spec/builder.rs:861-864`).
+      # ([src/spec/builder.rs:861-864](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#861-864)).
       def surface: (String surface) -> self
       # Add a descriptive availability condition. Mirrors
       # `SpecCommandBuilder::available_if`
-      # (`src/spec/builder.rs:867-870`).
+      # ([src/spec/builder.rs:867-870](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#867-870)).
       def available_if: (String condition) -> self
       # Set the command name. Mirrors `SpecCommandBuilder::name`
-      # (`src/spec/builder.rs:877-880`).
+      # ([src/spec/builder.rs:877-880](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#877-880)).
       def name: (String name) -> self
       # Add an alias (can be called multiple times). Mirrors
       # `SpecCommandBuilder::alias`
-      # (`src/spec/builder.rs:883-886`). Call it with a receiver,
+      # ([src/spec/builder.rs:883-886](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#883-886)). Call it with a receiver,
       # as Ruby requires for a name that is a keyword.
       def alias: (String alias) -> self
       # Add multiple aliases at once. Mirrors
       # `SpecCommandBuilder::aliases`
-      # (`src/spec/builder.rs:889-898`).
+      # ([src/spec/builder.rs:889-898](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#889-898)).
       def aliases: (Array[String] aliases) -> self
       # Add a hidden alias (can be called multiple times). Mirrors
       # `SpecCommandBuilder::hidden_alias`
-      # (`src/spec/builder.rs:901-904`).
+      # ([src/spec/builder.rs:901-904](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#901-904)).
       def hidden_alias: (String alias) -> self
       # Add multiple hidden aliases at once. Mirrors
       # `SpecCommandBuilder::hidden_aliases`
-      # (`src/spec/builder.rs:907-916`).
+      # ([src/spec/builder.rs:907-916](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#907-916)).
       def hidden_aliases: (Array[String] aliases) -> self
       # Add a flag to the command. Mirrors
       # `SpecCommandBuilder::flag`
-      # (`src/spec/builder.rs:919-922`).
+      # ([src/spec/builder.rs:919-922](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#919-922)).
       def flag: (SpecFlag flag) -> self
       # Add multiple flags at once. Mirrors
       # `SpecCommandBuilder::flags`
-      # (`src/spec/builder.rs:925-928`).
+      # ([src/spec/builder.rs:925-928](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#925-928)).
       def flags: (Array[SpecFlag] flags) -> self
       # Add an argument to the command. Mirrors
       # `SpecCommandBuilder::arg`
-      # (`src/spec/builder.rs:931-934`).
+      # ([src/spec/builder.rs:931-934](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#931-934)).
       def arg: (SpecArg arg) -> self
       # Add multiple arguments at once. Mirrors
       # `SpecCommandBuilder::args`
-      # (`src/spec/builder.rs:937-940`).
+      # ([src/spec/builder.rs:937-940](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#937-940)).
       def args: (Array[SpecArg] args) -> self
       # Set help text. Mirrors `SpecCommandBuilder::help`
-      # (`src/spec/builder.rs:943-946`).
+      # ([src/spec/builder.rs:943-946](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#943-946)).
       def help: (String text) -> self
       # Set long help text. Mirrors `SpecCommandBuilder::help_long`
-      # (`src/spec/builder.rs:949-952`).
+      # ([src/spec/builder.rs:949-952](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#949-952)).
       def help_long: (String text) -> self
       # Set markdown help text. Mirrors
       # `SpecCommandBuilder::help_md`
-      # (`src/spec/builder.rs:955-958`).
+      # ([src/spec/builder.rs:955-958](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#955-958)).
       def help_md: (String text) -> self
       # Set as hidden. Mirrors `SpecCommandBuilder::hide`
-      # (`src/spec/builder.rs:961-964`).
+      # ([src/spec/builder.rs:961-964](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#961-964)).
       def hide: (bool is_hidden) -> self
       # Set subcommand required. Mirrors
       # `SpecCommandBuilder::subcommand_required`
-      # (`src/spec/builder.rs:967-970`).
+      # ([src/spec/builder.rs:967-970](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#967-970)).
       def subcommand_required: (bool required) -> self
       # Set the heading for this command's subcommand list. Mirrors
       # `SpecCommandBuilder::subcommand_help_heading`
-      # (`src/spec/builder.rs:973-976`).
+      # ([src/spec/builder.rs:973-976](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#973-976)).
       def subcommand_help_heading: (String heading) -> self
       # Set the synopsis placeholder for a subcommand. Mirrors
       # `SpecCommandBuilder::subcommand_value_name`
-      # (`src/spec/builder.rs:979-982`).
+      # ([src/spec/builder.rs:979-982](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#979-982)).
       def subcommand_value_name: (String name) -> self
       # Set a fixed help width. Zero disables wrapping. Mirrors
       # `SpecCommandBuilder::term_width`
-      # (`src/spec/builder.rs:985-988`).
+      # ([src/spec/builder.rs:985-988](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#985-988)).
       def term_width: (Integer width) -> self
       # Cap detected terminal width when no fixed width is set. Zero disables
       # the cap. Mirrors `SpecCommandBuilder::max_term_width`
-      # (`src/spec/builder.rs:991-994`).
+      # ([src/spec/builder.rs:991-994](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#991-994)).
       def max_term_width: (Integer width) -> self
       # Forward an unmatched word as an external command plus the rest of
       # argv. Mirrors `SpecCommandBuilder::external_subcommand`
-      # (`src/spec/builder.rs:997-1000`).
+      # ([src/spec/builder.rs:997-1000](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#997-1000)).
       def external_subcommand: (bool enabled) -> self
       # Enable or disable the synthesized `--help` and
       # `-h` flags. Mirrors
       # `SpecCommandBuilder::disable_help_flag`
-      # (`src/spec/builder.rs:1003-1006`).
+      # ([src/spec/builder.rs:1003-1006](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#1003-1006)).
       def disable_help_flag: (bool disabled) -> self
       # Enable or disable the synthesized `help` subcommand route. Mirrors
       # `SpecCommandBuilder::disable_help_subcommand`
-      # (`src/spec/builder.rs:1009-1012`).
+      # ([src/spec/builder.rs:1009-1012](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#1009-1012)).
       def disable_help_subcommand: (bool disabled) -> self
       # Enable or disable the synthesized `--version` and
       # `-V` flags. Mirrors
       # `SpecCommandBuilder::disable_version_flag`
-      # (`src/spec/builder.rs:1015-1018`).
+      # ([src/spec/builder.rs:1015-1018](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#1015-1018)).
       def disable_version_flag: (bool disabled) -> self
       # Set whether a later scalar flag occurrence replaces an earlier one.
       # Enabled by default. Set false to reject duplicate scalar flags.
       # Mirrors `SpecCommandBuilder::args_override_self`
-      # (`src/spec/builder.rs:1023-1026`).
+      # ([src/spec/builder.rs:1023-1026](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#1023-1026)).
       def args_override_self: (bool enabled) -> self
       # Set whether selecting a subcommand suppresses this command's
       # requirements. Mirrors
       # `SpecCommandBuilder::subcommand_negates_reqs`
-      # (`src/spec/builder.rs:1029-1032`).
+      # ([src/spec/builder.rs:1029-1032](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#1029-1032)).
       def subcommand_negates_reqs: (bool enabled) -> self
       # Set whether arguments on this command exclude a later subcommand.
       # Mirrors
       # `SpecCommandBuilder::args_conflicts_with_subcommands`
-      # (`src/spec/builder.rs:1035-1038`).
+      # ([src/spec/builder.rs:1035-1038](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#1035-1038)).
       def args_conflicts_with_subcommands: (bool enabled) -> self
       # Sets `subcommand_precedence_over_arg`. Mirrors
       # `SpecCommandBuilder::subcommand_precedence_over_arg`
-      # (`src/spec/builder.rs:1040-1043`).
+      # ([src/spec/builder.rs:1040-1043](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#1040-1043)).
       def subcommand_precedence_over_arg: (bool enabled) -> self
       # Sets `allow_missing_positional`. Mirrors
       # `SpecCommandBuilder::allow_missing_positional`
-      # (`src/spec/builder.rs:1045-1048`).
+      # ([src/spec/builder.rs:1045-1048](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#1045-1048)).
       def allow_missing_positional: (bool enabled) -> self
       # Set what running this command does to the world. Mirrors
       # `SpecCommandBuilder::effect`
-      # (`src/spec/builder.rs:1051-1054`).
+      # ([src/spec/builder.rs:1051-1054](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#1051-1054)).
       def effect: (SpecCommandEffect effect) -> self
       # Set deprecated message. Mirrors
       # `SpecCommandBuilder::deprecated`
-      # (`src/spec/builder.rs:1057-1060`).
+      # ([src/spec/builder.rs:1057-1060](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#1057-1060)).
       def deprecated: (String msg) -> self
       # Sets `deprecated_warn_at`. Mirrors
       # `SpecCommandBuilder::deprecated_warn_at`
-      # (`src/spec/builder.rs:1062-1065`).
+      # ([src/spec/builder.rs:1062-1065](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#1062-1065)).
       def deprecated_warn_at: (String version) -> self
       # Sets `deprecated_remove_at`. Mirrors
       # `SpecCommandBuilder::deprecated_remove_at`
-      # (`src/spec/builder.rs:1067-1070`).
+      # ([src/spec/builder.rs:1067-1070](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#1067-1070)).
       def deprecated_remove_at: (String version) -> self
       # Set restart token for resetting argument parsing e.g.,
       # `mise run lint ::: test ::: check` with `restart_token=":::"`. Mirrors
       # `SpecCommandBuilder::restart_token`
-      # (`src/spec/builder.rs:1074-1077`).
+      # ([src/spec/builder.rs:1074-1077](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#1074-1077)).
       def restart_token: (String token) -> self
       # Add a subcommand (can be called multiple times). Mirrors
       # `SpecCommandBuilder::subcommand`
-      # (`src/spec/builder.rs:1080-1083`).
+      # ([src/spec/builder.rs:1080-1083](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#1080-1083)).
       def subcommand: (SpecCommand cmd) -> self
       # Add multiple subcommands at once. Mirrors
       # `SpecCommandBuilder::subcommands`
-      # (`src/spec/builder.rs:1086-1091`).
+      # ([src/spec/builder.rs:1086-1091](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#1086-1091)).
       def subcommands: (Array[SpecCommand] cmds) -> self
       # Set before_help text (displayed before the help message). Mirrors
       # `SpecCommandBuilder::before_help`
-      # (`src/spec/builder.rs:1094-1097`).
+      # ([src/spec/builder.rs:1094-1097](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#1094-1097)).
       def before_help: (String text) -> self
       # Set before_help_long text. Mirrors
       # `SpecCommandBuilder::before_help_long`
-      # (`src/spec/builder.rs:1100-1103`).
+      # ([src/spec/builder.rs:1100-1103](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#1100-1103)).
       def before_help_long: (String text) -> self
       # Set before_help markdown text. Mirrors
       # `SpecCommandBuilder::before_help_md`
-      # (`src/spec/builder.rs:1106-1109`).
+      # ([src/spec/builder.rs:1106-1109](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#1106-1109)).
       def before_help_md: (String text) -> self
       # Set after_help text (displayed after the help message). Mirrors
       # `SpecCommandBuilder::after_help`
-      # (`src/spec/builder.rs:1112-1115`).
+      # ([src/spec/builder.rs:1112-1115](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#1112-1115)).
       def after_help: (String text) -> self
       # Set after_help_long text. Mirrors
       # `SpecCommandBuilder::after_help_long`
-      # (`src/spec/builder.rs:1118-1121`).
+      # ([src/spec/builder.rs:1118-1121](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#1118-1121)).
       def after_help_long: (String text) -> self
       # Set after_help markdown text. Mirrors
       # `SpecCommandBuilder::after_help_md`
-      # (`src/spec/builder.rs:1124-1127`).
+      # ([src/spec/builder.rs:1124-1127](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#1124-1127)).
       def after_help_md: (String text) -> self
       # Add an example (can be called multiple times). Mirrors
       # `SpecCommandBuilder::example`
-      # (`src/spec/builder.rs:1130-1133`).
+      # ([src/spec/builder.rs:1130-1133](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#1130-1133)).
       def example: (String code) -> self
       # Add an example with header and help text. Mirrors
       # `SpecCommandBuilder::example_with_help`
-      # (`src/spec/builder.rs:1136-1147`).
+      # ([src/spec/builder.rs:1136-1147](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#1136-1147)).
       def example_with_help: (String code, String header, String help) -> self
     end
 

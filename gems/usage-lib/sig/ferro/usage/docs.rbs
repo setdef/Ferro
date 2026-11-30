@@ -34,7 +34,7 @@ module Ferro
         # Whether a help page is drawn with ANSI colour: PLAIN or COLOURED. A
         # frozen value, as Rust's `Copy` type is; styles compare by value, as
         # its derived `PartialEq` does. Mirrors usage's `Style`
-        # (`src/docs/cli/style.rs:3-47`).
+        # ([src/docs/cli/style.rs:3-47](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/cli/style.rs#3-47)).
         class Style
           include Model::Frozen
           # Plain text, for a pipe or a generated file; ANSI escapes the help
@@ -47,7 +47,7 @@ module Ferro
           # whatever `$stdout` is) is a terminal or
           # `CLICOLOR_FORCE` is set, and `NO_COLOR` is not; else PLAIN.
           # Mirrors `Style::auto`
-          # (`src/docs/cli/style.rs:17-34`).
+          # ([src/docs/cli/style.rs:17-34](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/cli/style.rs#17-34)).
           def self.auto: () -> Style
           # Whether `other` is the same style.
           def ==: (Object other) -> bool
@@ -61,7 +61,7 @@ module Ferro
         # short page, or the long one, as `--help` prints it, when
         # `long`. Runs nothing: a `choices run=` is described, not
         # listed. Mirrors `docs::cli::render_help`
-        # (`src/docs/cli/mod.rs:9-11`).
+        # ([src/docs/cli/mod.rs:9-11](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/cli/mod.rs#9-11)).
         #
         # spec
         # :   Spec.
@@ -74,7 +74,7 @@ module Ferro
         def self.render_help: (Spec spec, SpecCommand cmd, bool long) -> String
         # As Cli.render_help, in `style`. Mirrors
         # `docs::cli::render_help_styled`
-        # (`src/docs/cli/mod.rs:13-20`).
+        # ([src/docs/cli/mod.rs:13-20](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/cli/mod.rs#13-20)).
         #
         # spec
         # :   Spec.
@@ -93,7 +93,7 @@ module Ferro
         # page is run, with `env` added to its environment, and what it prints
         # listed. Releases the GVL while the commands run. Mirrors
         # `docs::cli::render_runtime_help`
-        # (`src/docs/cli/mod.rs:22-40`).
+        # ([src/docs/cli/mod.rs:22-40](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/cli/mod.rs#22-40)).
         #
         # spec
         # :   Spec.

@@ -14,16 +14,16 @@ module Ferro
       # The environment variable the choices read values from, or `nil`,
       # always `nil` in a build without `unstable_choices_env`. Mirrors
       # `SpecChoices::env`
-      # (`src/spec/choices.rs:85-96`).
+      # ([src/spec/choices.rs:85-96](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#85-96)).
       def env: () -> String?
       # Writes the field `env`, a String or `nil`. Defined only in a build
       # with `unstable_choices_env` (FEATURES), as Rust compiles the field
-      # only then (`src/spec/choices.rs:26-28`).
+      # only then ([src/spec/choices.rs:26-28](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#26-28)).
       def env=: (String? value) -> String?
       # Sets `env`, a String or `nil`, and answers `nil`. Defined only in a
       # build with `unstable_choices_env` (FEATURES). Mirrors
       # `SpecChoices::set_env`
-      # (`src/spec/choices.rs:98-101`).
+      # ([src/spec/choices.rs:98-101](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#98-101)).
       def set_env: (String? env) -> nil
 
       #--
@@ -42,7 +42,7 @@ module Ferro
 
       # Set choices from an environment variable. Mirrors
       # `SpecArgBuilder::choices_env`
-      # (`src/spec/builder.rs:799-803`). Defined only when the gem
+      # ([src/spec/builder.rs:799-803](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#799-803)). Defined only when the gem
       # is built with usage-lib's `unstable_choices_env` feature (FEATURES).
       def choices_env: (String env) -> self
 

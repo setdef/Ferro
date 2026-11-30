@@ -22,7 +22,7 @@ module Ferro
 
         # The type of a config value: Null, the default, String, Integer,
         # Float, or Boolean. Mirrors usage's `SpecDataTypes`
-        # (`src/spec/data_types.rs:8-26`).
+        # ([src/spec/data_types.rs:8-26](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/data_types.rs#8-26)).
         class SpecDataTypes
           extend Model::FieldlessEnum
           include Model::Variant

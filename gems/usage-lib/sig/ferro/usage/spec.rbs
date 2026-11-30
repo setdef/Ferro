@@ -36,7 +36,7 @@ module Ferro
     # Rust's module `usage::spec` and this class have one Ruby
     # name, so the class also holds that module's items.
     #
-    # Mirrors usage's `Spec` (`src/spec/mod.rs:48-194`).
+    # Mirrors usage's `Spec` ([src/spec/mod.rs:48-194](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#48-194)).
     #
     # ### Example
     #
@@ -53,157 +53,157 @@ module Ferro
     #     spec.cmd.help # => "Prints a file"
     class Spec
       # Its Rust field `Spec::name`
-      # (`src/spec/mod.rs:51`), a String.
+      # ([src/spec/mod.rs:51](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#51)), a String.
       attr_accessor name: String
       # Its Rust field `Spec::bin`
-      # (`src/spec/mod.rs:52`), a String.
+      # ([src/spec/mod.rs:52](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#52)), a String.
       attr_accessor bin: String
       # Its Rust field `Spec::cmd`
-      # (`src/spec/mod.rs:53`), a #SpecCommand.
+      # ([src/spec/mod.rs:53](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#53)), a #SpecCommand.
       attr_accessor cmd: SpecCommand
       # Its Rust field `Spec::version`
-      # (`src/spec/mod.rs:56`), a String, or `nil`.
+      # ([src/spec/mod.rs:56](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#56)), a String, or `nil`.
       attr_accessor version: String?
       # Its Rust field `Spec::long_version`
-      # (`src/spec/mod.rs:58`), a String, or `nil`.
+      # ([src/spec/mod.rs:58](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#58)), a String, or `nil`.
       attr_accessor long_version: String?
       # Its Rust field `Spec::usage`
-      # (`src/spec/mod.rs:59`), a String.
+      # ([src/spec/mod.rs:59](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#59)), a String.
       attr_accessor usage: String
       # Its Rust field `Spec::complete`
-      # (`src/spec/mod.rs:60`), a Hash of String names to #SpecComplete
+      # ([src/spec/mod.rs:60](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#60)), a Hash of String names to #SpecComplete
       # values.
       attr_accessor complete: Hash[String, SpecComplete]
       # Named executable surfaces promoted from commands in this canonical
       # spec. Its Rust field `Spec::views`
-      # (`src/spec/mod.rs:63`), a Hash of String names to #SpecView
+      # ([src/spec/mod.rs:63](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#63)), a Hash of String names to #SpecView
       # values.
       attr_accessor views: Hash[String, SpecView]
       # Reusable flag declarations, by name. Its Rust field
-      # `Spec::flagsets` (`src/spec/mod.rs:70`), a Hash
+      # `Spec::flagsets` ([src/spec/mod.rs:70](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#70)), a Hash
       # of String names to #SpecFlagSet values.
       attr_accessor flagsets: Hash[String, SpecFlagSet]
       # Every file this spec was read from: its own path, each `include`, and
       # external output schema files, recursively. Its Rust field
-      # `Spec::sources` (`src/spec/mod.rs:80`), an Array
+      # `Spec::sources` ([src/spec/mod.rs:80](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#80)), an Array
       # of Strings, paths.
       attr_accessor sources: Array[String]
       # Its Rust field `Spec::source_code_link_template`
-      # (`src/spec/mod.rs:83`), a String, or `nil`.
+      # ([src/spec/mod.rs:83](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#83)), a String, or `nil`.
       attr_accessor source_code_link_template: String?
       # Where the CLI's source lives, e.g. Its Rust field
-      # `Spec::repository` (`src/spec/mod.rs:91`), a
+      # `Spec::repository` ([src/spec/mod.rs:91](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#91)), a
       # String, or `nil`.
       attr_accessor repository: String?
       # Its Rust field `Spec::author`
-      # (`src/spec/mod.rs:93`), a String, or `nil`.
+      # ([src/spec/mod.rs:93](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#93)), a String, or `nil`.
       attr_accessor author: String?
       # Its Rust field `Spec::about`
-      # (`src/spec/mod.rs:95`), a String, or `nil`.
+      # ([src/spec/mod.rs:95](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#95)), a String, or `nil`.
       attr_accessor about: String?
       # Its Rust field `Spec::about_long`
-      # (`src/spec/mod.rs:97`), a String, or `nil`.
+      # ([src/spec/mod.rs:97](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#97)), a String, or `nil`.
       attr_accessor about_long: String?
       # Its Rust field `Spec::about_md`
-      # (`src/spec/mod.rs:99`), a String, or `nil`.
+      # ([src/spec/mod.rs:99](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#99)), a String, or `nil`.
       attr_accessor about_md: String?
       # Its Rust field `Spec::license`
-      # (`src/spec/mod.rs:101`), a String, or `nil`.
+      # ([src/spec/mod.rs:101](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#101)), a String, or `nil`.
       attr_accessor license: String?
       # Art printed on the program's own help page, as the author wrote it.
       # Its Rust field `Spec::logo`
-      # (`src/spec/mod.rs:111`), a String, or `nil`.
+      # ([src/spec/mod.rs:111](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#111)), a String, or `nil`.
       attr_accessor logo: String?
       # How `Self::logo` is coloured, from the `help_template`
       # style vocabulary. Its Rust field `Spec::logo_style`
-      # (`src/spec/mod.rs:118`), a String, or `nil`.
+      # ([src/spec/mod.rs:118](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#118)), a String, or `nil`.
       attr_accessor logo_style: String?
       # Its Rust field `Spec::before_help`
-      # (`src/spec/mod.rs:120`), a String, or `nil`.
+      # ([src/spec/mod.rs:120](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#120)), a String, or `nil`.
       attr_accessor before_help: String?
       # Its Rust field `Spec::after_help`
-      # (`src/spec/mod.rs:122`), a String, or `nil`.
+      # ([src/spec/mod.rs:122](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#122)), a String, or `nil`.
       attr_accessor after_help: String?
       # Its Rust field `Spec::before_help_long`
-      # (`src/spec/mod.rs:124`), a String, or `nil`.
+      # ([src/spec/mod.rs:124](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#124)), a String, or `nil`.
       attr_accessor before_help_long: String?
       # Its Rust field `Spec::after_help_long`
-      # (`src/spec/mod.rs:126`), a String, or `nil`.
+      # ([src/spec/mod.rs:126](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#126)), a String, or `nil`.
       attr_accessor after_help_long: String?
       # How every page in this CLI is laid out, as named sections. Its Rust
       # field `Spec::help_template`
-      # (`src/spec/mod.rs:137`), a String, or `nil`.
+      # ([src/spec/mod.rs:137](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#137)), a String, or `nil`.
       attr_accessor help_template: String?
       # Its Rust field `Spec::disable_help`
-      # (`src/spec/mod.rs:139`), `true` or `false`, or `nil`.
+      # ([src/spec/mod.rs:139](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#139)), `true` or `false`, or `nil`.
       attr_accessor disable_help: bool?
       # Its Rust field `Spec::min_usage_version`
-      # (`src/spec/mod.rs:141`), a String, or `nil`.
+      # ([src/spec/mod.rs:141](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#141)), a String, or `nil`.
       attr_accessor min_usage_version: String?
       # Its Rust field `Spec::examples`
-      # (`src/spec/mod.rs:143`), an Array of #Spec::Cmd::SpecExample
+      # ([src/spec/mod.rs:143](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#143)), an Array of #Spec::Cmd::SpecExample
       # values.
       attr_accessor examples: Array[Spec::Cmd::SpecExample]
       # CLI-wide outputs, inherited by every command that does not say
       # otherwise. Its Rust field `Spec::outputs`
-      # (`src/spec/mod.rs:146`), an Array of #SpecOutput values.
+      # ([src/spec/mod.rs:146](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#146)), an Array of #SpecOutput values.
       attr_accessor outputs: Array[SpecOutput]
       # The CLI-wide flag whose value picks among `Self::outputs`.
       # Its Rust field `Spec::select`
-      # (`src/spec/mod.rs:149`), a String, or `nil`.
+      # ([src/spec/mod.rs:149](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#149)), a String, or `nil`.
       attr_accessor select: String?
       # CLI-wide exit codes, refined per command rather than replaced. Its
       # Rust field `Spec::exit_codes`
-      # (`src/spec/mod.rs:152`), an Array of #SpecExitCode values.
+      # ([src/spec/mod.rs:152](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#152)), an Array of #SpecExitCode values.
       attr_accessor exit_codes: Array[SpecExitCode]
       # Default subcommand to use when first non-flag argument is not a known
       # subcommand. Its Rust field `Spec::default_subcommand`
-      # (`src/spec/mod.rs:156`), a String, or `nil`.
+      # ([src/spec/mod.rs:156](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#156)), a String, or `nil`.
       attr_accessor default_subcommand: String?
       # Opt in to routing flags of the default command before its first
       # positional. Its Rust field `Spec::default_subcommand_flags`
-      # (`src/spec/mod.rs:159`), `true` or `false`.
+      # ([src/spec/mod.rs:159](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#159)), `true` or `false`.
       attr_accessor default_subcommand_flags: bool
       # Its Rust field `Spec::default_subcommand_flags_set`
-      # (`src/spec/mod.rs:161`), `true` or `false`.
+      # ([src/spec/mod.rs:161](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#161)), `true` or `false`.
       attr_accessor default_subcommand_flags_set: bool
       # Opt in to selecting the default subcommand for empty successful input.
       # Its Rust field `Spec::default_subcommand_on_empty`
-      # (`src/spec/mod.rs:164`), `true` or `false`.
+      # ([src/spec/mod.rs:164](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#164)), `true` or `false`.
       attr_accessor default_subcommand_on_empty: bool
       # Its Rust field `Spec::default_subcommand_on_empty_set`
-      # (`src/spec/mod.rs:166`), `true` or `false`.
+      # ([src/spec/mod.rs:166](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#166)), `true` or `false`.
       attr_accessor default_subcommand_on_empty_set: bool
       # Opt in to appending the default command's help page after the root
       # page. Its Rust field `Spec::default_subcommand_help`
-      # (`src/spec/mod.rs:169`), `true` or `false`.
+      # ([src/spec/mod.rs:169](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#169)), `true` or `false`.
       attr_accessor default_subcommand_help: bool
       # Its Rust field `Spec::default_subcommand_help_set`
-      # (`src/spec/mod.rs:171`), `true` or `false`.
+      # ([src/spec/mod.rs:171](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#171)), `true` or `false`.
       attr_accessor default_subcommand_help_set: bool
       # Whether argv0's basename selects a subcommand (busybox-style applets).
       # Its Rust field `Spec::multicall`
-      # (`src/spec/mod.rs:179`), `true` or `false`.
+      # ([src/spec/mod.rs:179](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#179)), `true` or `false`.
       attr_accessor multicall: bool
       # What to do with a flag-like token that names no declared flag, for the
       # whole CLI. Its Rust field `Spec::unknown_flags`
-      # (`src/spec/mod.rs:189`), an #UnknownFlags, or `nil`.
+      # ([src/spec/mod.rs:189](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#189)), an #UnknownFlags, or `nil`.
       attr_accessor unknown_flags: UnknownFlags?
       # The config the program reads besides its command line. Its Rust field
-      # `Spec::config` (`src/spec/mod.rs:54`), a
+      # `Spec::config` ([src/spec/mod.rs:54](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#54)), a
       # Spec::Config::SpecConfig.
       attr_accessor config: Config::SpecConfig
       # Refuse environment variables under a prefix that nothing in the spec
       # declares. Its Rust field `Spec::unknown_env`
-      # (`src/spec/mod.rs:193`), a #SpecUnknownEnv, or `nil`.
+      # ([src/spec/mod.rs:193](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#193)), a #SpecUnknownEnv, or `nil`.
       attr_accessor unknown_env: SpecUnknownEnv?
       # Whether the spec declares nothing: no name, bin, usage, commands,
       # config, completions, views, or examples. Mirrors
-      # `Spec::is_empty` (`src/spec/mod.rs:376-385`).
+      # `Spec::is_empty` ([src/spec/mod.rs:376-385](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#376-385)).
       def is_empty: () -> bool
       # The completion for `arg` of `cmd`: the argument's own, or the one the
       # spec or the command declares for its name, or `nil`. Mirrors
-      # `Spec::completer` (`src/spec/mod.rs:397-409`).
+      # `Spec::completer` ([src/spec/mod.rs:397-409](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#397-409)).
       #
       # cmd
       # :   SpecCommand.
@@ -214,20 +214,20 @@ module Ferro
       # The spec of the view `id` names, as a program of its own. Raises
       # Error::UsageErr::InvalidView when the spec declares no such view.
       # Mirrors `Spec::for_view`
-      # (`src/spec/mod.rs:416-589`).
+      # ([src/spec/mod.rs:416-589](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#416-589)).
       #
       # id
       # :   String.
       def for_view: (String id) -> Spec
       # The id of the view a program named `program` runs as, or `nil` for the
       # spec's own program. Mirrors `Spec::view_for_program`
-      # (`src/spec/mod.rs:590-604`).
+      # ([src/spec/mod.rs:590-604](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#590-604)).
       #
       # program
       # :   String, such as `$PROGRAM_NAME`.
       def view_for_program: (String program) -> String?
       # Reads a spec from KDL `text`. Mirrors `impl FromStr for Spec`
-      # (`src/spec/mod.rs:1645-1656`): Rust's
+      # ([src/spec/mod.rs:1645-1656](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#1645-1656)): Rust's
       # `text.parse::<Spec>()`.
       #
       # Raises Error::UsageErr for text that is not a spec.
@@ -243,7 +243,7 @@ module Ferro
       # Reads the spec in the file at `path`, with the files it includes, and
       # runs the command of each `mount` it declares. A spec with no `bin`
       # takes the file's name. Mirrors `Spec::parse_file`
-      # (`src/spec/mod.rs:262-307`).
+      # ([src/spec/mod.rs:262-307](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#262-307)).
       #
       # Raises Error::UsageErr::FileError for a file that cannot be read, and
       # the other Error::UsageErr classes for one that is not a spec.
@@ -254,14 +254,14 @@ module Ferro
       # Reads the spec a script carries in its comments
       # (`# USAGE ...` lines), at `path`. Mirrors
       # `Spec::parse_script`
-      # (`src/spec/mod.rs:309-324`).
+      # ([src/spec/mod.rs:309-324](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#309-324)).
       #
       # path
       # :   String, or an object that answers `to_path`.
       def self.parse_script: (String | _ToPath path) -> Spec
       # Reads the spec a script's text carries in its comments. Mirrors
       # `Spec::parse_script_str`
-      # (`src/spec/mod.rs:333-335`).
+      # ([src/spec/mod.rs:333-335](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#333-335)).
       #
       # text
       # :   String.
@@ -269,7 +269,7 @@ module Ferro
       # Reads a spec from `text` as if from the file at `path`, which names it
       # in diagnostics and is where its includes are found. Mirrors
       # `Spec::parse_str_with_path`
-      # (`src/spec/mod.rs:345-347`).
+      # ([src/spec/mod.rs:345-347](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#345-347)).
       #
       # text
       # :   String.
@@ -280,7 +280,7 @@ module Ferro
       # As Spec.parse_str_with_path, reading `env` in place of the process
       # environment where an include names a variable. Mirrors
       # `Spec::parse_str_with_path_and_env`
-      # (`src/spec/mod.rs:356-364`).
+      # ([src/spec/mod.rs:356-364](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#356-364)).
       #
       # text
       # :   String.
@@ -292,20 +292,20 @@ module Ferro
       # :   Hash of String to String.
       def self.parse_str_with_path_and_env: (String text, String | _ToPath path, Hash[String, String] env) -> Spec
       # Whether `value` is `true`. Mirrors `usage::spec::is_true`
-      # (`src/spec/mod.rs:1709-1712`), which the crate's serializer
+      # ([src/spec/mod.rs:1709-1712](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#1709-1712)), which the crate's serializer
       # uses.
       #
       # value
       # :   `true` or `false`.
       def self.is_true: (bool value) -> bool
       # Whether `value` is `false`. Mirrors `usage::spec::is_false`
-      # (`src/spec/mod.rs:1714-1717`).
+      # ([src/spec/mod.rs:1714-1717](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#1714-1717)).
       #
       # value
       # :   `true` or `false`.
       def self.is_false: (bool value) -> bool
       # The spec as KDL, which Spec.from_str reads back. Mirrors `impl Display
-      # for Spec` (`src/spec/mod.rs:1281-1643`).
+      # for Spec` ([src/spec/mod.rs:1281-1643](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#1281-1643)).
       def to_s: () -> String
       # usage's derived `Debug` text for the spec, formatted by Rust.
       # `inspect` stays Ruby's.
@@ -316,14 +316,14 @@ module Ferro
       # hand, so the spec reads as one that declared the same commands in KDL.
       # Changes the spec and answers `nil`; a frozen spec raises
       # `FrozenError`. Mirrors `Spec::restamp`
-      # (`src/spec/mod.rs:197-211`).
+      # ([src/spec/mod.rs:197-211](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#197-211)).
       def restamp: () -> nil
       # Merges `other` into this spec: each field `other` sets replaces this
       # spec's, and its commands, flags, and arguments join this spec's.
       # Changes the spec and answers `nil`, as Rust's `&mut self`
       # method does, where Ruby's Hash#merge answers a new value; `other`
       # stays as it was. Mirrors `Spec::merge`
-      # (`src/spec/mod.rs:1036-1100`).
+      # ([src/spec/mod.rs:1036-1100](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#1036-1100)).
       def merge: (Spec other) -> nil
       # Resolves every `mount` from `outputs`, a Hash of each mount's `run`
       # text to the spec its command would print, without running anything,
@@ -331,7 +331,7 @@ module Ferro
       # Error::UsageErr::MissingMountOutput, leaving the spec as usage leaves
       # it. Answers `nil`; a frozen spec raises `FrozenError`. Mirrors
       # `Spec::resolve_mount_outputs`
-      # (`src/spec/mod.rs:213-261`).
+      # ([src/spec/mod.rs:213-261](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#213-261)).
       #
       # outputs
       # :   Hash of String to String.
@@ -339,7 +339,7 @@ module Ferro
       # A spec of `cmd` alone: its name as the spec's `name` and `bin`, its
       # help as the spec's `about`, restamped. Mirrors
       # `impl From<SpecCommand> for Spec`
-      # (`src/spec/mod.rs:1687-1707`).
+      # ([src/spec/mod.rs:1687-1707](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#1687-1707)).
       #
       # cmd
       # :   SpecCommand.
@@ -348,7 +348,7 @@ module Ferro
       # `#[deprecated]` with no note, so each call warns in the
       # `:deprecated` category, which Ruby prints only when
       # `Warning[:deprecated]` is on. Mirrors
-      # `Spec::parse_spec` (`src/spec/mod.rs:371-374`).
+      # `Spec::parse_spec` ([src/spec/mod.rs:371-374](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#371-374)).
       #
       # text
       # :   String.

@@ -38,7 +38,7 @@ module Ferro
         # the details beneath one argument or flag; and Config, the
         # configuration reference. MarkdownRenderer#with_template replaces
         # one. Mirrors usage's `MarkdownTemplate`
-        # (`src/docs/markdown/renderer.rs:8-28`).
+        # ([src/docs/markdown/renderer.rs:8-28](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#8-28)).
         class MarkdownTemplate
           extend Model::FieldlessEnum
           include Model::Variant
@@ -81,7 +81,7 @@ module Ferro
         # the default, dense grouped lists for scanning a large reference, or
         # Detailed, which gives every argument and flag its own heading.
         # Mirrors usage's `MarkdownTheme`
-        # (`src/docs/markdown/renderer.rs:30-38`).
+        # ([src/docs/markdown/renderer.rs:30-38](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#30-38)).
         class MarkdownTheme
           extend Model::FieldlessEnum
           include Model::Variant
@@ -125,8 +125,8 @@ module Ferro
         # `escape_md_indented`, or `repeat` filter, such as
         # `{{ spec.cmd | escape_md }}`, makes usage panic, which
         # raises Ferro::Usage::Error, as every caught panic does (usage-lib 7.4.1,
-        # `src/docs/markdown/renderer.rs:319` and
-        # `:330`, `src/docs/markdown/tera.rs:21`).
+        # [src/docs/markdown/renderer.rs:319](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#319) and
+        # [:330](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#330), [src/docs/markdown/tera.rs:21](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/tera.rs#21)).
         #
         # A spec's own `source_code_link_template` is a Tera template too,
         # which usage renders with the pages, so a spec that asks for more
@@ -136,7 +136,7 @@ module Ferro
         # pages of a spec only from a source you trust.
         #
         # Mirrors usage's `MarkdownRenderer`
-        # (`src/docs/markdown/renderer.rs:114-403`).
+        # ([src/docs/markdown/renderer.rs:114-403](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#114-403)).
         #
         # ### Example
         #
@@ -149,7 +149,7 @@ module Ferro
           # prefix, links ending in `.md`, HTML encoding on,
           # indented blocks left indented, the Compact theme, and the built-in
           # templates. Mirrors `MarkdownRenderer::new`
-          # (`src/docs/markdown/renderer.rs:143-156`).
+          # ([src/docs/markdown/renderer.rs:143-156](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#143-156)).
           #
           # spec
           # :   Spec.
@@ -191,7 +191,7 @@ module Ferro
           # site, or `""` for links with none. The names of the
           # pages a caller writes are the caller's. Mirrors
           # `MarkdownRenderer::with_link_extension`
-          # (`src/docs/markdown/renderer.rs:230-235`).
+          # ([src/docs/markdown/renderer.rs:230-235](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#230-235)).
           #
           # extension
           # :   String.
@@ -199,7 +199,7 @@ module Ferro
           # Turns four-space indented blocks in help text into fenced code
           # blocks when `true`. Mirrors
           # `MarkdownRenderer::with_indented_blocks_to_code_fences`
-          # (`src/docs/markdown/renderer.rs:237-240`).
+          # ([src/docs/markdown/renderer.rs:237-240](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#237-240)).
           #
           # indented_blocks_to_code_fences
           # :   `true` or `false`.
@@ -208,7 +208,7 @@ module Ferro
           # usage keeps public so existing callers keep working; prefer that
           # one. Mirrors
           # `MarkdownRenderer::with_replace_pre_with_code_fences`
-          # (`src/docs/markdown/renderer.rs:242-250`).
+          # ([src/docs/markdown/renderer.rs:242-250](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#242-250)).
           #
           # indented_blocks_to_code_fences
           # :   `true` or `false`.
@@ -225,7 +225,7 @@ module Ferro
           # again keeps the last `source`. A template that does not parse
           # raises its Error::UsageErr::TeraError when the renderer renders.
           # Mirrors `MarkdownRenderer::with_template`
-          # (`src/docs/markdown/renderer.rs:257-276`).
+          # ([src/docs/markdown/renderer.rs:257-276](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#257-276)).
           #
           # template
           # :   MarkdownTemplate.
@@ -236,48 +236,48 @@ module Ferro
           # The file name multi-file mode gives the configuration page, always
           # `configuration.md`. Mirrors
           # `MarkdownRenderer::config_page`
-          # (`src/docs/markdown/renderer.rs:184-198`).
+          # ([src/docs/markdown/renderer.rs:184-198](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#184-198)).
           def config_page: () -> String
           # The name of a visible top-level command whose own page would be
           # written to #config_page, or `nil`. Mirrors
           # `MarkdownRenderer::config_page_collision`
-          # (`src/docs/markdown/renderer.rs:200-212`).
+          # ([src/docs/markdown/renderer.rs:200-212](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#200-212)).
           def config_page_collision: () -> String?
           # The whole spec, one page: the root command, each visible
           # subcommand, and the configuration. Raises
           # Error::UsageErr::TeraError for a template that fails. Mirrors
           # `MarkdownRenderer::render_spec`
-          # (`src/docs/markdown/spec.rs:13-22`).
+          # ([src/docs/markdown/spec.rs:13-22](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/spec.rs#13-22)).
           def render_spec: () -> String
           # Multi-file mode's landing page, linking each command's page and
           # the configuration page. Mirrors
           # `MarkdownRenderer::render_index`
-          # (`src/docs/markdown/spec.rs:24-41`).
+          # ([src/docs/markdown/spec.rs:24-41](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/spec.rs#24-41)).
           def render_index: () -> String
           # The page of `cmd`, a command of the spec. Mirrors
           # `MarkdownRenderer::render_cmd`
-          # (`src/docs/markdown/cmd.rs:6-28`).
+          # ([src/docs/markdown/cmd.rs:6-28](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/cmd.rs#6-28)).
           #
           # cmd
           # :   SpecCommand.
           def render_cmd: (SpecCommand cmd) -> String
           # The entry of `arg`, an argument. Mirrors
           # `MarkdownRenderer::render_arg`
-          # (`src/docs/markdown/arg.rs:6-10`).
+          # ([src/docs/markdown/arg.rs:6-10](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/arg.rs#6-10)).
           #
           # arg
           # :   SpecArg.
           def render_arg: (SpecArg arg) -> String
           # The entry of `flag`, a flag. Mirrors
           # `MarkdownRenderer::render_flag`
-          # (`src/docs/markdown/flag.rs:6-10`).
+          # ([src/docs/markdown/flag.rs:6-10](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/flag.rs#6-10)).
           #
           # flag
           # :   SpecFlag.
           def render_flag: (SpecFlag flag) -> String
           # The configuration reference, or `""` for a spec with no
           # `config`. Mirrors `MarkdownRenderer::render_config`
-          # (`src/docs/markdown/config.rs:4-18`).
+          # ([src/docs/markdown/config.rs:4-18](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/config.rs#4-18)).
           def render_config: () -> String
           # Runs `block`, which changes the renderer, unless it is frozen, and
           # answers the renderer.

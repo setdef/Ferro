@@ -15,7 +15,7 @@ module Ferro
     # lists them; nothing prints them, so a program renders them when its
     # logging is ready.
     #
-    # Mirrors usage's `Warning` (`src/warn.rs:13-110`).
+    # Mirrors usage's `Warning` ([src/warn.rs:13-110](https://docs.rs/crate/usage-lib/7.4.1/source/src/warn.rs#13-110)).
     #
     # ### Example
     #
@@ -87,7 +87,7 @@ module Ferro
       # :   String, or `nil`.
       def self.env: (String name, String? replacement) -> Warning
       # What to print for the warning, one line. Mirrors
-      # `Warning::render` (`src/warn.rs:95-110`).
+      # `Warning::render` ([src/warn.rs:95-110](https://docs.rs/crate/usage-lib/7.4.1/source/src/warn.rs#95-110)).
       def render: () -> String
       # usage's derived `Debug` text, formatted by Rust.
       def debug: () -> String
@@ -97,7 +97,7 @@ module Ferro
 
     # The kinds of deprecation a parse can meet: DeprecatedFlag,
     # DeprecatedCommand, DeprecatedEnv, and Other, the default. Mirrors
-    # usage's `WarningKind` (`src/warn.rs:30-45`), whose
+    # usage's `WarningKind` ([src/warn.rs:30-45](https://docs.rs/crate/usage-lib/7.4.1/source/src/warn.rs#30-45)), whose
     # `#[non_exhaustive]` makes a later kind read as Other here.
     class WarningKind
       extend Model::FieldlessEnum
@@ -138,7 +138,7 @@ module Ferro
       # Whether a program at version `current` has reached `warn_at`, the
       # release a deprecation starts warning at; `true` when either is `nil`
       # or unreadable. Mirrors `warn::version_reaches`
-      # (`src/warn.rs:112-125`).
+      # ([src/warn.rs:112-125](https://docs.rs/crate/usage-lib/7.4.1/source/src/warn.rs#112-125)).
       #
       # current
       # :   String, or `nil`.
@@ -148,7 +148,7 @@ module Ferro
       def self.version_reaches: (String? current, String? warn_at) -> bool
       # Orders two versions: -1, 0, or 1, or `nil` when either is not a
       # version usage reads. Mirrors `warn::compare`
-      # (`src/warn.rs:127-151`), whose `Ordering` is Ruby's
+      # ([src/warn.rs:127-151](https://docs.rs/crate/usage-lib/7.4.1/source/src/warn.rs#127-151)), whose `Ordering` is Ruby's
       # `<=>` answer.
       #
       # a
@@ -160,7 +160,7 @@ module Ferro
       # Removes from `warnings`, in place, those a program at `version` has
       # not reached, as Rust's `&mut Vec` is changed, and returns
       # `nil`, as the function returns `()`. Mirrors
-      # `warn::retain_reached` (`src/warn.rs:168-172`).
+      # `warn::retain_reached` ([src/warn.rs:168-172](https://docs.rs/crate/usage-lib/7.4.1/source/src/warn.rs#168-172)).
       #
       # warnings
       # :   Array of Warning.
@@ -169,7 +169,7 @@ module Ferro
       # :   String, or `nil`.
       def self.retain_reached: (Array[Warning] warnings, String? version) -> nil
       # Every warning, one line each, in order. Mirrors
-      # `warn::render` (`src/warn.rs:174-177`).
+      # `warn::render` ([src/warn.rs:174-177](https://docs.rs/crate/usage-lib/7.4.1/source/src/warn.rs#174-177)).
       #
       # warnings
       # :   Array of Warning.

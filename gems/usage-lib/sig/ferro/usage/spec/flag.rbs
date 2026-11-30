@@ -14,12 +14,12 @@ module Ferro
     # `--os <os>`, as a spec declares it with `flag`.
     #
     # Flags compare by name alone, as usage's `PartialEq` and `Hash` do
-    # (`src/spec/flag.rs:1649-1659`), so a ParseOutput's `flags`, a
+    # ([src/spec/flag.rs:1649-1659](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#1649-1659)), so a ParseOutput's `flags`, a
     # Hash keyed by flag, finds a flag by any flag of that name. A flag is
     # frozen and has no `new`: read one from a spec, or with
     # SpecFlag.from_str.
     #
-    # Mirrors usage's `SpecFlag` (`src/spec/flag.rs:114-327`).
+    # Mirrors usage's `SpecFlag` ([src/spec/flag.rs:114-327](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#114-327)).
     #
     # ### Example
     #
@@ -32,16 +32,16 @@ module Ferro
       def self.default: () -> instance
       # Internal name for the flag (derived from long/short if not set). Its
       # Rust field `SpecFlag::name`
-      # (`src/spec/flag.rs:118`), a String.
+      # ([src/spec/flag.rs:118](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#118)), a String.
       attr_accessor name: String
       # Generated usage string (e.g., "-v, --verbose"), as usage stored it.
       # Its Rust field `SpecFlag::usage`
-      # (`src/spec/flag.rs:120`), a String. SpecFlag.usage computes
+      # ([src/spec/flag.rs:120](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#120)), a String. SpecFlag.usage computes
       # the string from the flag as it is.
       attr_accessor usage: String
       # The usage string of `flag`, computed from its other fields as usage's
       # `SpecFlag::usage` does
-      # (`src/spec/flag.rs:924-958`). The instance method #usage
+      # ([src/spec/flag.rs:924-958](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#924-958)). The instance method #usage
       # reads the field of the same name, which holds what usage stored when
       # it read the value and does not follow a later change through a writer;
       # this answers for the value as it is now.
@@ -56,226 +56,226 @@ module Ferro
       # :   SpecFlag.
       def self.usage: (SpecFlag flag) -> String
       # Short help text shown in command listings. Its Rust field
-      # `SpecFlag::help` (`src/spec/flag.rs:123`), a
+      # `SpecFlag::help` ([src/spec/flag.rs:123](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#123)), a
       # String, or `nil`.
       attr_accessor help: String?
       # Extended help text shown with --help. Its Rust field
-      # `SpecFlag::help_long` (`src/spec/flag.rs:126`),
+      # `SpecFlag::help_long` ([src/spec/flag.rs:126](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#126)),
       # a String, or `nil`.
       attr_accessor help_long: String?
       # Markdown-formatted help text. Its Rust field
-      # `SpecFlag::help_md` (`src/spec/flag.rs:129`), a
+      # `SpecFlag::help_md` ([src/spec/flag.rs:129](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#129)), a
       # String, or `nil`.
       attr_accessor help_md: String?
       # Structured notes and warnings, in presentation order. Its Rust field
       # `SpecFlag::admonitions`
-      # (`src/spec/flag.rs:132`), an Array of #SpecAdmonition
+      # ([src/spec/flag.rs:132](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#132)), an Array of #SpecAdmonition
       # values.
       attr_accessor admonitions: Array[SpecAdmonition]
       # First line of help text (auto-generated). Its Rust field
       # `SpecFlag::help_first_line`
-      # (`src/spec/flag.rs:135`), a String, or `nil`.
+      # ([src/spec/flag.rs:135](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#135)), a String, or `nil`.
       attr_accessor help_first_line: String?
       # Short flag characters (e.g., 'v' for -v). Its Rust field
-      # `SpecFlag::short` (`src/spec/flag.rs:137`), an
+      # `SpecFlag::short` ([src/spec/flag.rs:137](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#137)), an
       # Array of Strings of one character.
       attr_accessor short: Array[String]
       # Short aliases accepted by parsing but omitted from help and
       # completion. Its Rust field `SpecFlag::hidden_short_aliases`
-      # (`src/spec/flag.rs:140`), an Array of Strings of one
+      # ([src/spec/flag.rs:140](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#140)), an Array of Strings of one
       # character.
       attr_accessor hidden_short_aliases: Array[String]
       # Long flag names (e.g., "verbose" for --verbose). Its Rust field
-      # `SpecFlag::long` (`src/spec/flag.rs:142`), an
+      # `SpecFlag::long` ([src/spec/flag.rs:142](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#142)), an
       # Array of Strings.
       attr_accessor long: Array[String]
       # Long aliases accepted by parsing but omitted from help and completion.
       # Its Rust field `SpecFlag::hidden_aliases`
-      # (`src/spec/flag.rs:145`), an Array of Strings.
+      # ([src/spec/flag.rs:145](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#145)), an Array of Strings.
       attr_accessor hidden_aliases: Array[String]
       # Whether this flag must be provided. Its Rust field
-      # `SpecFlag::required` (`src/spec/flag.rs:148`),
+      # `SpecFlag::required` ([src/spec/flag.rs:148](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#148)),
       # `true` or `false`.
       attr_accessor required: bool
       # Flags whose presence makes this flag required. Its Rust field
       # `SpecFlag::required_if`
-      # (`src/spec/flag.rs:151`), an Array of Strings.
+      # ([src/spec/flag.rs:151](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#151)), an Array of Strings.
       attr_accessor required_if: Array[String]
       # Value conditions, any one of which makes this flag required. Its Rust
       # field `SpecFlag::required_if_eq`
-      # (`src/spec/flag.rs:154`), an Array of #SpecRequiredIfEq
+      # ([src/spec/flag.rs:154](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#154)), an Array of #SpecRequiredIfEq
       # values.
       attr_accessor required_if_eq: Array[SpecRequiredIfEq]
       # Value conditions which must all match to make this flag required. Its
       # Rust field `SpecFlag::required_if_eq_all`
-      # (`src/spec/flag.rs:157`), an Array of #SpecRequiredIfEq
+      # ([src/spec/flag.rs:157](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#157)), an Array of #SpecRequiredIfEq
       # values.
       attr_accessor required_if_eq_all: Array[SpecRequiredIfEq]
       # Flags whose absence makes this flag required. Its Rust field
       # `SpecFlag::required_unless`
-      # (`src/spec/flag.rs:160`), an Array of Strings.
+      # ([src/spec/flag.rs:160](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#160)), an Array of Strings.
       attr_accessor required_unless: Array[String]
       # Only the presence of every selector waives this flag's requirement.
       # Its Rust field `SpecFlag::required_unless_all`
-      # (`src/spec/flag.rs:163`), an Array of Strings.
+      # ([src/spec/flag.rs:163](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#163)), an Array of Strings.
       attr_accessor required_unless_all: Array[String]
       # Deprecation message if this flag is deprecated. Its Rust field
-      # `SpecFlag::deprecated` (`src/spec/flag.rs:166`),
+      # `SpecFlag::deprecated` ([src/spec/flag.rs:166](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#166)),
       # a String, or `nil`.
       attr_accessor deprecated: String?
       # Version at which consumers should begin warning about this flag. Its
       # Rust field `SpecFlag::deprecated_warn_at`
-      # (`src/spec/flag.rs:169`), a String, or `nil`.
+      # ([src/spec/flag.rs:169](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#169)), a String, or `nil`.
       attr_accessor deprecated_warn_at: String?
       # Version at which consumers expect this flag to be removed. Its Rust
       # field `SpecFlag::deprecated_remove_at`
-      # (`src/spec/flag.rs:172`), a String, or `nil`.
+      # ([src/spec/flag.rs:172](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#172)), a String, or `nil`.
       attr_accessor deprecated_remove_at: String?
       # Whether this flag can be specified multiple times. Its Rust field
-      # `SpecFlag::var` (`src/spec/flag.rs:175`), `true`
+      # `SpecFlag::var` ([src/spec/flag.rs:175](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#175)), `true`
       # or `false`.
       attr_accessor var: bool
       # Minimum number of times this flag must appear (for var flags). Its
       # Rust field `SpecFlag::var_min`
-      # (`src/spec/flag.rs:178`), an Integer, or `nil`.
+      # ([src/spec/flag.rs:178](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#178)), an Integer, or `nil`.
       attr_accessor var_min: Integer?
       # Maximum number of times this flag can appear (for var flags). Its Rust
       # field `SpecFlag::var_max`
-      # (`src/spec/flag.rs:181`), an Integer, or `nil`.
+      # ([src/spec/flag.rs:181](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#181)), an Integer, or `nil`.
       attr_accessor var_max: Integer?
       # Whether to hide this flag from help output. Its Rust field
-      # `SpecFlag::hide` (`src/spec/flag.rs:183`),
+      # `SpecFlag::hide` ([src/spec/flag.rs:183](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#183)),
       # `true` or `false`.
       attr_accessor hide: bool
       # Hide the default annotation while keeping the default behavior. Its
       # Rust field `SpecFlag::hide_default_value`
-      # (`src/spec/flag.rs:186`), `true` or `false`.
+      # ([src/spec/flag.rs:186](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#186)), `true` or `false`.
       attr_accessor hide_default_value: bool
       # Hide the environment annotation entirely. Its Rust field
-      # `SpecFlag::hide_env` (`src/spec/flag.rs:189`),
+      # `SpecFlag::hide_env` ([src/spec/flag.rs:189](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#189)),
       # `true` or `false`.
       attr_accessor hide_env: bool
       # Hide an environment value while retaining its variable name. Its Rust
       # field `SpecFlag::hide_env_values`
-      # (`src/spec/flag.rs:192`), `true` or `false`.
+      # ([src/spec/flag.rs:192](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#192)), `true` or `false`.
       attr_accessor hide_env_values: bool
       # Hide possible values from help without changing validation. Its Rust
       # field `SpecFlag::hide_possible_values`
-      # (`src/spec/flag.rs:195`), `true` or `false`.
+      # ([src/spec/flag.rs:195](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#195)), `true` or `false`.
       attr_accessor hide_possible_values: bool
       # Hide this flag only from short help. Its Rust field
       # `SpecFlag::hide_short_help`
-      # (`src/spec/flag.rs:198`), `true` or `false`.
+      # ([src/spec/flag.rs:198](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#198)), `true` or `false`.
       attr_accessor hide_short_help: bool
       # Hide this flag only from long help. Its Rust field
       # `SpecFlag::hide_long_help`
-      # (`src/spec/flag.rs:201`), `true` or `false`.
+      # ([src/spec/flag.rs:201](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#201)), `true` or `false`.
       attr_accessor hide_long_help: bool
       # Whether this flag is available to all subcommands. Its Rust field
-      # `SpecFlag::global` (`src/spec/flag.rs:203`),
+      # `SpecFlag::global` ([src/spec/flag.rs:203](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#203)),
       # `true` or `false`.
       attr_accessor global: bool
       # Whether this is a count flag (e.g., -vvv counts as 3). Its Rust field
-      # `SpecFlag::count` (`src/spec/flag.rs:206`),
+      # `SpecFlag::count` ([src/spec/flag.rs:206](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#206)),
       # `true` or `false`.
       attr_accessor count: bool
       # Argument specification if this flag takes a value. Its Rust field
-      # `SpecFlag::arg` (`src/spec/flag.rs:209`), a #SpecArg,
+      # `SpecFlag::arg` ([src/spec/flag.rs:209](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#209)), a #SpecArg,
       # or `nil`.
       attr_accessor arg: SpecArg?
       # Default value(s) if the flag is not provided. Its Rust field
-      # `SpecFlag::default` (`src/spec/flag.rs:212`), an
+      # `SpecFlag::default` ([src/spec/flag.rs:212](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#212)), an
       # Array of Strings.
       attr_accessor default: Array[String]
       # Negation prefix (e.g., "no-" for --no-verbose). Its Rust field
-      # `SpecFlag::negate` (`src/spec/flag.rs:215`), a
+      # `SpecFlag::negate` ([src/spec/flag.rs:215](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#215)), a
       # String, or `nil`.
       attr_accessor negate: String?
       # Flags that this flag mutually overrides; the last one provided wins.
       # Its Rust field `SpecFlag::overrides`
-      # (`src/spec/flag.rs:218`), an Array of Strings.
+      # ([src/spec/flag.rs:218](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#218)), an Array of Strings.
       attr_accessor overrides: Array[String]
       # Flags that cannot be given alongside this one. Its Rust field
-      # `SpecFlag::conflicts` (`src/spec/flag.rs:226`),
+      # `SpecFlag::conflicts` ([src/spec/flag.rs:226](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#226)),
       # an Array of Strings.
       attr_accessor conflicts: Array[String]
       # Flags that must also be given when this one is. Its Rust field
-      # `SpecFlag::requires` (`src/spec/flag.rs:240`),
+      # `SpecFlag::requires` ([src/spec/flag.rs:240](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#240)),
       # an Array of Strings.
       attr_accessor requires: Array[String]
       # Flags required when this flag is explicitly given a particular value.
       # Its Rust field `SpecFlag::requires_if`
-      # (`src/spec/flag.rs:246`), an Array of #SpecRequiresIf
+      # ([src/spec/flag.rs:246](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#246)), an Array of #SpecRequiresIf
       # values.
       attr_accessor requires_if: Array[SpecRequiresIf]
       # Defaults that apply when another flag is given. Its Rust field
-      # `SpecFlag::default_if` (`src/spec/flag.rs:254`),
+      # `SpecFlag::default_if` ([src/spec/flag.rs:254](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#254)),
       # an Array of #SpecDefaultIf values.
       attr_accessor default_if: Array[SpecDefaultIf]
       # Whether this flag must be given on its own. Its Rust field
-      # `SpecFlag::exclusive` (`src/spec/flag.rs:262`),
+      # `SpecFlag::exclusive` ([src/spec/flag.rs:262](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#262)),
       # `true` or `false`.
       attr_accessor exclusive: bool
       # Whether the value must be attached with +=+: +--flag=value+ is
       # accepted and +--flag value+ is not. Its Rust field
       # `SpecFlag::require_equals`
-      # (`src/spec/flag.rs:267`), `true` or `false`.
+      # ([src/spec/flag.rs:267](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#267)), `true` or `false`.
       attr_accessor require_equals: bool
       # Whether a value-taking flag may be present without a value. Its Rust
       # field `SpecFlag::value_optional`
-      # (`src/spec/flag.rs:273`), `true` or `false`.
+      # ([src/spec/flag.rs:273](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#273)), `true` or `false`.
       attr_accessor value_optional: bool
       # Whether a boolean switch accepts an explicit attached value. Its Rust
       # field `SpecFlag::bool_value`
-      # (`src/spec/flag.rs:279`), `true` or `false`.
+      # ([src/spec/flag.rs:279](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#279)), `true` or `false`.
       attr_accessor bool_value: bool
       # Value used when the flag is present but no value is given. Its Rust
       # field `SpecFlag::default_missing`
-      # (`src/spec/flag.rs:290`), a String, or `nil`.
+      # ([src/spec/flag.rs:290](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#290)), a String, or `nil`.
       attr_accessor default_missing: String?
       # Raises the effect of the command when this flag is supplied. Its Rust
       # field `SpecFlag::effect`
-      # (`src/spec/flag.rs:294`), a #SpecCommandEffect, or `nil`.
+      # ([src/spec/flag.rs:294](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#294)), a #SpecCommandEffect, or `nil`.
       attr_accessor effect: SpecCommandEffect?
       # Environment variable that can set this flag's value. Its Rust field
-      # `SpecFlag::env` (`src/spec/flag.rs:297`), a
+      # `SpecFlag::env` ([src/spec/flag.rs:297](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#297)), a
       # String, or `nil`.
       attr_accessor env: String?
       # Ordered environment variables consulted after `Self::env`.
       # Its Rust field `SpecFlag::env_fallback`
-      # (`src/spec/flag.rs:300`), an Array of Strings.
+      # ([src/spec/flag.rs:300](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#300)), an Array of Strings.
       attr_accessor env_fallback: Array[String]
       # Ordered compatibility aliases consulted last and advertised as
       # deprecated. Its Rust field `SpecFlag::deprecated_env`
-      # (`src/spec/flag.rs:303`), an Array of Strings.
+      # ([src/spec/flag.rs:303](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#303)), an Array of Strings.
       attr_accessor deprecated_env: Array[String]
       # Heading this flag is listed under in help output. Its Rust field
       # `SpecFlag::help_heading`
-      # (`src/spec/flag.rs:311`), a String, or `nil`.
+      # ([src/spec/flag.rs:311](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#311)), a String, or `nil`.
       attr_accessor help_heading: String?
       # Named audience or contract surface this flag belongs to. Its Rust
       # field `SpecFlag::surface`
-      # (`src/spec/flag.rs:314`), a String, or `nil`.
+      # ([src/spec/flag.rs:314](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#314)), a String, or `nil`.
       attr_accessor surface: String?
       # Descriptive conditions under which this flag is available. Its Rust
       # field `SpecFlag::available_if`
-      # (`src/spec/flag.rs:317`), an Array of Strings.
+      # ([src/spec/flag.rs:317](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#317)), an Array of Strings.
       attr_accessor available_if: Array[String]
       # Explicit placement within its help section. Its Rust field
       # `SpecFlag::display_order`
-      # (`src/spec/flag.rs:320`), an Integer, or `nil`.
+      # ([src/spec/flag.rs:320](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#320)), an Integer, or `nil`.
       attr_accessor display_order: Integer?
       # Whether this flag binds a value or requests help/version output. Its
       # Rust field `SpecFlag::action`
-      # (`src/spec/flag.rs:323`), a #SpecFlagAction.
+      # ([src/spec/flag.rs:323](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#323)), a #SpecFlagAction.
       attr_accessor action: SpecFlagAction
       # Whether this is a parser-supplied entry materialized by a generated
       # spec. Its Rust field `SpecFlag::builtin`
-      # (`src/spec/flag.rs:326`), `true` or `false`.
+      # ([src/spec/flag.rs:326](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#326)), `true` or `false`.
       attr_accessor builtin: bool
       # The flag a spec's `flag` line declares in `text`, such as
       # `"-f --force"`. Mirrors `impl FromStr for SpecFlag`
-      # (`src/spec/flag.rs:1259-1404`); raises Error::UsageErr for
+      # ([src/spec/flag.rs:1259-1404](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#1259-1404)); raises Error::UsageErr for
       # text that declares no flag.
       #
       # text
@@ -284,15 +284,15 @@ module Ferro
       # The environment variables the flag reads, in precedence order: `env`,
       # then `env_fallback`, then `deprecated_env`, as an Enumerator of
       # Strings. Mirrors `SpecFlag::env_names`
-      # (`src/spec/flag.rs:339-346`).
+      # ([src/spec/flag.rs:339-346](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#339-346)).
       def env_names: () -> Enumerator[String, Array[String]]
       # Whether the flag's value may start with a dash: its argument's
       # `double_dash` is SpecDoubleDashChoices::Automatic. Mirrors
       # `SpecFlag::allow_hyphen_values`
-      # (`src/spec/flag.rs:896-900`).
+      # ([src/spec/flag.rs:896-900](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#896-900)).
       def allow_hyphen_values: () -> bool
       # The flag as a spec writes it. Mirrors `impl Display for SpecFlag`
-      # (`src/spec/flag.rs:1644-1648`).
+      # ([src/spec/flag.rs:1644-1648](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#1644-1648)).
       def to_s: () -> String
       # usage's derived `Debug` text, formatted by Rust. `inspect` stays
       # Ruby's.
@@ -308,7 +308,7 @@ module Ferro
 
     # What a flag does when given: sets its value, or prints help or the
     # version. Mirrors usage's `SpecFlagAction`
-    # (`src/spec/flag.rs:23-62`).
+    # ([src/spec/flag.rs:23-62](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#23-62)).
     class SpecFlagAction
       extend Model::FieldlessEnum
       include Model::Variant
@@ -334,12 +334,12 @@ module Ferro
       def self.default: () -> SpecFlagAction
       # The action's word in a spec. Mirrors
       # `SpecFlagAction::as_str`
-      # (`src/spec/flag.rs:47-58`).
+      # ([src/spec/flag.rs:47-58](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#47-58)).
       def as_str: () -> String
     end
 
     # A flag that `requires_if` names: required when this one has `value`.
-    # Mirrors usage's `SpecRequiresIf` (`src/spec/flag.rs:64-71`).
+    # Mirrors usage's `SpecRequiresIf` ([src/spec/flag.rs:64-71](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#64-71)).
     class SpecRequiresIf < Data
       include Model::HashByIdentity
 
@@ -359,7 +359,7 @@ module Ferro
 
     # A default that applies when `selector` matches, as `default_if` declares
     # it. Mirrors usage's `SpecDefaultIf`
-    # (`src/spec/flag.rs:85-96`).
+    # ([src/spec/flag.rs:85-96](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flag.rs#85-96)).
     class SpecDefaultIf < Data
       include Model::HashByIdentity
 

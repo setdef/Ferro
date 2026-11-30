@@ -13,7 +13,7 @@ module Ferro
     # What a parse does with a word that looks like a flag and names none:
     # offer it to the arguments as a Value, the default, or refuse it as an
     # Error. Mirrors usage's `UnknownFlags`
-    # (`src/spec/unknown_flags.rs:23-50`).
+    # ([src/spec/unknown_flags.rs:23-50](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/unknown_flags.rs#23-50)).
     class UnknownFlags
       extend Model::FieldlessEnum
       include Model::Variant

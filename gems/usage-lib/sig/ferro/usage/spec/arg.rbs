@@ -14,11 +14,11 @@ module Ferro
     # `[args]...`, as a spec declares it with `arg`.
     #
     # Arguments compare by name alone, as usage's `PartialEq` and `Hash` do
-    # (`src/spec/arg.rs:1172-1182`). An argument is frozen and has
+    # ([src/spec/arg.rs:1172-1182](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#1172-1182)). An argument is frozen and has
     # no `new`: read one from a spec, or with SpecArg.from_str or
     # SpecArg.from.
     #
-    # Mirrors usage's `SpecArg` (`src/spec/arg.rs:61-210`).
+    # Mirrors usage's `SpecArg` ([src/spec/arg.rs:61-210](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#61-210)).
     #
     # ### Example
     #
@@ -31,25 +31,25 @@ module Ferro
       # usage's `Default` for `SpecArg`, a value of the caller's own.
       def self.default: () -> instance
       # Name of the argument (used in help text). Its Rust field
-      # `SpecArg::name` (`src/spec/arg.rs:65`), a
+      # `SpecArg::name` ([src/spec/arg.rs:65](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#65)), a
       # String.
       attr_accessor name: String
       # Prefix that classifies this positional independently of declaration
       # order. Its Rust field `SpecArg::sigil`
-      # (`src/spec/arg.rs:68`), a String, or `nil`.
+      # ([src/spec/arg.rs:68](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#68)), a String, or `nil`.
       attr_accessor sigil: String?
       # Ordered placeholders for a fixed-arity value, such as `START` and
       # `END`. Its Rust field `SpecArg::value_names`
-      # (`src/spec/arg.rs:72`), an Array of Strings.
+      # ([src/spec/arg.rs:72](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#72)), an Array of Strings.
       attr_accessor value_names: Array[String]
       # Generated usage string (e.g., "<file>" or "file"), as usage stored it.
       # Its Rust field `SpecArg::usage`
-      # (`src/spec/arg.rs:74`), a String. SpecArg.usage computes
+      # ([src/spec/arg.rs:74](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#74)), a String. SpecArg.usage computes
       # the string from the argument as it is.
       attr_accessor usage: String
       # The usage string of `arg`, computed from its other fields as usage's
       # `SpecArg::usage` does
-      # (`src/spec/arg.rs:538-590`). The instance method #usage
+      # ([src/spec/arg.rs:538-590](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#538-590)). The instance method #usage
       # reads the field of the same name, which holds what usage stored when
       # it read the value and does not follow a later change through a writer;
       # this answers for the value as it is now.
@@ -64,171 +64,171 @@ module Ferro
       # :   SpecArg.
       def self.usage: (SpecArg arg) -> String
       # Short help text shown in command listings. Its Rust field
-      # `SpecArg::help` (`src/spec/arg.rs:77`), a
+      # `SpecArg::help` ([src/spec/arg.rs:77](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#77)), a
       # String, or `nil`.
       attr_accessor help: String?
       # Extended help text shown with --help. Its Rust field
-      # `SpecArg::help_long` (`src/spec/arg.rs:80`), a
+      # `SpecArg::help_long` ([src/spec/arg.rs:80](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#80)), a
       # String, or `nil`.
       attr_accessor help_long: String?
       # Markdown-formatted help text. Its Rust field
-      # `SpecArg::help_md` (`src/spec/arg.rs:83`), a
+      # `SpecArg::help_md` ([src/spec/arg.rs:83](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#83)), a
       # String, or `nil`.
       attr_accessor help_md: String?
       # Structured notes and warnings, in presentation order. Its Rust field
-      # `SpecArg::admonitions` (`src/spec/arg.rs:86`),
+      # `SpecArg::admonitions` ([src/spec/arg.rs:86](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#86)),
       # an Array of #SpecAdmonition values.
       attr_accessor admonitions: Array[SpecAdmonition]
       # First line of help text (auto-generated). Its Rust field
       # `SpecArg::help_first_line`
-      # (`src/spec/arg.rs:89`), a String, or `nil`.
+      # ([src/spec/arg.rs:89](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#89)), a String, or `nil`.
       attr_accessor help_first_line: String?
       # Whether this argument must be provided. Its Rust field
-      # `SpecArg::required` (`src/spec/arg.rs:91`),
+      # `SpecArg::required` ([src/spec/arg.rs:91](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#91)),
       # `true` or `false`.
       attr_accessor required: bool
       # How to handle the "--" separator. Its Rust field
-      # `SpecArg::double_dash` (`src/spec/arg.rs:93`), a #SpecDoubleDashChoices.
+      # `SpecArg::double_dash` ([src/spec/arg.rs:93](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#93)), a #SpecDoubleDashChoices.
       attr_accessor double_dash: SpecDoubleDashChoices
       # Whether this argument accepts multiple values. Its Rust field
-      # `SpecArg::var` (`src/spec/arg.rs:96`), `true` or
+      # `SpecArg::var` ([src/spec/arg.rs:96](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#96)), `true` or
       # `false`.
       attr_accessor var: bool
       # Minimum number of values for variadic arguments. Its Rust field
-      # `SpecArg::var_min` (`src/spec/arg.rs:99`), an
+      # `SpecArg::var_min` ([src/spec/arg.rs:99](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#99)), an
       # Integer, or `nil`.
       attr_accessor var_min: Integer?
       # Maximum number of values for variadic arguments. Its Rust field
-      # `SpecArg::var_max` (`src/spec/arg.rs:102`), an
+      # `SpecArg::var_max` ([src/spec/arg.rs:102](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#102)), an
       # Integer, or `nil`.
       attr_accessor var_max: Integer?
       # The character a single word is split on to produce several values. Its
       # Rust field `SpecArg::delimiter`
-      # (`src/spec/arg.rs:110`), a String of one character, or
+      # ([src/spec/arg.rs:110](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#110)), a String of one character, or
       # `nil`.
       attr_accessor delimiter: String?
       # Accept negative numeric tokens without accepting arbitrary
       # dash-prefixed words. Its Rust field
       # `SpecArg::allow_negative_numbers`
-      # (`src/spec/arg.rs:113`), `true` or `false`.
+      # ([src/spec/arg.rs:113](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#113)), `true` or `false`.
       attr_accessor allow_negative_numbers: bool
       # End this variadic argument when this token is seen, without binding
       # it. Its Rust field `SpecArg::value_terminator`
-      # (`src/spec/arg.rs:116`), a String, or `nil`.
+      # ([src/spec/arg.rs:116](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#116)), a String, or `nil`.
       attr_accessor value_terminator: String?
       # Whether to hide this argument from help output. Its Rust field
-      # `SpecArg::hide` (`src/spec/arg.rs:118`), `true`
+      # `SpecArg::hide` ([src/spec/arg.rs:118](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#118)), `true`
       # or `false`.
       attr_accessor hide: bool
       # Hide the default annotation while keeping the default behavior. Its
       # Rust field `SpecArg::hide_default_value`
-      # (`src/spec/arg.rs:121`), `true` or `false`.
+      # ([src/spec/arg.rs:121](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#121)), `true` or `false`.
       attr_accessor hide_default_value: bool
       # Hide the environment annotation entirely. Its Rust field
-      # `SpecArg::hide_env` (`src/spec/arg.rs:124`),
+      # `SpecArg::hide_env` ([src/spec/arg.rs:124](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#124)),
       # `true` or `false`.
       attr_accessor hide_env: bool
       # Hide an environment value while retaining its variable name. Its Rust
       # field `SpecArg::hide_env_values`
-      # (`src/spec/arg.rs:127`), `true` or `false`.
+      # ([src/spec/arg.rs:127](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#127)), `true` or `false`.
       attr_accessor hide_env_values: bool
       # Hide possible values from help without changing validation. Its Rust
       # field `SpecArg::hide_possible_values`
-      # (`src/spec/arg.rs:130`), `true` or `false`.
+      # ([src/spec/arg.rs:130](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#130)), `true` or `false`.
       attr_accessor hide_possible_values: bool
       # Hide this argument only from short help. Its Rust field
       # `SpecArg::hide_short_help`
-      # (`src/spec/arg.rs:133`), `true` or `false`.
+      # ([src/spec/arg.rs:133](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#133)), `true` or `false`.
       attr_accessor hide_short_help: bool
       # Hide this argument only from long help. Its Rust field
       # `SpecArg::hide_long_help`
-      # (`src/spec/arg.rs:136`), `true` or `false`.
+      # ([src/spec/arg.rs:136](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#136)), `true` or `false`.
       attr_accessor hide_long_help: bool
       # Arguments and flags that cannot be given alongside this positional.
       # Its Rust field `SpecArg::conflicts`
-      # (`src/spec/arg.rs:142`), an Array of Strings.
+      # ([src/spec/arg.rs:142](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#142)), an Array of Strings.
       attr_accessor conflicts: Array[String]
       # Arguments that must also be present when this positional is present.
       # Its Rust field `SpecArg::requires`
-      # (`src/spec/arg.rs:145`), an Array of Strings.
+      # ([src/spec/arg.rs:145](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#145)), an Array of Strings.
       attr_accessor requires: Array[String]
       # Presence conditions, any one of which makes this positional required.
       # Its Rust field `SpecArg::required_if`
-      # (`src/spec/arg.rs:148`), an Array of Strings.
+      # ([src/spec/arg.rs:148](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#148)), an Array of Strings.
       attr_accessor required_if: Array[String]
       # Value conditions, any one of which makes this positional required. Its
       # Rust field `SpecArg::required_if_eq`
-      # (`src/spec/arg.rs:151`), an Array of #SpecRequiredIfEq
+      # ([src/spec/arg.rs:151](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#151)), an Array of #SpecRequiredIfEq
       # values.
       attr_accessor required_if_eq: Array[SpecRequiredIfEq]
       # Value conditions which must all match to make this positional
       # required. Its Rust field `SpecArg::required_if_eq_all`
-      # (`src/spec/arg.rs:154`), an Array of #SpecRequiredIfEq
+      # ([src/spec/arg.rs:154](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#154)), an Array of #SpecRequiredIfEq
       # values.
       attr_accessor required_if_eq_all: Array[SpecRequiredIfEq]
       # Any present selector waives this positional's requirement. Its Rust
       # field `SpecArg::required_unless`
-      # (`src/spec/arg.rs:157`), an Array of Strings.
+      # ([src/spec/arg.rs:157](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#157)), an Array of Strings.
       attr_accessor required_unless: Array[String]
       # Only the presence of every selector waives this positional's
       # requirement. Its Rust field `SpecArg::required_unless_all`
-      # (`src/spec/arg.rs:160`), an Array of Strings.
+      # ([src/spec/arg.rs:160](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#160)), an Array of Strings.
       attr_accessor required_unless_all: Array[String]
       # Default value(s) if the argument is not provided. Its Rust field
-      # `SpecArg::default` (`src/spec/arg.rs:163`), an
+      # `SpecArg::default` ([src/spec/arg.rs:163](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#163)), an
       # Array of Strings.
       attr_accessor default: Array[String]
       # Valid choices for this argument. Its Rust field
-      # `SpecArg::choices` (`src/spec/arg.rs:166`), a #SpecChoices,
+      # `SpecArg::choices` ([src/spec/arg.rs:166](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#166)), a #SpecChoices,
       # or `nil`.
       attr_accessor choices: SpecChoices?
       # A portable expr expression that must return true for each raw value.
       # Its Rust field `SpecArg::validate`
-      # (`src/spec/arg.rs:169`), a String, or `nil`.
+      # ([src/spec/arg.rs:169](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#169)), a String, or `nil`.
       attr_accessor validate: String?
       # Message reported when `SpecArg::validate` returns false.
       # Its Rust field `SpecArg::validate_error`
-      # (`src/spec/arg.rs:172`), a String, or `nil`.
+      # ([src/spec/arg.rs:172](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#172)), a String, or `nil`.
       attr_accessor validate_error: String?
       # Raises the effect of the command when this argument is supplied. Its
       # Rust field `SpecArg::effect`
-      # (`src/spec/arg.rs:176`), a #SpecCommandEffect, or `nil`.
+      # ([src/spec/arg.rs:176](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#176)), a #SpecCommandEffect, or `nil`.
       attr_accessor effect: SpecCommandEffect?
       # Environment variable that can provide this argument's value. Its Rust
-      # field `SpecArg::env` (`src/spec/arg.rs:179`), a
+      # field `SpecArg::env` ([src/spec/arg.rs:179](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#179)), a
       # String, or `nil`.
       attr_accessor env: String?
       # Additional environment variables, consulted in declaration order. Its
       # Rust field `SpecArg::env_fallback`
-      # (`src/spec/arg.rs:182`), an Array of Strings.
+      # ([src/spec/arg.rs:182](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#182)), an Array of Strings.
       attr_accessor env_fallback: Array[String]
       # Deprecated environment aliases, consulted after ordinary fallbacks.
       # Its Rust field `SpecArg::deprecated_env`
-      # (`src/spec/arg.rs:185`), an Array of Strings.
+      # ([src/spec/arg.rs:185](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#185)), an Array of Strings.
       attr_accessor deprecated_env: Array[String]
       # Heading this argument is listed under in help output. Its Rust field
-      # `SpecArg::help_heading` (`src/spec/arg.rs:189`),
+      # `SpecArg::help_heading` ([src/spec/arg.rs:189](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#189)),
       # a String, or `nil`.
       attr_accessor help_heading: String?
       # Named audience or contract surface this argument belongs to. Its Rust
       # field `SpecArg::surface`
-      # (`src/spec/arg.rs:194`), a String, or `nil`.
+      # ([src/spec/arg.rs:194](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#194)), a String, or `nil`.
       attr_accessor surface: String?
       # Conditions under which this argument is available, in declaration
       # order. Its Rust field `SpecArg::available_if`
-      # (`src/spec/arg.rs:199`), an Array of Strings.
+      # ([src/spec/arg.rs:199](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#199)), an Array of Strings.
       attr_accessor available_if: Array[String]
       # Explicit placement within its help section. Its Rust field
       # `SpecArg::display_order`
-      # (`src/spec/arg.rs:202`), an Integer, or `nil`.
+      # ([src/spec/arg.rs:202](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#202)), an Integer, or `nil`.
       attr_accessor display_order: Integer?
       # A completer written inside this argument's own `arg` node. Its Rust
       # field `SpecArg::complete`
-      # (`src/spec/arg.rs:209`), a #SpecComplete, or `nil`.
+      # ([src/spec/arg.rs:209](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#209)), a #SpecComplete, or `nil`.
       attr_accessor complete: SpecComplete?
       # The argument a spec's `arg` line declares in `text`, such as
       # `"<file>"`. Mirrors `impl FromStr for SpecArg`
-      # (`src/spec/arg.rs:890-935`), which refuses a fixed-arity
+      # ([src/spec/arg.rs:890-935](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#890-935)), which refuses a fixed-arity
       # list that mixes required and optional placeholders with
       # Error::UsageErr::InvalidInput.
       #
@@ -237,17 +237,17 @@ module Ferro
       def self.from_str: (String text) -> SpecArg
       # The argument `text` declares, as SpecArg.from_str reads it but without
       # its check. Mirrors `From<&str> for SpecArg`
-      # (`src/spec/arg.rs:804-889`).
+      # ([src/spec/arg.rs:804-889](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#804-889)).
       #
       # text
       # :   String.
       def self.from: (String text) -> SpecArg
       # The environment variables the argument reads, in precedence order, as
       # an Enumerator of Strings. Mirrors `SpecArg::env_names`
-      # (`src/spec/arg.rs:218-225`).
+      # ([src/spec/arg.rs:218-225](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#218-225)).
       def env_names: () -> Enumerator[String, Array[String]]
       # The argument as a spec writes it. Mirrors `impl Display for SpecArg`
-      # (`src/spec/arg.rs:1167-1171`).
+      # ([src/spec/arg.rs:1167-1171](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#1167-1171)).
       def to_s: () -> String
       # usage's derived `Debug` text, formatted by Rust. `inspect` stays
       # Ruby's.
@@ -263,7 +263,7 @@ module Ferro
 
     # An argument or flag required when `selector` has `value`:
     # `required_if_eq`. Mirrors usage's `SpecRequiredIfEq`
-    # (`src/spec/arg.rs:18-23`).
+    # ([src/spec/arg.rs:18-23](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#18-23)).
     class SpecRequiredIfEq < Data
       include Model::HashByIdentity
 
@@ -284,7 +284,7 @@ module Ferro
     # Where an argument stands toward `--`: anywhere (Automatic,
     # the default), Optional, only after it (Required), or keeping
     # `--` as a value (Preserve). Mirrors usage's
-    # `SpecDoubleDashChoices` (`src/spec/arg.rs:24-43`).
+    # `SpecDoubleDashChoices` ([src/spec/arg.rs:24-43](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#24-43)).
     class SpecDoubleDashChoices
       extend Model::FieldlessEnum
       include Model::Variant

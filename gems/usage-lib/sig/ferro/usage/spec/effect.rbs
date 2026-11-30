@@ -13,7 +13,7 @@ module Ferro
     # What a command, flag, or argument does to the world: Read, Write, or
     # Destructive, ordered from least to most dangerous, as usage derives
     # `Ord`. Mirrors usage's `SpecCommandEffect`
-    # (`src/spec/effect.rs:30-69`).
+    # ([src/spec/effect.rs:30-69](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/effect.rs#30-69)).
     #
     # ### Example
     #
@@ -50,11 +50,11 @@ module Ferro
       # `Display`.
       def to_s: () -> String
       # The variant's word. Mirrors `SpecCommandEffect::as_str`
-      # (`src/spec/effect.rs:51-58`).
+      # ([src/spec/effect.rs:51-58](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/effect.rs#51-58)).
       def as_str: () -> String
       # How help names the effect. Mirrors
       # `SpecCommandEffect::label`
-      # (`src/spec/effect.rs:60-68`).
+      # ([src/spec/effect.rs:60-68](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/effect.rs#60-68)).
       def label: () -> String
     end
 

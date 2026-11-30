@@ -45,7 +45,7 @@ module Ferro
       # `ParseOutput` is not `Clone`, so `dup` and `clone` raise `TypeError`,
       # and another Ractor takes one only frozen.
       #
-      # Mirrors usage's `ParseOutput` (`src/parse.rs:389-523`).
+      # Mirrors usage's `ParseOutput` ([src/parse.rs:389-523](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#389-523)).
       #
       # ### Example
       #
@@ -96,12 +96,12 @@ module Ferro
         attr_accessor external: Array[String]?
         # The flags a completion should offer where the parse stopped, by
         # spelling. Mirrors `ParseOutput::completion_flags`
-        # (`src/parse.rs:495-523`).
+        # ([src/parse.rs:495-523](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#495-523)).
         def completion_flags: () -> Hash[String, SpecFlag]
         # The flags and arguments as environment variables, as usage hands
         # them to a script: `usage_NAME`, and `usage_cmd` for the subcommand
         # path. Mirrors `ParseOutput::as_env`
-        # (`src/parse.rs:5663-5703`).
+        # ([src/parse.rs:5663-5703](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#5663-5703)).
         def as_env: () -> Hash[String, String]
         # usage's `Debug` text for the output, formatted by Rust: the
         # commands, values, and tokens, one per line. `inspect` stays Ruby's.
@@ -112,14 +112,14 @@ module Ferro
         def errors: () -> Array[Error::UsageErr]
         # Replaces the mistakes, an Array of Error::UsageErr exceptions, each
         # rebuilt as the Rust value it stands for. Writes the field
-        # `ParseOutput::errors` (`src/parse.rs:435`).
+        # `ParseOutput::errors` ([src/parse.rs:435](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#435)).
         def errors=: (Array[Error::UsageErr] value) -> Array[Error::UsageErr]
         # Whether `flag`, one this output handed out, belongs to a mounted
         # program rather than to the one that mounted it. Compared by
         # identity, as Rust compares the `Arc`: an equal flag read from a
         # SpecCommand is never one. Mirrors
         # `ParseOutput::is_mounted_flag`
-        # (`src/parse.rs:461-473`).
+        # ([src/parse.rs:461-473](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#461-473)).
         #
         # flag
         # :   SpecFlag.
@@ -128,7 +128,7 @@ module Ferro
 
       # What one word of a command line became.
       #
-      # Mirrors usage's `TokenBinding` (`src/parse.rs:375-388`).
+      # Mirrors usage's `TokenBinding` ([src/parse.rs:375-388](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#375-388)).
       #
       # ### Example
       #
@@ -153,7 +153,7 @@ module Ferro
       end
 
       # One thing a word did. Mirrors usage's `TokenRole`
-      # (`src/parse.rs:310-374`): each unit variant is a frozen
+      # ([src/parse.rs:310-374](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#310-374)): each unit variant is a frozen
       # constant, and each struct variant a `Data` class with Rust's field
       # names.
       module TokenRole
@@ -329,7 +329,7 @@ module Ferro
       end
 
       # Where a value came from when argv did not give it. Mirrors usage's
-      # `ValueOrigin` (`src/parse.rs:276-309`).
+      # `ValueOrigin` ([src/parse.rs:276-309](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#276-309)).
       module ValueOrigin
         # usage's derived `Debug` text, formatted by Rust.
         def debug: () -> String
@@ -381,7 +381,7 @@ module Ferro
       end
 
       # A flag's or an argument's value. Mirrors usage's `ParseValue`
-      # (`src/parse.rs:524-616`), whose four tuple variants are
+      # ([src/parse.rs:524-616](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#524-616)), whose four tuple variants are
       # these classes: each holds its value by position, which #deconstruct
       # and #to_a give back. Values are frozen, so a Rust method that takes
       # `self`, such as `try_as_bool`, leaves a value usable.
@@ -401,7 +401,7 @@ module Ferro
         # `ParseValue::try_as_bool`, and `try_as_bool_ref`, the
         # same without Rust's borrow.
         #
-        # `try_as_bool_mut` (`src/parse.rs:548`) is impossible to
+        # `try_as_bool_mut` ([src/parse.rs:548](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#548)) is impossible to
         # bind: it answers +&mut+ into the variant's payload, and Ruby holds
         # every variant as a value that does not change, so a mutable
         # reference has nothing to point at. Store a new variant instead.
@@ -410,7 +410,7 @@ module Ferro
         # The value of a String, else `nil`. Mirrors `try_as_string` and
         # `try_as_string_ref`.
         #
-        # `try_as_string_mut` (`src/parse.rs:569`) is impossible to
+        # `try_as_string_mut` ([src/parse.rs:569](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#569)) is impossible to
         # bind: it answers +&mut+ into the variant's payload, and Ruby holds
         # every variant as a value that does not change, so a mutable
         # reference has nothing to point at. Store a new variant instead.
@@ -419,7 +419,7 @@ module Ferro
         # The values of a MultiBool, else `nil`. Mirrors `try_as_multi_bool`
         # and `try_as_multi_bool_ref`.
         #
-        # `try_as_multi_bool_mut` (`src/parse.rs:590`) is
+        # `try_as_multi_bool_mut` ([src/parse.rs:590](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#590)) is
         # impossible to bind: it answers +&mut+ into the variant's payload,
         # and Ruby holds every variant as a value that does not change, so a
         # mutable reference has nothing to point at. Store a new variant
@@ -429,7 +429,7 @@ module Ferro
         # The values of a MultiString, else `nil`. Mirrors
         # `try_as_multi_string` and `try_as_multi_string_ref`.
         #
-        # `try_as_multi_string_mut` (`src/parse.rs:611`) is
+        # `try_as_multi_string_mut` ([src/parse.rs:611](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#611)) is
         # impossible to bind: it answers +&mut+ into the variant's payload,
         # and Ruby holds every variant as a value that does not change, so a
         # mutable reference has nothing to point at. Store a new variant
@@ -438,7 +438,7 @@ module Ferro
         def try_as_multi_string_ref: () -> Array[::String]?
         # The value as usage writes it: a boolean as `true` or `false`,
         # several as one line of shell words. Mirrors `impl Display for
-        # ParseValue` (`src/parse.rs:5705-5714`).
+        # ParseValue` ([src/parse.rs:5705-5714](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#5705-5714)).
         def to_s: () -> ::String
         # usage's derived `Debug` text, formatted by Rust.
         def debug: () -> ::String
@@ -519,7 +519,7 @@ module Ferro
       # environment, which another thread changing `ENV` meanwhile would race
       # with.
       #
-      # Mirrors usage's `Parser` (`src/parse.rs:712-845`).
+      # Mirrors usage's `Parser` ([src/parse.rs:712-845](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#712-845)).
       #
       # ### Example
       #
@@ -557,7 +557,7 @@ module Ferro
         # Miette::Error for any mistake: usage folds all but the one that
         # stopped the parse into its message, so use #explain to see each. A
         # help or version flag raises it too, its message the page. Mirrors
-        # `Parser::parse` (`src/parse.rs:781-797`).
+        # `Parser::parse` ([src/parse.rs:781-797](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#781-797)).
         #
         # input
         # :   Array of Strings.
@@ -565,7 +565,7 @@ module Ferro
         # Reads `input` and returns everything the parse learned, its mistakes
         # in ParseOutput#errors. Raises Miette::Error only for a failure that
         # stops the parse, such as a word no declaration takes. Mirrors
-        # `Parser::explain` (`src/parse.rs:799-811`).
+        # `Parser::explain` ([src/parse.rs:799-811](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#799-811)).
         #
         # input
         # :   Array of Strings.
@@ -573,7 +573,7 @@ module Ferro
         # Reads `input` and returns the binding phase's output, or raises
         # Refused with the tokens bound when the binding phase stopped.
         # Mirrors `Parser::explain_refused`
-        # (`src/parse.rs:813-845`).
+        # ([src/parse.rs:813-845](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#813-845)).
         #
         # input
         # :   Array of Strings.
@@ -588,7 +588,7 @@ module Ferro
       end
 
       # Parses `input` by `spec` with usage's defaults. Mirrors
-      # `usage::parse` (`src/parse.rs:1244-1254`), which
+      # `usage::parse` ([src/parse.rs:1244-1254](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#1244-1254)), which
       # is `Parser::new(spec).parse(input)`.
       #
       # spec
@@ -599,7 +599,7 @@ module Ferro
       def self.parse: (Spec spec, Array[String] input) -> ParseOutput
       # Parses `input` without applying defaults. Raises Miette::Error.
       # Mirrors `usage::parse::parse_partial`
-      # (`src/parse.rs:1275-1281`).
+      # ([src/parse.rs:1275-1281](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#1275-1281)).
       #
       # spec
       # :   Spec.
@@ -609,7 +609,7 @@ module Ferro
       def self.parse_partial: (Spec spec, Array[String] input) -> ParseOutput
       # As Parse.parse_partial, without `default_subcommand_on_empty`, for
       # completing the word under the cursor. Mirrors
-      # `parse_partial_for_completion` (`src/parse.rs:1256-1273`).
+      # `parse_partial_for_completion` ([src/parse.rs:1256-1273](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#1256-1273)).
       #
       # spec
       # :   Spec.
@@ -620,14 +620,14 @@ module Ferro
       # Runs a partial parse in `mode`.
       private def self.partial: (Spec spec, Array[String] input, Symbol mode) -> ParseOutput
       # The last part of `argv0`'s path, without `.exe`. Mirrors
-      # `multicall_basename` (`src/parse.rs:1283-1291`).
+      # `multicall_basename` ([src/parse.rs:1283-1291](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#1283-1291)).
       #
       # argv0
       # :   String.
       def self.multicall_basename: (String argv0) -> String
       # The applet a multicall program was run as, or `nil` when `argv0` names
       # the program itself, `name` or `bin`. Mirrors `multicall_applet`
-      # (`src/parse.rs:1293-1317`).
+      # ([src/parse.rs:1293-1317](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#1293-1317)).
       #
       # argv0
       # :   String.
@@ -641,7 +641,7 @@ module Ferro
       # The flags a command recognizes at the end of `chain`, the commands
       # from the root down: its own and the globals above it, merged as a
       # parse merges them. Mirrors `available_flags`
-      # (`src/parse.rs:217-264`).
+      # ([src/parse.rs:217-264](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#217-264)).
       #
       # chain
       # :   Array of SpecCommand.

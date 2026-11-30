@@ -11,7 +11,7 @@ module Ferro
     #++
 
     # A note or a warning in a flag's or an argument's help. Mirrors usage's
-    # `SpecAdmonition` (`src/spec/admonition.rs:11-32`).
+    # `SpecAdmonition` ([src/spec/admonition.rs:11-32](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/admonition.rs#11-32)).
     class SpecAdmonition < Data
       include Model::HashByIdentity
 
@@ -39,7 +39,7 @@ module Ferro
     end
 
     # Whether an admonition is a Note or a Warning. Mirrors usage's
-    # `SpecAdmonitionKind` (`src/spec/admonition.rs:4-9`).
+    # `SpecAdmonitionKind` ([src/spec/admonition.rs:4-9](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/admonition.rs#4-9)).
     class SpecAdmonitionKind
       extend Model::FieldlessEnum
       include Model::Variant

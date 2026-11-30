@@ -38,12 +38,12 @@ module Ferro
         # and `dup` and `clone` copy the renderer, as usage's `Clone` does.
         #
         # Mirrors usage's `ManpageRenderer`
-        # (`src/docs/manpage/renderer.rs:6-36`).
+        # ([src/docs/manpage/renderer.rs:6-36](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/manpage/renderer.rs#6-36)).
         class ManpageRenderer
           include Model::Owned
           # A renderer of `spec`'s page, in manual section 1. Mirrors
           # `ManpageRenderer::new`
-          # (`src/docs/manpage/renderer.rs:14-20`).
+          # ([src/docs/manpage/renderer.rs:14-20](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/manpage/renderer.rs#14-20)).
           #
           # spec
           # :   Spec.
@@ -54,14 +54,14 @@ module Ferro
           # Renders for manual section `section`, 1 by default: 1 for user
           # commands, 5 for file formats, 7 for miscellany, 8 for system
           # administration. Mirrors `ManpageRenderer::with_section`
-          # (`src/docs/manpage/renderer.rs:22-32`).
+          # ([src/docs/manpage/renderer.rs:22-32](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/manpage/renderer.rs#22-32)).
           #
           # section
           # :   Integer from 0 to 255, as Rust's `u8`.
           def with_section: (Integer section) -> self
           # The man page, in roff. Mirrors
           # `ManpageRenderer::render`
-          # (`src/docs/manpage/renderer.rs:34-36`).
+          # ([src/docs/manpage/renderer.rs:34-36](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/manpage/renderer.rs#34-36)).
           def render: () -> String
         end
 

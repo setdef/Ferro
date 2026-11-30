@@ -27,7 +27,7 @@ module Ferro
         # by its dotted path, where values come from, and the files that hold
         # them. Its readers answer frozen copies and its writers replace a
         # field, as the rest of the spec model's do. Mirrors usage's
-        # `SpecConfig` (`src/spec/config.rs:203`).
+        # `SpecConfig` ([src/spec/config.rs:203](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#203)).
         class SpecConfig
           include Model::Owned
           # usage's `Default` for `SpecConfig`, a value of the caller's own.
@@ -35,28 +35,28 @@ module Ferro
           # A config of `props`, a Hash of each property's dotted path to its
           # SpecConfigProp, with no sources or files. Mirrors
           # `SpecConfig::new`
-          # (`src/spec/config.rs:313-320`).
+          # ([src/spec/config.rs:313-320](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#313-320)).
           def self.new: (Hash[String, SpecConfigProp] props) -> instance
           # Whether the config declares no property, source, or file. Mirrors
           # `SpecConfig::is_empty`
-          # (`src/spec/config.rs:396-404`).
+          # ([src/spec/config.rs:396-404](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#396-404)).
           def is_empty: () -> bool
           # Its Rust field `SpecConfig::props`
-          # (`src/spec/config.rs:204`), a Hash of String keys,
+          # ([src/spec/config.rs:204](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#204)), a Hash of String keys,
           # sorted, to SpecConfigProp values.
           attr_accessor props: Hash[String, SpecConfigProp]
           # Source kinds this CLI reads that usage knows nothing about — a git
           # config, a pkl file, an `.npmrc`. Declared so docs can
           # say where a setting comes from without usage having to understand
           # the source itself. Its Rust field `SpecConfig::sources`
-          # (`src/spec/config.rs:208`), a Hash of String keys,
+          # ([src/spec/config.rs:208](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#208)), a Hash of String keys,
           # sorted, to SpecConfigSource values.
           attr_accessor sources: Hash[String, SpecConfigSource]
           # Config file locations, in ascending precedence: the last one named
           # wins. This is the rc-style chain that docs have to describe and a
           # resolver has to walk. Its Rust field
           # `SpecConfig::files`
-          # (`src/spec/config.rs:211`), an Array of
+          # ([src/spec/config.rs:211](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#211)), an Array of
           # SpecConfigFiles.
           attr_accessor files: Array[SpecConfigFile]
           # usage's derived `Debug` text, formatted by Rust.
@@ -69,7 +69,7 @@ module Ferro
         # A place a property's value comes from, by name, with hints for its
         # documentation. Its readers answer frozen copies and its writers
         # replace a field, as the rest of the spec model's do. Mirrors usage's
-        # `SpecConfigSource` (`src/spec/config.rs:221`).
+        # `SpecConfigSource` ([src/spec/config.rs:221](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#221)).
         class SpecConfigSource
           include Model::Owned
           # usage's `Default` for `SpecConfigSource`, a value of the caller's
@@ -77,16 +77,16 @@ module Ferro
           def self.default: () -> instance
           # What to call it in prose: "git config", "hk.pkl". Its Rust field
           # `SpecConfigSource::name`
-          # (`src/spec/config.rs:223`), a String, or `nil`.
+          # ([src/spec/config.rs:223](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#223)), a String, or `nil`.
           attr_accessor name: String?
           # How to describe reading a setting from it: "git config
           # `{key}`". Its Rust field
           # `SpecConfigSource::doc_hint`
-          # (`src/spec/config.rs:225`), a String, or `nil`.
+          # ([src/spec/config.rs:225](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#225)), a String, or `nil`.
           attr_accessor doc_hint: String?
           # How to describe writing one: "git config {key} {value}". Its Rust
           # field `SpecConfigSource::set_hint`
-          # (`src/spec/config.rs:227`), a String, or `nil`.
+          # ([src/spec/config.rs:227](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#227)), a String, or `nil`.
           attr_accessor set_hint: String?
           # usage's derived `Debug` text, formatted by Rust.
           def debug: () -> String
@@ -98,28 +98,28 @@ module Ferro
         # A file the program reads config from. Its readers answer frozen
         # copies and its writers replace a field, as the rest of the spec
         # model's do. Mirrors usage's `SpecConfigFile`
-        # (`src/spec/config.rs:233`).
+        # ([src/spec/config.rs:233](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#233)).
         class SpecConfigFile
           include Model::Owned
           # usage's `Default` for `SpecConfigFile`, a value of the caller's
           # own.
           def self.default: () -> instance
           # Its Rust field `SpecConfigFile::path`
-          # (`src/spec/config.rs:234`), a String.
+          # ([src/spec/config.rs:234](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#234)), a String.
           attr_accessor path: String
           # Whether to look for this name in the current directory and every
           # parent. Its Rust field `SpecConfigFile::findup`
-          # (`src/spec/config.rs:236`), `true` or `false`.
+          # ([src/spec/config.rs:236](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#236)), `true` or `false`.
           attr_accessor findup: bool
           # Which class of file this is. `Project` files are the ones a
           # repository can carry, and so the ones a
           # `scope="global"` setting refuses to be read from. Its
           # Rust field `SpecConfigFile::scope`
-          # (`src/spec/config.rs:239`), a #SpecConfigFileScope.
+          # ([src/spec/config.rs:239](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#239)), a #SpecConfigFileScope.
           attr_accessor scope: SpecConfigFileScope
           # The format, when the extension does not say: "toml", "json",
           # "yaml". Its Rust field `SpecConfigFile::format`
-          # (`src/spec/config.rs:241`), a String, or `nil`.
+          # ([src/spec/config.rs:241](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#241)), a String, or `nil`.
           attr_accessor format: String?
           # usage's derived `Debug` text, formatted by Rust.
           def debug: () -> String
@@ -132,14 +132,14 @@ module Ferro
         # no constructor, so Ruby reads one from a spec and copies it. Its
         # readers answer frozen copies and its writers replace a field, as the
         # rest of the spec model's do. Mirrors usage's `SpecConfigChoice`
-        # (`src/spec/config.rs:307`).
+        # ([src/spec/config.rs:307](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#307)).
         class SpecConfigChoice
           include Model::Owned
           # Its Rust field `SpecConfigChoice::value`
-          # (`src/spec/config.rs:308`), a #SpecConfigValue.
+          # ([src/spec/config.rs:308](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#308)), a #SpecConfigValue.
           attr_accessor value: SpecConfigValue::variant
           # Its Rust field `SpecConfigChoice::help`
-          # (`src/spec/config.rs:309`), a String, or `nil`.
+          # ([src/spec/config.rs:309](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#309)), a String, or `nil`.
           attr_accessor help: String?
           # usage's derived `Debug` text, formatted by Rust.
           def debug: () -> String
@@ -151,7 +151,7 @@ module Ferro
         # One config property: its type, default, where it is read from, and
         # its documentation. Its readers answer frozen copies and its writers
         # replace a field, as the rest of the spec model's do. Mirrors usage's
-        # `SpecConfigProp` (`src/spec/config.rs:408`).
+        # `SpecConfigProp` ([src/spec/config.rs:408](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#408)).
         class SpecConfigProp
           include Model::Owned
           # usage's `Default` for `SpecConfigProp`, a value of the caller's
@@ -159,49 +159,49 @@ module Ferro
           def self.default: () -> instance
           # A property with usage's defaults. Mirrors
           # `SpecConfigProp::new`
-          # (`src/spec/config.rs:475-484`).
+          # ([src/spec/config.rs:475-484](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#475-484)).
           def self.new: () -> instance
           # Adds `env` as a variable the property is still read from, with a
           # warning, and answers the property. Mirrors usage's builder method
           # `SpecConfigProp::deprecated_env`
-          # (`src/spec/config.rs:496-500`).
+          # ([src/spec/config.rs:496-500](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#496-500)).
           def deprecated_env: (String env) -> self
           # Sets the default and answers the property. `default` is a
           # SpecConfigValue, or `true`, `false`, an Integer, a Float, or a
           # String, as Rust's `impl Into<SpecConfigValue>` takes
           # them. Mirrors `SpecConfigProp::default_value`
-          # (`src/spec/config.rs:508-512`).
+          # ([src/spec/config.rs:508-512](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#508-512)).
           def default_value: (SpecConfigValue::variant | bool | Integer | Float | String default) -> self
           # Whether absence is a legitimate resolved value. `None` keeps the
           # inferred rule: an `option<T>` or a property without a
           # default is optional. An explicit value lets a registry state the
           # contract instead of relying on that inference. Its Rust field
           # `SpecConfigProp::optional`
-          # (`src/spec/config.rs:415`), `true` or `false`, or
+          # ([src/spec/config.rs:415](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#415)), `true` or `false`, or
           # `nil`.
           attr_accessor optional: bool?
           # Equivalent config keys accepted without a deprecation warning. Its
           # Rust field `SpecConfigProp::aliases`
-          # (`src/spec/config.rs:418`), an Array of Strings.
+          # ([src/spec/config.rs:418](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#418)), an Array of Strings.
           attr_accessor aliases: Array[String]
           # Its Rust field `SpecConfigProp::default`
-          # (`src/spec/config.rs:419`), a #SpecConfigValue, or
+          # ([src/spec/config.rs:419](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#419)), a #SpecConfigValue, or
           # `nil`.
           attr_accessor default: SpecConfigValue::variant?
           # Its Rust field `SpecConfigProp::default_note`
-          # (`src/spec/config.rs:420`), a String, or `nil`.
+          # ([src/spec/config.rs:420](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#420)), a String, or `nil`.
           attr_accessor default_note: String?
           # The old five-value type, kept so a spec written against it still
           # means what it said. `type` is the one to write now; this is set
           # from it where the two overlap, so a consumer reading either sees
           # the same thing. Its Rust field
           # `SpecConfigProp::data_type`
-          # (`src/spec/config.rs:425`), a #SpecDataTypes.
+          # ([src/spec/config.rs:425](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#425)), a #SpecDataTypes.
           attr_accessor data_type: DataTypes::SpecDataTypes
           # The type, in the expression grammar: `list<string>`,
           # `option<path>`, `bool|string`. Its Rust
           # field `SpecConfigProp::value_type`
-          # (`src/spec/config.rs:427`), a #SpecConfigType, or
+          # ([src/spec/config.rs:427](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#427)), a #SpecConfigType, or
           # `nil`.
           attr_accessor value_type: ConfigType::SpecConfigType::variant?
           # With no argument, the field `env`. With one, usage's builder
@@ -210,24 +210,24 @@ module Ferro
           def env: () -> String? | (String env) -> self
           # The first environment variable, kept for the specs that wrote
           # `env=`. Its Rust field `SpecConfigProp::env`
-          # (`src/spec/config.rs:429`), a String, or `nil`.
+          # ([src/spec/config.rs:429](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#429)), a String, or `nil`.
           def env=: (String? value) -> String?
           # Every environment variable that sets this, highest precedence
           # first. Its Rust field `SpecConfigProp::envs`
-          # (`src/spec/config.rs:431`), an Array of Strings.
+          # ([src/spec/config.rs:431](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#431)), an Array of Strings.
           attr_accessor envs: Array[String]
           # Environment aliases still read after current names, with a
           # deprecation warning. Its Rust field
           # `SpecConfigProp::deprecated_envs`
-          # (`src/spec/config.rs:434`), an Array of Strings.
+          # ([src/spec/config.rs:434](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#434)), an Array of Strings.
           attr_accessor deprecated_envs: Array[String]
           # Flags that set this, as declared elsewhere in the spec. Its Rust
           # field `SpecConfigProp::cli`
-          # (`src/spec/config.rs:436`), an Array of Strings.
+          # ([src/spec/config.rs:436](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#436)), an Array of Strings.
           attr_accessor cli: Array[String]
           # Keys this setting has in a custom source kind, by kind name. Its
           # Rust field `SpecConfigProp::bindings`
-          # (`src/spec/config.rs:438`), a Hash of String keys,
+          # ([src/spec/config.rs:438](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#438)), a Hash of String keys,
           # sorted, to Vec<String> values.
           attr_accessor bindings: Hash[String, Array[String]]
           # With no argument, the field `help`. With one, usage's builder
@@ -235,66 +235,66 @@ module Ferro
           # answers the property.
           def help: () -> String? | (String help) -> self
           # Its Rust field `SpecConfigProp::help`
-          # (`src/spec/config.rs:439`), a String, or `nil`.
+          # ([src/spec/config.rs:439](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#439)), a String, or `nil`.
           def help=: (String? value) -> String?
           # Its Rust field `SpecConfigProp::long_help`
-          # (`src/spec/config.rs:440`), a String, or `nil`.
+          # ([src/spec/config.rs:440](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#440)), a String, or `nil`.
           attr_accessor long_help: String?
           # The section to list this under in generated docs. Its Rust field
           # `SpecConfigProp::help_heading`
-          # (`src/spec/config.rs:442`), a String, or `nil`.
+          # ([src/spec/config.rs:442](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#442)), a String, or `nil`.
           attr_accessor help_heading: String?
           # Its Rust field `SpecConfigProp::choices`
-          # (`src/spec/config.rs:443`), an Array of
+          # ([src/spec/config.rs:443](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#443)), an Array of
           # SpecConfigChoices.
           attr_accessor choices: Array[SpecConfigChoice]
           # Its Rust field `SpecConfigProp::merge`
-          # (`src/spec/config.rs:444`), a #SpecConfigMerge.
+          # ([src/spec/config.rs:444](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#444)), a #SpecConfigMerge.
           attr_accessor merge: SpecConfigMerge
           # Its Rust field `SpecConfigProp::scope`
-          # (`src/spec/config.rs:445`), a #SpecConfigScope.
+          # ([src/spec/config.rs:445](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#445)), a #SpecConfigScope.
           attr_accessor scope: SpecConfigScope
           # Its Rust field `SpecConfigProp::deprecated`
-          # (`src/spec/config.rs:446`), a String, or `nil`.
+          # ([src/spec/config.rs:446](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#446)), a String, or `nil`.
           attr_accessor deprecated: String?
           # Its Rust field `SpecConfigProp::deprecated_warn_at`
-          # (`src/spec/config.rs:447`), a String, or `nil`.
+          # ([src/spec/config.rs:447](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#447)), a String, or `nil`.
           attr_accessor deprecated_warn_at: String?
           # Its Rust field `SpecConfigProp::deprecated_remove_at`
-          # (`src/spec/config.rs:448`), a String, or `nil`.
+          # ([src/spec/config.rs:448](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#448)), a String, or `nil`.
           attr_accessor deprecated_remove_at: String?
           # The property that replaces this one, so a value arriving under the
           # old name can be folded into the new one rather than ignored. Its
           # Rust field `SpecConfigProp::renamed_to`
-          # (`src/spec/config.rs:451`), a String, or `nil`.
+          # ([src/spec/config.rs:451](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#451)), a String, or `nil`.
           attr_accessor renamed_to: String?
           # Keep it out of docs and completions. Its Rust field
           # `SpecConfigProp::hide`
-          # (`src/spec/config.rs:453`), `true` or `false`.
+          # ([src/spec/config.rs:453](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#453)), `true` or `false`.
           attr_accessor hide: bool
           # The version that introduced it. Its Rust field
           # `SpecConfigProp::since`
-          # (`src/spec/config.rs:455`), a String, or `nil`.
+          # ([src/spec/config.rs:455](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#455)), a String, or `nil`.
           attr_accessor since: String?
           # A named parser for turning one string into this type —
           # `list_by_comma` and friends. Vocabulary rather than code, so any
           # implementation can honor it. Its Rust field
           # `SpecConfigProp::parse`
-          # (`src/spec/config.rs:458`), a String, or `nil`.
+          # ([src/spec/config.rs:458](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#458)), a String, or `nil`.
           attr_accessor parse: String?
           # Where `config set` should write this, when it is not the usual
           # file. Its Rust field `SpecConfigProp::writes_to`
-          # (`src/spec/config.rs:460`), a String, or `nil`.
+          # ([src/spec/config.rs:460](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#460)), a String, or `nil`.
           attr_accessor writes_to: String?
           # Its Rust field `SpecConfigProp::examples`
-          # (`src/spec/config.rs:461`), an Array of Strings.
+          # ([src/spec/config.rs:461](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#461)), an Array of Strings.
           attr_accessor examples: Array[String]
           # A list-valued default, which cannot be written as a single
           # property. Typed like the scalar `default`, so `default 1 2 3` for
           # a `list<int>` stays three numbers all the way to the
           # JSON schema instead of becoming three strings. Its Rust field
           # `SpecConfigProp::default_list`
-          # (`src/spec/config.rs:466`), an Array of
+          # ([src/spec/config.rs:466](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#466)), an Array of
           # SpecConfigValues.
           attr_accessor default_list: Array[SpecConfigValue::variant]
           # Anything a tool needs to carry that usage does not interpret.
@@ -302,7 +302,7 @@ module Ferro
           # tool-private metadata (`mise.rust_type`,
           # `aube.npm_shared`) round-trips through the spec
           # untouched. Its Rust field `SpecConfigProp::extensions`
-          # (`src/spec/config.rs:471`), an Array of `[String, SpecConfigValue]`
+          # ([src/spec/config.rs:471](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#471)), an Array of `[String, SpecConfigValue]`
           # pairs.
           attr_accessor extensions: Array[[ String, SpecConfigValue::variant ]]
           # usage's derived `Debug` text, formatted by Rust.
@@ -314,7 +314,7 @@ module Ferro
 
         # Where a config file sits, and so how far it is trusted: Project, the
         # default, Global, or System. Mirrors usage's `SpecConfigFileScope`
-        # (`src/spec/config.rs:247`).
+        # ([src/spec/config.rs:247](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#247)).
         class SpecConfigFileScope
           extend Model::FieldlessEnum
           include Model::Variant
@@ -347,7 +347,7 @@ module Ferro
 
         # How a property's values combine across sources: Replace, the
         # default, Union, or Deep. Mirrors usage's `SpecConfigMerge`
-        # (`src/spec/config.rs:266`).
+        # ([src/spec/config.rs:266](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#266)).
         class SpecConfigMerge
           extend Model::FieldlessEnum
           include Model::Variant
@@ -381,7 +381,7 @@ module Ferro
 
         # Which sources a property may be read from: Any, the default, Global,
         # or Env. Mirrors usage's `SpecConfigScope`
-        # (`src/spec/config.rs:285`).
+        # ([src/spec/config.rs:285](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#285)).
         class SpecConfigScope
           extend Model::FieldlessEnum
           include Model::Variant
@@ -420,7 +420,7 @@ module Ferro
         # A config value: one of the four tuple variants Bool, Int, Float, and
         # String, each holding its value by position, which #deconstruct and #to_a
         # give back. Values are frozen. Mirrors usage's `SpecConfigValue`
-        # (`src/spec/config.rs:18-25`).
+        # ([src/spec/config.rs:18-25](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#18-25)).
         #
         # ### Example
         #
@@ -431,12 +431,12 @@ module Ferro
           type variant = Bool | Int | Float | String
           # The value as a human reads it, for docs and help: a Float keeps
           # its point. Mirrors `SpecConfigValue::display`
-          # (`src/spec/config.rs:148-169`).
+          # ([src/spec/config.rs:148-169](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#148-169)).
           def display: () -> ::String
           # usage's derived `Debug` text, formatted by Rust.
           def debug: () -> ::String
           # The variant for `value`, as usage's five `From` impls make one
-          # (`src/spec/config.rs:171-199`): Bool for `true` or
+          # ([src/spec/config.rs:171-199](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#171-199)): Bool for `true` or
           # `false`, Int for an Integer, Float for a Float, String for a
           # String.
           def self.from: (bool | Integer | ::Float | ::String | variant value) -> variant
@@ -498,7 +498,7 @@ module Ferro
         # A named, non-composite type: a constant for each name usage knows,
         # and Custom for one it does not, which is not an error, so a spec
         # written for a newer usage still loads. Mirrors usage's `Base`
-        # (`src/spec/config_type.rs:18-37`).
+        # ([src/spec/config_type.rs:18-37](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config_type.rs#18-37)).
         module Base
           type variant = Unit | Custom
           #--
@@ -510,14 +510,14 @@ module Ferro
           #++
 
           # The name as a spec writes it. Mirrors `impl Display for Base`
-          # (`src/spec/config_type.rs:39-56`).
+          # ([src/spec/config_type.rs:39-56](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config_type.rs#39-56)).
           def to_s: () -> ::String
           # usage's derived `Debug` text, formatted by Rust.
           def debug: () -> ::String
           # The base type `name` names, its aliases included (`boolean`,
           # `str`, `integer`, `usize`, `number`, `table`), or a Custom one.
           # Mirrors `impl From<&str> for Base`
-          # (`src/spec/config_type.rs:64-79`).
+          # ([src/spec/config_type.rs:64-79](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config_type.rs#64-79)).
           #
           # name
           # :   String.
@@ -561,7 +561,7 @@ module Ferro
         # List, Set, Map, Option, and Union, holding its parts by position.
         # Where Rust boxes the inner type, Ruby holds it, since Ruby has no
         # box. Mirrors usage's `SpecConfigType`
-        # (`src/spec/config_type.rs:82-137`).
+        # ([src/spec/config_type.rs:82-137](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config_type.rs#82-137)).
         #
         # ### Example
         #
@@ -579,28 +579,28 @@ module Ferro
           #++
 
           # The type as a spec writes it. Mirrors `impl Display for
-          # SpecConfigType` (`src/spec/config_type.rs:123-137`).
+          # SpecConfigType` ([src/spec/config_type.rs:123-137](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config_type.rs#123-137)).
           def to_s: () -> ::String
           # usage's derived `Debug` text, formatted by Rust.
           def debug: () -> ::String
           # The type a consumer that handles one shape takes: an option's
           # inner type, a union's first member. Mirrors
           # `SpecConfigType::simplified`
-          # (`src/spec/config_type.rs:105-116`).
+          # ([src/spec/config_type.rs:105-116](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config_type.rs#105-116)).
           def simplified: () -> variant
           # Whether a value may be absent with nothing standing in. Mirrors
           # `SpecConfigType::is_optional`
-          # (`src/spec/config_type.rs:117-121`).
+          # ([src/spec/config_type.rs:117-121](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config_type.rs#117-121)).
           def is_optional: () -> bool
           # The type `text` writes, or Error::UsageErr::InvalidInput for text
           # that is not one. Mirrors its `FromStr`
-          # (`src/spec/config_type.rs:139-145`).
+          # ([src/spec/config_type.rs:139-145](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config_type.rs#139-145)).
           #
           # text
           # :   String.
           def self.from_str: (::String text) -> variant
           # usage's `Default`, a `string`. Mirrors `impl Default for
-          # SpecConfigType` (`src/spec/config_type.rs:98-102`).
+          # SpecConfigType` ([src/spec/config_type.rs:98-102](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config_type.rs#98-102)).
           def self.default: () -> variant
 
           # A base type.
