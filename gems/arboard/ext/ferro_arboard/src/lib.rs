@@ -200,11 +200,13 @@ fn unavailable(ruby: &Ruby, setting: &str) -> Error {
     )
 }
 
-/// The point `remaining` seconds after `now`, as `SetExtLinux::wait_until`
-/// takes it (`doc/contributors/design/gems/arboard.md`, "Deadlines"). A
-/// negative count is a deadline already past. A NaN or infinite count, or one
-/// past the clock's range, fails with the message Rust gives for it (core
-/// `Duration::try_from_secs_f64`, std `Instant + Duration`).
+/// The point `remaining` seconds after `now`, or before it for a negative
+/// count, as `SetExtLinux::wait_until` takes it
+/// (`doc/contributors/design/gems/arboard.md`, "Deadlines"). A NaN or
+/// infinite count, or one past the clock's range either way, fails with the
+/// message Rust panics with for it, since Rust code builds such an `Instant`
+/// with `Instant::now() + Duration` or `- Duration` (core
+/// `Duration::try_from_secs_f64`, std `Instant`'s `Add` and `Sub`).
 #[cfg(any(
     test,
     all(
@@ -213,10 +215,15 @@ fn unavailable(ruby: &Ruby, setting: &str) -> Error {
     )
 ))]
 fn deadline(now: std::time::Instant, remaining: f64) -> Result<std::time::Instant, String> {
-    let remaining = if remaining < 0.0 { 0.0 } else { remaining };
-    let duration =
-        std::time::Duration::try_from_secs_f64(remaining).map_err(|error| error.to_string())?;
-    now.checked_add(duration)
+    let seconds = |count: f64| {
+        std::time::Duration::try_from_secs_f64(count).map_err(|error| error.to_string())
+    };
+    if remaining < 0.0 {
+        return now
+            .checked_sub(seconds(-remaining)?)
+            .ok_or_else(|| "overflow when subtracting duration from instant".to_owned());
+    }
+    now.checked_add(seconds(remaining)?)
         .ok_or_else(|| "overflow when adding duration to instant".to_owned())
 }
 
@@ -1031,10 +1038,16 @@ mod tests {
         assert_eq!(deadline(now, 0.0), Ok(now));
     }
 
+    /// A past deadline is the `Instant` that many seconds before now, as
+    /// `Instant::now() - Duration` gives a Rust caller.
     #[test]
-    fn deadline_in_the_past_is_now() {
+    fn deadline_in_the_past_is_that_far_before_now() {
         let now = Instant::now();
-        assert_eq!(deadline(now, -3.0), Ok(now));
+        let expected = now
+            .checked_sub(Duration::from_secs(3))
+            .ok_or_else(|| "overflow when subtracting duration from instant".to_owned());
+        assert_eq!(deadline(now, -3.0), expected);
+        assert_eq!(deadline(now, -0.0), Ok(now));
     }
 
     #[test]
@@ -1175,6 +1188,17 @@ mod tests {
             let panicked = panic_text(|| now + Duration::from_secs_f64(1.0e19));
             assert!(panicked.is_some());
             assert_eq!(deadline(now, 1.0e19).err(), panicked);
+        }
+        // A deadline in the past: Rust code reaches it by subtracting, which
+        // panics for an infinite Duration, and for one that reaches back
+        // further than an Instant holds, which 1e19 seconds, past 2**63, does
+        // on every platform: Unix and macOS keep signed 64-bit seconds, and
+        // Windows a Duration from its counter's start. `Sub::sub` is the `-`
+        // operator, spelled so that Clippy lets the test drive its panic.
+        for seconds in [f64::INFINITY, 1.0e19] {
+            let panicked = panic_text(|| std::ops::Sub::sub(now, Duration::from_secs_f64(seconds)));
+            assert!(panicked.is_some());
+            assert_eq!(deadline(now, -seconds).err(), panicked);
         }
     }
 

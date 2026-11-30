@@ -145,7 +145,7 @@ module Ferro
   # :   A number the crate cannot hold: an ImageData `width` or `height`
   #     that is negative (`can't convert negative integer to unsigned`) or
   #     past 2**64 - 1, or a SetExtLinux#wait_until deadline that is NaN,
-  #     infinite, or too far off for the clock.
+  #     infinite either way, or too far off for the clock, ahead or behind.
   #
   # IOError
   # :   A Get, Set, or Clear used after a method that finishes it, such as

@@ -271,9 +271,10 @@ module Ferro
       # Numeric works. A deadline already past waits for nothing.
       #
       # A `deadline` that is not Numeric raises `TypeError` here. One that
-      # is NaN, infinite, or too far off for the clock raises `RangeError`
-      # when the write runs, with the text Rust stops with (panics, in
-      # Rust's word) for it ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+      # is NaN, infinite either way, or too far off for the clock, ahead or
+      # behind (about 2**63 seconds on Linux), raises `RangeError` when the
+      # write runs, with the text Rust stops with (panics, in Rust's word)
+      # for it ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
       # The wait, as for #wait, releases Ruby's global VM lock, and nothing
       # ends it early. Through Wayland's protocol (a build with
       # `wayland-data-control`, FEATURES) the write returns at once and

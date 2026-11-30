@@ -328,13 +328,19 @@ seconds on the monotonic clock, the number
 `Process.clock_gettime(Process::CLOCK_MONOTONIC)` answers, and anything
 else raises `TypeError` naming `Numeric`. At the terminal call, `Set`
 passes the seconds remaining, and the native layer adds them to
-`Instant::now()` (`deadline` in `lib.rs`). With a deadline in the past,
-the write waits for nothing, as with a past `Instant`. A NaN, infinite, or
-out-of-range deadline raises `RangeError` with the text Rust panics with
-for it, since Rust code could not build such an `Instant` without
-panicking: `deadline_refusals_carry_the_panics_text` drives those panics
-(`Duration::from_secs_f64`, `Instant + Duration`) and checks that the
-texts match.
+`Instant::now()`, or subtracts them for a deadline in the past
+(`deadline` in `lib.rs`), as a Rust caller builds an `Instant` with
+`Instant::now() + Duration` or `- Duration`. With a deadline in the past,
+the write waits for nothing, as with a past `Instant`. A NaN or infinite
+deadline, either way, and one further ahead or behind than an `Instant`
+reaches, raises `RangeError` with the text Rust panics with for it, since
+Rust code could not build such an `Instant` without panicking:
+`deadline_refusals_carry_the_panics_text` drives those panics
+(`Duration::from_secs_f64`, `Instant + Duration`, `Instant - Duration`)
+and checks that the texts match. A past deadline is the `Instant` that
+far back, not `now`: treating every past deadline as `now` would accept
+`-Infinity` and any deadline before the clock's range, which no Rust
+caller can pass.
 
 ## The GVL and the clipboard's lock
 
