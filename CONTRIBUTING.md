@@ -66,7 +66,7 @@ For example: `fix(url): pass Ruby 4.1's 64-bit lengths on Windows`, or `docs: de
 - **Improve software design** according to the Boy Scout Rule, with refactorings in separate commits before implementation. Make the change easy (warning: this may be hard), then make the easy change.
 - **TDD tests every change in behavior.** Confirm that each new test fails without the change: a test that passes either way proves nothing.
 - **Update the user documentation** in the same commit as a change to anything users see. Watch your prose style, and use best practices for developer docs.
-- **Write the doc comment** in RDoc, never YARD, in the `.rb` file, for every public class, module, method, attribute, and constant, and the signature in RBS in the gem's `sig/`, mirroring `lib/`, with no `untyped` and no comment beyond the SPDX header. Where the gem binds a crate item, the doc comment says what the crate does, cites the crate's file and lines at the bound version, and says what a Ruby caller sees that a Rust caller would not.
+- **Write the doc comment** for every public class, module, constant, and method in the matching `.rbs` declaration in `sig/`. A comment directly above a `def`, `class`, or `module` in `lib/` would be RDoc documentation, which doesn't go in `.rb` files. Don't leave commented-out code, history notes, or decorative divider comments in the source.
 - **Comment why, not what.** Rename a variable or extract a method instead of explaining unclear code. Write a comment for a reason the code can't show, such as a constraint from outside the project or the choice of an algorithm.
 
 ## Writing things down
