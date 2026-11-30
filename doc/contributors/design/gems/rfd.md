@@ -888,12 +888,19 @@ killed and fails the test.
   whose read blocks until its server writes. The server closes its end
   once the reader has the bytes, which the reader takes as the end of the
   file; disconnecting the pipe fails the reader's next read instead.
-- **Consumption.** The tests call every terminal method only where no
-  dialog can open should the gem fail to refuse it: on macOS on a Ruby
-  thread with no running app, where the gem's thread refusal fires
-  first, and elsewhere only the async methods, which start nothing until
-  polled (`where_no_dialog_opens` in `test/test_helper.rb`; it skips
-  under GTK, which starts a dialog as the future is made).
+- **Consumption.** A terminal method must find its dialog used up, so
+  each test makes one first call that opens nothing
+  (`where_no_dialog_opens` in `test/test_helper.rb`). On macOS the call
+  runs on a Ruby thread with no running app, where the gem's refusal
+  fires first. Under GTK it runs with no display, where GTK3's thread
+  ends and GTK4 raises `Error`. Under the portal it runs with D-Bus
+  pointed at nothing and no `zenity` on `PATH`, so rfd answers `nil` or
+  Cancel at once. On Windows an async dialog starts nothing until it is
+  polled. A sync call on Windows and under GTK3 shows a real dialog
+  whatever the test arranges (GTK3 without a display waits forever), so
+  those two builds run the same checks in `test/desktop`, which close
+  the dialog (a window message on Windows, Escape under GTK3), and the
+  core suite leaves them out there.
 
 Fiddle is a bundled gem that the Gemfile names, so the test process
 loads it for `BlockingSource` on Windows, and child processes, which run

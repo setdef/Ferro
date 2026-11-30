@@ -89,6 +89,22 @@ class TestWindowsDialogs < Minitest::Test
           buttons.map(&:last)
         end
       end
+
+      # Waits for the window titled +title+ and posts WM_CLOSE to it, which
+      # a file dialog answers as Cancel.
+      def self.close(title)
+        Thread.new do
+          deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 20
+          dialog = nil
+          until (dialog = FIND_WINDOW.call(nil, wide(title))) && !dialog.null?
+            raise "no window titled \#{title.inspect}" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+            sleep 0.1
+          end
+          sleep 0.5
+          POST.call(dialog, WM_CLOSE, 0, 0)
+          true
+        end
+      end
     end
   RUBY
 
@@ -184,5 +200,75 @@ class TestWindowsDialogs < Minitest::Test
 
     assert_equal "No", result
     assert_equal %w[No Yes], labels.sort
+  end
+
+  # A sync terminal method uses the dialog up (src/file_dialog.rs:144-201,
+  # src/message_dialog.rs:81-84), after it shows a real dialog here. The
+  # core suite checks the same where no dialog opens (SYNC_SHOWS_A_DIALOG).
+  def test_a_sync_file_dialog_is_used_up_by_the_call_that_shows_it
+    (messages, answer), = in_child(<<~RUBY)
+      #{WIN32}
+      subject = Ferro::Rfd::FileDialog.new.set_title("ferro-rfd used up")
+      closer = Dialogs.close("ferro-rfd used up")
+      answer = subject.pick_file
+      closer.value
+      calls = %i[pick_file pick_files pick_folder pick_folders save_file debug]
+      messages = calls.map do |call|
+        subject.public_send(call)
+      rescue IOError => e
+        e.message
+      end
+      setters = [-> { subject.set_title("again") }, -> { subject.add_filter("text", ["txt"]) },
+        -> { subject.set_directory("d") }, -> { subject.set_file_name("f") }, -> { subject.dup.debug }].map do |call|
+        call.call
+      rescue IOError => e
+        e.message
+      end
+      [messages + setters, answer]
+    RUBY
+
+    assert_nil answer
+    assert_equal ["Ferro::Rfd::FileDialog consumed by FileDialog#pick_file"], messages.uniq
+    assert_equal 11, messages.size
+  end
+
+  # A copy made before the terminal call is unused, as rfd's Clone is: it
+  # shows its own dialog.
+  def test_a_copy_made_first_shows_its_own_sync_file_dialog
+    (first, second), = in_child(<<~RUBY)
+      #{WIN32}
+      subject = Ferro::Rfd::FileDialog.new.set_title("ferro-rfd copy")
+      copy = subject.dup
+      closer = Dialogs.close("ferro-rfd copy")
+      first = subject.save_file
+      closer.value
+      closer = Dialogs.close("ferro-rfd copy")
+      second = copy.save_file
+      closer.value
+      [first, second]
+    RUBY
+
+    assert_nil first
+    assert_nil second
+  end
+
+  def test_a_sync_message_is_used_up_by_the_call_that_shows_it
+    (answer, messages), = in_child(<<~RUBY)
+      #{WIN32}
+      subject = Ferro::Rfd::MessageDialog.new.set_title("ferro-rfd message used up")
+        .set_description("ferro-rfd test: this closes itself")
+      pressed = Dialogs.press("ferro-rfd message used up", "OK")
+      answer = subject.show.to_s
+      pressed.value
+      messages = %i[show debug].map do |call|
+        subject.public_send(call)
+      rescue IOError => e
+        e.message
+      end
+      [answer, messages]
+    RUBY
+
+    assert_equal "Ok", answer
+    assert_equal ["Ferro::Rfd::MessageDialog consumed by MessageDialog#show"], messages.uniq
   end
 end

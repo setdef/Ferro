@@ -243,57 +243,9 @@ class TestFileDialog < Minitest::Test
     refute_includes subject.inspect, "FileDialog {"
   end
 
-  # rfd's terminal methods take self (src/file_dialog.rs:144-201), so a
-  # dialog works once. On macOS a Ruby thread with no running app is
-  # refused before rfd runs; the refusal still uses the dialog up, as
-  # Rust's move would. Every terminal call runs on that thread, so one the
-  # gem failed to refuse meets rfd's refusal, never a real dialog. Linux's
-  # dialogs show the same with a stand-in zenity (test_linux_dialogs.rb).
-  def test_a_terminal_method_uses_the_dialog_up_even_when_it_raises
-    skip_unless_platform(:macos)
-    subject = dialog.set_title("once")
-
-    messages = where_no_dialog_opens do
-      assert_raises(Ferro::Rfd::Error) { subject.pick_file }
-      %i[
-        pick_file
-        pick_files
-        pick_folder
-        pick_folders
-        save_file
-        pick_file_or_folder
-        pick_files_or_folders
-        debug
-].map { |call| assert_raises(IOError, call.to_s) { subject.public_send(call) }.message }
-    end
-
-    assert_equal ["Ferro::Rfd::FileDialog consumed by FileDialog#pick_file"], messages.uniq
-    assert_raises(IOError) { subject.set_title("again") }
-    assert_raises(IOError) { subject.add_filter("text", ["txt"]) }
-    assert_raises(IOError) { subject.set_directory("d") }
-    assert_raises(IOError) { subject.set_file_name("f") }
-    assert_raises(IOError) { subject.set_parent(Parent.new(nil, nil)) }
-    assert_raises(IOError) { subject.set_can_create_directories(true) }
-    assert_raises(IOError) { subject.set_show_hidden_files(true) }
-    assert_raises(IOError) { subject.set_format_label("l") }
-    assert_raises(IOError) { subject.dup.debug }
-  end
-
-  # A copy made before the terminal call is unused, as rfd's Clone is.
-  def test_a_copy_made_first_shows_again
-    skip_unless_platform(:macos)
-    subject = dialog.set_title("twice")
-    copy = subject.dup
-
-    where_no_dialog_opens { assert_raises(Ferro::Rfd::Error) { subject.save_file } }
-    assert_includes copy.debug, 'title: Some("twice")'
-  end
-
   # A frozen dialog cannot be used up, so its terminal methods raise
-  # FrozenError, Ruby's own, before rfd runs. Only macOS can call a sync
-  # one without risking a real dialog (where_no_dialog_opens).
+  # FrozenError, Ruby's own, before rfd runs.
   def test_a_frozen_dialog_refuses_its_terminal_methods
-    skip_unless_platform(:macos)
     frozen = dialog.freeze
 
     where_no_dialog_opens do
@@ -302,6 +254,49 @@ class TestFileDialog < Minitest::Test
       end
     end
     assert_equal DEFAULT, frozen.debug
+  end
+
+  # rfd's terminal methods take self (src/file_dialog.rs:144-201), so a
+  # dialog works once. Where rfd refuses the first call, on macOS from a
+  # Ruby thread with no running app and under GTK4 without a display, the
+  # refusal still uses the dialog up, as Rust's move would; elsewhere
+  # where_no_dialog_opens leaves rfd with no portal or zenity to ask, so
+  # the call answers nil. Every terminal call runs there, so one the gem
+  # failed to refuse meets the same answer, never a real dialog. Windows
+  # and GTK3 show a real dialog for a sync call, so test/desktop checks
+  # both there (SYNC_SHOWS_A_DIALOG).
+  unless SYNC_SHOWS_A_DIALOG
+    def test_a_terminal_method_uses_the_dialog_up_even_when_it_raises
+      subject = dialog.set_title("once")
+
+      messages = where_no_dialog_opens do
+        first_terminal_call { subject.pick_file }
+        calls = %i[pick_file pick_files pick_folder pick_folders save_file debug]
+        # rfd has these two on macOS only (src/file_dialog.rs, cfg(target_os = "macos")).
+        calls += %i[pick_file_or_folder pick_files_or_folders] if PLATFORM == :macos
+        calls.map { |call| assert_raises(IOError, call.to_s) { subject.public_send(call) }.message }
+      end
+
+      assert_equal ["Ferro::Rfd::FileDialog consumed by FileDialog#pick_file"], messages.uniq
+      assert_raises(IOError) { subject.set_title("again") }
+      assert_raises(IOError) { subject.add_filter("text", ["txt"]) }
+      assert_raises(IOError) { subject.set_directory("d") }
+      assert_raises(IOError) { subject.set_file_name("f") }
+      assert_raises(IOError) { subject.set_parent(Parent.new(nil, nil)) }
+      assert_raises(IOError) { subject.set_can_create_directories(true) }
+      assert_raises(IOError) { subject.set_show_hidden_files(true) }
+      assert_raises(IOError) { subject.set_format_label("l") }
+      assert_raises(IOError) { subject.dup.debug }
+    end
+
+    # A copy made before the terminal call is unused, as rfd's Clone is.
+    def test_a_copy_made_first_shows_again
+      subject = dialog.set_title("twice")
+      copy = subject.dup
+
+      where_no_dialog_opens { first_terminal_call { subject.save_file } }
+      assert_includes copy.debug, 'title: Some("twice")'
+    end
   end
 
   def test_the_native_module_and_platform_are_private

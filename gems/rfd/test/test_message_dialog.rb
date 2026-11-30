@@ -158,11 +158,12 @@ class TestMessageDialog < Minitest::Test
     end
   end
 
-  # rfd's show takes self (src/message_dialog.rs:81-84, :147-150). On
-  # Windows and Linux an async message starts nothing until its Future is
-  # polled; on macOS a parent with a window, from a Ruby thread with no
-  # running app, is refused before rfd runs (without a parent window, rfd
-  # would open a real alert at once, from any thread).
+  # rfd's show takes self (src/message_dialog.rs:81-84, :147-150). Where no
+  # dialog opens (where_no_dialog_opens) an async message starts nothing
+  # until its Future is polled; on macOS a parent with a window, from a Ruby
+  # thread with no running app, is refused before rfd runs (without a parent
+  # window, rfd would open a real alert at once, from any thread), and GTK4
+  # without a display refuses.
   private def async_message_that_opens_nothing
     subject = Ferro::Rfd::AsyncMessageDialog.new
     return subject unless PLATFORM == :macos
@@ -174,7 +175,7 @@ class TestMessageDialog < Minitest::Test
     subject = async_message_that_opens_nothing.set_title("once")
 
     messages = where_no_dialog_opens do
-      if PLATFORM == :macos
+      if REFUSES_WITHOUT_A_DESKTOP
         assert_raises(Ferro::Rfd::Error) { subject.show }
       else
         assert_instance_of Ferro::Rfd::Future, subject.show
@@ -190,22 +191,24 @@ class TestMessageDialog < Minitest::Test
     assert_raises(IOError) { subject.set_parent(Parent.new(nil, nil)) }
   end
 
-  def test_show_uses_a_sync_dialog_up
-    skip_unless_platform(:macos)
-    subject = Ferro::Rfd::MessageDialog.new
+  # A sync show opens a real dialog on Windows and under GTK3, so the
+  # desktop tests check it there (SYNC_SHOWS_A_DIALOG).
+  unless SYNC_SHOWS_A_DIALOG
+    def test_show_uses_a_sync_dialog_up
+      subject = Ferro::Rfd::MessageDialog.new
 
-    messages = where_no_dialog_opens do
-      assert_raises(Ferro::Rfd::Error) { subject.show }
-      %i[show debug].map { |call| assert_raises(IOError, call.to_s) { subject.public_send(call) }.message }
+      messages = where_no_dialog_opens do
+        first_terminal_call { subject.show }
+        %i[show debug].map { |call| assert_raises(IOError, call.to_s) { subject.public_send(call) }.message }
+      end
+
+      assert_equal ["Ferro::Rfd::MessageDialog consumed by MessageDialog#show"], messages.uniq
+      assert_raises(IOError) { subject.set_title("again") }
     end
-
-    assert_equal ["Ferro::Rfd::MessageDialog consumed by MessageDialog#show"], messages.uniq
-    assert_raises(IOError) { subject.set_title("again") }
   end
 
   def test_a_frozen_dialog_cannot_be_shown
-    dialogs = [async_message_that_opens_nothing.freeze]
-    dialogs << Ferro::Rfd::MessageDialog.new.freeze if PLATFORM == :macos
+    dialogs = [async_message_that_opens_nothing.freeze, Ferro::Rfd::MessageDialog.new.freeze]
 
     where_no_dialog_opens do
       dialogs.each { |frozen| assert_raises(FrozenError, frozen.class.name) { frozen.show } }

@@ -88,15 +88,15 @@ class TestAsyncFileDialog < Minitest::Test
   end
 
   # rfd's async terminal methods take self (src/file_dialog.rs:315-382).
-  # On Windows and Linux they start nothing until the Future is polled,
-  # so the Future here is dropped unopened; on macOS a Ruby thread with
-  # no running app is refused before rfd runs, which uses the dialog up
-  # all the same (where_no_dialog_opens).
+  # Where no dialog opens (where_no_dialog_opens) they start nothing until
+  # the Future is polled, so the Future here is dropped unopened; where rfd
+  # refuses first, on macOS from a Ruby thread with no running app and under
+  # GTK4 without a display, the refusal uses the dialog up all the same.
   def test_a_terminal_method_uses_the_dialog_up
     subject = dialog.set_title("once")
 
     messages = where_no_dialog_opens do
-      if PLATFORM == :macos
+      if REFUSES_WITHOUT_A_DESKTOP
         assert_raises(Ferro::Rfd::Error) { subject.pick_folder }
       else
         assert_instance_of Ferro::Rfd::Future, subject.pick_folder

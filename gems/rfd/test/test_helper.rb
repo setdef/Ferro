@@ -46,17 +46,66 @@ module RfdSuite
     skip "rfd's XDG portal backend only; this extension was built with #{FEATURES.inspect}" unless PORTAL
   end
 
+  # Whether this build's rfd runs GTK4, which raises Error without a display
+  # (doc/contributors/design/gems/rfd.md, "The GTK backends").
+  GTK4 = PLATFORM == :linux && FEATURES.include?("gtk4")
+
+  # Whether a terminal method that rfd runs without a window, off the
+  # main thread on macOS or without a display under GTK4, ends in rfd's
+  # refusal, Ferro::Rfd::Error. Elsewhere under where_no_dialog_opens the
+  # dialog is never shown: it is nil or Cancel, or not yet begun, as an
+  # async dialog is.
+  REFUSES_WITHOUT_A_DESKTOP = PLATFORM == :macos || GTK4
+
+  # Whether a sync terminal method shows a real dialog here whatever the
+  # test arranges: Windows' dialogs, and GTK3's, which waits forever
+  # without a display. Tests that call one run in test/desktop, where they
+  # close it; the rest run in the core suite.
+  SYNC_SHOWS_A_DIALOG = PLATFORM == :windows || (PLATFORM == :linux && FEATURES.include?("gtk3"))
+
   # Runs the block where a terminal method the gem failed to refuse still
-  # opens no dialog: on macOS on a Ruby thread with no running app, where
-  # rfd's own refusal fires first; elsewhere here, for async terminal
-  # methods only, which start nothing until their Future is polled.
-  # rfd's GTK backends start a dialog as its future is made
-  # (src/backend/gtk3/gtk_future.rs:54-65, src/backend/gtk4.rs:61-72), so
-  # with either built the test skips. Returns the block's value; a failed
-  # assertion inside fails the test.
+  # opens no dialog, and returns the block's value; a failed assertion
+  # inside fails the test. On macOS the block runs on a Ruby thread with no
+  # running app, where rfd's own refusal fires first. Under GTK it runs
+  # without a display (rfd's GTK backends start an async dialog as its
+  # future is made, src/backend/gtk3/gtk_future.rs:54-65,
+  # src/backend/gtk4.rs:61-72), where GTK3's thread ends and GTK4 raises
+  # Error. Under the portal it runs with D-Bus pointed at nothing and no
+  # zenity on PATH, so rfd answers nil or Cancel at once
+  # (src/backend/xdg_desktop_portal.rs:104-111, :314-317). On Windows an
+  # async dialog starts nothing until its Future is polled.
   private def where_no_dialog_opens(&block)
-    skip "rfd's GTK backends open an async dialog as its future is made" if PLATFORM == :linux && !PORTAL
-    (PLATFORM == :macos) ? Thread.new(&block).value : block.call
+    case PLATFORM
+    when :macos then Thread.new(&block).value
+    when :linux then (PORTAL ? without_portal_or_zenity(&block) : without_a_display(&block))
+    else block.call
+    end
+  end
+
+  # Calls a terminal method once where_no_dialog_opens, and returns its
+  # answer, or nil where the refusal is the answer.
+  private def first_terminal_call(&call)
+    REFUSES_WITHOUT_A_DESKTOP ? assert_raises(Ferro::Rfd::Error, &call) : call.call
+  end
+
+  private def without_a_display(&)
+    with_environment({ "DISPLAY" => nil, "WAYLAND_DISPLAY" => nil }, &)
+  end
+
+  private def without_portal_or_zenity(&)
+    Dir.mktmpdir("ferro-rfd-empty") do |empty|
+      with_environment({ "PATH" => empty, "DBUS_SESSION_BUS_ADDRESS" => "unix:path=#{empty}/no-bus" }, &)
+    end
+  end
+
+  # Runs the block with +changes+ made to ENV (nil removes a variable),
+  # and puts ENV back.
+  private def with_environment(changes)
+    saved = changes.to_h { |name, _| [name, ENV[name]] }
+    changes.each { |name, value| ENV[name] = value }
+    yield
+  ensure
+    saved.each { |name, value| ENV[name] = value }
   end
 
   # A parent window for set_parent: anything that answers window_handle
