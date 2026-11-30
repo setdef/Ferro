@@ -120,6 +120,24 @@ module Ferro
       #
       #     Ferro::Url::Host.parse("[0:0:0:0:0:0:0:1]").to_s # => "[::1]"
       def to_s: () -> String
+      # Whether `other` is a host of the same variant whose domain or address
+      # is `==`, as the crate's `PartialEq` for `Host` is, and `false` for
+      # anything else. Mirrors the crate's `PartialEq<Host<T>>`
+      # ([src/host.rs:200-212](https://docs.rs/crate/url/2.5.9/source/src/host.rs#200-212)).
+      #
+      # A host you build yourself with something the crate cannot hold, such as
+      # a String for an address, compares by what it holds, where #<=> raises
+      # TypeError.
+      #
+      # other
+      # :   Object.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Url::Host.parse("127.0.0.1") == Ferro::Url::Host.parse("127.1") # => true
+      #     Ferro::Url::Host.parse("127.0.0.1") == Ferro::Url::Host.parse("example.com") # => false
+      def ==: (Object other) -> bool
       # Orders hosts as the crate's `Ord` does: Domain before Ipv4 before
       # Ipv6, then by value. `nil` for anything but a Host.
       #

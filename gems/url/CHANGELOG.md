@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `Host#==` compares the variant and its domain or address, as url's `PartialEq` for `Host` does, so a host you build with something an address cannot be, such as `Host::Ipv4.new("1.2.3.4")`, is `==` to an equal one instead of raising `TypeError`.
 - `PathSegmentsMut#push` takes an object that answers `to_str`, as every text argument does, instead of changing the URL and then raising `NoMethodError` (or `TypeError` from `debug`, for a Struct).
 
 ## [0.4.0] - 2026-11-29

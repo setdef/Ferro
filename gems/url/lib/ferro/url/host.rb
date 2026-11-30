@@ -33,6 +33,10 @@ module Ferro
         Native.host_to_s(Arguments.host_parts(self))
       end
 
+      def ==(other)
+        Data.instance_method(:==).bind_call(self, other)
+      end
+
       def <=>(other)
         Native.host_cmp(Arguments.host_parts(self), Arguments.host_parts(other)) if other.is_a?(Host)
       end

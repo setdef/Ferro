@@ -12,6 +12,7 @@
 //! Each item is copied into an owned `String` before it leaves, so nothing
 //! borrowed escapes.
 
+use std::fmt::Debug;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use form_urlencoded::{ByteSerialize, Parse};
@@ -20,7 +21,7 @@ use url::Url;
 
 use crate::copy::Copied;
 use crate::native_url::placeholder;
-use crate::{capture, error, panicked, Failure};
+use crate::{capture, error, panicked, Failure, Panic};
 
 /// An iterator together with what it borrows from.
 ///
@@ -31,7 +32,9 @@ pub struct Owned<I> {
 }
 
 impl<I> Owned<I> {
-    /// The iterator `make` builds over `owner`, kept with `owner`.
+    /// The iterator `make` builds over `owner`, kept with `owner`, or the
+    /// panic `make` raised: `make` calls into `form_urlencoded` or url, and
+    /// every such call runs under `catch_unwind`.
     ///
     /// # Safety
     ///
@@ -47,7 +50,7 @@ impl<I> Owned<I> {
     pub unsafe fn new<O: Send + Sync + 'static>(
         owner: Arc<O>,
         make: impl FnOnce(&'static O) -> I,
-    ) -> Self {
+    ) -> Result<Self, Panic> {
         // SAFETY: `Arc::as_ptr` points at the value inside the `Arc`'s
         // allocation, which neither moves nor is freed while a strong count
         // remains (std's `Arc::as_ptr` docs: "The pointer is valid as long
@@ -61,8 +64,22 @@ impl<I> Owned<I> {
         // are private, and every method returns owned values.
         #[allow(unsafe_code)]
         let borrowed: &'static O = unsafe { &*Arc::as_ptr(&owner) };
-        let iter = make(borrowed);
-        Self { iter, owner }
+        let iter = capture(|| make(borrowed))?;
+        Ok(Self { iter, owner })
+    }
+}
+
+impl<I: Iterator> Owned<I> {
+    /// The iterator's `size_hint`, or the panic it raised.
+    fn size_hint(&self) -> Result<(usize, Option<usize>), Panic> {
+        capture(|| self.iter.size_hint())
+    }
+}
+
+impl<I: Debug> Owned<I> {
+    /// The iterator's derived `Debug` text, or the panic it raised.
+    fn debug(&self) -> Result<String, Panic> {
+        capture(|| format!("{:?}", self.iter))
     }
 }
 
@@ -91,16 +108,6 @@ impl Owned<ByteSerialize<'static>> {
     fn next_str(&mut self) -> Option<String> {
         self.iter.next().map(str::to_owned)
     }
-
-    /// `ByteSerialize`'s `size_hint` (`src/lib.rs:165-171`).
-    fn size_hint(&self) -> (usize, Option<usize>) {
-        self.iter.size_hint()
-    }
-
-    /// `ByteSerialize`'s derived `Debug` (`src/lib.rs:126`).
-    fn debug(&self) -> String {
-        format!("{:?}", self.iter)
-    }
 }
 
 /// The Ruby `Ferro::Url::Native::Parse`, which
@@ -115,10 +122,13 @@ impl NativeParse {
 }
 
 /// A `Parse` over nothing, which Ruby 4.1 allocates before it loads the
-/// copy it makes of another Ractor's `Parse` into it (`copy.rs`).
+/// copy it makes of another Ractor's `Parse` into it (`copy.rs`). An
+/// allocator has no way to raise, so this one, like `NativeUrl`'s, relies on
+/// url's `query_pairs` of `about:blank` never panicking (test
+/// `the_placeholder_is_read_as_an_empty_query`).
 impl Default for NativeParse {
     fn default() -> Self {
-        query_pairs(placeholder())
+        query_pairs(placeholder()).expect("an empty query is read without a panic")
     }
 }
 
@@ -147,26 +157,27 @@ impl NativeByteSerialize {
 
 /// `form_urlencoded::parse(input)` (`src/lib.rs:31-41`) over a copy of
 /// `input`'s bytes.
-fn form_parse(input: RString) -> NativeParse {
+fn form_parse(ruby: &Ruby, input: RString) -> Result<NativeParse, Error> {
     let bytes = Arc::new(input.to_bytes().to_vec());
     // SAFETY: the closure only builds `form_urlencoded::parse`'s `Parse`,
     // which keeps the slice in itself and nowhere else (form_urlencoded
     // 1.2.3 `src/lib.rs:31-46`), as `Owned::new` requires.
     #[allow(unsafe_code)]
-    let pairs = unsafe { Owned::new(bytes, |bytes| form_urlencoded::parse(bytes)) };
-    NativeParse(Mutex::new(pairs))
+    let pairs = unsafe { Owned::new(bytes, |bytes| form_urlencoded::parse(bytes)) }
+        .map_err(|panic| error(ruby, panicked(&panic)))?;
+    Ok(NativeParse(Mutex::new(pairs)))
 }
 
 /// `Url::query_pairs` (url 2.5.9 `src/lib.rs:1484-1510`) of `url`, a copy
 /// taken under its lock, so later changes to the `Url` do not reach it.
-pub fn query_pairs(url: Url) -> NativeParse {
+pub fn query_pairs(url: Url) -> Result<NativeParse, Panic> {
     // SAFETY: `Url::query_pairs` only builds a `Parse` over the URL's
     // query, which keeps the slice in itself and nowhere else (url 2.5.9
     // `src/lib.rs:1507-1510`, form_urlencoded 1.2.3 `src/lib.rs:31-46`), as
     // `Owned::new` requires.
     #[allow(unsafe_code)]
-    let pairs = unsafe { Owned::new(Arc::new(url), Url::query_pairs) };
-    NativeParse(Mutex::new(pairs))
+    let pairs = unsafe { Owned::new(Arc::new(url), Url::query_pairs) }?;
+    Ok(NativeParse(Mutex::new(pairs)))
 }
 
 /// `Parse::next` (`src/lib.rs:48-71`): the next pair, or `nil`.
@@ -176,21 +187,23 @@ fn parse_next(ruby: &Ruby, parse: &NativeParse) -> Result<Option<(String, String
 }
 
 /// `Parse`'s `Copy` (`src/lib.rs:43`): a copy where `parse` is.
-fn parse_copy(parse: &NativeParse) -> NativeParse {
-    NativeParse(Mutex::new(parse.lock().clone()))
+fn parse_copy(ruby: &Ruby, parse: &NativeParse) -> Result<NativeParse, Error> {
+    capture(|| NativeParse(Mutex::new(parse.lock().clone())))
+        .map_err(|panic| error(ruby, panicked(&panic)))
 }
 
 /// `form_urlencoded::byte_serialize(input)` (`src/lib.rs:117-124`) over a
 /// copy of `input`'s bytes.
-fn form_byte_serialize(input: RString) -> NativeByteSerialize {
+fn form_byte_serialize(ruby: &Ruby, input: RString) -> Result<NativeByteSerialize, Error> {
     let bytes = Arc::new(input.to_bytes().to_vec());
     // SAFETY: the closure only builds `form_urlencoded::byte_serialize`'s
     // `ByteSerialize`, which keeps the slice in itself and nowhere else
     // (form_urlencoded 1.2.3 `src/lib.rs:117-129`), as `Owned::new`
     // requires.
     #[allow(unsafe_code)]
-    let chunks = unsafe { Owned::new(bytes, |bytes| form_urlencoded::byte_serialize(bytes)) };
-    NativeByteSerialize(Mutex::new(chunks))
+    let chunks = unsafe { Owned::new(bytes, |bytes| form_urlencoded::byte_serialize(bytes)) }
+        .map_err(|panic| error(ruby, panicked(&panic)))?;
+    Ok(NativeByteSerialize(Mutex::new(chunks)))
 }
 
 /// `ByteSerialize::next` (`src/lib.rs:138-163`): the next slice, or `nil`.
@@ -200,13 +213,22 @@ fn byte_serialize_next(ruby: &Ruby, bytes: &NativeByteSerialize) -> Result<Optio
 }
 
 /// `ByteSerialize::size_hint` (`src/lib.rs:165-171`).
-fn byte_serialize_size_hint(bytes: &NativeByteSerialize) -> (usize, Option<usize>) {
-    bytes.lock().size_hint()
+fn byte_serialize_size_hint(
+    ruby: &Ruby,
+    bytes: &NativeByteSerialize,
+) -> Result<(usize, Option<usize>), Error> {
+    bytes
+        .lock()
+        .size_hint()
+        .map_err(|panic| error(ruby, panicked(&panic)))
 }
 
 /// `ByteSerialize`'s `Debug` (`src/lib.rs:126`), formatted by Rust.
-fn byte_serialize_debug(bytes: &NativeByteSerialize) -> String {
-    bytes.lock().debug()
+fn byte_serialize_debug(ruby: &Ruby, bytes: &NativeByteSerialize) -> Result<String, Error> {
+    bytes
+        .lock()
+        .debug()
+        .map_err(|panic| error(ruby, panicked(&panic)))
 }
 
 pub fn define(native: RModule) -> Result<(), Error> {
@@ -225,9 +247,56 @@ pub fn define(native: RModule) -> Result<(), Error> {
 
 #[cfg(test)]
 mod tests {
-    use super::Owned;
+    use super::{NativeParse, Owned};
+    use crate::Panic;
+    use std::fmt::{self, Debug, Formatter};
     use std::sync::Arc;
     use url::Url;
+
+    /// An iterator whose `size_hint` and `Debug` panic, in place of a crate
+    /// that does: no input to `form_urlencoded` or url makes them.
+    struct Panics;
+
+    impl Iterator for Panics {
+        type Item = ();
+
+        fn next(&mut self) -> Option<()> {
+            None
+        }
+
+        fn size_hint(&self) -> (usize, Option<usize>) {
+            panic!("size_hint")
+        }
+    }
+
+    impl Debug for Panics {
+        fn fmt(&self, _: &mut Formatter<'_>) -> fmt::Result {
+            panic!("debug")
+        }
+    }
+
+    #[test]
+    fn a_panic_in_the_constructor_is_returned_not_unwound() {
+        // SAFETY: the closure builds nothing, as `Owned::new` requires.
+        #[allow(unsafe_code)]
+        let built = unsafe { Owned::new(Arc::new(()), |()| -> Panics { panic!("make") }) };
+        assert_eq!(built.err(), Some(Panic("make".to_owned())));
+    }
+
+    #[test]
+    fn a_panic_in_size_hint_or_debug_is_returned_not_unwound() {
+        // SAFETY: the closure only builds the iterator, as `Owned::new`
+        // requires.
+        #[allow(unsafe_code)]
+        let owned = unsafe { Owned::new(Arc::new(()), |()| Panics) }.expect("built");
+        assert_eq!(owned.size_hint(), Err(Panic("size_hint".to_owned())));
+        assert_eq!(owned.debug(), Err(Panic("debug".to_owned())));
+    }
+
+    #[test]
+    fn the_placeholder_is_read_as_an_empty_query() {
+        assert_eq!(NativeParse::default().lock().next_pair(), None);
+    }
 
     #[test]
     fn a_parse_outlives_the_caller_and_its_copy_keeps_its_place() {
@@ -237,7 +306,8 @@ mod tests {
             Owned::new(Arc::new(b"a=1&&b=2&c".to_vec()), |bytes| {
                 form_urlencoded::parse(bytes)
             })
-        };
+        }
+        .expect("built");
         assert_eq!(pairs.next_pair(), Some(("a".to_owned(), "1".to_owned())));
         let mut copy = pairs.clone();
         assert_eq!(pairs.next_pair(), Some(("b".to_owned(), "2".to_owned())));
@@ -257,7 +327,7 @@ mod tests {
         // SAFETY: `Url::query_pairs` only builds a `Parse`, as `Owned::new`
         // requires.
         #[allow(unsafe_code)]
-        let mut pairs = unsafe { Owned::new(Arc::new(url), Url::query_pairs) };
+        let mut pairs = unsafe { Owned::new(Arc::new(url), Url::query_pairs) }.expect("built");
         let read: Vec<_> = std::iter::from_fn(|| pairs.next_pair()).collect();
         assert_eq!(read, expected);
     }
@@ -277,17 +347,24 @@ mod tests {
             Owned::new(Arc::new(b"a b".to_vec()), |bytes| {
                 form_urlencoded::byte_serialize(bytes)
             })
-        };
-        assert_eq!(chunks.debug(), "ByteSerialize { bytes: [97, 32, 98] }");
-        assert_eq!(chunks.size_hint(), (1, Some(3)));
+        }
+        .expect("built");
+        assert_eq!(
+            chunks.debug().as_deref(),
+            Ok("ByteSerialize { bytes: [97, 32, 98] }")
+        );
+        assert_eq!(chunks.size_hint(), Ok((1, Some(3))));
         assert_eq!(chunks.next_str().as_deref(), Some("a"));
-        assert_eq!(chunks.debug(), "ByteSerialize { bytes: [32, 98] }");
-        assert_eq!(chunks.size_hint(), (1, Some(2)));
+        assert_eq!(
+            chunks.debug().as_deref(),
+            Ok("ByteSerialize { bytes: [32, 98] }")
+        );
+        assert_eq!(chunks.size_hint(), Ok((1, Some(2))));
         assert_eq!(chunks.next_str().as_deref(), Some("+"));
         assert_eq!(chunks.next_str().as_deref(), Some("b"));
         assert_eq!(chunks.next_str(), None);
-        assert_eq!(chunks.debug(), "ByteSerialize { bytes: [] }");
-        assert_eq!(chunks.size_hint(), (0, Some(0)));
+        assert_eq!(chunks.debug().as_deref(), Ok("ByteSerialize { bytes: [] }"));
+        assert_eq!(chunks.size_hint(), Ok((0, Some(0))));
         let rust = form_urlencoded::byte_serialize(b"a b");
         assert_eq!(format!("{rust:?}"), "ByteSerialize { bytes: [97, 32, 98] }");
     }

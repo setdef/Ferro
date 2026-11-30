@@ -405,6 +405,41 @@ class TestValues < Minitest::Test
     assert_raises(TypeError) { U::Host::Ipv4.new("1.2.3.4").to_s }
   end
 
+  # url 2.5.9 src/host.rs:200-212: `PartialEq<Host<T>> for Host<S>` is true
+  # for the same variant with equal fields, and false for anything else. A
+  # Ruby host is a `Data` value, whose `==` compares the class and members, so
+  # the native `<=>` that `Comparable` would run for `==` is not asked.
+  def test_hosts_equal_as_urls_partial_eq_has_it
+    assert_equal U::Host::Domain.new("example.com"), U::Host::Domain.new("example.com")
+    assert_equal U::Host::Ipv4.new(IPAddr.new("1.2.3.4")), U::Host::Ipv4.new(IPAddr.new("1.2.3.4"))
+    assert_equal U::Host::Ipv6.new(IPAddr.new("::1")), U::Host::Ipv6.new(IPAddr.new("::1"))
+    refute_equal U::Host::Domain.new("example.com"), U::Host::Domain.new("example.net")
+    refute_equal U::Host::Ipv4.new(IPAddr.new("1.2.3.4")), U::Host::Ipv4.new(IPAddr.new("1.2.3.5"))
+    refute_equal U::Host::Domain.new("1.2.3.4"), U::Host::Ipv4.new(IPAddr.new("1.2.3.4"))
+    refute_equal U::Host::Ipv4.new(IPAddr.new("0.0.0.1")), U::Host::Ipv6.new(IPAddr.new("::1"))
+    refute_equal U::Host::Domain.new("example.com"), "example.com"
+    refute_equal U::Host::Domain.new("example.com"), nil
+  end
+
+  def test_hand_built_hosts_equal_by_their_members
+    assert_equal U::Host::Ipv4.new("1.2.3.4"), U::Host::Ipv4.new("1.2.3.4")
+    refute_equal U::Host::Ipv4.new("1.2.3.4"), U::Host::Ipv4.new("1.2.3.5")
+    refute_equal U::Host::Ipv4.new("1.2.3.4"), U::Host::Ipv4.new(IPAddr.new("1.2.3.4").to_i)
+    refute_equal U::Host::Ipv6.new(nil), U::Host::Ipv4.new(nil)
+    assert_equal U::Host::Ipv6.new(nil), U::Host::Ipv6.new(nil)
+    assert_equal U::Host::Domain.new(:a), U::Host::Domain.new(:a)
+    assert_equal U::Host::Ipv4.new(IPAddr.new("::1")), U::Host::Ipv4.new(IPAddr.new("::1"))
+  end
+
+  def test_hosts_that_are_equal_are_eql_and_hash_alike
+    left = U::Host::Ipv4.new(IPAddr.new("1.2.3.4"))
+    right = U::Host::Ipv4.new(IPAddr.new("1.2.3.4"))
+
+    assert_operator left, :eql?, right
+    assert_equal left.hash, right.hash
+    assert_equal 1, { left => 1 }.merge({ right => 1 }).size
+  end
+
   def test_origins_are_values_and_opaque_ones_equal_only_their_copies
     tuple = url("https://example.com:8443/").origin
 

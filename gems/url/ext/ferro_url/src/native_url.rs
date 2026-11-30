@@ -375,8 +375,8 @@ fn url_path_segments(ruby: &Ruby, url: &NativeUrl) -> Result<Option<Vec<String>>
 
 /// `query_pairs` (`src/lib.rs:1484-1510`): url's `Parse` over a copy of
 /// the `Url`, taken under the lock.
-fn url_query_pairs(url: &NativeUrl) -> NativeParse {
-    iter::query_pairs(url.snapshot())
+fn url_query_pairs(ruby: &Ruby, url: &NativeUrl) -> Result<NativeParse, Error> {
+    iter::query_pairs(url.snapshot()).map_err(|panic| error(ruby, panicked(&panic)))
 }
 
 /// Whether url's `socket_addrs` would call its `default_port_number`: the

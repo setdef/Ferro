@@ -203,10 +203,15 @@ with members named as url binds them: `Host::Domain(domain)`,
 `Host::Ipv4(address)`, `Host::Ipv6(address)` (`src/host.rs:66-75`), and
 `Origin::Tuple(scheme, host, port)` (`src/origin.rs:83`). url's source
 binds no name to `Opaque`'s field, so it is `Origin::Opaque(value)`.
-`Data`'s `==` and `hash` are url's `Eq` and `Hash` for both. `Host`'s
+`Data`'s `==` and `hash` are url's `PartialEq` and `Hash` for both
+("The check of every `Data.define` class"). `Host`'s
 derived `Ord` (`src/host.rs:45`) orders `Domain` before `Ipv4` before
 `Ipv6`, then by value, and the gem asks url for it: `Host#<=>` is a
-native call, with `Comparable`.
+native call, with `Comparable`. `Comparable` defines `==` through `<=>`,
+which raises `TypeError` for a hand-built host that holds what url cannot
+(a String for an address), where url's `PartialEq` compares the fields.
+So `Host` defines `==` as `Data`'s, and `Comparable` supplies only the
+order.
 
 `OpaqueOrigin`'s one field is private (`src/origin.rs:115-117`), so the
 Ruby value holds the native one, made only by `Origin.new_opaque` and
@@ -239,16 +244,15 @@ translation table's equality rows have it: `Host` derives `Eq` and `Hash`
 with a hand-written `PartialEq<Host<T>>` (`src/host.rs:45`, `:200`), and
 `Origin` and `OpaqueOrigin` derive `PartialEq`, `Eq`, and `Hash`
 (`src/origin.rs:57`, `:116`), so the `Data` classes of `Host` and `Origin`
-keep `Data`'s `==`, `eql?`, and `hash`, which compare what the derives
-compare. `Url` implements all three by hand, which the gem calls.
+use `Data`'s `==`, `eql?`, and `hash`, which compare what the derives
+compare, for `Host` by naming `Data`'s `==` above `Comparable`'s. `Url` implements all three by hand, which the gem calls.
 `ParseError` and `SyntaxViolation` derive `PartialEq` and `Eq` and no
 `Hash` (`src/parser.rs:55`, `:112`), so `ParseError#==` is the derive's
 and its `eql?` and `hash` are Ruby's, and `SyntaxViolation`'s variants are
 frozen constants. `Position` (`src/slicing.rs:104`), `ParseOptions`
 (`src/lib.rs:252`), `UrlQuery`, `PathSegmentsMut`, and form_urlencoded's
 `Parse`, `ByteSerialize`, and `Serializer` derive no `PartialEq`, and the
-gem defines no equality for them. Nothing in the gem breaks the rule, so no
-code changed.
+gem defines no equality for them. Only `Host` needed code for `==`, as the paragraph on `Host`'s order says.
 
 ## Builders that borrow a Url
 
@@ -351,6 +355,13 @@ pairing needs. `Owned::new` is an `unsafe fn`, since its soundness rests
 on the closure that builds the iterator keeping the borrow to itself;
 its `# Safety` section says so, and each caller's `SAFETY` comment says
 why its iterator does.
+Each call into form_urlencoded or url here runs under `catch_unwind`, as
+every call into url does ("Inputs url panics on"): the constructors, `next`,
+`size_hint`, `Debug`, and the copy of a `Parse`. A panic raises `Error`. None of them can panic by their source today, so the Rust tests
+drive each with an iterator that panics. The placeholder `Parse` that Ruby
+4.1 allocates is the one call with no way to raise, which an allocator
+cannot do, so it relies on `about:blank`'s query being read without a panic,
+as the placeholder `Url` does.
 
 `each` yields what remains and leaves the iterator at the end, as a Rust
 `for` over `iter.by_ref()` does, so `Enumerable` reads from where the
