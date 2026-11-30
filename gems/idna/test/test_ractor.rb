@@ -26,7 +26,7 @@ class TestRactor < Minitest::Test
     Warning[:experimental] = false
     # A fresh binding each time, so one script's locals are not another's
     # outer variables, which a Ractor's block may not touch.
-    eval(script, Object.new.instance_eval { binding })
+    JSON.parse(JSON.generate(eval(script, Object.new.instance_eval { binding })))
   ensure
     Warning[:experimental] = experimental unless Gem.win_platform?
   end

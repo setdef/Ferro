@@ -69,7 +69,7 @@ module IdnaSuite
   end
 
   # Runs +script+ in a fresh Ruby with the gem loaded, and returns the
-  # value its last expression marshals to standard output.
+  # value its last expression writes as JSON to standard output.
   #
   # The child reads its program from standard input, not from <tt>-e</tt>.
   # Ruby on Windows expands the wildcards and braces in its command-line
@@ -82,13 +82,14 @@ module IdnaSuite
   private def in_child(script)
     child = <<~RUBY
       require "ferro/idna"
+      require "json"
       Warning[:experimental] = false
       value = eval(#{script.dump}, TOPLEVEL_BINDING)
-      $stdout.binmode.write(Marshal.dump(value))
+      $stdout.binmode.write(JSON.generate(value))
     RUBY
     output, errors, status = Open3.capture3(UNBUNDLED, RbConfig.ruby, "-I", LIB, "-", stdin_data: child)
     raise "the child Ruby failed: #{errors}" unless status.success?
 
-    Marshal.load(output)
+    JSON.parse(output)
   end
 end
