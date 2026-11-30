@@ -1,0 +1,66 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+module Ferro
+  module Url
+    class ParseError
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
+      # SPDX-SnippetComment: ParseError, its variants, and their Display text
+      #   from url 2.5.9 src/parser.rs:49-98
+      #++
+
+      # The crate's message for each variant, by class name.
+      MESSAGES: Hash[Symbol, String]
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+    end
+  end
+end
+
+module Ferro
+  module Url
+    # Converts the gem's Ruby values to what the native layer takes, and its
+    # results back (doc/contributors/design/gems/url.md, "How the halves
+    # divide the work"). Private to the gem.
+    module Arguments
+      # The Url holding `native`.
+      def self.url: (Native::Url native) -> Url
+      # The native URL `url` holds. Anything but a Url raises `TypeError`.
+      def self.native: (Object url) -> Native::Url
+      # The Host a native `[variant, value]` describes.
+      def self.host: (host_parts parts) -> Host
+      # The native `[variant, value]` for `host`. Anything but a
+      # Host, or a Host with the wrong value, raises `TypeError`.
+      def self.host_parts: (Host host) -> host_parts
+      # The number of `address`, an IPAddr of the family `family` asks for.
+      def self.address: (Object address, :ipv4? | :ipv6? family) -> Integer
+      # The Origin a native origin describes.
+      def self.origin: (origin_parts parts) -> Origin
+      # The native origin for `origin`. Anything but an Origin raises
+      # `TypeError`.
+      def self.origin_parts: (Origin origin) -> origin_parts
+      # The bytes a callable returned for an encoding override: a String, or
+      # `TypeError`.
+      def self.encoded: (Object bytes) -> String
+      # A path's String: a String as it is, or another object through
+      # File.path, as Ruby's file methods take one. A String is not passed
+      # through File.path, which refuses a NUL byte that a Rust path may hold
+      # (doc/contributors/design/gems/url.md, "Text, paths, and network
+      # types").
+      def self.path: (String | _ToPath path) -> String
+      # What `value` yields, as an Array: `value` is any object that answers
+      # `each`, as Rust's IntoIterator is. Anything else, `nil` and a String
+      # included, raises `TypeError` naming `name`, the parameter that took
+      # it.
+      def self.enumerated: [T] (Enumerable[T] value, String name) -> Array[T]
+      # `pairs`, any Enumerable of two-element pairs, as an Array of String
+      # pairs for the native layer. `parameter` is the parameter that took it.
+      def self.pairs: (Enumerable[[String, String]] pairs, String parameter) -> Array[[String, String]]
+    end
+  end
+end

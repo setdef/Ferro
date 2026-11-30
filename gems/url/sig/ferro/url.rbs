@@ -1,8 +1,191 @@
 # SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 # SPDX-License-Identifier: MIT OR Apache-2.0
 
+# The namespace of ferro-url.
+#
+# ferro-url defines one module here, Ferro::Url, which parses URLs as browsers
+# do. Start there. Other gems of the Ferro project
+# (https://github.com/setdef/Ferro), each binding one Rust library to Ruby,
+# add modules beside it.
 module Ferro
+  #--
+  # SPDX-SnippetBegin
+  # SPDX-License-Identifier: MIT OR Apache-2.0
+  # SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
+  # SPDX-SnippetComment: the crate overview from url 2.5.9 src/lib.rs:9-128
+  #++
+
+  # Parses, resolves, and serializes URLs by the WHATWG URL Standard, the
+  # rules browsers follow.
+  #
+  # Ruby's `URI` follows RFC 3986, an older and stricter grammar, so the two
+  # disagree about many strings a browser accepts: backslashes, missing
+  # slashes, international domains, ports. A Ruby program that must read a
+  # link the way a browser will gets a different answer from `URI`, or an
+  # exception where the browser goes on.
+  #
+  # This module binds the url crate one to one. Parse with Url.parse, which
+  # raises a ParseError when the text is not a URL; read and change components
+  # with Url's methods; resolve references against a base with Url#join, as a
+  # browser resolves `href="../main.css"`; and encode forms with
+  # FormUrlencoded.
+  #
+  # ## The url crate
+  #
+  # In this documentation, "the url crate", or "the crate" once an entry has
+  # named it, means the Rust library this gem binds: url 2.5.9, with
+  # form_urlencoded 1.2.3, which the url crate re-exports as
+  # `url::form_urlencoded` and this gem binds as FormUrlencoded.
+  # `Url` means the class Ferro::Url::Url, and "a URL" means any URL. A Rust
+  # crate is a library, as a gem is.
+  #
+  # *   The url crate's documentation: https://docs.rs/url/2.5.9/url/
+  # *   Its source: https://docs.rs/crate/url/2.5.9/source/
+  # *   form_urlencoded's documentation:
+  #     https://docs.rs/form_urlencoded/1.2.3/form_urlencoded/
+  # *   Its source: https://docs.rs/crate/form_urlencoded/1.2.3/source/
+  #
+  # The crate parses international domain names with idna 1.1.0 and
+  # percent-encodes with percent-encoding 2.3.2; this release of the gem
+  # builds with exactly those versions. An entry that mirrors an item of the
+  # crate links to that item's file and lines at the version above, such as
+  # [src/lib.rs:318-342](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#318-342)
+  # for Url.parse, and then says what a Ruby caller sees that a Rust caller
+  # would not.
+  #
+  # ## Exceptions
+  #
+  # Every exception a call into this gem raises is a StandardError of one of
+  # the classes below. Each method's entry also lists the classes it raises,
+  # and links here.
+  #
+  # ParseError
+  # :   The text is not a URL, or not a host: Url.parse and its siblings,
+  #     Url#join, Url#set_host, ParseOptions#parse, and Host.parse. It is
+  #     raised as one of its subclasses, one for each reason the crate gives,
+  #     such as ParseError::EmptyHost, with the crate's message, such as
+  #     `empty host`. `rescue Ferro::Url::ParseError` covers every
+  #     reason.
+  #
+  # Error
+  # :   The crate refused the call and gave no reason: a part the URL cannot
+  #     have (Url#set_port on a `mailto:` URL), a file path that is
+  #     not absolute, the path segments of a cannot-be-a-base URL. The message
+  #     says which of the crate's functions refused, as in
+  #     `url::Url::set_port returned Err(())`. A panic inside the
+  #     crate that the gem does not refuse first raises it too, with the
+  #     message `url panicked: ...`.
+  #     `rescue Ferro::Url::Error` covers both.
+  #
+  # TypeError
+  # :   An argument of a class the method does not take: `nil`, a Symbol, or
+  #     an Integer where text goes (`no implicit conversion of nil into
+  #     String`), `nil`, a String, or an Integer where an Enumerable goes, as
+  #     for the pairs of Url.parse_with_params and
+  #     FormUrlencoded::Serializer#extend_pairs, the names of
+  #     FormUrlencoded::Serializer#extend_keys_only, or the segments of
+  #     PathSegmentsMut#extend
+  #     (`wrong argument type NilClass for iter (expected an Enumerable)`),
+  #     a String where an IPAddr or a Url goes, a Range of anything but
+  #     Position values, an inclusive Range, a callback that does not answer
+  #     `call`, or an encoding override that returns no String. Also `dup` or
+  #     `clone` of a FormUrlencoded::ByteSerialize, which cannot be copied,
+  #     and sending one to another Ractor on Ruby 4.0 (Ruby 4.1 raises
+  #     Ractor::Error).
+  #
+  # EncodingError
+  # :   A String the gem cannot read as UTF-8 text: one in UTF-8 that holds
+  #     invalid bytes (`invalid byte sequence in UTF-8`), or a
+  #     binary String with a byte over 127
+  #     (`expected utf-8, got ASCII-8BIT`). A String in another
+  #     encoding, such as ISO-8859-1 or UTF-16, is converted to UTF-8 first.
+  #     FormUrlencoded.parse and FormUrlencoded.byte_serialize read any
+  #     String's bytes and never raise it.
+  #
+  # RangeError
+  # :   A number outside what the crate takes: a port outside 0 to 65535 for
+  #     Url#set_port (`` fixnum too big to convert into `u16` ``), a
+  #     start position for FormUrlencoded::Serializer.for_suffix below 0 or
+  #     past what the system can address, or a slice of a Url whose start
+  #     falls after its end (`byte range starts at 25 but ends at 12`).
+  #
+  # ArgumentError
+  # :   An input the crate would panic on, refused first with Rust's message:
+  #     FormUrlencoded::Serializer#clear from a start inside a character, or
+  #     PathSegmentsMut#debug on a URL with a query or a fragment. Also
+  #     `clone(freeze: false)` on a Position, SyntaxViolation, or
+  #     ParseOptions, which cannot be unfrozen.
+  #
+  # IOError
+  # :   An object that is used up: a Url after Url#into_string, a
+  #     PathSegmentsMut or FormUrlencoded::Serializer after the block it was
+  #     given to, or a Serializer after FormUrlencoded::Serializer#finish.
+  #     Also Url#socket_addrs, when the lookup fails: a URL with no host (`No
+  #     host name in the URL`) or no port, or a name the system's resolver
+  #     cannot find, with the system's message, such as
+  #     `failed to lookup address information: Name or service not known`.
+  #
+  # SystemCallError
+  # :   Url#socket_addrs on Unix, when the system's resolver fails with an OS
+  #     error (`EAI_SYSTEM`): the `Errno` class of that error.
+  #
+  # FrozenError
+  # :   A method that changes a Url, called on a frozen one: every `set_`
+  #     method, Url#query_pairs_mut, and Url#path_segments_mut. Also a
+  #     FormUrlencoded::Serializer that writes to a frozen String, such as a
+  #     `""` literal in a file with
+  #     `# frozen_string_literal: true`.
+  #
+  #
+  # An exception that your block or callable raises, in Url#socket_addrs,
+  # ParseOptions#encoding_override, ParseOptions#syntax_violation_callback, or
+  # FormUrlencoded::Serializer#encoding_override, reaches you unchanged.
+  #
+  # ### Rescuing the right class
+  #
+  # Rescue the classes your input can cause. A link from a web page can fail
+  # to parse, and its bytes can fail to be UTF-8:
+  #
+  #     def link_target(text)
+  #       Ferro::Url::Url.parse(text).to_s
+  #     rescue Ferro::Url::ParseError, EncodingError
+  #       nil
+  #     end
+  #
+  #     link_target("https://example.com/docs") # => "https://example.com/docs"
+  #     link_target("http://[:::1]") # => nil
+  #     link_target("https://example.com/\xff") # => nil
+  #
+  # Error and ParseError are separate classes, so a rescue of one misses the
+  # other:
+  #
+  #     # Wrong: Ferro::Url::Error does not cover ParseError.
+  #     begin
+  #       Ferro::Url::Url.parse("http://[:::1]")
+  #     rescue Ferro::Url::Error
+  #       nil
+  #     end
+  #     # raises Ferro::Url::ParseError::InvalidIpv6Address: invalid IPv6 address
+  #
+  # ### Examples
+  #
+  #     require "ferro/url"
+  #
+  #     issues = Ferro::Url::Url.parse("https://github.com/rust-lang/rust/issues?labels=E-easy&state=open")
+  #     issues.host_str # => "github.com"
+  #     issues.query_pairs.to_a # => [["labels", "E-easy"], ["state", "open"]]
+  #
+  #     Ferro::Url::Url.parse("http://[:::1]")
+  #     # raises Ferro::Url::ParseError::InvalidIpv6Address: invalid IPv6 address
+  #
+  #     page = Ferro::Url::Url.parse("http://servo.github.io/rust-url/url/index.html")
+  #     page.join("../main.css").as_str # => "http://servo.github.io/rust-url/main.css"
   module Url
+    # The version of ferro-url.
+    #
+    # It follows this gem's own API, not url's. The gemspec's `url_version`
+    # and `form_urlencoded_version` metadata name the url and form_urlencoded
+    # releases it binds.
     VERSION: String
 
     type host_parts = [String, String | Integer]
@@ -10,77 +193,9 @@ module Ferro
     type operation = Array[Symbol | String | Array[String] | Array[[String, String]]]
     type encodings = Array[[String, String]]
     type address = [String, Integer, Integer]
-
-    module Native
-      def self.url_parse: (String input) -> Url
-      def self.url_parse_with_params: (String input, Array[[String, String]] pairs) -> Url
-      def self.url_options_parse: (String input, Url? base, (^(String) -> String)? encoding, (^(Symbol) -> void)? violation) -> Url
-      def self.url_join: (Url url, String input) -> Url
-      def self.url_make_relative: (Url url, Url other) -> String?
-      def self.url_clone: (Url url) -> Url
-      def self.url_as_str: (Url url) -> String
-      def self.url_debug: (Url url) -> String
-      def self.url_origin: (Url url) -> origin_parts
-      def self.url_str: (Url url, :scheme | :authority | :username | :path name) -> String
-      def self.url_option_str: (Url url, :password | :host_str | :domain | :query | :fragment name) -> String?
-      def self.url_bool: (Url url, :is_special | :has_authority | :cannot_be_a_base | :has_host name) -> bool
-      def self.url_port: (Url url, bool or_known_default) -> Integer?
-      def self.url_host: (Url url) -> host_parts?
-      def self.url_path_segments: (Url url) -> Array[String]?
-      def self.url_query_pairs: (Url url) -> Parse
-      def self.url_socket_addrs_asks_for_port: (Url url) -> bool
-      def self.url_socket_addrs: (Url url, Integer? default_port) -> Array[address]
-      def self.url_set_option_str: (Url url, :set_fragment | :set_query name, String? value) -> nil
-      def self.url_set_path: (Url url, String path) -> nil
-      def self.url_set_port: (Url url, Integer? port) -> nil
-      def self.url_set_host: (Url url, String? host) -> nil
-      def self.url_set_ip_host: (Url url, 4 | 6 family, Integer number) -> nil
-      def self.url_set_password: (Url url, String? password) -> nil
-      def self.url_set_str: (Url url, :set_username | :set_scheme name, String value) -> nil
-      def self.url_path_segments_mut: (Url url, operation operation) -> nil
-      def self.path_segments_mut_debug: (Url start, Array[operation] operations) -> String
-      def self.url_query_pairs_mut: (Url url, operation operation, encodings? encodings) -> nil
-      def self.url_from_path: (String path, bool directory) -> Url
-      def self.url_to_file_path: (Url url) -> String
-      def self.url_slice: (Url url, Symbol? start, Symbol? finish) -> String
-      def self.host_parse: (String input) -> host_parts
-      def self.host_parse_opaque: (String input) -> host_parts
-      def self.host_to_s: (host_parts parts) -> String
-      def self.host_cmp: (host_parts left, host_parts right) -> Integer
-      def self.host_debug: (host_parts parts) -> String
-      def self.origin_new_opaque: () -> origin_parts
-      def self.origin_ascii_serialization: (origin_parts parts) -> String
-      def self.origin_unicode_serialization: (origin_parts parts) -> String
-      def self.origin_debug: (origin_parts parts) -> String
-      def self.opaque_origin_eq: (OpaqueOrigin left, OpaqueOrigin right) -> bool
-      def self.opaque_origin_hash: (OpaqueOrigin origin) -> Integer
-      def self.opaque_origin_debug: (OpaqueOrigin origin) -> String
-      def self.syntax_violation_description: (Symbol name) -> String
-      def self.syntax_violation_debug: (Symbol name) -> String
-      def self.parse_error_debug: (Symbol name) -> String
-      def self.position_debug: (Symbol name) -> String
-      def self.form_suffix_start: (String target, Integer start_position) -> Integer
-      def self.form_serialize: (String target, Integer start_position, operation operation, encodings? encodings) -> String
-      def self.form_serialize_tail: (bool has_suffix, operation operation, encodings? encodings) -> String
-      def self.form_parse: (String input) -> Parse
-      def self.parse_next: (Parse parse) -> [String, String]?
-      def self.parse_copy: (Parse parse) -> Parse
-      def self.form_byte_serialize: (String input) -> ByteSerialize
-      def self.byte_serialize_next: (ByteSerialize bytes) -> String?
-      def self.byte_serialize_size_hint: (ByteSerialize bytes) -> [Integer, Integer?]
-      def self.byte_serialize_debug: (ByteSerialize bytes) -> String
-
-      class Url
-      end
-
-      class OpaqueOrigin
-      end
-
-      class Parse
-      end
-
-      class ByteSerialize
-      end
-    end
   end
+
+  #--
+  # SPDX-SnippetEnd
+  #++
 end

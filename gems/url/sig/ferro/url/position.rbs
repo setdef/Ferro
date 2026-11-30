@@ -3,40 +3,173 @@
 
 module Ferro
   module Url
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
+    # SPDX-SnippetComment: Position, its variants, and its docs from url
+    #   2.5.9 src/slicing.rs:64-122
+    #++
+
+    # Indicates a position within a URL based on its components.
+    #
+    # Url's getters return one component each, without its delimiters. To get
+    # several at once, such as everything but the fragment, or the authority
+    # with its `//`, you would rebuild the string piece by piece
+    # and get the delimiters wrong.
+    #
+    # A range of positions slices the serialization instead, with Url#[]:
+    #
+    #     url[nil..nil]                                        # the serialization
+    #     url[...Position::AfterQuery]                         # without the fragment
+    #     url[Position::BeforeUsername...Position::AfterPort]  # the authority
+    #     url[Position::BeforePath...Position::AfterQuery]     # a data URL's payload
+    #     url[Position::BeforeUsername..]                      # scheme-relative
+    #
+    # In a pseudo-grammar (where `[ ... ]?` makes a sub-sequence
+    # optional), URL components and delimiters that separate them are:
+    #
+    #     url =
+    #         scheme ":"
+    #         [ "//" [ username [ ":" password ]? "@" ]? host [ ":" port ]? ]?
+    #         path [ "?" query ]? [ "#" fragment ]?
+    #
+    # When a given component is not present, its "before" and "after" position
+    # are the same (so that `url[BeforeFoo...AfterFoo]` is the
+    # empty string) and component ordering is preserved (so that a missing
+    # query "is between" a path and a fragment).
+    #
+    # The end of a component and the start of the next are either the same or
+    # separated by a delimiter. (Note that the initial `/` of a
+    # path is considered part of the path here, not a delimiter.) For example,
+    # `url[...BeforeFragment]` would include a `#`
+    # delimiter (if present in `url`), so `url[...AfterQuery]`
+    # might be desired instead.
+    #
+    # BeforeScheme and AfterFragment are always the start and end of the
+    # entire URL, so `url[BeforeScheme...x]` is the same as
+    # `url[...x]` and `url[x...AfterFragment]` is the
+    # same as `url[x..]`.
+    #
+    # Ruby builds a bounded Range only from values whose `<=>`
+    # answers, so positions have `<=>`, in the order they appear in
+    # a URL. That is all they have: there is no `<` or
+    # `between?`, since [the url
+    # crate](rdoc-ref:Ferro::Url@The+url+crate) gives its `Position` no
+    # ordering, and +==+ is identity, since the crate gives it no equality
+    # either.
+    #
+    # Mirrors the crate's `Position`
+    # ([src/slicing.rs:64-122](https://docs.rs/crate/url/2.5.9/source/src/slicing.rs#64-122)).
+    #
+    # ### Example
+    #
+    #     url = Ferro::Url::Url.parse("https://user:pass@example.com:8080/a?b#c")
+    #     url[Ferro::Url::Position::BeforeUsername...Ferro::Url::Position::AfterPort]
+    #     # => "user:pass@example.com:8080"
     class Position
+      # The start of the URL.
       BeforeScheme: Position
+      # The end of the scheme, before its `:`.
       AfterScheme: Position
+      # The start of the username, after `//`.
       BeforeUsername: Position
+      # The end of the username.
       AfterUsername: Position
+      # The start of the password, after its `:`.
       BeforePassword: Position
+      # The end of the password, before `@`.
       AfterPassword: Position
+      # The start of the host.
       BeforeHost: Position
+      # The end of the host.
       AfterHost: Position
+      # The start of the port, after its `:`.
       BeforePort: Position
+      # The end of the port.
       AfterPort: Position
+      # The start of the path, its initial `/` included.
       BeforePath: Position
+      # The end of the path.
       AfterPath: Position
+      # The start of the query, after `?`.
       BeforeQuery: Position
+      # The end of the query.
       AfterQuery: Position
+      # The start of the fragment, after `#`.
       BeforeFragment: Position
+      # The end of the URL.
       AfterFragment: Position
 
       @name: Symbol
       @index: Integer
 
+      # Creates the variant named `name`. The constants are the only
+      # instances.
+      #
+      # name
+      # :   Symbol, the crate's name for the variant.
+      #
+      # index
+      # :   Integer, its place in the crate's declaration.
       private def self.new: (Symbol name, Integer index) -> instance
 
       def initialize: (Symbol name, Integer index) -> void
+      # Returns the receiver. Every Position is frozen, so a copy could not
+      # differ from it, as with an Integer. The crate's type is `Copy`: Rust
+      # copies such a value bit for bit wherever it is passed, so a copy
+      # cannot be told from its original
+      # ([src/slicing.rs:104](https://docs.rs/crate/url/2.5.9/source/src/slicing.rs#104)).
+      #
+      # ### Example
+      #
+      #     Ferro::Url::Position::BeforePath.dup.equal?(Ferro::Url::Position::BeforePath) # => true
       def dup: () -> self
+      # Returns the receiver, as #dup does. `clone(freeze: false)`
+      # raises `ArgumentError`, as it does for an Integer, since a Position
+      # cannot be unfrozen.
+      #
+      # freeze
+      # :   `true`, `false`, or `nil`, as Object#clone takes it.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Url::Position::BeforePath.clone(freeze: false)
+      #     # raises ArgumentError, "can't unfreeze Ferro::Url::Position"
       def clone: (?freeze: bool?) -> self
+      # The variant's name, as the crate's `Debug` text has it: what Rust's
+      # `{:?}` formatting prints, formatted by Rust. `inspect`
+      # stays Ruby's. Mirrors the crate's `#[derive(Debug)]` on
+      # `Position`
+      # ([src/slicing.rs:104](https://docs.rs/crate/url/2.5.9/source/src/slicing.rs#104)).
+      #
+      # ### Example
+      #
+      #     Ferro::Url::Position::BeforePath.debug # => "BeforePath"
       def debug: () -> String
+      # Orders positions as they appear in a URL, which is the order the crate
+      # declares them in. `nil` for anything but a Position. It exists only
+      # because Ruby's Range needs it.
+      #
+      # other
+      # :   Object.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Url::Position::BeforeHost <=> Ferro::Url::Position::AfterHost # => -1
       def <=>: (Object other) -> Integer?
 
+      # The position's place in the crate's declaration.
       attr_reader index: Integer
 
-      private
-
-      attr_reader name: Symbol
+      # The position's name, for the native layer.
+      private attr_reader name: Symbol
     end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
   end
 end

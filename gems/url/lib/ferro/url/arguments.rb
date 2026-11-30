@@ -10,25 +10,19 @@ require "socket"
 
 module Ferro
   module Url
-    # Converts the gem's Ruby values to what the native layer takes, and its
-    # results back (doc/contributors/design/gems/url.md,
-    # "How the halves divide the work"). Private to the gem.
     module Arguments # :nodoc:
-      # The Url holding +native+.
       def self.url(native)
         url = Url.allocate
         url.__send__(:initialize_native, native)
         url
       end
 
-      # The native URL +url+ holds. Anything but a Url raises +TypeError+.
       def self.native(url)
         raise TypeError, "wrong argument type #{url.class} (expected #{Url})" unless url.is_a?(Url)
 
         url.__send__(:native)
       end
 
-      # The Host a native <tt>[variant, value]</tt> describes.
       def self.host(parts)
         variant, value = parts
         case variant
@@ -38,8 +32,6 @@ module Ferro
         end
       end
 
-      # The native <tt>[variant, value]</tt> for +host+. Anything but a
-      # Host, or a Host with the wrong value, raises +TypeError+.
       def self.host_parts(host)
         case host
         when Host::Domain then ["Domain", host.domain]
@@ -49,7 +41,6 @@ module Ferro
         end
       end
 
-      # The number of +address+, an IPAddr of the family +family+ asks for.
       def self.address(address, family)
         expected = "expected an #{(family == :ipv4?) ? 'IPv4' : 'IPv6'} IPAddr"
         raise TypeError, "wrong argument type #{address.class} (#{expected})" unless address.is_a?(IPAddr)
@@ -58,7 +49,6 @@ module Ferro
         address.to_i
       end
 
-      # The Origin a native origin describes.
       def self.origin(parts)
         case parts
         in ["Opaque", native]
@@ -70,8 +60,6 @@ module Ferro
         end
       end
 
-      # The native origin for +origin+. Anything but an Origin raises
-      # +TypeError+.
       def self.origin_parts(origin)
         case origin
         when Origin::Opaque
@@ -83,19 +71,12 @@ module Ferro
         end
       end
 
-      # The bytes a callable returned for an encoding override: a String,
-      # or +TypeError+.
       def self.encoded(bytes)
         raise TypeError, "an encoding override must return a String, not #{bytes.class}" unless bytes.is_a?(String)
 
         bytes
       end
 
-      # A path's String: a String as it is, or another object through
-      # File.path, as Ruby's file methods take one. A String is not passed
-      # through File.path, which refuses a NUL byte that a Rust path may hold
-      # (doc/contributors/design/gems/url.md,
-      # "Text, paths, and network types").
       def self.path(path)
         case path
         when String then path
@@ -103,10 +84,6 @@ module Ferro
         end
       end
 
-      # What +value+ yields, as an Array: +value+ is any object that
-      # answers +each+, as Rust's IntoIterator is. Anything else, +nil+
-      # and a String included, raises +TypeError+ naming +name+, the
-      # parameter that took it.
       def self.enumerated(value, name)
         # The signature says Enumerable, which is what the check is for; the
         # check asks the object, so that a value that is not one is refused.
@@ -115,8 +92,6 @@ module Ferro
         value.to_enum(:each).to_a
       end
 
-      # +pairs+, any Enumerable of two-element pairs, as an Array of String
-      # pairs for the native layer. +parameter+ is the parameter that took it.
       def self.pairs(pairs, parameter)
         enumerated(pairs, parameter).map do |pair|
           name, value = pair

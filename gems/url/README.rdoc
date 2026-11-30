@@ -570,21 +570,22 @@ break the API, and the CHANGELOG says how.
 
 == Documentation
 
-- The reference is the RDoc in the gem's +lib+ folder: a page for every
-  class, with an entry for every method, and this README as its first
-  page. Start at Ferro::Url, the overview, which says which crate version
-  the gem binds and lists every exception under
+- The reference is the RDoc on the RBS signatures in the gem's +sig+
+  folder: a page for every class, with an entry for every method, and
+  this README as its first page. Start at Ferro::Url, the overview, which
+  says which crate version the gem binds and lists every exception under
   {Exceptions}[rdoc-ref:Ferro::Url@Exceptions], and go on to
-  Ferro::Url::Url. Build it from the gem's folder:
+  Ferro::Url::Url. Build it from the gem's folder, with RDoc 8.1 or
+  later, which reads signatures:
 
     cd "$(bundle info ferro-url --path)"
-    rdoc --main README.rdoc --op ~/ferro-url-doc README.rdoc CHANGELOG.md lib
+    rdoc --main README.rdoc --op ~/ferro-url-doc README.rdoc CHANGELOG.md lib \
+      $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
 
   and open <tt>~/ferro-url-doc/index.html</tt>.
 - CHANGELOG.md, beside this README, lists every change you can see, by
   version.
-- The +sig+ folder holds the RBS signature of every public method, for
-  Steep and other type checkers.
+- The same signatures serve Steep and other type checkers.
 - The url crate's documentation, at https://docs.rs/url/2.5.9/url/,
   explains each item under the name the gem keeps, and its source is at
   https://github.com/servo/rust-url.
