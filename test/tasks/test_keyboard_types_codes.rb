@@ -48,11 +48,14 @@ class TestKeyboardTypesCodes < Minitest::Test
     assert_equal ["a b #c"], KeyboardTypesCodes.wrap("a b #c", 3)
   end
 
-  def test_constants_number_from_zero_and_hide_the_deprecated
+  # A deprecated variant is documented like the rest, so a reader of the
+  # rendered RDoc finds it, its deprecation, and what to use instead.
+  def test_constants_number_from_zero_and_show_the_deprecated
     text = KeyboardTypesCodes.constants(KeyboardTypesCodes.variants(SOURCE))
 
     assert_includes text, "Backquote = new(:Backquote, 0)\n"
-    assert_includes text, "Hyper = new(:Hyper, 2) # :nodoc:\n"
+    assert_includes text, "Hyper = new(:Hyper, 2)\n"
+    refute_includes text, ":nodoc:"
     assert_includes text, "Abort = new(:Abort, 3)\n"
     refute_match(/^\s*# [^:]/, text)
   end
@@ -62,7 +65,9 @@ class TestKeyboardTypesCodes < Minitest::Test
 
     assert_includes text, "        # `` `~ `` on a US keyboard.\n        Backquote: Code\n"
     assert_includes text, "        # The key whose W3C code value is `WakeUp`; keyboard-types describes\n        # it no further.\n"
-    assert_includes text, "        #\n        # Deprecated: marked as legacy in the spec, use Meta instead.\n        Hyper: Code\n"
+    assert_includes text, "        #\n        # Deprecated: marked as legacy in the spec, use Meta instead. Ruby\n" \
+      "        # warns when code refers to this constant, once `Warning[:deprecated]`\n" \
+      "        # is true; Code.from_str and HotKey.from_str return it without a\n        # warning.\n        Hyper: Code\n"
   end
 
   def test_the_committed_files_are_what_the_generator_writes

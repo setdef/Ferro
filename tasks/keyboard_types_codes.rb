@@ -110,18 +110,21 @@ class KeyboardTypesCodes
     docs = variant.docs.chunk_while { |a, b| !a.empty? && !b.empty? }
       .flat_map { |lines| lines.first.empty? ? lines : [lines.map { |line| markdown(line) }.join(" ")] }
     docs = ["The key whose W3C code value is `#{variant.name}`; keyboard-types describes it no further."] if docs.empty?
-    # A deprecated variant is bound, since Tauri re-exports Code whole and
-    # global-hotkey's parser returns one, but kept out of the documented
-    # API (doc/contributors/design/translation.md).
-    docs += ["", "Deprecated: #{variant.deprecated}."] if variant.deprecated
+    # A deprecated variant is bound and documented like the rest, as every
+    # public item of the crate is (doc/contributors/design/translation.md),
+    # with its deprecation and the warning Ruby gives for it.
+    if variant.deprecated
+      warning = "Ruby warns when code refers to this constant, once `Warning[:deprecated]` is true; " \
+        "Code.from_str and HotKey.from_str return it without a warning."
+      docs += ["", "Deprecated: #{variant.deprecated}. #{warning}"]
+    end
     docs
   end
 
   # The constants of code.rb, in keyboard-types' order.
   def self.constants(variants)
     variants.each_with_index.map do |variant, index|
-      nodoc = variant.deprecated ? " # :nodoc:" : ""
-      "        #{variant.name} = new(:#{variant.name}, #{index})#{nodoc}\n"
+      "        #{variant.name} = new(:#{variant.name}, #{index})\n"
     end.join
   end
 
@@ -142,7 +145,8 @@ class KeyboardTypesCodes
 
   # The whole of code.rbs for +variants+ of keyboard-types +version+.
   def self.render_sig(variants, version)
-    "#{SIG_HEAD.gsub('@COUNT@', variants.size.to_s).gsub('@VERSION@', version)}#{declarations(variants)}\n#{SIG_TAIL}"
+    head = SIG_HEAD.gsub("@COUNT@", variants.size.to_s).gsub("@VERSION@", version)
+    "#{head}#{declarations(variants)}\n#{SIG_TAIL.gsub('@VERSION@', version)}"
   end
 
   # Writes code.rb and code.rbs from the locked keyboard-types.
@@ -250,34 +254,52 @@ class KeyboardTypesCodes
     module Ferro
       module GlobalHotkey
         module Hotkey
-          # The physical position of a key.
+          # The physical position of a key, such as KeyQ or F19: one constant
+          # for each of the @COUNT@ keys keyboard-types defines.
           #
-          # A shortcut names a key, but "the key" means different things: the
+          # A shortcut has a key, but "the key" means different things: the
           # character it types depends on the layout, so `Z` on a US keyboard is
-          # `Y` on a German one. A global shortcut wants the key in the same place
+          # `Y` on a German one. A global shortcut needs the key in the same place
           # on every keyboard.
           #
-          # A Code names that place. The names are based on the US keyboard. If
+          # A Code stands for that place. The names are based on the US keyboard. If
           # the key is not present on US keyboards, a name from another layout is
-          # used. Each of the @COUNT@ constants is one of keyboard-types' variants,
-          # after the W3C specification (https://w3c.github.io/uievents-code/), in
-          # keyboard-types' order, which is the order `<=>` uses.
-          # `Hyper`, `Super`, and `Turbo` are deprecated, so naming one warns when
-          # `Warning[:deprecated]` is on.
+          # used. The names follow the W3C specification of key codes
+          # (https://w3c.github.io/uievents-code/). Each constant is the only
+          # instance of its code: there is no `new`, Code.from_str finds a
+          # constant by its exact name, and `dup`, `clone`, and Marshal answer
+          # the constant itself. Codes compare in keyboard-types' order, which
+          # #to_i gives, and work as Hash keys. A Code can be shared with other
+          # Ractors.
           #
-          # Not every platform can register every key: macOS has no code for F21
-          # to F35, for one. Registering such a key raises
-          # Error::FailedToRegister.
+          # Hyper, Super, and Turbo are deprecated: Ruby warns when code refers
+          # to one, once `Warning[:deprecated]` is true. keyboard-types says to use
+          # Meta instead: the codes of the Meta keys are MetaLeft and MetaRight,
+          # and the modifier is Modifiers::META.
           #
-          # Mirrors keyboard-types' `Code` (`src/code.rs:13-489`),
-          # which global-hotkey re-exports as `hotkey::Code`.
+          # Not every platform can register every key. macOS has no code for
+          # F21 to F35, an X server registers only the keys its keyboard map
+          # holds, and registering another raises Error::FailedToRegister.
+          #
+          # Mirrors keyboard-types' `Code`
+          # ([src/code.rs:13-488](https://docs.rs/crate/keyboard-types/@VERSION@/source/src/code.rs#13-488)),
+          # which the global-hotkey crate re-exports as `hotkey::Code`. It is a
+          # Rust enum, a type with a fixed set of values, and each constant is
+          # one of them. keyboard-types derives `Copy` for it, so Rust copies a
+          # code wherever it goes, and `Eq`, `Ord`, and `Hash`, which `==`, `<=>`,
+          # `eql?`, and `hash` follow. The enum is `non_exhaustive`: a later
+          # keyboard-types may add codes, and this class then gains constants.
+          # The examples on this page start from
+          # `Hotkey = Ferro::GlobalHotkey::Hotkey`.
           #
           # ### Examples
           #
-          #     code = Ferro::GlobalHotkey::Hotkey::Code
-          #     code::KeyQ.to_s # => "KeyQ"
-          #     code.from_str("F19") # => code::F19
-          #     code::KeyA < code::KeyB # => true
+          #     Hotkey = Ferro::GlobalHotkey::Hotkey
+          #
+          #     Hotkey::Code::KeyR.to_s # => "KeyR"
+          #     Hotkey::Code.from_str("F19").equal?(Hotkey::Code::F19) # => true
+          #     Hotkey::Code::KeyA < Hotkey::Code::KeyB # => true
+          #     { Hotkey::Code::KeyR => :record }[Hotkey::Code.from_str("KeyR")] # => :record
           class Code
             include Comparable
 
@@ -309,19 +331,32 @@ class KeyboardTypesCodes
             # :   Integer, its discriminant.
             private def self.new: (Symbol name, Integer index) -> instance
 
-            # The Code named `string`, by keyboard-types' `FromStr`: its exact W3C
-            # name, such as `"KeyA"`. Anything else raises
-            # UnrecognizedCodeError.
+            # The Code named exactly `string`, such as `"KeyA"` or `"F19"`, as
+            # keyboard-types' `FromStr` reads it
+            # ([src/code.rs:716-942](https://docs.rs/crate/keyboard-types/@VERSION@/source/src/code.rs#716-942)).
+            # Case counts, and nothing else matches: `"keya"`, `"A"`, and `""`
+            # raise UnrecognizedCodeError. HotKey.from_str, which reads `"a"`
+            # and `"Esc"` too, is the reader for text people type. A `string`
+            # that is no String and has no `to_str`, such as a Symbol, raises
+            # `TypeError`
+            # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
             #
             # string
-            # :   String.
+            # :   String, the code's name.
             #
             #
-            # ### Example
+            # ### Examples
             #
-            #     Ferro::GlobalHotkey::Hotkey::Code.from_str("Space") # => Ferro::GlobalHotkey::Hotkey::Code::Space
+            #     Hotkey::Code.from_str("Space").equal?(Hotkey::Code::Space) # => true
+            #
+            #     Hotkey::Code.from_str("A")
+            #     # raises Ferro::GlobalHotkey::Hotkey::UnrecognizedCodeError: Unrecognized code
+            #
+            #     Hotkey::Code.from_str(:KeyA)
+            #     # raises TypeError: no implicit conversion of Symbol into String
             def self.from_str: (String string) -> Code
-            # The constant named `name`, for Marshal.
+            # The constant named `name`, which Marshal calls to load a dumped
+            # code, so it loads as the same constant (#_dump).
             #
             # name
             # :   String, a dumped code's name.
@@ -329,70 +364,82 @@ class KeyboardTypesCodes
             #
             # ### Example
             #
-            #     Ferro::GlobalHotkey::Hotkey::Code._load("KeyA") # => Ferro::GlobalHotkey::Hotkey::Code::KeyA
+            #     Hotkey::Code._load("KeyA").equal?(Hotkey::Code::KeyA) # => true
             def self._load: (String name) -> Code
 
-            # The code's W3C name, keyboard-types' `Display` text.
+            # The code's name, such as `"KeyA"`, which Code.from_str reads back.
+            # Mirrors keyboard-types' `Display`, Rust's conversion to text
+            # ([src/code.rs:491-714](https://docs.rs/crate/keyboard-types/@VERSION@/source/src/code.rs#491-714)).
             #
             # ### Example
             #
-            #     Ferro::GlobalHotkey::Hotkey::Code::KeyA.to_s # => "KeyA"
+            #     "\#{Hotkey::Code::KeyA}" # => "KeyA"
             def to_s: () -> String
-            # The code's name, for Marshal: a dumped code loads as the same
-            # constant, so it keeps its identity, order, and hash.
+            # The code's name, which Marshal writes for a dumped code, so a
+            # code loads as the same constant and keeps its identity, order, and
+            # hash.
             #
             # ### Example
             #
-            #     Marshal.load(Marshal.dump(Ferro::GlobalHotkey::Hotkey::Code::KeyA)).equal?(Ferro::GlobalHotkey::Hotkey::Code::KeyA) # => true
+            #     Marshal.load(Marshal.dump(Hotkey::Code::KeyA)).equal?(Hotkey::Code::KeyA) # => true
             def _dump: (Integer level) -> String
-            # The value itself. keyboard-types derives `Copy` for Code
-            # (`src/code.rs:22`), so a Rust copy equals its original.
-            # This value is frozen, so a copy would be the same value, as Ruby
-            # answers for an Integer, and one that Object#dup made would be a
-            # second, unfrozen object, which no Ractor may share.
+            # The code itself. A Code is frozen and is the only instance of its
+            # code, so a copy could not differ from it, as Ruby answers for an
+            # Integer; Object#dup would make a second, unfrozen object that is
+            # no Hash key for the constant. In Rust the type is `Copy`
+            # ([src/code.rs:22](https://docs.rs/crate/keyboard-types/@VERSION@/source/src/code.rs#22)),
+            # and a copy equals its original.
             #
             # ### Example
             #
-            #     Ferro::GlobalHotkey::Hotkey::Code::KeyA.dup.equal?(Ferro::GlobalHotkey::Hotkey::Code::KeyA) # => true
+            #     Hotkey::Code::KeyA.dup.equal?(Hotkey::Code::KeyA) # => true
             def dup: () -> self
-            # The value itself, as #dup is. Asking for an unfrozen clone raises
+            # The code itself, as #dup is. `clone(freeze: false)` raises
             # `ArgumentError`, as it does for an Integer, since every Code is
             # frozen.
             #
             # freeze
-            # :   `true`, `false`, or `nil`, as Object#clone takes it.
+            # :   `true` or `nil`; `false` raises `ArgumentError`.
             #
             #
-            # ### Example
+            # ### Examples
             #
-            #     Ferro::GlobalHotkey::Hotkey::Code::KeyA.clone.equal?(Ferro::GlobalHotkey::Hotkey::Code::KeyA) # => true
+            #     Hotkey::Code::KeyA.clone.equal?(Hotkey::Code::KeyA) # => true
+            #
+            #     Hotkey::Code::KeyA.clone(freeze: false)
+            #     # raises ArgumentError: can't unfreeze Ferro::GlobalHotkey::Hotkey::Code
             def clone: (?freeze: bool?) -> self
-            # keyboard-types' derived `Debug` text for this code, formatted by
-            # Rust: the variant's name (`src/code.rs:22`). `inspect`
-            # stays Ruby's.
+            # The text Rust prints for the code with `{:?}`, its debugging
+            # format: the code's name. `inspect` stays Ruby's. Mirrors the
+            # `Debug` keyboard-types derives
+            # ([src/code.rs:22](https://docs.rs/crate/keyboard-types/@VERSION@/source/src/code.rs#22)).
             #
             # ### Example
             #
-            #     Ferro::GlobalHotkey::Hotkey::Code::KeyA.debug # => "KeyA"
+            #     Hotkey::Code::KeyA.debug # => "KeyA"
             def debug: () -> String
-            # The code's integer value, Rust's `Code::KeyA as u32`: its
-            # place in keyboard-types' list, which global-hotkey puts in the low
-            # bits of every HotKey#id.
+            # The code's place in keyboard-types' list, from 0: the number
+            # Rust's `code as u32` gives. The crate puts it in the low bits of
+            # every HotKey#id that HotKey.new computes.
             #
-            # ### Example
+            # ### Examples
             #
-            #     Ferro::GlobalHotkey::Hotkey::Code::KeyA.to_i # => 19
+            #     Hotkey::Code::KeyA.to_i # => 19
+            #     Hotkey::HotKey.new(nil, Hotkey::Code::KeyA).id # => 19
             def to_i: () -> Integer
-            # Orders codes as keyboard-types derives `Ord`: by their place in its
-            # list. `nil` for anything but a Code.
+            # Orders codes by their place in keyboard-types' list, as the order
+            # keyboard-types derives (`Ord`) does; `nil` for anything but a
+            # Code. With Comparable, this gives `<` and the rest, and `<` with
+            # another class raises `ArgumentError`.
             #
             # other
             # :   Object.
             #
             #
-            # ### Example
+            # ### Examples
             #
-            #     Ferro::GlobalHotkey::Hotkey::Code::KeyA <=> Ferro::GlobalHotkey::Hotkey::Code::KeyB # => -1
+            #     Hotkey::Code::KeyA <=> Hotkey::Code::KeyB # => -1
+            #     Hotkey::Code::KeyA <=> "KeyA" # => nil
             def <=>: (Object other) -> Integer?
 
           end

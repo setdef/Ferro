@@ -212,9 +212,9 @@ module Ferro
         AudioVolumeMute = new(:AudioVolumeMute, 139)
         AudioVolumeUp = new(:AudioVolumeUp, 140)
         WakeUp = new(:WakeUp, 141)
-        Hyper = new(:Hyper, 142) # :nodoc:
-        Super = new(:Super, 143) # :nodoc:
-        Turbo = new(:Turbo, 144) # :nodoc:
+        Hyper = new(:Hyper, 142)
+        Super = new(:Super, 143)
+        Turbo = new(:Turbo, 144)
         Abort = new(:Abort, 145)
         Resume = new(:Resume, 146)
         Suspend = new(:Suspend, 147)
