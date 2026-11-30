@@ -18,5 +18,23 @@ module Ferro
       # Raises `IOError` once a terminal method has used this builder up.
       private def live!: () -> void
     end
+
+    # What a class includes whose arboard type derives no `PartialEq`: `==`,
+    # `eql?`, and `hash` are Ruby's identity, which gives back what `Data`
+    # would add by comparing the fields. Private to the gem.
+    module ByIdentity
+      # Whether `other` is this object.
+      #
+      # other
+      # :   Object.
+      def ==: (Object other) -> bool
+      # Whether `other` is this object.
+      #
+      # other
+      # :   Object.
+      def eql?: (Object other) -> bool
+      # Ruby's own hash for this object, as `Kernel#hash` gives it.
+      def hash: () -> Integer
+    end
   end
 end

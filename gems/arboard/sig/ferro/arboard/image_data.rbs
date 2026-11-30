@@ -24,6 +24,12 @@ module Ferro
     # Use it to copy a rendered chart, a screenshot, or a generated thumbnail,
     # or to read what the user copied from an image editor.
     #
+    # arboard derives only `Debug` and `Clone` for `ImageData`
+    # (`src/common.rs:126`), so Rust code cannot compare two, and neither can
+    # Ruby code: `==`, `eql?`, and `hash` are Ruby's identity, where `Data`'s
+    # would compare the fields, and a `dup` differs from its original. To
+    # compare images, compare `to_h`.
+    #
     # Mirrors arboard's `ImageData` (`src/common.rs:98-131`). Its
     # helpers #into_owned_bytes and #to_owned_img turn borrowed bytes into
     # owned ones; a Ruby String is always owned, so each answers what the
@@ -39,6 +45,8 @@ module Ferro
     #     image = Ferro::Arboard::Clipboard.new.get_image
     #     red, green, blue, alpha = image.bytes.unpack("C4")
     class ImageData < Data
+      include ByIdentity
+
       # The image's width in pixels.
       attr_reader width: Integer
       # The image's height in pixels.

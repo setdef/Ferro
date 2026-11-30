@@ -95,7 +95,7 @@ class TestBuilders < Minitest::Test
     pixel = [1, 2, 3, 255].pack("C*")
     clipboard.set.image(Ferro::Arboard::ImageData.new(width: 1, height: 1, bytes: pixel))
 
-    assert_equal Ferro::Arboard::ImageData.new(width: 1, height: 1, bytes: pixel), clipboard.get.image
+    assert_equal({ width: 1, height: 1, bytes: pixel }, clipboard.get.image.to_h)
   end
 
   def test_clear_with_default_empties_the_clipboard

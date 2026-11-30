@@ -20,9 +20,31 @@ class TestImageData < Minitest::Test
     by_keyword = Ferro::Arboard::ImageData.new(width: 2, height: 1, bytes: RED_THEN_GREEN)
     by_position = Ferro::Arboard::ImageData.new(2, 1, RED_THEN_GREEN)
 
-    assert_equal by_keyword, by_position
+    assert_equal by_keyword.to_h, by_position.to_h
     assert_equal [2, 1, RED_THEN_GREEN], [by_keyword.width, by_keyword.height, by_keyword.bytes]
     assert_predicate by_keyword, :frozen?
+  end
+
+  # arboard derives only Debug and Clone for ImageData (src/common.rs:126),
+  # so Rust code cannot compare two, and neither can Ruby code: `==`, `eql?`,
+  # and `hash` are Ruby's identity, where Data's would compare the fields.
+  def test_it_compares_by_identity
+    image = Ferro::Arboard::ImageData.new(width: 2, height: 1, bytes: RED_THEN_GREEN)
+
+    [
+      Ferro::Arboard::ImageData.new(width: 2, height: 1, bytes: RED_THEN_GREEN),
+      image.dup,
+      image.clone,
+      image.with(width: 2),
+].each do |other|
+      refute_equal image, other
+      refute image.eql?(other)
+      refute_equal image.hash, other.hash
+      assert_equal image.to_h, other.to_h
+    end
+    assert_equal image, image
+    assert image.eql?(image)
+    assert_equal image.hash, image.hash
   end
 
   def test_to_owned_img_answers_the_image_itself

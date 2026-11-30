@@ -224,6 +224,15 @@ image itself, and `into_owned_bytes` answers its `bytes`. The Rust method
 takes `self`, but a frozen value is not consumed, so the image stays
 usable.
 
+arboard derives only `Debug` and `Clone` for `ImageData`
+(`src/common.rs:126`), so the class includes `ByIdentity`
+(`identity.rb`), which gives `==`, `eql?`, and `hash` back to Ruby's
+identity: `Data`'s value equality would add what the crate lacks, and a
+`dup` or `with` differs from its original. The check of every
+`Data.define` class and every custom `==`, `eql?`, or `hash` in `lib/`
+found `ImageData` alone; `LinuxClipboardKind` (`:105`, `Copy`, `Clone`,
+and `Debug`) is three constants with no equality of its own.
+
 ### LinuxClipboardKind
 
 A class with three frozen instances, `LinuxClipboardKind::Clipboard`,

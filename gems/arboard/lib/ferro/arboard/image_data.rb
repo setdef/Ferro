@@ -17,6 +17,8 @@ module Ferro
     #++
 
     class ImageData < Data.define(:width, :height, :bytes)
+      include ByIdentity
+
       def debug
         Native.image_data_debug(width, height, bytes)
       end
