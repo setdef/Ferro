@@ -178,6 +178,10 @@ module Ferro
         # the target, so it works after #finish, as it does in Rust. Mirrors
         # the crate's `Serializer::encoding_override`
         # ([src/lib.rs:241-245](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#241-245)).
+        # The callable, or `nil`, stands for the crate's `EncodingOverride`,
+        # an optional function from text to bytes
+        # ([src/lib.rs:425](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#425)):
+        # `nil` is Rust's `None`, for no override.
         #
         # new
         # :   Callable from a String to a String, or `nil` for UTF-8.

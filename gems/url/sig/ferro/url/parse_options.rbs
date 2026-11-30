@@ -132,6 +132,12 @@ module Ferro
       # here ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the
       # crate's `ParseOptions::encoding_override`
       # ([src/lib.rs:270-275](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#270-275)).
+      # The callable, or `nil`, stands for the crate's `EncodingOverride`, an
+      # optional function from text to bytes, which the url crate re-exports
+      # ([src/lib.rs:214](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#214))
+      # from the form_urlencoded crate
+      # ([src/lib.rs:425](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#425)):
+      # `nil` is Rust's `None`, for no override.
       #
       # new
       # :   Callable from a String to a String, or `nil` for UTF-8.
