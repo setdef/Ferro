@@ -9,32 +9,33 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 Ferro binds Rust crates to Ruby, one gem per crate. Every crate Ferro
 binds is its own gem, bound one to one by the rules in
 [`translation.md`](translation.md) and judged by the 1.0.0 test in
-"Versions and releases", with no shared gem and no module per crate. This
-document says which crates it binds and in which gem, and how the
-repository builds, versions, releases, and licenses those gems.
-AGENTS.md has the commands that carry them out.
+"Versions and releases", with no shared gem and no module per crate.
+This document says which crates Ferro binds and in which gem, and how
+the repository builds, versions, releases, and licenses those gems. Read
+it before you add a gem, change how gems build or ship, or release one.
+AGENTS.md has the commands that carry these out.
 
 ## Why the bindings live in Ferro
 
 A binding answers to its crate: its types, errors, and edge cases. A
 plugin or a runtime built on the binding answers to something else. In
 Tokra, a Ruby port of Tauri, a plugin answers to Tauri's commands, wire
-formats, and messages. When one gem holds both, neither has a clean answer
-key. Tokra's clipboard audit ([its plan
+formats, and messages. When one gem holds both, neither has a clean
+answer key. Tokra's clipboard audit ([its plan
 016](https://github.com/setdef/Tokra/blob/trunk/doc/contributors/plan/016.md))
-found bugs in exactly that seam: a zero-size image reached arboard's macOS
-backend unchecked and panicked the VM.
+found bugs in exactly that seam: a zero-size image reached arboard's
+macOS backend unchecked and panicked the VM.
 
-So each layer has one answer key. A Ferro gem answers to its crate, and a
-reviewer checks it against the crate's source at the locked version and
-nothing else. A project that builds on a gem, such as a Tokra plugin,
-answers to its source and carries no Rust of its own. Because a
-binding stands alone, a Rubyist can use it without Tokra, such as arboard
-in a command-line tool.
+So each layer has one answer key. A Ferro gem answers to its crate, and
+a reviewer checks it against the crate's source at the locked version
+and nothing else. A project that builds on a gem, such as a Tokra
+plugin, answers to its source and carries no Rust of its own. Because a
+binding stands alone, a Rubyist can use it without Tokra, such as
+arboard in a command-line tool.
 
 A gem holds none of the behavior of a project built on it. What such a
-project needs beyond a crate's own API, such as Tokra's run loop or
-Tauri's platform callbacks, is that project's to build.
+project needs beyond a crate's API, such as Tokra's run loop or Tauri's
+platform callbacks, is that project's to build.
 
 ## Which crates, in which gem
 
@@ -43,18 +44,18 @@ duplicate the standard library or a popular gem, such as `serde_json`.
 
 Two technical limits decide what can be split between gems.
 
-1. **A Rust value cannot enter another gem's Rust API.** magnus checks every
-   wrapped object against its own gem's type record, so handing one gem's
-   wrapped object to another gem's method raises `TypeError` (magnus
-   `r_typed_data.rs:380-400`). Plain Ruby values and byte strings cross
-   freely, and so do raw window handles passed as Integers, which several
-   crates take by design (wry and rfd take any `HasWindowHandle`; muda takes
-   an `isize` HWND or a GTK window). A raw handle is unsafe, though: nothing
-   tracks the window's lifetime, and it works only on the thread that owns
-   the window.
+1. **A Rust value cannot enter another gem's Rust API.** magnus checks
+   every wrapped object against the type record of the gem that wrapped
+   it, so handing one gem's wrapped object to another gem's method
+   raises `TypeError` (magnus `r_typed_data.rs:380-400`). Plain Ruby
+   values and byte strings cross freely, and so do raw window handles
+   passed as Integers, which several crates take by design (wry and rfd
+   take any `HasWindowHandle`; muda takes an `isize` HWND or a GTK
+   window). A raw handle is unsafe, though: nothing tracks the window's
+   lifetime, and it works only on the thread that owns the window.
 2. **Some crates keep process-wide state.** Each extension keeps its Rust
-   symbols private (rustc exports only `Init_*` and `ruby_abi_version`), so
-   two copies of a crate never share code. The danger is state the
+   symbols private (rustc exports only `Init_*` and `ruby_abi_version`),
+   so two copies of a crate never share code. The danger is state the
    operating system keeps once per process:
 
    | Crate | A second copy in the process |
@@ -71,13 +72,14 @@ Two technical limits decide what can be split between gems.
    dirs, url, idna, and time keep no such state. A second copy of them,
    even at another version, is harmless.
 
-Tokra's native layer design (`doc/contributors/design/native.md`, "Where
-each crate lives") gave the sources for this table, at the versions it
-read then, which are not the versions the gems bind (ferro-global-hotkey
-binds global-hotkey 0.10.0): objc2 0.6.3 and 0.6.5 (`define_class.rs`),
-tao 0.37.2, wry 0.54.1 and 0.57.1 (commit 40a7032, "fix(macOS): panic
-when loading multiple dylibs"), muda 0.21.2, tray-icon 0.26.1,
-global-hotkey 0.9.0, mac-notification-sys 0.6.15, and crossterm 0.29.0.
+The sources for the table are in Tokra's native layer design
+(`doc/contributors/design/native.md`, "Where each crate lives"), at the
+versions it read, which are not the versions the gems bind
+(ferro-global-hotkey binds global-hotkey 0.10.0): objc2 0.6.3 and 0.6.5
+(`define_class.rs`), tao 0.37.2, wry 0.54.1 and 0.57.1 (commit 40a7032,
+"fix(macOS): panic when loading multiple dylibs"), muda 0.21.2,
+tray-icon 0.26.1, global-hotkey 0.9.0, mac-notification-sys 0.6.15, and
+crossterm 0.29.0.
 
 A crate in the table gets exactly one native home: no two gems that one
 app might load link it. Those crates are tao, tray-icon, wry, muda,
@@ -87,16 +89,15 @@ have theirs in Ferro, because nothing else links them.
 Two pairs of crates work together: tray-icon takes muda's menu objects,
 and ratatui takes crossterm's backend and shares its terminal state.
 Each crate is still its own gem. How a gem takes a value of the other
-crate across the gem boundary, given the first limit above, is a design
-decision for the plan of the gem that needs it. RatatuiRuby links both
-crossterm and ratatui today, so a Ferro gem for them waits until
-RatatuiRuby can build on it instead. muda's keyboard accelerators on
-Windows also need the loop that owns the window to call
-`TranslateAcceleratorW`.
+crate across the gem boundary, given the first limit, is decided when
+the gem that needs it is built. RatatuiRuby links both crossterm and
+ratatui, so a Ferro gem for them waits until RatatuiRuby can build on it
+instead. muda's keyboard accelerators on Windows also need the loop that
+owns the window to call `TranslateAcceleratorW`.
 
-tao, wry, muda, tray-icon, and window-vibrancy are each their own gem. In
-Rust each is used on its own, apart from tray-icon's use of muda's menus
-(above). wry, muda, and window-vibrancy take a window through
+tao, wry, muda, tray-icon, and window-vibrancy are each their own gem.
+In Rust each is used on its own, apart from tray-icon's use of muda's
+menus. wry, muda, and window-vibrancy take a window through
 raw-window-handle or a native handle (wry 0.54.1
 `WebViewBuilder::build<W: HasWindowHandle>`, `src/lib.rs:1438`; muda
 0.17.1 `init_for_hwnd`, `src/menu.rs:226`; window-vibrancy 0.6.0
@@ -105,8 +106,8 @@ raw-window-handle or a native handle (wry 0.54.1
 ### Window handles between gems
 
 A window handle crosses from one gem to another as a plain Ruby value,
-since by the first limit above a wrapped Rust value cannot. ferro-rfd is
-the one gem that takes a window ([`gems/rfd.md`](gems/rfd.md), "Parent
+since by the first limit a wrapped Rust value cannot. ferro-rfd is the
+one gem that takes a window ([`gems/rfd.md`](gems/rfd.md), "Parent
 windows"), and two parts of its design concern any gem or project that
 hands it one.
 
@@ -122,146 +123,179 @@ that passes a window along would depend on it.
 
 A handle crosses only as values that a wrong Integer cannot turn into
 memory corruption: a handle the system checks, such as an `HWND`, or one
-the crate never follows as a pointer, such as an X11 window ID. Where the
-crate would follow a pointer, the value carries a number the system looks
-up instead: an AppKit window crosses as its `windowNumber`, not as its
-content view's address, so a window library's AppKit value reaches
+the crate never follows as a pointer, such as an X11 window ID. Where
+the crate would follow a pointer, the value carries a number the system
+looks up instead: an AppKit window crosses as its `windowNumber`, not as
+its content view's address, so a window library's AppKit value reaches
 ferro-rfd only if it answers `window_number`. A pointer with no such
 number, a Wayland surface with its display, is refused where the crate
 would read through it.
 
 ## Layout
 
-Ferro is one repository with one gem per folder under `gems/`. Submodules
-would split the history without making a gem clonable on its own, since
-each gem still needs the root tooling. Scoped Conventional Commits, such as
-`fix(arboard): ...`, keep `git log -- gems/arboard` reading like the gem's
-own history.
+Ferro is one repository with one gem per folder under `gems/`.
+Submodules would split the history without making a gem clonable on its
+own, since each gem still needs the root tooling. Scoped Conventional
+Commits, such as `fix(arboard): ...`, keep `git log -- gems/arboard`
+reading as the gem's history.
 
 ## Builds
 
+### One Cargo workspace per gem
+
 Each gem is its own Cargo workspace with a committed `Cargo.lock`, built
-with `--locked`. An installed source gem compiles from its packaged files alone,
-so `workspace = true` inheritance and a root lockfile would not ship.
-During development the root Rakefile points every gem at one shared target
-directory through `RB_SYS_CARGO_TARGET_DIR`, which rb-sys's generated
-Makefile honors, so a dependency compiles once. The compile task leaves
-`RB_SYS_CARGO_MANIFEST_DIR` unset: rb_sys's `rb_sys:env:default` task,
-which every extension task shares, sets it once per rake run to the
-first gem's crate (rb_sys 0.9.130 `extensiontask.rb:106-110`), and each
-Makefile assigns it with `?=` (`mkmf.rb:77`), so the environment would
-win and every gem after the first would build the first gem's crate.
-Each Makefile names its own crate already. A root check
-(`tasks/pin_check.rb`) fails the gate when two gems pin different magnus
-or rb-sys versions, the two crates every gem's native layer is built on
-([ADR 003](../adr/003.md) says why).
+with `--locked`. An installed source gem compiles from its packaged
+files alone, so `workspace = true` inheritance and a root lockfile would
+not ship.
+
+During development the root Rakefile points every gem at one shared
+target directory through `RB_SYS_CARGO_TARGET_DIR`, which rb-sys's
+generated Makefile honors, so a dependency compiles once. The compile
+task leaves `RB_SYS_CARGO_MANIFEST_DIR` unset, because each Makefile
+already holds its gem's crate, and setting it would build the wrong one:
+rb_sys's `rb_sys:env:default` task, which every extension task shares,
+sets it once per rake run to the first gem's crate (rb_sys 0.9.130
+`extensiontask.rb:106-110`), and each Makefile assigns it with `?=`
+(`mkmf.rb:77`), so the environment would win, and every gem after the
+first would build the first gem's crate.
+
+A root check (`tasks/pin_check.rb`) fails the gate when two gems pin
+different magnus or rb-sys versions, the two crates every gem's native
+layer is built on ([ADR 003](../adr/003.md) says why).
 
 Each gem's workspace root sets `[profile.release]` with `debug = false`
 and `strip = false`, since Cargo reads profiles only there. With the
-symbols kept, a crash or panic backtrace from an installed gem shows each
-frame's function; full debug info would add little to that and grow the
-extension: Tokra measured its Linux extension at 6 MB without it and
-94 MB with it.
+symbols kept, a crash or panic backtrace from an installed gem shows
+each frame's function. Full debug info would add little to that and
+grow the extension: Tokra measured its Linux extension at 6 MB without
+it and 94 MB with it.
+
+### A crate patched in `vendor/`
 
 A gem that needs a change a crate has not released carries the crate,
-patched, in its own `vendor/` folder, takes it with `[patch.crates-io]`,
-leaves the folder out of its workspace, and ships it, since an installed
-gem holds only its own files; `vendor/REUSE.toml` declares the crate's
-license for the folder, so the package passes `reuse lint` alone. Each
-gem holds a copy, and none links one at the root: Git for Windows checks
-a symlink out as a text file unless `core.symlinks` is set, and Bundler
-checks a git source out, as Tokra takes Ferro's gems, with the machine's
-settings. A copy made at build time would have to be made first by every
-path that builds a gem, and patching Cargo's registry copy would need
-the network and would escape `--locked`. The pin check takes a path copy
-as agreeing with the same version from crates.io, and still fails a copy
-of another version.
+patched, in the gem's `vendor/` folder, takes it with
+`[patch.crates-io]`, leaves the folder out of its workspace, and ships
+it, since an installed gem holds only its own files. `vendor/REUSE.toml`
+declares the crate's license for the folder, so the package passes
+`reuse lint` alone.
 
-Every gem carries magnus 0.9.3 so, for Ruby 4.1 on Windows. Ruby 4.1
-types the C API's String, Array, and MatchData lengths and indices as
-`rb_len_t`, which is `int64_t` where Ruby is built with
+Each gem holds a copy, and none links one at the root: Git for Windows
+checks a symlink out as a text file unless `core.symlinks` is set, and
+Bundler checks a git source out, as Tokra takes Ferro's gems, with the
+machine's settings. A copy made at build time would have to be made
+first by every path that builds a gem, and patching Cargo's registry
+copy would need the network and would escape `--locked`. The pin check
+takes a path copy as agreeing with the same version from crates.io, and
+still fails a copy of another version.
+
+### magnus and rb-sys on Ruby 4.1
+
+Every gem carries magnus 0.9.3, patched this way, for Ruby 4.1 on
+Windows. Ruby 4.1 types the C API's String, Array, and MatchData lengths
+and indices as `rb_len_t`, which is `int64_t` where Ruby is built with
 `SIZEOF_RB_LEN_T` wider than `long`, and `long` elsewhere (Ruby's
 `include/ruby/internal/value.h`). RubyInstaller's 4.1 builds put
 `-DSIZEOF_RB_LEN_T=8` in `RbConfig::CONFIG["CPPFLAGS"]`, where `long` is
 32 bits. magnus 0.9.3 casts each length `as c_long`, so the copy adds a
 crate-private alias, `Len`, which is `rb_sys::rb_len_t` from Ruby 4.1 on
 and `c_long` before, and casts to it; where `rb_len_t` is `long`,
-nothing changes. Each gem's `extconf.rb` makes the other half of the
-fix. rb_sys's Makefile hands rb-sys's build script every RbConfig entry
-as an `RBCONFIG_<key>` variable (rb_sys 0.9.130 `cargo_builder.rb`,
+nothing changes.
+
+Each gem's `extconf.rb` makes the other half of the fix. rb_sys's
+Makefile hands rb-sys's build script every RbConfig entry as an
+`RBCONFIG_<key>` variable (rb_sys 0.9.130 `cargo_builder.rb`,
 `rb_config_env`), and Windows compares environment variable names
 without case, so RbConfig's `CPPFLAGS` and its empty `cppflags` reached
 bindgen as one empty variable, and bindgen bound `rb_len_t` as 32 bits.
 On Windows, `extconf.rb` leaves every key that differs from another only
 in case out of the Makefile, and rb-sys reads those from RbConfig, as
 plain `cargo` does; `test/tasks/test_rbconfig_env.rb` checks each gem's
-real Makefile. The two halves go together: with only the Makefile fixed,
-magnus 0.9.3 does not compile, and with only magnus fixed, a gem install
-passes Ruby 32-bit lengths where it reads 64. On RubyInstaller's Ruby
-4.0 the same fix hands bindgen the `CPPFLAGS` Ruby builds its bundled
-extensions with. The copy, its `[patch]`, and the `extconf.rb` change go
-when magnus and rb_sys release the fix. rb-sys 0.9.130 has Rust versions
-of Ruby's inline C helpers only up to Ruby 4.0, so on 4.1 it compiles
-the C helpers through `stable-api-compiled-fallback`, one of its default
-features, which every gem keeps.
+real Makefile. On RubyInstaller's Ruby 4.0 the same fix hands bindgen
+the `CPPFLAGS` Ruby builds its bundled extensions with.
 
-A gem may also be built precompiled, for one platform and one Ruby, so it
-installs with no Rust. `PlatformGem` (`tasks/platform_gem.rb`) builds it
-from the source gem, not from the repository: it compiles the packaged
-extension as RubyGems would, with `extconf.rb` given no options, so the
-test hooks the repository's compiles turn on stay off, and with
-`RB_SYS_CARGO_TARGET_DIR`, `CARGO_TARGET_DIR`, and `RB_SYS_CARGO_PROFILE`
-unset, so it builds in a separate folder in rb-sys's release profile;
-then `make` and `make install`, whose rule sets a Mac extension's install
-name to its file name instead of the path Cargo linked it at. It packs
-the source gem's files with the installed extension added, no extension
-to compile, and no `rb_sys` dependency.
-It adds the text of each license that a crate the extension links
-carries and the source gem does not ship, such as ICU4X's Unicode-3.0,
-from that crate's own license file, and
-`LICENSE-DEPENDENCIES.md`, named as Nokogiri's precompiled gems name
-theirs, which lists every crate the extension links for that platform
-(from `cargo metadata --filter-platform`, narrowed to what
-`cargo tree --edges normal` prints for the platform, less proc macros
-and build dependencies) with its license, authors, and repository, the copyright
-lines of its license files, its NOTICE files, and the license files it
-holds below its top level (a `third-party/` folder, or a file its
-NOTICE names, which carry the text of a license that code the crate
-derives from is taken under), quoted from its package and never
-supplied: MIT, BSD, and Apache-2.0 ask that these travel with a binary. Each
-platform builds its own, natively, since a cross build would be a second
-way to build beside the one the gate proves on each platform. A Linux
-extension needs at least the glibc it was linked against, so the Linux
-gems are built in PyPA's `manylinux_2_28` image (glibc 2.28), the image
-Fledge builds its glibc runtimes in, and the build fails if the extension
-needs a newer symbol (`.github/scripts/manylinux-gem.sh`); there is no
-musl gem. Its
-platform names no darwin version and names glibc on Linux, and a gem
-built on a Ruby preview or on Ruby's master admits every prerelease of
-its release and not the release, so that one lockfile can hold every
-platform's gem: Bundler writes a platform's gem into a lockfile only when
-the Ruby that locks satisfies the gem's requirement, and a release's gems
-are built on a preview on one system and on master on another. Ruby
-checks a prerelease's ABI and refuses to load such a gem built for
-another, except on Windows, so the gem is offered to prereleases it was
-not built for. A released version's precompiled gems are built from its tag's
-sources by the tooling of the commit that runs the build. The Platform
-gems workflow builds ferro-url's and ferro-usage-lib's, on macOS, on
-Linux for x86-64 and ARM64, and on Windows, and keeps them as
-artifacts; it publishes nothing. Before it keeps one, `rake
-package:deliver:<gem>` installs the gem into an empty `GEM_HOME` with no
-`cargo` or `rustc` on `PATH`, fails if RubyGems compiled anything, and
-runs the gem's smoke script against the installed gem.
+The two halves go together: with only the Makefile fixed, magnus 0.9.3
+does not compile, and with only magnus fixed, a gem install passes Ruby
+32-bit lengths where it reads 64. The copy, its `[patch]`, and the
+`extconf.rb` change go when magnus and rb_sys release the fix.
 
-Ruby owns each gem's public API, with RDoc and RBS; the native layer
-defines the wrapped types and the methods that reach the crate, private
-except where a gem defines a public method in Rust, as ferro-usage-lib
-does for its spec model's readers, since Steep and RDoc read Ruby and
-RBS, not Rust ([ADR 005](../adr/005.md)). Each public item's doc comment
-is a Markdown comment on its declaration in the gem's `sig/`, a method
-defined in Rust's included, and the gemspec lists the signature files
-for the RDoc RubyGems builds ([`gate.md`](gate.md), "Doc comments in
-sig/").
+rb-sys 0.9.130 has Rust versions of Ruby's inline C helpers only up to
+Ruby 4.0, so on 4.1 it compiles the C helpers through
+`stable-api-compiled-fallback`, one of its default features, which every
+gem keeps.
+
+### Precompiled gems
+
+A gem may also be built precompiled, for one platform and one Ruby, so
+it installs with no Rust. `PlatformGem` (`tasks/platform_gem.rb`) builds
+it from the source gem, not from the repository. It compiles the
+packaged extension as RubyGems would:
+
+- with `extconf.rb` given no options, so the test hooks the repository's
+  compiles turn on stay off;
+- with `RB_SYS_CARGO_TARGET_DIR`, `CARGO_TARGET_DIR`, and
+  `RB_SYS_CARGO_PROFILE` unset, so it builds in a separate folder in
+  rb-sys's release profile;
+- then with `make` and `make install`, whose rule sets a Mac extension's
+  install name to its file name instead of the path Cargo linked it at.
+
+It packs the source gem's files with the installed extension added, no
+extension to compile, and no `rb_sys` dependency.
+
+MIT, BSD, and Apache-2.0 ask that a crate's notices travel with a
+binary, so the precompiled gem carries them, quoted from each crate's
+package and never supplied:
+
+- the text of each license that a crate the extension links carries and
+  the source gem does not ship, such as ICU4X's Unicode-3.0, from that
+  crate's license file;
+- `LICENSE-DEPENDENCIES.md`, named as Nokogiri's precompiled gems name
+  theirs, which lists every crate the extension links for that platform
+  with its license, authors, and repository, the copyright lines of its
+  license files, its NOTICE files, and the license files it holds below
+  its top level (a `third-party/` folder, or a file named in its NOTICE,
+  which carry the text of a license that code the crate derives from is
+  taken under). The list comes from `cargo metadata --filter-platform`,
+  narrowed to what `cargo tree --edges normal` prints for the platform,
+  less proc macros and build dependencies.
+
+Each platform builds its own, natively, since a cross build would be a
+second way to build beside the one the gate proves on each platform. A
+Linux extension needs at least the glibc it was linked against, so the
+Linux gems are built in PyPA's `manylinux_2_28` image (glibc 2.28), the
+image Fledge builds its glibc runtimes in, and the build fails if the
+extension needs a newer symbol (`.github/scripts/manylinux-gem.sh`).
+There is no musl gem.
+
+A precompiled gem's platform has no darwin version, and has glibc on
+Linux, and a gem built on a Ruby preview or on Ruby's master admits
+every prerelease of its release and not the release, so that one
+lockfile can hold every platform's gem. Bundler writes a platform's gem
+into a lockfile only when the Ruby that locks satisfies the gem's
+requirement, and a release's gems are built on a preview on one system
+and on master on another. Ruby checks a prerelease's ABI and refuses to
+load such a gem built for another, except on Windows, so the gem is
+offered to prereleases it was not built for.
+
+A released version's precompiled gems are built from its tag's sources
+by the tooling of the commit that runs the build. The Platform gems
+workflow builds ferro-url's and ferro-usage-lib's, on macOS, on Linux
+for x86-64 and ARM64, and on Windows, and keeps them as artifacts; it
+publishes nothing. Before it keeps one, `rake package:deliver:<gem>`
+installs the gem into an empty `GEM_HOME` with no `cargo` or `rustc` on
+`PATH`, fails if RubyGems compiled anything, and runs the gem's smoke
+script against the installed gem.
+
+### The public API and the native layer
+
+Ruby owns each gem's public API, with RDoc and RBS, since Steep and
+RDoc read Ruby and RBS, not Rust ([ADR 005](../adr/005.md)). The native
+layer defines the wrapped types and the methods that reach the crate,
+private except where a gem defines a public method in Rust, as
+ferro-usage-lib does for its spec model's readers. Each public item's
+doc comment, a method defined in Rust's included, is a Markdown comment
+on its declaration in the gem's `sig/`, and the gemspec lists the
+signature files for the RDoc RubyGems builds ([`gate.md`](gate.md), "Doc
+comments in sig/").
 
 A gem exposes only its public API. Its extension's `Native` module, each
 module and class marked `:nodoc:`, and each helper such as `Arguments`
@@ -278,57 +312,57 @@ public constant.
 
 ## Versions and releases
 
-A gem's README and gemspec metadata name the crate version it binds. Release tags
-carry the gem name: `ferro-arboard/v0.1.0`. A root release task replaces
-`bundler/gem_tasks`, whose `v0.1.0` tags would collide between gems.
-The bump task also points the release tags and gem file names in the gem's
-README, where its install line names one, at the version it releases, and a
-tooling test fails for a README that names another version of its own gem.
-Publishing to RubyGems.org stays a human step; AGENTS.md says who runs
-each release task.
+A gem's README and gemspec metadata name the crate version it binds.
+Release tags carry the gem name: `ferro-arboard/v0.1.0`. A root release
+task replaces `bundler/gem_tasks`, whose `v0.1.0` tags would collide
+between gems. The bump task also points the release tags and gem file
+names in the gem's README, where its install line has one, at the
+version it releases, and a tooling test fails for a README that has
+another version of its gem. Publishing to RubyGems.org stays a human
+step; AGENTS.md says who runs each release task.
 
 ### The crate version a gem binds
 
-Every gem binds its crate's latest release, and moves to each new release
-of the crate as it ships. A project that uses a gem does not change which
-release the gem binds. Where Tokra ports a Tauri component that asks for
-an older release of a crate, Tokra records the difference as a deviation
-in Tokra, and the Ferro gem stays on the latest.
+Every gem binds its crate's latest release, and moves to each new
+release of the crate as it ships. A project that uses a gem does not
+change which release the gem binds. Where Tokra ports a Tauri component
+that asks for an older release of a crate, Tokra records the difference
+as a deviation in Tokra, and the Ferro gem stays on the latest.
 
 ### The gem's version
 
-Each gem's version follows [Semantic Versioning](https://semver.org/) for
-the gem's Ruby API alone, and the crate's version number plays no part in
-it. A gem release is a patch, minor, or major release by what changed in
-the gem's API: a major release of the crate that changes nothing a Ruby
-caller can see is a patch release of the gem, and a patch release of the
-crate that removes or changes a bound item is a breaking change of the
-gem.
-Before 1.0.0, a breaking change raises the minor version, and anything
-else the patch version.
+Each gem's version follows [Semantic Versioning](https://semver.org/)
+for the gem's Ruby API alone, and the crate's version number plays no
+part in it. A gem release is a patch, minor, or major release by what
+changed in the gem's API: a major release of the crate that changes
+nothing a Ruby caller can see is a patch release of the gem, and a patch
+release of the crate that removes or changes a bound item is a breaking
+change of the gem. Before 1.0.0, a breaking change raises the minor
+version, and anything else the patch version.
 
 A change is breaking when code that worked against the previous release
 can raise where it did not, or get a different answer. That covers a
-narrower `==`, a frozen value where a mutable one was, an exception class
-that changes, and an argument the gem used to accept and now refuses. The
-heading an entry sits under in the CHANGELOG (Added, Changed, Fixed) and a
-`BREAKING CHANGE:` footer on the commit do not decide it. Before a release,
-read every Unreleased entry and every commit since the last tag against
-this test, and choose the level from what you find. The CHANGELOG marks
-each entry that passes the test **Breaking:**, as the gems' earlier
-releases do.
+narrower `==`, a frozen value where a mutable one was, an exception
+class that changes, and an argument the gem used to accept and now
+refuses. The heading an entry sits under in the CHANGELOG (Added,
+Changed, Fixed) and a `BREAKING CHANGE:` footer on the commit do not
+decide it. Before a release, read every Unreleased entry and every
+commit since the last tag against this test, and choose the level from
+what you find. The CHANGELOG marks each entry that passes the test
+**Breaking:**, as the gems' earlier releases do.
 
 ### 1.0.0
 
 A gem becomes 1.0.0 when it is complete for its crate's latest release
 and the maintainer approves the release. Complete means:
 
-- every public item of the crate is bound, translated, or deferred in the
-  gem's design document, and a deferral is allowed only for an item impossible to
-  bind in Ruby, documented as such; a deferral for any other reason (cost,
-  a missing test resource, an unsettled upstream API, no user needing it
-  yet) is unfinished work, which may stand in a 0.x release but fails the
-  test (`CONTRIBUTING.md`, "What the project is");
+- every public item of the crate is bound, translated, or deferred in
+  the gem's design document, and a deferral is allowed only for an item
+  impossible to bind in Ruby, documented as such; a deferral for any
+  other reason (cost, a missing test resource, an unsettled upstream
+  API, no user needing it yet) is unfinished work, which may stand in a
+  0.x release but fails the test (`CONTRIBUTING.md`, "What the project
+  is");
 - an audit against the crate's source (the audit-parity skill) finds
   nothing left that Ruby could match;
 - the gem's user documentation, its README and its RDoc, follows best
@@ -342,19 +376,20 @@ and the maintainer approves the release. Complete means:
   Ruby that CI covers.
 
 Whether another project uses the gem is not part of the test, and no
-project's scope delays a gem that meets it. Until then, each gem releases
-0.x versions as GitHub Releases, and the maintainer may name the last of
-them its release candidate. From 1.0.0 on, SemVer's contract holds: a
-breaking change of the gem's API is a major release, whether or not the
-crate's number changed.
+project's scope delays a gem that meets it. Until then, each gem
+releases 0.x versions as GitHub Releases, and the maintainer may name
+the last of them its release candidate. From 1.0.0 on, SemVer's
+contract holds: a breaking change of the gem's API is a major release,
+whether or not the crate's number changed.
 
-A gem at 1.0.0 or later releases as every gem does, by a tag on a `trunk`
-commit CI passed, and `rake bump:<name>:<level>` makes the release from
-`trunk` at any version. The task does not stand in for the maintainer's
-approval of a gem's 1.0.0; that approval stays the gate. No gem gets a
-release branch ahead of need. A release branch is cut from a released
-version's tag only when that version needs a fix that `trunk` cannot ship
-as a new release, and the fix lands on `trunk` first.
+A gem at 1.0.0 or later releases as every gem does, by a tag on a
+`trunk` commit CI passed, and `rake bump:<name>:<level>` makes the
+release from `trunk` at any version. The task does not stand in for the
+maintainer's approval of a gem's 1.0.0; that approval stays the gate.
+No gem gets a release branch ahead of need. A release branch is cut from
+a released version's tag only when that version needs a fix that
+`trunk` cannot ship as a new release, and the fix lands on `trunk`
+first.
 
 ## Licenses
 
@@ -362,12 +397,13 @@ A gem's Ruby and Rust code takes the license of the crate it binds:
 `ferro-arboard` is `MIT OR Apache-2.0` because arboard is. That keeps a
 binding as reusable as the code it binds.
 
-Code that belongs to no crate follows RatatuiRuby's split. Shared code that
-apps link at runtime is `LGPL-3.0-or-later`, so an app may use it without
-taking on copyleft; Ferro has none yet. Tooling that apps never link, such
-as the root Rakefile, the gate's tasks, and any devtools gem, is
-`AGPL-3.0-or-later`. Docs are `CC-BY-SA-4.0`, code snippets in docs are
-`MIT-0` so readers can paste them freely, and lockfiles are `CC0-1.0`.
+Code that is part of no crate follows RatatuiRuby's split. Shared code
+that apps link at runtime is `LGPL-3.0-or-later`, so an app may use it
+without taking on copyleft; Ferro has none. Tooling that apps never
+link, such as the root Rakefile, the gate's tasks, and any devtools gem,
+is `AGPL-3.0-or-later`. Docs are `CC-BY-SA-4.0`, code snippets in docs
+are `MIT-0` so readers can paste them freely, and lockfiles are
+`CC0-1.0`.
 
 Tokra stays `AGPL-3.0-or-later` and depends on Ferro gems the way it
 depends on any permissively licensed library.
@@ -378,9 +414,9 @@ Ferro gems require Ruby 4.0 or later, and CI runs on each supported
 release and on the Ruby Fledge builds with, which Tokra apps run on:
 4.1.0-preview1 on Linux and macOS, and RubyInstaller's build of Ruby's
 master on Windows. `mise.toml` pins that one, so the gate and the
-pre-push hook run on it, and precompiled gems are built on it ([`setup.md`](setup.md), "The Ruby
-pins"). When a new Ruby ships, Ferro adds it and keeps
-the older ones until they reach end of life. Only then does the floor
-rise. No gem is known to need a feature new in Ruby 4.0, so the floor
-could drop to 3.x later; dropping it never breaks anyone, while raising
-it does.
+pre-push hook run on it, and precompiled gems are built on it
+([`setup.md`](setup.md), "The Ruby pins"). When a new Ruby ships, Ferro
+adds it and keeps the older ones until they reach end of life. Only then
+does the floor rise. No gem is known to need a feature new in Ruby 4.0,
+so the floor could drop to 3.x later; dropping it never breaks anyone,
+while raising it does.
