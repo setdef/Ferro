@@ -93,8 +93,27 @@ class TestLinuxClipboard < Minitest::Test
   # narrow window inside arboard (x11.rs:258-286) remains between the text
   # becoming readable and the setter starting to wait; the subprocess's
   # startup covers it.
-  def test_wait_once_returns_after_another_program_reads_the_text
-    skip "X11 only: through Wayland, wait_once returns before the read" if ClipboardSuite.wayland?
+  def test_wait_once_returns_when_this_session_lets_it
+    if ClipboardSuite.wayland?
+      assert_wait_once_returns_before_any_read
+    else
+      assert_wait_once_returns_after_another_program_reads_the_text
+    end
+  end
+
+  private def assert_wait_once_returns_before_any_read
+    setter = Thread.new { clipboard.set.wait_once.text("served once") }
+
+    assert setter.join(10), "wait_once waited for a read, which Wayland does not ask of it"
+  ensure
+    if setter&.alive?
+      # As arboard's own wait test does, another clipboard ends the wait.
+      Ferro::Arboard::Clipboard.new.set_text("released")
+      setter.join(10)
+    end
+  end
+
+  private def assert_wait_once_returns_after_another_program_reads_the_text
     lib = File.expand_path("../../lib", __dir__)
     fired, marker = IO.pipe
     watchdog_script = %(sleep 30; puts "fired"; $stdout.flush; require "ferro/arboard"; Ferro::Arboard::Clipboard.new.set_text("watchdog"))
@@ -221,37 +240,29 @@ class TestLinuxClipboard < Minitest::Test
   end
 
   # Wayland has no Secondary selection, so arboard refuses it
-  # (src/platform/linux/wayland.rs:30-54). With DISPLAY set, arboard could
-  # fall back to X11 (src/platform/linux/mod.rs:133-150), so the test runs
-  # only where CI's sway pass runs it: a build with wayland-data-control on
-  # Wayland with DISPLAY unset.
-  def test_secondary_is_not_supported_through_wayland_data_control
-    skip "a build with wayland-data-control on Wayland with DISPLAY unset only" unless ClipboardSuite.wayland? && ENV["DISPLAY"].nil?
-    calls = {
-      get: -> { clipboard.get.clipboard(kinds::Secondary).text },
-      set: -> { clipboard.set.clipboard(kinds::Secondary).text("x") },
-      clear: -> { clipboard.clear_with.clipboard(kinds::Secondary) },
-    }
+  # (src/platform/linux/wayland.rs:30-54), where X11 serves it
+  # (src/platform/linux/mod.rs:132-149). Which one speaks is the build's and
+  # the session's: a build with wayland-data-control on a Wayland session
+  # takes Wayland, and any other build, on a Wayland session too, speaks X11
+  # (through Xwayland there), so its round trip shows which protocol served
+  # it.
+  def test_the_secondary_selection_is_served_only_by_the_protocol_that_has_it
+    if ClipboardSuite.wayland?
+      calls = {
+        get: -> { clipboard.get.clipboard(kinds::Secondary).text },
+        set: -> { clipboard.set.clipboard(kinds::Secondary).text("x") },
+        clear: -> { clipboard.clear_with.clipboard(kinds::Secondary) },
+      }
 
-    calls.each do |name, call|
-      error = assert_raises(Ferro::Arboard::Error::ClipboardNotSupported, name.to_s, &call)
-      assert_equal NOT_SUPPORTED, error.message
+      calls.each do |name, call|
+        error = assert_raises(Ferro::Arboard::Error::ClipboardNotSupported, name.to_s, &call)
+        assert_equal NOT_SUPPORTED, error.message
+      end
+    else
+      clipboard.set.clipboard(kinds::Secondary).text("served by X11")
+
+      assert_equal "served by X11", clipboard.get.clipboard(kinds::Secondary).text
     end
-  end
-
-  # Without wayland-data-control, as arboard ships by default, arboard
-  # always speaks X11 (src/platform/linux/mod.rs:132-149 compiles no
-  # Wayland branch), so a Wayland session's X11 server, Xwayland, serves
-  # the clipboard, and the Secondary selection works. The Secondary
-  # selection exists only on X11, so its round trip shows which protocol
-  # served it.
-  def test_a_build_without_wayland_data_control_speaks_x11_on_a_wayland_session
-    skip "a build without wayland-data-control on a Wayland session with an X11 display only" unless
-      ENV.key?("WAYLAND_DISPLAY") && ENV.key?("DISPLAY") && !Ferro::Arboard::FEATURES.include?("wayland-data-control")
-
-    clipboard.set.clipboard(kinds::Secondary).text("served by X11")
-
-    assert_equal "served by X11", clipboard.get.clipboard(kinds::Secondary).text
   end
 
   def test_a_selection_must_be_a_kind
