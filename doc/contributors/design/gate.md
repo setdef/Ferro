@@ -497,52 +497,66 @@ test starts in a separate process runs whole. `rake test:tooling` run by
 itself, as the whole gate and CI run it, takes no shard and runs every
 test in one process.
 
+`gate:affected` also runs the checks that read only what git tracks,
+`Impact::STATIC` (RuboCop, Steep, RDoc coverage, the placement of doc
+comments, and the pin check), in a separate rake, `lint:static`, beside
+the compiles and the tests. REUSE stays with the rest: it lists the
+files git ignores once, as it starts, so it would take an extension a
+compile wrote after that for a file without a license. RBS stays too,
+since its parity check loads the compiled extension. `lint:static` is
+not one of the gate's tasks and does not allow the desktop tests, since
+it runs none.
+
 Each child rake writes what it prints to a separate log
-(`tmp/test-tooling-1.log` and on), and the run shows the logs once the
-children end, so their output does not interleave. A failure in any
-fails the run, once all have ended.
+(`tmp/test-tooling-1.log` and on, and `tmp/lint-static.log`), and the
+run shows the logs once the children end, so their output does not
+interleave. A failure in any fails the run, once all have ended.
 
 The checks that run beside each other share nothing that could make one
 flaky. The tooling's tests use no desktop, build in temporary folders,
-and only read the checkout, while the compiles and the gems' tests write
-`target/` and each gem's `lib/` and `tmp/`. Cargo's locks keep the
-shards' `cargo fetch` from racing each other or a build. The whole gate,
-`bundle exec rake`, still runs its checks one at a time.
+and only read the checkout; the static checks only read it; the compiles
+and the gems' tests write `target/` and each gem's `lib/` and `tmp/`.
+Cargo's locks keep the shards' `cargo fetch` from racing each other or a
+build. The whole gate, `bundle exec rake`, still runs its checks one at
+a time.
 
 ### Time per kind of change
 
-We timed the hook's two runs on one Linux build machine, from their
-start to the end of the slower, with setup done and the checkout built
-at the commit before, for one change of each kind. "Before" is the gate
-as it was before the rules for `tasks/` and `Gemfile.lock` and the
-tooling's tests beside the rest; "after" is the gate as it is.
+We timed the hook's two runs from their start to the end of the slower,
+with setup done and the checkout built at the commit before, for one
+change of each kind, on one Linux build machine with 16 processors and
+one Windows build machine with 32. A change to one gem's code adds a
+comment to its crate, so its extension compiles again. "Before" is the
+gate with the tooling's tests split among shards and every check of
+`gate:affected` in turn; "after" is the gate as it is, with the checks of
+`lint:static` beside the others. Each time is the second of two runs of
+the same change.
 
-| Change | Before | After |
-|---|---|---|
-| A document | 55 s | 63 s |
-| One gem's code | 72 s | 57 s |
-| A release: one gem's version, and its line in `Gemfile.lock` | 208 s | 57 s |
-| RuboCop's version in `Gemfile.lock` | 208 s | 76 s |
-| Steep's version in `Gemfile.lock` | 208 s | 56 s |
-| `tasks/doc_placement.rb` | 208 s | 61 s |
-| `tasks/rbs.rake` | 208 s | 99 s |
-| `tasks/test.rake` | 208 s | 80 s |
-| `tasks/rust.rake` | 208 s | 131 s |
-| Every check (`tasks/ferro_gems.rb`, say) | 208 s | 171 s |
+| Change | Linux before | Linux after | Windows before | Windows after |
+|---|---|---|---|---|
+| One gem's code: ferro-usage-lib | 40 s | 32 s | 118 s | 122 s |
+| One gem's code: ferro-idna | 17 s | 17 s | 163 s | 88 s |
+| A document | 17 s | 18 s | | |
+| `tasks/test.rake` | 41 s | 39 s | | |
+| Every check (`tasks/ferro_gems.rb`, say) | 97 s | 83 s | | |
 
-Two runs of one kind of change differ by up to about 15 seconds on a
-busy machine: a document's change and RuboCop's version run the same
-checks but for RuboCop over every file, which takes about two seconds.
-The tooling's tests set the floor, 45 to 60 seconds, which every push
-runs; for a change that reaches no compile, the run on Ruby 4.0 ends
-last. Above the floor, the time is in the compiles. A change that
-reaches every gem's tests, Clippy, or packaging check compiles every gem,
-and a whole `rake compile` with nothing changed takes about 2 seconds.
-The row for `tasks/test.rake` was timed after each gem's vendored magnus
-moved to a folder named for the gem ([`repository.md`](repository.md),
-"A crate patched in `vendor/`"), which cut that no-op compile from about
-25 seconds, and the hook's time for that change from 97 seconds. The
-other rows that compile every gem were timed before it.
+Two runs of one kind of change differ by up to about 15 seconds on Linux
+and 60 on Windows, so the table shows no gain on Windows. Before the
+tooling's tests were split among shards, the same kinds took ferro-usage-lib
+97 s and ferro-idna 63 s on a Linux machine with 24 processors, and 432 s
+and 286 s on Windows.
+
+On Linux a change to one gem waits for the gem's compile, its Rust and
+Ruby tests, and Clippy, one after another; ferro-usage-lib's compile
+takes about 11 seconds of its 32. A change to `tasks/test.rake` or any
+other file that reaches no gem takes as long as the tooling's tests: each
+shard takes 6 to 15 seconds there, and the gems' Ruby tests run one
+after another beside them. A change that reaches every check adds each
+gem's compile, its tests, and the package check to that chain. On Windows
+the tooling's tests on Ruby 4.0 still set the time: each of their eight
+shards takes 50 to 95 seconds there, against 33 to 59 on Ruby 4.1, since
+the tests start many Rubies and rakes, and on that machine
+`bundle exec ruby -e 1` takes 2.2 seconds on Ruby 4.0 and 1.3 on 4.1.
 
 ### What the selection leaves to CI
 

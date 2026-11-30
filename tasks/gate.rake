@@ -27,13 +27,47 @@ end
 
 # The pre-push hook's gate (doc/contributors/design/gate.md, "What a push can affect"): the checks a push can affect, chosen
 # by Impact from the files it changes since BASE, the commit it replaces on
-# the remote, or the whole gate when Impact cannot rule anything out.
+# the remote, or the whole gate when Impact cannot rule anything out. The
+# checks that read only what git tracks run in a rake of their own,
+# lint:static, beside the others, as the tooling's tests do
+# (doc/contributors/design/gate.md, "Checks that run beside the others").
 namespace :gate do
   desc "Run the gate's checks for what changed since BASE, or every check"
   task :affected, [:base] => "test:allow_desktop" do |_, args|
     impact = Impact.between(args[:base], gems: FERRO_GEMS)
     puts "gate:affected: #{impact.description}"
-    beside_the_tooling_tests { impact.tasks.each { |name| Rake::Task[name].invoke(args[:base]) } }
+    beside_the_tooling_tests do
+      Rake::Task["lint:static:beside"].invoke(args[:base])
+      begin
+        impact.other_tasks.each { |name| Rake::Task[name].invoke(args[:base]) }
+      ensure
+        Rake::Task["lint:static:wait"].invoke
+      end
+    end
+  end
+end
+
+# The gate's checks that read only what git tracks (Impact::STATIC), which
+# gate:affected runs in a rake of its own, beside the others. They use no
+# desktop, so these tasks are not the gate's and do not allow it.
+namespace :lint do
+  desc "Run the gate's checks that read only what git tracks, for what changed since BASE, or every one"
+  task :static, [:base] do |_, args|
+    Impact.between(args[:base], gems: FERRO_GEMS).static_tasks.each { |name| Rake::Task[name].invoke(args[:base]) }
+  end
+
+  static = nil
+  namespace :static do
+    task :beside, [:base] do |_, args|
+      static = Beside.new(Rake::Task["lint:static"], log: "tmp/lint-static.log",
+        command: [Gem.ruby, "-S", "rake", "lint:static[#{args[:base]}]"]).start
+    end
+
+    task :wait do
+      static&.wait!
+    rescue Beside::Failure => e
+      abort "❌ #{e.message}"
+    end
   end
 end
 

@@ -46,6 +46,16 @@ class Impact
     "package:check" => %w[package:check:%s],
   }.freeze
 
+  # The checks that read only files git tracks, and nothing a compile or a
+  # test writes, so the pre-push gate runs them in a rake of their own,
+  # beside the compiles and the tests (lint:static;
+  # doc/contributors/design/gate.md, "Checks that run beside the others").
+  # REUSE is not one of them: it lists the files git ignores once, as it
+  # starts, and would find an extension a compile wrote meanwhile
+  # unlicensed. Nor is the RBS check, whose parity half loads the compiled
+  # extension.
+  STATIC = %w[rubocop steep rdoc:check docs:placement pins:check].freeze
+
   # The tasks every push runs, whichever gems it changes.
   WHOLE = CHECKS.values.flatten.uniq.grep_v(/%s/).freeze
 
@@ -201,6 +211,18 @@ class Impact
   # for each gem, each loading the core signatures again).
   def tasks
     full? ? %w[default] : CHECKS.flat_map { |check, templates| expand(check, templates) }.uniq
+  end
+
+  # The tasks of #tasks that the STATIC checks hold, in order, or those
+  # checks whole when the gate runs every check.
+  def static_tasks
+    CHECKS.slice(*STATIC).flat_map { |check, templates| expand(check, templates) }.uniq
+  end
+
+  # The rest of #tasks, in order: every check but the STATIC ones when the
+  # gate runs every check.
+  def other_tasks
+    (full? ? CHECKS.keys : tasks) - static_tasks
   end
 
   # The tasks that run the tests alone, which is what +rake test+ runs for

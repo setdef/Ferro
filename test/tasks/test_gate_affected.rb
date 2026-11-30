@@ -110,12 +110,12 @@ class TestGateAffected < Minitest::Test
 
     ran = []
     Rake::Task.tasks.each do |task|
-      next if %w[gate:affected test:affected].include?(task.name)
+      next if %w[gate:affected test:affected lint:static].include?(task.name)
 
       task.clear_prerequisites.clear_actions
       task.enhance { ran << task.name }
     end
-    %w[gate:affected test:affected].each do |name|
+    %w[gate:affected test:affected lint:static].each do |name|
       [[], ["HEAD"]].each do |args|
         ran.clear
         Rake::Task.tasks.each(&:reenable)
@@ -153,17 +153,38 @@ class TestGateAffected < Minitest::Test
     answers.fetch("unreached").each { |gem, tasks| assert_empty tasks, gem }
   end
 
-  # The tooling's tests start in a rake of their own before the rest, and
-  # the gate waits for them after it.
+  # The tooling's tests, and the checks that read only what git tracks
+  # (lint:static), start in rakes of their own before the rest, and the
+  # gate waits for them after it.
   def test_with_no_base_gate_affected_runs_the_whole_gate
-    assert_equal %w[test:allow_desktop test:tooling:beside default test:tooling:wait], answers.fetch("gate:affected[]")
+    whole = [
+      "test:allow_desktop",
+      "test:tooling:beside",
+      "lint:static:beside",
+      *(Impact::CHECKS.keys - Impact::STATIC),
+      "lint:static:wait",
+      "test:tooling:wait",
+    ]
+
+    assert_equal whole, answers.fetch("gate:affected[]")
+    assert_equal Impact::STATIC, answers.fetch("lint:static[]")
   end
 
   # The commit checked out changes nothing since itself, so only the
   # checks no gem owns run.
   def test_with_a_base_gate_affected_runs_the_selection_after_allowing_the_desktop_tests
-    assert_equal ["test:allow_desktop", "test:tooling:beside", *Impact::WHOLE, "test:tooling:wait"],
-      answers.fetch("gate:affected[HEAD]")
+    assert_equal %w[
+      test:allow_desktop
+      test:tooling:beside
+      lint:static:beside
+      test:tooling
+      reuse:lint
+      rust:no_allows
+      lint:static:wait
+      test:tooling:wait
+    ], answers.fetch("gate:affected[HEAD]")
+    assert_equal %w[rubocop:changed steep:no_untyped rdoc:check pins:check], answers.fetch("lint:static[HEAD]")
+    assert_equal Impact::WHOLE.sort, (answers.fetch("gate:affected[HEAD]") + answers.fetch("lint:static[HEAD]")).intersection(Impact::WHOLE).sort
   end
 
   def test_test_affected_runs_rake_test_or_the_selection_s_tests_and_leaves_the_desktop_alone

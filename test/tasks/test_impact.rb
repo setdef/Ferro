@@ -363,6 +363,27 @@ class TestImpact < Minitest::Test
     ], tasks
   end
 
+  # The checks that read only what git tracks run in a rake of their own,
+  # beside the rest, and the two run every task of the selection once
+  # between them.
+  def test_the_static_checks_of_a_selection_run_beside_the_rest
+    result = impact("gems/url/lib/ferro/url.rb")
+
+    assert_equal %w[rubocop:changed steep:url steep:no_untyped rdoc:check docs:placement:url pins:check], result.static_tasks
+    assert_equal result.tasks - result.static_tasks, result.other_tasks
+  end
+
+  def test_a_full_impact_runs_the_static_checks_beside_the_rest_of_the_gate
+    result = impact("tasks/gate.rake")
+
+    assert_equal Impact::STATIC, result.static_tasks
+    assert_equal Impact::CHECKS.keys - Impact::STATIC, result.other_tasks
+  end
+
+  def test_each_static_check_is_one_of_the_gate_s_in_its_order
+    assert_equal Impact::CHECKS.keys & Impact::STATIC, Impact::STATIC
+  end
+
   def test_the_tests_alone_run_the_tooling_s_and_each_selected_gem_s
     assert_equal %w[test:tooling test:url], impact("gems/url/lib/ferro/url.rb").test_tasks
     assert_equal %w[test:tooling], impact("README.md").test_tasks
