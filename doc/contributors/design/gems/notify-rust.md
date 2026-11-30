@@ -53,14 +53,14 @@ mac-usernotifications.
 
 ## Names
 
-notify-rust's name has a hyphen, and Cargo's name for its library
-is `notify_rust`. The gem keeps the crate's name, `ferro-notify-rust`,
-since gem names keep hyphens, and the folder, the task names, the commit scope,
-and the tags are `notify-rust`. The require path and the module follow
-the library's Rust name, `require "ferro/notify_rust"` and
+notify-rust's name has a hyphen, and Cargo's name for its library is
+`notify_rust`. The gem keeps the crate's name, `ferro-notify-rust`,
+since gem names keep hyphens, and the folder, the task names, the commit
+scope, and the tags are `notify-rust`. The require path and the module
+follow the library's Rust name, `require "ferro/notify_rust"` and
 `Ferro::NotifyRust`, and the extension is `ferro_notify_rust`. RubyGems'
-habit of turning a hyphen into a slash would give `ferro/notify/rust` and
-`Ferro::Notify::Rust`, a nesting the crate does not have.
+habit of turning a hyphen into a slash would give `ferro/notify/rust`
+and `Ferro::Notify::Rust`, a nesting the crate does not have.
 [`translation.md`](../translation.md) has this as its row for a crate
 with a hyphen.
 
@@ -525,11 +525,12 @@ notify-rust calls its closures (`ResponseHandler`, `CloseHandler<T>`,
 and Windows' `CloseHandler`, `src/response.rs:124-166`,
 `src/windows.rs:171-193`) inside the wait, and Ruby code cannot run
 without the GVL. So the native layer records what the closure received,
-and Ruby yields it once the wait returns, with the GVL held. A wait takes
-the block alone, as the closure row of [`translation.md`](../translation.md)
-has it for a method that exists to hand a value to its closure.
-`on_close` yields the `CloseReason`, and a block that takes no argument
-ignores it, which covers both `CloseHandler` impls.
+and Ruby yields it once the wait returns, with the GVL held. A wait
+takes the block alone, as the closure row of
+[`translation.md`](../translation.md) has it for a method that exists to
+hand a value to its closure. `on_close` yields the `CloseReason`, and a
+block that takes no argument ignores it, which covers both
+`CloseHandler` impls.
 
 ## Values
 
@@ -556,14 +557,15 @@ holding one compared unequal to its `Marshal` copy, and
 
 The types notify-rust derives `Copy` for (`Urgency`, `Timeout`,
 `CloseReason`, `DbusStack`, and, from mac-usernotifications,
-`InterruptionLevel`, `AuthorizationStatus`, and `NotificationSettingStatus`)
-also include `CopyValue` (`copy_value.rb`), whose `dup` and `clone`
-answer the value itself, as the `Copy` row of the translation table has
-it, and whose `clone(freeze: false)` raises `ArgumentError`. That covers
-their tuple variants too (`Timeout::Milliseconds`, `CloseReason::Other`),
-since a `Copy` type's every variant is `Copy`. `Hint`, the responses, and
-`NotificationId` derive `Clone` only, so their copies are new frozen
-values equal to the original.
+`InterruptionLevel`, `AuthorizationStatus`, and
+`NotificationSettingStatus`) also include `CopyValue` (`copy_value.rb`),
+whose `dup` and `clone` answer the value itself, as the `Copy` row of
+the translation table has it, and whose `clone(freeze: false)` raises
+`ArgumentError`. That covers their tuple variants too
+(`Timeout::Milliseconds`, `CloseReason::Other`), since a `Copy` type's
+every variant is `Copy`. `Hint`, the responses, and `NotificationId`
+derive `Clone` only, so their copies are new frozen values equal to the
+original.
 
 ### Variants with data
 
@@ -638,16 +640,17 @@ locked versions, as the translation table's equality rows have it:
 | `Timeout`, `NotificationId`, `Version`, `NotificationSettings` | `PartialEq`, `Eq` | value | identity |
 | `ActionResponse`, `ServerInformation` | none | identity | identity |
 
-The check of every `Data.define` class and every `==`, `eql?`, or `hash`
-in `lib/` against the crate's source: `Version` (miniver's `Version`,
-`src/miniver.rs:4`, a hand-written `PartialEq`), `ServerInformation`
-(`src/lib.rs:247`, `src/xdg/mod.rs:550`), and `NotificationSettings`
-(mac-usernotifications `src/settings.rs:70`) are the three `Data` classes,
-as the table has them; `TupleVariant` and `UnitVariant` are the value
-equality of the first row, which the modules above take back where a type
-derives less; `Image`'s `==`, `eql?`, and `hash` call the crate's own
-derives (`src/image.rs:20`). The error classes keep `Exception#==`:
-notify-rust derives no `PartialEq` for `Error` or `ErrorKind`.
+Against the crate's source, the gem's `Data.define` classes and its
+`==`, `eql?`, and `hash` methods in `lib/` stand so: `Version`
+(miniver's `Version`, `src/miniver.rs:4`, a hand-written `PartialEq`),
+`ServerInformation` (`src/lib.rs:247`, `src/xdg/mod.rs:550`), and
+`NotificationSettings` (mac-usernotifications `src/settings.rs:70`) are
+the three `Data` classes, as the table has them; `TupleVariant` and
+`UnitVariant` are the value equality of the first row, which the modules
+above take back where a type derives less; `Image`'s `==`, `eql?`, and
+`hash` call the crate's own derives (`src/image.rs:20`). The error
+classes keep `Exception#==`: notify-rust derives no `PartialEq` for
+`Error` or `ErrorKind`.
 
 ### Conversions
 
