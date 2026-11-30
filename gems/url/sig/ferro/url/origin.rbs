@@ -55,9 +55,17 @@ module Ferro
       # crate's `Origin::new_opaque`
       # ([src/origin.rs:67-71](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#67-71)).
       #
-      # ### Example
+      # Each call returns an origin no other origin equals, not even one from
+      # the next call; only the origin itself and its copies equal it. Its
+      # serializations are `null`, as every opaque origin's are.
       #
-      #     Ferro::Url::Origin.new_opaque.is_tuple # => false
+      # ### Examples
+      #
+      #     sandbox = Ferro::Url::Origin.new_opaque
+      #     sandbox.is_tuple # => false
+      #     sandbox == sandbox.dup # => true
+      #     sandbox == Ferro::Url::Origin.new_opaque # => false
+      #     sandbox.ascii_serialization # => "null"
       def self.new_opaque: () -> Origin
 
       # Whether this origin is a (scheme, host, port) tuple (as opposed to an

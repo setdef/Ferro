@@ -179,9 +179,13 @@ module Ferro
       #     arguments](rdoc-ref:Ferro::Url::Url@Text+arguments)).
       #
       #
-      # ### Example
+      # ### Examples
       #
       #     Ferro::Url::Url.from_str("https://example.net/").host_str # => "example.net"
+      #     Ferro::Url::Url.from_str("  https://example.net/docs\n").as_str # => "https://example.net/docs"
+      #     Ferro::Url::Url.from_str("docs/index.html")
+      #     # raises Ferro::Url::ParseError::RelativeUrlWithoutBase, "relative URL without a base"
+      #     Ferro::Url::Url.from_str(nil) # raises TypeError
       def self.from_str: (String input) -> Url
       # The same as Url.parse, raising the same exceptions
       # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)), as the crate's
@@ -194,19 +198,33 @@ module Ferro
       #     arguments](rdoc-ref:Ferro::Url::Url@Text+arguments)).
       #
       #
-      # ### Example
+      # ### Examples
       #
       #     Ferro::Url::Url.try_from("https://example.net/").scheme # => "https"
+      #     Ferro::Url::Url.try_from("  https://example.net/docs\n").as_str # => "https://example.net/docs"
+      #     Ferro::Url::Url.try_from("docs/index.html")
+      #     # raises Ferro::Url::ParseError::RelativeUrlWithoutBase, "relative URL without a base"
+      #     Ferro::Url::Url.try_from(nil) # raises TypeError
       def self.try_from: (String input) -> Url
       # Returns a default ParseOptions that can fully configure the URL
       # parser. Mirrors the crate's `Url::options`
       # ([src/lib.rs:606-631](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#606-631)).
       #
-      # ### Example
+      # The default options have no base URL, no encoding override, and no
+      # syntax violation callback, so their ParseOptions#parse is Url.parse,
+      # and a relative URL raises ParseError::RelativeUrlWithoutBase. The
+      # options are frozen, and each setter returns new ones.
+      #
+      # ### Examples
       #
       #     api = Ferro::Url::Url.parse("https://api.example.com")
       #     Ferro::Url::Url.options.base_url(api).parse("version.json").as_str
       #     # => "https://api.example.com/version.json"
+      #
+      #     Ferro::Url::Url.options.parse("https://api.example.com/").as_str # => "https://api.example.com/"
+      #     Ferro::Url::Url.options.parse("version.json")
+      #     # raises Ferro::Url::ParseError::RelativeUrlWithoutBase, "relative URL without a base"
+      #     Ferro::Url::Url.options.frozen? # => true
       def self.options: () -> ParseOptions
       # Converts a file name into a URL in the `file` scheme.
       #
@@ -417,9 +435,17 @@ module Ferro
       # `Url::scheme`
       # ([src/lib.rs:886-904](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#886-904)).
       #
-      # ### Example
+      # Every Url has a scheme, never empty, since a URL without one does not
+      # parse; the scheme of a URL whose scheme is not special, such as
+      # `mailto`, is lowercased too.
+      #
+      # ### Examples
       #
       #     Ferro::Url::Url.parse("file:///tmp/foo").scheme # => "file"
+      #     Ferro::Url::Url.parse("HTTPS://example.com/").scheme # => "https"
+      #     Ferro::Url::Url.parse("MailTo:rms@example.com").scheme # => "mailto"
+      #     Ferro::Url::Url.parse("//example.com/")
+      #     # raises Ferro::Url::ParseError::RelativeUrlWithoutBase, "relative URL without a base"
       def scheme: () -> String
       # Returns whether the URL is special (has a special scheme: `ftp`,
       # `file`, `http`, `https`, `ws`, or `wss`). Mirrors the crate's
@@ -681,10 +707,25 @@ module Ferro
       # `Url::query_pairs`
       # ([src/lib.rs:1484-1510](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1484-1510)).
       #
-      # ### Example
+      # A URL with no query, or an empty one, gives no pairs. A `+` decodes
+      # to a space, a name with no `=` gets an empty value, a repeated name
+      # stays repeated, and an empty pair between two `&` is skipped.
+      #
+      # ### Examples
       #
       #     Ferro::Url::Url.parse("https://example.com/products?page=2&sort=desc").query_pairs.to_a
       #     # => [["page", "2"], ["sort", "desc"]]
+      #
+      #     Ferro::Url::Url.parse("https://example.com/search?q=caf%C3%A9+au+lait&tag=a&tag=b&&draft").query_pairs.to_a
+      #     # => [["q", "café au lait"], ["tag", "a"], ["tag", "b"], ["draft", ""]]
+      #     Ferro::Url::Url.parse("https://example.com/search").query_pairs.to_a # => []
+      #     Ferro::Url::Url.parse("https://example.com/search?").query_pairs.to_a # => []
+      #
+      #     # The pairs come from the query as it was when you asked for them.
+      #     url = Ferro::Url::Url.parse("https://example.com/products?page=2")
+      #     pairs = url.query_pairs
+      #     url.set_query("page=3")
+      #     pairs.to_a # => [["page", "2"]]
       def query_pairs: () -> FormUrlencoded::Parse
       # Returns this URL's fragment identifier, if any, or `nil`.
       #
