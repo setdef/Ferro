@@ -156,18 +156,35 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
 
   # The signature files that describe what the build +env+ chooses lacks,
   # relative to the repository: a feature's +with+ files unless the build
-  # chose its set, and its +without+ files if it did. A file the build's
-  # own side lists is not left out, so two sets may share one.
+  # chose its set, and its +without+ files if it did. A +with+ file of the
+  # chosen set is not left out, so two sets may share one, and a +without+
+  # file of the chosen set is left out though another set's +without+
+  # lists it too, as for two sets that each leave a renderer out.
   def absent_sigs(env = ENV, gems = FERRO_GEMS)
     chosen = chosen_set(env, gems)
-    present = []
+    kept = []
     left = []
     feature_sigs.each do |set, sides|
       with, without = sides.values_at(:with, :without).map { |paths| Array(paths) }
-      ((set == chosen) ? present : left).concat(with)
-      ((set == chosen) ? left : present).concat(without)
+      if set == chosen
+        kept.concat(with)
+        left.concat(without)
+      else
+        left.concat(with)
+      end
     end
-    (left - present).uniq.map { |path| File.join(dir, path) }
+    (left - kept).uniq.map { |path| File.join(dir, path) }
+  end
+
+  # The Ruby files that define what the build +env+ chooses lacks,
+  # relative to the repository: each absent signature file's counterpart
+  # under +lib/+, where one exists, as <tt>lib/ferro/usage/docs.rb</tt>
+  # stands beside <tt>sig/ferro/usage/docs.rbs</tt>. A gem loads such a
+  # file only in a build that has its feature, and Steep leaves it
+  # unchecked in the others, whose signatures leave it out.
+  def absent_code(env = ENV, gems = FERRO_GEMS)
+    absent_sigs(env, gems).map { |path| path.sub(%r{/sig/(.*)\.rbs\z}, '/lib/\\1.rb') }
+      .select { |path| File.file?(File.expand_path("../#{path}", __dir__)) }
   end
 
   # The gem's directory, relative to the repository.

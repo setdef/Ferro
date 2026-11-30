@@ -302,6 +302,13 @@ signature differs between the builds, such as the return type of
 since RBS cannot declare one method in two files. A build leaves out the
 other side's files: RBS validation is given the files that remain, Steep
 ignores the others (`ignore_signature`), and `rbs:parity` excludes them.
+The code a left-out file describes, its counterpart under `lib/`, such
+as `lib/ferro/usage/docs.rb` beside `sig/ferro/usage/docs.rbs`, is
+never loaded in that build, so Steep leaves it unchecked and
+`rbs:parity` does not load it (`FerroGem#absent_code`). The chosen set
+decides its own files: a file its `without` side lists is left out even
+where another set's `without` side lists it too, as usage-lib's two sets
+that leave renderers out both list the Markdown renderer's.
 The gate checks the default side, and the `options` job runs
 `rbs:validate`, Steep, and `rbs:parity` under each set's
 `FERRO_OPTIONS`, so each side is checked against the build it

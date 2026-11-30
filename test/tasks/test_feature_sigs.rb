@@ -65,6 +65,26 @@ class TestFeatureSigs < Minitest::Test
     assert_empty absent(sharing, env("usage-lib:other"))
   end
 
+  def test_a_without_file_two_sets_list_is_left_out_of_a_build_with_either
+    narrowing = gem(feature_sigs: {
+      "envy" => { without: %w[sig/a.rbs sig/b.rbs] },
+      "other" => { without: "sig/b.rbs" },
+    })
+
+    assert_empty absent(narrowing, {})
+    assert_equal %w[sig/a.rbs sig/b.rbs], absent(narrowing, env("usage-lib:envy"))
+    assert_equal %w[sig/b.rbs], absent(narrowing, env("usage-lib:other"))
+  end
+
+  # Steep leaves out the code an absent signature file describes: its
+  # counterpart under lib/, where the gem has one.
+  def test_absent_code_is_each_absent_signatures_counterpart_under_lib
+    subject = gem(feature_sigs: { "envy" => { with: %w[sig/ferro/usage/docs.rbs sig/ferro/usage/native.rbs] } })
+
+    assert_equal ["gems/usage-lib/lib/ferro/usage/docs.rb"], subject.absent_code({}, [subject])
+    assert_empty subject.absent_code(env("usage-lib:envy"), [subject])
+  end
+
   def test_the_paths_are_relative_to_the_repository
     assert_equal ["gems/usage-lib/sig/with_envy.rbs"],
       gem(feature_sigs: { "envy" => { with: "sig/with_envy.rbs" } }).absent_sigs({}, []).take(1)
@@ -99,6 +119,9 @@ class TestFeatureSigs < Minitest::Test
     end
   end
 
+  # A set that adds a feature names the files only its build has; one that
+  # leaves features out, such as usage-lib's renderers, may name only the
+  # files its build lacks.
   def test_every_feature_names_an_option_set_and_files_that_exist_and_do_not_overlap
     with_features = FERRO_GEMS.reject { |ferro_gem| ferro_gem.feature_sigs.empty? }
 
@@ -108,7 +131,7 @@ class TestFeatureSigs < Minitest::Test
         assert_includes ferro_gem.option_sets.keys, set, "#{ferro_gem.name} has signatures for a set it does not offer"
         assert_empty sides.keys - %i[with without], "#{ferro_gem.name}: #{set}"
         with, without = sides.values_at(:with, :without).map { |paths| Array(paths) }
-        refute_empty with, "#{ferro_gem.name}: #{set} has no file only its build has"
+        refute_empty with + without, "#{ferro_gem.name}: #{set} names no file its build has or lacks"
         assert_empty with & without, "#{ferro_gem.name}: #{set}"
         (with + without).each do |path|
           assert File.file?(File.join(ROOT, ferro_gem.dir, path)), "#{ferro_gem.name}: #{path} is not a file"

@@ -515,26 +515,30 @@ class RbsParity
   end
 end
 
-# Run as a script: load every file in the lib dirs, then report.
+# Run as a script: load every file in the lib dirs but those excluded, the
+# code of a feature the build lacks, then report.
 #   ruby tasks/rbs_parity.rb --sig gems/arboard/sig --lib gems/arboard/lib \
 #     --native Ferro::Arboard --allow rbs_exceptions.rb \
-#     --exclude-sig gems/arboard/sig/ferro/arboard/linux.rbs
+#     --exclude-sig gems/arboard/sig/ferro/arboard/linux.rbs \
+#     --exclude-lib gems/usage-lib/lib/ferro/usage/docs.rb
 if $PROGRAM_NAME == __FILE__
   require "optparse"
   require_relative "lint"
 
-  options = { sig: [], lib: [], native: [], allow: nil, exclude: [] }
+  options = { sig: [], lib: [], native: [], allow: nil, exclude: [], exclude_lib: [] }
   OptionParser.new do |parser|
     parser.on("--sig DIR") { |dir| options[:sig] << dir }
     parser.on("--lib DIR") { |dir| options[:lib] << dir }
     parser.on("--native PREFIX") { |prefix| options[:native] << prefix }
     parser.on("--allow FILE") { |file| options[:allow] = file }
     parser.on("--exclude-sig FILE") { |file| options[:exclude] << file }
+    parser.on("--exclude-lib FILE") { |file| options[:exclude_lib] << File.expand_path(file) }
   end.parse!
 
   options[:lib].each { |dir| $LOAD_PATH.unshift(File.expand_path(dir)) }
   options[:lib].each do |dir|
-    Dir.glob("**/*.rb", base: dir).sort.each { |file| require File.expand_path(file, dir) }
+    Dir.glob("**/*.rb", base: dir).sort.map { |file| File.expand_path(file, dir) }
+      .reject { |path| options[:exclude_lib].include?(path) }.each { |path| require path }
   end
 
   allowed = options[:allow] ? Lint.load(options[:allow]).keys(lint: :rbs_parity) : []
