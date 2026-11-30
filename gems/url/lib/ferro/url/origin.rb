@@ -108,11 +108,26 @@ module Ferro
         Native.origin_debug(Arguments.origin_parts(self))
       end
 
-      # A globally unique identifier.
+      # An opaque origin: a globally unique identifier, which no other
+      # origin equals. Its +value+ is an OpaqueOrigin, and two Opaque
+      # origins are equal only when they hold the same one, as an origin
+      # and its +dup+ do.
       #
-      # === Example
+      # Url#origin makes a new one on every call for a URL with an opaque
+      # origin, so even one URL's opaque origins differ from each other:
+      # keep the one you got to compare against later.
       #
-      #   Ferro::Url::Url.parse("data:text/plain,hi").origin.debug # => "Opaque(OpaqueOrigin(0))"
+      # === Examples
+      #
+      #   sandbox = Ferro::Url::Url.parse("data:text/plain,hi").origin
+      #   sandbox.is_tuple # => false
+      #   sandbox.value.class # => Ferro::Url::OpaqueOrigin
+      #   sandbox.ascii_serialization # => "null"
+      #   sandbox == sandbox.dup # => true
+      #
+      #   # Wrong: each call makes a new opaque origin, so this is never true.
+      #   url = Ferro::Url::Url.parse("data:text/plain,hi")
+      #   url.origin == url.origin # => false
       class Opaque < Data.define(:value)
         include Origin
 
@@ -121,12 +136,25 @@ module Ferro
         # The OpaqueOrigin.
       end
 
-      # Consists of the URL's scheme, host and port.
+      # A tuple origin: the URL's scheme, host, and port, which are equal
+      # for two URLs of the same origin. The +port+ is always an Integer:
+      # the scheme's default when the URL has no port, so
+      # <tt>https://example.com</tt> and <tt>https://example.com:443</tt>
+      # have one origin, while Url#port answers +nil+ for the first.
       #
-      # === Example
+      # === Examples
       #
-      #   Ferro::Url::Origin::Tuple.new("https", Ferro::Url::Host::Domain.new("example.com"), 443)
-      #     .ascii_serialization # => "https://example.com"
+      #   url = Ferro::Url::Url.parse("https://example.com/account")
+      #   origin = url.origin
+      #   [origin.scheme, origin.host.to_s, origin.port] # => ["https", "example.com", 443]
+      #   url.port # => nil
+      #
+      #   # Two URLs may share data when their origins are equal.
+      #   origin == Ferro::Url::Url.parse("https://example.com:443/login").origin # => true
+      #   origin == Ferro::Url::Url.parse("http://example.com/account").origin # => false
+      #
+      #   Ferro::Url::Origin::Tuple.new("https", Ferro::Url::Host::Domain.new("example.com"), 8443)
+      #     .ascii_serialization # => "https://example.com:8443"
       class Tuple < Data.define(:scheme, :host, :port)
         include Origin
 

@@ -126,11 +126,23 @@ module Ferro
       #
       # [segment] String.
       #
-      # === Example
+      # A path with a trailing slash ends in an empty segment, so a push
+      # there leaves two slashes; call #pop_if_empty first.
       #
+      # === Examples
+      #
+      #   # Wrong: the trailing slash's empty segment stays, giving "//".
       #   url = Ferro::Url::Url.parse("https://github.com/servo/rust-url/")
       #   url.path_segments_mut.push("pulls")
       #   url.as_str # => "https://github.com/servo/rust-url//pulls"
+      #
+      #   url = Ferro::Url::Url.parse("https://github.com/servo/rust-url/")
+      #   url.path_segments_mut.pop_if_empty.push("pulls")
+      #   url.as_str # => "https://github.com/servo/rust-url/pulls"
+      #
+      #   url = Ferro::Url::Url.parse("https://example.net/files")
+      #   url.path_segments_mut.push("2/100%.png")
+      #   url.as_str # => "https://example.net/files/2%2F100%25.png"
       def push(segment)
         run([:push, segment])
       end

@@ -168,9 +168,19 @@ module Ferro
       # special URL, or percent encoded for non-special URLs. Hosts for
       # non-special URLs are also called opaque hosts.
       #
-      # === Example
+      # #domain answers the text a URL writes, already in Punycode for a
+      # special URL, so compare it with a domain you have put through
+      # Host.parse, not with what a user typed.
       #
-      #   Ferro::Url::Host::Domain.new("example.com").to_s # => "example.com"
+      # === Examples
+      #
+      #   host = Ferro::Url::Url.parse("https://Bücher.example/").host
+      #   host.domain # => "xn--bcher-kva.example"
+      #   host == Ferro::Url::Host.parse("BÜCHER.example") # => true
+      #
+      #   case Ferro::Url::Url.parse("https://github.com/rust-lang").host
+      #   in Ferro::Url::Host::Domain[domain] then domain
+      #   end # => "github.com"
       class Domain < Data.define(:domain)
         include Host
 
@@ -182,7 +192,16 @@ module Ferro
       # An IPv4 address. Url#host_str returns the serialization of this
       # address, as four decimal integers separated by <tt>.</tt> dots.
       #
-      # === Example
+      # #address is an IPAddr from Ruby's +ipaddr+ library, so its methods
+      # answer questions about the address, such as whether it is a
+      # loopback or private one.
+      #
+      # === Examples
+      #
+      #   host = Ferro::Url::Url.parse("http://127.0.0.1:8080/").host
+      #   host.address.to_s # => "127.0.0.1"
+      #   host.address.loopback? # => true
+      #   Ferro::Url::Url.parse("http://10.0.0.7/").host.address.private? # => true
       #
       #   Ferro::Url::Host::Ipv4.new(IPAddr.new("127.0.0.1")).to_s # => "127.0.0.1"
       class Ipv4 < Data.define(:address)
@@ -199,7 +218,15 @@ module Ferro
       # Representation): lowercase hexadecimal with maximal <tt>::</tt>
       # compression.
       #
-      # === Example
+      # #address is an IPAddr, whose +to_s+ has no brackets; Host#to_s and
+      # Url#host_str have them, as a URL writes the address.
+      #
+      # === Examples
+      #
+      #   host = Ferro::Url::Url.parse("http://[::1]:8080/").host
+      #   host.address.to_s # => "::1"
+      #   host.to_s # => "[::1]"
+      #   host.address.loopback? # => true
       #
       #   Ferro::Url::Host::Ipv6.new(IPAddr.new("::1")).to_s # => "[::1]"
       class Ipv6 < Data.define(:address)

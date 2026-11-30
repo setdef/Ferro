@@ -61,24 +61,31 @@ module Ferro
 
       alias eql? ==
 
-      # The hash of the crate's +Hash+, so equal origins hash alike.
+      # The hash of the crate's +Hash+, so equal origins hash alike and an
+      # opaque origin can key a Hash.
       #
       # === Example
       #
-      #   Ferro::Url::Origin.new_opaque.value.hash
+      #   sandbox = Ferro::Url::Origin.new_opaque.value
+      #   storage = { sandbox => "frame data" }
+      #   storage[sandbox.dup] # => "frame data"
+      #   storage[Ferro::Url::Origin.new_opaque.value] # => nil
       def hash
         [OpaqueOrigin, Native.opaque_origin_hash(@native)].hash
       end
 
       # The crate's +Debug+ text: what Rust's <tt>{:?}</tt> formatting
       # prints, formatted by Rust, such as <tt>OpaqueOrigin(3)</tt>.
-      # +inspect+ stays Ruby's. Mirrors the crate's
+      # +inspect+ stays Ruby's. The number is the counter's value when
+      # this origin was made, so it depends on how many opaque origins the
+      # process made before, Url#origin's included: compare origins with
+      # #==, never by this text. Mirrors the crate's
       # <tt>#[derive(Debug)]</tt> on +OpaqueOrigin+
       # ({src/origin.rs:116}[https://docs.rs/crate/url/2.5.9/source/src/origin.rs#116]).
       #
       # === Example
       #
-      #   Ferro::Url::Origin.new_opaque.value.debug # => "OpaqueOrigin(0)"
+      #   Ferro::Url::Origin.new_opaque.value.debug.match?(/\AOpaqueOrigin\(\d+\)\z/) # => true
       def debug
         Native.opaque_origin_debug(@native)
       end

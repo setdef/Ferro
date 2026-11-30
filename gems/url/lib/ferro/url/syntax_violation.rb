@@ -32,7 +32,7 @@ module Ferro
     #
     # Mirrors the crate's +SyntaxViolation+ ({src/parser.rs:106-156}[https://docs.rs/crate/url/2.5.9/source/src/parser.rs#106-156]).
     #
-    # === Example
+    # === Examples
     #
     #   violations = []
     #   url = Ferro::Url::Url.options
@@ -40,6 +40,20 @@ module Ferro
     #     .parse("https:////example.com")
     #   url.as_str # => "https://example.com/"
     #   violations.map(&:debug) # => ["ExpectedDoubleSlash"]
+    #
+    # Each constant's example calls this +forgiven+, which answers the URL
+    # the parser made of +input+ and the names of the violations it
+    # reported, in order:
+    #
+    #   def forgiven(input)
+    #     found = []
+    #     url = Ferro::Url::Url.options
+    #       .syntax_violation_callback(->(violation) { found << violation.debug })
+    #       .parse(input)
+    #     [url.as_str, found]
+    #   end
+    #
+    #   forgiven("https://example.com/") # => ["https://example.com/", []]
     class SyntaxViolation
       private_class_method :new
 
@@ -114,38 +128,84 @@ module Ferro
         Native.syntax_violation_debug(@name)
       end
 
-      # backslash
+      # "backslash": a <tt>\\</tt> where a special URL, such as an +http+
+      # one, has a <tt>/</tt>. The parser reads it as a slash.
+      #
+      #   forgiven("https://example.com\\a") # => ["https://example.com/a", ["Backslash"]]
       Backslash = new(:Backslash)
 
-      # leading or trailing control or space character are ignored in URLs
+      # "leading or trailing control or space character are ignored in
+      # URLs": the input starts or ends with a space or a control
+      # character. The parser drops them.
+      #
+      #   forgiven(" https://example.com/ ") # => ["https://example.com/", ["C0SpaceIgnored"]]
       C0SpaceIgnored = new(:C0SpaceIgnored)
 
-      # embedding authentication information (username or password) in an
-      # URL is not recommended
+      # "embedding authentication information (username or password) in an
+      # URL is not recommended": the URL has a username or a password. The
+      # parser keeps them.
+      #
+      #   forgiven("https://user:pass@example.com/") # => ["https://user:pass@example.com/", ["EmbeddedCredentials"]]
       EmbeddedCredentials = new(:EmbeddedCredentials)
 
-      # expected //
+      # "expected //": a special URL's scheme is not followed by exactly
+      # <tt>//</tt>, as in <tt>https:example.com</tt> or
+      # <tt>https:////example.com</tt>. The parser reads the host as if
+      # the two slashes were there.
+      #
+      #   forgiven("https:example.com") # => ["https://example.com/", ["ExpectedDoubleSlash"]]
       ExpectedDoubleSlash = new(:ExpectedDoubleSlash)
 
-      # expected // after file:
+      # "expected // after file:": a +file+ URL's scheme is not followed by
+      # <tt>//</tt>. The parser reads it as a URL with an empty host.
+      #
+      #   forgiven("file:/tmp/a") # => ["file:///tmp/a", ["ExpectedFileDoubleSlash"]]
       ExpectedFileDoubleSlash = new(:ExpectedFileDoubleSlash)
 
-      # file: with host and Windows drive letter
+      # "file: with host and Windows drive letter": a +file+ URL has both a
+      # host and a path that starts with a drive letter such as
+      # <tt>C:</tt>. The URL Standard drops the host here; the crate
+      # reports the violation and keeps it.
+      #
+      #   forgiven("file://example.com/C:/a") # => ["file://example.com/C:/a", ["FileWithHostAndWindowsDrive"]]
       FileWithHostAndWindowsDrive = new(:FileWithHostAndWindowsDrive)
 
-      # non-URL code point
+      # "non-URL code point": the path, query, or fragment holds a
+      # character the URL Standard does not allow there, such as a space,
+      # <tt>^</tt>, or <tt>{</tt>, reported once for each. The parser
+      # percent-encodes it. A letter outside ASCII, such as <tt>é</tt>, is
+      # allowed, and is encoded without a report.
+      #
+      #   forgiven("https://example.com/a b") # => ["https://example.com/a%20b", ["NonUrlCodePoint"]]
       NonUrlCodePoint = new(:NonUrlCodePoint)
 
-      # NULL characters are ignored in URL fragment identifiers
+      # "NULL characters are ignored in URL fragment identifiers": the
+      # fragment holds a NUL character. Whatever the text says, the parser
+      # keeps it, percent-encoded as <tt>%00</tt>.
+      #
+      #   forgiven("https://example.com/#a\u0000b") # => ["https://example.com/#a%00b", ["NullInFragment"]]
       NullInFragment = new(:NullInFragment)
 
-      # expected 2 hex digits after %
+      # "expected 2 hex digits after %": a <tt>%</tt> is not followed by
+      # two hexadecimal digits. The parser keeps the text as it is.
+      #
+      #   forgiven("https://example.com/%zz") # => ["https://example.com/%zz", ["PercentDecode"]]
       PercentDecode = new(:PercentDecode)
 
-      # tabs or newlines are ignored in URLs
+      # "tabs or newlines are ignored in URLs": the input holds a tab, a
+      # line feed, or a carriage return between its first and last
+      # characters. The parser drops each one. One at the start or the end
+      # is reported as C0SpaceIgnored.
+      #
+      #   forgiven("https://exa\tmple.com/") # => ["https://example.com/", ["TabOrNewlineIgnored"]]
       TabOrNewlineIgnored = new(:TabOrNewlineIgnored)
 
-      # unencoded @ sign in username or password
+      # "unencoded @ sign in username or password": the part before the
+      # host holds more than one <tt>@</tt>. The parser takes the last one
+      # as the end of the credentials and percent-encodes the others, and
+      # reports EmbeddedCredentials too.
+      #
+      #   forgiven("https://us@er@example.com/") # => ["https://us%40er@example.com/", ["EmbeddedCredentials", "UnencodedAtSign"]]
       UnencodedAtSign = new(:UnencodedAtSign)
     end
 
