@@ -642,15 +642,18 @@ lists every crate compiled into it with its license and notices.
 
 == How ferro-usage-lib is made
 
-I use three words for how code and prose comes to exist. Code or prose I
+I use four words for how code and prose comes to exist. Code or prose I
 wrote, I typed by hand, with nothing generated. Code or prose I wrought,
 an AI agent generated while I iterated with it, and I reviewed every
-change before committing it, so I take responsibility for every diff.
-Code or prose I requested, an agent built with little or no review from
-me, in the style of a "dark factory."
+change before committing it, so I own every diff. Code or prose I
+requested, an agent built with little or no review from me, but I take
+ownership of the outcome or product because I tested and iterated. Code
+or prose I rushed, an agent built with little or no feedback from me,
+and may or may not be useful (or safe).
 
-ferro-usage-lib is requested: AI agents generated its code, tests, and
-documentation, this README included, under Ferro's
+ferro-usage-lib is rushed: AI agents built its code, tests, and
+documentation, this README included, with little or no feedback from the
+maintainer, under Ferro's
 {AGENTS.md}[https://github.com/setdef/Ferro/blob/trunk/AGENTS.md] and
 {CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md].
 In place of review, a gate runs before each push, and CI runs again on
@@ -658,4 +661,5 @@ Linux, macOS, and Windows: usage-lib's tests, ported to Ruby and run
 against the real crate, a fuzz test that sends random specs and command
 lines through every entry point, RuboCop, Steep, RBS, RDoc coverage,
 Clippy, REUSE, and a check that installs the packaged gem outside the
-repository. {declare-ai.org}[https://declare-ai.org/1.0.0/creative.html].
+repository. This is the {Total}[https://declare-ai.org/1.0.0/total.html]
+level of declare-ai.org.
