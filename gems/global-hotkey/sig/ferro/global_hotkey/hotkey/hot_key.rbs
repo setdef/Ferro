@@ -16,58 +16,125 @@ module Ferro
       # modifier keys (Modifiers) and one key (Code).
       #
       # A global shortcut has to be the same thing in three places: the call
-      # that registers it, the event that reports it, and the settings text
-      # that names it. Matching those by hand means comparing modifier bits
-      # and key codes, and agreeing on an id.
+      # that registers it, the event that reports a press, and the settings
+      # text that spells it. Matched by hand, that means comparing modifier
+      # bits and key codes, and agreeing on a number for each shortcut.
       #
-      # A HotKey is that shortcut as one value. HotKey.new computes its #id
-      # from the modifiers and key, so every GlobalHotKeyEvent for it carries
-      # the same id; HotKey.from_str parses text such as
-      # `"shift+alt+KeyQ"`, and #to_s writes it back.
+      # A HotKey is that shortcut as one frozen value with three fields:
+      # #mods, #key, and #id. HotKey.new and HotKey.from_str compute the id
+      # from the modifiers and the key, and every GlobalHotKeyEvent for the
+      # shortcut carries that id, so `event.id == hotkey.id` is true for the
+      # shortcut someone pressed. #to_s writes the shortcut as text that
+      # HotKey.from_str reads back.
       #
-      # Its three fields are public in global-hotkey, so a Rust struct literal
-      # can set any id; HotKey.new with an `id` is that literal, and #with is
-      # Rust's struct update syntax, which checks its fields as the literal
-      # does. Every method that reaches global-hotkey rebuilds the Rust value
-      # from the three fields.
+      # Two hotkeys are `==` and `eql?` when all three fields are, so a
+      # HotKey works as a Hash key, and `dup` answers an equal frozen copy.
+      # A HotKey can be shared with other Ractors.
       #
-      # Mirrors global-hotkey's `hotkey::HotKey`
-      # (`src/hotkey.rs:48-168`).
+      # ### Which modifiers the system sees
+      #
+      # When you register a hotkey, the system grabs Shift, Control, Alt,
+      # and Meta (Command on a Mac, the Windows key on Windows) from #mods,
+      # and ignores every other flag. A flag such as Modifiers::CAPS_LOCK
+      # still changes the id and `==`, so two hotkeys that differ in it are
+      # different values that grab the same keys, and registering both
+      # raises Error::AlreadyRegistered for the second:
+      #
+      #     with_caps = Hotkey::HotKey.new(Hotkey::Modifiers::CAPS_LOCK | Hotkey::Modifiers::SHIFT, Hotkey::Code::KeyQ)
+      #     plain = Hotkey::HotKey.new(Hotkey::Modifiers::SHIFT, Hotkey::Code::KeyQ)
+      #     with_caps == plain # => false
+      #     [with_caps.id, plain.id] # => [33816611, 33554467]
+      #     [with_caps.to_s, plain.to_s] # => ["shift+KeyQ", "shift+KeyQ"]
+      #
+      # ### The id
+      #
+      # The crate's three fields are public, so Rust code can build a
+      # `HotKey` by naming all three, with any id it likes; Rust calls that
+      # a struct literal. HotKey.new with an `id` is that literal, and keeps
+      # every field as given. The system grabs the keys that #mods and #key
+      # name, and each event for them carries #id. To unregister, the crate
+      # finds the registration by #id on macOS and Windows, and by #mods and
+      # #key on Linux.
+      #
+      # ### Mirrors
+      #
+      # The crate's `hotkey::HotKey`
+      # ([src/hotkey.rs:48-168](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#48-168)).
+      # The crate derives `PartialEq`, `Eq`, and `Hash` for it, Rust's
+      # equality and hashing, so `==`, `eql?`, and `hash` compare the three
+      # fields. It is `Copy`: Rust copies the value wherever it goes, so
+      # #into_string leaves it usable, as here.
       #
       # ### Examples
       #
-      #     hotkey = Ferro::GlobalHotkey::Hotkey
-      #     quit = hotkey::HotKey.new(hotkey::Modifiers::SHIFT, hotkey::Code::KeyQ)
-      #     quit.to_s # => "shift+KeyQ"
-      #     quit == hotkey::HotKey.from_str("Shift+KeyQ") # => true
+      #     Hotkey = Ferro::GlobalHotkey::Hotkey
       #
-      #     hotkey::HotKey.new(nil, hotkey::Code::KeyQ).mods.is_empty # => true
+      #     record = Hotkey::HotKey.new(Hotkey::Modifiers::CONTROL | Hotkey::Modifiers::ALT, Hotkey::Code::KeyR)
+      #     record.to_s # => "control+alt+KeyR"
+      #     record.id # => 589860
+      #     record == Hotkey::HotKey.from_str("Ctrl+Alt+R") # => true
       #
-      #     # A struct literal, with an id of your own:
-      #     hotkey::HotKey.new(mods: hotkey::Modifiers::ALT, key: hotkey::Code::F19, id: 1)
+      #     Hotkey::HotKey.new(nil, Hotkey::Code::F19).mods.is_empty # => true
+      #
+      #     actions = { record => :toggle_recording }
+      #     actions[Hotkey::HotKey.from_str("ctrl+alt+KeyR")] # => :toggle_recording
+      #
+      #     # A literal, with an id you choose:
+      #     Hotkey::HotKey.new(mods: Hotkey::Modifiers::ALT, key: Hotkey::Code::F19, id: 1).id # => 1
       class HotKey < Data
-        # The hotkey modifiers, a Modifiers.
+        # The hotkey modifiers, a Modifiers. Mirrors the crate's `mods`
+        # field
+        # ([src/hotkey.rs:53-54](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#53-54)).
+        #
+        # ### Example
+        #
+        #     Hotkey::HotKey.from_str("ctrl+alt+KeyR").mods.debug # => "Modifiers(ALT | CONTROL)"
         attr_reader mods: Modifiers
-        # The hotkey key, a Code.
+        # The hotkey key, a Code. Mirrors the crate's `key` field
+        # ([src/hotkey.rs:55-56](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#55-56)).
+        #
+        # ### Example
+        #
+        #     Hotkey::HotKey.from_str("ctrl+alt+KeyR").key.to_s # => "KeyR"
         attr_reader key: Code
-        # The hotkey id, an Integer (a `u32`): the modifiers' bits shifted
-        # left 16 bits, ORed with the key's place in Code's order, for a
-        # hotkey HotKey.new or HotKey.from_str made. Every event for this
-        # hotkey carries it. Mirrors `HotKey::id`.
+        # The hotkey id, an Integer from 0 to 4294967295. Every event for
+        # this hotkey carries it. For a hotkey HotKey.new or HotKey.from_str
+        # computed, it is the bits of #mods shifted left 16 places, ORed with
+        # the place of #key in Code's order, Code#to_i:
+        # `mods.bits << 16 | key.to_i`. The bits of #mods past the lowest 16
+        # are lost in the shift, but no flag sets them. Mirrors the crate's
+        # `id` field and `HotKey::id`
+        # ([src/hotkey.rs:57-58](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#57-58),
+        # [src/hotkey.rs:103-107](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#103-107)).
+        #
+        # ### Example
+        #
+        #     record = Hotkey::HotKey.from_str("ctrl+alt+KeyR")
+        #     record.id # => 589860
+        #     record.id == (record.mods.bits << 16 | record.key.to_i) # => true
         attr_reader id: Integer
 
-        # Creates a new hotkey to define keyboard shortcuts throughout your
-        # application. Only Modifiers::ALT, Modifiers::SHIFT,
-        # Modifiers::CONTROL, and Modifiers::META count; the deprecated
-        # Modifiers::SUPER becomes META.
+        # Creates a hotkey to define keyboard shortcuts throughout your
+        # application.
         #
-        # Without an `id`, this is global-hotkey's `HotKey::new`
-        # (`src/hotkey.rs:84-101`), which computes the id and turns
-        # SUPER into META. With an `id`, it is the Rust struct literal, which
-        # keeps every field as given.
+        # Without an `id`, this is the crate's `HotKey::new`
+        # ([src/hotkey.rs:84-101](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#84-101)):
+        # `nil` for `mods` means no modifiers, the deprecated Modifiers::SUPER
+        # becomes Modifiers::META, and the id is computed (#id). With an
+        # `id`, this is the struct literal ([The id](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKey@The+id)),
+        # which keeps every field as given, `SUPER` included, and takes no
+        # `nil`. Only Shift, Control, Alt, and Meta in `mods` reach the
+        # system ([Which modifiers the system
+        # sees](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKey@Which+modifiers+the+system+sees)).
         #
-        # Pass the three fields positionally, `(mods, key, id)`, or
-        # by keyword, `(mods:, key:, id:)`, not both.
+        # Pass the fields by position, `(mods, key, id)`, or by keyword,
+        # `(mods:, key:, id:)`; giving both raises `ArgumentError`. A `mods`
+        # that is not a Modifiers or `nil`, or a `key` that is not a Code,
+        # raises `TypeError`, a String or a Symbol naming one included; an
+        # `id` that is not an Integer raises `TypeError`, except a Float,
+        # which is cut to an Integer; and an id outside 0 to 4294967295
+        # raises `RangeError`
+        # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
         #
         # mods
         # :   Modifiers, or `nil` for none when there is no `id`.
@@ -76,51 +143,97 @@ module Ferro
         # :   Code.
         #
         # id
-        # :   Integer, a `u32`, or `nil` to compute it.
+        # :   Integer from 0 to 4294967295, or `nil` to compute it.
         #
         #
         # ### Examples
         #
-        #     hotkey = Ferro::GlobalHotkey::Hotkey
-        #     hotkey::HotKey.new(hotkey::Modifiers::CONTROL, hotkey::Code::Space).id # => 524350
-        #     hotkey::HotKey.new(mods: hotkey::Modifiers::ALT, key: hotkey::Code::F19, id: 1).id # => 1
+        #     Hotkey::HotKey.new(Hotkey::Modifiers::CONTROL, Hotkey::Code::Space).id # => 524350
+        #     Hotkey::HotKey.new(nil, Hotkey::Code::F19).to_s # => "F19"
+        #     Hotkey::HotKey.new(mods: Hotkey::Modifiers::ALT, key: Hotkey::Code::F19, id: 1).id # => 1
+        #
+        #     Hotkey::HotKey.new(Hotkey::Modifiers::SHIFT, "KeyQ")
+        #     # raises TypeError: wrong argument type String (expected Ferro::GlobalHotkey::Hotkey::Code)
+        #
+        #     Hotkey::HotKey.new(Hotkey::Modifiers::SHIFT, Hotkey::Code::KeyQ, -1)
+        #     # raises RangeError: can't convert negative integer to unsigned
+        #
+        #     Hotkey::HotKey.new(Hotkey::Modifiers::SHIFT, Hotkey::Code::KeyQ, id: 1)
+        #     # raises ArgumentError: pass a hotkey's fields positionally or by keyword, not both
         def self.new: (?Modifiers? given_mods, ?Code? given_key, ?Integer? given_id,
                        ?mods: Modifiers?, ?key: Code?, ?id: Integer?) -> HotKey
-        # Parses `string` as global-hotkey's `FromStr` does: modifiers first,
-        # then one key, joined by `+`, any case. Modifiers are
-        # `Shift`, `Control` or `Ctrl`, `Alt` or `Option`, `Super`, `Meta`,
-        # `Command` or `Cmd`, and `CommandOrControl` (or `CmdOrCtrl` and the
-        # other spellings), which is META on macOS and CONTROL elsewhere. A
-        # key is a Code's name, a single character such as `a` or `5`, or a
-        # common name such as `Esc` or `Up`. Raises a HotKeyParseError
-        # subclass.
+        # Parses `string` into a hotkey, as the crate's `FromStr` does
+        # ([src/hotkey.rs:147-152](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#147-152),
+        # [src/hotkey.rs:170-458](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#170-458)),
+        # and computes the id as HotKey.new does.
         #
-        # Mirrors `FromStr for HotKey` (`src/hotkey.rs:147-233`).
+        # The crate splits the text at each `+`. Text with no `+` is the key
+        # alone, read as it is: `""`, `" Q "`, and `"Shift"` each raise
+        # HotKeyParseError::UnsupportedKey. Text with a `+` is modifiers, then
+        # the key, each part trimmed of spaces, so `" Shift + Q "` parses. An
+        # empty part raises HotKeyParseError::EmptyToken, as in `"Shift+"`,
+        # `"+"`, and `"Shift++KeyA"`. A part after the key, or text with no
+        # key, raises HotKeyParseError::InvalidFormat, as in `"Ctrl+A+B"`
+        # and `"Shift+Ctrl"`. Every name is read in any case.
+        #
+        # The modifiers are `Shift`; `Control` or `Ctrl`; `Alt` or `Option`;
+        # `Meta`, `Super`, `Command`, or `Cmd`, all of them Modifiers::META;
+        # and `CommandOrControl`, `CommandOrCtrl`, `CmdOrControl`, or
+        # `CmdOrCtrl`, which is CMD_OR_CTRL. A modifier named twice counts
+        # once. The key is a Code's name, such as `KeyQ` or `F19`; a single
+        # letter, digit, or punctuation mark, such as `q`, `5`, or `/`; or a
+        # common name the crate reads, such as `Esc`, `Up`, `Num5`, or
+        # `VolumeUp`. A part the crate does not know raises
+        # HotKeyParseError::UnsupportedKey.
+        #
+        # `string` is UTF-8 text: a String in another encoding is converted
+        # first, invalid bytes raise `EncodingError`, and an object that is
+        # not a String and has no `to_str`, such as `nil` or a Symbol,
+        # raises `TypeError`
+        # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
         #
         # string
-        # :   String.
+        # :   String, the shortcut's text.
         #
         #
-        # ### Example
+        # ### Examples
         #
-        #     Ferro::GlobalHotkey::Hotkey::HotKey.from_str("CmdOrCtrl+Shift+K").to_s
-        #     # => "shift+control+KeyK" on Windows and Linux
+        #     Hotkey::HotKey.from_str("Ctrl+Alt+R").to_s # => "control+alt+KeyR"
+        #     Hotkey::HotKey.from_str(" Shift + Q ").to_s # => "shift+KeyQ"
+        #     Hotkey::HotKey.from_str("shift+r").to_s # => "shift+KeyR"
+        #     Hotkey::HotKey.from_str("Option+Cmd+K").to_s # => "alt+meta+KeyK"
+        #     Hotkey::HotKey.from_str("CmdOrCtrl+Shift+K").to_s
+        #     # => "shift+control+KeyK" on Windows and Linux, "shift+meta+KeyK" on macOS
+        #
+        #     Hotkey::HotKey.from_str("")
+        #     # raises Ferro::GlobalHotkey::Hotkey::HotKeyParseError::UnsupportedKey: Couldn't recognize "" as a valid key for hotkey, if you feel like it should be, please report this to https://github.com/tauri-apps/muda
+        #
+        #     Hotkey::HotKey.from_str("Shift+")
+        #     # raises Ferro::GlobalHotkey::Hotkey::HotKeyParseError::EmptyToken: Found empty token while parsing hotkey: Shift+
+        #
+        #     Hotkey::HotKey.from_str("Shift+Ctrl")
+        #     # raises Ferro::GlobalHotkey::Hotkey::HotKeyParseError::InvalidFormat: Invalid hotkey format: "Shift+Ctrl", an hotkey should have the modifiers first and only one main key, for example: "Shift + Alt + K"
+        #
+        #     Hotkey::HotKey.from_str(nil)
+        #     # raises TypeError: no implicit conversion of nil into String
         def self.from_str: (String string) -> HotKey
-        # Parses `value` as from_str does. Mirrors global-hotkey's
-        # `TryFrom<&str>` and `TryFrom<String>`
-        # (`src/hotkey.rs:154-168`).
+        # Parses `value` as HotKey.from_str does, with the same results and
+        # exceptions. Mirrors the crate's `TryFrom<&str>` and
+        # `TryFrom<String>`, Rust's conversions from either kind of string
+        # ([src/hotkey.rs:154-168](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#154-168)),
+        # which Ruby, with one kind of String, spells once.
         #
         # value
-        # :   String.
+        # :   String, the shortcut's text.
         #
         #
         # ### Example
         #
-        #     Ferro::GlobalHotkey::Hotkey::HotKey.try_from("alt+F19").to_s # => "alt+F19"
+        #     Hotkey::HotKey.try_from("alt+F19").to_s # => "alt+F19"
         def self.try_from: (String value) -> HotKey
         # The hotkey a native `[bits, key name, id]` describes.
         private def self.from_parts: (parts parts) -> HotKey
-        # The Rust struct literal: Data's own construction, which keeps the
+        # The Rust struct literal: Data's construction, which keeps the
         # three fields as given and freezes the value. `new` replaces Data's
         # constructor, so this builds the value the way Data's does, through
         # its `initialize`. A field of the wrong type raises `TypeError`, and
@@ -128,71 +241,102 @@ module Ferro
         # compile.
         private def self.literal: (Object? mods, Object? key, Integer id) -> HotKey
 
-        # A copy of this hotkey with the given fields changed, Rust's struct
-        # update syntax (`HotKey { id: 3, ..hotkey }`). Data's #with
-        # checks no field, but the Rust compiler type-checks each one, so this
-        # checks them as HotKey.new does with an `id`: a field of the wrong
-        # type raises `TypeError`, and an id outside a `u32` `RangeError`,
-        # here, not at the next call that reaches global-hotkey. Without
-        # fields it answers the hotkey itself, as Data's does.
+        # A copy of this hotkey with the given fields changed, and the others
+        # as they are. The id is not computed again: a copy with another
+        # #mods or #key keeps the old id unless you give one.
+        #
+        # Each field is checked as HotKey.new checks it with an `id`: a field
+        # of the wrong class raises `TypeError`, an id outside 0 to
+        # 4294967295 raises `RangeError`, and a field name HotKey lacks, or
+        # an argument by position, raises `ArgumentError`
+        # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). Without
+        # fields it answers the hotkey itself.
+        #
+        # This is Rust's struct update syntax, `HotKey { id: 3, ..hotkey }`,
+        # a struct literal that takes the fields it does not name from
+        # another value. Ruby's `Data#with` checks no field, and Rust's
+        # compiler checks each one, so this method checks them here rather
+        # than at the next call that reaches the crate.
         #
         # changes
-        # :   the fields to change: `mods` (Modifiers), `key` (Code), and `id`
-        #     (Integer, a `u32`).
+        # :   The fields to change: `mods` (Modifiers), `key` (Code), and `id`
+        #     (Integer from 0 to 4294967295).
         #
         #
         # ### Examples
         #
-        #     hotkey = Ferro::GlobalHotkey::Hotkey::HotKey.from_str("shift+KeyQ")
-        #     hotkey.with(id: 3).id # => 3
-        #     hotkey.with(id: 1 << 32) # raises RangeError
+        #     record = Hotkey::HotKey.from_str("ctrl+alt+KeyR")
+        #     record.with(id: 3).id # => 3
+        #     record.with(key: Hotkey::Code::KeyP).to_s # => "control+alt+KeyP"
+        #     record.with(key: Hotkey::Code::KeyP).id # => 589860
+        #
+        #     record.with(id: 1 << 32)
+        #     # raises RangeError: fixnum too big to convert into `u32`
+        #     # (on Windows: bignum too big to convert into 'unsigned long')
         def with: (?mods: Modifiers, ?key: Code, ?id: Integer) -> HotKey
-        # Whether `modifiers` and `key` match this hotkey. Only Shift,
-        # Control, Alt, and Meta in `modifiers` count, so a pressed Caps Lock
-        # still matches. Mirrors `HotKey::matches`
-        # (`src/hotkey.rs:109-116`).
+        # Whether `modifiers` and `key` match this hotkey: `key` is #key, and
+        # the Shift, Control, Alt, and Meta flags of `modifiers` are exactly
+        # #mods. Every other flag in `modifiers` is ignored, so a pressed
+        # Caps Lock still matches, but a flag other than those four in #mods
+        # never matches. A `modifiers` that is not a Modifiers, or a `key`
+        # that is not a Code, raises `TypeError`
+        # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). Mirrors
+        # the crate's `HotKey::matches`
+        # ([src/hotkey.rs:109-116](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#109-116)).
         #
         # modifiers
-        # :   Modifiers.
+        # :   Modifiers, the modifier keys held down.
         #
         # key
-        # :   Code.
+        # :   Code, the key pressed.
         #
         #
-        # ### Example
+        # ### Examples
         #
-        #     hotkey = Ferro::GlobalHotkey::Hotkey
-        #     shift_q = hotkey::HotKey.from_str("shift+KeyQ")
-        #     shift_q.matches(hotkey::Modifiers::SHIFT | hotkey::Modifiers::CAPS_LOCK, hotkey::Code::KeyQ) # => true
+        #     shift_q = Hotkey::HotKey.from_str("shift+KeyQ")
+        #     shift_q.matches(Hotkey::Modifiers::SHIFT | Hotkey::Modifiers::CAPS_LOCK, Hotkey::Code::KeyQ) # => true
+        #     shift_q.matches(Hotkey::Modifiers::SHIFT | Hotkey::Modifiers::ALT, Hotkey::Code::KeyQ) # => false
         def matches: (Modifiers modifiers, Code key) -> bool
-        # Converts this hotkey into a string: the modifiers in the order
-        # `shift+`, `control+`, `alt+`,
-        # `meta+`, then the key's name. HotKey.from_str reads it
-        # back. Mirrors `HotKey::into_string`
-        # (`src/hotkey.rs:118-135`).
+        # Converts this hotkey into a string: `shift+`, `control+`, `alt+`,
+        # and `meta+`, in that order, for each of those four flags #mods
+        # holds, then the name of #key. Other flags are left out. Text written
+        # here parses back with HotKey.from_str into an equal hotkey, unless
+        # #mods holds another flag or #id is not the computed one. The hotkey
+        # stays as it is: in Rust this method consumes a value of a type the
+        # crate makes `Copy`, so the caller keeps a copy. Mirrors the crate's
+        # `HotKey::into_string`
+        # ([src/hotkey.rs:118-135](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#118-135)).
         #
-        # ### Example
+        # ### Examples
         #
-        #     Ferro::GlobalHotkey::Hotkey::HotKey.from_str("Alt+Shift+F19").into_string # => "shift+alt+F19"
+        #     Hotkey::HotKey.from_str("Alt+Shift+F19").into_string # => "shift+alt+F19"
+        #     Hotkey::HotKey.from_str("cmd+ctrl+shift+alt+KeyA").into_string # => "shift+control+alt+meta+KeyA"
         def into_string: () -> String
-        # The same text as #into_string, global-hotkey's `Display`
-        # (`src/hotkey.rs:138-142`).
+        # The same text as #into_string, so string interpolation writes the
+        # shortcut. Mirrors the crate's `Display`, Rust's conversion to text
+        # for people
+        # ([src/hotkey.rs:138-142](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#138-142)).
         #
         # ### Example
         #
-        #     "#{Ferro::GlobalHotkey::Hotkey::HotKey.from_str("ctrl+F19")}" # => "control+F19"
+        #     record = Hotkey::HotKey.from_str("ctrl+alt+KeyR")
+        #     "Press #{record} to record" # => "Press control+alt+KeyR to record"
         def to_s: () -> String
-        # global-hotkey's derived `Debug` text for this hotkey, formatted by
-        # Rust from the same literal:
-        # `HotKey { mods: Modifiers(SHIFT), key: KeyQ, id: 33554467 }`,
-        # the text Error::AlreadyRegistered's message shows. `inspect` stays
-        # Data's. Mirrors global-hotkey's derived `Debug`
-        # (`src/hotkey.rs:51`).
+        # The text Rust prints for this hotkey with `{:?}`, its debugging
+        # format, such as
+        # `HotKey { mods: Modifiers(ALT | CONTROL), key: KeyR, id: 589860 }`:
+        # the text the messages of Error::AlreadyRegistered and
+        # Error::FailedToUnRegister show. Rust formats it from the three
+        # fields, so it matches the crate's character for character.
+        # `inspect` stays Ruby's. Mirrors the `Debug` the crate derives
+        # ([src/hotkey.rs:51](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#51)).
         #
-        # ### Example
+        # ### Examples
         #
-        #     Ferro::GlobalHotkey::Hotkey::HotKey.from_str("shift+KeyQ").debug
-        #     # => "HotKey { mods: Modifiers(SHIFT), key: KeyQ, id: 33554467 }"
+        #     Hotkey::HotKey.from_str("ctrl+alt+KeyR").debug
+        #     # => "HotKey { mods: Modifiers(ALT | CONTROL), key: KeyR, id: 589860 }"
+        #     Hotkey::HotKey.new(nil, Hotkey::Code::KeyQ).debug
+        #     # => "HotKey { mods: Modifiers(0x0), key: KeyQ, id: 35 }"
         def debug: () -> String
       end
 

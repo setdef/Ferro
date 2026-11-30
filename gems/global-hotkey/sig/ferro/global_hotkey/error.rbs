@@ -11,69 +11,130 @@ module Ferro
     #   global-hotkey 0.10.0 src/error.rs:9-25
     #++
 
-    # Registering or unregistering a hotkey failed.
+    # Registering or unregistering a hotkey failed, or making a manager
+    # did.
     #
     # A global hotkey asks the operating system for a key combination every
-    # program shares. The system can refuse: another program holds it, the key
-    # has no code on this platform, or the system call itself fails. A single
-    # "it failed" would leave you guessing which.
+    # program shares. The system can refuse: another program holds it, the
+    # key has no code on this platform, or the system call itself fails. A
+    # single "it failed" would leave you guessing which.
     #
-    # Each of global-hotkey's errors is a subclass, named for its variant,
-    # with global-hotkey's message. Rescue the one you can handle, or this
-    # class for all of them. A variant that carries a value, such as the
-    # hotkey another registration holds, is built from it, as in Rust, and
-    # gives it back by position:
-    # `in Error::AlreadyRegistered[hotkey]`. Each variant answers
-    # `debug` with global-hotkey's `Debug` text, which Rust formats; `inspect`
-    # stays Ruby's.
+    # Each of the crate's errors is a subclass, named for its variant, with
+    # the crate's message. Rescue the one you can handle, or this class for
+    # all of them. A variant the crate adds in a later release raises this
+    # class itself, with the crate's message, until this gem adds a class for it. So
+    # does a panic inside the crate, Rust's way of failing, with the message
+    # `global-hotkey panicked: ...`; the gem catches it, where it would
+    # otherwise end the Ruby process. Hotkey::HotKeyParseError is no
+    # subclass of this class ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
     #
-    # A variant a later global-hotkey adds raises this class itself, with
-    # global-hotkey's message, until ferro-global-hotkey names it. So does a
-    # panic inside global-hotkey, with the message
-    # `global-hotkey panicked: ...`, which would otherwise end the
-    # Ruby process. This class itself is no variant, so it has no `debug`.
+    # ### Methods of a variant with a field
     #
-    # Mirrors global-hotkey's `Error` (`src/error.rs:9-25`).
+    # Five variants hold one value, which the crate's variant holds as its
+    # one unnamed field: AlreadyRegistered, FailedToUnRegister, and
+    # FailedToRegister, which name the hotkey or the reason; OsError, which
+    # holds the system's error; and HotKeyParseError, which holds a parse
+    # error. Rust builds such a variant from its field alone, and its
+    # message from the field, so these classes share the methods below,
+    # which their pages leave out, since the methods come from a module the
+    # documentation does not show:
+    #
+    # `new(field)`
+    # :   Creates the error holding `field`, with the crate's message for
+    #     it, which Rust writes from the field. `field` has to be of the type
+    #     the variant's page gives; another raises `TypeError`, and a call
+    #     with no argument `ArgumentError`. `raise FailedToRegister, "F24"`
+    #     passes `"F24"` the same way.
+    #
+    # `to_a`, `deconstruct`
+    # :   `[field]`, the field in an Array of one. Rust reaches an unnamed
+    #     field by its position, with a pattern such as
+    #     `Err(Error::AlreadyRegistered(hotkey))`, and so does Ruby's
+    #     `in Error::AlreadyRegistered[hotkey]`.
+    #
+    # `debug`
+    # :   The text Rust prints for the variant with `{:?}`, its debugging
+    #     format, such as `FailedToRegister("F24")`. `inspect` stays Ruby's.
+    #
+    # FailedToWatchMediaKeyEvent holds nothing, and takes an optional message
+    # instead. This class itself is no variant, so it has no `debug`. Two
+    # errors are `==` when they are of one class, with one message and one
+    # backtrace, as for any Ruby exception: the crate derives no equality
+    # for its type.
+    #
+    # Mirrors the crate's `Error`
+    # ([src/error.rs:9-25](https://docs.rs/crate/global-hotkey/0.10.0/source/src/error.rs#9-25)), which is `non_exhaustive`: a later release
+    # may add variants.
     #
     # ### Examples
     #
+    #     Hotkey = Ferro::GlobalHotkey::Hotkey
+    #     manager = Ferro::GlobalHotkey::GlobalHotKeyManager.new
+    #     record = Hotkey::HotKey.from_str("ctrl+alt+KeyR")
+    #     manager.register(record)
+    #
     #     begin
-    #       manager.register(hotkey)
+    #       manager.register(record)
     #     rescue Ferro::GlobalHotkey::Error::AlreadyRegistered => e
     #       taken, = e.to_a
     #       warn "#{taken} is taken"
     #     rescue Ferro::GlobalHotkey::Error => e
     #       warn "No hotkey: #{e.message}"
     #     end
+    #     # prints control+alt+KeyR is taken
+    #
+    #     error = Ferro::GlobalHotkey::Error::FailedToRegister.new("F24")
+    #     error.message # => "Unable to register hotkey: F24"
+    #     error.to_a # => ["F24"]
+    #     error.debug # => "FailedToRegister(\"F24\")"
+    #     case error
+    #     in Ferro::GlobalHotkey::Error::FailedToRegister[reason]
+    #       reason # => "F24"
+    #     end
     class Error < StandardError
-      # The operating system refused a call, with its own description, such as
-      # Windows' when the hidden window that receives hotkeys could not be
-      # made.
+      # A system call failed, with the system's description of why. The
+      # field is the system's error as a Ruby value: on macOS and Linux, the
+      # `SystemCallError` (an `Errno` class such as `Errno::EACCES`) of its
+      # error code; on Windows, and for an error with no code, an `IOError`
+      # with the text Rust writes. The message is that error's text as Rust
+      # writes it, the system's description of the code and the code itself:
+      # `Permission denied (os error 13)` on macOS and Linux. Windows numbers
+      # its errors differently, and describes code 13 as
+      # `The data is invalid. (os error 13)`.
       #
-      # The variant's field is the `io::Error` the call failed
-      # with, as a Ruby value: on Unix, the `SystemCallError` (an `Errno`
-      # class) of its OS error code; otherwise an `IOError` with Rust's text,
-      # as ferro-rfd and ferro-url give theirs. global-hotkey's variant is
-      # `#[error(transparent)]`, so the error has no cause.
+      # GlobalHotKeyManager.new raises it on macOS for a second manager while
+      # the first lives, with the message `Undefined error: 0 (os error 0)`
+      # and an `Errno::NOERROR`, which do not say why, and on Windows when
+      # the hidden window cannot be made. On Windows,
+      # GlobalHotKeyManager#register raises it when the system call fails,
+      # such as from a thread other than the one that made the manager:
+      # `Invalid window; it belongs to other thread. (os error 1408)`.
       #
       # Build one from a `SystemCallError` or an `IOError`, as Rust's
-      # `From<io::Error>` builds the variant; its message is the
-      # `io::Error`'s, which Rust writes from the OS error code
-      # when there is one.
+      # `From<io::Error>` builds the variant from Rust's I/O error. Its
+      # methods, `new`, `to_a`, `deconstruct`, and `debug`, are in [Methods
+      # of a variant with a
+      # field](rdoc-ref:Ferro::GlobalHotkey::Error@Methods+of+a+variant+with+a+field).
+      # The crate's variant is transparent: its message is the I/O error's,
+      # and has no source error, so the exception's `cause` is `nil`. Mirrors
+      # the crate's `Error::OsError`
+      # ([src/error.rs:13-14](https://docs.rs/crate/global-hotkey/0.10.0/source/src/error.rs#13-14)).
       #
       # ### Examples
       #
-      #     rescue Ferro::GlobalHotkey::Error::OsError => e
-      #       warn e.message # => "Access is denied. (os error 5)"
-      #       io_error, = e.to_a
+      #     error = Ferro::GlobalHotkey::Error::OsError.new(Errno::EACCES.new)
+      #     error.message # => "Permission denied (os error 13)" on macOS and Linux
+      #     error.to_a.first.class # => Errno::EACCES
+      #     error.debug # => "OsError(Os { code: 13, kind: PermissionDenied, message: \"Permission denied\" })" on macOS and Linux
       #
-      #     Ferro::GlobalHotkey::Error::OsError.new(Errno::EACCES.new).message # => "Permission denied (os error 13)"
+      #     Ferro::GlobalHotkey::Error::OsError.new("Permission denied")
+      #     # raises TypeError: wrong argument type String (expected SystemCallError or IOError)
       class OsError < Error
         include TupleVariant
 
         @raw_os_error: Integer?
 
-        # The OS error code global-hotkey's `io::Error` had, kept
+        # The OS error code the crate's `io::Error` had, kept
         # for `debug`, since a Windows `IOError` does not carry it.
         private attr_writer raw_os_error: Integer?
         # Keeps `io_error`, which must be a `SystemCallError` or an `IOError`,
@@ -84,18 +145,24 @@ module Ferro
         private def native_field: () -> [Integer?, String]
       end
 
-      # A hotkey did not parse, the variant's field, one of
-      # Hotkey::HotKeyParseError's variants, whose message this error has.
+      # A hotkey did not parse. The field is the parse error, one of the
+      # three subclasses of Hotkey::HotKeyParseError (not that class itself,
+      # which stands for no Rust value), and the message is that error's.
       #
-      # global-hotkey never raises it: Hotkey::HotKey.from_str raises the
-      # Hotkey::HotKeyParseError itself. The class exists because
-      # global-hotkey's `Error` has the variant, so Ruby code can wrap a parse
-      # error as Rust code can.
+      # Nothing in the gem or the crate raises it: Hotkey::HotKey.from_str
+      # raises the Hotkey::HotKeyParseError itself. The class exists because
+      # the crate's `Error` has the variant, so Ruby code can wrap a parse
+      # error in an Error as Rust code can. Its methods, `new`, `to_a`,
+      # `deconstruct`, and `debug`, are in [Methods of a variant with a
+      # field](rdoc-ref:Ferro::GlobalHotkey::Error@Methods+of+a+variant+with+a+field).
+      # Mirrors the crate's `Error::HotKeyParseError`
+      # ([src/error.rs:15-16](https://docs.rs/crate/global-hotkey/0.10.0/source/src/error.rs#15-16)).
       #
       # ### Example
       #
       #     parse_error = Ferro::GlobalHotkey::Hotkey::HotKeyParseError::UnsupportedKey.new("Nope")
       #     error = Ferro::GlobalHotkey::Error::HotKeyParseError.new(parse_error)
+      #     error.to_a.first.equal?(parse_error) # => true
       #     error.debug # => "HotKeyParseError(UnsupportedKey(\"Nope\"))"
       class HotKeyParseError < Error
         include TupleVariant
@@ -108,56 +175,98 @@ module Ferro
         private def native_field: () -> [String, String]
       end
 
-      # The system would not register the hotkey. The message is
-      # `Unable to register hotkey: ` and the reason, the variant's
-      # String field, such as `Unknown scancode for F24` for a key macOS has
-      # no code for, `Unable to find keycode for key: F24` for a
-      # key the X server's keymap lacks, or, when Carbon refuses for another
-      # reason, `RegisterEventHotKey failed for F19 (OSStatus -50)`
-      # with Carbon's status (`macos/mod.rs:132-137`).
+      # The system would not register the hotkey. The field is the reason, a
+      # frozen String, and the message is `Unable to register hotkey: ` and
+      # the reason: `Unknown scancode for F24` for a key macOS has no code
+      # for, `Unknown VKCode for F25` for one Windows has none for,
+      # `Unknown scancode for key: MediaPlayPause` for one the X11 backend
+      # has none for, `Unable to find keycode for key: F24` for a key the X
+      # server's keyboard map lacks, or `RegisterEventHotKey failed for F19
+      # (OSStatus -50)` when Carbon refuses for another reason, with
+      # Carbon's status.
       #
-      # ### Example
+      # GlobalHotKeyManager#register and GlobalHotKeyManager#register_all
+      # raise it. Its methods, `new`, `to_a`, `deconstruct`, and `debug`, are
+      # in [Methods of a variant with a
+      # field](rdoc-ref:Ferro::GlobalHotkey::Error@Methods+of+a+variant+with+a+field).
+      # Mirrors the crate's `Error::FailedToRegister`
+      # ([src/error.rs:17-18](https://docs.rs/crate/global-hotkey/0.10.0/source/src/error.rs#17-18)).
       #
-      #     rescue Ferro::GlobalHotkey::Error::FailedToRegister => e
-      #       e.message # => "Unable to register hotkey: Unknown scancode for F24"
-      #       e.to_a # => ["Unknown scancode for F24"]
+      # ### Examples
       #
-      #     Ferro::GlobalHotkey::Error::FailedToRegister.new("F24").message # => "Unable to register hotkey: F24"
+      #     error = Ferro::GlobalHotkey::Error::FailedToRegister.new("Unknown scancode for F24")
+      #     error.message # => "Unable to register hotkey: Unknown scancode for F24"
+      #     error.to_a # => ["Unknown scancode for F24"]
+      #
+      #     Ferro::GlobalHotkey::Error::FailedToRegister.new(nil)
+      #     # raises TypeError: no implicit conversion of NilClass into String
       class FailedToRegister < Error
         include TupleVariant
       end
 
-      # The system would not unregister the hotkey, the variant's field, a
-      # Hotkey::HotKey.
+      # The system would not unregister the hotkey. The field is the
+      # Hotkey::HotKey, and the message shows it as Rust prints it with
+      # `{:?}`, its debugging format (Hotkey::HotKey#debug).
+      #
+      # GlobalHotKeyManager#unregister and GlobalHotKeyManager#unregister_all
+      # raise it: on Windows for a hotkey the manager does not hold, and on
+      # macOS when Carbon refuses. Its methods, `new`, `to_a`, `deconstruct`,
+      # and `debug`, are in [Methods of a variant with a
+      # field](rdoc-ref:Ferro::GlobalHotkey::Error@Methods+of+a+variant+with+a+field).
+      # Mirrors the crate's `Error::FailedToUnRegister`
+      # ([src/error.rs:19-20](https://docs.rs/crate/global-hotkey/0.10.0/source/src/error.rs#19-20)).
       #
       # ### Example
       #
-      #     rescue Ferro::GlobalHotkey::Error::FailedToUnRegister => e
-      #       hotkey, = e.to_a
-      #       warn "#{hotkey} stays registered"
+      #     record = Ferro::GlobalHotkey::Hotkey::HotKey.from_str("ctrl+alt+KeyR")
+      #     error = Ferro::GlobalHotkey::Error::FailedToUnRegister.new(record)
+      #     error.message
+      #     # => "Failed to unregister hotkey: HotKey { mods: Modifiers(ALT | CONTROL), key: KeyR, id: 589860 }"
+      #     error.to_a.first == record # => true
       class FailedToUnRegister < Error
         include TupleVariant
         include HotKeyField
       end
 
-      # Another registration holds the hotkey, the variant's field, a
-      # Hotkey::HotKey: this manager's own, or another program's. On macOS
-      # global-hotkey registers each hotkey exclusively, so Carbon refuses one
-      # another app holds exclusively (`macos/mod.rs:116-131`).
+      # A registration holds the hotkey's keys: one of this manager, or one
+      # of another program. The field is the Hotkey::HotKey you tried to
+      # register, and the message shows it as Rust prints it with `{:?}`,
+      # its debugging format (Hotkey::HotKey#debug). On macOS the crate
+      # registers each hotkey exclusively, so Carbon refuses one that another
+      # app holds exclusively.
       #
-      # ### Example
+      # GlobalHotKeyManager#register and GlobalHotKeyManager#register_all
+      # raise it. Its methods, `new`, `to_a`, `deconstruct`, and `debug`, are
+      # in [Methods of a variant with a
+      # field](rdoc-ref:Ferro::GlobalHotkey::Error@Methods+of+a+variant+with+a+field).
+      # Mirrors the crate's `Error::AlreadyRegistered`
+      # ([src/error.rs:21-22](https://docs.rs/crate/global-hotkey/0.10.0/source/src/error.rs#21-22)).
       #
-      #     rescue Ferro::GlobalHotkey::Error::AlreadyRegistered => e
-      #       hotkey, = e.to_a
-      #       warn "#{hotkey} is taken"
+      # ### Examples
+      #
+      #     record = Ferro::GlobalHotkey::Hotkey::HotKey.from_str("ctrl+alt+KeyR")
+      #     error = Ferro::GlobalHotkey::Error::AlreadyRegistered.new(record)
+      #     error.message
+      #     # => "HotKey already registered: HotKey { mods: Modifiers(ALT | CONTROL), key: KeyR, id: 589860 }"
+      #     error.debug
+      #     # => "AlreadyRegistered(HotKey { mods: Modifiers(ALT | CONTROL), key: KeyR, id: 589860 })"
+      #
+      #     Ferro::GlobalHotkey::Error::AlreadyRegistered.new("ctrl+alt+KeyR")
+      #     # raises TypeError: wrong argument type String (expected Ferro::GlobalHotkey::Hotkey::HotKey)
       class AlreadyRegistered < Error
         include TupleVariant
         include HotKeyField
       end
 
-      # macOS would not let global-hotkey watch the media keys
-      # (`MediaPlayPause` and the rest), which it reads through an event tap
-      # that needs the Accessibility permission.
+      # macOS would not let the crate watch the media keys:
+      # Hotkey::Code::MediaPlayPause, MediaTrackNext, MediaTrackPrevious,
+      # MediaFastForward, and MediaRewind, which the crate reads through an
+      # event tap that needs the Accessibility or Input Monitoring
+      # permission. GlobalHotKeyManager#register raises it on macOS for a
+      # hotkey on one of those keys, when the process lacks the permission.
+      # It holds nothing. Mirrors the crate's
+      # `Error::FailedToWatchMediaKeyEvent`
+      # ([src/error.rs:23-24](https://docs.rs/crate/global-hotkey/0.10.0/source/src/error.rs#23-24)).
       #
       # ### Example
       #
@@ -165,18 +274,18 @@ module Ferro
       #     # => "Failed to watch media key event"
       class FailedToWatchMediaKeyEvent < Error
         # Creates the error. Without a `message`, or with `nil`, the message
-        # is global-hotkey's.
+        # is the crate's: `Failed to watch media key event`.
         #
         # message
-        # :   String, the error message.
+        # :   String, the error message, or `nil` for the crate's.
         #
         #
         # ### Example
         #
-        #     Ferro::GlobalHotkey::Error::FailedToWatchMediaKeyEvent.new
+        #     Ferro::GlobalHotkey::Error::FailedToWatchMediaKeyEvent.new("no permission").message # => "no permission"
         def initialize: (?String? message) -> void
-        # global-hotkey's `Debug` text for this variant, formatted by Rust:
-        # its name.
+        # The text Rust prints for the variant with `{:?}`, its debugging
+        # format: its name. `inspect` stays Ruby's.
         #
         # ### Example
         #

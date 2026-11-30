@@ -11,30 +11,37 @@ module Ferro
     #   global-hotkey 0.10.0 src/hotkey.rs:5-36
     #++
 
-    # Hotkeys describe keyboard global shortcuts.
+    # Hotkeys describe keyboard global shortcuts: HotKey, the keys it is
+    # made of (Modifiers and Code), and the errors of reading one from text.
     #
-    # A shortcut is a combination: zero or more modifier keys held down, then
-    # one key. Writing that as raw key codes ties you to one platform, and
-    # writing it as text needs a parser that agrees with every other program's
-    # idea of "Shift+Alt+Q".
+    # A shortcut is zero or more modifier keys held down, then one key.
+    # Written as raw key codes, it works on one platform only. Read from a
+    # settings file, it needs a parser that agrees with other programs about
+    # text such as `"Shift+Alt+Q"`.
     #
-    # A HotKey holds an optional combination of modifier keys (Modifiers) and
-    # one key (Code). Build one directly, or parse one from text, where all
-    # modifiers have to be listed before the non-modifier key:
-    # `shift+alt+KeyQ` is legal, whereas `shift+q+alt`
-    # is not.
+    # Build a HotKey from a Modifiers value and a Code, or parse one from
+    # text with HotKey.from_str, where all modifiers have to be listed before
+    # the non-modifier key: `shift+alt+KeyQ` parses, whereas
+    # `shift+KeyQ+alt` raises HotKeyParseError::InvalidFormat.
     #
-    # This module mirrors global-hotkey's `hotkey` module
-    # (`src/hotkey.rs`). Code and Modifiers are keyboard-types'
-    # types, which global-hotkey re-exports here.
+    # This module is the crate's `hotkey` module
+    # ([src/hotkey.rs:5-28](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#5-28)).
+    # Modifiers and Code are keyboard-types' types, which the crate
+    # re-exports there
+    # ([src/hotkey.rs:30](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#30)).
+    # The examples in this module's pages start from
+    # `Hotkey = Ferro::GlobalHotkey::Hotkey`.
     #
     # ### Examples
     #
-    #     hotkey = Ferro::GlobalHotkey::Hotkey
-    #     hotkey::HotKey.new(hotkey::Modifiers::SHIFT, hotkey::Code::KeyQ)
-    #     hotkey::HotKey.new(nil, hotkey::Code::KeyQ)
-    #     hotkey::HotKey.from_str("shift+alt+KeyQ")
-    #     hotkey::HotKey.from_str("shift+KeyQ+alt") # raises HotKeyParseError::InvalidFormat
+    #     Hotkey = Ferro::GlobalHotkey::Hotkey
+    #
+    #     Hotkey::HotKey.new(Hotkey::Modifiers::SHIFT, Hotkey::Code::KeyQ).to_s # => "shift+KeyQ"
+    #     Hotkey::HotKey.new(nil, Hotkey::Code::KeyQ).to_s # => "KeyQ"
+    #     Hotkey::HotKey.from_str("shift+alt+KeyQ").to_s # => "shift+alt+KeyQ"
+    #
+    #     Hotkey::HotKey.from_str("shift+KeyQ+alt")
+    #     # raises Ferro::GlobalHotkey::Hotkey::HotKeyParseError::InvalidFormat: Invalid hotkey format: "shift+KeyQ+alt", an hotkey should have the modifiers first and only one main key, for example: "Shift + Alt + K"
     module Hotkey
       #--
       # SPDX-SnippetBegin
@@ -44,10 +51,21 @@ module Ferro
       #   src/hotkey.rs:33-36
       #++
 
-      # The modifier a shortcut uses for "Command on a Mac, Control
-      # elsewhere": Modifiers::META on macOS, Modifiers::CONTROL on Windows
-      # and Linux. `CmdOrCtrl` in a parsed hotkey means the same. Mirrors
-      # global-hotkey's `CMD_OR_CTRL` (`src/hotkey.rs:33-36`).
+      # The modifier for "Command on a Mac, Control elsewhere", the key
+      # most programs pair with a letter for their shortcuts:
+      # Modifiers::META on macOS, and Modifiers::CONTROL on Windows and
+      # Linux. `CmdOrCtrl` and its other spellings in the text HotKey.from_str
+      # reads mean the same. Mirrors the crate's `CMD_OR_CTRL`
+      # ([src/hotkey.rs:33-36](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#33-36)),
+      # which Rust defines once for each platform.
+      #
+      # ### Example
+      #
+      # One shortcut text for every platform:
+      #
+      #     find = Hotkey::HotKey.new(Hotkey::CMD_OR_CTRL | Hotkey::Modifiers::SHIFT, Hotkey::Code::KeyF)
+      #     find.to_s # => "shift+control+KeyF" on Windows and Linux, "shift+meta+KeyF" on macOS
+      #     find == Hotkey::HotKey.from_str("CmdOrCtrl+Shift+F") # => true
       CMD_OR_CTRL: Modifiers
 
       #--

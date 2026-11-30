@@ -13,139 +13,229 @@ module Ferro
 
     # Registers global hotkeys with the operating system.
     #
-    # A hotkey only fires once the system knows it: a Carbon hot key on macOS,
-    # a `RegisterHotKey` on a hidden window on Windows, an X11 key grab on
-    # Linux. Each needs its own setup and cleanup, and each reports a taken
-    # combination its own way.
+    # A hotkey fires only once the system has it registered: a Carbon hot key on
+    # macOS, a `RegisterHotKey` on a hidden window on Windows, a key grab on
+    # the X server on Linux. Each needs a different setup and cleanup, and
+    # each reports a taken combination in a different way.
     #
-    # A manager does that setup once. Register a Hotkey::HotKey and the system
-    # sends a GlobalHotKeyEvent for each press and release until you
-    # unregister it; read them from GlobalHotKeyEvent.receiver.
+    # A manager does that setup once. Register a Hotkey::HotKey and the
+    # system sends a GlobalHotKeyEvent for each press and release until you
+    # unregister it; read them from GlobalHotKeyEvent.receiver. Events come
+    # only while the platform's event loop runs, which on macOS and Windows
+    # is yours to run ([Platforms and event
+    # loops](rdoc-ref:Ferro::GlobalHotkey@Platforms+and+event+loops)): on
+    # Windows, on the thread that made the manager; on macOS, on the main
+    # thread, which has to make the manager.
     #
-    # Events need an event loop. On Windows a win32 event loop must be running
-    # on the thread; it doesn't need to be the main thread, but you have to
-    # create the manager on the same thread as the event loop. On macOS an
-    # event loop must be running on the main thread, so you also need to
-    # create the manager on the main thread. A windowed app's loop, such as
-    # Tokra's tao loop, does this. Without one, registering works and no event
-    # ever arrives. On Linux the manager starts an X11 thread of its own, so
-    # events arrive with no loop; without an X server (Wayland with no
-    # XWayland) that thread stops at once, and every call returns as if it had
-    # worked, as global-hotkey's do.
+    # ### When you are done
     #
-    # In Rust a manager unregisters everything when it goes out of scope. Ruby
-    # frees it when the garbage collector next runs, which may be much later,
-    # so call #unregister_all when you are done with your hotkeys. On macOS
-    # and Windows that cleanup runs only on the thread that made the manager,
-    # since Carbon and the hidden window belong to it. When the collector
-    # frees the manager on another thread, the cleanup waits, and the hotkeys
-    # keep firing, until that thread next makes or uses a manager.
+    # In Rust a manager unregisters everything when it goes out of scope.
+    # Ruby frees it when the garbage collector next runs, which may be much
+    # later, so call #unregister or #unregister_all when you are done with
+    # your hotkeys. On macOS and Windows that cleanup runs only on the thread
+    # that made the manager, since Carbon's handler and the hidden window are
+    # tied to it. When the collector frees the manager on another thread, the
+    # cleanup waits, and the hotkeys keep firing, until that thread next
+    # makes or uses a manager.
     #
-    # Mirrors global-hotkey's `GlobalHotKeyManager`
-    # (`src/lib.rs:135-163`).
+    # ### Threads, Ractors, and cost
+    #
+    # On Linux, each method waits for the crate's X11 thread, which looks for
+    # work every 50 ms, so a call takes up to about 50 ms, with Ruby's global
+    # VM lock (the GVL) released, so other Ruby threads run meanwhile. On
+    # macOS and Windows each call is one system call that waits for nothing,
+    # and holds the lock. A manager stays in the Ractor that made it: sending
+    # it to another raises TypeError on Ruby 4.0 and Ractor::Error on Ruby
+    # 4.1, as the crate's manager cannot be copied.
+    #
+    # Mirrors the crate's `GlobalHotKeyManager`
+    # ([src/lib.rs:135-163](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#135-163)), and on each platform its backend: the
+    # Carbon one ([src/platform_impl/macos/mod.rs:33-308](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/macos/mod.rs#33-308)), the Windows
+    # one ([src/platform_impl/windows/mod.rs:22-145](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/windows/mod.rs#22-145)), and the X11 one
+    # ([src/platform_impl/x11/mod.rs:26-99](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/x11/mod.rs#26-99)).
     #
     # ### Examples
     #
-    #     hotkey = Ferro::GlobalHotkey::Hotkey
-    #     manager = Ferro::GlobalHotkey::GlobalHotKeyManager.new
-    #     shift_d = hotkey::HotKey.new(hotkey::Modifiers::SHIFT, hotkey::Code::KeyD)
-    #     manager.register(shift_d)
+    # The examples on this page start from this setup, a screen recorder's
+    # two shortcuts:
     #
-    #     keys = [hotkey::HotKey.from_str("ctrl+alt+F19"), hotkey::HotKey.from_str("ctrl+alt+F20")]
-    #     manager.register_all(keys)
+    #     Hotkey = Ferro::GlobalHotkey::Hotkey
+    #     manager = Ferro::GlobalHotkey::GlobalHotKeyManager.new
+    #     record = Hotkey::HotKey.from_str("ctrl+alt+KeyR")
+    #     pause = Hotkey::HotKey.from_str("ctrl+alt+KeyP")
+    #
+    # Register both, and unregister them when the recorder closes:
+    #
+    #     manager.register_all([record, pause])
     #     # ...
-    #     manager.unregister_all(keys)
+    #     manager.unregister_all([record, pause])
     class GlobalHotKeyManager
       @manager: Native::Manager
 
-      # Creates the manager: on macOS it installs the Carbon handler, on
-      # Windows it makes the hidden window that receives hotkeys, on Linux it
-      # starts the X11 thread. Raises Error::OsError when the system refuses.
-      # On macOS that includes a second manager while the first lives: Carbon
-      # will not install global-hotkey's handler twice, so keep one manager
-      # for the process. Mirrors `GlobalHotKeyManager::new`.
+      # Creates the manager: on macOS it installs the crate's Carbon
+      # handler, on Windows it makes the hidden window that receives
+      # hotkeys, and on Linux it starts the thread that talks to the X
+      # server.
+      #
+      # Raises Error::OsError when the system refuses
+      # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). On macOS
+      # that includes a second manager while the first lives: Carbon will not
+      # install the crate's handler twice, and the error's message is
+      # `Undefined error: 0 (os error 0)`, which does not say why. So keep one
+      # manager for the process on macOS. On Linux, a manager made with no X
+      # server raises nothing, and its calls do nothing ([Platforms and event
+      # loops](rdoc-ref:Ferro::GlobalHotkey@Platforms+and+event+loops)).
+      #
+      # Mirrors the crate's `GlobalHotKeyManager::new`
+      # ([src/lib.rs:140-144](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#140-144)).
       #
       # ### Example
       #
-      #     manager = Ferro::GlobalHotkey::GlobalHotKeyManager.new
-      def initialize: () -> void
-      # Registers `hotkey`. Raises Error::AlreadyRegistered when another
-      # registration holds it: this manager's own, or another program's (on
-      # macOS, one another app registered exclusively, as global-hotkey
-      # registers its own), and Error::FailedToRegister or Error::OsError when
-      # the system refuses, such as for a key this platform has no code for.
-      # Mirrors `GlobalHotKeyManager::register`.
+      # With the manager of the setup alive, on macOS:
       #
-      # On Linux this and the other three methods wait for global-hotkey's X11
+      #     Ferro::GlobalHotkey::GlobalHotKeyManager.new
+      #     # raises Ferro::GlobalHotkey::Error::OsError: Undefined error: 0 (os error 0) on macOS
+      def initialize: () -> void
+      # Registers `hotkey` with the system, which then sends an event for
+      # each press and release of its keys, and answers `nil`.
+      #
+      # Raises Error::AlreadyRegistered when a registration holds the same
+      # keys: one of this manager, for the same hotkey or another with the same
+      # keys, or another program's. On macOS the crate registers each hotkey
+      # exclusively, so Carbon refuses one that another app holds
+      # exclusively. Raises Error::FailedToRegister when the system has no key
+      # code for `hotkey`'s key, such as F24 on macOS
+      # (`Unknown scancode for F24`), or a key the X server's keyboard map
+      # lacks (`Unable to find keycode for key: F24`), and Error::OsError when
+      # the system call fails. A `hotkey` that is not a Hotkey::HotKey raises
+      # `TypeError` ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
+      #
+      # On Linux this and the other three methods wait for the crate's X11
       # thread, which looks for work every 50 ms and then asks the X server,
-      # so a call usually takes up to about 50 ms, and if the X connection
-      # hangs it blocks with no limit, as global-hotkey's does
-      # (`x11/mod.rs:42-92`). Other Ruby threads run meanwhile: the
-      # call releases Ruby's global VM lock. Nothing can cut the wait short,
-      # so an interrupt that comes during it, such as
-      # `Thread#raise` or Ctrl-C, takes effect once the call
-      # returns, and the hotkey is registered all the same. On macOS and
-      # Windows the call is one system call that waits for nothing else, and
-      # it keeps the lock, which keeps two Ruby threads from calling Carbon at
-      # once, since Apple documents its `RegisterEventHotKey` as not thread
-      # safe.
+      # so a call takes up to about 50 ms, and if the X server stops
+      # answering, it waits with no limit, as the crate's does. Other Ruby
+      # threads run meanwhile: the call releases Ruby's global VM lock.
+      # Nothing can cut the wait short, so an interrupt that comes during it,
+      # such as `Thread#raise` or Ctrl-C, takes effect once the call returns,
+      # and the hotkey is registered all the same. On macOS and Windows the
+      # call is one system call that waits for nothing else, and it keeps the
+      # lock, which keeps two Ruby threads from calling Carbon at once, since
+      # Apple documents its `RegisterEventHotKey` as not thread safe.
+      #
+      # Mirrors the crate's `GlobalHotKeyManager::register`
+      # ([src/lib.rs:146-148](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#146-148)), and its backends
+      # ([src/platform_impl/macos/mod.rs:84-161](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/macos/mod.rs#84-161),
+      # [src/platform_impl/windows/mod.rs:77-123](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/windows/mod.rs#77-123),
+      # [src/platform_impl/x11/mod.rs:113-186](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/x11/mod.rs#113-186)).
       #
       # hotkey
-      # :   Hotkey::HotKey.
+      # :   Hotkey::HotKey, the shortcut to register.
       #
       #
-      # ### Example
+      # ### Examples
       #
-      #     manager.register(Ferro::GlobalHotkey::Hotkey::HotKey.from_str("ctrl+alt+F19"))
+      #     manager.register(record) # => nil
+      #
+      #     manager.register(record)
+      #     # raises Ferro::GlobalHotkey::Error::AlreadyRegistered: HotKey already registered: HotKey { mods: Modifiers(ALT | CONTROL), key: KeyR, id: 589860 }
+      #
+      #     manager.register("ctrl+alt+KeyR")
+      #     # raises TypeError: wrong argument type String (expected Ferro::GlobalHotkey::Hotkey::HotKey)
+      #
+      #     manager.unregister(record)
       def register: (Hotkey::HotKey hotkey) -> nil
-      # Unregisters `hotkey`. A hotkey this manager never registered is no
-      # error on macOS and Linux; on Windows it raises
-      # Error::FailedToUnRegister.
+      # Unregisters `hotkey`, so the system sends no more events for it, and
+      # answers `nil`. On macOS and Windows the crate finds the registration
+      # by the hotkey's id, and on Linux by its modifiers and key.
+      #
+      # A hotkey this manager never registered is no error on macOS and
+      # Linux, and on Windows raises Error::FailedToUnRegister, as does a
+      # failed call to Carbon on macOS. A `hotkey` that is not a
+      # Hotkey::HotKey raises `TypeError`
+      # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
       #
       # On Linux this manager stops reporting the hotkey at once, but the X
-      # server releases the keys later: global-hotkey sends the ungrab without
+      # server releases the keys later: the crate sends the ungrab without
       # waiting for an answer, and its X connection sends a request only when
       # a later one waits for a reply, as this manager's next #register does.
       # Until then no other program can grab them. Freeing the manager closes
-      # its connection, which releases every grab. Mirrors
-      # `GlobalHotKeyManager::unregister`
-      # (`x11/mod.rs:188-219`).
+      # its connection, which releases every grab. A call takes up to about
+      # 50 ms on Linux, as #register does.
+      #
+      # Mirrors the crate's `GlobalHotKeyManager::unregister`
+      # ([src/lib.rs:150-152](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#150-152)), and its backends
+      # ([src/platform_impl/macos/mod.rs:163-175](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/macos/mod.rs#163-175),
+      # [src/platform_impl/windows/mod.rs:125-131](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/windows/mod.rs#125-131),
+      # [src/platform_impl/x11/mod.rs:188-219](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/x11/mod.rs#188-219)).
       #
       # hotkey
-      # :   Hotkey::HotKey.
+      # :   Hotkey::HotKey, the shortcut to unregister.
       #
       #
-      # ### Example
+      # ### Examples
       #
-      #     manager.unregister(hotkey)
+      #     manager.register(record)
+      #     manager.unregister(record) # => nil
+      #     manager.unregister(record) # => nil on macOS and Linux
+      #     # raises Ferro::GlobalHotkey::Error::FailedToUnRegister on Windows
       def unregister: (Hotkey::HotKey hotkey) -> nil
-      # Registers each hotkey in `hotkeys`, in order, and raises the first
-      # error. On macOS and Windows it stops at that hotkey, and the ones
-      # before it stay registered; on Linux it registers every one it can and
-      # still raises the first error, as global-hotkey's X11 thread does
-      # (`x11/mod.rs:301-308`). Mirrors
-      # `GlobalHotKeyManager::register_all`.
+      # Registers each hotkey in `hotkeys`, in order, as #register does, and
+      # answers `nil`; an empty Array registers nothing.
+      #
+      # Raises the first error #register would raise. On macOS and Windows
+      # it stops at that hotkey, and the ones before it stay registered; on
+      # Linux it registers every one it can and still raises the first error,
+      # as the crate's X11 thread does. Undo with #unregister_all, which
+      # raises no error on macOS and Linux for a hotkey that did not register.
+      # `hotkeys` is an Array: anything else, even a Set or a single
+      # Hotkey::HotKey, raises `TypeError`, and so does an Array that holds
+      # anything but hotkeys, before the crate registers any
+      # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). On Linux
+      # the call takes up to about 50 ms, as #register does, for all of them
+      # at once.
+      #
+      # Mirrors the crate's `GlobalHotKeyManager::register_all`
+      # ([src/lib.rs:154-157](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#154-157)), and its backends
+      # ([src/platform_impl/macos/mod.rs:177-182](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/macos/mod.rs#177-182),
+      # [src/platform_impl/windows/mod.rs:133-138](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/windows/mod.rs#133-138),
+      # [src/platform_impl/x11/mod.rs:301-308](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/x11/mod.rs#301-308)).
       #
       # hotkeys
-      # :   Array of Hotkey::HotKey.
+      # :   Array of Hotkey::HotKey, the shortcuts to register.
       #
       #
-      # ### Example
+      # ### Examples
       #
-      #     manager.register_all([quit, show])
+      #     manager.register_all([record, pause]) # => nil
+      #     manager.unregister_all([record, pause])
+      #
+      #     manager.register_all([]) # => nil
+      #
+      #     manager.register_all(record)
+      #     # raises TypeError: no implicit conversion of Ferro::GlobalHotkey::Hotkey::HotKey into Array
       def register_all: (Array[Hotkey::HotKey] hotkeys) -> nil
       # Unregisters each hotkey in `hotkeys`, in order, as #unregister does,
-      # and raises the first error: stopping there on macOS and Windows, going
-      # on through the rest on Linux. Mirrors
-      # `GlobalHotKeyManager::unregister_all`.
+      # and answers `nil`; an empty Array unregisters nothing.
+      #
+      # Raises the first error #unregister would raise: stopping there on
+      # macOS and Windows, going on through the rest on Linux. `hotkeys` is
+      # checked as #register_all checks it, and raises `TypeError` the same
+      # way ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
+      #
+      # Mirrors the crate's `GlobalHotKeyManager::unregister_all`
+      # ([src/lib.rs:159-162](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#159-162)), and its backends
+      # ([src/platform_impl/macos/mod.rs:184-189](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/macos/mod.rs#184-189),
+      # [src/platform_impl/windows/mod.rs:140-145](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/windows/mod.rs#140-145),
+      # [src/platform_impl/x11/mod.rs:312-319](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/x11/mod.rs#312-319)).
       #
       # hotkeys
-      # :   Array of Hotkey::HotKey.
+      # :   Array of Hotkey::HotKey, the shortcuts to unregister.
       #
       #
       # ### Example
       #
-      #     manager.unregister_all([quit, show])
+      #     manager.register_all([record, pause])
+      #     manager.unregister_all([record, pause]) # => nil
       def unregister_all: (Array[Hotkey::HotKey] hotkeys) -> nil
 
       private def list: (Object hotkeys) -> Array[parts]

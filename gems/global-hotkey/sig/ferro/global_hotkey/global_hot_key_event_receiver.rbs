@@ -15,39 +15,62 @@ module Ferro
 
     # A receiver that could be used to listen to global hotkey events.
     #
-    # Hotkey events pile up while your code is busy, and an app reads them in
-    # one of two ways: a loop that looks between frames and must never wait,
+    # Hotkey events pile up while your code is busy, and an app reads them
+    # in one of two ways: a loop that looks between frames and never waits,
     # or a thread that does nothing but wait for the next one.
     #
-    # This is global-hotkey's event channel, a crossbeam channel that lives as
-    # long as the process, read both ways: try_recv and try_iter never wait,
-    # while recv, recv_timeout, recv_deadline, and iter wait for the next
-    # event with Ruby's global VM lock released, so other threads run, and
-    # Ctrl-C, `Thread#raise`, `Thread#kill`, and
-    # `Timeout` end the wait. An event that arrives during the wait usually
-    # stays in the channel for the next read. One the wait has already taken
-    # when the interrupt raises is discarded with the value the wait was
-    # returning, and cannot be read again, as Ruby's own IO discards what a
-    # read took when an interrupt raises just after it.
+    # This is the crate's event channel, read both ways: #try_recv and
+    # #try_iter never wait, while #recv, #recv_timeout, #recv_deadline, and
+    # #iter wait for the next event. Take one from GlobalHotKeyEvent.receiver;
+    # there is no `new`. Every receiver reads the one channel, which lives as
+    # long as the process, so an event one receiver reads, no other does.
     #
-    # Every receiver reads the one channel, so a copy (`dup`, `clone`) is the
-    # same receiver, frozen like it, and a receiver can be shared with other
-    # Ractors. Its sender never closes, so the `Disconnected` errors below
-    # cannot happen; they exist because crossbeam's error types have them.
+    # ### Memory
     #
-    # Mirrors global-hotkey's `GlobalHotKeyEventReceiver`
-    # (`src/lib.rs:83-84`), crossbeam's
-    # `Receiver<GlobalHotKeyEvent>`.
+    # The channel has no limit. While no handler is set
+    # (GlobalHotKeyEvent.set_event_handler), every press and every release
+    # of a registered hotkey stays in memory until a read takes it, so a
+    # program that registers hotkeys and stops reading grows by one event
+    # for each. Read with #try_iter in each turn of your loop, or keep a
+    # thread on #iter.
+    #
+    # ### Waits and interrupts
+    #
+    # A wait releases Ruby's global VM lock (the GVL), so other threads run,
+    # and Ctrl-C, `Thread#raise`, `Thread#kill`, and `Timeout` end it. An
+    # event that arrives during the wait usually stays in the channel for the
+    # next read. One the wait has already taken when the interrupt raises is
+    # discarded with the value the wait was returning, and cannot be read
+    # again, as Ruby's IO discards what a read took when an interrupt raises
+    # just after it.
+    #
+    # ### Copies and errors
+    #
+    # A receiver is frozen and can be shared with other Ractors. `dup` and
+    # `clone` answer another frozen receiver of the same channel. The
+    # channel's sender never closes, so the `Disconnected` errors and
+    # RecvError cannot happen to it; they exist because crossbeam-channel's
+    # error types have them.
+    #
+    # Mirrors the crate's `GlobalHotKeyEventReceiver`
+    # ([src/lib.rs:83-84](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#83-84)), an alias of crossbeam-channel's
+    # `Receiver<GlobalHotKeyEvent>`
+    # ([src/channel.rs:711-1211](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#711-1211)): a Receiver of crossbeam-channel, the
+    # Rust library for channels between threads, that carries events.
+    # The examples on this page start from
+    # `receiver = Ferro::GlobalHotkey::GlobalHotKeyEvent.receiver`.
     #
     # ### Examples
     #
     #     receiver = Ferro::GlobalHotkey::GlobalHotKeyEvent.receiver
     #
-    #     # Between frames:
-    #     receiver.try_iter.each { |event| handle(event) }
+    #     # Between frames, without waiting:
+    #     receiver.try_iter.each { |event| puts event.debug }
     #
-    #     # On a thread of its own:
-    #     Thread.new { receiver.iter.each { |event| handle(event) } }
+    #     # On a dedicated thread, for as long as the process runs:
+    #     Thread.new do
+    #       receiver.iter.each { |event| puts event.debug }
+    #     end
     #
     #     # With a limit:
     #     begin
@@ -56,17 +79,29 @@ module Ferro
     #       puts "No hotkey in five seconds"
     #     end
     class GlobalHotKeyEventReceiver
-      # crossbeam's error for a read that did not wait and found nothing.
+      # A read that did not wait failed: #try_recv raises
+      # TryRecvError::Empty when no event waits. The subclass
+      # TryRecvError::Disconnected cannot happen to the crate's channel.
+      # `rescue TryRecvError` covers both.
+      #
+      # Two errors are `==` when they are of the same subclass, whatever
+      # their messages. Mirrors crossbeam-channel's `TryRecvError`
+      # ([src/err.rs:56-69](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#56-69)).
       #
       # ### Example
       #
+      #     begin
+      #       receiver.try_recv
       #     rescue Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::TryRecvError => e
       #       e.message # => "receiving on an empty channel"
+      #     end
       class TryRecvError < StandardError
-        # Converts a RecvError, as Rust's `From<RecvError>` does:
-        # returns (does not raise) a Disconnected with crossbeam's text for
-        # it. Mirrors crossbeam-channel 0.5.17
-        # `src/err.rs:301-307`.
+        # Converts a RecvError into the TryRecvError that stands for it:
+        # answers, and does not raise, a new TryRecvError::Disconnected with
+        # crossbeam-channel's message. Anything but a RecvError raises
+        # `TypeError`. Mirrors crossbeam-channel's `From<RecvError>`, Rust's
+        # conversion between the two types
+        # ([src/err.rs:301-307](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#301-307)).
         #
         # error
         # :   RecvError.
@@ -74,32 +109,39 @@ module Ferro
         #
         # ### Example
         #
-        #     TryRecvError.from(RecvError.new).is_disconnected # => true
+        #     errors = Ferro::GlobalHotkey::GlobalHotKeyEventReceiver
+        #     errors::TryRecvError.from(errors::RecvError.new).is_disconnected # => true
         def self.from: (RecvError error) -> Disconnected
-        # Whether the read failed because the channel is empty. Mirrors
-        # `TryRecvError::is_empty` (crossbeam-channel 0.5.17
-        # `src/err.rs:309-325`).
+        # Whether the read failed because the channel is empty: true for
+        # TryRecvError::Empty. Mirrors crossbeam-channel's
+        # `TryRecvError::is_empty`
+        # ([src/err.rs:310-316](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#310-316)).
         #
         # ### Example
         #
-        #     error.is_empty # => true
+        #     begin
+        #       receiver.try_recv
+        #     rescue Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::TryRecvError => e
+        #       e.is_empty # => true
+        #     end
         def is_empty: () -> bool
-        # Whether the read failed because the channel is disconnected. Mirrors
-        # `TryRecvError::is_disconnected`.
+        # Whether the read failed because the channel is disconnected: true
+        # for TryRecvError::Disconnected, which cannot happen to the crate's
+        # channel. Mirrors crossbeam-channel's `TryRecvError::is_disconnected`
+        # ([src/err.rs:318-324](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#318-324)).
         #
         # ### Example
         #
-        #     error.is_disconnected # => false
+        #     Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::TryRecvError::Empty.new.is_disconnected # => false
         def is_disconnected: () -> bool
-        # Whether `other` is an error of the same variant, whatever the two
+        # Whether `other` is an error of the same subclass, whatever the two
         # messages and backtraces. Ruby's Exception#== compares those too, so
         # an error raised in one place would differ from a fresh one; this
-        # compares as the crate's equality (`PartialEq` and `Eq`, derived on
-        # `TryRecvError` at
-        # [src/err.rs:59](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#59))
-        # does, by variant alone, since no variant has a field. crossbeam
-        # derives no hashing (`Hash`), and Ruby requires `eql?` objects to
-        # hash alike, so `eql?` and `hash` stay Ruby's.
+        # compares as crossbeam-channel's equality does (`PartialEq` and
+        # `Eq`, derived at [src/err.rs:59](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#59)), by variant alone, since no
+        # variant has a field. crossbeam-channel derives no hashing (`Hash`),
+        # and Ruby requires objects that are `eql?` to hash alike, so `eql?`
+        # and `hash` stay Ruby's.
         #
         # other
         # :   Object.
@@ -107,100 +149,112 @@ module Ferro
         #
         # ### Example
         #
-        #     TryRecvError::Empty.new ==
-        #       TryRecvError::Empty.new("another message") # => true
+        #     errors = Ferro::GlobalHotkey::GlobalHotKeyEventReceiver
+        #     errors::TryRecvError::Empty.new == errors::TryRecvError::Empty.new("another message") # => true
         def ==: (Object other) -> bool
 
-        # The channel is empty. Mirrors `TryRecvError::Empty`.
-        # Without a message, its message is crossbeam's.
+        # The channel is empty: #try_recv found no event. Mirrors
+        # crossbeam-channel's `TryRecvError::Empty`
+        # ([src/err.rs:61-65](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#61-65)).
         #
         # ### Example
         #
+        #     begin
+        #       receiver.try_recv
         #     rescue Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::TryRecvError::Empty
+        #       nil
+        #     end
         class Empty < TryRecvError
           # Creates the error. Without a `message`, or with `nil`, the message
-          # is crossbeam's: "receiving on an empty channel".
+          # is crossbeam-channel's: "receiving on an empty channel".
           #
           # message
-          # :   String, the error message.
+          # :   String, the error message, or `nil` for crossbeam-channel's.
           #
           #
           # ### Example
           #
-          #     TryRecvError::Empty.new.message # => "receiving on an empty channel"
+          #     Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::TryRecvError::Empty.new.message # => "receiving on an empty channel"
           def initialize: (?String? message) -> void
-          # crossbeam's derived `Debug` text, formatted by Rust: the variant's
-          # name (`src/err.rs:59`).
+          # The text Rust prints for the error with `{:?}`, its debugging
+          # format: the variant's name. `inspect` stays Ruby's. Mirrors the
+          # `Debug` crossbeam-channel derives ([src/err.rs:59](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#59)).
           #
           # ### Example
           #
-          #     TryRecvError::Empty.new.debug # => "Empty"
+          #     Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::TryRecvError::Empty.new.debug # => "Empty"
           def debug: () -> String
         end
 
-        # The channel is empty and disconnected, which cannot happen to
-        # global-hotkey's. Mirrors `TryRecvError::Disconnected`.
+        # The channel is empty and disconnected, which cannot happen to the
+        # crate's: no read raises it. Mirrors crossbeam-channel's
+        # `TryRecvError::Disconnected`
+        # ([src/err.rs:67-68](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#67-68)).
         #
         # ### Example
         #
-        #     rescue Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::TryRecvError::Disconnected
+        #     Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::TryRecvError::Disconnected.new.is_disconnected # => true
         class Disconnected < TryRecvError
           # Creates the error. Without a `message`, or with `nil`, the message
-          # is crossbeam's: "receiving on an empty and disconnected channel".
+          # is crossbeam-channel's: "receiving on an empty and disconnected channel".
           #
           # message
-          # :   String, the error message.
+          # :   String, the error message, or `nil` for crossbeam-channel's.
           #
           #
           # ### Example
           #
-          #     TryRecvError::Disconnected.new.is_disconnected # => true
+          #     Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::TryRecvError::Disconnected.new.message
+          #     # => "receiving on an empty and disconnected channel"
           def initialize: (?String? message) -> void
-          # crossbeam's derived `Debug` text, formatted by Rust: the variant's
-          # name (`src/err.rs:59`).
+          # The text Rust prints for the error with `{:?}`, its debugging
+          # format: the variant's name. `inspect` stays Ruby's. Mirrors the
+          # `Debug` crossbeam-channel derives ([src/err.rs:59](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#59)).
           #
           # ### Example
           #
-          #     TryRecvError::Disconnected.new.debug # => "Disconnected"
+          #     Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::TryRecvError::Disconnected.new.debug # => "Disconnected"
           def debug: () -> String
         end
       end
 
-      # crossbeam's error for a wait on a channel that is empty and
-      # disconnected, which cannot happen to global-hotkey's. Mirrors
-      # `RecvError`.
+      # A wait on a channel that is empty and disconnected failed, which
+      # cannot happen to the crate's channel: #recv and #iter never raise
+      # it. Mirrors crossbeam-channel's `RecvError`
+      # ([src/err.rs:48-54](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#48-54)).
       #
       # ### Example
       #
-      #     rescue Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::RecvError
+      #     Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::RecvError.new.message
+      #     # => "receiving on an empty and disconnected channel"
       class RecvError < StandardError
         # Creates the error. Without a `message`, or with `nil`, the message
-        # is crossbeam's: "receiving on an empty and disconnected channel".
+        # is crossbeam-channel's: "receiving on an empty and disconnected channel".
         #
         # message
-        # :   String, the error message.
+        # :   String, the error message, or `nil` for crossbeam-channel's.
         #
         #
         # ### Example
         #
-        #     RecvError.new.message # => "receiving on an empty and disconnected channel"
+        #     Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::RecvError.new.message
+        #     # => "receiving on an empty and disconnected channel"
         def initialize: (?String? message) -> void
-        # crossbeam's derived `Debug` text, formatted by Rust: the type's
-        # name, as it has no fields (`src/err.rs:53`).
+        # The text Rust prints for the error with `{:?}`, its debugging
+        # format: the type's name, as it holds nothing. `inspect` stays
+        # Ruby's. Mirrors the `Debug` crossbeam-channel derives
+        # ([src/err.rs:53](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#53)).
         #
         # ### Example
         #
-        #     RecvError.new.debug # => "RecvError"
+        #     Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::RecvError.new.debug # => "RecvError"
         def debug: () -> String
-        # Whether `other` is an error of the same variant, whatever the two
-        # messages and backtraces. Ruby's Exception#== compares those too, so
-        # an error raised in one place would differ from a fresh one; this
-        # compares as the crate's equality (`PartialEq` and `Eq`, derived on
-        # `RecvError` at
-        # [src/err.rs:53](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#53))
-        # does, by variant alone, since the type has no field. crossbeam
-        # derives no hashing (`Hash`), and Ruby requires `eql?` objects to
-        # hash alike, so `eql?` and `hash` stay Ruby's.
+        # Whether `other` is a RecvError, whatever the two messages and
+        # backtraces. Ruby's Exception#== compares those too; this compares
+        # as crossbeam-channel's equality does (`PartialEq` and `Eq`, derived
+        # at [src/err.rs:53](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#53)), and the type holds nothing to compare.
+        # `eql?` and `hash` stay Ruby's, since crossbeam-channel derives no
+        # hashing (`Hash`).
         #
         # other
         # :   Object.
@@ -208,22 +262,34 @@ module Ferro
         #
         # ### Example
         #
-        #     RecvError.new ==
-        #       RecvError.new("another message") # => true
+        #     errors = Ferro::GlobalHotkey::GlobalHotKeyEventReceiver
+        #     errors::RecvError.new == errors::RecvError.new("another message") # => true
         def ==: (Object other) -> bool
       end
 
-      # crossbeam's error for a wait with a limit that ended without an event.
+      # A wait with a limit failed: #recv_timeout and #recv_deadline raise
+      # RecvTimeoutError::Timeout when no event came in time. The subclass
+      # RecvTimeoutError::Disconnected cannot happen to the crate's channel.
+      # `rescue RecvTimeoutError` covers both.
+      #
+      # Two errors are `==` when they are of the same subclass, whatever
+      # their messages. Mirrors crossbeam-channel's `RecvTimeoutError`
+      # ([src/err.rs:71-84](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#71-84)).
       #
       # ### Example
       #
+      #     begin
+      #       receiver.recv_timeout(0.1)
       #     rescue Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::RecvTimeoutError => e
       #       e.message # => "timed out waiting on receive operation"
+      #     end
       class RecvTimeoutError < StandardError
-        # Converts a RecvError, as Rust's `From<RecvError>` does:
-        # returns (does not raise) a Disconnected with crossbeam's text for
-        # it. Mirrors crossbeam-channel 0.5.17
-        # `src/err.rs:338-344`.
+        # Converts a RecvError into the RecvTimeoutError that stands for it:
+        # answers, and does not raise, a new RecvTimeoutError::Disconnected
+        # with crossbeam-channel's message. Anything but a RecvError raises
+        # `TypeError`. Mirrors crossbeam-channel's `From<RecvError>`, Rust's
+        # conversion between the two types
+        # ([src/err.rs:338-344](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#338-344)).
         #
         # error
         # :   RecvError.
@@ -231,32 +297,33 @@ module Ferro
         #
         # ### Example
         #
-        #     RecvTimeoutError.from(RecvError.new).is_disconnected # => true
+        #     errors = Ferro::GlobalHotkey::GlobalHotKeyEventReceiver
+        #     errors::RecvTimeoutError.from(errors::RecvError.new).message # => "channel is empty and disconnected"
         def self.from: (RecvError error) -> Disconnected
-        # Whether the wait timed out. Mirrors
-        # `RecvTimeoutError::is_timeout` (crossbeam-channel 0.5.17
-        # `src/err.rs:346-362`).
+        # Whether the wait timed out: true for RecvTimeoutError::Timeout.
+        # Mirrors crossbeam-channel's `RecvTimeoutError::is_timeout`
+        # ([src/err.rs:347-353](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#347-353)).
         #
         # ### Example
         #
-        #     error.is_timeout # => true
+        #     Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::RecvTimeoutError::Timeout.new.is_timeout # => true
         def is_timeout: () -> bool
-        # Whether the wait failed because the channel is disconnected. Mirrors
-        # `RecvTimeoutError::is_disconnected`.
+        # Whether the wait failed because the channel is disconnected: true
+        # for RecvTimeoutError::Disconnected, which cannot happen to the
+        # crate's channel. Mirrors crossbeam-channel's
+        # `RecvTimeoutError::is_disconnected`
+        # ([src/err.rs:355-361](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#355-361)).
         #
         # ### Example
         #
-        #     error.is_disconnected # => false
+        #     Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::RecvTimeoutError::Timeout.new.is_disconnected # => false
         def is_disconnected: () -> bool
-        # Whether `other` is an error of the same variant, whatever the two
-        # messages and backtraces. Ruby's Exception#== compares those too, so
-        # an error raised in one place would differ from a fresh one; this
-        # compares as the crate's equality (`PartialEq` and `Eq`, derived on
-        # `RecvTimeoutError` at
-        # [src/err.rs:74](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#74))
-        # does, by variant alone, since no variant has a field. crossbeam
-        # derives no hashing (`Hash`), and Ruby requires `eql?` objects to
-        # hash alike, so `eql?` and `hash` stay Ruby's.
+        # Whether `other` is an error of the same subclass, whatever the two
+        # messages and backtraces. Ruby's Exception#== compares those too;
+        # this compares as crossbeam-channel's equality does (`PartialEq`
+        # and `Eq`, derived at [src/err.rs:74](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#74)), by variant alone, since no
+        # variant has a field. `eql?` and `hash` stay Ruby's, since
+        # crossbeam-channel derives no hashing (`Hash`).
         #
         # other
         # :   Object.
@@ -264,198 +331,271 @@ module Ferro
         #
         # ### Example
         #
-        #     RecvTimeoutError::Timeout.new ==
-        #       RecvTimeoutError::Timeout.new("another message") # => true
+        #     errors = Ferro::GlobalHotkey::GlobalHotKeyEventReceiver
+        #     errors::RecvTimeoutError::Timeout.new == errors::RecvTimeoutError::Timeout.new("another message") # => true
         def ==: (Object other) -> bool
 
-        # No event came in time. Mirrors
-        # `RecvTimeoutError::Timeout`. Without a message, its
-        # message is crossbeam's.
+        # No event came in time. Mirrors crossbeam-channel's
+        # `RecvTimeoutError::Timeout`
+        # ([src/err.rs:76-80](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#76-80)).
         #
         # ### Example
         #
-        #     rescue Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::RecvTimeoutError::Timeout
+        #     receiver.recv_timeout(0.1)
+        #     # raises Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::RecvTimeoutError::Timeout: timed out waiting on receive operation
         class Timeout < RecvTimeoutError
           # Creates the error. Without a `message`, or with `nil`, the message
-          # is crossbeam's: "timed out waiting on receive operation".
+          # is crossbeam-channel's: "timed out waiting on receive operation".
           #
           # message
-          # :   String, the error message.
+          # :   String, the error message, or `nil` for crossbeam-channel's.
           #
           #
           # ### Example
           #
-          #     RecvTimeoutError::Timeout.new.message # => "timed out waiting on receive operation"
+          #     Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::RecvTimeoutError::Timeout.new.message
+          #     # => "timed out waiting on receive operation"
           def initialize: (?String? message) -> void
-          # crossbeam's derived `Debug` text, formatted by Rust: the variant's
-          # name (`src/err.rs:74`).
+          # The text Rust prints for the error with `{:?}`, its debugging
+          # format: the variant's name. `inspect` stays Ruby's. Mirrors the
+          # `Debug` crossbeam-channel derives ([src/err.rs:74](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#74)).
           #
           # ### Example
           #
-          #     RecvTimeoutError::Timeout.new.debug # => "Timeout"
+          #     Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::RecvTimeoutError::Timeout.new.debug # => "Timeout"
           def debug: () -> String
         end
 
-        # The channel is empty and disconnected, which cannot happen to
-        # global-hotkey's. Mirrors
-        # `RecvTimeoutError::Disconnected`.
+        # The channel is empty and disconnected, which cannot happen to the
+        # crate's: no wait raises it. Mirrors crossbeam-channel's
+        # `RecvTimeoutError::Disconnected`
+        # ([src/err.rs:82-83](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#82-83)).
         #
         # ### Example
         #
-        #     rescue Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::RecvTimeoutError::Disconnected
+        #     Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::RecvTimeoutError::Disconnected.new.is_disconnected # => true
         class Disconnected < RecvTimeoutError
           # Creates the error. Without a `message`, or with `nil`, the message
-          # is crossbeam's: "channel is empty and disconnected".
+          # is crossbeam-channel's: "channel is empty and disconnected".
           #
           # message
-          # :   String, the error message.
+          # :   String, the error message, or `nil` for crossbeam-channel's.
           #
           #
           # ### Example
           #
-          #     RecvTimeoutError::Disconnected.new.message # => "channel is empty and disconnected"
+          #     Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::RecvTimeoutError::Disconnected.new.message
+          #     # => "channel is empty and disconnected"
           def initialize: (?String? message) -> void
-          # crossbeam's derived `Debug` text, formatted by Rust: the variant's
-          # name (`src/err.rs:74`).
+          # The text Rust prints for the error with `{:?}`, its debugging
+          # format: the variant's name. `inspect` stays Ruby's. Mirrors the
+          # `Debug` crossbeam-channel derives ([src/err.rs:74](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/err.rs#74)).
           #
           # ### Example
           #
-          #     RecvTimeoutError::Disconnected.new.debug # => "Disconnected"
+          #     Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::RecvTimeoutError::Disconnected.new.debug # => "Disconnected"
           def debug: () -> String
         end
       end
 
-      # Creates a receiver of global-hotkey's channel. Use
+      # Creates a receiver of the crate's channel. Use
       # GlobalHotKeyEvent.receiver.
       private def self.new: () -> instance
 
-      # A frozen copy, which is Ractor-shareable as the receiver is. Mirrors
-      # crossbeam's `Receiver::clone`
-      # (`src/channel.rs:1174-1187`), which makes another receiver
-      # of the same channel; Object#dup would make an unfrozen one.
+      # Another frozen receiver of the same channel, which can be shared
+      # with other Ractors as this one can; Object#dup would make an
+      # unfrozen one. `clone` answers a frozen receiver too, and
+      # `clone(freeze: false)` an unfrozen one, of the same channel. Mirrors
+      # crossbeam-channel's `Receiver::clone`, which makes another receiver
+      # of the same channel
+      # ([src/channel.rs:1174-1187](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#1174-1187)).
       #
       # ### Example
       #
-      #     Ractor.shareable?(receiver.dup) # => true
+      #     copy = receiver.dup
+      #     [copy.frozen?, copy.same_channel(receiver)] # => [true, true]
       def dup: () -> instance
-      # Attempts to receive an event without waiting: returns the next
-      # GlobalHotKeyEvent, or raises TryRecvError::Empty when there is none.
-      # Mirrors crossbeam's `Receiver::try_recv`.
+      # Takes the next event without waiting, or raises
+      # TryRecvError::Empty when none waits
+      # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). Holds
+      # Ruby's global VM lock for a moment only. Mirrors crossbeam-channel's
+      # `Receiver::try_recv`
+      # ([src/channel.rs:743-788](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#743-788)).
       #
       # ### Example
       #
-      #     event = receiver.try_recv rescue nil
+      #     def next_event(receiver)
+      #       receiver.try_recv
+      #     rescue Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::TryRecvError::Empty
+      #       nil
+      #     end
+      #
+      #     next_event(receiver) # => nil when no hotkey was pressed since the last read
       def try_recv: () -> GlobalHotKeyEvent
-      # Waits for the next event and returns it. The wait releases the global
-      # VM lock and ends at an interrupt. Mirrors crossbeam's
-      # `Receiver::recv`.
+      # Waits for the next event and returns it, for as long as it takes.
+      # The wait releases Ruby's global VM lock, and an interrupt, such as
+      # Ctrl-C or `Timeout`, ends it ([Waits and
+      # interrupts](rdoc-ref:Ferro::GlobalHotkey::GlobalHotKeyEventReceiver@Waits+and+interrupts)).
+      # Never raises RecvError, since the crate's channel never closes.
+      # Mirrors crossbeam-channel's `Receiver::recv`
+      # ([src/channel.rs:790-844](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#790-844)).
       #
       # ### Example
       #
-      #     event = receiver.recv
+      #     event = receiver.recv # waits until someone presses a registered hotkey
+      #     event.state.debug # => "Pressed"
+      #     receiver.recv.state.debug # => "Released"
       def recv: () -> GlobalHotKeyEvent
       # Waits up to `timeout` seconds for the next event and returns it, or
-      # raises RecvTimeoutError::Timeout. A negative or NaN timeout raises
-      # `ArgumentError`; one too long for the system clock waits forever, as
-      # crossbeam's does. Mirrors crossbeam's
-      # `Receiver::recv_timeout`, whose `Duration` is seconds here.
+      # raises RecvTimeoutError::Timeout once the time is up; `0` takes an
+      # event that already waits and does not wait for one. The wait releases
+      # Ruby's global VM lock, and an interrupt ends it, as #recv's does.
+      #
+      # `timeout` is any `Numeric`: Integer, Float, or Rational seconds. A
+      # negative or NaN `timeout` raises `ArgumentError`, with the text Rust
+      # gives for it, and anything but a number, such as a String or `nil`,
+      # raises `TypeError`
+      # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). A
+      # timeout too long for the system clock, such as `1e30`, waits until
+      # an event or an interrupt, as crossbeam-channel's does. Mirrors
+      # crossbeam-channel's `Receiver::recv_timeout`, whose `Duration`, Rust's
+      # span of time, is seconds here
+      # ([src/channel.rs:846-889](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#846-889)).
       #
       # timeout
-      # :   Numeric, seconds.
+      # :   Numeric, the seconds to wait, 0 or more.
       #
       #
-      # ### Example
+      # ### Examples
       #
       #     receiver.recv_timeout(0.5)
+      #     # raises Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::RecvTimeoutError::Timeout: timed out waiting on receive operation
+      #
+      #     receiver.recv_timeout(-1)
+      #     # raises ArgumentError: cannot convert float seconds to Duration: value is negative
+      #
+      #     receiver.recv_timeout("1")
+      #     # raises TypeError: can't convert String into Float
       def recv_timeout: (Numeric timeout) -> GlobalHotKeyEvent
       # Waits until `deadline` for the next event and returns it, or raises
-      # RecvTimeoutError::Timeout. Mirrors crossbeam's
-      # `Receiver::recv_deadline`
-      # (`src/channel.rs:932`), whose `Instant` is a time on the
-      # monotonic clock, in seconds, as
-      # `Process.clock_gettime(Process::CLOCK_MONOTONIC)` returns
-      # it.
+      # RecvTimeoutError::Timeout once the deadline passes. The wait releases
+      # Ruby's global VM lock, and an interrupt ends it, as #recv's does.
       #
-      # Any `Numeric` works, as any number of seconds stands for a Rust
-      # `Duration`; anything else raises `TypeError`. A deadline already past
-      # waits for nothing, but still returns an event already queued. One that
-      # is NaN, infinite, or too far off for the clock raises `RangeError`,
-      # with the text Rust panics with for it, since no `Instant` stands for
-      # it. The wait releases the global VM lock and ends at an interrupt.
+      # `deadline` is a time on the monotonic clock, in seconds, as
+      # `Process.clock_gettime(Process::CLOCK_MONOTONIC)` returns it, not a
+      # Time. A deadline already past, `0` and negative numbers included,
+      # takes an event that already waits and raises
+      # RecvTimeoutError::Timeout at once otherwise. A deadline that is NaN,
+      # infinite, or too far off for the system clock raises `RangeError`,
+      # with the text Rust gives for it, and anything but a number, a Time
+      # included, raises `TypeError`
+      # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
+      #
+      # Mirrors crossbeam-channel's `Receiver::recv_deadline`
+      # ([src/channel.rs:891-957](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#891-957)). Its `Instant` is Rust's reading of
+      # that same clock, which shares no starting point with Ruby's, so the
+      # gem turns the seconds left until `deadline` into an `Instant`. Where
+      # #recv_timeout treats a timeout too long for the clock as forever,
+      # this raises, since crossbeam-channel takes the `Instant` as given and
+      # no `Instant` stands for such a deadline.
       #
       # deadline
       # :   Numeric, seconds on the monotonic clock.
       #
       #
-      # ### Example
+      # ### Examples
       #
       #     in_a_second = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 1
       #     receiver.recv_deadline(in_a_second)
+      #     # raises Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::RecvTimeoutError::Timeout: timed out waiting on receive operation
+      #
+      #     receiver.recv_deadline(Float::INFINITY)
+      #     # raises RangeError: cannot convert float seconds to Duration: value is either too big or NaN
+      #
+      #     receiver.recv_deadline(Time.now)
+      #     # raises TypeError: can't convert Time into Float
       def recv_deadline: (Numeric deadline) -> GlobalHotKeyEvent
-      # An Enumerator that waits for each event in turn, forever, as recv
-      # does. Mirrors crossbeam's `Receiver::iter`.
+      # An Enumerator that waits for each event in turn, as #recv does, and
+      # never ends, since the channel never closes. Each step releases Ruby's
+      # global VM lock while it waits. `first(n)` and `take(n)` stop after
+      # `n` events; `each` and `to_a` go on until an interrupt. Mirrors
+      # crossbeam-channel's `Receiver::iter`, which answers a Rust iterator
+      # ([src/channel.rs:1063-1093](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#1063-1093)).
       #
       # ### Example
       #
-      #     receiver.iter.each { |event| p event }
+      #     press, release = receiver.iter.first(2) # waits for a press and its release
+      #     [press.state.debug, release.state.debug] # => ["Pressed", "Released"]
       def iter: () -> Enumerator[GlobalHotKeyEvent, nil]
-      # Yields each event in turn, forever, waiting for each as recv does;
-      # without a block, returns iter's Enumerator. Mirrors crossbeam's
-      # `IntoIterator` for a receiver (`src/channel.rs:1195-1212`),
-      # whose iterator is `iter`'s, so `for event in receiver` reads as Rust's
-      # `for` does.
+      # Yields each event in turn, waiting for each as #recv does, and never
+      # returns; without a block, answers #iter's Enumerator. Mirrors
+      # crossbeam-channel's `IntoIterator` for a receiver, which lets Rust's
+      # `for event in receiver` loop walk the events with #iter's iterator
+      # ([src/channel.rs:1195-1211](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#1195-1211)).
       #
       # ### Example
       #
-      #     receiver.each { |event| p event }
+      #     receiver.each { |event| puts event.debug } # runs until an interrupt
       def each: () { (GlobalHotKeyEvent event) -> void } -> nil
               | () -> Enumerator[GlobalHotKeyEvent, nil]
-      # crossbeam's `Debug` text for a receiver, formatted by Rust:
-      # `Receiver { .. }` (`src/channel.rs:1189-1193`).
-      # `inspect` stays Ruby's.
+      # The text Rust prints for a receiver with `{:?}`, its debugging
+      # format: `Receiver { .. }`, which shows nothing of its state.
+      # `inspect` stays Ruby's. Mirrors crossbeam-channel's `Debug` for a
+      # receiver ([src/channel.rs:1189-1193](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#1189-1193)).
       #
       # ### Example
       #
       #     receiver.debug # => "Receiver { .. }"
       def debug: () -> String
-      # An Enumerator over the events already in the channel, which ends when
-      # it is empty and never waits. Mirrors crossbeam's
-      # `Receiver::try_iter`.
+      # An Enumerator over the events that already wait in the channel, which
+      # ends when it is empty and never waits. Each step takes an event out,
+      # so a second `to_a` finds what came since the first. Mirrors
+      # crossbeam-channel's `Receiver::try_iter`, which answers a Rust
+      # iterator ([src/channel.rs:1095-1129](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#1095-1129)).
+      #
+      # ### Example
+      #
+      #     receiver.try_iter.to_a # => [] when no hotkey was pressed since the last read
+      def try_iter: () -> Enumerator[GlobalHotKeyEvent, nil]
+      # Whether no event waits in the channel. Mirrors crossbeam-channel's
+      # `Receiver::is_empty`
+      # ([src/channel.rs:959-983](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#959-983)).
       #
       # ### Example
       #
       #     receiver.try_iter.to_a
-      def try_iter: () -> Enumerator[GlobalHotKeyEvent, nil]
-      # Whether the channel is empty. Mirrors crossbeam's
-      # `Receiver::is_empty`.
-      #
-      # ### Example
-      #
       #     receiver.is_empty # => true
       def is_empty: () -> bool
-      # Whether the channel is full, which an unbounded channel never is.
-      # Mirrors crossbeam's `Receiver::is_full`.
+      # Whether the channel is full: always false, since it has no limit.
+      # Mirrors crossbeam-channel's `Receiver::is_full`
+      # ([src/channel.rs:985-1009](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#985-1009)).
       #
       # ### Example
       #
       #     receiver.is_full # => false
       def is_full: () -> bool
-      # How many events wait in the channel. Mirrors crossbeam's
-      # `Receiver::len`.
+      # How many events wait in the channel, unread. Mirrors
+      # crossbeam-channel's `Receiver::len`
+      # ([src/channel.rs:1011-1034](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#1011-1034)).
       #
       # ### Example
       #
+      #     receiver.try_iter.to_a
       #     receiver.len # => 0
       def len: () -> Integer
-      # The channel's capacity: `nil`, as it is unbounded. Mirrors crossbeam's
-      # `Receiver::capacity`.
+      # The most events the channel can hold: `nil`, since it has no limit.
+      # Mirrors crossbeam-channel's `Receiver::capacity`
+      # ([src/channel.rs:1036-1061](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#1036-1061)).
       #
       # ### Example
       #
       #     receiver.capacity # => nil
       def capacity: () -> Integer?
-      # Whether `other` reads the same channel: true for every receiver.
-      # Mirrors crossbeam's `Receiver::same_channel`.
+      # Whether `other` reads the same channel: true for every receiver,
+      # since there is one channel. Anything but a GlobalHotKeyEventReceiver
+      # raises `TypeError`. Mirrors crossbeam-channel's
+      # `Receiver::same_channel`
+      # ([src/channel.rs:1131-1156](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#1131-1156)).
       #
       # other
       # :   GlobalHotKeyEventReceiver.

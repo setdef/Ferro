@@ -71,9 +71,9 @@ module Ferro
 
         SYMBOL_LOCK = new(0x800)
 
-        HYPER = new(0x1000) # :nodoc:
+        HYPER = new(0x1000)
 
-        SUPER = new(0x2000) # :nodoc:
+        SUPER = new(0x2000)
 
         FLAGS = Ractor.make_shareable([
           Flag.new("ALT", ALT),

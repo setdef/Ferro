@@ -13,25 +13,39 @@ module Ferro
 
     # Describes the state of the Hotkey::HotKey: pressed or released.
     #
-    # A push-to-talk button acts while the key is down and stops when it comes
-    # up; a launcher acts once per press. Both need to know which edge an
-    # event marks.
+    # A push-to-talk button acts while the key is down and stops when it
+    # comes up; a launcher acts once per press. Both need to know which edge
+    # an event marks.
     #
-    # Every GlobalHotKeyEvent carries one of these two values. global-hotkey
-    # orders them as it declares them, Pressed before Released.
+    # Every GlobalHotKeyEvent carries one of the two constants, Pressed or
+    # Released, which are the only instances: there is no `new`, and `dup`,
+    # `clone`, and Marshal answer the constant itself, so compare states with
+    # `==` or `equal?`. Pressed sorts before Released, the order in which the
+    # crate declares them. A state can be shared with other Ractors.
     #
-    # Mirrors global-hotkey's `HotKeyState` (`src/lib.rs:63-71`).
+    # Mirrors the crate's `HotKeyState`
+    # ([src/lib.rs:63-71](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#63-71)), a Rust enum, a type with a fixed set of
+    # values. The crate derives `Copy` for it, so Rust copies a state
+    # wherever it goes, and `Eq` and `Ord`, which `==` and `<=>` follow.
     #
     # ### Example
     #
-    #     event = Ferro::GlobalHotkey::GlobalHotKeyEvent.receiver.recv
-    #     start_talking if event.state == Ferro::GlobalHotkey::HotKeyState::Pressed
+    # A push-to-talk key keeps the microphone open from the press to the
+    # release:
+    #
+    #     talk = Ferro::GlobalHotkey::Hotkey::HotKey.from_str("ctrl+alt+KeyT")
+    #     Ferro::GlobalHotkey::GlobalHotKeyEvent.set_event_handler do |event|
+    #       next unless event.id == talk.id
+    #
+    #       open = event.state == Ferro::GlobalHotkey::HotKeyState::Pressed
+    #       puts(open ? "Microphone on" : "Microphone off")
+    #     end
     class HotKeyState
       include Comparable
 
-      # The hotkey is pressed (the key is down).
+      # The hotkey is pressed (the key is down). Its #to_i is 0.
       Pressed: HotKeyState
-      # The hotkey is released (the key is up).
+      # The hotkey is released (the key is up). Its #to_i is 1.
       Released: HotKeyState
 
       @name: Symbol
@@ -47,65 +61,70 @@ module Ferro
       # :   Integer, its place in the declaration.
       private def self.new: (Symbol name, Integer index) -> instance
 
-      # The constant named `name`, for Marshal.
+      # The constant named `name`, which Marshal calls to load a dumped
+      # state, so it loads as the same constant (#_dump).
       #
       # name
-      # :   String, a dumped state's name.
+      # :   String, a dumped state's name: `"Pressed"` or `"Released"`.
       #
       #
       # ### Example
       #
-      #     Ferro::GlobalHotkey::HotKeyState._load("Released") # => Ferro::GlobalHotkey::HotKeyState::Released
+      #     Ferro::GlobalHotkey::HotKeyState._load("Released").equal?(Ferro::GlobalHotkey::HotKeyState::Released) # => true
       def self._load: (String name) -> HotKeyState
 
-      # The state's name, for Marshal: a dumped state loads as the same
-      # constant.
+      # The state's name, which Marshal writes for a dumped state, so a
+      # state loads as the same constant.
       #
       # ### Example
       #
       #     Marshal.load(Marshal.dump(Ferro::GlobalHotkey::HotKeyState::Pressed)).equal?(Ferro::GlobalHotkey::HotKeyState::Pressed) # => true
       def _dump: (Integer level) -> String
-      # The value itself. global-hotkey derives `Copy` for HotKeyState
-      # (`src/lib.rs:63`), so a Rust copy equals its original. This
-      # value is frozen, so a copy would be the same value, as Ruby answers
-      # for an Integer, and one that Object#dup made would be a second,
-      # unfrozen object, which no Ractor may share.
+      # The state itself. A HotKeyState is frozen and is one of two
+      # constants, so a copy could not differ from it, as Ruby answers for an
+      # Integer; Object#dup would make a second, unfrozen object that no
+      # Ractor may share. In Rust the type is `Copy`
+      # ([src/lib.rs:64](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#64)), and a copy equals its original.
       #
       # ### Example
       #
       #     Ferro::GlobalHotkey::HotKeyState::Pressed.dup.equal?(Ferro::GlobalHotkey::HotKeyState::Pressed) # => true
       def dup: () -> self
-      # The value itself, as #dup is. Asking for an unfrozen clone raises
-      # `ArgumentError`, as it does for an Integer, since every HotKeyState is
-      # frozen.
+      # The state itself, as #dup is. `clone(freeze: false)` raises
+      # `ArgumentError`, as it does for an Integer, since every HotKeyState
+      # is frozen.
       #
       # freeze
-      # :   `true`, `false`, or `nil`, as Object#clone takes it.
+      # :   `true` or `nil`; `false` raises `ArgumentError`.
       #
       #
-      # ### Example
+      # ### Examples
       #
       #     Ferro::GlobalHotkey::HotKeyState::Pressed.clone.equal?(Ferro::GlobalHotkey::HotKeyState::Pressed) # => true
-      def clone: (?freeze: bool?) -> self
-      # global-hotkey's derived `Debug` text for this state, formatted by
-      # Rust: the variant's name. `inspect` stays Ruby's.
       #
-      # Mirrors global-hotkey's derived `Debug` (`src/lib.rs:63`).
+      #     Ferro::GlobalHotkey::HotKeyState::Pressed.clone(freeze: false)
+      #     # raises ArgumentError: can't unfreeze Ferro::GlobalHotkey::HotKeyState
+      def clone: (?freeze: bool?) -> self
+      # The text Rust prints for the state with `{:?}`, its debugging
+      # format: its name, `"Pressed"` or `"Released"`. `inspect` stays
+      # Ruby's. Mirrors the `Debug` the crate derives
+      # ([src/lib.rs:64](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#64)).
       #
       # ### Example
       #
       #     Ferro::GlobalHotkey::HotKeyState::Pressed.debug # => "Pressed"
       def debug: () -> String
-      # The state's integer value, Rust's
-      # `HotKeyState::Released as u32`: its place in
-      # global-hotkey's declaration, Pressed 0 and Released 1.
+      # The state's number: its place in the crate's declaration, 0 for
+      # Pressed and 1 for Released, the number Rust's `state as u32` gives.
       #
       # ### Example
       #
       #     Ferro::GlobalHotkey::HotKeyState::Released.to_i # => 1
       def to_i: () -> Integer
-      # Orders the states as global-hotkey derives `Ord`: Pressed, then
-      # Released. `nil` for anything but a HotKeyState.
+      # Orders the states as the order the crate derives (`Ord`) does:
+      # Pressed, then Released. `nil` for anything but a HotKeyState. With
+      # Comparable this gives `<` and the rest, and `<` with another class
+      # raises `ArgumentError`.
       #
       # other
       # :   Object.
