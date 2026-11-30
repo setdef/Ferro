@@ -13,208 +13,283 @@ module Ferro
 
     # A clipboard operation failed.
     #
-    # The system clipboard is shared with every other program on the machine.
-    # It can be empty, hold the wrong kind of data, be locked by someone else,
-    # or be missing altogether. A single "it failed" would leave you guessing
-    # which.
+    # Every program on the machine shares the system clipboard. It can be
+    # empty, hold the wrong kind of data, be held open by another program,
+    # or be missing altogether, and one class for "it failed" would leave
+    # you guessing which.
     #
-    # Each of arboard's error variants is a subclass, so you can rescue the
-    # case you know how to handle and let the rest propagate. Each message is
-    # arboard's own text. Rescue this class to catch them all.
+    # So each kind of failure the arboard crate reports is a subclass, with
+    # the crate's message: rescue the one you know how to handle, and let
+    # the rest propagate. Rescue this class to catch them all. The
+    # [Exceptions](rdoc-ref:Ferro::Arboard@Exceptions) section lists when
+    # each is raised, and the built-in classes, such as `TypeError`, that a
+    # wrong argument raises instead.
     #
-    # A variant that a later arboard adds raises this class itself, with
-    # arboard's message, until ferro-arboard names it. So does a panic inside
-    # arboard, with the message `arboard panicked: ...`, which
-    # would otherwise end the Ruby process.
+    # This class is also raised itself, in two cases. A panic inside the
+    # crate (Rust's way to stop on a bug, which would otherwise end the Ruby
+    # process) raises it with the message `arboard panicked: ...`, after
+    # Rust prints its `thread ... panicked at ...` line to standard error.
+    # And a kind of failure that a later release of the crate adds raises it
+    # with the crate's message, until ferro-arboard gives that kind a class.
     #
-    # Each subclass answers #debug with arboard's `Debug` text for its
-    # variant, which Rust formats; `inspect` stays Ruby's. This class itself
-    # is no variant of arboard's, so it has no `debug`.
+    # Each subclass answers #debug with the crate's `Debug` text for its
+    # kind (the text Rust's `{:?}` prints), and `inspect` stays Ruby's. This
+    # class is no kind of the crate's, so it has no `debug`.
     #
-    # Mirrors arboard's `Error` (`src/common.rs:14-53`), and its
-    # `Debug` (`src/common.rs:69-90`).
+    # Mirrors the crate's `Error`
+    # ([src/common.rs:14-53](https://docs.rs/crate/arboard/3.7.0/source/src/common.rs#14-53)),
+    # an enum (a type with a fixed set of variants) that is
+    # `non_exhaustive` (it may gain variants in a later release), and its
+    # `Display` text
+    # ([src/common.rs:55-65](https://docs.rs/crate/arboard/3.7.0/source/src/common.rs#55-65)).
     #
     # ### Examples
     #
+    # The examples on this page start from this setup:
+    #
     #     clipboard = Ferro::Arboard::Clipboard.new
-    #     begin
-    #       puts clipboard.get_text
+    #     clipboard.set_text("Sales up 12% this week")
+    #
+    # Read an image, if the clipboard holds one:
+    #
+    #     image = begin
+    #       clipboard.get_image
     #     rescue Ferro::Arboard::Error::ContentNotAvailable
-    #       puts "(the clipboard holds no text)"
+    #       nil
     #     end
+    #     image # => nil
+    #
+    # Report any clipboard failure, and let other errors through:
     #
     #     begin
-    #       clipboard.set_text("hello")
+    #       clipboard.set.file_list(["missing.csv"])
     #     rescue Ferro::Arboard::Error => e
     #       warn "Could not copy: #{e.message}"
     #     end
+    #     # prints Could not copy: The image or the text that was about the be transferred to/from the clipboard could not be converted to the appropriate format.
     class Error < StandardError
-      # The clipboard contents were not available in the requested format.
+      # The clipboard holds no data in the format a read asked for.
       #
-      # Either the clipboard is empty, or it holds something else, as when you
-      # call Clipboard#get_image while it holds text.
+      # Either the clipboard is empty, or it holds something else, as when
+      # you call Clipboard#get_image while it holds text.
+      #
+      # Mirrors the crate's `Error::ContentNotAvailable`
+      # ([src/common.rs:21-24](https://docs.rs/crate/arboard/3.7.0/source/src/common.rs#21-24)).
       #
       # ### Example
       #
-      #     clipboard.clear
-      #     clipboard.get_text # raises Ferro::Arboard::Error::ContentNotAvailable
+      #     clipboard = Ferro::Arboard::Clipboard.new
+      #     clipboard.set_text("Sales up 12% this week")
+      #     clipboard.get_image
+      #     # raises Ferro::Arboard::Error::ContentNotAvailable: The clipboard contents were not available in the requested format or the clipboard is empty.
       class ContentNotAvailable < Error
-        # Creates the error. Without a `message`, or with `nil`, the message
-        # is arboard's.
+        # Creates the error, with `message`, or with the crate's message when
+        # `message` is `nil` or left out.
         #
         # message
-        # :   String, the error message.
+        # :   String or `nil`, the error message.
         #
         #
         # ### Example
         #
-        #     raise Ferro::Arboard::Error::ContentNotAvailable
+        #     Ferro::Arboard::Error::ContentNotAvailable.new.message
+        #     # => "The clipboard contents were not available in the requested format or the clipboard is empty."
         def initialize: (?String? message) -> void
-        # arboard's `Debug` text for this variant, formatted by Rust: the
-        # variant's name, then arboard's message in quotes, whatever message
-        # this error carries.
+
+        # The crate's `Debug` text for this kind of error, formatted by Rust:
+        # the kind's name, then the crate's message in quotes, whatever
+        # message this error carries. Mirrors the crate's `Debug`
+        # ([src/common.rs:69-90](https://docs.rs/crate/arboard/3.7.0/source/src/common.rs#69-90)).
         #
         # ### Example
         #
         #     Ferro::Arboard::Error::ContentNotAvailable.new.debug
-        #     # => 'ContentNotAvailable - "The clipboard contents were not available ..."'
+        #     # => "ContentNotAvailable - \"The clipboard contents were not available in the requested format or the clipboard is empty.\""
         def debug: () -> String
       end
 
-      # The selected clipboard is not supported by the current system or
-      # environment.
+      # The system has no such clipboard.
       #
-      # This happens, in a build with `wayland-data-control` (FEATURES) on a
-      # Wayland session, when you use the Primary clipboard with an older
-      # compositor (one that lacks version 2 of the protocol), or the
-      # Secondary clipboard. On macOS, it happens when the process has no
-      # pasteboard at all, as under some launchd daemons.
+      # On macOS, Clipboard.new raises it in a process with no login
+      # session, as under some launchd daemons. Through Wayland's protocol,
+      # which only a build with `wayland-data-control` (FEATURES) speaks,
+      # a call on the Secondary selection raises it, and so does a call on
+      # the Primary one with a compositor that lacks version 2 of the
+      # protocol.
+      #
+      # Mirrors the crate's `Error::ClipboardNotSupported`
+      # ([src/common.rs:26-31](https://docs.rs/crate/arboard/3.7.0/source/src/common.rs#26-31)).
       #
       # ### Example
       #
-      #     begin
-      #       clipboard = Ferro::Arboard::Clipboard.new
+      # A program that can work without a clipboard:
+      #
+      #     clipboard = begin
+      #       Ferro::Arboard::Clipboard.new
       #     rescue Ferro::Arboard::Error::ClipboardNotSupported
-      #       clipboard = nil # run without a clipboard
+      #       nil
       #     end
+      #     clipboard&.set_text("Sales up 12% this week")
       class ClipboardNotSupported < Error
-        # Creates the error. Without a `message`, or with `nil`, the message
-        # is arboard's.
+        # Creates the error, with `message`, or with the crate's message when
+        # `message` is `nil` or left out.
         #
         # message
-        # :   String, the error message.
+        # :   String or `nil`, the error message.
         #
         #
         # ### Example
         #
-        #     raise Ferro::Arboard::Error::ClipboardNotSupported
+        #     Ferro::Arboard::Error::ClipboardNotSupported.new.message
+        #     # => "The selected clipboard is not supported with the current system configuration."
         def initialize: (?String? message) -> void
-        # arboard's `Debug` text for this variant, formatted by Rust: the
-        # variant's name, then arboard's message in quotes, whatever message
-        # this error carries.
+
+        # The crate's `Debug` text for this kind of error, formatted by Rust:
+        # the kind's name, then the crate's message in quotes, whatever
+        # message this error carries. Mirrors the crate's `Debug`
+        # ([src/common.rs:69-90](https://docs.rs/crate/arboard/3.7.0/source/src/common.rs#69-90)).
         #
         # ### Example
         #
         #     Ferro::Arboard::Error::ClipboardNotSupported.new.debug
-        #     # => 'ClipboardNotSupported - "The selected clipboard is not supported ..."'
+        #     # => "ClipboardNotSupported - \"The selected clipboard is not supported with the current system configuration.\""
         def debug: () -> String
       end
 
-      # The native clipboard is held by another party.
+      # Another party holds the system's clipboard.
       #
-      # The other party may be another process, or another thread of this one:
-      # operations on several threads at once can fail this way. Many
-      # Clipboard objects may exist at once; arboard opens the native
-      # clipboard only while it moves data, then closes it again.
+      # The other party may be another program, or another thread of yours:
+      # calls on several threads at once can fail this way. On Windows, the
+      # crate opens the clipboard for each call, and raises this when 5 tries,
+      # 5 ms apart, find it held. On X11 a write raises it when the X server
+      # cannot be asked to give your process the selection. Many Clipboards
+      # may exist at once: the crate opens the system's clipboard only while
+      # it moves data, then closes it again. Calls on one Clipboard from
+      # several Ruby threads take turns, and never raise this.
+      #
+      # Mirrors the crate's `Error::ClipboardOccupied`
+      # ([src/common.rs:33-42](https://docs.rs/crate/arboard/3.7.0/source/src/common.rs#33-42)).
       #
       # ### Example
       #
+      # Try again a few times when another program holds the clipboard:
+      #
+      #     clipboard = Ferro::Arboard::Clipboard.new
+      #     tries = 0
       #     begin
-      #       clipboard.set_text("hello")
+      #       clipboard.set_text("Sales up 12% this week")
       #     rescue Ferro::Arboard::Error::ClipboardOccupied
+      #       tries += 1
+      #       raise if tries == 3
+      #
       #       sleep 0.05
       #       retry
       #     end
       class ClipboardOccupied < Error
-        # Creates the error. Without a `message`, or with `nil`, the message
-        # is arboard's.
+        # Creates the error, with `message`, or with the crate's message when
+        # `message` is `nil` or left out.
         #
         # message
-        # :   String, the error message.
+        # :   String or `nil`, the error message.
         #
         #
         # ### Example
         #
-        #     raise Ferro::Arboard::Error::ClipboardOccupied
+        #     Ferro::Arboard::Error::ClipboardOccupied.new.message
+        #     # => "The native clipboard is not accessible due to being held by another party."
         def initialize: (?String? message) -> void
-        # arboard's `Debug` text for this variant, formatted by Rust: the
-        # variant's name, then arboard's message in quotes, whatever message
-        # this error carries.
+
+        # The crate's `Debug` text for this kind of error, formatted by Rust:
+        # the kind's name, then the crate's message in quotes, whatever
+        # message this error carries. Mirrors the crate's `Debug`
+        # ([src/common.rs:69-90](https://docs.rs/crate/arboard/3.7.0/source/src/common.rs#69-90)).
         #
         # ### Example
         #
         #     Ferro::Arboard::Error::ClipboardOccupied.new.debug
-        #     # => 'ClipboardOccupied - "The native clipboard is not accessible ..."'
+        #     # => "ClipboardOccupied - \"The native clipboard is not accessible due to being held by another party.\""
         def debug: () -> String
       end
 
-      # The image or text could not be converted to or from the format the
-      # clipboard needs.
+      # An image, a text, or a file list could not be converted to or from
+      # the format the clipboard holds it in.
       #
-      # ferro-arboard also raises it, before arboard sees the image, for an
-      # ImageData arboard could panic on: on Linux and Windows, one with a
-      # zero width or height or a byte count other than
-      # `width * height * 4`, since the PNG encoder there asserts
-      # the count; on macOS, one with no bytes, or a size too large to count.
-      # On macOS arboard itself raises it for a zero width or height or too
-      # few bytes.
+      # A write raises it for an ImageData whose bytes do not fit its size,
+      # which ferro-arboard refuses before the crate sees it where the crate
+      # would panic on it (Set#image lists the shapes on each system), and
+      # for a file list with no file at any of its paths. A read raises it for
+      # an image another program copied in a format the crate cannot decode,
+      # for text another program copied that is not valid UTF-8, on Linux
+      # and Windows, and for such HTML, on Linux.
       #
-      # The message keeps arboard's wording, typo included.
+      # The message keeps the crate's wording, typo included ("about the
+      # be").
+      #
+      # Mirrors the crate's `Error::ConversionFailure`
+      # ([src/common.rs:44-46](https://docs.rs/crate/arboard/3.7.0/source/src/common.rs#44-46)).
       #
       # ### Example
       #
-      #     image = Ferro::Arboard::ImageData.new(width: 0, height: 0, bytes: "")
-      #     clipboard.set_image(image) # raises Ferro::Arboard::Error::ConversionFailure
+      #     clipboard = Ferro::Arboard::Clipboard.new
+      #     clipboard.set_image(Ferro::Arboard::ImageData.new(width: 2, height: 2, bytes: [255, 0, 0, 255].pack("C*")))
+      #     # raises Ferro::Arboard::Error::ConversionFailure: The image or the text that was about the be transferred to/from the clipboard could not be converted to the appropriate format.
       class ConversionFailure < Error
-        # Creates the error. Without a `message`, or with `nil`, the message
-        # is arboard's.
+        # Creates the error, with `message`, or with the crate's message when
+        # `message` is `nil` or left out.
         #
         # message
-        # :   String, the error message.
+        # :   String or `nil`, the error message.
         #
         #
         # ### Example
         #
-        #     raise Ferro::Arboard::Error::ConversionFailure
+        #     Ferro::Arboard::Error::ConversionFailure.new.message
+        #     # => "The image or the text that was about the be transferred to/from the clipboard could not be converted to the appropriate format."
         def initialize: (?String? message) -> void
-        # arboard's `Debug` text for this variant, formatted by Rust: the
-        # variant's name, then arboard's message in quotes, whatever message
-        # this error carries.
+
+        # The crate's `Debug` text for this kind of error, formatted by Rust:
+        # the kind's name, then the crate's message in quotes, whatever
+        # message this error carries. Mirrors the crate's `Debug`
+        # ([src/common.rs:69-90](https://docs.rs/crate/arboard/3.7.0/source/src/common.rs#69-90)).
         #
         # ### Example
         #
         #     Ferro::Arboard::Error::ConversionFailure.new.debug
-        #     # => 'ConversionFailure - "The image or the text that was about the be ..."'
+        #     # => "ConversionFailure - \"The image or the text that was about the be transferred to/from the clipboard could not be converted to the appropriate format.\""
         def debug: () -> String
       end
 
-      # Any failure that fits none of the other classes.
+      # Any failure that fits none of the other classes, with #description
+      # in the system's words.
       #
-      # The description helps you debug. Do not match on it to tell failures
-      # apart: arboard does not promise its wording.
+      # On Linux, Clipboard.new raises it when the crate cannot reach an X
+      # server, and on Windows Get#html raises it when the clipboard
+      # holds no HTML. The description helps you debug. Do not match on it to
+      # tell failures apart: the crate does not promise its wording.
+      #
+      # Mirrors the crate's `Error::Unknown`
+      # ([src/common.rs:48-52](https://docs.rs/crate/arboard/3.7.0/source/src/common.rs#48-52)),
+      # a variant with a `description` field, which is #description here.
       #
       # ### Example
       #
+      # Report what the system said, then go on without the clipboard:
+      #
+      #     begin
+      #       Ferro::Arboard::Clipboard.new.set_text("Sales up 12% this week")
       #     rescue Ferro::Arboard::Error::Unknown => e
-      #       warn e.description
+      #       warn "Clipboard unavailable: #{e.description}"
+      #     end
       class Unknown < Error
-        # What went wrong, in the platform's words.
+        # What went wrong, in the system's words, as the crate gives it:
+        # `"X11 server connection timed out because it was unreachable"`,
+        # say.
         attr_reader description: String
 
-        # Creates the error, with arboard's message around `description`.
+        # Creates the error, with the crate's message around `description`.
         #
         # description
-        # :   String, what went wrong.
+        # :   String, what went wrong; `""` when left out.
         #
         #
         # ### Example
@@ -223,14 +298,17 @@ module Ferro
         #     error.message
         #     # => "Unknown error while interacting with the clipboard: pasteboard unavailable"
         def initialize: (?String description) -> void
-        # arboard's `Debug` text for an `Unknown`, formatted by Rust:
-        # `Unknown { .. }`, the pattern arboard names it by, then
-        # arboard's message for #description in quotes.
+
+        # The crate's `Debug` text for an `Unknown`, formatted by Rust:
+        # `Unknown { .. }`, the pattern the crate's text uses for it, then the
+        # crate's message for #description in quotes. Mirrors the crate's
+        # `Debug`
+        # ([src/common.rs:69-90](https://docs.rs/crate/arboard/3.7.0/source/src/common.rs#69-90)).
         #
         # ### Example
         #
         #     Ferro::Arboard::Error::Unknown.new("pasteboard unavailable").debug
-        #     # => 'Unknown { .. } - "Unknown error while interacting with the clipboard: pasteboard unavailable"'
+        #     # => "Unknown { .. } - \"Unknown error while interacting with the clipboard: pasteboard unavailable\""
         def debug: () -> String
       end
     end

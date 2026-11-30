@@ -7,43 +7,66 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: Apache-2.0 OR MIT
     # SPDX-SnippetCopyrightText: 2022 The Arboard contributors
-    # SPDX-SnippetComment: ImageData's layout from arboard 3.7.0 src/common.rs:98-131
+    # SPDX-SnippetComment: ImageData's layout from arboard 3.7.0 src/common.rs:98-149
     #++
 
     # The pixels of an image, as the clipboard trades them.
     #
-    # Every platform stores clipboard images differently: an NSImage on macOS,
+    # Every system stores clipboard images differently: an NSImage on macOS,
     # a PNG on Linux, a device-independent bitmap on Windows. Converting
-    # between them and your own pixels is fiddly, lossy work.
+    # between them and your pixels is fiddly work that loses data when
+    # done wrong.
     #
-    # This value holds the one layout arboard converts to and from: four bytes
-    # per pixel (red, green, blue, alpha), in row-major order from the
-    # top-left corner. The fifth byte starts the pixel just right of the first
-    # one (x=1, y=0). A 3 by 3 image is `3 * 3 * 4 = 36` bytes.
+    # An ImageData holds the one layout the arboard crate converts to and
+    # from: four bytes per pixel (red, green, blue, alpha, each 0 to 255),
+    # row by row from the top-left corner. The fifth byte starts the second
+    # pixel, the one just right of the top-left one (x=1, y=0). A 3 by 3
+    # image is `3 * 3 * 4 = 36` bytes. Use it to copy a rendered chart, a
+    # screenshot, or a thumbnail, or to read what the person copied from an
+    # image editor.
     #
-    # Use it to copy a rendered chart, a screenshot, or a generated thumbnail,
-    # or to read what the user copied from an image editor.
+    # It is a frozen value, a `Data` class, with three members. ImageData.new
+    # checks no sizes: Set#image refuses an image whose `bytes` do not fit
+    # its `width` and `height`, and raises `RangeError` for a negative one
+    # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). An image
+    # Clipboard#get_image returns has a binary String of exactly
+    # `width * height * 4` bytes.
     #
-    # arboard derives only `Debug` and `Clone` for `ImageData`
-    # (`src/common.rs:126`), so Rust code cannot compare two, and neither can
-    # Ruby code: `==`, `eql?`, and `hash` are Ruby's identity, where `Data`'s
-    # would compare the fields, and a `dup` differs from its original. To
-    # compare images, compare `to_h`.
+    # Two images compare equal only when they are the same object, so an
+    # image read back from the clipboard is not `==` to the one written,
+    # and a `dup` is not `==` to its original. To compare pixels, compare
+    # `to_h`.
     #
-    # Mirrors arboard's `ImageData` (`src/common.rs:98-131`). Its
-    # helpers #into_owned_bytes and #to_owned_img turn borrowed bytes into
-    # owned ones; a Ruby String is always owned, so each answers what the
-    # image already holds.
+    # Mirrors the crate's `ImageData`
+    # ([src/common.rs:98-131](https://docs.rs/crate/arboard/3.7.0/source/src/common.rs#98-131)),
+    # a struct with public fields. The crate derives `Debug` (the text Rust's
+    # `{:?}` prints) and `Clone` for it, and not `PartialEq` (Rust's `==`),
+    # so Rust code cannot compare two images either; `==`, `eql?`, and
+    # `hash` here are Ruby's identity, where `Data`'s would compare the
+    # members. Rust's `bytes` borrow from another buffer or own a
+    # copy (a `Cow`); a Ruby String always owns its bytes.
     #
     # ### Examples
     #
-    #     # A 2 by 1 image: a red pixel, then a green one.
-    #     bytes = [255, 0, 0, 255, 0, 255, 0, 255].pack("C*")
-    #     image = Ferro::Arboard::ImageData.new(width: 2, height: 1, bytes:)
-    #     Ferro::Arboard::Clipboard.new.set_image(image)
+    # A 2 by 1 chart, a red bar and then a green one:
     #
-    #     image = Ferro::Arboard::Clipboard.new.get_image
-    #     red, green, blue, alpha = image.bytes.unpack("C4")
+    #     bytes = [255, 0, 0, 255, 0, 255, 0, 255].pack("C*")
+    #     chart = Ferro::Arboard::ImageData.new(width: 2, height: 1, bytes:)
+    #     chart.bytes.bytesize # => 8
+    #
+    # Copy it, and read it back:
+    #
+    #     clipboard = Ferro::Arboard::Clipboard.new
+    #     clipboard.set_image(chart)
+    #     copy = clipboard.get_image
+    #     copy.bytes.unpack("C4") # => [255, 0, 0, 255]
+    #
+    # Compare pixels with `to_h`, not `==`:
+    #
+    #     # Wrong: == asks whether both are one object.
+    #     copy == chart # => false
+    #
+    #     copy.to_h == chart.to_h # => true
     class ImageData < Data
       include ByIdentity
 
@@ -51,42 +74,82 @@ module Ferro
       attr_reader width: Integer
       # The image's height in pixels.
       attr_reader height: Integer
-      # The pixels as a binary String: four bytes (red, green, blue, alpha)
-      # per pixel, row by row from the top-left corner.
+      # The pixels: four bytes (red, green, blue, alpha) per pixel, row by
+      # row from the top-left corner. Clipboard#get_image gives a binary
+      # String (`Encoding::BINARY`).
       attr_reader bytes: String
 
-      # Returns a new ImageData, a frozen value whose members are `width`,
-      # `height`, and `bytes`, in that order.
+      # Creates an image from its `width`, `height`, and `bytes`, given as
+      # keywords or in that order, and freezes it.
+      #
+      # It checks nothing beyond Data's rules: leaving a member out raises
+      # `ArgumentError` (`missing keywords: :height, :bytes`). Set#image
+      # checks the rest when it writes the image: `width` and `height` are
+      # Integers from 0 up, and `bytes` is a String of `width * height * 4`
+      # bytes, in any encoding. A binary String (`[...].pack("C*")`, or
+      # `String#b`) is the usual one.
+      #
+      # width
+      # :   Integer, the width in pixels.
+      #
+      # height
+      # :   Integer, the height in pixels.
+      #
+      # bytes
+      # :   String, the pixels, four bytes for each.
+      #
+      #
+      # ### Examples
+      #
+      #     red = Ferro::Arboard::ImageData.new(width: 1, height: 1, bytes: [255, 0, 0, 255].pack("C*"))
+      #     red.width # => 1
+      #
+      #     Ferro::Arboard::ImageData.new(1, 1, [255, 0, 0, 255].pack("C*")).height # => 1
+      #
+      #     Ferro::Arboard::ImageData.new(width: 1)
+      #     # raises ArgumentError: missing keywords: :height, :bytes
       def self.new: (Integer width, Integer height, String bytes) -> instance
                   | (width: Integer, height: Integer, bytes: String) -> instance
 
-      # The `Debug` text arboard derives for `ImageData`
-      # (`src/common.rs:126`), formatted by Rust: each field, with
-      # the bytes as a list of numbers. `inspect` stays Data's. Raises
-      # `RangeError` or `TypeError` for a field arboard's struct could not
-      # hold, such as a negative width.
+      # The crate's `Debug` text for the image, formatted by Rust: each
+      # member, with the bytes as a list of numbers. `inspect` stays Data's.
+      # Raises `RangeError` for a negative `width` or `height`, and
+      # `TypeError` for a member of the wrong class, since the crate's
+      # struct could not hold it
+      # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). The text grows
+      # with the image: about four characters for each byte.
+      #
+      # Mirrors the crate's derived `Debug`
+      # ([src/common.rs:126](https://docs.rs/crate/arboard/3.7.0/source/src/common.rs#126)).
       #
       # ### Example
       #
       #     Ferro::Arboard::ImageData.new(width: 1, height: 1, bytes: [255, 0, 0, 255].pack("C*")).debug
       #     # => "ImageData { width: 1, height: 1, bytes: [255, 0, 0, 255] }"
       def debug: () -> String
-      # The image's bytes. Rust's `into_owned_bytes` turns bytes that borrow
-      # from another buffer into owned ones; a Ruby String always owns what it
-      # holds. The Rust method takes `self`, but a frozen image is not
-      # consumed, so it can be used again. Mirrors arboard's
-      # `ImageData::into_owned_bytes`
-      # (`src/common.rs:135-139`).
+
+      # The image's `bytes`, the same String.
+      #
+      # Mirrors the crate's `ImageData::into_owned_bytes`
+      # ([src/common.rs:135-139](https://docs.rs/crate/arboard/3.7.0/source/src/common.rs#135-139)),
+      # which returns bytes the caller owns, copying them only if the image
+      # borrowed them. A Ruby image always owns its bytes. The Rust method
+      # takes `self`, using the image up, but a frozen image is not used up,
+      # so it works again after.
       #
       # ### Example
       #
       #     image = Ferro::Arboard::ImageData.new(width: 1, height: 1, bytes: [255, 0, 0, 255].pack("C*"))
       #     image.into_owned_bytes.equal?(image.bytes) # => true
       def into_owned_bytes: () -> String
-      # The image itself. Rust's `to_owned_img` copies an image that borrows
-      # its bytes into one that owns them; a Ruby image always owns its bytes,
-      # and is frozen. Mirrors arboard's `ImageData::to_owned_img`
-      # (`src/common.rs:141-149`).
+
+      # The image itself.
+      #
+      # Mirrors the crate's `ImageData::to_owned_img`
+      # ([src/common.rs:141-149](https://docs.rs/crate/arboard/3.7.0/source/src/common.rs#141-149)),
+      # which returns an image that owns its bytes, copying them only if
+      # this one borrowed them. A Ruby image always owns its bytes, and is
+      # frozen, so it already owns its bytes.
       #
       # ### Example
       #
