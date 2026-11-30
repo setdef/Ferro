@@ -35,9 +35,23 @@ require "rbs"
 # that module. RBS cannot say which refinement a method belongs to, so a
 # declared method must be defined in every refinement the module holds,
 # with the declared visibility and arguments.
+#
+# A module or class that only a native or internal signature file declares
+# is one a gem keeps to itself: the extension's Native module, a class
+# marked +:nodoc:+, a helper such as Arguments. Ruby must make each a
+# private constant, so a caller who names it from outside gets NameError
+# rather than code with no compatibility promise
+# (doc/contributors/design/repository.md, "Builds"). A class that a public
+# file also declares, which an internal file reopens to declare a constant
+# of its own, is public and not checked.
 class RbsParity
   # Ruby makes these private whatever the signature says.
   ALWAYS_PRIVATE = %i[initialize initialize_copy initialize_clone initialize_dup respond_to_missing?].freeze
+
+  # The signature files that hold what Ruby keeps from a gem's callers:
+  # <tt>native.rbs</tt>, <tt>internal.rbs</tt>, and one platform's part of
+  # either (FerroGem::HIDDEN_SIG, which this script does not load).
+  HIDDEN_SIG = %r{(?:\A|/)(?:native|internal)(?:_[a-z0-9_]+)?\.rbs\z}
 
   # One declared method: its visibility and its overloads (RBS functions;
   # empty for attributes and aliases, whose arguments are fixed).
@@ -92,7 +106,7 @@ class RbsParity
 
   # Every violation, as <tt>"key: message"</tt> lines, sorted.
   def violations
-    found = declared_violations + undeclared_violations + stub_violations
+    found = declared_violations + undeclared_violations + stub_violations + exposed_violations
     found.uniq.filter_map { |key, message| "#{key}: #{message}" unless @allowed.include?(key) }.sort
   end
 
@@ -103,6 +117,47 @@ class RbsParity
 
       methods.flat_map { |(kind, name), declaration| check_declared(target, kind, name, declaration) }
     end
+  end
+
+  # Each module or class that only native and internal signature files
+  # declare, and Ruby exposes as a public constant. The ones it holds are
+  # left out: making their owner private hides them too.
+  private def exposed_violations
+    exposed = hidden_declarations.select { |name, _| exposed?(name) }
+    exposed.reject { |name, _| exposed.key?(name.rpartition("::").first) }.map do |name, file|
+      owner, _, constant = name.rpartition("::")
+      owner = "Object" if owner.empty?
+      [
+        name,
+        "declared in #{file}, which holds what Ruby keeps private, but Ruby exposes it as a public " \
+          "constant of #{owner}; add private_constant :#{constant} to #{owner}, or declare it in a file of the public API",
+]
+    end
+  end
+
+  # {"Ferro::Url::Native" => "gems/url/sig/ferro/url/native.rbs"}: the
+  # modules and classes declared only in native or internal files, with the
+  # first file that declares each, relative to the working directory.
+  private def hidden_declarations
+    environment.class_decls.each_with_object({}) do |(type_name, entry), result|
+      files = entry.each_decl.select { |decl| ours_rbs?(decl) }.map { |decl| decl.location.buffer.name.to_s }
+      next if files.empty? || files.any? { |file| !file.match?(HIDDEN_SIG) }
+
+      result[type_name.to_s.delete_prefix("::")] = Pathname(File.expand_path(files.min)).relative_path_from(Dir.pwd).to_s
+    end
+  end
+
+  # Whether +name+ is a public constant all the way down: each name along
+  # it is in +constants+ of what holds it, which leaves out private ones.
+  private def exposed?(name)
+    name.split("::").reduce(Object) do |owner, constant|
+      return false unless owner.constants(false).include?(constant.to_sym)
+
+      owner.const_get(constant, false)
+    end
+    true
+  rescue NameError
+    false
   end
 
   private def undeclared_violations

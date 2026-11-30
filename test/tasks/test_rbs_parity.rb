@@ -80,6 +80,17 @@ class TestRbsParity < Minitest::Test
 
       class Point < Data.define(:x, :y)
       end
+
+      module Leaky
+        module Deep
+        end
+      end
+
+      module Kept
+        module Nested
+        end
+      end
+      private_constant :Kept
     end
 
     class RbsParityReopened
@@ -407,5 +418,88 @@ class TestRbsParity < Minitest::Test
     rbs = FAITHFUL.sub("    def label: () -> String\n", "")
 
     assert_empty violations(rbs, allowed: ["RbsParityFixture::Handle#label"])
+  end
+
+  # The sig/ files of one gem, by path under sig/, as the lint reads them,
+  # beside the public file that declares the namespace, as a gem has.
+  private def internal_violations(files)
+    Dir.mktmpdir do |sig|
+      { "namespace.rbs" => "module RbsParityFixture\nend\n" }.merge(files).each do |path, rbs|
+        FileUtils.mkdir_p(File.dirname(File.join(sig, path)))
+        File.write(File.join(sig, path), rbs)
+      end
+      lines = RbsParity.new(sig_dirs: [sig], lib_dirs: [LIB]).violations.grep(/which holds what Ruby keeps private/)
+      lines.map { |line| line.gsub(Pathname(sig).relative_path_from(Dir.pwd).to_s, "sig") }
+    end
+  end
+
+  PRIVATE_KEPT = <<~RBS
+    module RbsParityFixture
+      module Kept
+        module Nested
+        end
+      end
+    end
+  RBS
+
+  def test_a_public_module_declared_in_an_internal_file_is_flagged
+    rbs = "module RbsParityFixture\n  module Leaky\n  end\nend\n"
+
+    assert_equal [
+      "RbsParityFixture::Leaky: declared in sig/ferro/internal.rbs, which holds what Ruby keeps private, " \
+        "but Ruby exposes it as a public constant of RbsParityFixture; " \
+        "add private_constant :Leaky to RbsParityFixture, or declare it in a file of the public API",
+    ], internal_violations("ferro/internal.rbs" => rbs)
+  end
+
+  def test_a_native_file_and_a_platform_part_of_either_count
+    rbs = "module RbsParityFixture\n  module Leaky\n  end\nend\n"
+
+    %w[ferro/native.rbs ferro/native_linux.rbs ferro/internal_linux.rbs].each do |path|
+      assert_match(%r{\ARbsParityFixture::Leaky: declared in sig/#{path},}, internal_violations(path => rbs).first)
+    end
+  end
+
+  def test_a_private_constant_passes_and_so_does_what_it_holds
+    assert_empty internal_violations("ferro/internal.rbs" => PRIVATE_KEPT)
+  end
+
+  def test_a_public_module_declared_in_a_public_file_is_not_checked
+    rbs = "module RbsParityFixture\n  module Leaky\n  end\nend\n"
+
+    assert_empty internal_violations("ferro.rbs" => rbs)
+  end
+
+  # A class that an internal file reopens to declare a constant of its own,
+  # as ferro-url's ParseError does, is a public class that a public file
+  # declares.
+  def test_a_class_a_public_file_declares_may_be_reopened_in_an_internal_file
+    rbs = "module RbsParityFixture\n  module Leaky\n  end\nend\n"
+
+    assert_empty internal_violations("ferro.rbs" => rbs, "ferro/internal.rbs" => rbs)
+  end
+
+  def test_what_an_exposed_module_holds_is_not_reported_again
+    rbs = "module RbsParityFixture\n  module Leaky\n    module Deep\n    end\n  end\nend\n"
+
+    assert_equal ["RbsParityFixture::Leaky"], internal_violations("ferro/internal.rbs" => rbs).map { |line| line[/\A[^:]+::\w+/] }
+  end
+
+  def test_an_exposed_module_inside_a_private_one_is_not_flagged_and_one_beside_it_is
+    rbs = "#{PRIVATE_KEPT}module RbsParityFixture\n  module Leaky\n  end\nend\n"
+
+    assert_equal ["RbsParityFixture::Leaky"], internal_violations("ferro/native.rbs" => rbs).map { |line| line[/\A[^:]+::\w+/] }
+  end
+
+  def test_an_allowed_exposed_module_is_not_reported
+    rbs = "module RbsParityFixture\n  module Leaky\n  end\nend\n"
+    Dir.mktmpdir do |sig|
+      FileUtils.mkdir_p(File.join(sig, "ferro"))
+      File.write(File.join(sig, "ferro/internal.rbs"), rbs)
+      File.write(File.join(sig, "namespace.rbs"), "module RbsParityFixture\nend\n")
+
+      found = RbsParity.new(sig_dirs: [sig], lib_dirs: [LIB], allowed: ["RbsParityFixture::Leaky"]).violations
+      assert_empty found.grep(/which holds what Ruby keeps private/)
+    end
   end
 end
