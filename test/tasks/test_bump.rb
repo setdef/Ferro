@@ -183,6 +183,15 @@ class TestBump < Minitest::Test
     assert_empty IO.popen(["git", "status", "--porcelain", chdir: @root], &:read)
   end
 
+  # Moves the demo gem to the stable +version+ in every file a bump edits.
+  private def at_version(version)
+    write("gems/demo/lib/ferro/demo/version.rb", %(module Ferro\n  module Demo\n    VERSION = "#{version}"\n  end\nend\n))
+    write("gems/demo/ext/ferro_demo/Cargo.toml", %([package]\nname = "ferro_demo"\nversion = "#{version}"\n))
+    write("gems/demo/Cargo.lock", %([[package]]\nname = "ferro_demo"\nversion = "#{version}"\n))
+    write("Gemfile.lock", "PATH\n  specs:\n    ferro-demo (#{version})\n\nCHECKSUMS\n  ferro-demo (#{version})\n")
+    commit_all("at #{version}")
+  end
+
   private def commit_all(message)
     git("add", ".")
     commit(message)
@@ -194,10 +203,29 @@ class TestBump < Minitest::Test
     assert_equal "0.1.0.pre.1 does not come after 0.1.0.pre.1", error.message
   end
 
-  def test_a_stable_one_point_oh_waits_for_a_branch_policy
-    error = assert_raises(Bump::Failure) { bump { |current| current.next(:major) } }
+  def test_a_stable_one_point_oh_is_released_from_trunk
+    version = bump { |current| current.next(:major) }
 
-    assert_includes error.message, "release-branch policy"
+    assert_equal "1.0.0", version.to_s
+    assert_includes read("gems/demo/lib/ferro/demo/version.rb"), %(VERSION = "1.0.0")
+    assert_includes read("gems/demo/ext/ferro_demo/Cargo.toml"), %(version = "1.0.0")
+    assert_includes read("gems/demo/CHANGELOG.md"), "## [1.0.0] - 2026-10-25"
+    assert_equal 2, read("Gemfile.lock").scan("ferro-demo (1.0.0)").size
+    assert_equal ["chore(demo): release 1.0.0", "init"], log
+    assert_equal 1, @gate_runs
+  end
+
+  def test_a_gem_past_one_point_oh_releases_patch_minor_and_major_from_trunk
+    at_version("1.2.3")
+
+    { patch: "1.2.4", minor: "1.3.0", major: "2.0.0" }.each do |level, expected|
+      version = bump { |current| current.next(level) }
+
+      assert_equal expected, version.to_s
+      assert_includes read("gems/demo/lib/ferro/demo/version.rb"), %(VERSION = "#{expected}")
+      assert_equal "chore(demo): release #{expected}", log.first
+      git("reset", "--quiet", "--hard", "HEAD~1")
+    end
   end
 
   def test_a_bad_label_is_reported

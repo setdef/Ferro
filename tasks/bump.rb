@@ -24,10 +24,13 @@ require_relative "gem_version"
 # Following ratatui_ruby-devtools 0.4.1's bump workflow
 # (<tt>lib/ratatui_ruby/devtools/tasks/bump/bump_workflow.rb</tt>), it bumps
 # only on a clean trunk. That workflow also cuts a release branch for each
-# minor version from 1.0 on; Ferro has no gem near 1.0 and no branch policy for
-# a repository of many gems yet, so a bump to a stable 1.0 or later is refused
-# until it does. A prerelease is an opt-in preview of a coming release, so the
-# first public versions are plain 0.x releases, and a dotted
+# minor version from 1.0 on; Ferro does not: a gem at 1.0.0 or later releases
+# from trunk as a 0.x gem does, and a release branch is cut from a tag only
+# when a released version needs a fix trunk cannot ship (<tt>repository.md</tt>,
+# "Versions and releases"). Whether a gem may be 1.0.0 is the maintainer's
+# approval, which this task does not stand in for. A prerelease is an opt-in
+# preview of a coming release, so the first public versions are plain 0.x
+# releases, and a dotted
 # <tt>0.1.0.pre.4</tt> is released as <tt>0.1.0</tt> with a bump and no label
 # (AGENTS.md, "Committing").
 #
@@ -165,12 +168,9 @@ class Bump
   end
 
   # Refuses a +target+ that does not follow +from+ (+nil+ when the version
-  # stays), or a stable one.
+  # stays).
   private def check_target!(from, target)
     raise Failure, "#{target} does not come after #{from}" if from && !(target > from)
-    return unless target.stable?
-
-    raise Failure, "#{target} is 1.0 or later, which needs a release-branch policy Ferro does not have yet"
   end
 
   private def write_versions(from, target)
