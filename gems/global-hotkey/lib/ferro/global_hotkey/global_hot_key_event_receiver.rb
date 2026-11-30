@@ -28,6 +28,30 @@ module Ferro
         self.class.__send__(:new)
       end
 
+      class Iter < Enumerator
+        private_class_method :new
+
+        def debug
+          Native.receiver_iter_debug(:iter)
+        end
+      end
+
+      class TryIter < Enumerator
+        private_class_method :new
+
+        def debug
+          Native.receiver_iter_debug(:try_iter)
+        end
+      end
+
+      class IntoIter < Enumerator
+        private_class_method :new
+
+        def debug
+          Native.receiver_iter_debug(:into_iter)
+        end
+      end
+
       class TryRecvError < StandardError
         class << self
           def from(error)
@@ -152,7 +176,7 @@ module Ferro
       end
 
       def iter
-        Enumerator.new do |events|
+        Iter.__send__(:new) do |events|
           # Kernel#loop would rescue a StopIteration the consumer's block
           # raises and end the enumeration silently.
           while true
@@ -162,9 +186,16 @@ module Ferro
       end
 
       def each(&block)
-        return iter unless block
+        events = IntoIter.__send__(:new) do |yielder|
+          # Kernel#loop would rescue a StopIteration the consumer's block
+          # raises and end the enumeration silently.
+          while true
+            yielder << recv
+          end
+        end
+        return events unless block
 
-        iter.each(&block)
+        events.each(&block)
       end
 
       def debug
@@ -172,7 +203,7 @@ module Ferro
       end
 
       def try_iter
-        Enumerator.new do |events|
+        TryIter.__send__(:new) do |events|
           # Kernel#loop would rescue a StopIteration the consumer's block
           # raises and end the enumeration silently.
           while true

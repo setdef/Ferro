@@ -281,6 +281,34 @@ pub fn receiver_debug(ruby: &Ruby) -> Result<String, Error> {
     shielded(ruby, || Ok(format!("{:?}", GlobalHotKeyEvent::receiver())))
 }
 
+/// crossbeam's `Debug` for the receiver's iterator `kind` names:
+/// `Iter { .. }` for `iter`, `TryIter { .. }` for `try_iter`, and
+/// `IntoIter { .. }` for `into_iter`, a receiver's `IntoIterator`
+/// (`src/channel.rs:1255-1259`, `:1305-1309`, `:1353-1357`). `TypeError` for
+/// any other kind.
+pub fn receiver_iter_debug(ruby: &Ruby, kind: Symbol) -> Result<String, Error> {
+    let kind = kind.name()?;
+    shielded(ruby, || {
+        iter_debug(&kind).ok_or_else(|| {
+            Error::new(
+                ruby.exception_type_error(),
+                format!("no receiver iterator named {kind}"),
+            )
+        })
+    })
+}
+
+/// `receiver_iter_debug` for a Rust string, formatting the real iterator.
+fn iter_debug(kind: &str) -> Option<String> {
+    let receiver = GlobalHotKeyEvent::receiver();
+    Some(match kind {
+        "iter" => format!("{:?}", receiver.iter()),
+        "try_iter" => format!("{:?}", receiver.try_iter()),
+        "into_iter" => format!("{:?}", receiver.clone().into_iter()),
+        _ => return None,
+    })
+}
+
 /// Test hooks, built only with the `test-hooks` feature (`Cargo.toml`).
 #[cfg(feature = "test-hooks")]
 pub mod hooks {
@@ -306,7 +334,7 @@ pub mod hooks {
 
 #[cfg(test)]
 mod tests {
-    use super::{converted_text, error_text, instant_after, timeout};
+    use super::{converted_text, error_text, instant_after, iter_debug, timeout};
     use std::time::{Duration, Instant};
 
     #[test]
@@ -386,6 +414,14 @@ mod tests {
             format!("{:?}", GlobalHotKeyEvent::receiver()),
             "Receiver { .. }"
         );
+    }
+
+    #[test]
+    fn each_receiver_iterator_has_crossbeams_debug_text() {
+        assert_eq!(iter_debug("iter").as_deref(), Some("Iter { .. }"));
+        assert_eq!(iter_debug("try_iter").as_deref(), Some("TryIter { .. }"));
+        assert_eq!(iter_debug("into_iter").as_deref(), Some("IntoIter { .. }"));
+        assert_eq!(iter_debug("recv"), None);
     }
 
     #[test]

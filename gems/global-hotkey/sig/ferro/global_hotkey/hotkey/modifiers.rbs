@@ -230,6 +230,53 @@ module Ferro
           def debug: () -> String
         end
 
+        # The Enumerator Modifiers#iter_names answers: it yields each flag set
+        # in a value as a pair of its name and its value, in declaration
+        # order, and keeps track of the bits it has not yielded yet in
+        # #remaining. It is an Enumerator in every way, with #remaining
+        # added, and only Modifiers#iter_names makes one.
+        #
+        # A flag is yielded when all its bits are set in the value and some
+        # of them are not yet in a flag yielded before it. Bits that are part
+        # of no named flag are never yielded; once the pairs run out,
+        # #remaining holds them.
+        #
+        # Mirrors bitflags' `IterNames`
+        # ([src/iter.rs:61-138](https://docs.rs/crate/bitflags/2.13.2/source/src/iter.rs#61-138)). bitflags yields a
+        # flag's name and value as a Rust tuple; Ruby yields a two-element
+        # Array, so a block can take `|name, flag|`.
+        #
+        # ### Example
+        #
+        #     Modifiers = Ferro::GlobalHotkey::Hotkey::Modifiers
+        #
+        #     names = (Modifiers::SHIFT | Modifiers.from_bits_retain(0x10000)).iter_names
+        #     names.to_a.map(&:first) # => ["SHIFT"]
+        #     names.remaining.bits # => 65536
+        class IterNames < Enumerator[[String, Modifiers], void]
+          # Makes the Enumerator. Use Modifiers#iter_names.
+          private def self.new: (Modifiers source) -> instance
+
+          # The bits not yielded yet, as a Modifiers: the whole value before
+          # the first pair, less each flag's bits as it is yielded, and,
+          # once the pairs run out, the bits that are part of no named flag,
+          # or Modifiers.empty when there are none. `each` and `to_a` walk
+          # every pair, so #remaining after them is what no flag covers;
+          # with `next`, it follows each step. Mirrors bitflags'
+          # `IterNames::remaining`
+          # ([src/iter.rs:97-104](https://docs.rs/crate/bitflags/2.13.2/source/src/iter.rs#97-104)).
+          #
+          # ### Examples
+          #
+          #     names = (Modifiers::SHIFT | Modifiers::ALT).iter_names
+          #     names.remaining.debug # => "Modifiers(ALT | SHIFT)"
+          #     names.next == ["ALT", Modifiers::ALT] # => true
+          #     names.remaining.debug # => "Modifiers(SHIFT)"
+          #
+          #     Modifiers.from_bits_retain(0x10200).iter_names.tap(&:to_a).remaining.bits # => 65536
+          attr_reader remaining: Modifiers
+        end
+
         # The flags as an Integer from 0 to 4294967295: one bit for each
         # flag, as each constant's entry gives it, and any other bits a
         # value built with Modifiers.from_bits_retain keeps. Mirrors
@@ -573,15 +620,22 @@ module Ferro
         #     # prints Modifiers(SHIFT)
         def each: () { (Modifiers flag) -> void } -> void
                 | () -> Enumerator[Modifiers, void]
-        # An Enumerator over each flag set here, in declaration order, as a
-        # pair of its name and its value. Bits that are part of no flag are left
-        # out. Mirrors bitflags' `iter_names`, which answers a Rust iterator
-        # ([src/public.rs:318-324](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#318-324)).
+        # An Enumerator, an IterNames, over each flag set here, in
+        # declaration order, as a pair of its name and its value. Bits that
+        # are part of no flag are left out, and IterNames#remaining holds them
+        # once the pairs run out. Mirrors bitflags' `iter_names`, which
+        # answers its `IterNames`
+        # ([src/public.rs:313-324](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#313-324)).
         #
-        # ### Example
+        # ### Examples
         #
         #     (Modifiers::SHIFT | Modifiers::ALT).iter_names.map(&:first) # => ["ALT", "SHIFT"]
-        def iter_names: () -> Enumerator[[String, Modifiers], void]
+        #
+        #     names = Modifiers.from_bits_retain(0x10200).iter_names
+        #     names.each { |name, flag| puts name }
+        #     # prints SHIFT
+        #     names.remaining.bits # => 65536
+        def iter_names: () -> IterNames
         # An Enumerator over the name of each flag whose bits are exactly this
         # value's, in declaration order: one name for a value of one flag,
         # and none for a combination. Mirrors bitflags'
@@ -691,10 +745,6 @@ module Ferro
         #     Modifiers.from_bits_retain(0x10200).debug # => "Modifiers(SHIFT | 0x10000)"
         def debug: () -> String
 
-        # bitflags' name iterator (bitflags 2.13.2 `src/iter.rs`):
-        # a flag is yielded when all its bits are set here and some are not
-        # yet covered by an earlier flag; what no flag covers remains.
-        private def names_and_remaining: () -> [Array[[String, Modifiers]], Integer]
         private def bits_of: (Object other) -> Integer
       end
 

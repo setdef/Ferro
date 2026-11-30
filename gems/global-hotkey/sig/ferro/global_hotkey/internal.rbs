@@ -211,6 +211,13 @@ module Ferro
 
       class Modifiers
         def initialize: (Integer bits) -> void
+
+        class IterNames
+          def initialize: (Modifiers source) -> void
+          # Yields each pair to `pairs` as bitflags' `IterNames::next` finds
+          # it, and keeps #remaining up to date.
+          private def walk: (Modifiers source, Enumerator::Yielder pairs) -> void
+        end
       end
     end
   end

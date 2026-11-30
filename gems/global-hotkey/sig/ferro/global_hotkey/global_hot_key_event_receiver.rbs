@@ -398,6 +398,72 @@ module Ferro
         end
       end
 
+      # The Enumerator GlobalHotKeyEventReceiver#iter answers: it waits for
+      # each event in turn and never ends. It is an Enumerator in every way,
+      # with #debug added, and only GlobalHotKeyEventReceiver#iter makes one.
+      #
+      # Mirrors crossbeam-channel's `Iter`, the iterator `Receiver::iter`
+      # answers ([src/channel.rs:1213-1259](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#1213-1259)).
+      class Iter < Enumerator[GlobalHotKeyEvent, nil]
+        # Makes the Enumerator. Use GlobalHotKeyEventReceiver#iter.
+        private def self.new: () { (Enumerator::Yielder events) -> void } -> instance
+
+        # The text Rust prints for the iterator with `{:?}`, its debugging
+        # format: `Iter { .. }`, which shows nothing of its state. `inspect`
+        # stays Ruby's. Mirrors crossbeam-channel's `Debug` for `Iter`
+        # ([src/channel.rs:1255-1259](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#1255-1259)).
+        #
+        # ### Example
+        #
+        #     Ferro::GlobalHotkey::GlobalHotKeyEvent.receiver.iter.debug # => "Iter { .. }"
+        def debug: () -> String
+      end
+
+      # The Enumerator GlobalHotKeyEventReceiver#try_iter answers: it takes
+      # the events that already wait and ends when the channel is empty. It
+      # is an Enumerator in every way, with #debug added, and only
+      # GlobalHotKeyEventReceiver#try_iter makes one.
+      #
+      # Mirrors crossbeam-channel's `TryIter`, the iterator
+      # `Receiver::try_iter` answers ([src/channel.rs:1261-1309](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#1261-1309)).
+      class TryIter < Enumerator[GlobalHotKeyEvent, nil]
+        # Makes the Enumerator. Use GlobalHotKeyEventReceiver#try_iter.
+        private def self.new: () { (Enumerator::Yielder events) -> void } -> instance
+
+        # The text Rust prints for the iterator with `{:?}`, its debugging
+        # format: `TryIter { .. }`, which shows nothing of its state.
+        # `inspect` stays Ruby's. Mirrors crossbeam-channel's `Debug` for
+        # `TryIter` ([src/channel.rs:1305-1309](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#1305-1309)).
+        #
+        # ### Example
+        #
+        #     Ferro::GlobalHotkey::GlobalHotKeyEvent.receiver.try_iter.debug # => "TryIter { .. }"
+        def debug: () -> String
+      end
+
+      # The Enumerator GlobalHotKeyEventReceiver#each answers without a
+      # block: it waits for each event in turn and never ends, as an Iter
+      # does. It is an Enumerator in every way, with #debug added, and only
+      # GlobalHotKeyEventReceiver#each makes one.
+      #
+      # Mirrors crossbeam-channel's `IntoIter`, the iterator a `Receiver`
+      # turns into when Rust code loops over it by value
+      # ([src/channel.rs:1311-1357](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#1311-1357)).
+      class IntoIter < Enumerator[GlobalHotKeyEvent, nil]
+        # Makes the Enumerator. Use GlobalHotKeyEventReceiver#each.
+        private def self.new: () { (Enumerator::Yielder events) -> void } -> instance
+
+        # The text Rust prints for the iterator with `{:?}`, its debugging
+        # format: `IntoIter { .. }`, which shows nothing of its state.
+        # `inspect` stays Ruby's. Mirrors crossbeam-channel's `Debug` for
+        # `IntoIter` ([src/channel.rs:1353-1357](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#1353-1357)).
+        #
+        # ### Example
+        #
+        #     Ferro::GlobalHotkey::GlobalHotKeyEvent.receiver.each.debug # => "IntoIter { .. }"
+        def debug: () -> String
+      end
+
       # Creates a receiver of the crate's channel. Use
       # GlobalHotKeyEvent.receiver.
       private def self.new: () -> instance
@@ -515,29 +581,32 @@ module Ferro
       #     receiver.recv_deadline(Time.now)
       #     # raises TypeError: can't convert Time into Float
       def recv_deadline: (Numeric deadline) -> GlobalHotKeyEvent
-      # An Enumerator that waits for each event in turn, as #recv does, and
-      # never ends, since the channel never closes. Each step releases Ruby's
-      # global VM lock while it waits. `first(n)` and `take(n)` stop after
-      # `n` events; `each` and `to_a` go on until an interrupt. Mirrors
-      # crossbeam-channel's `Receiver::iter`, which answers a Rust iterator
+      # An Enumerator, an Iter, that waits for each event in turn, as #recv
+      # does, and never ends, since the channel never closes. Each step
+      # releases Ruby's global VM lock while it waits. `first(n)` and
+      # `take(n)` stop after `n` events; `each` and `to_a` go on until an
+      # interrupt. Mirrors crossbeam-channel's `Receiver::iter`, which
+      # answers its `Iter`
       # ([src/channel.rs:1063-1093](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#1063-1093)).
       #
       # ### Example
       #
       #     press, release = receiver.iter.first(2) # waits for a press and its release
       #     [press.state.debug, release.state.debug] # => ["Pressed", "Released"]
-      def iter: () -> Enumerator[GlobalHotKeyEvent, nil]
+      def iter: () -> Iter
       # Yields each event in turn, waiting for each as #recv does, and never
-      # returns; without a block, answers #iter's Enumerator. Mirrors
-      # crossbeam-channel's `IntoIterator` for a receiver, which lets Rust's
-      # `for event in receiver` loop walk the events with #iter's iterator
+      # returns; without a block, answers an Enumerator, an IntoIter, that
+      # waits as #iter's does. Mirrors crossbeam-channel's `IntoIterator`
+      # for a receiver, which lets Rust's `for event in receiver` loop walk
+      # the events, with an `IntoIter` for a receiver it takes by value and
+      # an `Iter` for one it borrows
       # ([src/channel.rs:1195-1211](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#1195-1211)).
       #
       # ### Example
       #
       #     receiver.each { |event| puts event.debug } # runs until an interrupt
       def each: () { (GlobalHotKeyEvent event) -> void } -> nil
-              | () -> Enumerator[GlobalHotKeyEvent, nil]
+              | () -> IntoIter
       # The text Rust prints for a receiver with `{:?}`, its debugging
       # format: `Receiver { .. }`, which shows nothing of its state.
       # `inspect` stays Ruby's. Mirrors crossbeam-channel's `Debug` for a
@@ -547,16 +616,17 @@ module Ferro
       #
       #     receiver.debug # => "Receiver { .. }"
       def debug: () -> String
-      # An Enumerator over the events that already wait in the channel, which
-      # ends when it is empty and never waits. Each step takes an event out,
-      # so a second `to_a` finds what came since the first. Mirrors
-      # crossbeam-channel's `Receiver::try_iter`, which answers a Rust
-      # iterator ([src/channel.rs:1095-1129](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#1095-1129)).
+      # An Enumerator, a TryIter, over the events that already wait in the
+      # channel, which ends when it is empty and never waits. Each step takes
+      # an event out, so a second `to_a` finds what came since the first.
+      # Mirrors crossbeam-channel's `Receiver::try_iter`, which answers its
+      # `TryIter`
+      # ([src/channel.rs:1095-1129](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#1095-1129)).
       #
       # ### Example
       #
       #     receiver.try_iter.to_a # => [] when no hotkey was pressed since the last read
-      def try_iter: () -> Enumerator[GlobalHotKeyEvent, nil]
+      def try_iter: () -> TryIter
       # Whether no event waits in the channel. Mirrors crossbeam-channel's
       # `Receiver::is_empty`
       # ([src/channel.rs:959-983](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#959-983)).

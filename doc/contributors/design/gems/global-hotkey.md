@@ -335,12 +335,20 @@ false, and a receiver is shareable between Ractors, as crossbeam's
 `Receiver` is `Sync`. The `Disconnected` errors exist because crossbeam's
 error types have them, and no read can raise one.
 
-Rust's `iter` and `try_iter` answer iterators, and Ruby's answer
-Enumerators, lazy as Rust's are: `iter` waits for each event and never
-ends, and `try_iter` ends at the first empty read. `IntoIterator` is
-`each`, which answers `iter`'s Enumerator without a block. The receiver
-does not include `Enumerable`: the Enumerator `each` answers already
-has it, and the receiver is not an iterator.
+Rust's `iter` and `try_iter` answer crossbeam's `Iter` and `TryIter`,
+and Ruby's answer Enumerators of those names, lazy as Rust's are: `iter`
+waits for each event and never ends, and `try_iter` ends at the first
+empty read. `IntoIterator` is `each`, which answers an `IntoIter` without
+a block, crossbeam's type for a receiver a `for` loop takes by value.
+Each of the three is a subclass of `Enumerator` with nothing but `debug`
+added, crossbeam's `Debug` text, which Rust formats from a real iterator
+of the kind (`events.rs`, `receiver_iter_debug`). A subclass keeps every
+Enumerator method a caller had, where a new class with Rust's
+`next` would trade `peek`, `rewind`, and `StopIteration` for nothing the
+crate has. Only the receiver makes one: crossbeam's fields are private,
+so `new` is private. The receiver does not include `Enumerable`: the
+Enumerator `each` answers already has it, and the receiver is not an
+iterator.
 
 ### The event handler
 
@@ -692,6 +700,17 @@ Enumerators; `each` is `IntoIterator`, without a block answering
 `iter`'s Enumerator. `Modifiers` does not include `Enumerable`, for the
 receiver's reason.
 
+bitflags' `IterNames` has an inherent method, `remaining`, the bits it
+has not yielded yet (bitflags `src/iter.rs:97-104`), so `iter_names`
+answers `Modifiers::IterNames`, an `Enumerator` subclass, for the
+receiver's iterators' reason, whose generator ports `IterNames::next`
+(`src/iter.rs:107-138`) and updates `remaining` before it yields each
+pair. A walk with `each` or `next` leaves it where Rust's would be after
+the same steps; a second walk starts again from the whole value, as a
+new Rust iterator would. `iter` walks an `IterNames` and then yields its
+`remaining`, as bitflags' `Iter` wraps one (`src/iter.rs:7-59`).
+Neither `Iter` nor `IterNames` has a `Debug`, so neither has `debug`.
+
 ### Deprecated items
 
 keyboard-types deprecates `Code::Hyper`, `Super`, and `Turbo` and
@@ -714,7 +733,9 @@ whose text Rust formats from a value it rebuilds, and `inspect` stays
 Ruby's, as the translation table has it: `Code`, `HotKeyState`,
 `GlobalHotKeyEvent`, `HotKey`, `Modifiers`, `Modifiers::Flag`, the
 receiver (`Receiver { .. }`, crossbeam-channel
-`src/channel.rs:1189-1193`), each error variant,
+`src/channel.rs:1189-1193`), its three iterators (`Iter { .. }`,
+`TryIter { .. }`, `IntoIter { .. }`, `src/channel.rs:1255-1259`,
+`:1305-1309`, `:1353-1357`), each error variant,
 `UnrecognizedCodeError`, and crossbeam's receive errors.
 
 bitflags' `Flag::new` takes a `&'static str`, which a name from Ruby is

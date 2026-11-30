@@ -38,6 +38,7 @@ module Ferro
       def self.state_debug: (Symbol name) -> String
       def self.event_debug: (Integer id, Symbol state) -> String
       def self.receiver_debug: () -> String
+      def self.receiver_iter_debug: (Symbol kind) -> String
       def self.error_debug: (String path, native_value? field) -> String
       def self.error_display: (String path, native_value field) -> String
 

@@ -243,9 +243,22 @@ class TestReceiver < Minitest::Test
     assert_nil receiver.capacity
   end
 
-  def test_iterators_are_enumerators
+  # crossbeam's iter, try_iter, and a receiver's IntoIterator answer its
+  # Iter, TryIter, and IntoIter, each with a Debug of its own
+  # (src/channel.rs:1255-1259, :1305-1309, :1353-1357). Ruby's are
+  # Enumerators of those names, and only the receiver makes one.
+  def test_iterators_are_enumerators_with_crossbeams_debug
     assert_equal [], receiver.try_iter.to_a
-    assert_instance_of Enumerator, receiver.iter
+    assert_instance_of Receiver::Iter, receiver.iter
+    assert_instance_of Receiver::TryIter, receiver.try_iter
+    assert_instance_of Receiver::IntoIter, receiver.each
+    [receiver.iter, receiver.try_iter, receiver.each].each { |events| assert_kind_of Enumerator, events }
+    assert_equal "Iter { .. }", receiver.iter.debug
+    assert_equal "TryIter { .. }", receiver.try_iter.debug
+    assert_equal "IntoIter { .. }", receiver.each.debug
+    [Receiver::Iter, Receiver::TryIter, Receiver::IntoIter].each do |iterator|
+      assert_raises(NoMethodError) { iterator.new { |events| events << 1 } }
+    end
   end
 
   # crossbeam's IntoIterator for a receiver is its iter
@@ -265,7 +278,7 @@ class TestReceiver < Minitest::Test
 
     assert_equal %i[event event], taken
     assert_equal %i[event event event], subclass.__send__(:new).each.first(3)
-    assert_instance_of Enumerator, receiver.each
+    assert_instance_of Receiver::IntoIter, receiver.each
   end
 
   # A timeout is any Numeric number of seconds

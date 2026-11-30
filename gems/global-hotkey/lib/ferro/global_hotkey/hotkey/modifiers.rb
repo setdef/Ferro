@@ -97,6 +97,33 @@ module Ferro
         ALL = new(FLAGS.sum { |flag| flag.value.bits })
         private_constant :ALL
 
+        class IterNames < Enumerator
+          private_class_method :new
+
+          attr_reader :remaining
+
+          def initialize(source) # :nodoc:
+            @remaining = source
+            # A lambda rather than a block: Steep 2.1.0 fails on a block
+            # given to super.
+            super(&-> (pairs) { walk(source, pairs) })
+          end
+
+          private def walk(source, pairs)
+            @remaining = source
+            FLAGS.each do |flag|
+              break if @remaining.is_empty
+              next if flag.is_unnamed
+
+              bits = flag.value.bits
+              next unless source.bits.allbits?(bits) && @remaining.bits.anybits?(bits)
+
+              @remaining = Modifiers.from_bits_retain(@remaining.bits & ~bits)
+              pairs << [flag.name, flag.value]
+            end
+          end
+        end
+
         class << self
           def empty
             new(0)
@@ -204,9 +231,9 @@ module Ferro
 
         def iter
           Enumerator.new do |flags|
-            named, remaining = names_and_remaining
-            named.each { |_name, flag| flags << flag }
-            flags << Modifiers.from_bits_retain(remaining) unless remaining.zero?
+            names = iter_names
+            names.each { |_name, flag| flags << flag }
+            flags << names.remaining unless names.remaining.is_empty
           end
         end
 
@@ -217,9 +244,7 @@ module Ferro
         end
 
         def iter_names
-          Enumerator.new do |pairs|
-            names_and_remaining.first.each { |pair| pairs << pair }
-          end
+          IterNames.__send__(:new, self)
         end
 
         def iter_equal_names
@@ -268,19 +293,6 @@ module Ferro
 
         def debug
           Native.modifiers_debug(@bits)
-        end
-
-        private def names_and_remaining
-          remaining = @bits
-          # @type var named: Array[[String, Modifiers]]
-          named = FLAGS.filter_map do |flag|
-            bits = flag.value.bits
-            next unless @bits.allbits?(bits) && remaining.anybits?(bits)
-
-            remaining &= ~bits
-            [flag.name, flag.value]
-          end
-          [named, remaining]
         end
 
         private def bits_of(other)

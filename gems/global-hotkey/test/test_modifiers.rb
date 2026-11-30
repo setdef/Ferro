@@ -175,12 +175,35 @@ class TestModifiers < Minitest::Test
     mods = Mods::SHIFT | Mods::ALT
 
     assert_instance_of Enumerator, mods.iter
-    assert_instance_of Enumerator, mods.iter_names
+    assert_instance_of Mods::IterNames, mods.iter_names
+    assert_kind_of Enumerator, mods.iter_names
     assert_equal Mods::ALT, mods.iter.next
     assert_instance_of Enumerator, mods.each
     seen = []
     mods.each { |flag| seen << flag }
     assert_equal [Mods::ALT, Mods::SHIFT], seen
+  end
+
+  # bitflags' IterNames removes each flag's bits from what remains before
+  # it yields the flag, so remaining is what is left to yield, and once
+  # the names run out, the bits no named flag covers (src/iter.rs:97-138).
+  def test_iter_names_remaining_is_what_it_has_not_yielded
+    unknown = Mods.from_bits_retain(0x1_0000)
+    names = (Mods::SHIFT | Mods::ALT | unknown).iter_names
+
+    assert_equal Mods::SHIFT | Mods::ALT | unknown, names.remaining
+    assert_equal ["ALT", Mods::ALT], names.next
+    assert_equal Mods::SHIFT | unknown, names.remaining
+    assert_equal ["SHIFT", Mods::SHIFT], names.next
+    assert_equal unknown, names.remaining
+    assert_raises(StopIteration) { names.next }
+    assert_equal unknown, names.remaining
+
+    all = Mods.all.iter_names
+    assert_equal 14, all.to_a.size
+    assert_equal Mods.empty, all.remaining
+    assert_equal Mods.empty, Mods.empty.iter_names.remaining
+    assert_raises(NoMethodError) { Mods::IterNames.new(Mods::SHIFT) }
   end
 
   # bitflags' FromIterator starts from empty and inserts each value

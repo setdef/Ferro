@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `Hotkey::Modifiers.from_iter`, bitflags' `FromIterator`: the union of the flags values an Enumerable yields.
+- `Hotkey::Modifiers::IterNames`, bitflags' `IterNames`, the Enumerator `Modifiers#iter_names` answers, with `remaining`: the bits it has not yielded yet.
+- `GlobalHotKeyEventReceiver::Iter`, `TryIter`, and `IntoIter`, crossbeam's iterators, the Enumerators `iter`, `try_iter`, and `each` without a block answer, with `debug`: crossbeam's `Debug` text.
+
+### Changed
+
+- **Breaking:** `Modifiers#iter_names` answers a `Modifiers::IterNames`, and `GlobalHotKeyEventReceiver#iter`, `#try_iter`, and `#each` without a block an `Iter`, `TryIter`, and `IntoIter`, where each answered an `Enumerator` itself; each is still an `Enumerator`, so only a check of its exact class gets a different answer.
 
 ### Fixed
 
