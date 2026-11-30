@@ -150,6 +150,21 @@ class TestLinuxDbusNotifications < Minitest::Test
     seen
   end
 
+  # Whether the count reaches +count+, collecting as it waits. A thread that
+  # a handle's thread started takes that thread's name until it names itself,
+  # so one reading can count a thread no handle owns. The count the handles'
+  # threads settle at, which a thread kept for good would hold above +count+,
+  # is the count this waits for.
+  private def handle_threads_reach?(count)
+    100.times do
+      GC.start
+      return true if handle_threads == count
+
+      sleep 0.05
+    end
+    false
+  end
+
   private def show_and_forget(count)
     Array.new(count) { |each| notification("forgotten #{each}").show }.size
   end
@@ -162,14 +177,10 @@ class TestLinuxDbusNotifications < Minitest::Test
     before = settled_handle_threads
     kept = Array.new(3) { |each| notification("kept #{each}").show }
 
-    assert_equal before + 3, handle_threads
+    assert handle_threads_reach?(before + 3), "#{handle_threads} threads for #{before} before and 3 handles"
     show_and_forget(5)
-    100.times do
-      GC.start
-      (handle_threads == before + 3) ? break : sleep(0.05)
-    end
 
-    assert_equal before + 3, handle_threads
+    assert handle_threads_reach?(before + 3), "#{handle_threads} threads for #{before} before and 3 handles kept"
     assert_equal 3, kept.size
   end
 
