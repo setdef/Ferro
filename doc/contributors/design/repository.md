@@ -264,6 +264,19 @@ for the RDoc RubyGems builds ([`gate.md`](gate.md), "Doc comments in
 sig/"). A gem that `DOCS_IN_SIG` does not list yet keeps its RDoc in
 `lib/`, with a directive for each native method.
 
+A gem exposes only its public API. Its extension's `Native` module, each
+module and class marked `:nodoc:`, and each helper such as `Arguments`
+are private constants (`private_constant`), and a method that is not
+public API is private, so a caller who names one from outside gets
+Ruby's `NameError` or `NoMethodError` where it would otherwise get code
+with no compatibility promise. The gem's unqualified references keep
+working, and `Module#constants` leaves a private constant out, though
+`const_get` still reaches it, as Ruby allows. The signature files
+`native.rbs` and `internal.rbs` declare exactly these
+([`gate.md`](gate.md), "Doc comments in sig/"), and `rbs:parity:<name>`
+fails a gem when a module or class that only those files declare is a
+public constant.
+
 ## Versions and releases
 
 A gem's README and gemspec metadata name the crate version it binds. Release tags
