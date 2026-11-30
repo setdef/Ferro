@@ -149,9 +149,21 @@ gemspec is.
 
 Each release on {GitHub}[https://github.com/setdef/Ferro/releases] also
 has the gem file attached, with its SHA-256 in the release notes. Check
-the file's SHA-256, then install it with
-<tt>gem install --local ferro-arboard-0.1.1.gem</tt>, which compiles the
-extension the same way.
+the file's SHA-256, then run <tt>gem install</tt> on it, which fetches
+rb_sys, the gem that builds the extension, and compiles the extension the
+same way:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  gem install ferro-arboard-0.1.1.gem
+
+--
+SPDX-SnippetEnd
+++
 
 The extension builds with <tt>cargo --locked</tt>, so it compiles the
 exact crate versions the gem's <tt>Cargo.lock</tt> lists. To let Cargo
@@ -197,7 +209,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem install --local ferro-arboard-0.1.1.gem -- --features=wayland-data-control
+  gem install ferro-arboard-0.1.1.gem -- --features=wayland-data-control
 
 --
 SPDX-SnippetEnd

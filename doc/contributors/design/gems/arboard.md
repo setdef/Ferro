@@ -482,7 +482,7 @@ shares the connection without the thread.
 
 ## Dependencies and Cargo features
 
-arboard 3.7.0 declares six features (`Cargo.toml:32-44`, with
+arboard 3.7.0 declares six features (`Cargo.toml:32-45`, with
 `wl-clipboard-rs` an optional dependency): `image-data` (the default),
 `core-graphics`, `image`, `windows-sys`, `wayland-data-control`, and
 `wl-clipboard-rs`. [`cargo-features.md`](../cargo-features.md) sorts them.
@@ -560,7 +560,7 @@ ignores one makes a test flaky.
 answers with a SelectionClear event, and arboard's server thread handles
 it whenever it reaches it, by dropping the process's data for that
 selection, without checking whether a later write replaced the data
-(`x11.rs:835-856`). A write right after the clear, from any clipboard in
+(`x11.rs:835-857`). A write right after the clear, from any clipboard in
 the process, sets the data and takes the selection back
 (`x11.rs:258-268`); when the late event arrives, the process owns the
 selection with nothing to serve, and a read raises `ContentNotAvailable`
