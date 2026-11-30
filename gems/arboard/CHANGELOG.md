@@ -12,10 +12,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-
-- `ImageData#into_owned_bytes` answers the image's `bytes` and `ImageData#to_owned_img` the image itself, as arboard's two methods that make an image own its bytes.
-
 ### Fixed
 
 - `dup` and `clone` of a `LinuxClipboardKind` answer the value itself, as for arboard's `Copy` type, so a copy stays frozen and one of the three constants; `clone(freeze: false)` raises `ArgumentError`.

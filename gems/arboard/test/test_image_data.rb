@@ -24,24 +24,4 @@ class TestImageData < Minitest::Test
     assert_equal [2, 1, RED_THEN_GREEN], [by_keyword.width, by_keyword.height, by_keyword.bytes]
     assert_predicate by_keyword, :frozen?
   end
-
-  def test_to_owned_img_answers_the_image_itself
-    image = Ferro::Arboard::ImageData.new(width: 2, height: 1, bytes: RED_THEN_GREEN)
-
-    assert_same image, image.to_owned_img
-  end
-
-  def test_into_owned_bytes_answers_the_bytes
-    image = Ferro::Arboard::ImageData.new(width: 2, height: 1, bytes: RED_THEN_GREEN)
-
-    assert_same image.bytes, image.into_owned_bytes
-  end
-
-  def test_into_owned_bytes_does_not_consume_the_image
-    image = Ferro::Arboard::ImageData.new(width: 2, height: 1, bytes: RED_THEN_GREEN)
-    image.into_owned_bytes
-
-    assert_equal RED_THEN_GREEN, image.into_owned_bytes
-    assert_equal RED_THEN_GREEN, image.bytes
-  end
 end

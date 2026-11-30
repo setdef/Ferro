@@ -22,6 +22,10 @@ class TestGem < Minitest::Test
     assert_equal locked("url"), SPEC.metadata.fetch("url_version")
   end
 
+  def test_the_metadata_names_the_locked_form_urlencoded
+    assert_equal locked("form_urlencoded"), SPEC.metadata.fetch("form_urlencoded_version")
+  end
+
   # serde reaches only Rust (doc/contributors/design/cargo-features.md), and
   # expose_internals adds only items to url's hidden quirks module, which is
   # outside url's public API, so both are off.

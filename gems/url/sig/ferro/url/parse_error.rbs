@@ -7,6 +7,7 @@ module Ferro
       MESSAGES: Hash[Symbol, String]
 
       def initialize: (?String? message) -> void
+      def ==: (Object other) -> bool
 
       class EmptyHost < ParseError
         def debug: () -> String

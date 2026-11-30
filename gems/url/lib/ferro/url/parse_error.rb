@@ -58,6 +58,23 @@ module Ferro
       }.freeze
       private_constant :MESSAGES
 
+      # Whether +other+ is the same variant. url derives +PartialEq+ and +Eq+
+      # on +ParseError+ (<tt>src/parser.rs:55</tt>), which compare variants
+      # alone, since no variant has a field; Ruby's Exception#== would also
+      # compare the messages and the backtraces, so two errors raised in
+      # different places would differ. url derives no +Hash+, so +eql?+ and
+      # +hash+ stay Ruby's.
+      #
+      # [other] Object.
+      #
+      # === Example
+      #
+      #   Ferro::Url::ParseError::EmptyHost.new ==
+      #     Ferro::Url::ParseError::EmptyHost.new("another message") # => true
+      def ==(other)
+        other.instance_of?(self.class)
+      end
+
       # Creates the error. Without a +message+, or with +nil+, a variant's
       # message is url's.
       #

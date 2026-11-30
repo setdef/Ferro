@@ -10,7 +10,8 @@ module Ferro
     # The version of ferro-url.
     #
     # It follows this gem's own API, not url's. The gemspec's
-    # <tt>url_version</tt> metadata names the url release it binds.
+    # <tt>url_version</tt> and <tt>form_urlencoded_version</tt> metadata
+    # name the url and form_urlencoded releases it binds.
     VERSION = "0.3.0"
   end
 end

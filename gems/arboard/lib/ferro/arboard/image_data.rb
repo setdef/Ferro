@@ -32,9 +32,9 @@ module Ferro
     # thumbnail, or to read what the user copied from an image editor.
     #
     # Mirrors arboard's +ImageData+ (<tt>src/common.rs:98-131</tt>). Its
-    # helpers #into_owned_bytes and #to_owned_img turn borrowed bytes into
-    # owned ones; a Ruby String is always owned, so each answers what the
-    # image already holds.
+    # helpers +into_owned_bytes+ and +to_owned_img+ turn borrowed bytes
+    # into owned ones; a Ruby String is always owned, so #bytes and the
+    # image itself already are what they return.
     #
     # === Examples
     #
@@ -71,33 +71,6 @@ module Ferro
       #   # => "ImageData { width: 1, height: 1, bytes: [255, 0, 0, 255] }"
       def debug
         Native.image_data_debug(width, height, bytes)
-      end
-
-      # The image's bytes. Rust's +into_owned_bytes+ turns bytes that
-      # borrow from another buffer into owned ones; a Ruby String always
-      # owns what it holds. The Rust method takes +self+, but a frozen
-      # image is not consumed, so it can be used again. Mirrors arboard's
-      # <tt>ImageData::into_owned_bytes</tt> (<tt>src/common.rs:135-139</tt>).
-      #
-      # === Example
-      #
-      #   image = Ferro::Arboard::ImageData.new(width: 1, height: 1, bytes: [255, 0, 0, 255].pack("C*"))
-      #   image.into_owned_bytes.equal?(image.bytes) # => true
-      def into_owned_bytes
-        bytes
-      end
-
-      # The image itself. Rust's +to_owned_img+ copies an image that
-      # borrows its bytes into one that owns them; a Ruby image always owns
-      # its bytes, and is frozen. Mirrors arboard's
-      # <tt>ImageData::to_owned_img</tt> (<tt>src/common.rs:141-149</tt>).
-      #
-      # === Example
-      #
-      #   image = Ferro::Arboard::ImageData.new(width: 1, height: 1, bytes: [255, 0, 0, 255].pack("C*"))
-      #   image.to_owned_img.equal?(image) # => true
-      def to_owned_img
-        self
       end
     end
 

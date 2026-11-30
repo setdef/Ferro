@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `ParseError#==` answers whether the other error is of the same variant class, as url's derived `PartialEq` does, instead of also comparing messages and backtraces.
 - `dup` and `clone` of a `Position`, a `SyntaxViolation`, and a `ParseOptions` answer the value itself, as for url's `Copy` types, so a copy stays frozen and equal to its original; `clone(freeze: false)` raises `ArgumentError`.
 
 ## [0.3.0] - 2026-11-29

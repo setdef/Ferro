@@ -105,6 +105,27 @@ class TestValues < Minitest::Test
     assert_equal "RelativeUrlWithoutBase", assert_raises(U::ParseError) { url("x") }.debug
   end
 
+  # url derives PartialEq and Eq on ParseError, which compare variants, and
+  # no Hash; Ruby's Exception#== would compare backtraces too
+  # (doc/contributors/design/gems/url.md, "ParseError").
+  def test_parse_errors_compare_by_variant
+    raised = 2.times.map do
+      url("http://")
+    rescue U::ParseError => e
+      e
+    end
+    empty_host = U::ParseError::EmptyHost
+
+    assert_instance_of empty_host, raised.first
+    assert_equal raised.first, raised.last
+    assert_equal empty_host.new, raised.first
+    assert_equal empty_host.new("other"), empty_host.new
+    assert_equal raised.first.dup, raised.first
+    refute_equal U::ParseError::IdnaError.new, empty_host.new
+    refute_equal empty_host.new, U::ParseError.new
+    refute_equal empty_host.new, "empty host"
+  end
+
   def test_inspect_is_rubys
     assert_match(/\A#<Ferro::Url::Url:0x\h+ /, url("https://example.net/").inspect)
     assert_equal '#<data Ferro::Url::Host::Domain domain="example.com">', U::Host.parse("example.com").inspect
