@@ -281,4 +281,92 @@ class TestLinuxClipboard < Minitest::Test
 
     assert_equal "wrong argument type Symbol (expected Ferro::Arboard::LinuxClipboardKind)", error.message
   end
+
+  # SetExtLinux#exclude_from_history offers one more type beside the
+  # contents, x-kde-passwordManagerHint, holding "secret", which KDE's
+  # clipboard manager reads to keep the contents out of its history
+  # (src/platform/linux/mod.rs:16-18; x11.rs:958-965; wayland.rs:54-60).
+  # Another program reads it back: on X11 a child asks for the selection's
+  # TARGETS and for the hint through Xlib, and through Wayland's protocol
+  # wl-paste does.
+  KDE_HINT = "x-kde-passwordManagerHint"
+
+  def test_exclude_from_history_offers_the_kde_password_manager_hint
+    clipboard.set.text("kept in history")
+
+    refute_includes offered_types, KDE_HINT
+
+    clipboard.set.exclude_from_history.text("kept out of history")
+
+    assert_includes offered_types, KDE_HINT
+    assert_equal "secret", offered(KDE_HINT)
+  end
+
+  # Reads the Clipboard selection's +target+ in a child process through
+  # Xlib, with Fiddle: the atom names for TARGETS, one a line, or the bytes
+  # of any other type.
+  X11_READ = <<~RUBY
+    require "fiddle"
+    require "fiddle/import"
+
+    module Xlib
+      extend Fiddle::Importer
+      dlload "libX11.so.6"
+      extern "void* XOpenDisplay(char*)"
+      extern "unsigned long XInternAtom(void*, char*, int)"
+      extern "unsigned long XDefaultRootWindow(void*)"
+      extern "unsigned long XCreateSimpleWindow(void*, unsigned long, int, int, unsigned int, unsigned int, unsigned int, unsigned long, unsigned long)"
+      extern "int XConvertSelection(void*, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long)"
+      extern "int XFlush(void*)"
+      extern "int XPending(void*)"
+      extern "int XNextEvent(void*, void*)"
+      extern "int XGetWindowProperty(void*, unsigned long, unsigned long, long, long, int, unsigned long, void*, void*, void*, void*, void*)"
+      extern "char* XGetAtomName(void*, unsigned long)"
+    end
+
+    display = Xlib.XOpenDisplay(nil)
+    abort "no X display" if display.to_i.zero?
+    atom = ->(name) { Xlib.XInternAtom(display, name, 0) }
+    window = Xlib.XCreateSimpleWindow(display, Xlib.XDefaultRootWindow(display), 0, 0, 1, 1, 0, 0, 0)
+    property = atom.("FERRO_ARBOARD_READ")
+    Xlib.XConvertSelection(display, atom.("CLIPBOARD"), atom.(ARGV.fetch(0)), property, window, 0)
+    Xlib.XFlush(display)
+    event = Fiddle::Pointer.malloc(192, Fiddle::RUBY_FREE)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
+    until Xlib.XPending(display).positive? && Xlib.XNextEvent(display, event).zero? && event[0, 4].unpack1("l") == 31
+      abort "no SelectionNotify within 10 seconds" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+      sleep 0.01
+    end
+    # An XSelectionEvent's property, at byte 56 on a 64-bit system, is
+    # None when the owner refused the target.
+    exit if event[56, 8].unpack1("Q").zero?
+    slots = Array.new(5) { Fiddle::Pointer.malloc(8, Fiddle::RUBY_FREE) }
+    Xlib.XGetWindowProperty(display, window, property, 0, 65_536, 1, 0, *slots)
+    _type, format, count, _after, data = slots
+    count = count[0, 8].unpack1("Q")
+    bytes = Fiddle::Pointer.new(data[0, 8].unpack1("Q"))
+    if format[0, 4].unpack1("l") == 32
+      puts bytes[0, count * 8].unpack("Q*").map { |name| Fiddle::Pointer.new(Xlib.XGetAtomName(display, name).to_i).to_s }
+    else
+      $stdout.write(bytes[0, count])
+    end
+  RUBY
+
+  # What another program reads of +type+ from the Clipboard selection.
+  private def offered(type)
+    if ClipboardSuite.wayland?
+      IO.popen(["wl-paste", "--no-newline", "--type", type], &:read)
+    else
+      IO.popen([RbConfig.ruby, "-e", X11_READ, type], &:read)
+    end
+  end
+
+  # The types the Clipboard selection offers, as another program lists them.
+  private def offered_types
+    if ClipboardSuite.wayland?
+      IO.popen(["wl-paste", "--list-types"], &:read).lines(chomp: true)
+    else
+      offered("TARGETS").lines(chomp: true)
+    end
+  end
 end

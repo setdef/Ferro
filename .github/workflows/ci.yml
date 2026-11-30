@@ -222,6 +222,13 @@ jobs:
       # server under both passes below. global-hotkey speaks X11 through
       # x11rb, pure Rust, so building it needs nothing more.
       #
+      # ferro-arboard's tests read back what a write offers beside its
+      # contents, as another program would. Under Wayland they run wl-paste,
+      # from wl-clipboard, a data-control client like the one arboard uses
+      # (gems/arboard/test/desktop/test_linux.rb); writing that protocol by
+      # hand in the test would be far more code. No gem needs it to build
+      # or run.
+      #
       # apt tries each download again, five times, before it fails: GitHub's
       # Ubuntu mirror drops a connection now and then ("Could not wait for
       # server fd"), and one dropped download would fail the job.
@@ -230,7 +237,7 @@ jobs:
         run: |
           echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries > /dev/null
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends xvfb xauth sway xwayland libclang-dev libwayland-dev pkg-config \
+          sudo apt-get install --yes --no-install-recommends xvfb xauth sway xwayland wl-clipboard libclang-dev libwayland-dev pkg-config \
             dbus dunst xdotool x11-xserver-utils libgtk-3-dev libgtk-4-dev libdbus-1-dev
 
       # Minitest prints each test's name and time (A is Minitest::TestTask's

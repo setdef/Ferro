@@ -617,6 +617,18 @@ in `lib.rs`, `gvl.rs`, and `lock.rs` cover what Ruby cannot reach: the
 predicates, panic capture, the deadline, the `Debug` texts, the messages,
 and the GVL loop.
 
+Each history exclusion leaves a mark that only another program reads,
+so its tests read it as one would. On X11 a child process asks the
+selection for `TARGETS` and for `x-kde-passwordManagerHint` through Xlib,
+with Fiddle; the display tools CI installs already bring libX11. On
+Windows the test opens the clipboard with Fiddle and reads each
+registered format. Through Wayland's protocol it runs `wl-paste`, from
+wl-clipboard, which CI's display-server step installs, and `bin/linux-env`
+with it, for this alone: reading the types a data-control source offers
+needs a data-control client, and writing `zwlr_data_control` by hand
+through Fiddle and libwayland would be far more code than the test. No gem
+needs wl-clipboard to build or run.
+
 The packaging check's smoke script proves the extension loads and runs
 arboard's code by formatting `Debug` texts through `Native`, because a
 `Clipboard` would open the desktop of whoever runs the check, which only
