@@ -140,6 +140,8 @@ module Ferro
   #     (`invalid byte sequence in UTF-8`), or a binary String with a byte
   #     over 127 (`expected utf-8, got ASCII-8BIT`). A String in another
   #     encoding, such as UTF-16 or ISO-8859-1, is converted to UTF-8 first.
+  #     On Windows the same holds for each path given to Set#file_list; on
+  #     Linux and macOS a path passes byte for byte, and raises nothing.
   #
   # RangeError
   # :   A number the crate cannot hold: an ImageData `width` or `height`

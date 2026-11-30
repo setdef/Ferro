@@ -24,8 +24,8 @@ module Ferro
     # instances. Pass one to GetExtLinux#clipboard, SetExtLinux#clipboard,
     # or ClearExtLinux#clipboard. A read, write, or clear with none
     # uses LinuxClipboardKind::Clipboard, the selection Ctrl+C and Ctrl+V
-    # use. The freedesktop.org clipboards specification
-    # (https://specifications.freedesktop.org/clipboards-spec/clipboards-0.1.txt)
+    # use. The freedesktop.org
+    # [clipboard specification](https://specifications.freedesktop.org/clipboard/latest/)
     # says how the selections differ.
     #
     # Defined only on Linux and the other systems the arboard crate serves

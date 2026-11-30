@@ -204,6 +204,11 @@ module Ferro
       # String nor has `to_path`, and a used Set raises `IOError`
       # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
       #
+      # On Linux and macOS a path passes to the crate byte for byte, in
+      # whatever encoding its String has. On Windows a path is converted to
+      # UTF-8 first, and one that cannot be, such as a binary String with a
+      # byte over 127, raises `EncodingError`.
+      #
       # Mirrors the crate's `Set::file_list`
       # ([src/lib.rs:260-263](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#260-263)),
       # which takes any slice of Rust paths, and its platform code, which

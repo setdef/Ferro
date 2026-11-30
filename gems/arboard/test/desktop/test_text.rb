@@ -123,4 +123,19 @@ class TestText < Minitest::Test
 
     assert_equal((PLATFORM == :windows) ? "before" : "before\0after", clipboard.get_text)
   end
+
+  # A path reaches arboard as a Rust path: on Unix the String's bytes as
+  # they are, and on Windows only once converted to UTF-8, which a binary
+  # String with a byte over 127 cannot be (ext/ferro_arboard/src/lib.rs,
+  # path_from_ruby). On Unix no file has that name, so the list holds no
+  # file.
+  def test_a_path_that_is_not_utf8_raises_encoding_error_only_on_windows
+    path = "/nonexistent/ferro-arboard-\xFF".b
+
+    if PLATFORM == :windows
+      assert_raises(EncodingError) { clipboard.set.file_list([path]) }
+    else
+      assert_raises(Ferro::Arboard::Error::ConversionFailure) { clipboard.set.file_list([path]) }
+    end
+  end
 end
