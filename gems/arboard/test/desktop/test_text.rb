@@ -97,8 +97,11 @@ class TestText < Minitest::Test
 
   # Through Wayland's protocol a text read takes any text type, and a file
   # list is text/uri-list (wl-clipboard-rs src/utils.rs:33-39), so it reads
-  # the list's URIs. Elsewhere a file list holds no text.
+  # the list's URIs. On macOS and X11 a file list holds no text. Windows keeps
+  # what was there, as the next test says.
   def test_a_text_read_after_a_file_list
+    skip "see the Windows test below" if PLATFORM == :windows
+
     readme = File.realpath(File.expand_path("../../README.rdoc", __dir__))
 
     clipboard.set.file_list([readme])
@@ -108,6 +111,23 @@ class TestText < Minitest::Test
     else
       assert_raises(Ferro::Arboard::Error::ContentNotAvailable) { clipboard.get_text }
     end
+  end
+
+  # arboard's Windows Set#file_list adds CF_HDROP and empties nothing
+  # (arboard 3.7.0 src/platform/windows.rs:729-785; only Set#image calls
+  # empty, :716), and its text read takes CF_UNICODETEXT if present
+  # (:585-592), so text set before a file list is still there after it.
+  # The answer thus depends on what the clipboard held, which this test
+  # fixes by setting the text itself.
+  def test_a_windows_file_list_keeps_the_text_set_before_it
+    skip "windows only" unless PLATFORM == :windows
+
+    readme = File.realpath(File.expand_path("../../README.rdoc", __dir__))
+
+    clipboard.set_text("before")
+    clipboard.set.file_list([readme])
+
+    assert_equal "before", clipboard.get_text
   end
 
   def test_the_empty_string_round_trips
