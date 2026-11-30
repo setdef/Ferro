@@ -443,13 +443,33 @@ API, so read its CHANGELOG entries before you move to it.
   folder, with this README as its first page. Start at Ferro::Rfd: it
   gives the rfd version the gem binds, links rfd's source, and lists
   every exception under {Exceptions}[rdoc-ref:Ferro::Rfd@Exceptions].
-  Build it with RDoc 8.1 or later, which reads signatures:
+
+  The reference needs RDoc 8.1 or newer.
+  {RDoc}[https://ruby.github.io/rdoc/], the tool that turns Ruby's
+  doc comments into HTML pages, comes with Ruby, and the version differs
+  by Ruby: 7.0.4 with Ruby 4.0.10, and 8.1.0 with Ruby
+  4.1.0-preview1. Print the version you have, and if it is below 8.1,
+  install the newest one from RubyGems.org:
+
+    rdoc --version
+    gem install rdoc
+
+  With RDoc 8.1, build the pages in the gem's installed folder:
 
     cd "$(bundle info ferro-rfd --path)"
     rdoc --main README.rdoc --op ~/ferro-rfd-doc README.rdoc CHANGELOG.md lib \
       $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
 
-  and open <tt>~/ferro-rfd-doc/index.html</tt>.
+  Then open <tt>~/ferro-rfd-doc/index.html</tt> in a browser.
+
+  Warning: RDoc 7.0.4 runs that command too, and prints no error, but it
+  builds the reference wrong. Ferro::Rfd, where the reference starts,
+  comes out as a page named +Rfd+ at the top level, and so do Ferro::Rfd::MessageButtons and
+  Ferro::Rfd::MessageDialogResult, each without the +Ferro::Rfd+ in its
+  name. Ferro::Rfd::Future and Ferro::Rfd::MessageLevel list a +new+
+  method that Ruby keeps private, so calling it raises +NoMethodError+.
+  Without RDoc 8.1, this README, CHANGELOG.md, and rfd's documentation
+  are what you can read.
 - CHANGELOG.md, in the same folder, lists each release's changes.
 - Steep and other RBS type checkers read the same signatures.
 - rfd's {documentation}[https://docs.rs/rfd/0.18.0/rfd/] describes each
