@@ -401,10 +401,10 @@ class TestValues < Minitest::Test
         [hint.from_key_val("category", "email"), hint.from_key_val("resident", "true")]
       end
       GC.stress = false
-      hints.uniq
+      hints.map { |pair| pair.map(&:debug) }.uniq
     RUBY
 
-    assert_equal [[NotifyRust::Hint::Category.new("email"), NotifyRust::Hint::Resident.new(true)]], hints
+    assert_equal [[NotifyRust::Hint::Category.new("email").debug, NotifyRust::Hint::Resident.new(true).debug]], hints
   end
 
   # Ports notify-rust 4.19.0's miniver tests (src/miniver.rs:47-56): a

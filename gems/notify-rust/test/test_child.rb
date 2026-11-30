@@ -10,7 +10,8 @@ require "test_helper"
 # The child Ruby that in_child starts. Ruby on Windows expands the braces
 # of each command-line argument before it runs anything, so a program
 # given as <tt>-e</tt> that holds comma-separated braces never starts
-# (Ruby v4.0.10 <tt>win32/win32.c:1597-1615</tt>, <tt>dir.c:3194-3250</tt>).
+# (Ruby v4.0.10 <tt>win32/win32.c:1597-1615</tt>, <tt>dir.c:3194-3250</tt>),
+# and what the child answers reaches the parent as JSON.
 class TestChild < Minitest::Test
   include NotifySuite
 
@@ -21,5 +22,15 @@ class TestChild < Minitest::Test
     value, = in_child("'#{braces}'.size")
 
     assert_equal braces.size, value
+  end
+
+  # The child answers in JSON, so the parent loads no object from what
+  # another process wrote (CONTRIBUTING.md, "Security"): an object comes
+  # back as the String it prints as, where Marshal would have made one.
+  def test_a_child_answers_in_json_that_loads_no_object
+    value, = in_child("Object.new")
+
+    assert_instance_of String, value
+    assert_match(/\A\#<Object:0x\h+>\z/, value)
   end
 end

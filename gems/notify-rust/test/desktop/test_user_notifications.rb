@@ -46,10 +46,10 @@ class TestUserNotificationsInABundle < Minitest::Test
       rescue n::Error::MacUserNotifications => e
         [status, e.message, e.debug]
       end
-      rejected ? [:rejected, *rejected] : [:shown, -> { #{body} }.call]
+      rejected ? ["rejected", *rejected] : ["shown", -> { #{body} }.call]
     RUBY
     kind, *rest = outcome
-    return rest.first if kind == :shown
+    return rest.first if kind == "shown"
 
     status, message, debug = rest
     refute_equal "Authorized", status, "the center rejected an application it authorized: #{message}"
@@ -93,32 +93,32 @@ class TestUserNotificationsInABundle < Minitest::Test
       n = Ferro::NotifyRust
       two = n::Timeout::Milliseconds.new(2000)
       handle = n::Notification.new.summary(#{TITLE.dump}).timeout(two).show
-      seen = { id: handle.id, summary: handle.summary, debug: handle.debug }
+      seen = { "id" => handle.id.class.name, "uuid" => handle.id.to_a.first, "summary" => handle.summary, "debug" => handle.debug }
       actions = []
       handle.wait_for_action { |action| actions << action }
-      seen[:action] = actions
-      seen[:spent] = begin
+      seen["action"] = actions
+      seen["spent"] = begin
         handle.id
       rescue IOError => e
         e.message
       end
       reasons = []
       n::Notification.new.summary(#{TITLE.dump}).timeout(two).show { |shown| shown.on_close { |reason| reasons << reason } }
-      seen[:reasons] = reasons.map(&:debug)
+      seen["reasons"] = reasons.map(&:debug)
       responses = []
       n::Notification.new.summary(#{TITLE.dump}).timeout(two).show { |shown| shown.wait_for_response { |response| responses << response } }
-      seen[:responses] = responses.map(&:debug)
+      seen["responses"] = responses.map(&:debug)
       seen
     RUBY
 
-    assert_instance_of Ferro::NotifyRust::NotificationId::Mac, outcome[:id]
-    assert_match(/\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/, outcome[:id].to_a.first)
-    assert_equal TITLE, outcome[:summary]
-    assert_match(/\ANotificationHandle \{ notification: Notification \{ /, outcome[:debug])
-    assert_equal [""], outcome[:action]
-    assert_equal "Ferro::NotifyRust::NotificationHandle consumed by NotificationHandle#wait_for_action", outcome[:spent]
-    assert_equal ["Expired"], outcome[:reasons]
-    assert_equal ['Action("")'], outcome[:responses]
+    assert_equal "Ferro::NotifyRust::NotificationId::Mac", outcome["id"]
+    assert_match(/\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/, outcome["uuid"])
+    assert_equal TITLE, outcome["summary"]
+    assert_match(/\ANotificationHandle \{ notification: Notification \{ /, outcome["debug"])
+    assert_equal [""], outcome["action"]
+    assert_equal "Ferro::NotifyRust::NotificationHandle consumed by NotificationHandle#wait_for_action", outcome["spent"]
+    assert_equal ["Expired"], outcome["reasons"]
+    assert_equal ['Action("")'], outcome["responses"]
   end
 
   # The handle's own calls: update resends under the same identifier, the
@@ -138,12 +138,13 @@ class TestUserNotificationsInABundle < Minitest::Test
       shown = n::Notification.new.summary(#{TITLE.dump}).show_async.value
       made = n::NotificationHandle.new(n::Notification.new.summary(#{TITLE.dump}))
       inside = n::NotificationHandle.new(n::Notification.new.summary(#{TITLE.dump})) { |each| each.id.class.name }
-      [id, handle.id, updated, asynced, closed_async, closed, shown.class.name, made.id.class.name, inside, handle.debug]
+      [id.class.name, id.to_a, handle.id.to_a, updated, asynced, closed_async, closed, shown.class.name, made.id.class.name, inside, handle.debug]
     RUBY
 
-    id, again, updated, asynced, closed_async, closed, shown, made, inside, debug = outcome
+    id_class, id, again, updated, asynced, closed_async, closed, shown, made, inside, debug = outcome
 
-    assert_equal Ferro::NotifyRust::NotificationId::Mac.new("ferro-notify-rust-test"), id
+    assert_equal "Ferro::NotifyRust::NotificationId::Mac", id_class
+    assert_equal ["ferro-notify-rust-test"], id
     assert_equal id, again
     assert_nil updated
     assert_nil asynced

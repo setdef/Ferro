@@ -8,6 +8,7 @@
 require "ferro/notify_rust"
 require "minitest/autorun"
 require "fileutils"
+require "json"
 require "open3"
 require "rbconfig"
 require "tmpdir"
@@ -62,7 +63,7 @@ module NotifySuite
   end
 
   # Runs +script+ in a fresh Ruby with the gem loaded, with +env+ added to
-  # its environment, and returns the value its last expression marshals to
+  # its environment, and returns the value its last expression writes as JSON to
   # standard output, and what it printed to standard error. A child still
   # running after CHILD_LIMIT seconds is killed and the test fails.
   #
@@ -77,9 +78,10 @@ module NotifySuite
   private def in_child(script, env = {})
     child = <<~RUBY
       require "ferro/notify_rust"
+      require "json"
       Warning[:experimental] = false
       value = eval(#{script.dump}, TOPLEVEL_BINDING)
-      $stdout.binmode.write(Marshal.dump(value))
+      $stdout.binmode.write(JSON.generate(value))
     RUBY
     paths = [LIB, *BUNDLED_PATHS].flat_map { |path| ["-I", path] }
     Open3.popen3(UNBUNDLED.merge(env), RbConfig.ruby, *paths, "-") do |stdin, stdout, stderr, thread|
@@ -94,7 +96,7 @@ module NotifySuite
       end
       raise "the child Ruby failed: #{errors.value}" unless thread.value.success?
 
-      [Marshal.load(output.value), errors.value]
+      [JSON.parse(output.value), errors.value]
     end
   end
 
@@ -242,7 +244,7 @@ module NotifySuite
 
     class << self
       # Runs +script+ inside a new bundle with the gem loaded and returns
-      # the value its last expression marshals. Fails the test with what
+      # the value its last expression writes as JSON. Fails the test with what
       # the script raised or printed when it reports nothing.
       def run(script)
         Dir.mktmpdir("ferro-notify-rust-app") do |dir|
@@ -276,10 +278,11 @@ module NotifySuite
           Thread.new { sleep #{LIMIT}; File.write(#{"#{result}.late".dump}, "past #{LIMIT} s"); exit!(9) }
           begin
             require "ferro/notify_rust"
+            require "json"
             value = eval(File.read(#{File.join(dir, 'script.rb').dump}), TOPLEVEL_BINDING)
-            File.binwrite(#{result.dump}, Marshal.dump([:ok, value]))
+            File.binwrite(#{result.dump}, JSON.generate(["ok", value]))
           rescue Exception => e
-            File.binwrite(#{result.dump}, Marshal.dump([:raised, e.class.name, e.message, e.backtrace]))
+            File.binwrite(#{result.dump}, JSON.generate(["raised", e.class.name, e.message, e.backtrace]))
           end
         RUBY
       end
@@ -290,8 +293,8 @@ module NotifySuite
           late = File.exist?("#{result}.late") ? " (it ran past #{LIMIT} s)" : ""
           raise "the bundle reported nothing#{late}; open #{launched ? 'succeeded' : 'failed'}: #{printed.join}"
         end
-        kind, *rest = Marshal.load(File.binread(result))
-        raise "the script raised #{rest[0]}: #{rest[1]}\n#{Array(rest[2]).first(8).join("\n")}" unless kind == :ok
+        kind, *rest = JSON.parse(File.binread(result))
+        raise "the script raised #{rest[0]}: #{rest[1]}\n#{Array(rest[2]).first(8).join("\n")}" unless kind == "ok"
 
         rest.first
       end
