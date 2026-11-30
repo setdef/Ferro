@@ -29,6 +29,8 @@ module Ferro
         end
 
         class Flag < Data.define(:name, :value)
+          include ByIdentity
+
           def is_named
             !name.empty?
           end

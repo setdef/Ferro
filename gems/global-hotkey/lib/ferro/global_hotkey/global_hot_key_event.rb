@@ -17,6 +17,7 @@ module Ferro
 
     class GlobalHotKeyEvent < Data.define(:id, :state)
       include Comparable
+      include HashByIdentity
 
       def <=>(other)
         [id, state] <=> [other.id, other.state] if other.is_a?(GlobalHotKeyEvent)

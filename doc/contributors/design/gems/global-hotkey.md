@@ -567,6 +567,22 @@ frozen one, where the translation table's row for a `Copy` value answers
 the value itself and raises. ferro-time's `Data.define` classes leave
 Data's copies as they are too, and so does `GlobalHotKeyEvent`.
 
+### Equality
+
+The check of every `Data.define` class and every custom `==`, `eql?`, or
+`hash` in `lib/` against global-hotkey 0.10.0, keyboard-types 0.8.3, and
+bitflags 2.13.2: `HotKey` derives `PartialEq`, `Eq`, and `Hash`
+(`src/hotkey.rs:51`), so `Data`'s three methods are the derive's. `Code`
+and `Modifiers` derive all of them (keyboard-types `src/code.rs:22`,
+`src/modifiers.rs:13`), and `Modifiers` defines `eql?` and `hash` by its
+bits. `GlobalHotKeyEvent` and `HotKeyState` derive `PartialEq`, `Eq`, `Ord`,
+and no `Hash` (`src/lib.rs:63`, `:74`), so the event, a `Data` class,
+includes `HashByIdentity` (`identity.rb`), which gives `eql?` and `hash`
+back to Ruby's identity, and the state's constants have none of their own.
+bitflags derives only `Debug` for `Flag` (`src/traits.rs:13`), so
+`Modifiers::Flag` includes `ByIdentity`, which gives all three back. The
+receivers' errors are the case above.
+
 ### Code
 
 keyboard-types' `Code` has 216 variants, three of them deprecated

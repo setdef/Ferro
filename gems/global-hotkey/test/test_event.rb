@@ -46,12 +46,27 @@ class TestEvent < Minitest::Test
     assert_nil pressed <=> 1
   end
 
+  # global-hotkey derives PartialEq and Eq for GlobalHotKeyEvent
+  # (src/lib.rs:74) and no Hash, so == compares by value and eql? and hash
+  # stay Ruby's identity (doc/contributors/design/translation.md).
+  def test_an_event_compares_by_value_and_keeps_rubys_eql_and_hash
+    event = Event.new(id: 1, state: State::Pressed)
+    same = Event.new(id: 1, state: State::Pressed)
+
+    assert_equal event, same
+    refute event.eql?(same)
+    refute_equal event.hash, same.hash
+    assert_nil({ event => 1 }[same])
+    assert event.eql?(event)
+    assert_equal event.hash, event.hash
+  end
+
   def test_states_and_events_survive_marshal
     event = Event.new(id: 1, state: State::Released)
     copy = Marshal.load(Marshal.dump(event))
 
     assert_same State::Released, copy.state
-    assert_equal({ event => 1 }, { copy => 1 })
+    assert_equal event, copy
     assert_raises(ArgumentError) { State._load("Held") }
   end
 

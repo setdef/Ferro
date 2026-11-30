@@ -36,6 +36,21 @@ class TestModifiers < Minitest::Test
     assert_predicate Mods::FLAGS, :frozen?
   end
 
+  # bitflags derives only Debug for Flag (src/traits.rs:13), so Rust code
+  # cannot compare two, and neither can Ruby code: ==, eql?, and hash are
+  # Ruby's identity, where Data's would compare the fields.
+  def test_a_flag_compares_by_identity
+    flag = Mods::Flag.new("SHIFT", Mods::SHIFT)
+    same = Mods::Flag.new("SHIFT", Mods::SHIFT)
+
+    refute_equal flag, same
+    refute flag.eql?(same)
+    refute_equal flag.hash, same.hash
+    assert_equal flag, flag
+    assert flag.eql?(flag)
+    assert_equal flag.to_h, same.to_h
+  end
+
   def test_an_unnamed_flag_has_an_empty_name
     flag = Mods::Flag.new("", Mods::SHIFT)
 

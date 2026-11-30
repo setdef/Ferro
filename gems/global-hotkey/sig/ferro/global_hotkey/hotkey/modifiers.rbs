@@ -95,13 +95,17 @@ module Ferro
 
         # A defined flag, named or unnamed: bitflags' `Flag` for Modifiers
         # (bitflags 2.13.2 `src/traits.rs:13-62`), which is generic
-        # over the flags type. Modifiers::FLAGS lists them.
+        # over the flags type. Modifiers::FLAGS lists them. bitflags derives
+        # only `Debug` for it, so `==`, `eql?`, and `hash` are Ruby's identity,
+        # where `Data`'s would compare the fields; compare `to_h`.
         #
         # ### Example
         #
         #     flag = Ferro::GlobalHotkey::Hotkey::Modifiers::FLAGS.first
         #     [flag.name, flag.is_named] # => ["ALT", true]
         class Flag < Data
+          include ByIdentity
+
           # The flag's name, such as `"ALT"`, or an empty String for an
           # unnamed flag. Mirrors `Flag::name` (bitflags 2.13.2
           # [src/traits.rs:30-37](https://docs.rs/crate/bitflags/2.13.2/source/src/traits.rs#30-37)).

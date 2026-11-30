@@ -3,6 +3,33 @@
 
 module Ferro
   module GlobalHotkey
+    # What a `Data` class includes whose global-hotkey type derives
+    # `PartialEq` and `Eq` and no `Hash`: `eql?` and `hash` are Ruby's
+    # identity, which gives back what `Data` adds, since Ruby requires objects
+    # that are `eql?` to hash alike and Rust has no hash for them to agree
+    # with. Private to the gem.
+    module HashByIdentity
+      # Whether `other` is this object.
+      #
+      # other
+      # :   Object.
+      def eql?: (Object other) -> bool
+      # Ruby's own hash for this object, as `Kernel#hash` gives it.
+      def hash: () -> Integer
+    end
+
+    # What a `Data` class includes whose type derives no `PartialEq`: `==`,
+    # `eql?`, and `hash` are Ruby's identity. Private to the gem.
+    module ByIdentity
+      include HashByIdentity
+
+      # Whether `other` is this object.
+      #
+      # other
+      # :   Object.
+      def ==: (Object other) -> bool
+    end
+
     # The methods of an error class whose Rust variant is a tuple with one
     # field, such as `Error::FailedToRegister(String)`.
     #

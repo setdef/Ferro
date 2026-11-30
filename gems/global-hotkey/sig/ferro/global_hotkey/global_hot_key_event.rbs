@@ -23,6 +23,11 @@ module Ferro
     # set_event_handler call your block with each one. Events arrive only
     # while the system's event loop runs, as GlobalHotkey describes.
     #
+    # global-hotkey derives `PartialEq` and `Eq` for the event
+    # (`src/lib.rs:74`) and no `Hash`, so `==` compares the id and the state,
+    # and `eql?` and `hash` are Ruby's identity: an event is not a Hash key
+    # for its fields.
+    #
     # Mirrors global-hotkey's `GlobalHotKeyEvent`
     # (`src/lib.rs:73-133`).
     #
@@ -41,6 +46,7 @@ module Ferro
     #     end
     class GlobalHotKeyEvent < Data
       include Comparable
+      include HashByIdentity
 
       # Id of the associated Hotkey::HotKey, an Integer. Mirrors
       # `GlobalHotKeyEvent::id`.

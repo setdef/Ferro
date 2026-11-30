@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** `Modifiers::Flag` compares, `eql?`, and hashes by identity, as bitflags derives no `PartialEq` for it; compare `to_h`. `GlobalHotKeyEvent` is `==` by value but no longer `eql?` or hash alike, as global-hotkey derives no `Hash` for it.
 - `GlobalHotKeyEventReceiver::RecvError`, `TryRecvError`, and `RecvTimeoutError` compare with `==` by variant, as crossbeam's derived `PartialEq` does, so a raised error equals a fresh one; `eql?` and `hash` stay the object's, as crossbeam derives no `Hash`.
 
 ## [0.3.1] - 2026-11-29
