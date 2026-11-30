@@ -138,7 +138,10 @@ module Ferro
       # Raises a ParseError variant if `input` is not an absolute URL, and
       # `EncodingError` or `TypeError` if `input` or a name or value is not
       # UTF-8 text, or `TypeError` if `iter` does not answer `each` (`nil`, a
-      # String, or an Integer) ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
+      # String, or an Integer) or yields an item that is no Array, and
+      # ArgumentError for an Array of other than two elements, as
+      # FormUrlencoded::Serializer#extend_pairs raises them
+      # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
       # The crate parses `input` first and reads `iter` only if that
       # succeeds, so `iter`'s `each` does not run for an `input` that raises
       # a ParseError, and a name or value that is not text raises only for
@@ -151,8 +154,8 @@ module Ferro
       #     arguments](rdoc-ref:Ferro::Url::Url@Text+arguments)).
       #
       # iter
-      # :   Enumerable of name and value pairs, such as an Array of pairs or a
-      #     Hash, each name and value a String ([Text
+      # :   Enumerable of name and value pairs, each a two-element Array, such
+      #     as an Array of pairs or a Hash, each name and value a String ([Text
       #     arguments](rdoc-ref:Ferro::Url::Url@Text+arguments)).
       #
       #

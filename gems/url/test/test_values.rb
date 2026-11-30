@@ -1331,6 +1331,31 @@ class TestValues < Minitest::Test
     assert_equal %w[bar + %26 + baz], U::FormUrlencoded.byte_serialize("bar & baz").to_a
   end
 
+  # form_urlencoded's extend_pairs and url's parse_with_params take items
+  # that are `Borrow<(K, V)>` (fu src/lib.rs:281-302, src/lib.rs:370-384),
+  # so a Rust caller cannot pass a triple or a single. Ruby's own pair
+  # conversion, Array#to_h, refuses those shapes with ArgumentError and
+  # TypeError, naming the item's index, and so does the gem, before it
+  # writes anything.
+  def test_an_item_that_is_not_a_pair_is_refused_before_anything_is_written
+    target = +"x=1"
+    serializer = U::FormUrlencoded::Serializer.new(target)
+
+    error = assert_raises(ArgumentError) { serializer.extend_pairs([%w[a 1], %w[b 2 3]]) }
+    assert_equal "wrong array length at 1 (expected 2, was 3)", error.message
+    error = assert_raises(ArgumentError) { serializer.extend_pairs([["a"]]) }
+    assert_equal "wrong array length at 0 (expected 2, was 1)", error.message
+    error = assert_raises(TypeError) { serializer.extend_pairs(["ab"]) }
+    assert_equal "wrong element type String at 0 (expected array)", error.message
+    error = assert_raises(TypeError) { serializer.extend_pairs([nil]) }
+    assert_equal "wrong element type NilClass at 0 (expected array)", error.message
+    assert_equal "x=1", target
+    assert_equal "x=1&a=1", serializer.extend_pairs([%w[a 1]]).finish
+    error = assert_raises(ArgumentError) { Url.parse_with_params("https://example.com/", [%w[a 1 2]]) }
+    assert_equal "wrong array length at 0 (expected 2, was 3)", error.message
+    assert_raises(U::ParseError::RelativeUrlWithoutBase) { Url.parse_with_params("x", [%w[a 1 2]]) }
+  end
+
   def test_parse_with_params_takes_any_enumerable_of_pairs
     assert_equal "https://example.net/?a=1&b=2", Url.parse_with_params("https://example.net", { "a" => "1", "b" => "2" }).as_str
     assert_equal "https://example.net/?a=1", Url.parse_with_params("https://example.net", [%w[a 1]].each).as_str

@@ -78,6 +78,9 @@ module Ferro
       def self.enumerated: [T] (Enumerable[T] value, String name) -> Array[T]
       # `pairs`, any Enumerable of two-element pairs, as an Array of String
       # pairs for the native layer. `parameter` is the parameter that took it.
+      # An item that is not an Array, nor converts to one with `to_ary`,
+      # raises `TypeError`, and an Array of another length `ArgumentError`,
+      # each naming the item's index, as Array#to_h does.
       def self.pairs: (Enumerable[[String, String]] pairs, String parameter) -> Array[[String, String]]
     end
   end

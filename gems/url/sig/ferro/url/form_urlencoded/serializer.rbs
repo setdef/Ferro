@@ -330,20 +330,28 @@ module Ferro
         # twice, and no pairs write nothing. Raises `IOError` if called
         # after #finish, or, for one from Url#query_pairs_mut, once the block
         # it was given to ends; FrozenError for a frozen String target or a
-        # frozen Url; and TypeError, before anything is written, if `iter`
-        # does not answer `each` (`nil`, a String, or an Integer)
-        # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
-        # `Serializer::extend_pairs`
+        # frozen Url; and, before anything is written, TypeError if `iter`
+        # does not answer `each` (`nil`, a String, or an Integer) or yields an
+        # item that is no Array (`wrong element type String at 0 (expected
+        # array)`), and ArgumentError for an Array of other than two elements
+        # (`wrong array length at 0 (expected 2, was 3)`), as Array#to_h
+        # raises them ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors
+        # the crate's `Serializer::extend_pairs`
         # ([src/lib.rs:274-302](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#274-302)).
         #
         # iter
-        # :   Enumerable of name and value pairs, such as a Hash.
+        # :   Enumerable of name and value pairs, each a two-element Array,
+        #     such as a Hash.
         #
         #
         # ### Example
         #
         #     Ferro::Url::FormUrlencoded::Serializer.new(+"").extend_pairs({ "a" => "1", "b" => "2" }).finish # => "a=1&b=2"
         #     Ferro::Url::FormUrlencoded::Serializer.new(+"").extend_pairs([["a", "1"], ["a", "2"]]).finish # => "a=1&a=2"
+        #
+        #     # Wrong: a pair holds a name and a value, and nothing more.
+        #     Ferro::Url::FormUrlencoded::Serializer.new(+"").extend_pairs([["a", "1", "2"]])
+        #     # raises ArgumentError, "wrong array length at 0 (expected 2, was 3)"
         def extend_pairs: (Enumerable[[String, String]] iter) -> self
         # Serializes and appends a number of names without values, in order,
         # as #append_key_only does for each, in one call. Raises `IOError` if

@@ -125,7 +125,11 @@ module Ferro
       end
 
       def self.pairs(pairs, parameter)
-        enumerated(pairs, parameter).map do |pair|
+        enumerated(pairs, parameter).each_with_index.map do |item, index|
+          pair = Array.try_convert(item)
+          raise TypeError, "wrong element type #{item.class} at #{index} (expected array)" unless pair
+          raise ArgumentError, "wrong array length at #{index} (expected 2, was #{pair.size})" unless pair.size == 2
+
           name, value = pair
           [name, value]
         end

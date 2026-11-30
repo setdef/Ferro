@@ -120,7 +120,11 @@ module Ferro
   #     falls after its end (`byte range starts at 25 but ends at 12`).
   #
   # ArgumentError
-  # :   An input the crate would panic on, refused first with Rust's message:
+  # :   An item of the pairs of Url.parse_with_params or
+  #     FormUrlencoded::Serializer#extend_pairs that is an Array of other than
+  #     two elements (`wrong array length at 0 (expected 2, was 3)`), as
+  #     Array#to_h raises it; one that is no Array raises TypeError.
+  #     Also an input the crate would panic on, refused first with Rust's message:
   #     FormUrlencoded::Serializer#clear from a start inside a character, or
   #     PathSegmentsMut#debug on a URL with a query or a fragment. Also
   #     `clone(freeze: false)` on a Position, SyntaxViolation, or
