@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-29
+
 ### Added
 
 - With `preview-macos-un`, `InterruptionLevel.from(urgency)`, notify-rust's `From<Urgency> for InterruptionLevel`: Low is Passive, Normal is Active, and Critical is TimeSensitive.
@@ -134,7 +136,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Showing and waiting release Ruby's global VM lock; on Linux an interrupt ends a wait.
 - Built with notify-rust's `z` (zbus), `images`, and `chrono` features; `d`, `tokio`, `debug_namespace`, and `preview-macos-un` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify-rust/v0.4.1...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify-rust/v0.5.0...HEAD
+[0.5.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.5.0
 [0.4.1]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.4.1
 [0.4.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.4.0
 [0.3.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.3.0
