@@ -94,15 +94,20 @@ module Ferro
       # [src/error/parse.rs:41-51](https://docs.rs/crate/time/0.3.55/source/src/error/parse.rs#41-51),
       # [src/error/try_from_parsed.rs:50-58](https://docs.rs/crate/time/0.3.55/source/src/error/try_from_parsed.rs#50-58)).
       #
-      # Error::Format::ComponentRange and Error::TryFromParsed::ComponentRange
-      # hold an Error::ComponentRange, and each error under Error::Parse holds
-      # its twin under Error::TryFromParsed or Error::ParseFromDescription;
-      # each answers a new error each call. Every other error answers `nil`. A
-      # direct variant of `Error`, such as Error::ComponentRange, is one class
-      # for Rust's variant and the type it holds, so it answers `nil`, the
-      # type's source, where Rust's
+      # It answers a new error on each call:
+      #
+      # *   Error::Format::ComponentRange and
+      #     Error::TryFromParsed::ComponentRange: the Error::ComponentRange they
+      #     hold.
+      # *   An error under Error::Parse: its twin under Error::TryFromParsed or
+      #     Error::ParseFromDescription.
+      # *   Error::Format::StdIo: the `IOError` or `SystemCallError` it holds.
+      # *   Every other error: `nil`.
+      #
+      # A direct variant of the crate's `Error`, such as
+      # Error::ComponentRange, is one Ruby class for both Rust's variant and
+      # the type it holds, so it answers the type's source, `nil`, where Rust's
       # `Error::ComponentRange(e).source()` would answer `e`.
-      # Error::Format::StdIo answers the I/O error it holds.
       #
       # ### Example
       #
@@ -143,22 +148,24 @@ module Ferro
       #       e.debug # => "ComponentRange { name: \"day\", is_conditional: true }"
       #     end
       def debug: () -> String?
-      # Whether `other` is the same time error value, as time's derived
-      # `PartialEq` says: an error of the same time type, holding the same
-      # fields, wherever each was raised and whatever its message.
+      # Whether `other` is the same error value, as the crate's derived
+      # `PartialEq` (Rust's `==`) says: an error of the same type, holding the
+      # same fields, wherever each was raised and whatever its message.
       #
-      # time derives `PartialEq` on every error type but `Error` and `Format`
-      # ([src/error/](https://docs.rs/crate/time/0.3.55/source/src/error/)).
-      # So an Error::ComponentRange, an
-      # Error::Parse::TryFromParsed::ComponentRange, or any other class under
-      # ConversionRange, ComponentRange, DifferentVariant, InvalidVariant,
-      # IndeterminateOffset, ParseFromDescription, TryFromParsed, Parse, or
-      # InvalidFormatDescription compares by value. This class itself,
-      # Error::Format and its variants, and an error with no time value behind
-      # it (#debug answers `nil`) keep Ruby's `Exception#==`, which
-      # compares the class, the message, and the backtrace. Only
-      # Error::ComponentRange derives `Hash` as well, so only it is
-      # `eql?` to an equal error.
+      # *   Compared by value: every class under Error::ConversionRange,
+      #     Error::ComponentRange, Error::DifferentVariant,
+      #     Error::InvalidVariant, Error::IndeterminateOffset,
+      #     Error::ParseFromDescription, Error::TryFromParsed, Error::Parse,
+      #     and Error::InvalidFormatDescription, as the crate derives
+      #     `PartialEq` on each
+      #     ([src/error/](https://docs.rs/crate/time/0.3.55/source/src/error/)).
+      # *   Compared as Ruby's `Exception#==` compares, by class, message, and
+      #     backtrace: Error itself, Error::Format and its variants, which the
+      #     crate derives no `PartialEq` for, and an error with no crate value
+      #     behind it, whose #debug answers `nil`.
+      #
+      # The crate derives `Hash` as well on Error::ComponentRange alone, so
+      # only it is `eql?` to an equal error.
       #
       # other
       # :   Object.
