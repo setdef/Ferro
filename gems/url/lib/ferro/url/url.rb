@@ -642,15 +642,16 @@ module Ferro
       # to the crate, the block provides an opportunity to supply the
       # actual port number, or +nil+. The crate calls it only for a URL with
       # a host and no port it knows, and without a block that answer is
-      # +nil+. If the host
-      # is a domain, it is resolved using the system's resolver, on a thread
-      # of its own while this one waits with Ruby's global VM lock released,
-      # so other threads run meanwhile. Nothing can cancel the lookup, but
-      # an interrupt (Ctrl-C, <tt>Thread#raise</tt>, +Timeout+) ends the
-      # wait at once, and the lookup finishes alone, as Ruby's own
+      # +nil+.
+      #
+      # If the host is a domain, the system's resolver looks it up on a
+      # separate thread while this one waits with Ruby's global VM lock
+      # released, so other threads run meanwhile. Nothing can cancel the
+      # lookup, but an interrupt (Ctrl-C, <tt>Thread#raise</tt>, +Timeout+)
+      # ends the wait at once, and the lookup finishes alone, as
       # <tt>Addrinfo.getaddrinfo</tt> leaves its resolver thread. An
       # interrupt that arrives just as the lookup answers raises all the
-      # same, and the addresses are lost, as what Ruby's own IO has read is
+      # same, and the addresses are lost, as what a Ruby IO has read is
       # lost to an interrupt that arrives as the read returns. If no thread
       # can start, the lookup runs on this thread instead, still with the
       # lock released, and an interrupt takes effect once it ends.
@@ -762,13 +763,18 @@ module Ferro
       # Browsers typically will not send the fragment portion of a URL to
       # the server.
       #
-      # Note: the parser did not percent-encode this component, but the
-      # input may have been percent-encoded already. Mirrors the crate's
+      # The fragment comes back as the URL holds it: the parser
+      # percent-encodes a space and the few other characters a fragment
+      # cannot hold, and leaves an escape the input already had, such as
+      # <tt>%20</tt>, as it was. Decode it yourself to get the text.
+      # Mirrors the crate's
       # <tt>Url::fragment</tt> ({src/lib.rs:1512-1549}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1512-1549]).
       #
       # === Example
       #
       #   Ferro::Url::Url.parse("https://example.com/data.csv#row=4").fragment # => "row=4"
+      #   Ferro::Url::Url.parse("https://example.com/guide#getting started%21").fragment # => "getting%20started%21"
+      #   Ferro::Url::Url.parse("https://example.com/guide").fragment # => nil
       def fragment
         Native.url_option_str(native, :fragment)
       end
