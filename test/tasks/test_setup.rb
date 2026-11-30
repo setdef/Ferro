@@ -356,7 +356,7 @@ class TestSetup < Minitest::Test
   WINDOWS = { "OS" => "Windows_NT" }.freeze
 
   private def as_windows
-    File.write(File.join(@repo, "mise.toml"), %([tools]\r\nruby = "4.0.9"\r\nrust = "1.2.3"\r\n))
+    File.write(File.join(@repo, "mise.toml"), %([tools]\r\nruby = "4.0.10"\r\nrust = "1.2.3"\r\n))
   end
 
   # On Windows, Rust's GNU host toolchain for RubyInstaller's MinGW Ruby,
@@ -651,7 +651,7 @@ class TestSetup < Minitest::Test
   def test_mise_ruby40_toml_pins_ruby_4_0_on_every_system_and_not_the_head_build
     overlay = File.read(File.join(ROOT, "mise.ruby40.toml")).lines.grep_v(/\A\s*#/).join
 
-    assert_match(/^ruby = "4\.0\.9"$/, overlay)
+    assert_match(/^ruby = "4\.0\.10"$/, overlay)
     assert_match(/^"http:rubyinstaller-head" = \{ version = "20261110", os = \["none"\] \}$/, overlay)
     refute_match(/^(python|rust|pre-commit) /, overlay)
     assert_match(/^ruby = \{ version = "4\.1\.0-preview1"/, File.read(File.join(ROOT, "mise.toml")), "the gate's own Ruby stays 4.1")

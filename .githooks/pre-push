@@ -137,7 +137,7 @@ run_gate() {
 # commit. It stays between pushes, with its build, and moves to the commit
 # pushed. The desktop tests are the gate's alone: they use the session's
 # clipboard and windows, which a second run at the same time would race for.
-# The gate's own setup is done by now, so what this installs (Ruby 4.0.9)
+# The gate's own setup is done by now, so what this installs (Ruby 4.0.10)
 # is all that is left, and the two runs share nothing that is still being
 # installed. What it prints goes to a log, and its end to you if it fails.
 ruby40=tmp/ruby-4.0

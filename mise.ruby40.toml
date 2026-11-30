@@ -18,7 +18,7 @@
 # mise.toml limits its Ruby to Linux and macOS, since RubyInstaller builds
 # no 4.1 preview; Ruby 4.0 has a RubyInstaller build, which mise installs on
 # Windows.
-ruby = "4.0.9"
+ruby = "4.0.10"
 # The head build is Ruby 4.1's on Windows. No system is named "none", so
-# mise installs it nowhere, and 4.0.9 is the Ruby on the path.
+# mise installs it nowhere, and 4.0.10 is the Ruby on the path.
 "http:rubyinstaller-head" = { version = "20261110", os = ["none"] }

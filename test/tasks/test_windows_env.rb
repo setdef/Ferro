@@ -60,7 +60,7 @@ class TestWindowsEnv < Minitest::Test
     @resource = File.join(@cache, "ferro/clang-18.1.1")
     FileUtils.mkdir_p(File.join(@resource, "include"))
     File.write(File.join(@resource, "include/stddef.h"), "")
-    File.write(File.join(@dir, "mise.toml"), %([tools]\nruby = "4.0.9"\nrust = "1.2.3"\n))
+    File.write(File.join(@dir, "mise.toml"), %([tools]\nruby = "4.0.10"\nrust = "1.2.3"\n))
     @sysroot = File.join(@dir, "msys64/ucrt64")
     FileUtils.mkdir_p(File.join(@sysroot, "include"))
     File.write(File.join(@sysroot, "include/stdio.h"), "")

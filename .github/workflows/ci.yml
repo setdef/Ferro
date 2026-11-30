@@ -110,7 +110,7 @@ jobs:
       # Ruby, and its bundle, which bundler-cache installs and caches. On
       # Windows setup-ruby has no 4.1 it can pin, so there 4.1 is
       # mise.toml's, which the steps below install, with its bundle.
-      - uses: ruby/setup-ruby@7f797815d8adceb1c412e7abefdd1ab4abc47a5f # v1.335.0
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         if: runner.os != 'Windows' || matrix.ruby != '4.1'
         with:
           ruby-version: ${{ matrix.ruby }}
@@ -348,7 +348,7 @@ jobs:
           key: ruby-${{ matrix.ruby }}-${{ matrix.option }}
           workspaces: gems/${{ steps.pins.outputs.gem }} -> ../../target
 
-      - uses: ruby/setup-ruby@7f797815d8adceb1c412e7abefdd1ab4abc47a5f # v1.335.0
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true

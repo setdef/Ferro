@@ -255,8 +255,8 @@ Ruby 4.0: the tooling's tests and those of each gem the push changes, or
 push can affect"). The push waits for the slower of the two.
 
 - **The pin.** `mise.ruby40.toml`, laid over `mise.toml` by
-  `MISE_ENV=ruby40`, pins Ruby 4.0.9 on every system and installs the
-  Windows head build nowhere, so on Windows RubyInstaller's 4.0.9 is the
+  `MISE_ENV=ruby40`, pins Ruby 4.0.10 on every system and installs the
+  Windows head build nowhere, so on Windows RubyInstaller's 4.0.10 is the
   Ruby on the path. Everything else stays, so setup needs no change: its
   `mise install` and `mise x` read the overlay. The pin is the last patch
   of 4.0, the one CI's `4.0` resolves to; change it when 4.0 has a newer
