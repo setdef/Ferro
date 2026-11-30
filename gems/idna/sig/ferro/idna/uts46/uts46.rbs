@@ -5,8 +5,12 @@ module Ferro
   module Idna
     module Uts46
       class Uts46
+        interface _Decider
+          def call: (String label, String tld, bool is_bidi) -> boolish
+        end
+
         type callable = ^(String label, String tld, bool is_bidi) -> boolish
-                      | Proc
+                      | (Object & _Decider)
 
         def self.default: () -> Uts46
 

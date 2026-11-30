@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `Errors.default`, idna's `Default` for `Errors`; `Errors.new` stays, as Ruby's exception constructor.
 
+### Fixed
+
+- The RBS type of `output_as_unicode` accepts any object that answers `call`, as the method does, so a `Method` or an instance of a class with `call` passes Steep.
+
 ### Changed
 
 - `dup` and `clone` of a `Config` answer the `Config` itself, as for idna's other `Copy` values, so a copy stays frozen and Ractor-shareable.
