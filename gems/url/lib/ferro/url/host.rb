@@ -44,32 +44,68 @@ module Ferro
     module Host
       include Comparable
 
-      # Parses a host: either an IPv6 address in <tt>[]</tt> square
-      # brackets, or a domain, which may turn out to be an IPv4 address. A
-      # host that does not parse raises ParseError. Mirrors the crate's
-      # <tt>Host::parse</tt> ({src/host.rs:78-83}[https://docs.rs/crate/url/2.5.9/source/src/host.rs#78-83]), the URL
-      # Standard's host parser (https://url.spec.whatwg.org/#host-parsing).
+      # Parses a host as the host of an +http+ or other special URL: either
+      # an IPv6 address in <tt>[]</tt> square brackets, or a domain, which
+      # may turn out to be an IPv4 address. A domain comes back lowercased
+      # and in Punycode, and any number the URL Standard reads as an IPv4
+      # address, such as <tt>127.1</tt> or <tt>0x7f.1</tt>, comes back as
+      # one. A trailing dot stays. Mirrors the crate's <tt>Host::parse</tt>
+      # ({src/host.rs:78-83}[https://docs.rs/crate/url/2.5.9/source/src/host.rs#78-83]),
+      # the URL Standard's host parser
+      # (https://url.spec.whatwg.org/#host-parsing).
       #
-      # [input] String, UTF-8 text.
+      # A host that does not parse raises a ParseError subclass: an empty
+      # String raises ParseError::EmptyHost, and an IPv6 address without
+      # its brackets raises ParseError::IdnaError, since it is read as a
+      # domain. Wrong arguments raise as the +input+ line says
+      # ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). The parse takes
+      # time in proportion to the input's length, with Ruby's global VM
+      # lock held, so other threads wait until it returns.
       #
-      # === Example
+      # [input] String, read as UTF-8 text. A String in another encoding is
+      #         converted to UTF-8 first, and an object that answers
+      #         +to_str+ is converted to a String. Invalid bytes, or a
+      #         binary String with a byte over 127, raise EncodingError;
+      #         +nil+ and other objects raise TypeError.
+      #
+      # === Examples
       #
       #   Ferro::Url::Host.parse("Bücher.example") # => #<data Ferro::Url::Host::Domain domain="xn--bcher-kva.example">
+      #   Ferro::Url::Host.parse("127.1").to_s # => "127.0.0.1"
+      #   Ferro::Url::Host.parse("[::1]").to_s # => "[::1]"
+      #
+      #   Ferro::Url::Host.parse("::1") # raises Ferro::Url::ParseError::IdnaError
+      #   Ferro::Url::Host.parse("") # raises Ferro::Url::ParseError::EmptyHost
       def self.parse(input)
         Arguments.host(Native.host_parse(input))
       end
 
       # Parses an opaque host, the host of a URL whose scheme is not
-      # special: percent-encoded rather than IDNA-processed. Mirrors the crate's
-      # <tt>Host::parse_opaque</tt> ({src/host.rs:85-88}[https://docs.rs/crate/url/2.5.9/source/src/host.rs#85-88]), the URL
-      # Standard's opaque host parser
+      # special (not +http+, +https+, +ws+, +wss+, +ftp+, or +file+):
+      # percent-encoded rather than IDNA-processed, and kept in its case.
+      # An address in brackets is still an IPv6 address, and an empty
+      # String is an empty Domain. Mirrors the crate's
+      # <tt>Host::parse_opaque</tt>
+      # ({src/host.rs:85-88}[https://docs.rs/crate/url/2.5.9/source/src/host.rs#85-88]),
+      # the URL Standard's opaque host parser
       # (https://url.spec.whatwg.org/#concept-opaque-host-parser).
       #
-      # [input] String, UTF-8 text.
+      # A space or another character no host may hold raises
+      # ParseError::InvalidDomainCharacter. Wrong arguments raise as the
+      # +input+ line says ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]).
+      # Its cost is that of Host.parse.
       #
-      # === Example
+      # [input] String, read as UTF-8 text. A String in another encoding is
+      #         converted to UTF-8 first, and an object that answers
+      #         +to_str+ is converted to a String. Invalid bytes, or a
+      #         binary String with a byte over 127, raise EncodingError;
+      #         +nil+ and other objects raise TypeError.
+      #
+      # === Examples
       #
       #   Ferro::Url::Host.parse_opaque("Bücher") # => #<data Ferro::Url::Host::Domain domain="B%C3%BCcher">
+      #   Ferro::Url::Host.parse_opaque("") # => #<data Ferro::Url::Host::Domain domain="">
+      #   Ferro::Url::Host.parse_opaque("a b") # raises Ferro::Url::ParseError::InvalidDomainCharacter
       def self.parse_opaque(input)
         Arguments.host(Native.host_parse_opaque(input))
       end

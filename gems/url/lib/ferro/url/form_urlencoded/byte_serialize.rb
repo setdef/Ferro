@@ -27,8 +27,11 @@ module Ferro
       # slices that remain and leaves the iterator at the end, so it
       # includes +Enumerable+. #size_hint and #debug answer what the
       # {form_urlencoded crate}[rdoc-ref:Ferro::Url::FormUrlencoded]
-      # answers. +dup+ and +clone+ raise +TypeError+. It reads a copy of the input
-      # taken when it was made.
+      # answers. +dup+ and +clone+ raise +TypeError+
+      # ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). It reads a copy of
+      # the input taken when it was made, so a later change to the String
+      # does not reach it. Each call to #next encodes one run of bytes,
+      # with Ruby's global VM lock held, and makes one new String.
       #
       # The crate's iterator answers +None+ (Rust's +nil+) at the end, as
       # #next answers +nil+. Its type has neither +Copy+ (a bit-for-bit copy

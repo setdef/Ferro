@@ -31,6 +31,13 @@ module Ferro
       # later change to the String or the Url it came from does not reach
       # it. #into_owned answers an Enumerator of the pairs that remain.
       #
+      # Each call to #next decodes one pair, in time in proportion to its
+      # length, with Ruby's global VM lock held, and makes two new Strings.
+      # A +dup+ shares the copied input, so it costs the same whatever the
+      # input's length. +to_a+ decodes every pair that remains and keeps
+      # them all, so on a long form body prefer +find+, +first+, or #next
+      # when you need only some of the pairs.
+      #
       # The iterator of the
       # {form_urlencoded crate}[rdoc-ref:Ferro::Url::FormUrlencoded] answers
       # +None+ (Rust's +nil+) at the end, as #next answers +nil+. Its type is +Copy+, which in Rust means a value copied bit

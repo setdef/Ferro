@@ -89,46 +89,86 @@ module Ferro
         self
       end
 
-      # Changes the base URL. See the notes of Url#join for more details
-      # about how this base is considered when parsing. Mirrors the crate's
-      # <tt>ParseOptions::base_url</tt> ({src/lib.rs:261-268}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#261-268]).
+      # Returns options that parse relative references against +new+. See
+      # the notes of Url#join for more details about how this base is
+      # considered when parsing. Without a base, #parse raises
+      # ParseError::RelativeUrlWithoutBase for a relative reference; with a
+      # cannot-be-a-base base, such as a <tt>data:</tt> URL, it raises
+      # ParseError::RelativeUrlWithCannotBeABaseBase.
+      #
+      # The options keep +new+ itself, not a copy, and #parse reads it as it
+      # is then: a change to that Url between parses changes what later
+      # parses resolve against. To keep the base fixed, pass a frozen copy,
+      # <tt>url.dup.freeze</tt>. A Rust caller's options borrow the base,
+      # so no Rust code can change it while they exist.
+      #
+      # Anything but a Url or +nil+ raises TypeError
+      # ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). Mirrors the crate's
+      # <tt>ParseOptions::base_url</tt>
+      # ({src/lib.rs:261-268}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#261-268]).
       #
       # [new] Url, or +nil+ for none.
       #
-      # === Example
+      # === Examples
       #
-      #   Ferro::Url::Url.options.base_url(Ferro::Url::Url.parse("https://example.net/a/"))
+      #   page = Ferro::Url::Url.parse("https://example.net/docs/intro.html")
+      #   links = Ferro::Url::Url.options.base_url(page.dup.freeze)
+      #   links.parse("setup.html").as_str # => "https://example.net/docs/setup.html"
+      #   links.parse("/about").as_str # => "https://example.net/about"
+      #
+      #   # Wrong: the options keep the Url, so changing it moves later parses.
+      #   base = Ferro::Url::Url.parse("https://a.example/")
+      #   options = Ferro::Url::Url.options.base_url(base)
+      #   base.set_host("b.example")
+      #   options.parse("x").as_str # => "https://b.example/x"
       def base_url(new)
         raise TypeError, "wrong argument type #{new.class} (expected #{Url})" unless new.nil? || new.is_a?(Url)
 
         self.class.__send__(:new, new, @encoding_override, @violation_fn)
       end
 
-      # Overrides the character encoding of query strings. This is a legacy
-      # concept only relevant for HTML.
+      # Returns options that encode query strings with +new+. This is a
+      # legacy concept only relevant for HTML: a page served in
+      # ISO-8859-1 submits its forms' queries in ISO-8859-1.
       #
       # +new+ is any object that responds to +call+: the parser calls it
-      # with each query string as UTF-8 text and percent-encodes the bytes
-      # of the String it returns. It runs inside the parse; after an
-      # exception from it, the parser encodes the rest of the URL as UTF-8
-      # without calling it again, and #parse raises the exception once the
-      # parser returns. Mirrors the crate's <tt>ParseOptions::encoding_override</tt>
+      # once with each query string as UTF-8 text and percent-encodes the
+      # bytes of the String it returns. The path and the fragment stay
+      # UTF-8, and so does the query of a URL whose scheme is not special,
+      # such as <tt>foo:</tt>. It runs inside the parse; after an exception from it, the parser
+      # encodes the rest of the URL as UTF-8 without calling it again, and
+      # #parse raises the exception once the parser returns. A return value
+      # that is not a String raises TypeError then.
+      #
+      # Anything but +nil+ or an object that answers +call+ raises
+      # TypeError here ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]).
+      # Mirrors the crate's <tt>ParseOptions::encoding_override</tt>
       # ({src/lib.rs:270-275}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#270-275]).
       #
       # [new] Callable from a String to a String, or +nil+ for UTF-8.
       #
-      # === Example
+      # === Examples
       #
       #   latin1 = ->(text) { text.encode("ISO-8859-1").b }
-      #   Ferro::Url::Url.options.encoding_override(latin1).parse("http://example.com/?q=é").query # => "q=%E9"
+      #   options = Ferro::Url::Url.options.encoding_override(latin1)
+      #   options.parse("http://example.com/é?q=é").as_str # => "http://example.com/%C3%A9?q=%E9"
+      #   options.parse("foo://example.com/?q=é").query # => "q=%C3%A9"
+      #
+      #   # A character the encoding lacks raises from inside the parse:
+      #   options.parse("http://example.com/?q=€")
+      #   # raises Encoding::UndefinedConversionError, "U+20AC from UTF-8 to ISO-8859-1"
       def encoding_override(new)
         self.class.__send__(:new, @base_url, callable(new), @violation_fn)
       end
 
-      # Calls +new+ for each non-fatal SyntaxViolation that occurs during
-      # parsing, with the violation.
+      # Returns options that call +new+ for each non-fatal SyntaxViolation
+      # that occurs during parsing, with the violation. The parse still
+      # succeeds, and the URL is the one the parser made of the input.
       #
-      # It runs inside the parse, as #encoding_override's callable does. A
+      # It runs inside the parse, as #encoding_override's callable does, and
+      # #parse raises an exception it raises. Anything but +nil+ or an
+      # object that answers +call+ raises TypeError here
+      # ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). A
       # Ruby callable may push to an Array it closes over, as the example
       # does. The crate takes an +Fn+, a Rust closure that may not change
       # what it captures, so a Rust caller collects violations through a
@@ -151,16 +191,30 @@ module Ferro
         self.class.__send__(:new, @base_url, @encoding_override, callable(new))
       end
 
-      # Parses a URL string with the configuration so far, raising
-      # ParseError when it fails. The base URL is copied first, so a
-      # callback that changes it cannot change the parse under way. Mirrors
-      # the crate's <tt>ParseOptions::parse</tt> ({src/lib.rs:304-314}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#304-314]).
+      # Parses a URL string with the configuration so far, as Url.parse
+      # does with none. The base URL is copied first, so a callback that
+      # changes it cannot change the parse under way.
       #
-      # [input] String, UTF-8 text.
+      # A string that does not parse raises a ParseError subclass, such as
+      # ParseError::RelativeUrlWithoutBase for <tt>../a</tt> without a
+      # base. An exception from a callback reaches you unchanged. Wrong
+      # arguments raise as the +input+ line says
+      # ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). The parse takes time
+      # in proportion to the input's length, with Ruby's global VM lock
+      # held, so other threads wait until it returns. Mirrors the crate's
+      # <tt>ParseOptions::parse</tt>
+      # ({src/lib.rs:304-314}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#304-314]).
       #
-      # === Example
+      # [input] String, read as UTF-8 text. A String in another encoding is
+      #         converted to UTF-8 first, and an object that answers
+      #         +to_str+ is converted to a String. Invalid bytes, or a
+      #         binary String with a byte over 127, raise EncodingError;
+      #         +nil+ and other objects raise TypeError.
+      #
+      # === Examples
       #
       #   Ferro::Url::Url.options.parse("https://example.net").as_str # => "https://example.net/"
+      #   Ferro::Url::Url.options.parse("../a") # raises Ferro::Url::ParseError::RelativeUrlWithoutBase
       def parse(input)
         base = @base_url
         Arguments.url(Native.url_options_parse(input, base && Arguments.native(base), encoder, reporter))

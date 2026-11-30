@@ -30,7 +30,16 @@ module Ferro
     # once and returns +self+, so calls chain. Between calls you may read
     # the URL and change it through its other methods. One given to a
     # block is spent when the block ends: every method then raises
-    # +IOError+, as a closed IO does.
+    # +IOError+, as a closed IO does. Every method that changes the path
+    # raises FrozenError once the Url is frozen, even if it was not when
+    # this value was made ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]).
+    #
+    # Each call rewrites the URL's text from the path on, in time in
+    # proportion to the URL's length, with Ruby's global VM lock held. It
+    # also keeps a frozen copy of its segments for #debug as long as this
+    # value lives, so a long-lived one that takes many calls holds memory
+    # for all of them: one #extend with every segment costs one rewrite
+    # and one record.
     #
     # In Rust the value borrows the URL, which means no other code may use
     # the URL until the value is dropped (goes out of scope). The
@@ -103,8 +112,16 @@ module Ferro
         run([:pop])
       end
 
-      # Appends the given segment at the end of this URL's path. See the
-      # documentation for #extend. Mirrors the crate's
+      # Appends the given segment at the end of this URL's path, encoded
+      # and separated as #extend says: a <tt>/</tt> or <tt>%</tt> in it is
+      # encoded, a <tt>"."</tt> or <tt>".."</tt> is ignored, and an empty
+      # one adds a trailing slash.
+      #
+      # The segment is read as UTF-8 text: a String in another encoding is
+      # converted first. +nil+ or an Integer raises TypeError, and invalid
+      # bytes, or a binary String with a byte over 127, raise
+      # EncodingError, before the URL changes
+      # ({Exceptions}[rdoc-ref:Ferro::Url@Exceptions]). Mirrors the crate's
       # <tt>PathSegmentsMut::push</tt> ({src/path_segments.rs:166-173}[https://docs.rs/crate/url/2.5.9/source/src/path_segments.rs#166-173]).
       #
       # [segment] String.
@@ -136,7 +153,10 @@ module Ferro
       # #pop unconditionally first.
       #
       # So that parsing the serialization of a URL gives the same URL, a
-      # segment is ignored if it is <tt>"."</tt> or <tt>".."</tt>. Mirrors the crate's <tt>PathSegmentsMut::extend</tt>
+      # segment is ignored if it is <tt>"."</tt> or <tt>".."</tt>. No
+      # segments leave the path as it was. Each segment is read as #push
+      # reads one, and a segment that raises leaves the URL as it was.
+      # Mirrors the crate's <tt>PathSegmentsMut::extend</tt>
       # ({src/path_segments.rs:175-266}[https://docs.rs/crate/url/2.5.9/source/src/path_segments.rs#175-266]).
       #
       # [segments] Enumerable of Strings.
