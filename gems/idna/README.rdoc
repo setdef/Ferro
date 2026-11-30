@@ -147,7 +147,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-idna", git: "https://github.com/setdef/Ferro", tag: "ferro-idna/v0.2.1",
+  gem "ferro-idna", git: "https://github.com/setdef/Ferro", tag: "ferro-idna/v0.3.0",
     glob: "gems/idna/*.gemspec"
 
 --
