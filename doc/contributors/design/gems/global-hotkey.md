@@ -93,8 +93,8 @@ A native function that can fail answers `[:ok, value]` or
 class at `path` under `Ferro::GlobalHotkey`. Building the exception in
 Ruby keeps its constructor, its field, and its RDoc in one place. The
 message is the source crate's `Display` text, and `field` is the value a
-tuple variant carries, tagged by kind (`ext/ferro_global_hotkey/src/error.rs`,
-`Field`).
+tuple variant carries, tagged by kind
+(`ext/ferro_global_hotkey/src/error.rs`, `Field`).
 
 global-hotkey's public module `hotkey` (`src/lib.rs:57`) is
 `Ferro::GlobalHotkey::Hotkey`. The crate does not re-export `HotKey`,
@@ -228,7 +228,8 @@ runs no interrupts (`thread.c:2625`). A wait built on
 a fallback that polls the channel with the lock held stalls every other
 thread until an event comes.
 `test_a_wait_begun_while_raising_with_an_interrupt_pending_releases_the_gvl`
-and `test_a_recv_begun_while_raising_with_an_interrupt_pending_returns_the_event`
+and
+`test_a_recv_begun_while_raising_with_an_interrupt_pending_returns_the_event`
 begin a wait inside `Exception#backtrace` with `Thread#wakeup` pending,
 and pin the choice.
 
@@ -303,20 +304,20 @@ until an event or an interrupt, as crossbeam's `recv_timeout` does
 (crossbeam-channel `src/channel.rs:884-889`); the native layer computes
 the deadline with `checked_add`, since `+` would panic.
 
-`recv_deadline` takes std's `Instant` as the translation table's row
-has it: a `Numeric` reading of `Process.clock_gettime(Process::CLOCK_MONOTONIC)`.
-Rust's `Instant` and Ruby's clock read the same system clock but share
-no epoch Ruby can hand over, so Ruby subtracts the clock's current
-reading and the native layer adds what is left to `Instant::now()`, as
-ferro-arboard's `wait_until` does. A deadline already past is
-`Instant::now()`: the wait takes an event already queued, as crossbeam's
-does, and otherwise raises `RecvTimeoutError::Timeout` at once. A NaN or
-infinite deadline, or one no `Instant` holds, raises `RangeError` with
-the text Rust panics with for it. That differs from `recv_timeout` on
-purpose: crossbeam turns a too-long `Duration` into a wait forever, but
-`recv_deadline` takes its `Instant` as given (crossbeam-channel
-`src/channel.rs:932`), so nothing in the crate answers for a deadline no
-`Instant` can be.
+`recv_deadline` takes std's `Instant` as the translation table's row has
+it: a `Numeric` reading of
+`Process.clock_gettime(Process::CLOCK_MONOTONIC)`. Rust's `Instant` and
+Ruby's clock read the same system clock but share no epoch Ruby can hand
+over, so Ruby subtracts the clock's current reading and the native layer
+adds what is left to `Instant::now()`, as ferro-arboard's `wait_until`
+does. A deadline already past is `Instant::now()`: the wait takes an
+event already queued, as crossbeam's does, and otherwise raises
+`RecvTimeoutError::Timeout` at once. A NaN or infinite deadline, or one
+no `Instant` holds, raises `RangeError` with the text Rust panics with
+for it. That differs from `recv_timeout` on purpose: crossbeam turns a
+too-long `Duration` into a wait forever, but `recv_deadline` takes its
+`Instant` as given (crossbeam-channel `src/channel.rs:932`), so nothing
+in the crate answers for a deadline no `Instant` can be.
 
 ## Events
 
@@ -363,9 +364,10 @@ Once global-hotkey has sent any event, the cell holds "no handler"
 (`src/lib.rs:127`), so a call after that changes nothing either; if it
 is the first call, the handler thread it starts never gets an event.
 `set_event_handler(nil)`, or a call with neither a handler nor a block,
-is Rust's `None`, and events keep going to the receiver. The handler is a block or any object
-that answers `call`, not both, as the translation table's closure row
-has it, and it is `nil`-able because Rust's argument is an `Option`.
+is Rust's `None`, and events keep going to the receiver. The handler is
+a block or any object that answers `call`, not both, as the translation
+table's closure row has it, and it is `nil`-able because Rust's argument
+is an `Option`.
 
 The handler's state lives on the `GlobalHotKeyEvent` class, so
 `set_event_handler` works from the main Ractor only, and Ruby raises
@@ -464,9 +466,10 @@ crossbeam's `RecvError`, `TryRecvError`, and `RecvTimeoutError` derive
 0.5.17) and no `Hash`, and none has a field. So `==` answers whether the
 other object is an instance of the same variant class. `eql?` and `hash`
 stay Ruby's: Ruby requires objects that are `eql?` to hash alike, and
-crossbeam derives no `Hash` for `eql?` to agree with, so `Eq` alone moves neither. Ruby's `Exception#==` would also
-compare messages and backtraces, so a raised `Empty` would differ from a
-fresh one where Rust's `err == TryRecvError::Empty` is true.
+crossbeam derives no `Hash` for `eql?` to agree with, so `Eq` alone
+moves neither. Ruby's `Exception#==` would also compare messages and
+backtraces, so a raised `Empty` would differ from a fresh one where
+Rust's `err == TryRecvError::Empty` is true.
 
 ### Tuple variants
 
@@ -475,7 +478,8 @@ Each variant with a field takes it as Rust's constructor does:
 `Error::FailedToRegister("F24".into())` builds, and its message is the
 crate's `Display` text, which Rust formats from a value it rebuilds from
 the field (`Native.error_display`), as `debug` formats the `Debug` text,
-so neither can drift from the crate (`lib/ferro/global_hotkey/tuple_variant.rb`).
+so neither can drift from the crate
+(`lib/ferro/global_hotkey/tuple_variant.rb`).
 `raise Error::FailedToRegister, "F24"` passes the field the same way,
 since `Exception.exception` calls `new`. The field is required, as Rust
 has no such value without one, and a field of the wrong type raises
@@ -569,19 +573,19 @@ Data's copies as they are too, and so does `GlobalHotKeyEvent`.
 
 ### Equality
 
-The check of every `Data.define` class and every custom `==`, `eql?`, or
-`hash` in `lib/` against global-hotkey 0.10.0, keyboard-types 0.8.3, and
-bitflags 2.13.2: `HotKey` derives `PartialEq`, `Eq`, and `Hash`
-(`src/hotkey.rs:51`), so `Data`'s three methods are the derive's. `Code`
-and `Modifiers` derive all of them (keyboard-types `src/code.rs:22`,
-`src/modifiers.rs:13`), and `Modifiers` defines `eql?` and `hash` by its
-bits. `GlobalHotKeyEvent` and `HotKeyState` derive `PartialEq`, `Eq`, `Ord`,
-and no `Hash` (`src/lib.rs:63`, `:74`), so the event, a `Data` class,
-includes `HashByIdentity` (`identity.rb`), which gives `eql?` and `hash`
-back to Ruby's identity, and the state's constants have none of their own.
-bitflags derives only `Debug` for `Flag` (`src/traits.rs:13`), so
-`Modifiers::Flag` includes `ByIdentity`, which gives all three back. The
-receivers' errors are the case above.
+Each `Data.define` class and each custom `==`, `eql?`, or `hash` in
+`lib/` follows the derives of global-hotkey 0.10.0, keyboard-types
+0.8.3, and bitflags 2.13.2. `HotKey` derives `PartialEq`, `Eq`, and
+`Hash` (`src/hotkey.rs:51`), so `Data`'s three methods are the derive's.
+`Code` and `Modifiers` derive all of them (keyboard-types
+`src/code.rs:22`, `src/modifiers.rs:13`), and `Modifiers` defines `eql?`
+and `hash` by its bits. `GlobalHotKeyEvent` and `HotKeyState` derive
+`PartialEq`, `Eq`, `Ord`, and no `Hash` (`src/lib.rs:63`, `:74`), so the
+event, a `Data` class, includes `HashByIdentity` (`identity.rb`), which
+gives `eql?` and `hash` back to Ruby's identity, and the state's
+constants have none of their own. bitflags derives only `Debug` for
+`Flag` (`src/traits.rs:13`), so `Modifiers::Flag` includes `ByIdentity`,
+which gives all three back. The receivers' errors are the case above.
 
 ### Code
 
@@ -676,9 +680,9 @@ so naming one warns when `Warning[:deprecated]` is on. Their RDoc is
 `:nodoc:`, which the code generator writes for the three codes.
 global-hotkey's parser answers the deprecated codes for `"HYPER"`,
 `"SUPER"`, and `"TURBO"` (`src/hotkey.rs:374-376`), and Tauri's
-global-shortcut plugin re-exports `Code` and `Modifiers` whole. Code inside
-the gem never refers to a deprecated constant, so parsing `"Super"` does
-not warn.
+global-shortcut plugin re-exports `Code` and `Modifiers` whole. Code
+inside the gem never refers to a deprecated constant, so parsing
+`"Super"` does not warn.
 
 ### Debug and inspect
 
@@ -686,9 +690,9 @@ Every bound type that derives or implements `Debug` has a `debug` method
 whose text Rust formats from a value it rebuilds, and `inspect` stays
 Ruby's, as the translation table has it: `Code`, `HotKeyState`,
 `GlobalHotKeyEvent`, `HotKey`, `Modifiers`, `Modifiers::Flag`, the
-receiver (`Receiver { .. }`, crossbeam-channel `src/channel.rs:1189-1193`),
-each error variant, `UnrecognizedCodeError`, and crossbeam's receive
-errors.
+receiver (`Receiver { .. }`, crossbeam-channel
+`src/channel.rs:1189-1193`), each error variant,
+`UnrecognizedCodeError`, and crossbeam's receive errors.
 
 bitflags' `Flag::new` takes a `&'static str`, which a name from Ruby is
 not, so `flag_debug` writes the derive's `debug_struct` calls itself. A
@@ -704,14 +708,15 @@ An error built by hand without a valid field has no Rust value, so its
 ## Ractors
 
 The extension marks itself Ractor-safe with `rb_ext_ractor_safe(true)`,
-and the `SAFETY` comment on that block in `ext/ferro_global_hotkey/src/lib.rs`
-gives the reasons from Ruby's `extension.rdoc`: the extension keeps no
-Ruby value in a static besides magnus's class lookups; its statics are
-crossbeam channels, global-hotkey's and the extension's, and an atomic
-flag, all `Sync`; global-hotkey's manager takes `&self` and uses a
-`Mutex` (macOS), a channel (Linux), or Win32 calls that fail off the
-window's thread (Windows); and the unblocking function, which may run
-on another Ractor's thread, touches only the wait's cancel channel.
+and the `SAFETY` comment on that block in
+`ext/ferro_global_hotkey/src/lib.rs` gives the reasons from Ruby's
+`extension.rdoc`: the extension keeps no Ruby value in a static besides
+magnus's class lookups; its statics are crossbeam channels,
+global-hotkey's and the extension's, and an atomic flag, all `Sync`;
+global-hotkey's manager takes `&self` and uses a `Mutex` (macOS), a
+channel (Linux), or Win32 calls that fail off the window's thread
+(Windows); and the unblocking function, which may run on another
+Ractor's thread, touches only the wait's cancel channel.
 
 `HotKey`, `Modifiers`, `Code`, `HotKeyState`, `GlobalHotKeyEvent`, and
 the receiver are frozen and shareable, so another Ractor receives the
@@ -750,19 +755,20 @@ global-hotkey's functions.
 ### Test hooks
 
 The handler tests need a probe inside the native layer, and
-global-hotkey has no such method, so the hooks exist only in the repository's build, the
-design the `bind-crate` skill ("Test hooks") gives every gem. The
-extension declares an empty Cargo feature, `test-hooks`, and gates the
-hooks behind `#[cfg(feature = "test-hooks")]` as private singleton
-methods of `Native`, so `rbs:parity`, which checks public methods, and
-the shipped signatures never see them. `extconf.rb` adds the feature
-when mkmf's `enable_config("test-hooks", false)` is true, that is, when
-given `--enable-test-hooks`. rb_sys 0.9.130 passes `--features` only
-when its list is not empty (`cargo_builder.rb:77`), so the Make variable
-alone cannot add one. `tasks/ferro_gems.rb` gives the gem
-`test_hooks: true`, so the compile tasks pass the option through
-rake-compiler's `config_options`, Clippy runs with and without the
-feature, and the Rust tests run with it.
+global-hotkey has no such method, so the hooks exist only in the
+repository's build, the design the `bind-crate` skill ("Test hooks")
+gives every gem. The extension declares an empty Cargo feature,
+`test-hooks`, and gates the hooks behind
+`#[cfg(feature = "test-hooks")]` as private singleton methods of
+`Native`, so `rbs:parity`, which checks public methods, and the shipped
+signatures never see them. `extconf.rb` adds the feature when mkmf's
+`enable_config("test-hooks", false)` is true, that is, when given
+`--enable-test-hooks`. rb_sys 0.9.130 passes `--features` only when its
+list is not empty (`cargo_builder.rb:77`), so the Make variable alone
+cannot add one. `tasks/ferro_gems.rb` gives the gem `test_hooks: true`,
+so the compile tasks pass the option through rake-compiler's
+`config_options`, Clippy runs with and without the feature, and the Rust
+tests run with it.
 
 RubyGems passes the option only when the person installing the gem
 gives it, which only the repository's build does, so an installed gem
@@ -824,7 +830,7 @@ dispatches it with `SendEventToEventTarget`. The crate's handler and the
 gem's receiver and handler paths run for real, synchronously, with no
 permission. The dispatch's status is part of each assertion: `noErr`
 when a handler took the event, and `eventNotHandledErr` (-9874) in the
-test that makes no manager. `handler_forward` was the other way in, but
+test that makes no manager. `handler_forward` is the other way in, but
 it skips the crate's handler and `send`, which the Carbon event runs.
 
 No test covers what needs a person, a permission, or a second thread on
@@ -882,7 +888,7 @@ bitflags' `parser` module holds free functions generic over `Flags`:
 `to_writer` and `from_str`, with their `_truncate` and `_strict` forms
 (bitflags 2.13.2 `src/parser.rs:42`, `:99`, `:142`, `:155`, `:165`,
 `:189`), beside `ParseError`, `WriteHex`, and `ParseHex` (`:227`, `:235`,
-`:244`). They belong to bitflags, and are not methods global-hotkey or
+`:244`). They are bitflags' functions, not methods global-hotkey or
 keyboard-types gives `Modifiers`, and a Rust caller reaches them only by
 depending on bitflags and naming `bitflags::parser`, so they are outside
 global-hotkey's public API, and the gem leaves them unbound.
