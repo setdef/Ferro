@@ -21,13 +21,15 @@ module Ferro
       #
       # Pass one of the three constants to Uts46#to_ascii, Uts46#to_unicode,
       # Uts46#to_user_interface, or Uts46#process; the class has no public
-      # `new`. Each is frozen and shareable between Ractors, `dup` and `clone`
-      # answer it itself, and `==` compares by identity. The idna crate marks
-      # the enum `non_exhaustive` (Rust's mark for an enum that may gain
-      # variants), in case a middle mode that prohibits only the first and
-      # last position needs to be added, so a later release may add
-      # constants. `inspect` is Ruby's, and there is no #debug, since the
-      # crate gives the enum no `Debug` text.
+      # `new`. Each is frozen and shareable between Ractors. `dup`, `clone`,
+      # and a Marshal round trip answer the constant itself, so `==`, which
+      # compares by identity, compares variants, as the crate's `PartialEq`
+      # (Rust's trait behind `==`) does. The idna crate marks the enum
+      # `non_exhaustive` (Rust's mark for an enum that may gain variants), in
+      # case a middle mode that prohibits only the first and last position
+      # needs to be added, so a later release may add constants. `inspect` is
+      # Ruby's, and there is no #debug, since the crate gives the enum no
+      # `Debug` text.
       #
       # Mirrors the crate's `uts46::Hyphens`
       # ([src/uts46.rs:354-376](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#354-376)).
@@ -120,6 +122,34 @@ module Ferro
         #     Ferro::Idna::Uts46::Hyphens::Allow.clone(freeze: false)
         #     # raises ArgumentError: can't unfreeze Ferro::Idna::Uts46::Hyphens
         def clone: (?freeze: bool?) -> self
+
+        # The constant whose variant is named `name`. Marshal calls it to
+        # load a dumped value, so the value loads as the constant itself
+        # (#_dump), never as a second instance.
+        #
+        # name
+        # :   String, a variant's name: `"Allow"`, `"CheckFirstLast"`, or
+        #     `"Check"`. Any other name raises `ArgumentError`.
+        #
+        # ### Examples
+        #
+        #     Ferro::Idna::Uts46::Hyphens._load("Check").equal?(Ferro::Idna::Uts46::Hyphens::Check) # => true
+        #
+        #     Ferro::Idna::Uts46::Hyphens._load("Nope")
+        #     # raises ArgumentError: no Hyphens variant Nope
+        def self._load: (String name) -> Hyphens
+
+        # The variant's name, which Marshal writes for a dumped value, so the
+        # value loads as the same constant (Hyphens._load).
+        #
+        # level
+        # :   Integer, the depth limit Marshal passes, which a variant's name
+        #     does not need.
+        #
+        # ### Example
+        #
+        #     Marshal.load(Marshal.dump(Ferro::Idna::Uts46::Hyphens::Allow)).equal?(Ferro::Idna::Uts46::Hyphens::Allow) # => true
+        def _dump: (Integer level) -> String
 
         # The variant's name, for the native layer.
         private attr_reader name: Symbol

@@ -34,6 +34,19 @@ module Ferro
           self
         end
 
+        def _dump(_level)
+          @name.to_s
+        end
+
+        def self._load(name)
+          case name
+          when "Ignore" then Ignore
+          when "VerifyAllowRootDot" then VerifyAllowRootDot
+          when "Verify" then Verify
+          else raise ArgumentError, "no DnsLength variant #{name}"
+          end
+        end
+
         private attr_reader :name # :nodoc:
 
         Ignore = new(:Ignore)

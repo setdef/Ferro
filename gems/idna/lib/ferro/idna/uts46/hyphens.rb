@@ -34,6 +34,19 @@ module Ferro
           self
         end
 
+        def _dump(_level)
+          @name.to_s
+        end
+
+        def self._load(name)
+          case name
+          when "Allow" then Allow
+          when "CheckFirstLast" then CheckFirstLast
+          when "Check" then Check
+          else raise ArgumentError, "no Hyphens variant #{name}"
+          end
+        end
+
         private attr_reader :name # :nodoc:
 
         Allow = new(:Allow)

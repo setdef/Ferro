@@ -107,6 +107,26 @@ class TestValues < Minitest::Test
     end
   end
 
+  # idna derives PartialEq on the four enums, by variant, and Ruby's == on
+  # them is identity, so a Marshal copy loads as the constant itself
+  # (doc/contributors/design/gems/idna.md, "Equality").
+  def test_a_marshal_copy_of_an_enum_value_is_the_constant
+    {
+      Uts46::Hyphens => %i[Allow CheckFirstLast Check],
+      Uts46::DnsLength => %i[Ignore VerifyAllowRootDot Verify],
+      Uts46::ErrorPolicy => %i[FailFast MarkErrors],
+      Uts46::ProcessingSuccess => %i[Passthrough WroteToSink],
+    }.each do |enum, names|
+      names.each do |name|
+        value = enum.const_get(name)
+
+        assert_same value, Marshal.load(Marshal.dump(value)), "#{enum}::#{name}"
+      end
+      error = assert_raises(ArgumentError) { enum._load("Nope") }
+      assert_equal "no #{enum.name.split('::').last} variant Nope", error.message
+    end
+  end
+
   # idna derives Copy and Clone on the deprecated Config
   # (src/deprecated.rs:132), so a Rust copy is the value itself, as for the
   # enums above; a copy that Ruby makes would be unfrozen and no Ractor

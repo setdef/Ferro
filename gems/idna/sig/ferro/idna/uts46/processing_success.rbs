@@ -19,9 +19,11 @@ module Ferro
       # value.
       #
       # Uts46#process answers one of the two constants; the class has no
-      # public `new`. Each is frozen and shareable between Ractors, `dup` and
-      # `clone` answer it itself, and `==` compares by identity, so compare
-      # with `equal?` or `==`, or branch with `case`.
+      # public `new`. Each is frozen and shareable between Ractors. `dup`,
+      # `clone`, and a Marshal round trip answer the constant itself, so `==`,
+      # which compares by identity, compares variants, as the crate's
+      # `PartialEq` (Rust's trait behind `==`) does. Compare with `equal?` or
+      # `==`, or branch with `case`.
       #
       # Mirrors the idna crate's `uts46::ProcessingSuccess`
       # ([src/uts46.rs:403-419](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#403-419)).
@@ -97,6 +99,34 @@ module Ferro
         #     Ferro::Idna::Uts46::ProcessingSuccess::WroteToSink.clone(freeze: false)
         #     # raises ArgumentError: can't unfreeze Ferro::Idna::Uts46::ProcessingSuccess
         def clone: (?freeze: bool?) -> self
+
+        # The constant whose variant is named `name`. Marshal calls it to
+        # load a dumped value, so the value loads as the constant itself
+        # (#_dump), never as a second instance.
+        #
+        # name
+        # :   String, a variant's name: `"Passthrough"` or `"WroteToSink"`.
+        #     Any other name raises `ArgumentError`.
+        #
+        # ### Examples
+        #
+        #     Ferro::Idna::Uts46::ProcessingSuccess._load("WroteToSink").equal?(Ferro::Idna::Uts46::ProcessingSuccess::WroteToSink) # => true
+        #
+        #     Ferro::Idna::Uts46::ProcessingSuccess._load("Nope")
+        #     # raises ArgumentError: no ProcessingSuccess variant Nope
+        def self._load: (String name) -> ProcessingSuccess
+
+        # The variant's name, which Marshal writes for a dumped value, so the
+        # value loads as the same constant (ProcessingSuccess._load).
+        #
+        # level
+        # :   Integer, the depth limit Marshal passes, which a variant's name
+        #     does not need.
+        #
+        # ### Example
+        #
+        #     Marshal.load(Marshal.dump(Ferro::Idna::Uts46::ProcessingSuccess::Passthrough)).equal?(Ferro::Idna::Uts46::ProcessingSuccess::Passthrough) # => true
+        def _dump: (Integer level) -> String
 
         # The variant's name, for the native layer.
         private attr_reader name: Symbol

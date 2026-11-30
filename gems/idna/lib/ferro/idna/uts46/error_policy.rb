@@ -34,6 +34,18 @@ module Ferro
           self
         end
 
+        def _dump(_level)
+          @name.to_s
+        end
+
+        def self._load(name)
+          case name
+          when "FailFast" then FailFast
+          when "MarkErrors" then MarkErrors
+          else raise ArgumentError, "no ErrorPolicy variant #{name}"
+          end
+        end
+
         private attr_reader :name # :nodoc:
 
         FailFast = new(:FailFast)

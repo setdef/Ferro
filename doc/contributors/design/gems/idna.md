@@ -243,8 +243,13 @@ stay Ruby's identity, and two equal deny lists are two Hash keys.
 `Hyphens`, `DnsLength`, `ErrorPolicy`, and `ProcessingSuccess` are
 classes whose only instances are frozen constants, one per variant, with
 `new` private. Each derives `PartialEq` on unit variants, so `==` by
-identity is idna's equality. None derives `Ord` or `Hash`, so none is
-`Comparable`. idna marks `Hyphens`, `DnsLength`, and `ErrorPolicy`
+identity is idna's equality. A Marshal copy would otherwise be a second
+instance, unfrozen and not `==` to its constant, which every method
+would still accept, since the native layer reads only a value's name.
+So each class writes the variant's name in `_dump`, and `_load` answers
+the constant of that name, as ferro-global-hotkey's `HotKeyState` does,
+and raises `ArgumentError` for any other name. None derives `Ord` or
+`Hash`, so none is `Comparable`. idna marks `Hyphens`, `DnsLength`, and `ErrorPolicy`
 `#[non_exhaustive]` (`src/uts46.rs:354-401`), which Ruby has nothing to
 translate to, so their RDoc says a later idna may add variants.
 
@@ -260,7 +265,8 @@ translation table, and the gem has no `Data` class.
   "AsciiDenyList" has it, and its `eql?` and `hash` are Ruby's.
 - `Hyphens`, `DnsLength`, `ErrorPolicy`, and `ProcessingSuccess` derive
   `PartialEq` and `Eq` (`:355`, `:379`, `:392`, `:404`) and are frozen
-  constants, one per variant, so identity is their value equality.
+  constants, one per variant, which `dup`, `clone`, and Marshal answer
+  as themselves ("Enums"), so identity is their value equality.
 - `Uts46`, `Idna`, and `Config` derive no `PartialEq` and define none.
 
 ### Copies

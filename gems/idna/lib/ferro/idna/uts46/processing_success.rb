@@ -38,6 +38,18 @@ module Ferro
           self
         end
 
+        def _dump(_level)
+          @name.to_s
+        end
+
+        def self._load(name)
+          case name
+          when "Passthrough" then Passthrough
+          when "WroteToSink" then WroteToSink
+          else raise ArgumentError, "no ProcessingSuccess variant #{name}"
+          end
+        end
+
         private attr_reader :name # :nodoc:
 
         Passthrough = new(:Passthrough)

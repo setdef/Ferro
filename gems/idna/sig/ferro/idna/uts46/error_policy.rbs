@@ -21,12 +21,14 @@ module Ferro
       # went wrong.
       #
       # Pass one of the two constants to Uts46#process; the class has no
-      # public `new`. Each is frozen and shareable between Ractors, `dup` and
-      # `clone` answer it itself, and `==` compares by identity. The idna
-      # crate marks the enum `non_exhaustive` (Rust's mark for an enum that
-      # may gain variants), so a later release may add constants. `inspect`
-      # is Ruby's, and there is no #debug, since the crate gives the enum no
-      # `Debug` text.
+      # public `new`. Each is frozen and shareable between Ractors. `dup`,
+      # `clone`, and a Marshal round trip answer the constant itself, so `==`,
+      # which compares by identity, compares variants, as the crate's
+      # `PartialEq` (Rust's trait behind `==`) does. The idna crate marks the
+      # enum `non_exhaustive` (Rust's mark for an enum that may gain
+      # variants), so a later release may add constants. `inspect` is Ruby's,
+      # and there is no #debug, since the crate gives the enum no `Debug`
+      # text.
       #
       # Mirrors the crate's `uts46::ErrorPolicy`
       # ([src/uts46.rs:391-401](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#391-401)).
@@ -91,6 +93,34 @@ module Ferro
         #     Ferro::Idna::Uts46::ErrorPolicy::MarkErrors.clone(freeze: false)
         #     # raises ArgumentError: can't unfreeze Ferro::Idna::Uts46::ErrorPolicy
         def clone: (?freeze: bool?) -> self
+
+        # The constant whose variant is named `name`. Marshal calls it to
+        # load a dumped value, so the value loads as the constant itself
+        # (#_dump), never as a second instance.
+        #
+        # name
+        # :   String, a variant's name: `"FailFast"` or `"MarkErrors"`. Any
+        #     other name raises `ArgumentError`.
+        #
+        # ### Examples
+        #
+        #     Ferro::Idna::Uts46::ErrorPolicy._load("MarkErrors").equal?(Ferro::Idna::Uts46::ErrorPolicy::MarkErrors) # => true
+        #
+        #     Ferro::Idna::Uts46::ErrorPolicy._load("Nope")
+        #     # raises ArgumentError: no ErrorPolicy variant Nope
+        def self._load: (String name) -> ErrorPolicy
+
+        # The variant's name, which Marshal writes for a dumped value, so the
+        # value loads as the same constant (ErrorPolicy._load).
+        #
+        # level
+        # :   Integer, the depth limit Marshal passes, which a variant's name
+        #     does not need.
+        #
+        # ### Example
+        #
+        #     Marshal.load(Marshal.dump(Ferro::Idna::Uts46::ErrorPolicy::FailFast)).equal?(Ferro::Idna::Uts46::ErrorPolicy::FailFast) # => true
+        def _dump: (Integer level) -> String
 
         # The variant's name, for the native layer.
         private attr_reader name: Symbol
