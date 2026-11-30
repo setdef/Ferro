@@ -285,8 +285,9 @@ says more.
 
 * Source: https://github.com/setdef/Ferro/tree/trunk/gems/idna
 * Changelog: https://github.com/setdef/Ferro/blob/trunk/gems/idna/CHANGELOG.md
-* RDoc for every class and method, in the gem's +lib+:
-  https://github.com/setdef/Ferro/tree/trunk/gems/idna/lib
+* RDoc for every class and method, on its RBS signature in the gem's
+  +sig+, which +ri+ shows once RDoc 8.1 or later has built it:
+  https://github.com/setdef/Ferro/tree/trunk/gems/idna/sig
 * Bug reports, on the setdef forum: https://forum.setdef.com/tags/c/ferro/bug
 * Security problems, reported privately:
   https://github.com/setdef/Ferro/blob/trunk/SECURITY.md

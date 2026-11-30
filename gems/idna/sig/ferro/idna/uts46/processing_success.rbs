@@ -4,23 +4,88 @@
 module Ferro
   module Idna
     module Uts46
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
+      # SPDX-SnippetComment: ProcessingSuccess, its variants, and their docs from
+      #   idna 1.1.0 src/uts46.rs:403-419
+      #++
+
+      # The success outcome of Uts46#process.
+      #
+      # #process writes to a sink only when the output differs from the input,
+      # so a caller learns which of the two to use from this value.
+      #
+      # Uts46#process returns one of the two constants. They compare by
+      # identity, as idna derives `PartialEq`.
+      #
+      # Mirrors idna's `uts46::ProcessingSuccess`
+      # (`src/uts46.rs:403-419`).
+      #
+      # ### Example
+      #
+      #     sink = +""
+      #     Ferro::Idna::Uts46::Uts46.new.process("example.com", Ferro::Idna::AsciiDenyList::URL,
+      #       Ferro::Idna::Uts46::Hyphens::Allow, Ferro::Idna::Uts46::ErrorPolicy::FailFast,
+      #       -> (*) { false }, sink, nil).equal?(Ferro::Idna::Uts46::ProcessingSuccess::Passthrough)
+      #     # => true
       class ProcessingSuccess
+        # There were no errors. The caller must consider the input to be the
+        # output. (The input is then ASCII.)
         Passthrough: ProcessingSuccess
+        # There were no errors. The caller must consider what was written to
+        # the sink to be the output.
         WroteToSink: ProcessingSuccess
 
         @name: Symbol
 
+        # Creates the variant named `name`. The constants are the only
+        # instances.
+        #
+        # name
+        # :   Symbol, the idna variant's name.
         private def self.new: (Symbol name) -> instance
 
         def initialize: (Symbol name) -> void
+        # idna's `Debug` text for this variant, which Rust formats: the
+        # variant's name. `inspect` stays Ruby's. Mirrors idna's
+        # `#[derive(Debug)]` on `ProcessingSuccess`
+        # (`src/uts46.rs:404`).
+        #
+        # ### Example
+        #
+        #     Ferro::Idna::Uts46::ProcessingSuccess::Passthrough.debug # => "Passthrough"
         def debug: () -> String
+        # The value itself. idna derives `Copy` and `Clone` for
+        # ProcessingSuccess (`src/uts46.rs:404`), so a Rust copy
+        # equals its original. This value is frozen, so a copy would be the
+        # same value, as Ruby answers for an Integer.
+        #
+        # ### Example
+        #
+        #     Ferro::Idna::Uts46::ProcessingSuccess::WroteToSink.dup.equal?(Ferro::Idna::Uts46::ProcessingSuccess::WroteToSink) # => true
         def dup: () -> self
+        # The value itself, as #dup is. Asking for an unfrozen clone raises
+        # `ArgumentError`, as it does for an Integer, since every
+        # ProcessingSuccess is frozen.
+        #
+        # freeze
+        # :   `true`, `false`, or `nil`, as Object#clone takes it.
+        #
+        #
+        # ### Example
+        #
+        #     Ferro::Idna::Uts46::ProcessingSuccess::WroteToSink.clone.equal?(Ferro::Idna::Uts46::ProcessingSuccess::WroteToSink) # => true
         def clone: (?freeze: bool?) -> self
 
-        private
-
-        attr_reader name: Symbol
+        # The variant's name, for the native layer.
+        private attr_reader name: Symbol
       end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
     end
   end
 end

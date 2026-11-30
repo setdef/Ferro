@@ -3,31 +3,203 @@
 
 module Ferro
   module Idna
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
+    # SPDX-SnippetComment: Config, its methods, and their docs from idna
+    #   1.1.0 src/deprecated.rs:131-248
+    #++
+
+    # Deprecated configuration API.
+    #
+    # Before idna 1.0, a caller built a Config, flag by flag, and asked it for
+    # ToASCII or ToUnicode. idna 1.0 replaced it with the crate-level
+    # functions and Uts46::Uts46, and kept this API to ease migration. It
+    # still works, with the defaults of <em>beStrict=false</em> in the WHATWG
+    # URL Standard (https://url.spec.whatwg.org/#idna).
+    #
+    # idna marks the type deprecated, so naming
+    # `Ferro::Idna::Config` warns when
+    # `Warning[:deprecated]` is on. A Config is a frozen value:
+    # each setter returns a new Config and leaves the receiver as it was, as
+    # Rust's setters do on a `Copy` value.
+    #
+    # Mirrors idna's deprecated `Config`
+    # (`src/deprecated.rs:131-248`).
+    #
+    # ### Example
+    #
+    #     config = Ferro::Idna::Config.default.use_std3_ascii_rules(true).check_hyphens(true)
+    #     config.to_ascii("Bücher.example") # => "xn--bcher-kva.example"
     class Config
       @flags: flags
 
+      # Creates the configuration with these flags, frozen.
+      #
+      # use_std3_ascii_rules
+      # :   `true` or `false`.
+      #
+      # transitional_processing
+      # :   `true` or `false`.
+      #
+      # verify_dns_length
+      # :   `true` or `false`.
+      #
+      # check_hyphens
+      # :   `true` or `false`.
       private def self.new: (bool use_std3_ascii_rules, bool transitional_processing, bool verify_dns_length, bool check_hyphens) -> instance
 
+      # The configuration with the defaults of <em>beStrict=false</em> in the
+      # WHATWG URL Standard: no STD3 rules, no transitional processing, no
+      # hyphen checks, and no DNS length check. Mirrors idna's `Default for
+      # Config` (`src/deprecated.rs:142-153`).
+      #
+      # ### Example
+      #
+      #     Ferro::Idna::Config.default
       def self.default: () -> Config
 
       def initialize: (bool use_std3_ascii_rules, bool transitional_processing, bool verify_dns_length, bool check_hyphens) -> void
+      # Whether to enforce STD3 or WHATWG URL Standard ASCII deny list: `true`
+      # for STD3, `false` for no deny list.
+      #
+      # Note that `true` rejects pseudo-hosts used by various TXT record-based
+      # protocols. Mirrors idna's `Config::use_std3_ascii_rules`
+      # (`src/deprecated.rs:156-165`).
+      #
+      # value
+      # :   `true` or `false`.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Idna::Config.default.use_std3_ascii_rules(true)
       def use_std3_ascii_rules: (boolish value) -> Config
+      # Whether to enable (deprecated) transitional processing.
+      #
+      # Note that Firefox, Safari, and Chrome do not use transitional
+      # processing. Mirrors idna's
+      # `Config::transitional_processing`
+      # (`src/deprecated.rs:167-175`).
+      #
+      # value
+      # :   `true` or `false`.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Idna::Config.default.transitional_processing(true).to_ascii("faß.de") # => "fass.de"
       def transitional_processing: (boolish value) -> Config
+      # Whether the *VerifyDNSLength* operation should be performed by #to_ascii.
+      #
+      # For compatibility with previous behavior, even when set to `true`, the
+      # trailing root label dot is allowed contrary to the spec. Mirrors
+      # idna's `Config::verify_dns_length`
+      # (`src/deprecated.rs:177-186`).
+      #
+      # value
+      # :   `true` or `false`.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Idna::Config.default.verify_dns_length(true)
       def verify_dns_length: (boolish value) -> Config
+      # Whether to enforce STD3 rules for hyphen placement: `true` to deny
+      # hyphens in the first and last positions, `false` to not enforce hyphen
+      # placement.
+      #
+      # Note that for backward compatibility this is not the same as UTS 46
+      # *CheckHyphens*, which also disallows hyphens in the third and fourth
+      # positions. Note that `true` rejects real-world names, including some
+      # GitHub user pages. Mirrors idna's `Config::check_hyphens`
+      # (`src/deprecated.rs:187-202`).
+      #
+      # value
+      # :   `true` or `false`.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Idna::Config.default.check_hyphens(true)
       def check_hyphens: (boolish value) -> Config
+      # Obsolete method retained to ease migration. The argument must be
+      # `false`, and the configuration comes back unchanged.
+      #
+      # idna panics for `true`; this gem raises `ArgumentError` with idna's
+      # message, `IDNA 2008 rules are no longer supported`, instead. Mirrors
+      # idna's `Config::use_idna_2008_rules`
+      # (`src/deprecated.rs:204-214`).
+      #
+      # value
+      # :   `false`.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Idna::Config.default.use_idna_2008_rules(false)
       def use_idna_2008_rules: (bool value) -> self
+      # UTS 46 ToASCII (http://www.unicode.org/reports/tr46/#ToASCII), raising
+      # Errors when the domain fails. Mirrors idna's
+      # `Config::to_ascii`
+      # (`src/deprecated.rs:234-239`).
+      #
+      # domain
+      # :   String, UTF-8 text.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Idna::Config.default.to_ascii("☕.example") # => "xn--53h.example"
       def to_ascii: (String domain) -> String
+      # UTS 46 ToUnicode (http://www.unicode.org/reports/tr46/#ToUnicode): the
+      # text, and `nil` or an unraised Errors, as Idna.domain_to_unicode
+      # returns them. Mirrors idna's `Config::to_unicode`
+      # (`src/deprecated.rs:241-247`).
+      #
+      # domain
+      # :   String, UTF-8 text.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Idna::Config.default.to_unicode("xn--53h.example") # => ["☕.example", nil]
       def to_unicode: (String domain) -> pair
+      # The value itself. idna derives `Copy` and `Clone` for Config
+      # (`src/deprecated.rs:132`), so a Rust copy equals its
+      # original. This value is frozen, so a copy would be the same value, as
+      # Ruby answers for an Integer, and one that Object#dup made would be
+      # unfrozen, which no Ractor may share.
+      #
+      # ### Example
+      #
+      #     config = Ferro::Idna::Config.default
+      #     config.dup.equal?(config) # => true
       def dup: () -> self
+      # The value itself, as #dup is. Asking for an unfrozen clone raises
+      # `ArgumentError`, as it does for an Integer, since every Config is
+      # frozen.
+      #
+      # freeze
+      # :   `true`, `false`, or `nil`, as Object#clone takes it.
+      #
+      #
+      # ### Example
+      #
+      #     config = Ferro::Idna::Config.default
+      #     config.clone.equal?(config) # => true
       def clone: (?freeze: bool?) -> self
 
-      private
+      # The four flags, for Idna::Idna.
+      private attr_reader flags: flags
 
-      attr_reader flags: flags
-
-      def with: (Integer index, boolish value) -> Config
+      # A copy of this configuration with flag `index` set to `value`.
+      private def with: (Integer index, boolish value) -> Config
     end
 
-    ConfigType: singleton(Config)
+    #--
+    # SPDX-SnippetEnd
+    #++
   end
 end

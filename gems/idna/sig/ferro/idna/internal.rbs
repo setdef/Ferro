@@ -1,0 +1,41 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+module Ferro
+  module Idna
+    module Uts46
+      class Uts46
+        interface _Decider
+          def call: (String label, String tld, bool is_bidi) -> boolish
+        end
+      end
+    end
+  end
+end
+
+module Ferro
+  module Idna
+    # Config, for the gem's own code, which names it without the warning.
+    ConfigType: singleton(Config)
+
+    # Converts the gem's Ruby arguments to what the native layer takes, and
+    # its results back. Private to the gem.
+    module Arguments
+      # A String's bytes, whatever its encoding, for an idna function that
+      # takes bytes (doc/contributors/design/gems/idna.md, "Strings and
+      # encodings"). Anything but a String raises `TypeError` as Ruby words a
+      # wrong argument type.
+      def self.bytes: (Object domain) -> String
+      # The native deny list `list` holds. Anything but an AsciiDenyList
+      # raises `TypeError`.
+      def self.deny_list: (Object list) -> Native::AsciiDenyList
+      # The variant name of `value`, an instance of the enum `enum`, for the
+      # native layer. Anything else raises `TypeError`.
+      def self.variant: (Object value, Module enum) -> Symbol
+      # idna's `(String, Result<(), Errors>)`, from the native
+      # `[text, ok]`: the text, and `nil` or an unraised Errors
+      # (doc/contributors/design/gems/idna.md, "A Result inside a tuple").
+      def self.pair: ([String, bool] native) -> pair
+    end
+  end
+end

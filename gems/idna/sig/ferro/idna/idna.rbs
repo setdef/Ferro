@@ -3,18 +3,103 @@
 
 module Ferro
   module Idna
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
+    # SPDX-SnippetComment: Idna, its methods, and their docs from idna 1.1.0
+    #   src/deprecated.rs:64-129
+    #++
+
+    # Deprecated. Use the crate-level functions or Uts46::Uts46.
+    #
+    # Before idna 1.0, a caller made an Idna from a Config and asked it to
+    # append a domain's ToASCII or ToUnicode form to a String it kept. idna
+    # keeps the type to ease migration, and so does this gem.
+    #
+    # idna marks the type deprecated, so naming `Ferro::Idna::Idna`
+    # warns when `Warning[:deprecated]` is on. An Idna holds its
+    # Config and nothing else, so it is frozen and shareable.
+    #
+    # Mirrors idna's deprecated `Idna`
+    # (`src/deprecated.rs:64-129`).
+    #
+    # ### Example
+    #
+    #     out = +""
+    #     Ferro::Idna::Idna.new(Ferro::Idna::Config.default).to_ascii("Bücher.example", out)
+    #     out # => "xn--bcher-kva.example"
     class Idna
       @config: Config
 
+      # The converter with Config.default, as idna's `Default` is
+      # (`src/deprecated.rs:65`).
+      #
+      # ### Example
+      #
+      #     Ferro::Idna::Idna.default
       def self.default: () -> Idna
 
+      # Creates the converter for `config`. Mirrors idna's
+      # `Idna::new` (`src/deprecated.rs:71-75`).
+      #
+      # config
+      # :   Config.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Idna::Idna.new(Ferro::Idna::Config.default)
       def initialize: (Config config) -> void
+      # UTS 46 ToASCII (http://www.unicode.org/reports/tr46/#ToASCII),
+      # appended to `out`, or Errors raised.
+      #
+      # When idna rewrites the domain, it checks the DNS length, when its
+      # Config asks, against all of `out`, and on that failure the appended
+      # text stays. When the domain passes through unchanged, idna checks the
+      # domain alone and appends nothing on failure. Mirrors idna's
+      # `Idna::to_ascii` (`src/deprecated.rs:76-106`).
+      #
+      # domain
+      # :   String, UTF-8 text.
+      #
+      # out
+      # :   String, which the result is appended to.
+      #
+      #
+      # ### Example
+      #
+      #     out = +"host: "
+      #     Ferro::Idna::Idna.default.to_ascii("☕.example", out)
+      #     out # => "host: xn--53h.example"
       def to_ascii: (String domain, String out) -> nil
+      # UTS 46 ToUnicode (http://www.unicode.org/reports/tr46/#ToUnicode),
+      # appended to `out`, or Errors raised. On an error, `out` still gets the
+      # text with each error marked by U+FFFD. Mirrors idna's
+      # `Idna::to_unicode`
+      # (`src/deprecated.rs:108-128`).
+      #
+      # domain
+      # :   String, UTF-8 text.
+      #
+      # out
+      # :   String, which the result is appended to.
+      #
+      #
+      # ### Example
+      #
+      #     out = +""
+      #     Ferro::Idna::Idna.default.to_unicode("xn--53h.example", out)
+      #     out # => "☕.example"
       def to_unicode: (String domain, String out) -> nil
 
-      private
-
-      def run: (:idna_to_ascii | :idna_to_unicode function, String domain, String out) -> nil
+      # Runs the native `function` over `domain` with `out`'s text, then gives
+      # `out` what idna left in it, raising Errors when idna failed.
+      private def run: (:idna_to_ascii | :idna_to_unicode function, String domain, String out) -> nil
     end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
   end
 end
