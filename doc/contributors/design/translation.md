@@ -108,6 +108,7 @@ rule](#the-error-rule).
 | a builder method and a public field of one name (usage's `SpecExample::header`) | one method, told apart by arity: no argument reads the field, one argument is the builder; where both take none, the field wins and the builder's whole effect is the writer |
 | a method and a public field of one name that both take no argument (usage's `SpecFlag::usage`) | the field keeps the name on the instance; the method is a class method that takes the receiver, as Rust's fully qualified call `SpecFlag::usage(&flag)` spells it |
 | `Default` | `Klass.default`, a value of the caller's own; `new` only where the crate has `new` |
+| a `From` impl (`X::from(v)`) or `FromIterator` (`X::from_iter(iter)`) | class methods `X.from` and `X.from_iter`; `from_iter` takes anything that answers `each`, as Rust's takes any `IntoIterator` |
 | a const generic parameter (time's `Iso8601<CONFIG>`, time-core's `Second<N>`, `parse_borrowed::<VERSION>`) | on a function, a leading positional argument (`parse_borrowed(3, s)`); on a type, a value the Ruby object holds, given where Rust code names the type (`Iso8601.new(config)`, or `Unit::Second[60]` where the type's Ruby counterpart is a value and not a class), the parameter's default being the plain constant. Values of different parameters are different types: `==` is false and `<=>` `nil` between them, and a method Rust gives only some parameters (`per` on `Second<1>`) exists only on those values |
 
 `Data` gives `==`, `eql?`, and `hash` by value, which the equality rows
@@ -158,6 +159,15 @@ nothing is invented. `Default` and `new` are in
 [`gems/usage-lib.md`](gems/usage-lib.md), "Default, new, and
 constructors".
 
+`X::from(v)` and `X::from_iter(iter)` are associated functions, which
+Ruby spells as class methods, so the gem keeps their names
+(notify-rust's `InterruptionLevel.from`, global-hotkey's
+`Modifiers.from_iter`). Rust's `from_iter` takes any `IntoIterator`, and
+Ruby's counterpart of that bound is an object that answers `each`, so
+`from_iter` takes an `Array`, a `Set`, an `Enumerator`, or any other
+`Enumerable`, and a method that calls `each` on its argument is all it
+needs.
+
 ### Equality and copies
 
 | Rust | Ruby |
@@ -194,7 +204,14 @@ The `Copy` row has three exceptions:
 | a closure argument (`Fn`, `FnMut`, `FnOnce`) | a callable, an object that answers `call`, else `TypeError`. A method whose closure is its last parameter takes a block in its place; giving both raises `ArgumentError`, as does giving neither where Rust requires the closure |
 | a method that consumes `self` | a block form wherever Rust ties something to the end of a scope, as `File.open` takes a block; without a block, a consumed value raises on further use, as a closed `IO` does. A frozen, shareable value is not consumed |
 | a method returning `impl Iterator`, or an iterator type | an `Enumerator`, or a class with Rust's `next` (`nil` at the end, by the `Option` row), `each`, and `Enumerable`; never an `Array` |
+| an iterator type with an inherent method or a `Debug` of its own (bitflags' `IterNames`, crossbeam's `Iter`) | a subclass of `Enumerator` named for the type, adding only those methods, so it keeps `peek`, `rewind`, and `StopIteration` |
 | a public macro that builds a value (usage's `spec_flag!`) | a module function named for the macro, `Usage.spec_flag`, taking what the macro takes as Ruby positional and keyword arguments, where a literal is a String and a `key = value` pair is a keyword, and answering what it expands to, through the builder calls the gem binds |
+
+An iterator type whose methods go beyond `Iterator`, such as `remaining`
+or its own `Debug` text, is a subclass of `Enumerator`, so that the
+methods Ruby code expects of an enumerator (`peek`, `rewind`, and
+`StopIteration` at the end) are still there. The subclass adds only the
+methods and the `debug` text the crate's type has, and nothing else.
 
 idna's `to_user_interface` and global-hotkey's `set_event_handler` take
 a block in place of their last parameter. Rust also calls
