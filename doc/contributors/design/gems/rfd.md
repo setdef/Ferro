@@ -210,8 +210,20 @@ up, so `file_name`, `debug`, `read`, and `write` raise the
 `to_path`, through `File.path`, which refuses a NUL byte with Ruby's
 `ArgumentError`. On Unix a path passes byte for byte, and a path rfd
 returns comes back in the filesystem encoding. Windows stores paths as
-UTF-16, so there a path goes to rfd as UTF-8 and comes back as UTF-8,
-with an unpaired surrogate as U+FFFD.
+UTF-16, so there a path goes to rfd as UTF-8 and comes back as UTF-8.
+NTFS allows a name that is not valid UTF-16, with an unpaired surrogate,
+and rfd's Windows dialogs turn each path they return into a `String`
+with `String::from_utf16(...).unwrap()`
+(`src/backend/win_cid/file_dialog/com.rs:25-34`, called at `:103`), so
+a person who picks such a name makes rfd panic. A sync terminal method
+catches the panic and raises `Error`; an async one runs the dialog on a
+thread rfd starts (`src/backend/win_cid/file_dialog.rs:14-29`), whose
+panic drops the channel's sender, so the future answers `None` and
+`Future#value` `nil`, with the panic printed to standard error. No check
+beforehand could refuse it, since the person chooses the name in the
+dialog. `path_to_ruby` would turn an unpaired surrogate into U+FFFD, but
+on Windows no path reaches it with one: rfd's paths have passed
+`from_utf16`, and a `FileHandle`'s comes from Ruby as UTF-8.
 
 A `bool` argument takes `true` or `false` only, and raises `TypeError`
 for anything else, Ruby's truthy values included, as Rust's type checker

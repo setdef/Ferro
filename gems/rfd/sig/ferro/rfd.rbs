@@ -144,7 +144,11 @@ module Ferro
   #     file it cannot read. On macOS, a dialog opened from another thread
   #     while no app runs its event loop raises it before anything opens:
   #     `rfd panicked: You are running RFD in NonWindowed environment, ...`.
-  #     A GTK4 dialog with no display raises it too.
+  #     A GTK4 dialog with no display raises it too, and so does a file
+  #     dialog's terminal method on Windows when the person picks a name
+  #     that is not valid UTF-16, such as one with an unpaired surrogate;
+  #     an async file dialog's Future#value answers `nil` there instead,
+  #     since rfd panics on a thread it starts.
   #     `rescue Ferro::Rfd::Error` covers each.
   #
   # ArgumentError

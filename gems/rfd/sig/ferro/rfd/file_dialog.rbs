@@ -48,6 +48,13 @@ module Ferro
     # back in the filesystem's encoding on Linux and macOS, and in UTF-8 on
     # Windows.
     #
+    # Windows stores a name as UTF-16, and NTFS allows one that is not
+    # valid UTF-16, such as a name with an unpaired surrogate. rfd panics
+    # when the person picks such a file or folder, so the terminal method
+    # raises Error (`rfd panicked: ` and rfd's text), and Rust prints the
+    # panic to standard error. Ruby's own file methods can still reach such
+    # a file.
+    #
     # On macOS a dialog opens on the main thread. Off the main thread, it
     # needs an app running its event loop there, and otherwise raises Error
     # before anything opens. On Linux, without the XDG portal and without
@@ -332,7 +339,8 @@ module Ferro
       # cancel.
       #
       # Blocks until the dialog closes, uses the dialog up, and raises what
-      # "Behavior", on FileDialog, says. Also `nil` at once where no dialog
+      # "Behavior", on FileDialog, says: on Windows, Error for a chosen name
+      # that is not valid UTF-16. Also `nil` at once where no dialog
       # can open on Linux.
       #
       # Mirrors rfd's `FileDialog::pick_file`
@@ -347,7 +355,8 @@ module Ferro
       # Array, or `nil` when they cancel.
       #
       # Blocks until the dialog closes, uses the dialog up, and raises what
-      # "Behavior", on FileDialog, says.
+      # "Behavior", on FileDialog, says: on Windows, Error for a chosen name
+      # that is not valid UTF-16.
       #
       # Mirrors rfd's `FileDialog::pick_files`
       # ([src/file_dialog.rs:149-152](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#149-152)).
@@ -361,7 +370,8 @@ module Ferro
       # they cancel.
       #
       # Blocks until the dialog closes, uses the dialog up, and raises what
-      # "Behavior", on FileDialog, says.
+      # "Behavior", on FileDialog, says: on Windows, Error for a chosen name
+      # that is not valid UTF-16.
       #
       # Mirrors rfd's `FileDialog::pick_folder`
       # ([src/file_dialog.rs:154-157](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#154-157)).
@@ -375,7 +385,8 @@ module Ferro
       # an Array, or `nil` when they cancel.
       #
       # Blocks until the dialog closes, uses the dialog up, and raises what
-      # "Behavior", on FileDialog, says.
+      # "Behavior", on FileDialog, says: on Windows, Error for a chosen name
+      # that is not valid UTF-16.
       #
       # Mirrors rfd's `FileDialog::pick_folders`
       # ([src/file_dialog.rs:159-162](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#159-162)).
@@ -389,7 +400,8 @@ module Ferro
       # when they cancel. Nothing is written: the path is yours to write to.
       #
       # Blocks until the dialog closes, uses the dialog up, and raises what
-      # "Behavior", on FileDialog, says. Each system treats filters
+      # "Behavior", on FileDialog, says: on Windows, Error for a chosen name
+      # that is not valid UTF-16. Each system treats filters
       # differently:
       #
       # *   macOS, with one filter, grays out every other type of file. With

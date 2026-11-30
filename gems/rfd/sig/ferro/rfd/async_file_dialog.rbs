@@ -209,6 +209,10 @@ module Ferro
       # "When the dialog opens", on AsyncFileDialog, says when the dialog
       # appears and what raises on macOS. Uses the dialog up.
       #
+      # On Windows, a chosen name that is not valid UTF-16 makes Future#value
+      # answer `nil`, as if the person canceled: rfd panics on the thread it
+      # starts for the dialog, and Rust prints the panic to standard error.
+      #
       # Mirrors rfd's `AsyncFileDialog::pick_file`
       # ([src/file_dialog.rs:315-318](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#315-318)).
       #
@@ -222,6 +226,10 @@ module Ferro
       #
       # "When the dialog opens", on AsyncFileDialog, says when the dialog
       # appears. Uses the dialog up.
+      #
+      # On Windows, a chosen name that is not valid UTF-16 makes Future#value
+      # answer `nil`, as if the person canceled: rfd panics on the thread it
+      # starts for the dialog, and Rust prints the panic to standard error.
       #
       # Mirrors rfd's `AsyncFileDialog::pick_files`
       # ([src/file_dialog.rs:320-323](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#320-323)).
@@ -237,6 +245,10 @@ module Ferro
       # "When the dialog opens", on AsyncFileDialog, says when the dialog
       # appears. Uses the dialog up.
       #
+      # On Windows, a chosen name that is not valid UTF-16 makes Future#value
+      # answer `nil`, as if the person canceled: rfd panics on the thread it
+      # starts for the dialog, and Rust prints the panic to standard error.
+      #
       # Mirrors rfd's `AsyncFileDialog::pick_folder`
       # ([src/file_dialog.rs:325-331](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#325-331)).
       #
@@ -249,6 +261,10 @@ module Ferro
       #
       # "When the dialog opens", on AsyncFileDialog, says when the dialog
       # appears. Uses the dialog up.
+      #
+      # On Windows, a chosen name that is not valid UTF-16 makes Future#value
+      # answer `nil`, as if the person canceled: rfd panics on the thread it
+      # starts for the dialog, and Rust prints the panic to standard error.
       #
       # Mirrors rfd's `AsyncFileDialog::pick_folders`
       # ([src/file_dialog.rs:333-339](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#333-339)).
@@ -265,6 +281,10 @@ module Ferro
       # FileDialog#save_file says how each system treats filters here, and
       # "When the dialog opens", on AsyncFileDialog, when the dialog appears.
       # Uses the dialog up.
+      #
+      # On Windows, a chosen name that is not valid UTF-16 makes Future#value
+      # answer `nil`, as if the person canceled: rfd panics on the thread it
+      # starts for the dialog, and Rust prints the panic to standard error.
       #
       # Mirrors rfd's `AsyncFileDialog::save_file`
       # ([src/file_dialog.rs:357-382](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#357-382)).

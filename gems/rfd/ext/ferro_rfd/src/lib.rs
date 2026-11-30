@@ -114,8 +114,12 @@ pub(crate) fn path_to_ruby(ruby: &Ruby, path: &std::path::Path) -> RString {
     ruby.enc_str_new(path.as_os_str().as_bytes(), ruby.filesystem_encoding())
 }
 
-/// A path for Ruby: UTF-8 on Windows, which stores paths as UTF-16; an
-/// unpaired surrogate becomes U+FFFD.
+/// A path for Ruby: UTF-8 on Windows, which stores paths as UTF-16. An
+/// unpaired surrogate would become U+FFFD, but no path reaches here with
+/// one: rfd's Windows dialogs convert each path they return with
+/// `String::from_utf16(...).unwrap()` and panic on one instead (rfd
+/// `src/backend/win_cid/file_dialog/com.rs:25-34`, `:103`), and a
+/// `FileHandle`'s path comes from Ruby as UTF-8 (`path_from_ruby`).
 #[cfg(not(unix))]
 pub(crate) fn path_to_ruby(ruby: &Ruby, path: &std::path::Path) -> RString {
     ruby.str_new(&path.to_string_lossy())
