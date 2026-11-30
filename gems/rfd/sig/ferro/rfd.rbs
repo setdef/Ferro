@@ -1,47 +1,316 @@
 # SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 # SPDX-License-Identifier: MIT
 
-# Gems that bind Rust crates to Ruby one to one.
+# The namespace that ferro-rfd shares with the other gems of the Ferro
+# project.
 #
-# Rust has well-tested crates for jobs Ruby's standard library leaves alone,
-# such as native file dialogs. Each Ferro gem binds one crate, keeps its names
-# and behavior, and adds nothing of its own.
+# ferro-rfd adds one module here, Ferro::Rfd, which shows the system's file
+# and message dialogs: start there. Each gem of the Ferro project
+# (https://github.com/setdef/Ferro) binds one Rust library to Ruby, in a
+# module beside Ferro::Rfd.
 module Ferro
   #--
   # SPDX-SnippetBegin
   # SPDX-License-Identifier: MIT
   # SPDX-SnippetCopyrightText: 2022 Bartłomiej Maryńczak
-  # SPDX-SnippetComment: the crate overview from rfd 0.18.0 src/lib.rs:1-86
+  # SPDX-SnippetComment: the crate overview from rfd 0.18.0 src/lib.rs:1-98
   #++
 
-  # Native file and message dialogs, through rfd 0.18.0.
+  # The system's dialogs for opening and saving files, choosing folders, and
+  # showing a short message with a few buttons.
   #
-  # A program that asks the user for a file, or tells them something, looks
-  # foreign unless it uses the system's own dialogs. Each system has a
-  # different API for them: AppKit on macOS, the Common Item Dialog on
-  # Windows, the XDG desktop portal on Linux.
+  # Ruby's standard library has no dialog to ask a person for a file, or to
+  # tell them something when your program has no terminal. Each system has
+  # dialogs, each behind a different API: AppKit's panels and alerts on
+  # macOS, the Common Item Dialog and `MessageBoxW` on Windows, the XDG
+  # desktop portal or GTK on Linux. A dialog a toolkit draws for itself has
+  # none of the person's bookmarks, recent folders, or keyboard shortcuts.
   #
-  # This module binds rfd (https://github.com/PolyMeilex/rfd), Rusty File
-  # Dialogs, one to one. FileDialog opens and saves files and picks folders;
-  # MessageDialog shows a message with a few buttons. Each has an async twin,
-  # AsyncFileDialog and AsyncMessageDialog, that returns a Future, for apps
-  # that must keep their event loop running while the dialog is open.
+  # This module binds the rfd crate one to one. Build a FileDialog to open or
+  # save files and choose folders, or a MessageDialog to show a message, set
+  # its options, and call one terminal method, which shows the system's
+  # dialog, waits for the person, and returns what they chose.
+  # AsyncFileDialog and AsyncMessageDialog return a Future instead, for an
+  # app whose event loop has to keep running while the dialog is open.
   #
-  # On Linux and the BSDs, ferro-rfd builds rfd's XDG desktop portal backend
-  # unless you choose another at install: rfd's default, which needs no GTK to
-  # build and asks the desktop for its own dialog at run time, falling back to
-  # `zenity`. Cargo's own flags choose rfd's GTK3 or GTK4 backend instead
-  # (`gem install ferro-rfd -- --no-default-features --features=gtk3`),
-  # and FEATURES says which one this process loaded. On Windows,
-  # `--features=common-controls-v6` builds rfd's task dialogs,
-  # which show custom button labels.
-  # `--no-default-features --features=xdg-portal` builds the portal
-  # without Wayland.
+  # The examples on these pages follow one person, Ana, who keeps notes in
+  # `/home/ana/notes` on Linux. Where a result depends on what Ana clicks,
+  # the example says which choice gives it. An example that reads or writes
+  # a file runs in a folder that holds `notes/groceries.md`, whose text is
+  # `"milk\neggs\n"`, and no `drafts` folder.
   #
-  # Each type rfd or raw-window-handle gives `Debug` answers `debug` with that
-  # text, formatted by Rust; `inspect` stays Ruby's. rfd's terminal methods
-  # take their builder, so a dialog works once, and a used one raises
-  # `IOError`, as a closed IO does.
+  # ## A dialog, from setters to answer
+  #
+  # Each setter returns its dialog, so calls chain. A terminal method, such
+  # as FileDialog#pick_file or MessageDialog#show, opens the dialog and
+  # blocks the calling thread until the person closes it. It returns a path
+  # String, an Array of them, or a MessageDialogResult, and `nil` when the
+  # person cancels a file dialog. Ruby's other threads run while the dialog
+  # is open, since the call releases Ruby's global VM lock (the GVL, which
+  # lets one thread at a time run Ruby code).
+  #
+  # Nothing closes a dialog early. Ctrl-C, `Thread#raise`, `Thread#kill`,
+  # and `Timeout` take effect only when the person closes it, and the
+  # person's answer is then lost; the process does not exit while a dialog
+  # is open.
+  #
+  # A terminal method uses its dialog up, as rfd's terminal methods take
+  # their builder: any later call on that dialog, even after one that
+  # raised, raises `IOError`. To show a dialog again, `dup` it before each
+  # terminal method:
+  #
+  #     open_note = Ferro::Rfd::FileDialog.new.add_filter("Notes", ["md", "txt"])
+  #
+  #     # Wrong: the first pick_file used the dialog up.
+  #     open_note.pick_file
+  #     open_note.pick_file
+  #     # raises IOError: Ferro::Rfd::FileDialog consumed by FileDialog#pick_file
+  #
+  #     open_note = Ferro::Rfd::FileDialog.new.add_filter("Notes", ["md", "txt"])
+  #     open_note.dup.pick_file # => "/home/ana/notes/groceries.md" when Ana picks it
+  #     open_note.dup.pick_file # => nil when Ana cancels
+  #
+  # `debug` on any dialog returns rfd's description of its options (the
+  # text Rust's `Debug` formatting prints), without opening anything.
+  #
+  # ## Which dialog each system shows
+  #
+  # macOS
+  # :   AppKit's open and save panels, and its alerts. A dialog runs on the
+  #     main thread. From another thread, rfd hands it to the main thread,
+  #     which works only while an app runs its event loop there, as a
+  #     windowed app does; otherwise the terminal method raises Error.
+  #
+  # Windows
+  # :   The Common Item Dialog for files, and `MessageBoxW` for messages, or
+  #     a task dialog in a build with `common-controls-v6` ("Build options").
+  #     Any thread may open one.
+  #
+  # Linux
+  # :   In the default build, rfd asks the XDG desktop portal, over D-Bus,
+  #     for the desktop's file dialog. Without a portal, rfd runs
+  #     `zenity`, and it runs `zenity` for every message dialog. Without a
+  #     portal and without `zenity`, a file dialog returns `nil` and a
+  #     message dialog MessageDialogResult::Cancel, at once. In the `zenity`
+  #     fallback, rfd shows no title on a file dialog, and starts `zenity`
+  #     in the starting directory, so a directory that does not exist makes
+  #     the dialog return `nil` without opening. The GTK builds open GTK's
+  #     dialogs instead: GTK3 with no display waits forever, and GTK4 with no
+  #     display raises Error, as does every later GTK4 dialog in that
+  #     process.
+  #
+  # The rfd crate also compiles for the BSDs, with Linux's backends, but no
+  # build of this gem is made or tested there.
+  #
+  # ## Build options
+  #
+  # The gem compiles the rfd crate when you install it. Cargo features
+  # (options chosen when a Rust library is compiled) choose rfd's Linux
+  # backend and its Windows message dialog. Give Cargo's flags to Bundler
+  # before `bundle install`, so that it passes them to the compile:
+  #
+  #     bundle config set --local build.ferro-rfd "--no-default-features --features=gtk3"
+  #
+  # | Flags | What you get |
+  # |---|---|
+  # | none | rfd's defaults: the XDG portal, able to place a dialog over a Wayland window; needs libwayland to build and to run on Linux |
+  # | `--no-default-features --features=xdg-portal` | the portal without Wayland, which builds and runs without libwayland; a Wayland parent window is ignored |
+  # | `--no-default-features --features=gtk3` | GTK 3's dialogs on Linux; needs GTK 3's development files |
+  # | `--no-default-features --features=gtk4` | GTK 4's dialogs on Linux; needs GTK 4.10's development files or later |
+  # | `--features=common-controls-v6` | on Windows, task dialogs that show custom button labels; needs a resource compiler, such as MSYS2's `windres`, to build |
+  #
+  # rfd's build stops with an error for two Linux backends, or none, and the
+  # install fails with its message. The Linux flags change nothing on macOS or Windows, and
+  # `common-controls-v6` changes nothing elsewhere. FEATURES says which build
+  # loaded. Bundler builds an installed gem once: after you change the
+  # setting, run `bundle pristine ferro-rfd`.
+  #
+  # rfd's documentation says that a Rust program built with
+  # `common-controls-v6` needs a manifest selecting version 6 of Windows'
+  # common controls. Ruby's
+  # `ruby.exe` carries none that does, so the extension carries that
+  # manifest itself, and Windows applies it to the extension alone.
+  #
+  # ## Exceptions
+  #
+  # Every exception a call into this gem raises is a StandardError of one of
+  # the classes below, or Ractor::Error, as TypeError says. Each entry also lists the classes it raises, and
+  # links here.
+  #
+  # Error
+  # :   rfd panicked: Rust's crash, which ferro-rfd catches. The message is
+  #     `rfd panicked: ` and rfd's text, and Rust also prints the panic to
+  #     standard error. FileHandle#read raises it, from Future#value, for a
+  #     file it cannot read. On macOS, a dialog opened from another thread
+  #     while no app runs its event loop raises it before anything opens:
+  #     `rfd panicked: You are running RFD in NonWindowed environment, ...`.
+  #     A GTK4 dialog with no display raises it too.
+  #     `rescue Ferro::Rfd::Error` covers each.
+  #
+  # ArgumentError
+  # :   An input rfd would panic on, refused before rfd sees it, with the
+  #     text of rfd's panic: a parent window of another system on Windows or
+  #     macOS, a NUL byte in a filter in the default Linux build, or in a
+  #     title, description, or label in the GTK3 build. On macOS, an X11
+  #     window raises
+  #     `internal error: entered unreachable code: unsupported window handle, expected: MacOS`,
+  #     and on Windows the same text ends in `Windows`. Also inputs
+  #     ferro-rfd refuses itself: a Wayland window with a Wayland display in
+  #     the default Linux build, a macOS window
+  #     number that matches no window of your app
+  #     (`no window of this app has window number 42`), a path with a NUL
+  #     byte (`path name contains null byte`), and `clone(freeze: false)` on
+  #     a MessageLevel. Ruby raises it too for a wrong number of arguments.
+  #
+  # TypeError
+  # :   An argument of a class the method does not take: `nil` or a Symbol
+  #     where text goes (`no implicit conversion of nil into String`),
+  #     anything but `true` or `false` where a flag goes
+  #     (`no implicit conversion of nil into true or false`), a String where an Array of
+  #     extensions goes, a value of the wrong class where a MessageLevel or
+  #     MessageButtons goes
+  #     (`wrong argument type String (expected Ferro::Rfd::MessageLevel)`), or a parent whose `window_handle` or
+  #     `display_handle` returns something other than a handle or `nil`
+  #     (`wrong argument type String (expected a window handle)`). Also
+  #     `dup` or `clone` of a Future, and sending a Future to another Ractor
+  #     on Ruby 4.0 (Ruby 4.1 raises Ractor::Error).
+  #
+  # RangeError
+  # :   A handle field that the window system's type cannot hold: zero where
+  #     it holds a non-zero number
+  #     (`number would be zero for non-zero type`), or a number too large for it, from `set_parent` and from the
+  #     handle's `debug`.
+  #
+  # NoMethodError
+  # :   A parent that does not answer `window_handle` or `display_handle`,
+  #     or a handle from another gem that lacks a field its kind has, with
+  #     Ruby's message naming the method.
+  #
+  # IOError
+  # :   A dialog or Future used up by its terminal method or by Future#value
+  #     (`Ferro::Rfd::FileDialog consumed by FileDialog#pick_file`). Also
+  #     a failed FileHandle#write on Windows, with Rust's message, such as
+  #     `The system cannot find the path specified. (os error 3)`.
+  #
+  # SystemCallError
+  # :   A failed FileHandle#write on Linux and macOS, from Future#value: the
+  #     `Errno` class of the system's error, such as Errno::ENOENT, naming
+  #     the path, as Ruby's file methods do.
+  #
+  # FrozenError
+  # :   A setter or a terminal method of a frozen dialog.
+  #
+  # ThreadError
+  # :   On macOS, a wait that could never end: Future#value on the main
+  #     thread for a sheet, which finishes on that thread's event loop, and
+  #     looking an AppKitWindowHandle up from another thread while no app
+  #     runs its event loop.
+  #
+  # An exception raised into a thread while its dialog is open, by Ctrl-C,
+  # `Thread#raise`, or `Timeout`, reaches you unchanged when the dialog
+  # closes.
+  #
+  # ### Rescuing the right class
+  #
+  # Rescue the classes your call can cause. Reading a file the person chose
+  # can fail with Error, and writing one with SystemCallError:
+  #
+  #     def read_note(path)
+  #       Ferro::Rfd::FileHandle.new(path).read.value
+  #     rescue Ferro::Rfd::Error
+  #       nil
+  #     end
+  #
+  #     read_note("notes/groceries.md") # => "milk\neggs\n"
+  #     read_note("notes/missing.md") # => nil
+  #
+  # Error covers rfd's panics alone, so a rescue of it misses a failed
+  # write:
+  #
+  #     # Wrong: a failed write raises Errno::ENOENT, not Ferro::Rfd::Error.
+  #     begin
+  #       Ferro::Rfd::FileHandle.new("drafts/todo.md").write("call Bo\n").value
+  #     rescue Ferro::Rfd::Error
+  #       nil
+  #     end
+  #     # raises Errno::ENOENT: No such file or directory - drafts/todo.md
+  #
+  # ## Parent windows
+  #
+  # A dialog given its parent window stays in front of that window, and on
+  # macOS opens as a sheet on it. `set_parent`, on each of the four dialogs,
+  # takes any object that answers `window_handle` and `display_handle`, as
+  # rfd takes any value that can give both. Each returns a handle value, or
+  # `nil` for one it cannot give, and `set_parent` reads both at once. A
+  # window library may give such an object; a `Data` class with the two
+  # members makes one.
+  #
+  # The handle values carry plain Integers, under the raw-window-handle
+  # crate's names:
+  #
+  # | System | `window_handle` | `display_handle` |
+  # |---|---|---|
+  # | Windows | Win32WindowHandle, a window's `HWND` | WindowsDisplayHandle |
+  # | Linux, X11 | XlibWindowHandle or XcbWindowHandle, a window's ID | XlibDisplayHandle or XcbDisplayHandle |
+  # | Linux, Wayland | WaylandWindowHandle, a surface's address | WaylandDisplayHandle |
+  # | macOS | AppKitWindowHandle, a window's number | AppKitDisplayHandle |
+  #
+  # A handle is read by its kind, the name of its class or of its nearest
+  # named ancestor, and then by the field names above. So a handle from
+  # another gem crosses as it is when its class is named for the same
+  # raw-window-handle struct, such as `MyToolkit::Win32WindowHandle`, and
+  # answers that struct's fields. A missing field raises `NoMethodError`,
+  # and any other value `TypeError`.
+  #
+  # A wrong Integer cannot crash your process. Windows checks an `HWND`, and
+  # a dialog with a stale one fails and returns `nil` or
+  # MessageDialogResult::Cancel. The portal receives an X11 window ID as
+  # text. On macOS, an AppKitWindowHandle holds the window's number,
+  # which ferro-rfd looks up when the dialog runs, where rfd would take a
+  # pointer to the window's view; a number that matches no window raises
+  # `ArgumentError`. In the default Linux build, rfd would read a Wayland
+  # window and display as pointers into libwayland, so that build refuses
+  # the pair with `ArgumentError`; every other build takes it.
+  #
+  # A handle of another system raises `ArgumentError` on Windows and macOS,
+  # as rfd would panic there. Linux ignores a handle it cannot use, and
+  # message dialogs there run `zenity`, which takes no parent. A parent
+  # counts only while its window exists, so keep the window open until the
+  # dialog closes. On Windows, a dialog whose parent another thread owns
+  # waits on that thread's message loop.
+  #
+  # On macOS the window is looked up on the main thread when the dialog
+  # runs, or when `debug` describes it. From another thread, the lookup and
+  # the dialog wait for the main thread's event loop, and nothing interrupts
+  # that wait: if the main thread is blocked in Ruby instead, for example
+  # joining this thread, the call never returns. With no app running its
+  # event loop, the dialog raises Error and `debug` raises `ThreadError`.
+  #
+  #     Parent = Data.define(:window_handle, :display_handle)
+  #
+  #     # X11 on Linux, with the window ID your toolkit reports:
+  #     x11 = Parent.new(Ferro::Rfd::XlibWindowHandle.new(0x3a00007), Ferro::Rfd::XlibDisplayHandle.new(nil, 0))
+  #     Ferro::Rfd::FileDialog.new.set_parent(x11).debug
+  #     # => "FileDialog { ..., parent: Some(Xlib(XlibWindowHandle { window: 60817415, visual_id: 0 })), parent_display: Some(Xlib(XlibDisplayHandle { display: None, screen: 0 })), ... }"
+  #
+  #     # Windows, with the HWND your toolkit reports:
+  #     win32 = Parent.new(Ferro::Rfd::Win32WindowHandle.new(0x40A2C), Ferro::Rfd::WindowsDisplayHandle.new)
+  #     Ferro::Rfd::MessageDialog.new.set_parent(win32).debug
+  #     # => "MessageDialog { ..., parent: Some(Win32(Win32WindowHandle { hwnd: 264748, hinstance: None })), parent_display: Some(Windows(WindowsDisplayHandle)) }"
+  #
+  #     # macOS, with the window number NSWindow#windowNumber reports:
+  #     mac = Parent.new(Ferro::Rfd::AppKitWindowHandle.new(42), Ferro::Rfd::AppKitDisplayHandle.new)
+  #     Ferro::Rfd::FileDialog.new.set_parent(mac).debug
+  #     # raises ArgumentError: no window of this app has window number 42
+  #
+  # ## Threads and Ractors
+  #
+  # A dialog may be built on one thread and opened on another; on macOS,
+  # open it on the main thread, or from another thread of a running app.
+  # The handle values, the MessageLevel, MessageButtons, and
+  # MessageDialogResult values, and FileHandle are frozen, so Ractors can
+  # share them. A dialog sent to another Ractor arrives as a copy. A Future
+  # stays with the Ractor that made it.
   #
   # ## The rfd crate
   #
@@ -57,53 +326,73 @@ module Ferro
   #     https://docs.rs/raw-window-handle/0.6.2/raw_window_handle/
   # *   Its source: https://docs.rs/crate/raw-window-handle/0.6.2/source/
   #
-  # An entry that mirrors an item of either crate links to that item's file
-  # and lines at the version above, such as
+  # Each class and method keeps rfd's name. An entry that mirrors an item of
+  # either crate links to that item's file and lines at the version above,
+  # such as
   # [src/file_dialog.rs:144-147](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#144-147)
-  # for FileDialog#pick_file.
+  # for FileDialog#pick_file, and then says what a Ruby caller sees that a
+  # Rust caller would not. Where the gem differs, Ruby could not do what
+  # Rust does: rfd has no error type, so ferro-rfd raises Error where rfd
+  # would crash; a Rust value moved into a method has no Ruby counterpart,
+  # so a used-up dialog raises `IOError`; and Ruby cannot keep a pointer
+  # valid, so a macOS window is named by its number.
   #
   # ### Examples
+  #
+  # Ask Ana for one of her notes:
   #
   #     require "ferro/rfd"
   #
   #     path = Ferro::Rfd::FileDialog.new
-  #       .add_filter("text", ["txt", "rs"])
-  #       .set_directory("/")
+  #       .set_title("Open a note")
+  #       .add_filter("Notes", ["md", "txt"])
+  #       .set_directory(Dir.home)
   #       .pick_file
+  #     path # => "/home/ana/notes/groceries.md" when Ana picks it, or nil when she cancels
   #
-  #     Ferro::Rfd::MessageDialog.new
-  #       .set_title("Msg!")
-  #       .set_description("Description!")
-  #       .set_buttons(Ferro::Rfd::MessageButtons::OkCancel)
-  #       .show # => Ferro::Rfd::MessageDialogResult::Ok
+  # Ask before discarding a change:
+  #
+  #     answer = Ferro::Rfd::MessageDialog.new
+  #       .set_title("Unsaved changes")
+  #       .set_description("Save groceries.md before closing?")
+  #       .set_level(Ferro::Rfd::MessageLevel::Warning)
+  #       .set_buttons(Ferro::Rfd::MessageButtons::YesNoCancel)
+  #       .show
+  #     answer # => Ferro::Rfd::MessageDialogResult::Yes when Ana clicks Yes
   module Rfd
-    # The version of ferro-rfd.
+    # The version of ferro-rfd, such as `"0.4.0"`.
     #
-    # It follows this gem's own API, not rfd's. The gemspec's `rfd_version`
-    # metadata names the rfd release it binds.
-    VERSION: String
-    # The Cargo features this extension was compiled with, a frozen Array of
-    # Strings in the order of the gem's `[features]` table:
-    # `["xdg-portal", "wayland"]` for rfd's defaults, which `gem
-    # install` builds, `["gtk3"]` or `["gtk4"]` for a
-    # GTK backend chosen at install. One process loads one build of the gem,
-    # so the choice is the app's, made when it installs; a precompiled gem
-    # carries the defaults. Code that needs a backend checks this when it
-    # loads.
-    #
-    # Mirrors how a Rust program's `Cargo.toml` chooses rfd's
-    # features (rfd `Cargo.toml`, `[features]`). A Cargo
-    # feature exists only when the extension compiles, so you give the flags
-    # to `gem install` after `--`, or to Bundler with
-    # `bundle config set --local build.ferro-rfd "FLAGS"`, and
-    # rfd's defaults apply when you give none. Bundler builds an installed gem
-    # once, so after you change that setting, run
-    # `bundle pristine ferro-rfd`. A wrong choice fails the
-    # install.
+    # It follows Semantic Versioning for this gem's Ruby API alone, whatever
+    # rfd's version number. The gemspec's `rfd_version` metadata holds the
+    # version of rfd this version binds.
     #
     # ### Example
     #
-    #     Ferro::Rfd::FEATURES.include?("gtk3") # => false, unless installed with gtk3
+    #     Ferro::Rfd::VERSION # => "0.4.0"
+    VERSION: String
+    # The Cargo features this extension was compiled with: a frozen Array of
+    # Strings, in the order of the gem's features table.
+    #
+    # It reads `["xdg-portal", "wayland"]` for rfd's defaults, which an
+    # install without flags builds on every system, `["xdg-portal"]`,
+    # `["gtk3"]`, or `["gtk4"]` for another Linux backend, and adds
+    # `"common-controls-v6"` when you chose it. On macOS and Windows the
+    # default build still reads `["xdg-portal", "wayland"]`, though rfd
+    # compiles neither there. A process loads one build of the gem, so the
+    # choice is the app's, made at install ("Build options" on
+    # Ferro::Rfd). Code that needs a backend checks this when it loads.
+    #
+    # Mirrors how a Rust program chooses rfd's features in its
+    # `Cargo.toml`
+    # ([Cargo.toml.orig](https://docs.rs/crate/rfd/0.18.0/source/Cargo.toml.orig),
+    # `[features]`). A Cargo feature exists only when the extension
+    # compiles, so there is no way to change it while your program runs.
+    #
+    # ### Example
+    #
+    #     Ferro::Rfd::FEATURES # => ["xdg-portal", "wayland"]
+    #     raise "this app needs GTK3's dialogs" unless Ferro::Rfd::FEATURES.include?("gtk3")
+    #     # raises RuntimeError: this app needs GTK3's dialogs
     FEATURES: Array[String]
 
     type window_handle = BasicObject

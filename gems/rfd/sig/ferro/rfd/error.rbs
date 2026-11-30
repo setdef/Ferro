@@ -3,47 +3,45 @@
 
 module Ferro
   module Rfd
-    # rfd panicked: it could not do what you asked.
+    # rfd panicked: it could not do what you asked, and said so by crashing.
     #
-    # rfd reports no errors. A dialog the user cancels returns `nil`, and a
-    # dialog that cannot open at all usually does too. A few calls it cannot
-    # complete end in a Rust panic instead, which would end your Ruby process.
+    # rfd reports no errors. A dialog the person cancels returns `nil`, and
+    # one that cannot open usually does too. A few calls it cannot finish
+    # end in a Rust panic instead, Rust's crash, which in a Ruby extension
+    # would end your process with an exception no `rescue` catches.
     #
-    # This class carries those panics as an exception you can rescue, with the
-    # message `rfd panicked: ...` and rfd's own text:
+    # ferro-rfd catches each panic and raises this class, with the message
+    # `rfd panicked: ` and rfd's text. Rust also prints the panic to
+    # standard error. It is raised:
     #
-    # *   A panic caught inside rfd. FileHandle#read raises one through
-    #     Future#value when the file cannot be read, since rfd unwraps the
-    #     read.
-    # *   On macOS, a dialog started off the main thread while no application
-    #     runs its event loop. rfd would panic there after creating the
-    #     application on the wrong thread, so ferro-rfd raises the same error
-    #     first.
+    # *   by Future#value, for FileHandle#read of a file rfd cannot read;
+    # *   on macOS, by a dialog opened off the main thread while no app runs
+    #     its event loop, before rfd would create the app on the wrong
+    #     thread and panic;
+    # *   by a GTK4 dialog with no display, and by every later GTK4 dialog in
+    #     that process.
     #
-    # Other refusals raise Ruby's own classes, as Ferro's error rule
-    # (doc/contributors/design/translation.md) has it: `ArgumentError` for an
-    # argument rfd would panic on (a window handle the platform cannot take,
-    # or on Linux a NUL byte in a filter), with rfd's panic text, and for a
-    # window number that names none of your app's windows; `ThreadError` for a
-    # wait that could never finish, as Future#value on macOS for a sheet that
-    # needs the main thread it would block; `IOError` for a dialog or Future
-    # already used.
+    # `rescue Ferro::Rfd::Error` covers these alone. Wrong arguments, and
+    # arguments rfd would panic on, raise Ruby's classes, such as
+    # `ArgumentError`, and a failed FileHandle#write raises an `Errno`
+    # class: [Exceptions](rdoc-ref:Ferro::Rfd@Exceptions) lists each.
     #
-    # rfd has no error type, so this class is ferro-rfd's own.
+    # rfd has no error type, so this class has no counterpart in rfd. It has
+    # no subclasses.
     #
     # ### Examples
     #
-    #     Thread.new do
-    #       Ferro::Rfd::FileDialog.new.pick_file
-    #     rescue Ferro::Rfd::Error => e
-    #       warn e.message # on macOS, without a running app: "rfd panicked: You are running RFD in NonWindowed environment, ..."
-    #     end.join
-    #
     #     begin
-    #       Ferro::Rfd::FileHandle.new("/no/such/file").read.value
+    #       Ferro::Rfd::FileHandle.new("notes/missing.md").read.value
     #     rescue Ferro::Rfd::Error => e
-    #       warn e.message # => "rfd panicked: called `Result::unwrap()` on an `Err` value: ..."
+    #       e.message
     #     end
+    #     # => "rfd panicked: called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: \"No such file or directory\" }"
+    #
+    # On macOS, from a thread of a program with no app running:
+    #
+    #     Thread.new { Ferro::Rfd::FileDialog.new.pick_file }.value
+    #     # raises Ferro::Rfd::Error: rfd panicked: You are running RFD in NonWindowed environment, it is impossible to spawn dialog from thread different than main in this env.
     class Error < StandardError
     end
   end
