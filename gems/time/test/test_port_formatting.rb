@@ -298,17 +298,22 @@ class TestPortFormatting < Minitest::Test
     end
   end
 
-  # <tt>formatting.rs:399</tt>, +format_date_err+, which needs
-  # large-dates for year 10,000 and the +range+ modifier.
+  # <tt>formatting.rs:399</tt>, +format_date_err+: a large-dates build
+  # holds year 10,000 and refuses to format it in the standard range. The
+  # default build has no such date, and refuses year 10,000 when the date
+  # is made.
   def test_format_date_err
-    skip "year 10,000 and the range modifier need large-dates" unless LARGE_DATES
-
-    [
-      [date(10_000, 1, 1), fd1("[year range:standard]"), "year"],
-      [date(10_000, 1, 1), fd1("[year repr:century range:standard]"), "year"],
-    ].each do |value, description, component|
-      error = assert_raises(T::Error::Format::ComponentRange) { value.format(description) }
-      assert_equal component, error.to_a.first.name
+    if LARGE_DATES
+      [
+        [date(10_000, 1, 1), fd1("[year range:standard]"), "year"],
+        [date(10_000, 1, 1), fd1("[year repr:century range:standard]"), "year"],
+      ].each do |value, description, component|
+        error = assert_raises(T::Error::Format::ComponentRange) { value.format(description) }
+        assert_equal component, error.to_a.first.name
+      end
+    else
+      error = assert_raises(T::Error::ComponentRange) { date(10_000, 1, 1) }
+      assert_equal "year", error.name
     end
   end
 

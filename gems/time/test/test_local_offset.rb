@@ -34,13 +34,19 @@ class TestLocalOffset < Minitest::Test
     end
   end
 
+  # On Unix, time reads the zone that TZ names, as Ruby does. On Windows,
+  # time reads the system's zone (SystemTimeToTzSpecificLocalTime, in
+  # time's src/sys/local_offset_at/windows.rs) and never TZ, while Ruby's
+  # C runtime reads TZ in its own form, "IST-5:30"; so there a child given
+  # TZ answers the system's offset, the one Ruby reads with no TZ at all.
   def test_a_zone_set_before_ruby_starts_is_read
-    skip "TZ names a zone file only on Unix" if Gem.win_platform?
-
-    offsets = in_child(<<~RUBY, env: { "TZ" => "Asia/Kolkata" })
-      [Ferro::Time::UtcOffset.current_local_offset.whole_seconds, ::Time.now.utc_offset]
-    RUBY
-    assert_equal [19_800, 19_800], offsets
+    offsets = "[Ferro::Time::UtcOffset.current_local_offset.whole_seconds, ::Time.now.utc_offset]"
+    if Gem.win_platform?
+      system_offset = in_child("::Time.now.utc_offset", env: { "TZ" => nil })
+      assert_equal [system_offset, 19_800], in_child(offsets, env: { "TZ" => "IST-5:30" })
+    else
+      assert_equal [19_800, 19_800], in_child(offsets, env: { "TZ" => "Asia/Kolkata" })
+    end
   end
 
   # time refreshes the zone cache only where it can prove tzset sound: on
