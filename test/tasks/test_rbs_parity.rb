@@ -380,8 +380,7 @@ class TestRbsParity < Minitest::Test
     rbs = FAITHFUL.sub("    attr_reader y: Integer\n", "    attr_reader y: Integer\n    def initialize: (x: Integer, y: Integer) -> void\n")
 
     assert_equal [
-"RbsParityFixture::Point#initialize: declared on a Data class; declare self.new instead " \
-  "(AGENTS.md)",
+"RbsParityFixture::Point#initialize: declared on a Data class; declare self.new instead",
 ], violations(rbs)
   end
 

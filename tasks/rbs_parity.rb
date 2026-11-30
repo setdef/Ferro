@@ -219,7 +219,7 @@ class RbsParity
     label = key(target.name, kind, name)
     return check_new(target, label, declaration) if kind == :singleton && name == :new
     if kind == :instance && name == :initialize && target.is_a?(Class) && target < Data
-      return [[label, "declared on a Data class; declare self.new instead (AGENTS.md)"]]
+      return [[label, "declared on a Data class; declare self.new instead"]]
     end
 
     return check_refined(target, label, name, declaration) if kind == :instance && refined?(target, name)
