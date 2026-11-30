@@ -66,9 +66,10 @@ module Ferro
     #
     # A call that can wait releases Ruby's global VM lock (the GVL, which
     # lets one Ruby thread run at a time) while the crate works, so other
-    # threads run meanwhile. Those calls are, on Linux, every read, which
-    # asks the program that owns the clipboard for the data and waits up to
-    # 4 seconds for it, and every write with SetExtLinux#wait,
+    # threads run meanwhile. Those calls are, on Linux, Clipboard.new,
+    # which connects to the display server and waits for its answers; every
+    # read, which asks the program that owns the clipboard for the data and
+    # waits up to 4 seconds for it; and every write with SetExtLinux#wait,
     # SetExtLinux#wait_until, or SetExtLinux#wait_once; and on every system,
     # a call that waits its turn. Every other call keeps the lock, since it
     # returns sooner than handing the lock over and taking it back would
@@ -137,6 +138,16 @@ module Ferro
       # ([src/platform/linux/x11.rs:938-956](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/x11.rs#938-956)).
       # On Windows it opens nothing: each call opens the clipboard for as
       # long as it runs.
+      #
+      # On Linux, connecting waits for the display server to answer, with
+      # Ruby's global VM lock released, so other threads run meanwhile. A
+      # remote X display (`DISPLAY` set to
+      # `host:0`) is reached over TCP with no timeout of the crate's, so an
+      # unreachable host keeps this call waiting until the system gives up
+      # on the connection, and a server that never answers keeps it waiting
+      # for as long as the connection stays open. Nothing ends the wait
+      # early: Ctrl-C, `Thread#raise`, and `Thread#kill` take effect once it
+      # returns.
       #
       # Raises Error::ClipboardNotSupported on macOS in a process with no
       # login session, such as some launchd daemons, and Error::Unknown on

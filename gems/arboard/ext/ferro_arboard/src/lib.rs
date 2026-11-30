@@ -242,6 +242,12 @@ mod platform {
 
     pub const NAME: &str = "linux";
 
+    /// Opening connects to the X server and waits for its answers (arboard
+    /// `src/platform/linux/x11.rs:139-172`), over TCP for a remote display,
+    /// which x11rb connects with no timeout (x11rb 0.13.2
+    /// `src/rust_connection/stream.rs:165`).
+    pub const BLOCKS_ON_NEW: bool = true;
+
     /// Reading asks the owning program for the data and polls for up to four
     /// seconds (arboard `src/platform/linux/x11.rs:101`, `:371-378`); on
     /// Wayland, wl-clipboard-rs reads it from a pipe the owner writes.
@@ -374,6 +380,10 @@ mod platform {
 
     pub const NAME: &str = "macos";
 
+    /// Opening takes the general pasteboard (arboard
+    /// `src/platform/osx.rs:111-129`), which waits for no other program.
+    pub const BLOCKS_ON_NEW: bool = false;
+
     /// arboard's `NSPasteboard` reads have no wait or timeout of their own
     /// (arboard `src/platform/osx.rs:135-153`, `:224-249`). An app that
     /// promises its data lazily can still make one wait; that case is
@@ -451,6 +461,10 @@ mod platform {
     use magnus::value::ReprValue;
 
     pub const NAME: &str = "windows";
+
+    /// Opening does nothing until a builder opens the clipboard (arboard
+    /// `src/platform/windows.rs:535-537`).
+    pub const BLOCKS_ON_NEW: bool = false;
 
     /// Opening the clipboard retries five times, five milliseconds apart
     /// (arboard `src/platform/windows.rs:533-560`), too short to be worth
@@ -582,11 +596,30 @@ fn path_from_ruby(path: Value) -> Result<PathBuf, Error> {
     String::try_convert(path).map(PathBuf::from)
 }
 
+/// What Ruby calls to wake a thread opening a clipboard without the GVL:
+/// nothing, since arboard's constructor cannot be cut short. An interrupt
+/// takes effect once it returns.
+struct Unstoppable;
+
+impl gvl::Unblock for Unstoppable {
+    fn unblock(&self) {}
+}
+
 impl Clipboard {
-    /// `Clipboard.new`: arboard's `Clipboard::new` (`src/lib.rs:75-83`).
+    /// `Clipboard.new`: arboard's `Clipboard::new` (`src/lib.rs:75-83`),
+    /// with the GVL released where opening can wait (`BLOCKS_ON_NEW`).
     fn new(ruby: &Ruby) -> Result<Self, Error> {
-        settle(ruby, Ok(capture(arboard::Clipboard::new)))
-            .map(|clipboard| Self(lock::Lock::new(clipboard)))
+        let outcome = if platform::BLOCKS_ON_NEW {
+            gvl::without_gvl(
+                ruby,
+                &Unstoppable,
+                || Some(()),
+                |()| capture(arboard::Clipboard::new),
+            )?
+        } else {
+            Ok(capture(arboard::Clipboard::new))
+        };
+        settle(ruby, outcome).map(|clipboard| Self(lock::Lock::new(clipboard)))
     }
 
     /// Runs `operation` on the clipboard, under its lock and `capture`.

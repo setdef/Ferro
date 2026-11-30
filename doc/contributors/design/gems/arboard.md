@@ -348,6 +348,12 @@ caller can pass.
 
 A call releases Ruby's global VM lock only if it can block:
 
+- On Linux, `Clipboard.new`, which connects to the X server and waits for
+  its answers (`src/platform/linux/x11.rs:139-172`), over TCP for a remote
+  display, which x11rb connects with no timeout (x11rb 0.13.2
+  `src/rust_connection/stream.rs:165`). arboard's constructor cannot be
+  cut short, so the unblocking function the gem gives Ruby for it does
+  nothing, and an interrupt takes effect once it returns.
 - On Linux, every read, since X11 asks the owning program for the data and
   polls for up to four seconds (`src/platform/linux/x11.rs:101`,
   `:371-378`), and wl-clipboard-rs reads a pipe the owner writes.

@@ -6,6 +6,8 @@
 #++
 
 require "test_helper"
+require "io/wait"
+require "socket"
 
 # The Linux values arboard compiles, and a clipboard with no display server
 # at all, which opens nothing. desktop/test_linux.rb has the selection and
@@ -40,6 +42,62 @@ class TestLinux < Minitest::Test
     description = "X11 server connection timed out because it was unreachable"
     assert_equal [description, "Unknown error while interacting with the clipboard: #{description}"],
       output.lines(chomp: true)
+  end
+
+  # Opening a clipboard on X11 connects to the server and waits for its
+  # answer (arboard src/platform/linux/x11.rs:139-172), which a server that
+  # never answers makes last for as long as the connection stays open. This
+  # test is that server: it accepts the connection on the TCP port of a
+  # display (6000 plus its number), says nothing for a second, and closes
+  # it, which ends the wait with Unknown. Meanwhile a thread in the child
+  # that counts keeps counting only if Clipboard.new released Ruby's global
+  # VM lock: held, it stops every other thread for the whole second. It
+  # opens no display, so it is no desktop test.
+  def test_opening_a_clipboard_lets_other_threads_run_while_the_server_answers
+    server, display = listen_as_an_x_server
+    lib = File.expand_path("../lib", __dir__)
+    script = <<~RUBY
+      require "ferro/arboard"
+      clock = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
+      count = 0
+      Thread.new { loop { count += 1 } }
+      sleep 0.5
+      before = count
+      sleep 0.5
+      idle = count - before
+      started = clock.call
+      before = count
+      error = begin
+        Ferro::Arboard::Clipboard.new
+        nil
+      rescue Ferro::Arboard::Error => e
+        e.class.name
+      end
+      puts error, clock.call - started, count - before, idle
+    RUBY
+    child = IO.popen({ "WAYLAND_DISPLAY" => nil, "DISPLAY" => "127.0.0.1:#{display}" }, [RbConfig.ruby, "-I", lib, "-e", script])
+    flunk "the child never connected" unless server.wait_readable(30)
+    connection = server.accept
+    sleep 1
+    connection.close
+    error, waited, spins, idle = child.read.lines(chomp: true)
+    child.close
+
+    assert_equal "Ferro::Arboard::Error::Unknown", error
+    assert_operator Float(waited), :>=, 0.9, "Clipboard.new did not wait for the server"
+    assert_operator Integer(spins), :>, Integer(idle), "the counting thread stood still while Clipboard.new waited"
+  ensure
+    server&.close
+  end
+
+  # A TCPServer on the port of a free X11 display number, and the number.
+  private def listen_as_an_x_server
+    (50..99).each do |display|
+      return [TCPServer.new("127.0.0.1", 6000 + display), display]
+    rescue Errno::EADDRINUSE
+      next
+    end
+    flunk "no X11 display number from 50 to 99 has a free port"
   end
 
   def test_the_kinds_are_three_frozen_values
