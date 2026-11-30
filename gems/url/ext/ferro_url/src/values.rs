@@ -12,14 +12,13 @@
 //! "How the halves divide the work").
 
 use std::cmp::Ordering;
-use std::hash::{DefaultHasher, Hash, Hasher};
 use std::net::{Ipv4Addr, Ipv6Addr};
 
 use magnus::{function, prelude::*, Error, IntoValue, RArray, RModule, Ruby, Symbol, Value};
 use url::{Host, OpaqueOrigin, Origin, ParseError, SyntaxViolation};
 
 use crate::native_url::position;
-use crate::{guarded, raise};
+use crate::{capture, cloned, debug_text, display_text, equal, guarded, hashed, raise, Panic};
 
 /// The Ruby `Ferro::Url::Native::OpaqueOrigin`, which
 /// `Ferro::Url::OpaqueOrigin` holds. url keeps its number private
@@ -84,7 +83,8 @@ fn origin_from_ruby(ruby: &Ruby, parts: RArray) -> Result<Origin, Error> {
     let variant: String = parts.entry(0)?;
     match variant.as_str() {
         "Opaque" => Ok(Origin::Opaque(
-            parts.entry::<&NativeOpaqueOrigin>(1)?.0.clone(),
+            cloned(&parts.entry::<&NativeOpaqueOrigin>(1)?.0)
+                .map_err(|panic| panic.into_error(ruby))?,
         )),
         "Tuple" => Ok(Origin::Tuple(
             parts.entry(1)?,
@@ -149,20 +149,23 @@ fn no_variant(ruby: &Ruby, what: &str, name: &str) -> Error {
 /// named `name`, formatted by Rust.
 fn parse_error_debug(ruby: &Ruby, name: Symbol) -> Result<String, Error> {
     let name = name.name()?;
-    parse_error_named(&name)
-        .map(|error| format!("{error:?}"))
-        .ok_or_else(|| no_variant(ruby, "ParseError", &name))
+    let error = parse_error_named(&name).ok_or_else(|| no_variant(ruby, "ParseError", &name))?;
+    debug_text(&error).map_err(|panic| panic.into_error(ruby))
 }
 
-/// url's `ParseError` as a Ruby exception, with its `Display` text.
+/// url's `ParseError` as a Ruby exception, with its `Display` text
+/// (`src/parser.rs:63-71`).
 pub fn parse_error(ruby: &Ruby, error: ParseError) -> Error {
-    raise(ruby, parse_error_path(error), error.to_string())
+    match display_text(&error) {
+        Ok(message) => raise(ruby, parse_error_path(error), message),
+        Err(panic) => panic.into_error(ruby),
+    }
 }
 
 /// The constant name of url's `SyntaxViolation` variant
-/// (`src/parser.rs:106-150`), its `Debug` text.
-pub fn syntax_violation_name(violation: SyntaxViolation) -> String {
-    format!("{violation:?}")
+/// (`src/parser.rs:106-150`), its derived `Debug` text (`src/parser.rs:112`).
+pub fn syntax_violation_name(violation: SyntaxViolation) -> Result<String, Panic> {
+    debug_text(&violation)
 }
 
 /// The `SyntaxViolation` named `name`.
@@ -187,24 +190,25 @@ fn syntax_violation(name: &str) -> Option<SyntaxViolation> {
 /// named `name`.
 fn syntax_violation_description(ruby: &Ruby, name: Symbol) -> Result<String, Error> {
     let name = name.name()?;
-    syntax_violation(&name)
-        .map(|violation| violation.description().to_owned())
-        .ok_or_else(|| no_variant(ruby, "SyntaxViolation", &name))
+    let violation =
+        syntax_violation(&name).ok_or_else(|| no_variant(ruby, "SyntaxViolation", &name))?;
+    capture(|| violation.description().to_owned()).map_err(|panic| panic.into_error(ruby))
 }
 
 /// `SyntaxViolation`'s derived `Debug` (`src/parser.rs:112`) for the
 /// variant named `name`, formatted by Rust.
 fn syntax_violation_debug(ruby: &Ruby, name: Symbol) -> Result<String, Error> {
     let name = name.name()?;
-    syntax_violation(&name)
-        .map(syntax_violation_name)
-        .ok_or_else(|| no_variant(ruby, "SyntaxViolation", &name))
+    let violation =
+        syntax_violation(&name).ok_or_else(|| no_variant(ruby, "SyntaxViolation", &name))?;
+    syntax_violation_name(violation).map_err(|panic| panic.into_error(ruby))
 }
 
 /// `Position`'s derived `Debug` (`src/slicing.rs:104`) for the variant
 /// named `name`, formatted by Rust.
 fn position_debug(ruby: &Ruby, name: Symbol) -> Result<String, Error> {
-    position(ruby, name).map(|position| format!("{position:?}"))
+    let position = position(ruby, name)?;
+    debug_text(&position).map_err(|panic| panic.into_error(ruby))
 }
 
 /// `Host::parse(input)` (`src/host.rs:78-83`).
@@ -276,23 +280,25 @@ fn origin_unicode_serialization(ruby: &Ruby, parts: RArray) -> Result<String, Er
     guarded(ruby, move || Ok(origin.unicode_serialization()))
 }
 
-/// `OpaqueOrigin`'s `PartialEq` (`src/origin.rs:115`).
-fn opaque_origin_eq(left: &NativeOpaqueOrigin, right: &NativeOpaqueOrigin) -> bool {
-    left.0 == right.0
+/// `OpaqueOrigin`'s derived `PartialEq` (`src/origin.rs:115`).
+fn opaque_origin_eq(
+    ruby: &Ruby,
+    left: &NativeOpaqueOrigin,
+    right: &NativeOpaqueOrigin,
+) -> Result<bool, Error> {
+    equal(&left.0, &right.0).map_err(|panic| panic.into_error(ruby))
 }
 
-/// `OpaqueOrigin`'s `Hash` (`src/origin.rs:115`), through std's default
-/// hasher, whose keys are fixed, so equal origins hash alike.
-fn opaque_origin_hash(origin: &NativeOpaqueOrigin) -> u64 {
-    let mut hasher = DefaultHasher::new();
-    origin.0.hash(&mut hasher);
-    hasher.finish()
+/// `OpaqueOrigin`'s derived `Hash` (`src/origin.rs:115`), through std's
+/// default hasher, whose keys are fixed, so equal origins hash alike.
+fn opaque_origin_hash(ruby: &Ruby, origin: &NativeOpaqueOrigin) -> Result<u64, Error> {
+    hashed(&origin.0).map_err(|panic| panic.into_error(ruby))
 }
 
-/// `OpaqueOrigin`'s derived `Debug` (`src/origin.rs:116`), formatted by
+/// `OpaqueOrigin`'s derived `Debug` (`src/origin.rs:115`), formatted by
 /// Rust: `OpaqueOrigin(3)`.
-fn opaque_origin_debug(origin: &NativeOpaqueOrigin) -> String {
-    format!("{:?}", origin.0)
+fn opaque_origin_debug(ruby: &Ruby, origin: &NativeOpaqueOrigin) -> Result<String, Error> {
+    debug_text(&origin.0).map_err(|panic| panic.into_error(ruby))
 }
 
 pub fn define(native: RModule) -> Result<(), Error> {
@@ -433,7 +439,7 @@ mod tests {
             ),
         ];
         for (violation, description) in cases {
-            let name = syntax_violation_name(violation);
+            let name = syntax_violation_name(violation).expect("a name");
             assert_eq!(syntax_violation(&name), Some(violation));
             assert_eq!(violation.description(), description);
             assert_eq!(violation.to_string(), description);

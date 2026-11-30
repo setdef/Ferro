@@ -30,7 +30,7 @@ use std::any::Any;
 
 use magnus::{method, prelude::*, typed_data::Obj, Error, RClass, RModule, Ruby, TypedData, Value};
 
-use crate::Failure;
+use crate::{cloned, Failure};
 
 /// A native value Ruby copies for another Ractor through a `Snapshot`.
 pub trait Copied: TypedData + Default + 'static {
@@ -81,11 +81,14 @@ impl Snapshot {
     }
 
     /// A clone of the value held, for `copy`, an object of the class the
-    /// value was taken from, or `TypeError` for anything else.
+    /// value was taken from, or `TypeError` for anything else. A panic in the
+    /// value's `Clone` raises `Error`.
     fn value<V: Any + Clone>(&self, ruby: &Ruby, copy: Value) -> Result<V, Error> {
         let class = class_name(copy)?;
         match self.value.downcast_ref::<V>() {
-            Some(value) if class == self.class => Ok(value.clone()),
+            Some(value) if class == self.class => {
+                cloned(value).map_err(|panic| panic.into_error(ruby))
+            }
             _ => Err(Error::new(
                 ruby.exception_type_error(),
                 format!("a snapshot of {} cannot load into {class}", self.class),

@@ -22,7 +22,7 @@ use crate::form::{self, Encodings};
 use crate::gvl;
 use crate::iter::{self, NativeParse};
 use crate::values::{host_to_ruby, origin_to_ruby, parse_error, syntax_violation_name};
-use crate::{capture, error, guarded, panicked, Failure};
+use crate::{capture, cloned, error, guarded, panicked, Failure, Panic};
 
 /// The Ruby `Ferro::Url::Native::Url`, which `Ferro::Url::Url` holds.
 ///
@@ -53,9 +53,10 @@ impl NativeUrl {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// A copy of the `Url`, as `Clone` makes one.
-    pub fn snapshot(&self) -> Url {
-        self.lock().clone()
+    /// A copy of the `Url`, as its `Clone` (`src/lib.rs:225`) makes one,
+    /// or the panic that raised.
+    pub fn snapshot(&self) -> Result<Url, Panic> {
+        cloned(&*self.lock())
     }
 
     /// Runs `read` on the `Url` under `catch_unwind`, with the lock held
@@ -134,11 +135,8 @@ fn unknown(ruby: &Ruby, what: &str, name: &str) -> Error {
 
 /// Runs `change` on `url` under `catch_unwind`, putting `url` back as it
 /// was before when `change` panics.
-fn change_or_restore<T>(
-    url: &mut Url,
-    change: impl FnOnce(&mut Url) -> T,
-) -> Result<T, crate::Panic> {
-    let before = url.clone();
+fn change_or_restore<T>(url: &mut Url, change: impl FnOnce(&mut Url) -> T) -> Result<T, Panic> {
+    let before = cloned(&*url)?;
     let outcome = capture(|| change(url));
     if outcome.is_err() {
         *url = before;
@@ -202,7 +200,10 @@ fn url_options_parse(
     encoding: Option<Value>,
     violation: Option<Value>,
 ) -> Result<NativeUrl, Error> {
-    let base = base.map(NativeUrl::snapshot);
+    let base = base
+        .map(NativeUrl::snapshot)
+        .transpose()
+        .map_err(|panic| panic.into_error(ruby))?;
     let failures = Failures::new();
     let parsed = {
         let encode = form::encoder(|text| {
@@ -225,9 +226,10 @@ fn url_options_parse(
             if failures.failed() {
                 return;
             }
-            if let Err(failure) =
-                callable.funcall::<_, _, Value>("call", (syntax_violation_name(found),))
-            {
+            let called = syntax_violation_name(found)
+                .map_err(|panic| panic.into_error(ruby))
+                .and_then(|name| callable.funcall::<_, _, Value>("call", (name,)));
+            if let Err(failure) = called {
                 failures.keep(failure);
             }
         };
@@ -262,7 +264,7 @@ fn url_make_relative(
     url: &NativeUrl,
     other: &NativeUrl,
 ) -> Result<Option<String>, Error> {
-    let other = other.snapshot();
+    let other = other.snapshot().map_err(|panic| panic.into_error(ruby))?;
     url.read(|url| url.make_relative(&other))
         .map_err(|failure| failure.into_error(ruby))
 }
@@ -376,7 +378,8 @@ fn url_path_segments(ruby: &Ruby, url: &NativeUrl) -> Result<Option<Vec<String>>
 /// `query_pairs` (`src/lib.rs:1484-1510`): url's `Parse` over a copy of
 /// the `Url`, taken under the lock.
 fn url_query_pairs(ruby: &Ruby, url: &NativeUrl) -> Result<NativeParse, Error> {
-    iter::query_pairs(url.snapshot()).map_err(|panic| error(ruby, panicked(&panic)))
+    let url = url.snapshot().map_err(|panic| panic.into_error(ruby))?;
+    iter::query_pairs(url).map_err(|panic| panic.into_error(ruby))
 }
 
 /// Whether url's `socket_addrs` would call its `default_port_number`: the
@@ -408,7 +411,7 @@ fn url_socket_addrs(
     url: &NativeUrl,
     default_port: Option<u16>,
 ) -> Result<Vec<Address>, Error> {
-    let url = url.snapshot();
+    let url = url.snapshot().map_err(|panic| panic.into_error(ruby))?;
     let outcome = gvl::in_background(ruby, move || {
         #[cfg(feature = "test-hooks")]
         wait_while_held();
@@ -697,7 +700,7 @@ fn path_segments_mut_debug(
         .into_iter()
         .map(|operation| PathOperation::from_ruby(ruby, RArray::try_convert(operation)?))
         .collect::<Result<Vec<_>, Error>>()?;
-    let mut url = start.snapshot();
+    let mut url = start.snapshot().map_err(|panic| panic.into_error(ruby))?;
     let debug = capture(move || {
         if let Some(panic) = guard_debug_panic(&url, &operations) {
             return Some(Err(panic));

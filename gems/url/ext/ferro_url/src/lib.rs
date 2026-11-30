@@ -33,6 +33,8 @@ mod native_url;
 mod values;
 
 use std::any::Any;
+use std::fmt::{Debug, Display};
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::panic::{self, AssertUnwindSafe};
 
 use magnus::{prelude::*, Error, ExceptionClass, RModule, Ruby, Value};
@@ -44,9 +46,47 @@ use crate::native_url::NativeUrl;
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Panic(pub String);
 
+impl Panic {
+    /// The `Error` this panic raises, as "url panicked: <message>".
+    pub(crate) fn into_error(self, ruby: &Ruby) -> Error {
+        error(ruby, panicked(&self))
+    }
+}
+
 /// Runs `operation`, catching a panic.
 pub(crate) fn capture<T>(operation: impl FnOnce() -> T) -> Result<T, Panic> {
     panic::catch_unwind(AssertUnwindSafe(operation)).map_err(|payload| panic_of(&payload))
+}
+
+/// `value`'s `Debug` text, formatted under `catch_unwind`.
+pub(crate) fn debug_text<T: Debug + ?Sized>(value: &T) -> Result<String, Panic> {
+    capture(|| format!("{value:?}"))
+}
+
+/// `value`'s `Display` text, formatted under `catch_unwind`.
+pub(crate) fn display_text<T: Display + ?Sized>(value: &T) -> Result<String, Panic> {
+    capture(|| value.to_string())
+}
+
+/// A copy of `value`, as its `Clone` makes one, under `catch_unwind`.
+pub(crate) fn cloned<T: Clone>(value: &T) -> Result<T, Panic> {
+    capture(|| value.clone())
+}
+
+/// Whether `left` and `right` are equal by their `PartialEq`, under
+/// `catch_unwind`.
+pub(crate) fn equal<T: PartialEq + ?Sized>(left: &T, right: &T) -> Result<bool, Panic> {
+    capture(|| left == right)
+}
+
+/// `value`'s `Hash`, through std's default hasher, whose keys are fixed so
+/// that equal values hash alike, under `catch_unwind`.
+pub(crate) fn hashed<T: Hash + ?Sized>(value: &T) -> Result<u64, Panic> {
+    capture(|| {
+        let mut hasher = DefaultHasher::new();
+        value.hash(&mut hasher);
+        hasher.finish()
+    })
 }
 
 /// The panic a caught payload carries.
@@ -197,7 +237,11 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
 
 #[cfg(test)]
 mod tests {
-    use super::{capture, panicked, unit_error, Panic};
+    use super::{
+        capture, cloned, debug_text, display_text, equal, hashed, panicked, unit_error, Panic,
+    };
+    use std::fmt::{self, Debug, Display, Formatter};
+    use std::hash::{Hash, Hasher};
 
     #[test]
     fn capture_passes_values_through() {
@@ -220,6 +264,62 @@ mod tests {
         assert_eq!(built, Err(Panic("bad 7".to_owned())));
         let other = capture::<()>(|| std::panic::panic_any(7_u8));
         assert_eq!(other, Err(Panic("Box<dyn Any>".to_owned())));
+    }
+
+    /// A value whose `Debug`, `Display`, `Clone`, `PartialEq`, and `Hash`
+    /// panic, in place of a url type that does: none of url's does for any
+    /// value, so no real one can drive the wrappers.
+    struct Panics;
+
+    impl Debug for Panics {
+        fn fmt(&self, _: &mut Formatter<'_>) -> fmt::Result {
+            panic!("debug")
+        }
+    }
+
+    impl Display for Panics {
+        fn fmt(&self, _: &mut Formatter<'_>) -> fmt::Result {
+            panic!("display")
+        }
+    }
+
+    impl Clone for Panics {
+        fn clone(&self) -> Self {
+            panic!("clone")
+        }
+    }
+
+    impl PartialEq for Panics {
+        fn eq(&self, _: &Self) -> bool {
+            panic!("eq")
+        }
+    }
+
+    impl Hash for Panics {
+        fn hash<H: Hasher>(&self, _: &mut H) {
+            panic!("hash")
+        }
+    }
+
+    #[test]
+    fn the_wrappers_return_a_panic_in_the_impl_rather_than_unwind() {
+        assert_eq!(debug_text(&Panics), Err(Panic("debug".to_owned())));
+        assert_eq!(display_text(&Panics), Err(Panic("display".to_owned())));
+        assert_eq!(cloned(&Panics).err(), Some(Panic("clone".to_owned())));
+        assert_eq!(equal(&Panics, &Panics), Err(Panic("eq".to_owned())));
+        assert_eq!(hashed(&Panics), Err(Panic("hash".to_owned())));
+    }
+
+    #[test]
+    fn the_wrappers_answer_what_the_impl_answers() {
+        let error = url::ParseError::EmptyHost;
+        assert_eq!(debug_text(&error), Ok("EmptyHost".to_owned()));
+        assert_eq!(display_text(&error), Ok("empty host".to_owned()));
+        let opaque = url::Origin::new_opaque();
+        assert_eq!(cloned(&opaque), Ok(opaque.clone()));
+        assert_eq!(equal(&opaque, &opaque.clone()), Ok(true));
+        assert_eq!(equal(&opaque, &url::Origin::new_opaque()), Ok(false));
+        assert_eq!(hashed(&opaque), hashed(&opaque.clone()));
     }
 
     #[test]

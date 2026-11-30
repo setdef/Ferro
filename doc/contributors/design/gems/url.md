@@ -182,7 +182,13 @@ magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.3
 `catch_unwind`, and the panics a Ruby caller can reach are refused
 first, with Ruby's classes and the panic's text, as the error rule in
 [`translation.md`](../translation.md) has it. Each is driven against the
-real panic by a Rust test.
+real panic by a Rust test. The trait impls the gem calls on url's values
+outside a `Url`'s `read` or `mutate` (`Debug`, `Display`, `Clone`,
+`PartialEq`, and `Hash`, for the error texts, the copies a call takes,
+and `OpaqueOrigin`'s equality) run under it too, through wrappers in
+`lib.rs` (`debug_text`, `cloned`, and the rest), as does
+`SyntaxViolation::description`. None of them can panic, by url's source,
+so a Rust test drives each wrapper with a value whose impls do.
 
 | Input | Where Rust panics | Ruby raises |
 |---|---|---|
