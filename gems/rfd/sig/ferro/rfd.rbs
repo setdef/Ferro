@@ -144,6 +144,9 @@ module Ferro
   #     file it cannot read. On macOS, a dialog opened from another thread
   #     while no app runs its event loop raises it before anything opens:
   #     `rfd panicked: You are running RFD in NonWindowed environment, ...`.
+  #     So does an AsyncFileDialog terminal method called off the main
+  #     thread of an app that runs its event loop but has no window:
+  #     `rfd panicked: Fallback Sync Dialog Must Be Spawned On Main Thread ...`.
   #     A GTK4 dialog with no display raises it too, and so does a file
   #     dialog's terminal method on Windows when the person picks a name
   #     that is not valid UTF-16, such as one with an unpaired surrogate;
@@ -162,7 +165,8 @@ module Ferro
   #     ferro-rfd refuses itself: a Wayland window with a Wayland display in
   #     the default Linux build, a macOS window
   #     number that matches no window of your app
-  #     (`no window of this app has window number 42`), a path with a NUL
+  #     (`no window of this app has window number 42`) or a window with no
+  #     content view (`window number 42 has no content view`), a path with a NUL
   #     byte (`path name contains null byte`), and `clone(freeze: false)` on
   #     a MessageLevel. Ruby raises it too for a wrong number of arguments.
   #
@@ -337,7 +341,8 @@ module Ferro
   # ## Threads and Ractors
   #
   # A dialog may be built on one thread and opened on another; on macOS,
-  # open it on the main thread, or from another thread of a running app.
+  # open it on the main thread, or from another thread of a running app
+  # (an AsyncFileDialog also needs the app to have a window there).
   # The handle values, the MessageLevel, MessageButtons, and
   # MessageDialogResult values, and FileHandle are frozen, so Ractors can
   # share them. A dialog sent to another Ractor arrives as a copy. A Future

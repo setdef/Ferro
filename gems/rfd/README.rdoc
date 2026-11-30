@@ -118,7 +118,9 @@ result. Other Ruby threads keep running while a dialog is open.
   A dialog opens on the main thread, or from another thread of an app
   that runs its event loop on the main thread. Elsewhere it raises
   Ferro::Rfd::Error before anything opens, so a command-line program
-  opens its dialogs on the main thread.
+  opens its dialogs on the main thread. An async file dialog started
+  from another thread also needs that app to have a window, and
+  otherwise raises Ferro::Rfd::Error.
 
 rfd also compiles for the BSDs, with the Linux backends, but no build of
 ferro-rfd is made there.

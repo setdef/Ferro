@@ -18,6 +18,12 @@ module Ferro
     # *   on macOS, by a dialog opened off the main thread while no app runs
     #     its event loop, before rfd would create the app on the wrong
     #     thread and panic;
+    # *   on macOS, by an AsyncFileDialog terminal method called off the main
+    #     thread of an app that runs its event loop but has no window, where
+    #     rfd has no ordinary dialog to fall back on;
+    # *   on Windows, by a file dialog's terminal method when the person picks
+    #     a name that is not valid UTF-16 (an async file dialog's Future#value
+    #     answers `nil` there instead);
     # *   by a GTK4 dialog with no display, and by every later GTK4 dialog in
     #     that process.
     #
@@ -42,6 +48,11 @@ module Ferro
     #
     #     Thread.new { Ferro::Rfd::FileDialog.new.pick_file }.value
     #     # raises Ferro::Rfd::Error: rfd panicked: You are running RFD in NonWindowed environment, it is impossible to spawn dialog from thread different than main in this env.
+    # On macOS, from a thread of an app that runs its event loop and has no
+    # window:
+    #
+    #     Thread.new { Ferro::Rfd::AsyncFileDialog.new.pick_file }.value
+    #     # raises Ferro::Rfd::Error: rfd panicked: Fallback Sync Dialog Must Be Spawned On Main Thread (Why? If async dialog is unsupported in this env, it also means that spawning dialogs outside of main thread is also inpossible
     class Error < StandardError
     end
   end

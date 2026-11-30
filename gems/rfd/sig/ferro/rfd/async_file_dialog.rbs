@@ -34,18 +34,29 @@ module Ferro
     # :   On the main thread of a running app with a window, the terminal
     #     method opens a sheet on your window (the parent, or the app's main
     #     window) and returns; wait for the Future on another thread, since
-    #     Future#value on the main thread raises `ThreadError`. With no
-    #     running app or no window, rfd prints a note to standard error and
-    #     shows an ordinary dialog inside the terminal method, which then
-    #     returns a Future that has its answer. Off the main thread with no
-    #     running app, the terminal method raises Error before anything opens.
+    #     Future#value on the main thread raises `ThreadError`. On the main
+    #     thread with no running app or no window, rfd prints a note to
+    #     standard error and shows an ordinary dialog inside the terminal
+    #     method, which then returns a Future that has its answer. Off the
+    #     main thread, rfd has no ordinary dialog to fall back on, so the
+    #     terminal method raises Error in two cases. With no running app, it
+    #     raises before anything opens. With an app that runs its event loop
+    #     but has no window, rfd panics, and the message is
+    #     `rfd panicked: Fallback Sync Dialog Must Be Spawned On Main Thread ...`
+    #     (rfd looks for the window and the running app at
+    #     [src/backend/macos/modal_future.rs:71-79](https://docs.rs/crate/rfd/0.18.0/source/src/backend/macos/modal_future.rs#71-79)
+    #     and panics at
+    #     [:104-117](https://docs.rs/crate/rfd/0.18.0/source/src/backend/macos/modal_future.rs#104-117)).
+    #     Start the dialog on the main thread to get the ordinary dialog.
     #
-    # Windows, and Linux's XDG portal
+    # Windows
     # :   The dialog opens when Future#value first waits, on a thread rfd
     #     starts. A Future you never wait for opens nothing.
     #
-    # Linux's GTK builds
-    # :   The dialog opens as the terminal method returns.
+    # Linux
+    # :   In the default build and the portal build, the dialog opens as on
+    #     Windows, when Future#value first waits. In the GTK builds it opens
+    #     as the terminal method returns.
     #
     # ### Behavior
     #
