@@ -22,7 +22,7 @@ module Ferro
     # SPDX-License-Identifier: MIT
     # SPDX-SnippetCopyrightText: 2022 Bartłomiej Maryńczak
     # SPDX-SnippetComment: the macOS pickers from rfd 0.18.0
-    #   src/file_dialog.rs:164-178, 293-307
+    #   src/file_dialog.rs:164-178, 341-355
     #++
 
     class FileDialog

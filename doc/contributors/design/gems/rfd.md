@@ -1018,6 +1018,8 @@ re-exports.
 |---|---|---|
 | the backend traits | `src/backend.rs:28-96` | `pub` inside the private `backend` module, so no caller can name them |
 | `Filter` | `src/file_dialog.rs:8-13` | `pub(crate)` |
+| `oneshot`'s `Sender`, `Sender::send`, `Receiver`, `channel`, and `Canceled` | `src/oneshot.rs:10-111`, `src/lib.rs:138` | `pub` inside the private `oneshot` module, which rfd's async backends use to hand a result to a future |
+| `DialogFutureType` | `src/backend.rs:63-67` | `pub` inside the private `backend` module; the `impl Future` the async terminal methods answer is its public face, which Future binds |
 | WebAssembly: `FileHandle` over a JavaScript `File`, async-only dialogs | `src/file_handle/web.rs`, `src/backend/wasm.rs` | Ruby does not run there |
 | `Send` and `Sync` on the builders | `src/file_dialog.rs:32-35`, `src/message_dialog.rs:24-26` | translated: the extension is Ractor-safe |
 
