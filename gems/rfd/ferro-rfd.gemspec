@@ -14,7 +14,13 @@ Gem::Specification.new do |spec|
   spec.email = ["me@kerricklong.com"]
 
   spec.summary = "Native file and message dialogs for Ruby: rfd, bound one to one"
-  spec.description = File.read(File.expand_path("README.rdoc", __dir__)).gsub(/^--\n.*?^\+\+\n/m, "")
+  spec.description = <<~DESCRIPTION.tr("\n", " ").strip
+    ferro-rfd shows the system's dialogs from Ruby: open files, choose
+    folders, choose where to save, and ask a question with buttons, on
+    macOS, Windows, and Linux, where it asks the XDG desktop portal. It
+    binds the Rust rfd crate one to one, async dialogs and parent windows
+    included, and Linux's GTK backends are a choice at install.
+  DESCRIPTION
   spec.licenses = ["MIT"]
   spec.homepage = "https://github.com/setdef/Ferro/tree/trunk/gems/rfd"
   spec.required_ruby_version = ">= 4.0"
