@@ -3,11 +3,49 @@
 
 module Ferro
   module Arboard
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0 OR MIT
+    # SPDX-SnippetCopyrightText: 2022 The Arboard contributors
+    # SPDX-SnippetComment: SetExtApple and its docs from arboard 3.7.0
+    #   src/platform/osx.rs:410-438
+    #++
+
+    # macOS options for a Set.
+    #
+    # Clipboard history apps record everything you copy, including passwords
+    # and one-time codes. macOS has no official way to opt out, but those apps
+    # honor a community convention.
+    #
+    # This module adds that opt-out to Set on macOS alone, so
+    # `respond_to?(:exclude_from_history)` tells you whether you
+    # have it here.
+    #
+    # Mirrors arboard's `SetExtApple`
+    # (`src/platform/osx.rs:424-438`).
+    #
+    # ### Example
+    #
+    #     clipboard.set.exclude_from_history.text(password)
     module SetExtApple : Builder
       @exclude_from_history: bool
 
+      # Keeps the contents out of third-party clipboard history apps. Returns
+      # the Set.
+      #
+      # arboard marks the contents with the
+      # `org.nspasteboard.ConcealedType` type, as the community
+      # standard at http://nspasteboard.org/ describes.
+      #
+      # ### Example
+      #
+      #     clipboard.set.exclude_from_history.text(password)
       def exclude_from_history: () -> self
     end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
 
     class Set
       include SetExtApple

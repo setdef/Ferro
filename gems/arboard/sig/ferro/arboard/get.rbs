@@ -3,6 +3,42 @@
 
 module Ferro
   module Arboard
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0 OR MIT
+    # SPDX-SnippetCopyrightText: 2022 The Arboard contributors
+    # SPDX-SnippetComment: Get's methods and their docs from arboard 3.7.0
+    #   src/lib.rs:176-213
+    #++
+
+    # A read from the clipboard, waiting for you to say what to read.
+    #
+    # Most reads need nothing but a format, and Clipboard#get_text and
+    # Clipboard#get_image cover the common ones. Some platforms offer more
+    # choices, such as which Linux selection to read, and a method per
+    # combination would multiply fast.
+    #
+    # So Clipboard#get returns this builder. Platform options, where they
+    # exist, return the builder for chaining (GetExtLinux#clipboard on Linux),
+    # and one of the format methods below finishes the read.
+    #
+    # Each format method raises Error::ContentNotAvailable when the clipboard
+    # is empty or holds another format.
+    #
+    # Mirrors arboard's `Get` (`src/lib.rs:176-213`). arboard's
+    # format methods take `self`, so a builder works once: here any call on a
+    # Get that a format method has used, even one that raised, raises
+    # `IOError`, as a closed IO does. Take a fresh one from Clipboard#get for
+    # each read.
+    #
+    # ### Examples
+    #
+    #     clipboard = Ferro::Arboard::Clipboard.new
+    #     text = clipboard.get.text
+    #     html = clipboard.get.html
+    #
+    #     # On Linux, read the selection the middle mouse button pastes.
+    #     clipboard.get.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary).text
     class Get
       include Builder
 
@@ -10,13 +46,72 @@ module Ferro
       @selection: Symbol?
       @consumed_by: String?
 
+      # Creates a read from `clipboard`. Use Clipboard#get.
+      #
+      # clipboard
+      # :   Clipboard, the clipboard to read.
       private def self.new: (Clipboard clipboard) -> instance
 
       def initialize: (Clipboard clipboard) -> void
+      # Reads UTF-8 text.
+      #
+      # Mirrors arboard's `Get::text`
+      # (`src/lib.rs:188-191`).
+      #
+      # ### Example
+      #
+      #     clipboard.get.text # => "copied text"
       def text: () -> String
+      # Reads an image and returns its decoded pixels as ImageData.
+      #
+      # Any image Set#image put there reads back. An image another program
+      # copied may be in a format arboard cannot decode, which raises
+      # Error::ConversionFailure.
+      #
+      # Mirrors arboard's `Get::image`
+      # (`src/lib.rs:193-202`).
+      #
+      # ### Example
+      #
+      #     image = clipboard.get.image
+      #     image.width # => 640
       def image: () -> ImageData
+      # Reads HTML.
+      #
+      # On macOS the result is wrapped in the `<html>`,
+      # `<head>`, and `<body>` tags that Set#html adds
+      # there to mark the text as UTF-8.
+      #
+      # Mirrors arboard's `Get::html`
+      # (`src/lib.rs:204-207`).
+      #
+      # ### Example
+      #
+      #     clipboard.get.html # => "<b>bold</b>"
       def html: () -> String
+      # Reads a list of file paths, as Strings. On Windows they come back as
+      # Windows writes them, with backslashes (`D:\a\report.pdf`),
+      # not with the forward slashes File.realpath gives: arboard resolves
+      # each path it sets with `GetFinalPathNameByHandleW`
+      # (`src/platform/windows.rs:923-952`).
+      #
+      # A Windows path is UTF-16 and may hold a lone surrogate, which no UTF-8
+      # String can, though Rust's `PathBuf` keeps it. Such a path comes back
+      # with U+FFFD in its place, the String Ruby's `Dir` gives for the same
+      # name. Paths on macOS and Linux arrive as UTF-8, so they come back
+      # exactly.
+      #
+      # Mirrors arboard's `Get::file_list`
+      # (`src/lib.rs:209-212`).
+      #
+      # ### Example
+      #
+      #     clipboard.get.file_list # => ["/path/to/report.pdf"]
       def file_list: () -> Array[String]
     end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
   end
 end

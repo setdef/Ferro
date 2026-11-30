@@ -37,7 +37,10 @@ Gem::Specification.new do |spec|
   end
   spec.require_paths = ["lib"]
   spec.rdoc_options = ["--main", "README.rdoc"]
-  spec.extra_rdoc_files = %w[README.rdoc CHANGELOG.md]
+  # RDoc 8.1 reads the doc comments on the signatures, all but those of
+  # the extension's Native module and of what Ruby keeps internal.
+  spec.extra_rdoc_files = %w[README.rdoc CHANGELOG.md] +
+    spec.files.grep(%r{\Asig/.*\.rbs\z}).grep_v(%r{/(?:native|internal)(?:_[a-z0-9_]+)?\.rbs\z})
   spec.extensions = ["ext/ferro_arboard/extconf.rb"]
 
   spec.add_dependency "rb_sys", "~> 0.9.129"

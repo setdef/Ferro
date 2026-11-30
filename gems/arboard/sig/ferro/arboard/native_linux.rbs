@@ -3,13 +3,8 @@
 
 module Ferro
   module Arboard
-    module Builder
-      @consumed_by: String?
-
-      private
-
-      def consume: (String name) -> String
-      def live!: () -> void
+    module Native
+      def self.linux_clipboard_kind_debug: (Symbol name) -> String
     end
   end
 end

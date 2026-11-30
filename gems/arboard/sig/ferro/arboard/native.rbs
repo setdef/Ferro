@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+module Ferro
+  module Arboard
+    module Native
+      def self.error_debug: (Symbol name, String? description) -> String
+      def self.image_data_debug: (Integer width, Integer height, String bytes) -> String
+    end
+  end
+end

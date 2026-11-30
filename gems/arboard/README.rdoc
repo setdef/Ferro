@@ -331,8 +331,9 @@ have no counterpart, since a Ruby String owns its bytes.
 
 == Documentation
 
-* The {RDoc for every class and method}[https://github.com/setdef/Ferro/tree/trunk/gems/arboard/lib/ferro/arboard],
-  in the gem's +lib+, with RBS signatures in its +sig+.
+* The {RDoc for every class and method}[https://github.com/setdef/Ferro/tree/trunk/gems/arboard/sig/ferro/arboard],
+  on its RBS signature in the gem's +sig+, which +ri+ shows once RDoc 8.1
+  or later has built it.
 * The {CHANGELOG}[https://github.com/setdef/Ferro/blob/trunk/gems/arboard/CHANGELOG.md]
   lists every change you can see, release by release.
 * {arboard 3.7.0 on docs.rs}[https://docs.rs/arboard/3.7.0] documents the

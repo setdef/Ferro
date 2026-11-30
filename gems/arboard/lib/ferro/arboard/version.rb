@@ -7,10 +7,6 @@
 
 module Ferro
   module Arboard
-    # The version of ferro-arboard.
-    #
-    # It follows this gem's own API, not arboard's. The gemspec's
-    # <tt>arboard_version</tt> metadata names the arboard release it binds.
     VERSION = "0.1.1"
   end
 end

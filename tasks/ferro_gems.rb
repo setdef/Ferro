@@ -304,7 +304,7 @@ end
 # name: RDoc reads their signatures, and docs:placement keeps their lib/
 # free of documentation (doc/contributors/design/gate.md, "Doc comments
 # in sig/"). A gem joins in the commit that moves its comments.
-DOCS_IN_SIG = %w[].freeze
+DOCS_IN_SIG = %w[arboard].freeze
 
 # The gems this repository publishes, in dependency order.
 FERRO_GEMS = [
@@ -316,7 +316,7 @@ FERRO_GEMS = [
     packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
     native_namespace: "Ferro::Arboard",
     platform_sigs: {
-      "linux" => "sig/ferro/arboard/linux.rbs",
+      "linux" => %w[sig/ferro/arboard/linux.rbs sig/ferro/arboard/native_linux.rbs],
       "macos" => "sig/ferro/arboard/apple.rbs",
       "windows" => "sig/ferro/arboard/windows.rbs",
     },

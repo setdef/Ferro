@@ -3,6 +3,40 @@
 
 module Ferro
   module Arboard
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0 OR MIT
+    # SPDX-SnippetCopyrightText: 2022 The Arboard contributors
+    # SPDX-SnippetComment: Set's methods and their docs from arboard 3.7.0
+    #   src/lib.rs:215-264
+    #++
+
+    # A write to the clipboard, waiting for you to say what to write.
+    #
+    # A plain write needs only the data, and Clipboard#set_text covers it.
+    # Platforms add options: keeping a password out of clipboard history,
+    # picking a Linux selection, or serving the contents until another program
+    # takes them. A method per combination would multiply fast.
+    #
+    # So Clipboard#set returns this builder. Each option returns the builder
+    # for chaining, and one of the format methods below finishes the write.
+    # The options are defined only on the platforms that have them:
+    # SetExtLinux, SetExtApple, and SetExtWindows.
+    #
+    # Mirrors arboard's `Set` (`src/lib.rs:215-264`). arboard's
+    # format methods take `self`, so a builder works once: here any call on a
+    # Set that a format method has used, even one that raised, raises
+    # `IOError`, as a closed IO does, options included. Take a fresh one from
+    # Clipboard#set for each write.
+    #
+    # ### Examples
+    #
+    #     clipboard = Ferro::Arboard::Clipboard.new
+    #     clipboard.set.text("plain")
+    #     clipboard.set.html("<i>rich</i>", "rich")
+    #
+    #     # Keep a one-time code out of clipboard managers.
+    #     clipboard.set.exclude_from_history.text("492 117")
     class Set
       include Builder
 
@@ -14,17 +48,85 @@ module Ferro
       @exclude_from_cloud: bool
       @consumed_by: String?
 
+      # Creates a write to `clipboard`. Use Clipboard#set.
+      #
+      # clipboard
+      # :   Clipboard, the clipboard to write.
       private def self.new: (Clipboard clipboard) -> instance
 
       def initialize: (Clipboard clipboard) -> void
+      # Puts `text` on the clipboard. Any valid UTF-8 string works; a String
+      # in another encoding is converted, and one that cannot be raises
+      # `EncodingError`.
+      #
+      # Mirrors arboard's `Set::text`
+      # (`src/lib.rs:227-232`).
+      #
+      # ### Example
+      #
+      #     clipboard.set.text("Copied!")
       def text: (String text) -> void
+      # Puts `html` on the clipboard, with `alt_text` as the plain-text
+      # version for programs that cannot paste HTML, or `nil` for none. Any
+      # valid UTF-8 string works.
+      #
+      # On macOS, arboard wraps `html` in `<html>`,
+      # `<head>`, and `<body>` tags with a UTF-8 `meta`
+      # tag, because some programs would read it as Windows Latin 1 otherwise.
+      # On Wayland, a text read with no `alt_text` returns `html` itself,
+      # since it takes any text type the clipboard offers.
+      #
+      # Mirrors arboard's `Set::html`
+      # (`src/lib.rs:234-246`).
+      #
+      # ### Example
+      #
+      #     clipboard.set.html("<h1>Title</h1>", "Title")
       def html: (String html, String? alt_text) -> void
+      # Puts `image`, an ImageData, on the clipboard.
+      #
+      # arboard stores it as an NSImage on macOS, as a PNG under the
+      # `image/png` type on Linux, and as `CF_DIB` (then
+      # `CF_BITMAP`) on Windows. On Linux and Windows, an image with a zero
+      # width or height, or a byte count other than
+      # `width * height * 4`, raises Error::ConversionFailure
+      # without reaching arboard, whose PNG encoder would panic on it. On
+      # macOS only an image with no bytes, or a size too large to count,
+      # raises it before arboard sees it; arboard raises it itself for a zero
+      # width or height or too few bytes, and draws a longer buffer from its
+      # first `width * height * 4` bytes.
+      #
+      # Mirrors arboard's `Set::image`
+      # (`src/lib.rs:248-258`).
+      #
+      # ### Example
+      #
+      #     white = ([255] * 16).pack("C*")
+      #     clipboard.set.image(Ferro::Arboard::ImageData.new(width: 2, height: 2, bytes: white))
       def image: (ImageData image) -> void
+      # Puts a list of files on the clipboard, as a file manager's copy does.
+      # `paths` is an Array of Strings, or of objects such as Pathname that
+      # respond to `to_path`.
+      #
+      # arboard stores each file's real, absolute path and skips any that do
+      # not exist. If none exist, this raises Error::ConversionFailure.
+      #
+      # Mirrors arboard's `Set::file_list`
+      # (`src/lib.rs:260-263`).
+      #
+      # ### Example
+      #
+      #     clipboard.set.file_list(["report.pdf", Pathname("chart.png")])
       def file_list: (Array[String | _ToPath] paths) -> void
 
-      private
-
-      def options: () -> native_set_options
+      # The options the native layer takes, in its order: the Linux selection,
+      # the Linux wait (the seconds left, for a deadline), and the three
+      # history exclusions.
+      private def options: () -> native_set_options
     end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
   end
 end
