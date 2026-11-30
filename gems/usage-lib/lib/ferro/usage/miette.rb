@@ -178,7 +178,7 @@ module Ferro
           from(0)
         end
 
-        def initialize(value)
+        def initialize(value) # :nodoc:
           @value = value
           freeze
         end

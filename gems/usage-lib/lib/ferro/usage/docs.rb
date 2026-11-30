@@ -22,7 +22,7 @@ module Ferro
 
           private_class_method :new
 
-          def initialize(coloured)
+          def initialize(coloured) # :nodoc:
             @coloured = coloured
             freeze
           end

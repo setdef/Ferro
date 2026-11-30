@@ -236,8 +236,6 @@ module Ferro
         def self.from: (Integer value) -> SourceOffset
         # The offset 0, as Rust's derived `Default`.
         def self.default: () -> SourceOffset
-        # Keeps `value` and freezes the offset.
-        def initialize: (Integer value) -> void
         # Whether `other` is the same offset.
         def ==: (Object other) -> bool
         # The offset itself: it is frozen and `Copy`.

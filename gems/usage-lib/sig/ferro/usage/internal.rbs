@@ -235,3 +235,27 @@ module Ferro
     end
   end
 end
+
+# Each `initialize` below is private in Ruby, as is the `new` of its class,
+# and RDoc 8.1 would publish a public `new` from any `initialize` it reads,
+# so they are declared here, where it reads none
+# (doc/contributors/design/gate.md, "Doc comments in sig/").
+module Ferro
+  module Usage
+    module Docs
+      module Cli
+        class Style
+          # Keeps whether the style colours.
+          def initialize: (bool coloured) -> void
+        end
+      end
+    end
+
+    module Miette
+      class SourceOffset
+        # Keeps `value` and freezes the offset.
+        def initialize: (Integer value) -> void
+      end
+    end
+  end
+end
