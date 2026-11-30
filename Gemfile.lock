@@ -17,9 +17,9 @@ PATH
       rb_sys (~> 0.9.129)
 
 PATH
-  remote: gems/notify-rust
+  remote: gems/notify_rust
   specs:
-    ferro-notify-rust (0.5.0)
+    ferro-notify_rust (0.5.0)
       rb_sys (~> 0.9.129)
 
 PATH
@@ -173,7 +173,7 @@ DEPENDENCIES
   ferro-arboard!
   ferro-global_hotkey!
   ferro-idna!
-  ferro-notify-rust!
+  ferro-notify_rust!
   ferro-rfd!
   ferro-time!
   ferro-url!
@@ -197,7 +197,7 @@ CHECKSUMS
   ferro-arboard (0.2.0)
   ferro-global_hotkey (0.6.0)
   ferro-idna (0.3.0)
-  ferro-notify-rust (0.5.0)
+  ferro-notify_rust (0.5.0)
   ferro-rfd (0.6.0)
   ferro-time (0.3.0)
   ferro-url (0.5.0)

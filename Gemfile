@@ -10,7 +10,7 @@ source "https://rubygems.org"
 # Every gem in gems/, so the root bundle loads and tests each of them.
 gemspec path: "gems/arboard"
 gemspec path: "gems/rfd"
-gemspec path: "gems/notify-rust"
+gemspec path: "gems/notify_rust"
 gemspec path: "gems/global_hotkey"
 gemspec path: "gems/idna"
 gemspec path: "gems/url"

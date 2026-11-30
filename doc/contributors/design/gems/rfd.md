@@ -450,7 +450,7 @@ that way ("Futures").
 
 The design is ferro-arboard's ([`arboard.md`](arboard.md), "The GVL and
 the clipboard's lock"). ferro-global_hotkey copies ferro-rfd's, and
-ferro-notify-rust takes ferro-rfd's wait on a future.
+ferro-notify_rust takes ferro-rfd's wait on a future.
 
 ## Futures
 

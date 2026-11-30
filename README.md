@@ -61,7 +61,7 @@ install the gem, what it runs on, and how to use it.
 - [ferro-idna](gems/idna/README.rdoc) binds
   [idna](https://docs.rs/idna): turn a Unicode domain name into the
   ASCII form DNS looks up, and back, by the rules browsers follow.
-- [ferro-notify-rust](gems/notify-rust/README.rdoc) binds
+- [ferro-notify_rust](gems/notify_rust/README.rdoc) binds
   [notify-rust](https://docs.rs/notify-rust): show a desktop
   notification, with buttons, and wait for the one the person clicks.
 - [ferro-rfd](gems/rfd/README.rdoc) binds [rfd](https://docs.rs/rfd):

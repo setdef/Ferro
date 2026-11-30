@@ -208,10 +208,10 @@ jobs:
       # gtk-sys and gtk4-sys, which find it with pkg-config, so Clippy's
       # run of each option set needs libgtk-3-dev and libgtk-4-dev here.
       #
-      # ferro-notify-rust's tests show real notifications to a real server:
+      # ferro-notify_rust's tests show real notifications to a real server:
       # they start dbus-daemon and dunst on a session bus of their own,
       # give dunst an Xvfb server of their own to draw on, and drive it
-      # with dunstctl and dbus-send (gems/notify-rust/test/test_helper.rb),
+      # with dunstctl and dbus-send (gems/notify_rust/test/test_helper.rb),
       # so they use that server under both passes below. notify-rust's
       # default build speaks D-Bus through zbus, pure Rust; its d option
       # sets link libdbus-1, whose headers libdbus-1-dev brings.
@@ -343,11 +343,11 @@ jobs:
           - usage-lib:unstable_choices_env
           - usage-lib:no-default-features
           - usage-lib:cli-help
-          - notify-rust:d
-          - notify-rust:d_vendored
+          - notify_rust:d
+          - notify_rust:d_vendored
           # dbus-rs without notify-rust's default zbus.
-          - notify-rust:d-only
-          - notify-rust:d_vendored-only
+          - notify_rust:d-only
+          - notify_rust:d_vendored-only
           # arboard's Wayland data-control build, under X11, where it falls
           # back to X11's clipboard. Its Wayland run is the gate job's
           # Wayland step, which already has sway.
@@ -357,11 +357,11 @@ jobs:
             os: windows-latest
             ruby: "4.0"
           # notify-rust's UNUserNotificationCenter backend
-          # (doc/contributors/design/gems/notify-rust.md, "Cargo features
+          # (doc/contributors/design/gems/notify_rust.md, "Cargo features
           # and dependencies"),
           # whose desktop tests launch an application bundle around the
           # runner's Ruby.
-          - option: notify-rust:preview-macos-un
+          - option: notify_rust:preview-macos-un
             os: macos-latest
             ruby: "4.1"
     defaults:

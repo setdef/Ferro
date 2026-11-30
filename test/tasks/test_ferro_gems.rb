@@ -18,7 +18,7 @@ class TestFerroGems < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
   private def gem(**overrides)
-    FerroGem.new(short_name: "notify-rust", name: "ferro-notify-rust", crate: "ext/ferro_notify_rust",
+    FerroGem.new(short_name: "notify_rust", name: "ferro-notify_rust", crate: "ext/ferro_notify_rust",
       extension: "lib/ferro/notify_rust/ferro_notify_rust", packaged: [], native_namespace: "Ferro::NotifyRust",
       platform_sigs: {}, platform_probe: "", smoke: "", **overrides)
   end
@@ -44,7 +44,7 @@ class TestFerroGems < Minitest::Test
       "-r",
       "socket",
       "-I",
-      "gems/notify-rust/sig",
+      "gems/notify_rust/sig",
       "-I",
       "gems/url/sig",
       "-I",
@@ -90,17 +90,15 @@ class TestFerroGems < Minitest::Test
     assert_includes steepfile, "library(*ferro_gem.rbs_libraries)"
   end
 
-  # A crate with a hyphen has a require path that follows its Rust name, not the
-  # gem name with the hyphen turned into a slash
-  # (doc/contributors/design/gems/notify-rust.md, "Names").
+  # The version file sits beside the extension, whatever the gem's name.
   def test_the_version_file_sits_beside_the_extension
-    assert_equal "lib/ferro/notify_rust/version.rb", gem.version_file
+    assert_equal "lib/ferro/notify_rust/version.rb", gem(name: "ferro-other").version_file
   end
 
   def test_the_written_version_is_the_string_version_rb_holds
     Dir.mktmpdir do |root|
-      FileUtils.mkdir_p(File.join(root, "gems/notify-rust/lib/ferro/notify_rust"))
-      File.write(File.join(root, "gems/notify-rust/lib/ferro/notify_rust/version.rb"), %(VERSION = "1.0.0-beta.1"\n))
+      FileUtils.mkdir_p(File.join(root, "gems/notify_rust/lib/ferro/notify_rust"))
+      File.write(File.join(root, "gems/notify_rust/lib/ferro/notify_rust/version.rb"), %(VERSION = "1.0.0-beta.1"\n))
 
       assert_equal "1.0.0-beta.1", Dir.chdir(root) { gem.written_version }
     end
@@ -140,9 +138,9 @@ class TestFerroGems < Minitest::Test
     }
     shared = gem(platform_sigs: sigs)
 
-    assert_equal %w[sig/apple.rbs sig/windows.rbs].map { |path| "gems/notify-rust/#{path}" },
+    assert_equal %w[sig/apple.rbs sig/windows.rbs].map { |path| "gems/notify_rust/#{path}" },
       shared.foreign_sigs("linux").sort
-    assert_equal %w[sig/deref.rbs sig/linux.rbs sig/windows.rbs].map { |path| "gems/notify-rust/#{path}" },
+    assert_equal %w[sig/deref.rbs sig/linux.rbs sig/windows.rbs].map { |path| "gems/notify_rust/#{path}" },
       shared.foreign_sigs("macos").sort
   end
 
@@ -163,17 +161,17 @@ class TestFerroGems < Minitest::Test
   # beside them; no list lets a gem keep its RDoc in lib/ alone.
   def test_rdoc_reads_every_gem_s_signatures_but_its_hidden_files
     Dir.mktmpdir do |root|
-      sig = File.join(root, "gems/notify-rust/sig/ferro/notify_rust")
+      sig = File.join(root, "gems/notify_rust/sig/ferro/notify_rust")
       FileUtils.mkdir_p(sig)
       %w[a.rbs native.rbs native_linux.rbs internal.rbs].each { |file| File.write(File.join(sig, file), "") }
-      File.write(File.join(root, "gems/notify-rust/sig/ferro/notify_rust.rbs"), "")
+      File.write(File.join(root, "gems/notify_rust/sig/ferro/notify_rust.rbs"), "")
 
       Dir.chdir(root) do
-        assert_equal %w[gems/notify-rust/sig/ferro/notify_rust.rbs gems/notify-rust/sig/ferro/notify_rust/a.rbs],
+        assert_equal %w[gems/notify_rust/sig/ferro/notify_rust.rbs gems/notify_rust/sig/ferro/notify_rust/a.rbs],
           gem.documented_sigs
         assert_equal [
-          "gems/notify-rust/README.rdoc",
-          "gems/notify-rust/lib/**/*.rb",
+          "gems/notify_rust/README.rdoc",
+          "gems/notify_rust/lib/**/*.rb",
           *gem.documented_sigs,
         ], gem.rdoc_files
       end

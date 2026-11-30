@@ -20,7 +20,7 @@ class TestRbconfigEnv < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
   # The gems whose extconf.rb leaves those keys out: every gem.
-  GEMS = %w[arboard global_hotkey idna notify-rust rfd time url usage-lib].freeze
+  GEMS = %w[arboard global_hotkey idna notify_rust rfd time url usage-lib].freeze
 
   private def exported(gem)
     extconf = Dir.glob(File.join(ROOT, "gems", gem, "ext", "*", "extconf.rb")).fetch(0)

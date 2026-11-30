@@ -1,0 +1,117 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+module Ferro
+  module NotifyRust
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+    # SPDX-SnippetComment: NotificationId and its documentation from
+    #   notify-rust 4.19.0 src/notification_id.rs:1-44
+    #++
+
+    # A platform-independent notification identifier.
+    #
+    # Platforms name notifications differently. On XDG (Linux and the BSDs)
+    # the server assigns each a number; macOS's `UNUserNotificationCenter`
+    # takes a string the caller picks. Code that keeps identifiers for both
+    # needs one type for either.
+    #
+    # Xdg holds a number and Mac a string. notify-rust uses Mac only with its
+    # `preview-macos-un` feature, which ferro-notify_rust does not
+    # build, so Notification#id takes an Integer everywhere; this type is here
+    # because notify-rust exports it on every platform.
+    #
+    # Each variant holds its identifier by position, as Rust's pattern
+    # `NotificationId::Xdg(id)` reaches it: `to_a` gives it, and
+    # `in NotificationId::Xdg[id]` matches it. `==` compares by class and
+    # field, as notify-rust's derived `PartialEq` does. notify-rust derives
+    # no `Hash` for `NotificationId` (`src/notification_id.rs:19`), so
+    # `eql?` and `hash` are Ruby's identity, and an identifier is not a Hash
+    # key for its value.
+    #
+    # Mirrors notify-rust's `NotificationId`
+    # (`src/notification_id.rs:19-26`).
+    #
+    # ### Example
+    #
+    #     Ferro::NotifyRust::NotificationId.from(42)              # => Ferro::NotifyRust::NotificationId::Xdg.new(42)
+    #     Ferro::NotifyRust::NotificationId.from("my-app.status") # => Ferro::NotifyRust::NotificationId::Mac.new("my-app.status")
+    module NotificationId : Object
+      include HashByIdentity
+
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+      # SPDX-SnippetComment: NotificationId and its documentation from
+      #   notify-rust 4.19.0 src/notification_id.rs:1-44
+      #++
+
+      # An XDG / D-Bus numeric identifier (Linux, BSD).
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::NotificationId::Xdg.new(42)
+      class Xdg
+        include TupleVariant
+        include NotificationId
+
+        # Creates the variant from its field, by position.
+        #
+        # value
+        # :   Integer from 0 to `2**32 - 1`, the identifier.
+        def initialize: (Integer value) -> void
+
+        private def to_native: () -> [:Xdg, Integer]
+      end
+
+      # A macOS `UNNotificationRequest` string identifier.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::NotificationId::Mac.new("my-app.status")
+      class Mac
+        include TupleVariant
+        include NotificationId
+
+        # Creates the variant from its field, by position.
+        #
+        # value
+        # :   String, the identifier.
+        def initialize: (String value) -> void
+
+        private def to_native: () -> [:Mac, String]
+      end
+
+      # Xdg for an Integer, Mac for a String. Mirrors the `From` impls of
+      # `NotificationId` (`src/notification_id.rs:28-44`).
+      #
+      # value
+      # :   Integer from 0 to `2**32 - 1`, or a String.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::NotificationId.from(7).to_a # => [7]
+      def self.from: (Integer | String value) -> (Xdg | Mac)
+      # notify-rust's derived `Debug` text for this identifier
+      # (`src/notification_id.rs:19`), formatted by Rust. `inspect`
+      # stays Ruby's.
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::NotificationId::Xdg.new(42).debug # => "Xdg(42)"
+      def debug: () -> String
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

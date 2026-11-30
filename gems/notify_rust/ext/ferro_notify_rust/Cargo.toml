@@ -1,0 +1,87 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "ferro_notify_rust"
+version = "0.5.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# notify-rust's images and chrono, which are built in. Its default z, and
+# preview-macos-un, d, and d_vendored, are offered at install, below, so
+# --no-default-features leaves z out. tokio, z-with-tokio, debug_namespace,
+# and env_logger are dropped, as doc/contributors/design/cargo-features.md
+# sorts them and doc/contributors/design/gems/notify_rust.md, "Cargo features
+# and dependencies", says why.
+notify-rust = { version = "=4.19.0", default-features = false, features = ["images", "chrono"] }
+magnus = { version = "0.9.3", features = ["bytes", "rb-sys"] }
+rb-sys = "0.9.130"
+
+# chrono, notify-rust's own, to build the DateTime `schedule` takes
+# (doc/contributors/design/gems/notify_rust.md, "Conversions").
+[target.'cfg(target_os = "macos")'.dependencies]
+chrono = "0.4"
+# notify-rust's own crates behind preview-macos-un, at the versions Cargo.lock
+# pins for it: notify-rust returns mac-usernotifications's settings types
+# without exporting their names, and one of its errors holds futures-channel's
+# Canceled, so the native layer names them through their crates to build the
+# values Ruby holds (doc/contributors/design/gems/notify_rust.md,
+# "Dependencies").
+mac-usernotifications = { version = "0.3.1", optional = true }
+futures-channel = { version = "0.3.34", optional = true }
+
+[features]
+# Hooks the gem's own tests read inside the native layer, such as how many
+# calls released the GVL. notify-rust has no such method, and a gem adds
+# nothing its crate lacks, so only the repository's development and test
+# builds turn this on (.agents/skills/bind-crate/SKILL.md, Test hooks). The
+# hooks are off unless the installer passes `--enable-test-hooks` to
+# extconf.rb, which only the repository's own build does, and it is no
+# option an app chooses (doc/contributors/design/cargo-features.md).
+test-hooks = []
+# notify-rust's default, zbus with its async API, kept by default and left out
+# with --no-default-features, which then needs d or d_vendored on Linux: there
+# notify-rust refuses a build with neither (src/xdg/mod.rs:394-399).
+# Elsewhere it builds nothing more, as zbus is a Linux dependency.
+default = ["z"]
+z = ["notify-rust/z"]
+# notify-rust's UNUserNotificationCenter backend for macOS, which replaces its
+# NSUserNotificationCenter one and its API, offered at install with
+# `--features=preview-macos-un`. Elsewhere it builds nothing more, as
+# notify-rust gates it to macOS.
+preview-macos-un = ["notify-rust/preview-macos-un", "dep:mac-usernotifications", "dep:futures-channel"]
+# notify-rust's dbus-rs transport, offered at install, beside zbus or, with
+# --no-default-features, alone: d links the system's libdbus-1, d_vendored
+# compiles libdbus from the source libdbus-sys ships. With either, the handle
+# lives on a thread of its own, which futures-channel and futures-lite,
+# notify-rust's own, answer from and run.
+d = ["notify-rust/d", "dep:futures-channel", "dep:futures-lite"]
+d_vendored = ["notify-rust/d_vendored", "dep:futures-channel", "dep:futures-lite"]
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (AGENTS.md).
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (AGENTS.md).
+[lints.rust]
+unsafe_code = "deny"
+
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+futures-channel = { version = "0.3.34", optional = true }
+futures-lite = { version = "2.6.1", optional = true }
+
+# zbus, notify-rust's own (6, since notify-rust 4.19.0), so a test can
+# build the error it returns.
+[target.'cfg(all(unix, not(target_os = "macos")))'.dev-dependencies]
+zbus = { version = "6", default-features = false }

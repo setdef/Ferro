@@ -132,7 +132,7 @@ tests read the Wayland clipboard with. CI installs all of these with sudo, in
 install has no `libclang-dev`, none of clang's headers, and no xdotool,
 dunst, or sway (`dpkg-query -W` on each), so without root nothing
 compiles, and without those programs ferro-global_hotkey's and
-ferro-notify-rust's tests skip, and the hook would pass while checking
+ferro-notify_rust's tests skip, and the hook would pass while checking
 less than CI does.
 
 `bin/linux-env` runs a command with that step's packages in place. Setup

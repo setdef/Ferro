@@ -195,7 +195,7 @@ that does these things on a display, bus, or server the suite starts for
 itself, such as the private Xvfb of ferro-global_hotkey's Linux tests,
 does not use the desktop. Nor does a test that makes an app or a window
 that never shows, as ferro-rfd's AppKit parent tests do. A server the
-suite starts must keep off the session's display too: ferro-notify-rust's
+suite starts must keep off the session's display too: ferro-notify_rust's
 Linux tests start dunst on a private bus and give it a private Xvfb to
 draw on, since on the session's display it would show its notifications
 to the person there.
@@ -258,11 +258,11 @@ A desktop test filed among the core tests would reach your desktop the
 first time someone ran the core tasks. So each gem's test helper calls
 `Desktop.guard` on the gem's ways onto the desktop (`Clipboard.new` in
 ferro-arboard, `GlobalHotKeyManager.new` in ferro-global_hotkey, and
-showing a notification in ferro-notify-rust), and outside a desktop
+showing a notification in ferro-notify_rust), and outside a desktop
 process each raises `Desktop::Outside`, saying what it would have done
 and where the test belongs. Given a block, the guard lets the method run
 while the block answers true, which is how a stand-in the suite starts
-opens a way again: ferro-notify-rust's Linux tests show notifications
+opens a way again: ferro-notify_rust's Linux tests show notifications
 once the process talks to the suite's dunst. The guard wraps the method
 in the test process alone: it is never installed in a desktop process,
 and it does not reach a child process a test starts. ferro-rfd has no

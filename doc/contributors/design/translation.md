@@ -32,17 +32,27 @@ examples that a row's rule rests on.
 | Rust | Ruby |
 |---|---|
 | crate `arboard` | gem `ferro-arboard`, `require "ferro/arboard"`, module `Ferro::Arboard` |
-| crate with a hyphen, `notify-rust` | gem `ferro-notify-rust`, `require "ferro/notify_rust"`, module `Ferro::NotifyRust` |
+| crate with a hyphen, `notify-rust` | gem `ferro-notify_rust`, with folder, task names, and commit scope `notify_rust`; `require "ferro/notify_rust"`, module `Ferro::NotifyRust` |
 | crate whose package and library names differ, `usage-lib` with `[lib] name = "usage"` | gem `ferro-usage-lib`, with folder, task names, commit scope, and tags `usage-lib`; `require "ferro/usage"`, module `Ferro::Usage`, and extension `ferro_usage` |
 | type, method, and variant names | kept: `Clipboard#get_text`, `ImageData`, `Error::ContentNotAvailable` |
 
-The require path and module of a crate with a hyphen follow Cargo's
-library name, `notify_rust`, not RubyGems' habit of turning a hyphen
-into a slash, which would invent a nesting the crate lacks
-([`notify-rust.md`](gems/notify-rust.md), "Names"). Where the package
-and library names differ, the gem's name, folder, task names, commit
-scope, and tags follow the package, and the require path, module, and
-extension follow the library, as Rust code spells it
+A crate's hyphen becomes an underscore in the gem's name, as Cargo turns
+it into one for the name Rust code imports: `notify-rust` is imported as
+`notify_rust`, and its gem is `ferro-notify_rust`. RubyGems' [naming
+guide](https://guides.rubygems.org/name-your-gem/) joins the words of
+one name with an underscore and marks an extension with a dash, which
+the require path writes as a `/` and the module as `::`. A Ferro gem's
+name is that of an extension of `ferro`, so `Bundler.require` loads
+`ferro/notify_rust` with no `require:` option, where a hyphen kept from
+the crate would have it look for `ferro/notify/rust`, a nesting the
+crate lacks ([`notify_rust.md`](gems/notify_rust.md), "Names"). The part
+of the name after `ferro-` is the gem's folder, task names, and commit
+scope, and its tags are its name and version, as
+`ferro-notify_rust/vX.Y.Z`.
+
+Where the package and library names differ, the gem's name, folder,
+task names, commit scope, and tags follow the package, and the require
+path, module, and extension follow the library, as Rust code spells it
 ([`gems/usage-lib.md`](gems/usage-lib.md), "Names").
 
 ### Values
@@ -316,7 +326,7 @@ authors tell its users not to call it. It is not "impossible to bind",
 and no project's need for it changes that, because the crate is the only
 answer key. No code outside the crate can name a `pub(crate)` type or
 one in a private module, so its items are no part of what the gem binds
-either. [notify-rust's design](gems/notify-rust.md), "What the gem does
+either. [notify-rust's design](gems/notify_rust.md), "What the gem does
 not bind", lists its `HintMessage`, `TimeoutMessage`, `ImageMessage`,
 and handle conversions as the example.
 

@@ -194,9 +194,7 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
 
   # The file that defines the gem's VERSION, relative to the gem, beside the
   # extension: <tt>lib/ferro/arboard/version.rb</tt> for ferro-arboard, and
-  # <tt>lib/ferro/notify_rust/version.rb</tt> for ferro-notify-rust, whose
-  # require path follows the crate's Rust name
-  # (doc/contributors/design/gems/notify-rust.md, "Names").
+  # <tt>lib/ferro/notify_rust/version.rb</tt> for ferro-notify_rust.
   def version_file
     File.join(File.dirname(extension), "version.rb")
   end
@@ -412,8 +410,8 @@ FERRO_GEMS = [
       puts "ferro-rfd \#{Ferro::Rfd::VERSION} loads its extension, built with \#{features.join(", ")}"
     RUBY
   FerroGem.new(
-    short_name: "notify-rust",
-    name: "ferro-notify-rust",
+    short_name: "notify_rust",
+    name: "ferro-notify_rust",
     crate: "ext/ferro_notify_rust",
     extension: "lib/ferro/notify_rust/ferro_notify_rust",
     packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -470,7 +468,7 @@ FERRO_GEMS = [
     RUBY
     test_hooks: true,
     # notify-rust's UNUserNotificationCenter backend for macOS
-    # (doc/contributors/design/gems/notify-rust.md, "Cargo features and
+    # (doc/contributors/design/gems/notify_rust.md, "Cargo features and
     # dependencies").
     option_sets: {
       "preview-macos-un" => %w[--features=preview-macos-un],
@@ -491,7 +489,7 @@ FERRO_GEMS = [
       # through notify-rust and reads a field back, and converts a value
       # through notify-rust's own rules, which proves the extension loads
       # and reaches the crate.
-      chosen = ENV.fetch("FERRO_OPTIONS", "")[/(?<=notify-rust:)[^,]+/]
+      chosen = ENV.fetch("FERRO_OPTIONS", "")[/(?<=notify_rust:)[^,]+/]
       features = {
         nil => %w[z],
         "preview-macos-un" => %w[z preview-macos-un],
@@ -507,7 +505,7 @@ FERRO_GEMS = [
       # The package is built without the hooks the repository's tests
       # read; a build with them defines Native::TEST_HOOKS.
       abort "the package has test hooks" if Ferro::NotifyRust.const_get(:Native).const_defined?(:TEST_HOOKS)
-      puts "ferro-notify-rust \#{Ferro::NotifyRust::VERSION} loads its extension (\#{notification.class})"
+      puts "ferro-notify_rust \#{Ferro::NotifyRust::VERSION} loads its extension (\#{notification.class})"
     RUBY
   FerroGem.new(
     short_name: "global_hotkey",

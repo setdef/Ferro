@@ -44,7 +44,7 @@ build is the crate's default features plus every built-in one, so
   `Cargo.toml:68`, `:74-78`; zbus 6.5.0 `src/runtime/mod.rs:57-93`,
   `src/utils.rs:139-184`). That leaves notify-rust's API, errors, and
   messages as they are, while the gem drives every future it polls
-  itself ([`notify-rust.md`](gems/notify-rust.md), "tokio and
+  itself ([`notify_rust.md`](gems/notify_rust.md), "tokio and
   z-with-tokio").
 - notify-rust's `env_logger` is an optional dependency that `src/` never
   uses (`Cargo.toml:119-121`).
@@ -95,7 +95,7 @@ One build cannot hold both sides of these.
 - notify-rust's `preview-macos-un` replaces the macOS backend and its
   API (notify-rust 4.19.0 `src/lib.rs:183-204`), and works only inside a
   signed app bundle that Launch Services started; its tests build one
-  around the test's Ruby ([`notify-rust.md`](gems/notify-rust.md),
+  around the test's Ruby ([`notify_rust.md`](gems/notify_rust.md),
   "macOS with preview-macos-un").
 - notify-rust's `z`, its default, is zbus. Beside `d` it makes every
   Linux call go through zbus unless `DBUSRS` is set, where a build
@@ -105,7 +105,7 @@ One build cannot hold both sides of these.
   building `d` or `d_vendored` in its place, which notify-rust's README
   describes (`README.md:67-69`); with neither, notify-rust does not
   compile on Linux (`src/xdg/mod.rs:394-399`)
-  ([`notify-rust.md`](gems/notify-rust.md), "Cargo features and
+  ([`notify_rust.md`](gems/notify_rust.md), "Cargo features and
   dependencies").
 - arboard's `wayland-data-control` makes a clipboard on a Wayland
   session try the Wayland protocol before X11 (arboard 3.7.0
@@ -121,7 +121,7 @@ One build cannot hold both sides of these.
   application, so the gem supplies the equivalent, a manifest in its
   extension ([ferro-rfd's design](gems/rfd.md), "common-controls-v6").
 - notify-rust's `d` links `libdbus-1`, and `d_vendored` builds it from
-  source ([`notify-rust.md`](gems/notify-rust.md), "Cargo features and
+  source ([`notify_rust.md`](gems/notify_rust.md), "Cargo features and
   dependencies").
 
 A default feature that needs a system library may be left out at
@@ -137,16 +137,16 @@ the features wanted; rfd's `wayland` is such a case.
 | ferro-rfd | `--no-default-features --features=xdg-portal` | the portal without `wayland`, so the extension builds and runs without libwayland; a Wayland parent is no parent ([ferro-rfd's design](gems/rfd.md), "Backends and Cargo features") | leaves out the default `wayland` |
 | ferro-rfd | `--features=common-controls-v6` | on Windows, task dialogs with custom button labels; the extension carries the manifest that selects ComCtl32 6, and needs a resource compiler to build ([ferro-rfd's design](gems/rfd.md), "common-controls-v6") | coexists, and changes behavior |
 | ferro-time | `--features=large-dates` | years to ±999,999; `+` before five-digit years; RFC 2822 refuses them | coexists, and changes behavior |
-| ferro-notify-rust | `--features=preview-macos-un` | macOS UserNotifications, for a signed app bundle | coexists, and replaces the macOS API |
+| ferro-notify_rust | `--features=preview-macos-un` | macOS UserNotifications, for a signed app bundle | coexists, and replaces the macOS API |
 | ferro-usage-lib | `--features=validation` | evaluates an argument's `validate=` expression, where the default build refuses every value of such an argument (usage-lib 7.4.1 `src/parse.rs:3613-3655`); needs a C compiler for its parser's stack guard ([`gems/usage-lib.md`](gems/usage-lib.md), "Cargo features") | coexists, and changes behavior |
 | ferro-usage-lib | `--no-default-features` | leaves out usage's help, Markdown, and man page renderers, with `Docs` and `UsageErr::TeraError`; a parse answers `--help` with the word `help` ([`gems/usage-lib.md`](gems/usage-lib.md), "Cargo features") | replaces the defaults |
 | ferro-usage-lib | `--no-default-features --features=cli-help` | keeps the help pages, `Docs::Cli`, and `TeraError`, and leaves out the Markdown and man page renderers, which need `pulldown-cmark` and `roff` | replaces the defaults |
 | ferro-usage-lib | `--features=unstable_choices_env` | reads choices from an environment variable, and defines `SpecChoices#env=`, `#set_env`, and `SpecArgBuilder#choices_env` | coexists, and changes behavior |
 | ferro-arboard | `--features=wayland-data-control` | on Linux and the BSDs, a clipboard on a Wayland session tries the Wayland data-control protocol before X11, as arboard leaves off by default; the Secondary selection then raises `ClipboardNotSupported`, a text read after `set_html(html, nil)` returns the HTML, and `wait_once` returns at once ([`arboard.md`](gems/arboard.md), "Wayland") | coexists, and changes behavior |
-| ferro-notify-rust | `--features=d` | dbus-rs beside zbus on Linux, used while `DBUSRS` is set; needs libdbus-1's headers ([`notify-rust.md`](gems/notify-rust.md), "The Linux handle with dbus-rs") | coexists |
-| ferro-notify-rust | `--features=d_vendored` | the same, with libdbus compiled from libdbus-sys's source | coexists |
-| ferro-notify-rust | `--no-default-features --features=d` | dbus-rs alone on Linux, for every call whatever `DBUSRS` holds, with no async methods, no `Future` there, and no `Error::Zbus`; needs libdbus-1's headers ([`notify-rust.md`](gems/notify-rust.md), "The Linux handle with dbus-rs") | leaves out the default `z` |
-| ferro-notify-rust | `--no-default-features --features=d_vendored` | the same, with libdbus compiled from libdbus-sys's source | leaves out the default `z` |
+| ferro-notify_rust | `--features=d` | dbus-rs beside zbus on Linux, used while `DBUSRS` is set; needs libdbus-1's headers ([`notify_rust.md`](gems/notify_rust.md), "The Linux handle with dbus-rs") | coexists |
+| ferro-notify_rust | `--features=d_vendored` | the same, with libdbus compiled from libdbus-sys's source | coexists |
+| ferro-notify_rust | `--no-default-features --features=d` | dbus-rs alone on Linux, for every call whatever `DBUSRS` holds, with no async methods, no `Future` there, and no `Error::Zbus`; needs libdbus-1's headers ([`notify_rust.md`](gems/notify_rust.md), "The Linux handle with dbus-rs") | leaves out the default `z` |
+| ferro-notify_rust | `--no-default-features --features=d_vendored` | the same, with libdbus compiled from libdbus-sys's source | leaves out the default `z` |
 
 A feature is offered unless offering it is impossible. The crate is the
 only answer key ([CONTRIBUTING.md](../../../CONTRIBUTING.md), "The Tao
