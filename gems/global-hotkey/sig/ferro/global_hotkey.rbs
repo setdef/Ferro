@@ -157,8 +157,11 @@ module Ferro
   #     String where a Hotkey::HotKey goes (`wrong argument type String
   #     (expected Ferro::GlobalHotkey::Hotkey::HotKey)`), a Symbol where text goes
   #     (`no implicit conversion of Symbol into String`), something other
-  #     than an Array where an Array of hotkeys goes, a handler that does not
-  #     answer `call`, a String where a number of seconds goes, or a Float
+  #     than an Array where an Array of hotkeys goes, an object that does
+  #     not answer `each` where Hotkey::Modifiers.from_iter takes its flags
+  #     (`wrong argument type Integer (must respond to :each)`), a handler
+  #     that does not answer `call`, a String where a number of seconds
+  #     goes, or a Float
   #     (`no implicit conversion of Float into Integer`) where an Integer
   #     goes, such as a hotkey's id.
   #

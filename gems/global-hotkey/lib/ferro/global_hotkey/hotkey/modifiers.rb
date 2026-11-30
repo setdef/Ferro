@@ -137,6 +137,16 @@ module Ferro
             bits = Native.modifiers_from_name(name)
             new(bits) if bits
           end
+
+          def from_iter(iterator)
+            # The signature says Enumerable, which is what the check is for; the
+            # check asks the object, so that a value that is not one is refused.
+            raise TypeError, "wrong argument type #{iterator.class} (must respond to :each)" unless iterator.respond_to?(:each) # steep:ignore NoMethod
+
+            result = empty
+            iterator.each { |flags| result = result.union(flags) }
+            result
+          end
         end
 
         def is_empty

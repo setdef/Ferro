@@ -183,6 +183,27 @@ class TestModifiers < Minitest::Test
     assert_equal [Mods::ALT, Mods::SHIFT], seen
   end
 
+  # bitflags' FromIterator starts from empty and inserts each value
+  # (src/public.rs:489-513), so it takes any iterable of flags values,
+  # unknown bits included, and round-trips with iter, as bitflags' Iter
+  # notes (src/iter.rs:47-49).
+  def test_from_iter_is_the_union_of_what_it_is_given
+    unknown = Mods.from_bits_retain(0x1_0200)
+
+    assert_equal Mods::ALT | Mods::SHIFT, Mods.from_iter([Mods::SHIFT, Mods::ALT])
+    assert_equal Mods.empty, Mods.from_iter([])
+    assert_equal unknown, Mods.from_iter(unknown.iter)
+    assert_equal unknown, Mods.from_iter(unknown)
+    assert_equal Mods::CONTROL, Mods.from_iter(Set[Mods::CONTROL])
+  end
+
+  def test_from_iter_raises_a_type_error_for_anything_but_flags_values
+    error = assert_raises(TypeError) { Mods.from_iter(Mods::SHIFT.bits) }
+    assert_equal "wrong argument type Integer (must respond to :each)", error.message
+    error = assert_raises(TypeError) { Mods.from_iter([Mods::SHIFT, 0x8]) }
+    assert_equal "wrong argument type Integer (expected #{Mods})", error.message
+  end
+
   def test_debug_is_bitflags_debug_text
     assert_equal "Modifiers(CONTROL | SHIFT)", (Mods::SHIFT | Mods::CONTROL).debug
     assert_equal "Modifiers(0x0)", Mods.empty.debug

@@ -61,7 +61,7 @@ module Ferro
       # | `flags.truncate()` | `flags = Modifiers.from_bits_truncate(flags.bits)` |
       # | `flags.clear()` | `flags = Modifiers.empty` |
       # | `!flags` (`Not`) | `~flags` |
-      # | `Extend`, `FromIterator`: collecting flags | `list.inject(Modifiers.empty, :\|)` |
+      # | `flags.extend(list)` (`Extend`) | `flags = flags \| Modifiers.from_iter(list)` |
       # | `Binary`, `Octal`, `LowerHex`, `UpperHex`: `{:b}`, `{:o}`, `{:x}` | `flags.bits.to_s(2)`, `to_s(8)`, `to_s(16)` |
       #
       # Ruby rewrites `flags |= other` as `flags = flags | other`, so the
@@ -81,7 +81,7 @@ module Ferro
       #     (record - Modifiers::ALT) == Modifiers::CONTROL # => true
       #     Modifiers.from_bits(0x8) == Modifiers::CONTROL # => true
       #
-      #     [Modifiers::SHIFT, Modifiers::ALT].inject(Modifiers.empty, :|).debug # => "Modifiers(ALT | SHIFT)"
+      #     Modifiers.from_iter([Modifiers::SHIFT, Modifiers::ALT]).debug # => "Modifiers(ALT | SHIFT)"
       #     record.bits.to_s(2) # => "1001"
       class Modifiers
         include Comparable
@@ -353,6 +353,36 @@ module Ferro
         #     Modifiers.from_name(:SHIFT)
         #     # raises TypeError: no implicit conversion of Symbol into String
         def self.from_name: (String name) -> Modifiers?
+        # The union of every value `iterator` yields: Modifiers.empty for
+        # none, and each value's bits kept, unknown bits included, so
+        # `Modifiers.from_iter(flags.iter) == flags` for any `flags`.
+        # `iterator` is any object that answers `each`: an Array, a Set, an
+        # Enumerator, or a Modifiers, whose #each yields its flags. Raises
+        # `TypeError` for an `iterator` that does not answer `each`, and for a
+        # yielded value that is not a Modifiers
+        # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
+        #
+        # Mirrors bitflags' `FromIterator`, which Rust code calls as
+        # `Modifiers::from_iter(flags)` or reaches through `collect()`: it
+        # starts from `empty` and inserts each value
+        # ([src/public.rs:503-513](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#503-513)).
+        # bitflags' `Extend`, which inserts each value into an existing
+        # `flags` in place, is `flags | Modifiers.from_iter(list)` here, as
+        # a Modifiers is frozen
+        # ([src/public.rs:489-500](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#489-500)).
+        #
+        # iterator
+        # :   Enumerable of Modifiers.
+        #
+        #
+        # ### Examples
+        #
+        #     Modifiers.from_iter([Modifiers::CONTROL, Modifiers::ALT]) == (Modifiers::CONTROL | Modifiers::ALT) # => true
+        #     Modifiers.from_iter([]) == Modifiers.empty # => true
+        #
+        #     Modifiers.from_iter([Modifiers::SHIFT, 0x8])
+        #     # raises TypeError: wrong argument type Integer (expected Ferro::GlobalHotkey::Hotkey::Modifiers)
+        def self.from_iter: (Enumerable[Modifiers] iterator) -> Modifiers
 
         # Whether no flag is set. Mirrors bitflags' `is_empty`
         # ([src/public.rs:228-230](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#228-230)).

@@ -671,10 +671,13 @@ operators and constructors that answer the same result as a new value:
 `|`, `-`, `^`, `from_bits_truncate`, and `empty`. The `*Assign`
 operators need nothing: Ruby rewrites `mods |= SHIFT` to
 `mods = mods | SHIFT`, which is what Rust's does to a `Copy` value.
-`Extend` and `FromIterator` are `flags.inject(:|)`, and the `Binary`,
-`Octal`, `LowerHex`, and `UpperHex` formatters are `bits.to_s(2)`,
-`to_s(8)`, and `to_s(16)`: Ruby has no protocol to collect into a type,
-and an Integer formats itself.
+`Extend` takes `&mut self` too, so it is `mods | Modifiers.from_iter(list)`.
+`FromIterator` takes no receiver and answers a new value, so Ruby matches
+it as a class method, `Modifiers.from_iter`, as the gem binds crossbeam's
+`From` impls as `from` on the receive errors. It takes anything that answers `each`, as Rust's takes
+any `IntoIterator`, a `Modifiers` included. The `Binary`, `Octal`,
+`LowerHex`, and `UpperHex` formatters are `bits.to_s(2)`, `to_s(8)`, and
+`to_s(16)`, since an Integer formats itself.
 
 bitflags' `Flags` trait reaches a Rust caller only with bitflags in
 scope, and the gem binds its items all the same. `Modifiers::FLAGS` is
