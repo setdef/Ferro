@@ -21,7 +21,10 @@ require "rbconfig"
 # lock straight back when the thread it woke has not started yet
 # (thread_pthread.c:846-867 and :1055-1066 at v4.0.9), and a spinner test
 # failed that way in a few runs in ten. test_linux.rb shows a released lock
-# at work: another thread replaces the text while a write waits.
+# at work: another thread replaces the text while a write waits. A read
+# that waits seconds for its owner is long enough for another thread to
+# run, so test_a_read_that_waits_for_the_owner_lets_other_threads_run looks
+# for that thread's note from the middle of the read.
 #
 # The count comes from the private Clipboard#native_gvl_releases, a hook
 # that exists only in the repository's build (the test-hooks feature,

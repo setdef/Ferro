@@ -438,7 +438,15 @@ another thread runs: from Ruby 4.0.6 on, a thread back from a short
 blocking region takes the GVL straight back when the thread it woke has
 not started yet (Ruby v4.0.9 `thread_pthread.c:846-867`, `:1055-1066`).
 Ruby 4.0.1 lacks that hint, so a spinner test that passes there can fail
-on later Rubies.
+on later Rubies. A call that waits a second or more is the exception: a
+test that makes a read or `Clipboard.new` wait that long, on an owner that
+supplies its data late or an X server that does not answer, has another
+thread note the time every hundredth of a second and looks for a note
+from the middle of the wait, which no thread can make while the GVL is
+held. That shows what a release count cannot, that another thread ran. It
+asks for one note rather than comparing how far a thread counted with an
+idle stretch, since a loaded machine gives a thread less of the processor
+during the wait than it did idle.
 
 ### The clipboard's lock
 
