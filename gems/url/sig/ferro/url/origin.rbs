@@ -139,7 +139,31 @@ module Ferro
         # ([src/origin.rs:60](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#60)).
         attr_reader value: OpaqueOrigin
 
-        # Returns a new Opaque, a frozen value whose member is `value`.
+        # Returns a new Opaque, a frozen value whose member is `value`, the
+        # crate's variant made by hand. Only Origin.new_opaque and Url#origin
+        # make an OpaqueOrigin, so this wraps one taken from an origin you
+        # have, and the result equals that origin, as it does in Rust. Any
+        # other member is taken too, and raises TypeError once the origin is
+        # used, from #ascii_serialization, #unicode_serialization, or #debug
+        # (`wrong argument type String (expected Ferro::Url::OpaqueOrigin)`).
+        # `==` and `hash` compare the member as it is, and never raise
+        # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
+        # `Origin::Opaque`
+        # ([src/origin.rs:59-60](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#59-60)).
+        #
+        # value
+        # :   OpaqueOrigin, the `value` of another Opaque.
+        #
+        #
+        # ### Examples
+        #
+        #     sandbox = Ferro::Url::Origin.new_opaque
+        #     Ferro::Url::Origin::Opaque.new(sandbox.value) == sandbox # => true
+        #     Ferro::Url::Origin::Opaque.new(value: sandbox.value).ascii_serialization # => "null"
+        #
+        #     # Wrong: only an OpaqueOrigin makes an opaque origin.
+        #     Ferro::Url::Origin::Opaque.new("sandbox").ascii_serialization
+        #     # raises TypeError, "wrong argument type String (expected Ferro::Url::OpaqueOrigin)"
         def self.new: (OpaqueOrigin value) -> instance
                     | (value: OpaqueOrigin) -> instance
       end
@@ -183,7 +207,49 @@ module Ferro
         attr_reader port: Integer
 
         # Returns a new Tuple, a frozen value whose members are `scheme`,
-        # `host`, and `port`, in that order.
+        # `host`, and `port`, in that order: the crate's variant made by
+        # hand. Like the crate's variant, it takes the members as given and
+        # lowercases nothing, so a tuple with the scheme `"HTTPS"` equals no
+        # URL's origin, whose scheme is lowercase. #ascii_serialization leaves
+        # out a port that is the scheme's default.
+        #
+        # A member of the wrong type or range is taken too, and raises once
+        # the origin is used, from #ascii_serialization,
+        # #unicode_serialization, or #debug: TypeError for a scheme that is
+        # not text, a host that is not a Host (`wrong argument type String
+        # (expected Ferro::Url::Host)`), or a port that is not an Integer
+        # (`no implicit conversion of String into Integer`), and RangeError
+        # for a port outside 0 to 65535, Rust's `u16`
+        # (`` fixnum too big to convert into `u16` ``, or
+        # `can't convert negative integer to unsigned`). `==` and `hash`
+        # compare the members as they are, and never raise
+        # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
+        # `Origin::Tuple`
+        # ([src/origin.rs:62-63](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#62-63)).
+        #
+        # scheme
+        # :   String, in lowercase, as a URL's scheme is.
+        #
+        # host
+        # :   Host.
+        #
+        # port
+        # :   Integer from 0 to 65535.
+        #
+        #
+        # ### Examples
+        #
+        #     shop = Ferro::Url::Origin::Tuple.new("https", Ferro::Url::Host::Domain.new("shop.example"), 443)
+        #     shop.ascii_serialization # => "https://shop.example"
+        #     shop == Ferro::Url::Url.parse("https://shop.example/cart").origin # => true
+        #     Ferro::Url::Origin::Tuple.new(scheme: "https", host: shop.host, port: 8443).ascii_serialization
+        #     # => "https://shop.example:8443"
+        #
+        #     # Wrong: the scheme is kept as given, so this is no URL's origin.
+        #     Ferro::Url::Origin::Tuple.new("HTTPS", shop.host, 443) == shop # => false
+        #
+        #     Ferro::Url::Origin::Tuple.new("https", shop.host, 70_000).ascii_serialization
+        #     # raises RangeError, "fixnum too big to convert into `u16`"
         def self.new: (String scheme, Host host, Integer port) -> instance
                     | (scheme: String, host: Host, port: Integer) -> instance
       end

@@ -52,28 +52,39 @@ module Ferro
       #
       #     Ferro::Url::ParseError::EmptyHost.new.message # => "empty host"
       def initialize: (?String? message) -> void
-      # Converts the error of idna's domain processing to url's, as the
-      # crate does inside its host parser: every `Errors` is
-      # ParseError::IdnaError, which has no detail of its own, since idna's
-      # `Errors` has none. Mirrors the crate's `From<idna::Errors>` for
-      # `ParseError`
+      # Converts an error of the idna crate, which the url crate parses
+      # domain names with, into the url crate's error, as the crate does
+      # inside its host parser: every idna `Errors` is ParseError::IdnaError,
+      # which carries no detail, since `Errors` has none. Mirrors the url
+      # crate's `From<idna::Errors>` for `ParseError`
       # ([src/parser.rs:100-104](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#100-104)).
+      # `From` is the Rust trait (a named set of methods a type can
+      # implement) for a conversion from one type into another.
       #
-      # This gem does not depend on ferro-idna, which binds `Errors`. It takes
-      # the value by its class name, `Ferro::Idna::Errors`, as ferro-rfd takes a
-      # window handle, so an instance of that class or of a subclass of it
-      # converts. Anything else raises `TypeError`, for there is no other
-      # `From` to a `ParseError`.
+      # `errors` is a `Ferro::Idna::Errors`, the value that ferro-idna, a
+      # separate gem that binds the idna crate, gives for a domain it could
+      # not process. ferro-url does not depend on ferro-idna, so it checks
+      # the value's class by name: an instance of a class named
+      # `Ferro::Idna::Errors`, or of a subclass of one, converts. Anything
+      # else raises TypeError (`wrong argument type String (expected
+      # Ferro::Idna::Errors)`), as the crate has no other conversion into a
+      # `ParseError` ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
       #
       # errors
       # :   `Ferro::Idna::Errors`.
       #
       #
-      # ### Example
+      # ### Examples
+      #
+      # The example needs ferro-idna, in your Gemfile beside ferro-url:
+      #
+      #     require "ferro/idna"
       #
       #     _text, errors = Ferro::Idna.domain_to_unicode("xn--a.example")
       #     Ferro::Url::ParseError.from(errors)
       #     # => #<Ferro::Url::ParseError::IdnaError: invalid international domain name>
+      #     Ferro::Url::ParseError.from("xn--a.example")
+      #     # raises TypeError, "wrong argument type String (expected Ferro::Idna::Errors)"
       def self.from: (Object errors) -> IdnaError
       # Whether `other` is an error of the same variant, whatever the two
       # messages and backtraces. Ruby's Exception#== compares those too, so

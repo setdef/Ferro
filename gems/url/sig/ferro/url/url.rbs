@@ -988,9 +988,14 @@ module Ferro
       # Changes this URL's host.
       #
       # Removing the host (calling this with `nil`) will also remove any
-      # username, password, and port number. A URL of a special scheme, such
-      # as `https`, cannot lose its host, so `nil` or `""` raises
-      # ParseError::EmptyHost there. The crate parses `host` as a host alone:
+      # username, password, and port number. A URL of a special scheme other
+      # than `file`, such as `https`, cannot lose its host, so `nil` or `""`
+      # raises ParseError::EmptyHost there. A `file:` URL can: `nil` removes
+      # its host, as the crate exempts `file` from that rule
+      # ([src/lib.rs:2028](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2028),
+      # [2051-2053](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2051-2053)),
+      # while `""` still raises ParseError::EmptyHost, from parsing the
+      # empty host. The crate parses `host` as a host alone:
       # a `:port` after it is dropped, and the port stays as it
       # was. Non-ASCII domains become Punycode on a special URL.
       #
@@ -1022,6 +1027,16 @@ module Ferro
       #
       #     Ferro::Url::Url.parse("https://example.net").set_host("")
       #     # raises Ferro::Url::ParseError::EmptyHost: empty host
+      #     Ferro::Url::Url.parse("https://example.net").set_host(nil)
+      #     # raises Ferro::Url::ParseError::EmptyHost: empty host
+      #
+      # A `file:` URL is special, but can lose its host:
+      #
+      #     share = Ferro::Url::Url.parse("file://nas/share/notes.txt")
+      #     share.set_host(nil)
+      #     share.as_str # => "file:///share/notes.txt"
+      #     Ferro::Url::Url.parse("file://nas/share/notes.txt").set_host("")
+      #     # raises Ferro::Url::ParseError::EmptyHost: empty host
       #
       # Set a port with #set_port, not as part of the host:
       #
@@ -1036,6 +1051,11 @@ module Ferro
       def set_host: (String? host) -> nil
       # Changes this URL's host to the given IP address. Compared to #set_host,
       # this skips the host parser.
+      #
+      # Rust's address types hold an address alone, so the host takes only
+      # the address of the IPAddr: a zone ID (`fe80::1%eth0`) is dropped, and
+      # an IPAddr made with a prefix length (`10.1.2.3/8`) holds the masked
+      # address, `10.0.0.0`, which the host takes.
       #
       # Raises Error, and changes nothing, if this URL is cannot-be-a-base.
       # Raises `TypeError` if `address` is not an IPAddr, such as the String
@@ -1057,6 +1077,8 @@ module Ferro
       #     url.as_str # => "http://127.0.0.1/"
       #     url.set_ip_host(IPAddr.new("::1"))
       #     url.as_str # => "http://[::1]/"
+      #     url.set_ip_host(IPAddr.new("fe80::1%eth0"))
+      #     url.as_str # => "http://[fe80::1]/"
       #
       #     url.set_ip_host("127.0.0.1")
       #     # raises TypeError: wrong argument type String (expected IPAddr)

@@ -77,8 +77,8 @@ module Ferro
         # If the target is non-empty, its content is assumed to already be in
         # `application/x-www-form-urlencoded` syntax, and the first
         # pair follows it after a `&`. The serializer changes the
-        # target in place, so it must not be frozen: the first call that
-        # writes to a frozen String raises FrozenError
+        # target in place, so the first call that writes to a frozen String
+        # raises FrozenError
         # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). A String literal is
         # frozen in a file with `# frozen_string_literal: true`, so
         # start from `+""` or `String.new`. An object
@@ -134,8 +134,9 @@ module Ferro
         # `start_position` exceeds the target's length, it is set to the
         # target's length. The serializer keeps that start for its life, even
         # if you change the String's length afterwards. A start inside a
-        # character is accepted here and refused by #clear. The target must
-        # not be frozen, as for Serializer.new. A negative or too large
+        # character is accepted here and refused by #clear. A frozen String
+        # target raises FrozenError at the first call that writes, as for
+        # Serializer.new. A negative or too large
         # Integer raises RangeError, and anything but an Integer raises
         # TypeError, as does a target Serializer.new refuses
         # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). The target is read
