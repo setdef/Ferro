@@ -6,8 +6,10 @@
 #++
 
 require "ferro/arboard"
+require "fileutils"
 require "minitest/autorun"
 require "rbconfig"
+require "tmpdir"
 require "tasks/desktop"
 
 # A clipboard is the session's, so only the desktop tests, in
@@ -92,12 +94,20 @@ module ClipboardSuite
       helper.gets or raise "the X11 helper process ended"
     end
 
+    # Starts the helper from a file, since its standard input carries the
+    # lines it answers, so the program cannot come in on it, and an
+    # <tt>-e</tt> argument is expanded by Ruby on Windows as a shell would
+    # (<tt>cmdglob</tt>, Ruby v4.0.10 <tt>win32/win32.c:1685-1859</tt>).
     def self.helper
       @helper ||= begin
         lib = File.expand_path("../lib", __dir__)
-        io = IO.popen([RbConfig.ruby, "-I", lib, "-e", HELPER], "r+")
+        dir = Dir.mktmpdir("ferro-x11-helper")
+        script = File.join(dir, "helper.rb")
+        File.write(script, HELPER)
+        io = IO.popen([RbConfig.ruby, "-I", lib, script], "r+")
         Minitest.after_run do
           io.close
+          FileUtils.remove_entry(dir)
         end
         io
       end
