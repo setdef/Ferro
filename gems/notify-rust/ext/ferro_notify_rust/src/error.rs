@@ -122,7 +122,8 @@ pub struct Raise {
 /// The `ErrorKind` variants this build of notify-rust has, each a class
 /// under `Error` (`src/error.rs:24-50`). `MacUserNotifications` exists in
 /// a build with `preview-macos-un`, `Dbus` in one with `d` or
-/// `d_vendored` (`doc/contributors/design/gems/notify-rust.md`, "Errors").
+/// `d_vendored`, and `Zbus` in one with `z`
+/// (`doc/contributors/design/gems/notify-rust.md`, "Errors").
 const KINDS: &[&str] = &[
     "Msg",
     #[cfg(all(
@@ -131,7 +132,7 @@ const KINDS: &[&str] = &[
         any(feature = "d", feature = "d_vendored")
     ))]
     "Dbus",
-    #[cfg(all(unix, not(target_os = "macos")))]
+    #[cfg(all(unix, not(target_os = "macos"), feature = "z"))]
     "Zbus",
     #[cfg(target_os = "macos")]
     "MacNotificationSys",
@@ -300,12 +301,15 @@ mod tests {
     #[cfg(all(unix, not(target_os = "macos")))]
     #[test]
     fn linux_kinds_raise_their_classes() {
-        let zbus = zbus::Error::Failure("no".into());
-        let text = zbus.to_string();
-        assert_eq!(
-            target(&Error::from(zbus)),
-            message(&["Error", "Zbus"], &text)
-        );
+        #[cfg(feature = "z")]
+        {
+            let zbus = zbus::Error::Failure("no".into());
+            let text = zbus.to_string();
+            assert_eq!(
+                target(&Error::from(zbus)),
+                message(&["Error", "Zbus"], &text)
+            );
+        }
         let image = notify_rust::Image::from_rgb(1, 1, vec![]).expect_err("too few bytes");
         assert_eq!(
             target(&Error::from(ErrorKind::Image(image))),

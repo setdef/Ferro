@@ -97,6 +97,16 @@ One build cannot hold both sides of these.
   signed app bundle that Launch Services started; its tests build one
   around the test's Ruby ([`notify-rust.md`](gems/notify-rust.md),
   "macOS with preview-macos-un").
+- notify-rust's `z`, its default, is zbus. Beside `d` it makes every
+  Linux call go through zbus unless `DBUSRS` is set, where a build
+  without it goes through dbus-rs always and has no async methods
+  (notify-rust 4.19.0 `src/xdg/mod.rs:410-475`,
+  `src/notification.rs:547-565`), so a build can leave it out only by
+  building `d` or `d_vendored` in its place, which notify-rust's README
+  describes (`README.md:67-69`); with neither, notify-rust does not
+  compile on Linux (`src/xdg/mod.rs:394-399`)
+  ([`notify-rust.md`](gems/notify-rust.md), "Cargo features and
+  dependencies").
 - arboard's `wayland-data-control` makes a clipboard on a Wayland
   session try the Wayland protocol before X11 (arboard 3.7.0
   `src/platform/linux/mod.rs:132-149`), which changes what a Ruby caller
@@ -135,6 +145,8 @@ the features wanted; rfd's `wayland` is such a case.
 | ferro-arboard | `--features=wayland-data-control` | on Linux and the BSDs, a clipboard on a Wayland session tries the Wayland data-control protocol before X11, as arboard leaves off by default; the Secondary selection then raises `ClipboardNotSupported`, a text read after `set_html(html, nil)` returns the HTML, and `wait_once` returns at once ([`arboard.md`](gems/arboard.md), "Wayland") | coexists, and changes behavior |
 | ferro-notify-rust | `--features=d` | dbus-rs beside zbus on Linux, used while `DBUSRS` is set; needs libdbus-1's headers ([`notify-rust.md`](gems/notify-rust.md), "The Linux handle with dbus-rs") | coexists |
 | ferro-notify-rust | `--features=d_vendored` | the same, with libdbus compiled from libdbus-sys's source | coexists |
+| ferro-notify-rust | `--no-default-features --features=d` | dbus-rs alone on Linux, for every call whatever `DBUSRS` holds, with no async methods, no `Future` there, and no `Error::Zbus`; needs libdbus-1's headers ([`notify-rust.md`](gems/notify-rust.md), "The Linux handle with dbus-rs") | leaves out the default `z` |
+| ferro-notify-rust | `--no-default-features --features=d_vendored` | the same, with libdbus compiled from libdbus-sys's source | leaves out the default `z` |
 
 A feature is offered unless offering it is impossible. The crate is the
 only answer key ([CONTRIBUTING.md](../../../CONTRIBUTING.md), "The Tao

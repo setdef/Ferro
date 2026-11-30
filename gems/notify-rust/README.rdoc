@@ -69,7 +69,8 @@ notification closes without either.
 [Ruby] 4.0 or newer, on Linux, macOS, and Windows, including Ruby 4.1's
        development builds from RubyInstaller on Windows.
 [Linux and the BSDs] The XDG notification server, over the D-Bus session
-                     bus, through zbus, which needs no C library. Any
+                     bus, through zbus, which needs no C library, unless
+                     you install it with dbus-rs alone. Any
                      desktop's server works (GNOME Shell's, KDE
                      Plasma's, dunst, mako); which hints, actions, and
                      timeouts it honors is the server's choice.
@@ -127,7 +128,8 @@ replaces <tt>--locked</tt>.
 
 At run time, Linux needs a D-Bus session bus and a notification server
 on it, which every desktop runs; without them, +show+ raises
-Ferro::NotifyRust::Error::Zbus. macOS and Windows need nothing more.
+Ferro::NotifyRust::Error::Zbus, or Error::Dbus in a build with dbus-rs
+alone. macOS and Windows need nothing more.
 
 === Choosing notify-rust's features
 
@@ -173,6 +175,18 @@ interrupt ends the Ruby wait, and dbus-rs stops waiting when the
 notification closes. notify-rust's async methods panic on a dbus-rs
 handle, so +wait_for_action_async+ and +close_async+ raise
 +NotImplementedError+ there.
+
+notify-rust's default feature, +z+, is zbus. Its README builds dbus-rs
+alone by leaving the defaults out, and so can you, with
+<tt>--no-default-features --features=d</tt>, or +d_vendored+ in place of
++d+. That build sends every call through dbus-rs, whatever +DBUSRS+
+says, and NotifyRust.dbus_stack answers DbusStack::Dbus. It has no async
+methods, so Future, +show_async+, +show_async_at_bus+, +close_async+,
++wait_for_action_async+, and Error::Zbus do not exist there. On Linux,
+<tt>--no-default-features</tt> without +d+ or +d_vendored+ fails to
+install, with notify-rust's message: <tt>you have to build with
+either zbus or dbus turned on</tt>. Elsewhere +z+ builds nothing, and
+leaving it out changes only FEATURES.
 
 == Usage
 
@@ -282,8 +296,8 @@ notification by its id:
 * Every Notification setter works on the handle too, and
   NotificationHandle#update shows the change in place, as notify-rust's
   +Deref+ does; +id+ is the server's id for the notification.
-* +close+ closes it, and +close_async+, +wait_for_action_async+, and
-  Notification#show_async return a Future, whose +value+ runs the work
+* +close+ closes it, and, with zbus, +close_async+,
+  +wait_for_action_async+, and Notification#show_async return a Future, whose +value+ runs the work
   and answers once. The two async methods borrow the handle, so one
   thread can wait while another closes. A setter or +update+ on another
   thread meanwhile waits for them, as with a Mutex, where Rust would
@@ -441,7 +455,7 @@ Rust +Debug+ answers +debug+ with that text, formatted by Rust, while
   which would end your Ruby process, raises Error with the message
   <tt>notify-rust panicked: ...</tt>.
 * Two types are the gem's, since Ruby has no counterpart: a Future, on
-  Linux and on macOS with +preview-macos-un+, stands for one of
+  Linux with zbus and on macOS with +preview-macos-un+, stands for one of
   notify-rust's +async+ methods, and does its work when you first call
   +value+, as polling a Rust future does; and Builder holds the setters
   Notification shares with a handle that dereferences to it (Linux,
@@ -459,8 +473,9 @@ Rust +Debug+ answers +debug+ with that text, formatted by Rust, while
   hides, is not bound, nor are Image's conversions from the image
   crate's types (use Image.open).
 * notify-rust's features are chosen at install: +preview-macos-un+,
-  +d+, and +d_vendored+ are offered there, notify-rust's default +z+ and
-  the image and chrono features are always built, and three are not:
+  +d+, and +d_vendored+ are offered there, and so is leaving out
+  notify-rust's default +z+; the image and chrono features are always
+  built, and three are not:
   +tokio+ and +z-with-tokio+ only choose the runtime zbus runs on inside
   the process, and +debug_namespace+ only changes a bus name notify-rust
   hides from its API. With +d+ or +d_vendored+,

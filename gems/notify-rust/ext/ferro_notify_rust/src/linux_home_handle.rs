@@ -15,7 +15,9 @@
 //! changes the handle's own notification, so `update` and `debug` see it.
 //!
 //! notify-rust's handle answers through zbus or dbus-rs, as the
-//! `DBUSRS` variable chose when it was shown (`src/xdg/mod.rs:410-475`).
+//! `DBUSRS` variable chose when it was shown (`src/xdg/mod.rs:410-475`),
+//! and through dbus-rs alone in a build without `z`, which has no zbus and
+//! no async API (`src/xdg/mod.rs:437-440`, `src/notification.rs:547-565`).
 //! A zbus handle's waits and closes run as futures on its thread, which an
 //! interrupt drops, as in the default build. A dbus-rs handle's run as
 //! notify-rust's blocking calls, which nothing outside dbus-rs can end: an
@@ -30,13 +32,16 @@ use std::task::Poll;
 
 use futures_channel::oneshot;
 use magnus::rb_sys::{AsRawValue, FromRawValue};
+#[cfg(feature = "z")]
+use magnus::RString;
 use magnus::{
-    method, prelude::*, typed_data::Obj, Error, RArray, RModule, RString, Ruby, Symbol, TypedData,
-    Value,
+    method, prelude::*, typed_data::Obj, Error, RArray, RModule, Ruby, Symbol, TypedData, Value,
 };
 use notify_rust::NotificationResponse;
 
-use super::home::{Failure, Home, Made, Shared};
+#[cfg(feature = "z")]
+use super::home::Shared;
+use super::home::{Failure, Home, Made};
 use crate::lock::{Lock, Owner, ReadGuard, Retired};
 use crate::notification::Holds;
 use crate::slot::Slot;
@@ -45,6 +50,7 @@ use crate::{error, gvl, panic_of, values, Panic};
 /// What notify-rust's async methods panic with on a dbus-rs handle
 /// (`src/xdg/mod.rs:190`, `:233`), as Rust's `unimplemented!` words it,
 /// which the gem raises as `NotImplementedError` instead.
+#[cfg(feature = "z")]
 pub const DBUS_ASYNC: &str =
     "not implemented: async methods are not supported with the `dbus` backend";
 
@@ -225,44 +231,62 @@ impl Handle {
         ruby: &Ruby,
         by: Option<&'static str>,
     ) -> Result<Option<NotificationResponse>, Error> {
+        #[cfg(feature = "z")]
         if by.is_none() && self.dbus {
             return Err(Error::new(ruby.exception_not_imp_error(), DBUS_ASYNC));
         }
         let _turn = by.map_or_else(|| self.shared(ruby), |by| self.consuming_turn(ruby, by))?;
-        let answer = if self.dbus {
-            let (reply, answer) = oneshot::channel();
-            drop(self.home.alone(move |slot| {
-                let seen = slot
-                    .take()
-                    .and_then(|shared| std::rc::Rc::try_unwrap(shared).ok())
-                    .and_then(|handle| {
-                        let mut seen = None;
-                        let _ = handle.wait_for_response(|response: &NotificationResponse| {
-                            seen = Some(response.clone());
-                        });
-                        seen
-                    });
-                let _ = reply.send(Some(seen));
-            }));
-            answer
+        #[cfg(feature = "z")]
+        let seen = if self.dbus {
+            self.dbus_seen(ruby)?
         } else {
-            self.home.task(|handle: Shared| async move {
-                let mut seen = None;
-                handle
-                    .wait_for_action_async(|response: &NotificationResponse| {
-                        seen = Some(response.clone());
-                    })
-                    .await;
-                seen
-            })
+            self.zbus_seen(ruby)?
         };
-        let seen = answered(ruby, answer)?.flatten().flatten();
+        #[cfg(not(feature = "z"))]
+        let seen = self.dbus_seen(ruby)?;
         if by.is_some() && !self.dbus {
             // A consuming wait takes the handle, so Rust drops it, and its
             // connection, when the call returns.
             drop(self.home.alone(|slot| drop(slot.take())));
         }
         Ok(seen)
+    }
+
+    /// The response notify-rust's blocking `wait_for_response` passed its
+    /// closure on a dbus-rs handle, which takes the handle.
+    fn dbus_seen(&self, ruby: &Ruby) -> Result<Option<NotificationResponse>, Error> {
+        let (reply, answer) = oneshot::channel();
+        drop(self.home.alone(move |slot| {
+            let seen = slot
+                .take()
+                .and_then(|shared| std::rc::Rc::try_unwrap(shared).ok())
+                .and_then(|handle| {
+                    let mut seen = None;
+                    let _ = handle.wait_for_response(|response: &NotificationResponse| {
+                        seen = Some(response.clone());
+                    });
+                    seen
+                });
+            let _ = reply.send(seen);
+        }));
+        Ok(answered(ruby, answer)?.flatten())
+    }
+
+    /// The response notify-rust's `wait_for_action_async` passed its
+    /// closure on a zbus handle, as a future the handle's thread runs,
+    /// which borrows the handle.
+    #[cfg(feature = "z")]
+    fn zbus_seen(&self, ruby: &Ruby) -> Result<Option<NotificationResponse>, Error> {
+        let answer = self.home.task(|handle: Shared| async move {
+            let mut seen = None;
+            handle
+                .wait_for_action_async(|response: &NotificationResponse| {
+                    seen = Some(response.clone());
+                })
+                .await;
+            seen
+        });
+        Ok(answered(ruby, answer)?.flatten().flatten())
     }
 
     fn wait_for_action(ruby: &Ruby, rb_self: &Self) -> Result<Option<String>, Error> {
@@ -278,6 +302,7 @@ impl Handle {
             .map(|response| values::response_to_ruby(ruby, &response)))
     }
 
+    #[cfg(feature = "z")]
     fn wait_for_action_async(ruby: &Ruby, rb_self: &Self) -> Result<Option<RArray>, Error> {
         Ok(rb_self
             .response(ruby, None)?
@@ -300,41 +325,45 @@ impl Handle {
     /// `close_async` on a zbus one.
     fn close(ruby: &Ruby, rb_self: &Self) -> Result<(), Error> {
         let _turn = rb_self.consuming_turn(ruby, "NotificationHandle#close")?;
-        rb_self.closed(ruby, true)
+        rb_self.closed(ruby)?;
+        // `close` takes the handle, so Rust drops it, and its connection,
+        // when the call returns. A dbus-rs close has taken it already.
+        drop(rb_self.home.alone(|slot| drop(slot.take())));
+        Ok(())
     }
 
     /// `#native_close_async`: `close_async` (`src/xdg/mod.rs:223-238`),
     /// which borrows the handle, and which dbus-rs refuses.
+    #[cfg(feature = "z")]
     fn close_async(ruby: &Ruby, rb_self: &Self) -> Result<(), Error> {
         if rb_self.dbus {
             return Err(Error::new(ruby.exception_not_imp_error(), DBUS_ASYNC));
         }
         let _turn = rb_self.shared(ruby)?;
-        rb_self.closed(ruby, false)
+        rb_self.closed(ruby)
     }
 
-    fn closed(&self, ruby: &Ruby, taking: bool) -> Result<(), Error> {
-        if self.dbus {
-            let answer = self.home.alone(|slot| {
-                if let Some(handle) = slot
-                    .take()
-                    .and_then(|shared| std::rc::Rc::try_unwrap(shared).ok())
-                {
-                    handle.close();
-                }
-            });
+    /// Closes the notification on the handle's thread: notify-rust's
+    /// blocking `close` on a dbus-rs handle, which takes it, or its
+    /// `close_async` future on a zbus one, which borrows it.
+    fn closed(&self, ruby: &Ruby) -> Result<(), Error> {
+        #[cfg(feature = "z")]
+        if !self.dbus {
+            let answer = self
+                .home
+                .task(|handle: Shared| async move { handle.close_async().await });
             answered(ruby, answer)?;
             return Ok(());
         }
-        let answer = self
-            .home
-            .task(|handle: Shared| async move { handle.close_async().await });
+        let answer = self.home.alone(|slot| {
+            if let Some(handle) = slot
+                .take()
+                .and_then(|shared| std::rc::Rc::try_unwrap(shared).ok())
+            {
+                handle.close();
+            }
+        });
         answered(ruby, answer)?;
-        if taking {
-            // `close` takes the handle, so Rust drops it, and its
-            // connection, when the call returns.
-            drop(self.home.alone(|slot| drop(slot.take())));
-        }
         Ok(())
     }
 
@@ -439,6 +468,7 @@ fn shown(
 /// build polls it: zbus's `block_on` would run it as a task of zbus's
 /// runtime, inside which the image hint's lazy `SPEC_VERSION` blocks
 /// again and panics (`src/lib.rs:237-244`).
+#[cfg(feature = "z")]
 pub fn show<T: Holds + TypedData>(ruby: &Ruby, rb_self: Obj<T>) -> Result<Obj<Handle>, Error> {
     let copy = rb_self.with_ref(ruby, notify_rust::Notification::finalize)?;
     shown(ruby, copy, |copy| match notify_rust::dbus_stack() {
@@ -447,7 +477,17 @@ pub fn show<T: Holds + TypedData>(ruby: &Ruby, rb_self: Obj<T>) -> Result<Obj<Ha
     })
 }
 
+/// `#native_show` (`src/notification.rs:539-545`) in a build without `z`:
+/// notify-rust's `show`, which always goes through dbus-rs there
+/// (`src/xdg/mod.rs:437-440`).
+#[cfg(not(feature = "z"))]
+pub fn show<T: Holds + TypedData>(ruby: &Ruby, rb_self: Obj<T>) -> Result<Obj<Handle>, Error> {
+    let copy = rb_self.with_ref(ruby, notify_rust::Notification::finalize)?;
+    shown(ruby, copy, |copy| copy.show())
+}
+
 /// `#native_show_async` (`src/notification.rs:547-554`), which zbus sends.
+#[cfg(feature = "z")]
 pub fn show_async<T: Holds + TypedData>(
     ruby: &Ruby,
     rb_self: Obj<T>,
@@ -471,6 +511,7 @@ pub fn show_debug<T: Holds + TypedData>(
 }
 
 /// `#native_show_async_at_bus` (`src/notification.rs:556-565`).
+#[cfg(feature = "z")]
 pub fn show_async_at_bus<T: Holds + TypedData>(
     ruby: &Ruby,
     rb_self: Obj<T>,
@@ -498,12 +539,15 @@ pub fn define(ruby: &Ruby, notify_rust: RModule) -> Result<(), Error> {
         method!(Handle::wait_for_response, 0),
     )?;
     handle.define_private_method("native_on_close", method!(Handle::on_close, 0))?;
-    handle.define_private_method(
-        "native_wait_for_action_async",
-        method!(Handle::wait_for_action_async, 0),
-    )?;
+    #[cfg(feature = "z")]
+    {
+        handle.define_private_method(
+            "native_wait_for_action_async",
+            method!(Handle::wait_for_action_async, 0),
+        )?;
+        handle.define_private_method("native_close_async", method!(Handle::close_async, 0))?;
+    }
     handle.define_private_method("native_close", method!(Handle::close, 0))?;
-    handle.define_private_method("native_close_async", method!(Handle::close_async, 0))?;
     handle.define_private_method("native_release", method!(Handle::release, 1))?;
     handle.define_private_method("native_debug", method!(Handle::debug, 0))?;
     handle.define_private_method("native_update", method!(Handle::update, 0))?;
@@ -511,7 +555,7 @@ pub fn define(ruby: &Ruby, notify_rust: RModule) -> Result<(), Error> {
     Ok(())
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "z"))]
 mod tests {
     use super::DBUS_ASYNC;
 

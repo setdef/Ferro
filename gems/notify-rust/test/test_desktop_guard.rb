@@ -19,7 +19,7 @@ class TestDesktopGuard < Minitest::Test
     names = DESKTOP.map { |owner, name, _| [owner, name] }
 
     assert_includes names, [Ferro::NotifyRust::Notification, :show]
-    assert_includes names, [Ferro::NotifyRust::Notification, :show_async] if PLATFORM == :linux
+    assert_includes names, [Ferro::NotifyRust::Notification, :show_async] if PLATFORM == :linux && Ferro::NotifyRust::FEATURES.include?("z")
     names.each { |owner, name| assert Desktop.guarded?(owner, name), "#{owner}##{name}" }
   end
 

@@ -1,0 +1,108 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+module Ferro
+  module NotifyRust
+    class NotificationHandle
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+      # SPDX-SnippetComment: the XDG API and its documentation from
+      #   notify-rust 4.19.0 src/xdg/mod.rs, src/image.rs, src/hints.rs:53-55,
+      #   src/notification.rs:178-183, 214-223, 304-347, 415-419,
+      #   547-565, src/lib.rs:237-244, and src/miniver.rs:4-45
+      #++
+
+      # The NotificationId the notification was sent under:
+      # NotificationId::Mac holding the request's identifier, which macOS made
+      # up unless Builder#id set one. Defined only on macOS, in a build with
+      # `preview-macos-un`, and on Linux. Mirrors
+      # `NotificationHandle::id`
+      # (`src/macos/unusernotifications.rs:61-64`).
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.summary("Hi").show.id
+      #     # => #<Ferro::NotifyRust::NotificationId::Mac ...>
+
+      # The id the server gave the notification. Defined only on Linux.
+      # Mirrors `NotificationHandle::id`
+      # (`src/xdg/mod.rs:319-327`).
+      #
+      # ### Example
+      #
+      #     handle = Ferro::NotifyRust::Notification.new.summary("Hi").show
+      #     handle.id # => 7
+      def id: () -> (Integer | NotificationId::Mac)
+      # Asks the notification center to remove the notification and returns
+      # `nil` at once, before it is gone. The handle stays usable, as
+      # notify-rust's `close` borrows it here. Mirrors
+      # `NotificationHandle::close`
+      # (`src/macos/unusernotifications.rs:98-101`).
+      #
+      # ### Example
+      #
+      #     handle.close
+
+      # Closes the notification on the server. notify-rust ignores the
+      # server's error, so this does too. It takes the handle, as
+      # notify-rust's takes `self`, so it uses the handle up; #close_async
+      # borrows it instead. Defined only on Linux. Mirrors
+      # `NotificationHandle::close`
+      # (`src/xdg/mod.rs:197-221`).
+      #
+      # ### Example
+      #
+      #     handle = Ferro::NotifyRust::Notification.new
+      #       .summary("oh no")
+      #       .hint(Ferro::NotifyRust::Hint::Transient.new(true))
+      #       .body("I'll be here till you close me!")
+      #       .hint(Ferro::NotifyRust::Hint::Resident.new(true)) # does not work on kde
+      #       .timeout(Ferro::NotifyRust::Timeout::Never) # works on kde and gnome
+      #       .show
+      #     # ... and then later
+      #     handle.close
+      def close: () -> nil
+      # Sends the notification again, changed through the handle's setters,
+      # under the same identifier, so macOS replaces the one it shows, and
+      # returns `nil`. It blocks on the main thread's run loop, as
+      # Builder#show does, with Ruby's global VM lock released. Raises
+      # Error::MacUserNotifications. A frozen handle raises `FrozenError`.
+      # Mirrors `NotificationHandle::update`
+      # (`src/macos/unusernotifications.rs:79-88`).
+      #
+      # ### Example
+      #
+      #     handle = Ferro::NotifyRust::Notification.new.summary("1%").show
+      #     handle.summary("50%")
+      #     handle.update
+
+      # Sends the notification again with the same id, so the server replaces
+      # the one it shows; change it first with the Builder setters. Watch out
+      # for differences between servers: on Plasma 5, change the appname too,
+      # so the old message is really replaced and not just amended. Xfce
+      # behaves well. Raises Error::Zbus, or Error::Dbus through dbus-rs,
+      # when the call fails. notify-rust offers no way to cancel it, so an
+      # interrupt takes effect once it returns. Defined only on Linux.
+      # Mirrors
+      # `NotificationHandle::update`
+      # (`src/xdg/mod.rs:290-317`).
+      #
+      # ### Example
+      #
+      #     handle = Ferro::NotifyRust::Notification.new.summary("Latest News").body("Bayern Dortmund 3:2").show
+      #     sleep 1.5
+      #     handle.summary("Latest News (Correction)").body("Bayern Dortmund 3:3")
+      #     handle.update
+      def update: () -> nil
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+
+      private def native_close: () -> nil
+      private def native_update: () -> nil
+    end
+  end
+end

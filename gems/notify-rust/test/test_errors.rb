@@ -17,7 +17,8 @@ class TestErrors < Minitest::Test
 
   def test_each_kind_is_an_error
     kinds = %i[Msg Parse SpecVersion Conversion ImplementationMissing]
-    kinds += %i[Zbus Image] if PLATFORM == :linux
+    kinds << :Image if PLATFORM == :linux
+    kinds << :Zbus if PLATFORM == :linux && NotifyRust::FEATURES.include?("z")
     kinds << :MacNotificationSys if PLATFORM == :macos
     kinds << :MacUserNotifications if PLATFORM == :macos && NotifyRust::FEATURES.include?("preview-macos-un")
 
@@ -26,7 +27,7 @@ class TestErrors < Minitest::Test
   end
 
   def test_platform_kinds_exist_only_on_their_platform
-    assert_equal PLATFORM == :linux, NotifyRust::Error.const_defined?(:Zbus, false)
+    assert_equal PLATFORM == :linux && NotifyRust::FEATURES.include?("z"), NotifyRust::Error.const_defined?(:Zbus, false)
     assert_equal PLATFORM == :linux && NotifyRust::FEATURES.intersect?(%w[d d_vendored]),
       NotifyRust::Error.const_defined?(:Dbus, false)
     assert_equal PLATFORM == :linux, NotifyRust::Error.const_defined?(:Image, false)
@@ -76,7 +77,7 @@ class TestErrors < Minitest::Test
     assert_equal "Error { kind: ImplementationMissing }", error::ImplementationMissing.new.debug
     assert_nil error::Parse.new("Parsing Error: x").debug
     assert_nil error.new("notify-rust panicked: boom").debug
-    assert_nil error::Zbus.new("no bus").debug if PLATFORM == :linux
+    assert_nil error::Zbus.new("no bus").debug if PLATFORM == :linux && NotifyRust::FEATURES.include?("z")
   end
 
   # notify-rust re-exports mac-notification-sys's three error types

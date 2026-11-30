@@ -92,12 +92,14 @@ later `set_application` raises `AlreadySet` too.
 ## Builds and platforms
 
 notify-rust compiles a different API on each system, and with
-`preview-macos-un` or `d` a different one again. The gem has five:
+`preview-macos-un`, `d`, or `d` without `z` a different one again. The
+gem has six:
 
 | Build | Native module | Ruby files beyond the shared ones | Signature platform |
 |---|---|---|---|
-| Linux | `linux.rs` with `linux_handle.rs` | `linux.rb`, `linux_windows.rb` | `linux` |
+| Linux | `linux.rs` with `linux_handle.rs` | `linux.rb`, `zbus.rb`, `linux_windows.rb` | `linux` |
 | Linux with `d` or `d_vendored` | `linux.rs` with `linux_home.rs` and `linux_home_handle.rs` | the same | `linux-d` |
+| Linux with `d` or `d_vendored`, without `z` | the same | `linux.rb`, `linux_windows.rb` | `linux-d-only` |
 | macOS (NS) | `macos.rs` | `apple.rb`, `apple_ns.rb` | `macos` |
 | macOS with `preview-macos-un` (UN) | `macos_un.rs` | `apple.rb`, `user_notifications.rb`, `linux_windows.rb` | `macos-un` |
 | Windows | `windows.rs` | `linux_windows.rb`, `windows.rb` | `windows` |
@@ -126,11 +128,21 @@ own.
 The signature files follow the same split. `platform_sigs` in
 `tasks/ferro_gems.rb` lists each platform's files, and a file may serve
 several platforms: `deref.rbs` declares the handle's `Deref` for Linux,
-Windows, and UN, and `async.rbs` the `Future` and the handle's `id`,
-`close`, `close_async`, and `update` for Linux and UN, since Steep reads
-every file at once and one declaration must describe them all. The
-gem's `platform_probe` prints `macos-un` for a UN build and `linux-d` for
-a build with `d`, so `rbs:parity` checks each against its files.
+Windows, and UN, `linux_un.rbs` the handle's `id`, `close`, and `update`
+for Linux and UN, and `async.rbs` the `Future`, `show_async`, and
+`close_async` for UN and for Linux with `z`, since Steep reads every file
+at once and one declaration must describe them all. `zbus.rbs` declares
+what only Linux with `z` has, `Error::Zbus`, `show_async_at_bus`, and
+`wait_for_action_async`, and `zbus.rb` defines it. The gem's
+`platform_probe` prints `macos-un` for a UN build, `linux-d` for a build
+with `d`, and `linux-d-only` for one with `d` and without `z`, so
+`rbs:parity` checks each against its files. Each side of `z` is a
+signature platform, not a `feature_sigs` side
+([`cargo-features.md`](../cargo-features.md), "Tests and CI build every
+offered option"): a build without `z` only lacks what the others
+declare, and leaving `async.rbs` out of Steep there would leave UN's
+`Future` undeclared, since Steep checks every platform's code in every
+build.
 
 ## How the halves divide the work
 
@@ -380,6 +392,15 @@ notification closes. Its async methods panic with `unimplemented!`
 (`src/xdg/mod.rs:187-191`, `:230-234`), so the gem refuses them first
 ("Panics").
 
+A build with `d` or `d_vendored` and without `z` has no zbus. notify-rust
+then sends every `show` through dbus-rs whatever the environment holds,
+and `dbus_stack` answers `Dbus` (`src/xdg/mod.rs:437-440`, `:462-465`),
+so every handle is a dbus-rs one and lives on a home thread as above.
+notify-rust compiles no async method there (`src/notification.rs:547-565`,
+`src/xdg/mod.rs:182`, `:228`), so the gem defines none, and no `Future`
+on Linux; `zbus.rb` returns before it defines them, and the native layer
+gates them, the home thread's futures included, on `z`.
+
 ### The Windows and UN handles
 
 The Windows handle holds notify-rust's under a `Mutex` around its
@@ -458,7 +479,10 @@ Linux's `show`, waits, and `close` poll notify-rust's futures
 blocking methods only hand to `zbus::block_on`, so an interrupt ends
 them. The gem ports `wait_for_action`'s mapping from a response to a
 string from the blocking method (`src/xdg/mod.rs:118-127`): `"default"`,
-the action's key, or `"__closed"`.
+the action's key, or `"__closed"`. Through dbus-rs, which a build without
+`z` always uses, they are blocking calls on the handle's thread, and an
+interrupt ends only the Ruby side's wait ("The Linux handle with
+dbus-rs").
 
 The rest cannot be cut short, and run through `without_gvl`: Linux's
 `update`, `get_capabilities`, `get_server_information`, `handle_action`,
@@ -501,7 +525,7 @@ an interrupt ends the wait.
 ## Futures
 
 notify-rust's async methods (`show_async`, `show_async_at_bus`,
-`wait_for_action_async`, and `close_async` on Linux; `show_async`,
+`wait_for_action_async`, and `close_async` on Linux with `z`; `show_async`,
 `update_async`, `close_async`, `request_auth`, and
 `get_notification_settings` on UN) answer Rust futures, which do
 nothing until polled. Most of them borrow the notification or the
@@ -721,8 +745,8 @@ included on Linux.
 
 `Error < StandardError` is notify-rust's `Error`, with one subclass per
 `ErrorKind` variant a build compiles: `Msg`, `Parse`, `SpecVersion`,
-`Conversion`, and `ImplementationMissing` everywhere, `Zbus` and `Image`
-on Linux, `Dbus` with `d`, `MacNotificationSys` on macOS, and
+`Conversion`, and `ImplementationMissing` everywhere, `Image` on Linux,
+`Zbus` there with `z`, `Dbus` with `d`, `MacNotificationSys` on macOS, and
 `MacUserNotifications` on UN (`src/error.rs:22-49`). The message is
 notify-rust's `Display` text, and a class whose variant holds text
 builds that text as the variant's `Display` does: `Conversion.new(reason)`
@@ -1037,35 +1061,48 @@ under `cfg(test)`.
 notify-rust's features sort as [`cargo-features.md`](../cargo-features.md)
 sorts every crate's:
 
-- **Built in:** `z`, the default, with `async`, which `z` turns on;
-  `images` with `images_no_default_features`; and `chrono`, an optional
-  dependency's implicit feature, which `schedule` needs. The extension
-  keeps notify-rust's default features on its dependency line, so the
-  gem's `--no-default-features` cannot remove `z`.
-- **Offered:** `preview-macos-un`, which replaces the macOS backend and
-  its API, and `d` and `d_vendored`, which add dbus-rs beside zbus on
-  Linux. `d` links the system's `libdbus-1`, so it needs its headers, and
-  `d_vendored` compiles libdbus from the source libdbus-sys ships, with
-  no system library (libdbus-sys 0.2.7 `build.rs:4-29`). That source is
-  libdbus's, under the Academic Free License 2.1 or the GPL 2.0 or later
-  (`vendor/dbus/COPYING`); only an install that asks for `d_vendored`
-  compiles it into the extension, and the gem ships none of it, since
-  Cargo fetches libdbus-sys at install. notify-rust gates each to one
-  system (`Cargo.toml:115-157`), so elsewhere it builds nothing more, and
-  `FEATURES` still lists it.
+- **Built in:** `images` with `images_no_default_features`, and
+  `chrono`, an optional dependency's implicit feature, which `schedule`
+  needs. The extension's dependency line names them and leaves out
+  notify-rust's defaults (`default-features = false`).
+- **Offered:** `z`, the default, which the extension's own `default`
+  keeps, as cargo-features.md has an offered default kept;
+  `preview-macos-un`, which replaces the macOS backend and its API; and
+  `d` and `d_vendored`, which add dbus-rs beside zbus on Linux, or, with
+  `--no-default-features`, put it in zbus's place. `z` is offered
+  because it changes what a Ruby caller sees beside `d`: with it, every
+  call goes through zbus unless `DBUSRS` is set, and without it, through
+  dbus-rs always, with no async methods and no `Error::Zbus`
+  (`src/xdg/mod.rs:410-475`, `src/notification.rs:547-565`). `z` turns
+  on `async` and `serde`, which come only with it, so the gem names
+  neither: `async` chooses zbus's runtime, and without `serde`
+  notify-rust's zbus code does not compile, since `ServerInformation`
+  derives `Deserialize` only with it (`src/xdg/mod.rs:551`,
+  `src/xdg/zbus_rs.rs:93-107`). `d` links the system's `libdbus-1`, so
+  it needs its headers, and `d_vendored` compiles libdbus from the
+  source libdbus-sys ships, with no system library (libdbus-sys 0.2.7
+  `build.rs:4-29`). That source is libdbus's, under the Academic Free
+  License 2.1 or the GPL 2.0 or later (`vendor/dbus/COPYING`); only an
+  install that asks for `d_vendored` compiles it into the extension, and
+  the gem ships none of it, since Cargo fetches libdbus-sys at install.
+  notify-rust gates `z`, `d`, and `d_vendored` to Linux and
+  `preview-macos-un` to macOS (`Cargo.toml:115-157`), so elsewhere each
+  builds nothing more, and `FEATURES` still lists it.
 - **Dropped:** `tokio` and `z-with-tokio`, `env_logger`, and
   `debug_namespace`, for the reasons below.
 
-`tasks/ferro_gems.rb` gives the gem three option sets, `d`, `d_vendored`,
-and `preview-macos-un`, each `--features=<name>`. CI runs the first two
-in its `options` job on Linux, and `preview-macos-un` in `options-macos`.
-A Rust test checks that `FEATURES` in `lib.rs` lists exactly the
-features of the extension's `[features]` table.
-
-notify-rust's README offers one more build, dbus-rs alone, compiled with
-`d` and `--no-default-features` (`README.md:67-69`), which the gem does
-not offer yet ([issue #7](https://github.com/setdef/Ferro/issues/7)).
-The extension's dependency line keeps `z`, so no option set reaches it.
+`tasks/ferro_gems.rb` gives the gem five option sets: `d`,
+`d_vendored`, and `preview-macos-un`, each `--features=<name>`, and
+`d-only` and `d_vendored-only`, `--no-default-features` with `d` or
+`d_vendored`, the dbus-rs-alone build notify-rust's README describes
+(`README.md:67-69`). CI runs the four Linux sets in its `options` job on
+Linux, and `preview-macos-un` on macOS. A bare `--no-default-features`
+is no set: on Linux notify-rust stops a build with neither zbus nor
+dbus-rs with a `compile_error!` ("you have to build with either
+zbus or dbus turned on", `src/xdg/mod.rs:394-399`), so the install fails
+in the crate's words, and elsewhere it changes nothing but `FEATURES`. A
+Rust test checks that `FEATURES` in `lib.rs` lists exactly the features
+of the extension's `[features]` table, `default` aside.
 
 ### tokio and z-with-tokio
 

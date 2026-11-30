@@ -175,7 +175,9 @@ impl Home {
 
     /// Runs the future `make` builds from the handle until it finishes, or
     /// until the receiver is dropped, which drops it. `None` once a job
-    /// took the handle.
+    /// took the handle. Only zbus's calls are futures, so a build without
+    /// `z` has none.
+    #[cfg(feature = "z")]
     pub fn task<R: Send + 'static, F: Future<Output = R> + 'static>(
         &self,
         make: impl FnOnce(Shared) -> F + Send + 'static,

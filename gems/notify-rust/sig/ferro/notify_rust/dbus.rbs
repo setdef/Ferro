@@ -16,8 +16,9 @@ module Ferro
 
       # The D-Bus connection or call failed through dbus-rs, which a build
       # with notify-rust's `d` or `d_vendored` feature uses while the
-      # environment has `DBUSRS` set; the message is dbus-rs's. Defined only
-      # on Linux, in such a build.
+      # environment has `DBUSRS` set, and always without notify-rust's
+      # default `z`; the message is dbus-rs's. Defined only on Linux, in such
+      # a build.
       #
       # ### Example
       #

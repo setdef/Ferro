@@ -13,7 +13,6 @@ require_relative "action_response"
 require_relative "builder"
 require_relative "notification"
 require_relative "notification_handle"
-require_relative "future"
 
 # notify-rust compiles these only for its XDG platforms, all(unix,
 # not(target_os = "macos")), and the native extension reports which
@@ -33,9 +32,6 @@ module Ferro
     #++
 
     class Error
-      class Zbus < Error
-      end
-
       if NotifyRust::FEATURES.intersect?(%w[d d_vendored])
         class Dbus < Error
         end
@@ -162,17 +158,6 @@ module Ferro
         self
       end
 
-      def show_async
-        copy = finalize
-        Future.__send__(:new) { copy.__send__(:native_show_async) }
-      end
-
-      def show_async_at_bus(sub_bus)
-        copy = finalize
-        sub_bus = NotifyRust.__send__(:string, sub_bus)
-        Future.__send__(:new) { copy.__send__(:native_show_async_at_bus, sub_bus) }
-      end
-
       def show_debug(&)
         warn "this was never meant to be public API", category: :deprecated, uplevel: 1
         NotificationHandle.__send__(:scope, __send__(:native_show_debug), :show_debug, &)
@@ -187,23 +172,6 @@ module Ferro
       def close
         native_close
         nil
-      end
-
-      def close_async
-        Future.__send__(:new) do
-          native_close_async
-          nil
-        end
-      end
-
-      def wait_for_action_async(&block)
-        raise ArgumentError, "no block given; wait_for_action_async calls it with the response" unless block
-
-        Future.__send__(:new) do
-          tag = native_wait_for_action_async
-          block.call(NotificationResponse.__send__(:from_native, tag)) unless tag.nil?
-          nil
-        end
       end
 
       def update

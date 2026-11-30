@@ -21,8 +21,9 @@ module Ferro
     # Each kind of notify-rust's error is a subclass, named for its
     # `ErrorKind` variant, with notify-rust's message. Rescue the one you can
     # handle, or this class for all of them. Some exist only on one platform:
-    # Error::Zbus and Error::Image on Linux, Error::MacNotificationSys on
-    # macOS.
+    # Error::Image on Linux, Error::Zbus there with notify-rust's default
+    # `z`, Error::Dbus there with `d` or `d_vendored`, and
+    # Error::MacNotificationSys on macOS.
     #
     # A kind a later notify-rust adds raises this class itself, with
     # notify-rust's message, until ferro-notify-rust names it. So does a panic

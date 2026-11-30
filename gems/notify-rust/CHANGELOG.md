@@ -12,6 +12,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Leaving out notify-rust's default `z` at install: `--no-default-features --features=d`, or `d_vendored`, builds dbus-rs alone, with no zbus, no async methods, no `Future` on Linux, and no `Error::Zbus`.
+
+### Changed
+
+- **Breaking:** `FEATURES` lists notify-rust's default `z` where it is built, so the default build's is `["z"]`, no longer empty.
+
 ## [0.5.0] - 2026-11-29
 
 ### Added

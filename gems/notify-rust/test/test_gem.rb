@@ -29,7 +29,8 @@ class TestGem < Minitest::Test
     assert_equal "4.19.0", locked_notify_rust
   end
 
-  # notify-rust's default (z) with images and chrono;
+  # notify-rust with images and chrono built in, and its default z kept
+  # by the extension's own default, so --no-default-features leaves it out;
   # doc/contributors/design/gems/notify-rust.md, "Cargo features and
   # dependencies", sorts the other features.
   def test_the_manifest_pins_that_notify_rust_with_its_features
@@ -37,8 +38,8 @@ class TestGem < Minitest::Test
     notify_rust = manifest[/^notify-rust = .*$/]
 
     assert_includes notify_rust, %(version = "=#{locked_notify_rust}")
-    assert_includes notify_rust, %(features = ["images", "chrono"])
-    refute_includes notify_rust, "default-features"
+    assert_includes notify_rust, %(default-features = false, features = ["images", "chrono"])
+    assert_includes manifest, %(\ndefault = ["z"]\nz = ["notify-rust/z"]\n)
   end
 
   def test_the_readme_names_that_notify_rust

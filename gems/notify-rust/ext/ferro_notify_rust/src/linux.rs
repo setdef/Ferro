@@ -2,16 +2,17 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! What notify-rust compiles for its XDG platforms, `all(unix, not(target_os =
-//! "macos"))`, with the `z` (zbus) and `images` features: the D-Bus handle, the
-//! image type, the hint and urgency setters, and the module functions
-//! (`doc/contributors/design/gems/notify-rust.md`, "Showing and handles").
+//! "macos"))`, with the `images` feature and `z` (zbus), `d` (dbus-rs), or
+//! both: the D-Bus handle, the image type, the hint and urgency setters, and
+//! the module functions (`doc/contributors/design/gems/notify-rust.md`,
+//! "Showing and handles").
 //!
-//! Showing and waiting poll notify-rust's own futures with the GVL
-//! released and an unblocking function (`gvl::wait`), so an interrupt ends
-//! the wait. The sync methods notify-rust offers do the same work through
-//! `zbus::block_on` (notify-rust 4.19.0 `src/xdg/mod.rs:118-127`,
-//! `:139-142`, `:219`, `:280-286`, `:414-416`), which nothing could
-//! interrupt.
+//! Through zbus, showing and waiting poll notify-rust's own futures with
+//! the GVL released and an unblocking function (`gvl::wait`), so an
+//! interrupt ends the wait. The sync methods notify-rust offers do the same
+//! work through `zbus::block_on` (notify-rust 4.19.0
+//! `src/xdg/mod.rs:118-127`, `:139-142`, `:219`, `:280-286`, `:414-416`),
+//! which nothing could interrupt.
 
 use std::hash::{Hash, Hasher};
 
@@ -39,7 +40,10 @@ mod home;
 #[path = "linux_home_handle.rs"]
 mod handle;
 
-pub use handle::{show, show_async, show_async_at_bus, show_debug};
+pub use handle::{show, show_debug};
+// notify-rust's async API needs zbus (`src/notification.rs:547-565`).
+#[cfg(feature = "z")]
+pub use handle::{show_async, show_async_at_bus};
 
 /// The platform's name, as `Ferro::NotifyRust::PLATFORM` reports it.
 pub const NAME: &str = "linux";
@@ -216,17 +220,20 @@ macro_rules! define_builder {
             magnus::method!($crate::platform::show::<$holder>, 0),
         )?;
         class.define_private_method(
-            "native_show_async",
-            magnus::method!($crate::platform::show_async::<$holder>, 0),
-        )?;
-        class.define_private_method(
             "native_show_debug",
             magnus::method!($crate::platform::show_debug::<$holder>, 0),
         )?;
-        class.define_private_method(
-            "native_show_async_at_bus",
-            magnus::method!($crate::platform::show_async_at_bus::<$holder>, 1),
-        )?;
+        #[cfg(feature = "z")]
+        {
+            class.define_private_method(
+                "native_show_async",
+                magnus::method!($crate::platform::show_async::<$holder>, 0),
+            )?;
+            class.define_private_method(
+                "native_show_async_at_bus",
+                magnus::method!($crate::platform::show_async_at_bus::<$holder>, 1),
+            )?;
+        }
     }};
 }
 pub(crate) use define_builder;

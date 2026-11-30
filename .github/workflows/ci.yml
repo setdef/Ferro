@@ -212,9 +212,9 @@ jobs:
       # they start dbus-daemon and dunst on a session bus of their own,
       # give dunst an Xvfb server of their own to draw on, and drive it
       # with dunstctl and dbus-send (gems/notify-rust/test/test_helper.rb),
-      # so they use that server under both passes below. notify-rust
-      # speaks D-Bus through zbus, pure Rust, so building it needs nothing
-      # more.
+      # so they use that server under both passes below. notify-rust's
+      # default build speaks D-Bus through zbus, pure Rust; its d option
+      # sets link libdbus-1, whose headers libdbus-1-dev brings.
       #
       # ferro-global-hotkey's tests start an Xvfb server of their own, give
       # its keymap the keys they register with xmodmap, and press hotkeys on
@@ -345,6 +345,9 @@ jobs:
           - usage-lib:cli-help
           - notify-rust:d
           - notify-rust:d_vendored
+          # dbus-rs without notify-rust's default zbus.
+          - notify-rust:d-only
+          - notify-rust:d_vendored-only
           # arboard's Wayland data-control build, under X11, where it falls
           # back to X11's clipboard. Its Wayland run is the gate job's
           # Wayland step, which already has sway.

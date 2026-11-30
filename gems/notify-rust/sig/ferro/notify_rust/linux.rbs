@@ -15,16 +15,16 @@ module Ferro
 
     # The capabilities of the running notification server, such as
     # `"actions"`, `"body"`, `"body-markup"`,
-    # and `"persistence"`. Raises Error::Zbus when there is no
-    # server. Defined only on Linux. Mirrors `get_capabilities`
+    # and `"persistence"`. Raises Error::Zbus, or Error::Dbus through
+    # dbus-rs, when there is no server. Defined only on Linux. Mirrors `get_capabilities`
     # (`src/xdg/mod.rs:487-493`).
     #
     # ### Example
     #
     #     Ferro::NotifyRust.get_capabilities.include?("actions") # => true
     def self.get_capabilities: () -> Array[String]
-    # The running notification server's ServerInformation. Raises Error::Zbus
-    # when there is no server. Defined only on Linux. Mirrors
+    # The running notification server's ServerInformation. Raises Error::Zbus,
+    # or Error::Dbus through dbus-rs, when there is no server. Defined only on Linux. Mirrors
     # `get_server_information` (`src/xdg/mod.rs:515-523`).
     #
     # ### Example
@@ -53,8 +53,9 @@ module Ferro
     #     Ferro::NotifyRust.handle_action(id) { |response| puts response.debug }
     def self.handle_action: (Integer id) { (ActionResponse response) -> void } -> nil
     # The D-Bus implementation in use: DbusStack::Zbus, or in a build with `d`
-    # or `d_vendored` DbusStack::Dbus while the environment has `DBUSRS` set.
-    # Defined only on Linux. Mirrors `dbus_stack`
+    # or `d_vendored` DbusStack::Dbus while the environment has `DBUSRS` set,
+    # and always in such a build without notify-rust's default `z`. Defined
+    # only on Linux. Mirrors `dbus_stack`
     # (`src/xdg/mod.rs:451-475`).
     #
     # ### Example
@@ -176,20 +177,6 @@ module Ferro
       #   src/notification.rs:178-183, 214-223, 304-347, 415-419,
       #   547-565, src/lib.rs:237-244, and src/miniver.rs:4-45
       #++
-
-      # The D-Bus connection or call failed: no session bus, no notification
-      # server, or a server that refused the call. The message is zbus's.
-      # Defined only on Linux.
-      #
-      # ### Example
-      #
-      #     begin
-      #       Ferro::NotifyRust::Notification.new.summary("Hi").show
-      #     rescue Ferro::NotifyRust::Error::Zbus => e
-      #       warn "no notification server: #{e.message}"
-      #     end
-      class Zbus < Error
-      end
 
       # An image could not be loaded or used; the message is ImageError's.
       # Defined only on Linux.
@@ -451,7 +438,9 @@ module Ferro
     # NotifyRust.dbus_stack answers Zbus. Installed with notify-rust's `d` or
     # `d_vendored` feature, it builds dbus-rs beside it, and notify-rust uses
     # dbus-rs while the environment has `DBUSRS` set, read at each show, so
-    # NotifyRust.dbus_stack then answers Dbus. Defined only on Linux.
+    # NotifyRust.dbus_stack then answers Dbus. Installed with one of them and
+    # `--no-default-features`, it builds dbus-rs alone, and
+    # NotifyRust.dbus_stack always answers Dbus. Defined only on Linux.
     #
     # DbusStack is `Copy` in notify-rust, so `dup` and `clone` answer the
     # value itself, as they do for an Integer.
@@ -564,22 +553,6 @@ module Ferro
       #
       #     Ferro::NotifyRust::Notification.new.summary("New photo").image("photo.jpg").show
       def image: (String | _ToPath path) -> self
-      # As #show_async, but to the server that owns the bus name
-      # `de.hoodie.Notification.` followed by `sub_bus`, its
-      # slashes read as dots, instead of the desktop's. notify-rust's own
-      # tests use it to talk to a server of their own. The Future raises
-      # Error::Msg (`invalid subpath`) for a name D-Bus would refuse. Defined
-      # only on Linux. Mirrors `Notification::show_async_at_bus`
-      # (`src/notification.rs:556-565`).
-      #
-      # sub_bus
-      # :   String.
-      #
-      #
-      # ### Example
-      #
-      #     Ferro::NotifyRust::Notification.new.summary("test").show_async_at_bus("my_test_server").value
-      def show_async_at_bus: (String sub_bus) -> Future[NotificationHandle]
       # Deprecated: "this was never meant to be public API", as notify-rust
       # says. Prints the notification's application name, icon, summary, body,
       # and hints, in notify-rust's words, then shows it as #show does, with
@@ -612,37 +585,7 @@ module Ferro
     end
 
     class NotificationHandle
-      #--
-      # SPDX-SnippetBegin
-      # SPDX-License-Identifier: MIT OR Apache-2.0
-      # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
-      # SPDX-SnippetComment: the XDG API and its documentation from
-      #   notify-rust 4.19.0 src/xdg/mod.rs, src/image.rs, src/hints.rs:53-55,
-      #   src/notification.rs:178-183, 214-223, 304-347, 415-419,
-      #   547-565, src/lib.rs:237-244, and src/miniver.rs:4-45
-      #++
-
-      # A Future that waits, when its `value` runs, for the user to act on the
-      # notification and yields the NotificationResponse to the block, as #wait_for_response
-      # does. It borrows the handle, as notify-rust's does, so the handle
-      # stays usable: another thread may #close_async it meanwhile. Raises
-      # `ArgumentError` without a block, since Rust requires the closure.
-      # Defined only on Linux. Mirrors
-      # `NotificationHandle::wait_for_action_async`
-      # (`src/xdg/mod.rs:146-195`).
-      #
-      # ### Example
-      #
-      #     future = handle.wait_for_action_async { |response| puts response.debug }
-      #     Thread.new { future.value }
-      def wait_for_action_async: () { (NotificationResponse response) -> void } -> Future[nil]
-
-      #--
-      # SPDX-SnippetEnd
-      #++
-
       private def native_handle_id: () -> Integer
-      private def native_wait_for_action_async: () -> response_tag?
     end
   end
 end

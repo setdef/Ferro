@@ -60,10 +60,11 @@ use std::path::PathBuf;
 /// extension was built with it.
 ///
 /// They are the gem's `[features]` table (`Cargo.toml`), `test-hooks`
-/// aside, for `Ferro::NotifyRust::FEATURES`
+/// and `default` aside, for `Ferro::NotifyRust::FEATURES`
 /// (`doc/contributors/design/cargo-features.md`, "The extension says how
 /// it was built"). A test checks the names against the table.
-pub const FEATURES: [(&str, bool); 3] = [
+pub const FEATURES: [(&str, bool); 4] = [
+    ("z", cfg!(feature = "z")),
     ("preview-macos-un", cfg!(feature = "preview-macos-un")),
     ("d", cfg!(feature = "d")),
     ("d_vendored", cfg!(feature = "d_vendored")),
@@ -271,8 +272,9 @@ mod tests {
     }
 
     /// `FEATURES` names exactly the features of the `[features]` table in
-    /// the crate's `Cargo.toml`, `test-hooks` aside, so a feature added
-    /// there cannot be missing from `Ferro::NotifyRust::FEATURES`.
+    /// the crate's `Cargo.toml`, `test-hooks` and `default` aside, so a
+    /// feature added there cannot be missing from
+    /// `Ferro::NotifyRust::FEATURES`.
     #[test]
     fn features_name_the_cargo_feature_table() {
         let manifest = include_str!("../Cargo.toml");
@@ -282,7 +284,7 @@ mod tests {
             .skip(1)
             .take_while(|line| !line.starts_with('['))
             .filter_map(|line| line.split_once('=').map(|(name, _)| name.trim()))
-            .filter(|name| !name.starts_with('#') && *name != "test-hooks")
+            .filter(|name| !name.starts_with('#') && !["test-hooks", "default"].contains(name))
             .collect();
         let names: Vec<&str> = super::FEATURES.iter().map(|(name, _)| *name).collect();
         assert_eq!(names, table);

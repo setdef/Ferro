@@ -8,7 +8,8 @@
 require "test_helper"
 
 # Notifications through dbus-rs, in a build with notify-rust's d or d_vendored
-# feature, which notify-rust uses while DBUSRS is set (src/xdg/mod.rs:410-475).
+# feature, which notify-rust uses while DBUSRS is set, and always in a build
+# without its default z (src/xdg/mod.rs:410-475).
 # The handle lives on a thread of its own there, since dbus-rs makes it neither
 # Send nor Sync (doc/contributors/design/gems/notify-rust.md, "The Linux handle
 # with dbus-rs"); these tests drive it against dunst, as test_linux.rb drives
@@ -58,10 +59,17 @@ class TestLinuxDbusNotifications < Minitest::Test
     assert_equal 1, displayed
     assert_match(/\ANotificationHandle \{ inner: Dbus\(DbusNotificationHandle \{ id: #{handle.id}, /, handle.debug)
     assert_equal "through dbus-rs", handle.summary
-    ENV.delete("DBUSRS")
+  end
 
-    assert_equal NotifyRust::DbusStack::Zbus, NotifyRust.dbus_stack
-    assert_match(/\ANotificationHandle \{ inner: Zbus\(/, notification("through zbus").show.debug)
+  # With zbus built, notify-rust sends through it once DBUSRS is unset
+  # (src/xdg/mod.rs:443-451). Without it, dbus-rs is the only stack, and
+  # notify-rust reads no variable (src/xdg/mod.rs:437-440, :462-465).
+  def test_without_dbusrs_show_goes_through_zbus_if_built_and_otherwise_dbus_rs
+    ENV.delete("DBUSRS")
+    stack = NotifyRust::FEATURES.include?("z") ? "Zbus" : "Dbus"
+
+    assert_same NotifyRust::DbusStack.const_get(stack), NotifyRust.dbus_stack
+    assert_match(/\ANotificationHandle \{ inner: #{stack}\(/, notification("without DBUSRS").show.debug)
   end
 
   def test_a_wait_passes_the_action_and_uses_the_handle_up
@@ -114,6 +122,7 @@ class TestLinuxDbusNotifications < Minitest::Test
   # (src/xdg/mod.rs:182-195, :228-238); the gem refuses them first, with
   # the panic's text, and the handle stays usable, since neither takes it.
   def test_the_async_methods_are_refused_on_a_dbus_rs_handle
+    skip "a build without z has no async methods to refuse" unless NotifyRust::FEATURES.include?("z")
     handle = notification("no async").show
 
     [-> { handle.close_async.value }, -> { handle.wait_for_action_async { |response| response }.value }].each do |call|

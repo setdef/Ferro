@@ -307,7 +307,8 @@ module Ferro
       # Showing releases Ruby's global VM lock. On Linux an interrupt (Ctrl-C,
       # `Thread#raise`, `Timeout`) ends the wait for the server;
       # elsewhere it takes effect once the call returns. Raises Error (on
-      # Linux, Error::Zbus without a session bus or server). Mirrors
+      # Linux, Error::Zbus without a session bus or server, or Error::Dbus
+      # through dbus-rs). Mirrors
       # `Notification::show`
       # (`src/notification.rs:539-586`).
       #

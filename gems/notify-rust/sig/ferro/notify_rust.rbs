@@ -75,12 +75,14 @@ module Ferro
     VERSION: String
     # The Cargo features of notify-rust this build was compiled with, as
     # frozen Strings, chosen when the gem was installed
-    # (doc/contributors/design/cargo-features.md): empty for the default
-    # build, or `["preview-macos-un"]` for one installed with
+    # (doc/contributors/design/cargo-features.md): `["z"]`, notify-rust's
+    # default, zbus, for the default build, `["z", "preview-macos-un"]` for
+    # one installed with
     # `gem install ferro-notify-rust -- --features=preview-macos-un`,
-    # notify-rust's `UNUserNotificationCenter` backend for macOS. A feature
-    # builds code only on its own system, and is listed wherever it was
-    # chosen. What a feature compiles is defined only in a build with it, so
+    # notify-rust's `UNUserNotificationCenter` backend for macOS, or `["d"]`
+    # for one installed with `--no-default-features --features=d`, dbus-rs
+    # alone. A feature builds code only on its own system, and is listed
+    # wherever it was chosen. What a feature compiles is defined only in a build with it, so
     # `respond_to?` and `defined?` answer.
     #
     # ### Example

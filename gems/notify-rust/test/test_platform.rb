@@ -19,24 +19,30 @@ class TestPlatform < Minitest::Test
   # from macOS's default (src/lib.rs:183-204).
   UN = PLATFORM == :macos && NotifyRust::FEATURES.include?("preview-macos-un")
 
+  # Whether this is Linux built with zbus, notify-rust's default z, which
+  # alone compiles its async API there (src/notification.rs:547-565).
+  ZBUS = PLATFORM == :linux && NotifyRust::FEATURES.include?("z")
+
   def test_linux_items_exist_only_on_linux
     linux = PLATFORM == :linux
     notification = NotifyRust::Notification.new
 
-    %i[hint hints image_data image show_async_at_bus].each do |name|
+    %i[hint hints image_data image].each do |name|
       assert_equal linux, notification.respond_to?(name), name
     end
-    assert_equal linux || UN, notification.respond_to?(:show_async)
+    assert_equal ZBUS, notification.respond_to?(:show_async_at_bus)
+    assert_equal ZBUS || UN, notification.respond_to?(:show_async)
     %i[get_capabilities get_server_information handle_action dbus_stack].each do |name|
       assert_equal linux, NotifyRust.respond_to?(name), name
     end
     %i[Image DbusStack Version SPEC_VERSION].each do |name|
       assert_equal linux, NotifyRust.const_defined?(name, false), name
     end
-    assert_equal linux || UN, NotifyRust.const_defined?(:Future, false)
+    assert_equal ZBUS || UN, NotifyRust.const_defined?(:Future, false)
     assert_equal linux, NotifyRust::Hint.const_defined?(:ImageData, false)
-    assert_equal linux, NotifyRust::NotificationHandle.method_defined?(:wait_for_action_async)
-    %i[close close_async update].each do |name|
+    assert_equal ZBUS, NotifyRust::NotificationHandle.method_defined?(:wait_for_action_async)
+    assert_equal ZBUS || UN, NotifyRust::NotificationHandle.method_defined?(:close_async)
+    %i[close update].each do |name|
       assert_equal linux || UN, NotifyRust::NotificationHandle.method_defined?(name), name
     end
   end
@@ -84,7 +90,14 @@ class TestPlatform < Minitest::Test
   # (src/lib.rs:183-204, src/macos/mod.rs:23-41).
   def test_user_notifications_items_exist_only_with_preview_macos_un
     # FERRO_OPTIONS names the option set the repository's build compiled.
-    expected = Array(ENV.fetch("FERRO_OPTIONS", "")[/(?<=notify-rust:)[^,]+/])
+    expected = {
+      nil => %w[z],
+      "preview-macos-un" => %w[z preview-macos-un],
+      "d" => %w[z d],
+      "d_vendored" => %w[z d_vendored],
+      "d-only" => %w[d],
+      "d_vendored-only" => %w[d_vendored],
+    }.fetch(ENV.fetch("FERRO_OPTIONS", "")[/(?<=notify-rust:)[^,]+/])
 
     assert_equal expected, NotifyRust::FEATURES
     assert_predicate NotifyRust::FEATURES, :frozen?

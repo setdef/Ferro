@@ -9,9 +9,9 @@ require "ferro/notify_rust/ferro_notify_rust"
 require_relative "features"
 require_relative "error"
 
-# notify-rust's async methods exist on its XDG platforms, and on macOS
-# with preview-macos-un (src/notification.rs:547-580).
-asynchronous = Ferro::NotifyRust.const_get(:PLATFORM) == :linux ||
+# notify-rust's async methods exist on its XDG platforms with zbus, its z
+# feature, and on macOS with preview-macos-un (src/notification.rs:547-580).
+asynchronous = (Ferro::NotifyRust.const_get(:PLATFORM) == :linux && Ferro::NotifyRust::FEATURES.include?("z")) ||
   (Ferro::NotifyRust.const_get(:PLATFORM) == :macos && Ferro::NotifyRust::FEATURES.include?("preview-macos-un"))
 return unless asynchronous
 

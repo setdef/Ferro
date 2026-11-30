@@ -22,6 +22,7 @@ class TestLinux < Minitest::Test
 
   def setup
     skip_unless_platform(:linux)
+    skip "zbus's tests; this build sends through dbus-rs alone (test_linux_dbus.rb)" unless NotifyRust::FEATURES.include?("z")
     require_server
     Server.run("dunstctl", "close-all")
   end

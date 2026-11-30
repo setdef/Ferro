@@ -1,0 +1,104 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+module Ferro
+  module NotifyRust
+    class Error
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+      # SPDX-SnippetComment: the XDG API and its documentation from
+      #   notify-rust 4.19.0 src/xdg/mod.rs, src/image.rs, src/hints.rs:53-55,
+      #   src/notification.rs:178-183, 214-223, 304-347, 415-419,
+      #   547-565, src/lib.rs:237-244, and src/miniver.rs:4-45
+      #++
+
+      # The D-Bus connection or call failed: no session bus, no notification
+      # server, or a server that refused the call. The message is zbus's.
+      # Defined only on Linux, in a build with notify-rust's `z` feature, the
+      # default.
+      #
+      # ### Example
+      #
+      #     begin
+      #       Ferro::NotifyRust::Notification.new.summary("Hi").show
+      #     rescue Ferro::NotifyRust::Error::Zbus => e
+      #       warn "no notification server: #{e.message}"
+      #     end
+      class Zbus < Error
+      end
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+    end
+
+    module Builder
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+      # SPDX-SnippetComment: the XDG API and its documentation from
+      #   notify-rust 4.19.0 src/xdg/mod.rs, src/image.rs, src/hints.rs:53-55,
+      #   src/notification.rs:178-183, 214-223, 304-347, 415-419,
+      #   547-565, src/lib.rs:237-244, and src/miniver.rs:4-45
+      #++
+
+      # As #show_async, but to the server that owns the bus name
+      # `de.hoodie.Notification.` followed by `sub_bus`, its
+      # slashes read as dots, instead of the desktop's. notify-rust's own
+      # tests use it to talk to a server of their own. The Future raises
+      # Error::Msg (`invalid subpath`) for a name D-Bus would refuse. Defined
+      # only on Linux, in a build with `z`. Mirrors
+      # `Notification::show_async_at_bus`
+      # (`src/notification.rs:556-565`).
+      #
+      # sub_bus
+      # :   String.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::NotifyRust::Notification.new.summary("test").show_async_at_bus("my_test_server").value
+      def show_async_at_bus: (String sub_bus) -> Future[NotificationHandle]
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+    end
+
+    class NotificationHandle
+      #--
+      # SPDX-SnippetBegin
+      # SPDX-License-Identifier: MIT OR Apache-2.0
+      # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
+      # SPDX-SnippetComment: the XDG API and its documentation from
+      #   notify-rust 4.19.0 src/xdg/mod.rs, src/image.rs, src/hints.rs:53-55,
+      #   src/notification.rs:178-183, 214-223, 304-347, 415-419,
+      #   547-565, src/lib.rs:237-244, and src/miniver.rs:4-45
+      #++
+
+      # A Future that waits, when its `value` runs, for the user to act on the
+      # notification and yields the NotificationResponse to the block, as #wait_for_response
+      # does. It borrows the handle, as notify-rust's does, so the handle
+      # stays usable: another thread may #close_async it meanwhile. Raises
+      # `ArgumentError` without a block, since Rust requires the closure.
+      # Defined only on Linux, in a build with `z`. Mirrors
+      # `NotificationHandle::wait_for_action_async`
+      # (`src/xdg/mod.rs:146-195`).
+      #
+      # ### Example
+      #
+      #     future = handle.wait_for_action_async { |response| puts response.debug }
+      #     Thread.new { future.value }
+      def wait_for_action_async: () { (NotificationResponse response) -> void } -> Future[nil]
+
+      #--
+      # SPDX-SnippetEnd
+      #++
+
+      private def native_wait_for_action_async: () -> response_tag?
+    end
+  end
+end
