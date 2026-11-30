@@ -58,9 +58,9 @@ in the RDoc a user reads.
 
 Keep the native layer thin. Ruby owns the public API, with RDoc and RBS;
 Rust exposes the smallest set of methods that reach the crate, private
-except where a gem documents a native method in Ruby with an RDoc directive
-(ADR 004, `doc/contributors/adr/004.md`), each citing the crate
-function it calls.
+except where a gem defines a public method in Rust and documents it on its
+declaration in `sig/` (ADR 004, `doc/contributors/adr/004.md`), each
+citing the crate function it calls.
 
 ## 4. Test first, against the real crate
 
@@ -123,7 +123,9 @@ you know the crate panics on.
 ## 6. Attribute
 
 Code or prose derived from the crate gets an SPDX snippet with the crate's
-license and copyright line. Ruby files wrap the markers in `#--`/`#++`;
+license and copyright line. Ruby and RBS files wrap the markers in
+`#--`/`#++`, and in `sig/` the markers stand a blank line from any
+declaration, so that RDoc reads them as no declaration's documentation;
 see `gems/arboard/lib/ferro/arboard/error.rb`.
 
 ## 7. Finish
@@ -131,8 +133,9 @@ see `gems/arboard/lib/ferro/arboard/error.rb`.
 - Signatures in `gems/<name>/sig/` for every public method; platform-only
   signatures in their own file, listed in the gem's `platform_sigs`
   (`tasks/ferro_gems.rb`) so `rbs:parity` skips them elsewhere.
-- RDoc in Context-Problem-Solution form, citing the crate; no endless
-  `def x = y`.
+- Doc comments in Context-Problem-Solution form, citing the crate, on the
+  declarations in `sig/`, in Markdown, with none above a definition in
+  `lib/` (AGENTS.md, "Ruby, RBS, and docs"); no endless `def x = y`.
 - A line in the gem's CHANGELOG for anything a user can observe.
 - The gem's README and `arboard_version`-style metadata name the crate
   version. Every README carries the Certified Shovelware badge directly

@@ -51,6 +51,9 @@ Check the failure modes bindings have hit before:
 - Crate-derived code or prose without an SPDX snippet and citation.
 - A deviation not recorded in the RDoc or README a user reads and in the
   gem's design document.
+- A doc comment above a definition in `lib/`, RDoc markup in a `sig/`
+  comment, or a `private` line in `sig/`, which RDoc 8.1 ignores and so
+  publishes the members after it as public.
 - `unsafe` without a `SAFETY` comment citing its source, or without a test
   that fails when it is removed.
 - Ruby API touched while the GVL is released, or a blocking call that holds

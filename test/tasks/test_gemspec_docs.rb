@@ -34,5 +34,16 @@ class TestGemspecDocs < Minitest::Test
       assert_includes spec.extra_rdoc_files, "CHANGELOG.md"
       assert_empty spec.extra_rdoc_files - spec.files, "#{ferro_gem.name} lists RDoc files it does not ship"
     end
+
+    # A user's RDoc reads the same signatures as the repository's: each
+    # but the Native module's once the gem's doc comments are in sig/
+    # (doc/contributors/design/gate.md, "Doc comments in sig/"), and none
+    # before.
+    define_method("test_#{ferro_gem.short_name.tr('-', '_')}_lists_the_signatures_its_rdoc_reads") do
+      spec = Dir.chdir(ROOT) { ferro_gem.spec }
+      expected = Dir.chdir(ROOT) { ferro_gem.documented_sigs }.map { |path| path.delete_prefix("#{ferro_gem.dir}/") }
+
+      assert_equal expected, spec.extra_rdoc_files.grep(/\.rbs\z/).sort
+    end
   end
 end

@@ -263,7 +263,47 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
     (platform_sigs.reject { |name, _| name == platform }.values.flat_map { |paths| Array(paths) } - own).uniq
       .map { |path| File.join(dir, path) }
   end
+
+  # A signature file that holds the extension's +Native+ module, which
+  # RDoc does not read: <tt>native.rbs</tt>, or <tt>native_linux.rbs</tt>
+  # for one platform's part (doc/contributors/design/gate.md, "Doc
+  # comments in sig/").
+  NATIVE_SIG = %r{(?:\A|/)native(?:_[a-z0-9]+)?\.rbs\z}
+
+  # Whether +path+ is a signature file for the extension's +Native+
+  # module.
+  def self.native_sig?(path)
+    NATIVE_SIG.match?(path)
+  end
+
+  # Whether the gem's doc comments are on its signatures, which RDoc then
+  # reads, and docs:placement keeps them out of its lib/ (DOCS_IN_SIG).
+  def docs_in_sig?(listed = DOCS_IN_SIG)
+    listed.include?(short_name)
+  end
+
+  # The signature files RDoc reads for the gem, relative to the
+  # repository: each but the native files once its doc comments are on
+  # its signatures, and none before.
+  def documented_sigs(listed = DOCS_IN_SIG)
+    return [] unless docs_in_sig?(listed)
+
+    Dir.glob("**/*.rbs", base: File.join(dir, "sig")).sort.map { |file| File.join(dir, "sig", file) }
+      .reject { |path| FerroGem.native_sig?(path) }
+  end
+
+  # The files the repository's RDoc reads for the gem, as patterns
+  # relative to the repository.
+  def rdoc_files(listed = DOCS_IN_SIG)
+    ["#{dir}/README.rdoc", "#{dir}/lib/**/*.rb", *documented_sigs(listed)]
+  end
 end
+
+# The gems whose doc comments are on their signatures in sig/, by short
+# name: RDoc reads their signatures, and docs:placement keeps their lib/
+# free of documentation (doc/contributors/design/gate.md, "Doc comments
+# in sig/"). A gem joins in the commit that moves its comments.
+DOCS_IN_SIG = %w[].freeze
 
 # The gems this repository publishes, in dependency order.
 FERRO_GEMS = [

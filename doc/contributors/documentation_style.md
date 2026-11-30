@@ -38,21 +38,23 @@ When a gem differs from calling the crate in Rust (refusing an input the crate p
 
 ### Citations
 
-When a class or method mirrors the crate, say so and cite the file (and lines when they matter) at the bound version:
+When a class or method mirrors the crate, say so and cite the file (and lines when they matter) at the bound version, as a link to the crate's published source, so that a reader of the installed gem can follow it: `https://docs.rs/crate/<crate>/<version>/source/<path>#<first>-<last>`. State the bound version once, on the gem's top module page.
 
 <!-- SPDX-SnippetBegin -->
 <!--
   SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
   SPDX-License-Identifier: MIT-0
 -->
-```ruby
+```rbs
 # Reads UTF-8 text from the clipboard.
 #
-# ... Mirrors arboard's <tt>Clipboard::get_text</tt> (<tt>src/lib.rs:85-92</tt>).
+# ... Mirrors arboard's `Clipboard::get_text`
+# ([src/lib.rs:85-92](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#85-92)).
+def get_text: () -> String
 ```
 <!-- SPDX-SnippetEnd -->
 
-These citations are for contributors verifying parity. Keep them short, place them after the user-facing prose, and never let them replace the Context-Problem-Solution narrative. A citation answers "where did this shape come from?" It does not answer "why would I call this?"
+A citation lets a reader check the gem against the crate. Keep it short, place it after the user-facing prose, and never let it replace the Context-Problem-Solution narrative. A citation answers "where did this shape come from?" It does not answer "why would I call this?"
 
 Prose ported from the crate's rustdoc falls under an SPDX snippet with the crate's license and copyright line.
 
@@ -67,7 +69,7 @@ Every public class must begin with a **Context-Problem-Solution** narrative.
 3.  **Problem (Narrative):** A sentence or two identifying the specific difficulty, complexity, or "pain" the user faces in this context without the class.
 4.  **Solution (Narrative):** A sentence explaining how this class solves that problem, often starting with "This class..." or "Use it to...".
 5.  **Usage (Narrative):** A concrete "Use it to..." sentence listing common applications.
-6.  **Example:** A comprehensive, copy-pasteable code example using `=== Examples`. Provide **multiple** examples to cover different use cases (e.g., basic usage vs. advanced configuration).
+6.  **Example:** A comprehensive, copy-pasteable code example under a `### Examples` heading. Provide **multiple** examples to cover different use cases (e.g., basic usage vs. advanced configuration).
 
 ### Example
 
@@ -119,11 +121,13 @@ Every public class must begin with a **Context-Problem-Solution** narrative.
 
 ### Syntax Standards
 
-*   **Examples:** All public methods must include at least one usage example. Use `=== Example`.
-*   **Attributes:** Use `attr_reader` with documentation comments immediately preceding them.
-*   **Parameters:** Use strict RDoc definition lists `[name] description` for parameters in the `initialize` method.
-*   **Formatting:** Use `+code+` for simple identifiers (e.g., `+nil+`, `+width+`) and `<tt>` tags for anything with spaces or punctuation (e.g., `<tt>width * height * 4</tt>`).
-    *   Do **not** use backticks (\`) or markdown-style links `[text](url)`. RDoc does not render them correctly in all contexts.
+Doc comments go on the declarations in the gem's `sig/`, and RDoc reads them as Markdown (`doc/contributors/design/gate.md`, "Doc comments in sig/"). A gem that `DOCS_IN_SIG` in `tasks/ferro_gems.rb` does not list yet keeps RDoc markup in its `lib/` until its comments move.
+
+*   **Examples:** All public methods must include at least one usage example, under a `### Example` heading, as a code block indented four spaces.
+*   **Attributes:** Write the comment directly above the `attr_reader` declaration.
+*   **Parameters:** List the parameters of `self.new` or `initialize` as a definition list: the name on one line, then `:   description` on the next.
+*   **Formatting:** Use backticks for code (`` `nil` ``, `` `width * height * 4` ``), and `[text](url)` for a link. A class or method name such as `Clipboard#set` links itself.
+    *   Do **not** use RDoc markup (`+code+`, `<tt>`, `===`, `[name] description`) in `sig/`: RDoc reads it there as Markdown, and it renders wrong.
     *   Do **not** use smart quotes.
 
 ### Example
@@ -133,29 +137,26 @@ Every public class must begin with a **Context-Problem-Solution** narrative.
   SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
   SPDX-License-Identifier: MIT-0
 -->
-```ruby
+```rbs
   # What went wrong, in the platform's words.
-  attr_reader :description
+  attr_reader description: String
 
-  # Creates the error, with arboard's message around +description+.
+  # Creates the error, with arboard's message around `description`.
   #
-  # [description] String, what went wrong.
-  def initialize(description = "")
-    @description = description
-    super("Unknown error while interacting with the clipboard: #{description}")
-  end
+  # description
+  # :   String, what went wrong.
+  def initialize: (?String description) -> void
 ```
 <!-- SPDX-SnippetEnd -->
 
-## 5
-. RDoc Specifics
+## 5. RDoc Specifics
 
 *   **No Endless Methods:** Do **not** use Ruby 3.0+ endless method definitions (`def foo = bar`). RDoc currently has a bug where it fails to correctly parse the end of the method, causing subsequent methods to lose their visibility and comment attachment (they show up as undocumented public methods in `rake rdoc:coverage`). Always use standard `def ... end` blocks.
-*   **No YARD:** Do not use `@param`, `@return`, or other YARD tags. Use standard RDoc formats.
-*   **Directives:** Use `:nodoc:` for private or internal methods that should not appear in the API docs.
-*   **Headings:** Use `===` for section headers like `=== Examples`.
-*   **SPDX in Ruby:** Wrap SPDX headers and snippet markers in `#--` / `#++` so they stay out of the rendered docs (per AGENTS.md). In `.rdoc` files, a block between a `--` line and a `++` line is hidden the same way.
-*   **Native methods:** RDoc cannot read Rust. Document a method the extension defines with a `##` comment and the `:method:` or `:singleton-method:` directive in the Ruby file that reopens its class.
+*   **No YARD:** Do not use `@param`, `@return`, or other YARD tags.
+*   **No directives in `sig/`:** RDoc runs none there, so `:nodoc:`, `:call-seq:`, and `:method:` print as text. RDoc shows each method's RBS signature where a call sequence would go. To keep a method out of the docs, make it private, in Ruby and in its declaration (`private def name: ...`).
+*   **Headings:** Use `###` for section headers like `### Examples`.
+*   **SPDX:** Wrap SPDX headers and snippet markers in `#--` / `#++` (per AGENTS.md). In `sig/`, give them a comment block of their own, a blank line from any declaration, so that RDoc reads them as no declaration's documentation. In `.rdoc` files, a block between a `--` line and a `++` line is hidden.
+*   **Native methods:** RDoc cannot read Rust, but it reads the method's declaration in `sig/`. Write the doc comment there, as for a method Ruby defines.
 
 ## 6. Checklist for Agents
 
@@ -166,6 +167,6 @@ Before finalizing documentation, ask:
 4.  Did I cite the crate source this mirrors, at the bound version?
 5.  Did I preserve every behavioral claim and caveat from the crate's rustdoc?
 6.  Did I translate or drop Rust machinery instead of porting it?
-7.  Did I use `+code+` or `<tt>` for symbols and code values?
+7.  Did I use backticks for symbols and code values?
 8.  Did I document every attribute and parameter?
 9.  Did I document every deviation from the crate, and why?

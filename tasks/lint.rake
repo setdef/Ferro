@@ -11,10 +11,14 @@ require "rubocop/rake_task"
 # rubocop, rubocop:autocorrect, and rubocop:autocorrect_all.
 RuboCop::RakeTask.new
 
+# RDoc reads each gem's lib/, and its sig/ once the gem's doc comments are
+# there (DOCS_IN_SIG), but for the Native module's files: the coverage
+# check counts what a user's RDoc shows (doc/contributors/design/gate.md,
+# "Doc comments in sig/").
 RDoc::Task.new do |rdoc|
   rdoc.rdoc_dir = ENV["RDOC_OUTPUT"] || "tmp/rdoc"
   rdoc.main = "README.md"
-  rdoc.rdoc_files.include("README.md", *FERRO_GEMS.flat_map { |gem| ["#{gem.dir}/README.rdoc", "#{gem.dir}/lib/**/*.rb"] })
+  rdoc.rdoc_files.include("README.md", *FERRO_GEMS.flat_map(&:rdoc_files))
 end
 
 namespace :rdoc do

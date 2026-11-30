@@ -88,3 +88,5 @@ the item's RDoc.
   clipboard before exit, Windows' single-thread clipboard, Linux ownership).
 - Every deviation is in the RDoc or README a user reads and in the gem's
   design document, with the precedence tier that justifies it.
+- Every doc comment is Markdown on its declaration in `sig/`, and a
+  citation links the crate's published source at the bound version.

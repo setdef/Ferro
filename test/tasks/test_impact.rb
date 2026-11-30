@@ -142,6 +142,8 @@ class TestImpact < Minitest::Test
       rbs:parity:url
       rbs:parity:idna
       rdoc:check
+      docs:placement:url
+      docs:placement:idna
       reuse:lint
       rust:url
       rust:idna

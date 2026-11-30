@@ -75,6 +75,61 @@ Some checks need a word on why they are built the way they are.
   which takes minutes. Run it after a change to a gemspec, a
   `Cargo.toml`, or an `extconf.rb`, and before a release (AGENTS.md).
 
+## Doc comments in sig/
+
+A gem's doc comments go on the declarations in its `sig/`, the files
+Steep and RBS parity already hold to the code, so each public item is
+written in one place for its type and its contract. RDoc 8.1 reads `.rbs`
+files (`lib/rdoc/parser/rbs.rb`), and RubyGems builds an installed gem's
+RDoc and ri from its `require_paths` and `extra_rdoc_files`, so each
+gemspec lists its signature files there. The repository's RDoc task, and
+so the coverage check, reads the same files, so the gate counts what a
+user's RDoc shows. RDoc before 8.0 has no such parser, and Ferro builds
+nothing for it.
+
+RDoc 8.1 reads a `.rbs` file differently from a Ruby file, and the rules
+for `sig/` follow from what it does. We checked each of these by
+rendering samples with RDoc 8.1.0:
+
+- **The comments are Markdown.** The parser sets every comment's format
+  to Markdown and runs no directives. RDoc markup there renders wrong:
+  `[name]` lists run together, `===` prints as text, and a `#--` line
+  becomes a heading over the text it was meant to hide. So doc comments
+  in `sig/` are Markdown: backticks for code, `###` headings, `name` then
+  `:   description` for a list of parameters, `[text](url)` for a link.
+  `:nodoc:`, `:call-seq:`, and `:method:` mean nothing there; RDoc shows
+  each method's RBS signature where a call sequence would go.
+- **RDoc reads a comment as the documentation of the declaration on the
+  next line.** It reads a comment a blank line away as nobody's, so SPDX
+  snippet markers stand in a block of their own, a blank line from any
+  declaration, wrapped in `#--` and `#++` as in Ruby.
+- **A `private` or `public` line is ignored.** RDoc would publish every
+  method after one as public, and undocumented, so each private method
+  or attribute says so itself: `private def name: ...`.
+- **Everything declared is published.** The extension's `Native` module
+  is declared so Steep can check the Ruby that calls it, and
+  `private_constant` in Ruby does not hide it from RDoc. So its
+  declarations live in files named `native.rbs`, or `native_linux.rbs`
+  for one platform's part, which no RDoc reads. A Ruby method marked
+  `:nodoc:` reappears from its declaration as a public, undocumented
+  method, so a method nothing outside its class calls is private in Ruby
+  and in `sig/` instead. A `Data` class's `self.new` has a comment of its
+  own, since Ruby's `Data.define` gives RDoc nothing to read there.
+
+`docs:placement:<name>` (`tasks/doc_placement.rb`) keeps a gem to these
+rules. It fails on a comment directly above a `def`, `class`, `module`,
+constant, attribute, or alias in the gem's `lib/`, where RDoc would read
+it as a second copy of the documentation, and on an RDoc directive
+there. It also fails on a `private` or `public` line in the gem's `sig/`,
+and on a `Native` module outside a native file. A comment inside a body,
+which says why the code is as it is, and a trailing `# :nodoc:` pass.
+
+The gems move one at a time. `DOCS_IN_SIG` (`tasks/ferro_gems.rb`) lists
+the gems whose doc comments are in `sig/`: RDoc reads their signatures,
+`docs:placement` checks them, and their gemspecs list their signature
+files (`test/tasks/test_gemspec_docs.rb`). A gem not yet listed keeps its
+RDoc in `lib/`, and its `docs:placement` task passes with a note.
+
 ## The desktop tests
 
 Ferro's gems bind the clipboard, dialogs, notifications, and global
@@ -280,7 +335,8 @@ on `untyped` and on Clippy allows. RDoc and REUSE each take about two
 seconds over the whole repository, so they are not cut. A gem's checks
 are the gate's checks cut to that gem: its strict compile, its Rust and
 Ruby tests (the desktop tests included), Steep, RBS validation and
-parity, Clippy and rustfmt, and the packaging check.
+parity, the placement of its doc comments, Clippy and rustfmt, and the
+packaging check.
 `test/tasks/test_gate_affected.rb` loads the Rakefile and fails when a
 selection of one gem misses a task of that gem's that the whole gate
 reaches.
