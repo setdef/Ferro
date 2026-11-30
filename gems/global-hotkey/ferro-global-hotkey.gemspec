@@ -14,7 +14,14 @@ Gem::Specification.new do |spec|
   spec.email = ["me@kerricklong.com"]
 
   spec.summary = "Global hotkeys for Ruby: global-hotkey, bound one to one"
-  spec.description = File.read(File.expand_path("README.rdoc", __dir__)).gsub(/^--\n.*?^\+\+\n/m, "")
+  spec.description = <<~DESCRIPTION.tr("\n", " ").strip
+    ferro-global-hotkey registers system-wide keyboard shortcuts from Ruby
+    and reports each press and release, whichever program has focus, on
+    macOS, Windows, and Linux with an X11 server. It binds the Rust
+    global-hotkey crate one to one: shortcuts read from text or built from
+    modifiers and keys, a manager that registers them with the system, and
+    events from a channel or a block.
+  DESCRIPTION
   spec.licenses = ["Apache-2.0", "MIT"]
   spec.homepage = "https://github.com/setdef/Ferro/tree/trunk/gems/global-hotkey"
   spec.required_ruby_version = ">= 4.0"

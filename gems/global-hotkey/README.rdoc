@@ -5,35 +5,58 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 = ferro-global-hotkey
 
+{rdoc-image:https://img.shields.io/github/v/tag/setdef/Ferro?filter=ferro-global-hotkey%2F*&label=ferro-global-hotkey}[https://github.com/setdef/Ferro/releases]
+{rdoc-image:https://github.com/setdef/Ferro/actions/workflows/ci.yml/badge.svg?branch=trunk}[https://github.com/setdef/Ferro/actions/workflows/ci.yml]
+{rdoc-image:https://img.shields.io/badge/license-Apache--2.0%20OR%20MIT-blue}[https://github.com/setdef/Ferro/tree/trunk/gems/global-hotkey/LICENSES]
+{rdoc-image:https://img.shields.io/badge/docs.rs-global--hotkey%200.10.0-blue}[https://docs.rs/global-hotkey/0.10.0/global_hotkey/]
 {rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
 
-System-wide keyboard shortcuts for Ruby, through global-hotkey 0.10.0.
+System-wide keyboard shortcuts for Ruby: register a key combination such
+as Ctrl+Alt+R, and get an event each time someone presses or releases it,
+whichever program has focus. ferro-global-hotkey binds
+global-hotkey 0.10.0, the {Rust}[https://www.rust-lang.org/] crate
+(library) that the {Tauri}[https://tauri.app/] project uses for global
+shortcuts, on macOS, Windows, and Linux with an X11 server.
 
-A keyboard shortcut normally reaches only the window that has focus. A
-launcher, a push-to-talk button, a clipboard history, or a screenshot
-tool needs its shortcut to work whichever program is in front, and each
-system does that differently: Carbon hot keys on macOS,
-+RegisterHotKey+ on Windows, key grabs on an X11 server. Ruby's standard
-library binds none of them.
+A key press normally goes to the window that has focus. A screen
+recorder's start key, a push-to-talk key, or a launcher's key has to reach
+its program while the person works in another one. Each operating system
+offers that through a different API: Carbon hot keys on macOS,
++RegisterHotKey+ on Windows, and key grabs on the X server on Linux.
+ferro-global-hotkey gives a Ruby program one API for the three.
 
-ferro-global-hotkey binds global-hotkey
-(https://github.com/tauri-apps/global-hotkey), the crate Tauri's
-global-shortcut plugin uses, one to one, and keeps its names and
-behavior. Describe a shortcut as a Hotkey::HotKey, register it with a
-GlobalHotKeyManager, and read each press and release as a
-GlobalHotKeyEvent, from a channel or in a block. Use it in a desktop app
-that keeps a shortcut while it sits in the background, or in a
-command-line tool on Linux that reacts to a key combination.
+It is for Ruby programs that run on someone's desktop: a tray app, a
+recorder, a tool that pastes or captures on a key, a game's overlay.
 
-ferro-global-hotkey binds global-hotkey 0.10.0, and its
-+global_hotkey_version+ metadata is that version. The gem's version
-follows the gem's API, not global-hotkey's version.
+Compared with what you may use now:
 
-== A first example
+[Ruby's standard library]
+  It has no API for global shortcuts.
+[The keybinder gem]
+  {keybinder}[https://rubygems.org/gems/keybinder] registers global
+  shortcuts for GTK applications, through the keybinder C library, on
+  Linux with X11.
+[The global_hotkeys_manager gem]
+  {global_hotkeys_manager}[https://rubygems.org/gems/global_hotkeys_manager]
+  runs the xbindkeys and xdotool programs to assign shortcuts on Linux with
+  X11, from a web page.
+[The hotkeys and osxhotkey gems]
+  {hotkeys}[https://rubygems.org/gems/hotkeys] binds global shortcuts on
+  macOS for MacRuby, and {osxhotkey}[https://rubygems.org/gems/osxhotkey]
+  for RubyCocoa, two Ruby implementations for macOS rather than the Ruby
+  you install today.
+[The global-hotkey crate, from Rust]
+  ferro-global-hotkey keeps the crate's names and its behavior on each
+  platform, so the crate's
+  {documentation on docs.rs}[https://docs.rs/global-hotkey/0.10.0/global_hotkey/]
+  describes the gem too. "Coming from Rust", under Usage, lists where Ruby
+  differs.
 
-On Linux under X11 this runs as it stands: it registers
-Control-Alt-H, waits for you to press it anywhere, and prints the two
-events.
+== Example
+
+This script registers Ctrl+Alt+R and waits for someone to press it. On
+Linux it needs nothing else; on macOS and Windows, see "Run an event loop
+on macOS and Windows" first.
 
 --
 SPDX-SnippetBegin
@@ -43,73 +66,80 @@ SPDX-License-Identifier: MIT-0
 
   require "ferro/global_hotkey"
 
-  GlobalHotkey = Ferro::GlobalHotkey
+  Hotkey = Ferro::GlobalHotkey::Hotkey
 
-  manager = GlobalHotkey::GlobalHotKeyManager.new
-  hotkey = GlobalHotkey::Hotkey::HotKey.from_str("ctrl+alt+KeyH")
-  manager.register(hotkey)
+  record = Hotkey::HotKey.from_str("Ctrl+Alt+R")
+  manager = Ferro::GlobalHotkey::GlobalHotKeyManager.new
+  manager.register(record)
 
-  receiver = GlobalHotkey::GlobalHotKeyEvent.receiver
+  receiver = Ferro::GlobalHotkey::GlobalHotKeyEvent.receiver
   2.times do
-    event = receiver.recv
-    puts "#{event.state.debug} #{event.id == hotkey.id}"
+    event = receiver.recv # waits for the next press or release
+    puts "#{event.state.debug} #{event.id == record.id ? record : event.id}"
   end
-  manager.unregister(hotkey)
+  manager.unregister(record)
 
 --
 SPDX-SnippetEnd
 ++
 
-It prints:
+Press Ctrl+Alt+R in any program, and it prints:
 
-  Pressed true
-  Released true
+  Pressed control+alt+KeyR
+  Released control+alt+KeyR
 
-On macOS and Windows an event arrives only while an event loop runs, as
-the next section says, so there the same lines belong in an app that
-runs one.
++from_str+ reads the shortcut's text, and <tt>to_s</tt> writes it back
+in the crate's spelling. Each event carries the id of its shortcut: compare
+<tt>event.id</tt> with <tt>record.id</tt> to tell your shortcuts apart. While the
+shortcut is registered, the press goes to this script and not to the
+program that has focus.
 
 == Compatibility
 
-[Ruby] 4.0 or newer, on macOS, Windows, and Linux, including Ruby 4.1's
-       development builds from RubyInstaller on Windows.
-[macOS] Carbon hot keys. Make the manager on the main thread, and run an
-        event loop there, such as an +NSApplication+'s: Carbon delivers a
-        hotkey only when the main thread handles its events. One manager
-        can exist at a time: a second GlobalHotKeyManager.new raises
-        Error::OsError. Hotkeys ask for no permission, but the media keys
-        (+MediaPlayPause+, +MediaTrackNext+, +MediaTrackPrevious+,
-        +MediaFastForward+, and +MediaRewind+) need an event tap, and
-        without the Accessibility permission +register+ raises
-        Error::FailedToWatchMediaKeyEvent for one.
-[Windows] +RegisterHotKey+ on a hidden window. Make the manager on the
-          thread that runs a Win32 message loop; it need not be the main
-          thread.
-[Linux and the BSDs] Key grabs on an X11 server. The manager starts a
-                     thread for the X connection, so events arrive
-                     with no event loop. Wayland is not supported: the
-                     manager talks to an X server, so under Wayland it
-                     reaches only XWayland's, if one runs, and with no
-                     X server at all every call returns as if it had
-                     worked and no event arrives.
+[Ruby]
+  4.0 or newer, on Linux, macOS, and Windows (the Ruby from
+  {RubyInstaller}[https://rubyinstaller.org/]).
+[To install]
+  Rust 1.85 or newer, with Cargo, and libclang: <tt>libclang-dev</tt>
+  on Debian and Ubuntu, Xcode's command-line tools on macOS, and LLVM's
+  libclang on Windows. RubyInstaller's Ruby is a MinGW build, so on
+  Windows Rust needs its <tt>x86_64-pc-windows-gnu</tt> toolchain. There
+  is no precompiled ferro-global-hotkey: every install compiles the
+  extension.
+[To run, on Linux]
+  An X11 server: an X11 session, or XWayland under Wayland. The crate
+  talks to the server itself, so no X library needs installing. Under
+  Wayland with no XWayland, or with no +DISPLAY+, every call answers as
+  if it worked and no event arrives.
+[To run, on macOS]
+  An event loop on the main thread, which also makes the manager.
+  Registering a shortcut asks for no permission, but the media keys, such
+  as Play/Pause, need the Accessibility or Input Monitoring permission.
+[To run, on Windows]
+  A message loop on the thread that makes the manager.
 
-Without its event loop, registering works on macOS and Windows and no
-event ever arrives.
+The gem compiles its Rust extension when you install it, with
+<tt>cargo --locked</tt>, so it builds the exact crate versions its
+<tt>Cargo.lock</tt> lists.
 
-global-hotkey keeps state once per process: on macOS each copy of it
-installs a Carbon event handler that takes every hotkey. So no other
-library in the same process may link global-hotkey.
+Two limits come from how the crate keeps its state, once for each
+process. No other library loaded in the same process may contain a
+copy of global-hotkey: on macOS, the copy that started last would
+take every shortcut. And on macOS, keep one GlobalHotKeyManager for the
+process: a second one, made while the first lives, raises
+Ferro::GlobalHotkey::Error::OsError.
 
-The gem compiles a Rust extension when it installs, and needs Rust 1.85
-or newer for that. There are no precompiled gems of it.
+On Windows, Ruby 4.0 can hang a program that uses Ractors: while the main
+Ractor's main thread waits in <tt>Ractor#value</tt> and another of its
+threads sleeps, a garbage collection that another Ractor starts never
+finishes. It happens with no gem loaded. Ruby 4.1 schedules threads on
+Windows with the scheduler Linux and macOS use, not the one that hangs.
 
-== Install
+== Installation
 
 ferro-global-hotkey is not on RubyGems.org, so
-<tt>gem install ferro-global-hotkey</tt> and <tt>bundle add</tt> will
-not find it. Bundler installs it from its release tag in the Ferro
-repository. Add this line to your Gemfile, then run
-<tt>bundle install</tt>:
+<tt>gem install ferro-global-hotkey</tt> does not find it. Bundler
+installs it from its release tag on GitHub. Add this to your Gemfile:
 
 --
 SPDX-SnippetBegin
@@ -124,33 +154,40 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-https://github.com/setdef/Ferro/releases lists every release, each with
-its tag and its built source gem, with the gem's SHA-256, for a
-<tt>vendor/cache</tt> or <tt>gem install --local</tt>. Bundler needs the
-+glob+, because the gemspec sits two folders down in the repository.
+and run <tt>bundle install</tt>, which checks out the tag and compiles
+the extension. The +tag+ picks the release. The repository holds a gem
+for each of several crates, and Bundler looks for a gemspec only one
+folder deep, so +glob+ points it at this gem's.
 
-The machine you install on needs:
+Each release on {GitHub}[https://github.com/setdef/Ferro/releases] also
+offers the gem file, with its SHA-256 in the release notes. To install
+from the file, check its SHA-256, then run <tt>gem install</tt> on it,
+which compiles the extension the same way.
 
-* Rust and Cargo, 1.85 or newer. On Windows, use Rust's
-  +x86_64-pc-windows-gnu+ toolchain: RubyInstaller's Ruby is a MinGW
-  build, and rb-sys refuses the MSVC target for it.
-* libclang, which rb-sys's bindgen reads Ruby's headers with
-  (<tt>libclang-dev</tt> on Debian and Ubuntu, +clang+ with the Xcode
-  command line tools on macOS, LLVM on Windows).
+Then require it:
 
-global-hotkey talks to the X server itself, in Rust, so Linux needs no X
-library to build or to run. The build runs <tt>cargo --locked</tt>, so
-it compiles exactly the dependency versions in the gem's Cargo.lock. To
-build against newer ones anyway, set +RB_SYS_EXTRA_CARGO_ARGS+ (an empty
-string will do); it replaces <tt>--locked</tt>.
+  require "ferro/global_hotkey"
+
+Each name is the crate's. Ferro::GlobalHotkey holds the manager, the
+events, and the errors. Ferro::GlobalHotkey::Hotkey is the crate's
++hotkey+ module, and holds HotKey, the shortcut, with Modifiers and Code,
+the keys it is made of. So a shortcut's class is
+Ferro::GlobalHotkey::Hotkey::HotKey: three names that differ in case.
+The examples assign the module to a shorter constant,
+<tt>Hotkey = Ferro::GlobalHotkey::Hotkey</tt>.
 
 == Usage
 
-=== Hotkeys
+The examples in this section are a screen recorder's: Ctrl+Alt+R starts
+and stops recording, and Ctrl+Alt+P pauses. Run them in order, in a new Ruby
+process.
 
-A Hotkey::HotKey is a set of modifiers (Hotkey::Modifiers) and one key
-(Hotkey::Code). Build one from constants, or parse the text a person
-typed in your settings, modifiers first:
+=== Describe a shortcut
+
+Ferro::GlobalHotkey::Hotkey::HotKey.from_str reads the text people write
+in a settings file: modifiers first, then one key, joined by <tt>+</tt>,
+in any case. Ferro::GlobalHotkey::Hotkey::HotKey.new builds the same
+value from constants:
 
 --
 SPDX-SnippetBegin
@@ -158,40 +195,24 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  hotkey = Ferro::GlobalHotkey::Hotkey
-  mods = hotkey::Modifiers
+  Hotkey = Ferro::GlobalHotkey::Hotkey
 
-  record = hotkey::HotKey.new(mods::CONTROL | mods::SHIFT, hotkey::Code::KeyR)
-  record.to_s # => "shift+control+KeyR"
-  record == hotkey::HotKey.from_str("Ctrl+Shift+R") # => true
+  record = Hotkey::HotKey.from_str("Ctrl+Alt+R")
+  record.to_s # => "control+alt+KeyR"
+  record == Hotkey::HotKey.new(Hotkey::Modifiers::CONTROL | Hotkey::Modifiers::ALT, Hotkey::Code::KeyR) # => true
+  record.id # => 589860
 
-  hotkey::HotKey.from_str("CmdOrCtrl+Space").mods == hotkey::CMD_OR_CTRL # => true
+  Hotkey::HotKey.from_str("CmdOrCtrl+Shift+P").to_s
+  # => "shift+control+KeyP" on Windows and Linux, "shift+meta+KeyP" on macOS
 
 --
 SPDX-SnippetEnd
 ++
 
-HotKey.from_str takes +Shift+, +Control+ or +Ctrl+, +Alt+ or +Option+,
-+Super+, +Meta+, +Command+ or +Cmd+, and +CmdOrCtrl+ (Meta on macOS,
-Control elsewhere), in any case, joined by <tt>+</tt>, then one key: a
-Code's name, such as +KeyR+, +F19+, or +ArrowUp+, or a short form such as
-+R+, +5+, +Esc+, or +Up+. Text it cannot read raises a subclass of
-Hotkey::HotKeyParseError: +UnsupportedKey+, +EmptyToken+, or
-+InvalidFormat+.
-
-A hotkey's +id+ is computed from its modifiers and key, and each event
-for it carries the same id, so compare ids to tell your hotkeys apart.
-HotKey is a +Data+ with global-hotkey's three public fields, so
-<tt>HotKey.new(mods:, key:, id:)</tt> builds one with an id of your
-choosing, as a Rust struct literal does.
-
-=== Registering
-
-GlobalHotKeyManager#register asks the system for the hotkey, and
-#unregister gives it back; #register_all and #unregister_all take an
-Array. A hotkey another registration holds raises
-Error::AlreadyRegistered, and a key the platform has no code for, such as
-F24 on macOS, raises Error::FailedToRegister:
+<tt>CmdOrCtrl</tt> is Command on a Mac and Control elsewhere, for the
+shortcuts most programs pair with a letter. Text the crate cannot read
+raises a subclass of Ferro::GlobalHotkey::Hotkey::HotKeyParseError, which
+says what is wrong:
 
 --
 SPDX-SnippetBegin
@@ -199,41 +220,101 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  begin
+  Hotkey::HotKey.from_str("Ctrl+Alt+")
+  # raises Ferro::GlobalHotkey::Hotkey::HotKeyParseError::EmptyToken: Found empty token while parsing hotkey: Ctrl+Alt+
+
+  Hotkey::HotKey.from_str("Alt+R+Ctrl")
+  # raises Ferro::GlobalHotkey::Hotkey::HotKeyParseError::InvalidFormat: Invalid hotkey format: "Alt+R+Ctrl", an hotkey should have the modifiers first and only one main key, for example: "Shift + Alt + K"
+
+  Hotkey::HotKey.from_str("Shift")
+  # raises Ferro::GlobalHotkey::Hotkey::HotKeyParseError::UnsupportedKey: Couldn't recognize "Shift" as a valid key for hotkey, if you feel like it should be, please report this to https://github.com/tauri-apps/muda
+
+--
+SPDX-SnippetEnd
+++
+
+Text with no <tt>+</tt> is a key alone, so <tt>"Shift"</tt> is read as a
+key, and is none. The entry for
+Ferro::GlobalHotkey::Hotkey::HotKey.from_str lists every name the crate
+reads, and its other edge cases.
+
+The system sees only Shift, Control, Alt, and Meta (Command on a Mac, the
+Windows key on Windows) in a shortcut. A HotKey keeps any other flag you
+give it, such as Caps Lock, and that flag changes its id, but the system
+grabs the same keys.
+
+=== Register and unregister
+
+A Ferro::GlobalHotkey::GlobalHotKeyManager registers shortcuts with the
+system. Make one, and keep it for as long as you use its shortcuts:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  manager = Ferro::GlobalHotkey::GlobalHotKeyManager.new
+  record = Hotkey::HotKey.from_str("Ctrl+Alt+R")
+  pause = Hotkey::HotKey.from_str("Ctrl+Alt+P")
+
+  manager.register_all([record, pause]) # => nil
+
+  manager.register(record)
+  # raises Ferro::GlobalHotkey::Error::AlreadyRegistered: HotKey already registered: HotKey { mods: Modifiers(ALT | CONTROL), key: KeyR, id: 589860 }
+
+  manager.unregister_all([record, pause]) # => nil
+
+--
+SPDX-SnippetEnd
+++
+
+A shortcut that this or another program holds raises
+Ferro::GlobalHotkey::Error::AlreadyRegistered, and a key the system has
+no code for raises Ferro::GlobalHotkey::Error::FailedToRegister, such as
+F24 on macOS. Every error the system gives is a subclass of
+Ferro::GlobalHotkey::Error, so one +rescue+ covers them:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  def register_setting(manager, text)
+    hotkey = Hotkey::HotKey.from_str(text)
     manager.register(hotkey)
-  rescue Ferro::GlobalHotkey::Error::AlreadyRegistered => e
-    taken, = e.to_a
-    warn "#{taken} is taken"
-  rescue Ferro::GlobalHotkey::Error => e
-    warn "No hotkey: #{e.message}"
+    hotkey
+  rescue Hotkey::HotKeyParseError, Ferro::GlobalHotkey::Error => e
+    warn "Shortcut #{text} not set: #{e.message}"
   end
 
+  register_setting(manager, "Ctrl+Alt+R").to_s # => "control+alt+KeyR"
+  register_setting(manager, "Ctrl+Alt+R")
+  # prints Shortcut Ctrl+Alt+R not set: HotKey already registered: HotKey { mods: Modifiers(ALT | CONTROL), key: KeyR, id: 589860 }
+
 --
 SPDX-SnippetEnd
 ++
 
-Each error class is one of global-hotkey's variants, with
-global-hotkey's message. A variant with a value holds it by position, as
-Rust does, so <tt>e.to_a</tt> and the pattern
-<tt>in Error::AlreadyRegistered[hotkey]</tt> give it back.
+A parse error is no subclass of Ferro::GlobalHotkey::Error, which is
+why the +rescue+ lists both.
 
-In Rust the manager unregisters everything when it goes out of scope.
-Ruby frees it when the garbage collector runs, which may be much later,
-so call #unregister_all when you are done. On macOS and Windows that
-cleanup runs only on the thread that made the manager; when the collector
-frees the manager on another thread, the hotkeys stay registered until
-that thread next makes or uses a manager.
+Unregister what you registered when you are done with it. Ruby frees a
+manager whenever its garbage collector runs, not when your code stops
+using it, and the shortcuts stay registered until then. On Linux an
+unregistered shortcut's keys stay grabbed until the manager's next
++register+, so another program cannot take them before that.
 
-On Linux, #unregister stops the events at once, but the X server lets go
-of the keys only with the manager's next request that waits for an
-answer, such as its next #register. Until then no other program can
-grab them.
+On Linux each manager call waits up to about 50 ms for the crate's X11
+thread, with Ruby's global VM lock released, so your other threads run.
+On macOS and Windows each call is one system call.
 
-=== Events
+=== Receive events
 
-GlobalHotKeyEvent.receiver returns the receiving end of global-hotkey's
-event channel. Each event has an +id+ and a +state+,
-HotKeyState::Pressed or HotKeyState::Released:
+Ferro::GlobalHotkey::GlobalHotKeyEvent.receiver answers the receiver of
+the crate's event channel. Read it without waiting, between the frames of
+your program's loop:
 
 --
 SPDX-SnippetBegin
@@ -242,111 +323,272 @@ SPDX-License-Identifier: MIT-0
 ++
 
   receiver = Ferro::GlobalHotkey::GlobalHotKeyEvent.receiver
+  pressed = Ferro::GlobalHotkey::HotKeyState::Pressed
 
-  # Inside your event loop, without waiting:
-  receiver.try_iter.each { |event| toggle_recording if event.id == record.id }
-
-  # On another thread, waiting:
-  Thread.new do
-    receiver.iter.each { |event| puts event.debug }
+  receiver.try_iter.each do |event|
+    puts "Toggle recording" if event.id == record.id && event.state == pressed
   end
 
 --
 SPDX-SnippetEnd
 ++
 
-+try_recv+, +recv+, <tt>recv_timeout(seconds)</tt>, and
-<tt>recv_deadline(deadline)</tt> read one event, and +iter+ and
-+try_iter+ return Enumerators, as crossbeam's receiver does. A wait lets
-other Ruby threads run, and an interrupt such as Ctrl-C or
-<tt>Thread#raise</tt> ends it. An event that arrives together
-with the interrupt can be lost, as data a read takes in just before an
-interrupt is with Ruby's IO.
+or with a thread that waits for each one, with Ruby's global VM lock
+released while it waits:
 
-Instead of the channel, GlobalHotKeyEvent.set_event_handler takes a
-block, or any object that answers +call+, and calls it with each event,
-on a Ruby thread the gem starts. global-hotkey sets the handler once: the
-first call sets it for the whole process, and a call after the first
-event changes nothing. Once a handler is set, the channel stays empty.
-If your handler raises, Ruby reports the exception, and later events are
-dropped.
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  listener = Thread.new do
+    receiver.iter.each do |event|
+      puts "Toggle recording" if event.id == record.id && event.state == pressed
+    end
+  end
+
+--
+SPDX-SnippetEnd
+++
+
+Ctrl-C, <tt>Thread#raise</tt>, <tt>Thread#kill</tt>, and +Timeout+ end a
+wait. An event the wait had already taken when the interrupt came is
+lost with it, as Ruby's IO loses what a read took just before an
+interrupt. To wait with a limit, use
+Ferro::GlobalHotkey::GlobalHotKeyEventReceiver#recv_timeout, which raises
+Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::RecvTimeoutError::Timeout
+when no event comes in time.
+
+The channel has no limit: an event no one reads stays in memory. A
+program that registers shortcuts and stops reading the receiver grows by
+one event for each press and each release. Read in every turn of your
+loop, or keep a thread on <tt>receiver.iter</tt>.
+
+To have the gem call your code instead, give
+Ferro::GlobalHotkey::GlobalHotKeyEvent.set_event_handler a block, before
+you register a shortcut:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  jobs = Thread::Queue.new
+  Ferro::GlobalHotkey::GlobalHotKeyEvent.set_event_handler { |event| jobs << event }
+
+--
+SPDX-SnippetEnd
+++
+
+The crate keeps one handler for the life of the process: the first call
+sets it, later calls change nothing, and a first call made after any
+event has gone to the receiver changes nothing either. Once a handler is
+set, the receiver gets no more events. The block runs on a Ruby thread
+the gem starts, named <tt>ferro-global-hotkey handler</tt>, with Ruby's
+global VM lock held, so keep it short, as handing each event to a
+<tt>Thread::Queue</tt> does. Events wait in memory while it runs. An
+exception it raises ends that thread, Ruby prints it, and later events
+are dropped.
+
+=== Run an event loop on macOS and Windows
+
+On Linux, events arrive with no loop. On macOS and Windows the system
+delivers them only while an event loop runs: on macOS, on the main
+thread, which has to make the manager; on Windows, on the thread that
+made the manager. Without one, +register+ works and no event arrives.
+This gem starts no loop. A GUI toolkit that runs the platform's loop on
+that thread runs one for you. A program with no windows can run one with
+Ruby's {Fiddle}[https://docs.ruby-lang.org/en/master/Fiddle.html]. This
+is the Windows one, a message pump:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  require "fiddle"
+  require "fiddle/import"
+  require "ferro/global_hotkey"
+
+  module User32
+    extend Fiddle::Importer
+    dlload "user32.dll"
+    extern "int PeekMessageW(void*, void*, unsigned int, unsigned int, unsigned int)"
+    extern "int TranslateMessage(void*)"
+    extern "long long DispatchMessageW(void*)"
+  end
+
+  record = Ferro::GlobalHotkey::Hotkey::HotKey.from_str("Ctrl+Alt+R")
+  manager = Ferro::GlobalHotkey::GlobalHotKeyManager.new
+  manager.register(record)
+  receiver = Ferro::GlobalHotkey::GlobalHotKeyEvent.receiver
+  message = Fiddle::Pointer.malloc(48, Fiddle::RUBY_FREE) # a Win32 MSG
+
+  loop do
+    while User32.PeekMessageW(message, nil, 0, 0, 1) != 0 # 1 is PM_REMOVE
+      User32.TranslateMessage(message)
+      User32.DispatchMessageW(message)
+    end
+    receiver.try_iter.each { |event| puts event.debug }
+    sleep 0.02
+  end
+
+--
+SPDX-SnippetEnd
+++
+
+A press of Ctrl+Alt+R prints:
+
+  GlobalHotKeyEvent { id: 589860, state: Pressed }
+  GlobalHotKeyEvent { id: 589860, state: Released }
+
+The Ferro::GlobalHotkey page, under "Examples", has the macOS one, which
+takes each event from Carbon's queue on the main thread and dispatches
+it.
 
 === Threads and Ractors
 
-On Linux, +register+, +unregister+, and their +_all+ forms wait for
-global-hotkey's X11 thread, which looks for work every 50 ms and then
-asks the X server. Other Ruby threads run while they wait. Nothing can
-cut the wait short, so an interrupt that comes during it takes effect
-once the call returns, with the hotkey registered, and if the X server
-stops answering, the call waits for it. On macOS and Windows each call is
-a single system call, made with Ruby's global VM lock held, which keeps
-two Ruby threads from calling Carbon at once: Apple documents its
-+RegisterEventHotKey+ as not thread safe.
+A Ferro::GlobalHotkey::Hotkey::HotKey, a
+Ferro::GlobalHotkey::GlobalHotKeyEvent, the modifier, key, and state
+constants, and the receiver are frozen, so any Ractor can use them. A
+manager stays in the Ractor that made it, and
+Ferro::GlobalHotkey::GlobalHotKeyEvent.set_event_handler works only in
+the main Ractor.
 
-The extension is Ractor-safe. Hotkeys, modifiers, codes, events, states,
-and the receiver are shareable between Ractors; a manager stays with the
-Ractor that made it, and set_event_handler works on the main Ractor. On
-Windows, Ruby 4.0's scheduler can hang when a Ractor starts a garbage
-collection while the main Ractor has another thread asleep; Ruby 4.1
-replaces the scheduler involved, and ferro-arboard's README
-(https://github.com/setdef/Ferro/blob/trunk/gems/arboard/README.rdoc)
-says more.
+=== Coming from Rust
 
-== What differs from calling global-hotkey from Rust
+The modules, types, and methods keep the crate's names, and the crate's
+documentation applies. Where Rust has something Ruby lacks, the gem
+translates it:
 
-The API is global-hotkey's, translated where Rust has no Ruby meaning:
-+Option+ is +nil+, an error raises, each type with a Rust +Debug+ answers
-+debug+ with that text, formatted by Rust, while +inspect+ stays Ruby's,
-and an iterator is an Enumerator. Beyond that:
+[A +Result+ (Rust's way to return a value or an error)]
+  You get the value, or the call raises. Each variant of the crate's
+  +Error+ is a subclass of Ferro::GlobalHotkey::Error.
+[A variant with a field, such as <tt>Error::AlreadyRegistered(hotkey)</tt>]
+  <tt>new(field)</tt> builds it, and <tt>to_a</tt> answers
+  <tt>[field]</tt>, so <tt>in Error::AlreadyRegistered[hotkey]</tt>
+  matches as Rust's pattern does.
+[An +Option+ (a value or none)]
+  The value or +nil+, as for the modifiers of <tt>HotKey.new(nil, key)</tt>.
+[A closure (a Rust function value)]
+  A block, or any object that answers +call+, for
+  +set_event_handler+.
+[An iterator]
+  An Enumerator, such as <tt>receiver.iter</tt> and
+  <tt>Modifiers#iter</tt>.
+[+Duration+ and +Instant+ (Rust's spans and points of time)]
+  Seconds as any Numeric. A deadline is a reading of
+  <tt>Process.clock_gettime(Process::CLOCK_MONOTONIC)</tt>.
+[bitflags' methods that change a value in place]
+  A Modifiers is frozen, so <tt>flags |= Modifiers::SHIFT</tt> stands for
+  +insert+, and <tt>flags -= Modifiers::SHIFT</tt> for +remove+; the
+  Ferro::GlobalHotkey::Hotkey::Modifiers page lists the rest.
+[+Copy+ (a value Rust copies bit for bit)]
+  +dup+ and +clone+ of a Modifiers, a Code, or a HotKeyState answer the
+  value itself, which stays frozen.
+[+Debug+ (the text Rust's <tt>{:?}</tt> prints)]
+  +debug+ answers it, as Rust writes it; +inspect+ stays Ruby's.
+[The +deprecated+ attribute (the crate's mark for an item to stop using)]
+  Ruby warns when code refers to <tt>Modifiers::SUPER</tt>,
+  <tt>Modifiers::HYPER</tt>, or <tt>Code::Super</tt>, +Hyper+, or +Turbo+,
+  once <tt>Warning[:deprecated]</tt> is true.
+[Cargo features (options chosen when the crate is compiled)]
+  The crate's +serde+ feature adds Rust's serialization, which a Ruby
+  program does with Ruby's tools; <tt>HotKey#to_s</tt> writes the
+  text serde would, and <tt>HotKey.from_str</tt> reads it. Its +tracing+
+  feature logs why the X11 thread stopped, to a logger no Ruby program
+  has. The gem builds neither.
+[A panic (Rust's crash)]
+  A panic inside the crate raises Ferro::GlobalHotkey::Error, with
+  <tt>global-hotkey panicked: ...</tt>, and the process keeps running. A
+  handler that raises ends only the handler's thread, where a Rust handler
+  that panics can abort the process.
 
-* The manager unregisters its hotkeys when Ruby frees it, not at the end
-  of a scope (see Registering).
-* global-hotkey calls a Rust event handler on the thread that saw the
-  key. The gem passes each event to a Ruby thread instead, so your
-  handler runs as Ruby code, and one that raises ends delivery. A Rust
-  handler that panics instead aborts the process on macOS, and on Linux
-  ends the X11 thread, which lets the X server release every grab.
-* Hotkey::Modifiers is frozen, like any Ruby value that stands for a Rust
-  +Copy+ type, so bitflags' methods that change a value in place
-  (+insert+, +remove+, +toggle+, +set+) are not there: <tt>|</tt>,
-  <tt>-</tt>, and <tt>^</tt> give the result as a new value, and
-  <tt>mods |= SHIFT</tt> works as Rust's does.
-* crossbeam's <tt>recv_deadline</tt> takes its +Instant+ as a +Numeric+
-  number of seconds on the monotonic clock, what
-  <tt>Process.clock_gettime(Process::CLOCK_MONOTONIC)</tt> returns, as
-  ferro-arboard's +Instant+ parameters do. A deadline already past waits
-  for nothing, and one no +Instant+ holds (NaN, infinite, or too far off)
-  raises +RangeError+ with the text Rust panics with.
-* global-hotkey's +serde+ and +tracing+ features are not built: neither
-  has a Ruby counterpart.
-* A panic inside global-hotkey raises Ferro::GlobalHotkey::Error,
-  <tt>global-hotkey panicked: ...</tt>, instead of ending your Ruby
-  process, and Rust still prints its panic message to standard error.
-* keyboard-types' deprecated +Code::Hyper+, +Super+, and +Turbo+ and
-  +Modifiers::HYPER+ and +SUPER+ exist, and warn in Ruby's
-  <tt>:deprecated</tt> category when you name them.
+=== Upgrading
 
-== Links
+Read CHANGELOG.md for what changed, then change the +tag+ in your
+Gemfile and run <tt>bundle install</tt>. The gem's version follows its
+Ruby API, not the crate's version. Before 1.0.0, a minor release can
+break the API, and the CHANGELOG marks each such change *Breaking*.
 
-* Source: https://github.com/setdef/Ferro/tree/trunk/gems/global-hotkey
-* Changelog: https://github.com/setdef/Ferro/blob/trunk/gems/global-hotkey/CHANGELOG.md
-* RDoc for every class and method, on its RBS signature in the gem's
-  +sig+, which +ri+ shows once RDoc 8.1 or later has built it:
-  https://github.com/setdef/Ferro/tree/trunk/gems/global-hotkey/sig
-* Bug reports, on the setdef forum: https://forum.setdef.com/tags/c/ferro/bug
-* Security problems, reported privately:
-  https://github.com/setdef/Ferro/blob/trunk/SECURITY.md
-* The translation rules every Ferro gem follows:
-  https://github.com/setdef/Ferro/blob/trunk/doc/contributors/design/translation.md
-* How Ferro is made, including the part AI agents play:
-  https://github.com/setdef/Ferro#how-ferro-is-made
-* global-hotkey: https://github.com/tauri-apps/global-hotkey, and its API
-  at https://docs.rs/global-hotkey/0.10.0
+== Documentation
+
+- The reference is the RDoc of the gem's RBS signatures, in its +sig+
+  folder, with this README as its first page. Start at
+  Ferro::GlobalHotkey: it states the crate versions the gem binds, links
+  their source, explains the event loops, and lists every exception
+  under {Exceptions}[rdoc-ref:Ferro::GlobalHotkey@Exceptions]. To build
+  the reference, run this with RDoc 8.1 or later:
+
+    cd "$(bundle info ferro-global-hotkey --path)"
+    rdoc --main README.rdoc --op ~/ferro-global-hotkey-doc README.rdoc CHANGELOG.md lib \
+      $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
+
+  and open <tt>~/ferro-global-hotkey-doc/index.html</tt>.
+- CHANGELOG.md, in the same folder, lists each release's changes.
+- Steep and other RBS type checkers read the same signatures.
+- The global-hotkey crate's
+  {documentation}[https://docs.rs/global-hotkey/0.10.0/global_hotkey/]
+  describes each item under the name the gem keeps, and its
+  {source}[https://docs.rs/crate/global-hotkey/0.10.0/source/] is what
+  the reference cites.
+
+== Reporting problems
+
+Report a bug under
+{Bug Reports}[https://forum.setdef.com/tags/c/ferro/bug] on the setdef
+forum, and ask a question under
+{Discussion}[https://forum.setdef.com/tags/c/ferro/discussion]. Name
+ferro-global-hotkey and its version, and give your operating system (and
+on Linux, whether you run X11 or Wayland), the output of
+<tt>ruby -v</tt> and <tt>rustc -V</tt>, the code you ran, what you
+expected, and all it printed. Where the gem and the global-hotkey crate in
+Rust disagree, the bug is the gem's.
+
+Report a security problem privately, by the steps in
+{SECURITY.md}[https://github.com/setdef/Ferro/blob/trunk/SECURITY.md],
+and not on the forum.
+
+== Contributing
+
+ferro-global-hotkey is one of the gems of the
+{Ferro repository}[https://github.com/setdef/Ferro], which binds Rust
+crates to Ruby, a gem for each crate. Its
+{CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md]
+says how to set up, run the tests, and send a change.
 
 == License
 
-ferro-global-hotkey's code is Apache-2.0 OR MIT, as global-hotkey's is,
-so you may use it under either. The copy of magnus in <tt>vendor/</tt> is
-MIT, as magnus is. This README is CC-BY-SA-4.0, and its code examples
-are MIT-0, so paste them freely. The lockfile is CC0-1.0. The license
-texts are in LICENSES/.
+ferro-global-hotkey's code is under the Apache License 2.0 or the MIT
+license, at your choice, as the global-hotkey crate is; the +LICENSES+
+folder holds both texts. The copy of magnus, a Rust library for writing
+Ruby extensions, in its +vendor+ folder is under the MIT license, as
+magnus is. This README is under CC-BY-SA-4.0, its code examples under
+MIT-0, which needs no notice when you paste one, and <tt>Cargo.lock</tt>
+under CC0-1.0.
+
+When you install the gem, Cargo downloads the crates the extension is
+built from, each under its license.
+
+== How ferro-global-hotkey is made
+
+I use three words for how code and prose comes to exist. Code or prose I
+wrote, I typed by hand, with nothing generated. Code or prose I wrought,
+an AI agent generated while I iterated with it, and I reviewed every
+change before committing it, so I take responsibility for every diff.
+Code or prose I requested, an agent built with little or no review from
+me, in the style of a "dark factory."
+
+ferro-global-hotkey is requested: AI agents generated its code, tests,
+and documentation, this README included, under the rules of Ferro's
+{AGENTS.md}[https://github.com/setdef/Ferro/blob/trunk/AGENTS.md] and
+{CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md].
+In place of review, a gate checks each commit before it is pushed, and CI
+checks it again on Linux, macOS, and Windows: tests that register real
+shortcuts and deliver real events through the crate on each system, with
+RuboCop, Steep, RBS, RDoc coverage, Clippy, REUSE, and a check that
+installs the packaged gem outside the repository.
+{declare-ai.org}[https://declare-ai.org/1.0.0/creative.html].
