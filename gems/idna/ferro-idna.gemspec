@@ -14,7 +14,13 @@ Gem::Specification.new do |spec|
   spec.email = ["me@kerricklong.com"]
 
   spec.summary = "Internationalized domain names for Ruby: idna, bound one to one"
-  spec.description = File.read(File.expand_path("README.rdoc", __dir__)).gsub(/^--\n.*?^\+\+\n/m, "")
+  spec.description = <<~DESCRIPTION.tr("\n", " ").strip
+    ferro-idna converts internationalized domain names between the Unicode
+    form people read and the ASCII form DNS looks up, by Unicode's UTS #46
+    and the WHATWG URL Standard, as browsers do. It binds the Rust idna
+    crate one to one: domain to ASCII and back, every UTS #46 option, and
+    Punycode.
+  DESCRIPTION
   spec.licenses = ["MIT", "Apache-2.0"]
   spec.homepage = "https://github.com/setdef/Ferro/tree/trunk/gems/idna"
   spec.required_ruby_version = ">= 4.0"
