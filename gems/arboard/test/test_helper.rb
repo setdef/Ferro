@@ -7,6 +7,7 @@
 
 require "ferro/arboard"
 require "fileutils"
+require "json"
 require "minitest/autorun"
 require "rbconfig"
 require "tmpdir"

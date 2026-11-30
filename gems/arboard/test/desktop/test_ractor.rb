@@ -30,11 +30,12 @@ require "tmpdir"
 class TestRactor < Minitest::Test
   include ClipboardSuite
 
-  # The child: reads a script on stdin and writes its value, marshaled.
+  # The child: reads a script on stdin and writes its value as JSON.
   CHILD = <<~RUBY
     require "ferro/arboard"
+    require "json"
     Warning[:experimental] = false
-    $stdout.binmode.write(Marshal.dump(eval($stdin.read, TOPLEVEL_BINDING)))
+    $stdout.binmode.write(JSON.generate(eval($stdin.read, TOPLEVEL_BINDING)))
   RUBY
 
   # The value of +script+, run as the comment above says.
@@ -43,7 +44,7 @@ class TestRactor < Minitest::Test
 
     experimental = Warning[:experimental]
     Warning[:experimental] = false
-    eval(script, TOPLEVEL_BINDING)
+    JSON.parse(JSON.generate(eval(script, TOPLEVEL_BINDING)))
   ensure
     Warning[:experimental] = experimental unless PLATFORM == :windows
   end
@@ -56,7 +57,7 @@ class TestRactor < Minitest::Test
         stdin_data: script, binmode: true)
       raise "the child Ruby failed: #{errors}" unless status.success?
 
-      Marshal.load(output)
+      JSON.parse(output)
     end
   end
 
