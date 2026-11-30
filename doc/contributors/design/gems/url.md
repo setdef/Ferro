@@ -221,6 +221,23 @@ iterator that advances is not a frozen value.
 `Url`'s `==`, `eql?`, `<=>` with `Comparable`, and `hash` compare its
 serialization, as url's impls do (`src/lib.rs:2827-2863`).
 
+The check of every `Data.define` class and every `==`, `eql?`, or `hash`
+in `lib/` against url 2.5.9's and form_urlencoded 1.2.3's derives, as the
+translation table's equality rows have it: `Host` derives `Eq` and `Hash`
+with a hand-written `PartialEq<Host<T>>` (`src/host.rs:45`, `:200`), and
+`Origin` and `OpaqueOrigin` derive `PartialEq`, `Eq`, and `Hash`
+(`src/origin.rs:57`, `:116`), so the `Data` classes of `Host` and `Origin`
+keep `Data`'s `==`, `eql?`, and `hash`, which compare what the derives
+compare. `Url` implements all three by hand, which the gem calls.
+`ParseError` and `SyntaxViolation` derive `PartialEq` and `Eq` and no
+`Hash` (`src/parser.rs:55`, `:112`), so `ParseError#==` is the derive's
+and its `eql?` and `hash` are Ruby's, and `SyntaxViolation`'s variants are
+frozen constants. `Position` (`src/slicing.rs:104`), `ParseOptions`
+(`src/lib.rs:252`), `UrlQuery`, `PathSegmentsMut`, and form_urlencoded's
+`Parse`, `ByteSerialize`, and `Serializer` derive no `PartialEq`, and the
+gem defines no equality for them. Nothing in the gem breaks the rule, so no
+code changed.
+
 ## Builders that borrow a Url
 
 `query_pairs_mut` and `path_segments_mut` answer values that borrow the

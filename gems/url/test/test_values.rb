@@ -384,6 +384,27 @@ class TestValues < Minitest::Test
     assert_raises(TypeError) { U::Origin::Opaque.new(:fake).ascii_serialization }
   end
 
+  # url derives Eq and Hash for Host (src/host.rs:45) and Origin
+  # (src/origin.rs:57), so `==`, `eql?`, and `hash` all compare by value.
+  def test_a_host_and_a_tuple_origin_are_eql_and_hash_alike_by_value
+    ["example.com", "127.0.0.1", "[::1]"].each do |text|
+      first = U::Host.parse(text)
+      second = U::Host.parse(text)
+
+      refute_same first, second, text
+      assert_equal first, second, text
+      assert first.eql?(second), text
+      assert_equal first.hash, second.hash, text
+      assert_equal 1, { first => 1, second => 2 }.size, text
+    end
+    refute U::Host.parse("example.com").eql?(U::Host.parse("example.org"))
+    tuple = -> (port) { U::Origin::Tuple.new("https", U::Host::Domain.new("example.com"), port) }
+
+    assert tuple.call(8443).eql?(tuple.call(8443))
+    assert_equal tuple.call(8443).hash, tuple.call(8443).hash
+    refute tuple.call(8443).eql?(tuple.call(8444))
+  end
+
   # url derives Copy and Clone on Position (src/slicing.rs:104),
   # SyntaxViolation (src/parser.rs:112), and ParseOptions (src/lib.rs:252),
   # so a Rust copy is the value itself, as the Copy row of
