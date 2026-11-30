@@ -115,6 +115,15 @@ module RfdSuite
   # runs in a child, so whatever it leaves queued on the platform's event
   # loop dies with it; a child still running after CHILD_LIMIT seconds is
   # killed and the test fails.
+  #
+  # The child reads its program from standard input, not from <tt>-e</tt>.
+  # Ruby on Windows expands the wildcards and braces in its command-line
+  # arguments as a shell would, the braces of a double-quoted argument
+  # included (<tt>w32_cmdvector</tt> and <tt>cmdglob</tt>, Ruby v4.0.10
+  # <tt>win32/win32.c:1597-1615</tt> and <tt>1685-1859</tt>, through
+  # <tt>ruby_brace_expand</tt>, <tt>dir.c:3194-3250</tt>), so a script
+  # that holds comma-separated braces would expand into patterns before
+  # it ran a line.
   private def in_child(script, env = {})
     child = <<~RUBY
       require "ferro/rfd"
@@ -122,7 +131,8 @@ module RfdSuite
       value = eval(#{script.dump}, TOPLEVEL_BINDING)
       $stdout.binmode.write(Marshal.dump(value))
     RUBY
-    Open3.popen3(UNBUNDLED.merge(env), RbConfig.ruby, "-I", LIB, *BUNDLED_PATHS.flat_map { |path| ["-I", path] }, "-e", child) do |stdin, stdout, stderr, thread|
+    Open3.popen3(UNBUNDLED.merge(env), RbConfig.ruby, "-I", LIB, *BUNDLED_PATHS.flat_map { |path| ["-I", path] }, "-") do |stdin, stdout, stderr, thread|
+      stdin.binmode.write(child)
       stdin.close
       # When a killed child fails the test, popen3 closes standard output
       # under this reader, which raises IOError; the test fails on the
