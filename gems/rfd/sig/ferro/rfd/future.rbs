@@ -30,10 +30,10 @@ module Ferro
     # A frozen Future is never used up, since Ruby cannot mark a frozen
     # object as used: each #value answers again what the work finished with,
     # as Rust code awaits a copy of a value nothing can change. A Future
-    # used up before it was frozen stays used up. A frozen Future does not
-    # make a second thread wait its turn: a thread that calls #value while
-    # another is still waiting on it raises `ThreadError`, since no
-    # lock orders them.
+    # used up before it was frozen stays used up. Any number of threads, in
+    # one Ractor or several, may wait on a frozen Future at once, and each
+    # gets the same answer, or raises the same exception, once the work
+    # finishes.
     #
     # Waiting releases Ruby's global VM lock, so other threads run. An
     # interrupt, such as Ctrl-C, `Thread#raise`, `Thread#kill`, or `Timeout`,
@@ -76,6 +76,12 @@ module Ferro
     #     future = Ferro::Rfd::AsyncFileDialog.new.pick_file
     #     Timeout.timeout(0.5) { future.value } rescue $!.class # => Timeout::Error while Ana is still choosing
     #     future.value&.path # => "/home/ana/notes/groceries.md" once she picks it
+    #
+    # Hand one answer to several threads, by freezing the Future:
+    #
+    #     future = Ferro::Rfd::AsyncFileDialog.new.pick_file.freeze
+    #     waiters = Array.new(2) { Thread.new { future.value&.path } }
+    #     waiters.map(&:value) # => ["/home/ana/notes/groceries.md", "/home/ana/notes/groceries.md"]
     class Future
       type value = FileHandle | Array[FileHandle] | MessageDialogResult | String | nil
 
@@ -105,7 +111,7 @@ module Ferro
       # waiting on the main thread for a sheet raises `ThreadError` at once,
       # since the sheet finishes on that thread's event loop. A second #value,
       # after an answer or an exception, raises `IOError`, unless the Future
-      # is frozen, which answers again
+      # is frozen, which answers again, to every thread that waits on it
       # ([Exceptions](rdoc-ref:Ferro::Rfd@Exceptions)).
       #
       # It blocks until the work finishes, with Ruby's global VM lock

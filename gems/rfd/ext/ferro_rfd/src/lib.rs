@@ -143,8 +143,9 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // it calls (doc/extension.rdoc:2207-2286 at Ruby v4.0.1). This crate
     // keeps no Ruby value in a static except magnus's class lookups, and
     // classes are shareable (extension.rdoc:2239-2240). Its one wrapped
-    // type, `Future`, holds a `Mutex` over a `Send` future and is never
-    // made shareable. rfd's builders are `Send` (rfd src/file_dialog.rs:32-35,
+    // type, `Future`, holds a `Send` future and its waiters' wakers, each
+    // behind a `Mutex`, and a frozen one, which Ractors share, changes only
+    // under those locks (`future.rs`). rfd's builders are `Send` (rfd src/file_dialog.rs:32-35,
     // src/message_dialog.rs:24-26) and each call builds its own, so a call
     // from any thread touches only its own values; the macOS thread rules
     // are checked in `platform`. Every other value a function touches is

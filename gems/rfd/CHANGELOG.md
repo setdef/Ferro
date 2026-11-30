@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A thread that calls `value` on a frozen `Future` while another thread or Ractor waits on it waits too, and gets the same answer, where it raised `ThreadError`.
+
 ## [0.6.0] - 2026-11-30
 
 ### Added

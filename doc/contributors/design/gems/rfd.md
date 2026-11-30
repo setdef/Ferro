@@ -348,18 +348,12 @@ error rule says, and a wait that could never finish raises
 | a Wayland window with a Wayland display, in the default build | `ArgumentError` | rfd's portal would read both addresses as libwayland objects ("Wayland") |
 | `Future#value` on macOS's main thread for a sheet | `ThreadError` | the main thread would wait on itself |
 | `AppKitWindowHandle#debug` from another thread with no running app | `ThreadError` | nothing would drain the main queue |
-| a second native wait on one future | `ThreadError` | a blocking lock would hold the GVL the first wait needs back |
 | `Future#dup` or `#clone` | `TypeError` | rfd's futures are not `Clone` |
 | `FileHandle#write` failing | the `Errno` class for its OS error on Unix; `IOError` with Rust's message on Windows and for an error with no code | Windows' codes are not errno values |
 
 The window-number messages, "no window of this app has window number 42"
 and "window number 42 has no content view", and the Wayland message are
 the gem's: rfd never makes the lookup, and never refuses the pair.
-
-The second native wait is reachable only by `__send__` past the Ruby
-`Future`'s lock. It stays a refusal rather than a wait: the first wait
-holds the native lock with the GVL released, and a blocking lock here
-would hold the GVL that wait needs back before it can return.
 
 ## Threads and event loops
 
@@ -491,9 +485,9 @@ future already answers the same outcome at every call, so the Ruby
 `Future` keeps no copy of it, and `value` on a frozen one asks again. A
 `Future` used up before it was frozen stays used up. `freeze` also drops
 the `Mutex`, which no Ractor can share, so `Ractor.make_shareable`, which
-calls it, can make a `Future`; a frozen `Future` has nothing to order its
-waiters by, and a second thread that waits while another does gets the
-native layer's `ThreadError`, as the `__send__` case below does.
+calls it, can make a `Future`. A frozen `Future`'s waiters, in one
+Ractor or several, then call the native layer together, and it makes
+each wait ("Waiters").
 
 `value` polls once with the GVL held, in case the answer is there, then
 waits with the GVL released and an unblocking function that unparks the
@@ -509,9 +503,9 @@ thread that parked.
 
 An interrupt can raise just as rfd's future finishes, after `poll` was
 ready. Each poll therefore stores what rfd's future finished with, or
-the panic it raised, in a frame the interrupt's jump does not skip, and
-the native future keeps that outcome in place of rfd's future, which is
-never polled again. A finished Rust future that was polled again would
+the panic it raised, in the native future, in place of rfd's future,
+before the interrupt's jump can drop it, and rfd's future is never
+polled again. A finished Rust future that was polled again would
 panic ("`async fn` resumed after completion"), and keeping that panic
 would report an error for a write that succeeded. Ruby also checks for
 interrupts as a C method returns, which can discard the tagged Array
@@ -535,6 +529,56 @@ A `Future` cannot be copied: rfd's futures are `Send` and not `Clone`
 (`src/backend.rs:63-67`), so a copy that shared the native future would
 answer twice. `dup` and `clone` raise `TypeError` in the words Ruby uses
 for `Thread`, and `Future.new` is private.
+
+### Waiters
+
+The error rule in `translation.md` has a second waiter wait, as Ruby's
+`Mutex` makes a second thread wait, and a frozen `Future` has no Ruby
+lock to make it. So the native future lets any number of threads wait
+at once, and holds no lock while any of them waits. Its lock guards
+rfd's future only while one thread polls it once, or reads what it
+finished with. Between polls each thread parks with the GVL released,
+as one waiter does.
+
+rfd's future, like any Rust future, wakes only the waker of its latest
+poll, so a thread that polled with a waker that wakes only that thread
+would go unwoken once another thread polled after it. The native future
+polls rfd's with one waker that wakes every thread in a list of
+waiters, and each thread adds its waker to that list before it polls. A wake empties
+the list, and each woken thread adds its waker back when it polls
+again; a wait that ends, by an answer or an interrupt, takes its waker
+out, so an interrupted thread leaves nothing behind for a wake to reach.
+An interrupt ends one waiter and no other, and whichever thread polls
+after rfd's future finishes stores what it finished with for the rest.
+
+A thread takes the lock with the GVL held, for the poll that comes
+before the wait, and that is sound because its holder needs nothing a
+Ruby thread has. The lock is never held while Ruby code runs, a Ruby
+object is made, or a thread waits, and rfd's polls are brief and never
+call Ruby: they check a channel, start the thread a file is read on, or
+read a dialog's state. The tagged Array is built from a shared reference
+to the outcome once the lock is let go. Building it under the lock could
+hang every Ractor: making a Ruby object can start a garbage collection,
+which waits until each Ractor's running thread checks its interrupts
+(`rb_vm_barrier`, `gc.c:180`, and `rb_ractor_sched_barrier_start`,
+`thread_pthread.c:1448-1485` at Ruby v4.0.9), and a thread of another
+Ractor blocked on the lock with its Ractor's GVL held never checks them. A
+wake takes only the list's lock, so rfd's thread can wake the waiters
+while a waiter holds the future's lock.
+
+These were rejected:
+
+- Waiting for the native lock with the GVL released: a Rust `Mutex`
+  cannot be interrupted, so Ctrl-C, `Thread#raise`, and `Timeout` would
+  not end the second thread's wait until the first thread's ended, which
+  can be when the dialog closes.
+- A native lock that a waiter could leave on an interrupt, with a
+  condition variable the unblocking function signals: a second
+  implementation of Ruby's `Mutex`, which still orders waiters that need
+  no order, since every one gets the same outcome.
+- futures-util's `Shared`, which needs a `Clone` output and a new
+  dependency, and would still need this layer's wait and interrupt
+  handling around it.
 
 ## FileHandle
 
@@ -909,8 +953,9 @@ data object only through `_dump_data` and `_load_data`, as
 
 A frozen `Future` is shareable, and another Ractor gets the object
 itself, as the same row has it. `Native::Future` is magnus's
-`frozen_shareable`: its `Mutex<Slot>` is `Sync` because `Slot` is
-`Send`, and the gem mutates a frozen one only under that lock, as
+`frozen_shareable`: its two `Mutex`es, around rfd's future and around
+its waiters' wakers, are `Sync` because what they hold is `Send`, and
+the gem mutates a frozen one only under those locks, as
 `arboard.md`'s "Ractors" reads Ruby's rule against mutating a
 frozen-shareable object's data. Ruby's `Mutex` is the other thing that
 would keep `Ractor.make_shareable` from making one, which "Futures"

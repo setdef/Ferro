@@ -191,17 +191,39 @@ class TestFuture < Minitest::Test
     2.times { assert_raises(raised) { future.value } }
   end
 
-  # No lock orders waiters of a frozen Future, and the native wait refuses
-  # a second one rather than hold the GVL its first needs back.
-  def test_a_second_waiter_on_a_frozen_future_raises_thread_error
+  # A frozen Future holds no Ruby lock, so its waiters wait together in the
+  # native layer, as the error rule in doc/contributors/design/translation.md
+  # has a second thread wait rather than be refused, and each gets what the
+  # work finished with. A waiter that raised would end before it slept.
+  def test_a_second_waiter_on_a_frozen_future_waits_for_the_same_answer
     future = read_source.freeze
     first = Thread.new { future.value }
     Thread.pass until first.status == "sleep"
+    second = Thread.new { future.value }
+    second.report_on_exception = false
+    Thread.pass while second.status == "run"
 
-    error = assert_raises(ThreadError) { future.value }
-    assert_equal "another thread is waiting on this future", error.message
-    @source.release("done")
-    assert_equal "done", first.value
+    assert_equal "sleep", second.status
+    @source.release("both")
+    assert_equal "both", first.value
+    assert_equal "both", second.value
+  end
+
+  # rfd's future wakes only the waker of its latest poll, here the second
+  # waiter's. An interrupt ends that waiter, and the first still gets the
+  # answer, so the wake reaches every thread still waiting.
+  def test_an_interrupted_waiter_of_a_frozen_future_leaves_the_others_waiting
+    future = read_source.freeze
+    first = Thread.new { future.value }
+    Thread.pass until first.status == "sleep"
+    second = Thread.new { future.value }
+    second.report_on_exception = false
+    Thread.pass while second.status == "run"
+    second.raise(Interrupt)
+
+    assert_raises(Interrupt) { second.join }
+    @source.release("still waited for")
+    assert_equal "still waited for", first.value
   end
 
   # A Future used up before it was frozen stays used up.
@@ -239,20 +261,21 @@ class TestFuture < Minitest::Test
     assert_raises(IOError) { second.join }
   end
 
-  # The native wait holds its lock with the GVL released; a second native
-  # wait could only block holding the GVL, which the first needs back, so
-  # the wait could never finish: ThreadError (the error rule in
-  # doc/contributors/design/translation.md). Only a __send__ past the Future's own lock
-  # reaches it.
-  def test_a_second_native_wait_raises_thread_error
+  # The native layer makes a second waiter wait, whatever the Ruby Future
+  # does: a native wait beside another gets the same outcome. Only a
+  # __send__ past the Ruby Future's lock reaches it.
+  def test_a_second_native_wait_waits_for_the_same_outcome
     future = read_source
     first = Thread.new { future.value }
     Thread.pass until first.status == "sleep"
+    second = Thread.new { future.instance_variable_get(:@native).__send__(:native_value) }
+    second.report_on_exception = false
+    Thread.pass while second.status == "run"
 
-    error = assert_raises(ThreadError) { future.instance_variable_get(:@native).__send__(:native_value) }
-    assert_equal "another thread is waiting on this future", error.message
+    assert_equal "sleep", second.status
     @source.release("done")
     assert_equal "done", first.value
+    assert_equal [:bytes, "done"], second.value
   end
 
   # A Rust future is not Clone: a copy sharing the native future would
