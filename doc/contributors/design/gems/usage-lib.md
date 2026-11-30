@@ -644,20 +644,26 @@ pins each.
 
 ### What ends the process
 
-No `catch_unwind` stops an abort, and two of usage's are reachable:
+No `catch_unwind` stops an abort, and a call that never returns cannot
+be caught at all. Two such inputs are reachable, and neither can be
+refused first:
 
-- `MarkdownRenderer#with_header_level` takes any `usize`, and a level
-  too large for memory ends the process when a page renders, because
-  Rust aborts where Ruby would raise `NoMemoryError`.
-- A spec's `source_code_link_template` and a custom template are
-  Tera templates that usage renders with the pages. One that asks for
-  more than memory holds, as `repeat(count=1000000000000)` does, ends
-  the process the same way, and one that loops for long keeps the
-  global VM lock until it is done, since the renderers hold it ("The
-  GVL").
+- `MarkdownRenderer#with_header_level` takes any `usize`, and usage
+  writes each heading as that many `#` characters. A level too large for
+  memory ends the process when a page renders, because Rust aborts where
+  Ruby would raise `NoMemoryError`. Where that begins depends on the
+  machine's memory, so a fixed cap would refuse levels usage renders on a
+  larger machine, a limit usage lacks.
+- A spec's `source_code_link_template` and a custom template are Tera
+  templates that usage renders with the pages. One that asks for more
+  than memory holds, as `repeat(count=1000000000000)` does, ends the
+  process the same way, for the same reason. One that loops without end
+  never returns, and no check can tell it from one that ends.
 
-Both are hazards the RDoc lists, with the advice to render only specs
-from a source the caller trusts. The gem adds no limit usage lacks.
+Both are hazards the RDoc and the README list, with the advice to render
+only templates and specs from a source the caller trusts. What the gem
+can do it does: a Markdown render runs without the GVL ("The GVL"), so a
+long one leaves Ruby's other threads running.
 
 ### The fuzz test
 
@@ -679,8 +685,9 @@ each through `sh -c` (`src/sh.rs:95-130`). Holding the GVL through those
 would stop every other Ruby thread. So every spec read, every parse,
 `Docs::Cli.render_runtime_help`, `SpecChoices#values_from_run` and
 `#resolved_values`, and `Sh.sh` and `Sh.sh_with_env` run without the
-GVL, converting their arguments before and their answer after, and
-touch no Ruby object meanwhile (`ext/ferro_usage/src/gvl.rs`).
+GVL, and so does a Markdown render, whose templates can loop for as long
+as they like ("What ends the process"). Each converts its arguments
+before and its answer after, and touches no Ruby object meanwhile (`ext/ferro_usage/src/gvl.rs`).
 
 The work goes through `rb_thread_call_without_gvl` inside magnus's
 `protect`, which catches an interrupt's `longjmp` and returns it as an
@@ -695,8 +702,8 @@ does not take, so a thread that sets `ENV` during such a call races
 with it. `with_env` keeps a parse off the process environment.
 
 Every other call keeps the GVL: it is computation over a spec in
-memory, and the renderers, the generators, and `help_template` run no
-command. `HelpTemplate.substitute` runs Ruby code inside usage's work,
+memory, and the other renderers, the generators, and `help_template`
+run no command and no template of the caller's. `HelpTemplate.substitute` runs Ruby code inside usage's work,
 which needs the lock anyway.
 
 ## Renderers and generators

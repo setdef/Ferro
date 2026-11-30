@@ -126,7 +126,9 @@ module Ferro
         # change to that spec does not reach its pages. `dup` and `clone` copy
         # it, as usage copies one (its `Clone`).
         #
-        # Rendering holds Ruby's global VM lock (the GVL), and a page grows
+        # Rendering releases Ruby's global VM lock (the GVL) while usage
+        # works, so other threads run meanwhile, and Ctrl-C, Timeout.timeout,
+        # and Thread#kill take effect once it returns. A page grows
         # with the spec: #render_spec writes a few lines for each command,
         # flag, and argument.
         #
@@ -149,9 +151,11 @@ module Ferro
         # *   **Warning:** a template that asks for more memory than the
         #     machine has, as `repeat(count=1000000000000)` does, ends the
         #     Ruby process when it renders, since Rust stops the process where
-        #     Ruby would raise `NoMemoryError`. One that loops for long holds
-        #     the GVL until it is done. Render only templates and specs from a
-        #     source you trust.
+        #     Ruby would raise `NoMemoryError`. One that loops without end
+        #     never returns. No check can refuse either before the render,
+        #     since the memory a render needs depends on the machine, and a
+        #     loop that never ends looks like one that does. Render only
+        #     templates and specs from a source you trust.
         #
         # Mirrors usage's `MarkdownRenderer`
         # ([src/docs/markdown/renderer.rs:114-403](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#114-403)).
@@ -199,8 +203,9 @@ module Ferro
           # **Warning:** usage writes a heading as that many `#` characters,
           # so a level too large for the machine's memory ends the Ruby
           # process when the page renders, since Rust stops the process where
-          # Ruby would raise `NoMemoryError`. Give a level a person chose,
-          # such as 1 to 6.
+          # Ruby would raise `NoMemoryError`. The gem cannot refuse such a
+          # level first, since where it begins depends on the machine's
+          # memory. Give a level a person chose, such as 1 to 6.
           #
           # header_level
           # :   Integer, not below zero.

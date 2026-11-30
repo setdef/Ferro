@@ -534,6 +534,22 @@ class TestMarkdown < Minitest::Test
     assert_includes debug, "header_level: 3"
   end
 
+  # A template can loop for as long as it likes, so a render runs without
+  # the GVL: the ticker runs only if the render released it, and a render
+  # holding it would leave the ticker at 0.
+  def test_rendering_lets_other_threads_run
+    loops = "{% for i in range(end=100000) %}{% for j in range(end=200) %}{% endfor %}{% endfor %}"
+    renderer = R.new(spec(%(bin "ex"\n))).with_template(D::MarkdownTemplate::Spec, loops)
+    ticks = 0
+    ticker = Thread.new { loop { ticks += 1; sleep 0.01 } }
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    renderer.render_spec
+    took = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+    ticker.kill
+
+    assert_operator ticks, :>, 5, "another thread ran #{ticks} times during a #{took.round(2)} s render"
+  end
+
   # usage reads each of these values as text with as_str().unwrap()
   # (src/docs/markdown/renderer.rs:319, :330; src/docs/markdown/tera.rs:21,
   # :141). Only Tera's evaluation finds a value that is not, so the panic

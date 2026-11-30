@@ -257,13 +257,14 @@ module Ferro
   # Reading a spec, parsing a command line, Docs::Cli.render_runtime_help,
   # SpecChoices#values_from_run, SpecChoices#resolved_values, and Sh.sh
   # release Ruby's global VM lock (the GVL) while usage works, since they can
-  # read files and run commands; other Ruby threads run meanwhile. Each
+  # read files and run commands, and so does a Markdown render, whose
+  # templates can loop for long; other Ruby threads run meanwhile. Each
   # converts its arguments before it lets go of the lock, and its answer
   # after. usage cannot be stopped in the middle of a call, so Ctrl-C,
   # Timeout.timeout, and Thread#kill take effect once the call returns, after
   # any command it runs has finished.
   #
-  # Every other call holds the lock: the renderers, the generators, and
+  # Every other call holds the lock: the other renderers, the generators, and
   # every reader and writer, which compute over a spec in memory. A help
   # page or a reference grows with the spec, one entry per command, flag,
   # and argument, and a renderer holds the whole page as one String.

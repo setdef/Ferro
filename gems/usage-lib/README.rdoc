@@ -460,11 +460,13 @@ Ferro::Usage::SpecFlag.builder and the other builders for its builders.
 
 === Threads and Ractors
 
-Reading a spec, parsing, and running a spec's commands release Ruby's
-global VM lock (the GVL), so other threads run meanwhile. usage cannot
+Reading a spec, parsing, running a spec's commands, and rendering
+Markdown release Ruby's global VM lock (the GVL), so other threads run
+meanwhile. usage cannot
 stop in the middle of a call, so Ctrl-C, <tt>Timeout.timeout</tt>, and
 <tt>Thread#kill</tt> take effect once the call returns, after any
-command it runs. Rendering and every reader and writer hold the lock.
+command it runs. The other renderers and every reader and writer hold
+the lock.
 
 A frozen spec can be shared with another Ractor, and an unfrozen one
 reaches it as a copy:
@@ -552,8 +554,11 @@ the API; the CHANGELOG marks each such change *Breaking*.
 - Two inputs end the Ruby process, since Rust stops a process that asks
   for more memory than the machine has: a Markdown header level in the
   billions, and a template, a custom one or a spec's
-  +source_code_link_template+, that asks for that much text. Render only
-  templates from a source you trust.
+  +source_code_link_template+, that asks for that much text. A template
+  that loops without end never returns. No check can refuse these before
+  the render: the memory a render needs depends on the machine, and a
+  loop that never ends looks like one that does. Render only templates
+  from a source you trust.
 - A parse or a <tt>Sh.sh</tt> call that runs a command cannot be
   interrupted until the command ends.
 - usage's four <tt>try_as_*_mut</tt> methods, which hand Rust code a

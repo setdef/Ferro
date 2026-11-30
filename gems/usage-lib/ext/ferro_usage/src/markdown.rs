@@ -10,7 +10,11 @@
 //! renderer behind a lock, and a `with_` method replaces it with the one
 //! Rust's method answers for a copy, so a panic leaves the old one whole.
 //! Rendering takes `&self`, so a renderer renders any number of times.
-//! None of it runs a command, so it holds the GVL.
+//! A render runs Tera templates, a custom one or a spec's
+//! `source_code_link_template` among them, which can loop for as long as
+//! they like, so it runs on a copy of the renderer without the GVL, and
+//! other threads run meanwhile (`gvl.rs`). It calls no Ruby code. The rest
+//! runs no template and holds the GVL.
 
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
@@ -22,7 +26,7 @@ use usage::docs::markdown::{MarkdownRenderer, MarkdownTemplate, MarkdownTheme};
 
 use crate::failure::classify;
 use crate::read::{arg_of, command_of, flag_of, spec_of};
-use crate::{on, settle};
+use crate::{gvl, on, settle};
 
 /// `Ferro::Usage::Docs::Markdown::MarkdownRenderer`, holding usage's
 /// renderer. A frozen one is shareable: the renderer is `Sync`, and only
@@ -45,9 +49,9 @@ impl Default for RMarkdown {
 }
 
 impl RMarkdown {
-    /// The renderer as it is now. No code panics while holding the lock
-    /// except usage's rendering, which changes nothing but a cache it
-    /// fills in one step, so a poisoned lock holds a whole renderer.
+    /// The renderer as it is now. No code panics while holding the lock,
+    /// and a render works on a copy, so a poisoned lock holds a whole
+    /// renderer.
     fn lock(&self) -> MutexGuard<'_, MarkdownRenderer> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -195,14 +199,18 @@ fn config_page_collision(ruby: &Ruby, rb_self: &RMarkdown) -> Result<Option<Stri
     })
 }
 
-/// One of the `render_` methods' answers, as Ruby settles it.
+/// One of the `render_` methods' answers, as Ruby settles it. The render
+/// runs on a copy of the renderer, taken under the lock, without the GVL,
+/// so neither a long template nor a writer waiting for the lock holds up
+/// Ruby's other threads.
 fn rendered(
     ruby: &Ruby,
     rb_self: &RMarkdown,
     render: impl FnOnce(&MarkdownRenderer) -> Result<String, usage::error::UsageErr>,
 ) -> Result<RArray, Error> {
-    let page = on(ruby, || {
-        render(&rb_self.lock()).map_err(|error| classify(&error))
+    let renderer = on(ruby, || rb_self.lock().clone())?;
+    let page = gvl::released(ruby, move || {
+        render(&renderer).map_err(|error| classify(&error))
     })?;
     settle(ruby, page, |ruby, page| Ok(ruby.str_new(&page).as_value()))
 }
