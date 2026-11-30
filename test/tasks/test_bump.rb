@@ -19,9 +19,21 @@ class TestBump < Minitest::Test
   GEM = FerroGem.new(short_name: "demo", name: "ferro-demo", crate: "ext/ferro_demo", extension: "lib/ferro/demo/ferro_demo",
     packaged: [], native_namespace: "Ferro::Demo", platform_sigs: {}, platform_probe: "", smoke: "")
 
+  README = <<~README
+    = ferro-demo
+
+    Install it from its tag:
+
+      gem "ferro-demo", git: "https://github.com/setdef/Ferro", tag: "ferro-demo/v0.0.9", glob: "gems/demo/*.gemspec"
+
+    Each release is on its {release page}[https://github.com/setdef/Ferro/releases/tag/ferro-demo/v0.0.9].
+    Its sibling is at tag "ferro-other/v0.0.9", and the crate's v0.0.9 is no tag of this gem.
+  README
+
   def setup
     @root = Dir.mktmpdir("bump")
     write("gems/demo/lib/ferro/demo/version.rb", %(module Ferro\n  module Demo\n    VERSION = "0.1.0.pre.1"\n  end\nend\n))
+    write("gems/demo/README.rdoc", README)
     write("gems/demo/CHANGELOG.md", "# Changelog\n\n## [Unreleased]\n\n### Added\n\n- A thing.\n\n" \
       "[Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/demo\n")
     write("gems/demo/ext/ferro_demo/Cargo.toml", %([package]\nname = "ferro_demo"\nversion = "0.1.0-pre.1"\n\n) +
@@ -106,12 +118,32 @@ class TestBump < Minitest::Test
 
       Release ferro-demo 1.0.0-beta.1. The entries that were under Unreleased
       in its CHANGELOG are now the 1.0.0-beta.1 section, dated 2026-10-25, and
-      version.rb, the crate's Cargo.toml, its Cargo.lock, and the root
-      Gemfile.lock name 1.0.0-beta.1. Tag it with rake release:demo:tag.
+      version.rb, the crate's Cargo.toml, its Cargo.lock, the root
+      Gemfile.lock, and the README's install line name 1.0.0-beta.1. Tag it
+      with rake release:demo:tag.
 
       Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
     MESSAGE
     assert_empty IO.popen(["git", "status", "--porcelain", chdir: @root], &:read)
+  end
+
+  def test_a_bump_rewrites_each_of_the_gems_own_tags_in_its_readme
+    bump { |current| current.next(:major, "beta") }
+
+    assert_equal README.gsub("ferro-demo/v0.0.9", "ferro-demo/v1.0.0-beta.1"), read("gems/demo/README.rdoc")
+    assert_empty IO.popen(["git", "status", "--porcelain", chdir: @root], &:read)
+    assert_includes IO.popen(["git", "show", "--name-only", "--format=", "HEAD", chdir: @root], &:read), "gems/demo/README.rdoc"
+  end
+
+  def test_a_bump_stops_at_a_readme_that_names_no_tag_of_its_gem
+    write("gems/demo/README.rdoc", "= ferro-demo\n\nNo tag here.\n")
+    commit_all("untagged readme")
+
+    error = assert_raises(Bump::Failure) { bump { |current| current.next(:major, "beta") } }
+
+    assert_includes error.message, "gems/demo/README.rdoc has no ferro-demo/v"
+    assert_empty IO.popen(["git", "status", "--porcelain", chdir: @root], &:read)
+    assert_includes read("gems/demo/lib/ferro/demo/version.rb"), %(VERSION = "0.1.0.pre.1")
   end
 
   def test_a_hyphenated_version_bumps_to_the_next_prerelease

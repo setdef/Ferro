@@ -12,10 +12,11 @@ require_relative "gem_version"
 
 # Bumps one gem's version and commits the release.
 #
-# A gem's version lives in four files besides its CHANGELOG: version.rb,
+# A gem's version lives in five files besides its CHANGELOG: version.rb,
 # which the gemspec reads; the crate's Cargo.toml and the gem's Cargo.lock,
-# which spell it Cargo's way; and the root Gemfile.lock, which records the
-# path gem. Editing them by hand, one is always missed. This bump rewrites
+# which spell it Cargo's way; the root Gemfile.lock, which records the
+# path gem; and the gem's README, whose install line names the release tag.
+# Editing them by hand, one is always missed. This bump rewrites
 # them all, releases the CHANGELOG's Unreleased entries, and commits
 # <tt>chore(arboard): release 0.1.0.pre.2</tt>, a scoped Conventional
 # Commit, so <tt>git log -- gems/arboard</tt> shows it. It runs no gate:
@@ -102,8 +103,9 @@ class Bump
       chore(#{@gem.short_name}): release #{target}
 
       #{wrap("Release #{@gem.name} #{target}. The entries that were under Unreleased in its CHANGELOG are now the " \
-        "#{target} section, dated #{@date.iso8601}, and version.rb, the crate's Cargo.toml, its Cargo.lock, and the " \
-        "root Gemfile.lock name #{target}. Tag it with rake release:#{@gem.short_name}:tag.")}
+        "#{target} section, dated #{@date.iso8601}, and version.rb, the crate's Cargo.toml, its Cargo.lock, the " \
+        "root Gemfile.lock, and the README's install line name #{target}. Tag it with " \
+        "rake release:#{@gem.short_name}:tag.")}
 
       #{FOOTER}
     MESSAGE
@@ -183,6 +185,20 @@ class Bump
     raise Failure, "Gemfile.lock does not list #{@gem.name} #{from.rubygems}" unless text.match?(pattern)
 
     File.write(gemfile_lock, text.gsub(pattern, "\\1 (#{target.rubygems})"))
+    write_readme(target)
+  end
+
+  # Points each of the gem's own release tags in its README, the install
+  # line's and the release page's, at +target+. Fails when it names none:
+  # a README that tells a user how to install the gem names the tag.
+  private def write_readme(target)
+    file = path(@gem.readme)
+    text = File.read(file)
+    unless text.match?(@gem.readme_tag)
+      raise Failure, "#{File.join(@gem.dir, @gem.readme)} has no #{@gem.tag_prefix}X.Y.Z; its install line names the release tag"
+    end
+
+    File.write(file, text.gsub(@gem.readme_tag, "#{@gem.tag_prefix}#{target}"))
   end
 
   # Replaces +pattern+ in the gem's file at +relative+, failing when the
@@ -196,7 +212,7 @@ class Bump
   end
 
   private def files
-    [@gem.version_file, @gem.changelog, File.join(@gem.crate, "Cargo.toml"), "Cargo.lock"]
+    [@gem.version_file, @gem.changelog, @gem.readme, File.join(@gem.crate, "Cargo.toml"), "Cargo.lock"]
       .map { |relative| File.join(@gem.dir, relative) } + ["Gemfile.lock"]
   end
 

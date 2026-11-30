@@ -264,6 +264,9 @@ Steep and RDoc read Ruby, not Rust ([ADR 004](../adr/004.md)).
 A gem's README and gemspec metadata name the crate version it binds. Release tags
 carry the gem name: `ferro-arboard/v0.1.0`. A root release task replaces
 `bundler/gem_tasks`, whose `v0.1.0` tags would collide between gems.
+The bump task also points the release tags in the gem's README, where its
+install line names one, at the version it releases, and a tooling test
+fails for a README that names another version of its own gem.
 Publishing to RubyGems.org stays a human step; AGENTS.md says who runs
 each release task.
 

@@ -202,6 +202,19 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
     "#{name}/v"
   end
 
+  # The gem's README, relative to the gem: what the installed gem's RDoc
+  # opens on.
+  def readme
+    "README.rdoc"
+  end
+
+  # Matches a release tag of this gem, such as <tt>ferro-arboard/v0.1.1</tt>,
+  # wherever the README writes one, capturing its version. A version ends
+  # on a letter or a digit, so the full stop closing a sentence stays out.
+  def readme_tag
+    /#{Regexp.escape(tag_prefix)}(\d[0-9A-Za-z.-]*[0-9A-Za-z])/
+  end
+
   # The gemspec's path, relative to the repository.
   def gemspec_path
     File.join(dir, "#{name}.gemspec")
