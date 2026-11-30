@@ -46,11 +46,11 @@ namespace :test do
   end
 end
 
-# Runs the block with the tooling's tests in a separate rake beside it,
-# and waits for both, a failed block too, so nothing still runs in a
+# Runs the block with the tooling's tests in separate rakes beside it,
+# and waits for them, a failed block too, so nothing still runs in a
 # checkout the next push would move. Every push runs the tooling's tests,
-# which take about forty seconds and read the tooling, not what the gems
-# build, so they need not wait for the compiles and the gems' tests.
+# which read the tooling, not what the gems build, so they need not wait
+# for the compiles and the gems' tests.
 def beside_the_tooling_tests
   Rake::Task["test:tooling:beside"].invoke
   yield

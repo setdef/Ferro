@@ -479,22 +479,35 @@ reaches.
 ### Checks that run beside the others
 
 The hook's two runs, `gate:affected` and `test:affected`, start the
-tooling's tests (`test:tooling`) in a separate rake before their
-other checks, and wait for that rake after them (`Beside`,
-`tasks/beside.rb`). Every push runs the tooling's tests, which take
-about forty seconds on a build machine, and they read the tooling, not
-what the gems build, so they need not wait for the compiles and the
-gems' tests, nor those for them. The child rake writes what it prints to
-`tmp/test-tooling.log`, and the run shows the log once the child ends,
-so the output of the two does not interleave. A failure in either fails
-the run, once both have ended.
+tooling's tests in separate rakes before their other checks, and wait
+for those rakes after them (`Beside`, `tasks/beside.rb`). Every push
+runs the tooling's tests, and they read the tooling, not what the gems
+build, so they need not wait for the compiles and the gems' tests, nor
+those for them. Run one at a time, they take about 45 seconds on a Linux
+build machine and 220 on a Windows one, and every push runs them on both
+Rubies, so they set the time of the whole hook. Each run therefore
+splits them among shards, rakes that each run every Nth test of each
+class by name (`TestShard`, `tasks/test_shard.rb`), given
+`FERRO_TEST_SHARD=INDEX/COUNT`. A run starts one shard for every two
+processors, from one to eight, since the two runs start theirs at once.
+Splitting by test rather than by file spreads a slow file's tests, such
+as those of the pre-push hook, over every shard. A shard takes the
+variable out of its environment before its tests run, so a suite that a
+test starts in a separate process runs whole. `rake test:tooling` run by
+itself, as the whole gate and CI run it, takes no shard and runs every
+test in one process.
 
-The two share nothing that could make either flaky. The tooling's tests
-use no desktop, build in temporary folders, and only read the
-checkout, while the compiles and the gems' tests write `target/` and each
-gem's `lib/` and `tmp/`. Cargo's locks keep the child's `cargo fetch`
-from racing a build. The whole gate, `bundle exec rake`, still runs its
-checks one at a time.
+Each child rake writes what it prints to a separate log
+(`tmp/test-tooling-1.log` and on), and the run shows the logs once the
+children end, so their output does not interleave. A failure in any
+fails the run, once all have ended.
+
+The checks that run beside each other share nothing that could make one
+flaky. The tooling's tests use no desktop, build in temporary folders,
+and only read the checkout, while the compiles and the gems' tests write
+`target/` and each gem's `lib/` and `tmp/`. Cargo's locks keep the
+shards' `cargo fetch` from racing each other or a build. The whole gate,
+`bundle exec rake`, still runs its checks one at a time.
 
 ### Time per kind of change
 

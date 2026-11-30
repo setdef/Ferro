@@ -71,6 +71,39 @@ class TestBeside < Minitest::Test
     running.wait!(out: StringIO.new)
   end
 
+  def test_the_child_gets_the_variables_it_is_given
+    out = StringIO.new
+    Beside.new(@task, log: File.join(@dir, "tmp/tooling.log"), command: [RbConfig.ruby, "-e", %(puts "shard \#{ENV['SHARD']}")],
+      env: { "SHARD" => "2/3" }).start.wait!(out:)
+
+    assert_includes out.string, "shard 2/3"
+  end
+
+  # Split, the task runs in several children at once, each told its share
+  # and writing a log of its own, and waiting for them prints every log.
+  def test_a_split_task_runs_in_a_child_for_each_share_each_told_which
+    out = StringIO.new
+    children = Beside.split(@task, count: 3, variable: "SHARD", log: File.join(@dir, "tmp/tooling.log"),
+      command: [RbConfig.ruby, "-e", %(puts "shard \#{ENV['SHARD']}")])
+    Beside.wait_all!(children.each(&:start), out:)
+
+    assert_equal ["0/3", "1/3", "2/3"], out.string.scan(%r{shard (\d/3)}).flatten
+    assert_equal %w[tooling-1.log tooling-2.log tooling-3.log], Dir.children(File.join(@dir, "tmp")).sort
+  end
+
+  # One failed child fails the wait, once every child has ended, and the
+  # output of each is printed.
+  def test_waiting_for_split_children_waits_for_all_and_fails_if_one_failed
+    out = StringIO.new
+    children = Beside.split(@task, count: 3, variable: "SHARD", log: File.join(@dir, "tmp/tooling.log"),
+      command: [RbConfig.ruby, "-e", %(puts "shard \#{ENV['SHARD']}"; exit(ENV["SHARD"] == "0/3" ? 4 : 0))])
+
+    error = assert_raises(Beside::Failure) { Beside.wait_all!(children.each(&:start), out:) }
+
+    assert_equal ["0/3", "1/3", "2/3"], out.string.scan(%r{shard (\d/3)}).flatten
+    assert_includes error.message, "tooling"
+  end
+
   def test_waiting_for_a_child_never_started_does_nothing
     beside("exit 1").wait!(out: StringIO.new)
   end

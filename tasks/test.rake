@@ -8,6 +8,7 @@
 require "minitest/test_task"
 require_relative "beside"
 require_relative "desktop"
+require_relative "test_shard"
 
 Rake::Task["test"].clear if Rake::Task.task_defined?("test")
 
@@ -39,8 +40,9 @@ namespace :test do
     ENV[Desktop::VARIABLE] = "1"
   end
 
+  # The tooling's tests can run split among processes (tasks/test_shard.rb).
   Minitest::TestTask.create(:tooling) do |t|
-    t.test_prelude = watchdog
+    t.test_prelude = %(#{watchdog}; require "tasks/test_shard"; TestShard.install)
     t.libs = %w[test .]
     t.test_globs = ["test/**/test_*.rb"]
     t.warning = true
@@ -50,15 +52,17 @@ namespace :test do
   # compiling downloads only this machine's.
   task tooling: "package:fetch"
 
-  # The pre-push hook's runs start the tooling's tests in a separate rake,
-  # beside their other checks, and wait for them at the end
-  # (doc/contributors/design/gate.md, "Checks that run beside the others").
-  tooling = Beside.new(Rake::Task["test:tooling"], log: "tmp/test-tooling.log")
+  # The pre-push hook's runs start the tooling's tests in separate rakes,
+  # beside their other checks, each running a share of the tests, and wait
+  # for them at the end (doc/contributors/design/gate.md, "Checks that run
+  # beside the others").
+  tooling = Beside.split(Rake::Task["test:tooling"], count: TestShard.beside, variable: TestShard::VARIABLE,
+    log: "tmp/test-tooling.log")
   task "tooling:beside" do
-    tooling.start
+    tooling.each(&:start)
   end
   task "tooling:wait" do
-    tooling.wait!
+    Beside.wait_all!(tooling)
   rescue Beside::Failure => e
     abort "❌ #{e.message}"
   end

@@ -92,6 +92,7 @@ class Impact
     "tasks/releases.rake" => [],
     "tasks/rust.rake" => %w[test lint:rust package:check],
     "tasks/test.rake" => %w[test],
+    "tasks/test_shard.rb" => %w[test],
     "tasks/test_watchdog.rb" => %w[test],
     "tasks/test_watchdog_guard.rb" => %w[test],
   }.freeze
