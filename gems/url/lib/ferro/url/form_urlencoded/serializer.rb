@@ -41,14 +41,15 @@ module Ferro
       # use the URL until the serializer is dropped (goes out of scope); the
       # block's end stands for the drop.
       #
-      # Each call that writes copies a String target out of Ruby and back,
-      # so its time grows with the target's length, with Ruby's global VM
-      # lock held. Appending many pairs one #append_pair call at a time to
-      # one String therefore takes time that grows with the square of
-      # their number; #extend_pairs and #extend_keys_only append them all
-      # in one copy. A serializer from Url#query_pairs_mut changes the
-      # URL in place instead. The String target ends up in UTF-8 whatever
-      # its encoding was.
+      # Each call appends to a String target in place, as the crate does,
+      # so its cost grows with what it writes, not with the target's
+      # length, and many #append_pair calls cost what one #extend_pairs
+      # of the same pairs does, plus the calls. A String target that is
+      # not valid UTF-8 text is converted by the first call that writes,
+      # which copies it once and raises EncodingError for bytes that are
+      # not text. A serializer from Url#query_pairs_mut changes the URL in
+      # place instead. The String target ends up in UTF-8 whatever its
+      # encoding was.
       #
       # Mirrors the crate's +Serializer+ ({src/lib.rs:174-345}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#174-345]).
       #
@@ -271,7 +272,7 @@ module Ferro
         end
 
         # Serializes and appends a number of name/value pairs, in order, as
-        # #append_pair does for each, in one copy of a String target. A
+        # #append_pair does for each, in one call. A
         # name that comes twice is written twice, and no pairs write
         # nothing. Raises +IOError+ if called after #finish, FrozenError
         # for a frozen String target, and TypeError, before anything is
@@ -292,8 +293,7 @@ module Ferro
         end
 
         # Serializes and appends a number of names without values, in order,
-        # as #append_key_only does for each, in one copy of a String
-        # target. Raises +IOError+ if called after #finish, FrozenError for
+        # as #append_key_only does for each, in one call. Raises +IOError+ if called after #finish, FrozenError for
         # a frozen String target, and TypeError, before anything is
         # written, if +iter+ does not answer +each+ (+nil+, a String, or an
         # Integer)
@@ -358,9 +358,38 @@ module Ferro
             url.__send__(:writable!)
             Native.url_query_pairs_mut(Arguments.native(url), operation, encodings)
           else
-            target.replace(Native.form_serialize(target, @start_position || 0, operation, encodings))
+            write(target, operation, encodings)
           end
           self
+        end
+
+        # Applies +operation+ to the String +target+. A String that is
+        # valid UTF-8 is changed in place: an append adds the text
+        # form_urlencoded pushes, as its own +push_str+ does, and +clear+
+        # cuts the target at the start. Any other String is converted to
+        # UTF-8 by one pass through the native layer, which is how it ends
+        # up in UTF-8 whatever it was (and raises EncodingError for bytes
+        # that are not text); the calls after that are in place.
+        private def write(target, operation, encodings)
+          start_position = @start_position || 0
+          return target.replace(Native.form_serialize(target, start_position, operation, encodings)) unless target.encoding == Encoding::UTF_8 && target.valid_encoding?
+
+          start_position = [start_position, target.bytesize].min
+          if operation.first == :clear
+            truncate(target, start_position)
+          else
+            target << Native.form_serialize_tail(target.bytesize > start_position, operation, encodings)
+          end
+        end
+
+        # Cuts +target+ at byte +start_position+, as Rust's
+        # <tt>String::truncate</tt> does, which panics inside a character
+        # (form_urlencoded 1.2.3 src/lib.rs:233-239); the panic's message
+        # goes to ArgumentError, as the error rule has it.
+        private def truncate(target, start_position)
+          target.bytesplice(start_position, target.bytesize - start_position, "")
+        rescue IndexError
+          raise ArgumentError, "assertion failed: self.is_char_boundary(new_len)"
         end
 
         # <tt>[[text, bytes], ...]</tt> for each of +texts+ through the

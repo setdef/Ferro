@@ -523,6 +523,64 @@ class TestValues < Minitest::Test
     assert_raises(TypeError) { U::FormUrlencoded::Serializer.new(:a) }
   end
 
+  # form_urlencoded 1.2.3 src/lib.rs:247-259 pushes onto the target String
+  # in place, so n calls cost what they write, not n times the target.
+  def test_a_run_of_calls_appends_to_the_target_in_place
+    target = +"a=#{'x' * 262_144}"
+    size = target.bytesize
+    serializer = U::FormUrlencoded::Serializer.new(target)
+    GC.start
+    GC.disable
+    before = GC.stat(:malloc_increase_bytes)
+    100.times do |i|
+      serializer.append_pair("k#{i}", "v").append_key_only("f")
+      serializer.extend_pairs([%w[p q]]).extend_keys_only(["g"])
+    end
+    grown = GC.stat(:malloc_increase_bytes) - before
+    GC.enable
+
+    assert_operator grown, :<, size * 4, "400 calls allocated #{grown} bytes over a target of #{size}"
+    assert_same target, serializer.finish
+    assert_equal "a=#{'x' * 262_144}&k0=v&f&p=q&g&k1=v", target.byteslice(0, size + 18)
+    assert_equal "&k99=v&f&p=q&g", target.byteslice(-14, 14)
+  ensure
+    GC.enable
+  end
+
+  def test_a_target_in_another_encoding_ends_in_utf8_with_its_text_kept
+    binary = "a=1".b
+    U::FormUrlencoded::Serializer.new(binary).append_pair("b", "é")
+
+    assert_equal "a=1&b=%C3%A9", binary
+    assert_equal Encoding::UTF_8, binary.encoding
+    latin1 = "é=1".encode("ISO-8859-1")
+    U::FormUrlencoded::Serializer.new(latin1).append_pair("b", "2").append_pair("c", "3")
+
+    assert_equal "é=1&b=2&c=3", latin1
+    assert_equal Encoding::UTF_8, latin1.encoding
+  end
+
+  def test_a_target_that_is_not_valid_text_raises_encoding_error_and_stays_as_it_was
+    broken = +"a=\xFF"
+
+    assert_raises(EncodingError) { U::FormUrlencoded::Serializer.new(broken).append_pair("b", "2") }
+    assert_equal "a=\xFF".b, broken.b
+  end
+
+  def test_clear_after_appends_cuts_at_the_start_and_a_start_inside_a_character_is_refused
+    target = +"?é"
+    serializer = U::FormUrlencoded::Serializer.for_suffix(target, 1).append_pair("a", "1")
+
+    assert_equal "?é&a=1", target
+    assert_same serializer, serializer.clear
+    assert_equal "?", target
+    inside = +"é"
+    error = assert_raises(ArgumentError) { U::FormUrlencoded::Serializer.for_suffix(inside, 1).clear }
+
+    assert_equal "assertion failed: self.is_char_boundary(new_len)", error.message
+    assert_equal "é", inside
+  end
+
   def test_for_suffix_keeps_the_prefix
     target = +"?"
     U::FormUrlencoded::Serializer.for_suffix(target, 1).append_pair("q", "1").append_key_only("flag").clear

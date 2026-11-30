@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `FormUrlencoded::Serializer` appends to a String target in place, as form_urlencoded does, so a run of `append_pair` calls costs what it writes instead of growing with the square of the target's length.
 - Every `SyntaxViolation` constant is shareable between Ractors: `description` and `to_s` answer a frozen String.
 - `ParseOptions#base_url` keeps a frozen copy of the Url it is given (the Url itself when it is frozen), so a later change to that Url no longer changes what the options parse against, as url's borrowed base cannot.
 - `FormUrlencoded::Serializer#extend_pairs`, `#extend_keys_only`, `PathSegmentsMut#extend`, and `Url.parse_with_params` raise `TypeError`, naming the argument, for one that does not answer `each` (`nil` and a String included), where they raised `NoMethodError` or, for `nil`, appended nothing.

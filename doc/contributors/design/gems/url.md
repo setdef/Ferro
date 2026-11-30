@@ -272,7 +272,20 @@ argument does, and the serializer changes the String `to_str` answered. A `Seria
 
 A String-target `Serializer` keeps its String, its start, and its
 encoding override in Ruby, and each operation runs a fresh
-`Serializer::for_suffix` over the String's text. form_urlencoded's
+`Serializer::for_suffix`. Every operation but `clear` only pushes onto
+the target, and pushes a `&` first only when the target is longer than
+the start (`fu:src/lib.rs:366-370`). So the native side runs the
+operation over a stand-in target of one byte or none, with the start at
+0, which gets the same `&` as the real one, and answers only the text
+pushed (`form_serialize_tail`); Ruby appends it
+with `<<`, in place, as `push_str` does, so n calls cost what they write.
+`clear` cuts with `bytesplice`, which raises `IndexError` for a start
+inside a character, where Rust's `truncate` panics, and Ruby turns that
+into the panic's `ArgumentError`. This path serves a target that is valid UTF-8; any
+other String goes once through the native `form_serialize`, which takes
+and answers the whole text, converts it to UTF-8 as magnus does (and
+raises `EncodingError` for bytes that are not text), and so leaves the
+target in UTF-8 for the calls after it. form_urlencoded's
 `for_suffix` clamps a start past the end of the target to the target's
 length (`fu:src/lib.rs:222-224`), and its `Serializer` keeps that start
 for its life. So the Ruby `Serializer` computes the clamped start once,

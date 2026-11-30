@@ -30,6 +30,8 @@ module Ferro
         def drop: () -> void
         def open!: () -> void
         def run: (operation operation, Array[String] texts) -> self
+        def write: (String target, operation operation, encodings? encodings) -> void
+        def truncate: (String target, Integer start_position) -> void
         def encode: (Array[String] texts) -> encodings?
       end
     end

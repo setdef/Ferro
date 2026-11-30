@@ -9,6 +9,8 @@
 //! A `Serializer` operation crosses as `[name, args...]`, and runs on a
 //! fresh `form_urlencoded` `Serializer` each time, as the Ruby `Serializer`
 //! holds its target, its start position, and its encoding override itself.
+//! Each operation but `clear` only pushes onto the target, so Ruby asks for
+//! the text it pushes (`form_serialize_tail`) and appends it in place.
 
 use std::borrow::Cow;
 use std::cell::RefCell;
@@ -223,17 +225,63 @@ fn form_serialize(
     })
 }
 
+/// The text one `Serializer` operation but `clear` appends
+/// (`form_urlencoded` `src/lib.rs:247-325`), for a target whose suffix from
+/// the start position is empty or not, so that Ruby appends it to the
+/// target in place. Every such operation only pushes, and pushes a `&`
+/// first only when the target is longer than the start position
+/// (`src/lib.rs:366-370`), so a target of one byte or none, with the start
+/// at 0, gets the same `&` as the real one.
+fn form_serialize_tail(
+    ruby: &Ruby,
+    has_suffix: bool,
+    operation: RArray,
+    encodings: Option<RArray>,
+) -> Result<String, Error> {
+    let operation = Operation::from_ruby(ruby, operation)?;
+    if matches!(operation, Operation::Clear) {
+        return Err(Error::new(
+            ruby.exception_arg_error(),
+            "clear appends nothing",
+        ));
+    }
+    let encodings = Encodings::from_ruby(encodings)?;
+    guarded(ruby, move || {
+        tail(has_suffix, &operation, &encodings).map_err(|message| error(ruby, message))
+    })
+}
+
+/// What `operation` appends, run on `form_urlencoded` over a stand-in for
+/// the target, or why it cannot run.
+fn tail(has_suffix: bool, operation: &Operation, encodings: &Encodings) -> Result<String, String> {
+    let mut target = String::from(if has_suffix { "x" } else { "" });
+    let prefix = target.len();
+    {
+        let encode = encodings.encoder();
+        let mut serializer = Serializer::for_suffix(&mut target, 0);
+        if encodings.is_some() {
+            serializer.encoding_override(Some(&encode));
+        }
+        operation.apply(&mut serializer);
+    }
+    encodings.finish()?;
+    target.drain(..prefix);
+    Ok(target)
+}
+
 pub fn define(native: RModule) -> Result<(), Error> {
     native.define_singleton_method("form_suffix_start", function!(form_suffix_start, 2))?;
     native.define_singleton_method("form_serialize", function!(form_serialize, 4))?;
+    native.define_singleton_method("form_serialize_tail", function!(form_serialize_tail, 3))?;
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{clear_refusal, refusal, suffix_start, Encodings, Operation};
+    use super::{clear_refusal, refusal, suffix_start, tail, Encodings, Operation};
     use form_urlencoded::Serializer;
     use std::cell::RefCell;
+    use std::collections::VecDeque;
 
     fn encodings(pairs: &[(&str, &[u8])]) -> Encodings {
         Encodings {
@@ -330,6 +378,55 @@ mod tests {
         let mut shortened = "é".to_owned();
         Serializer::for_suffix(&mut shortened, 3).clear();
         assert_eq!(shortened, "é");
+    }
+
+    #[test]
+    fn the_tail_is_what_the_real_target_gains() {
+        let operations = [
+            Operation::AppendPair("a b".to_owned(), "é".to_owned()),
+            Operation::AppendKeyOnly("flag".to_owned()),
+            Operation::ExtendPairs(vec![
+                ("a".to_owned(), "1".to_owned()),
+                ("b".to_owned(), "2".to_owned()),
+            ]),
+            Operation::ExtendKeysOnly(vec!["x".to_owned(), "y".to_owned()]),
+            Operation::ExtendPairs(Vec::new()),
+            Operation::None,
+        ];
+        let no_override = Encodings {
+            given: false,
+            queue: RefCell::new(VecDeque::new()),
+            mismatch: RefCell::new(None),
+        };
+        for operation in &operations {
+            for (target, start_position) in [("", 0), ("?", 1), ("?", 0), ("a=1", 0), ("/p?q=1", 3)]
+            {
+                let mut expected = target.to_owned();
+                {
+                    let mut serializer = Serializer::for_suffix(&mut expected, start_position);
+                    operation.apply(&mut serializer);
+                }
+                let has_suffix = target.len() > start_position;
+                let appended = tail(has_suffix, operation, &no_override).expect("a tail");
+                assert_eq!(
+                    format!("{target}{appended}"),
+                    expected,
+                    "{target:?} from {start_position}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_tail_uses_the_encodings_in_form_urlencodeds_order() {
+        let replay = encodings(&[("a", b"A"), ("b", b"B")]);
+        let operation = Operation::AppendPair("a".to_owned(), "b".to_owned());
+        assert_eq!(tail(true, &operation, &replay), Ok("&A=B".to_owned()));
+        let unused = encodings(&[("a", b"A"), ("b", b"B"), ("c", b"C")]);
+        assert_eq!(
+            tail(false, &operation, &unused),
+            Err("form_urlencoded never encoded \"c\"".to_owned())
+        );
     }
 
     #[test]
