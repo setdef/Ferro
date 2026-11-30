@@ -400,8 +400,11 @@ thread, which has to make the manager; on Windows, on the thread that
 made the manager. Without one, +register+ works and no event arrives.
 This gem starts no loop. A GUI toolkit that runs the platform's loop on
 that thread runs one for you. A program with no windows can run one with
-Ruby's {Fiddle}[https://docs.ruby-lang.org/en/master/Fiddle.html]. This
-is the Windows one, a message pump:
+{Fiddle}[https://rubygems.org/gems/fiddle], the gem that calls C
+functions from Ruby. Ruby includes it as a bundled gem, so in an app
+that uses Bundler, add <tt>gem "fiddle"</tt> to the Gemfile,
+or <tt>require "fiddle"</tt> raises LoadError. This is the Windows loop,
+a message pump:
 
 --
 SPDX-SnippetBegin

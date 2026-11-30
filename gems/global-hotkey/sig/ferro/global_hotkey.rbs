@@ -246,10 +246,16 @@ module Ferro
   #
   #     manager.unregister(record)
   #
+  # The Carbon and Win32 examples call the system through
+  # [Fiddle](https://rubygems.org/gems/fiddle), the gem that calls C
+  # functions from Ruby. Ruby includes it as a bundled gem, so in an app
+  # that uses Bundler, add `gem "fiddle"` to the Gemfile, or
+  # `require "fiddle"` raises LoadError.
+  #
   # The Carbon example: on macOS, a program with no windows takes each
   # event from Carbon's queue on the main thread and hands it on, through
-  # Ruby's Fiddle, then reads the shortcut's events between turns. The
-  # manager is made on the main thread:
+  # Fiddle, then reads the shortcut's events between turns. The manager is
+  # made on the main thread:
   #
   #     require "fiddle"
   #     require "ferro/global_hotkey"
