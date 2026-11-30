@@ -5,38 +5,51 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 = ferro-arboard
 
+{rdoc-image:https://img.shields.io/github/v/tag/setdef/Ferro?filter=ferro-arboard%2F*&label=ferro-arboard}[https://github.com/setdef/Ferro/releases]
+{rdoc-image:https://github.com/setdef/Ferro/actions/workflows/ci.yml/badge.svg?branch=trunk}[https://github.com/setdef/Ferro/actions/workflows/ci.yml]
+{rdoc-image:https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue}[https://github.com/setdef/Ferro/tree/trunk/gems/arboard/LICENSES]
+{rdoc-image:https://img.shields.io/badge/docs.rs-arboard%203.7.0-blue}[https://docs.rs/arboard/3.7.0/arboard/]
 {rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
 
-Copy and paste text, HTML, images, and file lists from Ruby, on macOS,
-Linux, and Windows, through the Rust crate arboard 3.7.0.
+Copy and paste from Ruby: read and write the system clipboard's text,
+HTML, images, and lists of files, on macOS, Linux, and Windows.
+ferro-arboard binds arboard 3.7.0, the clipboard crate (a library for
+{Rust}[https://www.rust-lang.org/]) that 1Password maintains, and runs it
+inside your Ruby process, with no helper program.
 
-ferro-arboard is for Ruby programs that share data with the user's other
-apps: a command-line tool that copies a token, an editor or a desktop app
-with copy and paste, a password manager that clears what it copied. Each
-system has a different clipboard (NSPasteboard on macOS, X11 selections
-or, if you choose it, a Wayland protocol on Linux, the Win32 clipboard on Windows), and the
-gem speaks to whichever one your program runs on, in process, with no
-helper program.
+It is for Ruby programs that share data with the other programs on
+someone's desktop: a command-line tool that copies a token or a result, an
+editor or a desktop app with copy and paste, a password manager that
+clears what it copied. Ruby's standard library has no clipboard, and each
+system keeps one differently: NSPasteboard on macOS, X11 selections or
+Wayland's data-control protocol on Linux, and the Win32 clipboard on
+Windows.
 
-It binds {arboard}[https://github.com/1Password/arboard], the clipboard
-crate 1Password maintains, one to one: the classes, methods, errors, and
-messages are arboard's, so {arboard's documentation}[https://docs.rs/arboard/3.7.0]
-describes the gem too. Compared with what you may use now:
+Compared with what you may use now:
 
-* The {clipboard}[https://github.com/janlelis/clipboard] gem copies and
-  pastes text, and on Linux runs +xsel+, +xclip+, or <tt>wl-copy</tt>,
-  which have to be installed. ferro-arboard also reads and writes HTML,
-  images, and file lists, picks the Linux selection, and keeps a copy out
-  of clipboard history, and it needs no other program at run time.
-* Running +pbcopy+ or +xclip+ yourself works on one system each, and
-  gives you only an exit status when it fails. ferro-arboard raises an exception class
-  per failure, such as Ferro::Arboard::Error::ContentNotAvailable for an
-  empty clipboard.
+[The clipboard gem]
+  {clipboard}[https://github.com/janlelis/clipboard] copies, pastes, and
+  clears text on more systems, among them Cygwin, WSL, and JRuby, and can
+  choose a Linux selection. On Linux it runs +xsel+, +xclip+, or
+  <tt>wl-copy</tt> and <tt>wl-paste</tt>, which have to be installed.
+  ferro-arboard needs no other program at run time, and also reads and
+  writes HTML, images, and file lists, and keeps a copy out of clipboard
+  history.
+[Running +pbcopy+, +xclip+, or <tt>clip.exe</tt> yourself]
+  Each works on one system, takes and gives bytes, and reports a failure
+  only by its exit status. ferro-arboard raises a class for each kind of
+  failure, such as Ferro::Arboard::Error::ContentNotAvailable for a
+  clipboard that holds no text.
+[The arboard crate, from Rust]
+  The gem keeps the crate's names, errors, messages, and behavior on each
+  system, so the crate's
+  {documentation}[https://docs.rs/arboard/3.7.0/arboard/] describes the
+  gem too. "Coming from Rust", under Usage, lists where Ruby differs.
 
 == Example
 
-This script copies a line of text, reads it back, then reads an image
-from a clipboard that holds none:
+This script copies a line of a sales report, reads it back, and then
+asks the clipboard for an image it does not hold:
 
 --
 SPDX-SnippetBegin
@@ -47,7 +60,7 @@ SPDX-License-Identifier: MIT-0
   require "ferro/arboard"
 
   clipboard = Ferro::Arboard::Clipboard.new
-  clipboard.set_text("Hello, world!")
+  clipboard.set_text("Sales up 12% this week")
   puts clipboard.get_text
 
   begin
@@ -60,71 +73,61 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-It prints the text, then arboard's message:
+It prints the text, then the crate's message:
 
-  Hello, world!
+  Sales up 12% this week
   The clipboard contents were not available in the requested format or the clipboard is empty.
 
-Whatever you had copied before is gone, so a program should write the
-clipboard only when the user asks it to copy.
+Whatever the person had copied before is gone, so write the clipboard only
+when they ask your program to copy.
 
 == Compatibility
 
-[Ruby] 4.0 or newer. On Windows, RubyInstaller's Ruby, 4.0 or a 4.1
-       build.
-[macOS] Any Mac that runs that Ruby, in a login session. A process
-        outside one, as some launchd daemons are, gets
-        Error::ClipboardNotSupported.
-[Linux] An X11 server, which a Wayland desktop provides as XWayland. A
-        build with <tt>wayland-data-control</tt> (see below) also speaks to a
-        Wayland compositor with the <tt>ext-data-control-v1</tt> or
-        <tt>wlr-data-control-unstable-v1</tt> protocol, as sway has. With
-        no server or compositor it can use, Clipboard.new raises
-        Error::Unknown.
-[Windows] 64-bit Windows with RubyInstaller's Ruby.
+[Ruby]
+  4.0 or newer, on macOS, Linux, and Windows (the Ruby from
+  {RubyInstaller}[https://rubyinstaller.org/]).
+[To install]
+  Rust 1.88 or newer, with Cargo, and libclang: the
+  <tt>libclang-dev</tt> package on Debian and Ubuntu, Xcode's
+  command-line tools on macOS, and LLVM's libclang on Windows.
+  RubyInstaller's Ruby is a MinGW build, so on Windows Rust needs its
+  <tt>x86_64-pc-windows-gnu</tt> toolchain. Every install compiles the
+  extension; there is no precompiled ferro-arboard.
+[To run, on macOS]
+  A login session. A process outside one, such as some launchd daemons,
+  has no pasteboard, and Ferro::Arboard::Clipboard.new raises
+  Ferro::Arboard::Error::ClipboardNotSupported there.
+[To run, on Linux]
+  An X11 server, which a Wayland desktop provides as XWayland. The crate
+  talks to it in Rust, so no X library needs installing. With no X
+  server, as over SSH without X forwarding,
+  Ferro::Arboard::Clipboard.new raises Ferro::Arboard::Error::Unknown.
+  A build with Wayland support ("Choosing Wayland support on Linux")
+  talks to a Wayland compositor with a data-control protocol instead,
+  as sway has.
+[To run, on Windows]
+  Nothing more. Use the clipboard from one thread, since one thread at a
+  time may open Windows' clipboard, and calls from several threads at
+  once can raise Ferro::Arboard::Error::ClipboardOccupied.
 
-The gem compiles a Rust extension when it installs, so the machine that
-installs it needs:
+On Linux, what your program copies lives in your process, which hands it
+to each program that pastes. Once your process's last
+Ferro::Arboard::Clipboard is freed, or the process exits, it may be gone.
+"Keeping a copy after your program exits", under Usage, shows how to keep
+it.
 
-* Rust and Cargo 1.88 or newer. On Windows, use Rust's
-  +x86_64-pc-windows-gnu+ toolchain: RubyInstaller's Ruby is a MinGW
-  build, and rb-sys, which builds the extension, refuses the MSVC target
-  for it.
-* libclang, which rb-sys reads Ruby's headers with: the
-  <tt>libclang-dev</tt> package on Debian and Ubuntu, the Xcode command
-  line tools on macOS, and LLVM on Windows.
-
-The extension links no system library on Linux, since arboard's X11 and
-Wayland clients are written in Rust, and the system frameworks on macOS
-and Windows. It builds arboard's default feature, which adds the image
-methods. arboard's other feature, Wayland support, is yours to choose;
-see below.
-
-Some behavior comes from the system, and arboard leaves it as it is:
-
-* On Linux, the contents you set live in your process, which hands them
-  to any program that pastes. Once your process's last Clipboard is
-  freed, or the process exits, they may be gone. On X11, arboard offers
-  them to the desktop's clipboard manager first, but waits for it at most
-  100 ms. SetExtLinux#wait keeps them available; see below.
-* On X11, freeing the last Clipboard also stops arboard's X11 thread.
-  Ruby frees a Clipboard during a garbage collection, which then pauses
-  for that, and for the 100 ms above at most.
-* On X11, text you set right after Clipboard#clear can vanish: arboard
-  handles the X server's notice of the clear later, and drops whatever
-  the selection holds by then.
-* On Windows, only one thread at a time may open the clipboard, so calls
-  from several threads at once fail or block. Use the clipboard from one
-  thread.
-* On Windows, with Ruby 4.0, Ruby's scheduler can hang when a Ractor
-  starts a garbage collection while the main Ractor waits for it and has
-  another thread asleep. That is Ruby's, needs no clipboard, and Ruby 4.1
-  replaces the scheduler involved.
+On Windows, Ruby 4.0 can hang a program that uses Ractors: while the
+main Ractor's main thread waits in <tt>Ractor#value</tt> and another of
+its threads sleeps, a garbage collection that another Ractor starts never
+finishes. It happens with no gem loaded. Ruby 4.1 schedules threads on
+Windows with the scheduler Linux and macOS use, which does not hang this
+way, so on Windows run a program that uses Ractors on Ruby 4.1.
 
 == Installation
 
-ferro-arboard is not on RubyGems.org yet. Bundler installs it from its
-release tag on GitHub. Add this line to your Gemfile:
+ferro-arboard is not on RubyGems.org, so <tt>gem install
+ferro-arboard</tt> does not find it. Bundler installs it from its release
+tag on GitHub. Add this to your Gemfile:
 
 --
 SPDX-SnippetBegin
@@ -139,25 +142,35 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-Then run <tt>bundle install</tt>. The +tag+ is the release, and the
-+glob+ is where the gemspec sits in the repository, which Bundler needs
-to find it. The
-{releases page}[https://github.com/setdef/Ferro/releases] lists each
-release with its notes.
+and run <tt>bundle install</tt>, which checks out that release and
+compiles the extension. The +tag+ chooses the release. The repository
+holds gems for several crates, and +glob+ tells Bundler where this one's
+gemspec is.
 
-The build runs <tt>cargo --locked</tt>, so it compiles exactly the
-dependency versions in the gem's <tt>Cargo.lock</tt>. To let Cargo pick newer
-ones, set the +RB_SYS_EXTRA_CARGO_ARGS+ environment variable, to an empty
-string if you have nothing else to pass; it replaces <tt>--locked</tt>.
+Each release on {GitHub}[https://github.com/setdef/Ferro/releases] also
+has the gem file attached, with its SHA-256 in the release notes. Check
+the file's SHA-256, then install it with
+<tt>gem install --local ferro-arboard-0.1.1.gem</tt>, which compiles the
+extension the same way.
+
+The extension builds with <tt>cargo --locked</tt>, so it compiles the
+exact crate versions the gem's <tt>Cargo.lock</tt> lists. To let Cargo
+choose newer ones, set the +RB_SYS_EXTRA_CARGO_ARGS+ environment variable
+for the install; its value replaces <tt>--locked</tt>, so set it to an
+empty string if you have nothing else to pass.
+
+Then require it:
+
+  require "ferro/arboard"
 
 == Choosing Wayland support on Linux
 
-arboard talks to the clipboard of an X11 server, and, when you build it
-with its <tt>wayland-data-control</tt> feature, to a Wayland compositor's
-data-control protocol. arboard leaves the feature off, so the gem does
-too: on a Wayland desktop, a clipboard then goes through XWayland, as
-any X11 program's does. The gem compiles when it installs, and Cargo
-features exist only at compile time, so you choose with Cargo's flag:
+By default ferro-arboard talks to the X11 server, as the crate does: on a
+Wayland desktop it goes through XWayland, as any X11 program does. The
+crate can talk to a Wayland compositor's data-control protocol instead,
+when it is built with its <tt>wayland-data-control</tt> feature (an
+option chosen when the Rust code compiles). The gem compiles when it
+installs, so you choose then. With Bundler:
 
 --
 SPDX-SnippetBegin
@@ -172,9 +185,11 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-That writes +BUNDLE_BUILD__FERRO___ARBOARD+ to your app's
-<tt>.bundle/config</tt>; commit the file, or set the variable wherever
-your app is built. With RubyGems alone, the flag goes after <tt>--</tt>:
+That setting goes in your app's <tt>.bundle/config</tt>, as
++BUNDLE_BUILD__FERRO___ARBOARD+: commit the file, or set the variable
+wherever your app is built. Bundler compiles an installed gem once, so
+after you change the setting, run <tt>bundle pristine ferro-arboard</tt>.
+With RubyGems alone, the flag goes after <tt>--</tt>:
 
 --
 SPDX-SnippetBegin
@@ -188,36 +203,35 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-With the feature built, a clipboard on a Wayland session (one where
-+WAYLAND_DISPLAY+ is set) tries the data-control protocol first, and
-falls back to X11 if that fails. Through Wayland:
-
-* The Secondary selection raises Error::ClipboardNotSupported, and so
-  does Primary on a compositor older than version 2 of the protocol.
-* A text read after <tt>set_html(html, nil)</tt> returns the HTML.
-* SetExtLinux#wait_once returns at once.
-
-On an X11 desktop, and on macOS and Windows, the feature changes
-nothing. <tt>Ferro::Arboard::FEATURES</tt> says which build loaded:
-<tt>["wayland-data-control"]</tt> with the feature, <tt>[]</tt> without.
-A process loads one build of the gem, so the choice is your app's.
-
-A wrong choice fails the install, in the words of the tool that refuses
-it: Cargo reports a feature the gem lacks, and
+A wrong flag fails the install, in the words of the tool that refuses
+it: Cargo names a feature the gem lacks, and
 <tt>--features wayland-data-control</tt>, with a space, fails with a
 message to write <tt>--features=wayland-data-control</tt>.
+Ferro::Arboard::FEATURES says which build your program loaded:
+<tt>["wayland-data-control"]</tt> with the feature, <tt>[]</tt> without.
+Bundler's +global_gem_cache+ setting shares compiled gems between apps by
+version, not by flags, so with it on, one app can get another's build;
++FEATURES+ shows which.
 
-Bundler builds an installed gem once, so after you change
-+build.ferro-arboard+, run <tt>bundle pristine ferro-arboard</tt> to
-compile it again with the flag. Bundler's +global_gem_cache+ setting
-keys the extensions it shares between apps by gem version, not by flags,
-so with it on, one app can receive another app's build; +FEATURES+ shows
-which.
+With the feature, a clipboard on a Wayland session (one where
++WAYLAND_DISPLAY+ is set) uses the data-control protocol, and falls back
+to X11 if the compositor lacks it. On macOS, Windows, and an X11 desktop
+the feature changes nothing. Through Wayland:
+
+* The Secondary selection raises Ferro::Arboard::Error::ClipboardNotSupported,
+  and so does the Primary one on a compositor without version 2 of the
+  protocol.
+* A text read returns any text type the clipboard holds: HTML written
+  with no plain text, and the <tt>file://</tt> URIs of a file list.
+* Ferro::Arboard::SetExtLinux#wait_until and
+  Ferro::Arboard::SetExtLinux#wait_once return at once, and serve the
+  contents in the background.
 
 == Usage
 
-Require the gem and open a clipboard. Any number may be open at once,
-in any thread or Ractor.
+The examples in this section are a sales report tool's. Run them in
+order, in one Ruby process, in a folder that holds the report's two
+files, <tt>report.csv</tt> and <tt>chart.png</tt>:
 
 --
 SPDX-SnippetBegin
@@ -228,75 +242,22 @@ SPDX-License-Identifier: MIT-0
   require "ferro/arboard"
 
   clipboard = Ferro::Arboard::Clipboard.new
-
-  # Text, in any encoding Ruby can convert to UTF-8
-  clipboard.set_text("Hello, world!")
-  clipboard.get_text # => "Hello, world!"
-
-  # HTML, with the plain text a program that cannot paste HTML gets, or nil
-  clipboard.set_html("<b>Hello</b>, world!", "Hello, world!")
-  clipboard.get.html # => "<b>Hello</b>, world!"
-  clipboard.get_text # => "Hello, world!"
-
-  # An image: four bytes per pixel (red, green, blue, alpha), row by row
-  red = [255, 0, 0, 255].pack("C*")
-  clipboard.set_image(Ferro::Arboard::ImageData.new(width: 1, height: 1, bytes: red))
-  clipboard.get_image # => #<data Ferro::Arboard::ImageData width=1, height=1, bytes="\xFF\x00\x00\xFF">
-
-  # Files, as a file manager copies them: arboard stores real paths and
-  # skips files that do not exist. A Pathname works as well as a String.
-  clipboard.set.file_list(["Gemfile", "Gemfile.lock"])
-  clipboard.get.file_list # => ["/home/you/app/Gemfile", "/home/you/app/Gemfile.lock"]
-
-  clipboard.clear
+  summary = "Sales up 12% this week"
 
 --
 SPDX-SnippetEnd
 ++
 
-On macOS, Get#html returns the HTML inside the <tt><html></tt>,
-<tt><head></tt>, and <tt><body></tt> tags arboard adds there, so that
-other programs read it as UTF-8. On Windows, Get#file_list returns paths
-with backslashes, as Windows resolves them.
+A Ferro::Arboard::Clipboard opens nothing it has to close. Keep one for
+as long as your program copies and pastes. You may open as many as you
+like, on any thread, but on Windows use them from one thread
+("Compatibility").
 
-=== Errors
+=== Copy and paste text
 
-Each failure raises a subclass of Ferro::Arboard::Error with arboard's
-message:
-
-[Error::ContentNotAvailable] The clipboard is empty, or holds something
-                             other than what you asked for.
-[Error::ClipboardNotSupported] This system has no such clipboard, as for
-                               the Secondary selection through Wayland.
-[Error::ClipboardOccupied] Another program, or another thread, has the
-                           clipboard open.
-[Error::ConversionFailure] The data could not be converted, such as an
-                           image whose bytes do not match its size.
-[Error::Unknown] Anything else; Error::Unknown#description says what the
-                 system reported.
-
-Rescue Ferro::Arboard::Error to catch them all.
-
-=== Options and platforms
-
-Clipboard#get, Clipboard#set, and Clipboard#clear_with each return a
-builder that takes options and then does the work, as arboard's do: chain
-the options, then finish with a format such as +text+. A builder works
-once; take a new one for each call.
-
-The options exist only on the systems that have them, so
-<tt>respond_to?</tt> answers whether you can use one:
-
-[Linux] Pick a selection with a Ferro::Arboard::LinuxClipboardKind:
-        +Clipboard+, the one Ctrl+C and Ctrl+V use; +Primary+, the one the
-        middle mouse button pastes; or +Secondary+, which only X11 has.
-        Keep a copy out of clipboard managers' history with
-        SetExtLinux#exclude_from_history.
-[macOS] Keep a copy out of clipboard history apps with
-        SetExtApple#exclude_from_history.
-[Windows] Keep a copy out of the clipboard history, the cloud clipboard,
-          or both, with SetExtWindows#exclude_from_history,
-          #exclude_from_cloud, and #exclude_from_monitoring.
+Ferro::Arboard::Clipboard#set_text puts text on the clipboard, in place
+of whatever it held, and Ferro::Arboard::Clipboard#get_text reads it,
+as a new UTF-8 String:
 
 --
 SPDX-SnippetBegin
@@ -304,14 +265,268 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  # Copy a one-time code without leaving it in clipboard history,
-  # wherever the system offers that
-  set = clipboard.set
-  set = set.exclude_from_history if set.respond_to?(:exclude_from_history)
-  set.text("492 117")
+  clipboard.set_text(summary) # => nil
+  clipboard.get_text # => "Sales up 12% this week"
 
-  # On Linux, read what the user selected with the mouse
-  clipboard.get.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary).text
+  clipboard.set_text("Ventas: 12 % más".encode("UTF-16LE"))
+  clipboard.get_text # => "Ventas: 12 % más"
+
+--
+SPDX-SnippetEnd
+++
+
+A String in another encoding is converted to UTF-8 first. One that
+cannot be raises +EncodingError+, and +nil+ or a Symbol raises
++TypeError+.
+
+=== Copy HTML
+
+Ferro::Arboard::Clipboard#set_html takes the HTML and the plain text a
+program that pastes no HTML gets, which is required: pass +nil+ for none.
+Read the HTML back with <tt>clipboard.get.html</tt>:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  clipboard.set_html("<p>Sales up <b>12%</b> this week</p>", summary)
+  clipboard.get_text # => "Sales up 12% this week"
+  clipboard.get.html.include?("<p>Sales up <b>12%</b> this week</p>") # => true
+
+--
+SPDX-SnippetEnd
+++
+
+On macOS the HTML reads back inside the <tt><html></tt>, <tt><head></tt>,
+and <tt><body></tt> tags the crate adds there so that other programs read
+it as UTF-8; on Linux and Windows it reads back as written. Without the
+plain text, a text read raises
+Ferro::Arboard::Error::ContentNotAvailable on macOS and X11, and returns
+<tt>""</tt> on Windows.
+
+=== Copy an image
+
+An image travels as a Ferro::Arboard::ImageData: a width, a height, and a
+binary String of four bytes per pixel (red, green, blue, alpha), row by
+row from the top-left corner. Here is the report's chart, two pixels wide,
+a red bar and a green one:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  chart = Ferro::Arboard::ImageData.new(width: 2, height: 1, bytes: [255, 0, 0, 255, 0, 255, 0, 255].pack("C*"))
+  clipboard.set_image(chart)
+
+  image = clipboard.get_image
+  [image.width, image.height] # => [2, 1]
+  image.bytes.unpack("C*") # => [255, 0, 0, 255, 0, 255, 0, 255]
+
+--
+SPDX-SnippetEnd
+++
+
+The crate converts the pixels to each system's format, a PNG on Linux, for
+one, and back: up to tens of milliseconds for 1920 by 1080 pixels. An
+image whose bytes do not fit its size raises
+Ferro::Arboard::Error::ConversionFailure:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  clipboard.set_image(chart.with(height: 2))
+  # raises Ferro::Arboard::Error::ConversionFailure: The image or the text that was about the be transferred to/from the clipboard could not be converted to the appropriate format.
+
+--
+SPDX-SnippetEnd
+++
+
+Two images are equal only when they are one object, as the crate's images
+cannot be compared. Compare their pixels with +to_h+:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  # Wrong: == asks whether both are one object.
+  image == chart # => false
+
+  image.to_h == chart.to_h # => true
+
+--
+SPDX-SnippetEnd
+++
+
+=== Copy files
+
+A file manager copies files as a list of paths. Write one with
+<tt>clipboard.set.file_list</tt>, and read one with
+<tt>clipboard.get.file_list</tt>, which returns absolute paths:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  clipboard.set.file_list(["report.csv", "chart.png", "missing.csv"])
+  clipboard.get.file_list.map { |path| File.basename(path) } # => ["report.csv", "chart.png"]
+
+--
+SPDX-SnippetEnd
+++
+
+The crate stores each file's real path, leaves out each path where no
+file exists, and raises Ferro::Arboard::Error::ConversionFailure when no
+file is left. On Windows the paths come back with backslashes.
+
+=== Clear the clipboard
+
+Ferro::Arboard::Clipboard#clear empties the clipboard, in every format.
+Clear a sign-in code once the person has pasted it:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  clipboard.set_text("492 117")
+  clipboard.clear
+  clipboard.get_text
+  # raises Ferro::Arboard::Error::ContentNotAvailable: The clipboard contents were not available in the requested format or the clipboard is empty.
+
+--
+SPDX-SnippetEnd
+++
+
+On X11, text you write right after a clear can vanish, because the crate
+handles the X server's notice of the clear later and drops what the
+selection holds by then. To replace what the clipboard holds, write it
+without clearing first.
+
+=== Errors
+
+Each failure the crate reports raises a subclass of
+Ferro::Arboard::Error, with the crate's message. These are the ones a
+program meets first:
+
+[Ferro::Arboard::Error::ContentNotAvailable]
+  A read found nothing of the kind it asked for, as
+  <tt>clipboard.get_image</tt> does when the clipboard holds text, or
+  holds nothing.
+[Ferro::Arboard::Error::ConversionFailure]
+  The data could not be converted, as with an image whose bytes do not
+  fit its size, or a file list with no file that exists.
+[Ferro::Arboard::Error::ClipboardNotSupported]
+  The system has no such clipboard, as for Ferro::Arboard::Clipboard.new
+  in a macOS process with no login session.
+
+Rescue the class you can act on, and let the rest go up. A wrong argument
+raises one of Ruby's built-in classes, such as +TypeError+, which
+<tt>rescue Ferro::Arboard::Error</tt> does not catch:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  pasted = begin
+    clipboard.get_image
+  rescue Ferro::Arboard::Error::ContentNotAvailable
+    nil
+  end
+  pasted # => nil
+
+  clipboard.set.file_list(["missing.csv"])
+  # raises Ferro::Arboard::Error::ConversionFailure: The image or the text that was about the be transferred to/from the clipboard could not be converted to the appropriate format.
+
+  clipboard.set_text(nil)
+  # raises TypeError: no implicit conversion of nil into String
+
+--
+SPDX-SnippetEnd
+++
+
+The {Exceptions}[rdoc-ref:Ferro::Arboard@Exceptions] section of the
+reference lists every class the gem raises, and when.
+
+=== Options and platforms
+
+Ferro::Arboard::Clipboard#get, Ferro::Arboard::Clipboard#set, and
+Ferro::Arboard::Clipboard#clear_with each return an
+object that takes options before it does the work: chain the options,
+then finish with a format such as +text+. Each works once, and raises
++IOError+ if you call it again, so take a new one for each call:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  clipboard.set_text(summary)
+
+  # Wrong: the first read used this one up.
+  read = clipboard.get
+  read.text # => "Sales up 12% this week"
+  read.text
+  # raises IOError: Ferro::Arboard::Get consumed by Get#text
+
+  clipboard.get.text # => "Sales up 12% this week"
+
+--
+SPDX-SnippetEnd
+++
+
+Each option exists only on the system that has it, so
+<tt>respond_to?</tt> answers whether you can use one:
+
+[Linux]
+  The three constants of Ferro::Arboard::LinuxClipboardKind are the
+  three selections: +Clipboard+, the one Ctrl+C and Ctrl+V use; +Primary+, the one the
+  middle mouse button pastes; and +Secondary+, which only X11 has. Pass
+  one to the +clipboard+ option of a read, a write, or a clear.
+  Ferro::Arboard::SetExtLinux#exclude_from_history keeps a copy out of
+  clipboard managers' histories.
+[macOS]
+  Ferro::Arboard::SetExtApple#exclude_from_history keeps a copy out of
+  clipboard history apps.
+[Windows]
+  Ferro::Arboard::SetExtWindows#exclude_from_history,
+  Ferro::Arboard::SetExtWindows#exclude_from_cloud, and
+  Ferro::Arboard::SetExtWindows#exclude_from_monitoring keep a copy out of
+  the clipboard history, the cloud clipboard, or both.
+
+This copies a sign-in code, and on Linux reads the Primary selection:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  # Copy a sign-in code, out of clipboard history wherever the system
+  # offers that.
+  write = clipboard.set
+  write = write.exclude_from_history if write.respond_to?(:exclude_from_history)
+  write.text("492 117")
+
+  # On Linux, read what the mouse last selected.
+  if defined?(Ferro::Arboard::LinuxClipboardKind)
+    clipboard.set.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary).text("north,112")
+    clipboard.get.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary).text # => "north,112"
+  end
 
 --
 SPDX-SnippetEnd
@@ -319,13 +534,13 @@ SPDX-SnippetEnd
 
 === Keeping a copy after your program exits, on Linux
 
-On Linux, the program that set the clipboard serves it to every program
+On Linux the program that wrote the clipboard serves it to each program
 that pastes, so a command-line tool's copy disappears when it exits.
-SetExtLinux#wait sets the contents and returns only once another program
-replaces them; #wait_until(deadline) also returns at a deadline on the
-monotonic clock, and #wait_once after one program has read them. To copy
-and exit at once, hand the copy to a process that waits, as arboard's
-daemonize example does:
+Ferro::Arboard::SetExtLinux#wait writes the contents and returns only
+once another program replaces them. To copy and exit at once, hand the
+copy to a new process that waits, as the crate's
+{daemonize example}[https://docs.rs/crate/arboard/3.7.0/source/examples/daemonize.rs]
+does:
 
 --
 SPDX-SnippetBegin
@@ -333,8 +548,8 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  script = 'Ferro::Arboard::Clipboard.new.set.wait.text("Hello, world!")'
-  pid = Process.spawn(RbConfig.ruby, "-rferro/arboard", "-e", script,
+  script = 'require "ferro/arboard"; Ferro::Arboard::Clipboard.new.set.wait.text("Sales up 12% this week")'
+  pid = Process.spawn(RbConfig.ruby, "-e", script,
     in: File::NULL, out: File::NULL, err: File::NULL, chdir: "/")
   Process.detach(pid)
 
@@ -342,116 +557,163 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-Start a fresh process for it, not a +fork+: arboard keeps one X11
+Start a new process for it, not a +fork+: the crate keeps one X11
 connection for the whole process, and the thread that serves it does not
-survive a fork.
+survive a fork. Ferro::Arboard::SetExtLinux#wait_until(deadline) also
+returns at a deadline on the monotonic clock, and
+Ferro::Arboard::SetExtLinux#wait_once after another program has read the
+contents once.
 
 === Threads and Ractors
 
-A call that can wait gives other Ruby threads the global VM lock while
-arboard works: on Linux, every read, which can take up to four seconds
-when the owning program is slow, and every write with +wait+,
-+wait_until+, or +wait_once+. Other calls keep the lock, since they
-return sooner than giving it up and taking it back would cost. A call that
-finds its Clipboard busy in another thread waits its turn without the
-lock, and Ctrl-C, <tt>Thread#raise</tt>, and <tt>Thread#kill</tt> end that
-wait. Once arboard runs, it cannot be stopped: those take effect when the
-call returns, and a write with +wait+ returns only once another program
-takes the clipboard.
+A call that can wait releases Ruby's global VM lock while the crate
+works, so other Ruby threads run meanwhile: on Linux, every read, which
+waits up to 4 seconds for the program that owns the clipboard, and every
+write with +wait+, +wait_until+, or +wait_once+. Other calls keep the
+lock, since they return sooner than handing it over would take. Calls on
+one Ferro::Arboard::Clipboard from several threads take turns, and a call
+that waits its turn can be ended with Ctrl-C, <tt>Thread#raise</tt>, or
+<tt>Thread#kill</tt>. Once the crate runs a call, nothing stops it: an
+interrupt takes effect when the call returns, and a write with +wait+
+returns only once another program takes the clipboard.
 
-Any Ractor may open a clipboard, and a frozen one can be shared with
-<tt>Ractor.make_shareable</tt>.
+Any Ractor may open a clipboard. To share one, freeze it with
+<tt>Ractor.make_shareable</tt>; one that is not frozen cannot go to
+another Ractor.
 
-== Differences from arboard in Rust
+=== Coming from Rust
 
-The names and behavior are arboard's. These differ, because Ruby works
-differently from Rust:
+The classes, methods, errors, and messages keep the crate's names, and
+the crate's documentation applies. Where Rust has something Ruby lacks,
+the gem translates it:
 
-* A Ruby call that Rust would not compile, such as Set#image given
-  something other than an ImageData, raises +TypeError+.
-* A builder used a second time raises +IOError+, as a closed IO does;
-  in Rust the compiler stops that.
-* On Windows, the clipboard opens when a builder finishes its work, not
-  when you create the builder, so a builder you never finish keeps no
-  other program waiting.
-* An image arboard would panic on raises Error::ConversionFailure before
-  it reaches arboard. On Linux and Windows that is an image with a zero
-  width or height, or a byte count other than <tt>width * height *
-  4</tt>; on macOS, one with no bytes, or a size too large to count.
-* Any other panic inside arboard, Rust's way to stop on a bug, raises
-  Ferro::Arboard::Error, with the message <tt>arboard panicked: ...</tt>,
-  instead of ending your process. Rust still prints its
-  <tt>thread ... panicked at ...</tt> line to standard error first, since
-  the gem leaves Rust's panic hook as it is.
-* +Debug+ is +debug+: an Error, an ImageData, or a LinuxClipboardKind
-  answers arboard's text for it, and +inspect+ stays Ruby's.
-* A +deadline+ for SetExtLinux#wait_until is a number of seconds on
-  Ruby's monotonic clock, as
-  <tt>Process.clock_gettime(Process::CLOCK_MONOTONIC)</tt> returns it,
-  where Rust takes an +Instant+.
-* On Windows, a path in a file list that is not valid Unicode reads back
-  with U+FFFD in place of what is not, as Ruby's +Dir+ reads such a
-  name.
+[A +Result+ (Rust's way to return a value or an error)]
+  You get the value, or the call raises. Each variant of the crate's
+  +Error+ is a subclass of Ferro::Arboard::Error.
+[An +Option+ (a value or none)]
+  The value or +nil+, as for the plain text of <tt>set_html(html, nil)</tt>.
+[A builder (+Get+, +Set+, +Clear+) whose finishing method takes +self+]
+  A Ruby object that works once: a second call raises +IOError+, as a
+  closed IO does, where Rust's compiler refuses the code.
+[Borrowed and owned bytes (+Cow+), and a path (+PathBuf+)]
+  A String. Ferro::Arboard::ImageData#into_owned_bytes answers the
+  image's +bytes+, and Ferro::Arboard::ImageData#to_owned_img the image
+  itself, since a Ruby String owns its
+  bytes.
+[An +Instant+ (a point on Rust's monotonic clock)]
+  Seconds as any Numeric, a reading of
+  <tt>Process.clock_gettime(Process::CLOCK_MONOTONIC)</tt>, for
+  Ferro::Arboard::SetExtLinux#wait_until.
+[+Debug+ (the text Rust's <tt>{:?}</tt> prints)]
+  +debug+ answers it on an error, an ImageData, or a LinuxClipboardKind,
+  as Rust writes it; +inspect+ stays Ruby's.
+[+Copy+ (a value Rust copies bit for bit)]
+  +dup+ and +clone+ of a LinuxClipboardKind answer the value itself,
+  which stays frozen.
+[Platform traits (+SetExtLinux+ and the rest)]
+  Modules included only on their system, so <tt>respond_to?</tt>
+  answers whether you have an option.
+[Cargo features (options chosen when the crate compiles)]
+  The crate's default, +image-data+, is always built.
+  <tt>wayland-data-control</tt> is yours to choose at install
+  ("Choosing Wayland support on Linux").
+[A panic (Rust's way to stop on a bug)]
+  An image the crate would panic on raises
+  Ferro::Arboard::Error::ConversionFailure before it reaches the crate.
+  Any other panic inside the crate raises Ferro::Arboard::Error, with
+  <tt>arboard panicked: ...</tt>, and your process keeps running; Rust
+  still prints its <tt>thread ... panicked at ...</tt> line to standard
+  error first.
+[A call Rust's compiler refuses, such as Set#image given something other than an ImageData]
+  It raises +TypeError+.
 
-arboard's +ImageData+ methods that turn borrowed bytes into owned ones
-have no counterpart, since a Ruby String owns its bytes.
+On Windows the crate opens the clipboard when you create a +Get+, a
++Set+, or a +Clear+, and holds it until you finish it. The gem opens it
+only when you finish one, so one you never finish keeps no other program
+waiting.
+
+=== Upgrading
+
+Read CHANGELOG.md for what changed, then change the +tag+ in your Gemfile
+and run <tt>bundle install</tt>. The gem's version follows its Ruby API,
+not the crate's version. Before 1.0.0, a minor release can break the API,
+and the CHANGELOG marks each such change *Breaking*.
 
 == Documentation
 
-* The {RDoc for every class and method}[https://github.com/setdef/Ferro/tree/trunk/gems/arboard/sig/ferro/arboard],
-  on its RBS signature in the gem's +sig+, which +ri+ shows once RDoc 8.1
-  or later has built it.
-* The {CHANGELOG}[https://github.com/setdef/Ferro/blob/trunk/gems/arboard/CHANGELOG.md]
-  lists every change you can see, release by release.
-* {arboard 3.7.0 on docs.rs}[https://docs.rs/arboard/3.7.0] documents the
-  crate under the names the gem keeps.
-* {Ferro's README}[https://github.com/setdef/Ferro] covers the other Ferro
-  gems, and its
-  {translation rules}[https://github.com/setdef/Ferro/blob/trunk/doc/contributors/design/translation.md]
-  say how every Ferro gem turns a crate's Rust into Ruby.
+- The reference is the RDoc of the gem's RBS signatures, in its +sig+
+  folder, with this README as its first page. Start at Ferro::Arboard: it
+  states the crate version the gem binds, links the crate's source and
+  documentation, describes each system's clipboard, and lists every
+  exception under {Exceptions}[rdoc-ref:Ferro::Arboard@Exceptions]. Then
+  read Ferro::Arboard::Clipboard. To build the reference, run this with
+  RDoc 8.1 or later, which reads signatures:
+
+    cd "$(bundle info ferro-arboard --path)"
+    rdoc --main README.rdoc --op ~/ferro-arboard-doc README.rdoc CHANGELOG.md lib \
+      $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
+
+  and open <tt>~/ferro-arboard-doc/index.html</tt>.
+- CHANGELOG.md, in the same folder, lists each release's changes.
+- Steep and other RBS type checkers read the same signatures.
+- The arboard crate's
+  {documentation}[https://docs.rs/arboard/3.7.0/arboard/] describes each
+  item under the name the gem keeps, and its
+  {source}[https://docs.rs/crate/arboard/3.7.0/source/] is what the
+  reference cites.
 
 == Reporting problems
 
 Report a bug under {Bug Reports}[https://forum.setdef.com/tags/c/ferro/bug]
 on the setdef forum, and ask a question under
-{Discussion}[https://forum.setdef.com/tags/c/ferro/discussion]. Include the
-gem's version, your system (and on Linux, X11 or Wayland), <tt>ruby
--v</tt>, the code you ran, and its full output. Report a security problem
-privately, as {SECURITY.md}[https://github.com/setdef/Ferro/blob/trunk/SECURITY.md]
-says.
+{Discussion}[https://forum.setdef.com/tags/c/ferro/discussion]. Name
+ferro-arboard and its version, and give your operating system (and on
+Linux, whether you run X11 or Wayland, and whether you built
+<tt>wayland-data-control</tt>), the output of <tt>ruby -v</tt> and
+<tt>rustc -V</tt>, the code you ran, what you expected, and all it
+printed. Where the gem and the arboard crate in Rust disagree, the bug is
+the gem's.
+
+Report a security problem privately, by the steps in
+{SECURITY.md}[https://github.com/setdef/Ferro/blob/trunk/SECURITY.md], and
+not on the forum.
 
 == Contributing
 
-Ferro's rules for contributors, people and agents alike, are in
-{AGENTS.md}[https://github.com/setdef/Ferro/blob/trunk/AGENTS.md], and its
-README says how to set up a checkout and run the checks.
+ferro-arboard is one of the gems of the
+{Ferro repository}[https://github.com/setdef/Ferro], a gem for each Rust
+crate it binds. Its
+{CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md]
+says how to set up a checkout, run the tests, and send a change.
 
 == License
 
-ferro-arboard is MIT OR Apache-2.0, as arboard is: use it under either.
-This README is CC-BY-SA-4.0, its code examples are MIT-0, so paste them
-freely, and the lockfile is CC0-1.0. magnus, which the gem carries in
-+vendor+, is MIT. The license texts are in +LICENSES+.
+ferro-arboard's code is under the MIT license or the Apache License 2.0,
+at your choice, as the arboard crate is; the +LICENSES+ folder holds both
+texts. The copy of magnus, a Rust library for writing Ruby extensions, in
+its +vendor+ folder is under the MIT license, as magnus is. This README is
+under CC-BY-SA-4.0, its code examples under MIT-0, which needs no notice
+when you paste one, and <tt>Cargo.lock</tt> under CC0-1.0.
 
-== How this was made
+When you install the gem, Cargo downloads the crates the extension is
+built from, each under its license.
 
-Ferro's maintainer describes the three ways code and prose come to exist
-like this:
+== How ferro-arboard is made
 
-  I use three words for how code and prose comes to exist. Code or prose
-  I wrote, I typed by hand, with nothing generated. Code or prose I
-  wrought, an AI agent generated while I iterated with it, and I reviewed
-  every change before committing it, so I take responsibility for every
-  diff. Code or prose I requested, an agent built with little or no
-  review from me, in the style of a "dark factory."
+I use three words for how code and prose comes to exist. Code or prose I
+wrote, I typed by hand, with nothing generated. Code or prose I wrought,
+an AI agent generated while I iterated with it, and I reviewed every
+change before committing it, so I take responsibility for every diff.
+Code or prose I requested, an agent built with little or no review from
+me, in the style of a "dark factory."
 
-ferro-arboard is requested. AI agents generated its code, tests, and
-documentation, this README included, under the rules in AGENTS.md. The
-checks CI runs on every push stand in for review: tests against the real
-clipboard on Linux (X11 and Wayland), macOS, and Windows, RuboCop, Steep,
-RBS, RDoc coverage, Clippy, REUSE, and a check that installs the packaged
-gem outside the repository. On
-{declare-ai.org}[https://declare-ai.org/1.0.0/assess.html]'s scale, the
-assistance is {creative}[https://declare-ai.org/1.0.0/creative.html],
-because the agents made design and wording choices under the maintainer's
-direction.
+ferro-arboard is requested: AI agents generated its code, tests, and
+documentation, this README included, under the rules in Ferro's
+{AGENTS.md}[https://github.com/setdef/Ferro/blob/trunk/AGENTS.md] and
+{CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md].
+In place of review, a gate checks each commit before its push, and CI
+checks it again on Linux, macOS, and Windows: tests that read and write
+the real clipboard on each system, under X11 and Wayland on Linux, with
+RuboCop, Steep, RBS, RDoc coverage, Clippy, REUSE, and a check that
+installs the packaged gem outside the repository.
+{declare-ai.org}[https://declare-ai.org/1.0.0/creative.html].

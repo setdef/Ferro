@@ -14,7 +14,13 @@ Gem::Specification.new do |spec|
   spec.email = ["me@kerricklong.com"]
 
   spec.summary = "The system clipboard for Ruby: arboard, bound one to one"
-  spec.description = File.read(File.expand_path("README.rdoc", __dir__)).gsub(/^--\n.*?^\+\+\n/m, "")
+  spec.description = <<~DESCRIPTION.tr("\n", " ").strip
+    ferro-arboard reads and writes the system clipboard from Ruby: text,
+    HTML, images, and lists of files, on macOS, Windows, and Linux with
+    X11, or Wayland in a build that chooses it. It binds the Rust arboard
+    crate one to one, with its names, errors, and messages, and runs no
+    helper program.
+  DESCRIPTION
   spec.licenses = ["MIT", "Apache-2.0"]
   spec.homepage = "https://github.com/setdef/Ferro/tree/trunk/gems/arboard"
   spec.required_ruby_version = ">= 4.0"
