@@ -209,8 +209,11 @@ module Ferro
       # `{:?}`, its debugging format (Hotkey::HotKey#debug).
       #
       # GlobalHotKeyManager#unregister and GlobalHotKeyManager#unregister_all
-      # raise it: on Windows for a hotkey the manager does not hold, and on
-      # macOS when Carbon refuses. Its methods, `new`, `to_a`, `deconstruct`,
+      # raise it: on Windows for a hotkey the manager does not hold, on macOS
+      # when Carbon refuses, and on Linux for a hotkey whose key the X server
+      # cannot map, registered or not: a key the crate has no X keysym for,
+      # such as Fn, or one the server's keyboard map has no key code for,
+      # such as F24 where the map stops at F12. Its methods, `new`, `to_a`, `deconstruct`,
       # and `debug`, are in [Methods of a variant with a
       # field](rdoc-ref:Ferro::GlobalHotkey::Error@Methods+of+a+variant+with+a+field).
       # Mirrors the crate's `Error::FailedToUnRegister`

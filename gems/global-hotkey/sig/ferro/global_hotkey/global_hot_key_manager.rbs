@@ -151,7 +151,12 @@ module Ferro
       #
       # A hotkey this manager never registered is no error on macOS and
       # Linux, and on Windows raises Error::FailedToUnRegister, as does a
-      # failed call to Carbon on macOS. A `hotkey` that is not a
+      # failed call to Carbon on macOS. On Linux the crate looks up the key
+      # first, so a hotkey whose key the X server cannot map raises
+      # Error::FailedToUnRegister, registered or not: a key the crate has no
+      # X keysym for, such as Fn, or one the server's keyboard map has no key
+      # code for, such as F24 where the map stops at F12, as #register raises
+      # Error::FailedToRegister for it. A `hotkey` that is not a
       # Hotkey::HotKey raises `TypeError`
       # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
       #
@@ -179,6 +184,9 @@ module Ferro
       #     manager.unregister(record) # => nil
       #     manager.unregister(record) # => nil on macOS and Linux
       #     # raises Ferro::GlobalHotkey::Error::FailedToUnRegister on Windows
+      #
+      #     manager.unregister(Hotkey::HotKey.from_str("ctrl+alt+Fn"))
+      #     # raises Ferro::GlobalHotkey::Error::FailedToUnRegister on Linux: Failed to unregister hotkey: HotKey { mods: Modifiers(ALT | CONTROL), key: Fn, id: 589939 }
       def unregister: (Hotkey::HotKey hotkey) -> nil
       # Registers each hotkey in `hotkeys`, in order, as #register does, and
       # answers `nil`; an empty Array registers nothing.
@@ -187,7 +195,8 @@ module Ferro
       # it stops at that hotkey, and the ones before it stay registered; on
       # Linux it registers every one it can and still raises the first error,
       # as the crate's X11 thread does. Undo with #unregister_all, which
-      # raises no error on macOS and Linux for a hotkey that did not register.
+      # raises no error on macOS for a hotkey that did not register, nor on
+      # Linux unless the X server cannot map its key.
       # `hotkeys` is an Array: anything else, even a Set or a single
       # Hotkey::HotKey, raises `TypeError`, and so does an Array that holds
       # anything but hotkeys, before the crate registers any
@@ -218,8 +227,9 @@ module Ferro
       # Unregisters each hotkey in `hotkeys`, in order, as #unregister does,
       # and answers `nil`; an empty Array unregisters nothing.
       #
-      # Raises the first error #unregister would raise: stopping there on
-      # macOS and Windows, going on through the rest on Linux. `hotkeys` is
+      # Raises the first error #unregister would raise, Linux's for a key the
+      # X server cannot map included: stopping there on macOS and Windows,
+      # going on through the rest on Linux. `hotkeys` is
       # checked as #register_all checks it, and raises `TypeError` the same
       # way ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
       #

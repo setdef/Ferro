@@ -80,6 +80,29 @@ class TestLinuxManager < Minitest::Test
     assert_equal %w[refused refused], outcomes
   end
 
+  # global-hotkey's X11 backend looks the key up before it looks for a
+  # registration (x11/mod.rs:198-208), so a key with no keysym in its table,
+  # such as Fn, or one the server's keymap lacks, such as F20 on the
+  # suite's server, is FailedToUnRegister whether or not it was
+  # registered, from unregister and unregister_all alike.
+  def test_unregistering_a_key_the_x_server_cannot_map_fails
+    outcomes, = in_child(<<~RUBY, XServer.env)
+      G = Ferro::GlobalHotkey
+      manager = G::GlobalHotKeyManager.new
+      mods = G::Hotkey::Modifiers::CONTROL | G::Hotkey::Modifiers::ALT
+      [G::Hotkey::Code::Fn, G::Hotkey::Code::F20].flat_map do |key|
+        hotkey = G::Hotkey::HotKey.new(mods, key)
+        [-> { manager.unregister(hotkey) }, -> { manager.unregister_all([hotkey]) }].map do |call|
+          call.call.inspect
+        rescue G::Error::FailedToUnRegister => e
+          [e.class.name, e.to_a.first == hotkey]
+        end
+      end
+    RUBY
+
+    assert_equal [["Ferro::GlobalHotkey::Error::FailedToUnRegister", true]] * 4, outcomes
+  end
+
   private def resume_x_server
     Process.kill(:CONT, XServer.pid) if XServer.pid
   rescue Errno::ESRCH
