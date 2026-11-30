@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-30
+
 ### Added
 
 - `Hotkey::Modifiers.from_iter`, bitflags' `FromIterator`: the union of the flags values an Enumerable yields.
@@ -105,7 +107,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Error` with a subclass per global-hotkey error variant, `Hotkey::HotKeyParseError` with its three, `Hotkey::UnrecognizedCodeError`, and crossbeam's receive errors. A panic inside global-hotkey raises `Error` instead of ending the process.
 - Built with global-hotkey's `serde` and `tracing` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global-hotkey/v0.4.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global-hotkey/v0.5.0...HEAD
+[0.5.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global-hotkey/v0.5.0
 [0.4.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global-hotkey/v0.4.0
 [0.3.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global-hotkey/v0.3.0
 [0.2.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global-hotkey/v0.2.0
