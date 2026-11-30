@@ -307,6 +307,17 @@ gem.
 Before 1.0.0, a breaking change raises the minor version, and anything
 else the patch version.
 
+A change is breaking when code that worked against the previous release
+can raise where it did not, or get a different answer. That covers a
+narrower `==`, a frozen value where a mutable one was, an exception class
+that changes, and an argument the gem used to accept and now refuses. The
+heading an entry sits under in the CHANGELOG (Added, Changed, Fixed) and a
+`BREAKING CHANGE:` footer on the commit do not decide it. Before a release,
+read every Unreleased entry and every commit since the last tag against
+this test, and choose the level from what you find. The CHANGELOG marks
+each entry that passes the test **Breaking:**, as the gems' earlier
+releases do.
+
 ### 1.0.0
 
 A gem becomes 1.0.0 when it is complete for its crate's latest release
