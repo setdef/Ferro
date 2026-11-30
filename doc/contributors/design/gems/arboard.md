@@ -3,18 +3,18 @@ SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 
 SPDX-License-Identifier: CC-BY-SA-4.0
 -->
+
 # ferro-arboard
 
 ferro-arboard binds arboard, the clipboard crate 1Password maintains, to
-Ruby as `Ferro::Arboard`. arboard reads and writes text, HTML, images, and
-file lists through NSPasteboard on macOS, X11 selections on Linux (and
-Wayland's data-control protocol in a build that offers it), and the Win32
-clipboard on Windows. This
-document explains how the gem is built and why, for the people who change
-it. The translation rules every gem follows are in
-[`translation.md`](../translation.md); this document records how
-ferro-arboard applies them, the cases they leave open, and the traps in
-arboard and in Ruby that shape the code.
+Ruby as `Ferro::Arboard`. arboard reads and writes text, HTML, images,
+and file lists through NSPasteboard on macOS, X11 selections on Linux
+(and Wayland's data-control protocol in a build that offers it), and the
+Win32 clipboard on Windows. This document explains how the gem is built
+and why, for the people who change it. The translation rules every gem
+follows are in [`translation.md`](../translation.md); this document
+records how ferro-arboard applies them, the cases they leave open, and
+the traps in arboard and in Ruby that shape the code.
 
 ## Sources
 
@@ -228,10 +228,10 @@ arboard derives only `Debug` and `Clone` for `ImageData`
 (`src/common.rs:126`), so the class includes `ByIdentity`
 (`identity.rb`), which gives `==`, `eql?`, and `hash` back to Ruby's
 identity: `Data`'s value equality would add what the crate lacks, and a
-`dup` or `with` differs from its original. The check of every
-`Data.define` class and every custom `==`, `eql?`, or `hash` in `lib/`
-found `ImageData` alone; `LinuxClipboardKind` (`:105`, `Copy`, `Clone`,
-and `Debug`) is three constants with no equality of its own.
+`dup` or `with` differs from its original. `ImageData` is the gem's one
+`Data.define` class and its one custom `==`, `eql?`, and `hash`;
+`LinuxClipboardKind` (`:105`, `Copy`, `Clone`, and `Debug`) is three
+constants with no equality of its own.
 
 ### LinuxClipboardKind
 
@@ -616,11 +616,11 @@ X11 only. A read from the same process is served without a request
 Each build's tests run against the real clipboard under both display
 protocols. CI's first Linux pass runs the default build under Xvfb. Its
 second pass runs the gem's tests under sway's headless compositor twice.
-The default build runs with `WAYLAND_DISPLAY` set and with `DISPLAY` set to
-an Xwayland server of its own, so that a build that wrongly took Wayland
-would fail, since it would raise `ClipboardNotSupported` for the Secondary
-selection the default build serves. The `wayland-data-control` build runs
-with `DISPLAY` unset, so arboard cannot fall back to X11. The
+The default build runs with `WAYLAND_DISPLAY` set and with `DISPLAY` set
+to an Xwayland server of its own, so that a build that wrongly took
+Wayland would fail, since it would raise `ClipboardNotSupported` for the
+Secondary selection the default build serves. The `wayland-data-control`
+build runs with `DISPLAY` unset, so arboard cannot fall back to X11. The
 `options` job runs that build under Xvfb, where `WAYLAND_DISPLAY` is
 unset and arboard takes X11. weston lacks the data-control protocols.
 
