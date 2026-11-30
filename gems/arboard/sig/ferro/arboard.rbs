@@ -1,67 +1,271 @@
 # SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 # SPDX-License-Identifier: MIT OR Apache-2.0
 
-# Gems that bind Rust crates to Ruby one to one.
+# The namespace ferro-arboard defines its module in.
 #
-# Rust has well-tested crates for jobs Ruby's standard library leaves alone,
-# such as the system clipboard. Each Ferro gem binds one crate, keeps its
-# names, errors, and behavior, and adds nothing of its own.
+# Read Ferro::Arboard first: everything this gem adds is there. `Ferro`
+# holds nothing else of this gem's. It is shared by the gems of the
+# [Ferro](https://github.com/setdef/Ferro) repository, each of which binds
+# one Rust library to Ruby, each under a module named for it.
 module Ferro
-  # The system clipboard, through arboard 3.7.0.
+  # Copy and paste through the system clipboard: text, HTML, images, and
+  # lists of files, on macOS, Linux, and Windows.
   #
-  # Command-line tools, editors, and desktop apps all want to copy and paste.
-  # Each operating system's clipboard speaks its own protocol, and binding
-  # them yourself means native code three times over.
+  # A Ruby program shares data with the person's other programs through
+  # the clipboard their operating system keeps: a token a command-line tool
+  # copies, a table an editor pastes, a password a password manager clears
+  # after use. Ruby's standard library has no way to reach it, and each
+  # system keeps it differently: NSPasteboard on macOS, X11 selections or
+  # Wayland's data-control protocol on Linux, and the Win32 clipboard on
+  # Windows.
   #
-  # This module binds arboard (https://github.com/1Password/arboard), the
-  # clipboard crate 1Password maintains, one to one: Clipboard reads and
-  # writes text, HTML, images, and file lists on macOS, Linux (X11 and
-  # Wayland), and Windows. Get, Set, and Clear take the platform options
-  # arboard offers, defined only where they exist. Failures raise Error
-  # subclasses with arboard's messages.
+  # This module binds arboard, a Rust library for all three, one to one.
+  # Open a Clipboard and call its methods to read and write; Clipboard#get,
+  # Clipboard#set, and Clipboard#clear_with return a Get, a Set, or a
+  # Clear, which take the options one system has before they do the work.
+  # An image travels as an ImageData. A failure raises a subclass of Error,
+  # with the crate's message.
+  #
+  # ## The arboard crate
+  #
+  # In this documentation, "the arboard crate", or "the crate" once a page
+  # has named it, means the Rust library this gem binds: arboard 3.7.0,
+  # which 1Password maintains. A Rust crate is a library, as a gem is. This
+  # release of ferro-arboard builds with exactly that version.
+  #
+  # *   The crate's documentation: https://docs.rs/arboard/3.7.0/arboard/
+  # *   Its source: https://docs.rs/crate/arboard/3.7.0/source/
+  #
+  # The crate encodes and decodes images with the image crate 0.25.10
+  # (https://docs.rs/crate/image/0.25.10/source/), reads Windows' clipboard
+  # through clipboard-win 5.4.3
+  # (https://docs.rs/crate/clipboard-win/5.4.3/source/), and speaks
+  # Wayland's protocol through wl-clipboard-rs 0.9.4
+  # (https://docs.rs/crate/wl-clipboard-rs/0.9.4/source/), and this release
+  # builds with those versions too.
+  #
+  # Each entry that mirrors an item of the crate links to that item's file
+  # and lines at the version above, such as
+  # [src/lib.rs:85-92](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#85-92)
+  # for Clipboard#get_text. A link into another crate's source says which
+  # crate it is in; every other link is into arboard's.
+  # After what a Ruby caller sees, an entry says where it differs from
+  # calling the crate from Rust.
+  #
+  # ## Platforms
+  #
+  # Each system's clipboard works differently, and the crate leaves some
+  # of the differences in place.
+  #
+  # macOS
+  # :   The general pasteboard. A process outside a login session, such as
+  #     some launchd daemons, has none: Clipboard.new raises
+  #     Error::ClipboardNotSupported there.
+  #
+  # Linux
+  # :   An X11 server's selections, which a Wayland desktop serves through
+  #     XWayland. A build with the `wayland-data-control` feature (FEATURES)
+  #     uses the Wayland compositor's data-control protocol instead, when
+  #     `WAYLAND_DISPLAY` is set and the compositor offers it. Linux has
+  #     three selections, the three constants of LinuxClipboardKind. The program that
+  #     last wrote the clipboard serves its contents to the others, so they
+  #     last only as long as it keeps a Clipboard open (SetExtLinux#wait).
+  #     The same holds on the other systems the crate serves through X11 or
+  #     Wayland, such as FreeBSD.
+  #
+  # Windows
+  # :   The Win32 clipboard, which one thread at a time may open. The crate
+  #     opens it for each call and closes it after, and a call that finds
+  #     another program holding it tries 5 times, 5 ms apart, then raises
+  #     Error::ClipboardOccupied.
+  #
+  # Some options exist on one system only: GetExtLinux, SetExtLinux, and
+  # ClearExtLinux on Linux, SetExtApple on macOS, and SetExtWindows on
+  # Windows. Each is defined only where it exists, so `respond_to?` answers
+  # whether you have one, and a call on another system raises
+  # `NoMethodError`.
+  #
+  # ## Exceptions
+  #
+  # A call into this gem raises an instance of one of the classes below. The
+  # entry of each method lists the classes it raises, and links here.
+  #
+  # Error::ContentNotAvailable
+  # :   A read found the clipboard empty, or holding no data of the kind
+  #     asked for, as Clipboard#get_image does when it holds text.
+  #
+  # Error::ClipboardNotSupported
+  # :   The system has no such clipboard: Clipboard.new in a macOS process
+  #     with no login session, and, through Wayland, the Secondary
+  #     selection, or the Primary one on a compositor without version 2 of
+  #     the data-control protocol.
+  #
+  # Error::ClipboardOccupied
+  # :   On Windows, another program, or another thread, held the clipboard
+  #     open through every try. On X11, a write could not ask the X server
+  #     for the selection.
+  #
+  # Error::ConversionFailure
+  # :   The data could not be converted: an ImageData whose bytes do not fit
+  #     its size, a file list in which no file exists, an image another
+  #     program copied in a format the crate cannot decode, or, on Linux and
+  #     Windows, text another program copied that is not UTF-8.
+  #
+  # Error::Unknown
+  # :   Any other failure the system reports, with Error::Unknown#description
+  #     in the system's words: Clipboard.new on Linux with no X server to
+  #     connect to, and Get#html on Windows when the clipboard holds no HTML
+  #     (`failed to read clipboard string`), where the other systems raise
+  #     Error::ContentNotAvailable.
+  #
+  # Error
+  # :   The class of the five above. It is raised itself for a panic inside
+  #     the crate (Rust's way to stop on a bug), with the message
+  #     `arboard panicked: ...`, and for an error a later release of the
+  #     crate adds, until this gem gives it a class. `rescue Ferro::Arboard::Error`
+  #     covers all of these.
+  #
+  # TypeError
+  # :   An argument of a class the method does not take: `nil`, a Symbol, or
+  #     an Integer where text goes (`no implicit conversion of nil into
+  #     String`), something other than an ImageData for Set#image (`wrong
+  #     argument type String (expected Ferro::Arboard::ImageData)`), an
+  #     ImageData whose `width` or `height` is no Integer or whose `bytes`
+  #     is no String, a file list that is not an Array, or holds something
+  #     other than paths, a selection that is not a LinuxClipboardKind, or
+  #     a deadline that is not Numeric.
+  #
+  # EncodingError
+  # :   Text that cannot be read as UTF-8: a UTF-8 String with invalid bytes
+  #     (`invalid byte sequence in UTF-8`), or a binary String with a byte
+  #     over 127 (`expected utf-8, got ASCII-8BIT`). A String in another
+  #     encoding, such as UTF-16 or ISO-8859-1, is converted to UTF-8 first.
+  #
+  # RangeError
+  # :   A number the crate cannot hold: an ImageData `width` or `height`
+  #     that is negative (`can't convert negative integer to unsigned`) or
+  #     past 2**64 - 1, or a SetExtLinux#wait_until deadline that is NaN,
+  #     infinite, or too far off for the clock.
+  #
+  # IOError
+  # :   A Get, Set, or Clear used after a method that finishes it, such as
+  #     `get.text` called twice (`Ferro::Arboard::Get consumed by
+  #     Get#text`).
+  #
+  # ArgumentError
+  # :   A call Ruby's rules refuse: a wrong number of arguments,
+  #     ImageData.new without all three fields, or
+  #     `clone(freeze: false)` on a LinuxClipboardKind, which is always
+  #     frozen.
+  #
+  # NoMethodError
+  # :   An option of another system, such as SetExtLinux#wait on macOS.
+  #
+  # Ractor::Error
+  # :   A Clipboard that is not frozen, sent to another Ractor (on Ruby 4.0
+  #     the class is TypeError). Freeze it with `Ractor.make_shareable`
+  #     first.
+  #
+  # Every class here is a StandardError, so a bare `rescue` catches each of
+  # them. Rescue the narrowest class your code can act on.
+  #
+  # ### Rescuing the right class
+  #
+  # A read raises Error::ContentNotAvailable when the clipboard holds
+  # something else, which is no fault of your program. An argument of the
+  # wrong class is, and raises `TypeError`, which `rescue
+  # Ferro::Arboard::Error` does not catch:
+  #
+  #     clipboard = Ferro::Arboard::Clipboard.new
+  #     clipboard.set_text("Sales up 12% this week")
+  #
+  #     begin
+  #       clipboard.get_image
+  #     rescue Ferro::Arboard::Error::ContentNotAvailable
+  #       nil
+  #     end
+  #     # => nil
+  #
+  #     # Wrong: TypeError is no subclass of Ferro::Arboard::Error.
+  #     begin
+  #       clipboard.set_text(nil)
+  #     rescue Ferro::Arboard::Error
+  #       nil
+  #     end
+  #     # raises TypeError: no implicit conversion of nil into String
   #
   # ### Examples
+  #
+  # A sales report tool copies its summary, reads it back, and shares the
+  # report's file with a file manager's paste. `report.csv` is a file in
+  # the current folder:
   #
   #     require "ferro/arboard"
   #
   #     clipboard = Ferro::Arboard::Clipboard.new
-  #     clipboard.set_text("Hello, world!")
-  #     clipboard.get_text # => "Hello, world!"
+  #     clipboard.set_text("Sales up 12% this week")
+  #     clipboard.get_text # => "Sales up 12% this week"
   #
-  #     pixel = [255, 0, 0, 255].pack("C*")
-  #     clipboard.set_image(Ferro::Arboard::ImageData.new(width: 1, height: 1, bytes: pixel))
-  #     clipboard.get_image.width # => 1
+  #     clipboard.set.file_list(["report.csv"])
+  #     clipboard.get.file_list.map { |path| File.basename(path) } # => ["report.csv"]
+  #
+  # It copies a two-pixel chart, a red bar and a green one, and clears the
+  # clipboard once it is done:
+  #
+  #     chart = Ferro::Arboard::ImageData.new(width: 2, height: 1, bytes: [255, 0, 0, 255, 0, 255, 0, 255].pack("C*"))
+  #     clipboard.set_image(chart)
+  #     clipboard.get_image.to_h == chart.to_h # => true
+  #
+  #     clipboard.clear
+  #     clipboard.get_text
+  #     # raises Ferro::Arboard::Error::ContentNotAvailable: The clipboard contents were not available in the requested format or the clipboard is empty.
   module Arboard
-    # The version of ferro-arboard.
+    # The version of ferro-arboard, such as `"0.1.1"`.
     #
-    # It follows this gem's own API, not arboard's. The gemspec's
-    # `arboard_version` metadata names the arboard release it binds.
-    VERSION: String
-
-    # The Cargo features this build of the extension has, from the ones
-    # ferro-arboard offers at install: `"wayland-data-control"` when built with
-    # it, and none otherwise, as arboard ships.
-    #
-    # On Linux, with `wayland-data-control` built, a clipboard on a Wayland
-    # session (`WAYLAND_DISPLAY` set) tries the Wayland data-control protocol
-    # first and falls back to X11 if that fails (arboard
-    # `src/platform/linux/mod.rs:132-149`); without it, a clipboard always
-    # uses X11, which a Wayland desktop serves through XWayland. On Wayland
-    # the Secondary selection raises ClipboardNotSupported, a text read after
-    # `set_html` without alt text returns the HTML, and `wait_once` returns at
-    # once. On every other system the feature changes nothing.
-    #
-    # Mirrors how a Rust program's `Cargo.toml` chooses arboard's features. A
-    # Cargo feature exists only when the extension compiles, so you give the
-    # flag to `gem install` after `--` (`gem install ferro-arboard --
-    # --features=wayland-data-control`), or to Bundler with `bundle config set
-    # --local build.ferro-arboard "--features=wayland-data-control"`. Bundler
-    # builds an installed gem once, so after you change that setting, run
-    # `bundle pristine ferro-arboard`. A wrong choice fails the install.
+    # It follows this gem's Ruby API, not the crate's version. The gem's
+    # `arboard_version` metadata holds the crate release it binds.
     #
     # ### Example
     #
-    #     Ferro::Arboard::FEATURES.include?("wayland-data-control") # => false, unless installed with it
+    #     Gem.loaded_specs["ferro-arboard"].metadata["arboard_version"] # => "3.7.0"
+    VERSION: String
+
+    # The Cargo features this build of the extension has, of the ones
+    # ferro-arboard offers at install: `["wayland-data-control"]` when it
+    # was installed with that feature, and `[]` otherwise, as the crate
+    # ships. A Cargo feature is an option of a Rust crate that is chosen
+    # when it compiles, so it exists only if the gem's install chose it.
+    #
+    # With `wayland-data-control`, a clipboard on Linux on a Wayland
+    # session (`WAYLAND_DISPLAY` set) uses the compositor's data-control
+    # protocol, and falls back to X11 if the compositor lacks it. Without
+    # the feature, a clipboard always uses X11, which a Wayland desktop
+    # serves through XWayland. Through Wayland, the Secondary selection
+    # raises Error::ClipboardNotSupported, a text read after `set_html`
+    # with no alternative text returns the HTML, a text read after a file
+    # list returns the list's URIs, and SetExtLinux#wait_once returns at
+    # once. On macOS and Windows, and on Linux under X11, the feature
+    # changes nothing.
+    #
+    # To build the feature, pass it to `gem install` after `--`, or set it
+    # for Bundler:
+    #
+    #     gem install ferro-arboard -- --features=wayland-data-control
+    #     bundle config set --local build.ferro-arboard "--features=wayland-data-control"
+    #
+    # Bundler compiles an installed gem once, so after you change that
+    # setting, run `bundle pristine ferro-arboard`. A feature the gem does
+    # not offer fails the install. Mirrors the crate's features
+    # ([Cargo.toml:32-45](https://docs.rs/crate/arboard/3.7.0/source/Cargo.toml#32-45)),
+    # which a Rust program chooses in its `Cargo.toml`, and its choice
+    # of clipboard on Linux
+    # ([src/platform/linux/mod.rs:131-151](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#131-151)).
+    #
+    # ### Example
+    #
+    # In a build installed without the feature:
+    #
+    #     Ferro::Arboard::FEATURES # => []
     FEATURES: Array[String]
   end
 end
