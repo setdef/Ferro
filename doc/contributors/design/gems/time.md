@@ -1045,13 +1045,19 @@ stream". The extension's Rust tests pin every message time's compile-fail
 tests expect (`tests/integration/compile-fail/invalid_*.rs`), branching on
 `large-dates` where time's tests assume it.
 
-`timestamp!` keeps two of time-macros' behaviors before 1970, checked
-against rustc on Linux with time 0.3.55: `UtcDateTime::to_timestamp`
-(`src/utc_datetime.rs`) subtracts a fraction from a billion nanoseconds
-without moving the second back, so `1969-12-31 23:59:59.25` becomes
-`-0.25`, which the gem answers too; and a whole second there becomes a
-billion nanoseconds, which rustc refuses as it evaluates the expansion,
-"`assume` called with `false`", which the gem raises as `ArgumentError`.
+`timestamp!` has two faults before 1970, checked against rustc on Linux
+with time 0.3.55, and the gem keeps both, since the crate is its answer
+key. time-macros' `UtcDateTime::to_timestamp` (`src/utc_datetime.rs`)
+takes the fraction away from a billion nanoseconds in any year before
+1970 without moving the second back, so `1969-12-31 23:59:59.25`
+becomes `-0.25` where the instant is `-0.75`, and the gem answers
+`-0.25`. A whole second there becomes a billion nanoseconds, which rustc
+refuses as it evaluates the expansion, "`assume` called with `false`",
+and the gem raises that text as `ArgumentError`. The RDoc of
+`Ferro::Time.timestamp` says both, and
+`test_timestamp_before_1970_answers_as_time_macros_does` pins them, so a
+time-macros release that fixes `to_timestamp` fails that test when the
+gem moves to it.
 
 `format_description!` (`macros.rs:52-77`) is not bound yet. Its parser
 is time-macros' own and accepts what time's run-time parser refuses, such

@@ -147,6 +147,17 @@ module Ferro
     # and time as Time.utc_datetime reads them. What Rust's compiler refuses
     # raises `ArgumentError` with its text: "timestamp is too large".
     #
+    # A date and time in a year before 1970 answers what time-macros 0.2.32
+    # computes, which is not that instant. time-macros takes the fraction of
+    # a second away from a whole second without moving the second back, so
+    # `"1969-12-31 23:59:59.25"` answers `-0.25`, where the instant is
+    # `-0.75`; a fraction of exactly `.5` comes out right. With no fraction,
+    # time-macros computes a billion nanoseconds, which Rust's compiler
+    # refuses as it evaluates the expansion, so `"1969-12-31 23:59:59"`, and
+    # any other whole second before 1970, raises `ArgumentError` with
+    # rustc's text, "`assume` called with `false`". A Unix timestamp written
+    # as a number, such as `"-1.5"`, has neither fault.
+    #
     # Mirrors time's `timestamp!`
     # ([src/macros.rs:136-151](https://docs.rs/crate/time/0.3.55/source/src/macros.rs#136-151)),
     # which time-macros 0.2.32 expands
@@ -162,6 +173,9 @@ module Ferro
     #     t.timestamp("0") == t::Timestamp::UNIX_EPOCH # => true
     #     t.timestamp("1970-01-01 0:00") == t::Timestamp::UNIX_EPOCH # => true
     #     t.timestamp("1_234_567_890").to_s # => "1234567890"
+    #     t.timestamp("-1.5").to_s # => "-1.5"
+    #     t.timestamp("1969-12-31 23:59:59.25").to_s # => "-0.25"
+    #     t.timestamp("1969-12-31 23:59:59") # raises ArgumentError
     def self.timestamp: (String input) -> Timestamp
 
     #--
