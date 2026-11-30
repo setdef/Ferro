@@ -202,10 +202,13 @@ them.
 `uts46::verify_dns_length` has two traps.
 
 It asserts that its argument is ASCII with `debug_assert!`
-(`src/uts46.rs:465`), which a release build compiles to nothing. The gem
-builds idna in release mode, so a non-ASCII argument gets idna's length
-verdict, counted in bytes, and the RDoc says so. A debug build would
-raise `Error` (`idna panicked: ...`), not end the process.
+(`src/uts46.rs:465`), which a release build compiles to nothing. rb_sys
+builds a gem that RubyGems installs in release mode, whatever
+`RB_SYS_CARGO_PROFILE` says (rb_sys 0.9.130 `cargo_builder.rb:33-37`,
+`:114-116`; `mkmf.rb:404-408`), so a non-ASCII argument gets idna's
+length verdict, counted in bytes; an extension compiled from a checkout
+with `RB_SYS_CARGO_PROFILE=dev` raises `Error` (`idna panicked:
+assertion failed: bytes.is_ascii()`). The RDoc states both.
 
 idna's doc comment inverts the second argument: it says the trailing dot
 is allowed when the argument is `false` (`src/uts46.rs:458`), and the
