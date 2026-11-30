@@ -44,7 +44,6 @@ module Ferro
       # :   Clipboard, the clipboard to clear.
       private def self.new: (Clipboard clipboard) -> instance
 
-      def initialize: (Clipboard clipboard) -> void
       # Removes whatever the default clipboard holds, in any format.
       #
       # Mirrors arboard's `Clear::default`

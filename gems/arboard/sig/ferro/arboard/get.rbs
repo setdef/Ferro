@@ -52,7 +52,6 @@ module Ferro
       # :   Clipboard, the clipboard to read.
       private def self.new: (Clipboard clipboard) -> instance
 
-      def initialize: (Clipboard clipboard) -> void
       # Reads UTF-8 text.
       #
       # Mirrors arboard's `Get::text`

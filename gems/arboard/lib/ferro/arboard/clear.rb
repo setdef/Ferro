@@ -24,7 +24,7 @@ module Ferro
 
       private_class_method :new
 
-      def initialize(clipboard)
+      def initialize(clipboard) # :nodoc:
         @clipboard = clipboard
         @consumed_by = nil
       end

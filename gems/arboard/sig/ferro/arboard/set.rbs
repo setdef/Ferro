@@ -54,7 +54,6 @@ module Ferro
       # :   Clipboard, the clipboard to write.
       private def self.new: (Clipboard clipboard) -> instance
 
-      def initialize: (Clipboard clipboard) -> void
       # Puts `text` on the clipboard. Any valid UTF-8 string works; a String
       # in another encoding is converted, and one that cannot be raises
       # `EncodingError`.

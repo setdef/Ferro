@@ -38,3 +38,23 @@ module Ferro
     end
   end
 end
+
+# Each `initialize` below is private in Ruby, as is the `new` of its class,
+# and RDoc 8.1 would publish a public `new` from any `initialize` it reads,
+# so they are declared here, where it reads none
+# (doc/contributors/design/gate.md, "Doc comments in sig/").
+module Ferro
+  module Arboard
+    class Get
+      def initialize: (Clipboard clipboard) -> void
+    end
+
+    class Set
+      def initialize: (Clipboard clipboard) -> void
+    end
+
+    class Clear
+      def initialize: (Clipboard clipboard) -> void
+    end
+  end
+end

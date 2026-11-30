@@ -70,7 +70,6 @@ module Ferro
       # private.
       private def self.variant: (Object selection) -> Symbol
 
-      def initialize: (Symbol name) -> void
       # The `Debug` text arboard derives for this variant
       # (`src/platform/linux/mod.rs:104`), formatted by Rust: its
       # name. `inspect` stays Ruby's.
