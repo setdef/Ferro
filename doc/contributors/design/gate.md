@@ -144,6 +144,25 @@ there. It also fails on a `private` or `public` line in the gem's `sig/`,
 and on a `Native` module outside a native or internal file. A comment inside a body,
 which says why the code is as it is, and a trailing `# :nodoc:` pass.
 
+RDoc 8.1 also lists some of what Ruby keeps private, and a reader who
+calls it gets `NoMethodError`. It publishes a public `new` from every
+`initialize` it reads, in `lib/` or in `sig/`, marked `private` or not,
+and it lists an attribute that `lib/` makes private or protected
+(`private attr_reader :name`) as public, while it hides a
+`private attr_reader` in `sig/`. So a class whose `new` is private marks
+its `def initialize` in `lib/` with a trailing `# :nodoc:` and declares it
+in `internal.rbs`, and a private or protected attribute carries
+`# :nodoc:` in `lib/` and is declared `private` in `sig/`, or in
+`internal.rbs` if Ruby makes it protected, since RBS has no `protected`.
+`docs:visibility:<name>` (`tasks/doc_visibility.rb`) checks the result.
+It runs RDoc over the files the gemspec lists, with its `rdoc_options`,
+as RubyGems does at install, loads the gem in a child process, and fails
+on each method or attribute RDoc lists that Ruby makes private or
+protected. A method Ruby does not define where the check runs is one
+platform's API, and passes. The check passes over the gems in
+`DocVisibility::NOT_YET`, whose RDoc still lists such items; each leaves
+the list in the commit that fixes it.
+
 Every gem is held to this: RDoc reads its signatures, `docs:placement`
 checks it, and its gemspec lists its signature files
 (`test/tasks/test_gemspec_docs.rb`).

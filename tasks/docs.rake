@@ -6,6 +6,7 @@
 #++
 
 require_relative "doc_placement"
+require_relative "doc_visibility"
 
 namespace :docs do
   FERRO_GEMS.each do |gem|
@@ -25,4 +26,27 @@ namespace :docs do
 
   desc "Fail on documentation out of place in any gem"
   task placement: FERRO_GEMS.map { |gem| "docs:placement:#{gem.short_name}" }
+
+  FERRO_GEMS.each do |gem|
+    desc "Fail when #{gem.name}'s RDoc lists a method or attribute that Ruby keeps private"
+    held = !DocVisibility::NOT_YET.include?(gem.short_name)
+    task "visibility:#{gem.short_name}" => (held ? ["compile:#{gem.short_name}"] : []) do
+      next puts "docs:visibility:#{gem.short_name}: #{gem.name} is not held to this check yet" unless held
+
+      lib = File.join(gem.dir, "lib")
+      requires = Dir.glob("ferro/*.rb", base: lib).map { |path| path.delete_suffix(".rb") }
+      found = DocVisibility.violations(gem.dir, requires:)
+      abort <<~ERROR if found.any?
+        ❌ #{gem.name}'s RDoc lists what a caller cannot call (doc/contributors/design/gate.md, "Doc comments in sig/"):
+        #{found.map { |line| "  #{line}" }.join("\n")}
+
+        Declare it where RDoc does not read it, or in a form RDoc hides.
+      ERROR
+
+      puts "✅ #{gem.name}'s RDoc lists only what Ruby makes public"
+    end
+  end
+
+  desc "Fail when any gem's RDoc lists a method or attribute that Ruby keeps private"
+  task visibility: FERRO_GEMS.map { |gem| "docs:visibility:#{gem.short_name}" }
 end

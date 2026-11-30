@@ -36,6 +36,7 @@ class Impact
     "lint:rbs" => %w[steep:no_untyped rbs:validate:%s rbs:parity:%s],
     "rdoc:check" => %w[rdoc:check],
     "docs:placement" => %w[docs:placement:%s],
+    "docs:visibility" => %w[docs:visibility:%s],
     "reuse:lint" => %w[reuse:lint],
     "lint:rust" => %w[rust:%s rust:no_allows],
     "pins:check" => %w[pins:check],

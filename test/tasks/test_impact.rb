@@ -144,6 +144,8 @@ class TestImpact < Minitest::Test
       rdoc:check
       docs:placement:url
       docs:placement:idna
+      docs:visibility:url
+      docs:visibility:idna
       reuse:lint
       rust:url
       rust:idna
