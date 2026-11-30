@@ -253,8 +253,11 @@ translation table's equality rows have it. `Host` derives `Eq` and
 `:200`), and `Origin` and `OpaqueOrigin` derive `PartialEq`, `Eq`, and
 `Hash` (`src/origin.rs:57`, `:116`), so the `Data` classes of `Host` and
 `Origin` use `Data`'s `==`, `eql?`, and `hash`, which compare what the
-derives compare, for `Host` by naming `Data`'s `==` above
-`Comparable`'s. `Url` implements all three by hand, which the gem calls.
+derives compare, except where an IPAddr holds a prefix length or zone ID,
+which Rust's address types lack: `==` follows the address, while `eql?`
+and `hash` follow IPAddr's, which compare those too; the entries say so.
+For `Host`, `Data`'s `==` is named above `Comparable`'s. `Url`
+implements all three by hand, which the gem calls.
 `ParseError` and `SyntaxViolation` derive `PartialEq` and `Eq` and no
 `Hash` (`src/parser.rs:55`, `:112`), so `ParseError#==` is the derive's
 and its `eql?` and `hash` are Ruby's, and `SyntaxViolation`'s variants

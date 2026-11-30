@@ -98,8 +98,10 @@ files (`lib/rdoc/parser/rbs.rb`), and RubyGems builds an installed gem's
 RDoc and ri from its `require_paths` and `extra_rdoc_files`, so each
 gemspec lists its signature files there. The repository's RDoc task, and
 so the coverage check, reads the same files, so the gate counts what a
-user's RDoc shows. RDoc before 8.0 has no such parser, and Ferro builds
-nothing for it.
+user's RDoc shows. RDoc before 8.0, such as RDoc 7.0.4, which Ruby
+4.0.10 bundles, reads the doc comments in `.rbs` files but builds no page
+for a module declared only there, and publishes a `new` for a private
+`initialize`; Ferro builds nothing for it.
 
 RDoc 8.1 reads a `.rbs` file differently from a Ruby file, and the rules
 for `sig/` follow from what it does. We checked each of these by
