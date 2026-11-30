@@ -58,6 +58,51 @@ class TestModifiers < Minitest::Test
     refute_predicate flag, :is_named
   end
 
+  # Flag::new takes a `&'static str` and a `B` (bitflags src/traits.rs:21-28),
+  # so a Rust call of other types does not compile: new and with raise where
+  # the wrong field is given, not at the next call that reads it.
+  def test_a_flag_checks_its_fields
+    [1, nil, :SHIFT, ["SHIFT"]].each do |name|
+      error = assert_raises(TypeError, "name #{name.inspect}") { Mods::Flag.new(name, Mods::SHIFT) }
+      assert_match(/\Awrong argument type .+ \(expected String\)\z/, error.message)
+      assert_raises(TypeError) { Mods::Flag.new(name:, value: Mods::SHIFT) }
+      assert_raises(TypeError) { Mods::FLAGS.first.with(name:) }
+    end
+    [1, nil, 0x200, "SHIFT"].each do |value|
+      error = assert_raises(TypeError, "value #{value.inspect}") { Mods::Flag.new("SHIFT", value) }
+      named = value.nil? ? "nil" : value.class
+      assert_equal "wrong argument type #{named} (expected #{Mods})", error.message
+      assert_raises(TypeError) { Mods::Flag.new(name: "SHIFT", value:) }
+      assert_raises(TypeError) { Mods::FLAGS.first.with(value:) }
+    end
+  end
+
+  def test_a_flags_with_answers_a_checked_copy_that_keeps_the_other_field
+    flag = Mods::Flag.new("SHIFT", Mods::SHIFT)
+    changed = flag.with(value: Mods::ALT)
+
+    assert_equal({ name: "SHIFT", value: Mods::ALT }, changed.to_h)
+    assert_instance_of Mods::Flag, changed
+    assert_predicate changed, :frozen?
+    assert_same flag, flag.with
+    assert_equal "ALT", flag.with(name: "ALT").name
+    assert_raises(ArgumentError) { flag.with(bits: 1) }
+    assert_raises(ArgumentError) { flag.with(Mods::SHIFT) }
+  end
+
+  # A Rust flag's name is a `&'static str`, which nothing changes, so the
+  # name is frozen, and the caller's own String stays as it was.
+  def test_a_flags_name_is_frozen
+    given = +"SHIFT"
+    flag = Mods::Flag.new(given, Mods::SHIFT)
+
+    assert_predicate flag.name, :frozen?
+    refute_predicate given, :frozen?
+    assert_equal "SHIFT", flag.name
+    assert_predicate Mods::Flag.new(name: +"ALT", value: Mods::ALT).name, :frozen?
+    assert_predicate flag.with(name: +"ALT").name, :frozen?
+  end
+
   def test_known_and_unknown_bits
     mixed = Mods.from_bits_retain(0x1_0000 | 0x200)
 
@@ -239,7 +284,6 @@ class TestModifiers < Minitest::Test
   def test_a_flags_debug_is_bitflags_derived_debug
     assert_equal 'Flag { name: "SHIFT", value: Modifiers(SHIFT) }', Mods::FLAGS.find { |flag| flag.name == "SHIFT" }.debug
     assert_equal 'Flag { name: "", value: Modifiers(0x10000) }', Mods::Flag.new("", Mods.from_bits_retain(0x1_0000)).debug
-    assert_raises(TypeError) { Mods::Flag.new("SHIFT", 0x200).debug }
   end
 
   # The known bits were a private constant the signatures declared

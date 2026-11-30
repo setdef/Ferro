@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Breaking:** `Hotkey::Modifiers::Flag.new` and `#with` raise `TypeError` for a `name` that is not a String or a `value` that is not a Modifiers, where any object was taken and `is_named` or `debug` failed later; the name is frozen.
+
 ## [0.5.0] - 2026-11-30
 
 ### Added

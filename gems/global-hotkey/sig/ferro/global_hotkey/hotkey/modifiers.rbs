@@ -189,8 +189,15 @@ module Ferro
           attr_reader value: Modifiers
 
           # Returns a new Flag, a frozen value with `name` and `value`, given
-          # in that order or by keyword. Neither field is checked. Rust
-          # builds a `Flag` with `Flag::new(name, value)` ([src/traits.rs:21-28](https://docs.rs/crate/bitflags/2.13.2/source/src/traits.rs#21-28)).
+          # in that order or by keyword. Rust builds a `Flag` with
+          # `Flag::new(name, value)` ([src/traits.rs:21-28](https://docs.rs/crate/bitflags/2.13.2/source/src/traits.rs#21-28)),
+          # which takes a `&'static str` and the flags type, and takes no
+          # other types: it would not compile. Here a `name` that is not a String,
+          # or a `value` that is not a Modifiers, raises `TypeError`
+          # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). The
+          # name is frozen, as a `&'static str` is constant: a frozen String
+          # is kept, and any other is copied, so the one you pass stays as it
+          # was.
           #
           # name
           # :   String, the flag's name, or `""` for an unnamed flag.
@@ -199,11 +206,38 @@ module Ferro
           # :   Modifiers, the flag's bits.
           #
           #
-          # ### Example
+          # ### Examples
           #
           #     Modifiers::Flag.new("SHIFT", Modifiers::SHIFT).name # => "SHIFT"
+          #
+          #     Modifiers::Flag.new(1, Modifiers::SHIFT)
+          #     # raises TypeError: wrong argument type Integer (expected String)
           def self.new: (String name, Modifiers value) -> Flag
                       | (name: String, value: Modifiers) -> Flag
+
+          # A copy of this flag with the given fields changed, and the other
+          # as it is. Each field is checked as Flag.new checks it, and the
+          # name of the copy is frozen. A field name the flag lacks, or an
+          # argument by position, raises `ArgumentError`. Without fields it
+          # answers the flag itself.
+          #
+          # This is Rust's struct update syntax, which the compiler
+          # type-checks, where Ruby's `Data#with` checks no field. bitflags
+          # has no such method on `Flag`, whose fields are private.
+          #
+          # changes
+          # :   The fields to change: `name` (String) and `value`
+          #     (Modifiers).
+          #
+          #
+          # ### Examples
+          #
+          #     flag = Modifiers::Flag.new("SHIFT", Modifiers::SHIFT)
+          #     flag.with(name: "ALT").name # => "ALT"
+          #
+          #     flag.with(value: 0x200)
+          #     # raises TypeError: wrong argument type Integer (expected Ferro::GlobalHotkey::Hotkey::Modifiers)
+          def with: (?name: String, ?value: Modifiers) -> Flag
 
           # Whether the flag is named: its name is not empty. Mirrors
           # bitflags' `Flag::is_named` ([src/traits.rs:46-53](https://docs.rs/crate/bitflags/2.13.2/source/src/traits.rs#46-53)).

@@ -31,6 +31,30 @@ module Ferro
         class Flag < Data.define(:name, :value)
           include ByIdentity
 
+          class << self
+            def new(...)
+              # @type var flag: Flag
+              flag = super
+              flag.__send__(:check_fields)
+              # A Rust flag's name is a `&'static str`, which nothing changes.
+              return flag if flag.name.frozen?
+
+              # @type var frozen: Flag
+              frozen = allocate
+              frozen.__send__(:initialize, name: -flag.name, value: flag.value)
+              frozen
+            end
+          end
+
+          def with(**changes)
+            # Flag::new takes a `&'static str` and a `B`, so a Rust call of
+            # other types does not compile: new and with check each field.
+            changed = super
+            return changed if changed.equal?(self)
+
+            self.class.new(changed.name, changed.value)
+          end
+
           def is_named
             !name.empty?
           end
@@ -40,10 +64,18 @@ module Ferro
           end
 
           def debug
-            flag = value
-            raise TypeError, "wrong argument type #{flag.class} (expected #{Modifiers})" unless flag.is_a?(Modifiers)
+            Native.flag_debug(name, value.bits)
+          end
 
-            Native.flag_debug(name, flag.bits)
+          private def check_fields
+            unless name.is_a?(String)
+              named = [nil, true, false].include?(name) ? name.inspect : name.class
+              raise TypeError, "wrong argument type #{named} (expected String)"
+            end
+            return if value.is_a?(Modifiers)
+
+            named = [nil, true, false].include?(value) ? value.inspect : value.class
+            raise TypeError, "wrong argument type #{named} (expected #{Modifiers})"
           end
         end
 

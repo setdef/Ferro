@@ -711,6 +711,24 @@ new Rust iterator would. `iter` walks an `IterNames` and then yields its
 `remaining`, as bitflags' `Iter` wraps one (`src/iter.rs:7-59`).
 Neither `Iter` nor `IterNames` has a `Debug`, so neither has `debug`.
 
+`Flag` has two private fields and one constructor, `Flag::new(name:
+&'static str, value: B)` (bitflags `src/traits.rs:14-28`), with a getter
+for each field, and Rust's type checker takes no other types. It is a
+`Data.define(:name, :value)` all the same, as `HotKey` and
+`GlobalHotKeyEvent` are, so that keyword construction, `to_h`, and
+`with` work on the values of this gem alike; Rust code cannot use those
+on a `Flag`, which is the cost of the choice, and `ByIdentity` (above)
+keeps the equality bitflags does not give it. A `Data` class checks no
+field, so `Flag.new` and `with` check them as `HotKey.new` checks its
+fields (`TypeError` for a `name` that is not a `String` or a `value` that
+is not a `Modifiers`), and raise where the wrong field is given, not at
+the next call that reads it, as a Rust call of other types would not
+compile. The name is frozen, as a `&'static str` is constant: `new`
+builds the value, checks it, and builds it again from a frozen copy of
+the name when the one given was not frozen, so the caller's String stays
+as it was. `with` builds its copy through `new` for the same checks. The
+override is `new`, not `initialize`, for the reason `HotKey`'s is.
+
 ### Deprecated items
 
 keyboard-types deprecates `Code::Hyper`, `Super`, and `Turbo` and

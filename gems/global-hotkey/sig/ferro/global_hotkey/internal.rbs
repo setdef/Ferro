@@ -212,6 +212,11 @@ module Ferro
       class Modifiers
         def initialize: (Integer bits) -> void
 
+        class Flag
+          # Raises `TypeError` unless #name is a String and #value a Modifiers.
+          private def check_fields: () -> void
+        end
+
         class IterNames
           def initialize: (Modifiers source) -> void
           # Yields each pair to `pairs` as bitflags' `IterNames::next` finds
