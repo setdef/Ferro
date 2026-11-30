@@ -262,15 +262,24 @@ pub fn recv<T>(
     deadline: Option<Instant>,
 ) -> Result<std::thread::Result<Received<T>>, Error> {
     wait_until_done(|| {
-        let (cancel, cancelled) = bounded::<()>(1);
+        // crossbeam makes and drops the cancel channel under
+        // `catch_unwind` too, as it does every other crate call.
+        let (cancel, cancelled) = match panic::catch_unwind(|| bounded::<()>(1)) {
+            Ok(channel) => channel,
+            Err(payload) => return Ok(Err(payload)),
+        };
         let unblock: Unblock = (
             interrupt,
             ptr::from_ref(&cancel).cast_mut().cast::<c_void>(),
         );
-        drive(
+        let waited = drive(
             Call::new(|| wait_unlocked(receiver, deadline, &cancelled)),
             |call| release_and_run(ruby, call, Some(unblock)),
-        )
+        );
+        match panic::catch_unwind(AssertUnwindSafe(move || drop((cancel, cancelled)))) {
+            Ok(()) => waited,
+            Err(payload) => Ok(Err(payload)),
+        }
     })
 }
 

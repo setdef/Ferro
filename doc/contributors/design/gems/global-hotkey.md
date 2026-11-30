@@ -522,10 +522,20 @@ rebuilds the `io::Error` from it, or from the text when there is none.
 ### Panics
 
 magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.3
-`src/error.rs:292-296`), so every call into global-hotkey runs under
-`catch_unwind`: `capture` in `lib.rs`, `Manager#with` in `manager.rs`,
-each drop in `owned.rs`, and the work `gvl.rs` runs without the lock,
-which cannot unwind out of the `extern "C"` function Ruby calls.
+`src/error.rs:292-296`), so every call into global-hotkey,
+keyboard-types, bitflags, or crossbeam-channel runs under
+`catch_unwind`, the derived `Debug` and `Display` impls and the first
+read of a static channel included. A function that answers
+`[:ok, value]` or `[:error, ...]` wraps its work in `guarded`, and one
+that answers its value itself wraps it in `shielded`, which raises
+`Error` from Rust; both are in `lib.rs`. `Manager#with` in `manager.rs`
+wraps the manager's calls. `catch_unwind` also covers each drop in
+`owned.rs`; the work `gvl.rs` runs without the lock, which cannot unwind
+out of the `extern "C"` function Ruby calls; the making and dropping of
+each wait's cancel channel; and the handler global-hotkey calls on the
+thread that saw the key, where a panic would abort the process on macOS.
+`CMD_OR_CTRL`'s bits and the number of codes are constants the compiler
+evaluates, so no crate code runs when Ruby reads them.
 
 No input reachable from Ruby is known to panic global-hotkey. The
 `Mutex` unwraps in the macOS backend panic only on a lock an earlier

@@ -33,7 +33,9 @@ mod owned;
 use std::any::Any;
 use std::panic::{self, AssertUnwindSafe};
 
-use magnus::{function, prelude::*, Error, Ruby};
+use magnus::{function, prelude::*, Error, ExceptionClass, RModule, Ruby};
+
+use crate::error::Failure;
 
 /// A panic inside global-hotkey, with its message.
 #[derive(Debug, PartialEq, Eq)]
@@ -42,6 +44,40 @@ pub(crate) struct Panic(pub String);
 /// Runs `operation`, catching a panic.
 pub(crate) fn capture<T>(operation: impl FnOnce() -> T) -> Result<T, Panic> {
     panic::catch_unwind(AssertUnwindSafe(operation)).map_err(|payload| panic_of(&payload))
+}
+
+/// Runs `operation` under `catch_unwind`, turning a panic into the base
+/// `Error`, for a function that answers `[:ok, value]` or `[:error, ...]`.
+pub(crate) fn guarded<T>(operation: impl FnOnce() -> Result<T, Failure>) -> Result<T, Failure> {
+    capture(operation).unwrap_or_else(|panic| Err(error::panicked(&panic)))
+}
+
+/// Runs `operation` under `catch_unwind`, raising
+/// `Ferro::GlobalHotkey::Error` for a panic, as `guarded` fails, for a
+/// function that answers its value itself.
+pub(crate) fn shielded<T>(
+    ruby: &Ruby,
+    operation: impl FnOnce() -> Result<T, Error>,
+) -> Result<T, Error> {
+    capture(operation).unwrap_or_else(|panic| Err(raised(ruby, &error::panicked(&panic))))
+}
+
+/// The exception for `failure`, a panic's: the base
+/// `Ferro::GlobalHotkey::Error` with its message, or the error that looking
+/// the class up raised.
+fn raised(ruby: &Ruby, failure: &Failure) -> Error {
+    match base_error(ruby) {
+        Ok(class) => Error::new(class, failure.message.clone()),
+        Err(error) => error,
+    }
+}
+
+/// `Ferro::GlobalHotkey::Error`.
+fn base_error(ruby: &Ruby) -> Result<ExceptionClass, Error> {
+    ruby.class_object()
+        .const_get::<_, RModule>("Ferro")?
+        .const_get::<_, RModule>("GlobalHotkey")?
+        .const_get("Error")
 }
 
 /// The panic a caught payload carries.
@@ -190,7 +226,8 @@ fn define_test_hooks(native: magnus::RModule) -> Result<(), Error> {
 
 #[cfg(test)]
 mod tests {
-    use super::{capture, Panic};
+    use super::{capture, guarded, Panic};
+    use crate::error::Failure;
 
     #[test]
     fn capture_passes_values_through() {
@@ -217,5 +254,18 @@ mod tests {
 
         let other = capture::<()>(|| std::panic::panic_any(7_u8));
         assert_eq!(other, Err(Panic("Box<dyn Any>".to_owned())));
+    }
+
+    #[test]
+    fn guarded_turns_a_panic_into_the_base_error() {
+        assert_eq!(guarded(|| Ok(7)), Ok(7));
+        assert_eq!(
+            guarded::<()>(|| Err(Failure::new("Error::FailedToRegister", "no"))),
+            Err(Failure::new("Error::FailedToRegister", "no"))
+        );
+        assert_eq!(
+            guarded::<()>(|| panic!("boom")),
+            Err(Failure::new("Error", "global-hotkey panicked: boom"))
+        );
     }
 }

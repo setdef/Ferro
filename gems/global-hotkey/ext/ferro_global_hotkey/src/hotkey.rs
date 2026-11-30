@@ -18,7 +18,7 @@ use global_hotkey::hotkey::{Code, HotKey, Modifiers, CMD_OR_CTRL};
 use magnus::{Error, RArray, RString, Ruby};
 
 use crate::error::{classify_parse, settle, Failure};
-use crate::{capture, error};
+use crate::{guarded, shielded};
 
 /// A hotkey as Ruby holds it: its modifiers' bits, its key's name, and its
 /// id.
@@ -45,12 +45,6 @@ pub fn hotkey(parts: Parts) -> Result<HotKey, Failure> {
         key: code(&key)?,
         id,
     })
-}
-
-/// Runs `operation` under `catch_unwind`, turning a panic into the base
-/// `Error`.
-fn guarded<T>(operation: impl FnOnce() -> Result<T, Failure>) -> Result<T, Failure> {
-    capture(operation).unwrap_or_else(|panic| Err(error::panicked(&panic)))
 }
 
 /// `HotKey::new(mods, key)` (`src/hotkey.rs:87-101`): its parts.
@@ -97,9 +91,13 @@ pub fn hotkey_into_string(ruby: &Ruby, parts: Parts) -> RArray {
 }
 
 /// `CMD_OR_CTRL`'s bits: `META` on macOS, `CONTROL` elsewhere
-/// (`src/hotkey.rs:33-36`).
+/// (`src/hotkey.rs:33-36`). The compiler evaluates them, so no crate code
+/// runs when Ruby asks.
+const CMD_OR_CTRL_BITS: u32 = CMD_OR_CTRL.bits();
+
+/// `CMD_OR_CTRL_BITS`, for Ruby.
 pub const fn cmd_or_ctrl() -> u32 {
-    CMD_OR_CTRL.bits()
+    CMD_OR_CTRL_BITS
 }
 
 /// The discriminant of the `Code` named `name`, by keyboard-types'
@@ -110,14 +108,19 @@ pub fn code_from_str(ruby: &Ruby, name: String) -> RArray {
 
 /// How many `Code` variants keyboard-types 0.8.3 has: one past the last
 /// one's discriminant (`src/code.rs:488`), since a fieldless enum numbers
-/// its variants from zero in order.
+/// its variants from zero in order. A cast runs no crate code.
 pub const fn code_count() -> u32 {
     Code::ZoomToggle as u32 + 1
 }
 
 /// Every named flag of `Modifiers`, in declaration order, with its bits:
 /// bitflags' own table (keyboard-types `src/modifiers.rs:15-32`).
-pub fn modifier_flags() -> Vec<(String, u32)> {
+pub fn modifier_flags(ruby: &Ruby) -> Result<Vec<(String, u32)>, Error> {
+    shielded(ruby, || Ok(flag_table()))
+}
+
+/// `modifier_flags`, without the guard.
+fn flag_table() -> Vec<(String, u32)> {
     Modifiers::all()
         .iter_names()
         .map(|(name, flag)| (name.to_owned(), flag.bits()))
@@ -133,29 +136,42 @@ pub const fn u32(value: u32) -> u32 {
 
 /// bitflags' `Debug` text for `bits`: `Modifiers(SHIFT | CONTROL)`,
 /// `Modifiers(0x0)`, or with unknown bits in hex.
-pub fn modifiers_debug(bits: u32) -> String {
+pub fn modifiers_debug(ruby: &Ruby, bits: u32) -> Result<String, Error> {
+    shielded(ruby, || Ok(modifiers_text(bits)))
+}
+
+/// `modifiers_debug`, without the guard.
+fn modifiers_text(bits: u32) -> String {
     format!("{:?}", Modifiers::from_bits_retain(bits))
 }
 
 /// bitflags' `from_name`: the bits of the flag named exactly `name`.
-pub fn modifiers_from_name(name: RString) -> Result<Option<u32>, Error> {
-    Ok(Modifiers::from_name(&name.to_string()?).map(|flag| flag.bits()))
+pub fn modifiers_from_name(ruby: &Ruby, name: RString) -> Result<Option<u32>, Error> {
+    let name = name.to_string()?;
+    shielded(ruby, || {
+        Ok(Modifiers::from_name(&name).map(|flag| flag.bits()))
+    })
 }
 
 /// The `Debug` keyboard-types derives for the `Code` named `name`
 /// (`src/code.rs:22`): the variant's name.
 pub fn code_debug(ruby: &Ruby, name: RString) -> Result<String, Error> {
-    code(&name.to_string()?)
-        .map(|found| format!("{found:?}"))
-        .map_err(|failure| Error::new(ruby.exception_type_error(), failure.message))
+    let name = name.to_string()?;
+    shielded(ruby, || {
+        code(&name)
+            .map(|found| format!("{found:?}"))
+            .map_err(|failure| Error::new(ruby.exception_type_error(), failure.message))
+    })
 }
 
 /// The `Debug` global-hotkey derives for the `HotKey` literal `parts`
 /// (`src/hotkey.rs:51`).
 pub fn hotkey_debug(ruby: &Ruby, parts: Parts) -> Result<String, Error> {
-    hotkey(parts)
-        .map(|found| format!("{found:?}"))
-        .map_err(|failure| Error::new(ruby.exception_type_error(), failure.message))
+    shielded(ruby, || {
+        hotkey(parts)
+            .map(|found| format!("{found:?}"))
+            .map_err(|failure| Error::new(ruby.exception_type_error(), failure.message))
+    })
 }
 
 /// The `Debug` bitflags derives for its `Flag` (bitflags 2.13.2
@@ -164,8 +180,9 @@ pub fn hotkey_debug(ruby: &Ruby, parts: Parts) -> Result<String, Error> {
 /// not, so this writes the fields with the formatter's `debug_struct`, as
 /// the derive does; `flag_debug_is_bitflags_derived_debug` checks the two
 /// agree for every flag of the table.
-pub fn flag_debug(name: RString, bits: u32) -> Result<String, Error> {
-    Ok(flag_text(&name.to_string()?, bits))
+pub fn flag_debug(ruby: &Ruby, name: RString, bits: u32) -> Result<String, Error> {
+    let name = name.to_string()?;
+    shielded(ruby, || Ok(flag_text(&name, bits)))
 }
 
 /// `flag_debug` for a Rust string.
@@ -188,7 +205,7 @@ impl std::fmt::Debug for FlagText<'_> {
 
 #[cfg(test)]
 mod tests {
-    use super::{code, code_count, flag_text, hotkey, modifier_flags, modifiers_debug, parts};
+    use super::{code, code_count, flag_table, flag_text, hotkey, modifiers_text, parts};
     use global_hotkey::hotkey::{Code, HotKey, Modifiers};
 
     #[test]
@@ -243,7 +260,7 @@ mod tests {
 
     #[test]
     fn the_flag_table_lists_all_fourteen_flags() {
-        let flags = modifier_flags();
+        let flags = flag_table();
         assert_eq!(flags.len(), 14);
         assert_eq!(flags.first(), Some(&("ALT".to_owned(), 0x1)));
         assert_eq!(flags.last(), Some(&("SUPER".to_owned(), 0x2000)));
@@ -251,8 +268,8 @@ mod tests {
 
     #[test]
     fn debug_text_is_bitflags() {
-        assert_eq!(modifiers_debug(0), "Modifiers(0x0)");
-        assert_eq!(modifiers_debug(0x208), "Modifiers(CONTROL | SHIFT)");
-        assert_eq!(modifiers_debug(0x1_0001), "Modifiers(ALT | 0x10000)");
+        assert_eq!(modifiers_text(0), "Modifiers(0x0)");
+        assert_eq!(modifiers_text(0x208), "Modifiers(CONTROL | SHIFT)");
+        assert_eq!(modifiers_text(0x1_0001), "Modifiers(ALT | 0x10000)");
     }
 }

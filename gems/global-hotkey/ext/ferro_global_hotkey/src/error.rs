@@ -20,7 +20,7 @@ use global_hotkey::hotkey::{Code, HotKeyParseError};
 use magnus::{Error, IntoValue, RArray, RString, Ruby, TryConvert, Value};
 
 use crate::hotkey::{hotkey, parts, Parts};
-use crate::Panic;
+use crate::{shielded, Panic};
 
 /// What an `io::Error` carries into Ruby: its OS error code, if it has
 /// one, and its text.
@@ -236,14 +236,16 @@ fn rebuild(ruby: &Ruby, path: &str, value: Value) -> Result<Option<Rebuilt>, Err
 pub fn error_debug(ruby: &Ruby, path: RString, value: Option<Value>) -> Result<String, Error> {
     let value = value.unwrap_or_else(|| ruby.qnil().into_value_with(ruby));
     let path = path.to_string()?;
-    if let Some(rebuilt) = rebuild(ruby, &path, value)? {
-        return Ok(format!("{rebuilt:?}"));
-    }
-    unit_debug(&path).ok_or_else(|| {
-        Error::new(
-            ruby.exception_type_error(),
-            format!("{path} is no error type with a Debug"),
-        )
+    shielded(ruby, || {
+        if let Some(rebuilt) = rebuild(ruby, &path, value)? {
+            return Ok(format!("{rebuilt:?}"));
+        }
+        unit_debug(&path).ok_or_else(|| {
+            Error::new(
+                ruby.exception_type_error(),
+                format!("{path} is no error type with a Debug"),
+            )
+        })
     })
 }
 
@@ -254,15 +256,17 @@ pub fn error_debug(ruby: &Ruby, path: RString, value: Option<Value>) -> Result<S
 /// Rust's value has it. Raises `TypeError` as `error_debug` does.
 pub fn error_display(ruby: &Ruby, path: RString, value: Value) -> Result<String, Error> {
     let path = path.to_string()?;
-    rebuild(ruby, &path, value)?.map_or_else(
-        || {
-            Err(Error::new(
-                ruby.exception_type_error(),
-                format!("{path} is no variant of global-hotkey's errors"),
-            ))
-        },
-        |rebuilt| Ok(rebuilt.to_string()),
-    )
+    shielded(ruby, || {
+        rebuild(ruby, &path, value)?.map_or_else(
+            || {
+                Err(Error::new(
+                    ruby.exception_type_error(),
+                    format!("{path} is no variant of global-hotkey's errors"),
+                ))
+            },
+            |rebuilt| Ok(rebuilt.to_string()),
+        )
+    })
 }
 
 /// The `Debug` text of a fieldless error type at `path`: keyboard-types'
