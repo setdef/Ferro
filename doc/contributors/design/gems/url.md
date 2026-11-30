@@ -204,7 +204,7 @@ with members named as url binds them: `Host::Domain(domain)`,
 `Origin::Tuple(scheme, host, port)` (`src/origin.rs:83`). url's source
 binds no name to `Opaque`'s field, so it is `Origin::Opaque(value)`.
 `Data`'s `==` and `hash` are url's `PartialEq` and `Hash` for both
-("The check of every `Data.define` class"). `Host`'s
+("Equality"). `Host`'s
 derived `Ord` (`src/host.rs:45`) orders `Domain` before `Ipv4` before
 `Ipv6`, then by value, and the gem asks url for it: `Host#<=>` is a
 native call, with `Comparable`. `Comparable` defines `==` through `<=>`,
@@ -238,21 +238,25 @@ iterator that advances is not a frozen value.
 `Url`'s `==`, `eql?`, `<=>` with `Comparable`, and `hash` compare its
 serialization, as url's impls do (`src/lib.rs:2827-2863`).
 
-The check of every `Data.define` class and every `==`, `eql?`, or `hash`
-in `lib/` against url 2.5.9's and form_urlencoded 1.2.3's derives, as the
-translation table's equality rows have it: `Host` derives `Eq` and `Hash`
-with a hand-written `PartialEq<Host<T>>` (`src/host.rs:45`, `:200`), and
-`Origin` and `OpaqueOrigin` derive `PartialEq`, `Eq`, and `Hash`
-(`src/origin.rs:57`, `:116`), so the `Data` classes of `Host` and `Origin`
-use `Data`'s `==`, `eql?`, and `hash`, which compare what the derives
-compare, for `Host` by naming `Data`'s `==` above `Comparable`'s. `Url` implements all three by hand, which the gem calls.
+### Equality
+
+Each `Data.define` class and each `==`, `eql?`, or `hash` in `lib/`
+follows url 2.5.9's and form_urlencoded 1.2.3's derives, as the
+translation table's equality rows have it. `Host` derives `Eq` and
+`Hash` with a hand-written `PartialEq<Host<T>>` (`src/host.rs:45`,
+`:200`), and `Origin` and `OpaqueOrigin` derive `PartialEq`, `Eq`, and
+`Hash` (`src/origin.rs:57`, `:116`), so the `Data` classes of `Host` and
+`Origin` use `Data`'s `==`, `eql?`, and `hash`, which compare what the
+derives compare, for `Host` by naming `Data`'s `==` above
+`Comparable`'s. `Url` implements all three by hand, which the gem calls.
 `ParseError` and `SyntaxViolation` derive `PartialEq` and `Eq` and no
 `Hash` (`src/parser.rs:55`, `:112`), so `ParseError#==` is the derive's
-and its `eql?` and `hash` are Ruby's, and `SyntaxViolation`'s variants are
-frozen constants. `Position` (`src/slicing.rs:104`), `ParseOptions`
+and its `eql?` and `hash` are Ruby's, and `SyntaxViolation`'s variants
+are frozen constants. `Position` (`src/slicing.rs:104`), `ParseOptions`
 (`src/lib.rs:252`), `UrlQuery`, `PathSegmentsMut`, and form_urlencoded's
-`Parse`, `ByteSerialize`, and `Serializer` derive no `PartialEq`, and the
-gem defines no equality for them. Only `Host` needed code for `==`, as the paragraph on `Host`'s order says.
+`Parse`, `ByteSerialize`, and `Serializer` derive no `PartialEq`, and
+the gem defines no equality for them. Only `Host` defines `==` itself,
+as the paragraph on `Host`'s order says.
 
 ## Builders that borrow a Url
 
@@ -300,8 +304,9 @@ consumed value does under the error rule. `encoding_override` does not
 touch the target, so it works after `finish`, as in Rust. A String
 target is changed in place, as a `&mut String` is; `Serializer.new` and
 `for_suffix` take one, or an object that answers `to_str`, as every text
-argument does, and the serializer changes the String `to_str` answered. A `Serializer` over a `UrlQuery` comes only from
-`Url#query_pairs_mut`, and its `finish` answers the `Url`.
+argument does, and the serializer changes the String `to_str` answered.
+A `Serializer` over a `UrlQuery` comes only from `Url#query_pairs_mut`,
+and its `finish` answers the `Url`.
 
 A String-target `Serializer` keeps its String, its start, and its
 encoding override in Ruby, and each operation runs a fresh
@@ -310,19 +315,19 @@ the target, and pushes a `&` first only when the target is longer than
 the start (`fu:src/lib.rs:366-370`). So the native side runs the
 operation over a stand-in target of one byte or none, with the start at
 0, which gets the same `&` as the real one, and answers only the text
-pushed (`form_serialize_tail`); Ruby appends it
-with `<<`, in place, as `push_str` does, so n calls cost what they write.
-`clear` cuts with `bytesplice`, which raises `IndexError` for a start
-inside a character, where Rust's `truncate` panics, and Ruby turns that
-into the panic's `ArgumentError`. This path serves a target that is valid UTF-8; any
+pushed (`form_serialize_tail`); Ruby appends it with `<<`, in place, as
+`push_str` does, so n calls cost what they write. `clear` cuts with
+`bytesplice`, which raises `IndexError` for a start inside a character,
+where Rust's `truncate` panics, and Ruby turns that into the panic's
+`ArgumentError`. This path serves a target that is valid UTF-8; any
 other String goes once through the native `form_serialize`, which takes
 and answers the whole text, converts it to UTF-8 as magnus does (and
 raises `EncodingError` for bytes that are not text), and so leaves the
-target in UTF-8 for the calls after it. form_urlencoded's
-`for_suffix` clamps a start past the end of the target to the target's
-length (`fu:src/lib.rs:222-224`), and its `Serializer` keeps that start
-for its life. So the Ruby `Serializer` computes the clamped start once,
-in `for_suffix`, through a native call that uses form_urlencoded's
+target in UTF-8 for the calls after it. form_urlencoded's `for_suffix`
+clamps a start past the end of the target to the target's length
+(`fu:src/lib.rs:222-224`), and its `Serializer` keeps that start for its
+life. So the Ruby `Serializer` computes the clamped start once, in
+`for_suffix`, through a native call that uses form_urlencoded's
 expression, and stores it. Clamping at every operation would let a
 caller who appends to the String after `for_suffix` move the start,
 which no Rust caller can do, since the serializer borrows its target. A
@@ -355,13 +360,15 @@ pairing needs. `Owned::new` is an `unsafe fn`, since its soundness rests
 on the closure that builds the iterator keeping the borrow to itself;
 its `# Safety` section says so, and each caller's `SAFETY` comment says
 why its iterator does.
+
 Each call into form_urlencoded or url here runs under `catch_unwind`, as
-every call into url does ("Inputs url panics on"): the constructors, `next`,
-`size_hint`, `Debug`, and the copy of a `Parse`. A panic raises `Error`. None of them can panic by their source today, so the Rust tests
-drive each with an iterator that panics. The placeholder `Parse` that Ruby
-4.1 allocates is the one call with no way to raise, which an allocator
-cannot do, so it relies on `about:blank`'s query being read without a panic,
-as the placeholder `Url` does.
+every call into url does ("Inputs url panics on"): the constructors,
+`next`, `size_hint`, `Debug`, and the copy of a `Parse`. A panic raises
+`Error`. None of them can panic, by their source, so the Rust tests
+drive each with an iterator that panics. The placeholder `Parse` that
+Ruby 4.1 allocates is the one call with no way to raise, which an
+allocator cannot do, so it relies on `about:blank`'s query being read
+without a panic, as the placeholder `Url` does.
 
 `each` yields what remains and leaves the iterator at the end, as a Rust
 `for` over `iter.by_ref()` does, so `Enumerable` reads from where the
@@ -599,18 +606,17 @@ RDoc of `socket_addrs` says so.
 
 url calls `default_port_number` only for a URL with a host and neither a
 port nor a known default (`src/lib.rs:1355-1359`). The callable is Ruby
-code, so the Ruby side asks the same question first, calls it
-with the GVL held only when url would, and then runs url's
-`socket_addrs` on a copy of the `Url` with the answer as a constant.
-`default_port_number` is required in Rust, so `socket_addrs` takes a
-callable or a block, as the translation table's closure row has it,
-and raises `ArgumentError` for both or neither, where the gem once took
-a missing block as `|| None`; an argument that does not answer `call`
-raises `TypeError`. An `io::Error` raises the
-`Errno` class of its OS code on Unix, and `IOError` with Rust's text
-otherwise, so url's "No host name in the URL" and "No port number in the
-URL" are `IOError`s; Windows' socket error codes are not `errno` values,
-so a DNS failure there is an `IOError`.
+code, so the Ruby side asks the same question first, calls it with the
+GVL held only when url would, and then runs url's `socket_addrs` on a
+copy of the `Url` with the answer as a constant. `default_port_number`
+is required in Rust, so `socket_addrs` takes a callable or a block, as
+the translation table's closure row has it, and raises `ArgumentError`
+for both or neither; an argument that does not answer `call` raises
+`TypeError`. An `io::Error` raises the `Errno` class of its OS code on
+Unix, and `IOError` with Rust's text otherwise, so url's "No host name
+in the URL" and "No port number in the URL" are `IOError`s; Windows'
+socket error codes are not `errno` values, so a DNS failure there is an
+`IOError`.
 
 ### Test hooks
 
