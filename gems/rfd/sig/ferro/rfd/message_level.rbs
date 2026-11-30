@@ -86,6 +86,20 @@ module Ferro
       #
       #     Ferro::Rfd::MessageLevel::Error.debug # => "Error"
       def debug: () -> String
+      # The level's number: 0 for Info, 1 for Warning, and 2 for Error, the
+      # order rfd lists them in.
+      #
+      # Mirrors Rust's cast of the level to an integer,
+      # `MessageLevel::Warning as i32`. rfd's variants have no explicit numbers
+      # ([src/message_dialog.rs:153-159](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#153-159)),
+      # so Rust counts them from 0 in that order. Ruby has no `as`, and
+      # `to_i` is its conversion to an Integer.
+      #
+      # ### Examples
+      #
+      #     Ferro::Rfd::MessageLevel::Warning.to_i # => 1
+      #     Ferro::Rfd::MessageLevel.default.to_i # => 0
+      def to_i: () -> Integer
       # The level itself, since a copy of a level is the same level.
       #
       # Mirrors rfd's derived `Clone` and `Copy`

@@ -192,6 +192,10 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         function!(dialogs::message_level_debug, 1),
     )?;
     native.define_singleton_method(
+        "message_level_to_i",
+        function!(dialogs::message_level_to_i, 1),
+    )?;
+    native.define_singleton_method(
         "message_buttons_debug",
         function!(dialogs::message_buttons_debug, 1),
     )?;

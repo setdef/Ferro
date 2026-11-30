@@ -39,6 +39,10 @@ module Ferro
         Native.message_level_debug(@name)
       end
 
+      def to_i
+        Native.message_level_to_i(@name)
+      end
+
       Info = new(:Info)
 
       Warning = new(:Warning)

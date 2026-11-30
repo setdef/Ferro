@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `MessageLevel#to_i`, the integer Rust's `as` gives a level: 0 for `Info`, 1 for `Warning`, and 2 for `Error`.
+
 ## [0.5.0] - 2026-11-30
 
 ### Added

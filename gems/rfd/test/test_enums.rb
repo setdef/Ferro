@@ -52,6 +52,16 @@ class TestEnums < Minitest::Test
     end
   end
 
+  # MessageLevel is fieldless and gives no discriminants
+  # (src/message_dialog.rs:153-159), so Rust's `as` numbers the variants
+  # in order (doc/contributors/design/translation.md, the fieldless-enum
+  # row). The Rust test message_levels_cast_to_their_order pins rfd's.
+  def test_to_i_is_the_integer_rusts_as_gives_a_level
+    level = Ferro::Rfd::MessageLevel
+
+    assert_equal [0, 1, 2], [level::Info, level::Warning, level::Error].map(&:to_i)
+  end
+
   # Every variant of rfd's enums has the enum's type
   # (src/message_dialog.rs:161-187).
   def test_the_variants_with_data_are_of_their_enum

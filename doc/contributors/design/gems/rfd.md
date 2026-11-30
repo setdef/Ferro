@@ -130,7 +130,11 @@ rfd's unit variants are frozen constants named for the variant:
 constants are its instances. rfd derives `Copy` for it
 (`src/message_dialog.rs:153`), so `dup` and `clone` answer the constant
 itself, as the `Copy` row of the translation table has it, and
-`clone(freeze: false)` raises `ArgumentError`; `MessageButtons` and
+`clone(freeze: false)` raises `ArgumentError`. It is fieldless, so
+`to_i` answers the integer Rust's `as` gives it, as the fieldless-enum
+row has it; the native layer makes the cast, so the number follows
+rfd's order, and a Rust test pins that order, which the RDoc lists.
+`MessageButtons` and
 `MessageDialogResult` have tuple variants as well, so each is a module,
 which a private class for the unit constants and each tuple variant's
 class include, and `is_a?(MessageButtons)` holds for every variant, as

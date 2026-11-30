@@ -596,6 +596,13 @@ pub fn message_level_debug(ruby: &Ruby, name: Symbol) -> Result<String, Error> {
     level(ruby, name).map(|level| format!("{level:?}"))
 }
 
+/// `Native.message_level_to_i`: `MessageLevel::Warning as i32`, the
+/// integer Rust's `as` gives the fieldless level `name` names (rfd
+/// `src/message_dialog.rs:153-159`, which gives no discriminants).
+pub fn message_level_to_i(ruby: &Ruby, name: Symbol) -> Result<i32, Error> {
+    level(ruby, name).map(|level| level as i32)
+}
+
 /// `Native.message_buttons_debug`: rfd's derived `Debug` of the buttons a
 /// tagged Array names (rfd `src/message_dialog.rs:161`).
 pub fn message_buttons_debug(ruby: &Ruby, tuple: RArray) -> Result<String, Error> {
@@ -834,5 +841,17 @@ mod tests {
             format!("{:?}", MessageDialogResult::Custom("Save".into())),
             r#"Custom("Save")"#
         );
+    }
+
+    /// `MessageLevel#to_i` answers Rust's `as` value. rfd gives the
+    /// variants no discriminants (`src/message_dialog.rs:153-159`), so they
+    /// count from 0 in order, as the gem documents them; a later rfd that
+    /// reorders or numbers them fails here.
+    #[test]
+    fn message_levels_cast_to_their_order() {
+        use rfd::MessageLevel;
+        assert_eq!(MessageLevel::Info as i32, 0);
+        assert_eq!(MessageLevel::Warning as i32, 1);
+        assert_eq!(MessageLevel::Error as i32, 2);
     }
 }
