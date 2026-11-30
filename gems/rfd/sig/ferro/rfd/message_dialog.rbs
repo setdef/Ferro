@@ -13,57 +13,73 @@ module Ferro
 
     # The system's message box: a short message and a few buttons.
     #
-    # Command-line output goes unseen when your program runs from a dock or a
-    # file manager, and a GUI program needs a way to tell the user something
-    # or ask a yes-or-no question. Each system draws its own alerts, with its
-    # own icons, button order, and keyboard shortcuts.
+    # A program started from a dock or a file manager has no terminal, so
+    # what it prints goes unseen, and a windowed program needs a way to tell
+    # a person something or ask a question. Each system draws alerts in its
+    # style, with its icons, button order, and keyboard shortcuts.
     #
     # This builder shows the system's alert. Set a title, a description, a
     # MessageLevel, and MessageButtons, then call #show, which waits for the
-    # user and returns the MessageDialogResult for the button pressed.
+    # person and returns a MessageDialogResult for the button they pressed.
     #
-    # Use it to confirm a destructive action, report an error to a user
-    # without a terminal, or ask before quitting with unsaved work.
+    # Use it to confirm a change that cannot be undone, to report an error to
+    # someone without a terminal, or to ask before closing unsaved work.
     #
     # ### Behavior
     #
-    # Setters return the dialog. rfd's #show takes the builder, so a dialog
-    # works once: any call on a dialog #show has used, even one that raised,
-    # raises `IOError`, as a closed IO does; `dup` an unused dialog to show it
-    # again. #debug shows rfd's `Debug` text; `inspect` is Ruby's. The dialog
-    # releases Ruby's global VM lock while it is open, and rfd cannot close it
-    # early, so Ctrl-C waits for the user, and then raises with the user's
-    # answer lost.
+    # Each setter returns the dialog, so calls chain. #show uses the dialog
+    # up: any later call on it raises `IOError`, even after a #show that
+    # raised; `dup` an unused dialog to show it again. A frozen dialog raises
+    # `FrozenError` from its setters and #show.
     #
-    # On macOS, without a parent, rfd shows a system alert that runs on any
-    # thread with no application; but MessageDialog asks for the main thread,
-    # or a running application, as FileDialog does, and raises Error
-    # otherwise, as rfd's panic would. AsyncMessageDialog runs the alert from
-    # any thread.
+    # #show blocks its thread until the person closes the dialog, with Ruby's
+    # global VM lock released, so other threads run. Nothing interrupts it:
+    # Ctrl-C, `Thread#raise`, and `Thread#kill` take effect when the dialog
+    # closes, and the answer is then lost. AsyncMessageDialog shows the same
+    # dialog without blocking.
     #
-    # On Linux, rfd runs `zenity` for every message: OK-only dialogs as
-    # `zenity --info` (or `--warning`,
-    # `--error`) and the rest as `zenity --question`.
-    # Without `zenity`, #show returns MessageDialogResult::Cancel at once. A
-    # parent is ignored.
+    # macOS
+    # :   A dialog without a parent is a system alert; with a parent window,
+    #     a sheet on it. #show runs on the main thread. Off the main thread,
+    #     it needs an app running its event loop there, and otherwise raises
+    #     Error before anything opens; AsyncMessageDialog shows the alert
+    #     from any thread.
     #
-    # On Windows, rfd shows `MessageBoxW`, or a task dialog when ferro-rfd is
-    # built with rfd's `common-controls-v6` feature; MessageButtons
-    # says what each shows.
+    # Windows
+    # :   `MessageBoxW`, or a task dialog in a build with
+    #     `common-controls-v6`. MessageButtons says what each set of buttons
+    #     shows there.
     #
-    # Mirrors rfd's `MessageDialog` ([src/message_dialog.rs:9-85](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#9-85)).
+    # Linux
+    # :   rfd runs `zenity` for every message, whatever the build: a dialog
+    #     with one button as `zenity --info`, `--warning`, or `--error`, by
+    #     its level, and the rest as `zenity --question`. `zenity` takes no
+    #     parent. Without `zenity`, #show returns MessageDialogResult::Cancel
+    #     at once.
+    #
+    # [Exceptions](rdoc-ref:Ferro::Rfd@Exceptions) lists every exception.
+    #
+    # Mirrors rfd's `MessageDialog`
+    # ([src/message_dialog.rs:9-85](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#9-85)).
+    # rfd's #show takes the dialog itself (a Rust move), which is why a used
+    # one raises here, and rfd's `Clone` is `dup`.
     #
     # ### Examples
     #
-    #     result = Ferro::Rfd::MessageDialog.new
-    #       .set_title("Msg!")
-    #       .set_description("Description!")
-    #       .set_buttons(Ferro::Rfd::MessageButtons::OkCancel)
-    #       .set_level(Ferro::Rfd::MessageLevel::Error)
-    #       .show
-    #     puts "res: #{result}"
+    # Ask before closing a note with unsaved changes:
     #
-    #     Ferro::Rfd::MessageDialog.new.set_description("Export finished.").show
+    #     answer = Ferro::Rfd::MessageDialog.new
+    #       .set_title("Unsaved changes")
+    #       .set_description("Save groceries.md before closing?")
+    #       .set_level(Ferro::Rfd::MessageLevel::Warning)
+    #       .set_buttons(Ferro::Rfd::MessageButtons::YesNoCancel)
+    #       .show
+    #     answer.to_s # => "Yes" when Ana clicks Yes
+    #
+    # Tell Ana an export finished:
+    #
+    #     Ferro::Rfd::MessageDialog.new.set_description("Export finished.").show.to_s
+    #     # => "Ok" when Ana clicks OK
     class MessageDialog
       include Builder
 
@@ -74,116 +90,164 @@ module Ferro
       @buttons: MessageButtons
       @parent: native_parent?
 
-      # A dialog with rfd's defaults, the same as `new` gives.
+      # A dialog with rfd's defaults, the same as MessageDialog.new.
       #
       # Mirrors rfd's derived `Default` for `MessageDialog`
-      # ([src/message_dialog.rs:14](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#14)), which
-      # `MessageDialog::new` calls
-      # ([src/message_dialog.rs:29-31](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#29-31)).
+      # ([src/message_dialog.rs:14](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#14)),
+      # a type's default value in Rust, which `MessageDialog::new` returns.
       #
       # ### Example
       #
-      #     dialog = Ferro::Rfd::MessageDialog.default
+      #     Ferro::Rfd::MessageDialog.default.debug == Ferro::Rfd::MessageDialog.new.debug # => true
       def self.default: () -> MessageDialog
 
       # Creates a dialog with rfd's defaults: an empty title and description,
       # MessageLevel::Info, MessageButtons::Ok, and no parent.
       #
       # Mirrors rfd's `MessageDialog::new`
-      # ([src/message_dialog.rs:29-31](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#29-31)), which is its `Default`.
+      # ([src/message_dialog.rs:29-31](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#29-31)).
       #
       # ### Example
       #
-      #     dialog = Ferro::Rfd::MessageDialog.new
+      #     Ferro::Rfd::MessageDialog.new.debug
+      #     # => "MessageDialog { title: \"\", description: \"\", level: Info, buttons: Ok, parent: None, parent_display: None }"
       def initialize: () -> void
-      # Sets how serious the message is, a MessageLevel. Returns the dialog.
+      # Sets how serious the message is. Returns the dialog.
       #
-      # Depending on the system, the level shows as an icon that tells the
-      # user whether the message is an error, a warning, or information.
+      # Each system shows the level differently, as an icon or, on Linux, as
+      # the kind of `zenity` dialog a single button gets.
+      #
+      # level
+      # :   MessageLevel::Info, MessageLevel::Warning, or MessageLevel::Error.
+      #     Anything else raises
+      #     `TypeError`
+      #     (`wrong argument type String (expected Ferro::Rfd::MessageLevel)`).
       #
       # Mirrors rfd's `MessageDialog::set_level`
       # ([src/message_dialog.rs:33-40](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#33-40)).
       #
-      # ### Example
+      # ### Examples
       #
-      #     Ferro::Rfd::MessageDialog.new.set_level(Ferro::Rfd::MessageLevel::Warning)
+      #     Ferro::Rfd::MessageDialog.new.set_level(Ferro::Rfd::MessageLevel::Warning).debug
+      #     # => "MessageDialog { title: \"\", description: \"\", level: Warning, buttons: Ok, parent: None, parent_display: None }"
+      #
+      #     # Wrong: the level's name is not a level.
+      #     Ferro::Rfd::MessageDialog.new.set_level("Warning")
+      #     # raises TypeError: wrong argument type String (expected Ferro::Rfd::MessageLevel)
       def set_level: (MessageLevel level) -> self
-      # Titles the dialog `text`. Returns the dialog. With rfd's GTK3 backend
-      # built (FEATURES), a NUL byte raises `ArgumentError` with the text rfd
-      # would panic with on GTK's thread, where its panic would abort the
-      # process ([src/backend/gtk3/message_dialog.rs:79-80](https://docs.rs/crate/rfd/0.18.0/source/src/backend/gtk3/message_dialog.rs#79-80)), as #set_description
-      # and a custom label in #set_buttons do.
+      # Titles the dialog `text`. Returns the dialog. An empty String, the
+      # default, gives an empty title.
+      #
+      # text
+      # :   String. Anything else raises `TypeError`. In the GTK3 build, a NUL
+      #     byte raises `ArgumentError` with the text of the panic rfd would
+      #     raise inside GTK, where it would end your process
+      #     ([src/backend/gtk3/message_dialog.rs:79-80](https://docs.rs/crate/rfd/0.18.0/source/src/backend/gtk3/message_dialog.rs#79-80));
+      #     other builds take it.
       #
       # Mirrors rfd's `MessageDialog::set_title`
       # ([src/message_dialog.rs:42-46](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#42-46)).
       #
       # ### Example
       #
-      #     Ferro::Rfd::MessageDialog.new.set_title("Unsaved changes")
+      #     Ferro::Rfd::MessageDialog.new.set_title("Unsaved changes").debug
+      #     # => "MessageDialog { title: \"Unsaved changes\", description: \"\", level: Info, buttons: Ok, parent: None, parent_display: None }"
       def set_title: (String text) -> self
-      # Sets the message itself, `text`. Returns the dialog. With rfd's GTK3
-      # backend built, a NUL byte raises `ArgumentError`, as in #set_title.
+      # Sets the message itself, `text`. Returns the dialog. An empty String,
+      # the default, shows no message.
+      #
+      # text
+      # :   String. Anything else raises `TypeError`, and in the GTK3 build a
+      #     NUL byte raises `ArgumentError`, as in #set_title.
       #
       # Mirrors rfd's `MessageDialog::set_description`
       # ([src/message_dialog.rs:48-54](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#48-54)).
       #
       # ### Example
       #
-      #     Ferro::Rfd::MessageDialog.new.set_description("Save before closing?")
+      #     Ferro::Rfd::MessageDialog.new.set_description("Save groceries.md before closing?").debug
+      #     # => "MessageDialog { title: \"\", description: \"Save groceries.md before closing?\", level: Info, buttons: Ok, parent: None, parent_display: None }"
       def set_description: (String text) -> self
-      # Chooses the buttons the dialog shows, MessageButtons. Returns the
-      # dialog.
+      # Chooses the buttons the dialog shows. Returns the dialog.
       #
-      # *   MessageButtons::Ok shows a single OK button.
-      # *   MessageButtons::OkCancel shows OK and Cancel.
-      # *   MessageButtons::YesNo shows Yes and No.
-      # *   MessageButtons::YesNoCancel shows Yes, No, and Cancel.
-      # *   The Custom classes show labels of your own. With rfd's GTK3
-      #     backend built, a label with a NUL byte raises `ArgumentError`, as
-      #     in #set_title.
+      # MessageButtons lists each set, what each system shows for it, and
+      # which MessageDialogResult each button gives.
+      #
+      # btn
+      # :   One of MessageButtons' four constants, or a set of labels you
+      #     choose, such as `MessageButtons::OkCancelCustom.new("Save", "Discard")`.
+      #     Anything else raises `TypeError`. In the GTK3 build, a label with a
+      #     NUL byte raises `ArgumentError`, as in #set_title.
       #
       # Mirrors rfd's `MessageDialog::set_buttons`
       # ([src/message_dialog.rs:56-65](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#56-65)).
       #
-      # ### Example
+      # ### Examples
       #
-      #     Ferro::Rfd::MessageDialog.new.set_buttons(Ferro::Rfd::MessageButtons::YesNoCancel)
+      #     Ferro::Rfd::MessageDialog.new.set_buttons(Ferro::Rfd::MessageButtons::YesNoCancel).debug
+      #     # => "MessageDialog { title: \"\", description: \"\", level: Info, buttons: YesNoCancel, parent: None, parent_display: None }"
+      #
+      #     Ferro::Rfd::MessageDialog.new.set_buttons(Ferro::Rfd::MessageButtons::OkCancelCustom.new("Save", "Discard")).debug
+      #     # => "MessageDialog { title: \"\", description: \"\", level: Info, buttons: OkCancelCustom(\"Save\", \"Discard\"), parent: None, parent_display: None }"
+      #
+      #     # Wrong: a Symbol is not a set of buttons.
+      #     Ferro::Rfd::MessageDialog.new.set_buttons(:YesNo)
+      #     # raises TypeError: wrong argument type Symbol (expected Ferro::Rfd::MessageButtons)
       def set_buttons: (MessageButtons btn) -> self
       # Keeps the dialog in front of `parent`'s window. Returns the dialog.
-      # See FileDialog#set_parent for what `parent` answers and which handles
-      # each platform takes. rfd uses it on Windows, and on macOS, where the
-      # alert opens as a sheet on the window; on Linux, `zenity` takes no
-      # parent.
+      #
+      # rfd uses the parent on Windows, and on macOS, where the alert becomes
+      # a sheet on that window. On Linux `zenity` takes no parent, so the
+      # parent is ignored there. FileDialog#set_parent says what `parent`
+      # answers and what it raises, and
+      # [Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows) which handles
+      # each system takes.
       #
       # Mirrors rfd's `MessageDialog::set_parent`
       # ([src/message_dialog.rs:67-79](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#67-79)).
       #
       # ### Example
       #
-      #     Ferro::Rfd::MessageDialog.new.set_parent(window)
+      #     Parent = Data.define(:window_handle, :display_handle)
+      #     window = Parent.new(Ferro::Rfd::Win32WindowHandle.new(0x40A2C), Ferro::Rfd::WindowsDisplayHandle.new)
+      #     Ferro::Rfd::MessageDialog.new.set_parent(window).debug
+      #     # => "MessageDialog { title: \"\", description: \"\", level: Info, buttons: Ok, parent: Some(Win32(Win32WindowHandle { hwnd: 264748, hinstance: None })), parent_display: Some(Windows(WindowsDisplayHandle)) }"
       def set_parent: (_Parent parent) -> self
-      # Shows the dialog and returns the MessageDialogResult for the button
-      # the user pressed.
+      # Shows the dialog, and returns the MessageDialogResult for the button
+      # the person pressed.
+      #
+      # Blocks until the dialog closes, uses the dialog up, and raises what
+      # "Behavior", on MessageDialog, says. A dialog that could not open
+      # returns MessageDialogResult::Cancel, and so does one closed without a
+      # button, except on Linux, where `zenity` reports closing as its cancel
+      # button: MessageDialogResult::No for YesNo, and the cancel label for a
+      # custom set (MessageButtons).
       #
       # Mirrors rfd's `MessageDialog::show`
       # ([src/message_dialog.rs:81-84](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#81-84)).
       #
       # ### Example
       #
-      #     Ferro::Rfd::MessageDialog.new.set_description("Hello!").show
-      #     # => Ferro::Rfd::MessageDialogResult::Ok
+      #     answer = Ferro::Rfd::MessageDialog.new
+      #       .set_description("Delete trips.md?")
+      #       .set_buttons(Ferro::Rfd::MessageButtons::YesNo)
+      #       .show
+      #     answer == Ferro::Rfd::MessageDialogResult::Yes # => true when Ana clicks Yes
       def show: () -> MessageDialogResult
-      # rfd's `Debug` text for this dialog, formatted by Rust. `inspect` stays
-      # Ruby's. On macOS, with an AppKitWindowHandle parent, it looks the
-      # window up as the dialog would, and from another thread waits for the
-      # main thread's run loop, uninterruptibly (FileDialog#debug).
+      # rfd's description of this dialog's options, the text Rust's `Debug`
+      # formatting prints for it. `inspect` stays Ruby's.
       #
-      # Mirrors rfd's derived `Debug` ([src/message_dialog.rs:14](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#14)).
+      # It opens nothing. A used dialog raises `IOError`. On macOS, with an
+      # AppKitWindowHandle parent, it looks the window up as FileDialog#debug
+      # does.
+      #
+      # Mirrors rfd's derived `Debug`
+      # ([src/message_dialog.rs:14](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#14)).
       #
       # ### Example
       #
-      #     Ferro::Rfd::MessageDialog.new.debug
-      #     # => "MessageDialog { title: \"\", description: \"\", level: Info, buttons: Ok, ... }"
+      #     Ferro::Rfd::MessageDialog.new.set_title("Unsaved changes").set_level(Ferro::Rfd::MessageLevel::Warning).debug
+      #     # => "MessageDialog { title: \"Unsaved changes\", description: \"\", level: Warning, buttons: Ok, parent: None, parent_display: None }"
       def debug: () -> String
 
       # The options, in the order the native layer takes them.

@@ -14,72 +14,81 @@ module Ferro
     # A file dialog you start now and wait for later.
     #
     # A windowed app runs an event loop on its main thread, and a dialog that
-    # blocks that thread freezes every window until the user answers. On macOS
-    # it is worse: the main thread is the only one that may run a dialog, and
-    # a sheet, the dialog that slides out of a window, finishes on that
+    # blocks that thread freezes every window until the person answers. On
+    # macOS the main thread is also the only one that may run a dialog, and a
+    # sheet, the dialog that slides down from a window, finishes on that
     # thread's event loop.
     #
-    # This builder takes the same options as FileDialog, but its terminal
-    # methods return a Future at once. On macOS, call one on the main thread
-    # while your app's event loop runs: rfd opens the dialog as a sheet on
-    # your window (the one you pass to #set_parent, or the app's main window),
-    # returns, and your loop keeps running. Wait for the Future on another
-    # thread. That is the pattern rfd recommends. Elsewhere, the dialog opens
-    # when you first call Future#value, on a thread of rfd's own.
+    # This builder takes FileDialog's options, but its terminal methods
+    # return a Future at once, and Future#value waits for the answer: a
+    # FileHandle, an Array of them, or `nil` when the person cancels. rfd
+    # recommends starting the dialog on the main thread and waiting for it on
+    # another.
     #
-    # Use it in a GUI app that must keep drawing while the user picks a file.
+    # Use it in a GUI app that has to keep drawing while the person picks a
+    # file.
+    #
+    # ### When the dialog opens
+    #
+    # macOS
+    # :   On the main thread of a running app with a window, the terminal
+    #     method opens a sheet on your window (the parent, or the app's main
+    #     window) and returns; wait for the Future on another thread, since
+    #     Future#value on the main thread raises `ThreadError`. With no
+    #     running app or no window, rfd prints a note to standard error and
+    #     shows an ordinary dialog inside the terminal method, which then
+    #     returns a Future that has its answer. Off the main thread with no
+    #     running app, the terminal method raises Error before anything opens.
+    #
+    # Windows, and Linux's XDG portal
+    # :   The dialog opens when Future#value first waits, on a thread rfd
+    #     starts. A Future you never wait for opens nothing.
+    #
+    # Linux's GTK builds
+    # :   The dialog opens as the terminal method returns.
     #
     # ### Behavior
     #
-    # On macOS, without a running application or without any window, rfd
-    # prints a note to standard error and shows an ordinary modal dialog
-    # instead, there and then: the terminal method waits for the user (with
-    # Ruby's global VM lock released) and returns a Future that is already
-    # finished. Off the main thread that is impossible, and rfd would panic:
-    # the terminal method raises the Error a caught panic raises,
-    # `rfd panicked: ...` with rfd's message, before rfd creates
-    # the application on the wrong thread. Future#value on the main thread
-    # refuses to wait for a sheet, which would never finish.
-    #
-    # Results are FileHandle objects rather than path Strings. The options
-    # behave as FileDialog's do; see each method there. Like FileDialog, a
-    # dialog works once: a terminal method uses it up, and any later call on
-    # it raises `IOError`, as rfd's terminal methods take the builder.
+    # Like FileDialog, a dialog works once: a terminal method uses it up, and
+    # any later call on it raises `IOError`; `dup` an unused dialog to start
+    # it again. A frozen dialog raises `FrozenError` from its setters and
+    # terminal methods. Each option means what it means on FileDialog, and is
+    # refused as it is there. [Exceptions](rdoc-ref:Ferro::Rfd@Exceptions)
+    # lists every exception.
     #
     # Mirrors rfd's `AsyncFileDialog`
-    # ([src/file_dialog.rs:204-383](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#204-383)), which wraps a `FileDialog` as
-    # this one does.
+    # ([src/file_dialog.rs:204-383](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#204-383)),
+    # which holds a `FileDialog` as this one does. Its terminal methods
+    # return a Rust future, a value that finishes later and that Rust code
+    # waits for with `.await`; Future is its Ruby counterpart.
     #
     # ### Examples
     #
-    #     # On the main thread, inside your event loop's handler:
-    #     future = Ferro::Rfd::AsyncFileDialog.new.add_filter("text", ["txt"]).pick_file
+    # Start the dialog, and wait for it on another thread:
     #
-    #     # Anywhere else:
-    #     Thread.new do
-    #       file = future.value
-    #       puts file.path if file
-    #     end
+    #     future = Ferro::Rfd::AsyncFileDialog.new.add_filter("Notes", ["md"]).pick_file
+    #     reader = Thread.new { future.value&.path }
+    #     reader.value # => "/home/ana/notes/groceries.md" when Ana picks it, or nil when she cancels
     #
-    #     # Without an event loop, waiting at once is fine (on macOS, from the
-    #     # main thread):
-    #     handle = Ferro::Rfd::AsyncFileDialog.new.pick_folder.value
+    # Without an event loop to keep running, wait at once:
+    #
+    #     Ferro::Rfd::AsyncFileDialog.new.pick_folder.value&.path
+    #     # => "/home/ana/notes" when Ana picks it
     class AsyncFileDialog
       include Builder
 
       @consumed_by: String?
       @file_dialog: FileDialog
 
-      # A dialog with rfd's defaults, the same as `new` gives.
+      # A dialog with rfd's defaults, the same as AsyncFileDialog.new.
       #
       # Mirrors rfd's derived `Default` for `AsyncFileDialog`
-      # ([src/file_dialog.rs:209](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#209)), which
-      # `AsyncFileDialog::new` calls
-      # ([src/file_dialog.rs:215-218](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#215-218)).
+      # ([src/file_dialog.rs:209](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#209)),
+      # which `AsyncFileDialog::new` returns.
       #
       # ### Example
       #
-      #     dialog = Ferro::Rfd::AsyncFileDialog.default
+      #     Ferro::Rfd::AsyncFileDialog.default.debug == Ferro::Rfd::AsyncFileDialog.new.debug # => true
       def self.default: () -> AsyncFileDialog
 
       # Creates a dialog with rfd's defaults, as FileDialog.new does.
@@ -89,73 +98,88 @@ module Ferro
       #
       # ### Example
       #
-      #     dialog = Ferro::Rfd::AsyncFileDialog.new
+      #     Ferro::Rfd::AsyncFileDialog.new.debug
+      #     # => "AsyncFileDialog { file_dialog: FileDialog { filters: [], starting_directory: None, file_name: None, title: None, parent: None, parent_display: None, can_create_directories: None, show_hidden_files: None, format_label: None } }"
       def initialize: () -> void
-      # Adds a file type filter. Returns the dialog. See
-      # FileDialog#add_filter. On Linux a NUL byte in the name or an extension
-      # raises `ArgumentError` here, although rfd's async portal dialog would
-      # panic on a thread of its own and resolve to `nil`
-      # ([src/backend/xdg_desktop_portal.rs:28-32](https://docs.rs/crate/rfd/0.18.0/source/src/backend/xdg_desktop_portal.rs#28-32)): no Ruby input
-      # may panic the crate, even on rfd's thread, which also prints to
-      # standard error.
+      # Adds a filter of file types named `name`, matching the extensions in
+      # `extensions`. Returns the dialog. FileDialog#add_filter says what each
+      # system shows and which values it takes.
+      #
+      # In the default Linux build, a NUL byte raises `ArgumentError` here
+      # too, although rfd's async portal dialog would not crash your process:
+      # it would panic on a thread it starts, print the panic, and finish
+      # with `nil`
+      # ([src/backend/xdg_desktop_portal.rs:28-32](https://docs.rs/crate/rfd/0.18.0/source/src/backend/xdg_desktop_portal.rs#28-32)).
+      # ferro-rfd lets no input from Ruby make rfd panic, on any thread.
       #
       # Mirrors rfd's `AsyncFileDialog::add_filter`
       # ([src/file_dialog.rs:220-235](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#220-235)).
       #
       # ### Example
       #
-      #     Ferro::Rfd::AsyncFileDialog.new.add_filter("Images", ["png", "jpg"])
+      #     Ferro::Rfd::AsyncFileDialog.new.add_filter("Notes", ["md", "txt"]).debug
+      #     # => "AsyncFileDialog { file_dialog: FileDialog { filters: [Filter { name: \"Notes\", extensions: [\"md\", \"txt\"] }], ... } }"
       def add_filter: (String name, Array[_ToS] extensions) -> self
-      # Starts the dialog in `path`. Returns the dialog. See
-      # FileDialog#set_directory.
+      # Starts the dialog in the folder `path`. Returns the dialog.
+      # FileDialog#set_directory says what it takes and what an empty or
+      # missing folder does.
       #
       # Mirrors rfd's `AsyncFileDialog::set_directory`
       # ([src/file_dialog.rs:237-244](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#237-244)).
       #
       # ### Example
       #
-      #     Ferro::Rfd::AsyncFileDialog.new.set_directory(Dir.home)
+      #     Ferro::Rfd::AsyncFileDialog.new.set_directory("/home/ana/notes").debug
+      #     # => "AsyncFileDialog { file_dialog: FileDialog { filters: [], starting_directory: Some(\"/home/ana/notes\"), ... } }"
       def set_directory: (String | _ToPath path) -> self
-      # Fills in `file_name` as the starting file name. Returns the dialog.
-      # See FileDialog#set_file_name.
+      # Suggests `file_name` as the file's name. Returns the dialog. See
+      # FileDialog#set_file_name.
       #
       # Mirrors rfd's `AsyncFileDialog::set_file_name`
       # ([src/file_dialog.rs:246-254](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#246-254)).
       #
       # ### Example
       #
-      #     Ferro::Rfd::AsyncFileDialog.new.set_file_name("notes.txt")
+      #     Ferro::Rfd::AsyncFileDialog.new.set_file_name("todo.md").debug
+      #     # => "AsyncFileDialog { file_dialog: FileDialog { ..., file_name: Some(\"todo.md\"), ... } }"
       def set_file_name: (String file_name) -> self
-      # Titles the dialog `title`. Returns the dialog. See
-      # FileDialog#set_title.
+      # Titles the dialog `title`. Returns the dialog. FileDialog#set_title
+      # says where each system shows it.
       #
       # Mirrors rfd's `AsyncFileDialog::set_title`
       # ([src/file_dialog.rs:256-264](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#256-264)).
       #
       # ### Example
       #
-      #     Ferro::Rfd::AsyncFileDialog.new.set_title("Open a log")
+      #     Ferro::Rfd::AsyncFileDialog.new.set_title("Open a note").debug
+      #     # => "AsyncFileDialog { file_dialog: FileDialog { ..., title: Some(\"Open a note\"), ... } }"
       def set_title: (String title) -> self
-      # Keeps the dialog in front of `parent`'s window. Returns the dialog.
-      # See FileDialog#set_parent for what `parent` answers and which handles
-      # each platform takes.
+      # Keeps the dialog in front of `parent`'s window, and on macOS opens it
+      # as a sheet on that window. Returns the dialog. FileDialog#set_parent
+      # says what `parent` answers and what it raises, and
+      # [Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows) which handles
+      # each system takes.
       #
       # Mirrors rfd's `AsyncFileDialog::set_parent`
       # ([src/file_dialog.rs:266-277](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#266-277)).
       #
       # ### Example
       #
-      #     Ferro::Rfd::AsyncFileDialog.new.set_parent(window)
+      #     Parent = Data.define(:window_handle, :display_handle)
+      #     window = Parent.new(Ferro::Rfd::XlibWindowHandle.new(0x3a00007), nil)
+      #     Ferro::Rfd::AsyncFileDialog.new.set_parent(window).debug
+      #     # => "AsyncFileDialog { file_dialog: FileDialog { ..., parent: Some(Xlib(XlibWindowHandle { window: 60817415, visual_id: 0 })), ... } }"
       def set_parent: (_Parent parent) -> self
-      # Lets the user create folders, or forbids it. Returns the dialog. See
-      # FileDialog#set_can_create_directories.
+      # Allows creating folders from the dialog, or forbids it. Returns the
+      # dialog. See FileDialog#set_can_create_directories.
       #
       # Mirrors rfd's `AsyncFileDialog::set_can_create_directories`
       # ([src/file_dialog.rs:279-284](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#279-284)).
       #
       # ### Example
       #
-      #     Ferro::Rfd::AsyncFileDialog.new.set_can_create_directories(true)
+      #     Ferro::Rfd::AsyncFileDialog.new.set_can_create_directories(true).debug
+      #     # => "AsyncFileDialog { file_dialog: FileDialog { ..., can_create_directories: Some(true), ... } }"
       def set_can_create_directories: (bool can) -> self
       # Shows or hides hidden files. Returns the dialog. See
       # FileDialog#set_show_hidden_files.
@@ -165,9 +189,10 @@ module Ferro
       #
       # ### Example
       #
-      #     Ferro::Rfd::AsyncFileDialog.new.set_show_hidden_files(true)
+      #     Ferro::Rfd::AsyncFileDialog.new.set_show_hidden_files(true).debug
+      #     # => "AsyncFileDialog { file_dialog: FileDialog { ..., show_hidden_files: Some(true), format_label: None } }"
       def set_show_hidden_files: (bool show) -> self
-      # Labels the format picker of #save_file. Returns the dialog. See
+      # Labels the format menu of #save_file on macOS. Returns the dialog. See
       # FileDialog#set_format_label.
       #
       # Mirrors rfd's `AsyncFileDialog::set_format_label`
@@ -175,10 +200,14 @@ module Ferro
       #
       # ### Example
       #
-      #     Ferro::Rfd::AsyncFileDialog.new.set_format_label("Save as:")
+      #     Ferro::Rfd::AsyncFileDialog.new.set_format_label("Save as:").debug
+      #     # => "AsyncFileDialog { file_dialog: FileDialog { ..., format_label: Some(\"Save as:\") } }"
       def set_format_label: (String label) -> self
-      # Starts asking for one file. Returns a Future of a FileHandle, or of
-      # `nil` if the user cancels.
+      # Starts asking for one file. Returns a Future, whose #value is a
+      # FileHandle, or `nil` when the person cancels.
+      #
+      # "When the dialog opens", on AsyncFileDialog, says when the dialog
+      # appears and what raises on macOS. Uses the dialog up.
       #
       # Mirrors rfd's `AsyncFileDialog::pick_file`
       # ([src/file_dialog.rs:315-318](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#315-318)).
@@ -186,60 +215,79 @@ module Ferro
       # ### Example
       #
       #     file = Ferro::Rfd::AsyncFileDialog.new.pick_file.value
+      #     file&.path # => "/home/ana/notes/groceries.md" when Ana picks it, or nil when she cancels
       def pick_file: () -> Future
-      # Starts asking for one or more files. Returns a Future of an Array of
-      # FileHandle objects, or of `nil` if the user cancels.
+      # Starts asking for one or more files. Returns a Future, whose #value is
+      # an Array of FileHandle objects, or `nil` when the person cancels.
+      #
+      # "When the dialog opens", on AsyncFileDialog, says when the dialog
+      # appears. Uses the dialog up.
       #
       # Mirrors rfd's `AsyncFileDialog::pick_files`
       # ([src/file_dialog.rs:320-323](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#320-323)).
       #
       # ### Example
       #
-      #     files = Ferro::Rfd::AsyncFileDialog.new.pick_files.value
+      #     Ferro::Rfd::AsyncFileDialog.new.pick_files.value&.map(&:file_name)
+      #     # => ["groceries.md", "trips.md"] when Ana picks both
       def pick_files: () -> Future
-      # Starts asking for one folder. Returns a Future of a FileHandle, or of
-      # `nil` if the user cancels.
+      # Starts asking for one folder. Returns a Future, whose #value is a
+      # FileHandle, or `nil` when the person cancels.
+      #
+      # "When the dialog opens", on AsyncFileDialog, says when the dialog
+      # appears. Uses the dialog up.
       #
       # Mirrors rfd's `AsyncFileDialog::pick_folder`
       # ([src/file_dialog.rs:325-331](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#325-331)).
       #
       # ### Example
       #
-      #     folder = Ferro::Rfd::AsyncFileDialog.new.pick_folder.value
+      #     Ferro::Rfd::AsyncFileDialog.new.pick_folder.value&.path # => "/home/ana/notes" when Ana picks it
       def pick_folder: () -> Future
-      # Starts asking for one or more folders. Returns a Future of an Array of
-      # FileHandle objects, or of `nil` if the user cancels.
+      # Starts asking for one or more folders. Returns a Future, whose #value
+      # is an Array of FileHandle objects, or `nil` when the person cancels.
+      #
+      # "When the dialog opens", on AsyncFileDialog, says when the dialog
+      # appears. Uses the dialog up.
       #
       # Mirrors rfd's `AsyncFileDialog::pick_folders`
       # ([src/file_dialog.rs:333-339](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#333-339)).
       #
       # ### Example
       #
-      #     folders = Ferro::Rfd::AsyncFileDialog.new.pick_folders.value
+      #     Ferro::Rfd::AsyncFileDialog.new.pick_folders.value&.map(&:path)
+      #     # => ["/home/ana/notes", "/home/ana/photos"] when Ana picks both
       def pick_folders: () -> Future
-      # Starts asking where to save a file. Returns a Future of a FileHandle,
-      # or of `nil` if the user cancels. FileDialog#save_file describes how
-      # each platform treats filters here.
+      # Starts asking where to save a file. Returns a Future, whose #value is
+      # a FileHandle, or `nil` when the person cancels. Nothing is written
+      # until you write it, with FileHandle#write or Ruby's file methods.
+      #
+      # FileDialog#save_file says how each system treats filters here, and
+      # "When the dialog opens", on AsyncFileDialog, when the dialog appears.
+      # Uses the dialog up.
       #
       # Mirrors rfd's `AsyncFileDialog::save_file`
       # ([src/file_dialog.rs:357-382](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#357-382)).
       #
       # ### Example
       #
-      #     file = Ferro::Rfd::AsyncFileDialog.new.set_file_name("out.txt").save_file.value
-      #     file&.write("hello").value
+      #     file = Ferro::Rfd::AsyncFileDialog.new.set_file_name("todo.md").save_file.value
+      #     file&.path # => "/home/ana/notes/todo.md" when Ana saves there
       def save_file: () -> Future
-      # rfd's `Debug` text for this dialog, formatted by Rust. `inspect` stays
-      # Ruby's. On macOS, with an AppKitWindowHandle parent, it looks the
-      # window up as the dialog would, and from another thread waits for the
-      # main thread's run loop, uninterruptibly (FileDialog#debug).
+      # rfd's description of this dialog's options, the text Rust's `Debug`
+      # formatting prints for it. `inspect` stays Ruby's.
       #
-      # Mirrors rfd's derived `Debug` ([src/file_dialog.rs:209](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#209)).
+      # It opens nothing. A used dialog raises `IOError`. On macOS, with an
+      # AppKitWindowHandle parent, it looks the window up as FileDialog#debug
+      # does.
+      #
+      # Mirrors rfd's derived `Debug`
+      # ([src/file_dialog.rs:209](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#209)).
       #
       # ### Example
       #
-      #     Ferro::Rfd::AsyncFileDialog.new.debug
-      #     # => "AsyncFileDialog { file_dialog: FileDialog { filters: [], ... } }"
+      #     Ferro::Rfd::AsyncFileDialog.new.set_title("Open a note").debug
+      #     # => "AsyncFileDialog { file_dialog: FileDialog { filters: [], starting_directory: None, file_name: None, title: Some(\"Open a note\"), parent: None, parent_display: None, can_create_directories: None, show_hidden_files: None, format_label: None } }"
       def debug: () -> String
 
       # Uses the dialog up, then starts rfd's `call` and wraps its future.

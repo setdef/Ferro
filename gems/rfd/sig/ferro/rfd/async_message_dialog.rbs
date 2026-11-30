@@ -14,50 +14,64 @@ module Ferro
     # A message dialog you start now and wait for later.
     #
     # A message box that blocks your main thread freezes your windows until
-    # the user answers it. That is fine for a command-line tool and wrong for
-    # an app with an event loop.
+    # the person answers it. That suits a command-line tool, and not an app
+    # with an event loop to keep running.
     #
-    # This builder takes the same options as MessageDialog, but #show returns
-    # a Future of the MessageDialogResult. On macOS, a dialog without a parent
-    # window (no parent, or one whose `window_handle` is `nil`) opens at once,
-    # on a thread of rfd's own, from any thread, with or without an
-    # application. On Windows and Linux it opens when you first call
-    # Future#value, on a thread of rfd's own.
+    # This builder takes MessageDialog's options, but #show returns a Future
+    # at once, and Future#value waits for the MessageDialogResult.
     #
     # Use it to ask a question without stalling the thread that asked.
     #
+    # ### When the dialog opens
+    #
+    # macOS
+    # :   Without a parent window (no parent, or one whose `window_handle` is
+    #     `nil`), the alert opens at once, from any thread, with or without an
+    #     app. With a parent window it opens as a sheet, and off the main
+    #     thread with no running app #show raises Error before anything
+    #     opens.
+    #
+    # Windows and Linux
+    # :   The dialog opens when Future#value first waits, on a thread rfd
+    #     starts. A Future you never wait for opens nothing.
+    #
+    # ### Behavior
+    #
     # Like MessageDialog, a dialog works once: #show uses it up, and any later
-    # call on it raises `IOError`, as rfd's `show` takes the builder.
+    # call on it raises `IOError`. A frozen dialog raises `FrozenError` from
+    # its setters and #show. Each option means what it means on
+    # MessageDialog, and is refused as it is there.
+    # [Exceptions](rdoc-ref:Ferro::Rfd@Exceptions) lists every exception.
     #
     # Mirrors rfd's `AsyncMessageDialog`
-    # ([src/message_dialog.rs:87-151](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#87-151)), which wraps a
-    # `MessageDialog` as this one does.
+    # ([src/message_dialog.rs:87-151](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#87-151)),
+    # which holds a `MessageDialog` as this one does. Its #show returns a
+    # Rust future, a value that finishes later and that Rust code waits for
+    # with `.await`; Future is its Ruby counterpart.
     #
     # ### Example
     #
-    #     result = Ferro::Rfd::AsyncMessageDialog.new
-    #       .set_title("Msg!")
-    #       .set_description("Description!")
-    #       .set_buttons(Ferro::Rfd::MessageButtons::OkCancel)
+    #     future = Ferro::Rfd::AsyncMessageDialog.new
+    #       .set_title("Unsaved changes")
+    #       .set_description("Save groceries.md before closing?")
+    #       .set_buttons(Ferro::Rfd::MessageButtons::YesNo)
     #       .show
-    #       .value
-    #     puts "res: #{result}"
+    #     Thread.new { future.value.to_s }.value # => "Yes" when Ana clicks Yes
     class AsyncMessageDialog
       include Builder
 
       @consumed_by: String?
       @message_dialog: MessageDialog
 
-      # A dialog with rfd's defaults, the same as `new` gives.
+      # A dialog with rfd's defaults, the same as AsyncMessageDialog.new.
       #
       # Mirrors rfd's derived `Default` for `AsyncMessageDialog`
-      # ([src/message_dialog.rs:92](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#92)), which
-      # `AsyncMessageDialog::new` calls
-      # ([src/message_dialog.rs:96-98](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#96-98)).
+      # ([src/message_dialog.rs:92](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#92)),
+      # which `AsyncMessageDialog::new` returns.
       #
       # ### Example
       #
-      #     dialog = Ferro::Rfd::AsyncMessageDialog.default
+      #     Ferro::Rfd::AsyncMessageDialog.default.debug == Ferro::Rfd::AsyncMessageDialog.new.debug # => true
       def self.default: () -> AsyncMessageDialog
 
       # Creates a dialog with rfd's defaults, as MessageDialog.new does.
@@ -67,78 +81,99 @@ module Ferro
       #
       # ### Example
       #
-      #     dialog = Ferro::Rfd::AsyncMessageDialog.new
+      #     Ferro::Rfd::AsyncMessageDialog.new.debug
+      #     # => "AsyncMessageDialog(MessageDialog { title: \"\", description: \"\", level: Info, buttons: Ok, parent: None, parent_display: None })"
       def initialize: () -> void
-      # Sets how serious the message is. Returns the dialog. See
-      # MessageDialog#set_level.
+      # Sets how serious the message is, a MessageLevel. Returns the dialog.
+      # See MessageDialog#set_level.
       #
       # Mirrors rfd's `AsyncMessageDialog::set_level`
       # ([src/message_dialog.rs:100-107](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#100-107)).
       #
       # ### Example
       #
-      #     Ferro::Rfd::AsyncMessageDialog.new.set_level(Ferro::Rfd::MessageLevel::Error)
+      #     Ferro::Rfd::AsyncMessageDialog.new.set_level(Ferro::Rfd::MessageLevel::Error).debug
+      #     # => "AsyncMessageDialog(MessageDialog { title: \"\", description: \"\", level: Error, buttons: Ok, parent: None, parent_display: None })"
       def set_level: (MessageLevel level) -> self
-      # Titles the dialog `text`. Returns the dialog.
+      # Titles the dialog `text`. Returns the dialog. See
+      # MessageDialog#set_title.
       #
       # Mirrors rfd's `AsyncMessageDialog::set_title`
       # ([src/message_dialog.rs:109-113](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#109-113)).
       #
       # ### Example
       #
-      #     Ferro::Rfd::AsyncMessageDialog.new.set_title("Update ready")
+      #     Ferro::Rfd::AsyncMessageDialog.new.set_title("Unsaved changes").debug
+      #     # => "AsyncMessageDialog(MessageDialog { title: \"Unsaved changes\", description: \"\", level: Info, buttons: Ok, parent: None, parent_display: None })"
       def set_title: (String text) -> self
-      # Sets the message itself, `text`. Returns the dialog.
+      # Sets the message itself, `text`. Returns the dialog. See
+      # MessageDialog#set_description.
       #
       # Mirrors rfd's `AsyncMessageDialog::set_description`
       # ([src/message_dialog.rs:115-121](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#115-121)).
       #
       # ### Example
       #
-      #     Ferro::Rfd::AsyncMessageDialog.new.set_description("Restart now?")
+      #     Ferro::Rfd::AsyncMessageDialog.new.set_description("Export finished.").debug
+      #     # => "AsyncMessageDialog(MessageDialog { title: \"\", description: \"Export finished.\", level: Info, buttons: Ok, parent: None, parent_display: None })"
       def set_description: (String text) -> self
-      # Chooses the buttons. Returns the dialog. See
-      # MessageDialog#set_buttons.
+      # Chooses the buttons, a MessageButtons. Returns the dialog.
+      # MessageButtons says what each set shows and answers.
       #
       # Mirrors rfd's `AsyncMessageDialog::set_buttons`
       # ([src/message_dialog.rs:123-132](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#123-132)).
       #
       # ### Example
       #
-      #     Ferro::Rfd::AsyncMessageDialog.new.set_buttons(Ferro::Rfd::MessageButtons::YesNo)
+      #     Ferro::Rfd::AsyncMessageDialog.new.set_buttons(Ferro::Rfd::MessageButtons::YesNo).debug
+      #     # => "AsyncMessageDialog(MessageDialog { title: \"\", description: \"\", level: Info, buttons: YesNo, parent: None, parent_display: None })"
       def set_buttons: (MessageButtons btn) -> self
-      # Keeps the dialog in front of `parent`'s window. Returns the dialog.
-      # See FileDialog#set_parent.
+      # Keeps the dialog in front of `parent`'s window, and on macOS opens it
+      # as a sheet on that window. Returns the dialog. Linux ignores it.
+      # FileDialog#set_parent says what `parent` answers and what it raises,
+      # and [Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows) which
+      # handles each system takes.
       #
       # Mirrors rfd's `AsyncMessageDialog::set_parent`
       # ([src/message_dialog.rs:134-145](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#134-145)).
       #
       # ### Example
       #
-      #     Ferro::Rfd::AsyncMessageDialog.new.set_parent(window)
+      #     Parent = Data.define(:window_handle, :display_handle)
+      #     window = Parent.new(Ferro::Rfd::Win32WindowHandle.new(0x40A2C), Ferro::Rfd::WindowsDisplayHandle.new)
+      #     Ferro::Rfd::AsyncMessageDialog.new.set_parent(window).debug
+      #     # => "AsyncMessageDialog(MessageDialog { title: \"\", description: \"\", level: Info, buttons: Ok, parent: Some(Win32(Win32WindowHandle { hwnd: 264748, hinstance: None })), parent_display: Some(Windows(WindowsDisplayHandle)) })"
       def set_parent: (_Parent parent) -> self
-      # Starts showing the dialog. Returns a Future of the MessageDialogResult
-      # for the button the user pressed.
+      # Starts showing the dialog. Returns a Future, whose #value is the
+      # MessageDialogResult for the button the person pressed, as
+      # MessageDialog#show returns it.
+      #
+      # "When the dialog opens", on AsyncMessageDialog, says when the dialog
+      # appears and what raises on macOS. Uses the dialog up. On Linux without
+      # `zenity`, the Future's #value is MessageDialogResult::Cancel.
       #
       # Mirrors rfd's `AsyncMessageDialog::show`
       # ([src/message_dialog.rs:147-150](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#147-150)).
       #
       # ### Example
       #
-      #     future = Ferro::Rfd::AsyncMessageDialog.new.set_description("Hi").show
-      #     future.value # => Ferro::Rfd::MessageDialogResult::Ok
+      #     future = Ferro::Rfd::AsyncMessageDialog.new.set_description("Export finished.").show
+      #     future.value.to_s # => "Ok" when Ana clicks OK
       def show: () -> Future
-      # rfd's `Debug` text for this dialog, formatted by Rust. `inspect` stays
-      # Ruby's. On macOS, with an AppKitWindowHandle parent, it looks the
-      # window up as the dialog would, and from another thread waits for the
-      # main thread's run loop, uninterruptibly (FileDialog#debug).
+      # rfd's description of this dialog's options, the text Rust's `Debug`
+      # formatting prints for it. `inspect` stays Ruby's.
       #
-      # Mirrors rfd's derived `Debug` ([src/message_dialog.rs:92](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#92)).
+      # It opens nothing. A used dialog raises `IOError`. On macOS, with an
+      # AppKitWindowHandle parent, it looks the window up as FileDialog#debug
+      # does.
+      #
+      # Mirrors rfd's derived `Debug`
+      # ([src/message_dialog.rs:92](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#92)).
       #
       # ### Example
       #
-      #     Ferro::Rfd::AsyncMessageDialog.new.debug
-      #     # => "AsyncMessageDialog(MessageDialog { title: \"\", ... })"
+      #     Ferro::Rfd::AsyncMessageDialog.new.set_title("Unsaved changes").debug
+      #     # => "AsyncMessageDialog(MessageDialog { title: \"Unsaved changes\", description: \"\", level: Info, buttons: Ok, parent: None, parent_display: None })"
       def debug: () -> String
     end
 
