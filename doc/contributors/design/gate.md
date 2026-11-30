@@ -70,6 +70,16 @@ Some checks need a word on why they are built the way they are.
   file by its path under `lib` too. `test/tasks/test_extension_require.rb`
   applies RubyGems' rule on every Ruby, so the gate on Ruby 4.0 fails
   where a gem breaks it.
+- **The packaging check builds the option set the gate was given.** The
+  check exists to prove the gem a user installs, so under `FERRO_OPTIONS` it builds
+  the package as an installer who chose those features would. A gem the
+  check compiles again from its package (one with test hooks) gets the
+  set's arguments on its `extconf.rb`, as `gem install ferro-x -- ...`
+  gives them, so the smoke script, which reads `FERRO_OPTIONS` for the
+  features it expects, finds that build. A gem whose repository build the
+  check copies already has the set, since the compile task builds it.
+  `test/tasks/test_package_check.rb` fails when the rebuild ignores the
+  set.
 - **`package:install` is not in the gate.** It installs every gem into an
   empty `GEM_HOME`, compiling each extension from its packaged sources,
   which takes minutes. Run it after a change to a gemspec, a

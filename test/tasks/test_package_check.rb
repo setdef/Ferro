@@ -56,13 +56,14 @@ class TestPackageCheck < Minitest::Test
   end
 
   private def target(name: "fixture", smoke: %(require "fixture"\nputs Fixture::PART\n), packaged: ["lib"],
-    generated: [], crate: nil, extension: nil, reuse: false, rebuild: false
+    generated: [], crate: nil, extension: nil, reuse: false, rebuild: false, option_sets: {}
   )
-    PackageCheck::Target.new(name:, dir: name, packaged:, generated:, crate:, extension:, smoke:, reuse:, rebuild:)
+    PackageCheck::Target.new(name:, dir: name, packaged:, generated:, crate:, extension:, smoke:, reuse:, rebuild:,
+      option_sets:)
   end
 
-  private def check(*gems)
-    PackageCheck.new(root: @root, gems: gems.empty? ? [target] : gems, out: @out).fast
+  private def check(*gems, env: {})
+    PackageCheck.new(root: @root, gems: gems.empty? ? [target] : gems, out: @out, env:).fast
   end
 
   def test_run_returns_only_stdout_so_stderr_noise_cannot_break_parsing
@@ -304,6 +305,32 @@ class TestPackageCheck < Minitest::Test
   def test_a_rebuilt_extension_compiles_from_the_package_without_options
     skip "make is not installed" unless system("make", "--version", out: File::NULL, err: File::NULL)
 
+    smoke = rebuilt_fixture
+
+    check(target(packaged: %w[lib ext], extension: "lib/fixture/native", smoke:, rebuild: true))
+
+    assert_includes @out.string, "✅ fixture: the extension compiles from the package"
+    assert_includes @out.string, "✅ fixture: rebuilt with []"
+  end
+
+  # An option set that FERRO_OPTIONS chooses is built as an installer
+  # choosing it builds it: the rebuild gives extconf.rb the set's arguments,
+  # as <tt>gem install -- --features=big</tt> does, so the smoke script that
+  # reads FERRO_OPTIONS finds the build it expects. A set of another gem
+  # gives it nothing.
+  def test_a_rebuilt_extension_compiles_with_the_option_set_the_environment_chooses
+    skip "make is not installed" unless system("make", "--version", out: File::NULL, err: File::NULL)
+
+    smoke = rebuilt_fixture
+    sets = { "fixture:big" => %w[--features=big], "fixture:small" => %w[--no-default-features] }
+
+    check(target(packaged: %w[lib ext], extension: "lib/fixture/native", smoke:, rebuild: true, option_sets: sets),
+      env: { "FERRO_OPTIONS" => "other:wide,fixture:big" })
+
+    assert_includes @out.string, '✅ fixture: rebuilt with ["--features=big"]'
+  end
+
+  private def rebuilt_fixture
     dlext = RbConfig::CONFIG["DLEXT"]
     write("fixture/lib/fixture/native.#{dlext}", "the repository's build\n")
     write("fixture/fixture.gemspec", gemspec("fixture").sub(%(spec.license = "MIT"), %(spec.license = "MIT"\n  spec.extensions = ["ext/fixture/extconf.rb"])))
@@ -312,12 +339,7 @@ class TestPackageCheck < Minitest::Test
       File.write("Makefile", "all:\\n\\tcp built.txt native.#{dlext}\\n")
     RUBY
     git("add", ".")
-    smoke = %(puts File.read(File.join(ARGV[0], "lib/fixture/native.#{dlext}")))
-
-    check(target(packaged: %w[lib ext], extension: "lib/fixture/native", smoke:, rebuild: true))
-
-    assert_includes @out.string, "✅ fixture: the extension compiles from the package"
-    assert_includes @out.string, "✅ fixture: rebuilt with []"
+    %(puts File.read(File.join(ARGV[0], "lib/fixture/native.#{dlext}")))
   end
 
   def test_a_missing_compiled_extension_fails

@@ -49,8 +49,9 @@ class PackageCheck
   # [reuse] Whether the package must pass <tt>reuse lint</tt> on its own,
   #   so it carries its licensing wherever it is unpacked.
   # [rebuild] Whether fast mode compiles the extension again from the
-  #   package, with its extconf.rb given no options, as RubyGems compiles
-  #   it, instead of copying the repository's: true for a gem whose
+  #   package, with its extconf.rb given the option set FERRO_OPTIONS
+  #   chooses for the gem, if any, as RubyGems compiles an install that
+  #   chooses it, instead of copying the repository's: true for a gem whose
   #   development build has test hooks (FerroGem#test_hooks), which an
   #   installed gem lacks unless the installer asks for them. False by default.
   # [option_sets] The build options the gem offers at install, by the
@@ -142,10 +143,13 @@ class PackageCheck
   # [root] The repository root.
   # [gems] The gems to check, in dependency order.
   # [out] Where progress goes.
-  def initialize(root:, gems:, out: $stdout)
+  # [env] The environment that holds FERRO_OPTIONS, which chooses the
+  #   option set a rebuild compiles.
+  def initialize(root:, gems:, out: $stdout, env: ENV)
     @root = root
     @gems = gems
     @out = out
+    @env = env
   end
 
   # Builds, unpacks, and smoke-tests each gem against the repository's
@@ -397,9 +401,18 @@ class PackageCheck
     FileUtils.cp(source, File.join(dir, gem.extension_file))
   end
 
+  # The arguments of the option set FERRO_OPTIONS chooses for +gem+, which
+  # an installer gives after <tt>--</tt>; none for its default build. The
+  # smoke script reads the same variable, so the build and what the script
+  # expects of it agree. A set of another gem chooses nothing here.
+  private def chosen_options(gem)
+    labels = @env.fetch(OPTIONS, "").split(",").map(&:strip)
+    gem.option_sets.slice(*labels).values.first || []
+  end
+
   # Compiles the extension from the unpacked package as RubyGems does: its
-  # extconf.rb with no options, then make, in a build directory of its
-  # own. Cargo keeps the repository's target directory, so the
+  # extconf.rb with the options of the chosen set, if any, then make, in a
+  # build directory of its own. Cargo keeps the repository's target directory, so the
   # dependencies the repository compiled are reused and only the gem's own
   # crate compiles again.
   private def build_extension(gem, dir, spec, work)
@@ -409,7 +422,7 @@ class PackageCheck
     build = File.join(work, "build", gem.name)
     FileUtils.mkdir_p(build)
     env = { "RB_SYS_CARGO_PROFILE" => "release" }
-    run!(env, Gem.ruby, File.join(dir, extconf), chdir: build)
+    run!(env, Gem.ruby, File.join(dir, extconf), *chosen_options(gem), chdir: build)
     run!(env, ENV.fetch("MAKE", "make"), chdir: build)
     built = File.join(build, File.basename(gem.extension_file))
     raise Failure, "#{gem.name}: make built no #{File.basename(built)}" unless File.exist?(built)
