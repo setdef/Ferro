@@ -620,6 +620,61 @@ class TestValues < Minitest::Test
     assert_raises(TypeError) { U::FormUrlencoded::Serializer.new(:a) }
   end
 
+  # A target in form_urlencoded 1.2.3 is any T: Target (src/lib.rs:182-231).
+  # The serializer calls as_mut_string once in for_suffix, to clamp the
+  # start, and once for each operation, and finish once, from its own
+  # finish, which answers what the target's finish answers.
+  def test_a_serializer_takes_any_target_that_answers_as_mut_string_and_finish
+    target = Class.new do
+      attr_reader :body, :calls
+
+      def initialize(body)
+        @body = body
+        @calls = []
+      end
+
+      def as_mut_string
+        @calls << :as_mut_string
+        @body
+      end
+
+      def finish
+        @calls << :finish
+        [:finished, @body]
+      end
+    end
+    request = target.new(+"a=1")
+    serializer = U::FormUrlencoded::Serializer.new(request).append_pair("b", "2").extend_keys_only(%w[c d])
+
+    assert_equal "a=1&b=2&c&d", request.body
+    assert_equal %i[as_mut_string as_mut_string as_mut_string], request.calls
+    assert_equal [:finished, "a=1&b=2&c&d"], serializer.finish
+    assert_equal %i[as_mut_string as_mut_string as_mut_string finish], request.calls
+    error = assert_raises(IOError) { serializer.finish }
+
+    assert_equal "url::form_urlencoded::Serializer double finish", error.message
+    assert_raises(IOError) { serializer.append_key_only("e") }
+    assert_equal 4, request.calls.size
+    suffix = target.new(+"/search?")
+    U::FormUrlencoded::Serializer.for_suffix(suffix, 99).append_pair("q", "ruby").clear.append_pair("q", "rust")
+
+    assert_equal "/search?q=rust", suffix.body
+  end
+
+  def test_a_target_is_refused_with_type_error_unless_it_answers_the_protocol
+    half = Class.new { def as_mut_string = +"" }.new
+    error = assert_raises(TypeError) { U::FormUrlencoded::Serializer.new(half) }
+
+    assert_includes error.message, "as_mut_string and finish"
+    numbered = Class.new do
+      def as_mut_string = 1
+      def finish = nil
+    end.new
+    error = assert_raises(TypeError) { U::FormUrlencoded::Serializer.new(numbered) }
+
+    assert_includes error.message, "as_mut_string must return a String, not Integer"
+  end
+
   # form_urlencoded 1.2.3 src/lib.rs:247-259 pushes onto the target String
   # in place, so n calls cost what they write, not n times the target.
   def test_a_run_of_calls_appends_to_the_target_in_place

@@ -521,6 +521,12 @@ translates it:
   In Rust, the values that Ferro::Url::Url#path_segments_mut and
   Ferro::Url::Url#query_pairs_mut answer borrow the URL until they go
   out of scope. In Ruby the block you pass is that scope.
+[A trait (a named set of methods a type can implement)]
+  Where the crate takes a value of any type that implements a trait, the
+  gem takes any object that answers the trait's methods.
+  Ferro::Url::FormUrlencoded::Serializer.new takes a String, or any
+  object that answers +as_mut_string+ and +finish+, as the crate takes
+  any +Target+.
 [Iterators]
   Ferro::Url::FormUrlencoded::Parse and
   Ferro::Url::FormUrlencoded::ByteSerialize have +next+, which answers

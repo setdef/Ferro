@@ -19,16 +19,13 @@ module Ferro
       class Serializer
         class << self
           def new(target)
-            for_suffix(target, 0)
+            for_suffix(_ = target, 0)
           end
 
           def for_suffix(target, start_position)
-            string = String.try_convert(target)
-            raise TypeError, "no implicit conversion of #{target.class} into String" unless string
-
-            target = string
+            target = String.try_convert(target) || Arguments.target(_ = target)
             serializer = allocate
-            serializer.__send__(:initialize, target, Native.form_suffix_start(target, start_position))
+            serializer.__send__(:initialize, target, Native.form_suffix_start(Arguments.target_string(target), start_position))
             serializer
           end
 
@@ -80,8 +77,11 @@ module Ferro
           raise IOError, "url::form_urlencoded::Serializer double finish" if @finished
 
           @finished = true
-          target = @target
-          target.is_a?(UrlQuery) ? target.__send__(:url) : target
+          case (target = @target)
+          when UrlQuery then target.__send__(:url)
+          when String then _ = target
+          else target.finish
+          end
         end
 
         private def drop
@@ -98,14 +98,15 @@ module Ferro
 
           texts = texts.map { |text| Native.form_text(text) } if @encoding
           operation = operation(name, texts)
-          encodings = encode(texts)
-          target = @target
-          if target.is_a?(UrlQuery)
+          case (target = @target)
+          when UrlQuery
+            encodings = encode(texts)
             url = target.__send__(:url)
             url.__send__(:writable!)
             Native.url_query_pairs_mut(Arguments.native(url), operation, encodings)
           else
-            write(target, operation, encodings)
+            string = Arguments.target_string(target)
+            write(string, operation, encode(texts))
           end
           self
         end

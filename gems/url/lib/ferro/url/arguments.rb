@@ -71,6 +71,23 @@ module Ferro
         end
       end
 
+      def self.target(target)
+        return _ = target if target.respond_to?(:as_mut_string) && target.respond_to?(:finish)
+
+        raise TypeError, "wrong argument type #{target.class} (expected a String or an object that answers as_mut_string and finish)"
+      end
+
+      def self.target_string(target)
+        case target
+        when String then target
+        else
+          string = target.as_mut_string
+          raise TypeError, "#{(_ = target).class}#as_mut_string must return a String, not #{string.class}" unless string.is_a?(String)
+
+          string
+        end
+      end
+
       def self.encoded(bytes)
         raise TypeError, "an encoding override must return a String, not #{bytes.class}" unless bytes.is_a?(String)
 

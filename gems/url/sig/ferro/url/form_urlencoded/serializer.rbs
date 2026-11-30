@@ -20,16 +20,25 @@ module Ferro
       # serializer appends pairs to a target, separating and encoding them as
       # the URL Standard says.
       #
-      # The target is a String, which the serializer changes in place, or the
-      # URL's query, for a serializer from Url#query_pairs_mut. Each method
-      # returns `self` until #finish returns the target: the String, or the
-      # Url. #finish uses the serializer up: any later call raises `IOError`,
-      # as a closed IO does. One that Url#query_pairs_mut gave a block is
-      # spent when the block ends, and raises `IOError` the same way.
+      # The target is a String, which the serializer changes in place; an
+      # object of your own that answers `as_mut_string` and `finish`, whose
+      # String the serializer changes (Serializer.new says how); or the URL's
+      # query, for a serializer from Url#query_pairs_mut. Each method
+      # returns `self` until #finish returns what the target finishes as:
+      # the String, what your object's `finish` answers, or the Url. #finish
+      # uses the serializer up: any later call raises `IOError`, as a closed
+      # IO does. One that Url#query_pairs_mut gave a block is spent when the
+      # block ends, and raises `IOError` the same way.
       #
-      # In Rust the target is a `&mut String`, a reference through
-      # which the serializer changes the caller's String. After #finish the
-      # [form_urlencoded crate](rdoc-ref:Ferro::Url::FormUrlencoded) panics
+      # In Rust the target is any value whose type implements `Target`, a
+      # trait of the [form_urlencoded crate](rdoc-ref:Ferro::Url::FormUrlencoded)
+      # (a trait is a named set of methods a Rust type can implement): a
+      # `String`, a `&mut String` (a reference through
+      # which the serializer changes the caller's String), or a type of your
+      # own. Ruby has no traits, so an object that answers the trait's two
+      # methods is a target, and a String stands for both of Rust's String
+      # targets, whose `finish` answers the String itself. After #finish the
+      # crate panics
       # (stops with an error Rust code cannot catch as a value), and the
       # `IOError` carries the panic's message. A serializer from
       # Url#query_pairs_mut borrows the URL, which means no other code may use
@@ -55,8 +64,8 @@ module Ferro
       #       .append_pair("saison", "Été+hiver")
       #       .finish
       #     encoded # => "foo=bar+%26+baz&saison=%C3%89t%C3%A9%2Bhiver"
-      class Serializer
-        @target: String | UrlQuery
+      class Serializer[F]
+        @target: String | UrlQuery | _Target[F]
         @start_position: Integer?
         @encoding: Object?
         @finished: bool
@@ -75,14 +84,25 @@ module Ferro
         # start from `+""` or `String.new`. An object
         # that answers `to_str` is read through it, as any text argument is,
         # and the serializer changes the String `to_str` answered: #finish
-        # returns that String. Anything else, `nil` included, raises TypeError
+        # returns that String.
+        #
+        # Any other object that answers both `as_mut_string` and `finish` is a
+        # target too, as a type that implements the crate's `Target` trait is
+        # ([src/lib.rs:182-206](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#182-206)).
+        # The serializer calls `as_mut_string` once here and once for each
+        # later call that writes, and changes the String it answers in place;
+        # an answer that is not a String raises TypeError. It calls `finish`
+        # once, from #finish, which returns what `finish` answers. A String,
+        # or an object with `to_str`, is text even if it also answers both
+        # methods. Anything else, `nil` and an object that answers only one
+        # of the two included, raises TypeError
         # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
         # `Serializer::new`
         # ([src/lib.rs:209-215](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#209-215)).
         #
         # target
-        # :   String, or an object with `to_str`, which the serializer appends
-        #     to.
+        # :   String, an object with `to_str`, or an object that answers
+        #     `as_mut_string` and `finish`.
         #
         #
         # ### Examples
@@ -92,7 +112,19 @@ module Ferro
         #     # Wrong: a frozen literal cannot be changed in place.
         #     Ferro::Url::FormUrlencoded::Serializer.new("".freeze).append_pair("a", "1")
         #     # raises FrozenError, "can't modify frozen String: \"\""
-        def self.new: (String target) -> Serializer
+        #
+        # A target of your own: a request whose body the serializer fills, and
+        # which #finish returns.
+        #
+        #     Request = Struct.new(:path, :body) do
+        #       def as_mut_string = body
+        #       def finish = self
+        #     end
+        #     request = Ferro::Url::FormUrlencoded::Serializer.new(Request.new("/comments", +""))
+        #       .append_pair("name", "Ada").append_pair("comment", "Hi there").finish
+        #     request.body # => "name=Ada&comment=Hi+there"
+        def self.new: (String | _ToStr target) -> Serializer[String]
+                    | [F] (_Target[F] target) -> Serializer[F]
         # Creates a new `application/x-www-form-urlencoded`
         # serializer for a suffix of the given target, starting at byte
         # `start_position`.
@@ -105,15 +137,19 @@ module Ferro
         # character is accepted here and refused by #clear. The target must
         # not be frozen, as for Serializer.new. A negative or too large
         # Integer raises RangeError, and anything but an Integer raises
-        # TypeError, as does a target that is not a String or an object with
-        # `to_str`, which is read as Serializer.new reads it
-        # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
+        # TypeError, as does a target Serializer.new refuses
+        # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). The target is read
+        # as Serializer.new reads it: one that answers `as_mut_string` and
+        # `finish` (the crate's `Target` trait,
+        # [src/lib.rs:182-206](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#182-206))
+        # is asked for its String here, to find its length, and again for
+        # each later call that writes. Mirrors the crate's
         # `Serializer::for_suffix`
         # ([src/lib.rs:217-231](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#217-231)).
         #
         # target
-        # :   String, or an object with `to_str`, which the serializer appends
-        #     to.
+        # :   String, an object with `to_str`, or an object that answers
+        #     `as_mut_string` and `finish`.
         #
         # start_position
         # :   Integer, the byte where the pairs start.
@@ -128,22 +164,33 @@ module Ferro
         #     Ferro::Url::FormUrlencoded::Serializer.for_suffix(+"?", 5).append_pair("q", "1").finish # => "?q=1"
         #     Ferro::Url::FormUrlencoded::Serializer.for_suffix(+"?", -1)
         #     # raises RangeError, "can't convert negative integer to unsigned"
-        def self.for_suffix: (String target, Integer start_position) -> Serializer
+        #
+        # A target of your own, whose String already holds a path:
+        #
+        #     Link = Struct.new(:href) do
+        #       def as_mut_string = href
+        #       def finish = href.freeze
+        #     end
+        #     Ferro::Url::FormUrlencoded::Serializer.for_suffix(Link.new(+"/search?"), 8).append_pair("q", "ruby").finish
+        #     # => "/search?q=ruby"
+        def self.for_suffix: (String | _ToStr target, Integer start_position) -> Serializer[String]
+                           | [F] (_Target[F] target, Integer start_position) -> Serializer[F]
 
         # A serializer over a URL's query, for Url#query_pairs_mut.
-        private def self.over_url_query: (UrlQuery query) -> Serializer
+        private def self.over_url_query: (UrlQuery query) -> Serializer[Url]
 
         # Holds the target, the start of its suffix (`nil` for a UrlQuery,
         # whose start is the URL's query), no encoding override, and neither
         # finished nor dropped.
         #
         # target
-        # :   String or UrlQuery.
+        # :   String, UrlQuery, or an object that answers `as_mut_string` and
+        #     `finish`.
         #
         # start_position
         # :   Integer, or `nil` for a UrlQuery.
 
-        def initialize: (String | UrlQuery target, Integer? start_position) -> void
+        def initialize: (String | UrlQuery | _Target[F] target, Integer? start_position) -> void
         # Removes any existing name/value pair: everything in a String target
         # from the start position on, and leaves what comes before. Raises
         # `IOError` if called after #finish, and FrozenError for a frozen
@@ -308,23 +355,40 @@ module Ferro
         #
         #     Ferro::Url::FormUrlencoded::Serializer.new(+"").extend_keys_only(["a", "b"]).finish # => "a&b"
         def extend_keys_only: (Enumerable[String] iter) -> self
-        # Returns the target: the String, the same object you passed, or the
-        # Url for a serializer from Url#query_pairs_mut. Every later call to
-        # this serializer raises `IOError`, a second #finish included, where
-        # the crate panics; so does a call to one from Url#query_pairs_mut's
-        # block after the block ends
-        # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
-        # `Serializer::finish`
+        # Returns what the target finishes as: a String target itself, the
+        # same object you passed (or the String its `to_str` answered); what
+        # the `finish` method of a target of your own answers, which this
+        # calls once, as the crate calls `Target::finish`
+        # ([src/lib.rs:182-206](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#182-206));
+        # or the Url, for a serializer from Url#query_pairs_mut. Every later
+        # call to this serializer raises `IOError`, a second #finish
+        # included, where the crate panics, and calls nothing on the target;
+        # so does a call to one from Url#query_pairs_mut's block after the
+        # block ends ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). An
+        # exception your `finish` raises comes through, and the serializer
+        # is finished all the same, as the crate takes the target out before
+        # it calls `finish`. Mirrors the crate's `Serializer::finish`
         # ([src/lib.rs:327-345](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#327-345)).
         #
-        # ### Example
+        # ### Examples
         #
         #     Ferro::Url::FormUrlencoded::Serializer.new(+"").append_pair("a", "1").finish # => "a=1"
         #
         #     serializer = Ferro::Url::FormUrlencoded::Serializer.new(+"")
         #     serializer.finish # => ""
         #     serializer.finish # raises IOError, "url::form_urlencoded::Serializer double finish"
-        def finish: () -> (String | Url)
+        #
+        # #finish returns what your target's `finish` answers, here its text,
+        # frozen:
+        #
+        #     Body = Struct.new(:text) do
+        #       def as_mut_string = text
+        #       def finish = text.freeze
+        #     end
+        #     body = Ferro::Url::FormUrlencoded::Serializer.new(Body.new(+"")).append_key_only("draft").finish
+        #     body # => "draft"
+        #     body.frozen? # => true
+        def finish: () -> F
 
         # Ends this serializer's scope, as Rust drops it at the end of
         # Url#query_pairs_mut's block.

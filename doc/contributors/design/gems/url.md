@@ -340,10 +340,37 @@ which no Rust caller can do, since the serializer borrows its target. A
 start inside a character passes `for_suffix` and the appends, but
 `clear` panics on it, so only `clear` refuses it.
 
-`form_urlencoded::Target` is not bound as a Ruby protocol: Ruby code
-cannot implement a Rust trait, and its implementations that a caller can
-reach, `String` and `UrlQuery`, are the two targets a Ruby `Serializer`
-takes.
+### Target
+
+`Serializer::new` and `for_suffix` take any `T: Target`, form_urlencoded's
+trait of `as_mut_string`, `finish`, and the associated type `Finished`
+(`fu:src/lib.rs:182-206`), and a Rust caller implements it for a buffer
+type it defines. A trait bound is a duck type in Ruby, as
+[`rfd.md`](rfd.md), "The protocol, and handles from any gem", has it, so
+any object that answers `as_mut_string` and `finish` is a target. The
+serializer calls `as_mut_string` where form_urlencoded does, once in
+`for_suffix` to clamp the start and once for each operation, and changes
+the String it answers in place, as a String target is changed; an answer
+that is not a String raises `TypeError`, as a wrong type does under the
+error rule. `Serializer#finish` marks the serializer finished, then
+calls the target's `finish` once and answers what it answers, which is
+`Finished`; form_urlencoded takes the target out before it calls
+`finish`, so an exception from it still leaves the serializer finished.
+The signatures make `Serializer` generic over that answer, so
+`Serializer[String]` for a String target and `Serializer[Url]` from
+`query_pairs_mut`, as Rust's `T::Finished` is.
+
+form_urlencoded's impls for `String` and `&mut String` answer the
+String from both methods, which is what a Ruby String target does, so a
+String stays a String target and needs no added methods. An object
+that answers `to_str` is read as a String first, even when it also
+answers both methods: Ruby takes such an object for a String, and the
+String's impl is the one Rust would use for it, and so a target that
+worked before the protocol existed works the same. Anything else raises
+`TypeError`, naming both forms. Within an operation the serializer reads
+its names and values first, since Rust's types settle those before the
+call, then `as_mut_string`, then the encoding override, the order
+form_urlencoded calls them in.
 
 ## Iterators
 
@@ -797,7 +824,6 @@ mean:
 | url 2.5.9 | Citation | Why |
 |---|---|---|
 | `Error` for `ParseError`, from `std` or from `core` | `src/parser.rs:81-85` | translated: `ParseError < StandardError` |
-| `form_urlencoded::Target` and its `as_mut_string`, `finish`, and `Finished` | `fu:src/lib.rs:182-206` | a trait Ruby code cannot implement; its two reachable impls are the targets a `Serializer` takes ("Serializer") |
 | `Send` and `Sync` on every type | auto traits | translated: the extension is Ractor-safe ("Ractors") |
 | `EncodingOverride`, form_urlencoded's type alias, which url re-exports | `src/lib.rs:214`; `fu:src/lib.rs:425` | translated: a type alias names no value Ruby could hold, so the two `encoding_override` setters take what it stands for, a callable or `nil` ("ParseOptions and callbacks") |
 

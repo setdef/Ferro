@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `FormUrlencoded::Serializer.new` and `.for_suffix` take any object that answers `as_mut_string` and `finish`, as form_urlencoded takes any `Target`: the serializer appends to the String `as_mut_string` answers, and `#finish` answers what the object's `finish` answers. A String, or an object that answers `to_str`, is still a String target.
+
 ### Fixed
 
 - **Breaking:** A `FormUrlencoded::Serializer`'s encoding override gets each name and value as UTF-8 text, as form_urlencoded hands it a `&str`, so a String in another encoding reaches it converted and an object that answers `to_str` reaches it as that String, and `nil`, a Symbol, or an Integer raises `TypeError` without calling it, where the override got the argument as passed.
