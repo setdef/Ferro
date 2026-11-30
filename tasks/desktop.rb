@@ -86,13 +86,22 @@ module Desktop
     #
     #   Desktop.guard(Ferro::Arboard::Clipboard.singleton_class, :new,
     #     "Clipboard.new opens the session's clipboard")
-    def guard(owner, name, what, env = ENV)
+    #
+    # Given a block, the method runs whenever the block, asked at each
+    # call, answers true: where the suite has started a stand-in for the
+    # session's service, such as a notification server on a bus and
+    # display of its own, and pointed the process at it.
+    def guard(owner, name, what, env = ENV, &stand_in)
       return if allowed?(env)
 
       message = "#{what}, so only a desktop test may call it. Move the test to the gem's test/desktop/, " \
         "which the desktop tasks run with #{VARIABLE}=1 (doc/contributors/design/gate.md, \"The tripwire\")."
       guard = Module.new do
-        define_method(name) { |*| raise Outside, message }
+        define_method(name) do |*arguments, **options, &block|
+          raise Outside, message unless stand_in&.call
+
+          super(*arguments, **options, &block)
+        end
       end
       owner.prepend(guard)
     end

@@ -209,11 +209,12 @@ jobs:
       # run of each option set needs libgtk-3-dev and libgtk-4-dev here.
       #
       # ferro-notify-rust's tests show real notifications to a real server:
-      # they start dbus-daemon and dunst on a session bus of their own and
-      # drive dunst with dunstctl and dbus-send
-      # (gems/notify-rust/test/test_helper.rb). dunst draws on X11 or
-      # Wayland, so it runs under both passes below. notify-rust speaks
-      # D-Bus through zbus, pure Rust, so building it needs nothing more.
+      # they start dbus-daemon and dunst on a session bus of their own,
+      # give dunst an Xvfb server of their own to draw on, and drive it
+      # with dunstctl and dbus-send (gems/notify-rust/test/test_helper.rb),
+      # so they use that server under both passes below. notify-rust
+      # speaks D-Bus through zbus, pure Rust, so building it needs nothing
+      # more.
       #
       # ferro-global-hotkey's tests start an Xvfb server of their own, give
       # its keymap the keys they register with xmodmap, and press hotkeys on

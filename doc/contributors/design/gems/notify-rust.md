@@ -924,26 +924,33 @@ Windows", traces.
 ## Tests and the resources they need
 
 The tests run against the real crate and the real notification service.
-Those that show a notification live in `test/desktop/` and run only with
-`FERRO_DESKTOP=1`, as [`gate.md`](../gate.md), "The desktop tests",
-describes. Each system makes the service hard to reach in a different
-way, and these facts shape the helpers in `test/test_helper.rb`.
+Those that show a notification on macOS or Windows live in
+`test/desktop/` and run only with `FERRO_DESKTOP=1`, as
+[`gate.md`](../gate.md), "The desktop tests", describes; on Linux the
+suite starts a private server, so its tests run with the rest. Each
+system makes the service hard to reach in a different way, and these
+facts shape the helpers in `test/test_helper.rb`.
 
 ### Linux
 
-The helper starts a private session bus (`dbus-daemon`) and dunst on it,
-so nothing touches the user's session, and drives the server with
-`dunstctl`, which invokes the default action and closes notifications.
-dunst offers other actions only through a menu, so a named action
-arrives as the `ActionInvoked` signal a server sends, through `dbus-send`
-on the same bus, and notify-rust's wait reads it as it would dunst's. A
-test sends a signal only once the waiter's match rule exists, which it
-reads from dbus-daemon's `GetAllMatchRules`. A signal the test sends
-leaves dunst's notification on screen, and dunst expires a
-notification after its ten-second default, so a test closes dunst's
-notification itself first. The tests that need the server skip, naming
-what is missing, where `dbus-daemon`, `dunst`, `dunstctl`, or
-`dbus-send` is absent. CI installs those, and `libdbus-1-dev` for `d`.
+The helper starts a private session bus (`dbus-daemon`), an Xvfb server,
+and dunst on that bus, drawing on that server, so nothing touches the
+user's session, and drives the server with `dunstctl`, which invokes the
+default action and closes notifications. dunst offers other actions only
+through a menu, so a named action arrives as the `ActionInvoked` signal
+a server sends, through `dbus-send` on the same bus, and notify-rust's
+wait reads it as it would dunst's. A test sends a signal only once the
+waiter's match rule exists, which it reads from dbus-daemon's
+`GetAllMatchRules`. A signal the test sends leaves dunst's notification
+on screen, and dunst expires a notification after its ten-second
+default, so a test closes dunst's notification itself first. The tests
+that need the server skip, naming what is missing, where `Xvfb`,
+`dbus-daemon`, `dunst`, `dunstctl`, or `dbus-send` is absent. CI
+installs those, and `libdbus-1-dev` for `d`. Showing a notification is
+guarded as a desktop call ([`gate.md`](../gate.md), "The tripwire"), and
+the guard lets it through only while the process talks to the suite's
+private bus, so a test that shows one without the server raises
+`Desktop::Outside` instead of reaching the session's.
 
 ### macOS without preview-macos-un
 

@@ -56,6 +56,21 @@ class TestDesktop < Minitest::Test
     refute Desktop.guarded?(klass.singleton_class, :open)
   end
 
+  # A guard given a block lets the method run, with its arguments, while
+  # the block answers true, as a suite's stand-in for the session's
+  # service is running, and refuses it otherwise.
+  def test_a_guard_lets_a_method_run_while_its_stand_in_runs
+    klass = binding_class
+    running = false
+    Desktop.guard(klass.singleton_class, :open, "open shows a window", {}) { running }
+
+    assert_raises(Desktop::Outside) { klass.open("a", size: 2) }
+    running = true
+
+    assert_equal "opened a at 2", klass.open("a", size: 2)
+    assert Desktop.guarded?(klass.singleton_class, :open)
+  end
+
   def test_a_method_no_guard_refused_is_not_guarded
     refute Desktop.guarded?(binding_class.singleton_class, :open)
     refute Desktop.guarded?(String, :upcase)

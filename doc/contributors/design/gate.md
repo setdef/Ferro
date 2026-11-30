@@ -194,9 +194,11 @@ in it. That is a matter of what each test calls, not of its gem. A test
 that does these things on a display, bus, or server the suite starts for
 itself, such as the private Xvfb of ferro-global-hotkey's Linux tests,
 does not use the desktop. Nor does a test that makes an app or a window
-that never shows, as ferro-rfd's AppKit parent tests do. A notification
-server that the suite starts on its own bus but that draws on the
-session's display, as ferro-notify-rust's dunst does, does use it.
+that never shows, as ferro-rfd's AppKit parent tests do. A server the
+suite starts must keep off the session's display too: ferro-notify-rust's
+Linux tests start dunst on a private bus and give it a private Xvfb to
+draw on, since on the session's display it would show its notifications
+to the person there.
 
 Desktop tests live in each gem's `test/desktop/`. A file that mixes the
 two kinds is split, and its desktop half goes to a file of the same name
@@ -257,14 +259,18 @@ first time someone ran the core tasks. So each gem's test helper calls
 `Desktop.guard` on the gem's ways onto the desktop (`Clipboard.new` in
 ferro-arboard, `GlobalHotKeyManager.new` in ferro-global-hotkey, and
 showing a notification in ferro-notify-rust), and outside a desktop
-process each raises `Desktop::Outside`, saying what it would have done and
-where the test belongs. The guard wraps the method in the test process
-alone: it is never installed in a desktop process, and it does not reach
-a child process a test starts. ferro-rfd has no guard, because its core
-tests call its dialog methods on purpose, where rfd refuses them or a
-stand-in zenity answers, and its desktop tests open their panels in
-children. Each guarded gem has a test that checks, by the method's owner,
-that its helper guards what it should, without calling it.
+process each raises `Desktop::Outside`, saying what it would have done
+and where the test belongs. Given a block, the guard lets the method run
+while the block answers true, which is how a stand-in the suite starts
+opens a way again: ferro-notify-rust's Linux tests show notifications
+once the process talks to the suite's dunst. The guard wraps the method
+in the test process alone: it is never installed in a desktop process,
+and it does not reach a child process a test starts. ferro-rfd has no
+guard, because its core tests call its dialog methods on purpose, where
+rfd refuses them or a stand-in zenity answers, and its desktop tests
+open their panels in children. Each guarded gem has a test that checks,
+by the method's owner, that its helper guards what it should, without
+calling it.
 
 ## The pre-push hook
 

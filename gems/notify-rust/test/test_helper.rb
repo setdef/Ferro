@@ -101,12 +101,12 @@ module NotifySuite
   end
 
   # A real notification server for the Linux tests: dunst, on a session bus
-  # of the suite's own, so nothing reaches the user's desktop. It needs
-  # dbus-daemon, dunst, and a display (X11 or Wayland) for dunst to draw
-  # on; without them the tests that need it skip.
+  # of the suite's own, drawing on an Xvfb display of the suite's own, so
+  # nothing reaches the user's desktop. It needs dbus-daemon, dunst, and
+  # Xvfb; without them the tests that need it skip.
   module Server
     # The programs the server needs.
-    PROGRAMS = %w[dbus-daemon dunst dunstctl dbus-send].freeze
+    PROGRAMS = %w[Xvfb dbus-daemon dunst dunstctl dbus-send].freeze
 
     class << self
       # Starts the bus and dunst, once, and points this process at them.
@@ -117,6 +117,12 @@ module NotifySuite
         @missing = missing_reason
         launch unless @missing
         @missing
+      end
+
+      # Whether this process talks to the suite's bus, which #start points
+      # it at.
+      def running?
+        !@address.nil? && ENV["DBUS_SESSION_BUS_ADDRESS"] == @address
       end
 
       # Runs +arguments+ against the suite's bus and returns its standard
@@ -157,10 +163,7 @@ module NotifySuite
         return "needs Linux" unless NotifySuite::PLATFORM == :linux
 
         absent = PROGRAMS.reject { |program| which(program) }
-        return "needs #{absent.join(', ')}" unless absent.empty?
-        return "needs a display (DISPLAY or WAYLAND_DISPLAY) for dunst" unless ENV["DISPLAY"] || ENV["WAYLAND_DISPLAY"]
-
-        nil
+        absent.empty? ? nil : "needs #{absent.join(', ')}"
       end
 
       private def which(program)
@@ -169,16 +172,32 @@ module NotifySuite
 
       private def launch
         @dir = Dir.mktmpdir("notify-rust-test")
+        Minitest.after_run { stop }
+        display = start_display
         output = run("dbus-daemon", "--session", "--fork", "--print-address=1", "--print-pid=1",
           "--address=unix:path=#{@dir}/bus")
-        address, pid = output.lines.map(&:strip)
+        @address, pid = output.lines.map(&:strip)
         @bus = Integer(pid)
-        ENV["DBUS_SESSION_BUS_ADDRESS"] = address
+        ENV["DBUS_SESSION_BUS_ADDRESS"] = @address
         config = File.join(@dir, "dunstrc")
         File.write(config, "[global]\n    idle_threshold = 0\n    history_length = 50\n")
-        @dunst = spawn("dunst", "-config", config, out: File::NULL, err: File.join(@dir, "dunst.log"))
+        @dunst = spawn({ "DISPLAY" => display, "WAYLAND_DISPLAY" => nil }, "dunst", "-config", config,
+          out: File::NULL, err: File.join(@dir, "dunst.log"))
         wait_for_dunst
-        Minitest.after_run { stop }
+      end
+
+      # Starts Xvfb on a display number it chooses and reports, as
+      # ferro-global-hotkey's suite does, and returns the display, such as
+      # <tt>:3</tt>. dunst draws there, whatever display this process
+      # runs under.
+      private def start_display
+        reader, writer = IO.pipe
+        @xvfb = spawn("Xvfb", "-displayfd", writer.fileno.to_s, "-nolisten", "tcp",
+          "-screen", "0", "640x480x24", writer => writer, :out => File::NULL, :err => File::NULL)
+        writer.close
+        number = reader.gets or raise "Xvfb did not report its display"
+        reader.close
+        ":#{number.strip}"
       end
 
       private def wait_for_dunst
@@ -191,12 +210,16 @@ module NotifySuite
       end
 
       private def stop
-        [@dunst, @bus].compact.each do |pid|
+        [@dunst, @bus, @xvfb].compact.each do |pid|
           Process.kill(:TERM, pid)
         rescue Errno::ESRCH
           nil
         end
-        Process.wait(@dunst) if @dunst
+        [@dunst, @xvfb].compact.each do |pid|
+          Process.wait(pid)
+        rescue Errno::ECHILD
+          nil
+        end
         FileUtils.remove_entry(@dir) if @dir
       end
     end
@@ -308,9 +331,12 @@ module NotifySuite
   end
 end
 
-# Showing a notification shows it on this session, and the Linux server
-# draws on the display the suite runs under, so only the desktop tests, in
-# test/desktop/, do either (doc/contributors/design/gate.md, "The tripwire").
+# Showing a notification shows it on this session, so only the desktop
+# tests, in test/desktop/, do it (doc/contributors/design/gate.md, "The
+# tripwire"). On Linux a notification goes to the session bus the process
+# names, and a test may show one once NotifySuite::Server has pointed the
+# process at the suite's own bus, whose dunst draws on the suite's own
+# Xvfb.
 NotifySuite::DESKTOP = [
   [Ferro::NotifyRust::Notification, :show, "Notification#show shows a notification on this session"],
   [Ferro::NotifyRust::Notification, :show_async, "Notification#show_async shows a notification on this session"],
@@ -318,6 +344,9 @@ NotifySuite::DESKTOP = [
   [Ferro::NotifyRust::Notification, :show_debug, "Notification#show_debug shows a notification on this session"],
   [Ferro::NotifyRust::NotificationHandle.singleton_class, :new, "NotificationHandle.new shows a notification on this session"],
   [NotifySuite::AppBundle.singleton_class, :run, "NotifySuite::AppBundle.run launches an application on this session"],
-  [NotifySuite::Server.singleton_class, :start, "NotifySuite::Server.start starts dunst on this session's display"],
 ].select { |owner, name, _| owner.method_defined?(name) }.freeze
-NotifySuite::DESKTOP.each { |owner, name, what| Desktop.guard(owner, name, what) }
+NotifySuite::DESKTOP.each do |owner, name, what|
+  next Desktop.guard(owner, name, what) if owner == NotifySuite::AppBundle.singleton_class
+
+  Desktop.guard(owner, name, what) { NotifySuite::Server.running? }
+end
