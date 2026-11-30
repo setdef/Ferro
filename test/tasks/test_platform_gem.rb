@@ -652,10 +652,14 @@ class TestPlatformGem < Minitest::Test
   # licenses come from may not ask Cargo for the others: a crate that only
   # another platform builds, such as a Windows-only dependency on a Linux
   # runner, is not in the registry cache, and cargo metadata --offline
-  # fails on it. The fixture depends on such a crate (windows-link 0.2.1,
-  # with its checksum from crates.io) for an OS no platform has, and
-  # fetches for this platform alone into a CARGO_HOME of its own, as a
-  # build does.
+  # fails on it. The fixture depends on such a crate (windows-link 0.2.1)
+  # for an OS no platform has, and fetches for this platform alone into a
+  # CARGO_HOME of its own, as a build does. The crate comes from a local
+  # registry that lists it and holds no file for it, so the fixture never
+  # reaches crates.io: a test that did would stall whenever the index was
+  # slow, and fail without a network.
+  WINDOWS_LINK_CHECKSUM = "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5"
+
   def test_the_metadata_asks_only_for_the_crates_this_platform_builds
     write("crate/Cargo.toml", <<~TOML)
       [package]
@@ -670,6 +674,16 @@ class TestPlatformGem < Minitest::Test
       windows-link = "=0.2.1"
     TOML
     write("crate/lib.rs", "")
+    write("crate/.cargo/config.toml", <<~TOML)
+      [source.crates-io]
+      replace-with = "local"
+
+      [source.local]
+      local-registry = "../registry"
+    TOML
+    write("registry/index/wi/nd/windows-link", <<~JSON)
+      {"name":"windows-link","vers":"0.2.1","deps":[],"cksum":"#{WINDOWS_LINK_CHECKSUM}","features":{},"yanked":false}
+    JSON
     write("crate/Cargo.lock", <<~TOML)
       version = 4
 
@@ -684,7 +698,7 @@ class TestPlatformGem < Minitest::Test
       name = "windows-link"
       version = "0.2.1"
       source = "registry+https://github.com/rust-lang/crates.io-index"
-      checksum = "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5"
+      checksum = "#{WINDOWS_LINK_CHECKSUM}"
     TOML
 
     crate = File.join(@root, "crate")
