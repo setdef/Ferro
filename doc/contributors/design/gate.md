@@ -455,10 +455,10 @@ reaches.
   every check. `rubocop:changed` gives RuboCop only the files a whole run
   would inspect (`--force-exclusion --only-recognized-file-types`), and
   none when none changed, since RuboCop given no files inspects them all.
-- **Everything else.** The rest of the tooling, the bundle, the pins, the hook, CI,
-  the tests under `test/`, the licenses, and REUSE's configuration are
-  what every check runs on, so a change to any of them, or to a path no
-  rule matches, runs every check.
+- **Everything else.** The rest of the tooling, the bundle, the pins,
+  the hook, CI, the tests under `test/`, the licenses, and REUSE's
+  configuration are what every check runs on, so a change to any of them,
+  or to a path no rule matches, runs every check.
 
 ### Checks that run beside the others
 
@@ -479,6 +479,38 @@ checkout, while the compiles and the gems' tests write `target/` and each
 gem's `lib/` and `tmp/`. Cargo's locks keep the child's `cargo fetch`
 from racing a build. The whole gate, `bundle exec rake`, still runs its
 checks one at a time.
+
+### Time per kind of change
+
+We timed the hook's two runs on one Linux build machine, from their
+start to the end of the slower, with setup done and the checkout built
+at the commit before, for one change of each kind. "Before" is the gate
+as it was before the rules for `tasks/` and `Gemfile.lock` and the
+tooling's tests beside the rest; "after" is the gate as it is.
+
+| Change | Before | After |
+|---|---|---|
+| A document | 55 s | 63 s |
+| One gem's code | 72 s | 57 s |
+| A release: one gem's version, and its line in `Gemfile.lock` | 208 s | 57 s |
+| RuboCop's version in `Gemfile.lock` | 208 s | 76 s |
+| Steep's version in `Gemfile.lock` | 208 s | 56 s |
+| `tasks/doc_placement.rb` | 208 s | 61 s |
+| `tasks/rbs.rake` | 208 s | 99 s |
+| `tasks/test.rake` | 208 s | 97 s |
+| `tasks/rust.rake` | 208 s | 131 s |
+| Every check (`tasks/ferro_gems.rb`, say) | 208 s | 171 s |
+
+Two runs of one kind of change differ by up to about 15 seconds on a
+busy machine: a document's change and RuboCop's version run the same
+checks but for RuboCop over every file, which takes about two seconds.
+The tooling's tests set the floor, 45 to 60 seconds, which every push
+runs; for a change that reaches no compile, the run on Ruby 4.0 ends
+last. Above the floor, the time is in the compiles. A change that
+reaches every gem's tests, Clippy, or packaging check compiles every gem,
+and a whole `rake compile` with nothing changed still takes about 30
+seconds, since Cargo compiles each gem's vendored magnus and the gem's
+crate again.
 
 ### What the selection leaves to CI
 
