@@ -103,11 +103,13 @@ module Ferro
   # converts each Integer argument to that size:
   #
   # *   An Integer outside the size raises `RangeError`, before the crate
-  #     runs: `Date.from_calendar_date(2**31, ...)` raises
-  #     ``fixnum too big to convert into `i32` ``, and a negative day raises
-  #     `can't convert negative integer to unsigned`. An Integer inside the
-  #     size but outside what the value allows, such as day 32, reaches the
-  #     crate, which raises Error::ComponentRange.
+  #     runs: `Date.from_calendar_date(2**64, ...)` raises
+  #     `bignum too big to convert into 'long'`, and a negative day raises
+  #     `can't convert negative integer to unsigned`. An Integer just past
+  #     the size, such as `2**31`, raises the same class with a message that
+  #     depends on the platform, since a C `long` is 32 bits on Windows. An
+  #     Integer inside the size but outside what the value allows, such as
+  #     day 32, reaches the crate, which raises Error::ComponentRange.
   # *   `nil`, a String, `true`, or another object that is not a number
   #     raises `TypeError`: `no implicit conversion of String into Integer`.
   # *   A Float or a Rational where an Integer goes is truncated toward zero
@@ -221,7 +223,7 @@ module Ferro
   #
   #     ordinal_date(2019, 365)  # => "2019-12-31"
   #     ordinal_date(2019, 366)  # => "ordinal was not in range"
-  #     ordinal_date(2**40, 1)   # => "fixnum too big to convert into `i32`"
+  #     ordinal_date(2**64, 1)   # => "bignum too big to convert into 'long'"
   #     ordinal_date("2019", 1)  # => "no implicit conversion of String into Integer"
   #
   # A rescue of Ferro::Time::Error alone would miss the last two.

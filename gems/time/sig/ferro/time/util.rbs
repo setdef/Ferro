@@ -88,8 +88,7 @@ module Ferro
       #     Ferro::Time::Util.days_in_month(Ferro::Time::Month::February, 2019) # => 28
       #     Ferro::Time::Util.days_in_month(Ferro::Time::Month::February, 1900) # => 28
       #     Ferro::Time::Util.days_in_month(Ferro::Time::Month::February, -2**31) # => 29
-      #     Ferro::Time::Util.days_in_month(Ferro::Time::Month::February, 2**31)
-      #     # raises RangeError: fixnum too big to convert into `i32`
+      #     Ferro::Time::Util.days_in_month(Ferro::Time::Month::February, 2**31) # raises RangeError
       def self.days_in_month: (Month month, Integer year) -> Integer
       # The number of days in `month` of `year`, as days_in_month answers it,
       # with the arguments the other way around.
