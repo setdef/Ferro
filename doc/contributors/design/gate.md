@@ -33,7 +33,7 @@ Some checks need a word on why they are built the way they are.
   rustc's warnings and exit 0, and even `clippy -D warnings` lets some
   through: an unknown lint in a `[lints]` table reaches rustc as a
   command-line flag, and the `unknown_lints` lint ignores `-D warnings`,
-  so a misspelled lint name once printed `warning[E0602]` in a passing
+  so a misspelled lint name can print `warning[E0602]` in a passing
   gate. `CargoOutput` (`tasks/cargo_output.rb`) runs each cargo step and
   fails on any line that starts a warning. The extension compile runs in a
   child rake, `compile:strict`, so that its output can be read the same
@@ -71,13 +71,14 @@ Some checks need a word on why they are built the way they are.
   applies RubyGems' rule on every Ruby, so the gate on Ruby 4.0 fails
   where a gem breaks it.
 - **The packaging check builds the option set the gate was given.** The
-  check exists to prove the gem a user installs, so under `FERRO_OPTIONS` it builds
-  the package as an installer who chose those features would. A gem the
-  check compiles again from its package (one with test hooks) gets the
-  set's arguments on its `extconf.rb`, as `gem install ferro-x -- ...`
-  gives them, so the smoke script, which reads `FERRO_OPTIONS` for the
-  features it expects, finds that build. A gem whose repository build the
-  check copies already has the set, since the compile task builds it.
+  check exists to prove the gem a user installs, so under `FERRO_OPTIONS`
+  it builds the package as an installer who chose those features would.
+  A gem the check compiles again from its package (one with test hooks)
+  gets the set's arguments on its `extconf.rb`, as
+  `gem install ferro-x -- ...` gives them, so the smoke script, which
+  reads `FERRO_OPTIONS` for the features it expects, finds that build. A
+  gem whose repository build the check copies already has the set, since
+  the compile task builds it.
   `test/tasks/test_package_check.rb` fails when the rebuild ignores the
   set.
 - **`package:install` is not in the gate.** It installs every gem into an
@@ -141,8 +142,9 @@ rules. It fails on a comment directly above a `def`, `class`, `module`,
 constant, attribute, or alias in the gem's `lib/`, where RDoc would read
 it as a second copy of the documentation, and on an RDoc directive
 there. It also fails on a `private` or `public` line in the gem's `sig/`,
-and on a `Native` module outside a native or internal file. A comment inside a body,
-which says why the code is as it is, and a trailing `# :nodoc:` pass.
+and on a `Native` module outside a native or internal file. A comment
+inside a body, which says why the code is as it is, and a trailing
+`# :nodoc:` pass.
 
 RDoc 8.1 also lists some of what Ruby keeps private, and a reader who
 calls it gets `NoMethodError`. It publishes a public `new` from every
@@ -192,7 +194,7 @@ Desktop tests live in each gem's `test/desktop/`. A file that mixes the
 two kinds is split, and its desktop half goes to a file of the same name
 under `test/desktop/`, in a class whose name says what it uses
 (`TestClipboardError` beside `TestError`), so no two classes in a gem
-share a name. A directory was chosen over a list in `tasks/ferro_gems.rb`
+share a name. A directory marks them, not a list in `tasks/ferro_gems.rb`
 or a marker in each file: the path says what a test file is wherever you
 meet it, in a diff or a backtrace, and a new file joins its kind by where
 it is written, with nothing else to update.
@@ -214,10 +216,10 @@ first step, `test:allow_desktop`, sets it, in the default task, in each
 every core task open nothing wherever you run them, and only the gate, or
 a task you give the variable yourself, uses your desktop.
 
-Each desktop task could instead have set the variable for its own
-process. Then every `rake test:<name>` at your desk would write your
-clipboard again. CI's Wayland pass runs `rake test:ruby`, not the gate, so
-it sets the variable in its step.
+A desktop task does not set the variable in the process it runs, because
+then every `rake test:<name>` at your desk would write your clipboard.
+CI's Wayland pass runs `rake test:ruby`, not the gate, so it sets the
+variable in its step.
 
 ### No desktop session
 
