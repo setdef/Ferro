@@ -721,8 +721,10 @@ An answer that is not a String or `nil` is such an exception,
 `Error::UsageErr::ShellError` as Rust's do. `sh_with_env(script, nil)` is
 `sh`, as Rust's `None`. On Windows, with no `sh`, usage falls back to
 `cmd /c` (`src/sh.rs:33`), and runs three of its tests on Unix alone
-(`#[cfg(unix)]`, `src/sh.rs:219`, `:243`, `:262`); their Ruby ports skip
-on Windows for that reason.
+(`#[cfg(unix)]`, `src/sh.rs:219`, `:243`, `:262`), since their scripts
+are written for `sh`. Their Ruby ports run on every system: each script
+runs this Ruby on a file, a line that `sh -c` and `cmd /c` read alike,
+so the tests check the same Rust code whichever shell usage finds.
 
 ## Ractors
 

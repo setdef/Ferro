@@ -6,6 +6,8 @@
 #++
 
 require "test_helper"
+require "fileutils"
+require "tmpdir"
 
 # Running a run= script (usage-lib 7.4.1 src/sh.rs).
 class TestSh < Minitest::Test
@@ -19,8 +21,7 @@ class TestSh < Minitest::Test
   # SPDX-SnippetComment: tests of usage-lib 7.4.1's sh, src/sh.rs:216-269
 
   def test_sh_reports_non_utf8_output_instead_of_panicking
-    posix_only
-    error = assert_raises(U::Error::UsageErr::ShellError) { S.sh("printf '\\377'") }
+    error = assert_raises(U::Error::UsageErr::ShellError) { S.sh(ruby("STDOUT.binmode.write(255.chr)")) }
 
     assert_includes error.message, "not valid UTF-8"
   end
@@ -36,17 +37,14 @@ class TestSh < Minitest::Test
   end
 
   def test_sh_with_env_adds_to_the_inherited_environment
-    posix_only
     env = { "USAGE_TEST_SH_WITH_ENV" => "from the map" }
+    script = ruby(%(print ENV.fetch("USAGE_TEST_SH_WITH_ENV"), (" with path" if ENV.key?("PATH"))))
 
-    assert_equal "from the map with path",
-      S.sh_with_env("echo \"$USAGE_TEST_SH_WITH_ENV${PATH:+ with path}\"", env).strip
+    assert_equal "from the map with path", S.sh_with_env(script, env)
   end
 
   def test_sh_exposes_the_usage_version
-    posix_only
-
-    assert_equal "7.4.1", S.sh("echo $__USAGE").strip
+    assert_equal "7.4.1", S.sh(ruby(%(print ENV.fetch("__USAGE"))))
   end
 
   # SPDX-SnippetEnd
@@ -70,10 +68,23 @@ class TestSh < Minitest::Test
     assert_operator ticks, :>, 10
   end
 
-  # The crate runs these tests on Unix alone (#[cfg(unix)]): on Windows
-  # without a POSIX sh, usage falls back to cmd /c, which spells them
-  # differently.
-  private def posix_only
-    skip "usage runs this test on Unix only (src/sh.rs, #[cfg(unix)])" if Gem.win_platform?
+  # A script that runs this Ruby on a file holding +code+. usage runs a
+  # script with sh -c, and on Windows with cmd /c where it finds no sh
+  # (src/sh.rs:33); the crate's tests of output bytes and the environment
+  # are written for sh alone (#[cfg(unix)]). A program and a file name,
+  # neither holding a space or a quote, read alike in both shells, so each
+  # test runs on every system, whichever shell usage finds.
+  private def ruby(code)
+    @dir = Dir.mktmpdir("ferro-usage-sh")
+    file = File.join(@dir, "script.rb")
+    File.write(file, code)
+    script = "#{RbConfig.ruby} #{file}"
+    flunk "#{script.inspect} holds a space or a quote, which one of the shells would split" if script.count(" \"'") > 1
+
+    script
+  end
+
+  def teardown
+    FileUtils.remove_entry(@dir) if @dir
   end
 end

@@ -176,29 +176,83 @@ class TestSpec < Minitest::Test
     assert_includes U::Spec.from_str((+"bin \"caf\xE9\"").force_encoding(Encoding::ISO_8859_1)).to_s, "café"
   end
 
-  # An included file that is a named pipe blocks usage's read until another
+  # An included file that is a pipe blocks usage's read until another
   # process writes it, so the read lasts as long as the test wants without a
   # command of ours. A process writes it, not a Ruby thread, which a read
-  # holding the GVL would keep from ever running. The writer keeps the pipe
-  # open for a second after it writes: on macOS under load, a reader still
-  # waking in open(2) when a writer has already written and closed finds no
-  # writer and blocks for good (seen on CI, and in 2 of 150 runs of this
-  # test beside five others), so the read lasts until the writer closes.
+  # holding the GVL would keep from ever running. The writer holds the pipe
+  # open for a second after it writes, so the read lasts until it closes:
+  # on macOS under load, a reader still waking in open(2) when a writer has
+  # already written and closed a FIFO finds no writer and blocks for good
+  # (seen on CI, and in 2 of 150 runs of this test beside five others).
   def test_reading_a_spec_releases_the_gvl_while_a_file_is_read
-    skip "named pipes need Unix" unless File.respond_to?(:mkfifo) && !Gem.win_platform?
-
     Dir.mktmpdir do |dir|
-      pipe = File.join(dir, "shared.kdl")
-      File.mkfifo(pipe)
-      writer = Process.spawn("sh", "-c", %({ echo 'flag "--shared"'; sleep 1; } > "$1"), "sh", pipe)
+      source = SlowFile.for(Gem.win_platform?, dir, %(flag "--shared"))
       ticks = 0
       ticker = Thread.new { loop { ticks += 1; sleep 0.01 } }
-      spec = U::Spec.parse_str_with_path(%(bin "ex"\ninclude file="shared.kdl"\n), File.join(dir, "ex.usage.kdl"))
+      spec = U::Spec.parse_str_with_path(%(bin "ex"\ninclude file=#{source.path.dump}\n), File.join(dir, "ex.usage.kdl"))
       ticker.kill
-      Process.wait(writer)
+      source.wait
 
       assert_equal ["shared"], spec.cmd.flags.map(&:name)
       assert_operator ticks, :>, 5, "another thread ran #{ticks} times during a 1 s read"
+    end
+  end
+
+  # A file another process writes slowly: +text+, then a second's wait
+  # before it closes. Unix has FIFOs; Windows has none, and a named pipe
+  # whose server PowerShell runs blocks a read the same way, closing at the
+  # end of its second, which Rust reads as the end of the file.
+  class SlowFile
+    def self.for(windows, dir, text)
+      windows ? NamedPipe.new(text) : Fifo.new(dir, text)
+    end
+
+    attr_reader :path
+
+    # Waits for the writer to finish.
+    def wait
+      Process.wait(@writer)
+    end
+
+    # A FIFO in +dir+, whose open blocks a reader until the writer opens it.
+    class Fifo < SlowFile
+      def initialize(dir, text)
+        super()
+        @path = File.join(dir, "shared.kdl")
+        File.mkfifo(@path)
+        @writer = Process.spawn("sh", "-c", %({ printf '%s' "$2"; sleep 1; } > "$1"), "sh", @path, text)
+      end
+    end
+
+    # A Windows named pipe, whose read blocks until its server writes. The
+    # server says "ready" once the pipe exists, so usage never opens a path
+    # that is not there yet, and shows no progress, which PowerShell would
+    # write to standard error as CLIXML.
+    class NamedPipe < SlowFile
+      def initialize(text)
+        super()
+        name = "ferro-usage-#{Process.pid}-#{rand(1 << 32)}"
+        @path = "\\\\.\\pipe\\#{name}"
+        server = <<~POWERSHELL
+          $ProgressPreference = 'SilentlyContinue'
+          $pipe = New-Object System.IO.Pipes.NamedPipeServerStream('#{name}', [System.IO.Pipes.PipeDirection]::Out)
+          [Console]::Out.WriteLine('ready')
+          [Console]::Out.Flush()
+          $pipe.WaitForConnection()
+          $bytes = [System.Text.Encoding]::UTF8.GetBytes('#{text}')
+          $pipe.Write($bytes, 0, $bytes.Length)
+          $pipe.Flush()
+          Start-Sleep -Seconds 1
+          $pipe.Dispose()
+        POWERSHELL
+        reader, output = IO.pipe
+        command = [server.encode(Encoding::UTF_16LE)].pack("m0")
+        @writer = Process.spawn("powershell", "-NoProfile", "-NonInteractive", "-EncodedCommand", command, out: output)
+        output.close
+        line = reader.gets
+        reader.close
+        raise "the named pipe's server did not start: #{line.inspect}" unless line&.chomp == "ready"
+      end
     end
   end
 
