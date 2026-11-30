@@ -13,58 +13,63 @@ module Ferro
 
     # The buttons a message dialog offers.
     #
-    # A message either informs ("OK") or asks ("Yes", "No", "Cancel"), and the
-    # buttons tell the user which. Labels in the user's language come from the
-    # system, and an app sometimes wants its own words instead: "Save", "Don't
-    # Save".
+    # A message either informs ("OK") or asks ("Yes", "No", "Cancel"), and
+    # its buttons tell the person which. The system labels the standard
+    # buttons in the person's language, and an app sometimes needs other
+    # words instead: "Save", "Discard".
     #
-    # The four constants are the standard sets. The three classes below carry
-    # labels of your own. Every one of them is a MessageButtons, as every
-    # variant of a Rust enum has the enum's type. Pass any to
-    # MessageDialog#set_buttons:
+    # The four constants are the standard sets, and Ok is the default. The
+    # three classes below carry labels you choose. Pass any of them to
+    # MessageDialog#set_buttons or AsyncMessageDialog#set_buttons; each is a
+    # MessageButtons, so `is_a?(Ferro::Rfd::MessageButtons)` holds for every
+    # one.
     #
-    # *   Ok: a single OK button. The default.
-    # *   OkCancel: OK and Cancel.
-    # *   YesNo: Yes and No.
-    # *   YesNoCancel: Yes, No, and Cancel.
-    # *   OkCustom: one button labelled as you say.
-    # *   OkCancelCustom: two buttons labelled as you say.
-    # *   YesNoCancelCustom: three buttons labelled as you say.
+    # | Set | Buttons | The result's `to_s` for each button |
+    # |---|---|---|
+    # | MessageButtons::Ok | OK | `"Ok"` |
+    # | MessageButtons::OkCancel | OK, Cancel | `"Ok"`, `"Cancel"` |
+    # | MessageButtons::YesNo | Yes, No | `"Yes"`, `"No"` |
+    # | MessageButtons::YesNoCancel | Yes, No, Cancel | `"Yes"`, `"No"`, `"Cancel"` |
+    # | `OkCustom.new("Got it")` | Got it | `"Custom(Got it)"` |
+    # | `OkCancelCustom.new("Save", "Discard")` | Save, Discard | `"Custom(Save)"`, `"Custom(Discard)"` |
+    # | `YesNoCancelCustom.new("Save", "Discard", "Keep editing")` | Save, Discard, Keep editing | `"Custom(Save)"`, `"Custom(Discard)"`, `"Custom(Keep editing)"` |
     #
-    # On Windows, custom labels need rfd's `common-controls-v6`
-    # feature, which you choose at install
-    # (`gem install ferro-rfd -- --features=common-controls-v6`, or
-    # Bundler's `build.ferro-rfd` setting). With it, rfd shows a
-    # task dialog, and MessageDialog#show returns MessageDialogResult::Custom
-    # with the label pressed. rfd asks a Rust application to select version 6
-    # of Windows' common controls in its manifest; `ruby.exe`'s
-    # does not, so ferro-rfd's extension carries that manifest, which Windows
-    # applies to the extension alone. Without the feature, rfd shows
-    # `MessageBoxW`: the custom sets show OK, OK and Cancel, or Yes, No, and
-    # Cancel, and MessageDialog#show returns MessageDialogResult::Ok, Cancel,
-    # Yes, or No for them.
+    # On Windows, labels you choose need the `common-controls-v6` build
+    # ("Build options", on Ferro::Rfd), in which rfd shows a task dialog.
+    # Without it, rfd shows `MessageBoxW`: a custom set shows the standard
+    # buttons with as many as it has (OK; OK and Cancel; Yes, No, and
+    # Cancel), with Windows' labels, and returns MessageDialogResult::Ok,
+    # Cancel, Yes, or No. A dialog closed without a button returns
+    # MessageDialogResult::Cancel, except on Linux, where `zenity` reports
+    # closing as the set's cancel button: No for YesNo, and `Custom.new(cancel)`
+    # for a custom set.
     #
-    # rfd derives no `PartialEq`, `Eq`, or `Hash` for `MessageButtons`
-    # ([src/message_dialog.rs:161](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#161)), so Rust code cannot compare two sets,
-    # and neither does a set here: `==`, `eql?`, and `hash` are Ruby's
-    # identity, for the custom classes as for the four constants. Two
-    # `OkCustom.new("Got it")` are two objects that differ, and `dup`,
-    # `clone`, and a `Marshal` copy answer a new one that differs from its
-    # original. To compare labels, compare `to_a`.
+    # A set compares by identity: `==`, `eql?`, and `hash` are Ruby's, for the constants and the custom sets alike. Two
+    # `OkCustom.new("Got it")` differ, and so do a set and its `dup`, its
+    # `clone`, and its `Marshal` copy. Compare `to_a` to compare labels.
     #
     # Mirrors rfd's `MessageButtons`
-    # ([src/message_dialog.rs:161-177](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#161-177)).
+    # ([src/message_dialog.rs:161-177](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#161-177)),
+    # an enum: a Rust type whose value is one of a fixed list of variants,
+    # some of which carry values, as the custom sets carry labels. rfd
+    # derives no equality for it (no `PartialEq`, `Eq`, or `Hash`), so Rust
+    # code cannot compare two sets either.
     #
     # ### Examples
     #
     #     Ferro::Rfd::MessageDialog.new
-    #       .set_description("Delete the file?")
+    #       .set_description("Delete trips.md?")
     #       .set_buttons(Ferro::Rfd::MessageButtons::YesNo)
     #       .show
+    #       .to_s # => "No" when Ana clicks No
     #
-    #     labels = Ferro::Rfd::MessageButtons::OkCancelCustom.new("Save", "Don't Save")
-    #     Ferro::Rfd::MessageDialog.new.set_buttons(labels).show
-    #     # => Ferro::Rfd::MessageDialogResult::Custom.new("Save") when the user saves
+    #     labels = Ferro::Rfd::MessageButtons::OkCancelCustom.new("Save", "Discard")
+    #     Ferro::Rfd::MessageDialog.new.set_buttons(labels).show.to_s
+    #     # => "Custom(Save)" when Ana clicks Save, on Linux and macOS
+    #
+    #     # Wrong: equal labels make no equal sets.
+    #     Ferro::Rfd::MessageButtons::OkCustom.new("Got it") == Ferro::Rfd::MessageButtons::OkCustom.new("Got it") # => false
+    #     Ferro::Rfd::MessageButtons::OkCustom.new("Got it").to_a == ["Got it"] # => true
     module MessageButtons
       #--
       # SPDX-SnippetBegin
@@ -92,30 +97,39 @@ module Ferro
       # A custom set's labels, each refused unless it is a String.
       private def self.labels: (OkCustom | OkCancelCustom | YesNoCancelCustom buttons) -> Array[String]
 
-      # The set a dialog has until you choose one: Ok. Mirrors rfd's derived
-      # `Default`.
+      # The set a dialog has until you choose one: Ok.
+      #
+      # Mirrors rfd's derived `Default`
+      # ([src/message_dialog.rs:161](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#161)),
+      # a type's default value in Rust.
       #
       # ### Example
       #
-      #     Ferro::Rfd::MessageButtons.default # => Ferro::Rfd::MessageButtons::Ok
+      #     Ferro::Rfd::MessageButtons.default.equal?(Ferro::Rfd::MessageButtons::Ok) # => true
       def self.default: () -> MessageButtons
 
-      # rfd's derived `Debug` text for this set, formatted by Rust: the
-      # variant's name, and a custom set's labels as Rust quotes them, such as
-      # `OkCustom("Got it")`. `inspect` stays Ruby's.
+      # rfd's description of this set, the text Rust's `Debug` formatting
+      # prints for it: the variant's name, and a custom set's labels in Rust's
+      # quotes. `inspect` stays Ruby's.
       #
       # Mirrors rfd's derived `Debug`
       # ([src/message_dialog.rs:161](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#161)).
       #
       # ### Example
       #
-      #     Ferro::Rfd::MessageButtons::YesNo.debug # => "YesNo"
+      #     Ferro::Rfd::MessageButtons::YesNoCancel.debug # => "YesNoCancel"
       #     Ferro::Rfd::MessageButtons::OkCustom.new("Got it").debug # => "OkCustom(\"Got it\")"
       def debug: () -> String
 
-      # One button with your label. rfd's `OkCustom(String)`: the
-      # label is the variant's one field, which #deconstruct and #to_a give
-      # back, as Rust's pattern `OkCustom(ok)` reaches it.
+      # One button, labelled as you choose.
+      #
+      # The set is frozen. `to_a` and `deconstruct` give its label back, in
+      # an Array, so a pattern such as `in OkCustom[label]` reads it, as
+      # Rust's pattern `OkCustom(label)` does; it has no reader by name,
+      # since rfd's variant gives its field no name.
+      #
+      # Mirrors rfd's `MessageButtons::OkCustom(String)`
+      # ([src/message_dialog.rs:168-170](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#168-170)).
       #
       # ### Example
       #
@@ -129,39 +143,61 @@ module Ferro
         # Creates the set, labelled `ok`.
         #
         # ok
-        # :   String, the button's label; anything else raises `TypeError`, as
-        #     Rust's type checker would refuse it.
+        # :   String, the button's label, which may be empty. Anything else
+        #     raises `TypeError`
+        #     (`no implicit conversion of nil into String`).
+        #
+        # ### Example
+        #
+        #     Ferro::Rfd::MessageButtons::OkCustom.new("Got it").to_a # => ["Got it"]
         def initialize: (String ok) -> void
       end
 
-      # Two buttons with your labels, OK's first and Cancel's second. rfd's
-      # `OkCancelCustom(String, String)`, reached by position.
+      # Two buttons, labelled as you choose: the one that accepts first, then
+      # the one that cancels.
+      #
+      # The set is frozen. `to_a` and `deconstruct` give the labels back, in
+      # that order.
+      #
+      # Mirrors rfd's `MessageButtons::OkCancelCustom(String, String)`
+      # ([src/message_dialog.rs:171-173](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#171-173)).
       #
       # ### Example
       #
-      #     buttons = Ferro::Rfd::MessageButtons::OkCancelCustom.new("Save", "Don't Save")
-      #     buttons.to_a # => ["Save", "Don't Save"]
+      #     buttons = Ferro::Rfd::MessageButtons::OkCancelCustom.new("Save", "Discard")
+      #     buttons.to_a # => ["Save", "Discard"]
       class OkCancelCustom
         include TupleVariant
         include MessageButtons
 
-        # Creates the set, labelled `ok` and `cancel`.
+        # Creates the set, labelled `ok` and `cancel`. Giving one label raises
+        # `ArgumentError`.
         #
         # ok
-        # :   String, the first button's label.
+        # :   String, the label of the button that accepts.
         #
         # cancel
-        # :   String, the second button's label.
+        # :   String, the label of the button that cancels.
+        #
+        # ### Example
+        #
+        #     Ferro::Rfd::MessageButtons::OkCancelCustom.new("Save")
+        #     # raises ArgumentError: wrong number of arguments (given 1, expected 2)
         def initialize: (String ok, String cancel) -> void
       end
 
-      # Three buttons with your labels: Yes's, No's, and Cancel's. rfd's
-      # `YesNoCancelCustom(String, String, String)`, reached by
-      # position.
+      # Three buttons, labelled as you choose: yes, no, and cancel, in that
+      # order.
+      #
+      # The set is frozen. `to_a` and `deconstruct` give the labels back, in
+      # that order.
+      #
+      # Mirrors rfd's `MessageButtons::YesNoCancelCustom(String, String, String)`
+      # ([src/message_dialog.rs:174-176](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#174-176)).
       #
       # ### Example
       #
-      #     buttons = Ferro::Rfd::MessageButtons::YesNoCancelCustom.new("Save", "Discard", "Keep Editing")
+      #     buttons = Ferro::Rfd::MessageButtons::YesNoCancelCustom.new("Save", "Discard", "Keep editing")
       #     buttons => Ferro::Rfd::MessageButtons::YesNoCancelCustom[_, no, _]
       #     no # => "Discard"
       class YesNoCancelCustom
@@ -177,7 +213,12 @@ module Ferro
         # :   String, the second button's label.
         #
         # cancel
-        # :   String, the third button's label.
+        # :   String, the label of the button that cancels.
+        #
+        # ### Example
+        #
+        #     Ferro::Rfd::MessageButtons::YesNoCancelCustom.new("Save", "Discard", "Keep editing").debug
+        #     # => "YesNoCancelCustom(\"Save\", \"Discard\", \"Keep editing\")"
         def initialize: (String yes, String no, String cancel) -> void
       end
 

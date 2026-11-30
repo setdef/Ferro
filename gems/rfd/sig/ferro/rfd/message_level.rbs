@@ -13,27 +13,37 @@ module Ferro
 
     # How serious a message is.
     #
-    # A message box that says "Saved" and one that says "Your disk is full"
-    # should not look alike. Each system marks the difference with an icon,
-    # and some with a sound.
+    # A message that says "Saved" and one that says "The disk is full"
+    # should not look alike. Each system marks the difference, with an icon
+    # and sometimes a sound.
     #
-    # These three values name the levels rfd offers. Pass one to
-    # MessageDialog#set_level; depending on the system, the dialog shows an
-    # icon for information, a warning, or an error. Without one, a dialog is
-    # Info. The three constants are the only levels: the class has no public
-    # `new`.
+    # The three constants, MessageLevel::Info, MessageLevel::Warning, and
+    # MessageLevel::Error, are the levels rfd offers, and the only values of
+    # this class: it has no public `new`.
+    # Pass one to MessageDialog#set_level; a dialog without one is Info.
+    #
+    # A level is frozen. `dup` and `clone` return the level itself, as for an
+    # Integer, and `clone(freeze: false)` raises `ArgumentError`, since a
+    # level cannot be unfrozen. Levels compare by identity, which is the
+    # same thing here, since each level exists once.
     #
     # Mirrors rfd's `MessageLevel`
-    # ([src/message_dialog.rs:153-159](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#153-159)).
+    # ([src/message_dialog.rs:153-159](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#153-159)),
+    # an enum, a Rust type whose value is one of a fixed list of variants.
+    # rfd makes it `Copy`, a type Rust copies bit for bit, so a copy is the
+    # same value, as `dup` here is.
     #
     # ### Examples
     #
     #     Ferro::Rfd::MessageDialog.new
     #       .set_level(Ferro::Rfd::MessageLevel::Warning)
-    #       .set_description("The file changed on disk.")
-    #       .show
+    #       .set_description("groceries.md changed on disk.")
+    #       .debug
+    #     # => "MessageDialog { title: \"\", description: \"groceries.md changed on disk.\", level: Warning, buttons: Ok, parent: None, parent_display: None }"
     #
-    #     Ferro::Rfd::MessageLevel.default # => Ferro::Rfd::MessageLevel::Info
+    #     Ferro::Rfd::MessageLevel::Warning.dup.equal?(Ferro::Rfd::MessageLevel::Warning) # => true
+    #     Ferro::Rfd::MessageLevel::Warning.clone(freeze: false)
+    #     # raises ArgumentError: can't unfreeze Ferro::Rfd::MessageLevel
     class MessageLevel
       # Information: the default.
       Info: MessageLevel
@@ -55,16 +65,19 @@ module Ferro
       # argument type. rfd's enum has no such method, so it stays private.
       private def self.variant: (Object level) -> Symbol
 
-      # The level a dialog has until you set one: Info. Mirrors rfd's derived
-      # `Default`.
+      # The level a dialog has until you set one: Info.
+      #
+      # Mirrors rfd's derived `Default`
+      # ([src/message_dialog.rs:153-155](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#153-155)),
+      # a type's default value in Rust.
       #
       # ### Example
       #
-      #     Ferro::Rfd::MessageLevel.default # => Ferro::Rfd::MessageLevel::Info
+      #     Ferro::Rfd::MessageLevel.default.equal?(Ferro::Rfd::MessageLevel::Info) # => true
       def self.default: () -> MessageLevel
 
-      # rfd's derived `Debug` text for this level, formatted by Rust: the
-      # variant's name. `inspect` stays Ruby's.
+      # rfd's description of this level, the text Rust's `Debug` formatting
+      # prints for it: the variant's name. `inspect` stays Ruby's.
       #
       # Mirrors rfd's derived `Debug`
       # ([src/message_dialog.rs:153](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#153)).
@@ -73,17 +86,30 @@ module Ferro
       #
       #     Ferro::Rfd::MessageLevel::Error.debug # => "Error"
       def debug: () -> String
-      # The value itself. rfd derives `Copy` and `Clone` for MessageLevel
-      # ([src/message_dialog.rs:153](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#153)), so a Rust copy equals its
-      # original. This value is frozen, so a copy would be the same value, as
-      # Ruby answers for an Integer.
+      # The level itself, since a copy of a level is the same level.
+      #
+      # Mirrors rfd's derived `Clone` and `Copy`
+      # ([src/message_dialog.rs:153](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#153)).
+      #
+      # ### Example
+      #
+      #     Ferro::Rfd::MessageLevel::Info.dup.equal?(Ferro::Rfd::MessageLevel::Info) # => true
       def dup: () -> self
-      # The value itself, as #dup is. Asking for an unfrozen clone raises
-      # `ArgumentError`, as it does for an Integer, since every MessageLevel
-      # is frozen.
+      # The level itself, as #dup returns it. `clone(freeze: false)` raises
+      # `ArgumentError`, as it does for an Integer, since a level cannot be
+      # unfrozen.
       #
       # freeze
       # :   `true`, `false`, or `nil`, as Object#clone takes it.
+      #
+      # Mirrors rfd's derived `Clone` and `Copy`
+      # ([src/message_dialog.rs:153](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#153)).
+      #
+      # ### Examples
+      #
+      #     Ferro::Rfd::MessageLevel::Error.clone.equal?(Ferro::Rfd::MessageLevel::Error) # => true
+      #     Ferro::Rfd::MessageLevel::Error.clone(freeze: false)
+      #     # raises ArgumentError: can't unfreeze Ferro::Rfd::MessageLevel
       def clone: (?freeze: bool?) -> self
     end
 

@@ -13,124 +13,169 @@ module Ferro
 
     # A file an async dialog returned.
     #
-    # In a browser, a file the user picks is an object you can read but whose
-    # path you never learn. rfd's async API returns the same kind of handle
-    # everywhere, so code written for the browser runs on the desktop too. On
-    # the desktop, where Ruby runs, the handle just wraps the file's path.
+    # In a web browser, a file a person picks is an object you can read but
+    # whose path you never learn. rfd's async dialogs return the same kind of
+    # handle everywhere, so that one program's code runs in a browser and on
+    # a desktop. On the desktop, where Ruby runs, a handle holds the file's
+    # path, and nothing more.
     #
-    # Use #path, or pass the handle straight to Ruby's file methods (it
-    # answers #to_path). #read and #write exist, as rfd says, "solely to keep
-    # native api in pair with async only web api": each runs on a thread rfd
-    # starts and returns a Future.
+    # Use #path, or hand the handle to Ruby's file methods, which take it as
+    # a path through #to_path. #read and #write exist, in rfd's words,
+    # "solely to keep native api in pair with async only web api": each
+    # returns a Future, and does its work on a thread rfd starts once
+    # Future#value waits.
     #
-    # A handle is frozen, so Ractors may share it. rfd's methods borrow the
-    # handle rather than take it, so it may be read, written, and converted
-    # with #to_path as often as you like; each Future they return works once,
-    # as Future explains.
+    # A handle is frozen, so Ractors can share it, and it may be read,
+    # written, and passed as a path as often as you like. It compares by
+    # identity: two handles for one path differ, as rfd's do.
+    # [Exceptions](rdoc-ref:Ferro::Rfd@Exceptions) lists what each method
+    # raises.
     #
     # Mirrors rfd's `FileHandle`
     # ([src/file_handle/native.rs:8-121](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#8-121)).
     #
     # ### Examples
     #
-    #     file = Ferro::Rfd::AsyncFileDialog.new.pick_file.value
-    #     if file
-    #       puts file.file_name
-    #       text = File.read(file)
-    #     end
-    #
-    #     handle = Ferro::Rfd::FileHandle.new("notes.txt")
-    #     handle.write("hello").value
-    #     handle.read.value # => "hello"
+    #     note = Ferro::Rfd::FileHandle.new("notes/groceries.md")
+    #     note.file_name # => "groceries.md"
+    #     File.read(note) # => "milk\neggs\n"
+    #     note.read.value # => "milk\neggs\n"
     class FileHandle
       @path: String
 
-      # Wraps `path`, a String or an object with `to_path`.
+      # Creates a handle for `path`.
+      #
+      # It checks nothing: the path may be relative, empty, or name a file
+      # that does not exist, and #read and #write fail later if so.
+      #
+      # path
+      # :   String, or an object that answers `to_path`, such as a Pathname.
+      #     A NUL byte raises `ArgumentError`
+      #     (`path name contains null byte`), and anything else `TypeError`.
       #
       # Mirrors rfd's `From<PathBuf> for FileHandle`
-      # ([src/file_handle/native.rs:105-109](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#105-109)).
+      # ([src/file_handle/native.rs:105-109](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#105-109)),
+      # Rust's conversion of a path into a handle.
       #
-      # ### Example
+      # ### Examples
       #
-      #     Ferro::Rfd::FileHandle.new("/etc/hosts").file_name # => "hosts"
+      #     Ferro::Rfd::FileHandle.new("notes/groceries.md").path # => "notes/groceries.md"
+      #     Ferro::Rfd::FileHandle.new("").path # => ""
+      #     Ferro::Rfd::FileHandle.new(nil) # raises TypeError: no implicit conversion of nil into String
       def initialize: (String | _ToPath path) -> void
-      # The file's name, without its directory. Empty when the path has no
-      # final component or the name is not valid UTF-8.
+      # The file's name, without its folder: the path's last part.
+      #
+      # It is empty when the path does not end in a file's name, such as
+      # `""`, `"/"`, or a path that ends in `..`, and when that name is not
+      # valid UTF-8.
       #
       # Mirrors rfd's `FileHandle::file_name`
       # ([src/file_handle/native.rs:20-27](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#20-27)).
       #
-      # ### Example
+      # ### Examples
       #
-      #     Ferro::Rfd::FileHandle.new("/tmp/report.csv").file_name # => "report.csv"
+      #     Ferro::Rfd::FileHandle.new("/home/ana/notes/groceries.md").file_name # => "groceries.md"
+      #     Ferro::Rfd::FileHandle.new("/").file_name # => ""
       def file_name: () -> String
-      # The file's path.
+      # The file's path, as the handle was given it or as the dialog returned
+      # it.
       #
       # Mirrors rfd's `FileHandle::path`
       # ([src/file_handle/native.rs:29-34](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#29-34)).
       #
       # ### Example
       #
-      #     Ferro::Rfd::FileHandle.new("/tmp/report.csv").path # => "/tmp/report.csv"
+      #     Ferro::Rfd::FileHandle.new("/home/ana/notes/groceries.md").path # => "/home/ana/notes/groceries.md"
       def path: () -> String
-      # The file's path, as rfd's `file-handle-inner` feature
-      # returns it for code that reads the file itself. The same as #path.
+      # The file's path, the same as #path.
       #
       # Mirrors rfd's `FileHandle::inner`
-      # ([src/file_handle/native.rs:84-96](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#84-96)).
+      # ([src/file_handle/native.rs:84-96](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#84-96)),
+      # which returns what a handle wraps, a path on the desktop, and exists
+      # with rfd's `file-handle-inner` feature, which ferro-rfd always
+      # builds.
       #
       # ### Example
       #
-      #     Ferro::Rfd::FileHandle.new("/tmp/report.csv").inner # => "/tmp/report.csv"
+      #     Ferro::Rfd::FileHandle.new("/home/ana/notes/groceries.md").inner # => "/home/ana/notes/groceries.md"
       def inner: () -> String
-      # Starts reading the whole file. Returns a Future of its bytes, a binary
-      # String.
+      # Starts reading the whole file. Returns a Future, whose #value is the
+      # file's bytes, as a binary String.
       #
-      # rfd reads on a thread it starts and unwraps the result, so a file that
-      # cannot be read panics inside rfd; Future#value raises that as Error
-      # (`rfd panicked: ...`).
+      # The read happens on a thread rfd starts once Future#value waits, and
+      # holds the whole file in memory: a 50 MB file is a 50 MB String. An
+      # empty file gives `""`. rfd crashes on a file it cannot read, such as
+      # one that does not exist or a folder; Future#value raises that as
+      # Error, with Rust's description of the system's error, and Rust also
+      # prints the crash to standard error. Read with Ruby's `File` to get
+      # Errno classes and to read in parts.
       #
       # Mirrors rfd's `FileHandle::read`
-      # ([src/file_handle/native.rs:36-58](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#36-58)).
+      # ([src/file_handle/native.rs:36-58](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#36-58)),
+      # an `async fn`, which returns a Rust future.
       #
-      # ### Example
+      # ### Examples
       #
-      #     bytes = Ferro::Rfd::FileHandle.new("photo.png").read.value
+      #     Ferro::Rfd::FileHandle.new("notes/groceries.md").read.value # => "milk\neggs\n"
+      #
+      #     Ferro::Rfd::FileHandle.new("notes").read.value
+      #     # raises Ferro::Rfd::Error: rfd panicked: called `Result::unwrap()` on an `Err` value: Os { code: 21, kind: IsADirectory, message: "Is a directory" }
       def read: () -> Future
-      # Starts writing `data`, a String, to the file, replacing it. Returns a
-      # Future that finishes with `nil`.
+      # Starts writing `data` to the file, replacing what it held. Returns a
+      # Future, whose #value is `nil` once the file is written.
       #
-      # A failed write raises from Future#value: on Unix, the `Errno` class
-      # for the system's error, naming the path, as Ruby's own file methods
-      # do; on Windows, whose error codes are not errno values, `IOError` with
-      # Rust's message.
+      # Nothing is written until Future#value waits; the write then happens on
+      # a thread rfd starts. The file is created if it does not exist, and
+      # its folder is not. A failed write raises from Future#value: on Linux
+      # and macOS, the `Errno` class of the system's error, naming the path,
+      # as Ruby's file methods do; on Windows, whose error codes are not
+      # errno values, `IOError` with Rust's message, such as
+      # `The system cannot find the path specified. (os error 3)`.
+      #
+      # data
+      # :   String. Its bytes are written as they are, whatever its encoding;
+      #     the call copies them first, so a large String is held twice until
+      #     the write finishes. Anything else raises `TypeError` at once.
       #
       # Mirrors rfd's `FileHandle::write`
-      # ([src/file_handle/native.rs:60-82](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#60-82)).
+      # ([src/file_handle/native.rs:60-82](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#60-82)),
+      # an `async fn`.
       #
-      # ### Example
+      # ### Examples
       #
-      #     Ferro::Rfd::FileHandle.new("out.txt").write("hello\n").value
+      #     todo = Ferro::Rfd::FileHandle.new("notes/todo.md")
+      #     todo.write("call Bo\n").value # => nil
+      #     File.read(todo) # => "call Bo\n"
+      #
+      #     Ferro::Rfd::FileHandle.new("drafts/todo.md").write("call Bo\n").value
+      #     # raises Errno::ENOENT: No such file or directory - drafts/todo.md
+      #
+      #     # Wrong: the write has not happened until value waits.
+      #     pending = Ferro::Rfd::FileHandle.new("notes/later.md").write("later\n")
+      #     File.exist?("notes/later.md") # => false
+      #     pending.value
+      #     File.exist?("notes/later.md") # => true
       def write: (String data) -> Future
-      # rfd's `Debug` text, formatted by Rust: the path's, quoted. `inspect`
-      # stays Ruby's.
+      # rfd's description of this handle, the text Rust's `Debug` formatting
+      # prints for it: the path, in Rust's quotes. `inspect` stays Ruby's.
       #
       # Mirrors rfd's `impl Debug for FileHandle`
       # ([src/file_handle/native.rs:99-103](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#99-103)).
       #
       # ### Example
       #
-      #     Ferro::Rfd::FileHandle.new("/tmp/x").debug # => "\"/tmp/x\""
+      #     Ferro::Rfd::FileHandle.new("/home/ana/notes/groceries.md").debug # => "\"/home/ana/notes/groceries.md\""
       def debug: () -> String
-      # The file's path, so `File.read(handle)` and other methods
-      # that take a path accept the handle.
+      # The file's path, so that `File.read(handle)` and the other methods
+      # that take a path take the handle.
       #
       # Mirrors rfd's `From<FileHandle> for PathBuf`
-      # ([src/file_handle/native.rs:111-121](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#111-121)).
+      # ([src/file_handle/native.rs:111-121](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#111-121)),
+      # Rust's conversion of a handle into a path.
       #
       # ### Example
       #
-      #     File.exist?(Ferro::Rfd::FileHandle.new("/etc/hosts")) # => true
+      #     File.exist?(Ferro::Rfd::FileHandle.new("notes/groceries.md")) # => true
       def to_path: () -> String
     end
 

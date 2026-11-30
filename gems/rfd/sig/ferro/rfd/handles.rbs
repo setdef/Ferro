@@ -3,56 +3,79 @@
 
 module Ferro
   module Rfd
-    # A Win32 window, by its `HWND`, for a dialog's `set_parent`.
+    # A Windows window, by its `HWND`, for a dialog's parent.
     #
-    # A dialog that knows its parent window stays in front of it, and the
-    # system can center it there and keep the user from losing it behind
-    # another window. Windows names each window by an `HWND`, and your window
-    # library can tell you your window's.
+    # A dialog given its parent window stays in front of it, so the person
+    # cannot lose it behind another window. Windows identifies each window
+    # by an `HWND`, and your window library can tell you your window's.
     #
-    # This value carries that `HWND` (and, optionally, the module that made
-    # the window) as plain Integers, so it crosses from any gem. Return one
-    # from your parent object's `window_handle`; FileDialog#set_parent
-    # explains the protocol.
+    # This value carries that `HWND`, and optionally the `HINSTANCE` of the
+    # module that made the window, as plain Integers, so it crosses from any
+    # gem. Return one from your parent object's `window_handle`;
+    # [Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows), on Ferro::Rfd,
+    # says how a parent works on each system.
     #
-    # An `HWND` is a handle Windows checks, not a pointer, so a wrong or stale
-    # one cannot corrupt memory: the dialog fails, and rfd returns `nil` or
-    # MessageDialogResult::Cancel. A window owned by another thread keeps its
-    # dialog waiting on that thread's message loop.
+    # An `HWND` is a number Windows checks, not a pointer, so a wrong or
+    # stale one cannot corrupt memory: the dialog fails, and returns `nil` or
+    # MessageDialogResult::Cancel. On macOS a dialog given this handle raises
+    # `ArgumentError`, and on Linux rfd ignores it.
     #
-    # Mirrors raw-window-handle's `Win32WindowHandle` (raw-window-handle 0.6.2,
-    # [src/windows.rs:52-57](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/windows.rs#52-57)), which rfd takes.
+    # It is a frozen `Data` value, equal to another with the same fields.
+    # Only `set_parent` and #debug check the fields.
+    #
+    # Mirrors raw-window-handle's `Win32WindowHandle`
+    # ([src/windows.rs:52-57](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/windows.rs#52-57)),
+    # the type rfd takes. Its fields are `NonZero` numbers, which Rust's types
+    # keep from being zero, so zero raises `RangeError` here.
     #
     # ### Examples
     #
-    #     handle = Ferro::Rfd::Win32WindowHandle.new(hwnd: 0x0004_0A2C, hinstance: nil)
-    #     handle = Ferro::Rfd::Win32WindowHandle.new(0x0004_0A2C) # hinstance: nil
+    #     handle = Ferro::Rfd::Win32WindowHandle.new(0x40A2C)
+    #     handle.hinstance # => nil
+    #     handle == Ferro::Rfd::Win32WindowHandle.new(hwnd: 0x40A2C, hinstance: nil) # => true
     class Win32WindowHandle < Data
-      # The window's `HWND`, a non-zero Integer. Zero raises `RangeError` from
-      # `set_parent`.
+      # The window's `HWND`, an Integer that is not zero.
       attr_reader hwnd: Integer
-      # The `HINSTANCE` of the module that created the window, a non-zero
-      # Integer, or `nil`.
+      # The `HINSTANCE` of the module that created the window, an Integer
+      # that is not zero, or `nil`.
       attr_reader hinstance: Integer?
 
-      # Creates a handle for `hwnd`, with `hinstance` `nil` unless given, as
-      # raw-window-handle's `Win32WindowHandle::new(hwnd)` does
-      # ([src/windows.rs:83-88](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/windows.rs#83-88)). The struct is
-      # `#[non_exhaustive]`, so `new` is how Rust code makes one.
+      # Creates a handle for `hwnd`, by position or by keyword, with
+      # `hinstance` `nil` unless you give one.
+      #
+      # It checks nothing; `set_parent` and #debug raise for a field the
+      # handle cannot hold.
       #
       # hwnd
-      # :   The window's `HWND`, an Integer.
+      # :   The window's `HWND`, an Integer. Zero raises `RangeError`, and a
+      #     number past 64 bits `RangeError` too, from `set_parent` and #debug;
+      #     anything else `TypeError` there.
       #
       # hinstance
-      # :   The module's `HINSTANCE`, an Integer, or `nil`.
+      # :   The module's `HINSTANCE`, an Integer that is not zero, or `nil`.
+      #
+      # Mirrors raw-window-handle's `Win32WindowHandle::new`
+      # ([src/windows.rs:83-88](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/windows.rs#83-88)),
+      # which fills `hinstance` with `None`. raw-window-handle marks the
+      # struct `#[non_exhaustive]`, so Rust code outside it makes one only
+      # with `new`; Ruby's `Data` takes every field as well.
+      #
+      # ### Examples
+      #
+      #     Ferro::Rfd::Win32WindowHandle.new(0x40A2C).debug # => "Win32WindowHandle { hwnd: 264748, hinstance: None }"
+      #     Ferro::Rfd::Win32WindowHandle.new(0x40A2C, 0x400000).debug # => "Win32WindowHandle { hwnd: 264748, hinstance: Some(4194304) }"
+      #     Ferro::Rfd::Win32WindowHandle.new(0).debug # raises RangeError: number would be zero for non-zero type
       def self.new: (Integer hwnd, ?Integer? hinstance) -> instance
                   | (hwnd: Integer, ?hinstance: Integer?) -> instance
 
-      # raw-window-handle's derived `Debug` text for this handle, formatted by
-      # Rust. `inspect` stays Data's. Raises `RangeError` or `TypeError` for a
-      # field the struct could not hold, as `set_parent` does.
+      # raw-window-handle's description of this handle, the text Rust's
+      # `Debug` formatting prints for it. `inspect` stays Data's.
       #
-      # Mirrors raw-window-handle 0.6.2's derived `Debug`
+      # It raises what `set_parent` would for the fields: `RangeError` for
+      # zero or a number past 64 bits, and `TypeError` for anything but an
+      # Integer.
+      #
+      # Mirrors raw-window-handle's derived `Debug`
       # ([src/windows.rs:51](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/windows.rs#51)).
       #
       # ### Example
@@ -61,47 +84,58 @@ module Ferro
       def debug: () -> String
     end
 
-    # An X11 window, through Xlib, for a dialog's `set_parent`.
+    # An X11 window, through Xlib, for a dialog's parent.
     #
-    # On Linux under X11, every window has a numeric ID, and your window
-    # library can tell you your window's. rfd's portal backend passes it to
-    # the desktop as text, `x11:` and the ID in hex, so the portal
-    # can place the dialog over your window.
+    # Under X11 on Linux, each window has a numeric ID, and your window
+    # library can tell you your window's. rfd's XDG portal backend gives it
+    # to the desktop as text, `x11:` and the ID in hexadecimal, so the
+    # desktop can place the dialog over your window.
     #
-    # This value carries the ID as a plain Integer. rfd never reads the window
-    # through it, so a wrong ID cannot corrupt memory; the desktop just
-    # ignores it. Return one from your parent object's `window_handle`;
-    # FileDialog#set_parent explains the protocol.
+    # This value carries the ID as a plain Integer. rfd never reads the
+    # window through it, so a wrong ID cannot corrupt memory; the desktop
+    # ignores an ID of no window. Return one from your parent
+    # object's `window_handle`;
+    # [Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows) says more. The
+    # GTK builds ignore it, and Windows and macOS refuse it with
+    # `ArgumentError`.
     #
-    # Mirrors raw-window-handle's `XlibWindowHandle` (raw-window-handle 0.6.2,
-    # [src/unix.rs:48-53](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#48-53)).
+    # It is a frozen `Data` value, equal to another with the same fields.
     #
-    # ### Examples
+    # Mirrors raw-window-handle's `XlibWindowHandle`
+    # ([src/unix.rs:48-53](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#48-53)).
     #
-    #     Ferro::Rfd::XlibWindowHandle.new(window: 0x3a0_0007, visual_id: 0)
-    #     Ferro::Rfd::XlibWindowHandle.new(0x3a0_0007) # visual_id: 0
+    # ### Example
+    #
+    #     Ferro::Rfd::XlibWindowHandle.new(0x3a00007).visual_id # => 0
     class XlibWindowHandle < Data
       # The window's X11 ID, an Integer.
       attr_reader window: Integer
       # The window's X11 visual ID, an Integer; 0 when unknown.
       attr_reader visual_id: Integer
 
-      # Creates a handle for `window`, with `visual_id` 0 unless given, as
-      # raw-window-handle's `XlibWindowHandle::new(window)` does
-      # ([src/unix.rs:71-76](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#71-76)).
+      # Creates a handle for `window`, by position or by keyword, with
+      # `visual_id` 0 unless you give one.
       #
       # window
-      # :   The window's X11 ID, an Integer.
+      # :   The window's X11 ID, an Integer. rfd passes 0 on as it is.
       #
       # visual_id
       # :   The window's visual ID, an Integer.
+      #
+      # Mirrors raw-window-handle's `XlibWindowHandle::new`
+      # ([src/unix.rs:71-76](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#71-76)),
+      # which fills `visual_id` with 0.
+      #
+      # ### Example
+      #
+      #     Ferro::Rfd::XlibWindowHandle.new(window: 0x3a00007).debug # => "XlibWindowHandle { window: 60817415, visual_id: 0 }"
       def self.new: (Integer window, ?Integer visual_id) -> instance
                   | (window: Integer, ?visual_id: Integer) -> instance
 
-      # raw-window-handle's derived `Debug` text for this handle, formatted by
-      # Rust. `inspect` stays Data's.
+      # raw-window-handle's description of this handle, the text Rust's
+      # `Debug` formatting prints for it. `inspect` stays Data's.
       #
-      # Mirrors raw-window-handle 0.6.2's derived `Debug`
+      # Mirrors raw-window-handle's derived `Debug`
       # ([src/unix.rs:47](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#47)).
       #
       # ### Example
@@ -110,91 +144,115 @@ module Ferro
       def debug: () -> String
     end
 
-    # An X11 window, through XCB, for a dialog's `set_parent`.
+    # An X11 window, through XCB, for a dialog's parent.
     #
-    # The same window ID as XlibWindowHandle carries, as XCB names it: a
-    # non-zero 32-bit Integer. rfd's portal backend treats both alike.
+    # The same window ID as an XlibWindowHandle carries, in the form XCB
+    # gives it: a 32-bit Integer that is not zero. rfd's XDG portal backend
+    # treats both alike.
     #
-    # Mirrors raw-window-handle's `XcbWindowHandle` (raw-window-handle 0.6.2,
-    # [src/unix.rs:122-127](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#122-127)).
+    # It is a frozen `Data` value, equal to another with the same fields.
     #
-    # ### Examples
+    # Mirrors raw-window-handle's `XcbWindowHandle`
+    # ([src/unix.rs:122-127](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#122-127)).
     #
-    #     Ferro::Rfd::XcbWindowHandle.new(window: 0x3a0_0007, visual_id: nil)
-    #     Ferro::Rfd::XcbWindowHandle.new(0x3a0_0007) # visual_id: nil
+    # ### Example
+    #
+    #     Ferro::Rfd::XcbWindowHandle.new(0x3a00007).visual_id # => nil
     class XcbWindowHandle < Data
-      # The window's X11 ID, a non-zero Integer. Zero raises `RangeError` from
-      # `set_parent`.
+      # The window's X11 ID, a 32-bit Integer that is not zero.
       attr_reader window: Integer
-      # The window's visual ID, a non-zero Integer, or `nil`.
+      # The window's visual ID, a 32-bit Integer that is not zero, or `nil`.
       attr_reader visual_id: Integer?
 
-      # Creates a handle for `window`, with `visual_id` `nil` unless given, as
-      # raw-window-handle's `XcbWindowHandle::new(window)` does
-      # ([src/unix.rs:145-150](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#145-150)).
+      # Creates a handle for `window`, by position or by keyword, with
+      # `visual_id` `nil` unless you give one.
       #
       # window
-      # :   The window's X11 ID, an Integer.
+      # :   The window's X11 ID, an Integer. Zero raises `RangeError` from
+      #     `set_parent` and #debug, as does a number past 32 bits.
       #
       # visual_id
-      # :   The window's visual ID, an Integer, or `nil`.
+      # :   The window's visual ID, an Integer that is not zero, or `nil`.
+      #
+      # Mirrors raw-window-handle's `XcbWindowHandle::new`
+      # ([src/unix.rs:145-150](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#145-150)),
+      # which fills `visual_id` with `None`.
+      #
+      # ### Examples
+      #
+      #     Ferro::Rfd::XcbWindowHandle.new(5).debug # => "XcbWindowHandle { window: 5, visual_id: None }"
+      #     Ferro::Rfd::XcbWindowHandle.new(0).debug # raises RangeError: number would be zero for non-zero type
       def self.new: (Integer window, ?Integer? visual_id) -> instance
                   | (window: Integer, ?visual_id: Integer?) -> instance
 
-      # raw-window-handle's derived `Debug` text for this handle, formatted by
-      # Rust. `inspect` stays Data's. Raises `RangeError` or `TypeError` for a
-      # field the struct could not hold, as `set_parent` does.
+      # raw-window-handle's description of this handle, the text Rust's
+      # `Debug` formatting prints for it. `inspect` stays Data's. It raises
+      # `RangeError` or `TypeError` for a field the handle cannot hold, as
+      # `set_parent` does.
       #
-      # Mirrors raw-window-handle 0.6.2's derived `Debug`
+      # Mirrors raw-window-handle's derived `Debug`
       # ([src/unix.rs:121](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#121)).
       #
       # ### Example
       #
-      #     Ferro::Rfd::XcbWindowHandle.new(5).debug # => "XcbWindowHandle { window: 5, visual_id: None }"
+      #     Ferro::Rfd::XcbWindowHandle.new(5, 33).debug # => "XcbWindowHandle { window: 5, visual_id: Some(33) }"
       def debug: () -> String
     end
 
-    # A Wayland surface, for a dialog's `set_parent`.
+    # A Wayland surface, for a dialog's parent.
     #
-    # Under Wayland a window is a `wl_surface` on your app's connection to the
-    # compositor, and your window library can give you the address of each,
-    # the surface and the `wl_display` (WaylandDisplayHandle). With them,
-    # rfd's portal backend exports the surface through the compositor's
-    # xdg-foreign protocol and hands the desktop that token, so the dialog
-    # opens over your window.
+    # Under Wayland, a window is a `wl_surface` on your app's connection to
+    # the compositor, and your window library can give you the address of
+    # the surface and of its `wl_display` (WaylandDisplayHandle). rfd's XDG
+    # portal backend, built with Wayland, reads both as libwayland objects,
+    # exports the surface through the compositor, and gives the desktop the
+    # name it gets, so the dialog opens over your window.
     #
-    # To export it, rfd reads both addresses as libwayland objects. Ruby
-    # cannot check that an Integer is the address of a live `wl_surface` or
-    # `wl_display`, and libwayland would read through a wrong one and corrupt
-    # your process. So the gem's default build, the portal with Wayland,
-    # refuses a Wayland window paired with a Wayland display, with
-    # `ArgumentError`, where a Rust caller vouches for the pointers with
-    # `unsafe`. Every other build takes the handles as rfd does, without
-    # reading through them: the portal built without `wayland` and GTK4 ignore
-    # them, GTK3 matches the surface against its own windows, and Windows and
-    # macOS refuse them with rfd's panic text, as they refuse every handle of
-    # another platform. FileDialog#set_parent explains the protocol.
+    # Ruby cannot check that an Integer is the address of a live surface or
+    # display, and libwayland would read through a wrong one and corrupt your
+    # process. So the default build, the portal with Wayland, refuses a
+    # Wayland window paired with a Wayland display, with `ArgumentError`.
+    # Every other build takes the pair as rfd does, and never reads through
+    # it: the portal without Wayland and GTK4 ignore it, GTK3 compares the
+    # address with those of GTK's windows, and Windows and macOS refuse it with
+    # `ArgumentError`, as they refuse every handle of another system. A
+    # Wayland window with no display, or with another kind of display, is no
+    # parent in the default build either.
     #
-    # Mirrors raw-window-handle's `WaylandWindowHandle` (raw-window-handle 0.6.2,
-    # [src/unix.rs:181-207](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#181-207)).
+    # It is a frozen `Data` value, equal to another with the same address.
     #
-    # ### Example
+    # Mirrors raw-window-handle's `WaylandWindowHandle`
+    # ([src/unix.rs:181-207](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#181-207)).
+    # A Rust caller vouches for the addresses with `unsafe`, Rust's mark for
+    # code whose memory safety the compiler cannot check, which Ruby has no
+    # counterpart for.
     #
-    #     Ferro::Rfd::WaylandWindowHandle.new(surface: 0x5581_2c4e_7a10)
+    # ### Examples
+    #
+    #     Parent = Data.define(:window_handle, :display_handle)
+    #     wayland = Parent.new(Ferro::Rfd::WaylandWindowHandle.new(0x5581_2c4e_7a10), Ferro::Rfd::WaylandDisplayHandle.new(0x5581_2c4d_0e30))
+    #     Ferro::Rfd::FileDialog.new.set_parent(wayland)
+    #     # raises ArgumentError: a Wayland window with a Wayland display is refused: rfd's portal backend would read both addresses as libwayland objects, and Ruby cannot check that they are; ferro-rfd built without its wayland feature, or with GTK, takes them
     class WaylandWindowHandle < Data
-      # The address of the window's `wl_surface`, a non-zero Integer. Zero
-      # raises `RangeError` from `set_parent` and #debug.
+      # The address of the window's `wl_surface`, an Integer that is not
+      # zero.
       attr_reader surface: Integer
 
-      # Returns a new WaylandWindowHandle, a frozen value whose member is
-      # `surface`.
+      # Creates a handle for the surface at `surface`, by position or by
+      # keyword. Zero raises `RangeError` from `set_parent` and #debug.
+      #
+      # ### Example
+      #
+      #     Ferro::Rfd::WaylandWindowHandle.new(surface: 0x10).surface # => 16
       def self.new: (Integer surface) -> instance
                   | (surface: Integer) -> instance
 
-      # raw-window-handle's derived `Debug` text for this handle, formatted by
-      # Rust. `inspect` stays Data's. Reads nothing through the address.
+      # raw-window-handle's description of this handle, the text Rust's
+      # `Debug` formatting prints for it, with the address in hexadecimal.
+      # `inspect` stays Data's. It reads nothing through the address, and
+      # raises `RangeError` for zero.
       #
-      # Mirrors raw-window-handle 0.6.2's derived `Debug`
+      # Mirrors raw-window-handle's derived `Debug`
       # ([src/unix.rs:183](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#183)).
       #
       # ### Example
@@ -205,30 +263,37 @@ module Ferro
 
     # A Wayland connection, for a parent's `display_handle`.
     #
-    # Pairs with WaylandWindowHandle, which says when the gem takes the pair:
-    # every build but the default refuses none, and the default refuses this
-    # display with a Wayland window.
+    # It pairs with a WaylandWindowHandle, which says when ferro-rfd takes
+    # the pair: the default Linux build refuses this display with a Wayland
+    # window, and every other build takes it.
     #
-    # Mirrors raw-window-handle's `WaylandDisplayHandle` (raw-window-handle 0.6.2,
-    # [src/unix.rs:153-179](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#153-179)).
+    # It is a frozen `Data` value, equal to another with the same address.
+    #
+    # Mirrors raw-window-handle's `WaylandDisplayHandle`
+    # ([src/unix.rs:153-179](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#153-179)).
     #
     # ### Example
     #
-    #     Ferro::Rfd::WaylandDisplayHandle.new(display: 0x5581_2c4d_0e30)
+    #     Ferro::Rfd::WaylandDisplayHandle.new(0x5581_2c4d_0e30).display # => 94013282389552
     class WaylandDisplayHandle < Data
-      # The address of the `wl_display`, a non-zero Integer. Zero raises
-      # `RangeError` from `set_parent` and #debug.
+      # The address of the `wl_display`, an Integer that is not zero.
       attr_reader display: Integer
 
-      # Returns a new WaylandDisplayHandle, a frozen value whose member is
-      # `display`.
+      # Creates a handle for the connection at `display`, by position or by
+      # keyword. Zero raises `RangeError` from `set_parent` and #debug.
+      #
+      # ### Example
+      #
+      #     Ferro::Rfd::WaylandDisplayHandle.new(display: 0x10).display # => 16
       def self.new: (Integer display) -> instance
                   | (display: Integer) -> instance
 
-      # raw-window-handle's derived `Debug` text for this handle, formatted by
-      # Rust. `inspect` stays Data's. Reads nothing through the address.
+      # raw-window-handle's description of this handle, the text Rust's
+      # `Debug` formatting prints for it, with the address in hexadecimal.
+      # `inspect` stays Data's. It reads nothing through the address, and
+      # raises `RangeError` for zero.
       #
-      # Mirrors raw-window-handle 0.6.2's derived `Debug`
+      # Mirrors raw-window-handle's derived `Debug`
       # ([src/unix.rs:155](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#155)).
       #
       # ### Example
@@ -237,65 +302,73 @@ module Ferro
       def debug: () -> String
     end
 
-    # A macOS window, by its window number, for a dialog's `set_parent`.
+    # A macOS window, by its window number, for a dialog's parent.
     #
-    # On macOS a dialog with a parent opens as a sheet on that window, or
-    # stays in front of it. rfd takes the window as raw-window-handle's
-    # `AppKitWindowHandle`, which holds a pointer to the window's content
-    # view. Ruby cannot prove an Integer points at a live view, and rfd
-    # retains whatever it points at, so a wrong one would crash your process.
+    # On macOS a dialog with a parent opens as a sheet on that window. rfd
+    # takes the window as raw-window-handle's `AppKitWindowHandle`, which
+    # holds a pointer to the window's content view, and keeps whatever it
+    # points at. Ruby cannot prove that an Integer points at a live view, and
+    # a wrong pointer would crash your process.
     #
-    # So this value names the window by its number instead, the Integer
-    # `-[NSWindow windowNumber]` answers, which points at nothing.
-    # When the dialog runs, ferro-rfd asks AppKit for the window with
-    # `-[NSApplication windowWithWindowNumber:]`, on the main
-    # thread, and hands rfd that window's content view: the same handle a Rust
-    # caller would pass. A number that names none of your app's windows raises
-    # `ArgumentError` instead of reaching rfd. From another thread, the lookup
-    # and the dialog run on the main thread through your running app, as rfd
-    # runs any dialog from another thread; FileDialog#set_parent says more. On
-    # macOS its `debug` looks the window up too, to show the content view rfd
-    # would get; elsewhere it has no `debug`.
+    # So this value holds the window's number instead, the Integer
+    # `-[NSWindow windowNumber]` answers, which points at nothing. When the
+    # dialog runs, ferro-rfd asks AppKit for the window with that number, on
+    # the main thread, and gives rfd that window's content view: the handle
+    # a Rust caller would pass. A number that matches none of your app's
+    # windows, or a window with no content view, raises `ArgumentError`
+    # instead of reaching rfd. On macOS, #debug looks the window up too;
+    # elsewhere the class has no #debug, a dialog given the handle raises
+    # `ArgumentError` on Windows, and Linux ignores it.
     #
-    # Translates raw-window-handle's `AppKitWindowHandle` (raw-window-handle 0.6.2,
-    # [src/appkit.rs:46-111](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/appkit.rs#46-111)): the kind is the same, and the field
-    # is a number AppKit checks in place of the pointer, which no Ruby value
-    # can keep valid.
+    # It is a frozen `Data` value, equal to another with the same number.
+    #
+    # Translates raw-window-handle's `AppKitWindowHandle`
+    # ([src/appkit.rs:46-111](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/appkit.rs#46-111)):
+    # the name is the same, and the field is a number AppKit checks in place
+    # of the pointer, which no Ruby value can keep valid.
     #
     # ### Example
     #
-    #     Ferro::Rfd::AppKitWindowHandle.new(window_number: 8213)
+    #     Ferro::Rfd::AppKitWindowHandle.new(window_number: 8213).window_number # => 8213
     class AppKitWindowHandle < Data
-      # The window's number in the window server, an Integer, as
-      # `-[NSWindow windowNumber]` answers it.
+      # The window's number, an Integer, as `-[NSWindow windowNumber]`
+      # answers it.
       attr_reader window_number: Integer
 
-      # Returns a new AppKitWindowHandle, a frozen value whose member is
-      # `window_number`.
+      # Creates a handle for the window numbered `window_number`, by position
+      # or by keyword. It looks nothing up until a dialog runs.
+      #
+      # ### Example
+      #
+      #     Ferro::Rfd::AppKitWindowHandle.new(8213) == Ferro::Rfd::AppKitWindowHandle.new(window_number: 8213) # => true
       def self.new: (Integer window_number) -> instance
                   | (window_number: Integer) -> instance
     end
 
     # The macOS display, for a parent's `display_handle`.
     #
-    # raw-window-handle pairs every window with the display it lives on. macOS
-    # has one, and this value names it; it carries nothing. rfd keeps it but
+    # raw-window-handle pairs each window with the display it is on. macOS
+    # has one, and this value stands for it; it carries nothing. rfd keeps it, and
     # reads only the window.
     #
-    # Mirrors raw-window-handle's `AppKitDisplayHandle` (raw-window-handle 0.6.2,
-    # [src/appkit.rs:6-24](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/appkit.rs#6-24)).
+    # Mirrors raw-window-handle's `AppKitDisplayHandle`
+    # ([src/appkit.rs:6-24](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/appkit.rs#6-24)).
     #
     # ### Example
     #
-    #     Ferro::Rfd::AppKitDisplayHandle.new
+    #     Ferro::Rfd::AppKitDisplayHandle.new == Ferro::Rfd::AppKitDisplayHandle.new # => true
     class AppKitDisplayHandle < Data
-      # Returns a new AppKitDisplayHandle, a frozen value with no members.
+      # Creates the handle, a frozen value with no fields.
+      #
+      # ### Example
+      #
+      #     Ferro::Rfd::AppKitDisplayHandle.new.frozen? # => true
       def self.new: () -> instance
 
-      # raw-window-handle's derived `Debug` text for this handle, formatted by
-      # Rust. `inspect` stays Data's.
+      # raw-window-handle's description of this handle, the text Rust's
+      # `Debug` formatting prints for it. `inspect` stays Data's.
       #
-      # Mirrors raw-window-handle 0.6.2's derived `Debug`
+      # Mirrors raw-window-handle's derived `Debug`
       # ([src/appkit.rs:8](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/appkit.rs#8)).
       #
       # ### Example
@@ -306,23 +379,27 @@ module Ferro
 
     # The Windows display, for a parent's `display_handle`.
     #
-    # raw-window-handle pairs every window with the display it lives on.
-    # Windows has one, and this value names it; it carries nothing.
+    # raw-window-handle pairs each window with the display it is on. Windows
+    # has one, and this value stands for it; it carries nothing.
     #
-    # Mirrors raw-window-handle's `WindowsDisplayHandle` (raw-window-handle 0.6.2,
-    # [src/windows.rs:12](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/windows.rs#12)).
+    # Mirrors raw-window-handle's `WindowsDisplayHandle`
+    # ([src/windows.rs:12](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/windows.rs#12)).
     #
     # ### Example
     #
-    #     Ferro::Rfd::WindowsDisplayHandle.new
+    #     Ferro::Rfd::WindowsDisplayHandle.new == Ferro::Rfd::WindowsDisplayHandle.new # => true
     class WindowsDisplayHandle < Data
-      # Returns a new WindowsDisplayHandle, a frozen value with no members.
+      # Creates the handle, a frozen value with no fields.
+      #
+      # ### Example
+      #
+      #     Ferro::Rfd::WindowsDisplayHandle.new.frozen? # => true
       def self.new: () -> instance
 
-      # raw-window-handle's derived `Debug` text for this handle, formatted by
-      # Rust. `inspect` stays Data's.
+      # raw-window-handle's description of this handle, the text Rust's
+      # `Debug` formatting prints for it. `inspect` stays Data's.
       #
-      # Mirrors raw-window-handle 0.6.2's derived `Debug`
+      # Mirrors raw-window-handle's derived `Debug`
       # ([src/windows.rs:11](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/windows.rs#11)).
       #
       # ### Example
@@ -333,66 +410,86 @@ module Ferro
 
     # An X11 display, through Xlib, for a parent's `display_handle`.
     #
-    # Pairs with XlibWindowHandle. rfd reads no X11 display, so `display` may
-    # be `nil`; an Integer address is kept but never followed.
+    # It pairs with an XlibWindowHandle. rfd reads no X11 display, so
+    # `display` may be `nil`; an address given is kept and never followed.
     #
-    # Mirrors raw-window-handle's `XlibDisplayHandle` (raw-window-handle 0.6.2,
-    # [src/unix.rs:8-21](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#8-21)).
+    # It is a frozen `Data` value, equal to another with the same fields.
+    #
+    # Mirrors raw-window-handle's `XlibDisplayHandle`
+    # ([src/unix.rs:8-21](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#8-21)).
     #
     # ### Example
     #
-    #     Ferro::Rfd::XlibDisplayHandle.new(display: nil, screen: 0)
+    #     Ferro::Rfd::XlibDisplayHandle.new(display: nil, screen: 0).screen # => 0
     class XlibDisplayHandle < Data
-      # The address of Xlib's `Display`, a non-zero Integer, or `nil`.
+      # The address of Xlib's `Display`, an Integer that is not zero, or
+      # `nil`.
       attr_reader display: Integer?
       # The X11 screen number, an Integer.
       attr_reader screen: Integer
 
-      # Returns a new XlibDisplayHandle, a frozen value whose members are
-      # `display` and `screen`, in that order.
-      def self.new: (Integer? display, Integer screen) -> instance
-                  | (display: Integer?, screen: Integer) -> instance
-
-      # raw-window-handle's derived `Debug` text for this handle, formatted by
-      # Rust. `inspect` stays Data's. Raises `RangeError` or `TypeError` for a
-      # field the struct could not hold, as `set_parent` does.
-      #
-      # Mirrors raw-window-handle 0.6.2's derived `Debug`
-      # ([src/unix.rs:7](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#7)).
+      # Creates the handle, by position or by keyword. Both fields are
+      # needed. A `display` of zero raises `RangeError` from `set_parent` and
+      # #debug.
       #
       # ### Example
       #
+      #     Ferro::Rfd::XlibDisplayHandle.new(nil, 0) == Ferro::Rfd::XlibDisplayHandle.new(display: nil, screen: 0) # => true
+      def self.new: (Integer? display, Integer screen) -> instance
+                  | (display: Integer?, screen: Integer) -> instance
+
+      # raw-window-handle's description of this handle, the text Rust's
+      # `Debug` formatting prints for it. `inspect` stays Data's. It raises
+      # `RangeError` or `TypeError` for a field the handle cannot hold, as
+      # `set_parent` does.
+      #
+      # Mirrors raw-window-handle's derived `Debug`
+      # ([src/unix.rs:7](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#7)).
+      #
+      # ### Examples
+      #
       #     Ferro::Rfd::XlibDisplayHandle.new(display: nil, screen: 0).debug # => "XlibDisplayHandle { display: None, screen: 0 }"
+      #     Ferro::Rfd::XlibDisplayHandle.new(display: 0, screen: 0).debug # raises RangeError: number would be zero for non-zero type
       def debug: () -> String
     end
 
     # An X11 display, through XCB, for a parent's `display_handle`.
     #
-    # Pairs with XcbWindowHandle. rfd reads no X11 display, so `connection`
-    # may be `nil`; an Integer address is kept but never followed.
+    # It pairs with an XcbWindowHandle. rfd reads no X11 display, so
+    # `connection` may be `nil`; an address given is kept and never
+    # followed.
     #
-    # Mirrors raw-window-handle's `XcbDisplayHandle` (raw-window-handle 0.6.2,
-    # [src/unix.rs:82-95](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#82-95)).
+    # It is a frozen `Data` value, equal to another with the same fields.
+    #
+    # Mirrors raw-window-handle's `XcbDisplayHandle`
+    # ([src/unix.rs:82-95](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#82-95)).
     #
     # ### Example
     #
-    #     Ferro::Rfd::XcbDisplayHandle.new(connection: nil, screen: 0)
+    #     Ferro::Rfd::XcbDisplayHandle.new(connection: nil, screen: 0).connection # => nil
     class XcbDisplayHandle < Data
-      # The address of the `xcb_connection_t`, a non-zero Integer, or `nil`.
+      # The address of the `xcb_connection_t`, an Integer that is not zero,
+      # or `nil`.
       attr_reader connection: Integer?
       # The X11 screen number, an Integer.
       attr_reader screen: Integer
 
-      # Returns a new XcbDisplayHandle, a frozen value whose members are
-      # `connection` and `screen`, in that order.
+      # Creates the handle, by position or by keyword. Both fields are
+      # needed. A `connection` of zero raises `RangeError` from `set_parent`
+      # and #debug.
+      #
+      # ### Example
+      #
+      #     Ferro::Rfd::XcbDisplayHandle.new(nil, 0).screen # => 0
       def self.new: (Integer? connection, Integer screen) -> instance
                   | (connection: Integer?, screen: Integer) -> instance
 
-      # raw-window-handle's derived `Debug` text for this handle, formatted by
-      # Rust. `inspect` stays Data's. Raises `RangeError` or `TypeError` for a
-      # field the struct could not hold, as `set_parent` does.
+      # raw-window-handle's description of this handle, the text Rust's
+      # `Debug` formatting prints for it, with an address in hexadecimal.
+      # `inspect` stays Data's. It raises `RangeError` or `TypeError` for a
+      # field the handle cannot hold, as `set_parent` does.
       #
-      # Mirrors raw-window-handle 0.6.2's derived `Debug`
+      # Mirrors raw-window-handle's derived `Debug`
       # ([src/unix.rs:81](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#81)).
       #
       # ### Example

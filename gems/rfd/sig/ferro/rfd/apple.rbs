@@ -12,29 +12,36 @@ module Ferro
       #   src/file_dialog.rs:164-178, 293-307
       #++
 
-      # Asks the user for one file or folder. Returns its path, or `nil` if
-      # the user cancels.
+      # Asks the person for one file or one folder, in one dialog, and
+      # returns its path, or `nil` when they cancel.
       #
-      # Defined only on macOS, whose open panel can offer both at once.
+      # Defined only on macOS, whose open panel can offer both at once:
+      # elsewhere `respond_to?(:pick_file_or_folder)` is `false`. Blocks
+      # until the dialog closes, uses the dialog up, and raises what
+      # "Behavior", on FileDialog, says.
       #
       # Mirrors rfd's `FileDialog::pick_file_or_folder`
-      # ([src/file_dialog.rs:164-170](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#164-170)).
+      # ([src/file_dialog.rs:164-170](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#164-170)),
+      # which rfd compiles for macOS alone.
       #
       # ### Example
       #
-      #     target = Ferro::Rfd::FileDialog.new.pick_file_or_folder
+      #     Ferro::Rfd::FileDialog.new.pick_file_or_folder
+      #     # => "/Users/ana/notes" when Ana picks that folder, or nil when she cancels
       def pick_file_or_folder: () -> String?
-      # Asks the user for one or more files or folders. Returns their paths,
-      # or `nil` if the user cancels.
+      # Asks the person for one or more files or folders, in one dialog, and
+      # returns their paths, in an Array, or `nil` when they cancel.
       #
-      # Defined only on macOS.
+      # Defined only on macOS. Blocks until the dialog closes, uses the
+      # dialog up, and raises what "Behavior", on FileDialog, says.
       #
       # Mirrors rfd's `FileDialog::pick_files_or_folders`
       # ([src/file_dialog.rs:172-178](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#172-178)).
       #
       # ### Example
       #
-      #     targets = Ferro::Rfd::FileDialog.new.pick_files_or_folders
+      #     Ferro::Rfd::FileDialog.new.pick_files_or_folders
+      #     # => ["/Users/ana/notes", "/Users/ana/todo.md"] when Ana picks both
       def pick_files_or_folders: () -> Array[String]?
 
       #--
@@ -51,29 +58,34 @@ module Ferro
       #   src/file_dialog.rs:164-178, 293-307
       #++
 
-      # Starts asking for one file or folder. Returns a Future of a
-      # FileHandle, or of `nil` if the user cancels.
+      # Starts asking for one file or one folder. Returns a Future, whose
+      # #value is a FileHandle, or `nil` when the person cancels.
       #
-      # Defined only on macOS.
+      # Defined only on macOS. "When the dialog opens", on AsyncFileDialog,
+      # says when the dialog appears. Uses the dialog up.
       #
       # Mirrors rfd's `AsyncFileDialog::pick_file_or_folder`
       # ([src/file_dialog.rs:341-347](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#341-347)).
       #
       # ### Example
       #
-      #     target = Ferro::Rfd::AsyncFileDialog.new.pick_file_or_folder.value
+      #     Ferro::Rfd::AsyncFileDialog.new.pick_file_or_folder.value&.path
+      #     # => "/Users/ana/notes" when Ana picks that folder
       def pick_file_or_folder: () -> Future
-      # Starts asking for one or more files or folders. Returns a Future of an
-      # Array of FileHandle objects, or of `nil` if the user cancels.
+      # Starts asking for one or more files or folders. Returns a Future,
+      # whose #value is an Array of FileHandle objects, or `nil` when the
+      # person cancels.
       #
-      # Defined only on macOS.
+      # Defined only on macOS. "When the dialog opens", on AsyncFileDialog,
+      # says when the dialog appears. Uses the dialog up.
       #
       # Mirrors rfd's `AsyncFileDialog::pick_files_or_folders`
       # ([src/file_dialog.rs:349-355](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#349-355)).
       #
       # ### Example
       #
-      #     targets = Ferro::Rfd::AsyncFileDialog.new.pick_files_or_folders.value
+      #     Ferro::Rfd::AsyncFileDialog.new.pick_files_or_folders.value&.map(&:path)
+      #     # => ["/Users/ana/notes", "/Users/ana/todo.md"] when Ana picks both
       def pick_files_or_folders: () -> Future
 
       #--
@@ -82,24 +94,31 @@ module Ferro
     end
 
     class AppKitWindowHandle < Data
-      # raw-window-handle's `Debug` text for the handle rfd would get,
-      # formatted by Rust: `AppKitWindowHandle { ns_view: 0x... }`,
-      # the content view of the window this number names. `inspect` stays
-      # Data's.
+      # raw-window-handle's description of the handle rfd would get for this
+      # window, the text Rust's `Debug` formatting prints for it:
+      # `AppKitWindowHandle { ns_view: 0x... }`, with the address of the
+      # window's content view. `inspect` stays Data's.
       #
-      # The window is looked up as a dialog's parent is, on the main thread,
-      # and the lookup raises what a dialog's would: `ArgumentError` for a
-      # number that names none of your app's windows, or a window without a
-      # content view, and `ThreadError` from another thread with no running
-      # app. Defined only on macOS: elsewhere no window number names a view.
+      # Defined only on macOS: elsewhere no window number leads to a view. It
+      # looks the window up as a dialog's parent is looked up, on the main
+      # thread, and raises what a dialog would: `ArgumentError` for a number
+      # that matches none of your app's windows, or a window with no content
+      # view, and `ThreadError` from another thread while no app runs its
+      # event loop. From another thread of a running app it waits for the
+      # main thread's event loop, and nothing interrupts that wait.
       #
       # Mirrors raw-window-handle's derived `Debug` for `AppKitWindowHandle`
-      # (raw-window-handle 0.6.2 [src/appkit.rs:87-91](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/appkit.rs#87-91)).
+      # ([src/appkit.rs:87-91](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/appkit.rs#87-91)).
       #
-      # ### Example
+      # ### Examples
       #
-      #     Ferro::Rfd::AppKitWindowHandle.new(window_number: my_window_number).debug
-      #     # => "AppKitWindowHandle { ns_view: 0x7f8b4c40a2c0 }"
+      # In a program with no window numbered 42:
+      #
+      #     Ferro::Rfd::AppKitWindowHandle.new(42).debug
+      #     # raises ArgumentError: no window of this app has window number 42
+      #
+      #     Thread.new { Ferro::Rfd::AppKitWindowHandle.new(42).debug }.value
+      #     # raises ThreadError: an AppKitWindowHandle is looked up on the main thread, and no NSApplication runs to reach it from this one
       def debug: () -> String
     end
   end

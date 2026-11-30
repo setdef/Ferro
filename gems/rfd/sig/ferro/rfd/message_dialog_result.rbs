@@ -11,42 +11,46 @@ module Ferro
     #   src/message_dialog.rs:179-203
     #++
 
-    # The button the user pressed to close a message dialog.
+    # The button the person pressed to close a message dialog.
     #
-    # A question is only useful if you learn the answer. Each system reports
-    # it differently, and a dialog closed with the Escape key or its close box
+    # A question is only useful once you learn the answer, and each system
+    # reports it differently; a dialog closed with Escape or its close box
     # reports no button at all.
     #
-    # MessageDialog#show returns a MessageDialogResult, and an
-    # AsyncMessageDialog's Future#value does too. The four constants are the
-    # standard buttons. A dialog with labels of your own
-    # (MessageButtons::OkCustom and the like) returns Custom with the label of
-    # the button pressed. A dialog closed without a button, or one that could
-    # not open, returns Cancel, the default.
+    # MessageDialog#show returns one, and so does the Future#value of
+    # AsyncMessageDialog#show. The four constants, Yes, No, Ok, and Cancel,
+    # are the standard buttons. A dialog with labels you chose returns a
+    # Custom holding the label of the button pressed. A dialog closed without
+    # a button, or one that could not open, returns Cancel, the default;
+    # MessageButtons says where Linux differs.
     #
-    # Every result, Custom included, is a MessageDialogResult, as every
-    # variant of a Rust enum has the enum's type. Results compare with
-    # `==`, as rfd's derived `PartialEq` does: by variant, and
-    # Custom by its label too, so a copy made with `dup`, `clone`, or
-    # `Marshal` equals its original, as rfd's `Clone` does. rfd derives no
-    # `Hash` for it, so `eql?` and `hash` are Ruby's identity, and a result is
-    # not a Hash key for its value.
+    # Every result is a MessageDialogResult, Custom included. `to_s` gives
+    # the name rfd displays: `"Yes"`, `"No"`, `"Ok"`, `"Cancel"`, or
+    # `"Custom(Save)"`. Results compare with `==` by button, and a Custom by
+    # its label too, so a `dup`, a `clone`, or a `Marshal` copy equals its
+    # original. `eql?` and `hash` are Ruby's identity, so a result is no Hash
+    # key for its value: look a result up with `==`, or by its `to_s`.
     #
     # Mirrors rfd's `MessageDialogResult`
-    # ([src/message_dialog.rs:179-203](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#179-203)).
+    # ([src/message_dialog.rs:179-203](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#179-203)),
+    # an enum, a Rust type whose value is one of a fixed list of variants.
+    # rfd derives `PartialEq` and `Eq` for it, Rust's `==`, which `==`
+    # follows here, and no `Hash`, which is why `hash` stays Ruby's. `to_s` is
+    # rfd's `Display`, the text Rust's `{}` formatting prints.
     #
     # ### Examples
     #
-    #     case Ferro::Rfd::MessageDialog.new.set_buttons(Ferro::Rfd::MessageButtons::YesNo).show
-    #     when Ferro::Rfd::MessageDialogResult::Yes then delete_file
-    #     else keep_file
-    #     end
+    #     answer = Ferro::Rfd::MessageDialog.new.set_buttons(Ferro::Rfd::MessageButtons::YesNo).show
+    #     answer == Ferro::Rfd::MessageDialogResult::Yes # => true when Ana clicks Yes
     #
-    #     result = Ferro::Rfd::MessageDialog.new
-    #       .set_buttons(Ferro::Rfd::MessageButtons::OkCancelCustom.new("Save", "Discard"))
-    #       .show
-    #     save if result == Ferro::Rfd::MessageDialogResult::Custom.new("Save")
-    #     result.to_s # => "Custom(Save)"
+    #     Ferro::Rfd::MessageDialogResult::Ok.to_s # => "Ok"
+    #     Ferro::Rfd::MessageDialogResult::Ok == Ferro::Rfd::MessageDialogResult::Ok.dup # => true
+    #
+    #     # Wrong: a result is no Hash key for its value.
+    #     actions = { Ferro::Rfd::MessageDialogResult::Custom.new("Save") => :save }
+    #     actions[Ferro::Rfd::MessageDialogResult::Custom.new("Save")] # => nil
+    #     actions = { "Custom(Save)" => :save }
+    #     actions[Ferro::Rfd::MessageDialogResult::Custom.new("Save").to_s] # => :save
     module MessageDialogResult
       #--
       # SPDX-SnippetBegin
@@ -56,14 +60,14 @@ module Ferro
       #   src/message_dialog.rs:179-203
       #++
 
-      # The user pressed Yes.
+      # The person pressed Yes.
       Yes: MessageDialogResult
-      # The user pressed No.
+      # The person pressed No.
       No: MessageDialogResult
-      # The user pressed OK.
+      # The person pressed OK.
       Ok: MessageDialogResult
-      # The user pressed Cancel, or closed the dialog without a button, or it
-      # could not open. The default.
+      # The person pressed Cancel, closed the dialog without a button, or the
+      # dialog could not open. The default.
       Cancel: MessageDialogResult
 
       # The result the native layer's `[:Yes]` or
@@ -73,17 +77,20 @@ module Ferro
       # `[:Yes]`, or `[:Custom, label]`.
       private def self.to_native: (MessageDialogResult result) -> native_result
 
-      # The result rfd uses when a dialog reports none: Cancel. Mirrors rfd's
-      # derived `Default`.
+      # The result rfd gives when a dialog reports none: Cancel.
+      #
+      # Mirrors rfd's derived `Default`
+      # ([src/message_dialog.rs:179-185](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#179-185)),
+      # a type's default value in Rust.
       #
       # ### Example
       #
-      #     Ferro::Rfd::MessageDialogResult.default # => Ferro::Rfd::MessageDialogResult::Cancel
+      #     Ferro::Rfd::MessageDialogResult.default.equal?(Ferro::Rfd::MessageDialogResult::Cancel) # => true
       def self.default: () -> MessageDialogResult
 
-      # rfd's derived `Debug` text for this result, formatted by Rust: the
-      # variant's name, or `Custom("Save")` with the label as Rust
-      # quotes it. `inspect` stays Ruby's.
+      # rfd's description of this result, the text Rust's `Debug` formatting
+      # prints for it: the variant's name, or `Custom("Save")` with the label
+      # in Rust's quotes. `inspect` stays Ruby's.
       #
       # Mirrors rfd's derived `Debug`
       # ([src/message_dialog.rs:179](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#179)).
@@ -94,47 +101,64 @@ module Ferro
       #     Ferro::Rfd::MessageDialogResult::Custom.new("Save").debug # => "Custom(\"Save\")"
       def debug: () -> String
 
-      # The user pressed the button with this label, one of those you gave
-      # MessageButtons::OkCustom, OkCancelCustom, or YesNoCancelCustom. rfd's
-      # `Custom(String)`: the label is the variant's one field,
-      # which #deconstruct and #to_a give back, as Rust's pattern
-      # `Custom(label)` reaches it.
+      # The person pressed the button with this label, one of those you gave
+      # MessageButtons::OkCustom, OkCancelCustom, or YesNoCancelCustom.
+      #
+      # It is frozen. `to_a` and `deconstruct` give the label back, in an
+      # Array, so a pattern such as `in Custom["Save"]` matches it, as Rust's
+      # pattern `Custom(label)` does; it has no reader by name, since rfd's
+      # variant gives its field no name.
+      #
+      # Mirrors rfd's `MessageDialogResult::Custom(String)`
+      # ([src/message_dialog.rs:186](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#186)).
       #
       # ### Example
       #
+      #     result = Ferro::Rfd::MessageDialogResult::Custom.new("Discard")
       #     case result
-      #     in Ferro::Rfd::MessageDialogResult::Custom["Save"] then save
-      #     in Ferro::Rfd::MessageDialogResult::Custom[label] then puts "pressed #{label}"
-      #     else nil
+      #     in Ferro::Rfd::MessageDialogResult::Custom["Save"] then :save
+      #     in Ferro::Rfd::MessageDialogResult::Custom[label] then label
       #     end
+      #     # => "Discard"
       class Custom
         include TupleVariant
         include MessageDialogResult
 
-        # Creates the result for the button labelled `label`.
+        # Creates the result for the button labelled `label`, to compare with
+        # the result of a dialog.
         #
         # label
-        # :   String; anything else raises `TypeError`, as Rust's type checker
-        #     would refuse it.
+        # :   String, which may be empty. Anything else raises `TypeError`
+        #     (`no implicit conversion of nil into String`).
+        #
+        # ### Example
+        #
+        #     Ferro::Rfd::MessageDialogResult::Custom.new("Save").to_a # => ["Save"]
         def initialize: (String label) -> void
-        # The result as rfd displays it: `Custom(label)`.
+        # The result as rfd displays it: `Custom(` and the label and `)`,
+        # with no quotes.
+        #
+        # Mirrors rfd's `Display` for `MessageDialogResult`
+        # ([src/message_dialog.rs:189-203](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#189-203)).
         #
         # ### Example
         #
         #     Ferro::Rfd::MessageDialogResult::Custom.new("Save").to_s # => "Custom(Save)"
         def to_s: () -> String
-        # Whether `other` is a Custom with the same label, as rfd's derived
-        # `PartialEq` compares ([src/message_dialog.rs:179](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#179)): by variant and
-        # field, so a copy equals its original.
+        # Whether `other` is a Custom with the same label.
+        #
+        # A standard result never equals a Custom, even one labelled `"Ok"`.
         #
         # other
-        # :   Object.
+        # :   Any object.
         #
+        # Mirrors rfd's derived `PartialEq`
+        # ([src/message_dialog.rs:179](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#179)).
         #
-        # ### Example
+        # ### Examples
         #
-        #     Ferro::Rfd::MessageDialogResult::Custom.new("Save") ==
-        #       Ferro::Rfd::MessageDialogResult::Custom.new("Save") # => true
+        #     Ferro::Rfd::MessageDialogResult::Custom.new("Save") == Ferro::Rfd::MessageDialogResult::Custom.new("Save") # => true
+        #     Ferro::Rfd::MessageDialogResult::Custom.new("Ok") == Ferro::Rfd::MessageDialogResult::Ok # => false
         def ==: (Object other) -> bool
       end
 

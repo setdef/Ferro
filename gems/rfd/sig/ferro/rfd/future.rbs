@@ -5,54 +5,63 @@ module Ferro
   module Rfd
     # A dialog's answer, or a file's contents, that arrives later.
     #
-    # rfd's async methods return Rust futures: values that finish while your
-    # program does something else, and that you `await`. Ruby has no futures
-    # to await, and blocking at once would lose what async is for. On macOS, a
+    # An async dialog finishes while your program does something else, and
+    # a file read on another thread finishes when the disk has answered.
+    # Waiting at once would lose what the async call is for, and on macOS a
     # sheet opened on the main thread finishes only while that thread keeps
     # running its event loop.
     #
-    # This object holds rfd's future as rfd made it. #value waits for it, as
-    # `.await` does, and returns what it finished with. Methods
-    # that return one: AsyncFileDialog's terminal methods,
-    # AsyncMessageDialog#show, FileHandle#read, and FileHandle#write.
+    # This object holds rfd's unfinished work, and #value waits for it and
+    # returns what it finished with. The terminal methods of AsyncFileDialog,
+    # AsyncMessageDialog#show, FileHandle#read, and FileHandle#write return
+    # one; the class has no public `new`.
     #
     # Use it to start a dialog from your event loop and collect the answer on
-    # another thread, or to read a picked file without blocking.
+    # another thread, or to read a file the person chose without blocking.
     #
     # ### Behavior
     #
-    # `.await` takes the future, so a Future works once: the #value
-    # that returns its answer, or raises the exception it finished with, uses
-    # it up, and any later #value raises `IOError`, as a closed IO does. One
-    # thread waits at a time; another that was waiting on the same Future gets
-    # that `IOError` once the first has its answer. Waiting releases Ruby's
-    # global VM lock, and an interrupt (Ctrl-C, `Thread#raise`,
-    # `Thread#kill`, `Timeout`) ends the wait without closing the
-    # dialog; call #value again to keep waiting. An interrupt that arrives
-    # just as the answer does still raises, but the answer is kept: the next #value
-    # returns it without waiting. One that lands after the answer is recorded
-    # but before #value returns loses it, as Rust's cancellation of a dropped
-    # future would.
+    # A Future answers once. The #value that returns its answer, or raises
+    # the exception the work finished with, uses the Future up, and a later
+    # #value raises `IOError`. One thread waits at a time; another thread
+    # waiting on the same Future gets that `IOError` once the first has the
+    # answer.
     #
-    # `dup` and `clone` raise `TypeError` (`allocator undefined for
-    # Ferro::Rfd::Future`), as they do for a Thread: rfd's future cannot be
-    # copied, and a copy that shared it would answer a second time. A Future
-    # has no public `new`; the methods listed above make every one.
+    # Waiting releases Ruby's global VM lock, so other threads run. An
+    # interrupt, such as Ctrl-C, `Thread#raise`, `Thread#kill`, or `Timeout`,
+    # ends the wait at once without closing the dialog: call #value again to
+    # wait on. An interrupt that arrives as the answer does still raises, and
+    # the next #value returns the answer without waiting. One that lands
+    # after the answer is recorded and before #value returns loses it.
     #
     # Nothing waits for a Future you drop. On Windows and Linux its dialog
-    # never opens unless #value runs; on macOS a sheet already open stays open
-    # until the user closes it.
+    # never opens unless #value runs, and neither does its file's read or
+    # write; on macOS an open sheet stays open until the person closes it.
+    # `dup` and `clone` raise `TypeError`
+    # (`allocator undefined for Ferro::Rfd::Future`), as for a Thread: a
+    # copy would answer a second time. A Future stays in the Ractor that made it: sending one to
+    # another Ractor raises `TypeError` on Ruby 4.0, and Ractor::Error on
+    # Ruby 4.1.
     #
-    # Mirrors the `impl Future` rfd's async methods return (rfd 0.18.0
-    # [src/backend.rs:63-67](https://docs.rs/crate/rfd/0.18.0/source/src/backend.rs#63-67)).
+    # Mirrors the futures rfd's async methods return
+    # ([src/backend.rs:63-67](https://docs.rs/crate/rfd/0.18.0/source/src/backend.rs#63-67)).
+    # A Rust future is a value that finishes later, and Rust code waits for
+    # it with `.await`, which takes the future, so it too answers once. Ruby
+    # has no `.await`, so #value waits, as Thread#value does.
     #
     # ### Examples
     #
-    #     future = Ferro::Rfd::AsyncMessageDialog.new.set_description("Done!").show
-    #     future.value # => Ferro::Rfd::MessageDialogResult::Ok
+    # Wait for a dialog on another thread:
     #
-    #     file = Ferro::Rfd::AsyncFileDialog.new.pick_file.value
-    #     contents = file&.read&.value
+    #     future = Ferro::Rfd::AsyncMessageDialog.new.set_description("Export finished.").show
+    #     Thread.new { future.value.to_s }.value # => "Ok" when Ana clicks OK
+    #
+    # Give up waiting, and wait again later:
+    #
+    #     require "timeout"
+    #     future = Ferro::Rfd::AsyncFileDialog.new.pick_file
+    #     Timeout.timeout(0.5) { future.value } rescue $!.class # => Timeout::Error while Ana is still choosing
+    #     future.value&.path # => "/home/ana/notes/groceries.md" once she picks it
     class Future
       type value = FileHandle | Array[FileHandle] | MessageDialogResult | String | nil
 
@@ -69,26 +78,37 @@ module Ferro
       # :   The native layer's future.
       private def self.new: (Native::Future native) -> Future
 
-      # Waits for the future and returns what it finished with: a FileHandle,
-      # an Array of them, or `nil` for a file dialog; a MessageDialogResult
-      # for a message dialog; a binary String for FileHandle#read; `nil` for
-      # FileHandle#write.
+      # Waits for the work and returns what it finished with:
       #
-      # Raises what the work raised: Error for a panic inside rfd (such as
-      # FileHandle#read of a file that cannot be read), or a `SystemCallError`
-      # or `IOError` for FileHandle#write. On macOS, waiting on the main
-      # thread for a sheet raises `ThreadError` at once, since the sheet
-      # finishes on that thread's event loop, and the thread would be waiting
-      # on itself.
+      # *   a FileHandle, or `nil`, from AsyncFileDialog#pick_file,
+      #     #pick_folder, and #save_file;
+      # *   an Array of FileHandle objects, or `nil`, from
+      #     AsyncFileDialog#pick_files and #pick_folders;
+      # *   a MessageDialogResult from AsyncMessageDialog#show;
+      # *   the file's bytes, a binary String, from FileHandle#read;
+      # *   `nil` from FileHandle#write, once the file is written.
       #
-      # The answer, or the exception the work finished with, uses the Future
-      # up, as `.await` takes a Rust future: a later call raises
-      # `IOError`. An interrupt that ends the wait does not, and a later call
-      # waits on.
+      # It raises what the work raised: Error when rfd panicked, as
+      # FileHandle#read does for a file it cannot read, and a SystemCallError,
+      # or on Windows an `IOError`, when FileHandle#write fails. On macOS,
+      # waiting on the main thread for a sheet raises `ThreadError` at once,
+      # since the sheet finishes on that thread's event loop. A second #value,
+      # after an answer or an exception, raises `IOError`
+      # ([Exceptions](rdoc-ref:Ferro::Rfd@Exceptions)).
       #
-      # ### Example
+      # It blocks until the work finishes, with Ruby's global VM lock
+      # released, and an interrupt ends the wait without ending the work, as
+      # "Behavior", on Future, says. For a dialog that can be as long as the
+      # person takes; for FileHandle#read, as long as reading the whole file.
       #
-      #     result = Ferro::Rfd::AsyncMessageDialog.new.set_title("Hi").show.value
+      # ### Examples
+      #
+      #     future = Ferro::Rfd::FileHandle.new("notes/groceries.md").read
+      #     future.value # => "milk\neggs\n"
+      #     future.value # raises IOError: Ferro::Rfd::Future consumed by Future#value
+      #
+      #     Ferro::Rfd::FileHandle.new("notes/missing.md").read.value
+      #     # raises Ferro::Rfd::Error: rfd panicked: called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
       def value: () -> value
 
       # Waits for the native layer's tagged outcome and keeps it. An interrupt
