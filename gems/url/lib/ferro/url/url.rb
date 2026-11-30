@@ -15,33 +15,43 @@ module Ferro
     #   from url 2.5.9 src/lib.rs:225-2871 and src/slicing.rs:13-39
     #++
 
-    # A parsed URL record.
+    # A parsed URL record, read and changed as a browser reads and changes
+    # it.
     #
-    # Ruby's +URI+ follows RFC 3986. Browsers, and Tauri's url crate,
-    # follow the WHATWG URL Standard (https://url.spec.whatwg.org/), which
-    # accepts and refuses different strings, normalizes hosts through IDNA,
-    # and defines setters that behave as a browser's do. A program that
-    # must agree with a browser, or with Tauri, gets subtly different
-    # answers from +URI+.
+    # Ruby's +URI+ follows RFC 3986. Browsers follow the WHATWG URL Standard
+    # (https://url.spec.whatwg.org/), under which a parser accepts and
+    # refuses different strings, normalizes hosts through IDNA, and defines setters that
+    # behave as a browser's do. A program that must agree with a browser
+    # gets subtly different answers from +URI+.
     #
-    # A Url is url's record, parsed by url itself. Read its components with
-    # #scheme, #host, #path, and the rest; change them with the +set_+
-    # methods; resolve references against it with #join. URLs compare,
-    # order, and hash by their serialization, as url's do.
+    # A Url is the record that
+    # {the url crate}[rdoc-ref:Ferro::Url@The+url+crate] parses. Read its
+    # components with #scheme, #host, #path, and the rest; change them with
+    # the +set_+ methods; resolve references against it with #join. URLs
+    # compare, order, and hash by their serialization, as the crate's do.
     #
     # Some URLs are said to be cannot-be-a-base: they don't have a
     # username, password, host, or port, and their "path" is an arbitrary
     # string rather than slash-separated segments, as a <tt>data:</tt> URL's
     # is.
     #
-    # A Url changes in place. +dup+ copies it, as Rust's +Clone+ does. A
-    # frozen Url refuses every setter with +FrozenError+;
-    # <tt>Ractor.make_shareable</tt> freezes one and lets it cross Ractors.
-    # #debug is url's +Debug+ text; +inspect+ is Ruby's.
-    # A Rust panic inside url, which would end the Ruby process, raises
-    # Error instead, and the Url keeps its value from before the call.
+    # Mirrors the crate's +Url+
+    # ({src/lib.rs:225-2871}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#225-2871]).
     #
-    # Mirrors url's +Url+ ({src/lib.rs:225-2871}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#225-2871]).
+    # == Copies and frozen URLs
+    #
+    # A Url changes in place: a +set_+ method changes the receiver, and
+    # every variable that holds it sees the change. +dup+ and +clone+ give
+    # an independent copy, as the crate's +Clone+ (Rust's explicit copy of
+    # a value) does. A frozen Url refuses every method that changes it with
+    # +FrozenError+, as any frozen Ruby object does.
+    # <tt>Ractor.make_shareable</tt> freezes one and lets it cross Ractors;
+    # one that is not frozen reaches another Ractor as a copy.
+    #
+    # #debug answers the crate's +Debug+ text, the form Rust prints for a
+    # developer; +inspect+ is Ruby's. A panic in the crate (Rust's crash on
+    # a bug), which would end the Ruby process, raises Error instead, and
+    # the Url keeps its value from before the call.
     #
     # === Examples
     #
@@ -63,7 +73,7 @@ module Ferro
 
       class << self
         # Parses an absolute URL from a string, raising a ParseError
-        # variant if it cannot. Mirrors url's <tt>Url::parse</tt>
+        # variant if it cannot. Mirrors the crate's <tt>Url::parse</tt>
         # ({src/lib.rs:318-342}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#318-342]).
         #
         # [input] String, UTF-8 text.
@@ -77,7 +87,7 @@ module Ferro
 
         # Parses an absolute URL from a string and adds params to its query
         # string. Existing params are not removed. Raises a ParseError
-        # variant if the string does not parse. Mirrors url's
+        # variant if the string does not parse. Mirrors the crate's
         # <tt>Url::parse_with_params</tt> ({src/lib.rs:344-384}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#344-384]).
         #
         # [input] String, UTF-8 text.
@@ -93,7 +103,8 @@ module Ferro
           Arguments.url(Native.url_parse_with_params(input, Arguments.pairs(iter)))
         end
 
-        # The same as Url.parse, as url's +FromStr+ is
+        # The same as Url.parse, as the crate's +FromStr+ (what Rust's
+        # <tt>"...".parse()</tt> calls) is
         # ({src/lib.rs:2775-2783}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2775-2783]).
         #
         # [input] String, UTF-8 text.
@@ -105,7 +116,8 @@ module Ferro
           parse(input)
         end
 
-        # The same as Url.parse, as url's <tt>TryFrom<&str></tt> is
+        # The same as Url.parse, as the crate's <tt>TryFrom<&str></tt>
+        # (Rust's conversion from a string that can fail) is
         # ({src/lib.rs:2785-2791}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2785-2791]).
         #
         # [input] String, UTF-8 text.
@@ -118,7 +130,7 @@ module Ferro
         end
 
         # Returns a default ParseOptions that can fully configure the URL
-        # parser. Mirrors url's <tt>Url::options</tt>
+        # parser. Mirrors the crate's <tt>Url::options</tt>
         # ({src/lib.rs:606-631}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#606-631]).
         #
         # === Example
@@ -134,7 +146,7 @@ module Ferro
         #
         # Raises Error if the given path is not absolute or, on Windows, if
         # the prefix is not a disk prefix (such as <tt>C:</tt>) or a UNC
-        # prefix (<tt>\\\\</tt>). Mirrors url's <tt>Url::from_file_path</tt>
+        # prefix (<tt>\\\\</tt>). Mirrors the crate's <tt>Url::from_file_path</tt>
         # ({src/lib.rs:2512-2568}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2512-2568]).
         #
         # [path] String, or an object with +to_path+, such as a Pathname.
@@ -156,7 +168,7 @@ module Ferro
         # <tt>file:///var/www/index.html</tt>, while with
         # <tt>Url.from_file_path("/var/www")</tt> it is
         # <tt>file:///var/index.html</tt>, which might not be what was
-        # intended. Raises Error as Url.from_file_path does. Mirrors url's
+        # intended. Raises Error as Url.from_file_path does. Mirrors the crate's
         # <tt>Url::from_directory_path</tt> ({src/lib.rs:2570-2606}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2570-2606]).
         #
         # [path] String, or an object with +to_path+.
@@ -188,7 +200,7 @@ module Ferro
       # - An absolute URL (with a scheme) as input replaces the whole base
       #   URL (even the scheme).
       #
-      # Mirrors url's <tt>Url::join</tt> ({src/lib.rs:412-472}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#412-472]).
+      # Mirrors the crate's <tt>Url::join</tt> ({src/lib.rs:412-472}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#412-472]).
       #
       # [input] String, UTF-8 text.
       #
@@ -212,7 +224,7 @@ module Ferro
       #
       # This is the inverse of #join. Returns +nil+ if this URL can't be a
       # base for the given URL. This is for example the case if the scheme,
-      # host or port are not the same. Mirrors url's
+      # host or port are not the same. Mirrors the crate's
       # <tt>Url::make_relative</tt> ({src/lib.rs:474-604}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#474-604]).
       #
       # [url] Url.
@@ -228,11 +240,14 @@ module Ferro
         Native.url_make_relative(native, Arguments.native(url))
       end
 
-      # Returns the serialization of this URL. Mirrors url's
-      # <tt>Url::as_str</tt> ({src/lib.rs:633-654}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#633-654]), which url's
-      # <tt>AsRef<str></tt>
+      # Returns the serialization of this URL. Mirrors the crate's
+      # <tt>Url::as_str</tt>
+      # ({src/lib.rs:633-654}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#633-654]),
+      # which the crate's <tt>AsRef<str></tt>, Rust's way to lend a value
+      # as a string,
       # ({src/lib.rs:2865-2871}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2865-2871])
-      # also returns.
+      # also returns. A Url has no +to_str+, so Ruby never converts one to a
+      # String unasked; call this or #to_s.
       #
       # === Example
       #
@@ -241,8 +256,10 @@ module Ferro
         Native.url_as_str(native)
       end
 
-      # Returns the serialization of this URL, as url's +Display+ and
-      # <tt>From<Url> for String</tt> do ({src/lib.rs:2793-2806}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2793-2806]).
+      # Returns the serialization of this URL, as the crate's +Display+
+      # (Rust's +to_s+) and <tt>From<Url> for String</tt> (its conversion
+      # to a String) do
+      # ({src/lib.rs:2793-2806}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2793-2806]).
       #
       # === Example
       #
@@ -252,17 +269,21 @@ module Ferro
       end
 
       # Deprecated: use #to_s. Returns the serialization of this URL and
-      # consumes it.
+      # uses the Url up.
       #
-      # url deprecated <tt>Url::into_string</tt> in 2.3.0 for
-      # <tt>Into<String></tt> ({src/lib.rs:656-678}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#656-678]), which #to_s
-      # binds, and keeps it. It takes +self+ by value, so a Url that is not
-      # frozen is consumed: any later call on it, or any call that takes it
-      # as an argument, raises +IOError+, as a closed IO does. A frozen Url
-      # is not consumed, since it cannot record that it was used up
-      # without changing after it was frozen. Calling it warns when
-      # <tt>Warning[:deprecated]</tt> is on, as Ruby words a deprecated
-      # method.
+      # After this call, a Url that is not frozen is used up: any later
+      # call on it, or any call that takes it as an argument, raises
+      # +IOError+, as a closed IO does. A frozen Url is not used up, since
+      # it cannot record that it was without changing after it was frozen.
+      # Calling it warns when <tt>Warning[:deprecated]</tt> is on, as Ruby
+      # words a deprecated method.
+      #
+      # The crate deprecated <tt>Url::into_string</tt> in 2.3.0 for
+      # <tt>Into<String></tt> (its conversion to a String), which #to_s
+      # binds, and keeps it
+      # ({src/lib.rs:656-678}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#656-678]).
+      # It takes +self+ by value: Rust moves the URL into the call, and
+      # code after it cannot use the URL again.
       #
       # === Example
       #
@@ -276,8 +297,8 @@ module Ferro
         text
       end
 
-      # url's +Debug+ text: the URL's components by name, formatted by
-      # Rust. +inspect+ stays Ruby's. Mirrors url's <tt>Debug for Url</tt>
+      # The crate's +Debug+ text: the URL's components by name, formatted by
+      # Rust. +inspect+ stays Ruby's. Mirrors the crate's <tt>Debug for Url</tt>
       # ({src/lib.rs:2808-2825}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2808-2825]).
       #
       # === Example
@@ -291,7 +312,7 @@ module Ferro
       # Returns the origin of this URL (https://url.spec.whatwg.org/#origin).
       #
       # Note: this returns an opaque origin for <tt>file:</tt> URLs, which
-      # causes <tt>url.origin != url.origin</tt>. Mirrors url's
+      # causes <tt>url.origin != url.origin</tt>. Mirrors the crate's
       # <tt>Url::origin</tt> ({src/lib.rs:810-884}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#810-884]).
       #
       # === Example
@@ -305,7 +326,7 @@ module Ferro
       end
 
       # Returns the scheme of this URL, lower-cased, as an ASCII string
-      # without the <tt>:</tt> delimiter. Mirrors url's
+      # without the <tt>:</tt> delimiter. Mirrors the crate's
       # <tt>Url::scheme</tt> ({src/lib.rs:886-904}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#886-904]).
       #
       # === Example
@@ -316,7 +337,7 @@ module Ferro
       end
 
       # Returns whether the URL is special (has a special scheme: +ftp+,
-      # +file+, +http+, +https+, +ws+, or +wss+). Mirrors url's
+      # +file+, +http+, +https+, +ws+, or +wss+). Mirrors the crate's
       # <tt>Url::is_special</tt> ({src/lib.rs:906-925}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#906-925]).
       #
       # === Example
@@ -332,7 +353,7 @@ module Ferro
       #
       # URLs that do not are either path-only like
       # <tt>unix:/run/foo.socket</tt> or cannot-be-a-base like
-      # <tt>data:text/plain,Stuff</tt>. See also #authority. Mirrors url's
+      # <tt>data:text/plain,Stuff</tt>. See also #authority. Mirrors the crate's
       # <tt>Url::has_authority</tt> ({src/lib.rs:927-958}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#927-958]).
       #
       # === Example
@@ -350,7 +371,7 @@ module Ferro
       # addresses are given between <tt>[</tt> and <tt>]</tt> brackets.
       # Ports are omitted if they match the well known port of a special
       # URL. Username and password are percent-encoded. See also
-      # #has_authority. Mirrors url's <tt>Url::authority</tt>
+      # #has_authority. Mirrors the crate's <tt>Url::authority</tt>
       # ({src/lib.rs:960-999}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#960-999]).
       #
       # === Example
@@ -371,7 +392,7 @@ module Ferro
       #
       # This is the case if the scheme and <tt>:</tt> delimiter are not
       # followed by a <tt>/</tt> slash, as is typically the case of
-      # <tt>data:</tt> and <tt>mailto:</tt> URLs. Mirrors url's
+      # <tt>data:</tt> and <tt>mailto:</tt> URLs. Mirrors the crate's
       # <tt>Url::cannot_be_a_base</tt> ({src/lib.rs:1001-1029}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1001-1029]).
       #
       # === Example
@@ -383,7 +404,7 @@ module Ferro
       end
 
       # Returns the username for this URL (typically the empty string) as a
-      # percent-encoded ASCII string. Mirrors url's <tt>Url::username</tt>
+      # percent-encoded ASCII string. Mirrors the crate's <tt>Url::username</tt>
       # ({src/lib.rs:1031-1060}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1031-1060]).
       #
       # === Example
@@ -395,7 +416,7 @@ module Ferro
       end
 
       # Returns the password for this URL, if any, as a percent-encoded
-      # ASCII string, or +nil+. Mirrors url's <tt>Url::password</tt>
+      # ASCII string, or +nil+. Mirrors the crate's <tt>Url::password</tt>
       # ({src/lib.rs:1062-1098}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1062-1098]).
       #
       # === Example
@@ -406,7 +427,7 @@ module Ferro
         Native.url_option_str(native, :password)
       end
 
-      # Equivalent to <tt>!url.host.nil?</tt>. Mirrors url's
+      # Equivalent to <tt>!url.host.nil?</tt>. Mirrors the crate's
       # <tt>Url::has_host</tt> ({src/lib.rs:1100-1123}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1100-1123]).
       #
       # === Example
@@ -425,7 +446,7 @@ module Ferro
       # addresses are given between <tt>[</tt> and <tt>]</tt> brackets.
       # Cannot-be-a-base URLs (typical of <tt>data:</tt> and
       # <tt>mailto:</tt>) and some <tt>file:</tt> URLs don't have a host.
-      # See also #host. Mirrors url's <tt>Url::host_str</tt>
+      # See also #host. Mirrors the crate's <tt>Url::host_str</tt>
       # ({src/lib.rs:1125-1167}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1125-1167]).
       #
       # === Example
@@ -442,7 +463,7 @@ module Ferro
       # Non-ASCII domain labels are Punycode-encoded per IDNA if this is the
       # host of a special URL, or percent encoded for non-special URLs.
       # Cannot-be-a-base URLs and some <tt>file:</tt> URLs don't have a
-      # host. See also #host_str. Mirrors url's <tt>Url::host</tt>
+      # host. See also #host_str. Mirrors the crate's <tt>Url::host</tt>
       # ({src/lib.rs:1169-1207}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1169-1207]).
       #
       # === Example
@@ -458,7 +479,7 @@ module Ferro
       # If this URL has a host and it is a domain name (not an IP address),
       # returns it, or +nil+. Non-ASCII domains are Punycode-encoded per
       # IDNA if this is the host of a special URL, or percent encoded for
-      # non-special URLs. Mirrors url's <tt>Url::domain</tt>
+      # non-special URLs. Mirrors the crate's <tt>Url::domain</tt>
       # ({src/lib.rs:1209-1241}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1209-1241]).
       #
       # === Example
@@ -473,7 +494,7 @@ module Ferro
       #
       # Note that default port numbers are never reflected by the
       # serialization; use #port_or_known_default if you want a default
-      # port number returned. Mirrors url's <tt>Url::port</tt>
+      # port number returned. Mirrors the crate's <tt>Url::port</tt>
       # ({src/lib.rs:1243-1270}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1243-1270]).
       #
       # === Example
@@ -490,7 +511,7 @@ module Ferro
       # This method only knows the default port number of the +http+,
       # +https+, +ws+, +wss+ and +ftp+ schemes. For URLs in these schemes,
       # this method always returns an Integer. For other schemes, it is the
-      # same as #port. Mirrors url's <tt>Url::port_or_known_default</tt>
+      # same as #port. Mirrors the crate's <tt>Url::port_or_known_default</tt>
       # ({src/lib.rs:1272-1302}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1272-1302]).
       #
       # === Example
@@ -505,9 +526,10 @@ module Ferro
       # of Addrinfo.
       #
       # If the URL has the default port number of a scheme that is unknown
-      # to url, the block provides an opportunity to supply the actual port
-      # number, or +nil+. url calls it only for a URL with a host and no
-      # port it knows, and without a block that answer is +nil+. If the host
+      # to the crate, the block provides an opportunity to supply the
+      # actual port number, or +nil+. The crate calls it only for a URL with
+      # a host and no port it knows, and without a block that answer is
+      # +nil+. If the host
       # is a domain, it is resolved using the system's resolver, on a thread
       # of its own while this one waits with Ruby's global VM lock released,
       # so other threads run meanwhile. Nothing can cancel the lookup, but
@@ -520,14 +542,15 @@ module Ferro
       # can start, the lookup runs on this thread instead, still with the
       # lock released, and an interrupt takes effect once it ends.
       #
-      # The URL is read once, before the block runs, as url reads it under
-      # one borrow, so the lookup uses the URL as it was when this was
-      # called, even if the block changes it.
+      # The URL is read once, before the block runs, so the lookup uses the
+      # URL as it was when this was called, even if the block changes it.
+      # The crate reads it the same way, under one borrow (Rust's loan of a
+      # value that nothing may change while it lasts).
       #
       # A failure raises the +Errno+ class of its OS error on Unix, or
-      # +IOError+ with Rust's message, such as url's
+      # +IOError+ with Rust's message, such as the crate's
       # <tt>No host name in the URL</tt>. An IPv6 address keeps its scope
-      # id, as an Addrinfo can, but not its flow label. Mirrors url's
+      # id, as an Addrinfo can, but not its flow label. Mirrors the crate's
       # <tt>Url::socket_addrs</tt> ({src/lib.rs:1304-1365}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1304-1365]).
       #
       # === Example
@@ -549,7 +572,7 @@ module Ferro
       # For cannot-be-a-base URLs, this is an arbitrary string that doesn't
       # start with <tt>/</tt>. For other URLs, this starts with a
       # <tt>/</tt> slash and continues with slash-separated path segments.
-      # Mirrors url's <tt>Url::path</tt> ({src/lib.rs:1367-1397}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1367-1397]).
+      # Mirrors the crate's <tt>Url::path</tt> ({src/lib.rs:1367-1397}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1367-1397]).
       #
       # === Example
       #
@@ -566,7 +589,7 @@ module Ferro
       # When an Enumerator is returned, it always yields at least one
       # string (which may be empty). It holds the segments as they were when
       # you called this; a later change to the URL does not reach it.
-      # Mirrors url's <tt>Url::path_segments</tt>
+      # Mirrors the crate's <tt>Url::path_segments</tt>
       # ({src/lib.rs:1399-1444}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1399-1444]).
       #
       # === Example
@@ -579,7 +602,7 @@ module Ferro
       end
 
       # Returns this URL's query string, if any, as a percent-encoded ASCII
-      # string, or +nil+. Mirrors url's <tt>Url::query</tt>
+      # string, or +nil+. Mirrors the crate's <tt>Url::query</tt>
       # ({src/lib.rs:1446-1482}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1446-1482]).
       #
       # === Example
@@ -594,7 +617,7 @@ module Ferro
       # <tt>application/x-www-form-urlencoded</tt> and returns a
       # FormUrlencoded::Parse of <tt>[key, value]</tt> pairs,
       # percent-decoded. It reads the query as it was when you called this.
-      # Mirrors url's <tt>Url::query_pairs</tt> ({src/lib.rs:1484-1510}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1484-1510]).
+      # Mirrors the crate's <tt>Url::query_pairs</tt> ({src/lib.rs:1484-1510}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1484-1510]).
       #
       # === Example
       #
@@ -615,7 +638,7 @@ module Ferro
       # the server.
       #
       # Note: the parser did not percent-encode this component, but the
-      # input may have been percent-encoded already. Mirrors url's
+      # input may have been percent-encoded already. Mirrors the crate's
       # <tt>Url::fragment</tt> ({src/lib.rs:1512-1549}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1512-1549]).
       #
       # === Example
@@ -626,7 +649,7 @@ module Ferro
       end
 
       # Changes this URL's fragment identifier, or removes it for +nil+.
-      # Mirrors url's <tt>Url::set_fragment</tt>
+      # Mirrors the crate's <tt>Url::set_fragment</tt>
       # ({src/lib.rs:1558-1596}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1558-1596]).
       #
       # [fragment] String, or +nil+.
@@ -644,7 +667,7 @@ module Ferro
       end
 
       # Changes this URL's query string. If +query+ is +nil+, this URL's
-      # query string will be cleared. Mirrors url's <tt>Url::set_query</tt>
+      # query string will be cleared. Mirrors the crate's <tt>Url::set_query</tt>
       # ({src/lib.rs:1616-1666}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1616-1666]).
       #
       # [query] String, or +nil+.
@@ -664,20 +687,25 @@ module Ferro
       # syntax. The serializer, a FormUrlencoded::Serializer over a
       # UrlQuery, has a method-chaining API.
       #
-      # Calling it gives the URL a query, empty if it had none, as url's
-      # does: <tt>http://a/b#f</tt> becomes <tt>http://a/b?#f</tt>. Note:
-      # <tt>url.query_pairs_mut.clear</tt> is equivalent to
+      # Calling it gives the URL a query, empty if it had none, as the
+      # crate's does: <tt>http://a/b#f</tt> becomes <tt>http://a/b?#f</tt>.
+      # Note: <tt>url.query_pairs_mut.clear</tt> is equivalent to
       # <tt>url.set_query("")</tt>, not <tt>url.set_query(nil)</tt>.
       #
-      # In Rust the serializer borrows the URL until the end of its scope,
-      # where dropping it finishes the change. With a block, the block is
-      # that scope: it gets the serializer, its value is returned, and when
-      # it ends, however it ends, the serializer is dropped, so any later
-      # call on it raises +IOError+, as a closed IO does. Without a block
-      # the serializer is returned, as Rust's temporary in
-      # <tt>url.query_pairs_mut().append_pair(...)</tt> is. Either way each
-      # call changes the URL at once, and the URL stays valid between calls.
-      # Mirrors url's <tt>Url::query_pairs_mut</tt>
+      # With a block, the block gets the serializer and the method returns
+      # the block's value. When the block ends, however it ends, the
+      # serializer is used up, and any later call on it raises +IOError+, as
+      # a closed IO does. Without a block the method returns the serializer,
+      # to chain calls on. Either way each call changes the URL at once, and
+      # the URL is whole between calls.
+      #
+      # In Rust the serializer borrows the URL (holds the only right to
+      # change it) until the end of its scope, where dropping it (ending its
+      # life) finishes the change. The block stands for that scope, and the
+      # form without a block for Rust's temporary in
+      # <tt>url.query_pairs_mut().append_pair(...)</tt>, a value that lives
+      # to the end of its statement.
+      # Mirrors the crate's <tt>Url::query_pairs_mut</tt>
       # ({src/lib.rs:1668-1718}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1668-1718]).
       #
       # === Examples
@@ -705,7 +733,7 @@ module Ferro
       end
 
       # Changes this URL's path. It percent-encodes the given string if it's
-      # not already percent-encoded. Mirrors url's <tt>Url::set_path</tt>
+      # not already percent-encoded. Mirrors the crate's <tt>Url::set_path</tt>
       # ({src/lib.rs:1731-1789}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1731-1789]).
       #
       # [path] String.
@@ -723,15 +751,20 @@ module Ferro
       # Returns a PathSegmentsMut with methods to manipulate this URL's path
       # segments, or raises Error if this URL is cannot-be-a-base.
       #
-      # In Rust the PathSegmentsMut borrows the URL until the end of its
-      # scope, where dropping it finishes the change. With a block, the
-      # block is that scope: it gets the PathSegmentsMut, its value is
-      # returned, and when it ends, however it ends, the PathSegmentsMut is
-      # dropped, so any later call on it raises +IOError+, as a closed IO
-      # does. Without a block the PathSegmentsMut is returned, as Rust's
-      # temporary in <tt>url.path_segments_mut()?.pop()</tt> is. Either way
-      # each call changes the URL at once, and the URL stays valid between
-      # calls. Mirrors url's <tt>Url::path_segments_mut</tt>
+      # With a block, the block gets the PathSegmentsMut and the method
+      # returns the block's value. When the block ends, however it ends,
+      # the PathSegmentsMut is used up, and any later call on it raises
+      # +IOError+, as a closed IO does. Without a block the method returns
+      # the PathSegmentsMut, to chain calls on. Either way each call changes
+      # the URL at once, and the URL is whole between calls.
+      #
+      # In Rust the PathSegmentsMut borrows the URL (holds the only right to
+      # change it) until the end of its scope, where dropping it (ending its
+      # life) finishes the change. The block stands for that scope, and the
+      # form without a block for Rust's temporary in
+      # <tt>url.path_segments_mut()?.pop()</tt>, a value that lives to the
+      # end of its statement. Mirrors the crate's
+      # <tt>Url::path_segments_mut</tt>
       # ({src/lib.rs:1791-1801}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1791-1801]).
       #
       # === Examples
@@ -762,7 +795,7 @@ module Ferro
       # Note that default port numbers are not reflected in the
       # serialization. If this URL is cannot-be-a-base, does not have a
       # host, or has the +file+ scheme, it does nothing and raises Error.
-      # Mirrors url's <tt>Url::set_port</tt> ({src/lib.rs:1818-1897}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1818-1897]).
+      # Mirrors the crate's <tt>Url::set_port</tt> ({src/lib.rs:1818-1897}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1818-1897]).
       #
       # [port] Integer from 0 to 65535, or +nil+.
       #
@@ -782,7 +815,7 @@ module Ferro
       # Removing the host (calling this with +nil+) will also remove any
       # username, password, and port number. If this URL is
       # cannot-be-a-base or there is an error parsing the given +host+, a
-      # ParseError variant is raised. Mirrors url's <tt>Url::set_host</tt>
+      # ParseError variant is raised. Mirrors the crate's <tt>Url::set_host</tt>
       # ({src/lib.rs:1938-2082}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1938-2082]).
       #
       # [host] String, or +nil+.
@@ -805,7 +838,7 @@ module Ferro
 
       # Changes this URL's host to the given IP address. If this URL is
       # cannot-be-a-base, it does nothing and raises Error. Compared to
-      # #set_host, this skips the host parser. Mirrors url's
+      # #set_host, this skips the host parser. Mirrors the crate's
       # <tt>Url::set_ip_host</tt> ({src/lib.rs:2127-2176}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2127-2176]).
       #
       # [address] IPAddr, IPv4 or IPv6.
@@ -824,7 +857,7 @@ module Ferro
 
       # Changes this URL's password, or removes it for +nil+. If this URL is
       # cannot-be-a-base or does not have a host, it does nothing and
-      # raises Error. Mirrors url's <tt>Url::set_password</tt>
+      # raises Error. Mirrors the crate's <tt>Url::set_password</tt>
       # ({src/lib.rs:2178-2261}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2178-2261]).
       #
       # [password] String, or +nil+.
@@ -840,7 +873,7 @@ module Ferro
       end
 
       # Changes this URL's username. If this URL is cannot-be-a-base or does
-      # not have a host, it does nothing and raises Error. Mirrors url's
+      # not have a host, it does nothing and raises Error. Mirrors the crate's
       # <tt>Url::set_username</tt> ({src/lib.rs:2263-2348}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2263-2348]).
       #
       # [username] String.
@@ -869,7 +902,7 @@ module Ferro
       # - If this URL's scheme is +file+ and its host is empty or null
       #
       # See also the URL specification's section on legal scheme state
-      # overrides (https://url.spec.whatwg.org/#scheme-state). Mirrors url's
+      # overrides (https://url.spec.whatwg.org/#scheme-state). Mirrors the crate's
       # <tt>Url::set_scheme</tt> ({src/lib.rs:2350-2510}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2350-2510]).
       #
       # [scheme] String.
@@ -895,7 +928,7 @@ module Ferro
       # Raises Error if the host is neither empty nor <tt>"localhost"</tt>
       # (except on Windows, where <tt>file:</tt> URLs may have a non-local
       # host), or if the percent-decoded path contains a NUL byte or, for a
-      # Windows path, is not UTF-8. Mirrors url's <tt>Url::to_file_path</tt>
+      # Windows path, is not UTF-8. Mirrors the crate's <tt>Url::to_file_path</tt>
       # ({src/lib.rs:2693-2757}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2693-2757]).
       #
       # === Example
@@ -905,18 +938,21 @@ module Ferro
         Native.url_to_file_path(native)
       end
 
-      # Slices the serialization by a Range of Position values, as url's
-      # +Index+ impls do ({src/slicing.rs:13-39}[https://docs.rs/crate/url/2.5.9/source/src/slicing.rs#13-39]): endless
+      # Slices the serialization by a Range of Position values: endless
       # (<tt>url[Position::BeforePath..]</tt>), beginless
       # (<tt>url[...Position::AfterQuery]</tt>), bounded and exclusive
       # (<tt>url[Position::BeforeHost...Position::AfterPort]</tt>), or
       # <tt>url[nil..nil]</tt> for the whole serialization.
       #
-      # url implements no inclusive range, so a bounded or beginless
-      # <tt>..</tt> range raises +TypeError+. A range whose start falls
-      # after its end in the serialization, where Rust's slicing would
-      # panic, raises +RangeError+ with Rust's message, such as
-      # <tt>byte range starts at 21 but ends at 19</tt>.
+      # A bounded or beginless inclusive (<tt>..</tt>) range raises
+      # +TypeError+, since the crate slices by exclusive ranges only. A
+      # range whose start falls after its end in the serialization raises
+      # +RangeError+ with Rust's message, such as
+      # <tt>byte range starts at 21 but ends at 19</tt>, where Rust's slicing
+      # would panic (crash the program).
+      #
+      # Mirrors the crate's +Index+ impls (what Rust's <tt>[]</tt> calls)
+      # ({src/slicing.rs:13-39}[https://docs.rs/crate/url/2.5.9/source/src/slicing.rs#13-39]).
       #
       # [range] Range of Position values, either end +nil+.
       #
@@ -941,8 +977,9 @@ module Ferro
         Native.url_slice(native, first&.__send__(:name), last&.__send__(:name))
       end
 
-      # Whether +other+ is a Url with the same serialization, as url's
-      # +PartialEq+ compares ({src/lib.rs:2827-2836}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2827-2836]).
+      # Whether +other+ is a Url with the same serialization, as the crate's
+      # +PartialEq+ (what Rust's <tt>==</tt> calls) compares
+      # ({src/lib.rs:2827-2836}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2827-2836]).
       #
       # [other] Object.
       #
@@ -955,8 +992,10 @@ module Ferro
 
       alias eql? ==
 
-      # Orders URLs by their serialization, as url's +Ord+ does
-      # ({src/lib.rs:2838-2852}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2838-2852]). +nil+ for anything but a Url.
+      # Orders URLs by their serialization, as the crate's +Ord+ (Rust's
+      # ordering, which <tt><</tt> and +sort+ use) does
+      # ({src/lib.rs:2838-2852}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2838-2852]).
+      # +nil+ for anything but a Url.
       #
       # [other] Object.
       #
@@ -967,7 +1006,8 @@ module Ferro
         as_str <=> other.as_str if other.is_a?(Url)
       end
 
-      # Hashes by the serialization, as url's +Hash+ does
+      # Hashes by the serialization, as the crate's +Hash+ (what a Rust hash
+      # map uses) does
       # ({src/lib.rs:2854-2863}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2854-2863]).
       #
       # === Example
@@ -993,7 +1033,7 @@ module Ferro
         @native = native
       end
 
-      # +dup+ and +clone+ copy the native URL, as url's +Clone+ does.
+      # +dup+ and +clone+ copy the native URL, as the crate's +Clone+ does.
       private def initialize_copy(source)
         super
         @native = Native.url_clone(source.__send__(:native))

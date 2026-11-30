@@ -21,18 +21,19 @@ module Ferro
     # A FormUrlencoded::Serializer writes pairs to a target. For a URL's
     # query, the target is this: it holds the Url, and each write changes
     # the URL's query while keeping its fragment after it. There is no
-    # public constructor, as url gives none. FormUrlencoded::Serializer#finish
-    # returns the Url.
+    # public constructor, as the url crate gives none.
+    # FormUrlencoded::Serializer#finish returns the Url.
     #
-    # url derives +Debug+ for it, but no caller outside url can reach one to
-    # format: the serializer keeps its target private
-    # (form_urlencoded
-    # {src/lib.rs:176-180}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#176-180];
-    # url {src/lib.rs:3200-3208}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#3200-3208]
-    # says so). The same holds here, so it has
-    # no +debug+.
+    # It has no +debug+. The crate derives +Debug+ (Rust's developer
+    # formatting) for it, but no caller outside the crate can reach one to
+    # format, since the serializer keeps its target private: see
+    # form_urlencoded's
+    # {src/lib.rs:176-180}[https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#176-180]
+    # and the crate's comment at
+    # {src/lib.rs:3200-3208}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#3200-3208].
     #
-    # Mirrors url's +UrlQuery+ ({src/lib.rs:3193-3230}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#3193-3230]).
+    # Mirrors the crate's +UrlQuery+
+    # ({src/lib.rs:3193-3230}[https://docs.rs/crate/url/2.5.9/source/src/lib.rs#3193-3230]).
     #
     # === Example
     #
