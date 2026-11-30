@@ -5,10 +5,9 @@ module Ferro
   module Usage
     type field_value = String | Integer | Array[String] | Miette::SourceSpan | Miette::NamedSource | SystemCallError | IOError | Miette::MietteError | Error::EnumParseError | Exception | nil
 
-    # What usage's error classes share: the fields of their Rust variant, the
-    # crate's texts, and the round trip to the native layer
-    # (doc/contributors/design/gems/usage-lib.md, "UsageErr"). Private to the
-    # gem.
+    # What usage's error classes share: the fields of their Rust variant,
+    # usage's texts, and the round trip to the native layer. Private to the
+    # gem: Ruby code outside it cannot name this module.
     #
     # A class extends it and names its fields with ErrorVariant#struct_fields
     # (a Rust struct variant: a reader each, `new` by keyword) or
@@ -44,9 +43,8 @@ module Ferro
     # :   an Error::EnumParseError.
     #
     # `:none`
-    # :   `nil`: tera's and the hidden `kdl` module's errors, which
-    #
-    #     have no Ruby value.
+    # :   `nil`: Tera's errors and the KDL parser's, which have no Ruby
+    #     value.
     module ErrorVariant : Class
       # The instance methods every error class gains.
       module Methods : Exception
@@ -57,8 +55,8 @@ module Ferro
         # Keeps `given`, the fields by name, checked against the class's
         # kinds, and takes usage's message for them.
         private def build: (Hash[Symbol, field_value] given) -> void
-        # usage's `Debug` text for this error, formatted by Rust; `inspect`
-        # stays Ruby's.
+        # The text Rust's `{:?}` formatting prints for this error (usage's
+        # `Debug`); `inspect` stays Ruby's.
         def debug: () -> String
         # The fields in the form the native layer takes.
         private def native_fields: () -> Array[native_field]

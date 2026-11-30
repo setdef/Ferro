@@ -18,14 +18,18 @@ module Ferro
     # library parses a command line with, to check in beside the program. It
     # holds no help text.
     #
-    # Where usage answers Rust's `Result<T, String>`, as
+    # Where usage fails with a bare message and no error type, as
     # Go.generate_with_types does, Ruby raises `RuntimeError` with usage's
-    # message, as `raise "message"` does, since usage gives the
-    # error no type.
+    # message, as `raise "message"` does.
     #
     # ### Example
     #
-    #     File.write("cli_gen.go", Ferro::Usage::Go.generate(spec, Ferro::Usage::Go::GoOptions.new(package: "cli")))
+    # The Go source for `deploy`'s command line, in package `cli`:
+    #
+    #     spec = Ferro::Usage::Spec.from_str(DEPLOY_SPEC)
+    #     source = Ferro::Usage::Go.generate(spec, Ferro::Usage::Go::GoOptions.new(package: "cli"))
+    #     File.write("cli_gen.go", source)
+    #     source.include?("package cli") # => true
     module Go
       #--
       # SPDX-SnippetBegin
@@ -36,13 +40,13 @@ module Ferro
       #++
 
       # How to emit. Mirrors usage's `GoOptions`
-      # ([src/go/mod.rs:49-59](https://docs.rs/crate/usage-lib/7.4.1/source/src/go/mod.rs#49-59)), a struct of public fields, so a
-      # `Data` value.
+      # ([src/go/mod.rs:49-59](https://docs.rs/crate/usage-lib/7.4.1/source/src/go/mod.rs#49-59)),
+      # a struct whose fields Rust code sets directly, so a frozen `Data`
+      # value here.
       #
       # package
       # :   String, the Go package clause, or `nil` for the spec's
-      #
-      #     +bin+ made into an identifier. One that fails Go.is_valid_package
+      #     `bin` made into an identifier. One that fails Go.is_valid_package
       #     is made into one.
       class GoOptions < Data
         include Model::ByIdentity
@@ -55,9 +59,11 @@ module Ferro
         # Returns a new GoOptions, a frozen value whose member is `package`.
         def self.new: (String? package) -> instance
                     | (package: String?) -> instance
-        # The options usage's derived `Default` gives: no package.
+        # The options usage gives when none are chosen (its `Default`): no
+        # package.
         def self.default: () -> GoOptions
-        # usage's derived `Debug` text, formatted by Rust.
+        # The text Rust's `{:?}` formatting prints for this value (usage's
+        # `Debug`, which Rust derives from the fields).
         def debug: () -> String
       end
 
@@ -99,15 +105,17 @@ module Ferro
         # Mirrors usage's `ValueType::Duration`
         # ([src/go/types.rs:23](https://docs.rs/crate/usage-lib/7.4.1/source/src/go/types.rs#23)).
         Duration: ValueType
-        # The variant `text` spells on usage's command line, such as
-        # `"int64"` or `"duration"`; else raises
-        # `RuntimeError` with usage's message. Mirrors its `FromStr`
-        # ([src/go/types.rs:26-44](https://docs.rs/crate/usage-lib/7.4.1/source/src/go/types.rs#26-44)).
+        # The variant `text` spells on usage's command line, such as `"int64"`
+        # or `"duration"`; else raises `RuntimeError` with usage's message.
+        # Mirrors its `FromStr`
+        # ([src/go/types.rs:26-44](https://docs.rs/crate/usage-lib/7.4.1/source/src/go/types.rs#26-44)),
+        # which Rust's `str::parse` calls to read text.
         #
         # text
         # :   String.
         def self.from_str: (String text) -> ValueType
-        # usage's derived `Debug` text for the variant: its name.
+        # The variant's name, as Rust's `{:?}` formatting prints it (usage's
+        # derived `Debug`).
         def debug: () -> String
       end
 
@@ -124,12 +132,13 @@ module Ferro
       # :   GoOptions.
       def self.generate: (Spec spec, GoOptions opts) -> String
       # As Go.generate, with the Go type of each flag and argument
-      # `field_types` names, by the key of its generated constant, such as
-      # `{ "FlagTimeout" => ValueType::Duration }`. Raises
-      # `RuntimeError` with usage's message for a key that names no
-      # value-taking flag or argument, and for a spec with both `unknown_env`
-      # and a `mount`. Mirrors `go::generate_with_types`
-      # ([src/go/mod.rs:71-100](https://docs.rs/crate/usage-lib/7.4.1/source/src/go/mod.rs#71-100)), whose `BTreeMap` Ruby gives as a
+      # `field_types` names, by the key of its generated constant, such as `{
+      # "FlagTimeout" => ValueType::Duration }`. Raises `RuntimeError` with
+      # usage's message for a key that names no value-taking flag or argument,
+      # and for a spec with both `unknown_env` and a `mount`. Mirrors
+      # `go::generate_with_types`
+      # ([src/go/mod.rs:71-100](https://docs.rs/crate/usage-lib/7.4.1/source/src/go/mod.rs#71-100)),
+      # which takes a map sorted by key (Rust's `BTreeMap`): Ruby takes a
       # Hash, in any order.
       #
       # spec

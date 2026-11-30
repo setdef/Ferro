@@ -65,6 +65,7 @@ module Ferro
     #     # Wrong: Ruby reads this as a keyword named "--output", so no flag is
     #     # given and the call raises ArgumentError.
     #     Ferro::Usage.spec_flag("--output" => "<file>")
+    #     # raises ArgumentError: wrong number of arguments (given 0, expected 1..2)
     #
     # ### A flag that repeats
     #
@@ -139,13 +140,13 @@ module Ferro
     #     `subcommand_help_heading`, `subcommand_value_name`,
     #     `external_subcommand`, `aliases`, `hidden_aliases`.
     def self.spec_cmd: (String name, **macro_attribute attributes) -> SpecCommand
-    # Answers `values` as an Array of Strings, as usage's
-    # `defaults!` makes a `Vec<String>` with `to_string`
-    # on each expression. Mirrors the macro
-    # ([src/macros.rs:310-325](https://docs.rs/crate/usage-lib/7.4.1/source/src/macros.rs#310-325)). Rust's `to_string` is Ruby's
-    # `to_s`, so a value that is not a String becomes its `to_s`: `1` becomes
-    # `"1"` and `nil` becomes `""`. With no values the
-    # Array is empty. The Array is new each time, and yours to change.
+    # Answers `values` as an Array of Strings, as usage's `defaults!` makes a
+    # list of Strings with `to_string` on each expression. Mirrors the macro
+    # ([src/macros.rs:310-325](https://docs.rs/crate/usage-lib/7.4.1/source/src/macros.rs#310-325)).
+    # Rust's `to_string` is Ruby's `to_s`, so a value that is not a String
+    # becomes its `to_s`: `1` becomes `"1"` and `nil` becomes `""`. With no
+    # values the Array is empty. The Array is new each time, and yours to
+    # change.
     #
     # ### Default values for a flag
     #
@@ -153,33 +154,33 @@ module Ferro
     #     Ferro::Usage.defaults         # => []
     def self.defaults: (*_ToS values) -> Array[String]
     # Answers `chars` as an Array of one-character Strings, as usage's
-    # `shorts!` makes a `Vec<char>` for short flags.
-    # Mirrors the macro ([src/macros.rs:327-342](https://docs.rs/crate/usage-lib/7.4.1/source/src/macros.rs#327-342)). A Rust `char` is
-    # a single character, so a String of any other length, the empty String
-    # included, raises `TypeError`
-    # (`"ab" is not one character, as a char is`). With no
-    # characters the Array is empty. The Array is new each time, and yours to
-    # change.
+    # `shorts!` makes a list of characters for short flags. Mirrors the macro
+    # ([src/macros.rs:327-342](https://docs.rs/crate/usage-lib/7.4.1/source/src/macros.rs#327-342)).
+    # A Rust `char` is one character, so a String of any other length, the
+    # empty String included, raises `TypeError` (`"ab" is not one character,
+    # as a char is`). With no characters the Array is empty. The Array is new
+    # each time, and yours to change.
     #
     # ### Short names for a flag
     #
     #     Ferro::Usage.shorts("v", "V", "d") # => ["v", "V", "d"]
     def self.shorts: (*String chars) -> Array[String]
-    # Answers `names` as an Array of Strings, as usage's `longs!`
-    # makes a `Vec<String>` for long flags from string literals.
-    # Mirrors the macro ([src/macros.rs:344-359](https://docs.rs/crate/usage-lib/7.4.1/source/src/macros.rs#344-359)). A value that is
-    # not a String raises `TypeError`, since a literal is a String. With no
-    # names the Array is empty. The Array is new each time, and yours to
-    # change.
+    # Answers `names` as an Array of Strings, as usage's `longs!` makes a list
+    # of Strings for long flags from string literals. Mirrors the macro
+    # ([src/macros.rs:344-359](https://docs.rs/crate/usage-lib/7.4.1/source/src/macros.rs#344-359)).
+    # A value that is not a String raises `TypeError`, since a literal is a
+    # String. With no names the Array is empty. The Array is new each time,
+    # and yours to change.
     #
     # ### Long names for a flag
     #
     #     Ferro::Usage.longs("verbose", "debug") # => ["verbose", "debug"]
     def self.longs: (*String names) -> Array[String]
-    # Answers `names` as an Array of Strings, as usage's `aliases!`
-    # makes a `Vec<String>` for command aliases from string
-    # literals. Mirrors the macro ([src/macros.rs:361-376](https://docs.rs/crate/usage-lib/7.4.1/source/src/macros.rs#361-376)). A
-    # value that is not a String raises `TypeError`, since a literal is a
+    # Answers `names` as an Array of Strings, as usage's `aliases!` makes a
+    # list of Strings for command aliases from string literals. Mirrors the
+    # macro
+    # ([src/macros.rs:361-376](https://docs.rs/crate/usage-lib/7.4.1/source/src/macros.rs#361-376)).
+    # A value that is not a String raises `TypeError`, since a literal is a
     # String. With no names the Array is empty. The Array is new each time,
     # and yours to change.
     #
@@ -199,23 +200,23 @@ module Ferro
     #   src/error.rs:248-262
     #++
 
-    # Raises what `context` builds for a parse error, as usage's
-    # `bail_parse!` returns it as an `Err`. Mirrors the macro
-    # ([src/error.rs:248-262](https://docs.rs/crate/usage-lib/7.4.1/source/src/error.rs#248-262)), which makes a SourceSpan from the
-    # offset and length of `span`, formats its message, and returns
-    # `Err($ctx.build_err(msg, span))`. Rust's early return is
-    # Ruby's `raise`, as the translation of a `Result` has it, and the macro's
-    # format string and arguments are Ruby's own String, built by the caller,
-    # as for Miette.bail.
+    # Raises what `context` builds for a parse error, as usage's `bail_parse!`
+    # returns it as an `Err`. Mirrors the macro
+    # ([src/error.rs:248-262](https://docs.rs/crate/usage-lib/7.4.1/source/src/error.rs#248-262)),
+    # which makes a SourceSpan from the offset and length of `span`, formats
+    # its message, and returns `Err($ctx.build_err(msg, span))`. Rust's early
+    # return is Ruby's `raise`, as the translation of a `Result` has it, and
+    # the macro's format string and arguments are a Ruby String, built by the
+    # caller, as for Miette.bail.
     #
     # The macro takes any expression for `context` that has a `build_err`
     # method of this shape, and any `span` that has `offset` and `len`
     # methods. Ruby takes any object that answers them, a Miette::SourceSpan
     # among them. `build_err` is called with the message and a
     # Miette::SourceSpan, and the call raises what it answers: an exception,
-    # such as Error::UsageErr::InvalidInput, as usage's own parsing context
-    # builds one. Raising an answer that is not an exception raises
-    # `TypeError`, as `raise` does.
+    # such as Error::UsageErr::InvalidInput, as usage's parsing context builds
+    # one. Raising an answer that is not an exception raises `TypeError`, as
+    # `raise` does.
     #
     # ### Example
     #

@@ -12,18 +12,23 @@ module Ferro
     #++
 
     # Client libraries for a spec's program, which run the program and read
-    # what it prints: Rust's module `usage::sdk`, which the usage
-    # CLI's `usage generate sdk` runs.
+    # what it prints, as usage's module `usage::sdk` writes them for the
+    # usage CLI's `usage generate sdk`.
     #
-    # Sdk.generate answers an SdkOutput, whose files a caller writes under a
-    # directory of its choosing.
+    # Sdk.generate answers an SdkOutput, whose files you write under a
+    # folder of your choosing; usage writes no file, and runs nothing.
     #
     # ### Example
     #
+    # A Python client for `deploy`, written to a folder `sdk`:
+    #
+    #     spec = Ferro::Usage::Spec.from_str(DEPLOY_SPEC)
     #     options = Ferro::Usage::Sdk::SdkOptions.new(Ferro::Usage::Sdk::SdkLanguage::Python, nil, nil)
-    #     Ferro::Usage::Sdk.generate(spec, options).files.each do |file|
-    #       File.write(File.join("sdk", file.path), file.content)
-    #     end
+    #     output = Ferro::Usage::Sdk.generate(spec, options)
+    #     output.files.map(&:path) # => ["types.py", "client.py", "runtime.py", "__init__.py"]
+    #
+    #     Dir.mkdir("sdk")
+    #     output.files.each { |file| File.write(File.join("sdk", file.path), file.content) }
     module Sdk
       #--
       # SPDX-SnippetBegin
@@ -38,32 +43,32 @@ module Ferro
       class SdkLanguage
         extend Model::FieldlessEnum
         include Model::Variant
-        # Mirrors usage's `SdkLanguage::TypeScript`
+        # A TypeScript client. Mirrors usage's `SdkLanguage::TypeScript`
         # ([src/sdk/mod.rs:17](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#17)).
         TypeScript: SdkLanguage
-        # Mirrors usage's `SdkLanguage::Python`
+        # A Python client. Mirrors usage's `SdkLanguage::Python`
         # ([src/sdk/mod.rs:18](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#18)).
         Python: SdkLanguage
-        # usage's derived `Debug` text for the variant: its name.
+        # The variant's name, as Rust's `{:?}` formatting prints it (usage's
+        # derived `Debug`).
         def debug: () -> String
       end
 
       # What to generate. Mirrors usage's `SdkOptions`
-      # ([src/sdk/mod.rs:21-26](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#21-26)), a struct of public fields, so a
-      # `Data` value.
+      # ([src/sdk/mod.rs:21-26](https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs#21-26)),
+      # a struct whose fields Rust code sets directly, so a frozen `Data`
+      # value here.
       #
       # language
       # :   SdkLanguage.
       #
       # package_name
       # :   String, the library's name, or `nil` for the spec's
-      #
-      #     +bin+.
+      #     `bin`.
       #
       # source_file
       # :   String for the files' `@generated` comment,
-      #
-      #     or +nil+.
+      #     or `nil`.
       class SdkOptions < Data
         include Model::ByIdentity
 
@@ -80,7 +85,8 @@ module Ferro
         # `language`, `package_name`, and `source_file`, in that order.
         def self.new: (SdkLanguage language, String? package_name, String? source_file) -> instance
                     | (language: SdkLanguage, package_name: String?, source_file: String?) -> instance
-        # usage's derived `Debug` text, formatted by Rust.
+        # The text Rust's `{:?}` formatting prints for this value (usage's
+        # `Debug`, which Rust derives from the fields).
         def debug: () -> String
       end
 
@@ -89,8 +95,7 @@ module Ferro
       #
       # path
       # :   String, relative to the library's directory, such as
-      #
-      #     <tt>"client.py"</tt>.
+      #     `"client.py"`.
       #
       # content
       # :   String.
@@ -106,7 +111,8 @@ module Ferro
         # `content`, in that order.
         def self.new: (String path, String content) -> instance
                     | (path: String, content: String) -> instance
-        # usage's derived `Debug` text, formatted by Rust.
+        # The text Rust's `{:?}` formatting prints for this value (usage's
+        # `Debug`, which Rust derives from the fields).
         def debug: () -> String
       end
 
@@ -124,7 +130,8 @@ module Ferro
         # Returns a new SdkOutput, a frozen value whose member is `files`.
         def self.new: (Array[SdkFile] files) -> instance
                     | (files: Array[SdkFile]) -> instance
-        # usage's derived `Debug` text, formatted by Rust.
+        # The text Rust's `{:?}` formatting prints for this value (usage's
+        # `Debug`, which Rust derives from the fields).
         def debug: () -> String
       end
 

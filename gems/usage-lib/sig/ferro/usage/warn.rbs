@@ -89,7 +89,8 @@ module Ferro
       # What to print for the warning, one line. Mirrors
       # `Warning::render` ([src/warn.rs:95-110](https://docs.rs/crate/usage-lib/7.4.1/source/src/warn.rs#95-110)).
       def render: () -> String
-      # usage's derived `Debug` text, formatted by Rust.
+      # The text Rust's `{:?}` formatting prints for this value (usage's
+      # `Debug`, which Rust derives from the fields).
       def debug: () -> String
       # The members, for the native layer.
       private def native_members: () -> Array[String?]
@@ -97,8 +98,10 @@ module Ferro
 
     # The kinds of deprecation a parse can meet: DeprecatedFlag,
     # DeprecatedCommand, DeprecatedEnv, and Other, the default. Mirrors
-    # usage's `WarningKind` ([src/warn.rs:30-45](https://docs.rs/crate/usage-lib/7.4.1/source/src/warn.rs#30-45)), whose
-    # `#[non_exhaustive]` makes a later kind read as Other here.
+    # usage's `WarningKind`
+    # ([src/warn.rs:30-45](https://docs.rs/crate/usage-lib/7.4.1/source/src/warn.rs#30-45)),
+    # which usage marks `#[non_exhaustive]` so that a later usage can add
+    # kinds: a kind this gem does not know reads as Other.
     class WarningKind
       extend Model::FieldlessEnum
       include Model::Variant
@@ -123,9 +126,11 @@ module Ferro
       # Mirrors usage's `WarningKind::Other`
       # ([src/warn.rs:44](https://docs.rs/crate/usage-lib/7.4.1/source/src/warn.rs#44)).
       Other: WarningKind
-      # The default, Other. Mirrors the derived `Default`.
+      # The default, Other. Mirrors usage's `Default`, the value Rust gives
+      # when none is chosen.
       def self.default: () -> WarningKind
-      # usage's derived `Debug` text: the variant's name.
+      # The variant's name, as Rust's `{:?}` formatting prints it (usage's
+      # derived `Debug`).
       def debug: () -> String
     end
 
@@ -158,9 +163,9 @@ module Ferro
       # :   String.
       def self.compare: (String a, String b) -> Integer?
       # Removes from `warnings`, in place, those a program at `version` has
-      # not reached, as Rust's `&mut Vec` is changed, and returns
-      # `nil`, as the function returns `()`. Mirrors
-      # `warn::retain_reached` ([src/warn.rs:168-172](https://docs.rs/crate/usage-lib/7.4.1/source/src/warn.rs#168-172)).
+      # not reached, and answers `nil`, as usage's function changes the Array
+      # it is given and answers nothing. Mirrors `warn::retain_reached`
+      # ([src/warn.rs:168-172](https://docs.rs/crate/usage-lib/7.4.1/source/src/warn.rs#168-172)).
       #
       # warnings
       # :   Array of Warning.

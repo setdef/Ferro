@@ -3,9 +3,8 @@
 
 module Ferro
   module Usage
-    # What the spec model's classes share
-    # (doc/contributors/design/gems/usage-lib.md, "The spec model"). Private
-    # to the gem.
+    # What the spec model's classes share. Private to the gem: Ruby code
+    # outside it cannot name this module.
     module Model
       # The methods of a frozen class that holds one of usage's values: a copy
       # of it cannot be told from it, so `dup` and `clone` answer the object
@@ -18,13 +17,12 @@ module Ferro
         def clone: (?freeze: bool?) -> self
       end
 
-      # The methods of a class whose objects own one of usage's values
-      # (doc/contributors/design/gems/usage-lib.md, "Owned values"). `dup` and
-      # `clone` copy the value through the native `initialize_copy`, as
-      # usage's `Clone` does. Ruby 4.0 copies an unfrozen object for another
-      # Ractor the same way; Ruby 4.1 copies one only through the Marshal
-      # hooks below, around a frozen snapshot Ruby hands to the other Ractor
-      # as it is.
+      # The methods of a class whose objects own one of usage's values. `dup`
+      # and `clone` copy the value through the native `initialize_copy`, as
+      # usage copies one (its `Clone`). Ruby 4.0 copies an unfrozen object for
+      # another Ractor the same way; Ruby 4.1 copies one only through the
+      # Marshal hooks below, around a frozen snapshot Ruby hands to the other
+      # Ractor as it is.
       module Owned : Object
         # What an object hands another Ractor on Ruby 4.1: a frozen copy,
         # shareable, which the receiver copies again into an object of its
@@ -50,9 +48,9 @@ module Ferro
 
       # The methods of a tuple variant this gem defines in Ruby: its parts by
       # position, which #deconstruct and #to_a give back, as Rust's pattern
-      # binds them, and `==` by class and parts, as Rust's derived
-      # `PartialEq` compares. `eql?` and `hash` stay Ruby's identity, since
-      # the types that include it derive no `Hash`.
+      # binds them, and `==` by class and parts, as usage compares them (its
+      # derived `PartialEq`, Rust's `==`). `eql?` and `hash` stay Ruby's
+      # identity, since the types that include it derive no `Hash`.
       module Positional
         @parts: Array[Object]
         # The parts, in order.
@@ -72,7 +70,7 @@ module Ferro
       module HashByIdentity
         # Whether `other` is this object.
         def eql?: (Object other) -> bool
-        # Ruby's own hash for this object, as `Kernel#hash` gives it.
+        # Ruby's hash for this object, as `Kernel#hash` gives it.
         def hash: () -> Integer
       end
 
@@ -94,7 +92,7 @@ module Ferro
         def variants_in_order: () -> Array[Object]
         # Defines a frozen constant for each of `names`, in order.
         private def variants: (*Symbol names) -> void
-        # The variant usage's `Default` gives.
+        # The variant usage gives when none is chosen (its `Default`).
         private def native_default: () -> Object
         # The variant whose word usage's `FromStr` reads in `text`, or
         # Error::EnumParseError.
@@ -106,8 +104,8 @@ module Ferro
         include Frozen
         # The variant's name, as Rust names it.
         def name: () -> String
-        # usage's derived `Debug` text for the variant: its name. `inspect`
-        # stays Ruby's.
+        # The variant's name, as Rust's `{:?}` formatting prints it (usage's
+        # derived `Debug`). `inspect` stays Ruby's.
         def debug: () -> String
         # Keeps `name` and freezes the variant.
         private def hold: (Symbol name) -> void

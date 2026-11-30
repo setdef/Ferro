@@ -10,26 +10,33 @@ module Ferro
     # SPDX-SnippetComment: usage-lib 7.4.1's sh, src/sh.rs:1-158
     #++
 
-    # Running the shell scripts a spec embeds in `run=`, as usage
-    # runs a `choices run=` or a `mount`: Rust's module
-    # `usage::sh`.
+    # Running the shell scripts a spec embeds in `run=`, as usage runs a
+    # `choices run=` or a `mount`: usage's module `usage::sh`. The script
+    # runs as the user running your program, with its environment, so run
+    # only scripts you trust.
     #
-    # usage hands the script to `sh -c`, the language a spec's
-    # `run=` is written in. On Windows, when no `sh` can be
-    # started, it falls back to `cmd /c`, which runs a plain
-    # command but no pipeline, `a; b`, or shebang script. Standard
-    # input is closed and standard error is the process's own, and the script
-    # sees `__USAGE` set to usage's version, 7.4.1.
+    # usage hands the script to `sh -c`, the language a spec's `run=` is
+    # written in. On Windows, when no `sh` can be started, it falls back to
+    # `cmd /c`, which runs a plain command but no pipeline, `a; b`, or shebang
+    # script. Standard input is closed and standard error is the process's,
+    # and the script sees `__USAGE` set to usage's version, 7.4.1.
     #
     # Both methods release Ruby's global VM lock while the script runs, so
     # other threads run meanwhile. Neither can be interrupted: usage waits for
-    # the script as Rust's `Command::output` does, so Ctrl-C,
-    # `Timeout.timeout`, and `Thread#kill` act when the
-    # script has ended.
+    # the script to end, so Ctrl-C, `Timeout.timeout`, and `Thread#kill`
+    # take effect once it has, however long it runs. Each holds the script's
+    # whole output in memory.
     #
-    # ### Example
+    # ### Examples
     #
-    #     Ferro::Usage::Sh.sh("echo hello") # => "hello\n"
+    #     Ferro::Usage::Sh.sh("echo staging; echo production") # => "staging\nproduction\n"
+    #     Ferro::Usage::Sh.sh_with_env("echo $DEPLOY_ENV", { "DEPLOY_ENV" => "production" }) # => "production\n"
+    #
+    #     begin
+    #       Ferro::Usage::Sh.sh("exit 3")
+    #     rescue Ferro::Usage::Error::UsageErr::ShellError => e
+    #       e.message # => "exited with code 3\nsh -c exit 3"
+    #     end
     module Sh
       # What the script printed to standard output. Raises
       # Error::UsageErr::ShellError when no shell starts, the script exits

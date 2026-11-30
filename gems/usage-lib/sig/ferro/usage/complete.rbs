@@ -10,19 +10,28 @@ module Ferro
     # SPDX-SnippetComment: usage-lib 7.4.1's complete, src/complete/mod.rs:1-90
     #++
 
-    # Shell completion scripts: Rust's module `usage::complete`,
-    # which the usage CLI's `usage generate completion` runs.
+    # Shell completion scripts, as usage's module `usage::complete` writes
+    # them for the usage CLI's `usage generate completion`.
     #
-    # A script asks the `usage` binary for its completions as the user types,
-    # from a spec it embeds or one it gets by running a command.
+    # A script asks the `usage` program for its completions as the person
+    # types, from a spec it embeds or one it gets by running a command, so a
+    # machine that runs the script needs the usage CLI
+    # ([usage.jdx.dev](https://usage.jdx.dev)) on its `PATH`, and a bash
+    # script also needs the bash-completion package. Writing the script runs
+    # nothing.
     #
     # ### Example
     #
+    # A bash completion script for `deploy`, which embeds its spec:
+    #
+    #     spec = Ferro::Usage::Spec.from_str(DEPLOY_SPEC)
     #     options = Ferro::Usage::Complete::CompleteOptions.new(
-    #       usage_bin: "usage", shell: "bash", bin: "mycli", cache_key: nil,
-    #       spec: nil, usage_cmd: "mycli usage", source_file: nil,
+    #       usage_bin: "usage", shell: "bash", bin: "deploy", cache_key: nil,
+    #       spec: spec, usage_cmd: nil, source_file: nil,
     #     )
-    #     File.write("mycli.bash", Ferro::Usage::Complete.complete(options))
+    #     script = Ferro::Usage::Complete.complete(options)
+    #     File.write("deploy.bash", script)
+    #     script.include?("-F _deploy deploy") # => true
     module Complete
       #--
       # SPDX-SnippetBegin
@@ -32,41 +41,37 @@ module Ferro
       #++
 
       # What to generate a completion script for. Mirrors usage's
-      # `CompleteOptions` ([src/complete/mod.rs:10-26](https://docs.rs/crate/usage-lib/7.4.1/source/src/complete/mod.rs#10-26)), a struct
-      # of public fields, so a `Data` value.
+      # `CompleteOptions`
+      # ([src/complete/mod.rs:10-26](https://docs.rs/crate/usage-lib/7.4.1/source/src/complete/mod.rs#10-26)),
+      # a struct whose fields Rust code sets directly, so a frozen `Data`
+      # value here.
       #
       # usage_bin
       # :   String: how the script runs `usage`, such as
-      #
-      #     <tt>"usage"</tt> or <tt>"/usr/local/bin/usage"</tt>.
+      #     `"usage"` or `"/usr/local/bin/usage"`.
       #
       # shell
       # :   String: `"bash"`, `"fish"`,
       #     `"nu"`,
-      #
-      #     <tt>"powershell"</tt>, or <tt>"zsh"</tt>.
+      #     `"powershell"`, or `"zsh"`.
       #
       # bin
       # :   String: the name of the program being completed.
       #
       # cache_key
       # :   String, such as the program's version, or `nil`: when
-      #
       #     it is the same, the script reuses the spec it fetched before.
       #
       # spec
-      # :   Spec to embed in the script, or `nil`. It holds a frozen
-      #
-      #     copy of the spec given, as Rust's field owns its spec: a later
-      #     change to that spec does not reach it.
+      # :   Spec to embed in the script, or `nil`. It holds a frozen copy of
+      #     the spec given, so a later change to that spec does not reach it.
       #
       # usage_cmd
       # :   String, the command that prints the spec, or `nil`.
       #
       # source_file
       # :   String for the script's `@generated`
-      #
-      #     comment, or +nil+.
+      #     comment, or `nil`.
       class CompleteOptions < Data
         include Model::ByIdentity
 
@@ -107,11 +112,11 @@ module Ferro
       # :   CompleteOptions.
       def self.complete: (CompleteOptions options) -> String
       # The script, for `shell`, that completes every program on `PATH` whose
-      # first line is a `usage` shebang, with no script of its own; the user
+      # first line is a `usage` shebang, with no completion script; the user
       # sources it once from the shell's startup file. `usage_bin` is how it
       # runs `usage`. Raises Error::UsageErr::UnsupportedShell for a shell
-      # other than `"bash"`, `"fish"`, or
-      # `"zsh"`. Mirrors `complete::complete_init`
+      # other than `"bash"`, `"fish"`, or `"zsh"`. Mirrors
+      # `complete::complete_init`
       # ([src/complete/mod.rs:73-90](https://docs.rs/crate/usage-lib/7.4.1/source/src/complete/mod.rs#73-90)).
       #
       # shell
@@ -119,6 +124,12 @@ module Ferro
       #
       # usage_bin
       # :   String.
+      #
+      # ### Example
+      #
+      #     Ferro::Usage::Complete.complete_init("zsh", "usage").lines[1] # => "# Source this file from your zshrc to enable <Tab> completion for any command\n"
+      #     Ferro::Usage::Complete.complete_init("powershell", "usage")
+      #     # raises Ferro::Usage::Error::UsageErr::UnsupportedShell: Unsupported shell: powershell
       def self.complete_init: (String shell, String usage_bin) -> String
 
       #--

@@ -13,22 +13,23 @@ module Ferro
     # The named sections a spec's `help_template` may place, and how one is
     # filled in: Rust's module `usage::help_template`.
     #
-    # A spec can say what order its help sections come in,
-    # `help_template "{{about}}{{usage}}..."`, and nothing more.
-    # The template holds placeholders for pre-rendered sections, from the
-    # closed list SECTIONS, and colour tags, `{$heading}...{/$}`,
-    # from STYLES.
+    # A spec can say what order its help sections come in, `help_template
+    # "{{about}}{{usage}}..."`, and nothing more. The template holds
+    # placeholders for pre-rendered sections, from the closed list SECTIONS,
+    # and color tags, `{$heading}...{/$}`, from STYLES.
     #
-    # Where usage answers Rust's `Result<(), String>`, as
+    # Where usage fails with a bare message and no error type, as
     # HelpTemplate.check does, Ruby raises `RuntimeError` with usage's
-    # message, as `raise "message"` does, since usage gives the
-    # error no type.
+    # message, as `raise "message"` does.
     #
     # ### Example
     #
     #     Ferro::Usage::HelpTemplate.check("{{usage}}\n\n{{flags}}") # => nil
     #     Ferro::Usage::HelpTemplate.substitute("[{{usage}}]") { |name| "Usage: ex" if name == "usage" }
     #     # => "[Usage: ex]"
+    #
+    #     Ferro::Usage::HelpTemplate.check("{{usage}}{{examples}}")
+    #     # raises RuntimeError: help_template names no section "examples"; a page is assembled from about, usage, ...
     module HelpTemplate
       # The sections a template may name, and nothing else: `about`, `usage`,
       # `commands`, `args`, `flags`, `grouped_args`, `ungrouped_args`,
@@ -36,10 +37,9 @@ module Ferro
       # of frozen Strings. Mirrors `help_template::SECTIONS`
       # ([src/help_template.rs:12-37](https://docs.rs/crate/usage-lib/7.4.1/source/src/help_template.rs#12-37)).
       SECTIONS: Array[String]
-      # The styles a template may apply to its own text or to a rendered
-      # section, such as `heading`, `cyan`, and `bold`, combined with
-      # `+`. A frozen Array of frozen Strings. Mirrors
-      # `help_template::STYLES`
+      # The styles a template may apply to its literal text or to a rendered
+      # section, such as `heading`, `cyan`, and `bold`, combined with `+`. A
+      # frozen Array of frozen Strings. Mirrors `help_template::STYLES`
       # ([src/help_template.rs:39-65](https://docs.rs/crate/usage-lib/7.4.1/source/src/help_template.rs#39-65)).
       STYLES: Array[String]
       # Whether `template` is one an author wrote, rather than an empty or
@@ -50,11 +50,10 @@ module Ferro
       # template
       # :   String.
       def self.is_set: (String template) -> bool
-      # `nil` if every `{{...}}` in `template` names a section and
-      # every colour tag a style; else raises `RuntimeError` with usage's
-      # message, which names the sections. usage holds a spec's template to
-      # this check when it reads the spec. Mirrors
-      # `help_template::check`
+      # `nil` if every `{{...}}` in `template` names a section and every color
+      # tag a style; else raises `RuntimeError` with usage's message, which
+      # names the sections. usage holds a spec's template to this check when
+      # it reads the spec. Mirrors `help_template::check`
       # ([src/help_template.rs:180-209](https://docs.rs/crate/usage-lib/7.4.1/source/src/help_template.rs#180-209)).
       #
       # template
@@ -62,25 +61,24 @@ module Ferro
       def self.check: (String template) -> nil
       # `template`, filled in: each placeholder that names a section becomes
       # what `section` answers for that name, a String, or stays as it was
-      # written when `section` answers `nil`. Colour tags are removed, and
-      # each run of blank lines left behind by an empty section becomes one,
-      # so one template serves commands that lack a section. Mirrors
+      # written when `section` answers `nil`. Color tags are removed, and each
+      # run of blank lines left behind by an empty section becomes one, so one
+      # template serves commands that lack a section. Mirrors
       # `help_template::substitute`
       # ([src/help_template.rs:211-221](https://docs.rs/crate/usage-lib/7.4.1/source/src/help_template.rs#211-221)).
       #
-      # `section` is Rust's closure: a block, or a callable given in its
-      # place, not both. It runs during the substitution, with the GVL held.
-      # An exception it raises stops the substitution, which asks no further
-      # section, and propagates. An answer other than a String or `nil` raises
-      # `TypeError`.
+      # `section` is a block, or any object that answers `call` given in its
+      # place, not both, where Rust takes a closure (a function value). It
+      # runs during the substitution, with the GVL held. An exception it
+      # raises stops the substitution, which asks no further section, and
+      # propagates. An answer other than a String or `nil` raises `TypeError`.
       #
       # template
       # :   String.
       #
       # section
       # :   An object that answers `call` with a section's name, or
-      #
-      #     +nil+ when a block is given.
+      #     `nil` when a block is given.
       def self.substitute: (String template, ?_Section? section) ?{ (String name) -> String? } -> String
       # `nil` if `specification`, styles combined with `+`, names
       # only STYLES; else raises `RuntimeError` with usage's message. usage
