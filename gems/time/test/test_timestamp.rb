@@ -472,10 +472,13 @@ class TestTimestamp < Minitest::Test
   RUBY
 
   # Runs the fuzz script in a fresh Ruby, and returns its problems, its
-  # tally, and everything it wrote to standard error.
+  # tally, and everything it wrote to standard error. The script goes in on
+  # standard input, since Ruby on Windows expands the braces and wildcards
+  # of an <tt>-e</tt> argument, and the script holds both.
   private def fuzz(count:, seed:)
     env = UNBUNDLED.merge("FUZZ_COUNT" => count.to_s, "FUZZ_SEED" => seed.to_s)
-    out, err, status = Open3.capture3(env, RbConfig.ruby, "-I", LIB, "-e", "require 'ferro/time'; Warning[:experimental] = false; #{FUZZ}")
+    out, err, status = Open3.capture3(env, RbConfig.ruby, "-I", LIB, "-",
+      stdin_data: "require 'ferro/time'; Warning[:experimental] = false; #{FUZZ}")
     flunk "the fuzz child failed: #{err}\n#{out}" unless status.success?
     problems, tally = Marshal.load([out.lines.last.strip].pack("H*"))
     [problems, tally, err]
