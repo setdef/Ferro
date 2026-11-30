@@ -1157,6 +1157,10 @@ module Ferro
       #   url.as_str # => "ftp://user1@example.com/"
       #   url.password # => nil
       #
+      #   url = Ferro::Url::Url.parse("ftp://user1:secret1@example.com")
+      #   url.set_password(nil)
+      #   url.as_str # => "ftp://user1@example.com/"
+      #
       #   anonymous = Ferro::Url::Url.parse("ftp://example.com/")
       #   anonymous.set_password("secret")
       #   anonymous.as_str # => "ftp://:secret@example.com/"
