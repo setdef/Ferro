@@ -143,6 +143,10 @@ module ClipboardSuite
     @clipboard ||= Ferro::Arboard::Clipboard.new
   end
 
+  # For a test of an item that exists on one platform only, such as
+  # SetExtWindows or the Linux selections, which the gem defines only there.
+  # A test of code shared by every platform passes the platform, or a table of
+  # what each does, as a value and runs everywhere, so it never skips.
   private def skip_unless_platform(platform)
     skip "#{platform} only; this extension was built for #{PLATFORM}" unless PLATFORM == platform
   end
