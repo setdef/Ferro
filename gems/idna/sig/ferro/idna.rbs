@@ -1,11 +1,12 @@
 # SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 # SPDX-License-Identifier: MIT OR Apache-2.0
 
-# Gems that bind Rust crates to Ruby one to one.
+# The top-level namespace of ferro-idna.
 #
-# Rust has well-tested crates for jobs Ruby's standard library leaves alone,
-# such as internationalized domain names. Each Ferro gem binds one crate and
-# keeps its names and behavior.
+# ferro-idna adds one module to it, Ferro::Idna, which converts domain names
+# between the Unicode form a person reads and the ASCII form DNS looks up.
+# Start there. Other gems of the [Ferro project](https://github.com/setdef/Ferro)
+# add modules of their own beside it, each binding another Rust library.
 module Ferro
   #--
   # SPDX-SnippetBegin
@@ -15,27 +16,241 @@ module Ferro
   #   docs from idna 1.1.0 src/lib.rs:9-198
   #++
 
-  # Internationalized domain names, through idna 1.1.0.
+  # Converts internationalized domain names between the form a person reads
+  # and the form DNS looks up, by the rules browsers follow.
   #
-  # A person types `bücher.example`; DNS only knows ASCII. Getting
-  # from one to the other takes Unicode's IDNA rules (UTS #46): map each
-  # character, normalize, check the bidi and joiner rules, and encode each
-  # non-ASCII label in Punycode as `xn--bcher-kva`. The rules need
-  # Unicode's data tables, which Ruby does not ship.
+  # A person types `bücher.example`, and DNS looks up only ASCII. Getting from
+  # one to the other takes Unicode's IDNA rules (UTS #46): map each
+  # character, normalize the text, check the rules for joiners and for
+  # bidirectional text (Arabic or Hebrew letters beside left-to-right ones),
+  # and encode each non-ASCII label in Punycode, as `xn--bcher-kva`. The
+  # rules need Unicode's data tables. Ruby's standard library has no such
+  # conversion, and its URI refuses the host
+  # (`URI::InvalidURIError: URI must be ascii only`).
   #
-  # This module binds idna (https://github.com/servo/rust-url/tree/main/idna),
-  # the crate the url crate uses, one to one. It implements IDNA per the
-  # WHATWG URL Standard (https://url.spec.whatwg.org/#idna), and exposes the
-  # underlying algorithms from Unicode Technical Standard #46 (Uts46) and
-  # Punycode (RFC 3492, Punycode).
+  # This module binds the idna crate one to one ([The idna
+  # crate](rdoc-ref:Ferro::Idna@The+idna+crate)). It implements IDNA as the
+  # WHATWG URL Standard (https://url.spec.whatwg.org/#idna) defines it, and
+  # exposes the algorithms beneath: UTS #46 as Uts46, and Punycode (RFC 3492)
+  # as Punycode. Choose by what you do with the name:
   #
-  # Most applications want Idna.domain_to_ascii_cow with
-  # Uts46::AsciiDenyList::URL: it runs the WHATWG URL Standard's domain to
-  # ASCII algorithm and its forbidden domain code point check.
-  # Idna.domain_to_ascii and Idna.domain_to_unicode exist for backward
-  # compatibility, and Uts46::Uts46 offers every option.
+  # *   To look a name up, or to put it in a URL:
+  #     Ferro::Idna.domain_to_ascii_cow with AsciiDenyList::URL, which runs the
+  #     URL Standard's domain to ASCII and its forbidden domain code point
+  #     check, as browsers do.
+  # *   To show a name to a person: Uts46::Uts46#to_user_interface, which
+  #     shows each label in Unicode unless your block answers that it could
+  #     mislead, and then in Punycode.
+  # *   To get both forms in one pass: Uts46::Uts46#process, with a second
+  #     sink for the ASCII form.
+  # *   To hold names to DNS's rules, as a registrar does:
+  #     Ferro::Idna.domain_to_ascii_strict, or Uts46::Uts46#to_ascii with
+  #     Hyphens::Check and DnsLength::Verify.
+  # *   To encode or decode one label: Punycode, which converts one label and
+  #     leaves domains and the `xn--` prefix to you.
+  #
+  # Ferro::Idna.domain_to_ascii and Ferro::Idna.domain_to_unicode exist for
+  # backward compatibility, as do the deprecated Config and
+  # Ferro::Idna::Idna.
+  #
+  # ## The idna crate
+  #
+  # In this documentation, "the idna crate", or "the crate" once an entry has
+  # named it, means the Rust library this gem binds: idna 1.1.0. A Rust crate
+  # is a library, as a gem is. The crate's answers depend on Unicode's data,
+  # which it reads from ICU4X through idna_adapter 1.2.2, with ICU4X's data
+  # for Unicode 18.0.0 (icu_normalizer and icu_properties 2.4.0). This release
+  # of the gem builds with exactly those versions.
+  #
+  # *   The crate's documentation:
+  #     [docs.rs/idna/1.1.0/idna](https://docs.rs/idna/1.1.0/idna/)
+  # *   Its source:
+  #     [docs.rs/crate/idna/1.1.0/source](https://docs.rs/crate/idna/1.1.0/source/)
+  #
+  # The crate's modules are modules here, under the same names. Its module
+  # `uts46` is Uts46, and the struct `Uts46` in that module is Uts46::Uts46,
+  # so the name appears twice. Its module `punycode` is Punycode. Its
+  # deprecated struct `Idna` is the class Ferro::Idna::Idna, which this
+  # documentation writes in full, since Ferro::Idna alone is this module.
+  #
+  # An entry that mirrors an item of the crate links to that item's file and
+  # lines at the version above, such as
+  # [src/lib.rs:86-115](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#86-115)
+  # for Ferro::Idna.domain_to_ascii_cow, and then says what a Ruby caller
+  # sees that a Rust caller would not.
+  #
+  # ## Text arguments
+  #
+  # The crate takes a domain in two forms, and the gem keeps both: some
+  # methods read a String's bytes, and the rest read it as text.
+  #
+  # Bytes
+  # :   Ferro::Idna.domain_to_ascii_cow, Ferro::Idna.domain_to_ascii_from_cow,
+  #     and every Uts46::Uts46 method read the String's bytes as they are,
+  #     whatever its encoding says. UTF-8 bytes work, even in a binary String.
+  #     Bytes that are not UTF-8, such as a Latin-1 `ü` or any UTF-16 text,
+  #     are an error in the domain, as a disallowed character is: the method
+  #     raises Errors or Uts46::ProcessingError::ValidityError, or marks them
+  #     with U+FFFD in the text it answers. These methods take a String and
+  #     nothing else, so an object with `to_str` raises `TypeError`.
+  #
+  # Text
+  # :   Every other method that takes text converts the String to UTF-8
+  #     first: Ferro::Idna.domain_to_ascii, Ferro::Idna.domain_to_ascii_strict,
+  #     Ferro::Idna.domain_to_unicode, Uts46.verify_dns_length, the Punycode
+  #     functions, AsciiDenyList.new, and the deprecated Config and
+  #     Ferro::Idna::Idna. A String in Latin-1 or UTF-16 is converted, and a
+  #     binary String passes when its bytes are ASCII. A String the gem cannot
+  #     read as UTF-8 raises `EncodingError`. These methods also take any
+  #     object with `to_str`.
+  #
+  # In both forms, `nil`, a Symbol, or another object raises `TypeError`
+  # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). Every String the gem
+  # answers is a new, unfrozen String in UTF-8.
+  #
+  # The same Latin-1 String fares differently in the two forms:
+  #
+  #     latin1 = "b\xFCcher.example".dup.force_encoding("ISO-8859-1")
+  #     Ferro::Idna.domain_to_ascii(latin1) # => "xn--bcher-kva.example"
+  #
+  #     # Wrong: the bytes form reads the byte 0xFC, which is not UTF-8.
+  #     Ferro::Idna.domain_to_ascii_cow(latin1, Ferro::Idna::AsciiDenyList::URL)
+  #     # raises Ferro::Idna::Errors: Errors
+  #
+  #     Ferro::Idna.domain_to_ascii_cow(latin1.encode("UTF-8"), Ferro::Idna::AsciiDenyList::URL)
+  #     # => "xn--bcher-kva.example"
+  #
+  # ## Exceptions
+  #
+  # Every exception a call into this gem raises is a StandardError of one of
+  # the classes below. Each entry also lists the classes it raises, and
+  # links here.
+  #
+  # Errors
+  # :   The domain fails UTS #46: a disallowed character, a label that breaks
+  #     the rules for bidirectional text, bad Punycode, a hyphen where the
+  #     options forbid one, a name too long for DNS. The crate gives no
+  #     reason, and the message is always `Errors`. Raised by
+  #     Ferro::Idna.domain_to_ascii_cow, Ferro::Idna.domain_to_ascii_from_cow,
+  #     Ferro::Idna.domain_to_ascii, Ferro::Idna.domain_to_ascii_strict,
+  #     Uts46::Uts46#to_ascii, Config#to_ascii, and Ferro::Idna::Idna's two
+  #     methods.
+  #     Ferro::Idna.domain_to_unicode, Uts46::Uts46#to_unicode,
+  #     Uts46::Uts46#to_user_interface, and Config#to_unicode answer one
+  #     beside their text instead of raising it.
+  #     `rescue Ferro::Idna::Errors` covers it.
+  #
+  # Uts46::ProcessingError::ValidityError
+  # :   Uts46::Uts46#process found the domain in error. It is not an Errors.
+  #     `rescue Ferro::Idna::Uts46::ProcessingError` covers it.
+  #
+  # Error
+  # :   The crate panicked (Rust's crash on a broken assumption), which would
+  #     otherwise end the Ruby process. The message is `idna panicked: ` and
+  #     the crate's text. The gem refuses first every input the crate is known
+  #     to panic on, so in a gem that RubyGems or Bundler installed, this is
+  #     for a panic nobody foresaw. An extension compiled in Rust's debug mode
+  #     also raises it from Uts46.verify_dns_length for text that is not
+  #     ASCII. It is not an Errors, and `rescue Ferro::Idna::Error` covers it
+  #     alone.
+  #
+  # TypeError
+  # :   An argument of a class the method does not take: `nil` or a Symbol
+  #     where a domain goes (`no implicit conversion of nil into String`),
+  #     anything but an AsciiDenyList where a deny list goes, a value of the
+  #     wrong option class, such as a DnsLength where a Hyphens goes or the
+  #     Symbol `:Allow`
+  #     (`wrong argument type Symbol (expected Ferro::Idna::Uts46::Hyphens)`),
+  #     a sink or an `out` that is not a
+  #     String, a callable that does not answer `call`, anything but a Config
+  #     for Ferro::Idna::Idna.new, and anything but an Array of one-character
+  #     Strings for Punycode.encode.
+  #
+  # ArgumentError
+  # :   An input the crate would panic on, refused first with the crate's
+  #     message: Uts46::AsciiDenyList.new with a letter, a digit, a hyphen, a
+  #     dot, or non-ASCII text in its list
+  #     (`ASCII deny list must not contain letters.`), and
+  #     Config#use_idna_2008_rules with a truthy value
+  #     (`IDNA 2008 rules are no longer supported`). Also
+  #     Uts46::Uts46#to_user_interface given both a callable and a block, or
+  #     neither, Uts46::Uts46#process given `nil` for its callable, and
+  #     `clone(freeze: false)` on a value that cannot be unfrozen.
+  #
+  # EncodingError
+  # :   A String a text method cannot read as UTF-8: one in UTF-8 that holds
+  #     an invalid byte (`invalid byte sequence in UTF-8`), or a binary String
+  #     with a byte over 127 (`expected utf-8, got ASCII-8BIT`) ([Text
+  #     arguments](rdoc-ref:Ferro::Idna@Text+arguments)). Also its subclass
+  #     Encoding::CompatibilityError from Uts46::Uts46#process, when `sink`
+  #     holds non-ASCII text in an encoding other than UTF-8 and the output
+  #     is not ASCII; the crate has run by then, and both sinks keep what
+  #     they held.
+  #
+  # FrozenError
+  # :   A frozen `sink` or `ascii_sink` for Uts46::Uts46#process, or a frozen
+  #     `out` for Ferro::Idna::Idna#to_ascii and #to_unicode, refused before
+  #     the crate runs.
+  #
+  # An exception that your block or callable raises in
+  # Uts46::Uts46#to_user_interface or Uts46::Uts46#process reaches you
+  # unchanged, and so do `throw` and `break`.
+  #
+  # Naming Config or Ferro::Idna::Idna prints Ruby's warning for a deprecated
+  # constant when `Warning[:deprecated]` is on, and raises nothing.
+  #
+  # ### Rescuing the right class
+  #
+  # Rescue the classes your input can cause. A name a person typed can fail
+  # UTS #46:
+  #
+  #     def lookup_name(typed)
+  #       Ferro::Idna.domain_to_ascii_cow(typed, Ferro::Idna::AsciiDenyList::URL)
+  #     rescue Ferro::Idna::Errors
+  #       nil
+  #     end
+  #
+  #     lookup_name("Bücher.example") # => "xn--bcher-kva.example"
+  #     lookup_name("a b.example") # => nil
+  #
+  # Error and Errors are separate classes, so a rescue of the one misses the
+  # other:
+  #
+  #     # Wrong: Ferro::Idna::Error covers a panic, not a domain that fails.
+  #     begin
+  #       Ferro::Idna.domain_to_ascii_strict("a_b.example")
+  #     rescue Ferro::Idna::Error
+  #       nil
+  #     end
+  #     # raises Ferro::Idna::Errors: Errors
+  #
+  # ## Cost
+  #
+  # Every call holds Ruby's global VM lock (the GVL) while the crate works,
+  # so no other Ruby thread runs until it returns. A call copies its input
+  # once and answers new Strings, and its time grows with the input's
+  # length. Measured with Ruby 4.1 on an x86-64 Linux machine, a domain such
+  # as `Bücher.example` takes under a microsecond. A megabyte of ASCII labels
+  # takes 2 milliseconds, a megabyte of labels such as `üüü` takes 7, and ten
+  # megabytes of those take 85, all of it with the lock held. A name DNS can
+  # look up has at most 253 bytes, so only unchecked input makes a long call.
+  #
+  # Uts46::Uts46#to_user_interface and Uts46::Uts46#process call your block
+  # or callable in the middle of the crate's work, on your thread. It runs as
+  # any Ruby code does: Ruby lets other threads take turns while it computes,
+  # and run while it sleeps or waits for I/O. Only the crate's work
+  # keeps them waiting.
+  #
+  # Punycode can take time that grows with the square of a label's length,
+  # so UTS #46 processing treats a label as an error past 1,000 non-ASCII
+  # characters, or past 2,000 bytes of Punycode after `xn--`. Those limits
+  # are well above DNS's 63 bytes. The Punycode module has no such limit:
+  # Punycode.decode_to_string of a label of 30,000 `ü` characters took 54
+  # milliseconds on the machine above, with the lock held.
   #
   # ### Examples
+  #
+  # A name a person typed, converted for a lookup and back for display:
   #
   #     require "ferro/idna"
   #
@@ -44,25 +259,34 @@ module Ferro
   #
   #     Ferro::Idna.domain_to_unicode("xn--bcher-kva.example") # => ["bücher.example", nil]
   #
+  # The strict form fails on an underscore, which AsciiDenyList::URL
+  # allows:
+  #
   #     Ferro::Idna.domain_to_ascii_strict("a_b.example")
-  #     # raises Ferro::Idna::Errors
+  #     # raises Ferro::Idna::Errors: Errors
   module Idna
-    # The version of ferro-idna.
+    # The version of ferro-idna, such as `"0.2.1"`.
     #
-    # It follows this gem's own API, not idna's. The gemspec's `idna_version`
-    # metadata names the idna release it binds.
+    # It follows this gem's API, not the crate's version. The version of
+    # the idna crate it binds is in the gemspec's `idna_version` metadata
+    # and in [The idna crate](rdoc-ref:Ferro::Idna@The+idna+crate).
     VERSION: String
-    # idna re-exports `uts46::AsciiDenyList` at its root
-    # ([src/lib.rs:53](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#53)), so this is the same class as
-    # Uts46::AsciiDenyList.
+    # The same class as Uts46::AsciiDenyList, under a shorter name. The crate
+    # re-exports `uts46::AsciiDenyList` at its root
+    # ([src/lib.rs:53](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#53)),
+    # so `Ferro::Idna::AsciiDenyList.equal?(Ferro::Idna::Uts46::AsciiDenyList)`
+    # is `true`.
     AsciiDenyList: singleton(Uts46::AsciiDenyList)
 
     type flags = [bool, bool, bool, bool]
     type pair = [String, Errors?]
 
-    # The WHATWG URL Standard's domain to ASCII
-    # (https://url.spec.whatwg.org/#concept-domain-to-ascii), for a domain's
-    # bytes.
+    # Converts `domain` to the ASCII form a DNS lookup or a URL uses, by the
+    # WHATWG URL Standard's domain to ASCII
+    # (https://url.spec.whatwg.org/#concept-domain-to-ascii). It maps
+    # characters (upper case to lower case, and other kinds of equivalence),
+    # normalizes them, and encodes each non-ASCII label in Punycode. Answers
+    # a new String, or raises Errors when the domain fails.
     #
     # Most applications should be using this function or
     # domain_to_ascii_from_cow rather than the sibling functions, and most
@@ -72,96 +296,187 @@ module Ferro
     # (https://url.spec.whatwg.org/#forbidden-domain-code-point) check in
     # addition to the domain to ASCII algorithm.
     #
-    # Returns the ASCII representation of a domain name, normalizing
-    # characters (upper-case to lower-case and other kinds of equivalence) and
-    # using Punycode as necessary. This process may fail, and raises Errors
-    # when it does.
+    # It reads `domain`'s bytes, whatever its encoding, and bytes that are not
+    # UTF-8 are an error in the domain ([Text
+    # arguments](rdoc-ref:Ferro::Idna@Text+arguments)). An empty String, a
+    # lone `.`, a trailing dot, and an IPv4 address come back as they went
+    # in. AsciiDenyList::URL denies `[` and `]`, so an IPv6 address in
+    # brackets fails: check for one first, as a URL parser does.
     #
-    # `domain` is taken as bytes, whatever its encoding; bytes that are not
-    # UTF-8 are an error. Mirrors idna's `domain_to_ascii_cow`
+    # Raises Errors when the domain fails, and `TypeError` when `domain` is
+    # not a String or `ascii_deny_list` is not an AsciiDenyList
+    # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
+    # `domain_to_ascii_cow`
     # ([src/lib.rs:86-115](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#86-115)).
+    # In Rust it reads the domain where it lies and answers it unchanged
+    # without a copy when it can; in Ruby every call copies the domain once
+    # ([Cost](rdoc-ref:Ferro::Idna@Cost)).
     #
     # domain
-    # :   String, the domain.
+    # :   String, the domain, read as bytes.
     #
     # ascii_deny_list
-    # :   Uts46::AsciiDenyList.
+    # :   Uts46::AsciiDenyList, the ASCII characters to refuse.
     #
     #
-    # ### Example
+    # ### Examples
     #
-    #     Ferro::Idna.domain_to_ascii_cow("example.COM", Ferro::Idna::AsciiDenyList::URL) # => "example.com"
+    # Upper case maps to lower case, and a non-ASCII label becomes Punycode:
+    #
+    #     Ferro::Idna.domain_to_ascii_cow("Bücher.Example", Ferro::Idna::AsciiDenyList::URL)
+    #     # => "xn--bcher-kva.example"
+    #
+    # Names that are already ASCII, empty, or end in the root dot come back
+    # as they are:
+    #
+    #     Ferro::Idna.domain_to_ascii_cow("example.com.", Ferro::Idna::AsciiDenyList::URL) # => "example.com."
+    #     Ferro::Idna.domain_to_ascii_cow("", Ferro::Idna::AsciiDenyList::URL) # => ""
+    #     Ferro::Idna.domain_to_ascii_cow("192.168.0.1", Ferro::Idna::AsciiDenyList::URL) # => "192.168.0.1"
+    #
+    # Under the URL deny list, an underscore passes, and a space and an
+    # IPv6 address's brackets fail:
+    #
+    #     Ferro::Idna.domain_to_ascii_cow("a_b.example", Ferro::Idna::AsciiDenyList::URL) # => "a_b.example"
+    #
+    #     Ferro::Idna.domain_to_ascii_cow("a b.example", Ferro::Idna::AsciiDenyList::URL)
+    #     # raises Ferro::Idna::Errors: Errors
+    #
+    #     Ferro::Idna.domain_to_ascii_cow("[::1]", Ferro::Idna::AsciiDenyList::URL)
+    #     # raises Ferro::Idna::Errors: Errors
     def self.domain_to_ascii_cow: (String domain, Uts46::AsciiDenyList ascii_deny_list) -> String
-    # The same as domain_to_ascii_cow. Rust's version takes and returns a
-    # borrowed-or-owned value to save a copy, which Ruby has no use for.
-    # Mirrors idna's `domain_to_ascii_from_cow`
+    # Does what domain_to_ascii_cow does, and answers the same results for the
+    # same arguments ([Text arguments](rdoc-ref:Ferro::Idna@Text+arguments),
+    # [Exceptions](rdoc-ref:Ferro::Idna@Exceptions)).
+    #
+    # The two differ only in Rust, where this one takes a value that is
+    # either borrowed (read where it lies) or owned (handed over), and can
+    # hand the same value back to save a copy. A Ruby String is always the
+    # caller's own, and the gem copies it either way. Mirrors the crate's
+    # `domain_to_ascii_from_cow`
     # ([src/lib.rs:117-142](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#117-142)).
     #
     # domain
-    # :   String, the domain.
+    # :   String, the domain, read as bytes.
     #
     # ascii_deny_list
-    # :   Uts46::AsciiDenyList.
+    # :   Uts46::AsciiDenyList, the ASCII characters to refuse.
     #
     #
-    # ### Example
+    # ### Examples
     #
     #     Ferro::Idna.domain_to_ascii_from_cow("☕.example", Ferro::Idna::AsciiDenyList::URL) # => "xn--53h.example"
+    #
+    #     Ferro::Idna.domain_to_ascii_from_cow("xn--a.example", Ferro::Idna::AsciiDenyList::URL)
+    #     # raises Ferro::Idna::Errors: Errors
     def self.domain_to_ascii_from_cow: (String domain, Uts46::AsciiDenyList ascii_deny_list) -> String
     # The WHATWG URL Standard's domain to ASCII with no ASCII deny list
-    # (<em>UseSTD3ASCIIRules=false</em>).
+    # (*UseSTD3ASCIIRules=false*): domain_to_ascii_cow with
+    # AsciiDenyList::EMPTY, for text.
     #
     # This function exists for backward compatibility. Consider using
-    # domain_to_ascii_cow instead. Raises Errors when the domain fails.
-    # Mirrors idna's `domain_to_ascii` ([src/lib.rs:144-157](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#144-157)).
+    # domain_to_ascii_cow instead. With no deny list, a space or a `%`
+    # passes into the answer, so check the answer before you put it in a
+    # URL.
+    #
+    # It converts `domain` to UTF-8 first, so a Latin-1 String works and
+    # one it cannot read raises `EncodingError` ([Text
+    # arguments](rdoc-ref:Ferro::Idna@Text+arguments)). Raises Errors when the
+    # domain fails, and `TypeError` for `nil` or a Symbol
+    # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
+    # `domain_to_ascii`
+    # ([src/lib.rs:144-157](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#144-157)).
     #
     # domain
-    # :   String, UTF-8 text.
+    # :   String, or an object with `to_str`, read as UTF-8 text.
     #
     #
-    # ### Example
+    # ### Examples
     #
-    #     Ferro::Idna.domain_to_ascii("a_b.example") # => "a_b.example"
+    #     Ferro::Idna.domain_to_ascii("Bücher.example") # => "xn--bcher-kva.example"
+    #
+    # Characters AsciiDenyList::URL would refuse pass:
+    #
+    #     Ferro::Idna.domain_to_ascii("a b.example") # => "a b.example"
+    #     Ferro::Idna.domain_to_ascii("a%b.example") # => "a%b.example"
+    #     Ferro::Idna.domain_to_ascii("") # => ""
     def self.domain_to_ascii: (String domain) -> String
     # The WHATWG URL Standard's domain to ASCII with the `beStrict` flag set:
-    # the STD3 deny list, every hyphen check, and the DNS length check.
+    # the STD3 deny list, which allows only letters, digits, and the hyphen,
+    # every hyphen check, and the DNS length check.
     #
     # Note that this rejects various real-world names including YouTube CDN
     # nodes, some GitHub user pages, and pseudo-hosts used by various TXT
-    # record-based protocols. Raises Errors when the domain fails. Mirrors
-    # idna's `domain_to_ascii_strict` ([src/lib.rs:159-175](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#159-175)).
+    # record-based protocols. It also rejects an empty String, a trailing
+    # root dot, and a label over 63 bytes.
+    #
+    # It converts `domain` to UTF-8 first ([Text
+    # arguments](rdoc-ref:Ferro::Idna@Text+arguments)). Raises Errors when the
+    # domain fails, `EncodingError` when the gem cannot read it as UTF-8, and
+    # `TypeError` for `nil` or a Symbol
+    # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
+    # `domain_to_ascii_strict`
+    # ([src/lib.rs:159-175](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#159-175)).
     #
     # domain
-    # :   String, UTF-8 text.
+    # :   String, or an object with `to_str`, read as UTF-8 text.
     #
     #
-    # ### Example
+    # ### Examples
     #
     #     Ferro::Idna.domain_to_ascii_strict("bücher.example") # => "xn--bcher-kva.example"
+    #     Ferro::Idna.domain_to_ascii_strict("localhost") # => "localhost"
+    #
+    # The names domain_to_ascii_cow accepts with AsciiDenyList::URL, refused
+    # here:
+    #
+    #     Ferro::Idna.domain_to_ascii_strict("a_b.example")
+    #     # raises Ferro::Idna::Errors: Errors
+    #
+    #     Ferro::Idna.domain_to_ascii_strict("example.com.")
+    #     # raises Ferro::Idna::Errors: Errors
+    #
+    #     Ferro::Idna.domain_to_ascii_strict("")
+    #     # raises Ferro::Idna::Errors: Errors
     def self.domain_to_ascii_strict: (String domain) -> String
     # The WHATWG URL Standard's domain to Unicode
     # (https://url.spec.whatwg.org/#concept-domain-to-unicode), with no ASCII
-    # deny list. It normalizes characters and decodes Punycode as necessary.
+    # deny list: the form of a domain to show a person. It normalizes
+    # characters and decodes Punycode as necessary.
     #
     # This function exists for backward compatibility. Consider using
     # Uts46::Uts46#to_user_interface or Uts46::Uts46#to_unicode.
     #
-    # Returns a pair, as idna's tuple: the text, and `nil` or an Errors.
-    # Errors are not raised, because the text is still useful: it denotes
-    # errors with REPLACEMENT CHARACTERs (U+FFFD) to illustrate them to the
-    # user. When the second item is an Errors, the text must not be used in a
-    # network protocol. Mirrors idna's `domain_to_unicode`
+    # Answers a two-element Array, as the crate answers a pair: the text, and
+    # `nil` or an Errors. The gem does not raise the Errors, because the text
+    # is still useful: it denotes errors with REPLACEMENT CHARACTERs (U+FFFD)
+    # to illustrate them to the user. When the second item is an Errors, the
+    # text must not be used in a network protocol.
+    #
+    # It converts `domain` to UTF-8 first ([Text
+    # arguments](rdoc-ref:Ferro::Idna@Text+arguments)). Raises
+    # `EncodingError` when the gem cannot read `domain` as UTF-8, and
+    # `TypeError` for `nil` or a Symbol
+    # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
+    # `domain_to_unicode`
     # ([src/lib.rs:177-198](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#177-198)).
     #
     # domain
-    # :   String, UTF-8 text.
+    # :   String, or an object with `to_str`, read as UTF-8 text.
     #
     #
-    # ### Example
+    # ### Examples
+    #
+    # A good name answers its text and `nil`:
     #
     #     text, errors = Ferro::Idna.domain_to_unicode("xn--53h.example")
     #     text # => "☕.example"
     #     errors # => nil
+    #
+    # A bad one answers the text with each error marked, and an Errors that
+    # is not raised:
+    #
+    #     Ferro::Idna.domain_to_unicode("xn--a.example")
+    #     # => ["\u{FFFD}.example", #<Ferro::Idna::Errors: Errors>]
     def self.domain_to_unicode: (String domain) -> pair
   end
 
