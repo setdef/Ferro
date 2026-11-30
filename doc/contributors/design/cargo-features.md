@@ -26,7 +26,7 @@ Every feature is one of three kinds.
 | Kind | Rule | Features |
 |---|---|---|
 | **built in** | adds something Ruby code reaches, or the gem's native layer uses, and excludes nothing | every feature not listed below |
-| **dropped** | reaches only Rust: another crate's traits, a Rust runtime or logger, a target Ruby lacks, a crate's own test harness | time's `rand`, `rand08`, `rand09`, `rand010`, `quickcheck`, `wasm-bindgen`; notify-rust's `tokio`, `z-with-tokio`, `env_logger`, `debug_namespace`; url's `debugger_visualizer`; url's, global-hotkey's, and time's `serde`, global-hotkey's `tracing`, time's `serde-human-readable` and `serde-well-known`, and usage-lib's `miette` and `clap` |
+| **dropped** | reaches only Rust: another crate's traits, a Rust runtime or logger, a target Ruby lacks, a crate's own test harness | time's `rand`, `rand08`, `rand09`, `rand010`, `quickcheck`, `wasm-bindgen`; notify-rust's `tokio`, `z-with-tokio`, `env_logger`, `debug_namespace`; url's `debugger_visualizer`; url's, global-hotkey's, and time's `serde`, global-hotkey's `tracing`, time's `serde-human-readable` and `serde-well-known`, usage-lib's `miette` and `clap`, and rfd's `glib-sys`, `gobject-sys`, `gtk-sys`, `pollster`, `wayland-backend`, `wayland-client`, and `wayland-protocols` |
 | **offered** | changes or replaces behavior a Ruby caller can observe, excludes another feature, or needs a library or environment not every machine has; the default for every feature that is not built in or dropped | the offered-features table |
 
 A dropped feature is translated away, like a lifetime: no flag reaches
@@ -55,6 +55,13 @@ build is the crate's default features plus every built-in one, so
   section's last paragraph).
 - url's `debugger_visualizer` cannot build from the published crate
   ([`gems/url.md`](gems/url.md), "Cargo features").
+- rfd's `glib-sys`, `gobject-sys`, `gtk-sys`, `pollster`,
+  `wayland-backend`, `wayland-client`, and `wayland-protocols` are the
+  features Cargo makes for optional dependencies that no feature lists
+  with `dep:` (rfd 0.18.0 `Cargo.toml:91-134`). Each only compiles its
+  crate, which rfd's code reads only under `gtk3`, `xdg-portal`, or
+  `wayland`, and those turn it on ([ferro-rfd's
+  design](gems/rfd.md), "Backends and Cargo features").
 
 ### Features that change or replace behavior
 

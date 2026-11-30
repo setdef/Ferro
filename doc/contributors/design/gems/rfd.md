@@ -703,7 +703,10 @@ build and in each option set's CI job.
 ## Backends and Cargo features
 
 rfd's features sort as [`cargo-features.md`](../cargo-features.md) has
-it:
+it. `cargo metadata` lists fourteen for rfd 0.18.0: `default`, the six
+others in its `[features]` table (`Cargo.toml:38-56`), and seven that
+Cargo makes for optional dependencies that no feature lists with `dep:`
+(`Cargo.toml:91-134`):
 
 | rfd 0.18.0 feature | Kind | ferro-rfd |
 |---|---|---|
@@ -713,6 +716,16 @@ it:
 | `gtk4` | offered | `--no-default-features --features=gtk4` |
 | `common-controls-v6` | offered | `--features=common-controls-v6`, beside the defaults |
 | `file-handle-inner` | built in | on the dependency line, so `--no-default-features` cannot remove it |
+| `glib-sys`, `gobject-sys`, `gtk-sys` | dropped | `gtk3` turns them on |
+| `pollster` | dropped | `xdg-portal` turns it on |
+| `wayland-backend`, `wayland-client`, `wayland-protocols` | dropped | `wayland` turns them on |
+
+Each of the seven dropped features only compiles a dependency. rfd's
+source checks none of them with `cfg(feature = ...)`, and its build
+script counts only `gtk3`, `gtk4`, and `xdg-portal` (`build.rs:21-30`),
+so alone one reaches nothing rfd's code or Ruby reads; the feature that
+uses the crate turns it on. The gem's `[features]` table leaves them out,
+so Cargo refuses one at install as it refuses any name the gem lacks.
 
 rfd's build script panics unless exactly one of `gtk3`, `gtk4`, and
 `xdg-portal` is on (`build.rs:21-30`), so the GTK sets replace the
@@ -973,5 +986,5 @@ struct, since rfd's `set_parent` takes a parent of any kind
 `:226`); rfd takes the borrowed `HasWindowHandle` and
 `HasDisplayHandle`, which the parent protocol translates.
 
-No rfd feature is dropped: each is built in or offered ("Backends and
-Cargo features").
+rfd's seven features for optional dependencies are dropped, and every
+other is built in or offered ("Backends and Cargo features").
