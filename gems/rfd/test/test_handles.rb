@@ -53,6 +53,18 @@ class TestHandles < Minitest::Test
   }.freeze
   # SPDX-SnippetEnd
 
+  # Sets +parent+ on a new +builder+. On a platform in +reaching+, rfd
+  # takes it and its Debug text holds +debug+; on any other, rfd refuses
+  # it with REFUSED's message, which the gem raises as ArgumentError.
+  private def assert_parent(reaching, parent, debug, builder: Ferro::Rfd::FileDialog)
+    if reaching.include?(PLATFORM)
+      assert_includes builder.new.set_parent(parent).debug, debug
+    else
+      error = assert_raises(ArgumentError) { builder.new.set_parent(parent) }
+      assert_equal REFUSED.fetch(PLATFORM), error.message
+    end
+  end
+
   # raw-window-handle's structs have public fields, so the values are
   # Data with every field (the table in doc/contributors/design/translation.md).
   def test_the_handles_are_data_with_raw_window_handles_fields
@@ -84,30 +96,25 @@ class TestHandles < Minitest::Test
   end
 
   def test_a_win32_parent_reaches_rfd_where_rfd_takes_it
-    skip "rfd takes no Win32 handle on macOS" if PLATFORM == :macos
     parent = Parent.new(Ferro::Rfd::Win32WindowHandle.new(hwnd: 7, hinstance: 9), Ferro::Rfd::WindowsDisplayHandle.new)
 
-    debug = Ferro::Rfd::FileDialog.new.set_parent(parent).debug
-
-    assert_includes debug, "parent: Some(Win32(Win32WindowHandle { hwnd: 7, hinstance: Some(9) })), " \
+    assert_parent %i[linux windows], parent, "parent: Some(Win32(Win32WindowHandle { hwnd: 7, hinstance: Some(9) })), " \
       "parent_display: Some(Windows(WindowsDisplayHandle))"
-    assert_includes Ferro::Rfd::FileDialog.new.set_parent(Parent.new(Ferro::Rfd::Win32WindowHandle.new(7), nil)).debug,
+    assert_parent %i[linux windows], Parent.new(Ferro::Rfd::Win32WindowHandle.new(7), nil),
       "parent: Some(Win32(Win32WindowHandle { hwnd: 7, hinstance: None }))"
   end
 
-  def test_x11_parents_reach_rfd_on_linux
-    skip_unless_platform(:linux)
+  def test_x11_parents_reach_rfd_on_linux_and_are_refused_elsewhere
     xlib = Parent.new(XLIB, Ferro::Rfd::XlibDisplayHandle.new(display: nil, screen: 0))
     xcb = Parent.new(XCB, Ferro::Rfd::XcbDisplayHandle.new(connection: 0x10, screen: 1))
 
-    assert_includes Ferro::Rfd::FileDialog.new.set_parent(xlib).debug,
-      "parent: Some(Xlib(XlibWindowHandle { window: 60817415, visual_id: 0 })), " \
-        "parent_display: Some(Xlib(XlibDisplayHandle { display: None, screen: 0 }))"
-    assert_includes Ferro::Rfd::MessageDialog.new.set_parent(xcb).debug,
-      "parent: Some(Xcb(XcbWindowHandle { window: 60817415, visual_id: Some(33) }))"
-    assert_includes Ferro::Rfd::FileDialog.new.set_parent(Parent.new(Ferro::Rfd::XlibWindowHandle.new(5), nil)).debug,
+    assert_parent %i[linux], xlib, "parent: Some(Xlib(XlibWindowHandle { window: 60817415, visual_id: 0 })), " \
+      "parent_display: Some(Xlib(XlibDisplayHandle { display: None, screen: 0 }))"
+    assert_parent %i[linux], xcb, "parent: Some(Xcb(XcbWindowHandle { window: 60817415, visual_id: Some(33) }))",
+      builder: Ferro::Rfd::MessageDialog
+    assert_parent %i[linux], Parent.new(Ferro::Rfd::XlibWindowHandle.new(5), nil),
       "parent: Some(Xlib(XlibWindowHandle { window: 5, visual_id: 0 }))"
-    assert_includes Ferro::Rfd::FileDialog.new.set_parent(Parent.new(Ferro::Rfd::XcbWindowHandle.new(5), nil)).debug,
+    assert_parent %i[linux], Parent.new(Ferro::Rfd::XcbWindowHandle.new(5), nil),
       "parent: Some(Xcb(XcbWindowHandle { window: 5, visual_id: None }))"
   end
 
@@ -135,37 +142,47 @@ class TestHandles < Minitest::Test
 
   # Every other Linux build compares the surface (GTK3) or ignores it, and
   # the portal with wayland matches no other pair with a Wayland window
-  # (window_identifier/mod.rs:39-41), so these reach rfd as they are.
-  def test_wayland_handles_reach_rfd_on_linux_wherever_it_does_not_read_them
-    skip_unless_platform(:linux)
+  # (window_identifier/mod.rs:39-41), so these reach rfd as they are;
+  # Windows and macOS refuse a Wayland window. A Wayland display alone is
+  # no window, so every platform takes it.
+  def test_wayland_handles_reach_rfd_wherever_it_takes_them
     alone = Parent.new(WAYLAND, nil)
     beside_x11 = Parent.new(Elsewhere::WaylandWindowHandle.new(surface: 0x30),
       Ferro::Rfd::XlibDisplayHandle.new(display: nil, screen: 0))
 
-    assert_includes Ferro::Rfd::FileDialog.new.set_parent(alone).debug,
-      "parent: Some(Wayland(WaylandWindowHandle { surface: 0x10 })), parent_display: None"
-    assert_includes Ferro::Rfd::MessageDialog.new.set_parent(beside_x11).debug,
-      "parent: Some(Wayland(WaylandWindowHandle { surface: 0x30 }))"
-    assert_includes Ferro::Rfd::FileDialog.new.set_parent(Parent.new(nil, WAYLAND_DISPLAY)).debug,
+    assert_parent %i[linux], alone, "parent: Some(Wayland(WaylandWindowHandle { surface: 0x10 })), parent_display: None"
+    assert_parent %i[linux], beside_x11, "parent: Some(Wayland(WaylandWindowHandle { surface: 0x30 }))",
+      builder: Ferro::Rfd::MessageDialog
+    assert_parent %i[linux macos windows], Parent.new(nil, WAYLAND_DISPLAY),
       "parent: None, parent_display: Some(Wayland(WaylandDisplayHandle { display: 0x20 }))"
     taking_the_pair = READS_WAYLAND ? [] : BUILDERS
     taking_the_pair.each do |builder|
-      assert_includes builder.new.set_parent(Parent.new(WAYLAND, WAYLAND_DISPLAY)).debug,
+      assert_parent %i[linux], Parent.new(WAYLAND, WAYLAND_DISPLAY),
         "parent: Some(Wayland(WaylandWindowHandle { surface: 0x10 })), " \
-          "parent_display: Some(Wayland(WaylandDisplayHandle { display: 0x20 }))"
+          "parent_display: Some(Wayland(WaylandDisplayHandle { display: 0x20 }))", builder:
     end
   end
 
+  # Windows and macOS panic on a window handle of another system. Linux
+  # takes every kind, which the portal and GTK ignore if they cannot use
+  # it, so there nothing is refused.
   def test_a_handle_rfd_would_panic_on_is_refused_with_rfds_message
-    message = REFUSED[PLATFORM]
-    skip "rfd's portal backend ignores a handle it cannot use" unless message
+    refused = {
+      windows: [XLIB, XCB, WAYLAND, APPKIT],
+      macos: [WIN32, XLIB, XCB, WAYLAND],
+      linux: [],
+    }.fetch(PLATFORM)
+    # AppKit's window is no kind macOS takes by number alone (it must name a window of the app).
+    taken = { windows: [WIN32], macos: [], linux: [WIN32, XLIB, XCB, WAYLAND, APPKIT] }.fetch(PLATFORM)
 
-    refused = (PLATFORM == :windows) ? [XLIB, XCB, WAYLAND, APPKIT] : [WIN32, XLIB, XCB, WAYLAND]
     refused.each do |handle|
       BUILDERS.each do |builder|
         error = assert_raises(ArgumentError) { builder.new.set_parent(Parent.new(handle, nil)) }
-        assert_equal message, error.message
+        assert_equal REFUSED.fetch(PLATFORM), error.message
       end
+    end
+    taken.each do |handle|
+      BUILDERS.each { |builder| assert_instance_of builder, builder.new.set_parent(Parent.new(handle, nil)) }
     end
   end
 
@@ -204,12 +221,23 @@ class TestHandles < Minitest::Test
 
   # The portal ignores an AppKit window, so it is no parent there, and
   # nothing looks it up (doc/contributors/design/gems/rfd.md, "AppKit windows by
-  # number").
-  def test_an_appkit_window_is_no_parent_on_linux
-    skip_unless_platform(:linux)
-    debug = Ferro::Rfd::FileDialog.new.set_parent(Parent.new(APPKIT, Ferro::Rfd::AppKitDisplayHandle.new)).debug
+  # number"); Windows refuses it, and macOS looks the number up when rfd's
+  # Debug text or dialog needs it, so one that names no window of the app
+  # is a wrong argument.
+  def test_an_appkit_window_is_looked_up_on_macos_and_no_parent_elsewhere
+    parent = Parent.new(APPKIT, Ferro::Rfd::AppKitDisplayHandle.new)
 
-    assert_includes debug, "parent: None, parent_display: Some(AppKit(AppKitDisplayHandle))"
+    case PLATFORM
+    when :linux
+      assert_includes Ferro::Rfd::FileDialog.new.set_parent(parent).debug,
+        "parent: None, parent_display: Some(AppKit(AppKitDisplayHandle))"
+    when :windows
+      error = assert_raises(ArgumentError) { Ferro::Rfd::FileDialog.new.set_parent(parent) }
+      assert_equal REFUSED[:windows], error.message
+    when :macos
+      error = assert_raises(ArgumentError) { Ferro::Rfd::FileDialog.new.set_parent(parent).debug }
+      assert_equal "no window of this app has window number 4242", error.message
+    end
   end
 
   # On macOS rfd refuses these kinds, and the refusal names the kind the
