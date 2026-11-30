@@ -96,7 +96,7 @@ SPDX-SnippetEnd
 Bundler needs the +glob+, because the gemspec sits two folders down in
 the repository. Each release also holds the built source gem, with its
 SHA-256 in the release notes, for a <tt>vendor/cache</tt> or for
-<tt>gem install --local ferro-time-0.2.0.gem</tt>.
+<tt>gem install --local ferro-time-0.3.0.gem</tt>.
 
 The build runs <tt>cargo --locked</tt>, so it compiles exactly the crate
 versions the gem's <tt>Cargo.lock</tt> pins. To let Cargo pick newer
@@ -141,7 +141,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem install --local ferro-time-0.2.0.gem -- --features=large-dates
+  gem install --local ferro-time-0.3.0.gem -- --features=large-dates
 
 --
 SPDX-SnippetEnd

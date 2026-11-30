@@ -28,6 +28,10 @@ class TestBump < Minitest::Test
 
     Each release is on its {release page}[https://github.com/setdef/Ferro/releases/tag/ferro-demo/v0.0.9].
     Its sibling is at tag "ferro-other/v0.0.9", and the crate's v0.0.9 is no tag of this gem.
+
+    Build it with gem build, then gem install --local ferro-demo-0.1.0.pre.1.gem or,
+    from a platform gem, ferro-demo-0.1.0.pre.1-x86_64-linux-gnu.gem. The sibling's
+    file is ferro-other-0.1.0.pre.1.gem, and ferro-demo-extra-0.1.0.pre.1.gem is none of this gem's.
   README
 
   def setup
@@ -130,7 +134,8 @@ class TestBump < Minitest::Test
   def test_a_bump_rewrites_each_of_the_gems_own_tags_in_its_readme
     bump { |current| current.next(:major, "beta") }
 
-    assert_equal README.gsub("ferro-demo/v0.0.9", "ferro-demo/v1.0.0-beta.1"), read("gems/demo/README.rdoc")
+    assert_equal README.gsub("ferro-demo/v0.0.9", "ferro-demo/v1.0.0-beta.1")
+      .gsub("ferro-demo-0.1.0.pre.1", "ferro-demo-1.0.0.pre.beta.1"), read("gems/demo/README.rdoc")
     assert_empty IO.popen(["git", "status", "--porcelain", chdir: @root], &:read)
     assert_includes IO.popen(["git", "show", "--name-only", "--format=", "HEAD", chdir: @root], &:read), "gems/demo/README.rdoc"
   end

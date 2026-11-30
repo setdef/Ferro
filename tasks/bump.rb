@@ -189,8 +189,9 @@ class Bump
   end
 
   # Points each of the gem's own release tags in its README, the install
-  # line's and the release page's, at +target+. Fails when it names none:
-  # a README that tells a user how to install the gem names the tag.
+  # line's and the release page's, and each of its gem file names, at
+  # +target+. Fails when it names no tag: a README that tells a user how to
+  # install the gem names the tag.
   private def write_readme(target)
     file = path(@gem.readme)
     text = File.read(file)
@@ -198,7 +199,8 @@ class Bump
       raise Failure, "#{File.join(@gem.dir, @gem.readme)} has no #{@gem.tag_prefix}X.Y.Z; its install line names the release tag"
     end
 
-    File.write(file, text.gsub(@gem.readme_tag, "#{@gem.tag_prefix}#{target}"))
+    text = text.gsub(@gem.readme_tag, "#{@gem.tag_prefix}#{target}")
+    File.write(file, text.gsub(@gem.readme_gem_file) { |file_name| file_name.sub(Regexp.last_match(1), target.rubygems) })
   end
 
   # Replaces +pattern+ in the gem's file at +relative+, failing when the

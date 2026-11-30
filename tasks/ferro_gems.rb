@@ -215,6 +215,16 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
     /#{Regexp.escape(tag_prefix)}(\d[0-9A-Za-z.-]*[0-9A-Za-z])/
   end
 
+  # Matches the file name of this gem, such as <tt>ferro-time-0.3.0.gem</tt>
+  # or <tt>ferro-url-0.2.0-x86_64-linux-gnu.gem</tt>, wherever the README
+  # writes one, capturing its version as RubyGems spells it, which a gem file
+  # name does (<tt>1.0.0.pre.beta.1</tt>). A platform suffix stays outside
+  # the capture, as does the <tt>.gem</tt> extension, and another gem whose name begins with this one's does not
+  # match.
+  def readme_gem_file
+    /(?<![\w-])#{Regexp.escape(name)}-(\d+\.\d+\.\d+(?:\.pre(?:\.(?!gem\b)[0-9A-Za-z]+)*)?)/
+  end
+
   # The gemspec's path, relative to the repository.
   def gemspec_path
     File.join(dir, "#{name}.gemspec")
