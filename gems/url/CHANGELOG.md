@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `Url#socket_addrs` takes a callable or a block for `default_port_number`, which url requires, and raises `ArgumentError` for both or neither, where it took a block only and treated a missing one as `nil`. Pass `-> {}` or `{ nil }` for the old answer.
+
 ### Fixed
 
 - `PathSegmentsMut#push` takes an object that answers `to_str`, as every text argument does, instead of changing the URL and then raising `NoMethodError` (or `TypeError` from `debug`, for a Struct).

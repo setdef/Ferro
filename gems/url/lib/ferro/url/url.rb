@@ -135,9 +135,15 @@ module Ferro
         Native.url_port(native, true)
       end
 
-      def socket_addrs(&default_port_number)
+      def socket_addrs(default_port_number = nil, &block)
+        raise ArgumentError, "give a default_port_number or a block, not both" if default_port_number && block
+
+        default_port_number ||= block
+        raise ArgumentError, "give a default_port_number or a block" if default_port_number.nil?
+        raise TypeError, "wrong argument type #{default_port_number.class} (expected a callable)" unless default_port_number.respond_to?(:call)
+
         copy = Native.url_clone(native)
-        port = (default_port_number&.call if Native.url_socket_addrs_asks_for_port(copy))
+        port = (default_port_number.call if Native.url_socket_addrs_asks_for_port(copy))
         Native.url_socket_addrs(copy, port).map do |ip, number, scope_id|
           Addrinfo.new(Socket.pack_sockaddr_in(number, scope_id.zero? ? ip : "#{ip}%#{scope_id}"))
         end

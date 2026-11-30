@@ -114,7 +114,8 @@ module Ferro
   #     FormUrlencoded::Serializer#clear from a start inside a character, or
   #     PathSegmentsMut#debug on a URL with a query or a fragment. Also
   #     `clone(freeze: false)` on a Position, SyntaxViolation, or
-  #     ParseOptions, which cannot be unfrozen.
+  #     ParseOptions, which cannot be unfrozen. Also Url#socket_addrs, given
+  #     both a callable and a block, or neither.
   #
   # IOError
   # :   An object that is used up: a Url after Url#into_string, a

@@ -575,11 +575,15 @@ addresses, which a lookup can lose, since it has no side effect. The
 RDoc of `socket_addrs` says so.
 
 url calls `default_port_number` only for a URL with a host and neither a
-port nor a known default (`src/lib.rs:1355-1359`). The block is Ruby
-code, so the Ruby side asks the same question first, calls the block
+port nor a known default (`src/lib.rs:1355-1359`). The callable is Ruby
+code, so the Ruby side asks the same question first, calls it
 with the GVL held only when url would, and then runs url's
 `socket_addrs` on a copy of the `Url` with the answer as a constant.
-Without a block the closure is `|| None`. An `io::Error` raises the
+`default_port_number` is required in Rust, so `socket_addrs` takes a
+callable or a block, as the translation table's closure row has it,
+and raises `ArgumentError` for both or neither, where the gem once took
+a missing block as `|| None`; an argument that does not answer `call`
+raises `TypeError`. An `io::Error` raises the
 `Errno` class of its OS code on Unix, and `IOError` with Rust's text
 otherwise, so url's "No host name in the URL" and "No port number in the
 URL" are `IOError`s; Windows' socket error codes are not `errno` values,

@@ -1004,12 +1004,46 @@ class TestValues < Minitest::Test
     assert_equal "custom://127.0.0.1:80/", target.as_str
   end
 
+  # url 2.5.9 src/lib.rs:1339-1342: `default_port_number` is a required
+  # `impl Fn() -> Option<u16>`; the closure row of translation.md makes it a
+  # callable or a block, exactly one of them.
+  def test_socket_addrs_takes_a_callable
+    target = url("custom://127.0.0.1/")
+
+    assert_equal 9743, target.socket_addrs(-> { 9743 }).first.ip_port
+    assert_equal 9744, target.socket_addrs(Struct.new(:port) { def call = port }.new(9744)).first.ip_port
+    assert_equal 443, url("https://127.0.0.1/").socket_addrs(-> { raise "not asked" }).first.ip_port
+  end
+
+  def test_socket_addrs_takes_a_block
+    assert_equal 9743, url("custom://127.0.0.1/").socket_addrs { 9743 }.first.ip_port
+  end
+
+  def test_socket_addrs_refuses_a_callable_and_a_block_together
+    error = assert_raises(ArgumentError) { url("https://127.0.0.1/").socket_addrs(-> { 80 }) { 81 } }
+
+    assert_equal "give a default_port_number or a block, not both", error.message
+  end
+
+  def test_socket_addrs_refuses_neither_a_callable_nor_a_block
+    error = assert_raises(ArgumentError) { url("https://127.0.0.1/").socket_addrs }
+
+    assert_equal "give a default_port_number or a block", error.message
+  end
+
+  def test_socket_addrs_refuses_an_argument_that_is_not_callable
+    error = assert_raises(TypeError) { url("https://127.0.0.1/").socket_addrs(9743) }
+
+    assert_equal "wrong argument type Integer (expected a callable)", error.message
+    assert_raises(ArgumentError) { url("https://127.0.0.1/").socket_addrs(nil) }
+  end
+
   def test_socket_addrs_errors
-    error = assert_raises(IOError) { url("data:text/plain,hi").socket_addrs }
+    error = assert_raises(IOError) { url("data:text/plain,hi").socket_addrs { nil } }
 
     assert_equal "No host name in the URL", error.message
-    error = assert_raises(IOError) { url("custom://127.0.0.1/").socket_addrs }
+    error = assert_raises(IOError) { url("custom://127.0.0.1/").socket_addrs { nil } }
     assert_equal "No port number in the URL", error.message
-    assert_raises(IOError) { url("http://does-not-exist.invalid/").socket_addrs }
+    assert_raises(IOError) { url("http://does-not-exist.invalid/").socket_addrs { nil } }
   end
 end

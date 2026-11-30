@@ -43,7 +43,7 @@ class TestGvl < Minitest::Test
   HELD_LOOKUP = <<~RUBY
     native = Ferro::Url.const_get(:Native)
     native.__send__(:gvl_hold_lookups, true)
-    waiter = Thread.new { Ferro::Url::Url.parse("https://localhost/").socket_addrs.map(&:ip_address) }
+    waiter = Thread.new { Ferro::Url::Url.parse("https://localhost/").socket_addrs { nil }.map(&:ip_address) }
     waiter.report_on_exception = false
     Thread.pass until waiter.status == "sleep"
   RUBY
@@ -89,7 +89,7 @@ class TestGvl < Minitest::Test
     end
     addresses = WhileRaising.run do
       Thread.current.wakeup
-      Ferro::Url::Url.parse("https://localhost/").socket_addrs.map(&:ip_address)
+      Ferro::Url::Url.parse("https://localhost/").socket_addrs { nil }.map(&:ip_address)
     end
     releaser.join
   RUBY
@@ -103,12 +103,12 @@ class TestGvl < Minitest::Test
   end
 
   def test_socket_addrs_releases_the_lock_once
-    assert_equal 1, releases { url("https://localhost/").socket_addrs }
+    assert_equal 1, releases { url("https://localhost/").socket_addrs { nil } }
   end
 
   def test_a_lookup_that_gets_a_thread_does_not_run_on_the_calling_thread
     before = NATIVE.__send__(:gvl_fallbacks)
-    url("https://localhost/").socket_addrs
+    url("https://localhost/").socket_addrs { nil }
 
     assert_equal before, NATIVE.__send__(:gvl_fallbacks)
   end
@@ -173,7 +173,7 @@ class TestGvl < Minitest::Test
       native = Ferro::Url.const_get(:Native)
       native.__send__(:gvl_hold_lookups, true)
       begin
-        Timeout.timeout(0.2) { Ferro::Url::Url.parse("https://localhost/").socket_addrs }
+        Timeout.timeout(0.2) { Ferro::Url::Url.parse("https://localhost/").socket_addrs { nil } }
       rescue Timeout::Error => e
         e.class.name
       end
@@ -205,7 +205,7 @@ class TestGvl < Minitest::Test
       native = Ferro::Url.const_get(:Native)
       native.__send__(:gvl_refuse_threads, true)
       before = native.__send__(:gvl_releases)
-      addresses = Ferro::Url::Url.parse("https://localhost/").socket_addrs.map(&:ip_address)
+      addresses = Ferro::Url::Url.parse("https://localhost/").socket_addrs { nil }.map(&:ip_address)
       [native.__send__(:gvl_releases) - before, native.__send__(:gvl_fallbacks), addresses]
     RUBY
 
