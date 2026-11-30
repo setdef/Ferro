@@ -224,7 +224,6 @@ module Ferro
         #     Ferro::GlobalHotkey::Hotkey::Modifiers.from_name("SHIFT") # => Modifiers::SHIFT
         def self.from_name: (String name) -> Modifiers?
 
-        def initialize: (Integer bits) -> void
         # Whether no flag is set. Mirrors bitflags' `is_empty`.
         #
         # ### Example

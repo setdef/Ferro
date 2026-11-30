@@ -174,7 +174,7 @@ class KeyboardTypesCodes
 
             private_class_method :new
 
-            def initialize(name, index)
+            def initialize(name, index) # :nodoc:
               @name = name
               @index = index
               freeze
@@ -332,7 +332,6 @@ class KeyboardTypesCodes
             #     Ferro::GlobalHotkey::Hotkey::Code._load("KeyA") # => Ferro::GlobalHotkey::Hotkey::Code::KeyA
             def self._load: (String name) -> Code
 
-            def initialize: (Symbol name, Integer index) -> void
             # The code's W3C name, keyboard-types' `Display` text.
             #
             # ### Example

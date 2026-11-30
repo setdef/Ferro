@@ -21,7 +21,7 @@ module Ferro
       class OsError < Error
         include TupleVariant
 
-        private attr_writer :raw_os_error
+        private attr_writer :raw_os_error # :nodoc:
 
         private def check(io_error)
           # SystemCallError.=== compares error numbers, so is_a? asks.

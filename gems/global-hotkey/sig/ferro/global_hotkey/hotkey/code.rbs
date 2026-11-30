@@ -584,7 +584,6 @@ module Ferro
         #     Ferro::GlobalHotkey::Hotkey::Code._load("KeyA") # => Ferro::GlobalHotkey::Hotkey::Code::KeyA
         def self._load: (String name) -> Code
 
-        def initialize: (Symbol name, Integer index) -> void
         # The code's W3C name, keyboard-types' `Display` text.
         #
         # ### Example

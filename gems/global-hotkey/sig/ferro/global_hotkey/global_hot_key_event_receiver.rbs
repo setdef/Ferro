@@ -329,7 +329,6 @@ module Ferro
       # GlobalHotKeyEvent.receiver.
       private def self.new: () -> instance
 
-      def initialize: () -> void
       # A frozen copy, which is Ractor-shareable as the receiver is. Mirrors
       # crossbeam's `Receiver::clone`
       # (`src/channel.rs:1174-1187`), which makes another receiver

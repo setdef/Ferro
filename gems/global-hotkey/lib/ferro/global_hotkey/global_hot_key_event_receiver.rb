@@ -20,7 +20,7 @@ module Ferro
     class GlobalHotKeyEventReceiver
       private_class_method :new
 
-      def initialize
+      def initialize # :nodoc:
         freeze
       end
 

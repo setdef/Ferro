@@ -18,7 +18,7 @@ module Ferro
 
         private_class_method :new
 
-        def initialize(name, index)
+        def initialize(name, index) # :nodoc:
           @name = name
           @index = index
           freeze

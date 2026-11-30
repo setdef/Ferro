@@ -23,7 +23,7 @@ module Ferro
 
         attr_reader :bits
 
-        def initialize(bits)
+        def initialize(bits) # :nodoc:
           @bits = Native.u32(bits)
           freeze
         end

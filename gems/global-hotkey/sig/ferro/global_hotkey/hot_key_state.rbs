@@ -58,7 +58,6 @@ module Ferro
       #     Ferro::GlobalHotkey::HotKeyState._load("Released") # => Ferro::GlobalHotkey::HotKeyState::Released
       def self._load: (String name) -> HotKeyState
 
-      def initialize: (Symbol name, Integer index) -> void
       # The state's name, for Marshal: a dumped state loads as the same
       # constant.
       #
