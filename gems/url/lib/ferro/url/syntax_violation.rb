@@ -63,7 +63,7 @@ module Ferro
       # [name] Symbol, the crate's name for the variant.
       def initialize(name)
         @name = name
-        @description = Native.syntax_violation_description(name)
+        @description = Native.syntax_violation_description(name).freeze
         freeze
       end
 

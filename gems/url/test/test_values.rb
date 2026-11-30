@@ -439,6 +439,19 @@ class TestValues < Minitest::Test
     assert_raises(NoMethodError) { U::SyntaxViolation.new(:Backslash) }
   end
 
+  # url 2.5.9 src/parser.rs:106-146: a fieldless Copy enum, so its values
+  # are Sync and a frozen one is shareable.
+  def test_every_syntax_violation_constant_is_shareable
+    violations = U::SyntaxViolation.constants.map { |name| U::SyntaxViolation.const_get(name) }
+      .grep(U::SyntaxViolation)
+
+    assert_equal 11, violations.size
+    violations.each do |violation|
+      assert Ractor.shareable?(violation), violation.debug
+      assert Ractor.shareable?(violation.description), violation.debug
+    end
+  end
+
   def test_a_string_serializer_changes_its_target_in_place
     target = +"a=1"
     serializer = U::FormUrlencoded::Serializer.new(target)
