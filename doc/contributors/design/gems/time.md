@@ -98,8 +98,9 @@ no lock on any of them.
 and `Ord`, and a type that derives `Ord` includes `Comparable`. Two
 derives surprise a Ruby reader:
 
-- `OffsetDateTime` compares and hashes by instant (`offset_date_time.rs:43-82`),
-  so two values in different offsets can be `==` and the same Hash key.
+- `OffsetDateTime` compares and hashes by instant
+  (`offset_date_time.rs:43-82`), so two values in different offsets can
+  be `==` and the same Hash key.
 - `Weekday` derives no `Ord`, since "order is dependent on context"
   (`weekday.rs:14`), so it is not `Comparable`, and `Weekday::Monday <
   Weekday::Tuesday` raises `NoMethodError`.
@@ -375,10 +376,10 @@ count and a span, so the operator chooses between them, as in Rust:
   `duration / SignedDuration.try_from(seconds)`, which both impls compute
   through `as_seconds_f64`.
 - Rust's `*Assign` impls are Ruby's `+=` and `-=`, an operator and an
-  assignment, so `AddAssign<SignedDuration> for StdDuration`, which keeps
-  the std type and panics where it cannot (`signed_duration.rs:1520-1530`),
-  has no counterpart: in Ruby, `x += duration` leaves a `SignedDuration`
-  in `x`.
+  assignment, so `AddAssign<SignedDuration> for StdDuration`, which
+  keeps the std type and panics where it cannot
+  (`signed_duration.rs:1520-1530`), has no counterpart: in Ruby,
+  `x += duration` leaves a `SignedDuration` in `x`.
 
 ## System time
 
@@ -413,13 +414,14 @@ the left split two ways:
   and `compar.c`), so `::Time.now == offset_date_time` and
   `::Time.now < offset_date_time` answer through the gem's `<=>`, as
   Rust's impls for `SystemTime` do.
-- Arithmetic (`SystemTime + SignedDuration`, `SystemTime - SignedDuration`,
-  and `SystemTime - OffsetDateTime`, `- UtcDateTime`, and `- Timestamp`)
-  would change `::Time#+` and `#-`, so it is the refinement
-  `Ferro::Time::SystemTimeArithmetic` ("Refinements"). Without `using`,
-  `time - offset_date_time` stays Ruby's `TypeError`. A result that is a
-  `SystemTime` is a `::Time` in UTC, as `#to_time` answers, and a result
-  past `SystemTime`'s range raises `RangeError` with the panic's text.
+- Arithmetic (`SystemTime + SignedDuration`,
+  `SystemTime - SignedDuration`, and `SystemTime - OffsetDateTime`,
+  `- UtcDateTime`, and `- Timestamp`) would change `::Time#+` and `#-`,
+  so it is the refinement `Ferro::Time::SystemTimeArithmetic`
+  ("Refinements"). Without `using`, `time - offset_date_time` stays
+  Ruby's `TypeError`. A result that is a `SystemTime` is a `::Time` in
+  UTC, as `#to_time` answers, and a result past `SystemTime`'s range
+  raises `RangeError` with the panic's text.
 
 ## std's Instant
 
@@ -639,16 +641,17 @@ field's type.
 The variants are plain frozen classes, not `Data`, because `Data` names
 every member, in its reader, keyword `new`, `to_h`, `deconstruct_keys`,
 `with`, and `inspect`, and the tuple-variant row allows no name the
-crate does not give. A private module, `FormatDescription::TupleVariant`,
-gives each variant the parts of `Data` a tuple variant keeps: `new(field)`,
-`deconstruct`, `to_a`, `==` by class and field, and frozen `dup` and
-`clone`. `eql?` and `hash` stay Ruby's identity, since time derives `Eq`
-for these types and no `Hash`. A `Compound` or `First` holds a
-frozen Array and a literal a frozen String, so every item is deeply
-frozen and shareable, as a Rust value no method changes. Steep reads a
-module's instance type as no subtype of `Object`, so the signatures
-declare the three modules with `: Object`, and the few calls that hand a
-variant to a helper cast it with `(_ = value)`.
+crate does not give. A private module,
+`FormatDescription::TupleVariant`, gives each variant the parts of
+`Data` a tuple variant keeps: `new(field)`, `deconstruct`, `to_a`, `==`
+by class and field, and frozen `dup` and `clone`. `eql?` and `hash` stay
+Ruby's identity, since time derives `Eq` for these types and no `Hash`.
+A `Compound` or `First` holds a frozen Array and a literal a frozen
+String, so every item is deeply frozen and shareable, as a Rust value no
+method changes. Steep reads a module's instance type as no subtype of
+`Object`, so the signatures declare the three modules with `: Object`,
+and the few calls that hand a variant to a helper cast it with
+`(_ = value)`.
 
 Lifetimes have no Ruby meaning, so the borrowed and owned enums differ in
 Ruby only by class, and a borrowed item holds Ruby values as an owned one
@@ -760,16 +763,16 @@ for `Ord`. It has its own module, `timestamp.rs`, rather than another
 run of `datetime.rs`'s macro, because it has no `truncate_to_*` and its
 readers are the `as_*` names time gives them.
 
-A `Timestamp` is whole seconds and a count of nanoseconds after them, so half a
-second before the epoch is -1 seconds and 500,000,000 ns. time's
+A `Timestamp` is whole seconds and a count of nanoseconds after them, so
+half a second before the epoch is -1 seconds and 500,000,000 ns. time's
 `replace_millisecond`, `replace_microsecond`, and `replace_nanosecond`
-(`timestamp.rs:1220-1296`) special-case an instant before the epoch whose
-fraction is not zero: they replace the fraction as its decimal text
-writes it, so replacing the fraction of `-1.5` with 400 ms gives `-1.4`,
-where `UtcDateTime`'s clock nanosecond would give `-1.6`. A whole
-negative second has no special case: `new(-1, 0).replace_millisecond(400)`
-is `-0.6`. The gem keeps time's behavior, the RDoc and README say so, and
-the ported tests pin it.
+(`timestamp.rs:1220-1296`) special-case an instant before the epoch
+whose fraction is not zero: they replace the fraction as its decimal
+text writes it, so replacing the fraction of `-1.5` with 400 ms gives
+`-1.4`, where `UtcDateTime`'s clock nanosecond would give `-1.6`. A
+whole negative second has no special case:
+`new(-1, 0).replace_millisecond(400)` is `-0.6`. The gem keeps time's
+behavior, the RDoc and README say so, and the ported tests pin it.
 
 `Display` and `Debug` write the seconds, then the fraction without
 trailing zeros: `1234567890.123`, `-0.5`.
@@ -1020,17 +1023,18 @@ it, so `Error::ComponentRange#debug` is `ComponentRange { name: "day",
 is_conditional: true }`, not `ComponentRange(ComponentRange { ... })`.
 
 time builds most of its error values only inside the crate:
-`ComponentRange`'s fields are `pub(crate)` (`error/component_range.rs:10-17`),
-and most variants are `#[non_exhaustive]`. So `error_debug.rs` formats a
-copy of each type's shape, derived as time derives it, from the class's
-path and the fields its `new` took, and the four public unit structs as
-themselves. A Rust test turns 26 values time itself returned, every
-variant of every error type the gem raises, into their Ruby class and
-arguments and asserts that each shape's text equals the real value's,
-so a later time that changes a shape fails the build. `debug` is `nil`
-where no time value stands behind an error: the base class (a panic),
-the enums' own classes (a variant this gem predates),
-`Format::StdIo` ("io::Error"), and fields of no Rust type.
+`ComponentRange`'s fields are `pub(crate)`
+(`error/component_range.rs:10-17`), and most variants are
+`#[non_exhaustive]`. So `error_debug.rs` formats a copy of each type's
+shape, derived as time derives it, from the class's path and the fields
+its `new` took, and the four public unit structs as themselves. A Rust
+test turns 26 values time itself returned, every variant of every error
+type the gem raises, into their Ruby class and arguments and asserts
+that each shape's text equals the real value's, so a later time that
+changes a shape fails the build. `debug` is `nil` where no time value
+stands behind an error: the base class (a panic), the enums' own classes
+(a variant this gem predates), `Format::StdIo` ("io::Error"), and fields
+of no Rust type.
 
 ### Equality
 
@@ -1049,24 +1053,25 @@ by identity, as the iterators do for a type with `PartialEq` and no
 The error classes' `Exception#==` stays where time derives no
 `PartialEq` (`Error`, `Format`), as above.
 
-The check of every `Data.define` class and every `==`, `eql?`, or `hash` in
-`lib/` against time 0.3.55's derives: the modifiers (`modifier.rs`) and
-`Iso8601::TimePrecision`'s three variants (`well_known/iso8601.rs:123`) are
-`Data` classes that derive `PartialEq` and `Eq`, and so include
-`HashByIdentity`. `Date`, `UtcDateTime`, `Month`, `Weekday`, and
-`ComponentRange` derive `Hash` and follow it; `Time`, `PlainDateTime`,
-`OffsetDateTime`, `UtcOffset`, `Timestamp`, and `SignedDuration` write
-`PartialEq` and `Hash` by hand, and the gem calls them. The iterator types
-`DateIter`, `MonthIter`, `WeekdayIter`, and `Rev` derive
-`PartialEq` and `Eq` and no `Hash` (`iter/*.rs`), so they define `==` and
-leave `eql?` and `hash` to Ruby. `Iso8601` derives `PartialEq` and `Eq`
-and no `Hash`, as `FormattedComponents`, `DateKind`, and
-`OffsetPrecision` do, whose variants are constants. `Iso8601::Config`,
-`Parsed`, and `FormatDescriptionV3` derive no `PartialEq` and define
-none. The gem's `Component` binds `format_description::Component`
-(`component.rs:8`, which derives `PartialEq` and `Eq`); the
-`Component` of `format_description_v3.rs:466`, which derives neither, is
-reachable only through the hidden `__private` module and is unbound.
+Against time 0.3.55's derives, the gem's `Data.define` classes and its
+`==`, `eql?`, and `hash` methods in `lib/` stand so: the modifiers
+(`modifier.rs`) and `Iso8601::TimePrecision`'s three variants
+(`well_known/iso8601.rs:123`) are `Data` classes that derive `PartialEq`
+and `Eq`, and so include `HashByIdentity`. `Date`, `UtcDateTime`,
+`Month`, `Weekday`, and `ComponentRange` derive `Hash` and follow it;
+`Time`, `PlainDateTime`, `OffsetDateTime`, `UtcOffset`, `Timestamp`, and
+`SignedDuration` write `PartialEq` and `Hash` by hand, and the gem calls
+them. The iterator types `DateIter`, `MonthIter`, `WeekdayIter`, and
+`Rev` derive `PartialEq` and `Eq` and no `Hash` (`iter/*.rs`), so they
+define `==` and leave `eql?` and `hash` to Ruby. `Iso8601` derives
+`PartialEq` and `Eq` and no `Hash`, as `FormattedComponents`,
+`DateKind`, and `OffsetPrecision` do, whose variants are constants.
+`Iso8601::Config`, `Parsed`, and `FormatDescriptionV3` derive no
+`PartialEq` and define none. The gem's `Component` binds
+`format_description::Component` (`component.rs:8`, which derives
+`PartialEq` and `Eq`); the `Component` of
+`format_description_v3.rs:466`, which derives neither, is reachable only
+through the hidden `__private` module and is unbound.
 
 ### Messages
 
@@ -1087,9 +1092,9 @@ its message, as time's `Display` writes the `io::Error`'s, and
 passes one, becomes the message of an `IOError` it holds, as
 `io::Error::other` makes an error from a message.
 
-`StdIo#debug` is `nil`. Rust's `Debug` text of an `io::Error` includes its kind
-and the system's error code, and a Ruby `SystemCallError`'s `errno` is a
-C errno, which on Windows is not the Windows code
+`StdIo#debug` is `nil`. Rust's `Debug` text of an `io::Error` includes
+its kind and the system's error code, and a Ruby `SystemCallError`'s
+`errno` is a C errno, which on Windows is not the Windows code
 `io::Error::from_raw_os_error` takes, so no Ruby error gives the text on
 every system.
 
@@ -1171,9 +1176,10 @@ The gem binds time's deprecated items, as the translation table's
 `util::days_in_year_month`, both items' `Literal` variants, the six old
 components, their modifiers and modifier enums, and the two
 `UnexpectedTrailingCharacters` variants. time's parsers never produce
-one: versions 1 and 2 lower `[hour]`, `[month]`, `[year]`, and the rest to
-the current components (`format_description/parse/format_item.rs:326-604`),
-and every parser makes `StringLiteral`, never `Literal`.
+one: versions 1 and 2 lower `[hour]`, `[month]`, `[year]`, and the rest
+to the current components
+(`format_description/parse/format_item.rs:326-604`), and every parser
+makes `StringLiteral`, never `Literal`.
 
 Each is marked one way throughout the gem:
 
@@ -1422,8 +1428,9 @@ stands for instead:
   two impls apart.
 - **`StaticFormatDescription`** (`format_description/mod.rs:57`): a
   type alias names no value; it is an Array of `BorrowedFormatItem`.
-- **`EncodedConfig`** (`format_description/well_known/iso8601/adt_hack.rs`):
-  the Integer `Config#encode` answers.
+- **`EncodedConfig`**
+  (`format_description/well_known/iso8601/adt_hack.rs`): the Integer
+  `Config#encode` answers.
 - **`FusedIterator`**, a marker trait: the tests pin the behavior its
   contract states ("Iterators").
 - **`Formattable`, `Parsable`, `MultipleOf`, and `DefaultOutput`**, sealed
@@ -1452,8 +1459,8 @@ The gem drops these features, as `cargo-features.md` lists them:
   is not, and the formats they serialize with are bound directly.
   `serde-well-known` gates no code of its own; it turns on `serde`,
   `formatting`, and `parsing`. time's serde ISO 8601 configuration,
-  `Config::DEFAULT.set_year_is_six_digits(true)` (`serde/iso8601.rs:24-26`),
-  is the same calls in Ruby.
+  `Config::DEFAULT.set_year_is_six_digits(true)`
+  (`serde/iso8601.rs:24-26`), is the same calls in Ruby.
 - `rand`, `rand08`, `rand09`, `rand010`, and `quickcheck` (`rand08.rs`,
   `rand09.rs`, `rand010.rs`, `quickcheck.rs`): they implement Rust traits
   for Rust's random generators and property tests, which Ruby code cannot
