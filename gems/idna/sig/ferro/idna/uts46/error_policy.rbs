@@ -12,25 +12,41 @@ module Ferro
       #   idna 1.1.0 src/uts46.rs:391-401
       #++
 
-      # Policy for customizing behavior in case of an error.
+      # Policy for customizing behavior in case of an error, for
+      # Uts46#process.
       #
-      # A lookup wants to stop at the first error and use nothing. A settings
-      # screen wants the whole domain back, with each error marked, to show
-      # the person what is wrong.
+      # A program that looks a name up has no use for a bad one, and stops at
+      # the first error. A program that shows a person the name they typed
+      # needs the whole name back, with each error marked, to show where it
+      # went wrong.
       #
-      # Pass one of the two constants to Uts46#process. idna marks the enum
-      # `non_exhaustive`, so a later idna may add more. Variants compare by
-      # identity, as idna derives `PartialEq`.
+      # Pass one of the two constants to Uts46#process; the class has no
+      # public `new`. Each is frozen and shareable between Ractors, `dup` and
+      # `clone` answer it itself, and `==` compares by identity. The idna
+      # crate marks the enum `non_exhaustive` (Rust's mark for an enum that
+      # may gain variants), so a later release may add constants. `inspect`
+      # is Ruby's, and there is no #debug, since the crate gives the enum no
+      # `Debug` text.
       #
-      # idna derives no `Debug` for it, so it has no #debug; `inspect` is
-      # Ruby's.
-      #
-      # Mirrors idna's `uts46::ErrorPolicy`
+      # Mirrors the crate's `uts46::ErrorPolicy`
       # ([src/uts46.rs:391-401](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#391-401)).
       #
-      # ### Example
+      # ### Examples
       #
-      #     policy = Ferro::Idna::Uts46::ErrorPolicy::MarkErrors
+      # The same bad name under each policy, with only the policy changed:
+      #
+      #     uts46 = Ferro::Idna::Uts46
+      #     converter = uts46::Uts46.new
+      #     outputs = [uts46::ErrorPolicy::FailFast, uts46::ErrorPolicy::MarkErrors].map do |policy|
+      #       sink = +""
+      #       begin
+      #         converter.process("xn--a.example", uts46::AsciiDenyList::URL, uts46::Hyphens::Allow, policy,
+      #           ->(*) { true }, sink, nil)
+      #       rescue Ferro::Idna::Uts46::ProcessingError::ValidityError
+      #         sink
+      #       end
+      #     end
+      #     outputs # => ["", "\u{FFFD}.example"]
       class ErrorPolicy
         # Return as early as possible without producing output in case of
         # error.
@@ -47,13 +63,14 @@ module Ferro
         # instances.
         #
         # name
-        # :   Symbol, the idna variant's name.
+        # :   Symbol, the crate's variant's name.
         private def self.new: (Symbol name) -> instance
 
-        # The value itself. idna derives `Copy` and `Clone` for ErrorPolicy
-        # ([src/uts46.rs:392](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#392)), so a Rust copy equals its original.
-        # This value is frozen, so a copy would be the same value, as Ruby
-        # answers for an Integer.
+        # The value itself, as an Integer's `dup` answers itself: the value is
+        # frozen, so a copy could not differ from it. The crate marks the type
+        # `Copy` (Rust's mark for a value that copies bit for bit), so a Rust
+        # copy equals its original too
+        # ([src/uts46.rs:392](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#392)).
         #
         # ### Example
         #
@@ -67,9 +84,12 @@ module Ferro
         # :   `true`, `false`, or `nil`, as Object#clone takes it.
         #
         #
-        # ### Example
+        # ### Examples
         #
         #     Ferro::Idna::Uts46::ErrorPolicy::MarkErrors.clone.equal?(Ferro::Idna::Uts46::ErrorPolicy::MarkErrors) # => true
+        #
+        #     Ferro::Idna::Uts46::ErrorPolicy::MarkErrors.clone(freeze: false)
+        #     # raises ArgumentError: can't unfreeze Ferro::Idna::Uts46::ErrorPolicy
         def clone: (?freeze: bool?) -> self
 
         # The variant's name, for the native layer.

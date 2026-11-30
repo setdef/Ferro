@@ -12,50 +12,63 @@ module Ferro
       #   from idna 1.1.0 src/uts46.rs:269-352
       #++
 
-      # The ASCII deny list to be applied.
+      # The ASCII deny list to be applied: the ASCII characters a domain may
+      # not hold.
       #
       # UTS 46 checks Unicode, but which ASCII characters a domain may hold
       # depends on who asks. DNS proper allows letters, digits, and hyphens; a
       # URL also allows the underscore and much else, and the WHATWG URL
-      # Standard forbids its own short list of delimiters. Writing that check
-      # yourself, after idna, costs a second pass and misses the cases idna's
-      # internals could skip.
+      # Standard forbids a short list of delimiters. Writing that check
+      # yourself, after the conversion, costs a second pass and misses the
+      # cases the crate's internals could skip.
       #
-      # A deny list is that check, handed to idna. Pick one of the three
-      # constants, or build your own with AsciiDenyList.new. Upper-case ASCII
-      # is always on the list internally, since UTS 46 maps it to lower case
-      # first.
+      # A deny list is that check, handed to the crate. Pick one of the three
+      # constants, or build one with AsciiDenyList.new. Upper-case ASCII is
+      # always on the list internally, since UTS 46 maps it to lower case
+      # first. Ferro::Idna::AsciiDenyList is this same class.
       #
-      # A deny list is frozen and shareable between Ractors. Two compare equal
-      # when idna's `PartialEq` says they deny the same characters; idna
-      # derives no `Hash`, so `eql?` and `hash` stay Ruby's
-      # identity.
+      # A deny list is frozen and shareable between Ractors, and `dup` and
+      # `clone` answer it itself. Two deny lists are `==` when they deny the
+      # same characters. `eql?` and `hash` stay Ruby's identity, so two equal
+      # deny lists are two keys of a Hash.
       #
-      # Mirrors idna's `uts46::AsciiDenyList`
-      # ([src/uts46.rs:269-352](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#269-352)), which idna also re-exports as
-      # `idna::AsciiDenyList`.
+      # Mirrors the idna crate's `uts46::AsciiDenyList`
+      # ([src/uts46.rs:269-352](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#269-352)),
+      # which the crate also re-exports as `idna::AsciiDenyList`. The crate's
+      # type has `PartialEq` (Rust's trait behind `==`) and no `Hash` (the
+      # trait behind hashing), which is why `==` compares values and `eql?`
+      # does not.
       #
       # ### Examples
       #
+      # The same name under each constant:
+      #
       #     list = Ferro::Idna::Uts46::AsciiDenyList
-      #     list.new(true, "%#/:<>?@[\\]^|") == list::URL # => true
+      #     Ferro::Idna.domain_to_ascii_cow("a_b.example", list::EMPTY) # => "a_b.example"
+      #     Ferro::Idna.domain_to_ascii_cow("a_b.example", list::URL) # => "a_b.example"
       #
       #     Ferro::Idna.domain_to_ascii_cow("a_b.example", list::STD3)
-      #     # raises Ferro::Idna::Errors
+      #     # raises Ferro::Idna::Errors: Errors
+      #
+      # A space passes only the empty list:
+      #
+      #     Ferro::Idna.domain_to_ascii_cow("a b.example", list::EMPTY) # => "a b.example"
+      #
+      #     Ferro::Idna.domain_to_ascii_cow("a b.example", list::URL)
+      #     # raises Ferro::Idna::Errors: Errors
       class AsciiDenyList
-        # No ASCII deny list. This corresponds to
-        # <em>UseSTD3ASCIIRules=false</em>. Equivalent to
-        # `AsciiDenyList.new(false, "")`.
+        # No ASCII deny list. This corresponds to *UseSTD3ASCIIRules=false*.
+        # Equivalent to `AsciiDenyList.new(false, "")`.
         #
         # Note: not denying the space and control characters can result in
         # strange behavior. Without a deny list provided to the UTS 46
         # operation, the caller is expected to perform filtering afterwards,
         # but it's more efficient to use an AsciiDenyList than
-        # post-processing, because the internals of idna can optimize away
-        # checks in certain cases.
+        # post-processing, because the internals of the crate can optimize
+        # away checks in certain cases.
         EMPTY: AsciiDenyList
-        # The STD3 deny list. This corresponds to
-        # <em>UseSTD3ASCIIRules=true</em>.
+        # The STD3 deny list. This corresponds to *UseSTD3ASCIIRules=true*:
+        # only letters, digits, and the hyphen pass.
         #
         # Note that this deny list rejects the underscore, which occurs in
         # pseudo-hosts used by various TXT record-based protocols, and also
@@ -64,28 +77,35 @@ module Ferro
         # The forbidden domain code points
         # (https://url.spec.whatwg.org/#forbidden-domain-code-point) from the
         # WHATWG URL Standard. Equivalent to
-        # `AsciiDenyList.new(true, "%#/:<>?@[\]^|")`.
+        # `AsciiDenyList.new(true, "%#/:<>?@[\\]^|")`.
         #
         # Note that this deny list rejects IPv6 addresses, so (as in URL
-        # parsing) you need to check for IPv6 addresses first and not put them
-        # through UTS 46 processing.
+        # parsing) check for an IPv6 address first and keep it out of UTS 46
+        # processing.
         URL: AsciiDenyList
 
         @native: Native::AsciiDenyList
 
-        # Computes an ASCII deny list.
+        # Computes an ASCII deny list, frozen.
         #
         # Setting `deny_glyphless` to `true` denies U+0020 SPACE and below as
         # well as U+007F DELETE for convenience, without having to list these
-        # characters in `deny_list`.
+        # characters in `deny_list`. Any value Ruby counts as true does the
+        # same, and `nil` counts as `false`.
         #
         # `deny_list` is the list of ASCII characters to deny. This list must
         # not contain any of: letters, digits, the hyphen, the dot (period,
-        # full stop), or non-ASCII. idna panics on any of them; this gem
-        # raises `ArgumentError` with idna's assertion message instead,
-        # checking each byte in idna's order.
+        # full stop), or non-ASCII. Order and repeats make no difference, and
+        # an empty list denies nothing more.
         #
-        # Mirrors idna's `AsciiDenyList::new`
+        # Raises `ArgumentError` with the crate's message for the first
+        # character it refuses, checking the characters in the crate's order
+        # (`ASCII deny list must not contain letters.`), and `TypeError` for a
+        # `deny_list` that is not text. It converts `deny_list` to UTF-8 first
+        # ([Text arguments](rdoc-ref:Ferro::Idna@Text+arguments),
+        # [Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). The crate panics on
+        # these lists, which would end a Rust program; the gem refuses them
+        # before they reach it. Mirrors the crate's `AsciiDenyList::new`
         # ([src/uts46.rs:277-323](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#277-323)).
         #
         # deny_glyphless
@@ -95,47 +115,78 @@ module Ferro
         # :   String, the ASCII characters to deny.
         #
         #
-        # ### Example
+        # ### Examples
         #
-        #     Ferro::Idna::Uts46::AsciiDenyList.new(false, "_")
-        #     Ferro::Idna::Uts46::AsciiDenyList.new(false, "a")
+        # A list for names that may not hold an underscore:
+        #
+        #     no_underscore = Ferro::Idna::Uts46::AsciiDenyList.new(false, "_")
+        #     Ferro::Idna.domain_to_ascii_cow("a_b.example", no_underscore)
+        #     # raises Ferro::Idna::Errors: Errors
+        #
+        # `deny_glyphless` alone denies the space and control characters, and
+        # differs from EMPTY:
+        #
+        #     glyphless = Ferro::Idna::Uts46::AsciiDenyList.new(true, "")
+        #     glyphless == Ferro::Idna::Uts46::AsciiDenyList::EMPTY # => false
+        #     Ferro::Idna.domain_to_ascii_cow("a_b.example", glyphless) # => "a_b.example"
+        #
+        #     Ferro::Idna.domain_to_ascii_cow("a b.example", glyphless)
+        #     # raises Ferro::Idna::Errors: Errors
+        #
+        # The constants, rebuilt:
+        #
+        #     Ferro::Idna::Uts46::AsciiDenyList.new(false, "") == Ferro::Idna::Uts46::AsciiDenyList::EMPTY # => true
+        #     Ferro::Idna::Uts46::AsciiDenyList.new(true, "%#/:<>?@[\\]^|") == Ferro::Idna::Uts46::AsciiDenyList::URL # => true
+        #
+        # A letter, even in upper case, is refused:
+        #
+        #     Ferro::Idna::Uts46::AsciiDenyList.new(false, "A")
         #     # raises ArgumentError: ASCII deny list must not contain letters.
         def self.new: (bool deny_glyphless, String deny_list) -> AsciiDenyList
 
         # The deny list holding `native`.
         private def self.from_native: (Native::AsciiDenyList native) -> AsciiDenyList
 
-        # Whether `other` denies the same characters, by idna's `PartialEq`.
-        # `false` for anything but an AsciiDenyList.
+        # Whether `other` denies the same characters, as the crate's
+        # `PartialEq` compares them. `false` for anything but an
+        # AsciiDenyList.
         #
         # other
         # :   Object.
         #
         #
-        # ### Example
+        # ### Examples
         #
-        #     Ferro::Idna::Uts46::AsciiDenyList.new(false, "") == Ferro::Idna::Uts46::AsciiDenyList::EMPTY # => true
+        #     Ferro::Idna::Uts46::AsciiDenyList.new(false, "__") == Ferro::Idna::Uts46::AsciiDenyList.new(false, "_") # => true
+        #     Ferro::Idna::Uts46::AsciiDenyList::STD3 == Ferro::Idna::Uts46::AsciiDenyList::URL # => false
+        #     Ferro::Idna::Uts46::AsciiDenyList::URL == "URL" # => false
         def ==: (Object other) -> bool
-        # The value itself. idna derives `Copy` and `Clone` for AsciiDenyList
-        # ([src/uts46.rs:270](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#270)), so a Rust copy equals its original.
-        # This value is frozen, so a copy would be the same value, as Ruby
-        # answers for an Integer.
+        # The deny list itself, as an Integer's `dup` answers itself: the
+        # value is frozen, so a copy could not differ from it. The crate marks
+        # the type `Copy` (Rust's mark for a value that copies bit for bit), so
+        # a Rust copy equals its original too
+        # ([src/uts46.rs:270](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#270)).
+        # Ruby's `Object#dup` would answer an unfrozen object that no
+        # Ractor may share.
         #
         # ### Example
         #
         #     Ferro::Idna::Uts46::AsciiDenyList::URL.dup.equal?(Ferro::Idna::Uts46::AsciiDenyList::URL) # => true
         def dup: () -> self
-        # The value itself, as #dup is. Asking for an unfrozen clone raises
-        # `ArgumentError`, as it does for an Integer, since every
+        # The deny list itself, as #dup is. Asking for an unfrozen clone
+        # raises `ArgumentError`, as it does for an Integer, since every
         # AsciiDenyList is frozen.
         #
         # freeze
         # :   `true`, `false`, or `nil`, as Object#clone takes it.
         #
         #
-        # ### Example
+        # ### Examples
         #
         #     Ferro::Idna::Uts46::AsciiDenyList::URL.clone.equal?(Ferro::Idna::Uts46::AsciiDenyList::URL) # => true
+        #
+        #     Ferro::Idna::Uts46::AsciiDenyList::URL.clone(freeze: false)
+        #     # raises ArgumentError: can't unfreeze Ferro::Idna::Uts46::AsciiDenyList
         def clone: (?freeze: bool?) -> self
 
         # The native deny list, for the native layer.

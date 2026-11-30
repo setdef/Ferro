@@ -12,44 +12,58 @@ module Ferro
       #   from idna 1.1.0 src/uts46.rs:421-433
       #++
 
-      # The failure outcome of Uts46#process.
+      # The failure outcome of Uts46#process, raised as an exception.
       #
-      # #process returns a success or a failure, and a failure still leaves
-      # output in the sink when the error policy marks errors. Rescue the
-      # class, read the sink, and show the person where the domain went wrong.
+      # Uts46#process answers a success or raises a failure, and a failure
+      # still leaves output in the sink when the error policy marks errors.
+      # Rescue the class, read the sink, and show the person where the domain
+      # went wrong.
       #
-      # Each of idna's variants is a subclass. idna's `ProcessingError` has no
-      # `Display` text, so each message is the variant's name, its `Debug`
-      # text.
+      # Each of the idna crate's variants is a subclass: ValidityError, which
+      # Uts46#process raises, and SinkError, which it never does. The crate
+      # gives the type no `Display` text (Rust's text for a person), so each
+      # message is the variant's name, its `Debug` text. It is not a subclass
+      # of Errors, which the other conversions raise
+      # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)).
       #
-      # Mirrors idna's `uts46::ProcessingError`
+      # `==` answers whether two errors are the same variant, whatever their
+      # messages and backtraces, as the crate's `PartialEq` (Rust's trait
+      # behind `==`) compares them. `eql?` and `hash` stay Ruby's identity.
+      #
+      # Mirrors the crate's `uts46::ProcessingError`
       # ([src/uts46.rs:421-433](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#421-433)).
       #
       # ### Example
+      #
+      # Show a person where the name they typed went wrong:
       #
       #     sink = +""
       #     begin
       #       Ferro::Idna::Uts46::Uts46.new.process("xn--a.example", Ferro::Idna::AsciiDenyList::URL,
       #         Ferro::Idna::Uts46::Hyphens::Allow, Ferro::Idna::Uts46::ErrorPolicy::MarkErrors,
-      #         -> (*) { true }, sink, nil)
-      #     rescue Ferro::Idna::Uts46::ProcessingError::ValidityError
+      #         ->(*) { true }, sink, nil)
+      #     rescue Ferro::Idna::Uts46::ProcessingError
       #       sink # => "\u{FFFD}.example"
       #     end
       class ProcessingError < StandardError
-        # Whether `other` is the same variant. idna derives `PartialEq` on
-        # `ProcessingError` ([src/uts46.rs:422](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#422)), which compares
-        # variants alone; Ruby's Exception#== would also compare the messages
-        # and the backtraces, so two errors raised in different places would
-        # differ.
+        # Whether `other` is the same variant, as the crate's `PartialEq` on
+        # `ProcessingError`
+        # ([src/uts46.rs:422](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#422))
+        # compares variants alone. Ruby's Exception#== would also compare the
+        # messages and the backtraces, so two errors raised in different
+        # places would differ.
         #
         # other
         # :   Object.
         #
         #
-        # ### Example
+        # ### Examples
         #
         #     Ferro::Idna::Uts46::ProcessingError::ValidityError.new ==
         #       Ferro::Idna::Uts46::ProcessingError::ValidityError.new("another message") # => true
+        #
+        #     Ferro::Idna::Uts46::ProcessingError::ValidityError.new ==
+        #       Ferro::Idna::Uts46::ProcessingError::SinkError.new # => false
         def ==: (Object other) -> bool
 
         # There was a validity error according to the chosen options.
@@ -69,26 +83,29 @@ module Ferro
           # :   String, the error message.
           #
           #
-          # ### Example
+          # ### Examples
           #
-          #     Ferro::Idna::Uts46::ProcessingError::ValidityError.new
+          #     Ferro::Idna::Uts46::ProcessingError::ValidityError.new.message # => "ValidityError"
+          #     Ferro::Idna::Uts46::ProcessingError::ValidityError.new("bad label").message # => "bad label"
           def initialize: (?String? message) -> void
-          # idna's `Debug` text for this variant, which Rust formats:
-          # `ValidityError`. `inspect` stays Ruby's. Mirrors idna's
-          # `#[derive(Debug)]` on `ProcessingError`
+          # The crate's `Debug` text for this variant, `ValidityError`, which
+          # Rust formats, whatever the message. `inspect` stays Ruby's.
+          # Mirrors the `Debug` the crate derives (has Rust generate) for
+          # `ProcessingError`
           # ([src/uts46.rs:422](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#422)).
           #
           # ### Example
           #
-          #     Ferro::Idna::Uts46::ProcessingError::ValidityError.new.debug # => "ValidityError"
+          #     Ferro::Idna::Uts46::ProcessingError::ValidityError.new("bad label").debug # => "ValidityError"
           def debug: () -> String
         end
 
         # The sink failed. The partial output written to the sinks must not be
         # used.
         #
-        # This gem's sinks are Strings, which never fail, so #process never
-        # raises it; the class exists because idna's enum has the variant.
+        # This gem's sinks are Strings, which never fail, so Uts46#process
+        # never raises it; the class exists because the crate's enum has the
+        # variant.
         #
         # ### Example
         #
@@ -103,11 +120,11 @@ module Ferro
           #
           # ### Example
           #
-          #     Ferro::Idna::Uts46::ProcessingError::SinkError.new
+          #     Ferro::Idna::Uts46::ProcessingError::SinkError.new.message # => "SinkError"
           def initialize: (?String? message) -> void
-          # idna's `Debug` text for this variant, which Rust formats:
-          # `SinkError`. `inspect` stays Ruby's. Mirrors idna's
-          # `#[derive(Debug)]` on `ProcessingError`
+          # The crate's `Debug` text for this variant, `SinkError`, which Rust
+          # formats, whatever the message. `inspect` stays Ruby's. Mirrors the
+          # `Debug` the crate derives for `ProcessingError`
           # ([src/uts46.rs:422](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#422)).
           #
           # ### Example

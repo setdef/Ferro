@@ -12,32 +12,62 @@ module Ferro
       #   idna 1.1.0 src/uts46.rs:354-376
       #++
 
-      # The *CheckHyphens* mode.
+      # The *CheckHyphens* mode: where a label may hold a hyphen.
       #
       # UTS 46 can refuse a label that starts or ends with a hyphen, or has
       # hyphens in its third and fourth places, the mark Punycode labels
-      # (`xn--`) and other encodings use. Browsers check none of
-      # that, and some real names break the rules.
+      # (`xn--`) and other encodings use. Browsers check none of that, and
+      # some real names break the rules.
       #
-      # Pass one of the three constants to Uts46#to_ascii, #to_unicode, #to_user_interface,
-      # or #process. idna marks the enum `non_exhaustive` in case a middle
-      # mode that prohibits only the first and last position needs to be
-      # added, so a later idna may add more. Variants compare by identity, as
-      # idna derives `PartialEq`.
+      # Pass one of the three constants to Uts46#to_ascii, Uts46#to_unicode,
+      # Uts46#to_user_interface, or Uts46#process; the class has no public
+      # `new`. Each is frozen and shareable between Ractors, `dup` and `clone`
+      # answer it itself, and `==` compares by identity. The idna crate marks
+      # the enum `non_exhaustive` (Rust's mark for an enum that may gain
+      # variants), in case a middle mode that prohibits only the first and
+      # last position needs to be added, so a later release may add
+      # constants. `inspect` is Ruby's, and there is no #debug, since the
+      # crate gives the enum no `Debug` text.
       #
-      # idna derives no `Debug` for it, so it has no #debug; `inspect` is
-      # Ruby's.
-      #
-      # Mirrors idna's `uts46::Hyphens`
+      # Mirrors the crate's `uts46::Hyphens`
       # ([src/uts46.rs:354-376](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#354-376)).
       #
-      # ### Example
+      # ### Examples
       #
-      #     Ferro::Idna::Uts46::Uts46.new.to_ascii("-a.example", Ferro::Idna::AsciiDenyList::URL,
-      #       Ferro::Idna::Uts46::Hyphens::Check, Ferro::Idna::Uts46::DnsLength::Ignore)
-      #     # raises Ferro::Idna::Errors
+      # A label that starts with a hyphen, under each constant:
+      #
+      #     uts46 = Ferro::Idna::Uts46
+      #     converter = uts46::Uts46.new
+      #     converter.to_ascii("-a.example", uts46::AsciiDenyList::URL, uts46::Hyphens::Allow,
+      #       uts46::DnsLength::Ignore) # => "-a.example"
+      #
+      #     converter.to_ascii("-a.example", uts46::AsciiDenyList::URL, uts46::Hyphens::CheckFirstLast,
+      #       uts46::DnsLength::Ignore)
+      #     # raises Ferro::Idna::Errors: Errors
+      #
+      #     converter.to_ascii("-a.example", uts46::AsciiDenyList::URL, uts46::Hyphens::Check,
+      #       uts46::DnsLength::Ignore)
+      #     # raises Ferro::Idna::Errors: Errors
+      #
+      # A label with hyphens in its third and fourth places, such as
+      # `r3---sn-abc`, under each constant:
+      #
+      #     cache = "r3---sn-abc.googlevideo.com"
+      #     converter.to_ascii(cache, uts46::AsciiDenyList::URL, uts46::Hyphens::Allow,
+      #       uts46::DnsLength::Ignore) # => "r3---sn-abc.googlevideo.com"
+      #     converter.to_ascii(cache, uts46::AsciiDenyList::URL, uts46::Hyphens::CheckFirstLast,
+      #       uts46::DnsLength::Ignore) # => "r3---sn-abc.googlevideo.com"
+      #
+      #     converter.to_ascii(cache, uts46::AsciiDenyList::URL, uts46::Hyphens::Check,
+      #       uts46::DnsLength::Ignore)
+      #     # raises Ferro::Idna::Errors: Errors
+      #
+      # A valid Punycode label passes every mode, `xn--` and all:
+      #
+      #     converter.to_ascii("xn--bcher-kva.example", uts46::AsciiDenyList::URL, uts46::Hyphens::Check,
+      #       uts46::DnsLength::Ignore) # => "xn--bcher-kva.example"
       class Hyphens
-        # <em>CheckHyphens=false</em>: do not place positional restrictions on
+        # *CheckHyphens=false*: do not place positional restrictions on
         # hyphens.
         #
         # This mode is used by the WHATWG URL Standard for normal user agent
@@ -49,8 +79,8 @@ module Ferro
         # Note that this mode rejects real-world names, including some GitHub
         # user pages.
         CheckFirstLast: Hyphens
-        # <em>CheckHyphens=true</em>: prohibit hyphens in the first, third,
-        # fourth, and last position in the label.
+        # *CheckHyphens=true*: prohibit hyphens in the first, third, fourth,
+        # and last position in the label.
         #
         # Note that this mode rejects real-world names, including YouTube CDN
         # nodes and some GitHub user pages.
@@ -62,13 +92,14 @@ module Ferro
         # instances.
         #
         # name
-        # :   Symbol, the idna variant's name.
+        # :   Symbol, the crate's variant's name.
         private def self.new: (Symbol name) -> instance
 
-        # The value itself. idna derives `Copy` and `Clone` for Hyphens
-        # ([src/uts46.rs:355](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#355)), so a Rust copy equals its original.
-        # This value is frozen, so a copy would be the same value, as Ruby
-        # answers for an Integer.
+        # The value itself, as an Integer's `dup` answers itself: the value is
+        # frozen, so a copy could not differ from it. The crate marks the type
+        # `Copy` (Rust's mark for a value that copies bit for bit), so a Rust
+        # copy equals its original too
+        # ([src/uts46.rs:355](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#355)).
         #
         # ### Example
         #
@@ -82,9 +113,12 @@ module Ferro
         # :   `true`, `false`, or `nil`, as Object#clone takes it.
         #
         #
-        # ### Example
+        # ### Examples
         #
         #     Ferro::Idna::Uts46::Hyphens::Allow.clone.equal?(Ferro::Idna::Uts46::Hyphens::Allow) # => true
+        #
+        #     Ferro::Idna::Uts46::Hyphens::Allow.clone(freeze: false)
+        #     # raises ArgumentError: can't unfreeze Ferro::Idna::Uts46::Hyphens
         def clone: (?freeze: bool?) -> self
 
         # The variant's name, for the native layer.

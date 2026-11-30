@@ -12,27 +12,41 @@ module Ferro
       #   idna 1.1.0 src/uts46.rs:403-419
       #++
 
-      # The success outcome of Uts46#process.
+      # The success outcome of Uts46#process: where to find the output.
       #
-      # #process writes to a sink only when the output differs from the input,
-      # so a caller learns which of the two to use from this value.
+      # Uts46#process writes to its sink only when the output differs from
+      # the input, so a caller learns which of the two to use from this
+      # value.
       #
-      # Uts46#process returns one of the two constants. They compare by
-      # identity, as idna derives `PartialEq`.
+      # Uts46#process answers one of the two constants; the class has no
+      # public `new`. Each is frozen and shareable between Ractors, `dup` and
+      # `clone` answer it itself, and `==` compares by identity, so compare
+      # with `equal?` or `==`, or branch with `case`.
       #
-      # Mirrors idna's `uts46::ProcessingSuccess`
+      # Mirrors the idna crate's `uts46::ProcessingSuccess`
       # ([src/uts46.rs:403-419](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#403-419)).
       #
-      # ### Example
+      # ### Examples
       #
-      #     sink = +""
-      #     Ferro::Idna::Uts46::Uts46.new.process("example.com", Ferro::Idna::AsciiDenyList::URL,
-      #       Ferro::Idna::Uts46::Hyphens::Allow, Ferro::Idna::Uts46::ErrorPolicy::FailFast,
-      #       -> (*) { false }, sink, nil).equal?(Ferro::Idna::Uts46::ProcessingSuccess::Passthrough)
-      #     # => true
+      # Use the input or the sink, as the outcome says:
+      #
+      #     uts46 = Ferro::Idna::Uts46
+      #     converter = uts46::Uts46.new
+      #     lookup_form = lambda do |name|
+      #       sink = +""
+      #       outcome = converter.process(name, uts46::AsciiDenyList::URL, uts46::Hyphens::Allow,
+      #         uts46::ErrorPolicy::FailFast, ->(*) { false }, sink, nil)
+      #       case outcome
+      #       when uts46::ProcessingSuccess::Passthrough then name
+      #       when uts46::ProcessingSuccess::WroteToSink then sink
+      #       end
+      #     end
+      #
+      #     lookup_form.call("example.com") # => "example.com"
+      #     lookup_form.call("Bücher.example") # => "xn--bcher-kva.example"
       class ProcessingSuccess
         # There were no errors. The caller must consider the input to be the
-        # output. (The input is then ASCII.)
+        # output. (The input is then ASCII.) The sink stays as it was.
         Passthrough: ProcessingSuccess
         # There were no errors. The caller must consider what was written to
         # the sink to be the output.
@@ -44,22 +58,25 @@ module Ferro
         # instances.
         #
         # name
-        # :   Symbol, the idna variant's name.
+        # :   Symbol, the crate's variant's name.
         private def self.new: (Symbol name) -> instance
 
-        # idna's `Debug` text for this variant, which Rust formats: the
-        # variant's name. `inspect` stays Ruby's. Mirrors idna's
-        # `#[derive(Debug)]` on `ProcessingSuccess`
+        # The crate's `Debug` text for this value (the text Rust's `{:?}`
+        # prints for a developer): the variant's name. Rust formats it, so it
+        # matches the crate's exactly. `inspect` stays Ruby's. Mirrors the
+        # `Debug` the crate derives (has Rust generate) for `ProcessingSuccess`
         # ([src/uts46.rs:404](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#404)).
         #
-        # ### Example
+        # ### Examples
         #
         #     Ferro::Idna::Uts46::ProcessingSuccess::Passthrough.debug # => "Passthrough"
+        #     Ferro::Idna::Uts46::ProcessingSuccess::WroteToSink.debug # => "WroteToSink"
         def debug: () -> String
-        # The value itself. idna derives `Copy` and `Clone` for
-        # ProcessingSuccess ([src/uts46.rs:404](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#404)), so a Rust copy
-        # equals its original. This value is frozen, so a copy would be the
-        # same value, as Ruby answers for an Integer.
+        # The value itself, as an Integer's `dup` answers itself: the value is
+        # frozen, so a copy could not differ from it. The crate marks the type
+        # `Copy` (Rust's mark for a value that copies bit for bit), so a Rust
+        # copy equals its original too
+        # ([src/uts46.rs:404](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#404)).
         #
         # ### Example
         #
@@ -73,9 +90,12 @@ module Ferro
         # :   `true`, `false`, or `nil`, as Object#clone takes it.
         #
         #
-        # ### Example
+        # ### Examples
         #
         #     Ferro::Idna::Uts46::ProcessingSuccess::WroteToSink.clone.equal?(Ferro::Idna::Uts46::ProcessingSuccess::WroteToSink) # => true
+        #
+        #     Ferro::Idna::Uts46::ProcessingSuccess::WroteToSink.clone(freeze: false)
+        #     # raises ArgumentError: can't unfreeze Ferro::Idna::Uts46::ProcessingSuccess
         def clone: (?freeze: bool?) -> self
 
         # The variant's name, for the native layer.
