@@ -676,8 +676,9 @@ keyboard-types deprecates `Code::Hyper`, `Super`, and `Turbo` and
 `Modifiers::HYPER` and `SUPER` (keyboard-types `src/code.rs:342-347`,
 `src/modifiers.rs:28-31`). They are bound, as the translation table's
 row for a deprecated item has it, and marked with `deprecate_constant`,
-so naming one warns when `Warning[:deprecated]` is on. Their RDoc is
-`:nodoc:`, which the code generator writes for the three codes.
+so naming one warns when `Warning[:deprecated]` is on. Their RDoc
+shows each one with its deprecation and the warning Ruby gives, which the
+code generator writes for the three codes.
 global-hotkey's parser answers the deprecated codes for `"HYPER"`,
 `"SUPER"`, and `"TURBO"` (`src/hotkey.rs:374-376`), and Tauri's
 global-shortcut plugin re-exports `Code` and `Modifiers` whole. Code

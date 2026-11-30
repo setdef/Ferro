@@ -620,7 +620,8 @@ The GVL is released for the whole closure. A hop waits for the main
 thread's run loop with no unblocking function, as rfd's hop does: if the
 main thread is blocked in Ruby instead, say joining the calling thread,
 the call never returns, and neither Ctrl-C nor `Thread#kill` reaches it.
-The RDoc of `set_parent` says so.
+Ferro::Rfd's RDoc says so, in its "Parent windows" section, which each
+`set_parent` entry links to.
 
 The lookup sends three messages through objc2's `msg_send!` on
 `AnyObject` rather than adding objc2-app-kit's typed classes, as the
