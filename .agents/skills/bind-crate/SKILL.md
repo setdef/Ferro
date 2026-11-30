@@ -59,7 +59,7 @@ in the RDoc a user reads.
 Keep the native layer thin. Ruby owns the public API, with RDoc and RBS;
 Rust exposes the smallest set of methods that reach the crate, private
 except where a gem defines a public method in Rust and documents it on its
-declaration in `sig/` (ADR 004, `doc/contributors/adr/004.md`), each
+declaration in `sig/` (ADR 005, `doc/contributors/adr/005.md`), each
 citing the crate function it calls.
 
 ## 4. Test first, against the real crate

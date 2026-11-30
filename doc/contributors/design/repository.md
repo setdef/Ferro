@@ -257,7 +257,7 @@ Ruby owns each gem's public API, with RDoc and RBS; the native layer
 defines the wrapped types and the methods that reach the crate, private
 except where a gem defines a public method in Rust, as ferro-usage-lib
 does for its spec model's readers, since Steep and RDoc read Ruby and
-RBS, not Rust ([ADR 004](../adr/004.md)). Each public item's doc comment
+RBS, not Rust ([ADR 005](../adr/005.md)). Each public item's doc comment
 is a Markdown comment on its declaration in the gem's `sig/`, a method
 defined in Rust's included, and the gemspec lists the signature files
 for the RDoc RubyGems builds ([`gate.md`](gate.md), "Doc comments in
