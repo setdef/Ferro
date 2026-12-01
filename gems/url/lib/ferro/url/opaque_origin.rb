@@ -38,6 +38,11 @@ module Ferro
       end
 
       private attr_reader :native # :nodoc:
+
+      private def initialize_copy(original)
+        super
+        freeze
+      end
     end
 
     #--

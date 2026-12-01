@@ -279,7 +279,9 @@ so `Host` defines `==` itself, comparing the fields as url's
 Ruby value holds the native one, made only by `Origin.new_opaque` and
 `Url#origin`, and `==`, `eql?`, and `hash` are url's `PartialEq` and
 `Hash` through native calls. Two opaque origins are equal only when one
-is a copy of the other.
+is a copy of the other. Ruby's `dup` answers an unfrozen object even for a
+frozen one, so `OpaqueOrigin#initialize_copy` freezes the copy, as the
+variants' does, and a copy is as shareable as its original.
 
 `Position` and `SyntaxViolation` are classes whose instances are
 frozen constants, one per variant, with `new` private.

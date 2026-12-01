@@ -23,7 +23,8 @@ module Ferro
     # Origin::Opaque; there is no other constructor, as the crate keeps the
     # number private. Two compare equal, and hash alike, only when they hold
     # the same number, as the crate's equality (`Eq`) and hashing (`Hash`)
-    # say. One you get is frozen and shareable between Ractors.
+    # say. One you get is frozen and shareable between Ractors, and so is a copy
+    # from `dup` or `clone`.
     #
     # Mirrors the crate's `OpaqueOrigin`
     # ([src/origin.rs:115-117](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#115-117)).
@@ -84,6 +85,12 @@ module Ferro
 
       # The native opaque origin, for the native layer.
       private attr_reader native: Native::OpaqueOrigin
+
+      # Freezes a copy, as its original is frozen: the crate's `Clone`
+      # ([src/origin.rs:116](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#116))
+      # gives a value equal to its original, and every other value of Origin
+      # answers a frozen copy.
+      private def initialize_copy: (self original) -> void
     end
 
     #--

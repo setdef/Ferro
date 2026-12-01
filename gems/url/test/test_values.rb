@@ -622,6 +622,18 @@ class TestValues < Minitest::Test
     assert_raises(NoMethodError) { U::OpaqueOrigin.new(nil) }
   end
 
+  # url derives Clone for OpaqueOrigin (src/origin.rs:116), and every other
+  # value of Origin answers a frozen copy, so this one does too.
+  def test_a_copy_of_an_opaque_origin_is_frozen_like_its_original
+    original = U::Origin.new_opaque.to_a.first
+
+    [original.dup, original.clone, original.clone(freeze: false)].each do |copy|
+      assert_predicate copy, :frozen?
+      assert_equal original, copy
+    end
+    assert_predicate U::Origin.new_opaque.dup, :frozen?
+  end
+
   # url derives Eq and Hash for Host (src/host.rs:45) and Origin
   # (src/origin.rs:57), so `==`, `eql?`, and `hash` all compare by value.
   def test_a_host_and_a_tuple_origin_are_eql_and_hash_alike_by_value

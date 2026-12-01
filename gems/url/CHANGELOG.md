@@ -14,6 +14,10 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Breaking:** `OpaqueOrigin#dup` and `#clone` answer a frozen copy, as every other value of `Origin` does, where they answered an unfrozen one.
+
 ## [0.8.0] - 2026-11-30
 
 ### Added
