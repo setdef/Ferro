@@ -186,7 +186,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-url", git: "https://github.com/setdef/Ferro", tag: "ferro-url/v0.9.1",
+  gem "ferro-url", git: "https://github.com/setdef/Ferro", tag: "ferro-url/v0.10.0",
     glob: "gems/url/*.gemspec"
 
 --
@@ -205,7 +205,7 @@ points it at this gem's folder.
 A precompiled gem works on one Ruby. The Compatibility section of this
 README says which, and what happens on another. Download the file for
 your system from the
-{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.9.1]
+{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.10.0]
 on GitHub, and check its SHA-256 against the one the release notes list.
 On Linux on x86_64:
 
@@ -215,24 +215,24 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  sha256sum ferro-url-0.9.1-x86_64-linux-gnu.gem
+  sha256sum ferro-url-0.10.0-x86_64-linux-gnu.gem
 
 On Linux on arm64:
 
-  sha256sum ferro-url-0.9.1-aarch64-linux-gnu.gem
+  sha256sum ferro-url-0.10.0-aarch64-linux-gnu.gem
 
 On macOS:
 
-  shasum -a 256 ferro-url-0.9.1-arm64-darwin.gem
+  shasum -a 256 ferro-url-0.10.0-arm64-darwin.gem
 
 On Windows, in PowerShell or <tt>cmd.exe</tt>:
 
-  certutil -hashfile ferro-url-0.9.1-x64-mingw-ucrt.gem SHA256
+  certutil -hashfile ferro-url-0.10.0-x64-mingw-ucrt.gem SHA256
 
 Then install the file with <tt>gem install</tt>, here for Linux on
 x86_64:
 
-  gem install ./ferro-url-0.9.1-x86_64-linux-gnu.gem
+  gem install ./ferro-url-0.10.0-x86_64-linux-gnu.gem
 
 In an app that uses Bundler, put the file in the app's
 <tt>vendor/cache</tt> folder instead, add the gem to the Gemfile, and
@@ -251,7 +251,7 @@ it with <tt>--no-document</tt>, since the RDoc in Ruby 4.0 fails while
 <tt>gem install</tt> builds the reference; "Build the reference" in the
 Documentation section says how to read it:
 
-  gem install --no-document ./ferro-url-0.9.1.gem
+  gem install --no-document ./ferro-url-0.10.0.gem
 
 === Require it
 

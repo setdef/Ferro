@@ -14,6 +14,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-01
+
 ### Fixed
 
 - **Breaking:** `FormUrlencoded::Serializer.for_suffix` on a String that is not UTF-8 text puts its start at the same character in the converted UTF-8 text, where it kept the start's number, so for an ISO-8859-1 `"é=1"` and a start of 3, `append_pair("b", "2")` adds no `&`, where it added one. A start inside a character of the String's encoding, such as an odd start in UTF-16, raises `EncodingError` at the first call that writes.
@@ -196,7 +198,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 - `ParseError` with a subclass per variant, and `Error` for url's `Err(())` results. A panic inside url raises `Error` instead of ending the process.
 - Built with url's `serde` and `expose_internals` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.9.1...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.10.0...HEAD
+[0.10.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.10.0
 [0.9.1]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.9.1
 [0.9.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.9.0
 [0.8.0]: https://github.com/setdef/Ferro/commit/5a1ba3a8b2c70d6cb4a9ff5ed2224acd7b536ca9
