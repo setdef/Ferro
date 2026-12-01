@@ -49,7 +49,7 @@ class TestGem < Minitest::Test
   # both: idna, idna_adapter, every icu_ crate and its data.
   def test_url_locks_what_ferro_idna_locks
     idna_lock = File.expand_path("../../idna/Cargo.lock", __dir__)
-    skip "ferro-idna is not beside this gem" unless File.exist?(idna_lock)
+    assert_path_exists idna_lock, "ferro-idna is not beside this gem, so its lockfile cannot say what it locks"
 
     ours = packages(File.join(ROOT, "Cargo.lock"))
     theirs = packages(idna_lock)
