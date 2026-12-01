@@ -24,6 +24,10 @@ module Ferro
           freeze
         end
 
+        def to_i
+          Native.variant_to_i(:Hyphens, @name)
+        end
+
         def dup
           self
         end

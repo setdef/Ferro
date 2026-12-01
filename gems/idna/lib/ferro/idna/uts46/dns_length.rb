@@ -24,6 +24,10 @@ module Ferro
           freeze
         end
 
+        def to_i
+          Native.variant_to_i(:DnsLength, @name)
+        end
+
         def dup
           self
         end

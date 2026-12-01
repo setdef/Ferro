@@ -249,7 +249,12 @@ would still accept, since the native layer reads only a value's name.
 So each class writes the variant's name in `_dump`, and `_load` answers
 the constant of that name, as ferro-global_hotkey's `HotKeyState` does,
 and raises `ArgumentError` for any other name. None derives `Ord` or
-`Hash`, so none is `Comparable`. idna marks `Hyphens`, `DnsLength`, and `ErrorPolicy`
+`Hash`, so none is `Comparable`. Each has `to_i`, the integer a Rust
+caller reads with `as` (the translation table's row for a fieldless
+enum's integer value), which the native layer answers by casting the
+variant, so the number cannot drift from idna's: idna gives no variant a
+discriminant, so they count from 0 in declaration order. `ProcessingError`
+has it on each variant class, as it has `debug`. idna marks `Hyphens`, `DnsLength`, and `ErrorPolicy`
 `#[non_exhaustive]` (`src/uts46.rs:354-401`), which Ruby has nothing to
 translate to, so their RDoc says a later idna may add variants.
 

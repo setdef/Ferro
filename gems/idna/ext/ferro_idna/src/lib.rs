@@ -209,6 +209,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         function!(uts46::uts46_to_user_interface, 4),
     )?;
     native.define_singleton_method("uts46_process", function!(uts46::uts46_process, 6))?;
+    native.define_singleton_method("variant_to_i", function!(uts46::variant_to_i, 2))?;
 
     native.define_singleton_method(
         "config_use_idna_2008_rules",

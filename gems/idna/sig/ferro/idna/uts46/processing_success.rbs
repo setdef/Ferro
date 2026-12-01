@@ -74,6 +74,16 @@ module Ferro
         #     Ferro::Idna::Uts46::ProcessingSuccess::Passthrough.debug # => "Passthrough"
         #     Ferro::Idna::Uts46::ProcessingSuccess::WroteToSink.debug # => "WroteToSink"
         def debug: () -> String
+        # The variant's integer value, which a Rust caller reads with `as`
+        # (`ProcessingSuccess::WroteToSink as isize` is 1): the variants count from 0 in the
+        # order the crate declares them, and the crate gives them no other
+        # numbers.
+        #
+        # ### Examples
+        #
+        #     Ferro::Idna::Uts46::ProcessingSuccess::Passthrough.to_i # => 0
+        #     Ferro::Idna::Uts46::ProcessingSuccess::WroteToSink.to_i # => 1
+        def to_i: () -> Integer
         # The value itself, as an Integer's `dup` answers itself: the value is
         # frozen, so a copy could not differ from it. The crate marks the type
         # `Copy` (Rust's mark for a value that copies bit for bit), so a Rust

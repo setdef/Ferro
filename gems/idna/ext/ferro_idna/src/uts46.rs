@@ -316,6 +316,24 @@ pub fn uts46_process(
     })
 }
 
+/// The integer value of the variant `name` of `enumeration`, as a Rust
+/// caller reads it with `as` (`src/uts46.rs:354-433`): idna gives its
+/// variants no discriminants, so each counts from 0 in declaration
+/// order.
+pub fn variant_to_i(ruby: &Ruby, enumeration: Symbol, name: Symbol) -> Result<isize, Error> {
+    match enumeration.name()?.as_ref() {
+        "Hyphens" => Ok(hyphens(ruby, name)? as isize),
+        "DnsLength" => Ok(dns_length(ruby, name)? as isize),
+        "ErrorPolicy" => Ok(error_policy(ruby, name)? as isize),
+        "ProcessingSuccess" => Ok(processing_success(ruby, name)? as isize),
+        "ProcessingError" => Ok(processing_error(ruby, name)? as isize),
+        other => Err(Error::new(
+            ruby.exception_arg_error(),
+            format!("no enumeration {other}"),
+        )),
+    }
+}
+
 /// The `ProcessingSuccess` variant named `name` (`src/uts46.rs:403-419`).
 fn processing_success(ruby: &Ruby, name: Symbol) -> Result<ProcessingSuccess, Error> {
     match name.name()?.as_ref() {
@@ -363,7 +381,7 @@ mod tests {
     use super::{outcome_name, refusal};
     use crate::debug_text;
     use idna::uts46::{
-        AsciiDenyList, ErrorPolicy, Hyphens, ProcessingError, ProcessingSuccess, Uts46,
+        AsciiDenyList, DnsLength, ErrorPolicy, Hyphens, ProcessingError, ProcessingSuccess, Uts46,
     };
 
     /// The message `AsciiDenyList::new` panics with for `deny_list`.
@@ -431,6 +449,24 @@ mod tests {
         );
         assert_eq!(outcome, Err(ProcessingError::SinkError));
         assert_eq!(outcome_name(outcome), "ProcessingError::SinkError");
+    }
+
+    /// The numbers a Rust caller reads with `as`, which Ruby's `to_i`
+    /// answers for each variant.
+    #[test]
+    fn integer_values_are_idnas_own_casts() {
+        assert_eq!(Hyphens::Allow as isize, 0);
+        assert_eq!(Hyphens::CheckFirstLast as isize, 1);
+        assert_eq!(Hyphens::Check as isize, 2);
+        assert_eq!(DnsLength::Ignore as isize, 0);
+        assert_eq!(DnsLength::VerifyAllowRootDot as isize, 1);
+        assert_eq!(DnsLength::Verify as isize, 2);
+        assert_eq!(ErrorPolicy::FailFast as isize, 0);
+        assert_eq!(ErrorPolicy::MarkErrors as isize, 1);
+        assert_eq!(ProcessingSuccess::Passthrough as isize, 0);
+        assert_eq!(ProcessingSuccess::WroteToSink as isize, 1);
+        assert_eq!(ProcessingError::ValidityError as isize, 0);
+        assert_eq!(ProcessingError::SinkError as isize, 1);
     }
 
     #[test]

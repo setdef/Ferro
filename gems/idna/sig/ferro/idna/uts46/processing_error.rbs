@@ -98,6 +98,15 @@ module Ferro
           #
           #     Ferro::Idna::Uts46::ProcessingError::ValidityError.new("bad label").debug # => "ValidityError"
           def debug: () -> String
+          # The variant's integer value, which a Rust caller reads with `as`
+          # (`ProcessingError::ValidityError as isize` is 0): the variants count from
+          # 0 in the order the crate declares them. The base class
+          # ProcessingError has no #to_i, since no variant is the base.
+          #
+          # ### Example
+          #
+          #     Ferro::Idna::Uts46::ProcessingError::ValidityError.new.to_i # => 0
+          def to_i: () -> Integer
         end
 
         # The sink failed. The partial output written to the sinks must not be
@@ -131,6 +140,15 @@ module Ferro
           #
           #     Ferro::Idna::Uts46::ProcessingError::SinkError.new.debug # => "SinkError"
           def debug: () -> String
+          # The variant's integer value, which a Rust caller reads with `as`
+          # (`ProcessingError::SinkError as isize` is 1): the variants count from
+          # 0 in the order the crate declares them. The base class
+          # ProcessingError has no #to_i, since no variant is the base.
+          #
+          # ### Example
+          #
+          #     Ferro::Idna::Uts46::ProcessingError::SinkError.new.to_i # => 1
+          def to_i: () -> Integer
         end
       end
 

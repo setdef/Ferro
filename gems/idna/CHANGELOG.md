@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `to_i` on `Hyphens`, `DnsLength`, `ErrorPolicy`, `ProcessingSuccess`, and each variant of `ProcessingError`, the integer a Rust caller reads with `as`.
+
 ## [0.3.1] - 2026-12-01
 
 ## [0.3.0] - 2026-11-30

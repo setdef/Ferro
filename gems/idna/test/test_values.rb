@@ -87,6 +87,40 @@ class TestValues < Minitest::Test
     refute_equal Uts46::Hyphens::Allow, Uts46::Hyphens::Check
   end
 
+  # A Rust caller reads a fieldless enum's integer value with `as`, which
+  # counts the variants from 0 in the order idna declares them; `to_i` is
+  # Ruby's name for it (doc/contributors/design/translation.md, the
+  # fieldless enum row). The Rust tests in ext/ferro_idna/src pin each
+  # number against idna's own `as`.
+  def test_each_enum_value_has_idnas_integer_value
+    {
+      Uts46::Hyphens::Allow => 0,
+      Uts46::Hyphens::CheckFirstLast => 1,
+      Uts46::Hyphens::Check => 2,
+      Uts46::DnsLength::Ignore => 0,
+      Uts46::DnsLength::VerifyAllowRootDot => 1,
+      Uts46::DnsLength::Verify => 2,
+      Uts46::ErrorPolicy::FailFast => 0,
+      Uts46::ErrorPolicy::MarkErrors => 1,
+      Uts46::ProcessingSuccess::Passthrough => 0,
+      Uts46::ProcessingSuccess::WroteToSink => 1,
+      Uts46::ProcessingError::ValidityError.new => 0,
+      Uts46::ProcessingError::SinkError.new => 1,
+    }.each do |value, integer|
+      assert_equal integer, value.to_i, value.inspect
+    end
+  end
+
+  def test_a_processing_error_raised_by_process_has_its_integer_value
+    error = assert_raises(Uts46::ProcessingError::ValidityError) do
+      Uts46::Uts46.new.process("xn--a.example", URL, Uts46::Hyphens::Allow, Uts46::ErrorPolicy::FailFast,
+        -> (*) { true }, +"", nil)
+    end
+
+    assert_equal 0, error.to_i
+    refute_respond_to Uts46::ProcessingError.new, :to_i
+  end
+
   # idna derives Copy and PartialEq on these, so in Rust a copy equals
   # its original (doc/contributors/design/gems/idna.md, "Copies").
   def test_a_copy_of_a_copy_value_is_the_value

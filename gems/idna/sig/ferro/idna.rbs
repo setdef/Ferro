@@ -120,7 +120,8 @@ module Ferro
   #     that is not frozen, which the call appends to.
   # *   An enum: each variant is a frozen constant, such as
   #     Uts46::Hyphens::Allow, and its class has no public `new`. A copy
-  #     made with `Marshal` loads as the same constant.
+  #     made with `Marshal` loads as the same constant. `to_i` answers the
+  #     integer a Rust caller reads with `as`.
   # *   `Copy`, Rust's mark for a value copied bit for bit: `dup` and
   #     `clone` answer the value itself, which stays frozen and equal, as
   #     for an AsciiDenyList, an enum's constants, and a Config.

@@ -29,6 +29,10 @@ module Ferro
           def debug
             Native.processing_error_debug(:ValidityError)
           end
+
+          def to_i
+            Native.variant_to_i(:ProcessingError, :ValidityError)
+          end
         end
 
         class SinkError < ProcessingError
@@ -38,6 +42,10 @@ module Ferro
 
           def debug
             Native.processing_error_debug(:SinkError)
+          end
+
+          def to_i
+            Native.variant_to_i(:ProcessingError, :SinkError)
           end
         end
       end

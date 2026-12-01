@@ -28,6 +28,10 @@ module Ferro
           Native.processing_success_debug(@name)
         end
 
+        def to_i
+          Native.variant_to_i(:ProcessingSuccess, @name)
+        end
+
         def dup
           self
         end
