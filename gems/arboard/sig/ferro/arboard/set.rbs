@@ -152,16 +152,20 @@ module Ferro
       # Clipboard#set_image says.
       #
       # An image whose bytes do not fit its size raises
-      # Error::ConversionFailure, and the clipboard keeps what it held. On
-      # Linux and Windows that is an image with a byte count other than
-      # `width * height * 4`, which ferro-arboard refuses itself, before the
-      # crate sees it, since the PNG encoder there stops the program (panics,
-      # in Rust's word) on such an image, and an image with a width or height
-      # of zero and no bytes, which the crate refuses; on Windows the crate
-      # empties the clipboard first. On macOS ferro-arboard refuses an image
-      # with no bytes, or a size too large to count, for the same reason, and
-      # the crate refuses a width or height of zero, or too few bytes; it
-      # draws a longer buffer from its first `width * height * 4` bytes.
+      # Error::ConversionFailure, and the clipboard keeps what it held,
+      # except where the table says otherwise. Which shape raises, and who
+      # refuses it, depends on the system. "ferro-arboard" means it raises
+      # before the crate sees the image, since on Linux and Windows the PNG
+      # encoder stops the program (panics, in Rust's word) on a byte count
+      # other than `width * height * 4`, and on macOS on an image with no
+      # bytes or a size too large to count:
+      #
+      # | Shape | Linux | macOS | Windows |
+      # | --- | --- | --- | --- |
+      # | Some bytes, fewer than `width * height * 4` | ferro-arboard | the crate | ferro-arboard |
+      # | More bytes than `width * height * 4` | ferro-arboard | no error: the crate draws the first `width * height * 4` bytes | ferro-arboard |
+      # | No bytes, with a width and a height above zero | ferro-arboard | ferro-arboard | ferro-arboard |
+      # | No bytes, with a width or a height of zero | the crate | the crate | the crate, after it empties the clipboard |
       #
       # Anything but an ImageData raises `TypeError`, as does a `width` or
       # `height` that is not an Integer, a Float included, since a Rust caller

@@ -569,6 +569,16 @@ The lock is never a source of errors: a busy clipboard makes a caller
 wait, as Ruby's `Mutex` makes a second thread wait, and never raises
 `ClipboardOccupied`, which arboard returns only for the native clipboard.
 
+The lock belongs to one `Clipboard`, so two `Clipboard`s share none, and
+their calls run at once, with the GVL released. A probe of two to eight
+threads, each with a `Clipboard` of its own, calling `set_text` and
+`get_text` in a loop, crashed the process on macOS (a segmentation fault or
+an abort, with `NSPasteboard` errors beforehand) and on Windows (signal 11)
+every time, and ran clean on Linux under X11 and Wayland. The same threads
+taking a Ruby `Mutex` around each call, or sharing one `Clipboard`, ran
+clean everywhere. The README and the RDoc tell users to share one
+`Clipboard` between threads on that account.
+
 ### What no interrupt can stop
 
 arboard cannot cancel a call in progress. Once arboard runs,

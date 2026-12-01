@@ -118,12 +118,18 @@ module Ferro
 
       # Reads HTML from the clipboard, as a new UTF-8 String.
       #
-      # When the clipboard holds no HTML, as after Clipboard#set_text, this
-      # raises Error::ContentNotAvailable on macOS and Linux, and
-      # Error::Unknown on Windows, with the description `failed to read
-      # clipboard string`, as it does for HTML another program put there
-      # that is not valid UTF-8. On Linux such HTML raises
-      # Error::ConversionFailure. A used Get raises `IOError`
+      # When the clipboard holds no HTML, as after Clipboard#set_text, or
+      # holds HTML another program put there that is not valid UTF-8, this
+      # raises:
+      #
+      # - No HTML, on macOS and Linux: Error::ContentNotAvailable.
+      # - No HTML, on Windows: Error::Unknown, with the description `failed
+      #   to read clipboard string`.
+      # - HTML that is not valid UTF-8, on Windows: Error::Unknown, with the
+      #   same description.
+      # - HTML that is not valid UTF-8, on Linux: Error::ConversionFailure.
+      #
+      # A used Get raises `IOError`
       # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). So to read HTML
       # that may not be there, on every system, rescue Error.
       #

@@ -92,50 +92,59 @@ when they ask your program to copy.
 
 == Compatibility
 
-[Ruby]
-  4.0 or newer, on macOS, Linux, and Windows (the Ruby from
-  {RubyInstaller}[https://rubyinstaller.org/]). ferro-arboard does not
-  support the BSDs, though the crate compiles for them with its Linux
-  code.
-[To install]
-  Rust 1.88 or newer, with {Cargo}[https://doc.rust-lang.org/cargo/],
-  and {libclang}[https://clang.llvm.org/docs/LibClang.html]: the
-  <tt>libclang-dev</tt> package on Debian and Ubuntu, Xcode's
-  command-line tools on macOS, and LLVM's libclang on Windows.
-  RubyInstaller's Ruby is a MinGW build, so on Windows Rust needs its
-  <tt>x86_64-pc-windows-gnu</tt> toolchain. Every install compiles the
-  extension; there is no precompiled ferro-arboard.
-[To run, on macOS]
-  A login session. A process outside one, such as some launchd daemons,
-  has no pasteboard, and Ferro::Arboard::Clipboard.new raises
-  Ferro::Arboard::Error::ClipboardNotSupported there.
-[To run, on Linux]
-  An X11 server, which a Wayland desktop provides as
-  {XWayland}[https://wayland.freedesktop.org/xserver.html]. The crate
-  talks to it in Rust, so no X library needs installing. With no X
-  server, as over SSH without X forwarding,
-  Ferro::Arboard::Clipboard.new raises Ferro::Arboard::Error::Unknown.
-  A build with Wayland support ("Choosing Wayland support on Linux")
-  talks to a Wayland compositor with a data-control protocol instead,
-  as {sway}[https://swaywm.org/] has.
-[To run, on Windows]
-  Nothing more. Use the clipboard from one thread, since one thread at a
-  time may open Windows' clipboard, and calls from several threads at
-  once can raise Ferro::Arboard::Error::ClipboardOccupied.
+ferro-arboard needs Ruby 4.0 or newer, on macOS, Linux, or Windows. It
+does not support the BSDs, though the crate compiles for them with its
+Linux code. Each system needs this:
+
+  System   Ruby                           To install                         To run
+  -------  -----------------------------  ---------------------------------  ----------------------
+  macOS    4.0 or newer                   Rust 1.88 or newer, with Cargo,    A login session
+                                          and Xcode's command-line tools
+  Linux    4.0 or newer                   Rust 1.88 or newer, with Cargo,    An X11 server
+                                          and libclang
+  Windows  4.0 or newer, RubyInstaller's  Rust 1.88 or newer, with Cargo,    Nothing more
+                                          its x86_64-pc-windows-gnu
+                                          toolchain, and LLVM's libclang
+
+{Rust}[https://www.rust-lang.org/] comes with
+{Cargo}[https://doc.rust-lang.org/cargo/], and
+{libclang}[https://clang.llvm.org/docs/LibClang.html] is the C library the
+extension's build uses to read Ruby's headers: the <tt>libclang-dev</tt>
+package on Debian and Ubuntu. RubyInstaller's Ruby is a MinGW build,
+which is why Rust needs its <tt>x86_64-pc-windows-gnu</tt> toolchain on
+Windows. Every install compiles the extension; there is no precompiled
+ferro-arboard.
+
+On macOS, a process outside a login session, such as some launchd
+daemons, has no pasteboard, and Ferro::Arboard::Clipboard.new raises
+Ferro::Arboard::Error::ClipboardNotSupported there.
+
+On Linux, a Wayland desktop provides an X11 server as
+{XWayland}[https://wayland.freedesktop.org/xserver.html]. The crate talks
+to it in Rust, so no X library needs installing. With no X server, as over
+SSH without X forwarding, Ferro::Arboard::Clipboard.new raises
+Ferro::Arboard::Error::Unknown. A build with Wayland support
+({Choosing Wayland support on Linux}[rdoc-ref:README.rdoc@Choosing+Wayland+support+on+Linux])
+talks to a Wayland compositor with a data-control protocol instead, as
+{sway}[https://swaywm.org/] has.
 
 On Linux, what your program copies lives in your process, which hands it
 to each program that pastes. Once your process's last
 Ferro::Arboard::Clipboard is freed, or the process exits, it may be gone.
-"Keeping a copy after your program exits", under Usage, shows how to keep
-it.
+{Keeping a copy after your program exits, on Linux}[rdoc-ref:README.rdoc@Keeping+a+copy+after+your+program+exits-2C+on+Linux]
+shows how to keep it.
 
-On Windows, every Ruby 4.0 release through 4.0.10 can hang a program
-that uses Ractors: while the main Ractor's main thread waits in
-<tt>Ractor#value</tt> and another of its threads sleeps, a garbage
-collection that another Ractor starts never finishes. It happens with no
-gem loaded. Ruby's development branch schedules threads on Windows as
-Linux and macOS do, which does not hang this way, from 4.1.0-preview1 on.
-So on Windows, use Ractors only on a Ruby that is not 4.0.
+Use one Ferro::Arboard::Clipboard for all of your program's threads.
+Calls on one Clipboard that threads share take turns, and never raise
+Ferro::Arboard::Error::ClipboardOccupied. Calls on separate Clipboards at
+the same moment run side by side on Linux, and can crash the process on
+macOS and Windows.
+
+On Windows, a program that uses Ractors can hang on Ruby 4.0. The
+"Threads, Ractors, and cost" section of the Ferro::Arboard::Clipboard
+entry
+({Threads, Ractors, and cost}[rdoc-ref:Ferro::Arboard::Clipboard@Threads-2C+Ractors-2C+and+cost])
+gives the versions it affects.
 
 == Installation
 
@@ -157,16 +166,23 @@ SPDX-SnippetEnd
 ++
 
 and run <tt>bundle install</tt>. Bundler checks out that release and
-compiles the gem's Rust extension from source. The +tag+ chooses the
-release. The repository
-holds gems for several crates, and +glob+ tells Bundler where this one's
-gemspec is.
+compiles the gem's Rust extension from source. The +tag+ is the release's
+tag in the repository. The repository holds gems for several crates, so
++glob+ is the path Bundler searches for this gem's gemspec.
 
 Each release on {GitHub}[https://github.com/setdef/Ferro/releases] also
-has the gem file attached, with its SHA-256 in the release notes. Check
-the file's SHA-256, then run <tt>gem install</tt> on it, which fetches
-rb_sys, the gem that builds the extension, and compiles the extension
-from source the same way:
+has the gem file attached, with its SHA-256 in the "Gems" table of the
+release notes. Print the file's SHA-256 and compare it with that value:
+
+  shasum -a 256 ferro-arboard-0.4.0.gem
+
+In PowerShell:
+
+  Get-FileHash ferro-arboard-0.4.0.gem -Algorithm SHA256
+
+Then run <tt>gem install</tt> on the file, which fetches rb_sys, the gem
+that builds the extension, and compiles the extension from source the
+same way:
 
 --
 SPDX-SnippetBegin
@@ -282,9 +298,10 @@ SPDX-SnippetEnd
 ++
 
 A Ferro::Arboard::Clipboard opens nothing it has to close. Keep one for
-as long as your program copies and pastes. You may open as many as you
-like, on any thread, but on Windows use them from one thread
-("Compatibility").
+as long as your program copies and pastes, and share it between threads:
+calls on separate Clipboards at the same moment can crash the process on
+macOS and Windows
+({Compatibility}[rdoc-ref:README.rdoc@Compatibility]).
 
 === Copy and paste text
 
@@ -537,12 +554,16 @@ Each option exists only on the system that has it, so
   Ferro::Arboard::SetExtApple#exclude_from_history keeps a copy out of
   clipboard history apps.
 [Windows]
-  Ferro::Arboard::SetExtWindows#exclude_from_history,
-  Ferro::Arboard::SetExtWindows#exclude_from_cloud, and
-  Ferro::Arboard::SetExtWindows#exclude_from_monitoring keep a copy out of
-  the clipboard history, the cloud clipboard, or both.
+  Each of these keeps a copy out of somewhere:
 
-This copies a sign-in code, and on Linux reads the Primary selection:
+  - Ferro::Arboard::SetExtWindows#exclude_from_history: the clipboard
+    history list.
+  - Ferro::Arboard::SetExtWindows#exclude_from_cloud: the cloud clipboard.
+  - Ferro::Arboard::SetExtWindows#exclude_from_monitoring: both, and any
+    other processing.
+
+This copies a sign-in code, and on Linux writes the Primary selection
+and reads it back:
 
 --
 SPDX-SnippetBegin
@@ -556,7 +577,8 @@ SPDX-License-Identifier: MIT-0
   write = write.exclude_from_history if write.respond_to?(:exclude_from_history)
   write.text("492 117")
 
-  # On Linux, read what the mouse last selected.
+  # On Linux, write the Primary selection, which the middle mouse button
+  # pastes, and read it back.
   if defined?(Ferro::Arboard::LinuxClipboardKind)
     clipboard.set.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary).text("north,112")
     clipboard.get.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary).text # => "north,112"
@@ -592,11 +614,11 @@ SPDX-SnippetEnd
 ++
 
 Start a new process for it, not a +fork+; the entry for
-Ferro::Arboard::SetExtLinux#wait says why, and nothing interrupts the
-wait before another program takes the clipboard.
-Ferro::Arboard::SetExtLinux#wait_until returns at a deadline instead, and
-Ferro::Arboard::SetExtLinux#wait_once after another program has read the
-contents once.
+Ferro::Arboard::SetExtLinux#wait says why. Nothing interrupts the wait
+before another program takes the clipboard, not Ctrl-C and not a
++Timeout+. Ferro::Arboard::SetExtLinux#wait_until returns at a deadline
+instead, and Ferro::Arboard::SetExtLinux#wait_once after another program
+has read the contents once.
 
 === Threads and Ractors
 
@@ -619,26 +641,26 @@ each Rust construct and what the gem makes of it in Ruby, such as a
 Read CHANGELOG.md for what changed, then change the +tag+ in your Gemfile
 and run <tt>bundle install</tt>. The gem's version follows its Ruby API,
 not the crate's version. Before 1.0.0, a minor release can break the API,
-and the CHANGELOG marks each such change *Breaking*.
+and each such change is marked *Breaking* in the CHANGELOG.
 
 == Documentation
 
 The reference ships with the gem: an entry for every class, module, and
 method, written as doc comments on the RBS signatures in the gem's +sig+
-folder. Start at Ferro::Arboard, the overview, which states the crate
-version the gem binds, describes each system's clipboard, translates the
-crate's Rust under "Coming from Rust", and lists every exception the gem
-raises. Then read Ferro::Arboard::Clipboard.
+folder. Start at Ferro::Arboard, the overview. It holds the crate version
+the gem binds, a description of each system's clipboard, each Rust
+construct and what it becomes in Ruby (under "Coming from Rust"), and
+every exception the gem raises. Then read Ferro::Arboard::Clipboard.
 Reading it in a terminal or as HTML needs {RDoc}[https://ruby.github.io/rdoc/]
 8.1 or later (<tt>rdoc --version</tt> prints yours, and
 <tt>gem install rdoc</tt> installs the latest); an editor needs no RDoc.
 Ruby 4.0 includes RDoc 7, which fails on the gem's signature files, so
-on Ruby 4.0 the <tt>gem install</tt> and <tt>gem rdoc</tt> forms do not
-work: install RDoc 8.1 with <tt>gem install rdoc</tt> and use the +rdoc+
-commands below.
+on Ruby 4.0 <tt>gem install</tt> without <tt>--no-document</tt> ends with
+an error, and the +ri+ and HTML builds need RDoc 8.1: install it with
+<tt>gem install rdoc</tt>, then use the +rdoc+ commands below.
 
-- With {ri}[https://ruby.github.io/rdoc/RI_md.html], Ruby's reader for
-  documentation in a terminal:
+- In a terminal, with {ri}[https://ruby.github.io/rdoc/RI_md.html], Ruby's
+  reader for documentation:
 
     ri Ferro::Arboard::Clipboard#get_text
 
@@ -648,38 +670,44 @@ commands below.
     ruby -S ri Ferro::Arboard::Clipboard#get_text
 
   On Ruby 4.1 or later, <tt>gem install</tt> builds what +ri+ reads as it
-  installs the gem. Bundler builds nothing for any gem it installs, and
-  neither does <tt>gem install --no-document</tt>, so build it once,
-  from the gem's folder. The first command is for <tt>gem install</tt>,
-  the second for Bundler:
+  installs the gem, into the <tt>doc/ferro-arboard-VERSION/ri</tt> folder of
+  the folder <tt>gem env gemdir</tt> prints. Bundler
+  builds nothing for any gem it installs, and neither does <tt>gem install
+  --no-document</tt>, so build it once, from the gem's folder. Go to the
+  gem's folder first, the first line for <tt>gem install</tt>, the second
+  for Bundler:
 
-    cd "$(gem contents ferro-arboard --show-install-dir)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-    cd "$(bundle info ferro-arboard --path)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    cd "$(gem contents ferro-arboard --show-install-dir)"
+    cd "$(bundle info ferro-arboard --path)"
+
+  Then build what +ri+ reads, into <tt>.rdoc</tt> in your home folder if
+  that exists, and otherwise into <tt>.local/share/rdoc</tt> there:
+
+    rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
   In PowerShell, the +rdoc+ launcher fails on the <tt>|</tt> in the
   pattern, so run it through +ruby+ too:
 
-    Set-Location (gem contents ferro-arboard --show-install-dir); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-    Set-Location (bundle info ferro-arboard --path); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    Set-Location (gem contents ferro-arboard --show-install-dir)
+    Set-Location (bundle info ferro-arboard --path)
+    ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 - In your editor, which shows the doc comments beside your code through
   a language server that reads RBS signatures, such as
   {Steep}[https://github.com/soutaro/steep]'s.
-- As HTML, built on your machine. Open <tt>ferro-arboard-doc/index.html</tt>
-  in your home folder afterward. On Ruby 4.1 or later, <tt>gem rdoc
+- As HTML, built on your machine. On Ruby 4.1 or later, <tt>gem rdoc
   ferro-arboard --rdoc</tt> builds it for a gem installed with
   <tt>gem install</tt>, into the <tt>doc/ferro-arboard-VERSION/rdoc</tt>
-  folder of the folder <tt>gem env gemdir</tt> prints. On any Ruby, build
-  it into <tt>ferro-arboard-doc</tt> with the command for how you installed
-  the gem, the first for <tt>gem install</tt>, the second for Bundler:
+  folder of the folder <tt>gem env gemdir</tt> prints; open its
+  <tt>index.html</tt>. On any Ruby, go to the gem's folder as above, then
+  build it into <tt>ferro-arboard-doc</tt> in your home folder, and open
+  <tt>ferro-arboard-doc/index.html</tt> there:
 
-    cd "$(gem contents ferro-arboard --show-install-dir)" && rdoc --main README.rdoc --op "$HOME/ferro-arboard-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-    cd "$(bundle info ferro-arboard --path)" && rdoc --main README.rdoc --op "$HOME/ferro-arboard-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    rdoc --main README.rdoc --op "$HOME/ferro-arboard-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
-  The same two in PowerShell:
+  In PowerShell:
 
-    Set-Location (gem contents ferro-arboard --show-install-dir); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-arboard-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-    Set-Location (bundle info ferro-arboard --path); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-arboard-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    ruby -S rdoc --main README.rdoc --op "$HOME\ferro-arboard-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 CHANGELOG.md, beside this README, lists each release's changes. The
 arboard crate's {documentation}[https://docs.rs/arboard/3.7.0/arboard/]
@@ -713,13 +741,23 @@ says how to set up a checkout, run the tests, and send a change.
 
 == License
 
-ferro-arboard's code is under the MIT license or the Apache License 2.0,
-at your choice, as the arboard crate is. The copy of
-{magnus}[https://github.com/matsadler/magnus], a Rust library for writing
-Ruby extensions, in its +vendor+ folder is under the MIT license, as
-magnus is. The code examples in this README are MIT-0, so you can paste
-them with no notice. The +LICENSES+ folder holds the text of each license
-named here.
+Each file's SPDX header gives the license that covers it, and the
++LICENSES+ folder holds the text of every license a header gives. These
+cover the folder:
+
+[MIT or Apache-2.0]
+  ferro-arboard's code, and the reference in its signature files, at your
+  choice, as the arboard crate is.
+[MIT]
+  The copy of {magnus}[https://github.com/matsadler/magnus], a Rust
+  library for writing Ruby extensions, in the +vendor+ folder, as magnus
+  is.
+[CC-BY-SA-4.0]
+  This README and the CHANGELOG, which are prose.
+[MIT-0]
+  The code examples in this README, so you can paste them with no notice.
+[CC0-1.0]
+  The lockfile and the license metadata that go with the vendored code.
 
 When you install the gem, Cargo downloads the crates the extension is
 built from, each under its license.

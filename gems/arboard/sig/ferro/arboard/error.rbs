@@ -158,14 +158,14 @@ module Ferro
 
       # Another party holds the system's clipboard.
       #
-      # The other party may be another program, or another thread of yours:
-      # calls on several threads at once can fail this way. On Windows, the
-      # crate opens the clipboard for each call, and raises this when 5 tries,
-      # 5 ms apart, find it held. On X11 a write raises it when the X server
-      # cannot be asked to give your process the selection. Many Clipboards
-      # may exist at once: the crate opens the system's clipboard only while
-      # it moves data, then closes it again. Calls on one Clipboard from
-      # several Ruby threads take turns, and never raise this.
+      # The other party may be another program. On Windows, the crate opens
+      # the clipboard for each call, and raises this when it tries 6 times,
+      # 5 ms apart, and finds it held. On X11 a write raises it when the X
+      # server cannot be asked to give your process the selection. Many
+      # Clipboards may exist at once: the crate opens the system's clipboard
+      # only while it moves data, then closes it again. Calls on one
+      # Clipboard from several Ruby threads take turns, and never raise
+      # this.
       #
       # Mirrors the crate's `Error::ClipboardOccupied`
       # ([src/common.rs:33-42](https://docs.rs/crate/arboard/3.7.0/source/src/common.rs#33-42)).

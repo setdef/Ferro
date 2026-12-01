@@ -290,15 +290,16 @@ module Ferro
   #     clipboard.get_text
   #     # raises Ferro::Arboard::Error::ContentNotAvailable: The clipboard contents were not available in the requested format or the clipboard is empty.
   module Arboard
-    # The version of ferro-arboard, such as `"0.3.0"`.
+    # The version of ferro-arboard, a String of the form
+    # `MAJOR.MINOR.PATCH`.
     #
     # It follows this gem's Ruby API, not the crate's version. The gem's
     # `arboard_version` metadata holds the crate release it binds.
     #
     # ### Examples
     #
-    # Check that the gem is at least 0.3.0, the first release whose
-    # ImageData holds its bytes frozen:
+    # Check that the gem is at least 0.3.0, which keeps each ImageData's
+    # bytes frozen:
     #
     #     Gem::Version.new(Ferro::Arboard::VERSION) >= Gem::Version.new("0.3.0") # => true
     #

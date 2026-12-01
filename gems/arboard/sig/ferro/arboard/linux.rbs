@@ -85,7 +85,8 @@ module Ferro
       # Mirrors the crate's `LinuxClipboardKind::Primary`
       # ([src/platform/linux/mod.rs:110-115](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#110-115)).
       Primary: LinuxClipboardKind
-      # A selection few programs use, which only X11 has.
+      # The third selection X11 defines, after Clipboard and Primary, which
+      # only X11 has.
       #
       # Wayland's protocol lacks it, so a call on it through that protocol
       # (a build with `wayland-data-control`, FEATURES) raises
@@ -176,7 +177,8 @@ module Ferro
     #
     # ### Example
     #
-    # Read what the mouse last selected, which the middle button pastes:
+    # Write the Primary selection, which the middle button pastes, and read
+    # it back:
     #
     #     clipboard = Ferro::Arboard::Clipboard.new
     #     clipboard.set.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary).text("north,112")
@@ -381,8 +383,9 @@ module Ferro
       # managers. Returns this Set.
       #
       # The crate adds the `x-kde-passwordManagerHint` type to the
-      # selection's data, the convention most widely adopted on Linux. A
-      # clipboard manager that ignores it still records the contents.
+      # selection's data, a hint that KDE defines (the crate names it
+      # `KDE_EXCLUSION_MIME`). A clipboard manager that ignores the hint
+      # still records the contents.
       #
       # Mirrors the crate's `SetExtLinux::exclude_from_history`
       # ([src/platform/linux/mod.rs:375-380](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#375-380)).

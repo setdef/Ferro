@@ -51,11 +51,8 @@ module Ferro
     #
     # On Windows the clipboard is one object for the whole system, which one
     # thread at a time may open. The crate opens it for each call and closes
-    # it after, so Clipboards can exist on several threads at once, but
-    # calls on several threads at once are likely to raise
-    # Error::ClipboardOccupied, or to wait on one another. Use clipboards
-    # from one thread there. A Get, Set, or Clear opens the clipboard only
-    # when you finish it, and closes it as that call returns. In Rust,
+    # it after. A Get, Set, or Clear opens the clipboard only when you
+    # finish it, and closes it as that call returns. In Rust,
     # building the crate's `Get`, `Set`, or `Clear` opens it, and it stays
     # open until the builder is used or dropped; a Ruby builder lives until
     # the garbage collector frees it, and holding the clipboard open that
@@ -66,8 +63,9 @@ module Ferro
     # Any number of Clipboards may exist at once, on any threads. Calls on
     # one Clipboard from several Ruby threads take turns: a call that finds
     # another thread's call running waits for it, and never raises for
-    # that. Calls on separate Clipboards at the same moment can raise
-    # Error::ClipboardOccupied, as they are likely to on Windows.
+    # that. Calls on separate Clipboards at the same moment run side by
+    # side on Linux. On macOS and Windows they can crash the process, with a
+    # segmentation fault, so share one Clipboard between threads there.
     #
     # Every read, write, and clear releases Ruby's global VM lock (the GVL,
     # which lets one Ruby thread run at a time) while the crate works, so
@@ -82,6 +80,14 @@ module Ferro
     # Once the crate is running a call, nothing stops it: an interrupt takes
     # effect when the call returns, and the process does not exit until a
     # thread in such a call finishes.
+    #
+    # On Windows, Ruby 4.0 can hang a program that uses Ractors, with no gem
+    # loaded (4.0.10, the latest 4.0 release, does): while the main Ractor's main
+    # thread waits in `Ractor#value` and another of its threads sleeps, a
+    # garbage collection that another Ractor starts never finishes. Ruby's
+    # development branch schedules threads on Windows as Linux and macOS do,
+    # which does not hang this way, from 4.1.0-preview1 on. So on Windows,
+    # use Ractors only on a Ruby that is not 4.0.
     #
     # Any Ractor may open a Clipboard. A frozen one can go to other Ractors,
     # since the crate's clipboard is safe to use from several threads:
@@ -465,7 +471,8 @@ module Ferro
       #     clipboard.set_html("<p>Sales up <b>12%</b> this week</p>", summary)
       #     clipboard.get.html.include?("<b>12%</b>") # => true
       #
-      # On Linux, read the Primary selection, which the mouse last selected:
+      # On Linux, write the Primary selection, which the middle mouse button
+      # pastes, and read it back:
       #
       #     clipboard.set.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary).text("north,112")
       #     clipboard.get.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary).text # => "north,112"
