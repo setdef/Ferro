@@ -648,16 +648,18 @@ or prose I rushed, an agent built with little or no feedback from me,
 and may or may not be useful (or safe).
 
 ferro-url is rushed: AI agents built its code, tests, and documentation,
-this README included, with little or no feedback from the maintainer,
-under the rules in Ferro's
+this README included, with little or no feedback from me, under the rules
+in Ferro's
 {AGENTS.md}[https://github.com/setdef/Ferro/blob/trunk/AGENTS.md] and
 {CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md].
 In place of review, the project's pre-push checks run on each commit
-before its push, and CI checks it again on Linux, macOS, and Windows: the url crate's tests
-and web-platform-tests, ported and run against the real crate, with
-RuboCop, Steep, RBS, RDoc coverage, Clippy, REUSE, and a check that
-installs the packaged gem outside the repository. The Certified
-Shovelware badge under the title links to Justin Searls's definition of
-the term: software that works, that an AI coding agent wrote for the
-most part, and that would not exist without one.
-{declare-ai.org}[https://declare-ai.org/1.0.0/total.html].
+before its push, and CI checks it again on Linux, macOS, and Windows: the
+url crate's tests and web-platform-tests, ported and run against the real
+crate, with RuboCop, Steep, RBS, RDoc coverage, Clippy, REUSE, and a
+check that installs the packaged gem outside the repository. The
+Certified Shovelware badge under the title links to Justin Searls's
+definition of the term: software that works, that an AI coding agent
+wrote for the most part, and that would not exist without one. This
+disclosure is at the
+{Total level}[https://declare-ai.org/1.0.0/total.html] of
+declare-ai.org.
