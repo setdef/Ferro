@@ -39,6 +39,19 @@ class TestBuilders < Minitest::Test
     end
   end
 
+  # arboard's Clipboard is not Clone (src/lib.rs:70), and a Rust caller
+  # cannot copy one, so Ruby cannot either: the class has no allocator, and
+  # Ruby raises TypeError for a copy, as for any object it cannot allocate
+  # (doc/contributors/design/translation.md, the row for a value of a type
+  # that implements neither Copy nor Clone).
+  def test_a_clipboard_refuses_a_copy
+    expected = "allocator undefined for Ferro::Arboard::Clipboard"
+
+    assert_equal expected, assert_raises(TypeError) { clipboard.dup }.message
+    assert_equal expected, assert_raises(TypeError) { clipboard.clone }.message
+    assert_equal expected, assert_raises(TypeError) { clipboard.clone(freeze: false) }.message
+  end
+
   def test_get_and_set_text
     clipboard.set.text("through the builder")
 
