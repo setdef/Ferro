@@ -300,6 +300,22 @@ module Ferro
         #     # => "Unknown error while interacting with the clipboard: pasteboard unavailable"
         def initialize: (?String description) -> void
 
+        # The error's fields by the crate's names, so a pattern matches them
+        # by those names, as Rust's `Unknown { description }` does.
+        #
+        # keys
+        # :   Array of Symbols, or `nil`: the names a pattern asks for. The
+        #     Hash has every field, whatever the pattern asks for.
+        #
+        #
+        # ### Example
+        #
+        #     case Ferro::Arboard::Error::Unknown.new("pasteboard unavailable")
+        #     in Ferro::Arboard::Error::Unknown(description:)
+        #       description # => "pasteboard unavailable"
+        #     end
+        def deconstruct_keys: (Array[Symbol]? keys) -> { description: String }
+
         # The crate's `Debug` text for an `Unknown`, formatted by Rust:
         # `Unknown { .. }`, the pattern the crate's text uses for it, then the
         # crate's message for #description in quotes. Mirrors the crate's

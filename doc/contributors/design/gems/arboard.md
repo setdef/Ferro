@@ -150,8 +150,9 @@ copies arboard's message. `display_text_matches_the_ruby_defaults`, a Rust
 test, pins each copy to the crate, so an arboard release that rewords one
 fails it. `ConversionFailure`'s message keeps arboard's typo ("about the
 be transferred"). `Unknown` takes the description, keeps it as
-`description`, and builds its message in the crate's format
-(`src/common.rs:62`).
+`description`, builds its message in the crate's format
+(`src/common.rs:62`), and answers `deconstruct_keys` with that field by the
+crate's name, as the translation table's named-field row has it.
 
 arboard's `Error` is `#[non_exhaustive]` (`src/common.rs:19`). A variant a
 later arboard adds raises the base `Error`, with its `Display` text, until

@@ -41,6 +41,20 @@ class TestError < Minitest::Test
     assert_equal "Unknown error while interacting with the clipboard: pasteboard unavailable", error.message
   end
 
+  # arboard's Unknown has a named field, so a pattern names it as Rust's
+  # does, `Unknown { description }` (doc/contributors/design/translation.md).
+  def test_unknown_matches_by_the_name_of_its_field
+    error = Ferro::Arboard::Error::Unknown.new("pasteboard unavailable")
+
+    case error
+    in Ferro::Arboard::Error::Unknown(description:)
+      assert_equal "pasteboard unavailable", description
+    end
+    assert_equal({ description: "pasteboard unavailable" }, error.deconstruct_keys(nil))
+    assert_equal({ description: "pasteboard unavailable" }, error.deconstruct_keys([:description]))
+    refute_respond_to error, :deconstruct
+  end
+
   def test_the_variants_are_exactly_arboards
     assert_equal %i[ClipboardNotSupported ClipboardOccupied ContentNotAvailable ConversionFailure Unknown],
       Ferro::Arboard::Error.constants.sort

@@ -68,6 +68,10 @@ module Ferro
           super("Unknown error while interacting with the clipboard: #{description}")
         end
 
+        def deconstruct_keys(_keys)
+          { description: }
+        end
+
         def debug
           Native.error_debug(:Unknown, description)
         end
