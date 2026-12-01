@@ -102,6 +102,43 @@ class TestOptionSets < Minitest::Test
     assert_equal offered.sort, listed.sort
   end
 
+  # The pre-push hook checks a set on each platform where its features
+  # change the code, and CI's job for it runs on one of them.
+  def test_each_set_names_the_platforms_where_it_changes_the_code_and_ci_tests_it_on_one
+    workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml"))
+    matrix = workflow.dig("jobs", "options", "strategy", "matrix")
+    runners = { "ubuntu-latest" => "linux", "macos-latest" => "macos", "windows-latest" => "windows" }
+    jobs = matrix.fetch("option").to_h { |option| [option, matrix.fetch("os").first] }
+      .merge(matrix.fetch("include", []).to_h { |entry| [entry.fetch("option"), entry.fetch("os")] })
+
+    FERRO_GEMS.each do |ferro_gem|
+      assert_equal ferro_gem.option_sets.keys.sort, ferro_gem.option_platforms.keys.sort, ferro_gem.name
+      ferro_gem.option_platforms.each do |set, platforms|
+        label = "#{ferro_gem.short_name}:#{set}"
+
+        refute_empty platforms, label
+        assert_empty platforms - FerroGem::PLATFORMS, label
+        assert_includes platforms, runners.fetch(jobs.fetch(label)), label
+      end
+    end
+  end
+
+  def test_a_gem_checks_on_a_platform_the_sets_that_change_its_code_there
+    subject = gem(option_platforms: { "gtk3" => %w[linux], "big" => FerroGem::PLATFORMS })
+
+    assert_equal %w[gtk3 big], subject.option_sets_on("linux")
+    assert_equal %w[big], subject.option_sets_on("windows")
+    assert_empty subject.option_sets_on(nil)
+  end
+
+  def test_the_host_platform_is_named_as_an_extension_names_it
+    assert_equal "linux", FerroGem.host_platform("linux-gnu")
+    assert_equal "macos", FerroGem.host_platform("darwin25")
+    assert_equal "windows", FerroGem.host_platform("mingw32")
+    assert_equal "windows", FerroGem.host_platform("mswin64")
+    assert_nil FerroGem.host_platform("freebsd14.1")
+  end
+
   def test_some_gem_offers_option_sets
     refute_empty FERRO_GEMS.reject { |ferro_gem| ferro_gem.option_sets.empty? }
   end

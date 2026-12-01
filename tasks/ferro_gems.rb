@@ -46,6 +46,9 @@ require_relative "package_check"
 #   and the arguments that choose it, which Cargo and the gem's extconf.rb
 #   both take, as <tt>"gtk3" => %w[--no-default-features --features=gtk3]</tt>;
 #   none by default.
+# [option_platforms] The platforms where each option set's features change
+#   the code, by the set's name, as the extension names them (+linux+,
+#   +macos+, +windows+); none by default.
 #
 # A gem with test hooks builds them only here
 # (.agents/skills/bind-crate/SKILL.md, Test hooks). Its crate declares the
@@ -62,7 +65,7 @@ require_relative "package_check"
 # <tt>FERRO_OPTIONS=rfd:gtk3</tt>, chooses one set per gem for the compile
 # task and the Rust tests, so the gem's tests run against that build.
 class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, :native_namespace,
-  :platform_sigs, :platform_probe, :smoke, :rbs_libraries, :test_hooks, :option_sets, :feature_sigs)
+  :platform_sigs, :platform_probe, :smoke, :rbs_libraries, :test_hooks, :option_sets, :option_platforms, :feature_sigs)
   # The Cargo feature that gates a gem's test hooks.
   TEST_HOOKS = "test-hooks"
 
@@ -70,10 +73,29 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
   # <tt>gem:set</tt> pairs, by each gem's short name and its set's name.
   OPTIONS = PackageCheck::OPTIONS
 
+  # The platforms a gem builds for, as its extension names them.
+  PLATFORMS = %w[linux macos windows].freeze
+
   # Creates the description, with no standard libraries, no test hooks, no
   # option sets, and no feature signatures unless given.
-  def initialize(rbs_libraries: [], test_hooks: false, option_sets: {}, feature_sigs: {}, **fields)
+  def initialize(rbs_libraries: [], test_hooks: false, option_sets: {}, option_platforms: {}, feature_sigs: {}, **fields)
     super
+  end
+
+  # The platform of PLATFORMS that Ruby's +host_os+ names, or +nil+ for
+  # another.
+  def self.host_platform(host_os = RbConfig::CONFIG["host_os"])
+    case host_os
+    when /linux/ then "linux"
+    when /darwin/ then "macos"
+    when /mingw|mswin/ then "windows"
+    end
+  end
+
+  # The names of the option sets whose features change the code on
+  # +platform+ (option_platforms).
+  def option_sets_on(platform = FerroGem.host_platform)
+    option_sets.keys.select { |set| option_platforms.fetch(set, []).include?(platform) }
   end
 
   # The option set +env+ chooses for each of +gems+ that it names, by short
@@ -337,6 +359,7 @@ FERRO_GEMS = [
     # (doc/contributors/design/gems/arboard.md, "Dependencies and Cargo
     # features").
     option_sets: { "wayland-data-control" => %w[--features=wayland-data-control] },
+    option_platforms: { "wayland-data-control" => %w[linux] },
     smoke: <<~RUBY),
       require "ferro/arboard"
       # The features the package was built with (FERRO_OPTIONS names the
@@ -381,6 +404,7 @@ FERRO_GEMS = [
       "xdg-portal" => %w[--no-default-features --features=xdg-portal],
       "common-controls-v6" => %w[--features=common-controls-v6],
     },
+    option_platforms: { "gtk3" => %w[linux], "gtk4" => %w[linux], "xdg-portal" => %w[linux], "common-controls-v6" => %w[windows] },
     smoke: <<~RUBY),
       require "ferro/rfd"
       # Every dialog waits for a person, so the smoke test shows none. It
@@ -490,6 +514,13 @@ FERRO_GEMS = [
       # notify-rust refuses it on Linux (src/xdg/mod.rs:394-399).
       "d-only" => %w[--no-default-features --features=d],
       "d_vendored-only" => %w[--no-default-features --features=d_vendored],
+    },
+    option_platforms: {
+      "preview-macos-un" => %w[macos],
+      "d" => %w[linux],
+      "d_vendored" => %w[linux],
+      "d-only" => %w[linux],
+      "d_vendored-only" => %w[linux],
     },
     smoke: <<~RUBY),
       require "ferro/notify_rust"
@@ -617,6 +648,7 @@ FERRO_GEMS = [
     # extension's [features] table forwards it to time and to the vendored
     # time-macros, so the macros read the wider years too.
     option_sets: { "large-dates" => %w[--features=large-dates] },
+    option_platforms: { "large-dates" => FerroGem::PLATFORMS },
     smoke: <<~RUBY),
       require "ferro/time"
       # time is pure computation over its own types, so the smoke test runs
@@ -666,6 +698,7 @@ FERRO_GEMS = [
       "no-default-features" => %w[--no-default-features],
       "cli-help" => %w[--no-default-features --features=cli-help],
     },
+    option_platforms: %w[validation unstable_choices_env no-default-features cli-help].to_h { |set| [set, FerroGem::PLATFORMS] },
     # SpecChoices#env answers +nil+ in the default build and a String or
     # +nil+ in this one, which also defines #env=, #set_env, and
     # SpecArgBuilder#choices_env. A build without usage-lib's defaults has
