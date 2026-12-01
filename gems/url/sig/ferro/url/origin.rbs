@@ -37,8 +37,9 @@ module Ferro
     # `Origin::Tuple(scheme, host, port)` does. The crate's authors gave the
     # fields no names, so the class has no readers for them. Origins compare
     # and hash by value, as
-    # [the url crate](rdoc-ref:Ferro::Url@The+url+crate) derives Rust's
-    # equality (`Eq`) and hashing (`Hash`) for them.
+    # the url crate ([the url crate section of
+    # Ferro::Url](rdoc-ref:Ferro::Url@The+url+crate)) derives Rust's equality
+    # (`Eq`) and hashing (`Hash`) for them.
     #
     # Mirrors the crate's `Origin`
     # ([src/origin.rs:40-113](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#40-113)).
@@ -218,7 +219,8 @@ module Ferro
         #
         # Anything but an OpaqueOrigin raises TypeError (`wrong argument type
         # String (expected Ferro::Url::OpaqueOrigin)` for a String)
-        # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
+        # ([the Exceptions section of
+        # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
         # `Origin::Opaque`
         # ([src/origin.rs:59-60](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#59-60)).
         #
@@ -285,7 +287,8 @@ module Ferro
         # text, and RangeError for a port outside 0 to 65535
         # (`` fixnum too big to convert into `u16` ``, or
         # `can't convert negative integer to unsigned`)
-        # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
+        # ([the Exceptions section of
+        # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
         # `Origin::Tuple`
         # ([src/origin.rs:62-63](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#62-63)).
         #

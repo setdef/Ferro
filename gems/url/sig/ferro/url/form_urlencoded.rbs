@@ -32,8 +32,9 @@ module Ferro
     #     URI.decode_www_form("a=1&&b=2") # => [["a", "1"], ["", ""], ["b", "2"]]
     #     Ferro::Url::FormUrlencoded.parse("a=1&&b=2").to_a # => [["a", "1"], ["b", "2"]]
     #
-    # This module binds the form_urlencoded crate, version 1.2.3, which [the
-    # url crate](rdoc-ref:Ferro::Url@The+url+crate) re-exports whole as
+    # This module binds the form_urlencoded crate, version 1.2.3, which the url
+    # crate ([the url crate section of
+    # Ferro::Url](rdoc-ref:Ferro::Url@The+url+crate)) re-exports whole as
     # `url::form_urlencoded`. Its documentation is at
     # https://docs.rs/form_urlencoded/1.2.3. On this page and on the pages of
     # Parse, ByteSerialize, and Serializer, "the crate" means form_urlencoded.
@@ -70,7 +71,8 @@ module Ferro
       # in time and memory in proportion to its length, with Ruby's global VM
       # lock held; the pairs are decoded later, one each time the Parse is
       # asked. Wrong arguments raise as the `input` line says
-      # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
+      # ([the Exceptions section of
+      # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)).
       #
       # input
       # :   String, read as bytes whatever its encoding, or an object that
@@ -103,7 +105,8 @@ module Ferro
       # in proportion to its length, with Ruby's global VM lock held; the
       # slices are encoded later, one each time the ByteSerialize is asked.
       # Wrong arguments raise as the `input` line says
-      # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
+      # ([the Exceptions section of
+      # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)).
       #
       # input
       # :   String, read as bytes whatever its encoding, or an object that

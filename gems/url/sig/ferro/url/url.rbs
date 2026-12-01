@@ -19,11 +19,11 @@ module Ferro
     # that behave as a browser's do. A program that must agree with a browser
     # gets subtly different answers from `URI`.
     #
-    # A Url is the record that [the url
-    # crate](rdoc-ref:Ferro::Url@The+url+crate) parses. Read its components
-    # with #scheme, #host, #path, and the rest; change them with the `set_`
-    # methods; resolve references against it with #join. URLs compare, order,
-    # and hash by their serialization, as the crate's do.
+    # A Url is the record that the url crate ([the url crate section of
+    # Ferro::Url](rdoc-ref:Ferro::Url@The+url+crate)) parses. Read its
+    # components with #scheme, #host, #path, and the rest; change them with the
+    # `set_` methods; resolve references against it with #join. URLs compare,
+    # order, and hash by their serialization, as the crate's do.
     #
     # Some URLs are said to be cannot-be-a-base: they don't have a username,
     # password, host, or port, and their "path" is an arbitrary string rather
@@ -61,9 +61,9 @@ module Ferro
     # binary String passes when its bytes are ASCII. Bytes that are not UTF-8
     # raise `EncodingError`, and `nil`, a Symbol, or another object without
     # `to_str` raises `TypeError`
-    # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Every String a Url
-    # returns is a new String in UTF-8, except the path #to_file_path
-    # returns on Unix, which is in the file system's encoding.
+    # ([the Exceptions section of Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)).
+    # Every String a Url returns is a new String in UTF-8, except the path
+    # #to_file_path returns on Unix, which is in the file system's encoding.
     #
     # The bytes of `é` in ISO-8859-1 parse once they are marked as
     # ISO-8859-1, and fail marked as UTF-8:
@@ -120,10 +120,11 @@ module Ferro
     #
     # Every method but #socket_addrs also holds Ruby's global VM lock (the
     # GVL) for the whole call, so no other Ruby thread runs meanwhile: for
-    # milliseconds on a URL of several megabytes, as [Cost](rdoc-ref:Ferro::Url::Url@Cost)
-    # says. #socket_addrs waits for the system's resolver with the GVL
-    # released, so other threads run while it waits, and an interrupt such
-    # as `Timeout` or Ctrl-C ends the wait.
+    # milliseconds on a URL of several megabytes, as [the Cost section of
+    # Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Cost) says. #socket_addrs waits
+    # for the system's resolver with the GVL released, so other threads run
+    # while it waits, and an interrupt such as `Timeout` or Ctrl-C ends the
+    # wait.
     #
     # A frozen Url crosses Ractors as it is: `Ractor.make_shareable(url)`
     # freezes it and makes it shareable. One that is not frozen reaches
@@ -152,18 +153,19 @@ module Ferro
 
       # Parses an absolute URL from a string. It holds Ruby's GVL for a time
       # that grows with the length of `input`
-      # ([Cost](rdoc-ref:Ferro::Url::Url@Cost)).
+      # ([the Cost section of Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Cost)).
       #
       # Raises a ParseError variant if `input` is not an absolute URL, such as
       # ParseError::RelativeUrlWithoutBase for `"/a"` or
       # `""`, and `EncodingError` or `TypeError` if it is not UTF-8
-      # text ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the
-      # crate's `Url::parse`
+      # text ([the Exceptions section of
+      # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
+      # `Url::parse`
       # ([src/lib.rs:318-342](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#318-342)).
       #
       # input
-      # :   String, read as UTF-8 text ([Text
-      #     arguments](rdoc-ref:Ferro::Url::Url@Text+arguments)).
+      # :   String, read as UTF-8 text ([the Text arguments section of
+      #     Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Text+arguments)).
       #
       #
       # ### Examples
@@ -183,22 +185,23 @@ module Ferro
       # String, or an Integer) or yields an item that is no Array, and
       # ArgumentError for an Array of other than two elements, as
       # FormUrlencoded::Serializer#extend_pairs raises them
-      # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
-      # The crate parses `input` first and reads `iter` only if that
-      # succeeds, so `iter`'s `each` does not run for an `input` that raises
-      # a ParseError, and a name or value that is not text raises only for
-      # an `input` that parses.
-      # Mirrors the crate's `Url::parse_with_params`
+      # ([the Exceptions section of
+      # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). The crate parses `input`
+      # first and reads `iter` only if that succeeds, so `iter`'s `each` does
+      # not run for an `input` that raises a ParseError, and a name or value
+      # that is not text raises only for an `input` that parses. Mirrors the
+      # crate's `Url::parse_with_params`
       # ([src/lib.rs:344-384](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#344-384)).
       #
       # input
-      # :   String, read as UTF-8 text ([Text
-      #     arguments](rdoc-ref:Ferro::Url::Url@Text+arguments)).
+      # :   String, read as UTF-8 text ([the Text arguments section of
+      #     Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Text+arguments)).
       #
       # iter
       # :   Enumerable of name and value pairs, each a two-element Array, such
-      #     as an Array of pairs or a Hash, each name and value a String ([Text
-      #     arguments](rdoc-ref:Ferro::Url::Url@Text+arguments)) or a Url,
+      #     as an Array of pairs or a Hash, each name and value a String ([the
+      #     Text arguments section of
+      #     Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Text+arguments)) or a Url,
       #     which passes as its #as_str, as the crate takes anything that is
       #     `AsRef<str>` (Rust's borrow of a value as text) and a `Url` is.
       #
@@ -221,13 +224,14 @@ module Ferro
       #     # raises TypeError: no implicit conversion of Symbol into String
       def self.parse_with_params: (String input, Enumerable[[String | Url, String | Url]] iter) -> Url
       # The same as Url.parse, raising the same exceptions
-      # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)), as the crate's
-      # `FromStr` (what Rust's `"...".parse()` calls) is
+      # ([the Exceptions section of
+      # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)), as the crate's `FromStr`
+      # (what Rust's `"...".parse()` calls) is
       # ([src/lib.rs:2775-2783](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2775-2783)).
       #
       # input
-      # :   String, read as UTF-8 text ([Text
-      #     arguments](rdoc-ref:Ferro::Url::Url@Text+arguments)).
+      # :   String, read as UTF-8 text ([the Text arguments section of
+      #     Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Text+arguments)).
       #
       #
       # ### Examples
@@ -240,14 +244,15 @@ module Ferro
       #     # raises TypeError: no implicit conversion of nil into String
       def self.from_str: (String input) -> Url
       # The same as Url.parse, raising the same exceptions
-      # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)), as the crate's
+      # ([the Exceptions section of
+      # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)), as the crate's
       # `TryFrom<&str>` (Rust's conversion from a string that can
       # fail) is
       # ([src/lib.rs:2785-2791](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2785-2791)).
       #
       # input
-      # :   String, read as UTF-8 text ([Text
-      #     arguments](rdoc-ref:Ferro::Url::Url@Text+arguments)).
+      # :   String, read as UTF-8 text ([the Text arguments section of
+      #     Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Text+arguments)).
       #
       #
       # ### Examples
@@ -286,7 +291,8 @@ module Ferro
       # (`\\\`), `TypeError` if `path` is neither a String nor
       # an object with `to_path`, and, on Windows, EncodingError for a path
       # whose bytes are not text, as the `path` line says
-      # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
+      # ([the Exceptions section of
+      # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
       # `Url::from_file_path`
       # ([src/lib.rs:2512-2568](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2512-2568)).
       #
@@ -327,7 +333,8 @@ module Ferro
       # `file:///var/index.html`, which might not be what was
       # intended. Raises Error, `TypeError`, and, on Windows, EncodingError as
       # Url.from_file_path does
-      # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
+      # ([the Exceptions section of
+      # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
       # `Url::from_directory_path`
       # ([src/lib.rs:2570-2606](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2570-2606)).
       #
@@ -356,7 +363,8 @@ module Ferro
       # Raises a ParseError variant if `input` does not parse against this
       # base, such as ParseError::RelativeUrlWithCannotBeABaseBase when this
       # URL is cannot-be-a-base, and `EncodingError` or `TypeError` if `input`
-      # is not UTF-8 text ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
+      # is not UTF-8 text ([the Exceptions section of
+      # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)).
       #
       # The inverse of this is #make_relative.
       #
@@ -375,8 +383,8 @@ module Ferro
       # ([src/lib.rs:412-472](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#412-472)).
       #
       # input
-      # :   String, read as UTF-8 text ([Text
-      #     arguments](rdoc-ref:Ferro::Url::Url@Text+arguments)).
+      # :   String, read as UTF-8 text ([the Text arguments section of
+      #     Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Text+arguments)).
       #
       #
       # ### Example
@@ -401,8 +409,9 @@ module Ferro
       # This is the inverse of #join. Returns `nil` if this URL can't be a
       # base for the given URL. This is for example the case if the scheme,
       # host or port are not the same. Raises `TypeError` if `url` is not a
-      # Url ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the
-      # crate's `Url::make_relative`
+      # Url ([the Exceptions section of
+      # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
+      # `Url::make_relative`
       # ([src/lib.rs:474-604](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#474-604)).
       #
       # url
@@ -702,8 +711,9 @@ module Ferro
       # unchanged. A Float it returns is cut to an Integer, as is any object
       # that responds to `to_int`; anything else but `nil` raises `TypeError`,
       # and a number outside 0 to 65535 `RangeError`
-      # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). An IPv6 address keeps
-      # its scope id, as an Addrinfo can, but not its flow label. Mirrors the
+      # ([the Exceptions section of
+      # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). An IPv6 address keeps its
+      # scope id, as an Addrinfo can, but not its flow label. Mirrors the
       # crate's `Url::socket_addrs`
       # ([src/lib.rs:1304-1365](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1304-1365)).
       #
@@ -742,7 +752,8 @@ module Ferro
       # (which may be empty). It holds the segments as they were when you
       # called this, split all at once, so a later change to the URL does not
       # reach it, and a path of millions of segments costs its whole length up
-      # front ([Cost](rdoc-ref:Ferro::Url::Url@Cost)). Mirrors the crate's
+      # front ([the Cost section of
+      # Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Cost)). Mirrors the crate's
       # `Url::path_segments`
       # ([src/lib.rs:1399-1444](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1399-1444)).
       #
@@ -767,8 +778,8 @@ module Ferro
       # percent-decoded. It reads a copy of the query as it was when you
       # called this, and decodes one pair each time you ask for one, so `find`
       # stops early where `to_a` decodes them all
-      # ([Cost](rdoc-ref:Ferro::Url::Url@Cost)). Mirrors the crate's
-      # `Url::query_pairs`
+      # ([the Cost section of Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Cost)).
+      # Mirrors the crate's `Url::query_pairs`
       # ([src/lib.rs:1484-1510](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1484-1510)).
       #
       # A URL with no query, or an empty one, gives no pairs. A `+` decodes
@@ -818,16 +829,19 @@ module Ferro
       # and keeps the rest as given: a leading `#` becomes part of
       # the fragment, and `""` leaves an empty one.
       #
-      # Raises `FrozenError` on a frozen Url ([Copies and frozen
-      # URLs](rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs)), and
-      # `EncodingError` or `TypeError` if `fragment` is neither `nil` nor
-      # UTF-8 text ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the
-      # crate's `Url::set_fragment`
+      # Raises `FrozenError` on a frozen Url ([the Copies and frozen URLs
+      # section of
+      # Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs)), and
+      # `EncodingError` or `TypeError` if `fragment` is neither `nil` nor UTF-8
+      # text ([the Exceptions section of
+      # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
+      # `Url::set_fragment`
       # ([src/lib.rs:1558-1596](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1558-1596)).
       #
       # fragment
-      # :   String, read as UTF-8 text ([Text
-      #     arguments](rdoc-ref:Ferro::Url::Url@Text+arguments)), or `nil`.
+      # :   String, read as UTF-8 text ([the Text arguments section of
+      #     Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Text+arguments)), or
+      #     `nil`.
       #
       #
       # ### Examples
@@ -859,16 +873,19 @@ module Ferro
       # `#`, and keeps the rest as given: a leading `?`
       # becomes part of the query, and `""` leaves an empty one.
       #
-      # Raises `FrozenError` on a frozen Url ([Copies and frozen
-      # URLs](rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs)), and
+      # Raises `FrozenError` on a frozen Url ([the Copies and frozen URLs
+      # section of
+      # Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs)), and
       # `EncodingError` or `TypeError` if `query` is neither `nil` nor UTF-8
-      # text ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the
-      # crate's `Url::set_query`
+      # text ([the Exceptions section of
+      # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
+      # `Url::set_query`
       # ([src/lib.rs:1616-1666](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1616-1666)).
       #
       # query
-      # :   String, read as UTF-8 text ([Text
-      #     arguments](rdoc-ref:Ferro::Url::Url@Text+arguments)), or `nil`.
+      # :   String, read as UTF-8 text ([the Text arguments section of
+      #     Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Text+arguments)), or
+      #     `nil`.
       #
       #
       # ### Examples
@@ -902,9 +919,10 @@ module Ferro
       # does: `http://a/b#f` becomes `http://a/b?#f`.
       # Note: `url.query_pairs_mut.clear` is equivalent to
       # `url.set_query("")`, not `url.set_query(nil)`.
-      # Raises `FrozenError` on a frozen Url (see [Copies and frozen
-      # URLs](rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs) and
-      # [Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
+      # Raises `FrozenError` on a frozen Url (see [the Copies and frozen URLs
+      # section of
+      # Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs) and
+      # [the Exceptions section of Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)).
       #
       # With a block, the block gets the serializer and the method returns the
       # block's value. When the block ends, however it ends, the serializer is
@@ -942,16 +960,17 @@ module Ferro
       # with a host, a path that does not start with `/` gets one,
       # and `.` and `..` segments are resolved.
       #
-      # Raises `FrozenError` on a frozen Url ([Copies and frozen
-      # URLs](rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs)), and
-      # `EncodingError` or `TypeError` if `path` is not UTF-8 text
-      # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
-      # `Url::set_path`
+      # Raises `FrozenError` on a frozen Url ([the Copies and frozen URLs
+      # section of
+      # Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs)), and
+      # `EncodingError` or `TypeError` if `path` is not UTF-8 text ([the
+      # Exceptions section of Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)).
+      # Mirrors the crate's `Url::set_path`
       # ([src/lib.rs:1731-1789](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1731-1789)).
       #
       # path
-      # :   String, read as UTF-8 text ([Text
-      #     arguments](rdoc-ref:Ferro::Url::Url@Text+arguments)).
+      # :   String, read as UTF-8 text ([the Text arguments section of
+      #     Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Text+arguments)).
       #
       #
       # ### Examples
@@ -978,9 +997,9 @@ module Ferro
       #
       # Raises Error if this URL is cannot-be-a-base, such as a
       # `mailto:` URL, and `FrozenError` on a frozen Url (see
-      # [Copies and frozen
-      # URLs](rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs) and
-      # [Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
+      # [the Copies and frozen URLs section of
+      # Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs) and
+      # [the Exceptions section of Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)).
       #
       # With a block, the block gets the PathSegmentsMut and the method
       # returns the block's value. When the block ends, however it ends, the
@@ -1022,10 +1041,10 @@ module Ferro
       # does not have a host, or has the `file` scheme. Raises `RangeError`
       # for a number outside 0 to 65535, `TypeError` for anything but a number
       # or `nil`, such as the String `"80"`, and `FrozenError` on a
-      # frozen Url (see [Copies and frozen
-      # URLs](rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs) and
-      # [Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
-      # `Url::set_port`
+      # frozen Url (see [the Copies and frozen URLs section of
+      # Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs) and
+      # [the Exceptions section of Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)).
+      # Mirrors the crate's `Url::set_port`
       # ([src/lib.rs:1818-1897](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1818-1897)).
       #
       # port
@@ -1069,15 +1088,17 @@ module Ferro
       # Raises a ParseError variant if this URL is cannot-be-a-base
       # (ParseError::SetHostOnCannotBeABaseUrl) or `host` does not parse,
       # `EncodingError` or `TypeError` if `host` is neither `nil` nor UTF-8
-      # text, and `FrozenError` on a frozen Url (see [Copies and frozen
-      # URLs](rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs) and
-      # [Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
-      # `Url::set_host`
+      # text, and `FrozenError` on a frozen Url (see [the Copies and frozen URLs
+      # section of
+      # Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs) and
+      # [the Exceptions section of Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)).
+      # Mirrors the crate's `Url::set_host`
       # ([src/lib.rs:1938-2082](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1938-2082)).
       #
       # host
-      # :   String, read as UTF-8 text ([Text
-      #     arguments](rdoc-ref:Ferro::Url::Url@Text+arguments)), or `nil`.
+      # :   String, read as UTF-8 text ([the Text arguments section of
+      #     Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Text+arguments)), or
+      #     `nil`.
       #
       #
       # ### Examples
@@ -1127,10 +1148,10 @@ module Ferro
       # Raises Error, and changes nothing, if this URL is cannot-be-a-base.
       # Raises `TypeError` if `address` is not an IPAddr, such as the String
       # `"127.0.0.1"`, and `FrozenError` on a frozen Url (see
-      # [Copies and frozen
-      # URLs](rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs) and
-      # [Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
-      # `Url::set_ip_host`
+      # [the Copies and frozen URLs section of
+      # Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs) and
+      # [the Exceptions section of Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)).
+      # Mirrors the crate's `Url::set_ip_host`
       # ([src/lib.rs:2127-2176](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2127-2176)).
       #
       # address
@@ -1158,15 +1179,16 @@ module Ferro
       # Raises Error, and changes nothing, if this URL is cannot-be-a-base or
       # does not have a host. Raises `EncodingError` or `TypeError` if
       # `password` is neither `nil` nor UTF-8 text, and `FrozenError` on a
-      # frozen Url (see [Copies and frozen
-      # URLs](rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs) and
-      # [Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
-      # `Url::set_password`
+      # frozen Url (see [the Copies and frozen URLs section of
+      # Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs) and
+      # [the Exceptions section of Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)).
+      # Mirrors the crate's `Url::set_password`
       # ([src/lib.rs:2178-2261](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2178-2261)).
       #
       # password
-      # :   String, read as UTF-8 text ([Text
-      #     arguments](rdoc-ref:Ferro::Url::Url@Text+arguments)), or `nil`.
+      # :   String, read as UTF-8 text ([the Text arguments section of
+      #     Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Text+arguments)), or
+      #     `nil`.
       #
       #
       # ### Examples
@@ -1199,15 +1221,15 @@ module Ferro
       # Raises Error, and changes nothing, if this URL is cannot-be-a-base or
       # does not have a host. Raises `EncodingError` or `TypeError` if
       # `username` is not UTF-8 text, `nil` included, and `FrozenError` on a
-      # frozen Url (see [Copies and frozen
-      # URLs](rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs) and
-      # [Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
-      # `Url::set_username`
+      # frozen Url (see [the Copies and frozen URLs section of
+      # Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs) and
+      # [the Exceptions section of Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)).
+      # Mirrors the crate's `Url::set_username`
       # ([src/lib.rs:2263-2348](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2263-2348)).
       #
       # username
-      # :   String, read as UTF-8 text ([Text
-      #     arguments](rdoc-ref:Ferro::Url::Url@Text+arguments)).
+      # :   String, read as UTF-8 text ([the Text arguments section of
+      #     Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Text+arguments)).
       #
       #
       # ### Examples
@@ -1242,17 +1264,18 @@ module Ferro
       # *   If this URL's scheme is `file` and its host is empty or null
       #
       # It also raises `EncodingError` or `TypeError` if `scheme` is not UTF-8
-      # text, and `FrozenError` on a frozen Url (see [Copies and frozen
-      # URLs](rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs) and
-      # [Exceptions](rdoc-ref:Ferro::Url@Exceptions)). See also the URL
-      # specification's section on legal scheme state overrides
+      # text, and `FrozenError` on a frozen Url (see [the Copies and frozen URLs
+      # section of
+      # Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs) and
+      # [the Exceptions section of Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)).
+      # See also the URL specification's section on legal scheme state overrides
       # (https://url.spec.whatwg.org/#scheme-state). Mirrors the crate's
       # `Url::set_scheme`
       # ([src/lib.rs:2350-2510](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2350-2510)).
       #
       # scheme
-      # :   String, read as UTF-8 text ([Text
-      #     arguments](rdoc-ref:Ferro::Url::Url@Text+arguments)).
+      # :   String, read as UTF-8 text ([the Text arguments section of
+      #     Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Text+arguments)).
       #
       #
       # ### Examples
@@ -1285,9 +1308,10 @@ module Ferro
       # `file:` URLs may have a non-local host), or, on Windows, if
       # the path does not start with a drive such as `C:` or a
       # percent-decoded segment is not UTF-8
-      # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). The crate's
-      # documentation also says it refuses a percent-decoded NUL byte, but 2.5.9
-      # does not check: the NUL stays in the path. Mirrors the crate's
+      # ([the Exceptions section of
+      # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). The crate's documentation
+      # also says it refuses a percent-decoded NUL byte, but 2.5.9 does not
+      # check: the NUL stays in the path. Mirrors the crate's
       # `Url::to_file_path`
       # ([src/lib.rs:2693-2757](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2693-2757)).
       #
@@ -1317,9 +1341,9 @@ module Ferro
       # `RangeError` with Rust's message, where Rust's slicing would panic
       # (crash the program). A range of anything but Position values raises
       # `TypeError`, and so does an argument that is no Range at all, such as
-      # `url[1]` or `url[nil]` ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). A range
-      # over a part the URL lacks, such as a query it does not have, gives
-      # `""`.
+      # `url[1]` or `url[nil]` ([the Exceptions section of
+      # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). A range over a part the
+      # URL lacks, such as a query it does not have, gives `""`.
       #
       # Mirrors the crate's `Index` impls (what Rust's `[]` calls)
       # ([src/slicing.rs:13-39](https://docs.rs/crate/url/2.5.9/source/src/slicing.rs#13-39)).
@@ -1391,8 +1415,9 @@ module Ferro
       # Freezes the Url and returns it, as Object#freeze does. A frozen Url
       # refuses every method that changes it with `FrozenError`, including the
       # methods #path_segments_mut and #query_pairs_mut; `clone` keeps it
-      # frozen, and `dup` gives a copy that can change ([Copies and frozen
-      # URLs](rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs)).
+      # frozen, and `dup` gives a copy that can change ([the Copies and frozen
+      # URLs section of
+      # Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs)).
       #
       # ### Examples
       #

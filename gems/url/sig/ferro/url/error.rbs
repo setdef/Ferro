@@ -19,7 +19,7 @@ module Ferro
     # crate has no error type for them, so ferro-url adds this one.
     # ParseError, the crate's error type for text that does not parse, is not
     # a subclass: rescue it separately
-    # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
+    # ([the Exceptions section of Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)).
     #
     # A panic inside the crate (Rust's crash on a bug), which would otherwise
     # end the Ruby process, raises this class too, with the message

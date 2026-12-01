@@ -173,8 +173,9 @@ module Ferro
   #     writes them, where Rust calls it while it writes.
   # *   `Send` and `Sync`, a type's safety across threads: a Url is safe to
   #     use from several threads, and a frozen one crosses Ractors.
-  #     [Threads and Ractors](rdoc-ref:Ferro::Url::Url@Threads+and+Ractors)
-  #     says what a caller can rely on, and what it costs.
+  #     [the Threads and Ractors section of
+  #     Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Threads+and+Ractors) says what
+  #     a caller can rely on, and what it costs.
   #
   # ## Exceptions
   #

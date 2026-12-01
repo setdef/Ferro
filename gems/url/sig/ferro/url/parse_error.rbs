@@ -18,14 +18,14 @@ module Ferro
     # 65536, a host cannot be empty. One error for all of them would leave you
     # guessing which.
     #
-    # Each variant of `ParseError` in [the url
-    # crate](rdoc-ref:Ferro::Url@The+url+crate) is a subclass, whose message
-    # is the crate's text for it and whose `debug` is its name. Rescue
-    # ParseError for any of them, or one subclass for one cause;
-    # [Exceptions](rdoc-ref:Ferro::Url@Exceptions) lists the methods that
-    # raise it. The crate marks the enum `non_exhaustive`, so a later release
-    # of it may add variants; one this gem does not know raises ParseError
-    # itself, with the crate's message.
+    # Each variant of `ParseError` in the url crate ([the url crate section of
+    # Ferro::Url](rdoc-ref:Ferro::Url@The+url+crate)) is a subclass, whose
+    # message is the crate's text for it and whose `debug` is its name. Rescue
+    # ParseError for any of them, or one subclass for one cause; [the Exceptions
+    # section of Ferro::Url](rdoc-ref:Ferro::Url@Exceptions) lists the methods
+    # that raise it. The crate marks the enum `non_exhaustive`, so a later
+    # release of it may add variants; one this gem does not know raises
+    # ParseError itself, with the crate's message.
     #
     # Mirrors the crate's `ParseError`
     # ([src/parser.rs:49-98](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#49-98)).
@@ -100,7 +100,8 @@ module Ferro
       # `Ferro::Idna::Errors`, or of a subclass of one, converts. Anything
       # else raises TypeError (`wrong argument type String (expected
       # Ferro::Idna::Errors)`), as the crate has no other conversion into a
-      # `ParseError` ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
+      # `ParseError` ([the Exceptions section of
+      # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)).
       #
       # errors
       # :   `Ferro::Idna::Errors`.
@@ -179,14 +180,18 @@ module Ferro
       #     # raises Ferro::Url::ParseError::EmptyHost: empty host
       class EmptyHost < ParseError
         # `"EmptyHost"`, the variant's name in the crate's `Debug` text, as
-        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
+        # [the Debug text and integer values section of
+        # Ferro::Url::ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values)
+        # explains.
         #
         # ### Example
         #
         #     Ferro::Url::ParseError::EmptyHost.new.debug # => "EmptyHost"
         def debug: () -> String
         # 0, the integer Rust's `as` cast gives the variant, as
-        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
+        # [the Debug text and integer values section of
+        # Ferro::Url::ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values)
+        # explains.
         #
         # ### Example
         #
@@ -213,14 +218,18 @@ module Ferro
       #     # raises Ferro::Url::ParseError::IdnaError: invalid international domain name
       class IdnaError < ParseError
         # `"IdnaError"`, the variant's name in the crate's `Debug` text, as
-        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
+        # [the Debug text and integer values section of
+        # Ferro::Url::ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values)
+        # explains.
         #
         # ### Example
         #
         #     Ferro::Url::ParseError::IdnaError.new.debug # => "IdnaError"
         def debug: () -> String
         # 1, the integer Rust's `as` cast gives the variant, as
-        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
+        # [the Debug text and integer values section of
+        # Ferro::Url::ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values)
+        # explains.
         #
         # ### Example
         #
@@ -241,14 +250,18 @@ module Ferro
       #     # raises Ferro::Url::ParseError::InvalidPort: invalid port number
       class InvalidPort < ParseError
         # `"InvalidPort"`, the variant's name in the crate's `Debug` text, as
-        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
+        # [the Debug text and integer values section of
+        # Ferro::Url::ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values)
+        # explains.
         #
         # ### Example
         #
         #     Ferro::Url::ParseError::InvalidPort.new.debug # => "InvalidPort"
         def debug: () -> String
         # 2, the integer Rust's `as` cast gives the variant, as
-        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
+        # [the Debug text and integer values section of
+        # Ferro::Url::ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values)
+        # explains.
         #
         # ### Example
         #
@@ -270,14 +283,18 @@ module Ferro
       #     # raises Ferro::Url::ParseError::InvalidIpv4Address: invalid IPv4 address
       class InvalidIpv4Address < ParseError
         # `"InvalidIpv4Address"`, the variant's name in the crate's `Debug` text, as
-        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
+        # [the Debug text and integer values section of
+        # Ferro::Url::ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values)
+        # explains.
         #
         # ### Example
         #
         #     Ferro::Url::ParseError::InvalidIpv4Address.new.debug # => "InvalidIpv4Address"
         def debug: () -> String
         # 3, the integer Rust's `as` cast gives the variant, as
-        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
+        # [the Debug text and integer values section of
+        # Ferro::Url::ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values)
+        # explains.
         #
         # ### Example
         #
@@ -296,14 +313,18 @@ module Ferro
       #     # raises Ferro::Url::ParseError::InvalidIpv6Address: invalid IPv6 address
       class InvalidIpv6Address < ParseError
         # `"InvalidIpv6Address"`, the variant's name in the crate's `Debug` text, as
-        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
+        # [the Debug text and integer values section of
+        # Ferro::Url::ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values)
+        # explains.
         #
         # ### Example
         #
         #     Ferro::Url::ParseError::InvalidIpv6Address.new.debug # => "InvalidIpv6Address"
         def debug: () -> String
         # 4, the integer Rust's `as` cast gives the variant, as
-        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
+        # [the Debug text and integer values section of
+        # Ferro::Url::ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values)
+        # explains.
         #
         # ### Example
         #
@@ -324,14 +345,18 @@ module Ferro
       #     # raises Ferro::Url::ParseError::InvalidDomainCharacter: invalid domain character
       class InvalidDomainCharacter < ParseError
         # `"InvalidDomainCharacter"`, the variant's name in the crate's `Debug` text, as
-        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
+        # [the Debug text and integer values section of
+        # Ferro::Url::ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values)
+        # explains.
         #
         # ### Example
         #
         #     Ferro::Url::ParseError::InvalidDomainCharacter.new.debug # => "InvalidDomainCharacter"
         def debug: () -> String
         # 5, the integer Rust's `as` cast gives the variant, as
-        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
+        # [the Debug text and integer values section of
+        # Ferro::Url::ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values)
+        # explains.
         #
         # ### Example
         #
@@ -354,14 +379,18 @@ module Ferro
       #     # => "https://example.com/main.css"
       class RelativeUrlWithoutBase < ParseError
         # `"RelativeUrlWithoutBase"`, the variant's name in the crate's `Debug` text, as
-        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
+        # [the Debug text and integer values section of
+        # Ferro::Url::ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values)
+        # explains.
         #
         # ### Example
         #
         #     Ferro::Url::ParseError::RelativeUrlWithoutBase.new.debug # => "RelativeUrlWithoutBase"
         def debug: () -> String
         # 6, the integer Rust's `as` cast gives the variant, as
-        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
+        # [the Debug text and integer values section of
+        # Ferro::Url::ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values)
+        # explains.
         #
         # ### Example
         #
@@ -384,14 +413,18 @@ module Ferro
       #     Ferro::Url::Url.parse("data:text/plain,Stuff").join("#top").as_str # => "data:text/plain,Stuff#top"
       class RelativeUrlWithCannotBeABaseBase < ParseError
         # `"RelativeUrlWithCannotBeABaseBase"`, the variant's name in the crate's `Debug` text, as
-        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
+        # [the Debug text and integer values section of
+        # Ferro::Url::ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values)
+        # explains.
         #
         # ### Example
         #
         #     Ferro::Url::ParseError::RelativeUrlWithCannotBeABaseBase.new.debug # => "RelativeUrlWithCannotBeABaseBase"
         def debug: () -> String
         # 7, the integer Rust's `as` cast gives the variant, as
-        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
+        # [the Debug text and integer values section of
+        # Ferro::Url::ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values)
+        # explains.
         #
         # ### Example
         #
@@ -411,14 +444,18 @@ module Ferro
       #     # raises Ferro::Url::ParseError::SetHostOnCannotBeABaseUrl: a cannot-be-a-base URL doesn’t have a host to set
       class SetHostOnCannotBeABaseUrl < ParseError
         # `"SetHostOnCannotBeABaseUrl"`, the variant's name in the crate's `Debug` text, as
-        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
+        # [the Debug text and integer values section of
+        # Ferro::Url::ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values)
+        # explains.
         #
         # ### Example
         #
         #     Ferro::Url::ParseError::SetHostOnCannotBeABaseUrl.new.debug # => "SetHostOnCannotBeABaseUrl"
         def debug: () -> String
         # 8, the integer Rust's `as` cast gives the variant, as
-        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
+        # [the Debug text and integer values section of
+        # Ferro::Url::ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values)
+        # explains.
         #
         # ### Example
         #
@@ -443,14 +480,18 @@ module Ferro
       #     Ferro::Url::ParseError::Overflow.new.message # => "URLs more than 4 GB are not supported"
       class Overflow < ParseError
         # `"Overflow"`, the variant's name in the crate's `Debug` text, as
-        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
+        # [the Debug text and integer values section of
+        # Ferro::Url::ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values)
+        # explains.
         #
         # ### Example
         #
         #     Ferro::Url::ParseError::Overflow.new.debug # => "Overflow"
         def debug: () -> String
         # 9, the integer Rust's `as` cast gives the variant, as
-        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
+        # [the Debug text and integer values section of
+        # Ferro::Url::ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values)
+        # explains.
         #
         # ### Example
         #

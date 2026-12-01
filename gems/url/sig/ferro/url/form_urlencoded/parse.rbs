@@ -33,7 +33,8 @@ module Ferro
       #
       # On Ruby 4.1 another Ractor gets a copy where it stands; Ruby 4.0
       # cannot copy an Enumerator to another Ractor, and raises
-      # `Ractor::Error` ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
+      # `Ractor::Error` ([the Exceptions section of
+      # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)).
       #
       # Each pair decodes in time in proportion to its length, with Ruby's
       # global VM lock held, and makes two new Strings. A walk and a copy
@@ -42,13 +43,13 @@ module Ferro
       # on a long form body prefer `find`, `first`, or #next when you need
       # only some of the pairs.
       #
-      # The `Parse` of the [form_urlencoded
-      # crate](rdoc-ref:Ferro::Url::FormUrlencoded) is an iterator: its
-      # `next` returns `None` (Rust's `nil`) at the end, where #next raises
-      # `StopIteration`, as a Ruby Enumerator does. The crate's type is
-      # `Copy`, which in Rust means a value copied bit for bit wherever it is
-      # passed, so a `for` loop or `into_owned` takes a copy and the
-      # original keeps its place.
+      # The `Parse` of the form_urlencoded crate ([the
+      # Ferro::Url::FormUrlencoded module](rdoc-ref:Ferro::Url::FormUrlencoded))
+      # is an iterator: its `next` returns `None` (Rust's `nil`) at the end,
+      # where #next raises `StopIteration`, as a Ruby Enumerator does. The
+      # crate's type is `Copy`, which in Rust means a value copied bit for bit
+      # wherever it is passed, so a `for` loop or `into_owned` takes a copy and
+      # the original keeps its place.
       #
       # A walk leaves a Parse where it was, so a second `to_a` gives the same
       # pairs again. A FormUrlencoded::ByteSerialize walks the other way: a
@@ -135,7 +136,8 @@ module Ferro
         # walk of it yields them. It walks a copy taken now, as `each` does,
         # so this Parse keeps its place, and it walks the same pairs each time.
         # At the end, its `next` raises `StopIteration`, as any Enumerator's
-        # does ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
+        # does ([the Exceptions section of
+        # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)).
         #
         # In Rust, `into_owned` returns a `ParseIntoOwned`, which yields pairs
         # of `String` instead of pairs of `Cow<str>` (a string that

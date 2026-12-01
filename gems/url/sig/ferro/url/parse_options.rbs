@@ -20,9 +20,10 @@ module Ferro
     # Start from Url.options, chain the settings you need, and call #parse. A
     # ParseOptions is frozen: each setter returns a new one and leaves the
     # receiver as it was, so one set of options can serve many parses. The
-    # type in [the url crate](rdoc-ref:Ferro::Url@The+url+crate) is `Copy`,
-    # which in Rust means a value copied bit for bit wherever it is passed, so
-    # a copy cannot be told from its original.
+    # type in the url crate ([the url crate section of
+    # Ferro::Url](rdoc-ref:Ferro::Url@The+url+crate)) is `Copy`, which in Rust
+    # means a value copied bit for bit wherever it is passed, so a copy cannot
+    # be told from its original.
     #
     # Mirrors the crate's `ParseOptions`
     # ([src/lib.rs:251-315](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#251-315)).
@@ -97,7 +98,8 @@ module Ferro
       # copied, takes under a microsecond. Freeze a base that you set on many options.
       #
       # Anything but a Url or `nil` raises TypeError
-      # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
+      # ([the Exceptions section of
+      # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
       # `ParseOptions::base_url`
       # ([src/lib.rs:261-268](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#261-268)).
       #
@@ -135,8 +137,9 @@ module Ferro
       # return value that is not a String raises TypeError then.
       #
       # Anything but `nil` or an object that responds to `call` raises TypeError
-      # here ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the
-      # crate's `ParseOptions::encoding_override`
+      # here ([the Exceptions section of
+      # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
+      # `ParseOptions::encoding_override`
       # ([src/lib.rs:270-275](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#270-275)).
       # The callable, or `nil`, stands for the crate's `EncodingOverride`, an
       # optional function from text to bytes, which the url crate re-exports
@@ -168,11 +171,12 @@ module Ferro
       # It runs inside the parse, as #encoding_override's callable does, and #parse
       # raises an exception it raises. Anything but `nil` or an object that
       # responds to `call` raises TypeError here
-      # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). A Ruby callable may
-      # push to an Array it closes over, as the example does. The crate takes
-      # an `Fn`, a Rust closure that may not change what it captures, so a
-      # Rust caller collects violations through a `RefCell`, a cell whose
-      # contents can change behind a shared reference. Mirrors the crate's
+      # ([the Exceptions section of
+      # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). A Ruby callable may push
+      # to an Array it closes over, as the example does. The crate takes an
+      # `Fn`, a Rust closure that may not change what it captures, so a Rust
+      # caller collects violations through a `RefCell`, a cell whose contents
+      # can change behind a shared reference. Mirrors the crate's
       # `ParseOptions::syntax_violation_callback`
       # ([src/lib.rs:277-302](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#277-302)).
       #
@@ -197,9 +201,10 @@ module Ferro
       # ParseError::RelativeUrlWithoutBase for `../a` without a
       # base. An exception from a callback reaches you unchanged. Wrong
       # arguments raise as the `input` line says
-      # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). The parse takes time
-      # in proportion to the input's length, with Ruby's global VM lock held,
-      # so other threads wait until it returns. Mirrors the crate's
+      # ([the Exceptions section of
+      # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). The parse takes time in
+      # proportion to the input's length, with Ruby's global VM lock held, so
+      # other threads wait until it returns. Mirrors the crate's
       # `ParseOptions::parse`
       # ([src/lib.rs:304-314](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#304-314)).
       #

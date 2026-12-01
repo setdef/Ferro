@@ -14,10 +14,11 @@ module Ferro
     # Non-fatal syntax violations that can occur during parsing.
     #
     # Under the URL Standard, a parser accepts many mistakes: a backslash for
-    # a slash, a missing pair of slashes, a stray tab. The parser of [the url
-    # crate](rdoc-ref:Ferro::Url@The+url+crate) fixes each and parses on, so
-    # the result never says what it fixed. A linter, or a form that warns
-    # its user about a link, needs to know.
+    # a slash, a missing pair of slashes, a stray tab. The parser of the url
+    # crate ([the url crate section of
+    # Ferro::Url](rdoc-ref:Ferro::Url@The+url+crate)) fixes each and parses on,
+    # so the result never says what it fixed. A linter, or a form that warns its
+    # user about a link, needs to know.
     #
     # Pass a callable to ParseOptions#syntax_violation_callback, and the
     # parser calls it with one of these constants for each violation it

@@ -24,15 +24,15 @@ module Ferro
       # `each`, `to_a`, or any other Enumerable method, which yields the
       # slices that remain and leaves it at the end, as a Rust `for` loop
       # takes this iterator. #rewind starts again from the first slice.
-      # #size_hint and #debug return what the [form_urlencoded
-      # crate](rdoc-ref:Ferro::Url::FormUrlencoded) returns for the iterator
-      # where it stands; a slice #peek has taken is no longer in them.
-      # `dup` and `clone` raise `TypeError`, and so does sending one to
-      # another Ractor on Ruby 4.0; Ruby 4.1 raises `Ractor::Error`
-      # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). It reads a copy of
-      # the input taken when it was made, so a later change to the String
-      # does not reach it. Each slice encodes one run of bytes, with Ruby's
-      # global VM lock held, and makes one new String; #rewind copies the
+      # #size_hint and #debug return what the form_urlencoded crate ([the
+      # Ferro::Url::FormUrlencoded module](rdoc-ref:Ferro::Url::FormUrlencoded))
+      # returns for the iterator where it stands; a slice #peek has taken is no
+      # longer in them. `dup` and `clone` raise `TypeError`, and so does sending
+      # one to another Ractor on Ruby 4.0; Ruby 4.1 raises `Ractor::Error` ([the
+      # Exceptions section of Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). It
+      # reads a copy of the input taken when it was made, so a later change to
+      # the String does not reach it. Each slice encodes one run of bytes, with
+      # Ruby's global VM lock held, and makes one new String; #rewind copies the
       # input again, in time in proportion to its length.
       #
       # The crate's `ByteSerialize` is an iterator: its `next` returns `None`

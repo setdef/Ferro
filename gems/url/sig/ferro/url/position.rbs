@@ -57,9 +57,10 @@ module Ferro
     # Ruby builds a bounded Range only from values whose `<=>`
     # returns an Integer, so positions have `<=>`, in the order they appear in
     # a URL. Beyond that and #to_i there is no `<` or `between?`, since
-    # [the url crate](rdoc-ref:Ferro::Url@The+url+crate) gives its
-    # `Position` no ordering, and `==` is identity, since the crate gives it
-    # no equality either.
+    # the url crate ([the url crate section of
+    # Ferro::Url](rdoc-ref:Ferro::Url@The+url+crate)) gives its `Position` no
+    # ordering, and `==` is identity, since the crate gives it no equality
+    # either.
     #
     # Mirrors the crate's `Position`
     # ([src/slicing.rs:64-122](https://docs.rs/crate/url/2.5.9/source/src/slicing.rs#64-122)).

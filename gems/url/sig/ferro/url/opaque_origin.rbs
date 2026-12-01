@@ -14,10 +14,10 @@ module Ferro
     # Opaque identifier for URLs that have file or other schemes.
     #
     # Two URLs with an opaque origin are never same-origin, even when they are
-    # the same string, so the identifier cannot be the URL. [The url
-    # crate](rdoc-ref:Ferro::Url@The+url+crate) hands out a fresh number each
-    # time instead, from a counter the whole process shares, and an opaque
-    # origin is equal only to itself and its copies.
+    # the same string, so the identifier cannot be the URL. The url crate ([the
+    # url crate section of Ferro::Url](rdoc-ref:Ferro::Url@The+url+crate)) hands
+    # out a fresh number each time instead, from a counter the whole process
+    # shares, and an opaque origin is equal only to itself and its copies.
     #
     # You get one from Origin.new_opaque or Url#origin, inside an
     # Origin::Opaque; there is no other constructor, as the crate keeps the

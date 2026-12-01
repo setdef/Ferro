@@ -27,10 +27,10 @@ module Ferro
     # `Host::Domain(domain)` does. The crate's authors gave the field no
     # name, so the class has no reader for it. Hosts compare and hash by
     # value, and sort by variant
-    # (Domain, then Ipv4, then Ipv6), then by value, as [the url
-    # crate](rdoc-ref:Ferro::Url@The+url+crate) derives Rust's equality
-    # (`Eq`), ordering (`Ord`), and hashing (`Hash`) for them. #to_s writes
-    # the host as a URL does, an IPv6 address in brackets.
+    # (Domain, then Ipv4, then Ipv6), then by value, as the url crate ([the url
+    # crate section of Ferro::Url](rdoc-ref:Ferro::Url@The+url+crate)) derives
+    # Rust's equality (`Eq`), ordering (`Ord`), and hashing (`Hash`) for them.
+    # #to_s writes the host as a URL does, an IPv6 address in brackets.
     #
     # Mirrors the crate's `Host`
     # ([src/host.rs:43-212](https://docs.rs/crate/url/2.5.9/source/src/host.rs#43-212)).
@@ -71,9 +71,10 @@ module Ferro
       # String raises ParseError::EmptyHost, and an IPv6 address without its
       # brackets raises ParseError::IdnaError, since it is read as a domain.
       # Wrong arguments raise as the `input` line says
-      # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). The parse takes time
-      # in proportion to the input's length, with Ruby's global VM lock held,
-      # so other threads wait until it returns.
+      # ([the Exceptions section of
+      # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). The parse takes time in
+      # proportion to the input's length, with Ruby's global VM lock held, so
+      # other threads wait until it returns.
       #
       # input
       # :   String, read as UTF-8 text. A String in another encoding is
@@ -105,8 +106,9 @@ module Ferro
       #
       # A space or another character no host may hold raises
       # ParseError::InvalidDomainCharacter. Wrong arguments raise as the
-      # `input` line says ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Its
-      # cost is that of Host.parse.
+      # `input` line says ([the Exceptions section of
+      # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). Its cost is that of
+      # Host.parse.
       #
       # input
       # :   String, read as UTF-8 text. A String in another encoding is
@@ -274,7 +276,8 @@ module Ferro
         #
         # A domain that is not text raises TypeError, and bytes that are not
         # UTF-8 text raise EncodingError, as the `domain` line says
-        # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
+        # ([the Exceptions section of
+        # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
         # `Host::Domain`
         # ([src/host.rs:47-51](https://docs.rs/crate/url/2.5.9/source/src/host.rs#47-51)).
         #
@@ -338,7 +341,8 @@ module Ferro
         # Anything but an IPAddr raises TypeError (`wrong argument type
         # String (expected an IPv4 IPAddr)` for a String), and so does an
         # IPv6 IPAddr (`wrong address family (expected an IPv4 IPAddr)`)
-        # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
+        # ([the Exceptions section of
+        # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
         # `Host::Ipv4`
         # ([src/host.rs:53-56](https://docs.rs/crate/url/2.5.9/source/src/host.rs#53-56)).
         #
@@ -399,7 +403,8 @@ module Ferro
         # Anything but an IPAddr raises TypeError (`wrong argument type
         # String (expected an IPv6 IPAddr)` for a String), and so does an
         # IPv4 IPAddr (`wrong address family (expected an IPv6 IPAddr)`)
-        # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
+        # ([the Exceptions section of
+        # Ferro::Url](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's
         # `Host::Ipv6`
         # ([src/host.rs:58-63](https://docs.rs/crate/url/2.5.9/source/src/host.rs#58-63)).
         #
