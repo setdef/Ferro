@@ -5,6 +5,10 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 = ferro-notify_rust
 
+{rdoc-image:https://img.shields.io/github/v/tag/setdef/Ferro?filter=ferro-notify_rust%2F*&label=ferro-notify_rust}[https://github.com/setdef/Ferro/releases]
+{rdoc-image:https://github.com/setdef/Ferro/actions/workflows/ci.yml/badge.svg?branch=trunk}[https://github.com/setdef/Ferro/actions/workflows/ci.yml]
+{rdoc-image:https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue}[https://github.com/setdef/Ferro/tree/trunk/gems/notify_rust/LICENSES]
+{rdoc-image:https://img.shields.io/badge/docs.rs-notify--rust%204.19.0-blue}[https://docs.rs/notify-rust/4.19.0/notify_rust/]
 {rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
 
 Desktop notifications for Ruby, through notify-rust 4.19.0.
@@ -16,7 +20,7 @@ Each system shows it through a different API: the XDG notification
 server over D-Bus on Linux and the BSDs, the notification center on
 macOS, toasts on Windows. Ruby's standard library binds none of them.
 
-ferro-notify_rust binds notify-rust (https://github.com/hoodie/notify-rust)
+ferro-notify_rust binds {notify-rust}[https://github.com/hoodie/notify-rust]
 one to one, and keeps notify-rust's names and behavior. Build a
 Notification with a summary, a body, an icon, and buttons, show it, and
 wait, if you like, for the button the person clicks. On Linux you can
@@ -25,9 +29,9 @@ it supports. Use it in a command-line tool that tells you when a build or
 a backup is done, or in a desktop app, to show the system's
 notifications.
 
-The +libnotify+ gem (https://github.com/splattael/libnotify) binds
+The {libnotify}[https://github.com/splattael/libnotify] gem binds
 libnotify through FFI, so it needs that C library, which Linux desktops
-have. terminal-notifier (https://github.com/julienXX/terminal-notifier)
+have. {terminal-notifier}[https://github.com/julienXX/terminal-notifier]
 is a command-line tool that Ruby code can run, on macOS alone.
 ferro-notify_rust needs no C library or helper program at run time, and
 has one API on Linux, macOS, and Windows. If you know notify-rust from
@@ -86,8 +90,8 @@ notification closes without either.
 [Windows] Toasts, through the Windows Runtime. Toasts come from
           PowerShell unless you give an app's ID (see Windows).
 
-The gem compiles a Rust extension when it installs, and needs Rust 1.89
-or newer for that. There are no precompiled gems of it.
+Installing compiles a Rust extension from source, which needs Rust 1.89
+or newer. There are no precompiled gems of it.
 
 No other library in the process may link notify-rust or
 mac-notification-sys: on macOS each copy undoes the other's hook on the
@@ -123,6 +127,12 @@ https://github.com/setdef/Ferro/releases lists every release, each with
 its tag and its built source gem, with the gem's SHA-256, for a
 <tt>vendor/cache</tt> or <tt>gem install --local</tt>. Bundler needs the
 +glob+, because the gemspec sits two folders down in the repository.
+Bundler and <tt>gem install</tt> both compile the extension from source.
+On Ruby 4.0, <tt>gem install</tt> takes <tt>--no-document</tt>, as in
+<tt>gem install --no-document --local ferro-notify_rust-VERSION.gem</tt>:
+the RDoc 7 that Ruby 4.0 includes fails while <tt>gem install</tt> builds
+the gem's reference, so the install ends with an error. The
+Documentation section says how to build the reference there.
 
 The machine you install on needs:
 
@@ -256,7 +266,7 @@ SPDX-License-Identifier: MIT-0
     .show do |handle|
       handle.wait_for_response do |response|
         case response
-        in Ferro::NotifyRust::NotificationResponse::Action["deploy"] then deploy
+        in Ferro::NotifyRust::NotificationResponse::Action["deploy"] then puts "deploying"
         in Ferro::NotifyRust::NotificationResponse::Closed[reason] then puts "closed: #{reason.debug}"
         else nil
         end
@@ -419,41 +429,59 @@ the overview: it says what each system shows and which methods it has,
 what each build option changes, what threads and Ractors can rely on,
 and, under "Coming from Rust", how the gem translates notify-rust's
 Rust. Then read Ferro::NotifyRust::Builder, which holds every setter.
-There are three ways to read it:
+The reference documents every system's methods, whichever system you
+build it on.
+Each of the three ways to read it needs {RDoc}[https://ruby.github.io/rdoc/]
+8.1 or later (<tt>rdoc --version</tt> prints yours, and
+<tt>gem install rdoc</tt> installs the latest). Ruby 4.0 includes RDoc 7,
+which fails on the gem's signature files, so on Ruby 4.0 the
+<tt>gem install</tt> and <tt>gem rdoc</tt> forms do not work: install
+RDoc 8.1 with <tt>gem install rdoc</tt> and use the +rdoc+ commands
+below.
 
 - With {ri}[https://ruby.github.io/rdoc/RI_md.html], Ruby's reader for
-  documentation in a terminal. <tt>gem install</tt> builds ri's pages as
-  it installs the gem:
+  documentation in a terminal:
 
     ri Ferro::NotifyRust::Builder#summary
 
-  Bundler builds none, so build them once, from the gem's folder:
+  In PowerShell, +ri+ is an alias of <tt>Remove-Item</tt>, so run it
+  through +ruby+:
 
-    cd "$(bundle info ferro-notify_rust --path)" && rdoc --ri README.rdoc CHANGELOG.md lib $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
+    ruby -S ri Ferro::NotifyRust::Builder#summary
+
+  On Ruby 4.1 or later, <tt>gem install</tt> builds what +ri+ reads as it
+  installs the gem. Bundler builds nothing for any gem it installs, and
+  neither does <tt>gem install --no-document</tt>, so build it once,
+  from the gem's folder. The first command is for <tt>gem install</tt>,
+  the second for Bundler:
+
+    cd "$(gem contents ferro-notify_rust --show-install-dir)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    cd "$(bundle info ferro-notify_rust --path)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+  In PowerShell, the +rdoc+ launcher fails on the <tt>|</tt> in the
+  pattern, so run it through +ruby+ too:
+
+    Set-Location (gem contents ferro-notify_rust --show-install-dir); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    Set-Location (bundle info ferro-notify_rust --path); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 - In your editor, which shows the doc comments beside your code through
   a language server that reads RBS signatures, such as
   {Steep}[https://github.com/soutaro/steep]'s.
-- As HTML. After <tt>gem install</tt>, build it with:
+- As HTML, built on your machine. Open <tt>ferro-notify_rust-doc/index.html</tt>
+  in your home folder afterward. On Ruby 4.1 or later, <tt>gem rdoc
+  ferro-notify_rust --rdoc</tt> builds it for a gem installed with
+  <tt>gem install</tt>, into the <tt>doc/ferro-notify_rust-VERSION/rdoc</tt>
+  folder of the folder <tt>gem env gemdir</tt> prints. On any Ruby, build
+  it into <tt>ferro-notify_rust-doc</tt> with the command for how you installed
+  the gem, the first for <tt>gem install</tt>, the second for Bundler:
 
-    gem rdoc ferro-notify_rust --rdoc
+    cd "$(gem contents ferro-notify_rust --show-install-dir)" && rdoc --main README.rdoc --op "$HOME/ferro-notify_rust-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    cd "$(bundle info ferro-notify_rust --path)" && rdoc --main README.rdoc --op "$HOME/ferro-notify_rust-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
-  and open the <tt>index.html</tt> under
-  <tt>doc/ferro-notify_rust-VERSION/rdoc</tt> in the folder
-  <tt>gem env gemdir</tt> prints. With Bundler, build it from the gem's
-  folder into a folder you choose:
+  The same two in PowerShell:
 
-    cd "$(bundle info ferro-notify_rust --path)" && rdoc --main README.rdoc --op ~/ferro-notify_rust-doc README.rdoc CHANGELOG.md lib $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
-
-  and open <tt>~/ferro-notify_rust-doc/index.html</tt>.
-
-The reference documents every system's methods, whichever system you
-build it on. Each way needs {RDoc}[https://ruby.github.io/rdoc/] 8.1 or
-later. Ruby 4.0 includes RDoc 7, so on Ruby 4.0 run
-<tt>gem install rdoc</tt> first, then build the pages with the two
-+rdoc+ commands for Bundler, from the folder the gem is in:
-<tt>gem contents ferro-notify_rust --show-install-dir</tt> prints it if
-you used <tt>gem install</tt>.
+    Set-Location (gem contents ferro-notify_rust --show-install-dir); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-notify_rust-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    Set-Location (bundle info ferro-notify_rust --path); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-notify_rust-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 CHANGELOG.md, beside this README, lists each release's changes.
 notify-rust's {documentation}[https://docs.rs/notify-rust/4.19.0] describes
@@ -486,9 +514,9 @@ covers setup, tests, and sending a change.
 == License
 
 ferro-notify_rust's code is MIT OR Apache-2.0, as notify-rust's is. The
-copy of magnus in <tt>vendor/</tt> is MIT, as magnus is. This README is
-CC-BY-SA-4.0, and its code examples are MIT-0, so paste them freely. The
-lockfile is CC0-1.0. The license texts are in LICENSES/.
+copy of magnus in <tt>vendor/</tt> is MIT, as magnus is. The code
+examples in this README are MIT-0, so you can paste them with no notice.
+The license texts are in LICENSES/.
 
 == How ferro-notify_rust is made
 
@@ -502,12 +530,16 @@ or prose I rushed, an agent built with little or no feedback from me,
 and may or may not be useful (or safe).
 
 ferro-notify_rust is rushed: AI agents built its code, tests, and
-documentation, this README included, with little or no feedback from the
-maintainer, under the rules in Ferro's
+documentation, this README included, with little or no feedback from me,
+under the rules in Ferro's
 {AGENTS.md}[https://github.com/setdef/Ferro/blob/trunk/AGENTS.md] and
 {CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md].
-In place of review, a gate checks each commit before its push, and CI
-checks it again on Linux, macOS, and Windows: tests that show real
-notifications to a real server, RuboCop, Steep, RBS, RDoc coverage,
-Clippy, REUSE, and a check that installs the packaged gem outside the
-repository. {declare-ai.org}[https://declare-ai.org/1.0.0/total.html].
+In place of review, the project's pre-push checks run on each commit
+before its push, and CI checks it again on Linux, macOS, and Windows:
+tests that show real notifications to a real server, RuboCop, Steep,
+RBS, RDoc coverage, Clippy, REUSE, and a check that installs the
+packaged gem outside the repository. The Certified Shovelware badge
+under the title links to Justin Searls's definition of the term:
+software that works, that an AI coding agent wrote for the most part,
+and that would not exist without one.
+{declare-ai.org}[https://declare-ai.org/1.0.0/total.html].
