@@ -149,7 +149,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-arboard", git: "https://github.com/setdef/Ferro", tag: "ferro-arboard/v0.3.0",
+  gem "ferro-arboard", git: "https://github.com/setdef/Ferro", tag: "ferro-arboard/v0.4.0",
     glob: "gems/arboard/*.gemspec"
 
 --
@@ -174,7 +174,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem install ferro-arboard-0.3.0.gem
+  gem install ferro-arboard-0.4.0.gem
 
 --
 SPDX-SnippetEnd
@@ -185,7 +185,7 @@ includes fails while <tt>gem install</tt> builds the gem's reference, so
 the install ends with an error. The Documentation section says how to
 build the reference there:
 
-  gem install --no-document ferro-arboard-0.3.0.gem
+  gem install --no-document ferro-arboard-0.4.0.gem
 
 The extension builds with <tt>cargo --locked</tt>, so it compiles the
 exact crate versions the gem's <tt>Cargo.lock</tt> lists. To let Cargo
@@ -232,7 +232,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem install ferro-arboard-0.3.0.gem -- --features=wayland-data-control
+  gem install ferro-arboard-0.4.0.gem -- --features=wayland-data-control
 
 --
 SPDX-SnippetEnd
