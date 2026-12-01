@@ -12,28 +12,29 @@ module Ferro
 
     # An instant: seconds and nanoseconds since the Unix epoch, in UTC.
     #
-    # A Timestamp is the cheapest instant time offers. It holds two numbers
-    # and works out the date and clock time only when asked, so code that
-    # stores, orders, and subtracts instants, and rarely reads their dates,
+    # A Timestamp is the cheapest instant the time crate offers. It holds two
+    # numbers and works out the date and clock time only when asked, so code
+    # that stores, orders, and subtracts instants, and rarely reads their dates,
     # does less work than with a UtcDateTime. It ranges over the same instants
     # as UtcDateTime, from `-9999-01-01 0:00` to
-    # `9999-12-31 23:59:59.999999999`, or over years -999,999 to
-    # 999,999 with time's `large-dates` feature.
+    # `9999-12-31 23:59:59.999999999`, or over years -999,999 to 999,999 with
+    # the crate's `large-dates` feature.
     #
     # Build one with Timestamp.new, a `from_*` constructor,
     # Timestamp.now, or Timestamp.from a UtcDateTime, an OffsetDateTime, or
     # Ruby's ::Time. Convert it with #to_utc, #to_offset, or #to_time, and
-    # compare and subtract it with those types, as time's impls between them
-    # do.
+    # compare and subtract it with those types, as the crate's conversions and
+    # operators between them do.
     #
-    # A Timestamp is frozen and shareable between Ractors.
+    # A Timestamp is frozen and shareable between Ractors, and each method
+    # answers in well under a microsecond, parsing and formatting aside
+    # ([Cost](rdoc-ref:Ferro::Time@Cost)).
     #
     # Mirrors time's `Timestamp`
     # ([src/timestamp.rs:53-73](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#53-73)).
-    # time's
-    # `timestamp!` macro checks its input when Rust compiles; its
-    # run-time counterparts are Timestamp.new and Timestamp.from a
-    # UtcDateTime.
+    # The crate's `timestamp!` macro (code Rust runs while it compiles) checks
+    # its input before the program runs; its counterparts here are
+    # Ferro::Time.timestamp, Timestamp.new, and Timestamp.from a UtcDateTime.
     #
     # ### Examples
     #
@@ -61,9 +62,10 @@ module Ferro
       # ([src/timestamp.rs:122-126](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#122-126)).
       MAX: Timestamp
 
-      # The current instant, from the system clock. Where Rust panics because
-      # the clock is past the supported range, this raises `RangeError` with
-      # time's message. Mirrors time's `Timestamp::now`
+      # The current instant, from the system clock. Where a Rust program panics
+      # (stops with an error) because the clock is past the supported range,
+      # this raises `RangeError` with the crate's message. Mirrors time's
+      # `Timestamp::now`
       # ([src/timestamp.rs:128-138](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#128-138)).
       #
       # ### Example
@@ -78,16 +80,22 @@ module Ferro
       # ([src/timestamp.rs:170-184](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#170-184)).
       #
       # seconds
-      # :   Integer, seconds since the epoch.
+      # :   Integer, seconds since the epoch, negative before 1970. One past 64
+      #     bits raises `RangeError`, and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # nanoseconds
-      # :   Integer, 0 to 999,999,999.
-      #
+      # :   Integer, from 0 to 999,999,999. A billion or more raises
+      #     Error::ComponentRange; a negative value, or one past 32 bits,
+      #     `RangeError`; and a Float `TypeError`.
       #
       # ### Example
       #
       #     Ferro::Time::Timestamp.new(1, 5).as_nanoseconds # => 1_000_000_005
       #     Ferro::Time::Timestamp.new(-1, 500_000_000).as_nanoseconds # => -500_000_000
+      #     Ferro::Time::Timestamp.new(1, -5) # raises RangeError: can't convert negative integer to unsigned
+      #     Ferro::Time::Timestamp.new(1, 1_000_000_000)
+      #     # raises Ferro::Time::Error::ComponentRange: nanoseconds was not in range
       def self.new: (Integer seconds, Integer nanoseconds) -> Timestamp
       # Creates a Timestamp from whole Unix seconds, raising
       # Error::ComponentRange when they are out of range. Mirrors time's
@@ -95,8 +103,9 @@ module Ferro
       # ([src/timestamp.rs:186-200](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#186-200)).
       #
       # seconds
-      # :   Integer.
-      #
+      # :   Integer, seconds since the epoch, negative before 1970. One past 64
+      #     bits raises `RangeError`, and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -108,8 +117,9 @@ module Ferro
       # ([src/timestamp.rs:202-229](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#202-229)).
       #
       # milliseconds
-      # :   Integer.
-      #
+      # :   Integer, milliseconds since the epoch, negative before 1970. One
+      #     past 64 bits raises `RangeError`, and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -121,8 +131,9 @@ module Ferro
       # ([src/timestamp.rs:231-258](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#231-258)).
       #
       # microseconds
-      # :   Integer.
-      #
+      # :   Integer, microseconds since the epoch, negative before 1970. One
+      #     past 128 bits raises `RangeError`, and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -134,22 +145,23 @@ module Ferro
       # ([src/timestamp.rs:260-287](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#260-287)).
       #
       # nanoseconds
-      # :   Integer.
-      #
+      # :   Integer, nanoseconds since the epoch, negative before 1970. One past
+      #     128 bits raises `RangeError`, and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
       #     Ferro::Time::Timestamp.from_nanoseconds(-1).as_nanoseconds # => -1
       def self.from_nanoseconds: (Integer nanoseconds) -> Timestamp
-      # Converts a UtcDateTime or an OffsetDateTime, as time's `From` impls
-      # do, or Ruby's ::Time, as `From<SystemTime>` does, Ruby's ::Time
-      # standing for Rust's `SystemTime`. A ::Time keeps its seconds and
-      # nanoseconds since the epoch and drops any finer fraction; on Windows,
-      # where a SystemTime counts whole 100 ns intervals, it keeps only those.
-      # Where Rust panics because the result is outside the supported range
-      # (an OffsetDateTime whose offset puts its instant past the range, or a ::Time
-      # past it), this raises `RangeError` with time's message. Mirrors time's
-      # `From<UtcDateTime> for Timestamp`,
+      # Converts a UtcDateTime or an OffsetDateTime, as time's `From` impls do,
+      # or Ruby's ::Time, as `From<SystemTime>` does, Ruby's ::Time standing for
+      # Rust's `SystemTime`. A ::Time keeps its seconds and nanoseconds since
+      # the epoch and drops any finer fraction; on Windows, where a SystemTime
+      # counts whole 100 ns intervals, it keeps only those. Where a Rust program
+      # panics (stops with an error) because the result is outside the supported
+      # range (an OffsetDateTime whose offset puts its instant past the range,
+      # or a ::Time past it), this raises `RangeError` with the crate's message.
+      # Mirrors time's `From<UtcDateTime> for Timestamp`,
       # `From<OffsetDateTime> for Timestamp`, and
       # `From<SystemTime> for Timestamp`
       # ([src/interop/timestamp_utcdatetime.rs:60-72](https://docs.rs/crate/time/0.3.55/source/src/interop/timestamp_utcdatetime.rs#60-72),
@@ -159,17 +171,16 @@ module Ferro
       # value
       # :   UtcDateTime, OffsetDateTime, or ::Time.
       #
-      #
       # ### Example
       #
       #     Ferro::Time::Timestamp.from(::Time.at(1_546_398_245)).as_seconds # => 1_546_398_245
       #     Ferro::Time::Timestamp.from(Ferro::Time::UtcDateTime::UNIX_EPOCH) == Ferro::Time::Timestamp::UNIX_EPOCH # => true
       def self.from: (UtcDateTime | OffsetDateTime | ::Time value) -> Timestamp
-      # Parses a Timestamp from `input` with `description`, which takes the
-      # same kinds of description as #format. Raises an Error::Parse variant
-      # when the input does not match. Where Rust panics because the date,
-      # time, and offset the input holds leave the supported range, this
-      # raises `RangeError` with time's message. Mirrors time's
+      # Parses a Timestamp from `input` with `description`, which takes the same
+      # kinds of description as #format. Raises an Error::Parse variant when the
+      # input does not match. Where a Rust program panics (stops with an error)
+      # because the date, time, and offset the input holds leave the supported
+      # range, this raises `RangeError` with the crate's message. Mirrors time's
       # `Timestamp::parse`
       # ([src/timestamp.rs:1326-1345](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1326-1345)).
       #
@@ -180,8 +191,12 @@ module Ferro
       #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # description
-      # :   A format description.
-      #
+      # :   A format description, as #format takes one. Another object, such as
+      #     a String like `"[year]"`, raises `TypeError`. With an Array of
+      #     format items, each call hands the whole description to the crate
+      #     again; parse a description you reuse once, as a
+      #     FormatDescription::FormatDescriptionV3
+      #     ([Cost](rdoc-ref:Ferro::Time@Cost)).
       #
       # ### Example
       #
@@ -197,14 +212,14 @@ module Ferro
       # input
       # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
       #     parse, and other bytes, such as UTF-16's, fail with an Error::Parse,
-      #     not `EncodingError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     not `EncodingError`; `nil` or a Symbol raises `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # description
-      # :   A format description.
+      # :   A format description, as parse takes one.
       #
       # defaults
-      # :   Parsing::Parsed.
-      #
+      # :   Parsing::Parsed. Another class raises `TypeError`.
       #
       # ### Example
       #
@@ -221,14 +236,13 @@ module Ferro
       # variant when it lacks a component the Timestamp needs or holds one out
       # of range. A Unix timestamp in `parsed` is the answer; without one, the
       # date, time, and offset give a UtcDateTime, and the Timestamp is its
-      # instant. Where Rust panics because that UtcDateTime leaves the
-      # supported range, this raises `RangeError` with time's message. Mirrors
-      # time's `TryFrom<Parsed> for Timestamp`
+      # instant. Where a Rust program panics (stops with an error) because that
+      # UtcDateTime leaves the supported range, this raises `RangeError` with
+      # the crate's message. Mirrors time's `TryFrom<Parsed> for Timestamp`
       # ([src/parsing/parsed.rs:1395-1410](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#1395-1410)).
       #
       # parsed
-      # :   Parsing::Parsed.
-      #
+      # :   Parsing::Parsed. Another class, such as a Hash, raises `TypeError`.
       #
       # ### Example
       #
@@ -237,15 +251,14 @@ module Ferro
       #     Ferro::Time::Timestamp.try_from(parsed).as_nanoseconds # => 1_546_398_245_006_007_008
       def self.try_from: (Parsing::Parsed parsed) -> Timestamp
 
-      # The same instant in `offset`. Where Rust panics because the local date
-      # and time leave the supported range, this raises `RangeError` with
-      # time's message, "local datetime out of valid range". Mirrors time's
-      # `Timestamp::to_offset`
+      # The same instant in `offset`. Where a Rust program panics (stops with an
+      # error) because the local date and time leave the supported range, this
+      # raises `RangeError` with the crate's message, "local datetime out of
+      # valid range". Mirrors time's `Timestamp::to_offset`
       # ([src/timestamp.rs:289-304](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#289-304)).
       #
       # offset
-      # :   UtcOffset.
-      #
+      # :   UtcOffset. Another class raises `TypeError`.
       #
       # ### Example
       #
@@ -258,8 +271,7 @@ module Ferro
       # ([src/timestamp.rs:306-320](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#306-320)).
       #
       # offset
-      # :   UtcOffset.
-      #
+      # :   UtcOffset. Another class raises `TypeError`.
       #
       # ### Example
       #
@@ -527,8 +539,7 @@ module Ferro
       # ([src/timestamp.rs:915-935](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#915-935)).
       #
       # duration
-      # :   SignedDuration.
-      #
+      # :   SignedDuration. A Numeric, or another class, raises `TypeError`.
       #
       # ### Example
       #
@@ -539,8 +550,7 @@ module Ferro
       # ([src/timestamp.rs:937-957](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#937-957)).
       #
       # duration
-      # :   SignedDuration.
-      #
+      # :   SignedDuration. A Numeric, or another class, raises `TypeError`.
       #
       # ### Example
       #
@@ -551,8 +561,7 @@ module Ferro
       # ([src/timestamp.rs:959-981](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#959-981)).
       #
       # duration
-      # :   SignedDuration.
-      #
+      # :   SignedDuration. A Numeric, or another class, raises `TypeError`.
       #
       # ### Example
       #
@@ -563,8 +572,7 @@ module Ferro
       # ([src/timestamp.rs:983-1005](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#983-1005)).
       #
       # duration
-      # :   SignedDuration.
-      #
+      # :   SignedDuration. A Numeric, or another class, raises `TypeError`.
       #
       # ### Example
       #
@@ -575,8 +583,8 @@ module Ferro
       # ([src/timestamp.rs:1010-1032](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1010-1032)).
       #
       # time
-      # :   Time.
-      #
+      # :   Ferro::Time::Time. Another class, Ruby's ::Time included, raises
+      #     `TypeError`.
       #
       # ### Example
       #
@@ -588,8 +596,7 @@ module Ferro
       # ([src/timestamp.rs:1034-1055](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1034-1055)).
       #
       # date
-      # :   Date.
-      #
+      # :   Date. Another class, Ruby's ::Date included, raises `TypeError`.
       #
       # ### Example
       #
@@ -602,8 +609,9 @@ module Ferro
       # ([src/timestamp.rs:1057-1074](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1057-1074)).
       #
       # year
-      # :   Integer.
-      #
+      # :   Integer, from -9999 to 9999, or past them with `large-dates`
+      #     (FEATURES). One past 32 bits raises `RangeError`, and a Float
+      #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -614,8 +622,7 @@ module Ferro
       # ([src/timestamp.rs:1076-1097](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1076-1097)).
       #
       # month
-      # :   Month.
-      #
+      # :   Month. Another class, such as the Integer 1, raises `TypeError`.
       #
       # ### Example
       #
@@ -627,8 +634,10 @@ module Ferro
       # ([src/timestamp.rs:1099-1115](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1099-1115)).
       #
       # day
-      # :   Integer.
-      #
+      # :   Integer, from 1 to the month's last day. Day 0 raises
+      #     Error::ComponentRange too; a negative day, or one past 255,
+      #     `RangeError`; and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -640,8 +649,10 @@ module Ferro
       # ([src/timestamp.rs:1117-1133](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1117-1133)).
       #
       # ordinal
-      # :   Integer.
-      #
+      # :   Integer, from 1 to 365, or 366 in a leap year. Day 0 raises
+      #     Error::ComponentRange too; a negative day, or one past 65,535,
+      #     `RangeError`; and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -652,32 +663,34 @@ module Ferro
       # ([src/timestamp.rs:1135-1157](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1135-1157)).
       #
       # hour
-      # :   Integer.
-      #
+      # :   Integer. A negative hour, or one past 255, raises `RangeError`, and
+      #     a Float `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
       #     Ferro::Time::Timestamp.new(1_546_398_245, 0).replace_hour(0).as_seconds # => 1_546_387_445
       def replace_hour: (Integer hour) -> Timestamp
-      # Replaces the minute, raising Error::ComponentRange when it is not 0 to 59.
-      # Mirrors time's `Timestamp::replace_minute`
+      # Replaces the minute, raising Error::ComponentRange when it is not 0 to
+      # 59. Mirrors time's `Timestamp::replace_minute`
       # ([src/timestamp.rs:1159-1180](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1159-1180)).
       #
       # minute
-      # :   Integer.
-      #
+      # :   Integer. A negative minute, or one past 255, raises `RangeError`,
+      #     and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
       #     Ferro::Time::Timestamp.new(1_546_398_245, 0).replace_minute(0).as_seconds # => 1_546_398_005
       def replace_minute: (Integer minute) -> Timestamp
-      # Replaces the second, raising Error::ComponentRange when it is not 0 to 59.
-      # Mirrors time's `Timestamp::replace_second`
+      # Replaces the second, raising Error::ComponentRange when it is not 0 to
+      # 59. Mirrors time's `Timestamp::replace_second`
       # ([src/timestamp.rs:1182-1202](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1182-1202)).
       #
       # second
-      # :   Integer.
-      #
+      # :   Integer. A negative second, or one past 255, raises `RangeError`,
+      #     and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -692,8 +705,9 @@ module Ferro
       # second or an instant after the epoch is replaced as a clock is.
       #
       # millisecond
-      # :   Integer.
-      #
+      # :   Integer. A negative millisecond, or one past 65,535, raises
+      #     `RangeError`, and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -709,8 +723,9 @@ module Ferro
       # second or an instant after the epoch is replaced as a clock is.
       #
       # microsecond
-      # :   Integer.
-      #
+      # :   Integer. A negative microsecond, or one past 32 bits, raises
+      #     `RangeError`, and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -726,58 +741,59 @@ module Ferro
       # second or an instant after the epoch is replaced as a clock is.
       #
       # nanosecond
-      # :   Integer.
-      #
+      # :   Integer. A negative nanosecond, or one past 32 bits, raises
+      #     `RangeError`, and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
       #     Ferro::Time::Timestamp.new(1_546_398_245, 0).replace_nanosecond(5).as_nanoseconds # => 1_546_398_245_000_000_005
       def replace_nanosecond: (Integer nanosecond) -> Timestamp
-      # Adds a SignedDuration, raising `RangeError` with time's message,
+      # Adds a SignedDuration, raising `RangeError` with the crate's message,
       # "resulting value is out of range", where Rust panics. Mirrors time's
       # `Add<SignedDuration> for Timestamp`
       # ([src/timestamp.rs:1450-1462](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1450-1462));
-      # the `AddAssign` impls are
-      # Ruby's `+=`. Given Numeric seconds, it adds a std
-      # `Duration`, as `Add<std::time::Duration>` does
+      # the `AddAssign` impls are Ruby's `+=`. Given Numeric seconds, it adds a
+      # std `Duration` (the unsigned length of time of Rust's standard library),
+      # as `Add<std::time::Duration>` does
       # ([src/timestamp.rs:1464-1475](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1464-1475)),
-      # raising `RangeError` with that impl's
-      # message, "resulting value is out of range: Positive", where it panics.
-      # Ferro::Time::SignedDuration says how a number
-      # is read.
+      # raising `RangeError` with the crate's message, "resulting value is out
+      # of range: Positive", where it panics. Ferro::Time::SignedDuration says
+      # how a number is read.
       #
       # duration
-      # :   SignedDuration, or Numeric seconds.
-      #
+      # :   SignedDuration, or Numeric seconds. A negative number, or an Integer
+      #     past 64 bits, raises `RangeError`, as a std `Duration` cannot hold
+      #     it; a NaN `ArgumentError`; and `nil` or a String `TypeError`.
       #
       # ### Example
       #
       #     (Ferro::Time::Timestamp::UNIX_EPOCH + Ferro::Time::Duration::DAY).as_seconds # => 86_400
       def +: (SignedDuration | Numeric duration) -> Timestamp
-      # Subtracts a SignedDuration, raising `RangeError` with time's message,
-      # "resulting value is out of range", where Rust panics; or returns the
-      # span from `other` to this instant, given a Timestamp, a UtcDateTime,
-      # an OffsetDateTime, or Ruby's ::Time, as time's `Sub` impls do. Ruby's
-      # `::Time#-` is unchanged, so
-      # `time - timestamp` stays Ruby's. Where Rust panics because
-      # a ::Time lies so far from the epoch that the span leaves a
-      # SignedDuration, this raises `RangeError` with time's message. Mirrors
-      # time's `Sub` impls for Timestamp
+      # Subtracts a SignedDuration, raising `RangeError` with the crate's
+      # message, "resulting value is out of range", where Rust panics; or
+      # returns the span from `other` to this instant, given a Timestamp, a
+      # UtcDateTime, an OffsetDateTime, or Ruby's ::Time, as time's `Sub` impls
+      # do. Ruby's `::Time#-` is unchanged, so `time - timestamp` stays Ruby's.
+      # Where a Rust program panics (stops with an error) because a ::Time lies
+      # so far from the epoch that the span leaves a SignedDuration, this raises
+      # `RangeError` with the crate's message. Mirrors time's `Sub` impls for
+      # Timestamp
       # ([src/timestamp.rs:1499-1561](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1499-1561),
       # [src/interop/timestamp_utcdatetime.rs:6-16](https://docs.rs/crate/time/0.3.55/source/src/interop/timestamp_utcdatetime.rs#6-16),
       # [src/interop/offsetdatetime_timestamp.rs:9-19](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_timestamp.rs#9-19),
       # [src/interop/systemdatetime_timestamp.rs:12-23](https://docs.rs/crate/time/0.3.55/source/src/interop/systemdatetime_timestamp.rs#12-23)).
       #
-      # Given Numeric seconds, it subtracts a std `Duration`, as
+      # Given Numeric seconds, it subtracts a std `Duration` (the unsigned
+      # length of time of Rust's standard library), as
       # `Sub<std::time::Duration>` does
       # ([src/timestamp.rs:1513-1524](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1513-1524)),
-      # raising `RangeError` with
-      # "resulting value is out of range: Negative" where it panics.
+      # raising `RangeError` with "resulting value is out of range: Negative"
+      # where it panics.
       #
       # other
       # :   SignedDuration, Timestamp, UtcDateTime, OffsetDateTime, ::Time, or
       #     Numeric seconds.
-      #
       #
       # ### Example
       #
@@ -786,11 +802,11 @@ module Ferro
       #     (at - Ferro::Time::Timestamp.new(1_546_311_845, 0)).to_s # => "1d"
       def -: (SignedDuration | Numeric other) -> Timestamp | (Timestamp | UtcDateTime | OffsetDateTime | ::Time other) -> SignedDuration
       # Whether `other` is the same instant: a Timestamp, a UtcDateTime, an
-      # OffsetDateTime, or Ruby's ::Time, by time's `PartialEq` impls. `false`
-      # for anything else. Ruby's `::Time#<=>` asks the other
-      # value when it is not a ::Time (`time.c:3987` at Ruby
-      # v4.0.9), so `time == timestamp` answers through this method
-      # too, as time's impls with `SystemTime` on the left do. Mirrors time's
+      # OffsetDateTime, or Ruby's ::Time, as the crate's `PartialEq`
+      # implementations (Rust's `==` between two types) find it. `false` for
+      # anything else. Ruby's `::Time#<=>` asks the other value when it is not a
+      # ::Time, so `time == timestamp` answers through this method too, as
+      # time's impls with `SystemTime` on the left do. Mirrors time's
       # `PartialEq for Timestamp`
       # ([src/timestamp.rs:82-87](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#82-87),
       # [src/interop/timestamp_utcdatetime.rs:30-36](https://docs.rs/crate/time/0.3.55/source/src/interop/timestamp_utcdatetime.rs#30-36),
@@ -798,8 +814,7 @@ module Ferro
       # [src/interop/systemdatetime_timestamp.rs:39-44](https://docs.rs/crate/time/0.3.55/source/src/interop/systemdatetime_timestamp.rs#39-44)).
       #
       # other
-      # :   Object.
-      #
+      # :   Any object. One of another class answers `false`.
       #
       # ### Example
       #
@@ -808,36 +823,36 @@ module Ferro
       #     at == ::Time.at(0) # => true
       #     at == 0 # => false
       def ==: (Object other) -> bool
-      # Whether `other` is an equal Timestamp, as time's `Eq` says, so equal
-      # values are the same Hash key. Unlike #==, a value of another type is
-      # never `eql?`.
+      # Whether `other` is an equal Timestamp, as the crate's `Eq` (Rust's
+      # promise that `==` holds for a value and itself) says, so equal values
+      # are the same Hash key. Unlike #==, a value of another type is never
+      # `eql?`.
       #
       # ### Example
       #
       #     Ferro::Time::Timestamp::UNIX_EPOCH.eql?(Ferro::Time::Timestamp.new(0, 0)) # => true
       #     Ferro::Time::Timestamp::UNIX_EPOCH.eql?(Ferro::Time::UtcDateTime::UNIX_EPOCH) # => false
       def eql?: (Object other) -> bool
-      # A hash of the value, through time's `Hash`, so equal values hash
-      # alike.
+      # A hash of the value, through the crate's `Hash` (Rust's hashing of a
+      # value), so equal values hash alike.
       #
       # ### Example
       #
       #     Ferro::Time::Timestamp.new(1, 2).hash == Ferro::Time::Timestamp.new(1, 2).hash # => true
       def hash: () -> Integer
-      # Orders by instant against a Timestamp, a UtcDateTime, an
-      # OffsetDateTime, or Ruby's ::Time, by time's `Ord` and `PartialOrd`
-      # impls, so the Comparable operators answer as Rust's do; `nil` for
-      # anything else. Ruby's `::Time#<=>` asks this method in
-      # turn, so `time < timestamp` works too. Mirrors time's
-      # `PartialOrd for Timestamp`
+      # Orders by instant against a Timestamp, a UtcDateTime, an OffsetDateTime,
+      # or Ruby's ::Time, by the crate's `Ord` and `PartialOrd` implementations
+      # (Rust's ordering behind `<`, within one type and between two), so the
+      # Comparable operators answer as Rust's do; `nil` for anything else.
+      # Ruby's `::Time#<=>` asks this method in turn, so `time < timestamp`
+      # works too. Mirrors time's `PartialOrd for Timestamp`
       # ([src/timestamp.rs:89-101](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#89-101),
       # [src/interop/timestamp_utcdatetime.rs:45-51](https://docs.rs/crate/time/0.3.55/source/src/interop/timestamp_utcdatetime.rs#45-51),
       # [src/interop/offsetdatetime_timestamp.rs:48-54](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_timestamp.rs#48-54),
       # [src/interop/systemdatetime_timestamp.rs:53-58](https://docs.rs/crate/time/0.3.55/source/src/interop/systemdatetime_timestamp.rs#53-58)).
       #
       # other
-      # :   Object.
-      #
+      # :   Any object. One of another class answers `nil`.
       #
       # ### Example
       #
@@ -867,8 +882,12 @@ module Ferro
       # ([src/timestamp.rs:1310-1321](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1310-1321)).
       #
       # description
-      # :   A format description.
-      #
+      # :   A format description. Another object, such as a String like
+      #     `"[year]"`, raises `TypeError`. With an Array of format items, each
+      #     call hands the whole description to the crate again; parse a
+      #     description you reuse once, as a
+      #     FormatDescription::FormatDescriptionV3
+      #     ([Cost](rdoc-ref:Ferro::Time@Cost)).
       #
       # ### Example
       #
@@ -881,11 +900,13 @@ module Ferro
       # ([src/timestamp.rs:1300-1308](https://docs.rs/crate/time/0.3.55/source/src/timestamp.rs#1300-1308)).
       #
       # output
-      # :   String, appended to.
+      # :   String, appended to. A frozen String raises `FrozenError` before
+      #     anything is formatted; a String Ruby cannot append UTF-8 to, such
+      #     as one in UTF-16, `Encoding::CompatibilityError`; and another
+      #     class `TypeError`.
       #
       # description
-      # :   A format description.
-      #
+      # :   A format description, as #format takes one.
       #
       # ### Example
       #
@@ -894,23 +915,24 @@ module Ferro
       #     Ferro::Time::Timestamp.new(1_546_398_245, 0).format_into(output, unix) # => 10
       #     output # => "at 1546398245"
       def format_into: (String output, FormatDescription::description description) -> Integer
-      # The value as time's `Display` writes it: the seconds, then the
-      # nanoseconds as a fraction without trailing zeros.
+      # The value as Rust's `{}` prints it, the crate's `Display`: the seconds,
+      # then the nanoseconds as a fraction without trailing zeros.
       #
       # ### Example
       #
       #     Ferro::Time::Timestamp.new(1_546_398_245, 6_007_008).to_s # => "1546398245.006007008"
       #     Ferro::Time::Timestamp.new(-1, 500_000_000).to_s # => "-0.5"
       def to_s: () -> String
-      # The value as time's `Debug` writes it, which is its `Display`.
+      # The value as Rust's `{:?}` prints it, the crate's `Debug`, which is its
+      # `Display`.
       #
       # ### Example
       #
       #     Ferro::Time::Timestamp.new(1_546_398_245, 0).debug # => "1546398245"
       def debug: () -> String
-      # The value itself. A Timestamp is `Copy` in Rust and frozen here, so a
-      # copy would be the same value; Ruby answers the same way for an
-      # Integer.
+      # The value itself. A Timestamp is `Copy` in Rust (copied by value, as
+      # Ruby copies an Integer) and frozen here, so a copy would be the same
+      # value; Ruby answers the same way for an Integer.
       #
       # ### Example
       #
@@ -923,7 +945,6 @@ module Ferro
       #
       # freeze
       # :   `true`, `false`, or `nil`, as Object#clone takes it.
-      #
       #
       # ### Example
       #
