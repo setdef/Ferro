@@ -498,6 +498,18 @@ a `Ferro::Rfd::Future`, which holds rfd's future unchanged, and
 concurrent result (`Thread#value`, `Ractor#value`); Rust has no method
 here, only `.await`.
 
+`value` blocks, and the gem has no method that asks without waiting.
+rfd's futures have one method, std's `Future::poll`, which takes a
+`Context` holding a `Waker`: the handle an executor gives a future to
+say when to poll again. Ruby has no executor, and a poll with no waker
+would answer "not yet" with no way to learn when to ask again, so a
+caller would have to spin. On Windows and under the portal the first
+poll is also what starts the dialog
+(`src/backend/win_cid/file_dialog.rs:14-29`,
+`src/backend/xdg_desktop_portal.rs:19-34`), which a method that only asks
+should not do. A Ruby program that must not block waits on another
+thread, as `Thread.new { future.value }` does, and the RDoc shows that.
+
 What starts the work is rfd's, and the gem keeps it. rfd's call that
 makes the future runs when the terminal method runs, not at the first
 poll, so macOS opens its sheet at once, as rfd does. On Windows and with
@@ -629,8 +641,10 @@ rfd gives `FileHandle` no public constructor: `wrap` is `pub(crate)`
 the crate has one. The handles a dialog returns come through `from`
 too. `From<FileHandle> for PathBuf` converts
 into std's `PathBuf`, whose Ruby counterpart is a String, a core class
-the gem does not change, so it becomes `to_path`, Ruby's conversion of
-an object to a path, which `File.read(handle)` calls. rfd's methods borrow the handle
+the gem does not change, so it becomes `FileHandle#to_path`, Ruby's
+conversion of an object to a path, which `File.read(handle)` calls, by
+`translation.md`'s row for a `From` impl into a type of Rust's standard
+library. rfd's methods borrow the handle
 (`native.rs:20-96`), and `From<&FileHandle> for PathBuf` exists beside
 the consuming one (`:105-121`), so a handle stays reusable. `read` and
 `write` answer futures, as `async fn` does; rfd runs each on a thread it
