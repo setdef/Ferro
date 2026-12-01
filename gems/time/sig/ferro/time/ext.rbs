@@ -10,7 +10,8 @@ module Ferro
     # SPDX-SnippetComment: the extension traits and their docs from time 0.3.55 src/ext/
     #++
 
-    # time's extension traits, as refinements.
+    # The time crate's extension traits (groups of methods a crate adds to types
+    # from elsewhere, such as Rust's numbers), as refinements.
     #
     # In Rust, `5.seconds()` reads better than
     # `SignedDuration::seconds(5)`, so time adds methods to Rust's
@@ -21,10 +22,10 @@ module Ferro
     # Each trait is a module here holding refinements of the Ruby classes that
     # stand for the Rust types time implements it for, brought into scope with
     # `using` as Rust's is with `use`; outside that file or module nothing
-    # changes. Ruby's Integer stands
-    # for `i64` or `u64`, so an Integer outside it raises `RangeError`; Float
-    # stands for `f64`; ::Time stands for `SystemTime`, as everywhere in this
-    # gem.
+    # changes. Ruby's Integer stands for `i64` or `u64` (Rust's 64-bit signed
+    # and unsigned integers), so an Integer outside it raises `RangeError`;
+    # Float stands for `f64`; ::Time stands for `SystemTime`, as everywhere in
+    # this gem.
     #
     # std's `Instant` is a Numeric number of seconds on the monotonic clock,
     # as `Process.clock_gettime(Process::CLOCK_MONOTONIC)` reads it
@@ -44,13 +45,14 @@ module Ferro
       # Creates SignedDurations from numbers: `5.seconds` is
       # `SignedDuration.seconds(5)`.
       #
-      # Refines Integer as time's impl for `i64` does: each method calls
-      # SignedDuration's constructor of the same name, raising what it raises,
-      # and an Integer outside 64 bits raises `RangeError`. Refines Float as
-      # time's impl for `f64` does: the count, in nanoseconds, is truncated
-      # toward zero and saturates at the range, so a Float never raises; time
-      # warns that floating-point numbers are inherently imprecise and have
-      # limited capacity.
+      # Refines Integer as the crate's methods for `i64` (Rust's 64-bit signed
+      # integer) do: each method calls SignedDuration's constructor of the same
+      # name, raising what it raises, and an Integer outside 64 bits raises
+      # `RangeError`. Refines Float as the crate's methods for `f64` (Rust's
+      # 64-bit float) do: the count, in nanoseconds, is truncated toward zero
+      # and saturates at the range, so a Float never raises; time warns that
+      # floating-point numbers are inherently imprecise and have limited
+      # capacity.
       #
       # Mirrors time's `ext::NumericalDuration`
       # ([src/ext/numerical_duration.rs:12-166](https://docs.rs/crate/time/0.3.55/source/src/ext/numerical_duration.rs#12-166)).
@@ -66,12 +68,12 @@ module Ferro
         # A SignedDuration of this many nanoseconds: `n.nanoseconds` is
         # `SignedDuration.nanoseconds(n)`.
         #
-        # On an Integer, as the crate's impl for `i64`: an Integer past 64 bits
-        # raises `RangeError` (`bignum too big to convert into 'long long'`).
-        # On a Float, as the crate's impl for `f64`: the count of nanoseconds
-        # is truncated toward zero, a NaN is zero, and a count past 64 bits
-        # stops at the largest or smallest one, about 292 years, so a Float
-        # never raises.
+        # On an Integer, as the crate's methods for `i64`: an Integer past 64
+        # bits raises `RangeError` (`bignum too big to convert into 'long
+        # long'`). On a Float, as the crate's methods for `f64`: the count of
+        # nanoseconds is truncated toward zero, a NaN is zero, and a count past
+        # 64 bits stops at the largest or smallest one, about 292 years, so a
+        # Float never raises.
         #
         # ### Example
         #
@@ -87,12 +89,12 @@ module Ferro
         # A SignedDuration of this many microseconds: `n.microseconds` is
         # `SignedDuration.microseconds(n)`.
         #
-        # On an Integer, as the crate's impl for `i64`: an Integer past 64 bits
-        # raises `RangeError` (`bignum too big to convert into 'long long'`).
-        # On a Float, as the crate's impl for `f64`: the count of nanoseconds
-        # is truncated toward zero, a NaN is zero, and a count past 64 bits
-        # stops at the largest or smallest one, about 292 years, so a Float
-        # never raises.
+        # On an Integer, as the crate's methods for `i64`: an Integer past 64
+        # bits raises `RangeError` (`bignum too big to convert into 'long
+        # long'`). On a Float, as the crate's methods for `f64`: the count of
+        # nanoseconds is truncated toward zero, a NaN is zero, and a count past
+        # 64 bits stops at the largest or smallest one, about 292 years, so a
+        # Float never raises.
         #
         # ### Example
         #
@@ -107,12 +109,12 @@ module Ferro
         # A SignedDuration of this many milliseconds: `n.milliseconds` is
         # `SignedDuration.milliseconds(n)`.
         #
-        # On an Integer, as the crate's impl for `i64`: an Integer past 64 bits
-        # raises `RangeError` (`bignum too big to convert into 'long long'`).
-        # On a Float, as the crate's impl for `f64`: the count of nanoseconds
-        # is truncated toward zero, a NaN is zero, and a count past 64 bits
-        # stops at the largest or smallest one, about 292 years, so a Float
-        # never raises.
+        # On an Integer, as the crate's methods for `i64`: an Integer past 64
+        # bits raises `RangeError` (`bignum too big to convert into 'long
+        # long'`). On a Float, as the crate's methods for `f64`: the count of
+        # nanoseconds is truncated toward zero, a NaN is zero, and a count past
+        # 64 bits stops at the largest or smallest one, about 292 years, so a
+        # Float never raises.
         #
         # ### Example
         #
@@ -127,12 +129,12 @@ module Ferro
         # A SignedDuration of this many seconds: `n.seconds` is
         # `SignedDuration.seconds(n)`.
         #
-        # On an Integer, as the crate's impl for `i64`: an Integer past 64 bits
-        # raises `RangeError` (`bignum too big to convert into 'long long'`).
-        # On a Float, as the crate's impl for `f64`: the count of nanoseconds
-        # is truncated toward zero, a NaN is zero, and a count past 64 bits
-        # stops at the largest or smallest one, about 292 years, so a Float
-        # never raises.
+        # On an Integer, as the crate's methods for `i64`: an Integer past 64
+        # bits raises `RangeError` (`bignum too big to convert into 'long
+        # long'`). On a Float, as the crate's methods for `f64`: the count of
+        # nanoseconds is truncated toward zero, a NaN is zero, and a count past
+        # 64 bits stops at the largest or smallest one, about 292 years, so a
+        # Float never raises.
         #
         # ### Example
         #
@@ -148,14 +150,14 @@ module Ferro
         # A SignedDuration of this many minutes: `n.minutes` is
         # `SignedDuration.minutes(n)`.
         #
-        # On an Integer, as the crate's impl for `i64`: an Integer past 64 bits
-        # raises `RangeError` (`bignum too big to convert into 'long long'`);
-        # one whose count of seconds overflows raises `RangeError` with the
-        # crate's message, ``overflow constructing `time::SignedDuration` ``.
-        # On a Float, as the crate's impl for `f64`: the count of nanoseconds
-        # is truncated toward zero, a NaN is zero, and a count past 64 bits
-        # stops at the largest or smallest one, about 292 years, so a Float
-        # never raises.
+        # On an Integer, as the crate's methods for `i64`: an Integer past 64
+        # bits raises `RangeError` (`bignum too big to convert into 'long
+        # long'`); one whose count of seconds overflows raises `RangeError` with
+        # the crate's message, ``overflow constructing `time::SignedDuration`
+        # ``. On a Float, as the crate's methods for `f64`: the count of
+        # nanoseconds is truncated toward zero, a NaN is zero, and a count past
+        # 64 bits stops at the largest or smallest one, about 292 years, so a
+        # Float never raises.
         #
         # ### Example
         #
@@ -172,14 +174,14 @@ module Ferro
         # A SignedDuration of this many hours: `n.hours` is
         # `SignedDuration.hours(n)`.
         #
-        # On an Integer, as the crate's impl for `i64`: an Integer past 64 bits
-        # raises `RangeError` (`bignum too big to convert into 'long long'`);
-        # one whose count of seconds overflows raises `RangeError` with the
-        # crate's message, ``overflow constructing `time::SignedDuration` ``.
-        # On a Float, as the crate's impl for `f64`: the count of nanoseconds
-        # is truncated toward zero, a NaN is zero, and a count past 64 bits
-        # stops at the largest or smallest one, about 292 years, so a Float
-        # never raises.
+        # On an Integer, as the crate's methods for `i64`: an Integer past 64
+        # bits raises `RangeError` (`bignum too big to convert into 'long
+        # long'`); one whose count of seconds overflows raises `RangeError` with
+        # the crate's message, ``overflow constructing `time::SignedDuration`
+        # ``. On a Float, as the crate's methods for `f64`: the count of
+        # nanoseconds is truncated toward zero, a NaN is zero, and a count past
+        # 64 bits stops at the largest or smallest one, about 292 years, so a
+        # Float never raises.
         #
         # ### Example
         #
@@ -194,14 +196,14 @@ module Ferro
         # A SignedDuration of this many days: `n.days` is
         # `SignedDuration.days(n)`.
         #
-        # On an Integer, as the crate's impl for `i64`: an Integer past 64 bits
-        # raises `RangeError` (`bignum too big to convert into 'long long'`);
-        # one whose count of seconds overflows raises `RangeError` with the
-        # crate's message, ``overflow constructing `time::SignedDuration` ``.
-        # On a Float, as the crate's impl for `f64`: the count of nanoseconds
-        # is truncated toward zero, a NaN is zero, and a count past 64 bits
-        # stops at the largest or smallest one, about 292 years, so a Float
-        # never raises.
+        # On an Integer, as the crate's methods for `i64`: an Integer past 64
+        # bits raises `RangeError` (`bignum too big to convert into 'long
+        # long'`); one whose count of seconds overflows raises `RangeError` with
+        # the crate's message, ``overflow constructing `time::SignedDuration`
+        # ``. On a Float, as the crate's methods for `f64`: the count of
+        # nanoseconds is truncated toward zero, a NaN is zero, and a count past
+        # 64 bits stops at the largest or smallest one, about 292 years, so a
+        # Float never raises.
         #
         # ### Example
         #
@@ -216,14 +218,14 @@ module Ferro
         # A SignedDuration of this many weeks: `n.weeks` is
         # `SignedDuration.weeks(n)`.
         #
-        # On an Integer, as the crate's impl for `i64`: an Integer past 64 bits
-        # raises `RangeError` (`bignum too big to convert into 'long long'`);
-        # one whose count of seconds overflows raises `RangeError` with the
-        # crate's message, ``overflow constructing `time::SignedDuration` ``.
-        # On a Float, as the crate's impl for `f64`: the count of nanoseconds
-        # is truncated toward zero, a NaN is zero, and a count past 64 bits
-        # stops at the largest or smallest one, about 292 years, so a Float
-        # never raises.
+        # On an Integer, as the crate's methods for `i64`: an Integer past 64
+        # bits raises `RangeError` (`bignum too big to convert into 'long
+        # long'`); one whose count of seconds overflows raises `RangeError` with
+        # the crate's message, ``overflow constructing `time::SignedDuration`
+        # ``. On a Float, as the crate's methods for `f64`: the count of
+        # nanoseconds is truncated toward zero, a NaN is zero, and a count past
+        # 64 bits stops at the largest or smallest one, about 292 years, so a
+        # Float never raises.
         #
         # ### Example
         #
@@ -237,18 +239,19 @@ module Ferro
         def weeks: () -> SignedDuration
       end
 
-      # Creates std +Duration+s from numbers, each a Rational number of
-      # seconds, exact to the nanosecond, as a std `Duration` is in this gem
-      # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)):
-      # `5.std_minutes`
-      # is `300r`.
+      # Creates std `Duration`s (the unsigned length of time of Rust's standard
+      # library) from numbers, each a Rational number of seconds, exact to the
+      # nanosecond, as a std `Duration` is in this gem ([Coming from
+      # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)): `5.std_minutes` is
+      # `300r`.
       #
-      # Refines Integer as time's impl for `u64` does, so a negative Integer,
-      # or one past 64 bits, raises `RangeError`; `std_minutes` to `std_weeks`
-      # raise `RangeError` with time's message where the seconds overflow.
-      # Refines Float as time's impl for `f64` does: a negative or NaN count
-      # raises `ArgumentError` with the text of time's assertion, and
-      # otherwise the nanoseconds are truncated and saturate.
+      # Refines Integer as the crate's methods for `u64` (Rust's 64-bit unsigned
+      # integer) do, so a negative Integer, or one past 64 bits, raises
+      # `RangeError`; `std_minutes` to `std_weeks` raise `RangeError` with the
+      # crate's message where the seconds overflow. Refines Float as the crate's
+      # methods for `f64` (Rust's 64-bit float) do: a negative or NaN count
+      # raises `ArgumentError` with the text of time's assertion, and otherwise
+      # the nanoseconds are truncated and saturate.
       #
       # Mirrors time's `ext::NumericalStdDuration`
       # ([src/ext/numerical_std_duration.rs:13-220](https://docs.rs/crate/time/0.3.55/source/src/ext/numerical_std_duration.rs#13-220)).
@@ -264,14 +267,13 @@ module Ferro
         # A std `Duration` of this many nanoseconds, as a Rational number of
         # seconds: `3.std_nanoseconds` is `3 * 1/1_000_000_000r`.
         #
-        # On an Integer, as the crate's impl for `u64`: a negative Integer
+        # On an Integer, as the crate's methods for `u64`: a negative Integer
         # raises `RangeError` (`can't convert negative integer to unsigned`),
-        # and so does one past 64 bits.
-        # On a Float, as the crate's impl for `f64`: a negative Float or a NaN
-        # raises `ArgumentError` with the crate's assertion,
-        # `assertion failed: self >= 0.`; the count of nanoseconds is truncated
-        # toward zero, and a count past 64 bits stops at 2**64 - 1
-        # nanoseconds, about 584 years.
+        # and so does one past 64 bits. On a Float, as the crate's methods for
+        # `f64`: a negative Float or a NaN raises `ArgumentError` with the
+        # crate's assertion, `assertion failed: self >= 0.`; the count of
+        # nanoseconds is truncated toward zero, and a count past 64 bits stops
+        # at 2**64 - 1 nanoseconds, about 584 years.
         #
         # ### Example
         #
@@ -285,14 +287,13 @@ module Ferro
         # A std `Duration` of this many microseconds, as a Rational number of
         # seconds: `3.std_microseconds` is `3 * 1/1_000_000r`.
         #
-        # On an Integer, as the crate's impl for `u64`: a negative Integer
+        # On an Integer, as the crate's methods for `u64`: a negative Integer
         # raises `RangeError` (`can't convert negative integer to unsigned`),
-        # and so does one past 64 bits.
-        # On a Float, as the crate's impl for `f64`: a negative Float or a NaN
-        # raises `ArgumentError` with the crate's assertion,
-        # `assertion failed: self >= 0.`; the count of nanoseconds is truncated
-        # toward zero, and a count past 64 bits stops at 2**64 - 1
-        # nanoseconds, about 584 years.
+        # and so does one past 64 bits. On a Float, as the crate's methods for
+        # `f64`: a negative Float or a NaN raises `ArgumentError` with the
+        # crate's assertion, `assertion failed: self >= 0.`; the count of
+        # nanoseconds is truncated toward zero, and a count past 64 bits stops
+        # at 2**64 - 1 nanoseconds, about 584 years.
         #
         # ### Example
         #
@@ -306,14 +307,13 @@ module Ferro
         # A std `Duration` of this many milliseconds, as a Rational number of
         # seconds: `3.std_milliseconds` is `3 * 1/1_000r`.
         #
-        # On an Integer, as the crate's impl for `u64`: a negative Integer
+        # On an Integer, as the crate's methods for `u64`: a negative Integer
         # raises `RangeError` (`can't convert negative integer to unsigned`),
-        # and so does one past 64 bits.
-        # On a Float, as the crate's impl for `f64`: a negative Float or a NaN
-        # raises `ArgumentError` with the crate's assertion,
-        # `assertion failed: self >= 0.`; the count of nanoseconds is truncated
-        # toward zero, and a count past 64 bits stops at 2**64 - 1
-        # nanoseconds, about 584 years.
+        # and so does one past 64 bits. On a Float, as the crate's methods for
+        # `f64`: a negative Float or a NaN raises `ArgumentError` with the
+        # crate's assertion, `assertion failed: self >= 0.`; the count of
+        # nanoseconds is truncated toward zero, and a count past 64 bits stops
+        # at 2**64 - 1 nanoseconds, about 584 years.
         #
         # ### Example
         #
@@ -327,14 +327,13 @@ module Ferro
         # A std `Duration` of this many seconds, as a Rational number of
         # seconds: `3.std_seconds` is `3 * 1r`.
         #
-        # On an Integer, as the crate's impl for `u64`: a negative Integer
+        # On an Integer, as the crate's methods for `u64`: a negative Integer
         # raises `RangeError` (`can't convert negative integer to unsigned`),
-        # and so does one past 64 bits.
-        # On a Float, as the crate's impl for `f64`: a negative Float or a NaN
-        # raises `ArgumentError` with the crate's assertion,
-        # `assertion failed: self >= 0.`; the count of nanoseconds is truncated
-        # toward zero, and a count past 64 bits stops at 2**64 - 1
-        # nanoseconds, about 584 years.
+        # and so does one past 64 bits. On a Float, as the crate's methods for
+        # `f64`: a negative Float or a NaN raises `ArgumentError` with the
+        # crate's assertion, `assertion failed: self >= 0.`; the count of
+        # nanoseconds is truncated toward zero, and a count past 64 bits stops
+        # at 2**64 - 1 nanoseconds, about 584 years.
         #
         # ### Example
         #
@@ -348,16 +347,15 @@ module Ferro
         # A std `Duration` of this many minutes, as a Rational number of
         # seconds: `3.std_minutes` is `3 * 60r`.
         #
-        # On an Integer, as the crate's impl for `u64`: a negative Integer
+        # On an Integer, as the crate's methods for `u64`: a negative Integer
         # raises `RangeError` (`can't convert negative integer to unsigned`),
-        # and so does one past 64 bits;
-        # one whose count of seconds overflows raises `RangeError` with the
-        # crate's message, ``overflow constructing `time::SignedDuration` ``.
-        # On a Float, as the crate's impl for `f64`: a negative Float or a NaN
-        # raises `ArgumentError` with the crate's assertion,
-        # `assertion failed: self >= 0.`; the count of nanoseconds is truncated
-        # toward zero, and a count past 64 bits stops at 2**64 - 1
-        # nanoseconds, about 584 years.
+        # and so does one past 64 bits; one whose count of seconds overflows
+        # raises `RangeError` with the crate's message, ``overflow constructing
+        # `time::SignedDuration` ``. On a Float, as the crate's methods for
+        # `f64`: a negative Float or a NaN raises `ArgumentError` with the
+        # crate's assertion, `assertion failed: self >= 0.`; the count of
+        # nanoseconds is truncated toward zero, and a count past 64 bits stops
+        # at 2**64 - 1 nanoseconds, about 584 years.
         #
         # ### Example
         #
@@ -373,16 +371,15 @@ module Ferro
         # A std `Duration` of this many hours, as a Rational number of
         # seconds: `3.std_hours` is `3 * 3_600r`.
         #
-        # On an Integer, as the crate's impl for `u64`: a negative Integer
+        # On an Integer, as the crate's methods for `u64`: a negative Integer
         # raises `RangeError` (`can't convert negative integer to unsigned`),
-        # and so does one past 64 bits;
-        # one whose count of seconds overflows raises `RangeError` with the
-        # crate's message, ``overflow constructing `time::SignedDuration` ``.
-        # On a Float, as the crate's impl for `f64`: a negative Float or a NaN
-        # raises `ArgumentError` with the crate's assertion,
-        # `assertion failed: self >= 0.`; the count of nanoseconds is truncated
-        # toward zero, and a count past 64 bits stops at 2**64 - 1
-        # nanoseconds, about 584 years.
+        # and so does one past 64 bits; one whose count of seconds overflows
+        # raises `RangeError` with the crate's message, ``overflow constructing
+        # `time::SignedDuration` ``. On a Float, as the crate's methods for
+        # `f64`: a negative Float or a NaN raises `ArgumentError` with the
+        # crate's assertion, `assertion failed: self >= 0.`; the count of
+        # nanoseconds is truncated toward zero, and a count past 64 bits stops
+        # at 2**64 - 1 nanoseconds, about 584 years.
         #
         # ### Example
         #
@@ -396,16 +393,15 @@ module Ferro
         # A std `Duration` of this many days, as a Rational number of
         # seconds: `3.std_days` is `3 * 86_400r`.
         #
-        # On an Integer, as the crate's impl for `u64`: a negative Integer
+        # On an Integer, as the crate's methods for `u64`: a negative Integer
         # raises `RangeError` (`can't convert negative integer to unsigned`),
-        # and so does one past 64 bits;
-        # one whose count of seconds overflows raises `RangeError` with the
-        # crate's message, ``overflow constructing `time::SignedDuration` ``.
-        # On a Float, as the crate's impl for `f64`: a negative Float or a NaN
-        # raises `ArgumentError` with the crate's assertion,
-        # `assertion failed: self >= 0.`; the count of nanoseconds is truncated
-        # toward zero, and a count past 64 bits stops at 2**64 - 1
-        # nanoseconds, about 584 years.
+        # and so does one past 64 bits; one whose count of seconds overflows
+        # raises `RangeError` with the crate's message, ``overflow constructing
+        # `time::SignedDuration` ``. On a Float, as the crate's methods for
+        # `f64`: a negative Float or a NaN raises `ArgumentError` with the
+        # crate's assertion, `assertion failed: self >= 0.`; the count of
+        # nanoseconds is truncated toward zero, and a count past 64 bits stops
+        # at 2**64 - 1 nanoseconds, about 584 years.
         #
         # ### Example
         #
@@ -419,16 +415,15 @@ module Ferro
         # A std `Duration` of this many weeks, as a Rational number of
         # seconds: `3.std_weeks` is `3 * 604_800r`.
         #
-        # On an Integer, as the crate's impl for `u64`: a negative Integer
+        # On an Integer, as the crate's methods for `u64`: a negative Integer
         # raises `RangeError` (`can't convert negative integer to unsigned`),
-        # and so does one past 64 bits;
-        # one whose count of seconds overflows raises `RangeError` with the
-        # crate's message, ``overflow constructing `time::SignedDuration` ``.
-        # On a Float, as the crate's impl for `f64`: a negative Float or a NaN
-        # raises `ArgumentError` with the crate's assertion,
-        # `assertion failed: self >= 0.`; the count of nanoseconds is truncated
-        # toward zero, and a count past 64 bits stops at 2**64 - 1
-        # nanoseconds, about 584 years.
+        # and so does one past 64 bits; one whose count of seconds overflows
+        # raises `RangeError` with the crate's message, ``overflow constructing
+        # `time::SignedDuration` ``. On a Float, as the crate's methods for
+        # `f64`: a negative Float or a NaN raises `ArgumentError` with the
+        # crate's assertion, `assertion failed: self >= 0.`; the count of
+        # nanoseconds is truncated toward zero, and a count past 64 bits stops
+        # at 2**64 - 1 nanoseconds, about 584 years.
         #
         # ### Example
         #
@@ -446,18 +441,18 @@ module Ferro
       # `Process.clock_gettime(Process::CLOCK_MONOTONIC)` answers
       # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
       #
-      # Each method reads that clock and Rust's `Instant::now()`
-      # once, takes the receiver as the `Instant` as far from Rust's reading
-      # as the receiver is from Ruby's, runs time's method on it, and answers
-      # an `Instant` result the same distance from Ruby's reading, so the
-      # result moves from the receiver by exactly what time's method moved the
-      # `Instant`. A result is a Rational, exact to the nanosecond, and a
-      # fraction of a nanosecond in the receiver is dropped, as an `Instant`
-      # cannot hold it. What std's `Instant` cannot hold stays unheld: the
-      # `checked_` methods answer `nil` past its range, which std sets by
-      # system and by Rust release (Windows' once began at the counter's zero,
-      # near boot, and now begins about 146 years before it); `add_signed` and
-      # `sub_signed` raise `RangeError` with time's panic text there; and a
+      # Each method reads that clock and Rust's `Instant::now()` once, takes the
+      # receiver as the `Instant` as far from Rust's reading as the receiver is
+      # from Ruby's, runs time's method on it, and answers an `Instant` result
+      # the same distance from Ruby's reading, so the result moves from the
+      # receiver by exactly what time's method moved the `Instant`. A result is
+      # a Rational, exact to the nanosecond, and a fraction of a nanosecond in
+      # the receiver is dropped, as an `Instant` cannot hold it. What std's
+      # `Instant` cannot hold stays unheld: the `checked_` methods answer `nil`
+      # past its range, which std sets by system and by Rust release (Windows'
+      # once began at the counter's zero, near boot, and now begins about 146
+      # years before it); `add_signed` and `sub_signed` raise `RangeError` with
+      # the text the crate panics with (stops with an error) there; and a
       # receiver too far from now to be an `Instant` raises `RangeError` with
       # std's.
       #
@@ -532,7 +527,8 @@ module Ferro
         # `earlier` is later, saturating at SignedDuration::MIN and MAX.
         #
         # earlier
-        # :   Numeric, a reading of the monotonic clock.
+        # :   Numeric, a reading of the monotonic clock. `nil` or a String
+        #     raises `TypeError`.
         #
         # ### Example
         #
@@ -583,6 +579,10 @@ module Ferro
         def checked_sub_signed: (SignedDuration duration) -> ::Time?
         # The SignedDuration from `earlier` to this instant, negative if
         # `earlier` is later, saturating at SignedDuration::MIN and MAX.
+        #
+        # earlier
+        # :   ::Time. Another class, an OffsetDateTime included, raises
+        #     `TypeError`.
         #
         # ### Example
         #

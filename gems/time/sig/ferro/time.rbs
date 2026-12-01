@@ -113,9 +113,10 @@ module Ferro
   # *   `nil`, a String, `true`, or another object that is not a number
   #     raises `TypeError`: `no implicit conversion of String into Integer`.
   # *   A Float or a Rational, or any other number that is not an Integer,
-  #     raises `TypeError` too, as Rust's compiler refuses a float where the
-  #     crate takes an integer: `no implicit conversion of Float into
-  #     Integer`. Pass an Integer, or use the method made for a Float:
+  #     raises `TypeError` too, as Rust code that passes a float where the
+  #     crate takes an integer fails to compile: `no implicit conversion of
+  #     Float into Integer`. Pass an Integer, or use the method made for a
+  #     Float:
   #
   #         # Wrong: SignedDuration.seconds takes whole seconds.
   #         Ferro::Time::Duration.seconds(1.9) # raises TypeError
@@ -125,8 +126,10 @@ module Ferro
   # A Month, Weekday, SignedDuration, format description, or Parsing::Parsed
   # argument takes an instance of that class and nothing else, so the Symbol
   # `:January` or the Integer 1 for a month raises `TypeError`. Where the
-  # crate takes a std `Duration` or a `SystemTime`, the gem takes a Numeric
-  # number of seconds or a Ruby ::Time, as each entry says.
+  # crate takes a std `Duration` (the unsigned length of time of Rust's
+  # standard library) or a `SystemTime` (a reading of the system clock), the
+  # gem takes a Numeric number of seconds or a Ruby ::Time, as each entry
+  # says.
   #
   # Text comes in two forms, as in the crate. Every `parse` method, and
   # FormatDescription.parse_borrowed and parse_owned, read the String as
@@ -284,8 +287,10 @@ module Ferro
   #     `debug` answers the `Debug` text, formatted by the crate; `inspect`
   #     stays Ruby's. `to_s` answers the `Display` text.
   #
-  # *   **`PartialEq`, `Eq`, `Hash`, `Ord` (the traits behind Rust's `==`,
-  #     hashing, and `<`)**: `==`, `eql?`, `hash`, and `<=>` follow the
+  # *   **`PartialEq`, `Eq`, `Hash`, `Ord` (the traits, or sets of methods,
+  #     behind Rust's `==`, its promise that `==` holds for a value and
+  #     itself, its hashing, and its ordering behind `<`)**: `==`, `eql?`,
+  #     `hash`, and `<=>` follow the
   #     crate's: two values are equal where the crate finds them equal. A type
   #     the crate does not order, such as Weekday, has no `<`.
   #

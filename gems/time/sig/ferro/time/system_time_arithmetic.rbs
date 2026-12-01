@@ -14,39 +14,39 @@ module Ferro
     #   src/interop/systemdatetime_timestamp.rs:25-37
     #++
 
-    # time's arithmetic with Rust's `SystemTime` on the left, as a refinement
-    # of Ruby's ::Time.
+    # The time crate's arithmetic with Rust's `SystemTime` (a reading of the
+    # system clock) on the left, as a refinement of Ruby's ::Time.
     #
-    # In Rust, `SystemTime::now() + 5.seconds()` works wherever
-    # time is a dependency, because time implements `Add` and `Sub` for std's
+    # In Rust, `SystemTime::now() + 5.seconds()` works wherever time is a
+    # dependency, because time implements `Add` and `Sub` for std's
     # `SystemTime`. Ruby's ::Time stands for `SystemTime` in this gem, and
-    # changing its `+` and `-` for every program that
-    # loads the gem would reach code that never asked for it. So the impls are
-    # a refinement, brought into scope with `using`, as time's extension
-    # traits are (Ext).
+    # changing its `+` and `-` for every program that loads the gem would reach
+    # code that never asked for it. So these operators are a refinement, brought
+    # into scope with `using`, as the crate's extension traits (methods a crate
+    # adds to types from elsewhere) are (Ext).
     #
-    # Under it, `time + duration` and `time - duration`
-    # take a SignedDuration and answer a ::Time in UTC, as a `SystemTime` has
-    # no offset, and `time - other` takes an OffsetDateTime, a
-    # UtcDateTime, or a Timestamp and answers the SignedDuration from it to
-    # `time`. Ruby's `+=` and `-=` are Rust's
-    # `AddAssign` and `SubAssign`. Anything else goes to Ruby's ::Time#+
+    # Under it, `time + duration` and `time - duration` take a SignedDuration
+    # and answer a ::Time in UTC, as a `SystemTime` has no offset, and
+    # `time - other` takes an OffsetDateTime, a UtcDateTime, or a Timestamp and
+    # answers the SignedDuration from it to `time`. Ruby's `+=` and `-=` are
+    # Rust's `AddAssign` and `SubAssign`. Anything else goes to Ruby's ::Time#+
     # and ::Time#-, unchanged. The ::Time crosses as its whole seconds and
-    # nanoseconds since the epoch. Where std or time panics (a result outside
-    # `SystemTime`'s range, which is narrower on Windows, or a ::Time time's
-    # `From<SystemTime>` cannot convert), this raises `RangeError`
-    # with the panic's text.
+    # nanoseconds since the epoch. Where std or the crate panics (stops with an
+    # error: a result outside `SystemTime`'s range, which is narrower on
+    # Windows, or a ::Time time's `From<SystemTime>` cannot convert), this
+    # raises `RangeError` with the panic's text.
     #
     # Comparison needs no refinement: Ruby's ::Time#<=> asks the gem's value
-    # when the other is not a ::Time, so `time == offset_date_time`
-    # and `time < offset_date_time` already answer as time's
-    # `PartialEq` and `PartialOrd` for `SystemTime` do.
+    # when the other is not a ::Time, so `time == offset_date_time` and
+    # `time < offset_date_time` already answer as the crate's `PartialEq` and
+    # `PartialOrd` (Rust's `==` and ordering between two types) for `SystemTime`
+    # do.
     #
     # Mirrors time's `Add`, `Sub`, `AddAssign`, and `SubAssign` of
     # SignedDuration for `SystemTime`
     # ([src/signed_duration.rs:1939-2000](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1939-2000)),
-    # and its `Sub` of
-    # OffsetDateTime, UtcDateTime, and Timestamp for `SystemTime`
+    # and its `Sub` of OffsetDateTime, UtcDateTime, and Timestamp for
+    # `SystemTime`
     # ([src/interop/offsetdatetime_systemtime.rs:19-29](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_systemtime.rs#19-29),
     # [src/interop/utcdatetime_systemtime.rs:20-31](https://docs.rs/crate/time/0.3.55/source/src/interop/utcdatetime_systemtime.rs#20-31),
     # [src/interop/systemdatetime_timestamp.rs:25-37](https://docs.rs/crate/time/0.3.55/source/src/interop/systemdatetime_timestamp.rs#25-37)).
@@ -65,7 +65,8 @@ module Ferro
       # SignedDuration, and Ruby's ::Time#+ given anything else.
       #
       # other
-      # :   SignedDuration, or what ::Time#+ takes.
+      # :   SignedDuration, or what ::Time#+ takes, which raises `TypeError`
+      #     for anything else, such as a String.
       def +: (SignedDuration | Numeric other) -> ::Time
       # This instant minus `other`: time's
       # `Sub<SignedDuration> for SystemTime` given a
@@ -74,8 +75,9 @@ module Ferro
       # given anything else.
       #
       # other
-      # :   SignedDuration, OffsetDateTime, UtcDateTime, Timestamp, or what ::Time#-
-      #     takes.
+      # :   SignedDuration, OffsetDateTime, UtcDateTime, Timestamp, or what
+      #     ::Time#- takes, which raises `TypeError` for anything else, such
+      #     as a String.
       def -: (SignedDuration | Numeric other) -> ::Time
            | (OffsetDateTime | UtcDateTime | Timestamp | ::Time other) -> (SignedDuration | Float)
     end

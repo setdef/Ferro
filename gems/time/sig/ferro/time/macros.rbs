@@ -33,7 +33,6 @@ module Ferro
     # input
     # :   String, what Rust writes between the macro's parentheses.
     #
-    #
     # ### Examples
     #
     #     t = Ferro::Time
@@ -59,7 +58,6 @@ module Ferro
     # input
     # :   String, what Rust writes between the macro's parentheses.
     #
-    #
     # ### Examples
     #
     #     t = Ferro::Time
@@ -83,7 +81,6 @@ module Ferro
     #
     # input
     # :   String, what Rust writes between the macro's parentheses.
-    #
     #
     # ### Examples
     #
@@ -110,7 +107,6 @@ module Ferro
     # input
     # :   String, what Rust writes between the macro's parentheses.
     #
-    #
     # ### Examples
     #
     #     t = Ferro::Time
@@ -132,7 +128,6 @@ module Ferro
     #
     # input
     # :   String, what Rust writes between the macro's parentheses.
-    #
     #
     # ### Example
     #
@@ -166,7 +161,6 @@ module Ferro
     # input
     # :   String, what Rust writes between the macro's parentheses.
     #
-    #
     # ### Examples
     #
     #     t = Ferro::Time
@@ -189,19 +183,18 @@ module Ferro
     # stay the same, so version 2's `'a\[b'` is one literal here and three
     # items from `parse_borrowed`.
     #
-    # Versions 1 and 2 answer a frozen Array of FormatDescription::BorrowedFormatItem,
-    # the slice Rust's `StaticFormatDescription` is, which `format` and
-    # `parse` take; version 3 answers a FormatDescription::FormatDescriptionV3.
-    # What Rust's compiler refuses raises `ArgumentError` with time-macros'
-    # text, as for Time.date: "invalid component", or "invalid format
-    # description version" for a version other than 1, 2, or 3.
-    # Where time-macros panics, as on some version 1 descriptions such as
-    # `"[optional [[[day]]]"`, which rustc reports as a compile error, this
-    # raises `ArgumentError` with the panic's text.
-    # A description nested more than 255 levels deep, past what time's
-    # parser takes, raises `ArgumentError`, "format items nested more than
-    # 255 levels deep", since time-macros has no limit and would overflow
-    # the native stack.
+    # Versions 1 and 2 answer a frozen Array of
+    # FormatDescription::BorrowedFormatItem, the slice Rust's
+    # `StaticFormatDescription` is, which `format` and `parse` take; version 3
+    # answers a FormatDescription::FormatDescriptionV3. What Rust's compiler
+    # refuses raises `ArgumentError` with time-macros' text, as for Time.date:
+    # "invalid component", or "invalid format description version" for a version
+    # other than 1, 2, or 3. Where time-macros panics, as on some version 1
+    # descriptions such as `"[optional [[[day]]]"`, which rustc reports as a
+    # compile error, this raises `ArgumentError` with the panic's text. A
+    # description nested more than 255 levels deep, past what time's parser
+    # takes, raises `ArgumentError`, "format items nested more than 255 levels
+    # deep", since time-macros has no limit and would overflow the native stack.
     #
     # Mirrors time's `format_description!`
     # ([src/macros.rs:52-77](https://docs.rs/crate/time/0.3.55/source/src/macros.rs#52-77)),
@@ -221,7 +214,6 @@ module Ferro
     # version
     # :   Integer, the macro's `version = N`; 1 when not given, as in Rust.
     #     Anything but an Integer raises `TypeError`.
-    #
     #
     # ### Examples
     #
