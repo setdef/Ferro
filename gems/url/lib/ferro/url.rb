@@ -7,8 +7,8 @@
 
 require_relative "url/version"
 require "ferro/url/ferro_url"
-require_relative "url/arguments"
-require_relative "url/tuple_variant"
+require_relative "url/internal/arguments"
+require_relative "url/internal/tuple_variant"
 require_relative "url/error"
 require_relative "url/parse_error"
 require_relative "url/syntax_violation"
