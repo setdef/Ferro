@@ -567,39 +567,40 @@ gate, `bundle exec rake`, still runs its checks one at a time.
 
 We timed the hook's two runs from their start to the end of the slower,
 with setup done and the checkout built at the commit before, for one
-change of each kind, on one Linux build machine with 16 processors and
-one Windows build machine with 32. A change to one gem's code adds a
-comment to its crate, so its extension compiles again. "Before" is the
-gate with the tooling's tests split among shards and every check of
-`gate:affected` in turn; "after" is the gate as it is, with the checks of
-`lint:static` beside the others. Each time is the second of two runs of
-the same change.
+change of each kind. A change to one gem's code adds a comment to its
+crate, so its extension compiles again; a lint tool's version is
+`parallel`'s, in `Gemfile.lock`. Each time is the second of two runs of
+the same change. On Linux the machine had 24 processors and ran nothing
+else (`--quiet`); on Windows it had 32 and other work beside. "Before" is
+the gate at ca1b92c6, with the gems' tests, the package check, and the
+shards' rakes one after another; "after" is the gate at a9efb978.
 
 | Change | Linux before | Linux after | Windows before | Windows after |
 |---|---|---|---|---|
-| One gem's code: ferro-usage_lib | 40 s | 32 s | 118 s | 122 s |
-| One gem's code: ferro-idna | 17 s | 17 s | 163 s | 88 s |
-| A document | 17 s | 18 s | | |
-| `tasks/test.rake` | 41 s | 39 s | | |
-| Every check (`tasks/ferro_gems.rb`, say) | 97 s | 83 s | | |
+| One gem's code: ferro-usage_lib | | 35 s | | 131 s |
+| One gem's code: ferro-idna | | 21 s | 136 s | 80 s |
+| A document | | 19 s | | 74 s |
+| A lint tool's version in `Gemfile.lock` | | 19 s | | |
+| `tasks/test.rake` | 42 s | 22 s | | 95 s |
+| `tasks/compile.rake` | | 49 s | | |
+| Every check (`tasks/ferro_gems.rb`, say) | 99 s | 57 s | | 196 s |
 
 Two runs of one kind of change differ by up to about 15 seconds on Linux
-and 60 on Windows, so the table shows no gain on Windows. Before the
-tooling's tests were split among shards, the same kinds took ferro-usage_lib
-97 s and ferro-idna 63 s on a Linux machine with 24 processors, and 432 s
-and 286 s on Windows.
+and 60 on Windows. A release changes one gem's files and its lines in
+`Gemfile.lock`, which `Impact` sorts as a change to that gem's code.
 
-On Linux a change to one gem waits for the gem's compile, its Rust and
-Ruby tests, and Clippy, one after another; ferro-usage_lib's compile
-takes about 11 seconds of its 32. A change to `tasks/test.rake` or any
-other file that reaches no gem takes as long as the tooling's tests: each
-shard takes 6 to 15 seconds there, and the gems' Ruby tests run one
-after another beside them. A change that reaches every check adds each
-gem's compile, its tests, and the package check to that chain. On Windows
-the tooling's tests on Ruby 4.0 still set the time: each of their eight
-shards takes 50 to 95 seconds there, against 33 to 59 on Ruby 4.1, since
-the tests start many Rubies and rakes, and on that machine
-`bundle exec ruby -e 1` takes 2.2 seconds on Ruby 4.0 and 1.3 on 4.1.
+On Linux a change to one gem waits for the gem's compile, then its Rust
+tests and Clippy, which share Cargo's lock on `target/`. A change that
+reaches every check waits for every gem's compile, about 20 seconds,
+and then for ferro-global_hotkey's Ruby tests, which take 13 seconds,
+and the package check, 12 seconds. On Windows the tooling's tests on Ruby 4.0
+set the time of most kinds: that run starts 15 seconds into the hook,
+after both setups, and its eight shards end about 65 seconds later. Twice
+as many shards there made each shard slower, not the run shorter: the
+tests' work grew from 347 to 493 seconds. A change that reaches every
+check on Windows waits besides for each gem's RBS parity, its RDoc
+visibility check, and Clippy, one after another, about 45 seconds,
+and the package check, 73 seconds.
 
 ### What the selection leaves to CI
 
