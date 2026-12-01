@@ -192,9 +192,9 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 [Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.9.0...HEAD
 [0.9.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.9.0
-[0.8.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.8.0
-[0.7.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.7.0
-[0.6.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.6.0
+[0.8.0]: https://github.com/setdef/Ferro/commit/5a1ba3a8b2c70d6cb4a9ff5ed2224acd7b536ca9
+[0.7.0]: https://github.com/setdef/Ferro/commit/6082b24036e839e07e132536cc473d1fc5323689
+[0.6.0]: https://github.com/setdef/Ferro/commit/3ffdd8a9041271005a408d05b75003f4b4228c31
 [0.5.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.5.0
 [0.4.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.4.0
 [0.3.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.3.0

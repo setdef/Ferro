@@ -151,12 +151,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Showing and waiting release Ruby's global VM lock; on Linux an interrupt ends a wait.
 - Built with notify-rust's `z` (zbus), `images`, and `chrono` features; `d`, `tokio`, `debug_namespace`, and `preview-macos-un` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.6.0...HEAD
-[0.6.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.6.0
+[Unreleased]: https://github.com/setdef/Ferro/compare/4dddb29e979db02ec03327bfd69fbcfb227b7c06...HEAD
+[0.6.0]: https://github.com/setdef/Ferro/commit/4dddb29e979db02ec03327bfd69fbcfb227b7c06
 [0.5.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.5.0
 [0.4.1]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.4.1
-[0.4.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.4.0
-[0.3.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.3.0
+[0.4.0]: https://github.com/setdef/Ferro/commit/94584af30b4ba123402ef1680be866ca1852480b
+[0.3.0]: https://github.com/setdef/Ferro/commit/226db5c5a5be8f2fcd077df67f2c897027fa49c0
 [0.2.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.2.0
 [0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.1.0
 [0.1.0.pre.4]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.1.0.pre.4

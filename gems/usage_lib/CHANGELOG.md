@@ -128,10 +128,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Docs::Cli.render_help`, `render_help_styled`, and `render_runtime_help`, and `Docs::Cli::Style` with `PLAIN`, `COLOURED`, and `auto`.
 - `Miette::Error` (also `Miette::Report`) with `downcast_ref`, `Miette::MietteError`, `Miette::SourceSpan`, `Miette::SourceOffset`, and `Miette::NamedSource`.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-usage_lib/v0.6.0...HEAD
-[0.6.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.6.0
+[Unreleased]: https://github.com/setdef/Ferro/compare/5d05a4b8faea523c539529ce23e6c30d25f23b28...HEAD
+[0.6.0]: https://github.com/setdef/Ferro/commit/5d05a4b8faea523c539529ce23e6c30d25f23b28
 [0.5.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage-lib/v0.5.0
-[0.4.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage-lib/v0.4.0
-[0.3.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage-lib/v0.3.0
-[0.2.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage-lib/v0.2.0
+[0.4.0]: https://github.com/setdef/Ferro/commit/c72cc28fdb00038c54f43e3ccd848e52de874fc9
+[0.3.0]: https://github.com/setdef/Ferro/commit/b7fe904a018c945317a007b50a6e749a432058b1
+[0.2.0]: https://github.com/setdef/Ferro/commit/902d0ab0a9a1da3829f914bb07ca24ed01af56ce
 [0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage-lib/v0.1.0
