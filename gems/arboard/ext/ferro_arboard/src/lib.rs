@@ -159,11 +159,14 @@ fn settle<T>(ruby: &Ruby, outcome: std::thread::Result<Result<T, Failure>>) -> R
 }
 
 /// Whether the PNG encoder arboard calls on Linux and Windows takes an RGBA
-/// buffer of `len` bytes as a `width` by `height` image without panicking:
-/// exactly four bytes per pixel. The image crate's encoder asserts the byte
-/// count (image 0.25.10 `src/codecs/png.rs:740-746`), a panic; it returns an
-/// error for a zero dimension, which arboard raises as `ConversionFailure`,
-/// and on Linux arboard refuses an empty buffer or a zero dimension itself
+/// buffer of `len` bytes as a `width` by `height` image without panicking.
+/// arboard hands the encoder each dimension as `as u32`
+/// (`src/platform/linux/mod.rs:38-46`, `src/platform/windows.rs:132-144`),
+/// and the encoder asserts the byte count against four bytes per pixel of
+/// those truncated sizes (image 0.25.10 `src/codecs/png.rs:740-746`,
+/// `src/color.rs:284-288`), a panic when they differ. It returns an error
+/// for a zero dimension, which arboard raises as `ConversionFailure`, and on
+/// Linux arboard refuses an empty buffer or a zero dimension itself
 /// (`src/platform/linux/mod.rs:33-35`), so those reach arboard
 /// (`doc/contributors/design/gems/arboard.md`, "The image guard").
 ///
@@ -172,6 +175,22 @@ fn settle<T>(ruby: &Ruby, outcome: std::thread::Result<Result<T, Failure>>) -> R
 /// to MIT OR Apache-2.0 for Ferro.
 #[cfg(any(test, not(target_os = "macos")))]
 const fn png_encoder_takes(len: usize, width: usize, height: usize) -> bool {
+    // `as u32` keeps the low 32 bits, which the mask does in `u64`.
+    let row = (width as u64 & 0xFFFF_FFFF) * 4;
+    len as u64 == row.saturating_mul(height as u64 & 0xFFFF_FFFF)
+}
+
+/// Whether arboard's Windows clipboard code can take an RGBA buffer of `len`
+/// bytes as a `width` by `height` image after the PNG step: `add_cf_dibv5`
+/// counts in `usize`, not the truncated sizes. Its `flip_v` allocates a
+/// `width * 4` row (`src/platform/windows.rs:273-274`), which a width of
+/// 2**32 or more makes an allocation Rust aborts on, where Ruby cannot
+/// rescue it, and indexes the buffer by `height` rows
+/// (`windows.rs:276-287`), which panics when the buffer is shorter. So the
+/// byte count must be exactly four bytes per pixel of the full sizes
+/// (`doc/contributors/design/gems/arboard.md`, "The image guard").
+#[cfg(any(test, windows))]
+const fn dibv5_takes(len: usize, width: usize, height: usize) -> bool {
     len == width.saturating_mul(height).saturating_mul(4)
 }
 
@@ -195,9 +214,16 @@ const fn is_drawable_by_core_graphics(len: usize, width: usize, height: usize) -
 
 /// Whether this platform's arboard can take an RGBA buffer of `len` bytes
 /// as a `width` by `height` image without panicking.
-#[cfg(not(target_os = "macos"))]
+#[cfg(all(not(target_os = "macos"), not(windows)))]
 const fn arboard_can_draw(len: usize, width: usize, height: usize) -> bool {
     png_encoder_takes(len, width, height)
+}
+
+/// Whether this platform's arboard can take an RGBA buffer of `len` bytes
+/// as a `width` by `height` image without panicking.
+#[cfg(windows)]
+const fn arboard_can_draw(len: usize, width: usize, height: usize) -> bool {
+    png_encoder_takes(len, width, height) && dibv5_takes(len, width, height)
 }
 
 /// Whether this platform's arboard can take an RGBA buffer of `len` bytes
@@ -976,8 +1002,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
 #[cfg(test)]
 mod tests {
     use super::{
-        capture, class_and_message, deadline, debug_text, is_drawable_by_core_graphics,
-        panic_message, png_encoder_takes, Failure,
+        capture, class_and_message, deadline, debug_text, dibv5_takes,
+        is_drawable_by_core_graphics, panic_message, png_encoder_takes, Failure,
     };
     use std::borrow::Cow;
     use std::panic::{self, AssertUnwindSafe};
@@ -1033,6 +1059,23 @@ mod tests {
         assert!(!png_encoder_takes(7, 2, 1));
         assert!(!png_encoder_takes(9, 2, 1));
         assert!(!png_encoder_takes(4, usize::MAX, 2));
+    }
+
+    #[test]
+    fn dibv5_takes_only_the_exact_byte_count_of_the_full_sizes() {
+        assert!(dibv5_takes(8, 2, 1));
+        assert!(dibv5_takes(0, 0, 5));
+        assert!(!dibv5_takes(4, 2, 1));
+        assert!(!dibv5_takes(12, 2, 1));
+        assert!(!dibv5_takes(4, usize::MAX, 2));
+        #[cfg(target_pointer_width = "64")]
+        {
+            // The PNG encoder takes this shape (a 2 by 1 image once
+            // truncated); flip_v would allocate a 16 GiB row for it.
+            assert!(png_encoder_takes(8, (1 << 32) + 2, 1));
+            assert!(!dibv5_takes(8, (1 << 32) + 2, 1));
+            assert!(!dibv5_takes(8, 1, (1 << 32) + 2));
+        }
     }
 
     #[test]
@@ -1250,34 +1293,47 @@ mod tests {
     /// `src/codecs/png.rs:740-746`, from arboard
     /// `src/platform/linux/mod.rs:38-46` and `src/platform/windows.rs:132-144`),
     /// and a shape it takes without panicking, such as an empty zero-size
-    /// image, which it refuses with an error, reaches arboard.
+    /// image, which it refuses with an error, reaches arboard. arboard hands
+    /// the encoder each dimension as `as u32`, so the encoder counts in the
+    /// truncated size, and so does this predicate.
     #[cfg(not(target_os = "macos"))]
     #[test]
     fn refused_images_are_ones_arboards_png_encoder_panics_on() {
         use image::ImageEncoder as _;
-        let encode = |len: usize, width: u32, height: u32| {
+        let low32 = |size: usize| u32::try_from(size & 0xFFFF_FFFF).expect("masked to 32 bits");
+        let encode = |len: usize, width: usize, height: usize| {
             panic_text(|| {
                 let mut png = Vec::new();
                 image::codecs::png::PngEncoder::new(&mut png).write_image(
                     &vec![0; len],
-                    width,
-                    height,
+                    low32(width),
+                    low32(height),
                     image::ExtendedColorType::Rgba8,
                 )
             })
         };
-        for (len, width, height) in [(4, 2, 1), (12, 2, 1), (5, 1, 1), (4, 0, 1), (4, 1, 0)] {
-            assert!(!png_encoder_takes(len, width as usize, height as usize));
+        let mut refused = vec![(4, 2, 1), (12, 2, 1), (5, 1, 1), (4, 0, 1), (4, 1, 0)];
+        let mut taken = vec![(0, 0, 0), (0, 0, 1), (0, 1, 0), (8, 2, 1)];
+        #[cfg(target_pointer_width = "64")]
+        {
+            // A dimension past u32::MAX counts as its low 32 bits.
+            let wide = (1_usize << 32) + 2;
+            refused.extend([(4, wide, 1), (8, wide, 2), (4, 1 << 32, 1), (4, 1, 1 << 32)]);
+            taken.extend([(8, wide, 1), (8, 1, wide), (0, 1 << 32, 1)]);
+        }
+        for (len, width, height) in refused {
+            assert!(!png_encoder_takes(len, width, height));
+            let (width, height) = (low32(width), low32(height));
             let expected = u64::from(width) * u64::from(height) * 4;
             assert_eq!(
-                encode(len, width, height),
+                encode(len, width as usize, height as usize),
                 Some(format!(
                     "assertion `left == right` failed: Invalid buffer length: expected {expected} got {len} for {width}x{height} image\n  left: {expected}\n right: {len}"
                 ))
             );
         }
-        for (len, width, height) in [(0, 0, 0), (0, 0, 1), (0, 1, 0), (8, 2, 1)] {
-            assert!(png_encoder_takes(len, width as usize, height as usize));
+        for (len, width, height) in taken {
+            assert!(png_encoder_takes(len, width, height));
             assert_eq!(encode(len, width, height), None);
         }
     }

@@ -191,19 +191,30 @@ platform, so the guard does too, and the gem refuses nothing that arboard
 accepts on the platform at hand: refusing such an input would not be
 fidelity.
 
-- **Linux and Windows.** arboard encodes a PNG
-  (`src/platform/linux/mod.rs:38-46`, `src/platform/windows.rs:132-144`),
-  and image's PNG encoder asserts the byte count (image
-  `src/codecs/png.rs:740-746`). `png_encoder_takes` refuses any byte count
-  other than `width * height * 4`. An image with a zero width or height
-  and no bytes passes the assertion, so it reaches arboard, which returns
-  `ConversionFailure` for it: on Linux before it writes anything
-  (`linux/mod.rs:33-35`), and on Windows once it has emptied the clipboard
-  (`windows.rs:712-721`), when the encoder refuses a zero dimension. The
-  guard used to refuse it too, which kept the Windows clipboard full, and
-  on Wayland raised `ConversionFailure` where arboard raises
-  `ClipboardNotSupported` for the Secondary selection before it encodes
-  (`wayland.rs:210-220`).
+- **Linux.** arboard encodes a PNG (`src/platform/linux/mod.rs:38-46`)
+  with each dimension cast `as u32`, and image's PNG encoder asserts the
+  byte count against four bytes per pixel of those truncated sizes (image
+  `src/codecs/png.rs:740-746`, `src/color.rs:284-288`).
+  `png_encoder_takes` counts the same way, so a width or height of 2**32
+  or more passes when its low 32 bits give the byte count, and is refused
+  when they do not (a width of 2**32 itself counts as zero, so any bytes
+  panic). An image with a zero width or height and no bytes passes the
+  assertion, so it reaches arboard, which returns `ConversionFailure` for
+  it before it writes anything (`linux/mod.rs:33-35`). The guard used to
+  refuse it too, and on Wayland raised `ConversionFailure` where arboard
+  raises `ClipboardNotSupported` for the Secondary selection before it
+  encodes (`wayland.rs:210-220`).
+- **Windows.** `set_image` runs the same PNG step
+  (`src/platform/windows.rs:132-144`, `:724`), then `add_cf_dibv5` with the
+  untruncated `usize` sizes (`:53-121`). Its `flip_v` allocates a row of
+  `width * 4` bytes (`:273-274`), which a width of 2**32 or more makes a
+  16 GiB request that aborts the process where it fails, and slices rows by
+  `height` (`:276-287`), which panics for a buffer too short. So the guard
+  also requires `dibv5_takes`, exactly `width * height * 4` bytes, and a
+  shape the PNG step would take through truncation is still refused.
+  An image with a zero dimension and no bytes reaches arboard, which
+  returns `ConversionFailure` once it has emptied the clipboard
+  (`windows.rs:712-721`), when the encoder refuses the dimension.
 - **macOS.** arboard unwraps `CGDataProviderCreateWithData`, which fails
   for an empty buffer (`src/platform/osx.rs:58-69`), and computes `4 *
   width` unchecked (`osx.rs:86`). `is_drawable_by_core_graphics` refuses
