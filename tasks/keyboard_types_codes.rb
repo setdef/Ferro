@@ -222,6 +222,10 @@ class KeyboardTypesCodes
               ALL.fetch(GlobalHotkey.__send__(:settle, Native.code_from_str(string)))
             end
 
+            def self.default
+              Unidentified
+            end
+
             #--
             # SPDX-SnippetBegin
             # SPDX-License-Identifier: MIT OR Apache-2.0
@@ -355,6 +359,17 @@ class KeyboardTypesCodes
             #     Hotkey::Code.from_str(:KeyA)
             #     # raises TypeError: no implicit conversion of Symbol into String
             def self.from_str: (String string) -> Code
+            # The code `Unidentified`: keyboard-types implements `Default` for
+            # `Code` with it
+            # ([src/lib.rs:43-47](https://docs.rs/crate/keyboard-types/@VERSION@/source/src/lib.rs#43-47)),
+            # and global-hotkey re-exports `Code`, so Rust code calls
+            # `Code::default()` with nothing else to import. `Default` is Rust's
+            # value for a type when none is given.
+            #
+            # ### Example
+            #
+            #     Hotkey::Code.default.equal?(Hotkey::Code::Unidentified) # => true
+            def self.default: () -> Code
             # The constant named `name`, which Marshal calls to load a dumped
             # code, so it loads as the same constant (#_dump).
             #

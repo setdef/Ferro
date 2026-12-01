@@ -252,6 +252,14 @@ mod tests {
         assert_eq!(failure.message, "Unrecognized code");
     }
 
+    // keyboard-types' `Default for Code` (src/lib.rs:43-47), which
+    // `Code.default` answers in Ruby.
+    #[test]
+    fn the_default_code_is_unidentified() {
+        assert_eq!(Code::default(), Code::Unidentified);
+        assert_eq!(format!("{:?}", Code::default()), "Unidentified");
+    }
+
     #[test]
     fn codes_number_from_zero_to_the_last_variant() {
         assert_eq!(Code::Backquote as u32, 0);

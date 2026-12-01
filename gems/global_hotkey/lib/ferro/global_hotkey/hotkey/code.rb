@@ -62,6 +62,10 @@ module Ferro
           ALL.fetch(GlobalHotkey.__send__(:settle, Native.code_from_str(string)))
         end
 
+        def self.default
+          Unidentified
+        end
+
         #--
         # SPDX-SnippetBegin
         # SPDX-License-Identifier: MIT OR Apache-2.0

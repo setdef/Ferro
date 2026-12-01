@@ -35,6 +35,14 @@ class TestCode < Minitest::Test
     assert_equal "Unrecognized code", Hotkey::UnrecognizedCodeError.new.message
   end
 
+  # keyboard-types implements Default for Code (src/lib.rs:43-47), which
+  # global-hotkey re-exports with the type; the Rust test of the same name
+  # in hotkey.rs reads the answer from the crate.
+  def test_default_is_unidentified
+    assert_same Code::Unidentified, Code.default
+    assert_equal "Unidentified", Code.default.debug
+  end
+
   def test_text_debug_and_inspect
     assert_equal "BracketLeft", Code::BracketLeft.to_s
     assert_equal "BracketLeft", Code::BracketLeft.debug

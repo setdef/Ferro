@@ -70,6 +70,16 @@ class TestKeyboardTypesCodes < Minitest::Test
       "        # is true; Code.from_str and HotKey.from_str return it without a\n        # warning.\n        Hyper: Code\n"
   end
 
+  # keyboard-types implements Default for Code with Unidentified
+  # (src/lib.rs:43-47), which Code.default answers.
+  def test_the_generated_class_has_the_default_code
+    variants = KeyboardTypesCodes.variants(SOURCE)
+
+    assert_includes KeyboardTypesCodes.render(variants, "0.8.3"),
+      "        def self.default\n          Unidentified\n        end\n"
+    assert_includes KeyboardTypesCodes.render_sig(variants, "0.8.3"), "        def self.default: () -> Code\n"
+  end
+
   def test_the_committed_files_are_what_the_generator_writes
     dir, version = Dir.chdir(ROOT) { KeyboardTypesCodes.locked }
     variants = KeyboardTypesCodes.variants(File.read(File.join(dir, "src/code.rs")))
