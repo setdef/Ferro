@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-01
+
 ### Added
 
 - On Linux, `Image#dup` and `#clone` answer a frozen copy equal to the image, as notify-rust's `Clone` makes one; they raised `TypeError`.
@@ -164,7 +166,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Showing and waiting release Ruby's global VM lock; on Linux an interrupt ends a wait.
 - Built with notify-rust's `z` (zbus), `images`, and `chrono` features; `d`, `tokio`, `debug_namespace`, and `preview-macos-un` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.7.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.8.0...HEAD
+[0.8.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.8.0
 [0.7.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.7.0
 [0.6.0]: https://github.com/setdef/Ferro/commit/4dddb29e979db02ec03327bfd69fbcfb227b7c06
 [0.5.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.5.0
