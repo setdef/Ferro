@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-30
+
 ### Added
 
 - `PathSegmentsMut#extend`, `FormUrlencoded::Serializer#extend_pairs` and `#extend_keys_only`, and `Url.parse_with_params` take a `Url` as a segment, name, or value, and read its `as_str`, as url takes anything that is `AsRef<str>` and a Rust caller passes `&url`.
@@ -169,7 +171,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ParseError` with a subclass per variant, and `Error` for url's `Err(())` results. A panic inside url raises `Error` instead of ending the process.
 - Built with url's `serde` and `expose_internals` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.6.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.7.0...HEAD
+[0.7.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.7.0
 [0.6.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.6.0
 [0.5.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.5.0
 [0.4.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.4.0
