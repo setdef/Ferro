@@ -267,9 +267,10 @@ panicked: ` and the panic's text. Rust's panic hook still prints the
 panic to standard error. `Error` carries nothing but rfd's panics, and
 not all of them: rfd's two panics for a dialog started on a thread macOS
 cannot show it from raise `ThreadError`, Ruby's class for a call from the
-wrong thread, as the error rule has a caught panic known by its whole
-message raise what its refusal raises ("Threads and event loops"), which
-raise exactly what the caught panic would.
+wrong thread, with the panic's text, as the error rule in `translation.md`
+has for a call a crate panics on from the wrong thread ("Threads and
+event loops"). The gem refuses first where a check can find the call, and
+catches the panic where it cannot.
 
 ### Inputs rfd is known to panic on
 

@@ -433,6 +433,11 @@ gem's design document records its cases.
   mount `run` (`gems/usage_lib.md`, "Inputs refused when usage panics"),
   the caught panic, known by its whole message, raises that class and
   text instead.
+- A call the crate panics on because it comes from the wrong thread, as
+  rfd does for a macOS dialog started on a thread AppKit cannot show it
+  from, is refused first when a check before the call can find it, and
+  otherwise its caught panic is raised, with `ThreadError`, Ruby's class
+  for a call from the wrong thread, and the panic's text.
 - Any other caught panic raises the gem's base `Error` as
   "<crate> panicked: ...".
 - A method the crate makes panic with `unimplemented!` for the receiver
