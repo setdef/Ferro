@@ -81,26 +81,28 @@ module Ferro
       # `TypeError` where the image is used.
       attr_reader height: Integer
       # The pixels: four bytes (red, green, blue, alpha) per pixel, row by
-      # row from the top-left corner, as a frozen String. Clipboard#get_image
-      # gives a binary String (`Encoding::BINARY`).
+      # row from the top-left corner, as a frozen binary String
+      # (`Encoding::BINARY`), whatever the encoding of the String the image
+      # was made from.
       attr_reader bytes: String
 
       # Creates an image from its `width`, `height`, and `bytes`, given as
       # keywords or in that order, and freezes it with its bytes.
       #
-      # A frozen `bytes` String is kept as it is. One that is not frozen is
-      # copied, and the copy frozen, so a later change to your String never
-      # reaches the image; the copy takes time and memory in proportion to
-      # the bytes, about 8 MB for 1920 by 1080 pixels. Pass a frozen String,
-      # as `bytes.freeze` makes yours, to keep one copy. `with` builds its
-      # image the same way.
+      # A frozen binary `bytes` String is kept as it is. Any other String is
+      # copied as a binary String, and the copy frozen, so a later change to
+      # your String never reaches the image, and the image's bytes are
+      # binary, as the crate's are; the copy takes time and memory in
+      # proportion to the bytes, about 8 MB for 1920 by 1080 pixels. Pass a
+      # frozen binary String, as `[...].pack("C*").freeze` or
+      # `bytes.b.freeze` makes one, to keep one copy. `with` builds its image
+      # the same way.
       #
       # It checks nothing beyond Data's rules: leaving a member out raises
       # `ArgumentError` (`missing keywords: :height, :bytes`). Set#image
       # checks the rest when it writes the image: `width` and `height` are
       # Integers from 0 up, and `bytes` is a String of `width * height * 4`
-      # bytes, in any encoding. A binary String (`[...].pack("C*")`, or
-      # `String#b`) is the usual one.
+      # bytes.
       #
       # width
       # :   Integer, the width in pixels.
@@ -123,6 +125,8 @@ module Ferro
       #     red = Ferro::Arboard::ImageData.new(width: 1, height: 1, bytes: pixels)
       #     red.bytes.frozen? # => true
       #     pixels.frozen? # => false
+      #
+      #     Ferro::Arboard::ImageData.new(width: 1, height: 1, bytes: "\u00FF\u00FF").bytes.encoding # => #<Encoding:BINARY (ASCII-8BIT)>
       #
       #     Ferro::Arboard::ImageData.new(width: 1)
       #     # raises ArgumentError: missing keywords: :height, :bytes

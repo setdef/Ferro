@@ -22,12 +22,12 @@ module Ferro
       def initialize(width:, height:, bytes:) # steep:ignore MethodParameterMismatch
         # A copy that shares a String with its original must not change it,
         # as Rust's Clone of the image copies its bytes, so the image holds
-        # them frozen (doc/contributors/design/gems/arboard.md, "ImageData").
-        # Steep checks this method and its super against Object's
-        # initialize, as the core signatures give Data none; sig/ declares
-        # the shape as self.new, as rbs:parity asks of a Data class.
-        frozen = bytes.frozen? ? bytes : bytes.dup.freeze
-        super(width:, height:, bytes: frozen) # steep:ignore UnexpectedKeywordArgument
+        # them frozen, and binary, as the translation table's bytes row has
+        # it (doc/contributors/design/gems/arboard.md, "ImageData"). Steep
+        # checks this method and its super against Object's initialize, as
+        # the core signatures give Data none; sig/ declares the shape as
+        # self.new, as rbs:parity asks of a Data class.
+        super(width:, height:, bytes: frozen_binary(bytes)) # steep:ignore UnexpectedKeywordArgument
       end
 
       def debug
@@ -52,6 +52,14 @@ module Ferro
         # leave the copy's bytes unfrozen.
         width, height, bytes = members
         initialize(width:, height:, bytes:) # steep:ignore UnexpectedKeywordArgument
+      end
+
+      private def frozen_binary(bytes)
+        if bytes.is_a?(String)
+          (bytes.frozen? && bytes.encoding == Encoding::BINARY) ? bytes : bytes.b.freeze
+        else
+          bytes.frozen? ? bytes : bytes.dup.freeze
+        end
       end
 
       private def dimensions

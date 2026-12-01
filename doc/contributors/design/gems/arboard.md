@@ -233,17 +233,18 @@ the guard runs.
 
 arboard's `ImageData` is a struct with public fields
 (`src/common.rs:126-131`), so it is `ImageData = Data.define(:width,
-:height, :bytes)`, with the bytes as a binary String.
+:height, :bytes)`, with the bytes as a binary String, as the translation
+table's bytes row has it: `initialize` keeps a frozen binary String and
+holds a frozen binary copy of any other String, whatever its encoding.
 
 `Data` freezes the image but not its members, so a String it held as
 given would stay open to change, and `dup`, `clone`, `with`, and
 `to_owned_img` would share it: a change through one image would reach
 another. arboard's derived `Clone` and its `to_owned_img` give each image
 bytes of its own (`src/common.rs:126`, `:141-149`), so no Rust copy can
-change its original. The image therefore holds its bytes frozen:
-`initialize` keeps a frozen String and freezes a copy of any other, and
-`Get#image` freezes the String the extension made, so it is not copied
-twice. A copy that shares a frozen String cannot be told from one that
+change its original. The image therefore holds its bytes frozen, and
+`Get#image` freezes the String the extension made, which is binary, so it
+is not copied twice. A copy that shares a frozen String cannot be told from one that
 owns a copy, and the image is deeply frozen and shareable. Copying in
 `dup`, `clone`, and `with` instead would still leave each image's bytes
 open to change in place, through the String `bytes` answers, where every

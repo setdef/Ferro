@@ -68,6 +68,21 @@ class TestImageData < Minitest::Test
     assert_equal RED_THEN_GREEN, image.bytes, "a change to the caller's String reached the image"
   end
 
+  # Bytes cross as binary Strings, as the translation table's bytes row has
+  # it, so an image holds its bytes in binary whatever encoding they came
+  # in, and a frozen String in another encoding is copied.
+  def test_an_image_holds_its_bytes_in_binary
+    [RED_THEN_GREEN.dup.force_encoding(Encoding::UTF_8), RED_THEN_GREEN.dup.force_encoding(Encoding::UTF_8).freeze].each do |pixels|
+      image = Ferro::Arboard::ImageData.new(width: 2, height: 1, bytes: pixels)
+
+      assert_equal Encoding::BINARY, image.bytes.encoding
+      assert_predicate image.bytes, :frozen?
+      assert_equal RED_THEN_GREEN, image.bytes
+      assert_equal Encoding::UTF_8, pixels.encoding, "the caller's String is left as it was"
+      assert_equal Encoding::BINARY, image.with(bytes: pixels).bytes.encoding
+    end
+  end
+
   def test_a_frozen_string_is_kept_as_it_is
     image = Ferro::Arboard::ImageData.new(width: 2, height: 1, bytes: RED_THEN_GREEN)
 
