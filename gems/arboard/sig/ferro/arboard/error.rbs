@@ -290,7 +290,8 @@ module Ferro
         # Creates the error, with the crate's message around `description`.
         #
         # description
-        # :   String, what went wrong; `""` when left out.
+        # :   String, what went wrong. The crate's field has no default, so
+        #     leaving it out raises `ArgumentError`.
         #
         #
         # ### Example
@@ -298,7 +299,7 @@ module Ferro
         #     error = Ferro::Arboard::Error::Unknown.new("pasteboard unavailable")
         #     error.message
         #     # => "Unknown error while interacting with the clipboard: pasteboard unavailable"
-        def initialize: (?String description) -> void
+        def initialize: (String description) -> void
 
         # The error's fields by the crate's names, so a pattern matches them
         # by those names, as Rust's `Unknown { description }` does.

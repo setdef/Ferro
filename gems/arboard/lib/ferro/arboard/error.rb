@@ -63,7 +63,7 @@ module Ferro
       class Unknown < Error
         attr_reader :description
 
-        def initialize(description = "")
+        def initialize(description)
           @description = description
           super("Unknown error while interacting with the clipboard: #{description}")
         end

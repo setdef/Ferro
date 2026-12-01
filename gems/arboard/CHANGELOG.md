@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `Error::Unknown#deconstruct_keys` answers `{description:}`, so `in Error::Unknown(description:)` matches by the crate's field name, as `Unknown { description }` does in Rust.
 
+### Changed
+
+- **Breaking:** `Error::Unknown.new` requires its `description`, as the crate's field has no default; it defaulted `description` to `""`.
+
 ## [0.4.0] - 2026-12-01
 
 ### Added

@@ -41,6 +41,11 @@ class TestError < Minitest::Test
     assert_equal "Unknown error while interacting with the clipboard: pasteboard unavailable", error.message
   end
 
+  # arboard's Unknown has no default for its field (src/common.rs:52).
+  def test_unknown_requires_its_description
+    assert_raises(ArgumentError) { Ferro::Arboard::Error::Unknown.new }
+  end
+
   # arboard's Unknown has a named field, so a pattern names it as Rust's
   # does, `Unknown { description }` (doc/contributors/design/translation.md).
   def test_unknown_matches_by_the_name_of_its_field
