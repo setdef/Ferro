@@ -37,6 +37,12 @@ module Ferro
             literal(Modifiers.from_bits_retain(bits), key, id)
           end
 
+          def id(hotkey)
+            raise TypeError, "wrong argument type #{hotkey.class} (expected #{HotKey})" unless hotkey.is_a?(HotKey)
+
+            hotkey.id
+          end
+
           def from_str(string)
             from_parts(GlobalHotkey.__send__(:settle, Native.hotkey_parse(string)))
           end

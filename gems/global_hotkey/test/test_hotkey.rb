@@ -73,6 +73,28 @@ class TestHotKey < Minitest::Test
     assert_equal (0x8 << 16) | 62, HotKey.new(Mods::CONTROL, Code::Space).id
   end
 
+  # HotKey has a public field `id` and a method `HotKey::id(&self)` that
+  # both take no argument (src/hotkey.rs:57-58, :103-107). The field keeps
+  # the name on the instance, and the method is the class method that takes
+  # the receiver, as Rust's `HotKey::id(&hotkey)` spells it
+  # (doc/contributors/design/translation.md, the field-and-method row).
+  def test_the_method_id_is_a_class_method_that_takes_the_hotkey
+    computed = HotKey.new(Mods::SHIFT, Code::KeyD)
+    literal = HotKey.new(Mods::SHIFT, Code::KeyD, 7)
+
+    assert_equal computed.id, HotKey.id(computed)
+    assert_equal 7, HotKey.id(literal)
+    assert_equal 0, HotKey.id(HotKey.new(nil, Code::Backquote))
+  end
+
+  def test_the_class_method_id_refuses_what_is_no_hotkey
+    [nil, 7, "shift+KeyD", Mods::SHIFT].each do |value|
+      error = assert_raises(TypeError, value.inspect) { HotKey.id(value) }
+      assert_equal "wrong argument type #{value.class} (expected #{HotKey})", error.message
+    end
+    assert_raises(ArgumentError) { HotKey.id }
+  end
+
   def test_new_turns_super_into_meta
     super_d = quietly { HotKey.new(Mods::SUPER | Mods::SHIFT, Code::KeyD) }
 

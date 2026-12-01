@@ -103,9 +103,9 @@ module Ferro
         # the place of #key in Code's order, Code#to_i:
         # `mods.bits << 16 | key.to_i`. The bits of #mods past the lowest 16
         # are lost in the shift, but no flag sets them. Mirrors the crate's
-        # `id` field and `HotKey::id`
-        # ([src/hotkey.rs:57-58](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#57-58),
-        # [src/hotkey.rs:103-107](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#103-107)).
+        # `id` field
+        # ([src/hotkey.rs:57-58](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#57-58)).
+        # HotKey.id is the crate's method of the same name.
         #
         # ### Example
         #
@@ -233,6 +233,27 @@ module Ferro
         #
         #     Hotkey::HotKey.try_from("alt+F19").to_s # => "alt+F19"
         def self.try_from: (String value) -> HotKey
+        # The id of `hotkey`, as the crate's `HotKey::id` answers it
+        # ([src/hotkey.rs:103-107](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#103-107)).
+        # The crate has a public field `id` and a method `id` that both take
+        # no argument, and Ruby cannot hold a reader and a method of one name
+        # that both take none, so the field keeps the name on the instance,
+        # #id, and the method is a class method that takes the hotkey, as
+        # Rust's fully qualified call `HotKey::id(&hotkey)` spells it. Both
+        # answer the same number: the method only reads the field, and a
+        # HotKey is frozen. A `hotkey` that is no HotKey raises `TypeError`
+        # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
+        #
+        # hotkey
+        # :   HotKey.
+        #
+        #
+        # ### Example
+        #
+        #     record = Hotkey::HotKey.from_str("ctrl+alt+KeyR")
+        #     Hotkey::HotKey.id(record) # => 589860
+        #     Hotkey::HotKey.id(record) == record.id # => true
+        def self.id: (HotKey hotkey) -> Integer
         # The hotkey a native `[bits, key name, id]` describes.
         private def self.from_parts: (parts parts) -> HotKey
         # The Rust struct literal: Data's construction, which keeps the

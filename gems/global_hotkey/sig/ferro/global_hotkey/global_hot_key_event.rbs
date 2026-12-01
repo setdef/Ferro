@@ -61,8 +61,9 @@ module Ferro
       include HashByIdentity
 
       # Id of the associated Hotkey::HotKey, an Integer from 0 to 4294967295.
-      # Mirrors the crate's `id` field and `GlobalHotKeyEvent::id`
-      # ([src/lib.rs:77-78](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#77-78), [src/lib.rs:92-95](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#92-95)).
+      # Mirrors the crate's `id` field
+      # ([src/lib.rs:77-78](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#77-78)).
+      # GlobalHotKeyEvent.id is the crate's method of the same name.
       #
       # ### Example
       #
@@ -71,9 +72,9 @@ module Ferro
       #     event.id == record.id # => true
       attr_reader id: Integer
       # State of the associated Hotkey::HotKey: HotKeyState::Pressed or
-      # HotKeyState::Released. Mirrors the crate's `state` field and
-      # `GlobalHotKeyEvent::state`
-      # ([src/lib.rs:79-80](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#79-80), [src/lib.rs:97-100](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#97-100)).
+      # HotKeyState::Released. Mirrors the crate's `state` field
+      # ([src/lib.rs:79-80](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#79-80)).
+      # GlobalHotKeyEvent.state is the crate's method of the same name.
       #
       # ### Example
       #
@@ -130,6 +131,44 @@ module Ferro
       #     receiver = Ferro::GlobalHotkey::GlobalHotKeyEvent.receiver
       #     receiver.try_iter.each { |event| puts event.debug }
       def self.receiver: () -> GlobalHotKeyEventReceiver
+      # The id of `event`, as the crate's `GlobalHotKeyEvent::id` answers it
+      # ([src/lib.rs:92-95](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#92-95)).
+      # The crate has a public field `id` and a method `id` that both take no
+      # argument, and Ruby cannot hold a reader and a method of one name that
+      # both take none, so the field keeps the name on the instance, #id, and
+      # the method is a class method that takes the event, as Rust's fully
+      # qualified call `GlobalHotKeyEvent::id(&event)` spells it. Both answer
+      # the same number: the method only reads the field, and an event is
+      # frozen. An `event` that is no GlobalHotKeyEvent raises `TypeError`
+      # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
+      #
+      # event
+      # :   GlobalHotKeyEvent.
+      #
+      #
+      # ### Example
+      #
+      #     event = Ferro::GlobalHotkey::GlobalHotKeyEvent.new(id: 7, state: Ferro::GlobalHotkey::HotKeyState::Pressed)
+      #     Ferro::GlobalHotkey::GlobalHotKeyEvent.id(event) # => 7
+      def self.id: (GlobalHotKeyEvent event) -> Integer
+      # The state of `event`, as the crate's `GlobalHotKeyEvent::state`
+      # answers it
+      # ([src/lib.rs:97-100](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#97-100)).
+      # Like GlobalHotKeyEvent.id, it is the class method that takes the
+      # event, for the method of the name the field #state keeps on the
+      # instance, and answers the same HotKeyState. An `event` that is no
+      # GlobalHotKeyEvent raises `TypeError`
+      # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
+      #
+      # event
+      # :   GlobalHotKeyEvent.
+      #
+      #
+      # ### Example
+      #
+      #     event = Ferro::GlobalHotkey::GlobalHotKeyEvent.new(id: 7, state: Ferro::GlobalHotkey::HotKeyState::Released)
+      #     Ferro::GlobalHotkey::GlobalHotKeyEvent.state(event).debug # => "Released"
+      def self.state: (GlobalHotKeyEvent event) -> HotKeyState
       # Sets a handler to be called for new events. Useful for implementing
       # a custom event sender. Answers `nil`.
       #
@@ -213,6 +252,9 @@ module Ferro
       # The Ruby thread that calls `handler` with each event the native
       # handler passes along, until `handler` raises.
       private def self.start_handler: (_Handler handler) -> Thread
+      # Raises `TypeError` for an `event` that is no GlobalHotKeyEvent, and
+      # answers it otherwise.
+      private def self.check_event: (Object event) -> GlobalHotKeyEvent
 
       # Orders events by #id, then #state, as the order the crate derives
       # (`Ord`) does; `nil` for anything but a GlobalHotKeyEvent. With

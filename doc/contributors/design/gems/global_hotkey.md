@@ -631,6 +631,24 @@ frozen one, where the translation table's row for a `Copy` value answers
 the value itself and raises. ferro-time's `Data.define` classes leave
 Data's copies as they are too, and so does `GlobalHotKeyEvent`.
 
+### A field and a method of one name
+
+`HotKey` has a public field `id` and a method `HotKey::id(&self)`
+(`src/hotkey.rs:57-58`, `:103-107`), and `GlobalHotKeyEvent` has public
+fields `id` and `state` and methods of those names (`src/lib.rs:77-80`,
+`:91-100`). In each pair both take no argument, which Ruby cannot hold
+under one name. The translation table's row for that case applies as
+written: the field keeps the name on the instance (`hotkey.id`,
+`event.state`), and the method is a class method that takes the receiver,
+as Rust's fully qualified call spells it: `HotKey.id(hotkey)`,
+`GlobalHotKeyEvent.id(event)`, and `GlobalHotKeyEvent.state(event)`. A
+class method that answers what the instance reader answers looks
+redundant, and here it is: each method only reads its field, and both
+values are frozen, so the two never differ. The table makes no exception
+for a method that only reads its field, and a method the crate has stays
+bound. Each class method raises `TypeError` for an argument of another
+class, as every method of the gem that takes a value of its types does.
+
 ### Equality
 
 Each `Data.define` class and each custom `==`, `eql?`, or `hash` in

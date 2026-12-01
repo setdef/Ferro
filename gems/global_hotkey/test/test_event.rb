@@ -56,6 +56,33 @@ class TestEvent < Minitest::Test
     assert_same event, event.with
   end
 
+  # GlobalHotKeyEvent has public fields `id` and `state` and methods
+  # `GlobalHotKeyEvent::id(&self)` and `::state(&self)`, each pair taking
+  # no argument (src/lib.rs:77-80, :91-100). The fields keep the names on
+  # the instance, and the methods are the class methods that take the
+  # receiver, as Rust's `GlobalHotKeyEvent::id(&event)` spells them
+  # (doc/contributors/design/translation.md, the field-and-method row).
+  def test_the_methods_id_and_state_are_class_methods_that_take_the_event
+    pressed = Event.new(id: 7, state: State::Pressed)
+    released = Event.new(id: 4_294_967_295, state: State::Released)
+
+    assert_equal 7, Event.id(pressed)
+    assert_equal 4_294_967_295, Event.id(released)
+    assert_same State::Pressed, Event.state(pressed)
+    assert_same State::Released, Event.state(released)
+  end
+
+  def test_the_class_methods_id_and_state_refuse_what_is_no_event
+    [nil, 7, State::Pressed, { id: 7, state: State::Pressed }].each do |value|
+      %i[id state].each do |method|
+        error = assert_raises(TypeError, "#{method} #{value.inspect}") { Event.public_send(method, value) }
+        assert_equal "wrong argument type #{value.class} (expected #{Event})", error.message
+      end
+    end
+    assert_raises(ArgumentError) { Event.id }
+    assert_raises(ArgumentError) { Event.state }
+  end
+
   # HotKeyState's integer value is Rust's `as u32`: its declaration order.
   def test_a_states_integer_value_is_its_declaration_order
     assert_equal [0, 1], [State::Pressed.to_i, State::Released.to_i]

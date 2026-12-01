@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `Hotkey::Code.default`, keyboard-types' `Default` for `Code`: `Code::Unidentified`.
 - `Error.from`, global-hotkey's `From<std::io::Error>` for `Error`: an `Error::OsError` that holds the `SystemCallError` or `IOError`, as `Error::OsError.new` builds it.
+- `Hotkey::HotKey.id`, `GlobalHotKeyEvent.id`, and `GlobalHotKeyEvent.state`, global-hotkey's methods of the names of those public fields, as class methods that take the `HotKey` or event; the instance readers `#id` and `#state` are the fields.
 
 ### Fixed
 

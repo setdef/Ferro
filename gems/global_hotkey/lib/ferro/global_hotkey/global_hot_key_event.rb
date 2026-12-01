@@ -53,6 +53,14 @@ module Ferro
           event
         end
 
+        def id(event)
+          check_event(event).id
+        end
+
+        def state(event)
+          check_event(event).state
+        end
+
         def receiver
           GlobalHotKeyEventReceiver.__send__(:new)
         end
@@ -69,6 +77,12 @@ module Ferro
           end
           Native.set_event_handler(!handler.nil?)
           nil
+        end
+
+        private def check_event(event)
+          raise TypeError, "wrong argument type #{event.class} (expected #{GlobalHotKeyEvent})" unless event.is_a?(GlobalHotKeyEvent)
+
+          event
         end
 
         private def start_handler(handler)
