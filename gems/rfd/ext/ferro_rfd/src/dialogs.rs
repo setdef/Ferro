@@ -856,14 +856,22 @@ mod tests {
         .map(|panic| panic.0);
 
         assert_eq!(path_panic(directory, "a\0b"), expected);
+        assert_eq!(path_panic(directory, "notes.md"), None);
+    }
+
+    /// The text the GTK4 build gives, where Rust joins a path with `/`, as
+    /// a run of that build printed it. Windows joins with `\`, and has no
+    /// GTK4 build.
+    #[cfg(unix)]
+    #[test]
+    fn a_path_panic_reads_as_glib_printed_it() {
         assert_eq!(
-            path_panic(directory, "a\0b"),
+            path_panic(std::path::Path::new("/home/ana"), "a\0b"),
             Some(
                 "Invalid path with NUL bytes: NulError(11, [47, 104, 111, 109, 101, 47, 97, 110, 97, 47, 97, 0, 98])"
                     .to_owned()
             )
         );
-        assert_eq!(path_panic(directory, "notes.md"), None);
     }
 
     /// A custom set's labels come in the order GTK3 converts them, and a
