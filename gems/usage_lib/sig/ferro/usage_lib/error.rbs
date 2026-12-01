@@ -107,7 +107,9 @@ module Ferro
       # different fields). Its message is usage's text for the error, and
       # #debug the text Rust's `{:?}` formatting prints. A subclass whose
       # variant gives its fields names, such as InvalidFlag, has a reader for each
-      # and takes them as keywords; one whose variant holds them by position,
+      # and takes them as keywords, and #deconstruct_keys gives them by those
+      # names, for Ruby's `in InvalidFlag(token:)` patterns, as Rust's
+      # `InvalidFlag { token, .. }` does; one whose variant holds them by position,
       # such as MissingArg, gives them back with #deconstruct and #to_a, for
       # Ruby's `in` patterns, and takes them in order. usage marks the
       # enumeration `#[non_exhaustive]`, so a later usage can add variants:
@@ -157,6 +159,7 @@ module Ferro
           # Creates the error from its fields, with usage's message for
           # them.
           def initialize: (token: String, reason: String, span: ::Ferro::UsageLib::Miette::SourceSpan, input: String) -> void
+          include ErrorVariant::StructMethods
           # The word, as it was typed.
           attr_reader token: String
           # Why it was refused.
@@ -192,6 +195,7 @@ module Ferro
           # Creates the error from its fields, with usage's message for
           # them.
           def initialize: (group: String, members: String) -> void
+          include ErrorVariant::StructMethods
           # The group's name.
           attr_reader group: String
           # Its members, as usage lists them in one String.
@@ -231,6 +235,7 @@ module Ferro
           # Creates the error from its fields, with usage's message for
           # them.
           def initialize: (clause: String, instance: Integer, arg: String) -> void
+          include ErrorVariant::StructMethods
           # The clause's name.
           attr_reader clause: String
           # Which instance, an Integer.
@@ -351,6 +356,7 @@ module Ferro
           # Creates the error from its fields, with usage's message for
           # them.
           def initialize: (name: String, min: Integer, got: Integer) -> void
+          include ErrorVariant::StructMethods
           # The argument's name.
           attr_reader name: String
           # The fewest values it takes.
@@ -364,6 +370,7 @@ module Ferro
           # Creates the error from its fields, with usage's message for
           # them.
           def initialize: (name: String, max: Integer, got: Integer) -> void
+          include ErrorVariant::StructMethods
           # The argument's name.
           attr_reader name: String
           # The most values it takes.
@@ -377,6 +384,7 @@ module Ferro
           # Creates the error from its fields, with usage's message for
           # them.
           def initialize: (name: String, min: Integer, got: Integer) -> void
+          include ErrorVariant::StructMethods
           # The flag's name.
           attr_reader name: String
           # The fewest values it takes.
@@ -390,6 +398,7 @@ module Ferro
           # Creates the error from its fields, with usage's message for
           # them.
           def initialize: (name: String, max: Integer, got: Integer) -> void
+          include ErrorVariant::StructMethods
           # The flag's name.
           attr_reader name: String
           # The most values it takes.
@@ -430,6 +439,7 @@ module Ferro
           # Creates the error from its fields, with usage's message for
           # them.
           def initialize: (name: String, value: String, reason: String) -> void
+          include ErrorVariant::StructMethods
           # The flag's or argument's name.
           attr_reader name: String
           # The value given.
@@ -462,6 +472,7 @@ module Ferro
           # Creates the error from its fields, with usage's message for
           # them.
           def initialize: (prefix: String, names: Array[String]) -> void
+          include ErrorVariant::StructMethods
           # The prefix.
           attr_reader prefix: String
           # The variables, an Array of Strings.

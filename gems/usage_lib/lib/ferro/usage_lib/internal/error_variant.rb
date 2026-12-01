@@ -17,6 +17,7 @@ module Ferro
       end
 
       private def struct_fields(**kinds)
+        include StructMethods
         @named_fields = true
         @field_kinds = kinds.freeze
         kinds.each_key { |name| define_method(name) { (_ = self).instance_variable_get(:@fields).fetch(name) } }
@@ -129,6 +130,12 @@ module Ferro
         private def hold(fields, debug)
           @fields = fields.freeze
           @debug = debug.freeze
+        end
+      end
+
+      module StructMethods
+        def deconstruct_keys(_keys)
+          @fields
         end
       end
 

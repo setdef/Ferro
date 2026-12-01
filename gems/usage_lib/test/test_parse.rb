@@ -415,6 +415,25 @@ class TestParse < Minitest::Test
     assert_equal 'Command { name: "run" }', R::Command.new("run").debug
   end
 
+  # The other enums of usage's with variants that have named fields answer
+  # them by usage's names (src/parse.rs:282-340; doc/contributors/design/
+  # translation.md, "a variant's fields with names").
+  def test_value_origins_and_token_roles_answer_their_fields_by_name
+    assert_equal({ selector: "s", when: nil }, P::ValueOrigin::DefaultIf.new("s", nil).deconstruct_keys(nil))
+    assert_equal({ name: "run" }, R::Command.new("run").deconstruct_keys(nil))
+    assert_equal({ flag: "f", spelling: "-f", negated: false }, R::Flag.new("f", "-f", false).deconstruct_keys(nil))
+    assert_equal({ flag: "f", values: ["v"], attached: true }, R::Value.new("f", ["v"], true).deconstruct_keys(nil))
+    assert_equal({ arg: "a", values: ["v"] }, R::Arg.new("a", ["v"]).deconstruct_keys(nil))
+    assert_equal({ spelling: "-h" }, R::Builtin.new("-h").deconstruct_keys(nil))
+    assert_equal({ ends: ";" }, R::ValueTerminator.new(";").deconstruct_keys(nil))
+    assert_equal({ bound_as: nil }, R::UnknownFlag.new(nil).deconstruct_keys(nil))
+    assert_equal({ reason: "no" }, R::Refused.new("no").deconstruct_keys(nil))
+    assert_equal({ arg: "a", sigil: "@", values: ["v"] }, R::Sigil.new("a", "@", ["v"]).deconstruct_keys(nil))
+    assert_equal({ name: "c" }, R::ClauseSeparator.new("c").deconstruct_keys(nil))
+    assert_pattern { R::Flag.new("f", "-f", false) => R::Flag(flag: "f", negated: false) }
+    assert_pattern { P::ValueOrigin::DefaultIf.new("s", nil) => P::ValueOrigin::DefaultIf(selector: "s", when: nil) }
+  end
+
   def test_warnings
     spec = spec(%(name "ex"\nbin "ex"\nflag "--old" deprecated="use --new"\n))
     warning = U::Parser.new(spec).with_env({}).parse(%w[ex --old]).warnings.first

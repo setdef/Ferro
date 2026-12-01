@@ -263,7 +263,7 @@ module Ferro
     # gem: Ruby code outside it cannot name this module.
     #
     # A class extends it and names its fields with ErrorVariant#struct_fields
-    # (a Rust struct variant: a reader each, `new` by keyword) or
+    # (a Rust struct variant: a reader each, `deconstruct_keys`, `new` by keyword) or
     # ErrorVariant#tuple_fields (a tuple variant: `deconstruct` and `to_a`,
     # `new` by position). Each field has a kind, which says what Ruby value it
     # holds and how it crosses to Rust:
@@ -315,6 +315,14 @@ module Ferro
         private def native_fields: () -> Array[native_field]
         # Keeps `fields` and the `Debug` text.
         private def hold: (Hash[Symbol, field_value] fields, String debug) -> void
+      end
+
+      # The instance methods of a struct variant's class.
+      module StructMethods
+        # The variant's fields by usage's names, for Ruby's hash patterns, as
+        # Rust's `Variant { field, .. }` pattern reaches them. It answers
+        # every field, whichever `keys` Ruby asks for.
+        def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, field_value]
       end
 
       # The instance methods of a tuple variant's class.

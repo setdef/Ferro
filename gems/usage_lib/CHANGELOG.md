@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `deconstruct_keys` on each `Error::UsageErr` variant with named fields (`InvalidFlag`, `MissingGroup`, `MissingClauseArg`, `VarArgTooFew`, `VarArgTooMany`, `VarFlagTooFew`, `VarFlagTooMany`, `InvalidValue`, and `UnknownEnv`), answering its fields by usage's names, so `in Error::UsageErr::VarArgTooFew(name:, min:)` matches as Rust's `VarArgTooFew { name, min, .. }` does.
+
 ## [0.7.0] - 2026-12-01
 
 ### Changed

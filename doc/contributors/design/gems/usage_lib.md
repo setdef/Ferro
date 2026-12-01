@@ -356,7 +356,11 @@ Rust's order.
 their variants includes: a unit variant is a frozen constant, a struct
 variant a `Data.define` with usage's field names, and a tuple variant a
 class with positional fields (`deconstruct`, `to_a`), as the table's
-tuple-variant row has it.
+tuple-variant row has it. A struct variant's `Data` answers
+`deconstruct_keys` with usage's field names, as the table's row for a
+variant's named fields has it, which covers `TokenRole`'s, `ValueOrigin`'s
+`DefaultIf`, and `Selector`'s variants; `UsageErr`'s own, which are
+classes, define it ("Errors").
 
 ## Builders
 
@@ -511,8 +515,10 @@ value by writing a new `ParseValue` into the output, through
 with a subclass per variant, whose message is usage's `Display` text
 and whose `debug` is its `Debug` text, as the translation table has it.
 A struct variant has a reader per field and takes its fields as
-keywords; a tuple variant has positional fields (`deconstruct`, `to_a`)
-and takes them in order. Built either way, an error carries usage's
+keywords and answers them by usage's names from `deconstruct_keys`, as
+Rust's `MissingGroup { group, members }` pattern gives them, and has no
+`deconstruct`; a tuple variant has positional fields (`deconstruct`,
+`to_a`) and takes them in order. Built either way, an error carries usage's
 message for its fields, so `in MissingArg[name]` reads as Rust's pattern
 does.
 

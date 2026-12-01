@@ -67,6 +67,50 @@ class TestError < Minitest::Test
 
   # SPDX-SnippetEnd
 
+  # Each variant with named fields answers them by usage's names, as Rust's
+  # `UsageErr::MissingGroup { group, members }` pattern gives them
+  # (src/error.rs:20-169; doc/contributors/design/translation.md, "a
+  # variant's fields with names").
+  def test_each_struct_variant_answers_its_fields_by_name
+    span = M::SourceSpan.from([0, 5])
+    named = {
+      E::UsageErr::InvalidFlag.new(token: "--jsn", reason: "unknown", span:, input: "--jsn") =>
+        { token: "--jsn", reason: "unknown", span:, input: "--jsn" },
+      E::UsageErr::MissingGroup.new(group: "g", members: "a, b") => { group: "g", members: "a, b" },
+      E::UsageErr::MissingClauseArg.new(clause: "c", instance: 2, arg: "x") => { clause: "c", instance: 2, arg: "x" },
+      E::UsageErr::VarArgTooFew.new(name: "files", min: 2, got: 1) => { name: "files", min: 2, got: 1 },
+      E::UsageErr::VarArgTooMany.new(name: "files", max: 2, got: 3) => { name: "files", max: 2, got: 3 },
+      E::UsageErr::VarFlagTooFew.new(name: "tag", min: 2, got: 1) => { name: "tag", min: 2, got: 1 },
+      E::UsageErr::VarFlagTooMany.new(name: "tag", max: 2, got: 3) => { name: "tag", max: 2, got: 3 },
+      E::UsageErr::InvalidValue.new(name: "n", value: "x", reason: "not a number") =>
+        { name: "n", value: "x", reason: "not a number" },
+      E::UsageErr::UnknownEnv.new(prefix: "P_", names: %w[P_A P_B]) => { prefix: "P_", names: %w[P_A P_B] },
+    }
+
+    assert_equal 9, named.size
+    named.each do |error, fields|
+      assert_equal fields, error.deconstruct_keys(nil), error.class.name
+      assert_equal fields, error.deconstruct_keys(fields.keys.first(1))
+      refute_respond_to error, :deconstruct
+      fields.each { |name, value| assert_equal value, error.public_send(name) }
+    end
+  end
+
+  def test_a_struct_variant_matches_by_name
+    error = E::UsageErr::VarArgTooMany.new(name: "files", max: 2, got: 3)
+
+    matched = case error
+    in E::UsageErr::VarArgTooMany(name: "files", max:, got:) then [max, got]
+    end
+
+    assert_equal [2, 3], matched
+    refute_pattern { error => E::UsageErr::VarArgTooMany(max: 3) }
+  end
+
+  def test_a_tuple_variant_answers_no_names
+    refute_respond_to E::UsageErr::MissingFlag.new("name"), :deconstruct_keys
+  end
+
   def test_fields_of_the_wrong_type_raise_type_error
     assert_raises(TypeError) { E::UsageErr::MissingFlag.new(1) }
     assert_raises(TypeError) { E::UsageErr::IO.new("not an error") }

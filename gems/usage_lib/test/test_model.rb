@@ -236,6 +236,12 @@ class TestModel < Minitest::Test
     assert_raises(ArgumentError) { U::SpecCommand.usage }
   end
 
+  def test_selectors_answer_their_fields_by_name
+    assert_equal({ flag: "--format", value: "json" }, U::Selector::Value.new("--format", "json").deconstruct_keys(nil))
+    assert_equal({ flag: "--json" }, U::Selector::Present.new("--json").deconstruct_keys(nil))
+    assert_pattern { U::Selector::Value.new("--format", "json") => U::Selector::Value(flag: "--format", value: "json") }
+  end
+
   def test_flags_and_args_compare_by_name
     one = U::SpecFlag.from_str("-f --force")
     other = U::SpecFlag.from_str("--force")
