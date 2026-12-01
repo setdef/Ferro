@@ -16,7 +16,8 @@ the {Rust}[https://www.rust-lang.org/] crate that implements the
 {WHATWG URL Standard}[https://url.spec.whatwg.org/].
 
 A person types <tt>HTTPS://Bücher.example\shop</tt>. A browser goes to
-<tt>https://xn--bcher-kva.example/shop</tt>; Ruby's +URI+ raises
+<tt>https://xn--bcher-kva.example/shop</tt>; Ruby's
+{<tt>URI</tt>}[https://docs.ruby-lang.org/en/4.0/URI.html] raises
 <tt>URI::InvalidURIError</tt>. ferro-url parses, resolves, changes, and
 serializes URLs by the URL Standard, as browsers and JavaScript's
 {<tt>new URL()</tt>}[https://nodejs.org/api/url.html] do, and reads and
@@ -32,19 +33,20 @@ a Rust service or desktop app hands you.
 Compared with what you may use now:
 
 [Ruby's +URI+, and the addressable gem]
-  Both +URI+ and {addressable}[https://github.com/sporkmonger/addressable]
+  Both {<tt>URI</tt>}[https://docs.ruby-lang.org/en/4.0/URI.html] and
+  {addressable}[https://github.com/sporkmonger/addressable]
   follow RFC 3986, an older and stricter grammar than the URL Standard,
-  and addressable adds RFC 3987 for Unicode. +URI+ accepts and refuses
-  other strings than a browser does, and reads some of the same strings
-  as other URLs. +URI+ has no IDNA, the rules that turn a
+  and addressable adds RFC 3987 for Unicode. +URI+ accepts some strings a
+  browser refuses, refuses some it accepts, and reads others as different
+  URLs. +URI+ has no IDNA, the rules that turn a
   Unicode domain into the ASCII form DNS uses; no origins; and no URL
   Standard setters. "Example" shows where +URI+ and ferro-url differ.
 [The url crate, from Rust]
   ferro-url keeps the crate's names, error messages, and behavior, so the
   crate's {documentation on docs.rs}[https://docs.rs/url/2.5.9/url/]
-  describes the gem too.
-  {Coming from Rust}[rdoc-ref:Ferro::Url@Coming+from+Rust], in the
-  reference, lists where Ruby differs.
+  describes the gem too. The
+  {Coming from Rust}[rdoc-ref:Ferro::Url@Coming+from+Rust] section of
+  Ferro::Url, in the reference, lists where Ruby differs.
 
 == Example
 
@@ -180,11 +182,14 @@ With either, require it:
 
   require "ferro/url"
 
-The module Ferro::Url binds {the url crate}[rdoc-ref:Ferro::Url@The+url+crate],
-and its class Ferro::Url::Url is the crate's +Url+ type, so a URL is a
-<tt>Ferro::Url::Url</tt>. Ferro::Url::FormUrlencoded has the form text
-functions, and the other classes are the values these return;
-{Classes}[rdoc-ref:Ferro::Url@Classes] lists them all.
+The module Ferro::Url binds the url crate; the
+{The url crate}[rdoc-ref:Ferro::Url@The+url+crate] section of
+Ferro::Url, in the reference, says which release. Its class Ferro::Url::Url is the
+crate's +Url+ type, so a URL is a <tt>Ferro::Url::Url</tt>.
+Ferro::Url::FormUrlencoded has the form text functions, and the other
+classes are the values these return; the
+{Classes}[rdoc-ref:Ferro::Url@Classes] section of Ferro::Url lists them
+all.
 
 == Usage
 
@@ -222,11 +227,12 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-Spaces and control characters at either end are dropped, as a browser
-drops them. The input is UTF-8 text, as
-{Text arguments}[rdoc-ref:Ferro::Url::Url@Text+arguments] details, and
-{Exceptions}[rdoc-ref:Ferro::Url@Exceptions] lists every exception the
-gem raises, when, and the +rescue+ clause that covers it.
+The parser drops spaces and control characters at either end, as a
+browser does. The input is UTF-8 text, as the
+{Text arguments}[rdoc-ref:Ferro::Url::Url@Text+arguments] section of
+Ferro::Url::Url details, and the {Exceptions}[rdoc-ref:Ferro::Url@Exceptions]
+section of Ferro::Url lists every exception the gem raises, when, and the
++rescue+ clause that covers it.
 
 === Read its parts
 
@@ -236,10 +242,10 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  url = Ferro::Url::Url.parse("https://alice:s3cret@shop.example:8443/cart/items?id=42&sort=desc#summary")
+  url = Ferro::Url::Url.parse("https://alice@shop.example:8443/cart/items?id=42&sort=desc#summary")
   url.scheme                    # => "https"
   url.username                  # => "alice"
-  url.password                  # => "s3cret"
+  url.password                  # => nil
   url.host_str                  # => "shop.example"
   url.host.debug                # => "Domain(\"shop.example\")"
   url.port                      # => 8443
@@ -253,9 +259,9 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-A part the URL lacks is +nil+. Ferro::Url::Url#port is +nil+ for a
-scheme's default port; Ferro::Url::Url#port_or_known_default gives the
-default instead.
+A part the URL lacks is +nil+, as the password is here.
+Ferro::Url::Url#port is +nil+ for a scheme's default port;
+Ferro::Url::Url#port_or_known_default returns the default instead.
 
 Ferro::Url::Url#query_pairs answers a Ferro::Url::FormUrlencoded::Parse,
 an Enumerator that decodes one pair each time you ask for one. A walk
@@ -483,19 +489,21 @@ drive and UNC paths instead, as its entry shows.
 === Threads and Ractors
 
 A Url is safe to use from several threads, and a frozen one can cross
-Ractors. {Threads and Ractors}[rdoc-ref:Ferro::Url::Url@Threads+and+Ractors]
-says what you can rely on, and what it costs.
+Ractors. The
+{Threads and Ractors}[rdoc-ref:Ferro::Url::Url@Threads+and+Ractors]
+section of Ferro::Url::Url, in the reference, says what you can rely on,
+and what it costs.
 
 === Coming from Rust
 
 The gem keeps the crate's names and translates what Ruby lacks the same
 way everywhere: a +Result+ becomes a return value or an exception, an
 +Option+ becomes a value or +nil+, and a +bool+ method keeps its name,
-with no <tt>?</tt>.
-{Coming from Rust}[rdoc-ref:Ferro::Url@Coming+from+Rust] lists each
-translation, and
+with no <tt>?</tt>. The
+{Coming from Rust}[rdoc-ref:Ferro::Url@Coming+from+Rust] section of
+Ferro::Url, in the reference, lists each translation, and its
 {What the gem does not bind}[rdoc-ref:Ferro::Url@What+the+gem+does+not+bind]
-lists the parts of the crate no Ruby program can use.
+section lists the parts of the crate no Ruby program can use.
 
 === Upgrading
 
@@ -573,8 +581,8 @@ can paste them with no notice, and <tt>Cargo.lock</tt> is CC0-1.0.
 The crates Cargo downloads to build the extension are under their
 licenses. Among them, the {ICU4X}[https://github.com/unicode-org/icu4x]
 crates that the url crate uses for international domain names are under
-the Unicode License v3. A precompiled gem holds their compiled code and
-data, so it carries <tt>LICENSES/Unicode-3.0.txt</tt>, and
+the Unicode License v3. A precompiled gem contains their compiled code
+and data, so it also contains <tt>LICENSES/Unicode-3.0.txt</tt>, and
 <tt>LICENSE-DEPENDENCIES.md</tt>, which lists every crate in its
 extension with its license and copyright notices.
 
@@ -594,9 +602,12 @@ this README included, with little or no feedback from the maintainer,
 under the rules in Ferro's
 {AGENTS.md}[https://github.com/setdef/Ferro/blob/trunk/AGENTS.md] and
 {CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md].
-In place of review, Ferro's gate checks each commit before its push, and
-CI checks it again on Linux, macOS, and Windows: the url crate's tests
+In place of review, the project's pre-push checks run on each commit
+before its push, and CI checks it again on Linux, macOS, and Windows: the url crate's tests
 and web-platform-tests, ported and run against the real crate, with
 RuboCop, Steep, RBS, RDoc coverage, Clippy, REUSE, and a check that
-installs the packaged gem outside the repository.
+installs the packaged gem outside the repository. The Certified
+Shovelware badge under the title links to Justin Searls's definition of
+the term: software that works, that an AI coding agent wrote for the
+most part, and that would not exist without one.
 {declare-ai.org}[https://declare-ai.org/1.0.0/total.html].
