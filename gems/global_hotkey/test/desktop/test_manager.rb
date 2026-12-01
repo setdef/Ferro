@@ -168,6 +168,40 @@ class TestManager < Minitest::Test
     end
   end
 
+  # A frozen manager shared between Ractors reaches Carbon from each, and
+  # Carbon's RegisterEventHotKey is not thread safe (CarbonEvents.h), so the
+  # gem takes one lock in the process around every call that reaches Carbon
+  # (doc/contributors/design/gems/global_hotkey.md, "Carbon's lock"). The
+  # test build's probe counts the calls inside the lock and the most there
+  # were at once; two Ractors that register and unregister together must
+  # never be seen in Carbon together. Removing the lock makes the peak 2.
+  def test_macos_ractors_sharing_a_manager_call_carbon_one_at_a_time
+    skip_unless_platform(:macos)
+
+    (entries, peak, results), = in_child(<<~RUBY)
+      g = Ferro::GlobalHotkey
+      native = g.const_get(:Native)
+      manager = Ractor.make_shareable(g::GlobalHotKeyManager.new)
+      native.__send__(:carbon_probe_reset)
+      ractors = [g::Hotkey::Code::F17, g::Hotkey::Code::F18].map do |code|
+        Ractor.new(manager, code) do |shared, key|
+          Ractor.receive
+          mods = Ferro::GlobalHotkey::Hotkey::Modifiers
+          hotkey = Ferro::GlobalHotkey::Hotkey::HotKey.new(mods::CONTROL | mods::ALT | mods::SHIFT | mods::META, key)
+          Array.new(50) { [shared.register(hotkey), shared.unregister(hotkey)] }.flatten.uniq
+        end
+      end
+      ractors.each { |ractor| ractor.send(:go) }
+      results = ractors.map(&:value)
+      entries, peak = native.__send__(:carbon_probe)
+      [entries, peak, results]
+    RUBY
+
+    assert_equal [[nil], [nil]], results, "every call answered"
+    assert_equal 200, entries, "the probe saw each call"
+    assert_equal 1, peak, "two calls were inside Carbon's lock at once"
+  end
+
   # Carbon refuses to install the same handler twice, so while one manager
   # lives, a second fails to install its own (macos/mod.rs:56-70).
   def test_macos_has_one_manager_at_a_time

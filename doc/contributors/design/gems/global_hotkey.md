@@ -278,19 +278,50 @@ types: it holds a crossbeam `Sender` (`x11/mod.rs:26-28`), and the X11
 thread runs the work one call at a time. A compile-time check in
 `manager.rs` fails the build if it stops being `Sync`.
 
-### macOS and Windows keep the GVL
+### Carbon's lock
 
-On macOS and Windows each manager call is a system call on the calling
-thread that waits for no other thread and no input: Carbon's
-`RegisterEventHotKey` and `UnregisterEventHotKey`, Core Graphics' event
-tap for media keys, Win32's `RegisterHotKey` and `UnregisterHotKey`.
-The lock is what keeps those calls one at a time. Apple documents
-`RegisterEventHotKey` as not thread safe (`CarbonEvents.h`), though
-global-hotkey asserts `Sync` for its macOS manager (`macos/mod.rs:41-42`),
-and Windows' manager holds an `HWND`, so it is not `Sync`. Releasing the
-lock would let two Ruby threads call into Carbon at once. This stays
-inside the error rule of [`translation.md`](../translation.md), which
-forbids blocking work with the lock held: none of these calls waits.
+On macOS each manager call reaches Carbon on the calling thread:
+`RegisterEventHotKey` (`macos/mod.rs:118`), `UnregisterEventHotKey`
+(`:196`), `InstallEventHandler` in `new` (`:59`), `RemoveEventHandler` in
+the manager's `Drop` (`:304`), and Core Graphics' event tap for media
+keys. Apple documents `RegisterEventHotKey` as not thread safe
+(`CarbonEvents.h`). global-hotkey calls it before it takes the mutex that
+guards its table of hotkeys (`:118`, `:142-145`), and a register on one
+thread and an unregister on another do not wait for each other, though
+the crate asserts `Sync` for its manager (`:41-42`). A Rust program that
+shares the manager between threads reaches Carbon from several at once.
+
+Ruby's lock kept those calls one at a time until a frozen manager became
+shareable between Ractors ("Ractors"). Each Ractor has a separate GVL, so
+two Ractors that share one manager can be inside Carbon together.
+`carbon.rs` closes that with one process-wide `Mutex` that every native
+call reaching Carbon takes: the manager's four methods and `new`
+(`manager.rs`, `Manager::with` and `manager_new`), and the `Drop` of
+`Platform`, which the garbage collector or the graveyard runs
+(`owned.rs`). A Ractor that finds it held waits its turn, as Ruby's
+`Mutex` makes a second thread wait, and as the error rule of
+[`translation.md`](../translation.md) asks of anything the gem adds.
+The crate has no such lock, and the gem adds one: in Rust you choose where
+to share the manager, and in Ruby one call to `Ractor.make_shareable` makes
+it reachable from every Ractor.
+
+The call waits with the GVL released, through `gvl.rs` as Linux's calls
+do. A call that holds the lock is inside Carbon, which the gem has no
+reason to think returns at once, and a Ractor that waited holding its GVL
+would stop every other thread in it. The work touches no Ruby object, so
+releasing the GVL is as sound as it is on Linux, and an interrupt takes
+effect once the call returns, as there ("Manager calls on Linux").
+`exhume` runs before the lock is taken, since the drop of a manager it
+frees takes the lock too, and the lock is not reentrant. Windows keeps the
+GVL: its manager holds an `HWND`, is not `Sync`, and cannot be shared
+between Ractors, so only Ruby's threads reach Win32, and the GVL keeps
+those one at a time, since each call waits for nothing.
+
+A test build's probe shows the lock holds ("Test hooks"): a test on macOS
+has two Ractors share one frozen manager and register and unregister
+different hotkeys at once, and the probe counts every call inside the
+lock and the most there were at once. Without the lock the peak is 2. A
+Rust test drives the lock with threads and no Carbon.
 
 ### Timeouts and deadlines
 
@@ -888,14 +919,9 @@ it is not declared so on Windows, where Ruby then refuses to make a manager
 shareable and the translation table's row for a value that is not `Send`
 applies.
 
-Sharing a manager between Ractors on macOS lets two calls reach Carbon at
-once, since each Ractor has a lock of its own and the lock that serializes
-macOS calls ("macOS and Windows keep the GVL") is one per Ractor. Carbon's
-`RegisterEventHotKey` is documented as not thread safe (`CarbonEvents.h`),
-and global-hotkey's macOS manager makes the call outside the mutexes it
-holds (`macos/mod.rs:118-145`), as it does for a Rust program that shares
-its `Sync` manager between threads. The gem follows the crate, which says
-the type is `Sync`.
+Sharing a manager between Ractors on macOS would let two calls reach
+Carbon at once, so the gem serializes them with a lock the crate lacks
+("Carbon's lock").
 
 Since no copy can exist, `GlobalHotKeyManager#dup` and `#clone` raise
 `TypeError`, worded as Ruby words it for a class with no allocator, as
@@ -959,6 +985,13 @@ length of the handler's channel. With them the handler-thread tests run
 on every platform without a key press, through the real native wait, and
 prove that a handler that ended drops later events rather than piling
 them up (`test/test_event.rb`).
+
+On macOS the hooks also include `carbon_probe`, which answers how many
+calls entered Carbon's lock since `carbon_probe_reset` and the most that
+were inside it at once. Each call stays inside the lock for a millisecond
+in a build with the hooks, so a second caller that the lock failed to
+stop arrives before the first leaves (`carbon.rs`,
+`test/desktop/test_manager.rb`).
 
 ## Tests
 

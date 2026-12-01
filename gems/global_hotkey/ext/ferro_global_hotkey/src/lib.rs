@@ -23,6 +23,7 @@
 //! - A wait for an event runs with the GVL released and can be
 //!   interrupted (`gvl.rs`).
 
+mod carbon;
 mod error;
 mod events;
 mod gvl;
@@ -225,6 +226,11 @@ fn define_test_hooks(native: magnus::RModule) -> Result<(), Error> {
         "handler_pending",
         function!(events::hooks::handler_pending, 0),
     )?;
+    #[cfg(target_os = "macos")]
+    {
+        hooks.define_private_method("carbon_probe", function!(carbon::probe::read, 0))?;
+        hooks.define_private_method("carbon_probe_reset", function!(carbon::probe::reset, 0))?;
+    }
     Ok(())
 }
 

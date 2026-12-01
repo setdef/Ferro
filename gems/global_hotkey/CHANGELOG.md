@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- A `GlobalHotKeyManager` made shareable with `Ractor.make_shareable` crosses to another Ractor as itself on Linux and macOS, where global-hotkey's manager is `Send` and `Sync`; on Windows, where it is neither, `Ractor.make_shareable` raises `Ractor::Error`.
+- A `GlobalHotKeyManager` made shareable with `Ractor.make_shareable` crosses to another Ractor as itself on Linux and macOS, where global-hotkey's manager is `Send` and `Sync`; on Windows, where it is neither, `Ractor.make_shareable` raises `Ractor::Error`; on macOS, `new`, `register`, `unregister`, `register_all`, and `unregister_all` take one lock in the process, since Carbon's `RegisterEventHotKey` is not thread safe, and wait for it with Ruby's global VM lock released.
 - **Breaking:** `dup` and `clone` of `GlobalHotKeyEventReceiver::Iter`, `TryIter`, and `IntoIter` and of `Hotkey::Modifiers::IterNames` raise `TypeError`, as crossbeam's and bitflags' types are neither `Copy` nor `Clone`, where Enumerator's copy made a second iterator.
 - **Breaking:** `Hotkey::Modifiers#iter` and `#each` without a block answer a `Hotkey::Modifiers::Iter`, `Modifiers.iter_defined_names` a `Modifiers::IterDefinedNames`, and `#iter_equal_names` a `Modifiers::IterEqualNames`, each an `Enumerator` subclass named for bitflags' type whose `dup` and `clone` raise `TypeError`, where each answered a plain `Enumerator` whose copy made a second iterator.
 

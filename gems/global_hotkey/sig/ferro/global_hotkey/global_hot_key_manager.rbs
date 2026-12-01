@@ -43,18 +43,33 @@ module Ferro
     # On Linux, each method waits for the crate's X11 thread, which looks for
     # work every 50 ms, so a call takes up to about 50 ms, with Ruby's global
     # VM lock (the GVL) released, so other Ruby threads run meanwhile. On
-    # macOS and Windows each call is one system call that waits for nothing,
-    # and holds the lock. The crate's manager cannot be copied, so neither
-    # can a GlobalHotKeyManager: `dup` and `clone` raise TypeError, and
-    # sending an unfrozen one to another Ractor raises TypeError on Ruby 4.0
-    # and Ractor::Error on Ruby 4.1. On Linux and macOS, where the crate's
+    # Windows each call is one system call that waits for nothing, and holds
+    # the GVL. On macOS see "Carbon's lock" below.
+    #
+    # The crate's manager cannot be copied, so neither can a
+    # GlobalHotKeyManager: `dup` and `clone` raise TypeError, and sending an
+    # unfrozen one to another Ractor raises TypeError on Ruby 4.0 and
+    # Ractor::Error on Ruby 4.1. On Linux and macOS, where the crate's
     # manager is `Send` and `Sync`, `Ractor.make_shareable(manager)` makes
     # one that every Ractor can use, and sending it gives the other Ractor
-    # the manager itself. On macOS, two Ractors that call it at once reach
-    # Carbon at once, which Apple documents as not thread safe. On Windows
-    # the crate's manager holds a window handle and is neither, so
-    # `Ractor.make_shareable` raises Ractor::Error and no Ractor can get one
-    # from another.
+    # the manager itself. On Windows the crate's manager holds a window
+    # handle and is neither, so `Ractor.make_shareable` raises Ractor::Error
+    # and no Ractor can get one from another.
+    #
+    # ### Carbon's lock
+    #
+    # On macOS the gem makes a Ractor that shares a manager wait its turn.
+    # The crate's manager is `Sync`, yet it calls Carbon's
+    # `RegisterEventHotKey` outside the mutexes it holds, and Apple documents
+    # that call as not thread safe. Ruby's GVL kept two threads from making it
+    # at once, but each Ractor has a separate GVL. So the gem takes one lock
+    # in the process, which the crate lacks, around every call that reaches
+    # Carbon: `new`, the four methods below, and the cleanup of a manager the
+    # collector frees. A call that finds the lock held waits with the GVL
+    # released, so other Ruby threads run meanwhile, and the wait ends when
+    # the call that holds the lock does. As on Linux, an interrupt such as
+    # `Thread#raise` takes effect once the call returns, and the hotkey is
+    # registered all the same.
     #
     # Mirrors the crate's `GlobalHotKeyManager`
     # ([src/lib.rs:135-163](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#135-163)), and on each platform its backend: the
@@ -125,10 +140,13 @@ module Ferro
       # threads run meanwhile: the call releases Ruby's global VM lock.
       # Nothing can cut the wait short, so an interrupt that comes during it,
       # such as `Thread#raise` or Ctrl-C, takes effect once the call returns,
-      # and the hotkey is registered all the same. On macOS and Windows the
+      # and the hotkey is registered all the same. On macOS the call waits
+      # for the lock the gem takes around every call that reaches Carbon,
+      # with the GVL released and under the same interrupt rule, so two Ruby
+      # threads or two Ractors never call Carbon at once, since Apple
+      # documents its `RegisterEventHotKey` as not thread safe. On Windows the
       # call is one system call that waits for nothing else, and it keeps the
-      # lock, which keeps two Ruby threads from calling Carbon at once, since
-      # Apple documents its `RegisterEventHotKey` as not thread safe.
+      # GVL.
       #
       # Mirrors the crate's `GlobalHotKeyManager::register`
       # ([src/lib.rs:146-148](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#146-148)), and its backends

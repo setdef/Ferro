@@ -11,16 +11,16 @@ use magnus::{Error, RArray, Ruby};
 use crate::error::{classify, panicked, settle, Failure};
 use crate::hotkey::{hotkey, Parts};
 use crate::owned::{exhume, Owned};
-use crate::{capture, gvl, panic_of};
+use crate::{capture, carbon, gvl, panic_of};
 
 /// Whether this platform's manager must drop on the thread that made it:
 /// Carbon on macOS and the window's thread on Windows. Linux's drop only
 /// sends its X11 thread a message, which any thread may (`x11/mod.rs:95-99`).
 const BOUND: bool = cfg!(any(target_os = "macos", windows));
 
-/// global-hotkey's manager, `Send` so it can move to the graveyard of
-/// `owned.rs` and live in a magnus object.
-pub struct Platform(GlobalHotKeyManager);
+/// global-hotkey's manager, `Send` for the graveyard of `owned.rs` and a magnus
+/// object, in an `Option` so the `Drop` below can run its drop under a lock.
+pub struct Platform(Option<GlobalHotKeyManager>);
 
 // SAFETY: magnus requires every wrapped type to be `Send`, and Windows'
 // manager holds an `HWND` (global-hotkey `windows/mod.rs:22-24`), a raw
@@ -44,18 +44,38 @@ pub struct Platform(GlobalHotKeyManager);
 #[allow(clippy::non_send_fields_in_send_ty)]
 unsafe impl Send for Platform {}
 
-/// Whether a manager's calls wait on another thread, and so run with the
-/// GVL released (`doc/contributors/design/gems/global_hotkey.md`, "Manager calls
-/// on Linux"). On Linux `register`,
-/// `unregister`, and their `_all` forms send their work to global-hotkey's
-/// X11 thread and wait for its answer (`x11/mod.rs:42-92`), which comes
-/// after the thread's next look at its queue, every 50 ms (`:296`,
-/// `:326`), and the X server's replies. On macOS and Windows each is a
-/// system call on the calling thread that waits for nothing else, and the
-/// GVL keeps two Ruby threads from making one at once: Apple documents
-/// Carbon's `RegisterEventHotKey` as not thread safe (`CarbonEvents.h`),
-/// and Windows' manager, which holds an `HWND`, is not `Sync`.
-const WAITS: bool = !BOUND;
+impl Platform {
+    const fn new(manager: GlobalHotKeyManager) -> Self {
+        Self(Some(manager))
+    }
+
+    const fn get(&self) -> Option<&GlobalHotKeyManager> {
+        self.0.as_ref()
+    }
+}
+
+/// Dropping a manager reaches Carbon on macOS, so it takes Carbon's lock
+/// (`carbon.rs`).
+#[cfg(target_os = "macos")]
+impl Drop for Platform {
+    fn drop(&mut self) {
+        carbon::serialized(|| drop(self.0.take()));
+    }
+}
+
+/// Whether a manager's calls run with the GVL released
+/// (`doc/contributors/design/gems/global_hotkey.md`, "Manager calls on
+/// Linux" and "Carbon's lock"). On Linux `register`, `unregister`, and
+/// their `_all` forms send their work to global-hotkey's X11 thread and
+/// wait for its answer (`x11/mod.rs:42-92`), which comes after the
+/// thread's next look at its queue, every 50 ms (`:296`, `:326`), and the
+/// X server's replies. On macOS each is a call to Carbon on the calling
+/// thread, one at a time in the process under `carbon.rs`'s lock, and a
+/// second Ractor may wait for it. On Windows each is a system call on the
+/// calling thread that waits for nothing, and the GVL keeps two Ruby
+/// threads from making one at once: Windows' manager, which holds an
+/// `HWND`, is not `Sync`.
+const RELEASES_GVL: bool = !cfg!(windows);
 
 /// With the GVL released, a second Ruby thread can call the same manager
 /// while the first waits, and a frozen manager is shared between Ractors
@@ -103,22 +123,27 @@ pub struct Manager {
 
 impl Manager {
     /// Runs `operation` on global-hotkey's manager, under `catch_unwind`,
-    /// with the GVL released where the call waits (`WAITS`). Returns the
-    /// exception an interrupt raised around a released call.
+    /// with the GVL released where the call waits (`RELEASES_GVL`), and on
+    /// macOS under Carbon's lock. Returns the exception an interrupt
+    /// raised around a released call.
     fn with<T>(
         &self,
         ruby: &Ruby,
         operation: impl FnOnce(&GlobalHotKeyManager) -> Result<T, Failure>,
     ) -> Result<Result<T, Failure>, Error> {
         let work = || {
+            // Before the lock: a manager it drops takes the lock itself.
             exhume();
-            let manager = self
-                .inner
-                .get()
-                .ok_or_else(|| Failure::new("Error", "the manager was dropped"))?;
-            capture(|| operation(&manager.0)).unwrap_or_else(|panic| Err(panicked(&panic)))
+            carbon::serialized(|| {
+                let manager = self
+                    .inner
+                    .get()
+                    .and_then(Platform::get)
+                    .ok_or_else(|| Failure::new("Error", "the manager was dropped"))?;
+                capture(|| operation(manager)).unwrap_or_else(|panic| Err(panicked(&panic)))
+            })
         };
-        if WAITS {
+        if RELEASES_GVL {
             Ok(gvl::call(ruby, work)?.unwrap_or_else(|payload| Err(panicked(&panic_of(&payload)))))
         } else {
             Ok(work())
@@ -126,18 +151,29 @@ impl Manager {
     }
 }
 
-/// `GlobalHotKeyManager::new` (`src/lib.rs:140-144`).
-pub fn manager_new(ruby: &Ruby) -> RArray {
-    exhume();
-    let made = capture(|| {
-        GlobalHotKeyManager::new()
-            .map(|manager| Manager {
-                inner: Owned::new(Platform(manager), BOUND),
+/// `GlobalHotKeyManager::new` (`src/lib.rs:140-144`). On macOS it installs
+/// Carbon's event handler, so it takes Carbon's lock, with the GVL
+/// released while it waits.
+pub fn manager_new(ruby: &Ruby) -> Result<RArray, Error> {
+    let install = || {
+        exhume();
+        carbon::serialized(|| {
+            capture(|| {
+                GlobalHotKeyManager::new()
+                    .map(|manager| Manager {
+                        inner: Owned::new(Platform::new(manager), BOUND),
+                    })
+                    .map_err(|error| classify(&error))
             })
-            .map_err(|error| classify(&error))
-    })
-    .unwrap_or_else(|panic| Err(panicked(&panic)));
-    settle(ruby, made)
+            .unwrap_or_else(|panic| Err(panicked(&panic)))
+        })
+    };
+    let made = if cfg!(target_os = "macos") {
+        gvl::call(ruby, install)?.unwrap_or_else(|payload| Err(panicked(&panic_of(&payload))))
+    } else {
+        install()
+    };
+    Ok(settle(ruby, made))
 }
 
 /// `GlobalHotKeyManager::register` (`src/lib.rs:146-148`).
