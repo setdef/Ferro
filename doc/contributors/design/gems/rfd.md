@@ -1113,10 +1113,10 @@ the dialog they show, and a change to them is checked by hand:
 - macOS message dialogs, which rfd shows with
   `CFUserNotificationDisplayAlert` in another process, where no
   `abortModal` reaches;
-- a macOS sheet: an `AsyncFileDialog` on the main thread of a running
-  app, and `Future#value`'s `ThreadError` there, which needs an app's
-  event loop. In a windowed app, start a file dialog on the main thread,
-  call `value` there, and expect `ThreadError`;
+- a macOS sheet's answer: a desktop test begins one, from inside a
+  running app's event loop on a window never ordered front, and checks
+  that `Future#value` there raises `ThreadError`, but nothing presses the
+  sheet's buttons, so the answer it gives is checked by hand;
 - Windows' file dialogs, and a Win32 parent placing any dialog;
 - the XDG portal itself, which CI has no backend for, and an X11 parent
   placing the portal's dialog.

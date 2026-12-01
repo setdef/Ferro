@@ -102,6 +102,28 @@ class TestMacosDialogs < Minitest::Test
     skip_unless_platform(:macos)
   end
 
+  # With a running app and a window, an AsyncFileDialog started on the main
+  # thread begins a sheet and returns at once; the sheet finishes in a
+  # completion handler on the main thread's run loop
+  # (src/backend/macos/modal_future.rs:79-103), so a Future#value there
+  # would wait on itself. It raises ThreadError at once instead
+  # (doc/contributors/design/gems/rfd.md, "Threads and event loops").
+  def test_waiting_on_the_main_thread_for_a_sheet_raises_thread_error
+    message, = in_child(<<~RUBY)
+      #{RUN_LOOP}
+      AppKit.run_with(window: true) do
+        future = Ferro::Rfd::AsyncFileDialog.new.set_title("ferro-rfd test: this closes with its process").pick_file
+        future.value
+        "value returned"
+      rescue ThreadError => e
+        e.message
+      end
+    RUBY
+
+    assert_equal "waiting on the main thread would deadlock: this dialog finishes on the main thread's run " \
+      "loop, so start it on the main thread and wait for it on another (rfd src/lib.rs:79-86)", message
+  end
+
   # With a running app and no window, rfd's AsyncFileDialog started off the
   # main thread has no sheet to begin and no main thread to fall back to,
   # and panics (src/backend/macos/modal_future.rs:104-119), which no check
