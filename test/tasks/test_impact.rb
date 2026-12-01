@@ -191,7 +191,7 @@ class TestImpact < Minitest::Test
     result = impact("tasks/doc_placement.rb")
 
     refute_predicate result, :full?
-    assert_equal Impact::WHOLE.dup.insert(Impact::WHOLE.index("reuse:lint"), "docs:placement", "docs:visibility"), result.tasks
+    assert_equal Impact::WHOLE.dup.insert(Impact::WHOLE.index("reuse:lint"), "docs:placement", "docs:visibility", "docs:pages"), result.tasks
     assert_equal %w[test:tooling], result.test_tasks
   end
 
@@ -353,6 +353,8 @@ class TestImpact < Minitest::Test
       docs:placement:idna
       docs:visibility:url
       docs:visibility:idna
+      docs:pages:url
+      docs:pages:idna
       reuse:lint
       rust:url
       rust:idna
@@ -438,7 +440,7 @@ class TestImpact < Minitest::Test
   def test_a_selection_says_which_gems_it_checks_and_why
     assert_includes impact("gems/url/a.rb", "gems/idna/b.rb").description, "url and idna"
     assert_includes impact("README.md").description, "no gem"
-    assert_includes impact("tasks/doc_placement.rb").description, "docs:placement and docs:visibility for every gem"
+    assert_includes impact("tasks/doc_placement.rb").description, "docs:placement and docs:visibility and docs:pages for every gem"
     assert_includes impact("tasks/gate.rake").description, "every check, since tasks/gate.rake"
   end
 

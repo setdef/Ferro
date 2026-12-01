@@ -6,6 +6,7 @@
 #++
 
 require_relative "doc_placement"
+require_relative "doc_pages"
 require_relative "doc_visibility"
 
 namespace :docs do
@@ -46,4 +47,24 @@ namespace :docs do
 
   desc "Fail when any gem's RDoc lists a method or attribute that Ruby keeps private"
   task visibility: FERRO_GEMS.map { |gem| "docs:visibility:#{gem.short_name}" }
+
+  FERRO_GEMS.each do |gem|
+    desc "Fail when RubyGems' RDoc for #{gem.name} has a page for a constant Ruby keeps private"
+    task "pages:#{gem.short_name}" => "compile:#{gem.short_name}" do
+      lib = File.join(gem.dir, "lib")
+      requires = Dir.glob("ferro/*.rb", base: lib).map { |path| path.delete_suffix(".rb") }
+      found = DocPages.violations(gem.dir, requires:)
+      abort <<~ERROR if found.any?
+        ❌ RubyGems' RDoc for #{gem.name} has a page for what a caller cannot name (doc/contributors/design/gate.md, "Doc comments in sig/"):
+        #{found.map { |line| "  #{line}" }.join("\n")}
+
+        Define each private constant in a file under lib/ferro/<gem>/internal/, which the gemspec excludes, or make it public.
+      ERROR
+
+      puts "✅ #{gem.name}'s RDoc, as RubyGems builds it, has pages only for public constants"
+    end
+  end
+
+  desc "Fail when any gem's RDoc, as RubyGems builds it, has a page for a constant Ruby keeps private"
+  task pages: FERRO_GEMS.map { |gem| "docs:pages:#{gem.short_name}" }
 end

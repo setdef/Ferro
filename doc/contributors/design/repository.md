@@ -336,7 +336,9 @@ comments in sig/").
 
 A gem exposes only its public API. Its extension's `Native` module, each
 module and class marked `:nodoc:`, and each helper such as `Arguments`
-are private constants (`private_constant`), and a method that is not
+are private constants (`private_constant`), those written in Ruby each
+defined in a file under `lib/ferro/<name>/internal/`, which the gemspec
+leaves out of the RDoc RubyGems builds, and a method that is not
 public API is private, so a caller who names one from outside gets
 Ruby's `NameError` or `NoMethodError` where it would otherwise get code
 with no compatibility promise. The gem's unqualified references keep

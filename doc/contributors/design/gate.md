@@ -152,12 +152,11 @@ rendering samples with RDoc 8.1.0:
   `PLATFORM`, and every interface, as a module. So the declarations of
   each class, module, or constant that Ruby marks `:nodoc:` or makes
   private, and of each interface, live in `internal.rbs`, or
-  `internal_linux.rbs`, beside them, except a class RDoc already showed
-  from `lib/`, such as one Ruby only makes private, which stays where it
-  was, so that no reader loses a page. A Ruby method marked `:nodoc:`
+  `internal_linux.rbs`, beside them. A Ruby method marked `:nodoc:`
   reappears from its declaration as a public, undocumented method, so a
   method nothing outside its class calls is private in Ruby and in `sig/`
-  instead. A `:nodoc:` constant stays hidden. A `Data` class's `self.new`
+  instead. A `:nodoc:` constant is hidden from the repository's RDoc, but
+  not from the pages RubyGems writes (below). A `Data` class's `self.new`
   has a comment of its own, since Ruby's `Data.define` gives RDoc nothing
   to read there.
 
@@ -190,6 +189,30 @@ platform's API, and passes.
 Every gem is held to this: RDoc reads its signatures, `docs:placement`
 checks it, and its gemspec lists its signature files
 (`test/tasks/test_gemspec_docs.rb`).
+
+RubyGems builds an installed gem's RDoc and ri with RDoc's documentation
+hook, which parses the gem's files and writes a page for every class and
+module it read. It never calls `RDoc::Store#complete`, the step that
+drops what `:nodoc:` marks, which a plain `rdoc` run calls
+(`lib/rdoc/rubygems_hook.rb`, `generate`; `lib/rdoc/rdoc.rb`). So
+`:nodoc:` hides a constant from the repository's RDoc and the coverage
+check, and from nothing `gem install` writes: the pages appear for each
+private constant, though a caller cannot name it. What the hook does
+honor is a gemspec `rdoc_options` entry `--exclude`, which works per
+file. So each gem defines every constant it keeps private in a separate
+file under `lib/ferro/<name>/internal/`, reopening its public parent
+there where the constant is nested, and its gemspec excludes that one
+folder, `\Alib/ferro/<name>/internal/`, so that no list of files has to
+be kept in step with `private_constant`. The declarations of each such
+constant are in `internal.rbs`, which the gemspec leaves out of
+`extra_rdoc_files`. `docs:pages:<name>` (`tasks/doc_pages.rb`) checks the
+result. It runs the hook over the gem's gemspec, as RubyGems does at
+install, renders the pages, loads the gem in a child process, and fails
+on each page whose constant Ruby makes private. A page for a constant
+Ruby does not define where the check runs is one platform's API, and
+passes. `test/tasks/test_doc_pages.rb` shows the check fails on a
+`:nodoc:` private constant in `lib/` and passes once the gemspec excludes
+its folder.
 
 ## The desktop tests
 
