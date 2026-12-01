@@ -247,10 +247,8 @@ class TestMessageDialog < Minitest::Test
   # opens a real dialog on Windows and under GTK3, so the desktop tests
   # check that there (SYNC_SHOWS_A_DIALOG).
   def test_a_frozen_dialog_is_not_used_up
-    dialogs = [async_message_that_opens_nothing.freeze, Ractor.make_shareable(async_message_that_opens_nothing)]
-    unless SYNC_SHOWS_A_DIALOG
-      dialogs += [Ferro::Rfd::MessageDialog.new.freeze, Ractor.make_shareable(Ferro::Rfd::MessageDialog.new)]
-    end
+    dialogs = [async_message_that_opens_nothing.freeze, async_message_that_opens_nothing.clone(freeze: true)]
+    dialogs += [Ferro::Rfd::MessageDialog.new.freeze, Ferro::Rfd::MessageDialog.new.clone(freeze: true)] unless SYNC_SHOWS_A_DIALOG
 
     where_no_dialog_opens do
       dialogs.each do |frozen|

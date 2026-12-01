@@ -27,6 +27,7 @@ module Ferro
 
       def initialize
         @consumed_by = nil
+        @no_clone = Native.no_clone
         @level = MessageLevel.default
         @title = nil
         @description = nil

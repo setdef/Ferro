@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** In the default build, a `MessageDialog` or `AsyncMessageDialog` takes a Wayland window with its Wayland display as its parent, where it raised `ArgumentError`, since rfd never reads a message dialog's parent on Linux; a file dialog still refuses the pair.
 - **Breaking:** In the GTK4 build, a NUL byte in a file name set beside a directory raises `ArgumentError` from `pick_file`, `pick_files`, `pick_folder`, and `pick_folders`, with the text of the panic GTK's library raises on the joined path (`Invalid path with NUL bytes: NulError(...)`), before rfd sees it, where it raised `Ferro::Rfd::Error` once GTK had panicked.
 - **Breaking:** On macOS, a dialog started on a thread rfd cannot show it from raises `ThreadError` with rfd's panic text, where it raised `Ferro::Rfd::Error` with `rfd panicked: ` before it: a dialog opened off the main thread while no app runs its event loop, and an `AsyncFileDialog`, or an `AsyncMessageDialog` with a parent window, started off the main thread of an app that runs its event loop with no window.
+- **Breaking:** A `MessageDialog` or `AsyncMessageDialog` stays with the Ractor that made it, frozen or not, as rfd's `MessageDialog` is `Send` and not `Sync`: sending one to another Ractor raises `TypeError` on Ruby 4.0 and `Ractor::Error` on Ruby 4.1, where it arrived as a copy, and `Ractor.make_shareable` raises `Ractor::Error`, where it made the dialog shareable. `Marshal.dump` of one raises `TypeError`.
 
 ## [0.6.1] - 2026-11-30
 

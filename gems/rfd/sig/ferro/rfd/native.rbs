@@ -23,6 +23,7 @@ module Ferro
       def self.check_string: (String text) -> nil
       def self.check_path: (String path) -> nil
       def self.features: () -> Array[String]
+      def self.no_clone: () -> NoClone
       def self.check_parent: (native_parent pair) -> nil
       def self.window_handle_debug: (native_window handle) -> String
       def self.display_handle_debug: (native_display handle) -> String
@@ -33,6 +34,9 @@ module Ferro
 
       class Future
         private def native_value: () -> native_outcome
+      end
+
+      class NoClone
       end
     end
   end

@@ -378,11 +378,16 @@ module Ferro
   # (an AsyncFileDialog also needs the app to have a window there).
   # The handle values, the MessageLevel, MessageButtons, and
   # MessageDialogResult values, and FileHandle are frozen, so Ractors can
-  # share them. A dialog sent to another Ractor arrives as a copy, unless it
-  # is frozen and shareable, as `Ractor.make_shareable` makes it; then the
-  # Ractors share it, and it is never used up. A Future arrives as itself
-  # in the same way, and any Ractor may wait on it; one that is not frozen
-  # stays with the Ractor that made it.
+  # share them. A file dialog sent to another Ractor arrives as a copy,
+  # unless it is frozen and shareable, as `Ractor.make_shareable` makes it;
+  # then the Ractors share it, and it is never used up. A message dialog
+  # stays with the Ractor that made it, frozen or not: rfd's
+  # `MessageDialog` can move to another thread and never be shared between
+  # threads (it is `Send` and not `Sync`), and Ruby cannot move an object,
+  # so sending one raises `TypeError` on Ruby 4.0 and `Ractor::Error` on
+  # Ruby 4.1, and `Ractor.make_shareable` raises `Ractor::Error`. A Future
+  # arrives as itself as a frozen file dialog does, and any Ractor may wait
+  # on it; one that is not frozen stays with the Ractor that made it.
   #
   # ## The rfd crate
   #

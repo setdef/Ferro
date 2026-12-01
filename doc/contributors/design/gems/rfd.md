@@ -102,7 +102,7 @@ sentence has it: a frozen object cannot record the mark without
 changing, and rfd's builders are `Clone`, so Rust's move of a builder
 nothing can change cannot be told from a call on a clone. Its terminal
 methods run rfd's call at each call, and its setters raise
-`FrozenError`. So a builder that `Ractor.make_shareable` froze, which
+`FrozenError`. So a file dialog that `Ractor.make_shareable` froze, which
 Ractors share, can be shown, where raising would leave it nothing to do
 but `debug` and `dup`. A builder used up before it was frozen stays used
 up.
@@ -976,11 +976,25 @@ extension marks itself Ractor-safe. The `SAFETY` comment on that block
 in `ext/ferro_rfd/src/lib.rs` gives the reasons from Ruby's
 `extension.rdoc`.
 
-Every value but a `Future` is a Ruby object holding only Ruby values:
-the builders, the enum values, the handle values, and `FileHandle`. A
-frozen one is shareable, and another Ractor gets the object itself; an
-unfrozen builder reaches another Ractor as a copy Ruby makes, which Ruby
-makes without a Marshal hook because the object wraps nothing native.
+Every value but a `Future` and the message builders is a Ruby object
+holding only Ruby values: the file builders, the enum values, the handle
+values, and `FileHandle`. A frozen one is shareable, and another Ractor
+gets the object itself; an unfrozen file builder reaches another Ractor
+as a copy Ruby makes, which Ruby makes without a Marshal hook because the
+object wraps nothing native.
+
+rfd's `MessageDialog` is `Send` and not `Sync`: it implements `Send`
+alone (`src/message_dialog.rs:24-26`), since its raw handles are neither,
+and `AsyncMessageDialog` holds one. So by `translation.md`'s row for such
+a type, another Ractor is refused a message builder, frozen or not. Each
+`MessageDialog` holds a `Native::NoClone`, a typed data object with no
+Marshal hook, as ferro-arboard's builders do, and `AsyncMessageDialog`
+reaches one through the dialog it holds: Ruby 4.0's copy fails to
+allocate one, Ruby 4.1's has no hook to copy it with, and
+`Ractor.make_shareable` cannot make it shareable. `dup` and `clone` stay
+rfd's `Clone`, sharing the `NoClone`, which holds nothing, and `Marshal`
+refuses a message builder as Ractors do, which rfd's lack of a
+serialization leaves no reason to keep.
 `FileHandle`, the `MessageButtons` and `MessageDialogResult` values, and
 their `TupleVariant` answer private `marshal_dump` and `marshal_load` for
 Marshal alone: each is frozen down to its fields and shareable, so another

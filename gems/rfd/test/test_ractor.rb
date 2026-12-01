@@ -69,6 +69,36 @@ class TestRactor < Minitest::Test
     assert_equal %w[changed original], titles
   end
 
+  # rfd's MessageDialog is Send and not Sync (src/message_dialog.rs:24-26),
+  # and AsyncMessageDialog holds one, so Rust code moves one to another
+  # thread and never shares one: by the Ractor row for such a type in
+  # doc/contributors/design/translation.md, another Ractor is refused a
+  # message dialog, frozen or not, and Ractor.make_shareable refuses one.
+  # A file dialog, which rfd makes Sync, still crosses.
+  def test_a_message_dialog_is_refused_to_another_ractor_frozen_or_not
+    refusals = run_script(<<~RUBY)
+      -> do
+        refusal = lambda do |&block|
+          block.call
+          nil
+        rescue TypeError, Ractor::Error => e
+          e.class.name
+        end
+        [Ferro::Rfd::MessageDialog, Ferro::Rfd::AsyncMessageDialog].flat_map do |builder|
+          [
+            refusal.call { Ractor.new(builder.new.set_title("sent")) { |copy| copy.debug }.value },
+            refusal.call { Ractor.new(builder.new.set_title("sent").freeze) { |copy| copy.debug }.value },
+            refusal.call { Ractor.make_shareable(builder.new) },
+          ]
+        end + [refusal.call { Ractor.new(Ferro::Rfd::FileDialog.new.freeze) { |copy| copy.debug }.value }]
+      end.call
+    RUBY
+
+    *message_dialogs, file_dialog = refusals
+    message_dialogs.each { |refusal| refute_nil refusal, "a message dialog crossed to another Ractor" }
+    assert_nil file_dialog
+  end
+
   # rfd's futures are Send but not Clone (src/backend.rs:63-67), so no
   # Ractor can get a copy, and Ruby cannot move a typed data object: the
   # send is refused, with Ruby 4.0's TypeError from Future#initialize_copy

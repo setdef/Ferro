@@ -56,6 +56,22 @@ fn panic_message(payload: &(dyn Any + Send)) -> String {
         .unwrap_or_else(|| "Box<dyn Any>".to_owned())
 }
 
+/// The Ruby `Ferro::Rfd::Native::NoClone`, which a Ruby `MessageDialog`
+/// holds, and so an `AsyncMessageDialog` through the one it holds, because
+/// rfd's `MessageDialog` is `Send` and not `Sync`
+/// (`src/message_dialog.rs:24-26`). It holds nothing and has no Marshal
+/// hook, so Ruby refuses to copy the dialog for another Ractor or to make
+/// it shareable, as the translation table's Ractor row for a type that is
+/// `Send` and not `Sync` has it (`doc/contributors/design/gems/rfd.md`,
+/// "Ractors").
+#[magnus::wrap(class = "Ferro::Rfd::Native::NoClone", free_immediately, size)]
+struct NoClone;
+
+/// A new `NoClone`.
+const fn no_clone() -> NoClone {
+    NoClone
+}
+
 /// The message `Ferro::Rfd::Error` carries for a panic.
 pub(crate) fn panic_text(panic: &Panic) -> String {
     format!("rfd panicked: {}", panic.0)
@@ -159,7 +175,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // classes are shareable (extension.rdoc:2239-2240). Its one wrapped
     // type, `Future`, holds a `Send` future and its waiters' wakers, each
     // behind a `Mutex`, and a frozen one, which Ractors share, changes only
-    // under those locks (`future.rs`). rfd's builders are `Send` (rfd src/file_dialog.rs:32-35,
+    // under those locks (`future.rs`). `NoClone` holds nothing. rfd's
+    // builders are `Send` (rfd src/file_dialog.rs:32-35,
     // src/message_dialog.rs:24-26) and each call builds its own, so a call
     // from any thread touches only its own values; the macOS thread rules
     // are checked in `platform`. Every other value a function touches is
@@ -222,6 +239,11 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         "message_dialog_result_display",
         function!(dialogs::message_dialog_result_display, 1),
     )?;
+    // Ruby allocates none of these: `no_clone` makes the one object.
+    native
+        .define_class("NoClone", ruby.class_object())?
+        .undef_default_alloc_func();
+    native.define_singleton_method("no_clone", function!(no_clone, 0))?;
     native.define_singleton_method("check_string", function!(dialogs::check_string, 1))?;
     native.define_singleton_method("check_path", function!(check_path, 1))?;
     native.define_singleton_method("features", function!(features, 0))?;

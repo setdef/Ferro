@@ -31,7 +31,13 @@ module Ferro
     # up: any later call on it raises `IOError`, even after a #show that
     # raised; `dup` an unused dialog to show it again. A frozen dialog is
     # never used up: #show shows it at each call, and its setters raise
-    # `FrozenError`.
+    # `FrozenError`. A dialog stays with the Ractor that made it, frozen or
+    # not: sending one to another Ractor raises `TypeError` on Ruby 4.0 and
+    # `Ractor::Error` on Ruby 4.1, and `Ractor.make_shareable` raises
+    # `Ractor::Error`, since rfd's `MessageDialog` is `Send` and not `Sync`
+    # ([src/message_dialog.rs:24-26](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#24-26)):
+    # Rust code moves one to another thread and never shares one. `Marshal`
+    # refuses it too, with `TypeError`.
     #
     # An option rfd panics on in #show, such as a NUL byte in the title in
     # the GTK3 build, raises `ArgumentError` from #show, with the text of
@@ -98,6 +104,7 @@ module Ferro
       include Builder
 
       @consumed_by: String?
+      @no_clone: Native::NoClone
       @level: MessageLevel
       @title: String?
       @description: String?
