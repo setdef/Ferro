@@ -15,22 +15,39 @@
 //! [`Waiter`] is woken either when the flag clears or when Ruby's
 //! unblocking function asks. Contended waiters wake together and are not
 //! served in FIFO order, as with std's `Mutex`.
+//!
+//! The turn belongs to a [`Gate`]. A lock has a gate of its own, so calls on
+//! two clipboards run at once, unless it is given one to share. On macOS and
+//! Windows every clipboard's lock shares the one gate of the process, so one
+//! call at a time reaches the system's clipboard, whichever clipboard it
+//! comes through (`doc/contributors/design/gems/arboard.md`, "The system's
+//! lock").
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 
 use crate::gvl::Unblock;
 
-/// A value one caller at a time may use.
+/// Whose turn it is: a flag under a mutex, and the condition variable that
+/// wakes the callers waiting for it to clear.
 ///
-/// `busy` marks a turn in progress; `value` is locked only by the caller
-/// whose turn it is, so it is never contended. Neither mutex is held while
-/// a caller waits for anything else, and a panic is caught before it could
-/// poison them (`capture` in `lib.rs`); a poisoned one is still used.
-pub struct Lock<T> {
-    value: Mutex<T>,
+/// `busy` marks a turn in progress. Neither it nor a lock's `value` is held
+/// while a caller waits for anything else, and a panic is caught before it
+/// could poison them (`capture` in `lib.rs`); a poisoned one is still used.
+pub struct Gate {
     busy: Mutex<bool>,
     freed: Condvar,
+}
+
+/// A value one caller at a time may use.
+///
+/// `value` is locked only by the caller whose turn it is, so it is never
+/// contended. A turn is taken from `shared` when the lock has one, and from
+/// `own` otherwise.
+pub struct Lock<T> {
+    value: Mutex<T>,
+    own: Gate,
+    shared: Option<&'static Gate>,
 }
 
 /// One caller's turn with the value, ended when dropped.
@@ -43,8 +60,7 @@ pub struct Guard<'a, T> {
 
 /// Ends a turn: clears the flag and wakes every waiter.
 struct Turn<'a> {
-    busy: &'a Mutex<bool>,
-    freed: &'a Condvar,
+    gate: &'a Gate,
 }
 
 /// One caller waiting for its turn, which Ruby's unblocking function can
@@ -58,13 +74,36 @@ fn recover<G>(result: Result<G, PoisonError<G>>) -> G {
     result.unwrap_or_else(PoisonError::into_inner)
 }
 
-impl<T> Lock<T> {
-    pub const fn new(value: T) -> Self {
+impl Gate {
+    pub const fn new() -> Self {
         Self {
-            value: Mutex::new(value),
             busy: Mutex::new(false),
             freed: Condvar::new(),
         }
+    }
+}
+
+impl Default for Gate {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<T> Lock<T> {
+    /// A lock for `value`. With `shared`, its turns come from that gate, as
+    /// every lock given the same gate takes them: one caller at a time among
+    /// them all. Without it, the lock's turns are its own.
+    pub const fn new(value: T, shared: Option<&'static Gate>) -> Self {
+        Self {
+            value: Mutex::new(value),
+            own: Gate::new(),
+            shared,
+        }
+    }
+
+    /// The gate this lock's turns come from.
+    fn gate(&self) -> &Gate {
+        self.shared.unwrap_or(&self.own)
     }
 
     /// A turn, if no other caller has one. Every call into arboard waits for
@@ -72,7 +111,7 @@ impl<T> Lock<T> {
     /// tests take one this way, to hold the lock or to look at it.
     #[cfg(test)]
     pub fn try_lock(&self) -> Option<Guard<'_, T>> {
-        let mut busy = recover(self.busy.lock());
+        let mut busy = recover(self.gate().busy.lock());
         if *busy {
             return None;
         }
@@ -91,10 +130,7 @@ impl<T> Lock<T> {
 
     /// The guard for a turn this caller has just marked busy.
     fn turn(&self) -> Guard<'_, T> {
-        let turn = Turn {
-            busy: &self.busy,
-            freed: &self.freed,
-        };
+        let turn = Turn { gate: self.gate() };
         Guard {
             value: recover(self.value.lock()),
             _turn: turn,
@@ -118,8 +154,8 @@ impl<T> std::ops::DerefMut for Guard<'_, T> {
 
 impl Drop for Turn<'_> {
     fn drop(&mut self) {
-        *recover(self.busy.lock()) = false;
-        self.freed.notify_all();
+        *recover(self.gate.busy.lock()) = false;
+        self.gate.freed.notify_all();
     }
 }
 
@@ -131,7 +167,8 @@ impl<T> Waiter<'_, T> {
     /// start its work, as the (a) case of `thread.c:1685-1699` at Ruby
     /// v4.0.9 describes: an interrupt before the work cancels it.
     pub fn lock(&self) -> Option<Guard<'_, T>> {
-        let mut busy = recover(self.lock.busy.lock());
+        let gate = self.lock.gate();
+        let mut busy = recover(gate.busy.lock());
         loop {
             if self.unblocked.swap(false, Ordering::Relaxed) {
                 return None;
@@ -141,7 +178,7 @@ impl<T> Waiter<'_, T> {
                 drop(busy);
                 return Some(self.lock.turn());
             }
-            busy = recover(self.lock.freed.wait(busy));
+            busy = recover(gate.freed.wait(busy));
         }
     }
 }
@@ -151,15 +188,16 @@ impl<T: Send> Unblock for Waiter<'_, T> {
     /// waiter either sees it before it waits or is waiting and wakes.
     /// Every waiter wakes; the others find the flag unchanged and wait on.
     fn unblock(&self) {
-        let _busy = recover(self.lock.busy.lock());
+        let gate = self.lock.gate();
+        let _busy = recover(gate.busy.lock());
         self.unblocked.store(true, Ordering::Relaxed);
-        self.lock.freed.notify_all();
+        gate.freed.notify_all();
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::Lock;
+    use super::{Gate, Lock};
     use crate::gvl::Unblock;
     use std::sync::mpsc;
     use std::thread;
@@ -167,7 +205,7 @@ mod tests {
 
     #[test]
     fn a_free_lock_gives_a_turn_and_a_busy_one_does_not() {
-        let lock = Lock::new(5);
+        let lock = Lock::new(5, None);
         let mut turn = lock.try_lock().expect("free");
         *turn += 1;
         assert!(lock.try_lock().is_none());
@@ -177,7 +215,7 @@ mod tests {
 
     #[test]
     fn a_waiter_takes_its_turn_when_the_holder_ends_its_own() {
-        let lock = Lock::new(Vec::new());
+        let lock = Lock::new(Vec::new(), None);
         let mut holding = lock.try_lock().expect("free");
         let (waiting, waits) = mpsc::channel();
         thread::scope(|scope| {
@@ -197,7 +235,7 @@ mod tests {
 
     #[test]
     fn unblocking_ends_a_wait_without_a_turn() {
-        let lock = Lock::new(5);
+        let lock = Lock::new(5, None);
         let holding = lock.try_lock().expect("free");
         let waiter = lock.waiter();
         let (waiting, waits) = mpsc::channel();
@@ -225,7 +263,7 @@ mod tests {
 
     #[test]
     fn an_unblock_wins_over_a_free_lock_once() {
-        let lock = Lock::new(5);
+        let lock = Lock::new(5, None);
         let waiter = lock.waiter();
         waiter.unblock();
         assert!(waiter.lock().is_none());
@@ -234,12 +272,35 @@ mod tests {
 
     #[test]
     fn a_poisoned_lock_is_recovered() {
-        let lock = Lock::new(5);
+        let lock = Lock::new(5, None);
         let _ = std::panic::catch_unwind(|| {
             let _turn = lock.try_lock().expect("free");
             panic!("poison it");
         });
         assert_eq!(lock.try_lock().map(|turn| *turn), Some(5));
         assert_eq!(lock.waiter().lock().map(|turn| *turn), Some(5));
+    }
+
+    #[test]
+    fn locks_sharing_a_gate_take_turns_among_them_all() {
+        static GATE: Gate = Gate::new();
+        let first = Lock::new(1, Some(&GATE));
+        let second = Lock::new(2, Some(&GATE));
+        let apart = Lock::new(3, None);
+        let holding = first.try_lock().expect("free");
+        assert!(second.try_lock().is_none(), "the gate is taken");
+        assert!(apart.try_lock().is_some(), "a lock of its own is free");
+        let waiter = second.waiter();
+        let (waiting, waits) = mpsc::channel();
+        thread::scope(|scope| {
+            let waiting_for_turn = scope.spawn(|| {
+                waiting.send(()).expect("the test listens");
+                waiter.lock().map(|turn| *turn)
+            });
+            waits.recv().expect("the waiter starts");
+            drop(holding);
+            assert_eq!(waiting_for_turn.join().expect("no panic"), Some(2));
+        });
+        assert!(first.try_lock().is_some(), "the turn ended with the guard");
     }
 }

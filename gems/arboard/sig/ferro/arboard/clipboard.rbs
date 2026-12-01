@@ -64,8 +64,10 @@ module Ferro
     # one Clipboard from several Ruby threads take turns: a call that finds
     # another thread's call running waits for it, and never raises for
     # that. Calls on separate Clipboards at the same moment run side by
-    # side on Linux. On macOS and Windows they can crash the process, with a
-    # segmentation fault, so share one Clipboard between threads there.
+    # side on Linux. On macOS and Windows they take turns too: the crate
+    # crashes the process when two calls reach the system's clipboard at
+    # once, so the gem lets one call at a time through, whichever Clipboard
+    # it comes through, and a second waits for its turn.
     #
     # Every read, write, and clear releases Ruby's global VM lock (the GVL,
     # which lets one Ruby thread run at a time) while the crate works, so

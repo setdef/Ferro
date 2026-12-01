@@ -46,7 +46,10 @@ use magnus::{
 /// several threads, so the clipboard sits behind a lock, one whose wait Ruby
 /// can interrupt (`lock.rs`). `arboard::Clipboard` is `Send` and `Sync`
 /// (arboard `src/lib.rs:510-516`), so a frozen instance may be shared between
-/// Ractors (`doc/contributors/design/gems/arboard.md`, "Ractors").
+/// Ractors (`doc/contributors/design/gems/arboard.md`, "Ractors"). On macOS
+/// and Windows every clipboard's lock takes its turns from one gate
+/// (`SYSTEM_GATE`), since arboard's calls crash the process when two reach
+/// the system's clipboard at once.
 ///
 /// Ruby frees it during a GC sweep, holding the GVL. On X11, dropping the
 /// last one hands the contents to the clipboard manager, waiting up to
@@ -650,6 +653,25 @@ impl gvl::Unblock for Unstoppable {
     fn unblock(&self) {}
 }
 
+/// The gate a clipboard's lock shares with every other, if any.
+///
+/// On macOS and Windows, two threads that each call arboard through a
+/// clipboard of their own crash the process, though arboard asserts its
+/// `Clipboard` is `Sync` (`doc/contributors/design/gems/arboard.md`, "The
+/// system's lock"). So there every lock takes its turns from one gate in
+/// the process, and one call at a time reaches the system's clipboard.
+/// Elsewhere a clipboard's turns are its own, and calls on two clipboards
+/// run at once.
+#[cfg(any(target_os = "macos", windows))]
+const SYSTEM_GATE: Option<&lock::Gate> = {
+    static SYSTEM: lock::Gate = lock::Gate::new();
+    Some(&SYSTEM)
+};
+
+/// See `SYSTEM_GATE` above: elsewhere no gate is shared.
+#[cfg(not(any(target_os = "macos", windows)))]
+const SYSTEM_GATE: Option<&lock::Gate> = None;
+
 impl Clipboard {
     /// `Clipboard.new`: arboard's `Clipboard::new` (`src/lib.rs:75-83`),
     /// with the GVL released where opening can wait (`BLOCKS_ON_NEW`).
@@ -664,7 +686,8 @@ impl Clipboard {
         } else {
             Ok(capture(arboard::Clipboard::new))
         };
-        settle(ruby, outcome).map(|clipboard| Self(lock::Lock::new(platform::own(clipboard))))
+        settle(ruby, outcome)
+            .map(|clipboard| Self(lock::Lock::new(platform::own(clipboard), SYSTEM_GATE)))
     }
 
     /// Runs `operation` on the clipboard, under its lock and `capture`,

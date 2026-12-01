@@ -457,7 +457,9 @@ the GVL held:
   cut short, so the unblocking function the gem gives Ruby for it does
   nothing, and an interrupt takes effect once it returns.
 - On any platform, a call that finds another thread holding this
-  `Clipboard`'s lock, which waits for it with the GVL released.
+  `Clipboard`'s lock, which waits for it with the GVL released. On macOS
+  and Windows, a call that finds a thread holding any `Clipboard`'s turn
+  waits the same way ("The system's lock").
 
 Only `Clipboard.new` on macOS and Windows keeps the GVL: on Windows it
 opens nothing (`windows.rs:535-537`), and on macOS it takes the general
@@ -569,15 +571,110 @@ The lock is never a source of errors: a busy clipboard makes a caller
 wait, as Ruby's `Mutex` makes a second thread wait, and never raises
 `ClipboardOccupied`, which arboard returns only for the native clipboard.
 
-The lock belongs to one `Clipboard`, so two `Clipboard`s share none, and
-their calls run at once, with the GVL released. A probe of two to eight
-threads, each with a `Clipboard` of its own, calling `set_text` and
-`get_text` in a loop, crashed the process on macOS (a segmentation fault or
-an abort, with `NSPasteboard` errors beforehand) and on Windows (signal 11)
-every time, and ran clean on Linux under X11 and Wayland. The same threads
-taking a Ruby `Mutex` around each call, or sharing one `Clipboard`, ran
-clean everywhere. The README and the RDoc tell users to share one
-`Clipboard` between threads on that account.
+On Linux each `Clipboard` has a lock, and two `Clipboard`s share none, so
+their calls run at once, with the GVL released. Each has an X11 connection
+there, and a probe of two to eight threads, each with a `Clipboard`,
+calling `set_text` and `get_text` in a loop, ran clean under X11 and
+Wayland. On macOS and Windows every `Clipboard`'s lock shares its turns
+with the others'.
+
+### The system's lock
+
+arboard asserts that its `Clipboard` is `Send` and `Sync`
+(`src/lib.rs:510-516`), and on macOS and Windows two threads that each call
+arboard through a `Clipboard` crash the process. This Rust program, with no
+Ruby in it, starts threads that each open an arboard 3.7.0 `Clipboard` and
+call `set_text` and `get_text` 200 times. `repro 2` runs two threads, and
+`repro 8 mutex` runs eight with one `Mutex` around each pair of calls:
+
+```rust
+use std::sync::Mutex;
+use std::thread;
+
+static GATE: Mutex<()> = Mutex::new(());
+
+fn main() {
+    let mut args = std::env::args().skip(1);
+    let threads: usize = args.next().expect("threads").parse().expect("number");
+    let gated = args.next().as_deref() == Some("mutex");
+    let handles: Vec<_> = (0..threads)
+        .map(|n| {
+            thread::spawn(move || {
+                let mut clipboard = arboard::Clipboard::new().expect("new");
+                let mut errors = 0;
+                for i in 0..200 {
+                    let _turn = if gated { Some(GATE.lock().unwrap()) } else { None };
+                    if clipboard.set_text(format!("t{n}-{i}")).is_err() {
+                        errors += 1;
+                    }
+                    if clipboard.get_text().is_err() {
+                        errors += 1;
+                    }
+                }
+                errors
+            })
+        })
+        .collect();
+    let errors: i32 = handles.into_iter().map(|h| h.join().expect("thread")).sum();
+    println!("finished, {errors} arboard errors");
+}
+```
+
+On macOS, with 2, 4, and 8 threads, three runs each, all nine died, eight
+with a segmentation fault and one with an abort, after `NSPasteboard`
+errors (`CFPasteboardGetItemCount returns error: -6`, and
+`-[NSPasteboard _setData:forType:index:usesPboardTypes:] returns false`)
+and Rust's `Rust cannot catch foreign exceptions, aborting`. On Windows,
+every one of the nine runs died too, and a second pair of runs with 2
+and 8 threads each ended with status `0xC0000374`, Windows' report of a
+corrupted heap. With one `std::sync::Mutex` around each pair of calls,
+eight threads finished clean three times on each system. So the fault is
+arboard's or the platform's, and the gem's GVL release, its lock, and Ruby's
+threads are not its cause. The gem cannot make arboard safe, and cannot
+tell which of the two is at fault, so it keeps the calls apart, as `translation.md`'s
+"Sending to another Ractor" has a gem do where a crate's `Sync` is a
+promise its platform does not keep.
+
+A lock for each `Clipboard` would not help, since the crashes come from
+calls on separate ones. So on macOS and Windows every `Clipboard`'s
+lock takes its turns from one `Gate` in the process (`lock.rs`,
+`SYSTEM_GATE` in `lib.rs`), and one call at a time reaches the system's
+clipboard, from any thread or Ractor, whichever `Clipboard` it comes
+through. A call that finds the turn taken waits for it with the GVL
+released, and an interrupt ends the wait, as for one `Clipboard`'s lock.
+The gate is part of that lock, not a second lock beside it, so a call has
+one flag to wait on, one `Waiter`, and one unblocking function, and each
+`Clipboard` still guards its own value.
+
+A call that holds the turn blocks every other call in the process while
+it runs. On Windows a read can wait up to 30 seconds for a program that
+renders its data only when asked, and on macOS as long as a program that
+promised its data takes to supply it, so another thread's call on a
+different `Clipboard` waits as long ("Which calls release the GVL"). That
+is the price of keeping calls apart where arboard cannot stand them
+together, and `Clipboard`'s RDoc says calls take turns.
+
+`Clipboard.new` and dropping a `Clipboard` take no turn. The eight-thread
+runs that stayed clean made and dropped their clipboards outside the
+`Mutex`, while other threads called, and on Windows arboard's `Clipboard`
+holds nothing (`windows.rs:535-537`). `Clipboard.new` keeps the GVL on
+both systems, which a wait for the turn would stall for every thread
+("Which calls release the GVL"), so a lock for it would cost more than
+the runs showed a need for. Linux has no gate: its runs were clean, and a
+`wait` that serves a selection for as long as it takes would stall every
+other `Clipboard` in the process.
+
+Ractors that each open a `Clipboard` reach arboard together too, since
+each Ractor has a GVL of its own, and take the same turns. The desktop
+tests in `test_system_lock.rb` run four threads, and four Ractors, each
+with a `Clipboard`, through 100 writes and reads in a child process, so a
+crash fails the test and leaves the suite running. Without the gate, on
+Windows each child ended with `SIGSEGV`; on macOS the Ractors' child
+aborted, and the threads' child printed `NSPasteboard` errors and raised
+`Error::Unknown` (`NSPasteboard#writeObjects: returned false`) from a
+write. With it, both pass on both systems. The gate's Rust test
+(`lock.rs`) shows that two locks sharing one take turns among them, and
+that a lock with a gate of its own does not.
 
 ### What no interrupt can stop
 

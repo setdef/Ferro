@@ -134,12 +134,6 @@ Ferro::Arboard::Clipboard is freed, or the process exits, it may be gone.
 {Keeping a copy after your program exits, on Linux}[rdoc-ref:README.rdoc@Keeping+a+copy+after+your+program+exits-2C+on+Linux]
 shows how to keep it.
 
-Use one Ferro::Arboard::Clipboard for all of your program's threads.
-Calls on one Clipboard that threads share take turns, and never raise
-Ferro::Arboard::Error::ClipboardOccupied. Calls on separate Clipboards at
-the same moment run side by side on Linux, and can crash the process on
-macOS and Windows.
-
 On Windows, a program that uses Ractors can hang on Ruby 4.0. The
 "Threads, Ractors, and cost" section of the Ferro::Arboard::Clipboard
 entry
@@ -298,10 +292,7 @@ SPDX-SnippetEnd
 ++
 
 A Ferro::Arboard::Clipboard opens nothing it has to close. Keep one for
-as long as your program copies and pastes, and share it between threads:
-calls on separate Clipboards at the same moment can crash the process on
-macOS and Windows
-({Compatibility}[rdoc-ref:README.rdoc@Compatibility]).
+as long as your program copies and pastes.
 
 === Copy and paste text
 
@@ -624,7 +615,8 @@ has read the contents once.
 
 Every read, write, and clear lets other Ruby threads run while the crate
 works, and calls on one Ferro::Arboard::Clipboard from several threads
-take turns. Any Ractor may open a clipboard, and one frozen with
+take turns. On macOS and Windows, calls on separate clipboards take turns
+too. Any Ractor may open a clipboard, and one frozen with
 <tt>Ractor.make_shareable</tt> can go to another. The "Threads, Ractors,
 and cost" section of the Ferro::Arboard::Clipboard entry says how long
 each call can wait, and what an interrupt does.

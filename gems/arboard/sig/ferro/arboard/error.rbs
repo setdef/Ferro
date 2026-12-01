@@ -163,9 +163,9 @@ module Ferro
       # 5 ms apart, and finds it held. On X11 a write raises it when the X
       # server cannot be asked to give your process the selection. Many
       # Clipboards may exist at once: the crate opens the system's clipboard
-      # only while it moves data, then closes it again. Calls on one
-      # Clipboard from several Ruby threads take turns, and never raise
-      # this.
+      # only while it moves data, then closes it again. Calls that wait for
+      # each other, from several Ruby threads on one Clipboard or, on macOS
+      # and Windows, on separate ones, take turns and never raise this.
       #
       # Mirrors the crate's `Error::ClipboardOccupied`
       # ([src/common.rs:33-42](https://docs.rs/crate/arboard/3.7.0/source/src/common.rs#33-42)).

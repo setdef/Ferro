@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On macOS and Windows, calls on separate `Clipboard`s from threads or Ractors at the same moment no longer crash the process: one call at a time reaches the system's clipboard, whichever `Clipboard` it comes through, and a second waits its turn.
+
 ## [0.5.0] - 2026-12-01
 
 ### Added
