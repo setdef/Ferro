@@ -70,6 +70,14 @@ module Ferro
           hold(label)
         end
 
+        def deconstruct
+          @fields
+        end
+
+        def to_a
+          deconstruct
+        end
+
         def to_s
           Native.message_dialog_result_display([:Custom, *deconstruct])
         end

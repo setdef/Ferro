@@ -61,6 +61,14 @@ module Ferro
         def initialize(ok)
           hold(ok)
         end
+
+        def deconstruct
+          @fields
+        end
+
+        def to_a
+          deconstruct
+        end
       end
 
       class OkCancelCustom
@@ -70,6 +78,14 @@ module Ferro
         def initialize(ok, cancel)
           hold(ok, cancel)
         end
+
+        def deconstruct
+          @fields
+        end
+
+        def to_a
+          deconstruct
+        end
       end
 
       class YesNoCancelCustom
@@ -78,6 +94,14 @@ module Ferro
 
         def initialize(yes, no, cancel)
           hold(yes, no, cancel)
+        end
+
+        def deconstruct
+          @fields
+        end
+
+        def to_a
+          deconstruct
         end
       end
 

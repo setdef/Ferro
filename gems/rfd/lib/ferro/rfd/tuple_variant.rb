@@ -8,14 +8,6 @@
 module Ferro
   module Rfd
     module TupleVariant # :nodoc:
-      def deconstruct
-        @fields
-      end
-
-      def to_a
-        deconstruct
-      end
-
       def marshal_dump
         @fields
       end

@@ -126,6 +126,8 @@ module Ferro
         include TupleVariant
         include MessageDialogResult
 
+        @fields: Array[String]
+
         # Creates the result for the button labeled `label`, to compare with
         # the result of a dialog.
         #
@@ -139,6 +141,32 @@ module Ferro
         #
         #     Ferro::Rfd::MessageDialogResult::Custom.new("Save").to_a # => ["Save"]
         def initialize: (String label) -> void
+        # The result's label, in an Array of one, which Ruby reads to match an
+        # array pattern such as `in Custom[label]`, as Rust's pattern
+        # `Custom(label)` reads the field by position. rfd's variant gives the
+        # field no name, so you read it with this or #to_a. The Array is frozen,
+        # and the same one on every call, and so is the label. An empty label
+        # comes back as `[""]`.
+        #
+        # ### Example
+        #
+        #     case Ferro::Rfd::MessageDialogResult::Custom.new("Discard")
+        #     in Ferro::Rfd::MessageDialogResult::Custom[label] then label
+        #     end # => "Discard"
+        def deconstruct: () -> Array[String]
+        # The result's label, in an Array of one, as #deconstruct gives it. Read
+        # the label with `label, = result.to_a`, whose comma takes the Array's
+        # first element.
+        #
+        # ### Examples
+        #
+        #     label, = Ferro::Rfd::MessageDialogResult::Custom.new("Save").to_a
+        #     label # => "Save"
+        #
+        #     # Wrong: without the comma, the variable holds the Array.
+        #     label = Ferro::Rfd::MessageDialogResult::Custom.new("Save").to_a
+        #     label # => ["Save"]
+        def to_a: () -> Array[String]
         # The result as rfd displays it: `Custom(` and the label and `)`,
         # with no quotes.
         #

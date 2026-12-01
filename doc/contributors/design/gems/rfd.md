@@ -162,9 +162,16 @@ them by position and refuses anything but a String with `TypeError`, and
 `deconstruct` and `to_a` give them back, so `in
 MessageDialogResult::Custom[label]` reads as Rust's pattern does. They
 have no readers, no keywords, and no `with`, because rfd's variants have
-no field names. A private module, `TupleVariant`, holds what the four
-share. Each value is frozen, and so are its `dup`, `clone`, and
-`Marshal` copy. `set_buttons` takes a subclass of a custom set as the
+no field names. A private module, `TupleVariant`, holds and freezes
+the fields and gives each variant its copies and Marshal hooks. Each of
+the four classes defines `deconstruct` and `to_a` itself, a copy of two
+three-line methods, since they are the one way to read a variant's fields
+and so need reference entries, and RDoc documents no private module: RBS
+parity refuses a signature on a class for a method only an included
+module defines. The four share no public module to hold them, since
+`MessageButtons` and `MessageDialogResult` also include their unit
+variants, which hold no fields. Each value is frozen, and so are its
+`dup`, `clone`, and `Marshal` copy. `set_buttons` takes a subclass of a custom set as the
 variant it inherits.
 
 `MessageDialogResult` derives `PartialEq` and `Eq` and no `Hash`

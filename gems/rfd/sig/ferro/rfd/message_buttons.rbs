@@ -161,6 +161,8 @@ module Ferro
         include TupleVariant
         include MessageButtons
 
+        @fields: Array[String]
+
         # Creates the set, labeled `ok`.
         #
         # ok
@@ -174,6 +176,32 @@ module Ferro
         #
         #     Ferro::Rfd::MessageButtons::OkCustom.new("Got it").to_a # => ["Got it"]
         def initialize: (String ok) -> void
+        # The set's label, in an Array of one, which Ruby reads to match an
+        # array pattern such as `in OkCustom[label]`, as Rust's pattern
+        # `OkCustom(label)` reads the field by position. rfd's variant gives the
+        # field no name, so you read it with this or #to_a. The Array is frozen,
+        # and the same one on every call, and so is the label. An empty label
+        # comes back as `[""]`.
+        #
+        # ### Example
+        #
+        #     case Ferro::Rfd::MessageButtons::OkCustom.new("Got it")
+        #     in Ferro::Rfd::MessageButtons::OkCustom[label] then label
+        #     end # => "Got it"
+        def deconstruct: () -> Array[String]
+        # The set's label, in an Array of one, as #deconstruct gives it. Read
+        # the label with `label, = buttons.to_a`, whose comma takes the Array's
+        # first element.
+        #
+        # ### Examples
+        #
+        #     label, = Ferro::Rfd::MessageButtons::OkCustom.new("Got it").to_a
+        #     label # => "Got it"
+        #
+        #     # Wrong: without the comma, the variable holds the Array.
+        #     label = Ferro::Rfd::MessageButtons::OkCustom.new("Got it").to_a
+        #     label # => ["Got it"]
+        def to_a: () -> Array[String]
       end
 
       # Two buttons, labeled as you choose: the one that accepts first, then
@@ -193,6 +221,8 @@ module Ferro
         include TupleVariant
         include MessageButtons
 
+        @fields: Array[String]
+
         # Creates the set, labeled `ok` and `cancel`. Giving one label raises
         # `ArgumentError`, a label that is no String `TypeError`, and one whose
         # text does not convert to UTF-8 `EncodingError`.
@@ -208,6 +238,27 @@ module Ferro
         #     Ferro::Rfd::MessageButtons::OkCancelCustom.new("Save")
         #     # raises ArgumentError: wrong number of arguments (given 1, expected 2)
         def initialize: (String ok, String cancel) -> void
+        # The set's labels, in an Array of two, the label of the button that
+        # accepts and then the one that cancels, which Ruby reads to match an
+        # array pattern such as `in OkCancelCustom[ok, cancel]`, as Rust's
+        # pattern `OkCancelCustom(ok, cancel)` reads the fields by position.
+        # rfd's variant gives the fields no names, so you read them with this or
+        # #to_a. The Array is frozen, and the same one on every call, and so are
+        # the labels. An empty label comes back as `""`.
+        #
+        # ### Example
+        #
+        #     buttons = Ferro::Rfd::MessageButtons::OkCancelCustom.new("Save", "Discard")
+        #     buttons => Ferro::Rfd::MessageButtons::OkCancelCustom[ok, cancel]
+        #     cancel # => "Discard"
+        def deconstruct: () -> Array[String]
+        # The set's labels, in an Array of two, as #deconstruct gives them.
+        #
+        # ### Example
+        #
+        #     ok, cancel = Ferro::Rfd::MessageButtons::OkCancelCustom.new("Save", "Discard").to_a
+        #     [ok, cancel] # => ["Save", "Discard"]
+        def to_a: () -> Array[String]
       end
 
       # Three buttons, labeled as you choose: yes, no, and cancel, in that
@@ -228,6 +279,8 @@ module Ferro
         include TupleVariant
         include MessageButtons
 
+        @fields: Array[String]
+
         # Creates the set, labeled `yes`, `no`, and `cancel`. A label that is
         # no String raises `TypeError`, and one whose text does not convert to
         # UTF-8 `EncodingError`.
@@ -246,6 +299,26 @@ module Ferro
         #     Ferro::Rfd::MessageButtons::YesNoCancelCustom.new("Save", "Discard", "Keep editing").debug
         #     # => "YesNoCancelCustom(\"Save\", \"Discard\", \"Keep editing\")"
         def initialize: (String yes, String no, String cancel) -> void
+        # The set's labels, in an Array of three, in the order yes, no, and
+        # cancel, which Ruby reads to match an array pattern such as `in
+        # YesNoCancelCustom[yes, no, cancel]`, as Rust's pattern
+        # `YesNoCancelCustom(yes, no, cancel)` reads the fields by position.
+        # rfd's variant gives the fields no names, so you read them with this or
+        # #to_a. The Array is frozen, and the same one on every call, and so are
+        # the labels. An empty label comes back as `""`.
+        #
+        # ### Example
+        #
+        #     buttons = Ferro::Rfd::MessageButtons::YesNoCancelCustom.new("Save", "Discard", "Keep editing")
+        #     buttons.deconstruct # => ["Save", "Discard", "Keep editing"]
+        def deconstruct: () -> Array[String]
+        # The set's labels, in an Array of three, as #deconstruct gives them.
+        #
+        # ### Example
+        #
+        #     yes, no, cancel = Ferro::Rfd::MessageButtons::YesNoCancelCustom.new("Y", "N", "C").to_a
+        #     cancel # => "C"
+        def to_a: () -> Array[String]
       end
 
       #--

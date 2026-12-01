@@ -8,23 +8,20 @@ module Ferro
     # Each holds Strings that Rust reaches by position, as in
     # `MessageDialogResult::Custom(label) => ...`.
     #
-    # So `new` takes the fields by position, #deconstruct and #to_a give them
+    # So `new` takes the fields by position, `deconstruct` and `to_a` give them
     # back, and no reader names them, since rfd names none
-    # (doc/contributors/design/translation.md). Ruby's `Data` would name them
-    # in readers, keywords, `to_h`, and `with`, so each variant is a plain
-    # class. It is frozen, and so are its `dup`, its `clone`, and a `Marshal`
-    # copy, as a `Data` value's are. It defines no equality: rfd derives
-    # `PartialEq` for MessageDialogResult, whose Custom defines it, and
+    # (doc/contributors/design/translation.md). Each of the four classes defines
+    # the two itself, so that RDoc documents them: RBS parity refuses a
+    # signature on a class for a method only an included module defines. Ruby's
+    # `Data` would name them in readers, keywords, `to_h`, and `with`, so each
+    # variant is a plain class. It is frozen, and so are its `dup`, its `clone`,
+    # and a `Marshal` copy, as a `Data` value's are. It defines no equality: rfd
+    # derives `PartialEq` for MessageDialogResult, whose Custom defines it, and
     # none for MessageButtons, whose variants keep Ruby's identity. Private to
     # the gem.
     module TupleVariant
       @fields: Array[String]
 
-      # The variant's fields, in order, for Ruby's array patterns:
-      # `in MessageDialogResult::Custom[label]`.
-      def deconstruct: () -> Array[String]
-      # The variant's fields, in order, as #deconstruct gives them.
-      def to_a: () -> Array[String]
       # The fields, for `Marshal`.
       def marshal_dump: () -> Array[String]
       # Restores the fields `Marshal` kept, and freezes the copy.
