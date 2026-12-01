@@ -43,7 +43,7 @@ Compared with other Ruby choices:
   and {glimmer-dsl-libui}[https://github.com/AndyObtiva/glimmer-dsl-libui]
   builds on it. libui-ng's dialogs need a libui window as their parent,
   pick one file or one folder, take no filters, and show a message with
-  an OK button alone ({ui.h}[https://github.com/libui-ng/libui-ng/blob/master/ui.h]).
+  an OK button alone ({ui.h}[https://github.com/libui-ng/libui-ng/blob/533953b82c8510b447fe52a89ee0a3ae6d60921b/ui.h]).
   ferro-rfd needs no window, picks several files or folders, filters by
   extension, and asks questions with Yes, No, Cancel, or labels you
   choose.
@@ -52,12 +52,6 @@ Compared with other Ruby choices:
   file chooser is GTK's on every system, and needs GTK installed.
   ferro-rfd can open GTK's dialogs too, as a build option, and otherwise
   needs no GTK.
-[The rfd crate, from Rust]
-  ferro-rfd keeps rfd's names and behavior, so rfd's
-  {documentation}[https://docs.rs/rfd/0.18.0/rfd/] describes the gem as
-  well. Where Ruby differs is in the reference's "Coming from Rust"
-  section, in "The rfd crate" on the Ferro::Rfd page
-  ({Coming from Rust}[rdoc-ref:Ferro::Rfd@Coming+from+Rust]).
 
 == Example
 
@@ -134,14 +128,10 @@ each result.
 "Which dialog each system shows", on the Ferro::Rfd page, says what each
 system and build shows, and what an app you package has to carry.
 
-On Windows, every Ruby 4.0 release through 4.0.10 can hang a program
-that uses Ractors, with or without ferro-rfd: while the main Ractor's
-main thread waits in <tt>Ractor#value</tt> and another of its threads
-sleeps, a garbage collection that another Ractor starts never finishes.
-Ruby's 4.1 development branch
-({the change}[https://github.com/ruby/ruby/commit/90e729c9bcd7d5b909cc1546cd40a0e2afbb906c])
-does not hang this way. So on Windows, use Ractors only on a Ruby that
-is not 4.0.
+On Windows, Ruby 4.0 can hang a program that uses Ractors, with or
+without ferro-rfd; use Ractors there only on another Ruby
+({Threads and Ractors in Ferro::Rfd}[rdoc-ref:Ferro::Rfd@Threads+and+Ractors]
+says why).
 
 == Installation
 
@@ -424,9 +414,9 @@ SPDX-SnippetEnd
 ++
 
 That example runs in a folder holding <tt>notes/groceries.md</tt>.
-"Exceptions", on the Ferro::Rfd page, lists every exception the gem
-raises, when, and the +rescue+ that covers it
-({Exceptions}[rdoc-ref:Ferro::Rfd@Exceptions]).
+{The Exceptions section of Ferro::Rfd}[rdoc-ref:Ferro::Rfd@Exceptions]
+lists every exception the gem raises, when, and the +rescue+ that
+covers it.
 
 Nothing closes a dialog early: Ctrl-C, <tt>Thread#raise</tt>, and
 +Timeout+ take effect when the person closes it, and the answer is then
@@ -436,10 +426,11 @@ Ferro::Rfd::Future say more.
 
 === Coming from Rust
 
-The types and methods have rfd's names, and rfd's documentation applies.
-"Coming from Rust", in "The rfd crate" on the Ferro::Rfd page, lists
-each Rust construct and what the gem makes of it
-({Coming from Rust}[rdoc-ref:Ferro::Rfd@Coming+from+Rust]).
+ferro-rfd keeps rfd's names and behavior, so rfd's
+{documentation}[https://docs.rs/rfd/0.18.0/rfd/] describes the gem as
+well. {The Coming from Rust section of
+Ferro::Rfd}[rdoc-ref:Ferro::Rfd@Coming+from+Rust] lists each Rust
+construct and what the gem makes of it.
 
 === Upgrading
 
@@ -455,19 +446,19 @@ method, written as doc comments on the RBS signatures in the gem's +sig+
 folder, with this README as its first page. Start at Ferro::Rfd, the
 overview: it lists the gem's classes, says which dialog each system
 shows and what each build changes, lists every exception the gem raises,
-and translates rfd's Rust under "Coming from Rust". Each way of reading
-it needs {RDoc}[https://ruby.github.io/rdoc/] 8.1 or newer, the tool
-that reads the doc comments. <tt>rdoc --version</tt> prints the version
-you have, and <tt>gem install rdoc</tt> installs the latest. Ruby 4.0
-includes RDoc 7, which fails on the gem's signature files, so on
-Ruby 4.0 the <tt>gem install</tt> and <tt>gem rdoc</tt> forms below do
-not work: install RDoc 8.1 with <tt>gem install rdoc</tt> and use the
-+rdoc+ commands.
+and translates rfd's Rust under "Coming from Rust". Read it in a
+terminal, in your editor, or as HTML.
 
 === Read it in a terminal
 
 {ri}[https://ruby.github.io/rdoc/RI_md.html] is Ruby's reader for
-documentation in a terminal:
+documentation in a terminal. Building its pages needs
+{RDoc}[https://ruby.github.io/rdoc/] 8.1 or newer, the tool that reads
+the doc comments: <tt>rdoc --version</tt> prints the version you have,
+and <tt>gem install rdoc</tt> installs the latest. Ruby 4.0 includes
+RDoc 7, which fails on the gem's signature files, so on Ruby 4.0 the
+<tt>gem install</tt> and <tt>gem rdoc</tt> forms do not work: install
+RDoc 8.1 and use the +rdoc+ commands.
 
 --
 SPDX-SnippetBegin
@@ -532,13 +523,15 @@ SPDX-SnippetEnd
 
 === Read it in your editor
 
-Your editor shows the doc comments beside your code through a language
-server that reads RBS signatures, such as
-{Steep}[https://github.com/soutaro/steep]'s, from the gem's +sig+ folder.
+A language server that reads RBS signatures, such as
+{Steep}[https://github.com/soutaro/steep]'s, shows a method's signature
+and its doc comment when you hover over the method, from the gem's +sig+
+folder.
 
 === Read it as HTML
 
-On Ruby 4.1 or later, build the HTML pages of a gem installed with
+Building the HTML pages needs RDoc 8.1 or newer, as the terminal
+section says. On Ruby 4.1 or later, build them for a gem installed with
 <tt>gem install</tt> with:
 
 --
