@@ -11,16 +11,16 @@ module Ferro
     #   notify-rust 4.19.0 src/response.rs:8-45
     #++
 
-    # Why a notification closed without the user choosing an action.
+    # Why a notification closed without the person choosing an action.
     #
-    # A notification can disappear because it timed out, because the user
+    # A notification can disappear because it timed out, because the person
     # dismissed it, or because your program closed it. Telling these apart
-    # lets you remind the user later about one they never saw.
+    # lets you remind the person later about one they never saw.
     #
     # On Linux the reason is the server's `NotificationClosed` signal code.
     # macOS does not tell them apart; notify-rust reports a dismissal as
     # Dismissed and a notification that went away by itself as Expired. On
-    # Windows a toast the user canceled is Dismissed, one that timed out is
+    # Windows a toast the person canceled is Dismissed, one that timed out is
     # Expired, and one the application hid is CloseAction.
     #
     # Other holds the platform's code by position, as Rust's
@@ -33,6 +33,9 @@ module Ferro
     # Mirrors notify-rust's `CloseReason` ([src/response.rs:8-34](https://docs.rs/crate/notify-rust/4.19.0/source/src/response.rs#8-34)).
     #
     # ### Examples
+    #
+    # This one shows a notification and prints `missed it` if it expires
+    # unanswered. The next converts a code the notification server sends.
     #
     #     notification.show.on_close do |reason|
     #       puts "missed it" if reason == Ferro::NotifyRust::CloseReason::Expired
@@ -50,7 +53,7 @@ module Ferro
 
       # The notification expired (timed out).
       Expired: Unit
-      # The user dismissed the notification.
+      # The person dismissed the notification.
       Dismissed: Unit
       # The notification was closed programmatically.
       CloseAction: Unit

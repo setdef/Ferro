@@ -14,12 +14,12 @@ module Ferro
 
     # How long a notification stays before it expires.
     #
-    # Some notifications matter for a moment, others until the user deals with
+    # Some notifications matter for a moment, others until the person deals with
     # them. Servers pick a default, and many ignore what you ask: the
     # lifetime is "often not respected by the server".
     #
     # A timeout is one of three things: Default, expire as the server decides;
-    # Never, stay until the user closes it; or Milliseconds, expire after that
+    # Never, stay until the person closes it; or Milliseconds, expire after that
     # many. On macOS notify-rust ignores the timeout.
     #
     # Milliseconds holds its count by position, as Rust's
@@ -36,7 +36,12 @@ module Ferro
     #
     # ### Examples
     #
-    #     Ferro::NotifyRust::Notification.new.summary("Saved").timeout(Ferro::NotifyRust::Timeout::Never)
+    # This one shows a notification that stays until the person closes it,
+    # on a server that honors timeouts.
+    #
+    #     Ferro::NotifyRust::Notification.new.summary("Saved").timeout(Ferro::NotifyRust::Timeout::Never).show
+    #
+    # These two convert a String and an Integer to a timeout.
     #
     #     Ferro::NotifyRust::Timeout.from_str("42") # => Ferro::NotifyRust::Timeout::Milliseconds.new(42)
     #     Ferro::NotifyRust::Timeout.from(0)       # => Ferro::NotifyRust::Timeout::Never
@@ -52,10 +57,9 @@ module Ferro
       #   src/notification.rs:354-393
       #++
 
-      # Expires according to the server's default, whatever that might be. The
-      # default.
+      # Expires according to the server's default, whatever that might be.
       Default: Unit
-      # Does not expire: the user has to close it.
+      # Does not expire: the person has to close it.
       Never: Unit
 
       # Expires after `value` milliseconds.

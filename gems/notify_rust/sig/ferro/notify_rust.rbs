@@ -17,7 +17,7 @@ module Ferro
 
   # Desktop notifications, through notify-rust 4.19.0.
   #
-  # Desktop notifications are popup messages a program shows to tell the user
+  # Desktop notifications are popup messages a program shows to tell the person
   # something happened: a download finished, a build failed, a message
   # arrived. Each system shows them differently: Linux through the XDG
   # notification server on D-Bus, macOS through its notification center,
@@ -25,7 +25,7 @@ module Ferro
   #
   # This module binds notify-rust (https://github.com/hoodie/notify-rust) one
   # to one. Build a Notification, then #show it. On Linux the
-  # NotificationHandle that `show` returns can wait for the user to click an
+  # NotificationHandle that `show` returns can wait for the person to click an
   # action, close the notification, or update it in place.
   #
   # notify-rust was written for the XDG notification specification, and the
@@ -214,7 +214,9 @@ module Ferro
   #
   # ## Coming from Rust
   #
-  # The API is notify-rust's, and its documentation describes the gem. Where
+  # The API is notify-rust's, and
+  # [its documentation](https://docs.rs/notify-rust/4.19.0) describes the
+  # gem. Where
   # Rust has no Ruby meaning, the gem translates it:
   #
   # *   An `Option`: the value or `nil`.
@@ -311,6 +313,9 @@ module Ferro
   #
   # ### Examples
   #
+  # This one shows a notification titled "Firefox News" with the Firefox
+  # icon, which a server that honors timeouts removes after six seconds.
+  #
   #     require "ferro/notify_rust"
   #
   #     Ferro::NotifyRust::Notification.new
@@ -320,7 +325,13 @@ module Ferro
   #       .timeout(Ferro::NotifyRust::Timeout::Milliseconds.new(6000))
   #       .show
   #
-  #     # Ask the user to do something (Linux):
+  # This one, on Linux, shows a notification with two actions and waits for
+  # the person. It prints `you clicked "default"` when the person clicks the
+  # notification itself, `that was correct` for the "click here" button, and
+  # `the notification was closed` when the notification closes without
+  # either.
+  #
+  #     # Ask the person to do something (Linux):
   #     Ferro::NotifyRust::Notification.new.summary("click me")
   #       .action("default", "default")
   #       .action("clicked", "click here")
@@ -337,7 +348,7 @@ module Ferro
     # The version of ferro-notify_rust.
     #
     # It follows the gem's API, not notify-rust's. The gemspec's
-    # `notify_rust_version` metadata names the notify-rust release it binds.
+    # `notify_rust_version` metadata gives the notify-rust release it binds.
     VERSION: String
     # The Cargo features of notify-rust this build was compiled with, as
     # frozen Strings, chosen when the gem was installed

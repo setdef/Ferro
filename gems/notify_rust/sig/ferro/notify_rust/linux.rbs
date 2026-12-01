@@ -80,7 +80,7 @@ module Ferro
     # constant is named, whichever comes first: it asks the server through
     # get_server_information, with Ruby's global VM lock released, and falls
     # back to 1.1 when there is no server or its answer does not parse. It is
-    # notify-rust's own value, the one its image hints use, so it can differ
+    # the value notify-rust uses, the one its image hints use, so it can differ
     # from `get_server_information.spec_version` when that call
     # failed. Defined only on Linux.
     #
@@ -296,9 +296,15 @@ module Ferro
     #
     # ### Examples
     #
+    # This one builds a 64 by 64 gradient from RGB bytes and shows it as the
+    # notification's image.
+    #
     #     pixels = (0...64).flat_map { |y| (0...64).flat_map { |x| [x + y, x, y] } }.pack("C*")
     #     image = Ferro::NotifyRust::Image.from_rgb(64, 64, pixels)
     #     Ferro::NotifyRust::Notification.new.summary("I can haz image data!").image_data(image).show
+    #
+    # This one decodes a PNG file into an Image and sets it on a
+    # notification, without showing it.
     #
     #     Ferro::NotifyRust::Notification.new.image_data(Ferro::NotifyRust::Image.open("chart.png"))
     class Image

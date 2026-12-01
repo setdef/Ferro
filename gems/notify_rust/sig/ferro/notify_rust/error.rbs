@@ -39,11 +39,17 @@ module Ferro
     #
     # ### Examples
     #
+    # This one shows a notification and, when the system cannot, prints `No
+    # notification: ` and notify-rust's message.
+    #
     #     begin
     #       Ferro::NotifyRust::Notification.new.summary("Hi").show
     #     rescue Ferro::NotifyRust::Error => e
     #       warn "No notification: #{e.message}"
     #     end
+    #
+    # This one rescues a single kind: `Urgency.try_from` raises
+    # Error::Conversion for a String that names no urgency.
     #
     #     begin
     #       Ferro::NotifyRust::Urgency.try_from("urgent")

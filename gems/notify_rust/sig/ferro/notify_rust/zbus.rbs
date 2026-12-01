@@ -75,7 +75,7 @@ module Ferro
       #   547-565, src/lib.rs:237-244, and src/miniver.rs:4-45
       #++
 
-      # A Future that waits, when its `value` runs, for the user to act on the
+      # A Future that waits, when its `value` runs, for the person to act on the
       # notification and yields the NotificationResponse to the block, as #wait_for_response
       # does. It borrows the handle, as notify-rust's does, so the handle
       # stays usable: another thread may #close_async it meanwhile. Raises

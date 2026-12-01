@@ -33,9 +33,9 @@ module Ferro
     #
     #     Ferro::NotifyRust.check_bundle # raises MacOsError::NoBundleIdentifier outside a bundle
     def self.check_bundle: () -> nil
-    # Asks the user to allow alerts and sounds, as macOS asks once per
+    # Asks the person to allow alerts and sounds, as macOS asks once per
     # application, and returns `true` if they did, `false` if not. Once the
-    # user has answered, macOS answers at once without asking again. Raises
+    # person has answered, macOS answers at once without asking again. Raises
     # MacOsError (NoBundleIdentifier outside a bundle). It waits with Ruby's
     # global VM lock released, and nothing can end the wait early. Defined
     # only on macOS, in a build with `preview-macos-un`. Mirrors
@@ -58,7 +58,7 @@ module Ferro
     #
     #     granted = Ferro::NotifyRust.request_auth.value
     def self.request_auth: () -> Future[bool]
-    # The application's NotificationSettings, without asking the user
+    # The application's NotificationSettings, without asking the person
     # anything. Raises MacOsError (NoBundleIdentifier outside a bundle). It
     # waits with Ruby's global VM lock released. Defined only on macOS, in a
     # build with `preview-macos-un`. Mirrors notify-rust's
@@ -83,7 +83,7 @@ module Ferro
 
     type settings_tag = [Symbol, Symbol, Symbol, Symbol, Symbol, Symbol]
 
-    # How a notification interrupts the user, macOS's
+    # How a notification interrupts the person, macOS's
     # `UNNotificationInterruptionLevel`, which macOS reads from macOS 12 on
     # and ignores on older systems.
     #
@@ -152,10 +152,10 @@ module Ferro
       private def to_native: () -> Symbol
     end
 
-    # Whether the application may post notifications, as the user decided in
+    # Whether the application may post notifications, as the person decided in
     # System Settings or when NotifyRust.request_auth asked.
     #
-    # NotDetermined until the user has been asked, then Denied or Authorized;
+    # NotDetermined until the person has been asked, then Denied or Authorized;
     # Provisional for quiet delivery without asking, Ephemeral for an App
     # Clip, and Unknown for a status macOS adds later. Each is a frozen
     # constant, compared by variant, whose `dup` and `clone` answer itself.
@@ -180,13 +180,13 @@ module Ferro
       # The variant a native tag names.
       private def self.from_native: (Symbol name) -> AuthorizationStatus
 
-      # The user has not been asked yet.
+      # The person has not been asked yet.
       NotDetermined: AuthorizationStatus
-      # The user turned notifications off.
+      # The person turned notifications off.
       Denied: AuthorizationStatus
-      # The user allowed notifications.
+      # The person allowed notifications.
       Authorized: AuthorizationStatus
-      # Notifications arrive quietly, without the user having been asked.
+      # Notifications arrive quietly, without the person having been asked.
       Provisional: AuthorizationStatus
       # An App Clip's short-lived permission.
       Ephemeral: AuthorizationStatus
@@ -242,7 +242,7 @@ module Ferro
     end
 
     # The application's notification settings, as macOS reports them without
-    # asking the user anything.
+    # asking the person anything.
     #
     # Read them with NotifyRust.get_notification_settings_blocking, or
     # NotifyRust.get_notification_settings. A value with six public fields, as
@@ -422,7 +422,7 @@ module Ferro
       class ResponseDeliveryInterupted < MacOsError
       end
 
-      # A wait for the user's answer, away from the main thread, while the
+      # A wait for the person's answer, away from the main thread, while the
       # main thread runs no run loop.
       #
       # ### Example

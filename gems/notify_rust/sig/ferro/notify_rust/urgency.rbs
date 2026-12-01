@@ -39,11 +39,15 @@ module Ferro
     #
     # ### Examples
     #
+    # This one shows a notification the server treats as critical.
+    #
     #     Ferro::NotifyRust::Notification.new
     #       .summary("oh no")
     #       .icon("dialog-warning")
     #       .urgency(Ferro::NotifyRust::Urgency::Critical)
     #       .show
+    #
+    # This one converts a String to an urgency.
     #
     #     Ferro::NotifyRust::Urgency.try_from("high") # => Ferro::NotifyRust::Urgency::Critical
     class Urgency

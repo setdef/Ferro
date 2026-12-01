@@ -69,8 +69,8 @@ notification closes without either.
 
 == Compatibility
 
-[Ruby] 4.0 or newer, on Linux, macOS, and Windows, including Ruby 4.1's
-       development builds from RubyInstaller on Windows.
+[Ruby] 4.0 or newer, on Linux, macOS, and Windows, including
+       RubyInstaller's builds of Ruby 4.1 on Windows.
 [Linux] The XDG notification server, which every desktop runs on the D-Bus
         session bus (the system's message bus for programs in one login).
         The gem reaches it through zbus, a Rust D-Bus library that needs no
@@ -210,9 +210,10 @@ server, and what a build without +z+ lacks.
 
 === Building a notification
 
-Notification.new starts empty, with the running program's name as its
-+appname+. Each setter returns the notification, so calls chain, and
-+show+ sends a copy:
+Notification.new starts empty, with the file name of the Ruby
+executable (+ruby+, or <tt>ruby.exe</tt> on Windows) as its +appname+.
+Each setter returns the notification, so calls chain, and +show+ sends a
+copy:
 
 [+summary+, +body+] The title line and the text. Many Linux servers
                     render HTML markup in the body,
@@ -234,8 +235,8 @@ Notification.new starts empty, with the running program's name as its
              Linux does not.
              {Builder#subtitle}[rdoc-ref:Ferro::NotifyRust::Builder#subtitle]
 [+appname+] The name that groups a program's notifications on some Linux
-            desktops. It starts as the running program's name, and macOS
-            ignores it.
+            desktops. It starts as the Ruby executable's file name, not your
+            script's, and macOS ignores it.
             {Builder#appname}[rdoc-ref:Ferro::NotifyRust::Builder#appname]
 [+id+] A number that makes the notification replace the one the server
        knows by that number. Linux uses it, and macOS ignores it.
@@ -252,13 +253,13 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  done = Ferro::NotifyRust::Notification.new
+  failure = Ferro::NotifyRust::Notification.new
     .summary("Build failed")
     .body("3 tests failed in test/test_parser.rb")
     .icon("dialog-error")
     .timeout(Ferro::NotifyRust::Timeout::Never)
-  done.summary # => "Build failed"
-  done.show
+  failure.summary # => "Build failed"
+  failure.show
 
 --
 SPDX-SnippetEnd
@@ -434,9 +435,9 @@ a reminder, which stays on screen until the person dismisses it.
 
 Read CHANGELOG.md for what changed, then change the +tag+ in your
 Gemfile and run <tt>bundle install</tt>. The gem's version follows its
-Ruby API, not notify-rust's version, which the +notify_rust_version+
-metadata of the gemspec names. Before 1.0.0, a minor release can break
-the API, and the CHANGELOG marks each such change *Breaking*.
+Ruby API, not notify-rust's version, which the gemspec's
++notify_rust_version+ metadata gives. Before 1.0.0, a minor release can
+break the API, and the CHANGELOG marks each such change *Breaking*.
 
 == Documentation
 
@@ -531,8 +532,7 @@ and not on the forum.
 
 ferro-notify_rust lives in the
 {Ferro repository}[https://github.com/setdef/Ferro], with a gem for each
-of several Rust crates. Ferro lands every change on one branch, +trunk+,
-with no other branches. Its
+of several Rust crates.
 {CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md]
 holds the rules for everyone who changes the repository.
 

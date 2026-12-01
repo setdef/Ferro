@@ -17,7 +17,7 @@ module Ferro
     # covers more cases. notify-rust keeps this type so existing code still
     # compiles, and NotifyRust.handle_action (Linux) still yields it.
     #
-    # Custom carries the key of the action the user chose, or
+    # Custom carries the key of the action the person chose, or
     # `"default"` when they clicked the notification itself; Closed
     # carries a CloseReason.
     #
@@ -51,7 +51,7 @@ module Ferro
       #   notify-rust 4.19.0 src/response.rs:104-122
       #++
 
-      # The user clicked a named action button, or the notification body,
+      # The person clicked a named action button, or the notification body,
       # whose key is `"default"`.
       #
       # Its fields, and how it compares, are in [Tuple

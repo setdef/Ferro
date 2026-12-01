@@ -11,16 +11,16 @@ module Ferro
     #   notify-rust 4.19.0 src/response.rs:47-102
     #++
 
-    # What became of a shown notification: the user clicked it, chose an
+    # What became of a shown notification: the person clicked it, chose an
     # action, replied, or it closed.
     #
-    # A notification with actions asks the user something, and the answer
+    # A notification with actions asks the person something, and the answer
     # comes back later. Matching strings such as `"__closed"`, as
     # NotificationHandle#wait_for_action passes, mixes the actions you named
-    # with notify-rust's own keywords.
+    # with notify-rust's keywords.
     #
     # NotificationHandle#wait_for_response yields one of these instead:
-    # Default when the user activated the notification itself, Action with the
+    # Default when the person activated the notification itself, Action with the
     # key of the button they chose, Reply with the text they typed (only
     # notify-rust's macOS backends produce it), or Closed with a CloseReason.
     #
@@ -33,11 +33,16 @@ module Ferro
     #
     # ### Examples
     #
+    # Here `handle` is the NotificationHandle that Builder#show returns, or
+    # yields to its block. This one prints one line for whichever response
+    # comes: `body clicked`, `button 'KEY' clicked`, `person replied: TEXT`,
+    # or `closed: ` and the CloseReason's `debug` text.
+    #
     #     handle.wait_for_response do |response|
     #       case response
     #       in Ferro::NotifyRust::NotificationResponse::Default then puts "body clicked"
     #       in Ferro::NotifyRust::NotificationResponse::Action[key] then puts "button '#{key}' clicked"
-    #       in Ferro::NotifyRust::NotificationResponse::Reply[text] then puts "user replied: #{text}"
+    #       in Ferro::NotifyRust::NotificationResponse::Reply[text] then puts "person replied: #{text}"
     #       in Ferro::NotifyRust::NotificationResponse::Closed[reason] then puts "closed: #{reason.debug}"
     #       end
     #     end
@@ -50,13 +55,13 @@ module Ferro
       #   notify-rust 4.19.0 src/response.rs:47-102
       #++
 
-      # The default action was invoked: the user activated the notification
+      # The default action was invoked: the person activated the notification
       # without choosing a specific button (clicked the body, tapped the
       # banner). It is the D-Bus `"default"` action key, Apple's
       # `UNNotificationDefaultActionIdentifier`, and a body click on Windows.
       Default: Unit
 
-      # The user invoked a named action button.
+      # The person invoked a named action button.
       #
       # Its fields, and how it compares, are in [Tuple
       # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
@@ -78,7 +83,7 @@ module Ferro
         private def to_native: () -> [:Action, String]
       end
 
-      # The user submitted an inline text reply. Only notify-rust's macOS
+      # The person submitted an inline text reply. Only notify-rust's macOS
       # backends produce it; on other platforms it never comes.
       #
       # Its fields, and how it compares, are in [Tuple
@@ -94,7 +99,7 @@ module Ferro
         # Creates the variant from its field, by position.
         #
         # text
-        # :   String, what the user typed.
+        # :   String, what the person typed.
         def initialize: (String text) -> void
 
         private def to_native: () -> [:Reply, String]
@@ -136,7 +141,7 @@ module Ferro
       # The response the native layer's `tag` names.
       private def self.from_native: (response_tag tag) -> NotificationResponse
 
-      # Whether this is Default, the user activating the notification itself.
+      # Whether this is Default, the person activating the notification itself.
       # Mirrors `NotificationResponse::is_default_action`
       # ([src/response.rs:85-90](https://docs.rs/crate/notify-rust/4.19.0/source/src/response.rs#85-90)).
       #

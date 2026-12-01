@@ -141,7 +141,7 @@ module Ferro
       # mac-notification-sys's. notify-rust keeps that error in a private
       # field, so neither Rust nor Ruby code can take it out; the message is
       # its text, and #debug shows it. NotifyRust.set_application raises
-      # mac-notification-sys's own error instead, a MacOsError; in a build
+      # mac-notification-sys's error instead, a MacOsError; in a build
       # with `preview-macos-un`, where notify-rust exports no name
       # for that error, it raises this class, whose message and #debug are
       # then that error's. Defined only on macOS.
@@ -297,11 +297,11 @@ module Ferro
       #   src/notification.rs:239-254 and src/macos/ns_ext.rs:1-43
       #++
 
-      # Shows a text field the user can reply in, with `placeholder` in it
+      # Shows a text field the person can reply in, with `placeholder` in it
       # until they type, and returns the notification. Defined only on macOS,
       # as notify-rust compiles it there.
       #
-      # The text the user submits arrives as NotificationResponse::Reply,
+      # The text the person submits arrives as NotificationResponse::Reply,
       # through NotificationHandle#wait_for_response;
       # NotificationHandle#wait_for_action passes it as though it were an
       # action's identifier, and cannot tell the two apart. The macOS

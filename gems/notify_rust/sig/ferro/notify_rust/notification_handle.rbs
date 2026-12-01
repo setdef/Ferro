@@ -17,11 +17,11 @@ module Ferro
     # A notification you showed, and what you can still do with it.
     #
     # Showing a notification is often the start of a conversation: you want to
-    # know whether the user clicked it, which action they chose, or when it
+    # know whether the person clicked it, which action they chose, or when it
     # went away. Each platform reports that differently.
     #
     # Builder#show returns one of these. On every platform you can wait for
-    # the user: #wait_for_action, #wait_for_response, and #on_close each block
+    # the person: #wait_for_action, #wait_for_response, and #on_close each block
     # until the notification is answered or closed, then call your block. On
     # Linux, Windows, and macOS with `preview-macos-un`, the handle also
     # answers every Notification setter and field, acting on the notification
@@ -64,7 +64,7 @@ module Ferro
     #
     # Without `preview-macos-un`, notify-rust's handle sends the notification
     # when it drops, so Builder#show sends at once, or when its block ends.
-    # A wait waits for the user's click whether or not the notification has
+    # A wait waits for the person's click whether or not the notification has
     # buttons
     # ([src/macos/nsusernotifications.rs:238-240](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/nsusernotifications.rs#238-240)). A
     # notification the notification center never confirms delivered, as it
@@ -72,7 +72,7 @@ module Ferro
     # about two seconds, as though the notification went away by itself.
     #
     # A wait needs the main thread's run loop, which is the loop macOS runs to
-    # deliver the user's answer to the process. On the main thread the wait
+    # deliver the person's answer to the process. On the main thread the wait
     # runs the loop itself. On any other thread it finishes only while the
     # main thread runs its run loop, as a windowed app's event loop does, and
     # otherwise blocks indefinitely.
@@ -89,7 +89,7 @@ module Ferro
     # response
     # ([src/macos/unusernotifications.rs:172-193](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/unusernotifications.rs#172-193)). A
     # wait without a timeout, on a notification without actions, ends once the
-    # user dismisses it. A call that borrows the handle while another
+    # person dismisses it. A call that borrows the handle while another
     # thread's #update or close runs waits for it, as a second thread waits
     # for a Mutex, and raises `ThreadError` on that very thread.
     #
@@ -111,10 +111,10 @@ module Ferro
     # Every wait releases Ruby's global VM lock, so other threads keep
     # running; it never runs with the lock held. On Linux an interrupt
     # (Ctrl-C, `Thread#raise`, `Timeout`) ends a wait. One that arrives just
-    # as the user answers raises after the answer came, and the answer is
+    # as the person answers raises after the answer came, and the answer is
     # lost, as Ruby's IO methods lose data read just before an interrupt. On
     # macOS and Windows nothing can end a wait early, so Ctrl-C and process
-    # exit wait until the user answers.
+    # exit wait until the person answers.
     #
     # Mirrors notify-rust's `NotificationHandle`
     # ([src/xdg/mod.rs:67-73](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#67-73),
@@ -124,6 +124,12 @@ module Ferro
     #
     # ### Examples
     #
+    # In the examples under each method, `handle` is the NotificationHandle
+    # that Builder#show returns, or yields to its block.
+    #
+    # This one shows a notification with two actions and prints the
+    # identifier of the one the person chose, or `__closed`.
+    #
     #     Ferro::NotifyRust::Notification.new.summary("click me")
     #       .action("default", "default")
     #       .action("clicked_a", "button a")
@@ -132,6 +138,9 @@ module Ferro
     #           puts action # "default", "clicked_a", or "__closed"
     #         end
     #       end
+    #
+    # This one shows a notification with no actions and prints `closed: ` and
+    # the CloseReason's `debug` text when it closes.
     #
     #     Ferro::NotifyRust::Notification.new.summary("Time is running out").show do |handle|
     #       handle.on_close { |reason| puts "closed: #{reason.debug}" }
@@ -159,9 +168,9 @@ module Ferro
       #     Ferro::NotifyRust::Notification.new.summary("Hi").show(&:debug)
       #     # => "NotificationHandle { inner: Zbus(ZbusNotificationHandle { id: 7, ... }) }"
       def debug: () -> String
-      # Waits for the user to act on the notification, then yields the
+      # Waits for the person to act on the notification, then yields the
       # action's identifier: the key you gave Builder#action,
-      # `"default"` when the user clicked the notification itself,
+      # `"default"` when the person clicked the notification itself,
       # or `"__closed"`, a hard-coded keyword, when it closed
       # without an action. On macOS a reply yields its text. Yields nothing
       # when the wait ends without an answer. Returns `nil`. Uses the handle
@@ -182,7 +191,7 @@ module Ferro
       #       end
       #     end
       def wait_for_action: () { (String action) -> void } -> nil
-      # Waits for the user to act on the notification, then yields a
+      # Waits for the person to act on the notification, then yields a
       # NotificationResponse. Yields nothing when the wait ends without an
       # answer. Returns `nil`. Raises Error when the platform reports a
       # failure: on macOS, delivering the notification; on Windows, losing the
@@ -200,11 +209,11 @@ module Ferro
       def wait_for_response: () { (NotificationResponse response) -> void } -> nil
       # Waits until the notification closes, then yields the CloseReason. A
       # block that takes no argument works too, as notify-rust takes both
-      # kinds of closure. When the user acts on the notification instead, the
+      # kinds of closure. When the person acts on the notification instead, the
       # block is not called. Returns `nil`. Uses the handle up.
       #
       # On macOS the wait shows a Close button, since it ends only when the
-      # user dismisses the notification or it goes away. Mirrors
+      # person dismisses the notification or it goes away. Mirrors
       # `NotificationHandle::on_close`
       # ([src/xdg/mod.rs:240-288](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#240-288),
       # [src/macos/nsusernotifications.rs:108-139](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/nsusernotifications.rs#108-139),

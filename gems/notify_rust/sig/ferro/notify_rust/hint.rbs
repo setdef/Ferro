@@ -39,11 +39,16 @@ module Ferro
     #
     # ### Examples
     #
+    # This one shows a notification with a category and a Resident hint.
+    #
     #     Ferro::NotifyRust::Notification.new
     #       .summary("Category:email")
     #       .hint(Ferro::NotifyRust::Hint::Category.new("email"))
     #       .hint(Ferro::NotifyRust::Hint::Resident.new(true))
     #       .show
+    #
+    # These three build a hint from a key and a value, then take a custom
+    # hint apart by position.
     #
     #     Ferro::NotifyRust::Hint.from_key_val("x", "12") # => Ferro::NotifyRust::Hint::X.new(12)
     #     Ferro::NotifyRust::Hint::Custom.new("x-dunst-stack-tag", "volume") => Ferro::NotifyRust::Hint::Custom[tag, _]

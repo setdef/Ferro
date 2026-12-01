@@ -231,7 +231,7 @@ module Ferro
       #     notification.actions = ["ok", "OK"]
       def actions=: (Array[String] actions) -> void
       # Adds an action: an `identifier` your program reads back, and the
-      # `label` the user sees. The identifier `"default"` is the
+      # `label` the person sees. The identifier `"default"` is the
       # action of clicking the notification itself. Mirrors
       # `Notification::action`
       # ([src/notification.rs:477-487](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#477-487)).

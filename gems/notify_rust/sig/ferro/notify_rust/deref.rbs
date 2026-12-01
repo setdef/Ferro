@@ -18,7 +18,7 @@ module Ferro
       # should not time out a Critical notification; what a Low or Normal
       # urgency changes is the server's choice. On Windows it picks the toast's scenario: Low
       # and Normal show a standard toast, and Critical a reminder that stays
-      # on screen until the user dismisses it. Defined only on Linux and
+      # on screen until the person dismisses it. Defined only on Linux and
       # Windows. Mirrors `Notification::urgency`
       # ([src/notification.rs:395-443](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#395-443)).
       #

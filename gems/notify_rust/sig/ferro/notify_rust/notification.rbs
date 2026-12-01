@@ -33,9 +33,15 @@ module Ferro
     #
     # ### Examples
     #
+    # This one shows a notification with only a summary.
+    #
     #     Ferro::NotifyRust::Notification.new
     #       .summary("☝️ A notification")
     #       .show
+    #
+    # This one shows an email notification with a body, an icon, and two
+    # hints. It stays until the person closes it, on a server that honors
+    # `Timeout::Never`.
     #
     #     Ferro::NotifyRust::Notification.new
     #       .summary("Category:email")
