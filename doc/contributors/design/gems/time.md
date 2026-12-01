@@ -847,7 +847,7 @@ text writes it, so replacing the fraction of `-1.5` with 400 ms gives
 `-1.4`, where `UtcDateTime`'s clock nanosecond would give `-1.6`. A
 whole negative second has no special case:
 `new(-1, 0).replace_millisecond(400)` is `-0.6`. The gem keeps time's
-behavior, the RDoc and README say so, and the ported tests pin it.
+behavior, the RDoc says so, and the ported tests pin it.
 
 `Display` and `Debug` write the seconds, then the fraction without
 trailing zeros: `1234567890.123`, `-0.5`.

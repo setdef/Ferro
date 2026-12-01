@@ -31,7 +31,7 @@ read, or checking input before you hand it over. It parses and formats
 {ISO 8601}[https://www.iso.org/iso-8601-date-and-time-format.html], and
 any layout you describe with the crate's format descriptions.
 
-Compared with what you may use now:
+Compared with other Ruby choices:
 
 [Ruby's Time and Date]
   Ruby's {Time}[https://docs.ruby-lang.org/en/master/Time.html] and
@@ -141,10 +141,9 @@ as a different day. The crate refuses all four, as a Rust program does.
   <tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's command-line tools
   on macOS, and LLVM's libclang on Windows. RubyInstaller's Ruby is a
   MinGW build, so on Windows Rust needs its
-  <tt>x86_64-pc-windows-gnu</tt> toolchain. Every release is a source gem
-  that compiles its Rust extension when it installs, with
-  <tt>cargo --locked</tt>, so it builds the exact crate versions in its
-  <tt>Cargo.lock</tt>. The extension needs no system library at run time.
+  <tt>x86_64-pc-windows-gnu</tt> toolchain. There is no precompiled
+  ferro-time: every install compiles the extension. The extension needs
+  no system library at run time.
 [Years]
   -9999 to 9999 by default, or -999,999 to 999,999 in a gem installed with
   the crate's +large-dates+ feature ("Installation" says how). One Ruby
@@ -174,15 +173,27 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-Then run <tt>bundle install</tt>, which checks the tag out and compiles
-the extension. The +tag+ is the release you want. The repository holds
+Then run <tt>bundle install</tt>. Bundler checks the tag out and
+compiles the gem's Rust extension from source with <tt>cargo --locked</tt>,
+so the build uses the exact crate versions in the gem's
+<tt>Cargo.lock</tt>. The +tag+ is the release you want. The repository holds
 several gems, and Bundler looks for gemspecs at most one folder down, so
 the +glob+ points it at this gem's folder.
 
 Without Bundler, download <tt>ferro-time-0.3.0.gem</tt> from the
 release's page on {GitHub}[https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.3.0],
 check its SHA-256 against the one the release notes list, and run
-<tt>gem install ferro-time-0.3.0.gem</tt>.
+<tt>gem install</tt> on it, which compiles the extension from source the
+same way:
+
+  gem install ferro-time-0.3.0.gem
+
+On Ruby 4.0, add <tt>--no-document</tt>. The RDoc 7 that Ruby 4.0
+includes fails while <tt>gem install</tt> builds the gem's reference, so
+the install ends with an error. The Documentation section says how to
+build the reference there:
+
+  gem install --no-document ferro-time-0.3.0.gem
 
 With either, require it:
 
@@ -196,7 +207,8 @@ before <tt>bundle install</tt>:
 
   bundle config set --local build.ferro-time "--features=large-dates"
 
-and with RubyGems, on the downloaded file:
+and with RubyGems, on the downloaded file (on Ruby 4.0, with
+<tt>--no-document</tt> before the file name):
 
   gem install ferro-time-0.3.0.gem -- --features=large-dates
 
@@ -466,39 +478,58 @@ folder, with this README as its first page. Start at Ferro::Time, the
 overview: it says which crate version the gem binds and how arguments
 are converted, lists every exception the gem raises, measures what calls
 cost, and shows, under "Coming from Rust", how the gem translates the
-crate's Rust. There are three ways to read it:
+crate's Rust.
+Each of the three ways to read it needs {RDoc}[https://ruby.github.io/rdoc/]
+8.1 or later (<tt>rdoc --version</tt> prints yours, and
+<tt>gem install rdoc</tt> installs the latest). Ruby 4.0 includes RDoc 7,
+which fails on the gem's signature files, so on Ruby 4.0 the
+<tt>gem install</tt> and <tt>gem rdoc</tt> forms do not work: install
+RDoc 8.1 with <tt>gem install rdoc</tt> and use the +rdoc+ commands
+below.
 
 - With {ri}[https://ruby.github.io/rdoc/RI_md.html], Ruby's reader for
-  documentation in a terminal. <tt>gem install</tt> builds ri's pages as
-  it installs the gem:
+  documentation in a terminal:
 
     ri Ferro::Time::Date.from_calendar_date
 
-  Bundler builds none, so build them once, from the gem's folder:
+  In PowerShell, +ri+ is an alias of <tt>Remove-Item</tt>, so run it
+  through +ruby+:
 
-    cd "$(bundle info ferro-time --path)" && rdoc --ri README.rdoc CHANGELOG.md lib $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
+    ruby -S ri Ferro::Time::Date.from_calendar_date
+
+  On Ruby 4.1 or later, <tt>gem install</tt> builds what +ri+ reads as it
+  installs the gem. Bundler builds nothing for any gem it installs, and
+  neither does <tt>gem install --no-document</tt>, so build it once,
+  from the gem's folder. The first command is for <tt>gem install</tt>,
+  the second for Bundler:
+
+    cd "$(gem contents ferro-time --show-install-dir)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    cd "$(bundle info ferro-time --path)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+  In PowerShell, the +rdoc+ launcher fails on the <tt>|</tt> in the
+  pattern, so run it through +ruby+ too:
+
+    Set-Location (gem contents ferro-time --show-install-dir); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    Set-Location (bundle info ferro-time --path); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 - In your editor, which shows the doc comments beside your code through
   a language server that reads RBS signatures, such as
   {Steep}[https://github.com/soutaro/steep]'s.
-- As HTML. After <tt>gem install</tt>, build it with:
+- As HTML, built on your machine. Open <tt>ferro-time-doc/index.html</tt>
+  in your home folder afterward. On Ruby 4.1 or later, <tt>gem rdoc
+  ferro-time --rdoc</tt> builds it for a gem installed with
+  <tt>gem install</tt>, into the <tt>doc/ferro-time-VERSION/rdoc</tt>
+  folder of the folder <tt>gem env gemdir</tt> prints. On any Ruby, build
+  it into <tt>ferro-time-doc</tt> with the command for how you installed
+  the gem, the first for <tt>gem install</tt>, the second for Bundler:
 
-    gem rdoc ferro-time --rdoc
+    cd "$(gem contents ferro-time --show-install-dir)" && rdoc --main README.rdoc --op "$HOME/ferro-time-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    cd "$(bundle info ferro-time --path)" && rdoc --main README.rdoc --op "$HOME/ferro-time-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
-  and open the <tt>index.html</tt> under
-  <tt>doc/ferro-time-VERSION/rdoc</tt> in the folder
-  <tt>gem env gemdir</tt> prints. With Bundler, build it from the gem's
-  folder into a folder you choose:
+  The same two in PowerShell:
 
-    cd "$(bundle info ferro-time --path)" && rdoc --main README.rdoc --op ~/ferro-time-doc README.rdoc CHANGELOG.md lib $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
-
-  and open <tt>~/ferro-time-doc/index.html</tt>.
-
-Each way needs {RDoc}[https://ruby.github.io/rdoc/] 8.1 or later. Ruby
-4.0 includes RDoc 7, so on Ruby 4.0 run <tt>gem install rdoc</tt> first,
-then build the pages with the two +rdoc+ commands for Bundler, from the
-folder the gem is in: <tt>gem contents ferro-time --show-install-dir</tt>
-prints it if you used <tt>gem install</tt>.
+    Set-Location (gem contents ferro-time --show-install-dir); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-time-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    Set-Location (bundle info ferro-time --path); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-time-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 CHANGELOG.md, beside this README, lists each release's changes. The time
 crate's {documentation}[https://docs.rs/time/0.3.55/time/] describes each
@@ -533,9 +564,9 @@ there says how to set up, test, and send a change.
 
 ferro-time's code is under the MIT license or the Apache License 2.0, at
 your choice, as the time crate is. Its +LICENSES+ folder holds both
-texts. This README is CC-BY-SA-4.0, its code examples are MIT-0, so you
-can paste them with no notice, and <tt>Cargo.lock</tt> is CC0-1.0. The
-crates Cargo downloads to build the extension are under their licenses.
+texts. The code examples in this README are MIT-0, so you can paste them
+with no notice. The crates Cargo downloads to build the extension are
+under their licenses.
 
 == How ferro-time is made
 
@@ -549,13 +580,16 @@ or prose I rushed, an agent built with little or no feedback from me,
 and may or may not be useful (or safe).
 
 ferro-time is rushed: AI agents built its code, tests, and
-documentation, this README included, with little or no feedback from the
-maintainer, under the rules in Ferro's
+documentation, this README included, with little or no feedback from me,
+under the rules in Ferro's
 {AGENTS.md}[https://github.com/setdef/Ferro/blob/trunk/AGENTS.md] and
 {CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md].
-In place of review, Ferro's gate checks each commit before its push, and
-CI checks it again on Linux, macOS, and Windows: the time crate's tests,
-ported and run against the real crate with and without +large-dates+,
-with RuboCop, Steep, RBS, RDoc coverage, Clippy, REUSE, and a check that
-installs the packaged gem outside the repository.
+In place of review, the project's pre-push checks run on each commit
+before its push, and CI checks it again on Linux, macOS, and Windows: the
+time crate's tests, ported and run against the real crate with and
+without +large-dates+, with RuboCop, Steep, RBS, RDoc coverage, Clippy,
+REUSE, and a check that installs the packaged gem outside the repository.
+The Certified Shovelware badge under the title links to Justin Searls's
+definition of the term: software that works, that an AI coding agent
+wrote for the most part, and that would not exist without one.
 {declare-ai.org}[https://declare-ai.org/1.0.0/total.html].
