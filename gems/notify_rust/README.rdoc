@@ -87,7 +87,8 @@ notification closes without either.
           unless you give an app's ID (see Windows).
 
 Installing compiles a Rust extension from source, which needs Rust 1.89
-or newer. There are no precompiled gems of it.
+or newer, or 1.90 with +preview-macos-un+ (see Choosing notify-rust's
+features). There are no precompiled gems of it.
 
 Two limits to know:
 
@@ -138,9 +139,9 @@ On Ruby 4.0, <tt>gem install</tt> takes <tt>--no-document</tt>, as in
 
 The machine you install on needs:
 
-* Rust and Cargo, 1.89 or newer. On Windows, use Rust's
-  +x86_64-pc-windows-gnu+ toolchain: RubyInstaller's Ruby is a MinGW
-  build, and rb-sys refuses the MSVC target for it.
+* Rust and Cargo, 1.89 or newer (1.90 with +preview-macos-un+). On
+  Windows, use Rust's +x86_64-pc-windows-gnu+ toolchain: RubyInstaller's
+  Ruby is a MinGW build, and rb-sys refuses the MSVC target for it.
 * libclang, which rb-sys's bindgen reads Ruby's headers with
   (<tt>libclang-dev</tt> on Debian and Ubuntu, +clang+ with the Xcode
   command line tools on macOS, LLVM on Windows).
@@ -163,7 +164,7 @@ leave it out:
 
 [+preview-macos-un+]
   Changes: replaces the macOS backend with +UNUserNotificationCenter+.
-  Needs: macOS, and an app bundle at run time.
+  Needs: macOS, Rust 1.90 or newer, and an app bundle at run time.
 [+d+]
   Changes: adds dbus-rs, Rust bindings to libdbus, as a second way to
   reach the Linux notification server.
