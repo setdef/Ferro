@@ -30,12 +30,31 @@ module Ferro
       # ([src/spec/flagset.rs:54](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flagset.rs#54)).
       attr_accessor flags: Array[SpecFlag]
       # Sets this one composes, so a big set can be assembled from small ones:
-      # an Array of Spec::Flagset::SpecUse values. Mirrors the field
+      # an Array of SpecUse values. Mirrors the field
       # `SpecFlagSet::uses`
       # ([src/spec/flagset.rs:61](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flagset.rs#61)).
-      attr_accessor uses: Array[Spec::Flagset::SpecUse]
+      attr_accessor uses: Array[SpecUse]
       # The text Rust's `{:?}` formatting prints for this value (usage's
       # `Debug`, which Rust derives from the fields). `inspect` stays Ruby's.
+      def debug: () -> String
+    end
+
+    # Where a command +use+s flag sets: their names, and its position
+    # among the command's flags. Mirrors usage's `SpecUse`
+    # ([src/spec/flagset.rs:75-89](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flagset.rs#75-89)).
+    class SpecUse
+      include Model::Owned
+      # The sets named, in the order they were written: an Array of
+      # Strings. Mirrors the field `SpecUse::names`
+      # ([src/spec/flagset.rs:79](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flagset.rs#79)).
+      attr_accessor names: Array[String]
+      # Where the expansion belongs in the owner's flag list: an Integer.
+      # Mirrors the field `SpecUse::at`
+      # ([src/spec/flagset.rs:84](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flagset.rs#84)).
+      attr_accessor at: Integer
+      # The text Rust's `{:?}` formatting prints for this value (usage's
+      # `Debug`, which Rust derives from the fields). `inspect` stays
+      # Ruby's.
       def debug: () -> String
     end
 
@@ -51,8 +70,7 @@ module Ferro
       # SPDX-SnippetComment: SpecFlagSet and SpecUse, usage-lib 7.4.1 src/spec/flagset.rs:49-100
       #++
 
-      # Rust's module `usage::spec::flagset`, which holds SpecUse,
-      # as the crate root does not re-export it.
+      # Rust's module `usage::spec::flagset`.
       module Flagset
         #--
         # SPDX-SnippetBegin
@@ -63,24 +81,8 @@ module Ferro
 
         # The same class as Ferro::UsageLib::SpecFlagSet.
         SpecFlagSet: singleton(SpecFlagSet)
-        # Where a command +use+s flag sets: their names, and its position
-        # among the command's flags. Mirrors usage's `SpecUse`
-        # ([src/spec/flagset.rs:75-89](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flagset.rs#75-89)).
-        class SpecUse
-          include Model::Owned
-          # The sets named, in the order they were written: an Array of
-          # Strings. Mirrors the field `SpecUse::names`
-          # ([src/spec/flagset.rs:79](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flagset.rs#79)).
-          attr_accessor names: Array[String]
-          # Where the expansion belongs in the owner's flag list: an Integer.
-          # Mirrors the field `SpecUse::at`
-          # ([src/spec/flagset.rs:84](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/flagset.rs#84)).
-          attr_accessor at: Integer
-          # The text Rust's `{:?}` formatting prints for this value (usage's
-          # `Debug`, which Rust derives from the fields). `inspect` stays
-          # Ruby's.
-          def debug: () -> String
-        end
+        # The same class as Ferro::UsageLib::SpecUse.
+        SpecUse: singleton(SpecUse)
 
         #--
         # SPDX-SnippetEnd

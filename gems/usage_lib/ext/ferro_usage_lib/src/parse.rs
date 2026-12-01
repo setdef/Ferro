@@ -110,6 +110,15 @@ fn constant(ruby: &Ruby, path: &str) -> Result<Value, Error> {
     at(ruby, path)
 }
 
+/// A variant of a `#[non_exhaustive]` enum that a later usage adds, which this
+/// gem does not bind: a value of the enum's module whose `debug` is usage's
+/// text for it, as `UsageErr`'s falls back to its base class
+/// (`doc/contributors/design/gems/usage_lib.md`, "Errors").
+fn unrecognized(ruby: &Ruby, path: &str, value: &impl std::fmt::Debug) -> Result<Value, Error> {
+    let text = on(ruby, || format!("{value:?}"))?;
+    build(ruby, path, &[text.to_ruby(ruby)?])
+}
+
 impl ToRuby for ParseValue {
     fn to_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
         match self {
@@ -142,7 +151,7 @@ impl ToRuby for ValueOrigin {
                 "Parse::ValueOrigin::DefaultIf",
                 &[selector.to_ruby(ruby)?, when.to_ruby(ruby)?],
             ),
-            _ => Ok(ruby.qnil().as_value()),
+            _ => unrecognized(ruby, "Parse::ValueOrigin::Unrecognized", self),
         }
     }
 }
@@ -196,7 +205,7 @@ impl ToRuby for TokenRole {
                 ],
             ),
             Self::ClauseSeparator { name } => data("ClauseSeparator", &[name.to_ruby(ruby)?]),
-            _ => Ok(ruby.qnil().as_value()),
+            _ => unrecognized(ruby, "Parse::TokenRole::Unrecognized", self),
         }
     }
 }

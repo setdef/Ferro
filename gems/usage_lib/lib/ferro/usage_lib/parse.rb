@@ -45,6 +45,7 @@ module Ferro
         private_class_method :parts
 
         require_relative "internal/parse/token_role/unit"
+        require_relative "internal/parse/token_role/unrecognized"
 
         Program = Unit.__send__(:new, "Program")
         Separator = Unit.__send__(:new, "Separator")
@@ -108,6 +109,7 @@ module Ferro
         private_class_method :parts
 
         require_relative "internal/parse/value_origin/unit"
+        require_relative "internal/parse/value_origin/unrecognized"
 
         DefaultMissing = Unit.__send__(:new, "DefaultMissing")
         Default = Unit.__send__(:new, "Default")

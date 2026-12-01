@@ -170,10 +170,10 @@ module Ferro
         end
 
         class FileError < UsageErr
-          tuple_fields :io, :text
+          tuple_fields :io, :path
 
-          def initialize(io_error, text)
-            build({ field0: io_error, field1: text })
+          def initialize(io_error, path)
+            build({ field0: io_error, field1: path })
           end
         end
 

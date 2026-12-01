@@ -23,6 +23,10 @@ module Ferro
       Native.effective(:exit_codes, spec, Array(path))
     end
 
+    def self.effective_exit_codes_ref(spec, path)
+      effective_exit_codes(spec, path)
+    end
+
     class Spec
       module ExitCode
         SpecExitCode = UsageLib::SpecExitCode
@@ -32,7 +36,7 @@ module Ferro
         end
 
         def self.effective_exit_codes_ref(spec, path)
-          UsageLib.effective_exit_codes(spec, path)
+          UsageLib.effective_exit_codes_ref(spec, path)
         end
       end
     end

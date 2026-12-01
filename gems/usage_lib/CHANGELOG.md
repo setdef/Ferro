@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `deconstruct_keys` on each `Error::UsageErr` variant with named fields (`InvalidFlag`, `MissingGroup`, `MissingClauseArg`, `VarArgTooFew`, `VarArgTooMany`, `VarFlagTooFew`, `VarFlagTooMany`, `InvalidValue`, and `UnknownEnv`), answering its fields by usage's names, so `in Error::UsageErr::VarArgTooFew(name:, min:)` matches as Rust's `VarArgTooFew { name, min, .. }` does.
+- `SpecChoices.run(choices)`, and `SpecChoices.env(choices)` in a build with `unstable_choices_env`, usage's methods `run()` and `env()`, which read the fields `run` and `env`.
+- `UsageLib.effective_exit_codes_ref`, `effective_outputs_ref`, and `effective_select_ref`, which usage re-exports at its root.
+
+### Changed
+
+- **Breaking:** `SpecUse` is `Ferro::UsageLib::SpecUse`, as usage re-exports it at its root, where it was `Ferro::UsageLib::Spec::Flagset::SpecUse`. `Spec::Flagset::SpecUse` is still that class, but its `name`, and the text of an instance's `inspect`, are `Ferro::UsageLib::SpecUse`'s.
+- **Breaking:** On Unix, the path of `Error::UsageErr::FileError` keeps the bytes of a name that is not UTF-8, in the filesystem's encoding, as the String `Dir` gives for that name, where it held the name's text with U+FFFD for each byte that is not UTF-8.
 
 ## [0.7.0] - 2026-12-01
 

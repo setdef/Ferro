@@ -134,12 +134,12 @@ class TestModel < Minitest::Test
       U::SpecClause,
       U::SpecView,
       U::SpecFlagSet,
-      U::Spec::Flagset::SpecUse,
+      U::SpecUse,
 ].each do |klass|
       assert_raises(NoMethodError) { klass.new }
       assert_raises(NoMethodError) { klass.allocate }
     end
-    refute_respond_to U::Spec::Flagset::SpecUse, :default
+    refute_respond_to U::SpecUse, :default
   end
 
   # SPDX-SnippetBegin
@@ -242,6 +242,26 @@ class TestModel < Minitest::Test
     assert_pattern { U::Selector::Value.new("--format", "json") => U::Selector::Value(flag: "--format", value: "json") }
   end
 
+  # The method `run()` and the field `run` of one name: the field keeps the
+  # name on the instance, and the method is a class method that takes the
+  # receiver, as Rust's `SpecChoices::run(&choices)` is written
+  # (usage-lib 7.4.1 src/spec/choices.rs:36 and :105).
+  def test_the_run_method_of_choices_is_a_class_method_that_takes_the_receiver
+    plain = spec(%(arg "<x>" { choices "a" "b" }\n)).cmd.args.first.choices
+    run = spec(%(arg "<x>" { choices "a" run="echo b" }\n)).cmd.args.first.choices.dup
+
+    assert_nil U::SpecChoices.run(plain)
+    assert_equal "echo b", U::SpecChoices.run(run)
+    run.run = "echo c"
+
+    assert_equal "echo c", U::SpecChoices.run(run)
+    run.run = nil
+
+    assert_nil U::SpecChoices.run(run)
+    assert_raises(TypeError) { U::SpecChoices.run("echo") }
+    assert_raises(ArgumentError) { U::SpecChoices.run }
+  end
+
   def test_flags_and_args_compare_by_name
     one = U::SpecFlag.from_str("-f --force")
     other = U::SpecFlag.from_str("--force")
@@ -296,6 +316,23 @@ class TestModel < Minitest::Test
     assert_same U::SpecArg, U::Spec::Arg::SpecArg
     assert_same U::SpecCommand, U::Spec::Cmd::SpecCommand
     assert_same U::SpecChoices, U::Spec::Choices::SpecChoices
+  end
+
+  # usage-lib 7.4.1 re-exports SpecUse and the three `_ref` functions at its
+  # root (src/lib.rs:15-23), and the module spec::flagset holds SpecUse too.
+  def test_the_root_names_what_usage_re_exports
+    assert_same U::SpecUse, U::Spec::Flagset::SpecUse
+    assert_equal "Ferro::UsageLib::SpecUse", U::SpecUse.name
+    run = run_command
+
+    assert_equal U.effective_exit_codes(proof, [run]).map(&:code), U.effective_exit_codes_ref(proof, [run]).map(&:code)
+    assert_equal U.effective_outputs(proof, [run]), U.effective_outputs_ref(proof, [run])
+    assert_nil U.effective_select(proof, [run])
+    assert_nil U.effective_select_ref(proof, [run])
+    assert_equal run.exit_codes.map(&:code), U.effective_exit_codes_ref(proof, [run]).map(&:code)
+    assert_raises(TypeError) { U.effective_exit_codes_ref("proof", [run]) }
+    assert_raises(TypeError) { U.effective_outputs_ref("proof", [run]) }
+    assert_raises(TypeError) { U.effective_select_ref("proof", [run]) }
   end
 
   def test_effective_exit_codes_and_outputs

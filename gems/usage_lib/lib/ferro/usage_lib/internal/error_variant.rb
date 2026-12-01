@@ -45,6 +45,7 @@ module Ferro
         when :io then io_error(parts[1], parts[2])
         when :miette, :enum_parse then Arguments.failure(parts.drop(1))
         when :names, :bytes then parts[1]
+        when :path then parts[1].force_encoding(Encoding.find("filesystem")).freeze
         else parts
         end
       end
@@ -62,6 +63,7 @@ module Ferro
           int: Integer,
           names: Array,
           bytes: String,
+          path: String,
           span: Miette::SourceSpan,
           named: Miette::NamedSource,
           miette: Miette::MietteError,
@@ -75,10 +77,21 @@ module Ferro
           return Arguments.strings(value).freeze if kind == :names
           return Arguments.string(value).freeze if kind == :text
           return value.b.freeze if kind == :bytes
+          return path_string(value) if kind == :path
 
           return value
         end
         raise TypeError, "wrong argument type #{value.class} (expected #{expected})"
+      end
+
+      def self.path_string(value)
+        # A binary String is tagged with the filesystem's encoding and any
+        # other is transcoded to it, so the bytes of a name that is not valid
+        # in that encoding stay.
+        fs = _ = Encoding.find("filesystem")
+        return value.dup.force_encoding(fs).freeze if value.encoding == Encoding::BINARY
+
+        value.encode(fs).freeze
       end
 
       def self.encode(kind, value)
@@ -89,7 +102,7 @@ module Ferro
         when :io then encode_io(value)
         when :miette, :enum_parse then [:error, Arguments.path_of(value.class), value.__send__(:native_fields)]
         when :names then [kind, value]
-        when :bytes then [kind, value.bytes]
+        when :bytes, :path then [kind, value.bytes]
         else value
         end
       end

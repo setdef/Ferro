@@ -15,7 +15,7 @@
 //! value again to give its texts.
 
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use magnus::{
     function, prelude::*, Error, IntoValue, RArray, RModule, RString, Ruby, Symbol, TryConvert,
@@ -31,8 +31,11 @@ use crate::Panic;
 pub enum Field {
     /// No Ruby value: tera's and the hidden `kdl` module's errors.
     Nil,
-    /// A `String`, or a `PathBuf` as its text.
+    /// A `String`.
     Text(String),
+    /// A `PathBuf`'s bytes, which a Ruby String holds as they are
+    /// (`path_bytes`).
+    Path(Vec<u8>),
     /// A `usize`.
     Int(usize),
     /// A `Vec<String>`.
@@ -110,11 +113,13 @@ fn tagged(ruby: &Ruby, tag: &str, values: &[Value]) -> Value {
 
 /// A field as Ruby reads it: `nil`, a String, an Integer, or a tagged
 /// Array (`[:names, [...]]`, `[:bytes, binary]`, `[:span, offset, len]`,
-/// `[:named, name, source]`, `[:io, code, text]`, `[:error, ...]`).
+/// `[:named, name, source]`, `[:io, code, text]`, `[:path, bytes]`,
+/// `[:error, ...]`).
 fn field_value(ruby: &Ruby, field: &Field) -> Result<Value, Error> {
     Ok(match field {
         Field::Nil => ruby.qnil().as_value(),
         Field::Text(text) => ruby.str_new(text).as_value(),
+        Field::Path(bytes) => tagged(ruby, "path", &[ruby.str_from_slice(bytes).as_value()]),
         Field::Int(number) => (*number).into_value_with(ruby),
         Field::Names(names) => tagged(
             ruby,
@@ -147,6 +152,31 @@ fn field_value(ruby: &Ruby, field: &Field) -> Result<Value, Error> {
         ),
         Field::Error(failure) => failure.to_ruby(ruby)?.as_value(),
     })
+}
+
+/// The bytes of `path`: on Unix the ones the operating system has, which
+/// need not be UTF-8; elsewhere its text, as Ruby's `Dir` gives it.
+#[cfg(unix)]
+fn path_bytes(path: &Path) -> Vec<u8> {
+    use std::os::unix::ffi::OsStrExt;
+    path.as_os_str().as_bytes().to_vec()
+}
+
+#[cfg(not(unix))]
+fn path_bytes(path: &Path) -> Vec<u8> {
+    path.to_string_lossy().into_owned().into_bytes()
+}
+
+/// The path of `bytes`, as `path_bytes` makes them.
+#[cfg(unix)]
+fn path_from(bytes: &[u8]) -> PathBuf {
+    use std::os::unix::ffi::OsStringExt;
+    std::ffi::OsString::from_vec(bytes.to_vec()).into()
+}
+
+#[cfg(not(unix))]
+fn path_from(bytes: &[u8]) -> PathBuf {
+    PathBuf::from(String::from_utf8_lossy(bytes).into_owned())
 }
 
 /// A `SourceSpan` as a field.
@@ -253,7 +283,7 @@ pub fn classify(error: &UsageErr) -> Failure {
         E::KdlError(_) => ("KdlError", vec![Field::Nil]),
         E::FileError(inner, path) => (
             "FileError",
-            vec![io_field(inner), Text(path.to_string_lossy().into_owned())],
+            vec![io_field(inner), Field::Path(path_bytes(path))],
         ),
         E::ShellError(message) => ("ShellError", vec![text(message)]),
         E::VarArgTooFew { name, min, got } => {
@@ -319,6 +349,7 @@ fn field_from(value: Value) -> Result<Field, Error> {
     Ok(match tag.name()?.as_ref() {
         "names" => Field::Names(array.entry(1)?),
         "bytes" => Field::Bytes(array.entry(1)?),
+        "path" => Field::Path(array.entry(1)?),
         "span" => Field::Span(array.entry(1)?, array.entry(2)?),
         "named" => Field::Named(array.entry(1)?, array.entry(2)?),
         "io" => Field::Io(array.entry(1)?, array.entry(2)?),
@@ -366,6 +397,13 @@ struct Reading<'a>(&'a [Field]);
 impl Reading<'_> {
     fn text(&self, at: usize) -> Option<String> {
         self.0.get(at).and_then(as_text)
+    }
+
+    fn path(&self, at: usize) -> Option<PathBuf> {
+        match self.0.get(at) {
+            Some(Field::Path(bytes)) => Some(path_from(bytes)),
+            _ => None,
+        }
     }
 
     fn int(&self, at: usize) -> Option<usize> {
@@ -458,7 +496,7 @@ fn usage_err(variant: &str, fields: &Reading<'_>) -> Option<UsageErr> {
             Some(Field::Bytes(bytes)) => E::FromUtf8Error(String::from_utf8(bytes.clone()).err()?),
             _ => return None,
         },
-        "FileError" => E::FileError(fields.io(0)?, PathBuf::from(at(1)?)),
+        "FileError" => E::FileError(fields.io(0)?, fields.path(1)?),
         "InvalidValue" => E::InvalidValue {
             name: at(0)?,
             value: at(1)?,
@@ -641,6 +679,24 @@ mod tests {
             assert_eq!(rebuilt.to_string(), failure.message);
             assert_eq!(format!("{rebuilt:?}"), failure.debug);
         }
+    }
+
+    /// `UsageErr::FileError`'s path (`src/error.rs:100`) crosses as the bytes
+    /// the operating system has, and a rebuilt error has the same `Debug`
+    /// text, which spells the bytes out.
+    #[cfg(unix)]
+    #[test]
+    fn a_path_that_is_not_utf8_keeps_its_bytes() {
+        use std::os::unix::ffi::OsStringExt;
+        let path: std::path::PathBuf = std::ffi::OsString::from_vec(b"a\xffb.kdl".to_vec()).into();
+        let failure = classify(&UsageErr::FileError(
+            std::io::Error::from_raw_os_error(2),
+            path,
+        ));
+        assert_eq!(failure.fields[1], Field::Path(b"a\xffb.kdl".to_vec()));
+        let rebuilt = rebuild(&failure.path, &failure.fields).unwrap();
+        assert_eq!(format!("{rebuilt:?}"), failure.debug);
+        assert!(failure.debug.contains("a\\xFFb.kdl"), "{}", failure.debug);
     }
 
     #[test]

@@ -58,6 +58,18 @@ module Ferro
       # `SpecChoices::run`
       # ([src/spec/choices.rs:36](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#36)).
       attr_accessor run: String?
+      # The command `choices` name to run, or `nil`: usage's method
+      # `SpecChoices::run`
+      # ([src/spec/choices.rs:104-107](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#104-107)),
+      # which reads the field #run. It is a class method that takes the
+      # choices, because Ruby cannot hold a field reader and a method of one
+      # name that both take no argument, and the field keeps the name. Rust's
+      # fully qualified call `SpecChoices::run(&choices)` is the call
+      # `SpecChoices.run(choices)`.
+      #
+      # choices
+      # :   SpecChoices.
+      def self.run: (SpecChoices choices) -> String?
       # The text Rust's `{:?}` formatting prints for this value (usage's
       # `Debug`, which Rust derives from the fields). `inspect` stays Ruby's.
       def debug: () -> String

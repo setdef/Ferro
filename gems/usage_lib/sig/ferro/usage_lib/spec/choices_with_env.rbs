@@ -11,11 +11,21 @@ module Ferro
       # SPDX-SnippetComment: SpecChoices, SpecChoice, and SpecChoiceAlias, usage-lib 7.4.1 src/spec/choices.rs:10-270
       #++
 
-      # The environment variable the choices read values from, or `nil`,
-      # always `nil` in a build without `unstable_choices_env`. Mirrors
-      # `SpecChoices::env`
-      # ([src/spec/choices.rs:85-96](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#85-96)).
+      # The environment variable the choices read values from, or `nil`.
+      # Mirrors the field `SpecChoices::env`
+      # ([src/spec/choices.rs:26-28](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#26-28)).
       def env: () -> String?
+      # The environment variable the choices read values from, or `nil`:
+      # usage's method `SpecChoices::env`
+      # ([src/spec/choices.rs:85-90](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#85-90)),
+      # which reads the field #env. It is a class method that takes the
+      # choices, as SpecChoices.run is, and exists only in a build with
+      # `unstable_choices_env` (FEATURES); without it, `env` is the method,
+      # an instance method that answers `nil`.
+      #
+      # choices
+      # :   SpecChoices.
+      def self.env: (SpecChoices choices) -> String?
       # Writes the field `env`, a String or `nil`. Defined only in a build
       # with `unstable_choices_env` (FEATURES), as Rust compiles the field
       # only then ([src/spec/choices.rs:26-28](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#26-28)).

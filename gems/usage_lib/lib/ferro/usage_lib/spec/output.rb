@@ -83,6 +83,14 @@ module Ferro
       Native.effective(:select, spec, Array(path))
     end
 
+    def self.effective_outputs_ref(spec, path)
+      effective_outputs(spec, path)
+    end
+
+    def self.effective_select_ref(spec, path)
+      effective_select(spec, path)
+    end
+
     class Spec
       module Output
         SpecOutput = UsageLib::SpecOutput
@@ -100,7 +108,7 @@ module Ferro
         end
 
         def self.effective_outputs_ref(spec, path)
-          UsageLib.effective_outputs(spec, path)
+          UsageLib.effective_outputs_ref(spec, path)
         end
 
         def self.effective_select(spec, path)
@@ -108,7 +116,7 @@ module Ferro
         end
 
         def self.effective_select_ref(spec, path)
-          UsageLib.effective_select(spec, path)
+          UsageLib.effective_select_ref(spec, path)
         end
       end
     end

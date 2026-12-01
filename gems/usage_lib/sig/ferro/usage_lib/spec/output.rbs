@@ -201,7 +201,7 @@ module Ferro
 
     # The outputs in force for the command `path` ends at, under `spec`.
     # Mirrors `usage::effective_outputs`
-    # ([src/spec/output.rs:360-393](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/output.rs#360-393)).
+    # ([src/spec/output.rs:360-362](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/output.rs#360-362)).
     #
     # spec
     # :   Spec.
@@ -209,9 +209,13 @@ module Ferro
     # path
     # :   Array of SpecCommand.
     def self.effective_outputs: (Spec spec, Array[SpecCommand] path) -> Array[SpecOutput]
+    # The same as .effective_outputs. Mirrors `usage::effective_outputs_ref`
+    # ([src/spec/output.rs:364-392](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/output.rs#364-392)),
+    # whose path is by reference, which an Array of Ruby objects always is.
+    def self.effective_outputs_ref: (Spec spec, Array[SpecCommand] path) -> Array[SpecOutput]
     # The flag that selects an output for the command `path` ends at, or
     # `nil`. Mirrors `usage::effective_select`
-    # ([src/spec/output.rs:395-410](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/output.rs#395-410)).
+    # ([src/spec/output.rs:395-398](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/output.rs#395-398)).
     #
     # spec
     # :   Spec.
@@ -219,6 +223,10 @@ module Ferro
     # path
     # :   Array of SpecCommand.
     def self.effective_select: (Spec spec, Array[SpecCommand] path) -> String?
+    # The same as .effective_select. Mirrors `usage::effective_select_ref`
+    # ([src/spec/output.rs:400-410](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/output.rs#400-410)),
+    # whose path is by reference, which an Array of Ruby objects always is.
+    def self.effective_select_ref: (Spec spec, Array[SpecCommand] path) -> String?
 
     #--
     # SPDX-SnippetEnd
@@ -252,13 +260,11 @@ module Ferro
         def self.has_outputs: (Spec spec, Array[SpecCommand] path) -> bool
         # The same as Ferro::UsageLib.effective_outputs.
         def self.effective_outputs: (Spec spec, Array[SpecCommand] path) -> Array[SpecOutput]
-        # The same as Ferro::UsageLib.effective_outputs, as Rust's
-        # `effective_outputs_ref`.
+        # The same as Ferro::UsageLib.effective_outputs_ref.
         def self.effective_outputs_ref: (Spec spec, Array[SpecCommand] path) -> Array[SpecOutput]
         # The same as Ferro::UsageLib.effective_select.
         def self.effective_select: (Spec spec, Array[SpecCommand] path) -> String?
-        # The same as Ferro::UsageLib.effective_select, as Rust's
-        # `effective_select_ref`.
+        # The same as Ferro::UsageLib.effective_select_ref.
         def self.effective_select_ref: (Spec spec, Array[SpecCommand] path) -> String?
       end
 

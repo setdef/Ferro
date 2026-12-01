@@ -19,14 +19,16 @@ module Ferro
       private_class_method :new, :allocate
     end
 
+    class SpecUse
+      include Model::Owned
+      private_class_method :new, :allocate
+    end
+
     class Spec
       module Flagset
         SpecFlagSet = UsageLib::SpecFlagSet
 
-        class SpecUse
-          include Model::Owned
-          private_class_method :new, :allocate
-        end
+        SpecUse = UsageLib::SpecUse
       end
     end
 

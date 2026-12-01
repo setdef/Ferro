@@ -55,6 +55,25 @@ module Ferro
           def initialize: (String name) -> void
         end
 
+        # A variant of a later usage that this gem does not bind: a value of
+        # TokenRole, private to the gem, that holds usage's `Debug` text for it.
+        class Unrecognized
+          include Model::Frozen
+          include TokenRole
+          # usage's `Debug` text for the variant.
+          attr_reader debug: String
+          # The variant's name, the first word of #debug.
+          def name: () -> String
+          # Keeps `debug` and freezes the role.
+          def initialize: (String debug) -> void
+          # Whether `other` is an Unrecognized of the same #debug text.
+          def ==: (Object other) -> bool
+          # The same as #==.
+          def eql?: (Object other) -> bool
+          # The hash of the class and #debug.
+          def hash: () -> Integer
+        end
+
         #--
         # SPDX-SnippetEnd
         #++
@@ -83,6 +102,25 @@ module Ferro
           attr_reader name: String
           # Keeps `name` and freezes the origin.
           def initialize: (String name) -> void
+        end
+
+        # A variant of a later usage that this gem does not bind: a value of
+        # ValueOrigin, private to the gem, that holds usage's `Debug` text for it.
+        class Unrecognized
+          include Model::Frozen
+          include ValueOrigin
+          # usage's `Debug` text for the variant.
+          attr_reader debug: String
+          # The variant's name, the first word of #debug.
+          def name: () -> String
+          # Keeps `debug` and freezes the origin.
+          def initialize: (String debug) -> void
+          # Whether `other` is an Unrecognized of the same #debug text.
+          def ==: (Object other) -> bool
+          # The same as #==.
+          def eql?: (Object other) -> bool
+          # The hash of the class and #debug.
+          def hash: () -> Integer
         end
 
         #--
@@ -232,6 +270,9 @@ module Ferro
       # The form in which the native layer takes `value`, a field of `kind`.
       def self.encode: (Symbol kind, field_value value) -> native_field
 
+      # `value`, a path, as a frozen String of the filesystem's encoding.
+      def self.path_string: (String value) -> String
+
       # An `io::Error`'s code and text, from the Ruby value that
       # holds it.
       def self.encode_io: (SystemCallError | IOError value) -> native_field
@@ -269,7 +310,7 @@ module Ferro
     # holds and how it crosses to Rust:
     #
     # `:text`
-    # :   a String: Rust's `String`, or a `PathBuf`'s text.
+    # :   a String: Rust's `String`.
     #
     # `:int`
     # :   an Integer: Rust's `usize`.
@@ -279,6 +320,10 @@ module Ferro
     #
     # `:bytes`
     # :   a binary String: a `FromUtf8Error`'s bytes.
+    #
+    # `:path`
+    # :   a String of the filesystem's encoding: a `PathBuf`, whose bytes it
+    #     keeps.
     #
     # `:span`
     # :   a Miette::SourceSpan.

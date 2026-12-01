@@ -296,7 +296,7 @@ wrapped! {
     RUnknownEnv(SpecUnknownEnv) => "Ferro::UsageLib::SpecUnknownEnv",
     RView(SpecView) => "Ferro::UsageLib::SpecView",
     RFlagSet(SpecFlagSet) => "Ferro::UsageLib::SpecFlagSet",
-    RUse(SpecUse) => "Ferro::UsageLib::Spec::Flagset::SpecUse",
+    RUse(SpecUse) => "Ferro::UsageLib::SpecUse",
     RConfig(SpecConfig) => "Ferro::UsageLib::Spec::Config::SpecConfig",
     RToken(TokenBinding) => "Ferro::UsageLib::Parse::TokenBinding",
     RConfigSource(SpecConfigSource) => "Ferro::UsageLib::Spec::Config::SpecConfigSource",
@@ -934,6 +934,15 @@ fn command_max_effect(ruby: &Ruby, rb_self: &RCommand) -> Result<Value, Error> {
 fn choices_env(ruby: &Ruby, rb_self: &RChoices) -> Result<Value, Error> {
     let value = rb_self.0.get(ruby)?;
     on(ruby, move || value.env().map(str::to_owned))?.to_ruby(ruby)
+}
+
+/// `SpecChoices::run` (`src/spec/choices.rs:105`), a class method that takes
+/// the choices, since the field `run` keeps the instance's name
+/// (`doc/contributors/design/gems/usage_lib.md`, "A field and a method of
+/// one name").
+fn choices_run(ruby: &Ruby, choices: Value) -> Result<Value, Error> {
+    let choices = held::<RChoices>(choices)?.0.get(ruby)?;
+    on(ruby, move || choices.run().map(str::to_owned))?.to_ruby(ruby)
 }
 
 fn choices_values(ruby: &Ruby, rb_self: &RChoices) -> Result<Value, Error> {
@@ -1816,7 +1825,6 @@ fn init_arg(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
 fn init_the_rest(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
     let spec: RClass = usage.const_get("Spec")?;
     let cmd_module = spec.define_module("Cmd")?;
-    let flagset_module = spec.define_module("Flagset")?;
     let choices = class!(ruby, usage, "SpecChoices", RChoices, default);
     choices.define_singleton_method("new", function!(choices_new, 1))?;
     readers!(
@@ -1829,6 +1837,7 @@ fn init_the_rest(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
         RChoices,
         [choices, details, ignore_case, strict, run]
     );
+    choices.define_singleton_method("run", function!(choices_run, 1))?;
     choices.define_method("env", method!(choices_env, 0))?;
     #[cfg(feature = "unstable_choices_env")]
     unstable_choices_env(choices)?;
@@ -1876,15 +1885,11 @@ fn init_the_rest(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
     readers!(exit_code, RExitCode, [code, help]);
     writers!(exit_code, RExitCode, [code, help]);
 
-    init_the_rest_after_exit_code(ruby, usage, flagset_module)
+    init_the_rest_after_exit_code(ruby, usage)
 }
 
 /// The smaller structs from `SpecGroup` on.
-fn init_the_rest_after_exit_code(
-    ruby: &Ruby,
-    usage: RModule,
-    flagset_module: RModule,
-) -> Result<(), Error> {
+fn init_the_rest_after_exit_code(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
     let group = class!(ruby, usage, "SpecGroup", RGroup, default);
     group.define_singleton_method("new", function!(group_new, 2))?;
     readers!(group, RGroup, [name, members, required, multiple]);
@@ -1929,7 +1934,7 @@ fn init_the_rest_after_exit_code(
     let flag_set = class!(ruby, usage, "SpecFlagSet", RFlagSet, default);
     readers!(flag_set, RFlagSet, [name, flags, uses]);
     writers!(flag_set, RFlagSet, [name, flags, uses]);
-    let flag_use = class!(ruby, flagset_module, "SpecUse", RUse);
+    let flag_use = class!(ruby, usage, "SpecUse", RUse);
     readers!(flag_use, RUse, [names, at]);
     writers!(flag_use, RUse, [names, at]);
     init_config(ruby, spec_class(usage)?)?;
@@ -2054,8 +2059,15 @@ fn unstable_choices_env(choices: RClass) -> Result<(), Error> {
         rb_self.held().set(Arc::new(choices));
         Ok(())
     }
+    /// `SpecChoices::env` (`src/spec/choices.rs:86-90`), a class method that
+    /// takes the choices, since the field `env` keeps the instance's name.
+    fn env_of(ruby: &Ruby, choices: Value) -> Result<Value, Error> {
+        let choices = held::<RChoices>(choices)?.0.get(ruby)?;
+        on(ruby, move || choices.env().map(str::to_owned))?.to_ruby(ruby)
+    }
     writers!(choices, RChoices, [env]);
     choices.define_method("set_env", method!(set_env, 1))?;
+    choices.define_singleton_method("env", function!(env_of, 1))?;
     Ok(())
 }
 

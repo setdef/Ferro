@@ -434,6 +434,26 @@ class TestParse < Minitest::Test
     assert_pattern { P::ValueOrigin::DefaultIf.new("s", nil) => P::ValueOrigin::DefaultIf(selector: "s", when: nil) }
   end
 
+  # ValueOrigin and TokenRole are `#[non_exhaustive]` (src/parse.rs:282-284,
+  # :315-317), so a later usage can add a variant the gem does not bind. The
+  # native layer builds the class named here for it, as `UsageErr`'s falls
+  # back to its base class (ext/ferro_usage_lib/src/parse.rs, `unrecognized`),
+  # and no usage-lib 7.4.1 value reaches it.
+  def test_a_variant_a_later_usage_adds_is_a_value_of_the_enums_module
+    [P::ValueOrigin, P::TokenRole].each do |enum|
+      later = enum.const_get(:Unrecognized).new("Later { x: 1 }")
+
+      assert_kind_of enum, later
+      assert_equal "Later { x: 1 }", later.debug
+      assert_equal "Later", later.name
+      assert_equal enum.const_get(:Unrecognized).new("Later { x: 1 }"), later
+      assert_equal enum.const_get(:Unrecognized).new("Later { x: 1 }").hash, later.hash
+      refute_equal enum.const_get(:Unrecognized).new("Later { x: 2 }"), later
+      assert_predicate later, :frozen?
+      assert_same later, later.dup
+    end
+  end
+
   def test_warnings
     spec = spec(%(name "ex"\nbin "ex"\nflag "--old" deprecated="use --new"\n))
     warning = U::Parser.new(spec).with_env({}).parse(%w[ex --old]).warnings.first

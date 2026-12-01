@@ -67,6 +67,7 @@ class TestFeatures < Minitest::Test
       refute_respond_to U::SpecChoices.default, :env=
       refute_respond_to U::SpecArgBuilder.new, :choices_env
       assert_nil U::SpecChoices.default.env
+      refute_respond_to U::SpecChoices, :env
       return
     end
     arg = U::SpecArgBuilder.new.name("env").choices_env("DEPLOY_ENVS").required(false).build
@@ -85,6 +86,19 @@ class TestFeatures < Minitest::Test
     choices.env = nil
 
     assert_nil choices.env
+  end
+
+  # With the field `env`, the method `env()` is a class method that takes the
+  # receiver, as `run` is (src/spec/choices.rs:26-28 and :86-90).
+  def test_the_env_method_of_choices_is_a_class_method_in_the_build_with_the_field
+    skip "the build lacks unstable_choices_env" unless U::FEATURES.include?("unstable_choices_env")
+    choices = U::SpecChoices.default
+
+    assert_nil U::SpecChoices.env(choices)
+    choices.env = "X"
+
+    assert_equal "X", U::SpecChoices.env(choices)
+    assert_raises(TypeError) { U::SpecChoices.env("X") }
   end
 
   # SPDX-SnippetEnd

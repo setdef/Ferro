@@ -334,10 +334,13 @@ module Ferro
         # error, as for IO, and the path, a String; the message is the error's
         # text and `File: PATH` on a second line, such as
         # `"No such file or directory (os error 2)\nFile: deploy.usage.kdl"`.
+        # On Unix the path keeps the bytes of a name that is not UTF-8, in the
+        # filesystem's encoding, as `Dir` gives that name; the message holds
+        # usage's text for them.
         class FileError < UsageErr
           # Creates the error from its fields, with usage's message for
           # them.
-          def initialize: (SystemCallError | IOError io_error, String text) -> void
+          def initialize: (SystemCallError | IOError io_error, String path) -> void
           include ErrorVariant::TupleMethods
         end
 

@@ -153,6 +153,52 @@ class TestSpec < Minitest::Test
     assert(io_error.is_a?(SystemCallError) || io_error.is_a?(IOError))
   end
 
+  def test_a_file_error_keeps_the_bytes_of_a_utf8_path
+    path = File.join(Dir.tmpdir, "caf\u00e9-missing.kdl")
+    error = assert_raises(U::Error::UsageErr::FileError) { U::Spec.parse_file(path) }
+    given = error.deconstruct.last
+
+    assert_equal path.bytes, given.bytes
+    assert_equal Encoding.find("filesystem"), given.encoding
+  end
+
+  # `UsageErr::FileError`'s path is a `PathBuf` (usage-lib 7.4.1
+  # src/error.rs:100), whose bytes the error keeps, in the String `Dir` gives
+  # for the same name.
+  def test_a_file_error_keeps_the_bytes_of_a_path_that_is_not_utf8
+    skip "a Windows path is text, as Ruby transcodes it" if Gem.win_platform?
+    Dir.mktmpdir do |dir|
+      path = File.join(dir.b, "bad\xFF.kdl".b)
+      error = assert_raises(U::Error::UsageErr::FileError) { U::Spec.parse_file(path) }
+      given = error.deconstruct.last
+
+      assert_equal path.bytes, given.bytes
+      assert_equal Encoding.find("filesystem"), given.encoding
+      refute_predicate given, :valid_encoding?
+      assert_predicate given, :frozen?
+      assert_includes error.debug, "bad\\xFF.kdl"
+      assert_equal given.bytes, U::Error::UsageErr::FileError.new(error.deconstruct.first, path).deconstruct.last.bytes
+      assert_includes U::Error::UsageErr::FileError.new(error.deconstruct.first, path).debug, "bad\\xFF.kdl"
+    end
+  end
+
+  def test_a_file_errors_path_is_the_string_dir_gives_for_that_name
+    skip "a Windows path is text, as Ruby transcodes it" if Gem.win_platform?
+    Dir.mktmpdir do |dir|
+      begin
+        Dir.mkdir(File.join(dir.b, "bad\xFF".b))
+      rescue SystemCallError => e
+        skip "this filesystem refuses a name that is not UTF-8: #{e.message}"
+      end
+      listed = Dir.children(dir).first
+      error = assert_raises(U::Error::UsageErr::FileError) { U::Spec.parse_file(File.join(dir, listed)) }
+      given = error.deconstruct.last
+
+      assert_equal File.join(dir, listed).bytes, given.bytes
+      assert_equal listed.encoding, given.encoding
+    end
+  end
+
   def test_parse_script_reads_the_usage_comments
     script = "#!/usr/bin/env bash\n#USAGE bin \"tool\"\n#USAGE flag \"--force\"\necho hi\n"
 

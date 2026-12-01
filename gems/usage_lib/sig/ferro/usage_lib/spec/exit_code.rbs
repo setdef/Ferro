@@ -52,9 +52,7 @@ module Ferro
     # the spec's, each replaced by a code of the same number the path's
     # commands declare, nearest last. Mirrors
     # `usage::effective_exit_codes`
-    # ([src/spec/exit_code.rs:89-115](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/exit_code.rs#89-115)); Rust's
-    # `effective_exit_codes_ref` takes the same path by reference, which Ruby
-    # has no other way to give.
+    # ([src/spec/exit_code.rs:89-97](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/exit_code.rs#89-97)).
     #
     # spec
     # :   Spec.
@@ -62,6 +60,11 @@ module Ferro
     # path
     # :   Array of SpecCommand, from below the root.
     def self.effective_exit_codes: (Spec spec, Array[SpecCommand] path) -> Array[SpecExitCode]
+    # The same as .effective_exit_codes. Mirrors
+    # `usage::effective_exit_codes_ref`
+    # ([src/spec/exit_code.rs:99-115](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/exit_code.rs#99-115)),
+    # whose path is by reference, which an Array of Ruby objects always is.
+    def self.effective_exit_codes_ref: (Spec spec, Array[SpecCommand] path) -> Array[SpecExitCode]
 
     #--
     # SPDX-SnippetEnd
@@ -81,8 +84,7 @@ module Ferro
         SpecExitCode: singleton(SpecExitCode)
         # The same as Ferro::UsageLib.effective_exit_codes.
         def self.effective_exit_codes: (Spec spec, Array[SpecCommand] path) -> Array[SpecExitCode]
-        # The same as Ferro::UsageLib.effective_exit_codes, as Rust's
-        # `effective_exit_codes_ref`.
+        # The same as Ferro::UsageLib.effective_exit_codes_ref.
         def self.effective_exit_codes_ref: (Spec spec, Array[SpecCommand] path) -> Array[SpecExitCode]
       end
 

@@ -97,7 +97,10 @@ class to build one.
 Each Rust module is a Ruby module of the same name, and an item usage's
 root re-exports (`src/lib.rs:5-27`) is the same class at both paths:
 `Ferro::UsageLib::SpecFlag` is `Ferro::UsageLib::Spec::Flag::SpecFlag`, and
-`Ferro::UsageLib::Parser` is `Ferro::UsageLib::Parse::Parser`. Three pairs of
+`Ferro::UsageLib::Parser` is `Ferro::UsageLib::Parse::Parser`, and
+`Ferro::UsageLib::SpecUse` is `Ferro::UsageLib::Spec::Flagset::SpecUse`;
+the class is named for the root's path, as every re-exported class is.
+Three pairs of
 Rust names fall on one Ruby name, which the translation table does not
 cover:
 
@@ -283,6 +286,15 @@ until a writer sets the field, or the spec gives a `usage` of its own.
 (`src/spec/group.rs:129`, `src/spec/mount.rs:76`), which is their
 instance method `usage`.
 
+`SpecChoices` has the same pair twice: the field `run` and the method
+`run()` (`src/spec/choices.rs:36`, `:105`), and, with
+`unstable_choices_env`, the field `env` and the method `env()` (`:26-28`,
+`:86-90`). The field keeps the name on the instance, and the method is
+`SpecChoices.run(choices)`, or `SpecChoices.env(choices)` in the build
+with the field. Without `unstable_choices_env` there is no field `env`, so
+the method is `SpecChoices#env`, which answers `nil`, with no class method
+beside it.
+
 A builder method and a field of one name: `SpecExample` has fields
 `header`, `help`, and `lang` and builder methods of those names, and
 `SpecComplete` (`run`, `delegate`, `descriptions`), `SpecOutput`
@@ -361,6 +373,18 @@ tuple-variant row has it. A struct variant's `Data` answers
 variant's named fields has it, which covers `TokenRole`'s, `ValueOrigin`'s
 `DefaultIf`, and `Selector`'s variants; `UsageErr`'s own, which are
 classes, define it ("Errors").
+
+`ValueOrigin` and `TokenRole` are `#[non_exhaustive]` (`src/parse.rs:282-284`,
+`:315-317`), so a variant a later usage adds is a value of the module
+that is none of the bound variants, whose `debug` is usage's text for it,
+as `UsageErr`'s falls back to its base class. The module cannot be
+instantiated, so the value is of a class private to the gem,
+`Unrecognized`, whose `name` is the first word of that text and which
+compares equal to another of the same text. usage-lib 7.4.1 has no such
+variant, so no Ruby call reaches it, and its test builds the class
+directly. The native layer's other conversions of `ParseValue` and
+`WarningKind` need no such class: `ParseValue` is exhaustive, and
+`WarningKind`'s fallback is its own `Other`.
 
 ## Builders
 
@@ -526,7 +550,10 @@ A field holding another crate's value becomes Ruby's where Ruby has
 one: an `io::Error` is the `SystemCallError` of its OS code, or
 `IOError` when it has none; a `PathBuf` is a String; a `FromUtf8Error`
 is its bytes, a binary String, from which Rust's `String::from_utf8`
-makes it again; a `SourceSpan` and a `NamedSource` are the gem's
+makes it again; `FileError`'s `PathBuf` is a String of the bytes the
+operating system has, in the filesystem's encoding, as the String `Dir`
+gives for that name, so a name that is not UTF-8 keeps its bytes
+("Text and paths"); a `SourceSpan` and a `NamedSource` are the gem's
 `Miette` classes. tera's error and the hidden `kdl` module's
 `KdlError` have no Ruby class, so those fields read as `nil`, and the
 message carries usage's text: for a spec that is not KDL,
@@ -608,7 +635,11 @@ A path is a String or an object that answers `to_path`, through
 String's encoding, and elsewhere its text transcoded to UTF-8, which
 Rust hands Windows as UTF-16 (magnus 0.9.3 `src/try_convert.rs:343-364`).
 A path coming back is UTF-8 text where the path is valid UTF-8, and
-otherwise its bytes, as magnus converts it. magnus alone would tag a
+otherwise its bytes, as magnus converts it. `FileError`'s path is the
+exception: it is a String of the bytes the operating system has, in the
+filesystem's encoding, as the String `Dir` gives for that name, so a name
+that is not UTF-8 keeps its bytes. On Windows a name is text that Ruby
+transcodes, as it does for `Dir`. magnus alone would tag a
 Windows path with the filesystem's encoding, so an `SdkFile`'s path,
 which usage writes as an ASCII literal, crosses as UTF-8 text on every
 system.
@@ -884,10 +915,11 @@ option set per feature, each built and tested as
 offered option", says. `validation` needs a C compiler, for its
 parser's stack guard.
 
-With `unstable_choices_env`, `SpecChoices#env=`, `#set_env`, and
-`SpecArgBuilder#choices_env` exist, and `SpecChoices#env` reads the
-field. Without it the three are undefined and `#env` answers `nil`, as
-Rust's does, and a test branches on `FEATURES` for each side. The
+With `unstable_choices_env`, `SpecChoices#env=`, `#set_env`,
+`SpecChoices.env`, and `SpecArgBuilder#choices_env` exist, and
+`SpecChoices#env` reads the field. Without it the four are undefined and
+`#env` answers `nil`, as Rust's does, and a test branches on `FEATURES`
+for each side. The
 signatures of each side are in files of their own,
 `sig/ferro/usage_lib/spec/choices_with_env.rbs` and
 `choices_without_env.rbs`, which `feature_sigs` in `tasks/ferro_gems.rb`
