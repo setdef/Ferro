@@ -340,4 +340,87 @@ class TestBump < Minitest::Test
 
     assert_equal "0.1.0.pre.1 is below 0.2.0, which is released; bump past it", error.message
   end
+
+  # Releases the demo gem once, so it has a release commit and an empty
+  # Unreleased section, then changes a file in its folder.
+  private def released_then_changed(path: "gems/demo/lib/ferro/demo/other.rb")
+    bump { |current| current.next(:patch) }
+    write(path, "# changed\n") if path
+    commit_all("change the gem") if path
+  end
+
+  def test_a_patch_with_no_entries_is_released_when_the_gems_folder_changed
+    released_then_changed
+
+    version = bump { |current| current.next(:patch) }
+
+    assert_equal "0.1.1", version.to_s
+    assert_includes read("gems/demo/CHANGELOG.md"), "## [Unreleased]\n\n## [0.1.1] - 2026-10-25\n\n## [0.1.0] - 2026-10-25\n"
+    assert_includes read("gems/demo/CHANGELOG.md"), "[0.1.1]: https://github.com/setdef/Ferro/releases/tag/ferro-demo/v0.1.1"
+    assert_includes read("gems/demo/lib/ferro/demo/version.rb"), %(VERSION = "0.1.1")
+    assert_equal 2, read("Gemfile.lock").scan("ferro-demo (0.1.1)").size
+    assert_equal "chore(demo): release 0.1.1", log.first
+    assert_empty IO.popen(["git", "status", "--porcelain", chdir: @root], &:read)
+  end
+
+  def test_a_release_with_no_entries_says_so_in_its_commit_message
+    released_then_changed
+    bump { |current| current.next(:patch) }
+
+    body = IO.popen(["git", "log", "-1", "--format=%b", chdir: @root], &:read)
+
+    assert_includes body, "has no entries"
+    refute_includes body, "The entries that were under Unreleased"
+  end
+
+  def test_a_minor_or_major_with_no_entries_is_refused_and_nothing_written
+    released_then_changed
+
+    %i[minor major].each do |level|
+      error = assert_raises(Bump::Failure) { bump { |current| current.next(level) } }
+
+      assert_includes error.message, "only a patch release may have none"
+    end
+    assert_includes read("gems/demo/lib/ferro/demo/version.rb"), %(VERSION = "0.1.0")
+    assert_empty IO.popen(["git", "status", "--porcelain", chdir: @root], &:read)
+  end
+
+  def test_a_prerelease_with_no_entries_is_refused
+    released_then_changed
+
+    error = assert_raises(Bump::Failure) { bump { |current| current.next(:patch, "beta") } }
+
+    assert_includes error.message, "only a patch release may have none"
+  end
+
+  def test_a_patch_with_no_entries_is_refused_when_the_gems_folder_is_unchanged_since_its_release
+    released_then_changed(path: nil)
+    write("README-outside.md", "outside the gem\n")
+    commit_all("change outside the gem")
+
+    error = assert_raises(Bump::Failure) { bump { |current| current.next(:patch) } }
+
+    assert_includes error.message, "nothing under Unreleased to release"
+    assert_includes error.message, "gems/demo has not changed since its release commit"
+    assert_includes read("gems/demo/lib/ferro/demo/version.rb"), %(VERSION = "0.1.0")
+    assert_empty IO.popen(["git", "status", "--porcelain", chdir: @root], &:read)
+  end
+
+  def test_a_patch_with_no_entries_is_refused_for_a_gem_with_no_release_commit
+    write("gems/demo/CHANGELOG.md", "# Changelog\n\n## [Unreleased]\n\n[Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/demo\n")
+    commit_all("empty")
+
+    error = assert_raises(Bump::Failure) { bump { |current| current.next(:patch) } }
+
+    assert_includes error.message, "has no release commit"
+  end
+
+  def test_a_patch_with_entries_needs_no_change_since_the_last_release
+    released_then_changed(path: nil)
+    write("gems/demo/CHANGELOG.md", read("gems/demo/CHANGELOG.md").sub("## [Unreleased]\n", "## [Unreleased]\n\n- Again.\n"))
+    commit_all("entry")
+
+    assert_equal "0.1.1", bump { |current| current.next(:patch) }.to_s
+    assert_includes read("gems/demo/CHANGELOG.md"), "## [0.1.1] - 2026-10-25\n\n- Again.\n"
+  end
 end

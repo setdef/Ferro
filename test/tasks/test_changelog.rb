@@ -26,9 +26,9 @@ class TestChangelog < Minitest::Test
     FileUtils.remove_entry(@dir)
   end
 
-  private def release(content, version)
+  private def release(content, version, **)
     File.write(@path, content)
-    Changelog.new(@path, tag_prefix: "ferro-demo/v").release(version, date: DATE)
+    Changelog.new(@path, tag_prefix: "ferro-demo/v").release(version, date: DATE, **)
     File.read(@path)
   end
 
@@ -70,6 +70,39 @@ class TestChangelog < Minitest::Test
 
     assert_includes error.message, "nothing under Unreleased"
     assert_equal content, File.read(@path)
+  end
+
+  def test_a_release_with_no_entries_writes_its_heading_when_allowed
+    content = "#{HEAD}## [Unreleased]\n\n### Added\n\n## [0.1.0] - 2026-10-01\n\n- First.\n\n" \
+      "[Unreleased]: #{REPO}/compare/ferro-demo/v0.1.0...HEAD\n[0.1.0]: #{REPO}/releases/tag/ferro-demo/v0.1.0\n"
+
+    written = release(content, "0.1.1", allow_empty: true)
+
+    assert_equal <<~MARKDOWN, written
+      #{HEAD.chomp}
+      ## [Unreleased]
+
+      ## [0.1.1] - 2026-10-25
+
+      ## [0.1.0] - 2026-10-01
+
+      - First.
+
+      [Unreleased]: #{REPO}/compare/ferro-demo/v0.1.1...HEAD
+      [0.1.1]: #{REPO}/releases/tag/ferro-demo/v0.1.1
+      [0.1.0]: #{REPO}/releases/tag/ferro-demo/v0.1.0
+    MARKDOWN
+  end
+
+  def test_entries_finds_a_bullet_under_unreleased_only
+    File.write(@path, "#{HEAD}## [Unreleased]\n\n### Added\n\n## [0.1.0] - 2026-10-01\n\n- First.\n")
+    changelog = Changelog.new(@path, tag_prefix: "ferro-demo/v")
+
+    refute_predicate changelog, :entries?
+
+    File.write(@path, "#{HEAD}## [Unreleased]\n\n- Second.\n\n## [0.1.0] - 2026-10-01\n\n- First.\n")
+
+    assert_predicate changelog, :entries?
   end
 
   def test_a_changelog_without_an_unreleased_link_is_refused

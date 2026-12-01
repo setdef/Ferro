@@ -19,7 +19,9 @@ require_relative "gem_version"
 # Editing them by hand, one is always missed. This bump rewrites
 # them all, releases the CHANGELOG's Unreleased entries, and commits
 # <tt>chore(arboard): release 0.1.0.pre.2</tt>, a scoped Conventional
-# Commit, so <tt>git log -- gems/arboard</tt> shows it. It runs no gate:
+# Commit, so <tt>git log -- gems/arboard</tt> shows it. A patch release of a
+# gem whose folder changed since its last release commit may have no entries
+# under Unreleased, and writes its dated heading with none (#check_empty_release!). It runs no gate:
 # the pre-push hook runs the gate on the release commit when it is pushed,
 # and a bump that ran it first would give one changeset two runs.
 # Tagging that commit is a separate step (Release#tag!).
@@ -98,12 +100,19 @@ class Bump
 
   # The release commit's message: a scoped Conventional Commit subject, a
   # short prose body, and the footer AGENTS.md asks for.
-  def commit_message(target)
+  #
+  # +entries+ is false for a release whose CHANGELOG had none to move.
+  def commit_message(target, entries: true)
+    moved = if entries
+      "The entries that were under Unreleased in its CHANGELOG are now the #{target} section, dated #{@date.iso8601}"
+    else
+      "Its CHANGELOG has no entries to move, since nothing the gem's callers reach changed, so the #{target} " \
+        "section, dated #{@date.iso8601}, lists none"
+    end
     <<~MESSAGE
       chore(#{@gem.short_name}): release #{target}
 
-      #{wrap("Release #{@gem.name} #{target}. The entries that were under Unreleased in its CHANGELOG are now the " \
-        "#{target} section, dated #{@date.iso8601}, and version.rb, the crate's Cargo.toml, its Cargo.lock, the " \
+      #{wrap("Release #{@gem.name} #{target}. #{moved}, and version.rb, the crate's Cargo.toml, its Cargo.lock, the " \
         "root Gemfile.lock, and the README's install line name #{target}. Tag it with " \
         "rake release:#{@gem.short_name}:tag.")}
 
@@ -113,16 +122,45 @@ class Bump
 
   # Writes +target+ over +from+ and commits the release.
   private def commit!(from, target)
+    entries = changelog.entries?
+    check_empty_release!(from, target) unless entries
     edit(from, target)
     git("add", "--", *files)
-    git("commit", "--quiet", "--message", commit_message(target))
+    git("commit", "--quiet", "--message", commit_message(target, entries:))
     target
+  end
+
+  # Refuses a release with no CHANGELOG entries unless it is a patch of a
+  # gem whose folder changed since its last release commit: a change a
+  # caller cannot reach is not in the CHANGELOG, but a gem's README and RDoc
+  # ship only in a release. No entry says what broke or what was added, so
+  # no other level may have none, and a release of nothing helps nobody.
+  private def check_empty_release!(from, target)
+    reason = if target != from.next(:patch)
+      "only a patch release may have none"
+    elsif (release = last_release_commit).nil?
+      "#{@gem.dir} has no release commit to compare with"
+    elsif git("log", "--format=%H", "#{release}..HEAD", "--", @gem.dir).empty?
+      "#{@gem.dir} has not changed since its release commit"
+    end
+    raise Failure, "#{File.join(@gem.dir, @gem.changelog)} has nothing under Unreleased to release, and #{reason}" if reason
+  end
+
+  # The newest commit that changed the gem's folder and has a release
+  # commit's subject, whatever version it released, or nil.
+  private def last_release_commit
+    git("log", "--format=%H %s", "--", @gem.dir).lines.map { |line| line.chomp.split(" ", 2) }
+      .find { |_, subject| subject.start_with?("chore(#{@gem.short_name}): release ") }&.first
+  end
+
+  private def changelog
+    Changelog.new(path(@gem.changelog), tag_prefix: @gem.tag_prefix)
   end
 
   # Rewrites every file, or none: the tree was clean, so a failure part way
   # restores what was written.
   private def edit(from, target)
-    Changelog.new(path(@gem.changelog), tag_prefix: @gem.tag_prefix).release(target, date: @date)
+    changelog.release(target, date: @date, allow_empty: true)
     write_versions(from, target)
   rescue Failure, Changelog::Failure
     git("checkout", "--", *files)
@@ -148,7 +186,7 @@ class Bump
     unless git("ls-remote", "--tags", "origin", "refs/tags/#{tag}").empty?
       raise Failure, "origin already has #{tag}, so #{version} is released; bump past it"
     end
-    if Changelog.new(path(@gem.changelog), tag_prefix: @gem.tag_prefix).released?(version)
+    if changelog.released?(version)
       raise Failure, "#{File.join(@gem.dir, @gem.changelog)} already has a #{version} section; bump past it"
     end
 

@@ -47,20 +47,33 @@ class Changelog
     File.read(@path).match?(/^## \[#{Regexp.escape(version.to_s)}\]/)
   end
 
+  # Whether the Unreleased section lists an entry.
+  def entries?
+    unreleased(File.read(@path))[1].match?(/^- /)
+  end
+
   # Releases the Unreleased entries as +version+, dated +date+. Raises
-  # Failure when there are none, or when the file has no Unreleased link to
-  # move.
-  def release(version, date: Date.today)
+  # Failure when there are none, unless +allow_empty+, which writes the
+  # dated heading with nothing under it; or when the file has no Unreleased
+  # link to move.
+  def release(version, date: Date.today, allow_empty: false)
     content = File.read(@path)
+    heading, body, rest = unreleased(content)
+    listed = body.match?(/^- /)
+    raise Failure, "#{@path} has nothing under Unreleased to release" unless listed || allow_empty
+
+    entries = listed ? "#{body.strip}\n\n" : ""
+    released = "#{content[0...(heading.begin(0))]}## [Unreleased]\n\n## [#{version}] - #{date.iso8601}\n\n#{entries}" \
+      "#{rest.sub(/\A\n+/, '')}"
+    File.write(@path, links(released, version))
+  end
+
+  # The Unreleased heading's match, the section's body, and what follows it.
+  private def unreleased(content)
     heading = content.match(UNRELEASED) or raise Failure, "#{@path} has no ## [Unreleased] section"
     rest = content[(heading.end(0))..]
     body_end = rest.index(SECTION_END) || rest.length
-    body = rest[0...body_end].strip
-    raise Failure, "#{@path} has nothing under Unreleased to release" unless body.match?(/^- /)
-
-    released = "#{content[0...(heading.begin(0))]}## [Unreleased]\n\n## [#{version}] - #{date.iso8601}\n\n#{body}\n\n" \
-      "#{rest[body_end..].sub(/\A\n+/, '')}"
-    File.write(@path, links(released, version))
+    [heading, rest[0...body_end], rest[body_end..]]
   end
 
   private def links(content, version)

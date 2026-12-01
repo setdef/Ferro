@@ -14,6 +14,8 @@ require_relative "bump"
 # makes a prerelease, an opt-in preview of a coming release:
 # rake bump:arboard:minor[beta] takes 0.1.0 to 0.2.0-beta.1. The first public
 # versions are plain 0.x releases.
+# A patch release may have no Unreleased entries when the gem's folder changed
+# since its last release commit; the section is then dated and empty.
 # bump:<gem>:current releases the version the gem has now, such as a new
 # gem's 0.1.0, when no tag here or on origin has it yet. Tag the
 # commit afterwards with release:<gem>:tag.

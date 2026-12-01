@@ -396,6 +396,18 @@ commit since the last tag against this test, and choose the level from
 what you find. The CHANGELOG marks each entry that passes the test
 **Breaking:**, as the gems' earlier releases do.
 
+A gem whose folder changed since its last release commit can release
+with nothing under Unreleased, because the CHANGELOG lists only what a
+user of the gem can observe, and a fix to the README or the RDoc reaches
+users only in a release. `rake bump:<name>:patch` writes that release's
+dated heading with no entries under it, and no entry is written to fill
+the section. The task finds the last release commit by its subject, as
+the tag task does. With no entries, the bump fails when the gem's folder
+has not changed since that commit, since a release of nothing helps
+nobody. It also fails for a minor or major release, a prerelease, and
+`bump:<name>:current`, since no entry would say what broke or what was
+added.
+
 ### 1.0.0
 
 A gem becomes 1.0.0 when it is complete for its crate's latest release
