@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-30
+
 ### Added
 
 - `Position#to_i`, the integer value Rust's `as` cast gives each position, from 0 for `BeforeScheme` to 15 for `AfterFragment`.
@@ -156,7 +158,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ParseError` with a subclass per variant, and `Error` for url's `Err(())` results. A panic inside url raises `Error` instead of ending the process.
 - Built with url's `serde` and `expose_internals` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.5.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.6.0...HEAD
+[0.6.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.6.0
 [0.5.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.5.0
 [0.4.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.4.0
 [0.3.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.3.0
