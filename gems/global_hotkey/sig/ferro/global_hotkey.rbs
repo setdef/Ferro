@@ -143,7 +143,7 @@ module Ferro
   #
   # A receiver's waits release the GVL, so other Ruby threads run while one
   # waits, and an interrupt such as Ctrl-C ends the wait; the receiver's
-  # entry, under "Waits and interrupts", says what an interrupt loses. A
+  # entry, under "Waits and interrupts", says an interrupt loses no event. A
   # manager's calls on Linux and macOS also wait with the GVL released, and
   # an interrupt takes effect once the call returns; the manager's entry,
   # under "Threads, Ractors, and cost", says how long each call takes on

@@ -8,10 +8,14 @@
 //! An event comes when a person presses a key, so holding the GVL through
 //! the wait would stop every other Ruby thread until then. The wait has an
 //! unblocking function: crossbeam cannot cancel a `recv` from outside, so
-//! the wait is a `select!` over the event channel and a one-slot cancel
-//! channel, which the unblocking function fills. Ctrl-C, `Thread#raise`,
-//! and `Thread#kill` end the wait; an interrupt that raises nothing (a
-//! trap that returns, `Thread#wakeup`) lets it start again.
+//! the wait is a `Select` over the event channel and a one-slot cancel
+//! channel, which the unblocking function fills. The wait only learns that
+//! a channel is ready (`Select::ready_deadline`) and takes nothing from the
+//! event channel: the caller takes the event with the GVL held, once the
+//! wait has returned and Ruby has run its pending interrupts. Ctrl-C,
+//! `Thread#raise`, and `Thread#kill` end the wait; an interrupt that
+//! raises nothing (a trap that returns, `Thread#wakeup`) lets it start
+//! again.
 //!
 //! The wait never runs with the GVL held. It goes through
 //! `rb_thread_call_without_gvl`, which always runs it, and which runs
@@ -23,23 +27,23 @@
 //! been dropped. The jump skips only the closure `protect` runs, which
 //! owns nothing.
 //!
-//! An interrupt that raises after the wait received an event discards the
-//! event with the call's return value, and the event cannot be read
-//! again: it has left global-hotkey's channel, whose sender global-hotkey
-//! keeps private, so nothing can put it back. That happens when the
-//! interrupt arrives after the event did but before Ruby's check, or when
-//! both are ready together and `select!` picks the event, as it picks one
-//! of two ready channels at random. Ruby's own IO does the same:
-//! `rb_thread_io_blocking_call` checks interrupts after a read or write
-//! returns (`thread.c:1986-1999` at Ruby v4.0.9), and one that raises
-//! there discards what it read. The passage on
-//! `rb_thread_call_without_gvl` calls that check harmful for work that has
-//! finished and recommends `rb_thread_call_without_gvl2` for such work
-//! (`thread.c:1685-1699`). This module rejects that function on purpose:
-//! it skips the work while any interrupt is pending (`thread.c:320-327`),
-//! and an interrupt Ruby holds back stays pending, which led the gem's
-//! previous design to poll the channel with the GVL held, in a loop that
-//! stalled every other thread until an event came or the timeout passed.
+//! An interrupt that raises after the wait found an event ready leaves the
+//! event in global-hotkey's channel, since the wait took nothing from it.
+//! That happens when the interrupt arrives after the event did but before
+//! Ruby's check, or when both are ready together and `Select` picks the
+//! event, as it picks one of two ready channels at random. The next read
+//! finds the event. Ruby's own IO discards what a read took when an
+//! interrupt raises after it (`rb_thread_io_blocking_call` checks
+//! interrupts after a read or write returns, `thread.c:1986-1999` at Ruby
+//! v4.0.9), and the passage on `rb_thread_call_without_gvl` calls that
+//! check harmful for work that has finished and recommends
+//! `rb_thread_call_without_gvl2` for such work (`thread.c:1685-1699`).
+//! This module rejects that function on purpose: it skips the work while
+//! any interrupt is pending (`thread.c:320-327`), and an interrupt Ruby
+//! holds back stays pending, which led the gem's previous design to poll
+//! the channel with the GVL held, in a loop that stalled every other
+//! thread until an event came or the timeout passed. Taking nothing in the
+//! released wait loses nothing to that check, and needs no such call.
 //!
 //! The work never touches Ruby: callers convert every argument to Rust
 //! values first and build Ruby values after it returns. It catches its own
@@ -58,7 +62,7 @@ use std::panic::{self, AssertUnwindSafe};
 use std::ptr;
 use std::time::Instant;
 
-use crossbeam_channel::{bounded, select, Receiver, Sender};
+use crossbeam_channel::{bounded, Receiver, Select, Sender, TryRecvError};
 use magnus::rb_sys::{protect, AsRawValue};
 use magnus::{Error, Ruby};
 
@@ -178,39 +182,38 @@ pub enum Received<T> {
     Disconnected,
 }
 
-/// What one wait ended with: a result, or an interrupt that sends the
-/// caller around again.
+/// What one wait ended with: a channel ready to read (a message, or a
+/// closed channel), the deadline, or an interrupt that sends the caller
+/// around again.
 #[derive(Debug, PartialEq, Eq)]
-pub enum Wait<T> {
-    Done(Received<T>),
+pub enum Wait {
+    Ready,
+    Timeout,
     Interrupted,
 }
 
-/// Waits for a message on `receiver` until `deadline`, or until `cancel`
-/// receives. With the GVL released, this is the whole wait.
+/// Waits until `receiver` is ready to read, or until `deadline`, or until
+/// `cancel` receives, and takes nothing from either. With the GVL released,
+/// this is the whole wait. `Ready` can be spurious, or an event another
+/// reader took first, so the caller reads with `try_recv` and waits again
+/// when nothing is there.
 pub fn wait_unlocked<T>(
     receiver: &Receiver<T>,
     deadline: Option<Instant>,
     cancel: &Receiver<()>,
-) -> Wait<T> {
-    let message = |result: Result<T, crossbeam_channel::RecvError>| {
-        Wait::Done(result.map_or(Received::Disconnected, Received::Message))
+) -> Wait {
+    let mut select = Select::new();
+    select.recv(receiver);
+    let cancelled = select.recv(cancel);
+    let ready = match deadline {
+        Some(deadline) => select.ready_deadline(deadline).ok(),
+        None => Some(select.ready()),
     };
-    deadline.map_or_else(
-        || {
-            select! {
-                recv(receiver) -> result => message(result),
-                recv(cancel) -> _ => Wait::Interrupted,
-            }
-        },
-        |deadline| {
-            select! {
-                recv(receiver) -> result => message(result),
-                recv(cancel) -> _ => Wait::Interrupted,
-                default(deadline.saturating_duration_since(Instant::now())) => Wait::Done(Received::Timeout),
-            }
-        },
-    )
+    match ready {
+        None => Wait::Timeout,
+        Some(index) if index == cancelled => Wait::Interrupted,
+        Some(_) => Wait::Ready,
+    }
 }
 
 /// Ruby's unblocking function: fills the wait's cancel channel.
@@ -232,17 +235,31 @@ extern "C" fn interrupt(data: *mut c_void) {
     let _ = panic::catch_unwind(AssertUnwindSafe(|| cancel.try_send(())));
 }
 
-/// The wait's loop, with one released wait passed in so tests can drive
-/// it: waits again while a wait ends interrupted, and returns what the
-/// first one that finishes gives, or the first `Err`.
-fn wait_until_done<T, E>(
-    mut wait_once: impl FnMut() -> Result<std::thread::Result<Wait<T>>, E>,
+/// The read's loop, with one released wait passed in so tests can drive
+/// it: waits again while a wait ends interrupted, or ready with nothing to
+/// take, and otherwise returns what the first wait that finishes gives, or
+/// the first `Err`. The event is taken here, with the GVL held and after
+/// the wait's interrupts have run, so an `Err` an interrupt raised leaves
+/// it in the channel.
+fn take_when_ready<T, E>(
+    receiver: &Receiver<T>,
+    mut wait_once: impl FnMut() -> Result<std::thread::Result<Wait>, E>,
 ) -> Result<std::thread::Result<Received<T>>, E> {
     loop {
         match wait_once()? {
-            Ok(Wait::Done(found)) => return Ok(Ok(found)),
             Err(payload) => return Ok(Err(payload)),
             Ok(Wait::Interrupted) => {}
+            Ok(Wait::Timeout) => return Ok(Ok(Received::Timeout)),
+            Ok(Wait::Ready) => {
+                match panic::catch_unwind(AssertUnwindSafe(|| receiver.try_recv())) {
+                    Err(payload) => return Ok(Err(payload)),
+                    Ok(Ok(message)) => return Ok(Ok(Received::Message(message))),
+                    Ok(Err(TryRecvError::Empty)) => {}
+                    Ok(Err(TryRecvError::Disconnected)) => {
+                        return Ok(Ok(Received::Disconnected));
+                    }
+                }
+            }
         }
     }
 }
@@ -254,14 +271,14 @@ fn wait_until_done<T, E>(
 /// exception an interrupt raised. Ruby runs an interrupt as each wait
 /// returns; one that raises nothing (a trap that returns,
 /// `Thread#wakeup`) lets the wait start again. An interrupt that raises
-/// after the wait received a message discards it, the trade-off the
+/// after the wait found a message ready leaves it in the channel, the
 /// module documentation explains.
 pub fn recv<T>(
     ruby: &Ruby,
     receiver: &Receiver<T>,
     deadline: Option<Instant>,
 ) -> Result<std::thread::Result<Received<T>>, Error> {
-    wait_until_done(|| {
+    take_when_ready(receiver, || {
         // crossbeam makes and drops the cancel channel under
         // `catch_unwind` too, as it does every other crate call.
         let (cancel, cancelled) = match panic::catch_unwind(|| bounded::<()>(1)) {
@@ -297,7 +314,7 @@ pub fn call<T>(ruby: &Ruby, work: impl FnOnce() -> T) -> Result<std::thread::Res
 
 #[cfg(test)]
 mod tests {
-    use super::{drive, interrupt, run, wait_unlocked, wait_until_done, Call, Received, Wait};
+    use super::{drive, interrupt, run, take_when_ready, wait_unlocked, Call, Received, Wait};
     use crossbeam_channel::{bounded, unbounded};
     use std::cell::Cell;
     use std::ffi::c_void;
@@ -366,65 +383,104 @@ mod tests {
         assert!(!ran.get());
     }
 
-    /// The late-interrupt trade-off: a message the wait received is
-    /// dropped with the work's value when the interrupt raises after it,
-    /// and has left its channel, so a second read finds nothing.
+    /// The wait takes nothing from the channel: an interrupt that raises
+    /// after it found the event ready leaves the event for the next read.
     #[test]
-    fn an_interrupt_that_raises_after_the_wait_drops_the_message_it_received() {
+    fn an_interrupt_that_raises_after_the_wait_leaves_the_event_in_the_channel() {
         let (events, receiver) = unbounded::<u32>();
         let (_cancel, cancelled) = bounded::<()>(1);
         events.send(3).expect("the receiver is open");
-        let outcome = drive(
-            Call::new(|| wait_unlocked(&receiver, None, &cancelled)),
-            |call| {
-                call_run(call);
-                Err("Interrupt")
-            },
-        );
+        let outcome = take_when_ready(&receiver, || {
+            let mut call = Call::new(|| wait_unlocked(&receiver, None, &cancelled));
+            call_run(&mut call);
+            assert_eq!(
+                call.outcome.take().expect("the wait ran").ok(),
+                Some(Wait::Ready)
+            );
+            Err("Interrupt")
+        });
         assert!(matches!(outcome, Err("Interrupt")));
-        assert!(receiver.try_recv().is_err());
+        assert_eq!(receiver.try_recv(), Ok(3));
     }
 
     #[test]
     fn a_wait_ended_by_an_interrupt_that_raised_nothing_waits_again() {
+        let (events, receiver) = unbounded::<u32>();
+        events.send(9).expect("the receiver is open");
         let waits = Cell::new(0);
-        let outcome = wait_until_done(|| -> Result<_, ()> {
+        let outcome = take_when_ready(&receiver, || -> Result<_, ()> {
             waits.set(waits.get() + 1);
             Ok(Ok(if waits.get() < 3 {
                 Wait::Interrupted
             } else {
-                Wait::Done(Received::Message(9))
+                Wait::Ready
             }))
         });
         assert!(matches!(outcome, Ok(Ok(Received::Message(9)))));
         assert_eq!(waits.get(), 3);
     }
 
+    /// Ready can be spurious, or another reader can take the event first:
+    /// with nothing to take, the read waits again.
     #[test]
-    fn a_wait_ends_on_an_interrupt_that_raised_or_a_panic() {
-        let raised =
-            wait_until_done(|| -> Result<std::thread::Result<Wait<u8>>, _> { Err("Interrupt") });
+    fn a_wait_ready_with_nothing_to_take_waits_again() {
+        let (events, receiver) = unbounded::<u32>();
+        let waits = Cell::new(0);
+        let outcome = take_when_ready(&receiver, || -> Result<_, ()> {
+            waits.set(waits.get() + 1);
+            if waits.get() == 2 {
+                events.send(4).expect("the receiver is open");
+            }
+            Ok(Ok(Wait::Ready))
+        });
+        assert!(matches!(outcome, Ok(Ok(Received::Message(4)))));
+        assert_eq!(waits.get(), 2);
+    }
+
+    #[test]
+    fn a_wait_ends_on_a_timeout_a_closed_channel_an_interrupt_that_raised_or_a_panic() {
+        let (events, receiver) = unbounded::<u8>();
+        let timed_out = take_when_ready(&receiver, || -> Result<_, ()> { Ok(Ok(Wait::Timeout)) });
+        assert!(matches!(timed_out, Ok(Ok(Received::Timeout))));
+
+        let raised = take_when_ready(&receiver, || -> Result<_, _> { Err("Interrupt") });
         assert_eq!(raised.err(), Some("Interrupt"));
 
-        let panicked = wait_until_done(|| -> Result<std::thread::Result<Wait<u8>>, ()> {
+        let panicked = take_when_ready(&receiver, || -> Result<_, ()> {
             Ok(Err(Box::new("inside")))
         });
         let payload = panicked.expect("no interrupt").expect_err("it panicked");
         assert_eq!(payload.downcast_ref::<&str>(), Some(&"inside"));
+
+        drop(events);
+        let closed = take_when_ready(&receiver, || -> Result<_, ()> { Ok(Ok(Wait::Ready)) });
+        assert!(matches!(closed, Ok(Ok(Received::Disconnected))));
     }
 
+    /// A message already queued when the deadline has passed is still ready,
+    /// as crossbeam's `recv_timeout` returns it.
     #[test]
-    fn a_wait_returns_the_message_that_arrives() {
+    fn a_wait_ends_ready_when_a_message_arrives_and_takes_nothing() {
         let (events, receiver) = unbounded();
         let (_cancel, cancelled) = bounded::<()>(1);
         std::thread::spawn(move || {
             std::thread::sleep(Duration::from_millis(50));
             events.send(7_u32).expect("the receiver is open");
         });
+        assert_eq!(wait_unlocked(&receiver, None, &cancelled), Wait::Ready);
+        assert_eq!(receiver.try_recv(), Ok(7));
+    }
+
+    #[test]
+    fn a_message_queued_before_a_passed_deadline_is_ready() {
+        let (events, receiver) = unbounded::<u32>();
+        let (_cancel, cancelled) = bounded::<()>(1);
+        events.send(5).expect("the receiver is open");
         assert_eq!(
-            wait_unlocked(&receiver, None, &cancelled),
-            Wait::Done(Received::Message(7))
+            wait_unlocked(&receiver, Some(Instant::now()), &cancelled),
+            Wait::Ready
         );
+        assert_eq!(receiver.try_recv(), Ok(5));
     }
 
     /// Ruby's unblocking function, called from another thread as Ruby's
@@ -466,18 +522,15 @@ mod tests {
             Some(started + Duration::from_millis(100)),
             &cancelled,
         );
-        assert_eq!(outcome, Wait::Done(Received::Timeout));
+        assert_eq!(outcome, Wait::Timeout);
         assert!(started.elapsed() >= Duration::from_millis(100));
     }
 
     #[test]
-    fn a_closed_channel_reads_as_disconnected() {
+    fn a_closed_channel_is_ready() {
         let (events, receiver) = unbounded::<u32>();
         drop(events);
         let (_cancel, cancelled) = bounded::<()>(1);
-        assert_eq!(
-            wait_unlocked(&receiver, None, &cancelled),
-            Wait::Done(Received::Disconnected)
-        );
+        assert_eq!(wait_unlocked(&receiver, None, &cancelled), Wait::Ready);
     }
 }

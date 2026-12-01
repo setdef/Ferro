@@ -212,8 +212,11 @@ lock through the wait would stop every other Ruby thread until someone
 pressed a hotkey.
 
 crossbeam cannot cancel a `recv` from outside, so the wait is a
-crossbeam `select!` over the event channel and a one-slot cancel channel,
-and the wait's unblocking function fills the cancel channel. Ctrl-C,
+crossbeam `Select` over the event channel and a one-slot cancel channel,
+and the wait's unblocking function fills the cancel channel. The wait
+only learns that a channel is ready (`Select::ready_deadline`) and takes
+nothing, so Ruby's interrupt checks come between the wait and the
+event's removal from the channel ("An interrupt leaves the event"). Ctrl-C,
 `Thread#raise`, `Thread#kill`, and `Timeout` end the wait. An interrupt
 that raises nothing, such as a trap handler that returns or
 `Thread#wakeup`, starts the wait again with a new cancel channel and the
@@ -250,20 +253,35 @@ and pin the choice.
 The design is ferro-rfd's and ferro-arboard's
 ([`arboard.md`](arboard.md), "The GVL and the clipboard's lock").
 
-### An event an interrupt discards
+### An interrupt leaves the event
 
-An interrupt that raises after the wait received an event discards the
-event with the method's return value. The event has left
-global-hotkey's channel, whose sender global-hotkey keeps private
-(`src/lib.rs:87-88`), so nothing can put it back. That happens when the
-interrupt arrives after the event and before Ruby's check as it takes
-the lock back, and when both are ready together and `select!` takes the
-event, since it picks one of two ready channels at random. An event that
-arrives during a wait usually stays for the next read. Ruby's IO
-discards data the same way: `rb_thread_io_blocking_call` checks
-interrupts after a read returns (`thread.c:1986-1999` at v4.0.9), and
-one that raises there discards what the read took. The receiver's RDoc
-says so.
+An interrupt that raises after the wait found an event ready leaves the
+event in global-hotkey's channel. The released wait takes nothing: it
+returns ready, then Ruby takes the lock back and runs its pending
+interrupts, and only after they have passed does the native layer take
+the event with `try_recv`, holding the lock. An interrupt that raises
+leaves with the exception before `try_recv` runs, so the event waits for
+the next read. That holds when the interrupt arrives after the event and
+before Ruby's check as it takes the lock back, and when both are ready
+together and `Select` picks the event, since it picks one of two ready
+channels at random.
+
+Ready can be spurious (crossbeam's `Select::ready` says so), and another
+reader of the one channel can take the event first, so `try_recv` that
+finds the channel empty waits again, with the same deadline. A closed
+channel is ready too, and `try_recv` reports it. A message queued when
+the deadline passes is still taken, as `recv_timeout` takes it
+(`gvl.rs`, `a_message_queued_before_a_passed_deadline_is_ready`).
+
+Ruby's IO does not do this: `rb_thread_io_blocking_call` checks
+interrupts after a read returns (`thread.c:1986-1999` at v4.0.9), and one
+that raises there discards what the read took. Taking the event
+inside the wait, with `select!`, loses it to that check, since
+global-hotkey keeps its sender private (`src/lib.rs:87-88`) and nothing
+can put the event back. A Rust test pins the choice: it ends
+the read with an interrupt after the wait has run, and finds the event
+still in the channel
+(`an_interrupt_that_raises_after_the_wait_leaves_the_event_in_the_channel`).
 
 ### Manager calls on Linux
 
@@ -379,6 +397,13 @@ receivers, `capacity` is `nil` (the channel is unbounded), `is_full` is
 false, and a receiver is shareable between Ractors, as crossbeam's
 `Receiver` is `Sync`. The `Disconnected` errors exist because crossbeam's
 error types have them, and no read can raise one.
+
+crossbeam's `Select`, which waits on several receivers at once, is not
+bound. A Rust caller reaches it only through crossbeam-channel, which
+global-hotkey does not re-export, so a Rust program that selects over the
+receiver adds crossbeam-channel to its dependencies. A gem adds nothing
+its crate lacks, so the receiver has no such method. The gem's wait uses
+`Select` inside the native layer.
 
 Rust's `iter` and `try_iter` answer crossbeam's `Iter` and `TryIter`,
 and Ruby's answer Enumerators of those names, lazy as Rust's are: `iter`
@@ -954,7 +979,7 @@ barrier on Windows", traces.
 
 The extension depends on global-hotkey `=0.10.0` with no features;
 crossbeam-channel `0.5`, the channel crate global-hotkey already uses,
-for the wait's `select!` and cancel channel and for the handler's
+for the wait's `Select` and cancel channel and for the handler's
 channel; magnus 0.9.3, with its `rb-sys` feature for `protect`; and
 rb-sys 0.9.130. bitflags is a dev-dependency ("Debug and inspect").
 

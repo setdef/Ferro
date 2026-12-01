@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- An interrupt that ends a wait of `GlobalHotKeyEventReceiver` (`recv`, `recv_timeout`, `recv_deadline`, `iter`) loses no event: one that arrived before the interrupt raised stays in the channel for the next read, where it was discarded.
+
 ## [0.8.0] - 2026-12-01
 
 ### Added

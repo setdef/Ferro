@@ -38,11 +38,10 @@ module Ferro
     #
     # A wait releases Ruby's global VM lock (the GVL), so other threads run,
     # and Ctrl-C, `Thread#raise`, `Thread#kill`, and `Timeout` end it. An
-    # event that arrives during the wait usually stays in the channel for the
-    # next read. One the wait has already taken when the interrupt raises is
-    # discarded with the value the wait was returning, and cannot be read
-    # again, as Ruby's IO discards what a read took when an interrupt raises
-    # just after it.
+    # interrupt loses no event. The wait only learns that an event is ready,
+    # and takes it once the GVL is back and Ruby has run the interrupt, so an
+    # interrupt that raises leaves the event in the channel for the next
+    # read.
     #
     # ### Copies and errors
     #
