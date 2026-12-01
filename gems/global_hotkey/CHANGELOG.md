@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-30
+
 ### Changed
 
 - **Breaking:** The gem is `ferro-global_hotkey`, where it was `ferro-global-hotkey`, since RubyGems' naming guide puts an underscore between the words of one name: list `ferro-global_hotkey` in a Gemfile, with `glob: "gems/global_hotkey/*.gemspec"`; its release tags are `ferro-global_hotkey/vX.Y.Z`. `require "ferro/global_hotkey"` and `Ferro::GlobalHotkey` are unchanged, and the thread `set_event_handler` starts is named `ferro-global_hotkey handler`.
@@ -118,7 +120,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Error` with a subclass per global-hotkey error variant, `Hotkey::HotKeyParseError` with its three, `Hotkey::UnrecognizedCodeError`, and crossbeam's receive errors. A panic inside global-hotkey raises `Error` instead of ending the process.
 - Built with global-hotkey's `serde` and `tracing` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global-hotkey/v0.6.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global_hotkey/v0.7.0...HEAD
+[0.7.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.7.0
 [0.6.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global-hotkey/v0.6.0
 [0.5.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global-hotkey/v0.5.0
 [0.4.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global-hotkey/v0.4.0
