@@ -911,6 +911,17 @@ magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.3
   builds release, so it behaves as notify-rust does there, and a test
   pins the wrap: a 65536 by 65536 image with no bytes is the size
   notify-rust accepts, since `2**32` is 0 as an `i32`.
+- On UN, `schedule_raw` hands `Duration::from_secs_f64` the seconds from
+  now to its timestamp, at least 0.1 (`src/macos/unusernotifications.rs:302-304`),
+  which panics for an infinite delay or one of `2**64` seconds or more. The
+  gem refuses such a timestamp first, with `ArgumentError` and core's
+  text, before it asks for a bundle, and a Rust test drives the real
+  panic, as `Timeout.from` does. A NaN or a negative infinity needs no
+  refusal, since `f64::max` turns it into the 0.1. NS needs none: its
+  `schedule_raw` hands the timestamp to Objective-C as text, and a run on
+  macOS 27 with mac-notification-sys 0.6.15 returned for infinity, `1e300`,
+  and `2e19`, and raised `Error::MacNotificationSys` for a NaN and a
+  negative infinity, as the past, with no panic.
 - `at_bus` unwraps `NotificationBus::custom`, and is not bound ("What
   the gem does not bind"). `show_async_at_bus` answers that case as
   `Error::Msg("invalid subpath")` itself.

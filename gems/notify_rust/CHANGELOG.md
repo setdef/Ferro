@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** With `preview-macos-un`, `schedule_raw` raises `ArgumentError`, with the text of core's `Duration::try_from_secs_f64`, for a timestamp that is infinite or `2**64` seconds or more ahead, where it raised `Error`, "notify-rust panicked".
 - **Breaking:** With `preview-macos-un`, `MacOsError#==` is true for two errors of one class with one `debug` text, as mac-usernotifications' derived `PartialEq` compares them, where `Exception#==` also compared the messages and backtraces.
 - **Breaking:** `Notification`'s readers (`appname`, `summary`, `subtitle`, `body`, `icon`, `actions`, and on Linux `hints`), and a handle's, answer frozen copies, deeply, where they answered copies Ruby code could change: `notification.actions << "x"` raises `FrozenError` now, where it changed a copy and lost the change.
 

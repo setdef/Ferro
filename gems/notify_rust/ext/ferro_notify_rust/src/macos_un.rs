@@ -406,6 +406,15 @@ pub fn schedule_raw<T: Holds + TypedData>(
     timestamp: f64,
 ) -> Result<Obj<Handle>, Error> {
     let copy = rb_self.with_ref(ruby, notify_rust::Notification::finalize)?;
+    // notify-rust gives `Duration::from_secs_f64` the seconds to wait,
+    // which panics for one it cannot hold: refused first, with the panic's
+    // text (`doc/contributors/design/translation.md`, "The error rule").
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs_f64();
+    values::schedule_delay(timestamp, now)
+        .map_err(|message| Error::new(ruby.exception_arg_error(), message))?;
     shown(ruby, || copy.schedule_raw(timestamp))
 }
 

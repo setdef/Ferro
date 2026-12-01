@@ -292,7 +292,10 @@ module Ferro
       #     Ferro::NotifyRust::Notification.new.summary("Stand up").schedule(::Time.now + 3600)
       def schedule: (::Time time) -> NotificationHandle
       # Schedules a copy of the notification for `timestamp`, seconds since
-      # the Unix epoch, as #schedule does. Defined only on macOS. Mirrors
+      # the Unix epoch, as #schedule does. With `preview-macos-un`, raises
+      # ArgumentError, with the text of core's `Duration::try_from_secs_f64`,
+      # for a timestamp that is infinite or `2**64` seconds or more ahead,
+      # which makes notify-rust panic. Defined only on macOS. Mirrors
       # `Notification::schedule_raw`
       # (`src/notification.rs:530-537`).
       #

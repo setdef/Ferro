@@ -138,6 +138,23 @@ class TestUserNotifications < Minitest::Test
     refute_equal one.hash, error::NoBundleIdentifier.new.hash
   end
 
+  # notify-rust's schedule_raw gives Duration::from_secs_f64 the seconds to
+  # wait, which panics for one it cannot hold (src/macos/
+  # unusernotifications.rs:302-304); the gem refuses it first, before it
+  # asks for a bundle.
+  def test_schedule_raw_refuses_a_timestamp_the_crate_would_panic_on
+    notification = NotifyRust::Notification.new.summary("much later")
+
+    [Float::INFINITY, 1e300, 1e19 * 2].each do |timestamp|
+      error = assert_raises(ArgumentError, timestamp.to_s) { notification.schedule_raw(timestamp) }
+
+      assert_equal "cannot convert float seconds to Duration: value is either too big or NaN", error.message
+    end
+    [Float::NAN, -Float::INFINITY, 0.0].each do |timestamp|
+      assert_raises(NotifyRust::Error::MacUserNotifications, timestamp.to_s) { notification.schedule_raw(timestamp) }
+    end
+  end
+
   def test_the_builder_sets_the_interruption_level_urgency_and_a_string_id
     level = NotifyRust::InterruptionLevel
 
