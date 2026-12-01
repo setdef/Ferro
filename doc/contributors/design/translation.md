@@ -128,6 +128,7 @@ rule](#the-error-rule).
 | a method and a public field of one name that both take no argument (usage's `SpecFlag::usage`) | the field keeps the name on the instance; the method is a class method that takes the receiver, as Rust's fully qualified call `SpecFlag::usage(&flag)` spells it |
 | `Default` | `Klass.default`, a value of the caller's own; `new` only where the crate has `new` |
 | a `From` impl (`X::from(v)`) or `FromIterator` (`X::from_iter(iter)`) | class methods `X.from` and `X.from_iter`; `from_iter` takes anything that answers `each`, as Rust's takes any `IntoIterator` |
+| a `From` impl into a type of Rust's standard library (url's `From<Url> for String`, rfd's `From<FileHandle> for PathBuf`) | the conversion method Ruby's protocols call for that type, on the value converted: `to_s` for a `String`, `to_path` for a path, `to_i` for an integer (url's `Url#to_s`, rfd's `FileHandle#to_path`); it consumes nothing, since the Ruby value it returns is a copy |
 | `FromStr` (`X::from_str(s)`) or `TryFrom<T>` (`X::try_from(v)`) | class methods `X.from_str(s)` and `X.try_from(value)`, each answering the value, or raising the crate's error as the error rows have it where Rust returns `Err`; `try_from` takes the Ruby value for `T`, so `TryFrom<&str>` and `TryFrom<String>` are one method that takes a `String` |
 | a const generic parameter (time's `Iso8601<CONFIG>`, time-core's `Second<N>`, `parse_borrowed::<VERSION>`) | on a function, a leading positional argument (`parse_borrowed(3, s)`); on a type, a value the Ruby object holds, given where Rust code names the type (`Iso8601.new(config)`, or `Unit::Second[60]` where the type's Ruby counterpart is a value and not a class), the parameter's default being the plain constant. Values of different parameters are different types: `==` is false and `<=>` `nil` between them, and a method Rust gives only some parameters (`per` on `Second<1>`) exists only on those values |
 
@@ -187,6 +188,20 @@ Ruby's counterpart of that bound is an object that answers `each`, so
 `from_iter` takes an `Array`, a `Set`, an `Enumerator`, or any other
 `Enumerable`, and a method that calls `each` on its argument is all it
 needs.
+
+A `From` impl into a type of Rust's standard library has no class of
+the gem's to hold its `from`: `String.from(url)` would add a method to a
+core class, which only a refinement could do. Each gem with such an impl
+would need one, and in a file that activates two refinements of
+`String.from`, the last one replaces the other,
+since Ruby gives independent libraries no way to share one class method
+by the type of its argument. Ruby's conversion protocols already call a
+method for each such type on the value converted, as `String()`,
+`File.open`, and `Integer()` do, so the gem binds the impl
+as that method: url's `From<Url> for String` is `Url#to_s`, and rfd's
+`From<FileHandle> for PathBuf` is `FileHandle#to_path`. Rust's impl
+moves its argument, but the Ruby method consumes nothing, since a Ruby
+String is a copy the caller owns and the value converted stays whole.
 
 `X::from_str(s)` and `X::try_from(v)` are associated functions too, so
 the gem keeps their names (url's `Url.from_str` and `Url.try_from`,

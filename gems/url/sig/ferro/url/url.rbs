@@ -463,6 +463,9 @@ module Ferro
       # (Rust's `to_s`) and `From<Url> for String` (its conversion
       # to a String) do
       # ([src/lib.rs:2793-2806](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2793-2806)).
+      # Rust's `String::from(url)` moves the URL into the call; this
+      # consumes nothing, since the String it returns is a copy, and the
+      # Url stays as it was. Ruby has no `String.from` to bind it as.
       #
       # ### Example
       #

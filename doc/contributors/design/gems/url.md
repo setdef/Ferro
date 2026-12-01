@@ -694,9 +694,13 @@ test.
 row ([`translation.md`](../translation.md)). `Display` and `From<Url> for String` are `to_s`: both
 give a Rust caller the serialization as a `String`, and `to_s`, which
 `String(url)` and interpolation call, is Ruby's conversion of an object
-to its text. A `String.from(url)` would change a core class, which the
-translation table allows only as a refinement, to give the same text a
-second name. `AsRef<str>` is
+to its text. That is the translation table's row for a `From` impl into
+a type of Rust's standard library: a refinement adding `String.from`
+would collide with every other gem's, so the conversion is the method
+Ruby's protocol calls on the value converted. Rust's `from` moves the
+`Url`, but `to_s` consumes nothing, since the String it returns is a copy
+and the `Url` stays whole; `into_string`, which the crate deprecates for
+`Into<String>`, is the one call that consumes it. `AsRef<str>` is
 `as_str`, not `to_str`: Ruby calls `to_str` wherever it needs a String,
 which would let a `Url` pass for one everywhere, a conversion Rust makes
 only on request.
