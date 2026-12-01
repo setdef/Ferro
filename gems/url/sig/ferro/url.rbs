@@ -180,9 +180,10 @@ module Ferro
   # ## Exceptions
   #
   # Every exception the gem raises is a StandardError of one of the classes
-  # below. An exception from code of yours that the gem calls reaches you as it
-  # was raised, as the end of this section says. Each method's entry also lists
-  # the classes it raises, and links here.
+  # this section lists. An exception from code of yours that the gem calls
+  # reaches you as it was raised, as [Exceptions raised by your
+  # code](rdoc-ref:Ferro::Url@Exceptions+raised+by+your+code) says. Each
+  # method's entry also lists the classes it raises, and links here.
   #
   # ParseError
   # :   The text is not a URL, or not a host: Url.parse and its siblings,
@@ -208,7 +209,8 @@ module Ferro
   #
   # TypeError
   # :   An argument of a class the method does not take, or a copy the crate
-  #     cannot make. The causes are listed after this entry.
+  #     cannot make. Each cause is listed under its name, "An argument of a
+  #     class the method does not take" or "A copy the crate cannot make".
   #
   # An argument of a class the method does not take:
   #
@@ -260,7 +262,9 @@ module Ferro
   #
   # ArgumentError
   # :   An argument the method refuses, or an input the crate would panic on.
-  #     The causes are listed after this entry.
+  #     Each cause is listed under its name, "An argument the method refuses"
+  #     or "An input the crate would panic on, refused first with Rust's
+  #     message".
   #
   # An argument the method refuses:
   #
@@ -318,6 +322,7 @@ module Ferro
   #     another Ractor
   #     (`can not copy Ferro::Url::FormUrlencoded::Parse object.`).
   #
+  # ### Exceptions raised by your code
   #
   # An exception raised by code of yours that the gem calls reaches you
   # unchanged, whatever its class: your block or callable in

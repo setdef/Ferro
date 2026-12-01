@@ -47,7 +47,7 @@ Compared with other Ruby choices:
   0.3.3 is a Ruby implementation of the URL Standard's parser, which
   needs no compiler. Requiring it replaces the parser behind
   <tt>URI.parse</tt>, so a URL stays a +URI+ object, such as
-  <tt>URI::HTTPS</tt>, with +URI+'s methods and no
+  <tt>URI::HTTPS</tt>, with the methods of +URI+ and no
   <tt>query_pairs</tt>, and a string that does not parse raises one
   class, <tt>URI::WhatwgParser::ParseError</tt>. On the six strings in
   "Example" it gives the answers ferro-url gives. ferro-url returns the
@@ -144,26 +144,31 @@ host <tt>example.com</tt>.
 
 == Compatibility
 
-[Ruby]
-  4.0 or newer, on Linux, macOS, and Windows
-  ({RubyInstaller}[https://rubyinstaller.org/]'s Ruby).
-[To install from source]
-  Rust 1.91 or newer, and libclang: <tt>libclang-dev</tt> on Debian
-  and Ubuntu, Xcode's command-line tools on macOS, and LLVM's libclang
-  on Windows. RubyInstaller's Ruby is a MinGW build, so on Windows Rust
-  needs its <tt>x86_64-pc-windows-gnu</tt> toolchain. The extension
-  needs no system library at run time: the Unicode data the url crate
-  uses for domain names is compiled in.
-[To install with no compiler]
-  A precompiled gem, for macOS on arm64, Linux on x86_64 or arm64 with
-  glibc 2.28 or newer, or Windows on x64. Each works on one Ruby: Ruby
-  4.1.0-preview1 on macOS and Linux, and on Windows RubyInstaller's build
-  of Ruby's master of 2026-11-10 (commit 0e25874222). RubyGems offers
-  each to every prerelease of Ruby 4.1.0. On another prerelease, on macOS
-  or Linux, <tt>require "ferro/url"</tt> raises +LoadError+
-  (<tt>incompatible ABI version of binary</tt>); Ruby on Windows loads
-  the extension without that check, so use it there only on the Ruby it
-  was built for. Every other Ruby and system installs from source.
+ferro-url needs Ruby 4.0 or newer, on Linux, macOS, and Windows. A
+precompiled gem works on one Ruby only. This is what each way of
+installing needs:
+
+  Install          Ruby                              Systems                                              Also needs
+  ---------------  --------------------------------  ---------------------------------------------------  ------------------------------
+  From source      4.0 or newer                      Linux, macOS, Windows                                Rust 1.91 or newer, libclang
+  Precompiled gem  4.1.0-preview1                    Linux on x86_64 or arm64 (glibc 2.28 or newer),      nothing
+                                                     macOS on arm64
+  Precompiled gem  RubyInstaller's build of Ruby's   Windows on x64                                       nothing
+                   master of 2026-11-10 (commit
+                   0e25874222)
+
+To install from source, libclang is the <tt>libclang-dev</tt> package on
+Debian and Ubuntu, Xcode's command-line tools on macOS, and LLVM's
+libclang on Windows. RubyInstaller's Ruby is a MinGW build, so on
+Windows Rust needs its <tt>x86_64-pc-windows-gnu</tt> toolchain. The
+extension needs no system library at run time: the Unicode data the url
+crate uses for domain names is compiled in.
+
+RubyGems offers each precompiled gem to every prerelease of Ruby 4.1.0.
+On another prerelease, on macOS or Linux, <tt>require "ferro/url"</tt>
+raises +LoadError+ (<tt>incompatible ABI version of binary</tt>); Ruby
+on Windows loads the extension without that check, so use it there only
+on the Ruby it was built for. Every other Ruby installs from source.
 
 == Installation
 
@@ -201,8 +206,8 @@ A precompiled gem works on one Ruby. The Compatibility section of this
 README says which, and what happens on another. Download the file for
 your system from the
 {release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.9.1]
-on GitHub, and check its SHA-256 against the one the release notes list,
-with the command for your system:
+on GitHub, and check its SHA-256 against the one the release notes list.
+On Linux on x86_64:
 
 --
 SPDX-SnippetBegin
@@ -211,11 +216,21 @@ SPDX-License-Identifier: MIT-0
 ++
 
   sha256sum ferro-url-0.9.1-x86_64-linux-gnu.gem
+
+On Linux on arm64:
+
   sha256sum ferro-url-0.9.1-aarch64-linux-gnu.gem
+
+On macOS:
+
   shasum -a 256 ferro-url-0.9.1-arm64-darwin.gem
+
+On Windows, in PowerShell or <tt>cmd.exe</tt>:
+
   certutil -hashfile ferro-url-0.9.1-x64-mingw-ucrt.gem SHA256
 
-Then install the file, here for Linux on x86_64:
+Then install the file with <tt>gem install</tt>, here for Linux on
+x86_64:
 
   gem install ./ferro-url-0.9.1-x86_64-linux-gnu.gem
 
@@ -230,11 +245,11 @@ without asking RubyGems.org:
 SPDX-SnippetEnd
 ++
 
-On Ruby 4.0, no precompiled gem applies, and the RDoc 7 that Ruby 4.0
-includes fails while <tt>gem install</tt> builds a gem's reference. The
-release also has the source gem, which <tt>gem install</tt> compiles as
-Bundler does. Install it with <tt>--no-document</tt>, and see the
-Documentation section for building the reference:
+On Ruby 4.0, no precompiled gem applies. The release also has the
+source gem, which <tt>gem install</tt> compiles as Bundler does. Install
+it with <tt>--no-document</tt>, since the RDoc in Ruby 4.0 fails while
+<tt>gem install</tt> builds the reference; "Build the reference" in the
+Documentation section says how to read it:
 
   gem install --no-document ./ferro-url-0.9.1.gem
 
@@ -296,6 +311,9 @@ section of Ferro::Url lists every exception the gem raises, when, and the
 
 === Read its parts
 
+Each part of a URL has a method that answers it, and answers +nil+ for a
+part the URL lacks:
+
 --
 SPDX-SnippetBegin
 SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
@@ -319,7 +337,7 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-A part the URL lacks is +nil+, as the password is here.
+The password is +nil+ here, since the URL has none.
 Ferro::Url::Url#port is +nil+ for a scheme's default port;
 Ferro::Url::Url#port_or_known_default returns the default instead.
 
@@ -510,6 +528,12 @@ SPDX-SnippetEnd
 
 === Convert file paths
 
+Ferro::Url::Url.from_file_path makes a <tt>file:</tt> URL from an
+absolute path, and Ferro::Url::Url#to_file_path goes the other way. The
+examples use Unix paths; on Windows, Ferro::Url::Url.from_file_path takes
+drive and UNC paths instead, as its entry shows. A path that is not
+absolute raises Ferro::Url::Error:
+
 --
 SPDX-SnippetBegin
 SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
@@ -526,9 +550,6 @@ SPDX-License-Identifier: MIT-0
 --
 SPDX-SnippetEnd
 ++
-
-These are Unix paths. On Windows, Ferro::Url::Url.from_file_path takes
-drive and UNC paths instead, as its entry shows.
 
 === Threads and Ractors
 
@@ -558,64 +579,84 @@ break the API, and the CHANGELOG says how.
 
 == Documentation
 
-The doc comments on the RBS signatures in the gem's +sig+ folder
-document every class and method, and ship with the gem. RDoc builds the
-reference from them, with this README as its first page. Start at
-Ferro::Url, which says which release of the url crate the gem binds,
-lists every class and every exception, and translates the crate's Rust;
-then read Ferro::Url::Url. Ruby 4.0 includes RDoc 7, which fails on the
-gem's signature files, so on Ruby 4.0 the <tt>gem install</tt> and
-<tt>gem rdoc</tt> forms do not work: install RDoc 8.1 with
-<tt>gem install rdoc</tt> and use the +rdoc+ commands below. Read it in
-three ways:
+Each kind of documentation has a place:
 
-- With +ri+, Ruby's reader for it, which needs RDoc 8.1 or later
-  (<tt>rdoc --version</tt> prints yours, and <tt>gem install rdoc</tt>
-  installs the latest):
+[The reference]
+  The doc comments on the RBS signatures in the gem's +sig+ folder
+  document every class and method, and ship with the gem. Start at
+  Ferro::Url, which says which release of the url crate the gem binds,
+  lists every class and every exception, and translates the crate's
+  Rust; then read Ferro::Url::Url. Read it with +ri+, as HTML, or in
+  your editor: a Ruby language server that reads RBS, such as Steep's,
+  shows the doc comments on the signatures beside the code you write.
+  "Build the reference" gives the commands for +ri+ and HTML.
+[CHANGELOG.md]
+  Beside this README, it lists every change you can see, by version.
+[The url crate's documentation]
+  https://docs.rs/url/2.5.9/url/ explains each item under the name the
+  gem keeps, and the crate's source is at
+  https://github.com/servo/rust-url.
 
-    ri Ferro::Url::Url#join
+=== Build the reference
 
-  In PowerShell, +ri+ is an alias of <tt>Remove-Item</tt>, so run it
-  through +ruby+:
+RDoc builds the reference from the signatures' doc comments, with this
+README as its first page, and +ri+ and the HTML both need RDoc 8.1 or
+later. <tt>rdoc --version</tt> prints your version, and
+<tt>gem install rdoc</tt> installs the latest. Ruby 4.0 includes RDoc 7,
+which fails on the gem's signature files, so on Ruby 4.0 the
+<tt>gem install</tt> and <tt>gem rdoc</tt> forms do not work: install
+RDoc 8.1 first, and build with the +rdoc+ commands for how you installed
+the gem.
 
-    ruby -S ri Ferro::Url::Url#join
+With +ri+, Ruby's reader for it:
 
-  On Ruby 4.1 or later, RubyGems builds what +ri+ reads when you
-  install a gem with <tt>gem install</tt>. Bundler builds nothing for any
-  gem it installs, a gem from a git source or from <tt>vendor/cache</tt>
-  included, and neither does <tt>gem install --no-document</tt>, so build
-  it once from the gem's folder. The first command is for
-  <tt>gem install</tt>, the second for Bundler:
+  ri Ferro::Url::Url#join
 
-    cd "$(gem contents ferro-url --show-install-dir)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-    cd "$(bundle info ferro-url --path)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+In PowerShell, +ri+ is an alias of <tt>Remove-Item</tt>, so run it
+through +ruby+:
 
-  In PowerShell, the +rdoc+ launcher fails on the <tt>|</tt> in the
-  pattern, so run it through +ruby+ too:
+  ruby -S ri Ferro::Url::Url#join
 
-    Set-Location (gem contents ferro-url --show-install-dir); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-    Set-Location (bundle info ferro-url --path); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+On Ruby 4.1 or later, RubyGems builds what +ri+ reads when you install a
+gem with <tt>gem install</tt>. Bundler builds nothing for any gem it
+installs, a gem from a git source or from <tt>vendor/cache</tt>
+included, and neither does <tt>gem install --no-document</tt>, so build
+it once from the gem's folder. For a gem installed with
+<tt>gem install</tt>:
 
-- In your editor: a Ruby language server that reads RBS, such as
-  Steep's, shows the doc comments on the signatures beside the code you
-  write.
-- As HTML, built on your machine with RDoc 8.1 or later, with the
-  command for how you installed the gem. Open
-  <tt>ferro-url-doc/index.html</tt> in your home folder afterward. The
-  first command is for <tt>gem install</tt>, the second for Bundler:
+  cd "$(gem contents ferro-url --show-install-dir)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
-    cd "$(gem contents ferro-url --show-install-dir)" && rdoc --main README.rdoc --op "$HOME/ferro-url-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-    cd "$(bundle info ferro-url --path)" && rdoc --main README.rdoc --op "$HOME/ferro-url-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+For a gem installed with Bundler:
 
-  The same two in PowerShell:
+  cd "$(bundle info ferro-url --path)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
-    Set-Location (gem contents ferro-url --show-install-dir); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-url-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-    Set-Location (bundle info ferro-url --path); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-url-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+In PowerShell, the +rdoc+ launcher fails on the <tt>|</tt> in the
+pattern, so run it through +ruby+ too. For a gem installed with
+<tt>gem install</tt>:
 
-CHANGELOG.md, beside this README, lists every change you can see, by
-version. The url crate's documentation, at
-https://docs.rs/url/2.5.9/url/, explains each item under the name the
-gem keeps, and its source is at https://github.com/servo/rust-url.
+  Set-Location (gem contents ferro-url --show-install-dir); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+For a gem installed with Bundler:
+
+  Set-Location (bundle info ferro-url --path); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+As HTML, built on your machine, with the command for how you installed
+the gem. Open <tt>ferro-url-doc/index.html</tt> in your home folder
+afterward. For a gem installed with <tt>gem install</tt>:
+
+  cd "$(gem contents ferro-url --show-install-dir)" && rdoc --main README.rdoc --op "$HOME/ferro-url-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+For a gem installed with Bundler:
+
+  cd "$(bundle info ferro-url --path)" && rdoc --main README.rdoc --op "$HOME/ferro-url-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+In PowerShell, for a gem installed with <tt>gem install</tt>:
+
+  Set-Location (gem contents ferro-url --show-install-dir); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-url-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+In PowerShell, for a gem installed with Bundler:
+
+  Set-Location (bundle info ferro-url --path); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-url-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 == Reporting problems
 
@@ -624,10 +665,10 @@ Report a bug under
 forum, and ask a question under
 {Discussion}[https://forum.setdef.com/tags/c/ferro/discussion]. Say that
 it is about ferro-url, and give its version, your operating system, the
-output of <tt>ruby -v</tt> and <tt>rustc -V</tt>, the code you ran, what
-you expected, and its full output. Where ferro-url and the url crate in
-Rust disagree, the bug is ferro-url's. Report a mistake in this
-documentation the same way.
+output of <tt>ruby -v</tt> (and of <tt>rustc -V</tt>, if you compiled the
+gem), the code you ran, what you expected, and its full output. Where
+ferro-url and the url crate in Rust disagree, the bug is ferro-url's.
+Report a mistake in this documentation the same way.
 
 Report a security problem privately, as
 {SECURITY.md}[https://github.com/setdef/Ferro/blob/trunk/SECURITY.md]
