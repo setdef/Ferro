@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** With `preview-macos-un`, `MacOsError#==` is true for two errors of one class with one `debug` text, as mac-usernotifications' derived `PartialEq` compares them, where `Exception#==` also compared the messages and backtraces.
 - **Breaking:** `Notification`'s readers (`appname`, `summary`, `subtitle`, `body`, `icon`, `actions`, and on Linux `hints`), and a handle's, answer frozen copies, deeply, where they answered copies Ruby code could change: `notification.actions << "x"` raises `FrozenError` now, where it changed a copy and lost the change.
 
 ## [0.7.0] - 2026-12-01

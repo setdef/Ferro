@@ -121,6 +121,23 @@ class TestUserNotifications < Minitest::Test
     assert_operator NotifyRust::Error::MacUserNotifications, :<, NotifyRust::Error
   end
 
+  # mac-usernotifications' Error derives PartialEq and Eq, not Hash
+  # (mac-usernotifications 0.3.1 src/error.rs:2), so == compares by class
+  # and fields, and eql? and hash stay Ruby's.
+  def test_each_error_compares_as_the_crates_derive_does
+    error = NotifyRust::MacOsError
+    one = error::NoBundleIdentifier.new
+
+    assert_equal one, error::NoBundleIdentifier.new("elsewhere")
+    assert_equal one, assert_raises(error::NoBundleIdentifier) { NotifyRust.check_bundle }
+    refute_equal one, error::NotificationRejected.new
+    refute_equal one, error.new
+    refute_equal one, StandardError.new(one.message)
+    assert_equal error.new, error.new
+    refute_operator one, :eql?, error::NoBundleIdentifier.new
+    refute_equal one.hash, error::NoBundleIdentifier.new.hash
+  end
+
   def test_the_builder_sets_the_interruption_level_urgency_and_a_string_id
     level = NotifyRust::InterruptionLevel
 

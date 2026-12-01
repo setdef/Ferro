@@ -179,6 +179,10 @@ module Ferro
         super(message || Native.un_error_message(MacOsError.__send__(:variant_of, self)) || self.class.name)
       end
 
+      def ==(other)
+        other.instance_of?(self.class) && (_ = other).debug == debug
+      end
+
       def debug
         @debug || Native.un_error_debug(MacOsError.__send__(:variant_of, self))
       end

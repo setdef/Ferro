@@ -688,6 +688,7 @@ locked versions, as the translation table's equality rows have it:
 |---|---|---|---|
 | `Urgency`, `CloseReason`, `NotificationResponse`, `Hint`, `Image`, and the UN enums | `PartialEq`, `Eq`, `Hash` | value | value |
 | `Timeout`, `NotificationId`, `Version`, `NotificationSettings` | `PartialEq`, `Eq` | value | identity |
+| UN's `MacOsError` | `PartialEq`, `Eq` | class and `debug` text | identity |
 | `ActionResponse`, `ServerInformation` | none | identity | identity |
 
 Against the crate's source, the gem's `Data.define` classes and its
@@ -703,7 +704,14 @@ and `clone` call the crate's `Clone` (`src/image.rs:20`) and answer a new,
 frozen `Image`, since the allocator is undefined and no `Image` changes
 (`clone(freeze: false)` answers a frozen copy too, as a `Hint`'s does). The error
 classes keep `Exception#==`: notify-rust derives no `PartialEq` for
-`Error` or `ErrorKind`.
+`Error` or `ErrorKind`. UN's `MacOsError` is the one that compares as its
+crate does, since mac-usernotifications derives `PartialEq` and `Eq` for it
+(mac-usernotifications 0.3.1 `src/error.rs:2`): `==` is true for two
+errors of one class with one `debug` text, as the error-equality row has
+it, and `eql?` and `hash` stay Ruby's, since the crate derives no `Hash`.
+`Exception#==` would also compare messages and backtraces. NS's
+mac-notification-sys errors derive only `Debug` (`src/error.rs:12`, `:42`,
+`:72`) and keep `Exception#==`.
 
 ### Conversions
 

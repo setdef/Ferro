@@ -393,6 +393,22 @@ module Ferro
       # :   String.
       def initialize: (?String? message) -> void
 
+      # Whether `other` is an error of the same class with the same #debug
+      # text, as mac-usernotifications's derived `PartialEq` compares its
+      # errors. Ruby's `Exception#==` also compares the message and the
+      # backtrace, which the derive has no counterpart for. `eql?` and `hash`
+      # stay Ruby's, since the crate derives no `Hash`.
+      #
+      # other
+      # :   any object.
+      #
+      #
+      # ### Example
+      #
+      #     error = Ferro::NotifyRust::MacOsError::NoBundleIdentifier
+      #     error.new == error.new("elsewhere") # => true
+      def ==: (Object other) -> bool
+
       # The variant's name for `error`'s class.
       private def self.variant_of: (MacOsError error) -> Symbol
 
