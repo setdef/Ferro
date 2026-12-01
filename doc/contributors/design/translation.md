@@ -113,7 +113,7 @@ rule](#the-error-rule).
 | Rust | Ruby |
 |---|---|
 | a struct with public fields | `Data.define`, with `==`, `eql?`, and `hash` as the equality rows allow |
-| a struct that is `#[non_exhaustive]` or has a private field, and that the crate takes back into itself (usage's `Spec`, `SpecFlag`, `SpecCommand`) | a class that wraps the native value, with a reader and a writer (`name=`) per public field |
+| a struct that is `#[non_exhaustive]` or has a private field, and that the crate takes back into itself (usage's `Spec`, `SpecFlag`, `SpecCommand`) | a class that wraps the native value, with a reader and a writer (`name=`) per public field. A struct that is `Copy` (time's format-description modifiers) is a frozen `Data` class instead, as the `Copy` row has it: a reader per public field and no writer, and Ruby code changes a field with `Data#with`, which answers a new value and leaves the receiver as it was, since Rust's write to a field of a `Copy` value changes only that copy |
 | a tuple variant's fields (`AlreadyRegistered(HotKey)`) | positional, as Rust leaves them: `deconstruct` and `to_a`, so `in AlreadyRegistered[hotkey]` reads as Rust's pattern does; no reader names the crate does not give |
 | a method answering `&mut` into an enum variant's payload (usage's `ParseValue::try_as_bool_mut`) | impossible; Ruby code stores a new variant instead |
 | a borrowing builder (`clipboard.get().text()`) | an object that holds its clipboard: `clipboard.get.text` |
