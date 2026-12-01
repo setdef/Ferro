@@ -17,7 +17,9 @@ require "test_helper"
 # time's own tests in <tt>tests/integration/date_iter.rs</tt>, ported
 # whole: each method is the Rust test of the same name, with its
 # <tt>#[case]</tt>s as rows. Rust's +Vec+ is an Array, its tuples are
-# Arrays, and +None+ is +nil+.
+# Arrays, and +None+ is +nil+, except from +next+, which raises
+# StopIteration at the end, as an Enumerator's does
+# (doc/contributors/design/gems/time.md, "Iterators").
 class TestPortDateIter < Minitest::Test
   include TimeSuite
 
@@ -32,6 +34,11 @@ class TestPortDateIter < Minitest::Test
     return assert_nil(actual, message) if expected.nil?
 
     assert_equal expected, actual, message
+  end
+
+  # Asserts that +iter+'s +next+ is at the end, where Rust's answers +None+.
+  private def assert_ended(iter, message = nil)
+    assert_raises(StopIteration, message) { iter.next }
   end
 
   # <tt>date_iter.rs:11-29</tt>, +forward+.
@@ -60,7 +67,7 @@ class TestPortDateIter < Minitest::Test
     assert_equal date(2019, 1, 4), iter.next_back
     assert_equal date(2019, 1, 2), iter.next
     assert_equal date(2019, 1, 3), iter.next
-    assert_nil iter.next
+    assert_ended iter
   end
 
   # <tt>date_iter.rs:42-49</tt>, +double_ended_to_self+.
@@ -69,7 +76,7 @@ class TestPortDateIter < Minitest::Test
     iter = d.iter_to(d)
     assert_equal d, iter.next_back
     assert_nil iter.next_back
-    assert_nil iter.next
+    assert_ended iter
   end
 
   # <tt>date_iter.rs:51-58</tt>, +new+.
@@ -78,7 +85,7 @@ class TestPortDateIter < Minitest::Test
     assert_equal date(2020, 1, 1), iter.next
     assert_equal date(2020, 1, 2), iter.next
     assert_equal date(2020, 1, 3), iter.next
-    assert_nil iter.next
+    assert_ended iter
   end
 
   # <tt>date_iter.rs:60-66</tt>, +size_hint+.
@@ -155,7 +162,7 @@ class TestPortDateIter < Minitest::Test
     ].each do |start, finish, n, expected|
       iter = start.iter_to(finish)
       assert_case expected, iter.nth(n), "#{start}..#{finish} nth(#{n})"
-      assert_nil iter.next if (expected.nil? || expected == finish) && start <= finish
+      assert_ended iter if (expected.nil? || expected == finish) && start <= finish
     end
   end
 
@@ -188,7 +195,7 @@ class TestPortDateIter < Minitest::Test
     assert_equal date(2019, 1, 6), iter.nth_back(1)
     assert_equal date(2019, 1, 4), iter.next
     assert_equal date(2019, 1, 5), iter.next_back
-    assert_nil iter.next
+    assert_ended iter
   end
 
   # <tt>date_iter.rs:158-165</tt>, +nth_back_after_next+.
@@ -197,7 +204,7 @@ class TestPortDateIter < Minitest::Test
     assert_equal date(2019, 1, 1), iter.next
     assert_equal date(2019, 1, 3), iter.nth_back(2)
     assert_equal date(2019, 1, 2), iter.next
-    assert_nil iter.next
+    assert_ended iter
   end
 
   # <tt>date_iter.rs:167-173</tt>, +len+.
@@ -233,9 +240,9 @@ class TestPortDateIter < Minitest::Test
       [BEFORE_MAX, MAX],
     ].each do |start, finish|
       iter = start.iter_to(finish)
-      nil while iter.next
-      assert_nil iter.next
-      assert_nil iter.next
+      loop { iter.next }
+      assert_ended iter
+      assert_ended iter
       assert_nil iter.next_back
     end
   end
@@ -245,7 +252,7 @@ class TestPortDateIter < Minitest::Test
     [MIN, MAX].each do |d|
       iter = d.iter_to(d)
       assert_equal d, iter.next
-      assert_nil iter.next
+      assert_ended iter
     end
   end
 
@@ -254,7 +261,7 @@ class TestPortDateIter < Minitest::Test
     iter = MIN.iter_to(AFTER_MIN)
     assert_equal MIN, iter.next
     assert_equal AFTER_MIN, iter.next
-    assert_nil iter.next
+    assert_ended iter
   end
 
   # <tt>date_iter.rs:215-227</tt>, +len_after_consumption+.

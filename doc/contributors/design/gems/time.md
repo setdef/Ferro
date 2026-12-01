@@ -151,20 +151,35 @@ copy the value out or write it back. Every crate call works on the copy,
 so no Ruby code, and no crate code, runs while the lock is held, and a
 block that re-enters the object cannot deadlock it.
 
-Each class has an allocator, because Ruby's `dup` needs one. What it
-allocates is a value the public API also builds (an empty `DateIter`
-from `Date::MAX` to `Date::MIN`, a `MonthIter` from January, a
-`WeekdayIter` from Monday, a default `Parsed`), and `initialize` or
-`initialize_copy` replaces it at once. `initialize_copy` is Rust's
-`Clone`, and refuses to overwrite a frozen object. `Iter::Rev` undefines
-`allocate`, since a placeholder there would be a reversal of one kind in
-the other kind's class ("Iterators").
+A `Parsed` is the wrapped Rust value itself. An iterator is an
+`Enumerator` ("Iterators"), and the methods Enumerator defines read
+Enumerator's data from the object (`enumerator_ptr`, Ruby
+v4.1.0-preview1 `enumerator.c`), so an object magnus wraps cannot be
+one. Its Rust value lives in a private native object it holds instead,
+`Native::DateIter`, `Native::MonthIter`, `Native::WeekdayIter`, or
+`Native::Rev`, whose lock that is.
+
+`Parsed` and each native iterator class have an allocator, because
+Ruby's `dup` needs one. What it allocates is a value the public API also
+builds (an empty `DateIter` from `Date::MAX` to `Date::MIN`, a
+`MonthIter` from January, a `WeekdayIter` from Monday, a reversed
+`MonthIter`, a default `Parsed`), and `initialize`, `initialize_copy`,
+or `_load_data` replaces it at once. `initialize_copy` is Rust's
+`Clone`, and refuses to overwrite a frozen object. An iterator's
+allocator is Enumerator's, so `DateIter.allocate` makes an Enumerator
+nothing has initialized, whose methods raise `ArgumentError`,
+"uninitialized enumerator", as Enumerator's methods raise for one.
+`Iter::Rev` undefines `allocate`, since only `rev` makes one in time,
+and one from Ruby's allocator would be of neither kind ("Rev").
 
 A frozen `Parsed` or iterator raises `FrozenError` from every method that
-would change it. The Ruby side checks first, because magnus's own check
-leaves the receiver out of the message, where Ruby's names it ("can't
-modify frozen Ferro::Time::Iter::DateIter: DateIter { ... }"); the native
-check stays behind it.
+would change it, and a frozen iterator from `peek` and `rewind` too, as
+a frozen Enumerator does. The Ruby side checks first, because magnus's
+own check leaves the receiver out of the message, where Ruby's has it
+("can't modify frozen Ferro::Time::Iter::DateIter: #<...>"). `Parsed`'s
+native check stays behind it. An iterator's native object is never
+frozen, and nothing outside the gem reaches it, so the Ruby check is the
+iterator's only one.
 
 time derives no `Hash` on any of them, so `eql?` and `hash` stay Ruby's
 identity. The iterators derive `PartialEq`, which compares state, so two
@@ -178,26 +193,50 @@ frozen or not, and moving one is refused. Passing one to `Ractor.new` or
 `Ractor#send` gives the other Ractor a copy that changes apart from the
 original, as a Rust caller hands a `Clone` of a `Send` value to another
 thread. The translation table's row for a value that implements `Send`
-and is not frozen has this rule; how the gem keeps it differs by Ruby.
+and is not frozen has this rule; how the gem keeps it differs by Ruby,
+and Ruby 4.0 cannot keep it for an iterator.
 
 Ruby 4.0 copies an unshareable object for another Ractor with `clone`,
-which runs `initialize_copy` (Ruby v4.0.9 `ractor.c`, `copy_enter`).
+which runs `initialize_copy` (Ruby v4.0.9 `ractor.c`, `copy_enter`), and
+copies a typed data object only when every object it refers to is
+shareable (`obj_traverse_replace_i`, `obj_refer_only_shareables_p`). An
+Enumerator refers to its generator, which is not, so Ruby 4.0 refuses to
+copy an iterator, with `Ractor::Error`, "can not copy
+Ferro::Time::Iter::MonthIter object.", a difference Ruby 4.0 forces, as
+[`url.md`](url.md), "Ractors", records for ferro-url's `Parse`. A
+`Parsed` copies. Ruby 4.0 refuses to move an iterator too, but it
+reaches the iterator's instance variable first, so its message names
+the native object's class: "can not move Ferro::Time::Native::MonthIter
+object."
+
 Ruby 4.1 calls no `clone`. It copies a typed data object only through
 Marshal's hooks, `_dump_data` on the sender's object and `_load_data` on
 an object it allocates for the receiver, and otherwise refuses the send
 with `Ractor::Error`, "can not copy Ferro::Time::Iter::MonthIter object."
 (Ruby v4.1.0-preview1 `ractor.c`, `courier_hook_of`;
 `ractor_sync.c`, `ractor_prepare_payload`). So each mutable class defines
-both hooks, privately, in the native layer (`copy.rs`):
+both hooks, privately: `Parsed` and the native iterator classes in the
+native layer (`copy.rs`), and the iterators in Ruby, around the same
+native snapshot:
 
 - `_dump_data` answers a `Native::Snapshot`, a frozen, shareable object
   holding a clone of the Rust value and the name of the class it came
-  from. Ruby 4.1 hands a shareable result to the receiver as it is.
-- `_load_data` clones the snapshot's value into the new object, and
-  refuses a frozen object (`FrozenError`) and a snapshot of another class
-  (`TypeError`), so a `Rev::Weekdays` never holds a `Rev<MonthIter>`.
+  from: the public class, for an iterator's. Ruby 4.1 hands a shareable
+  result to the receiver as it is.
+- `_load_data` clones the snapshot's value into the new object, or for an
+  iterator into a new native object it holds, and refuses a frozen object
+  (`FrozenError`) and a snapshot of another class (`TypeError`), so a
+  `Rev::Weekdays` never holds a `Rev<MonthIter>`.
 - `_dump_data` on an iterator a method used up raises the `IOError`
   `dup` raises.
+
+Ruby 4.1 then copies the object's instance variables, so an iterator's
+native object also crosses, through the hooks of its class, and the copy
+ends up holding that one. Both carry the same value, and both start a
+copy's `rewind` at the place it was copied, as `dup` does. The iterator
+has hooks too, because Ruby 4.1 copies an Enumerator only through them,
+and because Marshal calls only the outer object's, so the `TypeError`
+Marshal raises has the public class's name in it.
 
 A snapshot holds Rust's value, not its public state, because time keeps
 the iterators' fields private and a state read back through the public
@@ -212,7 +251,8 @@ cannot make a `Snapshot`, which has no allocator.
 
 Ruby 4.0 never calls the hooks for a Ractor, so `test_iter.rb` and
 `test_parsed.rb` call them as Ruby 4.1 does, on every Ruby, and
-`test_ractor.rb` sends each kind of value to another Ractor. Ruby 4.1
+`test_ractor.rb` sends each kind of value to another Ractor, expecting
+Ruby 4.0's refusal of an iterator there. Ruby 4.1
 also words two messages differently from 4.0, a refused move and a
 coerced comparison that answers `nil`, and the tests expect the words of
 the Ruby they run on.
@@ -821,17 +861,30 @@ text in both. `Timestamp.now` takes the same conversion.
 
 ## Iterators
 
-time's `DateIter`, `MonthIter`, `WeekdayIter`, and `Rev` are mutable
-values ("Mutable values"). `DateIter::new(start, end)` is
+time's `DateIter`, `MonthIter`, `WeekdayIter`, and `Rev` each derive a
+`Debug` of their own (`iter/date_iter.rs:10`, `iter/month_iter.rs:16`,
+`iter/weekday_iter.rs:15`, `iter/mod.rs:12`), so each is a subclass of
+`Enumerator` named for the type, as the translation table's row for such
+an iterator type has it, and a mutable value that holds its Rust value
+in a native object ("Mutable values"). `DateIter::new(start, end)` is
 `DateIter.new(start, end_date)`, since `end` is a Ruby keyword.
 
-`next`, `next_back`, `nth(n)`, and `nth_back(n)` are Rust's: they answer
-the item or `nil`, never `StopIteration`, since these are time's
-iterators and not Ruby's Enumerator, and the table maps `None` to `nil`.
-They are the only methods that advance the iterator, as they are the
-only ones time gives `&mut self` to change it. Once a `DateIter` answers
-`nil`, it answers `nil` from both ends, as `FusedIterator`'s contract
-has it.
+`next` and `peek` raise `StopIteration`, "iteration reached an end", at
+the end, as an Enumerator's do, where Rust's `next` answers `None`, and
+`next_values` and `peek_values` follow them. `next_back`, `nth(n)`, and
+`nth_back(n)` are trait methods of time's that Enumerable does not stand
+for, so the subclass keeps them, and they answer `nil` where Rust
+answers `None`, by the table's `Option` row; the iterator row says so
+for such methods. `next`, `next_back`, `nth`, and `nth_back` are the
+only methods that advance the iterator, as they are the only ones time
+gives `&mut self` to change it. Once a `DateIter` is done, it stays done
+from both ends, as `FusedIterator`'s contract has it.
+
+`peek` steps a clone of the Rust value, since time's iterators are
+`Clone`, and keeps nothing. ferro-url's `Parse` keeps the item it peeked
+([`url.md`](url.md), "Iterators"), but here `next_back`, `len`, `==`, and
+`debug` read the Rust value, which a kept item would have moved past, so
+each would disagree with what `next` answers next.
 
 One state surprises: time's `DateIter::nth` exhausts the iterator by
 clearing its back only (`iter/date_iter.rs:48-51`, `:130-131`), so after
@@ -839,23 +892,36 @@ clearing its back only (`iter/date_iter.rs:48-51`, `:130-131`), so after
 None }`, not the fifth date, and `==` sees the difference, as Rust's
 derive does.
 
-Every iterator includes Enumerable over `each`, and Enumerable's methods
-stand for Rust's provided ones (`map`, `filter`, `take`, `find`, `fold`).
-Rust's `for` loop and adapters take the iterator by value, which Ruby
-cannot do, so `each` walks a copy from the iterator's current place and
-leaves the receiver where it was, as a Rust caller who writes
-`iter.clone()` first. Rust's provided `&mut self` methods (`find`,
-`position`, `by_ref`) advance a Rust iterator and Enumerable's never do;
-`next` and `nth` advance. An infinite iterator's `each` runs until the
-block breaks, and loops with `while true`, not `Kernel#loop`, which would
-swallow a `StopIteration` the block raises and return as if the cycle
-had ended.
+Enumerator's `each`, and Enumerable's methods over it, stand for Rust's
+provided ones (`map`, `filter`, `take`, `find`, `fold`). Rust's `for`
+loop and adapters take the iterator by value, which Ruby cannot do, so
+`each` runs the Enumerator's generator, which walks a copy of the native
+object from the iterator's current place and leaves the receiver where
+it was, as a Rust caller who writes `iter.clone()` first, and answers the
+receiver. Rust's provided `&mut self` methods (`find`, `position`,
+`by_ref`) advance a Rust iterator and Enumerable's never do; `next` and
+`nth` advance. An infinite iterator's walk runs until the block breaks,
+and loops with `while true`, not `Kernel#loop`, which would swallow a
+`StopIteration` the block raises and return as if the cycle had ended.
+`dup`, and Ruby 4.1's copy for another Ractor, give the copy a separate
+generator, through `Enumerator#initialize`, since Enumerator's
+`initialize_copy` shares the original's, whose walks would read the
+original.
 
-`ExactSizeIterator::len` is `len`, and `each` without a block answers an
-Enumerator sized by `len`, or by `Float::INFINITY` for a cycle, the size
-Ruby gives its infinite enumerators. The gem defines no `size`, since
-time has none. `size_hint` answers `[lower, upper]` with `nil` for an
-unknown upper bound.
+`rewind` takes the iterator back to where it stood when it was made, or
+when `dup`, `clone`, or a copy for another Ractor made it. Enumerator's
+`rewind` returns to the beginning, which a Rust iterator cannot do, so
+the native object keeps the place it started at, as ferro-url's `Parse`
+keeps the iterator it was made with. A copy starts at its original's
+place, since that is the start a Rust caller's clone has.
+
+`ExactSizeIterator::len` is `len`, and the Enumerator's size is `len`,
+or `Float::INFINITY` for a cycle, the size Ruby gives its infinite
+enumerators. The gem hands it to `Enumerator#initialize` rather than
+defining `size`, so the sized Enumerators that Enumerator makes from its
+size, such as `with_index`'s, answer it too. `size_hint` answers
+`[lower, upper]` with `nil` for an unknown upper bound. `inspect` is
+Enumerator's, as the table's `Debug` row keeps Ruby's `inspect`.
 
 `DateIter` has no `rev` of its own: Rust's is core's adapter over time's
 `DoubleEndedIterator`, so Ruby's is `DateIter#reverse_each`, which walks
@@ -869,8 +935,8 @@ time overrides `size_hint`, `count`, `last`, `nth`, `max`, `min`,
 calling time's implementation. `count`, `last`, `max`, `min`,
 `is_sorted`, and `rev` take the iterator by value in Rust, so in Ruby
 each consumes it, as the translation table's consumed-value row has it:
-any later use, `initialize_copy`, `==`, and `_dump_data` included, raises
-`IOError`, worded as ferro-arboard's consumed builders word it:
+any later use, `peek`, `rewind`, `size`, `initialize_copy`, `==`, and
+`_dump_data` included, raises `IOError`, worded as ferro-arboard's consumed builders word it:
 "Ferro::Time::Iter::MonthIter consumed by MonthIter#rev". Each calls
 time's own method on the value it took, not on a copy. Nothing ties these
 to the end of a scope, so none has a block form. A frozen iterator is
@@ -916,9 +982,10 @@ time's `Rev<I>` has a private field and no constructor, so `Iter::Rev`'s
 `new` is private and only `rev` makes one. Rust has two types,
 `Rev<MonthIter>` and `Rev<WeekdayIter>`; in Ruby both are `Rev`, each an
 instance of a private subclass, `Rev::Months` or `Rev::Weekdays`, which
-the native layer wraps with magnus's safe `obj_wrap_as`. They differ
-where Rust's do: `Weekday` has no order, so Rust's `max`, `min`, and
-`is_sorted` do not compile on a weekday iterator, and time defines none.
+`MonthIter#rev` or `WeekdayIter#rev` makes around the one native `Rev`
+that holds either. They differ where Rust's do: `Weekday` has no order,
+so Rust's `max`, `min`, and `is_sorted` do not compile on a weekday
+iterator, and time defines none.
 `WeekdayIter` and `Rev::Weekdays` have no `max`, `min`, or `is_sorted` of
 their own: Enumerable's `max` and `min` raise Ruby's "comparison of
 Ferro::Time::Weekday with Ferro::Time::Weekday failed", `is_sorted` is

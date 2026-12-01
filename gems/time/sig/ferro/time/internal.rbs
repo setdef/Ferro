@@ -266,6 +266,9 @@ module Ferro
         #   time 0.3.55 src/iter/*.rs
         #++
 
+        # Makes the Enumerator over `native`, time's `Rev`.
+        def initialize: (Native::Rev native) -> void
+
         # A reversed MonthIter, time's `Rev<MonthIter>`, with the
         # overrides only months have. Private to the gem.
         class Months < Rev

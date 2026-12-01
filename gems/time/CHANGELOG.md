@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `[]` on each unit of time and each `Unit::Unit` variant, time-core's const `N`: `Unit::Second[60]` is Rust's `Second::<60>`, a unit of exactly 60 seconds, which compares only with units and variants of the same `N`; only a unit whose `N` is 1, as every constant's is, has `per` and `per_t`.
 - `Ferro::Time.date`, `time`, `offset`, `datetime`, `utc_datetime`, and `timestamp`, time's `date!`, `time!`, `offset!`, `datetime!`, `utc_datetime!`, and `timestamp!`, each taking the macro's input as a String and answering what the macro builds; what the macro refuses raises `ArgumentError` with its message.
 - `Ferro::Time.format_description(text, version: 1)`, time's `format_description!`, answering what the macro builds: for versions 1 and 2 a frozen Array of `BorrowedFormatItem`, nested `optional` and `first` items included, and for version 3 a `FormatDescriptionV3`; a binary String is a byte string literal, and what the macro refuses raises `ArgumentError` with its message.
+- `peek`, `next_values`, `peek_values`, and `rewind` on `DateIter`, `MonthIter`, `WeekdayIter`, and `Rev`: `peek` answers what `next` will without moving the iterator, and `rewind` takes it back to where it stood when it was made or copied.
 
 ### Changed
 
@@ -27,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `dup` and `clone` of a `Month`, a `Weekday`, a modifier enum's variant (`Padding::Zero` and the rest), an ISO 8601 `FormattedComponents`, `DateKind`, or `OffsetPrecision` variant, and an `Iso8601` answer the value itself, as for time's other `Copy` values, and `clone(freeze: false)` raises `ArgumentError`, where each answered a second instance, unfrozen for `clone(freeze: false)`.
 - **Breaking:** a Float, a Rational, or another number that is not an Integer, given where time takes an integer (`Date.from_calendar_date(2019.7, ...)`, `Duration.seconds(1.9)`, `Parsed#set_day(1.5)`), raises `TypeError` ("no implicit conversion of Float into Integer"), as Rust's compiler refuses it, where the gem cut it toward zero and raised `FloatDomainError` for a NaN.
 - **Breaking:** `all` and `any` on a `MonthIter`, a `WeekdayIter`, and a `Rev` take time's closure as a callable `f` or as a block in its place, as the gem's other closures do; giving neither raises `ArgumentError` where it raised `LocalJumpError`, giving both raises `ArgumentError`, and an `f` that does not answer `call` raises `TypeError`.
+- **Breaking:** `DateIter`, `MonthIter`, `WeekdayIter`, and `Rev` are subclasses of `Enumerator`: `DateIter#next` raises `StopIteration` at the end where it answered `nil` (`next_back`, `nth`, and `nth_back` still answer `nil`), `size` is `len` or `Float::INFINITY`, `each` without a block answers the iterator itself, `inspect` is Enumerator's, `allocate` makes an uninitialized enumerator whose methods raise `ArgumentError`, `peek` and `rewind` on a frozen iterator raise `FrozenError`, and on Ruby 4.0 an iterator passed to another Ractor raises `Ractor::Error`, since Ruby 4.0 copies no Enumerator.
 
 ## [0.3.0] - 2026-11-29
 

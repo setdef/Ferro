@@ -79,8 +79,8 @@ class TestParsed < Minitest::Test
     assert_raises(Ractor::Error) { Ractor.make_shareable(Parsed.new) }
   end
 
-  # The native layer refuses a frozen Parsed too, as the iterators' does,
-  # so no path past the Ruby guard can change one
+  # The native layer refuses a frozen Parsed too, so no path past the Ruby
+  # guard can change one
   # (doc/contributors/design/gems/time.md, "Mutable values").
   def test_the_native_layer_refuses_a_frozen_parsed
     native = T.const_get(:Native)

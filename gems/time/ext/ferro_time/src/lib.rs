@@ -177,11 +177,13 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // runs only where time proves it sound (src/sys/refresh_tz/unix.rs).
     // Every value type holds a `Copy` value no method changes, made
     // frozen, so sharing it is sound. The mutable types, `Parsed` and the
-    // iterators, are wrapped without `frozen_shareable`, so
-    // `Ractor.make_shareable` refuses them even frozen and moving one
-    // between Ractors is refused too; handing one to `Ractor.new` copies it
-    // into a new object the other Ractor owns, through `initialize_copy`
-    // on Ruby 4.0 and through `_dump_data` and `_load_data` on Ruby 4.1.
+    // native objects the iterators hold, are wrapped without
+    // `frozen_shareable`, so `Ractor.make_shareable` refuses them even
+    // frozen and moving one between Ractors is refused too; handing one to
+    // `Ractor.new` copies it into a new object the other Ractor owns,
+    // through `initialize_copy` on Ruby 4.0 and through `_dump_data` and
+    // `_load_data` on Ruby 4.1, or refuses it (an iterator, an Enumerator,
+    // on Ruby 4.0).
     // The `Snapshot` those two pass between Ractors is shared, and sound to
     // share: it holds a clone of `Send` and `Sync` Rust data that nothing
     // changes after it is made, frozen (copy.rs).
@@ -218,7 +220,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     debug::define(native)?;
     error_debug::define(native)?;
     timestamp::define(native)?;
-    iter::define(ruby, time, native)?;
+    iter::define(ruby, native)?;
     unit::define(native)?;
     macros::define(native)?;
     Ok(())

@@ -424,10 +424,11 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-An iterator's +next+ answers +nil+ at the end, as Rust's does, where a
-Ruby Enumerator raises +StopIteration+. A month or weekday iterator never
-ends, so take what you need with +first+ or +lazy+: its +to_a+ never
-returns.
+Each iterator is an Enumerator, with +peek+ and +rewind+, so its +next+
+raises +StopIteration+ at the end, where the crate's answers +None+. The
+crate's other ways to step, such as +next_back+ and +nth+, answer +nil+
+there. A month or weekday iterator never ends, so take what you need with
++first+ or +lazy+: its +to_a+ never returns.
 
 === Handle errors
 
@@ -447,7 +448,8 @@ when, and the +rescue+ clause that covers it.
 Every call keeps Ruby's global VM lock while it runs, since each takes
 microseconds. Dates, times, offsets, and durations are frozen and can
 cross Ractors. A Ferro::Time::Parsing::Parsed and the iterators change in
-place, so another Ractor gets a copy.
+place, so another Ractor gets a copy, except that Ruby 4.0 cannot copy an
+iterator, an Enumerator, to another Ractor, and raises +Ractor::Error+.
 
 === Coming from Rust
 

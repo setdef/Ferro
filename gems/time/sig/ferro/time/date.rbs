@@ -418,7 +418,7 @@ module Ferro
       #     iter.next.to_s # => "2019-01-01"
       #     iter.next.to_s # => "2019-01-02"
       #     iter.next.to_s # => "2019-01-03"
-      #     iter.next # => nil
+      #     iter.next # raises StopIteration
       def iter_to: (Date end_date) -> Iter::DateIter
       # Computes `self + duration`, returning `nil` if an overflow
       # occurred. Mirrors time's `Date::checked_add`

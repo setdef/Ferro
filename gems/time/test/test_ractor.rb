@@ -104,12 +104,16 @@ class TestRactor < Minitest::Test
     end
   end
 
-  # A mutable iterator never crosses Ractors itself: moving one is refused,
-  # and passing one to Ractor.new hands the other Ractor its own copy,
-  # which advances apart from the original
-  # (doc/contributors/design/gems/time.md, "Copies between Ractors"). Ruby 4.0
-  # makes the copy with clone, and Ruby 4.1 with the Marshal hooks _dump_data
-  # and _load_data.
+  private def ruby41?
+    Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("4.1")
+  end
+
+  # A mutable iterator never crosses Ractors itself: moving one is refused.
+  # On Ruby 4.1, passing one to Ractor.new hands the other Ractor its own
+  # copy, made with the Marshal hooks _dump_data and _load_data, which
+  # advances apart from the original. Ruby 4.0 copies no Enumerator to
+  # another Ractor, and refuses each iterator
+  # (doc/contributors/design/gems/time.md, "Copies between Ractors").
   def test_an_iterator_reaches_another_ractor_only_as_a_copy
     result = run_script(<<~RUBY)
       t = Ferro::Time
@@ -119,9 +123,11 @@ class TestRactor < Minitest::Test
         t::Weekday.iter_from(t::Weekday::Friday), t::Month.iter_from(t::Month::May).rev,
         t::Weekday.iter_from(t::Weekday::Friday).rev,
       ]
-      copied = Ractor.new(iters) do |copies|
-        copies.map { |copy| [copy.class.name, copy.next.to_s, copy.next.to_s] }
-      end.value
+      copied = iters.map do |iter|
+        Ractor.new(iter) { |copy| [copy.class.name, copy.next.to_s, copy.next.to_s] }.value
+      rescue Ractor::Error => e
+        e.message
+      end
       originals = iters.map { |iter| iter.next.to_s }
       receiver = Ractor.new { Ractor.receive }
       moved = begin
@@ -135,28 +141,38 @@ class TestRactor < Minitest::Test
       [copied, originals, moved]
     RUBY
 
-    assert_equal [
+    copies = [
       ["Ferro::Time::Iter::DateIter", "2019-01-01", "2019-01-02"],
       %w[Ferro::Time::Iter::MonthIter May June],
       %w[Ferro::Time::Iter::WeekdayIter Friday Saturday],
       %w[Ferro::Time::Iter::Rev::Months May April],
       %w[Ferro::Time::Iter::Rev::Weekdays Friday Thursday],
-], result[0]
+]
+    refusals = copies.map { |(name, *)| "can not copy #{name} object." }
+    assert_equal ruby41? ? copies : refusals, result[0]
     assert_equal %w[2019-01-01 May Friday May Friday], result[1]
-    assert_equal move_refusal("Ferro::Time::Iter::MonthIter"), result[2]
+    # Ruby 4.0 reaches the iterator's native object, its instance variable,
+    # before the iterator, and names that object's class.
+    assert_equal move_refusal(ruby41? ? "Ferro::Time::Iter::MonthIter" : "Ferro::Time::Native::MonthIter"), result[2]
   end
 
-  # A Parsed crosses as a copy too, and a frozen iterator arrives frozen.
-  # One that a method used up cannot be copied, as dup refuses it.
+  # A Parsed crosses as a copy too, on every Ruby, and on Ruby 4.1 a frozen
+  # iterator arrives frozen. One that a method used up cannot be copied, as
+  # dup refuses it, on either Ruby.
   def test_parsed_and_frozen_values_reach_another_ractor_as_copies
     result = run_script(<<~RUBY)
       t = Ferro::Time
       parsed = t::Parsing::Parsed.new.with_year(2019)
-      frozen = t::Month.iter_from(t::Month::May).freeze
-      copied = Ractor.new(parsed, frozen) do |copy, frozen_copy|
+      copied = Ractor.new(parsed) do |copy|
         copy.set_year(2020)
-        [copy.year, frozen_copy.frozen?, Ractor.shareable?(frozen_copy)]
+        copy.year
       end.value
+      frozen = t::Month.iter_from(t::Month::May).freeze
+      frozen_copied = begin
+        Ractor.new(frozen) { |copy| [copy.frozen?, Ractor.shareable?(copy), copy.first(1).map(&:to_s)] }.value
+      rescue Ractor::Error => e
+        e.message
+      end
       used = t::Month.iter_from(t::Month::May)
       used.rev
       refused = begin
@@ -165,10 +181,11 @@ class TestRactor < Minitest::Test
       rescue IOError => e
         e.message
       end
-      [copied, parsed.year, refused]
+      [copied, parsed.year, frozen_copied, refused]
     RUBY
 
-    assert_equal [[2020, true, false], 2019, "Ferro::Time::Iter::MonthIter consumed by MonthIter#rev"], result
+    frozen = ruby41? ? [true, false, ["May"]] : "can not copy Ferro::Time::Iter::MonthIter object."
+    assert_equal [2020, 2019, frozen, "Ferro::Time::Iter::MonthIter consumed by MonthIter#rev"], result
   end
 
   # Building an error's arguments must not touch Ruby's global state:

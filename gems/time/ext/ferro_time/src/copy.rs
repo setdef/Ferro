@@ -12,10 +12,13 @@
 //! on one it allocates for the receiver, and refuses one that has neither
 //! (Ruby v4.1.0-preview1 `ractor.c`, `courier_hook_of`,
 //! `courier_capture_hooked`, and `rb_ractor_courier_materialize`). So each
-//! mutable class defines the two, privately: `_dump_data` answers a
-//! `Snapshot`, a frozen, shareable clone of the value, which Ruby hands to
-//! the receiver as it is, since it is shareable, and `_load_data` clones
-//! it into the new object, as `initialize_copy` does.
+//! mutable class defines the two, privately: `Parsed`, each native object
+//! an iterator holds, and, in Ruby, each iterator, an `Enumerator` that
+//! Ruby 4.1 copies through its hooks and then copies its instance
+//! variables. `_dump_data` answers a `Snapshot`, a frozen, shareable clone
+//! of the value, which Ruby hands to the receiver as it is, since it is
+//! shareable, and `_load_data` clones it into the new object, as
+//! `initialize_copy` does.
 //!
 //! Marshal calls the same hooks, and time has no format of its own for
 //! these values, so a `Snapshot` refuses Marshal in the words Ruby used

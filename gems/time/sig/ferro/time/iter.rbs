@@ -25,13 +25,20 @@ module Ferro
     # (Iter::Rev). Make them with Date#iter_to, Month.iter_from, and
     # Weekday.iter_from, or with each class's `new`.
     #
-    # Each iterator is time's, not Ruby's Enumerator. Its `next` returns the
-    # next item, or `nil` once a DateIter is done (Rust's `Option`), never
-    # `StopIteration`, and advances the iterator in place. Each also includes
-    # Enumerable, whose methods walk a copy from the iterator's current place
-    # and leave the iterator where it was, since Ruby cannot move an iterator
-    # into a loop as Rust does. time's methods keep their Rust names:
-    # `nth`, `next_back`, `len`, `size_hint`, `all`, `any`, `is_sorted`.
+    # Each iterator is an Enumerator, of a subclass named for time's type.
+    # Its `next` returns the next item and advances the iterator in place,
+    # and raises `StopIteration` once a DateIter is done, where Rust's `next`
+    # answers `None`. `peek` returns the item `next` would, and leaves the
+    # iterator where it is. time's other methods that step, `nth`,
+    # `next_back`, and `nth_back`, answer `nil` where Rust answers `None`, as
+    # Rust's `Option` is a value or `nil` in Ruby. Enumerable's methods, and
+    # `each`, walk a copy from the iterator's current place and leave the
+    # iterator where it was, since Ruby cannot move an iterator into a loop
+    # as Rust does. `rewind` takes the iterator back to where it stood when
+    # it was made or copied, and `size` is what time's `len` answers, or
+    # `Float::INFINITY` for an iterator that never ends. time's methods keep
+    # their Rust names: `nth`, `next_back`, `len`, `size_hint`, `all`, `any`,
+    # `is_sorted`.
     #
     # time's `rev`, `count`, `last`, `max`, `min`, and `is_sorted` take the
     # iterator by value in Rust, so here each uses it up: any later use, `dup`
@@ -41,9 +48,10 @@ module Ferro
     # Rust moves a binding that is not `mut`. Enumerable's `count`, `max`, and
     # `min`, with an argument or a block, walk a copy and use up nothing.
     #
-    # Iterators are mutable, so they are not shareable between Ractors. One
-    # passed to Ractor.new or Ractor#send arrives as a copy, which advances
-    # apart from the original, as `dup`'s does.
+    # Iterators are mutable, so they are not shareable between Ractors. On
+    # Ruby 4.1, one passed to Ractor.new or Ractor#send arrives as a copy,
+    # which advances apart from the original, as `dup`'s does. Ruby 4.0
+    # cannot copy an Enumerator to another Ractor, and raises `Ractor::Error`.
     #
     # Mirrors time's `iter` module
     # ([src/iter/mod.rs](https://docs.rs/crate/time/0.3.55/source/src/iter/mod.rs)).
@@ -79,10 +87,9 @@ module Ferro
       #
       # Enumerable's methods walk a copy, so `iter.first(3)` twice
       # gives the same three dates. #count, #last, #max, #min, and #is_sorted
-      # use the iterator up, as Rust's take it by value. #each without a block
-      # returns an Enumerator whose `size` is #len. A DateIter equals another
-      # with the same place and end, as time derives `PartialEq`; `dup` copies
-      # it.
+      # use the iterator up, as Rust's take it by value. Its `size` is #len. A
+      # DateIter equals another with the same place and end, as time derives
+      # `PartialEq`; `dup` copies it.
       #
       # Mirrors time's `iter::DateIter`
       # ([src/iter/date_iter.rs:7-14](https://docs.rs/crate/time/0.3.55/source/src/iter/date_iter.rs#7-14)).
@@ -95,15 +102,18 @@ module Ferro
       #     iter.next.to_s # => "2019-01-01"
       #     iter.next.to_s # => "2019-01-02"
       #     iter.next.to_s # => "2019-01-03"
-      #     iter.next # => nil
+      #     iter.next # raises StopIteration
       #
       #     iter = t::Date.from_calendar_date(2019, t::Month::January, 1)
       #       .iter_to(t::Date.from_calendar_date(2019, t::Month::January, 5))
       #     iter.next_back.to_s # => "2019-01-05"
       #     iter.len # => 4
-      class DateIter
-        include Enumerable[Date]
+      #     iter.nth(3).to_s # => "2019-01-04"
+      #     iter.nth(0) # => nil
+      class DateIter < Enumerator[Date, DateIter]
         include Frozen
+
+        @native: Native::DateIter?
 
         # Create a new DateIter from `start` to `end_date` inclusive. If
         # `start` is after `end_date`, the iterator will be empty. Mirrors
@@ -121,11 +131,12 @@ module Ferro
         #
         #     t = Ferro::Time
         #     jan = ->(day) { t::Date.from_calendar_date(2019, t::Month::January, day) }
-        #     t::Iter::DateIter.new(jan[3], jan[1]).next # => nil
+        #     t::Iter::DateIter.new(jan[3], jan[1]).to_a # => []
         def initialize: (Date start, Date end_date) -> void
-        # The next date from the front, or `nil` when none is left. Mirrors
-        # time's `Iterator::next`
-        # ([src/iter/date_iter.rs:69-82](https://docs.rs/crate/time/0.3.55/source/src/iter/date_iter.rs#69-82)).
+        # The next date from the front, or `StopIteration` when none is left,
+        # as Enumerator#next raises. Mirrors time's `Iterator::next`
+        # ([src/iter/date_iter.rs:69-82](https://docs.rs/crate/time/0.3.55/source/src/iter/date_iter.rs#69-82)),
+        # which answers `None` there.
         #
         # ### Example
         #
@@ -133,8 +144,40 @@ module Ferro
         #     d = t::Date.from_calendar_date(2019, t::Month::June, 15)
         #     iter = d.iter_to(d)
         #     iter.next == d # => true
-        #     iter.next # => nil
-        def next: () -> Date?
+        #     iter.next # raises StopIteration
+        def next: () -> Date
+        # The date #next would answer, which stays to come, or `StopIteration`
+        # when none is left, as Enumerator#peek does. It steps a copy of time's
+        # iterator, as a Rust caller who clones the iterator and calls `next`
+        # on the clone; time's iterators have no `peek`.
+        #
+        # ### Example
+        #
+        #     t = Ferro::Time
+        #     d = t::Date.from_calendar_date(2019, t::Month::June, 15)
+        #     iter = d.iter_to(d)
+        #     iter.peek == d # => true
+        #     iter.next == d # => true
+        #     iter.peek # raises StopIteration
+        def peek: () -> Date
+        # #next, in an Array, as Enumerator#next_values answers it.
+        def next_values: () -> [Date]
+        # #peek, in an Array, as Enumerator#peek_values answers it.
+        def peek_values: () -> [Date]
+        # Takes the iterator back to where it stood when it was made, or when
+        # `dup` or `clone` copied it, and returns `self`, as Enumerator#rewind
+        # goes back to the start. time's iterators cannot go back; a Rust
+        # caller keeps a clone. Raises `IOError` once a method used the
+        # iterator up.
+        #
+        # ### Example
+        #
+        #     t = Ferro::Time
+        #     jan = ->(day) { t::Date.from_calendar_date(2019, t::Month::January, day) }
+        #     iter = jan[1].iter_to(jan[3])
+        #     iter.next.to_s # => "2019-01-01"
+        #     iter.rewind.next.to_s # => "2019-01-01"
+        def rewind: () -> self
         # The next date from the back, or `nil` when none is left. Mirrors
         # time's `DoubleEndedIterator::next_back`
         # ([src/iter/date_iter.rs:157-169](https://docs.rs/crate/time/0.3.55/source/src/iter/date_iter.rs#157-169)).
@@ -270,19 +313,6 @@ module Ferro
         #     jan = ->(day) { t::Date.from_calendar_date(2019, t::Month::January, day) }
         #     jan[5].iter_to(jan[1]).is_sorted # => true
         def is_sorted: () -> bool
-        # Yields each date left, in order, from a copy, so this iterator keeps
-        # its place, as a Rust `for` loop over `iter.clone()`.
-        # Without a block, returns an Enumerator whose `size` is #len.
-        #
-        # ### Example
-        #
-        #     t = Ferro::Time
-        #     jan = ->(day) { t::Date.from_calendar_date(2019, t::Month::January, day) }
-        #     iter = jan[1].iter_to(jan[3])
-        #     iter.each.size # => 3
-        #     iter.each { |date| date } # => iter
-        def each: () { (Date) -> void } -> self
-                | () -> Enumerator[Date, self]
         # Yields each date left, latest first, from a copy taken through #next_back,
         # so this iterator keeps its place. It stands for Rust's
         # `iter.rev()`, core's adapter over time's
@@ -312,6 +342,25 @@ module Ferro
         #     jan = ->(day) { t::Date.from_calendar_date(2019, t::Month::January, day) }
         #     jan[1].iter_to(jan[3]).debug # => "DateIter { front: 2019-01-01, back: Some(2019-01-03) }"
         def debug: () -> String
+
+        # Yields each date from a copy of where the iterator stands, for
+        # `each`, and returns the iterator.
+        private def walk: (Enumerator::Yielder dates) -> DateIter
+        # Makes this object the Enumerator over the iterator it holds, sized by
+        # #len.
+        private def enumerate: () -> void
+        # Copies the iterator where `source` stands, and points the copy's
+        # walks at the copy.
+        private def initialize_copy: (DateIter source) -> void
+        # A snapshot of where the iterator stands, for Marshal's hook, which
+        # Ruby 4.1 calls to copy the iterator to another Ractor; Marshal
+        # itself raises `TypeError` on the snapshot.
+        private def _dump_data: () -> Native::Snapshot
+        # Makes this copy from the snapshot #_dump_data gave.
+        private def _load_data: (Native::Snapshot snapshot) -> void
+        # The iterator's native object, or `ArgumentError` for one that
+        # `allocate` made, as Enumerator's methods raise.
+        private def native: () -> Native::DateIter
       end
 
       # An infinite iterator over Months.
@@ -344,9 +393,10 @@ module Ferro
       #     iter.next # => Ferro::Time::Month::January
       #     iter.next # => Ferro::Time::Month::December
       #     iter.next # => Ferro::Time::Month::November
-      class MonthIter
-        include Enumerable[Month]
+      class MonthIter < Enumerator[Month, void]
         include Frozen
+
+        @native: Native::MonthIter?
 
         # Create a new MonthIter starting at `start`. Mirrors time's
         # `MonthIter::new`
@@ -373,6 +423,31 @@ module Ferro
         #
         #     Ferro::Time::Iter::MonthIter.new(Ferro::Time::Month::December).next # => Ferro::Time::Month::December
         def next: () -> Month
+        # The month #next would answer, which stays to come, as
+        # Enumerator#peek does. It steps a copy of time's iterator, as a Rust
+        # caller who clones the iterator and calls `next` on the clone.
+        #
+        # ### Example
+        #
+        #     iter = Ferro::Time::Iter::MonthIter.new(Ferro::Time::Month::May)
+        #     iter.peek # => Ferro::Time::Month::May
+        #     iter.next # => Ferro::Time::Month::May
+        def peek: () -> Month
+        # #next, in an Array, as Enumerator#next_values answers it.
+        def next_values: () -> [Month]
+        # #peek, in an Array, as Enumerator#peek_values answers it.
+        def peek_values: () -> [Month]
+        # Takes the iterator back to the month it stood at when it was made,
+        # or when `dup` or `clone` copied it, and returns `self`, as
+        # Enumerator#rewind goes back to the start. Raises `IOError` once a
+        # method used the iterator up.
+        #
+        # ### Example
+        #
+        #     iter = Ferro::Time::Iter::MonthIter.new(Ferro::Time::Month::May)
+        #     iter.nth(3) # => Ferro::Time::Month::August
+        #     iter.rewind.next # => Ferro::Time::Month::May
+        def rewind: () -> self
         # The month `n` places ahead, skipping the `n` before it. Mirrors
         # time's `Iterator::nth`
         # ([src/iter/month_iter.rs:66-71](https://docs.rs/crate/time/0.3.55/source/src/iter/month_iter.rs#66-71)).
@@ -464,18 +539,6 @@ module Ferro
         # which uses the
         # iterator up.
         def is_sorted: () -> bool
-        # Yields each month from this iterator's place, forever, from a copy,
-        # so this iterator keeps its place; break out of the block to stop.
-        # Without a block, returns an Enumerator whose `size` is
-        # `Float::INFINITY`.
-        #
-        # ### Example
-        #
-        #     iter = Ferro::Time::Iter::MonthIter.new(Ferro::Time::Month::December)
-        #     iter.each_slice(2).first
-        #     # => [Ferro::Time::Month::December, Ferro::Time::Month::January]
-        def each: () { (Month) -> void } -> self
-                | () -> Enumerator[Month, self]
         # Whether `other` is a MonthIter at the same month, as time derives
         # `PartialEq`.
         #
@@ -488,6 +551,25 @@ module Ferro
         #
         #     Ferro::Time::Iter::MonthIter.new(Ferro::Time::Month::May).debug # => "MonthIter { current: May }"
         def debug: () -> String
+
+        # Yields each month from a copy of where the iterator stands, forever,
+        # for `each`.
+        private def walk: (Enumerator::Yielder months) -> void
+        # Makes this object the Enumerator over the iterator it holds, of infinite
+        # size.
+        private def enumerate: () -> void
+        # Copies the iterator where `source` stands, and points the copy's
+        # walks at the copy.
+        private def initialize_copy: (MonthIter source) -> void
+        # A snapshot of where the iterator stands, for Marshal's hook, which
+        # Ruby 4.1 calls to copy the iterator to another Ractor; Marshal
+        # itself raises `TypeError` on the snapshot.
+        private def _dump_data: () -> Native::Snapshot
+        # Makes this copy from the snapshot #_dump_data gave.
+        private def _load_data: (Native::Snapshot snapshot) -> void
+        # The iterator's native object, or `ArgumentError` for one that
+        # `allocate` made, as Enumerator's methods raise.
+        private def native: () -> Native::MonthIter
       end
 
       # An infinite iterator over Weekdays.
@@ -519,9 +601,10 @@ module Ferro
       #     iter.next # => Ferro::Time::Weekday::Monday
       #     iter.next # => Ferro::Time::Weekday::Sunday
       #     iter.next # => Ferro::Time::Weekday::Saturday
-      class WeekdayIter
-        include Enumerable[Weekday]
+      class WeekdayIter < Enumerator[Weekday, void]
         include Frozen
+
+        @native: Native::WeekdayIter?
 
         # Create a new WeekdayIter starting at `start`. Mirrors time's
         # `WeekdayIter::new`
@@ -540,6 +623,19 @@ module Ferro
         # `Iterator::next`
         # ([src/iter/weekday_iter.rs:53-58](https://docs.rs/crate/time/0.3.55/source/src/iter/weekday_iter.rs#53-58)).
         def next: () -> Weekday
+        # The weekday #next would answer, which stays to come, as
+        # Enumerator#peek does. It steps a copy of time's iterator, as a Rust
+        # caller who clones the iterator and calls `next` on the clone.
+        def peek: () -> Weekday
+        # #next, in an Array, as Enumerator#next_values answers it.
+        def next_values: () -> [Weekday]
+        # #peek, in an Array, as Enumerator#peek_values answers it.
+        def peek_values: () -> [Weekday]
+        # Takes the iterator back to the weekday it stood at when it was made,
+        # or when `dup` or `clone` copied it, and returns `self`, as
+        # Enumerator#rewind goes back to the start. Raises `IOError` once a
+        # method used the iterator up.
+        def rewind: () -> self
         # The weekday `n` places ahead, skipping the `n` before it. Mirrors
         # time's `Iterator::nth`
         # ([src/iter/weekday_iter.rs:65-70](https://docs.rs/crate/time/0.3.55/source/src/iter/weekday_iter.rs#65-70)).
@@ -595,11 +691,6 @@ module Ferro
         #     iter.any { |day| day == Ferro::Time::Weekday::Sunday } # => true
         def any: (^(Weekday) -> boolish f) -> bool
                | () { (Weekday) -> boolish } -> bool
-        # Yields each weekday from this iterator's place, forever, from a
-        # copy; break out of the block to stop. Without a block, returns an
-        # Enumerator whose `size` is `Float::INFINITY`.
-        def each: () { (Weekday) -> void } -> self
-                | () -> Enumerator[Weekday, self]
         # Whether `other` is a WeekdayIter at the same weekday, as time
         # derives `PartialEq`.
         #
@@ -612,6 +703,25 @@ module Ferro
         #
         #     Ferro::Time::Iter::WeekdayIter.new(Ferro::Time::Weekday::Friday).debug # => "WeekdayIter { current: Friday }"
         def debug: () -> String
+
+        # Yields each weekday from a copy of where the iterator stands,
+        # forever, for `each`.
+        private def walk: (Enumerator::Yielder days) -> void
+        # Makes this object the Enumerator over the iterator it holds, of infinite
+        # size.
+        private def enumerate: () -> void
+        # Copies the iterator where `source` stands, and points the copy's
+        # walks at the copy.
+        private def initialize_copy: (WeekdayIter source) -> void
+        # A snapshot of where the iterator stands, for Marshal's hook, which
+        # Ruby 4.1 calls to copy the iterator to another Ractor; Marshal
+        # itself raises `TypeError` on the snapshot.
+        private def _dump_data: () -> Native::Snapshot
+        # Makes this copy from the snapshot #_dump_data gave.
+        private def _load_data: (Native::Snapshot snapshot) -> void
+        # The iterator's native object, or `ArgumentError` for one that
+        # `allocate` made, as Enumerator's methods raise.
+        private def native: () -> Native::WeekdayIter
       end
 
       # An iterator that yields the elements of an underlying iterator in
@@ -647,11 +757,21 @@ module Ferro
       #     rev.max # => Ferro::Time::Month::December
       #     rev.next # raises IOError: Ferro::Time::Iter::Rev consumed by Rev#max
       #     Ferro::Time::Iter::WeekdayIter.new(Ferro::Time::Weekday::Monday).rev.respond_to?(:is_sorted) # => false
-      class Rev
-        include Enumerable[Month | Weekday]
+      class Rev < Enumerator[Month | Weekday, void]
         include Frozen
 
-        private def self.new: () -> Rev
+        @native: Native::Rev?
+
+        # Makes the Rev over `native`, time's `Rev`. Use MonthIter#rev or
+        # WeekdayIter#rev.
+        #
+        # native
+        # :   The native Rev.
+        private def self.new: (Native::Rev native) -> instance
+
+        # The Rev over `native`, of the private subclass for a reversed
+        # MonthIter when `months`, else for a reversed WeekdayIter.
+        private def self.wrap: (Native::Rev native, bool months) -> Rev
 
         # The next item from the back: the iterator's place on the first call,
         # then each month or weekday before it. Never `nil`. Mirrors time's
@@ -666,6 +786,19 @@ module Ferro
         #     rev.next # => Ferro::Time::Weekday::Monday
         #     rev.next # => Ferro::Time::Weekday::Sunday
         def next: () -> (Month | Weekday)
+        # The item #next would answer, which stays to come, as
+        # Enumerator#peek does. It steps a copy of time's iterator, as a Rust
+        # caller who clones the iterator and calls `next` on the clone.
+        def peek: () -> (Month | Weekday)
+        # #next, in an Array, as Enumerator#next_values answers it.
+        def next_values: () -> [Month | Weekday]
+        # #peek, in an Array, as Enumerator#peek_values answers it.
+        def peek_values: () -> [Month | Weekday]
+        # Takes the iterator back to the item it stood at when MonthIter#rev
+        # or WeekdayIter#rev made it, or when `dup` or `clone` copied it, and
+        # returns `self`, as Enumerator#rewind goes back to the start. Raises
+        # `IOError` once a method used the iterator up.
+        def rewind: () -> self
         # The item `n` places back, skipping the `n` after it. Mirrors time's
         # `Iterator::nth`
         # ([src/iter/month_iter.rs:129-134](https://docs.rs/crate/time/0.3.55/source/src/iter/month_iter.rs#129-134),
@@ -728,11 +861,6 @@ module Ferro
         # `f` that does not answer `call` raises `TypeError`.
         def any: (^(Month | Weekday) -> boolish f) -> bool
                | () { (Month | Weekday) -> boolish } -> bool
-        # Yields each item from this iterator's place, backward, forever, from
-        # a copy; break out of the block to stop. Without a block, returns an
-        # Enumerator whose `size` is `Float::INFINITY`.
-        def each: () { (Month | Weekday) -> void } -> self
-                | () -> Enumerator[Month | Weekday, self]
         # Whether `other` is a Rev of the same kind of iterator at the same
         # place, as time derives `PartialEq`.
         #
@@ -745,6 +873,24 @@ module Ferro
         # The Month or Weekday numbered `number`, as this Rev's iterator
         # counts them.
         private def item: (Integer number) -> (Month | Weekday)
+        # Yields each item from a copy of where the iterator stands, forever,
+        # for `each`.
+        private def walk: (Enumerator::Yielder items) -> void
+        # Makes this object the Enumerator over the iterator it holds, of infinite
+        # size.
+        private def enumerate: () -> void
+        # Copies the iterator where `source` stands, and points the copy's
+        # walks at the copy; `TypeError` for a Rev of the other kind.
+        private def initialize_copy: (Rev source) -> void
+        # A snapshot of where the iterator stands, for Marshal's hook, which
+        # Ruby 4.1 calls to copy the iterator to another Ractor; Marshal
+        # itself raises `TypeError` on the snapshot.
+        private def _dump_data: () -> Native::Snapshot
+        # Makes this copy from the snapshot #_dump_data gave.
+        private def _load_data: (Native::Snapshot snapshot) -> void
+        # The iterator's native object, or `ArgumentError` for one that
+        # `allocate` made, as Enumerator's methods raise.
+        private def native: () -> Native::Rev
       end
 
       # Whether `max` or `min` was called as time's, with no block and no

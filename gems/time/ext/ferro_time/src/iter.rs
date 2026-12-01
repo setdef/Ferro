@@ -5,20 +5,23 @@
 //! `Rev` (time 0.3.55 `src/iter/*.rs`;
 //! `doc/contributors/design/gems/time.md`, "Iterators").
 //!
-//! An iterator advances through `&mut self`, so a Ruby iterator is mutable
-//! and its native value sits behind a `Mutex`, as `Parsed`'s does. The lock
-//! is held only to clone the iterator out or write it back: every crate call
-//! works on the copy, so no Ruby code, and no crate code, runs under it
+//! Each public iterator is a Ruby subclass of `Enumerator`, whose own
+//! methods read only Enumerator's data, so the Rust iterator lives in a
+//! private object the Ruby one holds: `Native::DateIter`, `Native::MonthIter`,
+//! `Native::WeekdayIter`, or `Native::Rev`. An iterator advances through
+//! `&mut self`, so that object is mutable and its value sits behind a
+//! `Mutex`, as `Parsed`'s does. The lock is held only to clone the iterator
+//! out or write it back: every crate call works on the copy, so no Ruby
+//! code, and no crate code, runs under it
 //! (`doc/contributors/design/gems/url.md`,
 //! "Nothing of Ruby's under a Url's lock"). A month crosses as its number and
 //! a weekday as its days from Monday, as everywhere in the gem.
 
 use std::fmt::{self, Debug};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use magnus::{
-    function, method, prelude::*, typed_data::Obj, Error, RClass, RModule, Ruby, Symbol, TypedData,
-    Value,
+    function, method, prelude::*, typed_data::Obj, Error, RModule, Ruby, Symbol, TypedData, Value,
 };
 use time::iter::{DateIter, MonthIter, Rev, WeekdayIter};
 use time::{Date, Month, Weekday};
@@ -38,20 +41,47 @@ pub enum State<T> {
     Consumed(&'static str),
 }
 
+/// A native iterator as its Ruby object holds it: where it stands, and
+/// where `rewind` takes it back to, the place it stood when it was made or
+/// copied (`doc/contributors/design/gems/time.md`, "Iterators").
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Iterating<T> {
+    /// Where the iterator stood when it was made or copied.
+    start: T,
+    /// Where it stands now.
+    state: State<T>,
+}
+
+impl<T: Clone> Iterating<T> {
+    /// An iterator that starts, and stands, at `inner`.
+    fn new(inner: T) -> Self {
+        Self {
+            start: inner.clone(),
+            state: State::Live(inner),
+        }
+    }
+}
+
 /// A native value behind a lock, cloned out and written back whole, or
 /// taken out once by a method that consumes it.
 pub trait Held: TypedData {
     /// time's iterator.
     type Inner: Clone + PartialEq + Debug;
 
-    /// The Ruby class's public name, which an `IOError` names.
+    /// The public Ruby class's name, which an `IOError` names.
     const CLASS: &'static str;
 
     /// The type's short name, which an `IOError` names with the method.
     const SHORT: &'static str;
 
     /// The lock around it.
-    fn cell(&self) -> &Mutex<State<Self::Inner>>;
+    fn cell(&self) -> &Mutex<Iterating<Self::Inner>>;
+
+    /// The lock, taken; a panic while it was held left nothing half
+    /// written, since every write replaces a whole value.
+    fn lock(&self) -> MutexGuard<'_, Iterating<Self::Inner>> {
+        self.cell().lock().unwrap_or_else(PoisonError::into_inner)
+    }
 
     /// Ruby's `IOError` for an iterator `by` used up, worded as the gem's
     /// other consumed values word it: `Ferro::Time::Iter::MonthIter
@@ -62,25 +92,46 @@ pub trait Held: TypedData {
 
     /// A copy of the iterator held, or `IOError` once it is used up.
     fn get(&self) -> Result<Self::Inner, Failure> {
-        match &*self.cell().lock().unwrap_or_else(PoisonError::into_inner) {
+        match &self.lock().state {
             State::Live(inner) => Ok(inner.clone()),
             State::Consumed(by) => Err(Self::consumed(by)),
         }
     }
 
-    /// Replaces the iterator held, live again.
+    /// Replaces where the iterator stands, live again.
     fn set(&self, inner: Self::Inner) {
-        *self.cell().lock().unwrap_or_else(PoisonError::into_inner) = State::Live(inner);
+        self.lock().state = State::Live(inner);
+    }
+
+    /// Starts the iterator over at `inner`, which `rewind` then returns to.
+    fn reset(&self, inner: Self::Inner) {
+        *self.lock() = Iterating::new(inner);
+    }
+
+    /// Takes the iterator back to where it started, or `IOError` once it
+    /// is used up, as Rust cannot reuse a value it moved.
+    fn rewind(&self) -> Result<(), Failure> {
+        let consumed = {
+            let mut iterating = self.lock();
+            match iterating.state {
+                State::Consumed(by) => Some(by),
+                State::Live(_) => {
+                    iterating.state = State::Live(iterating.start.clone());
+                    None
+                }
+            }
+        };
+        consumed.map_or(Ok(()), |by| Err(Self::consumed(by)))
     }
 
     /// The iterator held, which `by`, a method that takes `self`, uses
     /// up: Rust's move. `IOError` if it is already used up.
     fn take(&self, by: &'static str) -> Result<Self::Inner, Failure> {
         let previous = {
-            let mut state = self.cell().lock().unwrap_or_else(PoisonError::into_inner);
-            let previous = std::mem::replace(&mut *state, State::Consumed(by));
+            let mut iterating = self.lock();
+            let previous = std::mem::replace(&mut iterating.state, State::Consumed(by));
             if let State::Consumed(earlier) = previous {
-                *state = State::Consumed(earlier);
+                iterating.state = State::Consumed(earlier);
             }
             previous
         };
@@ -92,18 +143,25 @@ pub trait Held: TypedData {
 }
 
 macro_rules! held {
-    ($($wrapper:ident($inner:ty) => $class:literal, $short:literal, $placeholder:expr;)+) => {$(
-        #[doc = concat!("`", $class, "`, holding a `", stringify!($inner), "`.")]
-        #[magnus::wrap(class = $class, free_immediately, size)]
-        pub struct $wrapper(Mutex<State<$inner>>);
+    ($($wrapper:ident($inner:ty) => $native:literal, $class:literal, $short:literal, $placeholder:expr;)+) => {$(
+        #[doc = concat!("`", $native, "`, holding the `", stringify!($inner), "` of a `", $class, "`.")]
+        #[magnus::wrap(class = $native, free_immediately, size)]
+        pub struct $wrapper(Mutex<Iterating<$inner>>);
+
+        impl $wrapper {
+            /// An object holding `inner`, which starts there.
+            fn live(inner: $inner) -> Self {
+                Self(Mutex::new(Iterating::new(inner)))
+            }
+        }
 
         impl Default for $wrapper {
-            /// What Ruby's allocator makes before `initialize` or
-            /// `initialize_copy` replaces it: a value time's public API
-            /// also builds (`doc/contributors/design/gems/time.md`,
+            /// What Ruby's allocator makes before `initialize_copy` or
+            /// `_load_data` replaces it: a value time's public API also
+            /// builds (`doc/contributors/design/gems/time.md`,
             /// "Mutable values").
             fn default() -> Self {
-                Self(Mutex::new(State::Live($placeholder)))
+                Self::live($placeholder)
             }
         }
 
@@ -114,7 +172,7 @@ macro_rules! held {
 
             const SHORT: &'static str = $short;
 
-            fn cell(&self) -> &Mutex<State<$inner>> {
+            fn cell(&self) -> &Mutex<Iterating<$inner>> {
                 &self.0
             }
         }
@@ -122,10 +180,10 @@ macro_rules! held {
 }
 
 held! {
-    NDateIter(DateIter) => "Ferro::Time::Iter::DateIter", "DateIter", DateIter::new(Date::MAX, Date::MIN);
-    NMonthIter(MonthIter) => "Ferro::Time::Iter::MonthIter", "MonthIter", MonthIter::new(Month::January);
-    NWeekdayIter(WeekdayIter) => "Ferro::Time::Iter::WeekdayIter", "WeekdayIter", WeekdayIter::new(Weekday::Monday);
-    NRev(Reversed) => "Ferro::Time::Iter::Rev", "Rev", Reversed::Month(MonthIter::new(Month::January).rev());
+    NDateIter(DateIter) => "Ferro::Time::Native::DateIter", "Ferro::Time::Iter::DateIter", "DateIter", DateIter::new(Date::MAX, Date::MIN);
+    NMonthIter(MonthIter) => "Ferro::Time::Native::MonthIter", "Ferro::Time::Iter::MonthIter", "MonthIter", MonthIter::new(Month::January);
+    NWeekdayIter(WeekdayIter) => "Ferro::Time::Native::WeekdayIter", "Ferro::Time::Iter::WeekdayIter", "WeekdayIter", WeekdayIter::new(Weekday::Monday);
+    NRev(Reversed) => "Ferro::Time::Native::Rev", "Ferro::Time::Iter::Rev", "Rev", Reversed::Month(MonthIter::new(Month::January).rev());
 }
 
 /// The `'static` name of a method that takes `self`, as `State` keeps it.
@@ -318,11 +376,11 @@ impl Cycle for Reversed {
     }
 }
 
-/// Replaces `held`'s iterator with `inner`, refusing a frozen one with
-/// Ruby's own `FrozenError`.
+/// Starts `held` over at `inner`, refusing a frozen one with Ruby's own
+/// `FrozenError`, for `initialize_copy` and `_load_data`.
 fn replace<H: Held>(held: Obj<H>, inner: H::Inner) -> Result<(), Error> {
     held.check_frozen()?;
-    held.set(inner);
+    held.reset(inner);
     Ok(())
 }
 
@@ -341,34 +399,35 @@ fn take<H: Held>(ruby: &Ruby, held: &H, name: &str) -> Result<H::Inner, Error> {
 
 /// `DateIter::new(start, end)` (`src/iter/date_iter.rs:16-40`), for
 /// `initialize`.
-fn date_iter_initialize(iter: Obj<NDateIter>, start: &NDate, end: &NDate) -> Result<(), Error> {
-    replace(iter, DateIter::new(start.0, end.0))
+fn date_iter_new(start: &NDate, end: &NDate) -> NDateIter {
+    NDateIter::live(DateIter::new(start.0, end.0))
 }
 
-/// `next` or `next_back` (`src/iter/date_iter.rs:69-82`, `:157-169`).
-fn date_iter_step(ruby: &Ruby, iter: Obj<NDateIter>, name: Symbol) -> Result<Value, Error> {
+/// `next` or `next_back` (`src/iter/date_iter.rs:69-82`, `:157-169`), or
+/// `peek`, which is `next` on a clone, so the iterator stays where it is.
+fn date_iter_step(ruby: &Ruby, iter: &NDateIter, name: Symbol) -> Result<Value, Error> {
     let name = name.name()?;
-    iter.check_frozen()?;
-    let mut copy = live(ruby, &*iter)?;
+    let mut copy = live(ruby, iter)?;
     let item = guarded(ruby, || match name.as_ref() {
-        "next" => Ok(copy.next()),
+        "next" | "peek" => Ok(copy.next()),
         "next_back" => Ok(copy.next_back()),
         other => Err(unknown("DateIter", other)),
     })?;
-    iter.set(copy);
+    if name != "peek" {
+        iter.set(copy);
+    }
     Ok(frozen_option(ruby, item.map(NDate)))
 }
 
 /// `nth` or `nth_back` (`src/iter/date_iter.rs:100-138`, `:171-204`).
 fn date_iter_nth(
     ruby: &Ruby,
-    iter: Obj<NDateIter>,
+    iter: &NDateIter,
     name: Symbol,
     Int(n): Int<usize>,
 ) -> Result<Value, Error> {
     let name = name.name()?;
-    iter.check_frozen()?;
-    let mut copy = live(ruby, &*iter)?;
+    let mut copy = live(ruby, iter)?;
     let item = guarded(ruby, || match name.as_ref() {
         "nth" => Ok(copy.nth(n)),
         "nth_back" => Ok(copy.nth_back(n)),
@@ -422,69 +481,58 @@ fn date_iter_is_sorted(ruby: &Ruby, iter: &NDateIter) -> Result<bool, Error> {
 
 /// `MonthIter::new(start)` (`src/iter/month_iter.rs:21-34`), for
 /// `initialize`.
-fn month_iter_initialize(ruby: &Ruby, iter: Obj<NMonthIter>, number: u8) -> Result<(), Error> {
+fn month_iter_new(ruby: &Ruby, number: u8) -> Result<NMonthIter, Error> {
     let start = month(number).map_err(|failure| failure.into_error(ruby))?;
-    replace(iter, MonthIter::new(start))
+    Ok(NMonthIter::live(MonthIter::new(start)))
 }
 
 /// `WeekdayIter::new(start)` (`src/iter/weekday_iter.rs:20-33`), for
 /// `initialize`.
-fn weekday_iter_initialize(ruby: &Ruby, iter: Obj<NWeekdayIter>, days: u8) -> Result<(), Error> {
+fn weekday_iter_new(ruby: &Ruby, days: u8) -> Result<NWeekdayIter, Error> {
     let start = weekday(days).map_err(|failure| failure.into_error(ruby))?;
-    replace(iter, WeekdayIter::new(start))
-}
-
-/// The private subclass of `Rev` that holds `reversed`: `Rev::Months` for
-/// a `Rev<MonthIter>`, `Rev::Weekdays` for a `Rev<WeekdayIter>`, so each
-/// answers `respond_to?` as Rust's two types do
-/// (`doc/contributors/design/gems/time.md`, "Rev").
-fn rev_class(ruby: &Ruby, reversed: &Reversed) -> Result<RClass, Error> {
-    let name = match reversed {
-        Reversed::Month(_) => "Months",
-        Reversed::Weekday(_) => "Weekdays",
-    };
-    NRev::class(ruby).const_get(name)
-}
-
-/// `reversed`, wrapped as its private subclass of `Rev`.
-fn wrap_rev(ruby: &Ruby, reversed: Reversed) -> Result<Obj<NRev>, Error> {
-    let class = rev_class(ruby, &reversed)?;
-    Ok(ruby.obj_wrap_as(NRev(Mutex::new(State::Live(reversed))), class))
+    Ok(NWeekdayIter::live(WeekdayIter::new(start)))
 }
 
 /// `MonthIter::rev` (`src/iter/month_iter.rs:36-48`), which takes the
 /// iterator by value and uses it up.
-fn month_iter_rev(ruby: &Ruby, iter: &NMonthIter) -> Result<Obj<NRev>, Error> {
+fn month_iter_rev(ruby: &Ruby, iter: &NMonthIter) -> Result<NRev, Error> {
     let owned = take(ruby, iter, "rev")?;
-    wrap_rev(ruby, Reversed::Month(owned.rev()))
+    Ok(NRev::live(Reversed::Month(owned.rev())))
 }
 
 /// `WeekdayIter::rev` (`src/iter/weekday_iter.rs:35-47`), which takes the
 /// iterator by value and uses it up.
-fn weekday_iter_rev(ruby: &Ruby, iter: &NWeekdayIter) -> Result<Obj<NRev>, Error> {
+fn weekday_iter_rev(ruby: &Ruby, iter: &NWeekdayIter) -> Result<NRev, Error> {
     let owned = take(ruby, iter, "rev")?;
-    wrap_rev(ruby, Reversed::Weekday(owned.rev()))
+    Ok(NRev::live(Reversed::Weekday(owned.rev())))
 }
 
-/// `next` on one of the infinite iterators.
-fn cycle_next<H: Held>(ruby: &Ruby, iter: Obj<H>) -> Result<u8, Error>
+/// `next` on one of the infinite iterators, or `peek`, which is `next` on a
+/// clone, so the iterator stays where it is.
+fn cycle_step<H: Held>(ruby: &Ruby, iter: &H, name: Symbol) -> Result<u8, Error>
 where
     H::Inner: Cycle,
 {
-    iter.check_frozen()?;
-    let mut copy = live(ruby, &*iter)?;
+    let name = name.name()?;
+    let peek = match name.as_ref() {
+        "next" => false,
+        "peek" => true,
+        other => return Err(unknown("Iterator", other).into_error(ruby)),
+    };
+    let mut copy = live(ruby, iter)?;
     let number = guarded(ruby, || Ok(copy.next_number()))?;
-    iter.set(copy);
+    if !peek {
+        iter.set(copy);
+    }
     Ok(number)
 }
 
 /// `nth` on one of the infinite iterators.
-fn cycle_nth<H: Held>(ruby: &Ruby, iter: Obj<H>, Int(n): Int<usize>) -> Result<u8, Error>
+fn cycle_nth<H: Held>(ruby: &Ruby, iter: &H, Int(n): Int<usize>) -> Result<u8, Error>
 where
     H::Inner: Cycle,
 {
-    iter.check_frozen()?;
-    let mut copy = live(ruby, &*iter)?;
+    let mut copy = live(ruby, iter)?;
     let number = guarded(ruby, || Ok(copy.nth_number(n)))?;
     iter.set(copy);
     Ok(number)
@@ -578,6 +626,12 @@ where
     }))
 }
 
+/// Takes the iterator back to where it was made or copied, for `rewind`;
+/// `IOError` once it is used up.
+fn rewind<H: Held>(ruby: &Ruby, iter: &H) -> Result<(), Error> {
+    iter.rewind().map_err(|failure| failure.into_error(ruby))
+}
+
 /// time's derived `PartialEq`; `IOError` if either side is used up, as
 /// Rust cannot compare a value it moved.
 fn eq<H: Held>(ruby: &Ruby, left: &H, right: &H) -> Result<bool, Error> {
@@ -591,43 +645,38 @@ fn debug<H: Held>(ruby: &Ruby, iter: &H) -> Result<String, Error> {
     guarded(ruby, || Ok(format!("{copy:?}")))
 }
 
-/// `Clone`, for `dup` and `clone`: `initialize_copy` copies the iterator,
-/// refusing to overwrite a frozen one as Ruby's own `initialize_copy`
-/// refuses (`rb_obj_init_copy` in Ruby's `object.c`), and to copy one that
-/// is used up, as a closed IO refuses `dup`.
+/// `Clone`, for `dup` and `clone` of the native object: `initialize_copy`
+/// copies the iterator where it stands, which the copy's `rewind` returns
+/// to, refusing to overwrite a frozen object as Ruby's own
+/// `initialize_copy` refuses (`rb_obj_init_copy` in Ruby's `object.c`),
+/// and to copy one that is used up, as a closed IO refuses `dup`.
 fn initialize_copy<H: Held>(ruby: &Ruby, copy: Obj<H>, original: &H) -> Result<(), Error> {
     replace(copy, live(ruby, original)?)
 }
 
-/// `initialize_copy` for a `Rev`, which also refuses an original of the
-/// other kind, worded as Ruby's own `initialize_copy` refuses an object of
-/// another class (`rb_obj_init_copy` in Ruby's `object.c`), so a
-/// `Rev::Weekdays` never holds a `Rev<MonthIter>`.
-fn rev_initialize_copy(ruby: &Ruby, copy: Obj<NRev>, original: Obj<NRev>) -> Result<(), Error> {
-    if !copy.class().equal(original.class())? {
-        return Err(Error::new(
-            ruby.exception_type_error(),
-            "initialize_copy should take same class object",
-        ));
-    }
-    initialize_copy(ruby, copy, &original)
+/// A frozen, shareable `Snapshot` of where `iter` stands, labeled with the
+/// class of `owner`, or `IOError` once it is used up, as `dup` refuses one
+/// (`copy.rs`). `owner` is the native object itself for its own
+/// `_dump_data`, or the public iterator holding it for that one's.
+fn snapshot<H: Held>(ruby: &Ruby, iter: &H, owner: Value) -> Result<Obj<Snapshot>, Error>
+where
+    H::Inner: Send + Sync + 'static,
+{
+    Snapshot::wrap(ruby, owner, live(ruby, iter)?)
 }
 
-/// `_dump_data`, which Ruby 4.1 calls to copy an iterator for another
-/// Ractor: a frozen, shareable `Snapshot` of it, or `IOError` once it is
-/// used up, as `dup` refuses one (`copy.rs`).
+/// `_dump_data` of the native object, which Ruby 4.1 calls to copy it
+/// for another Ractor, as the public iterator's instance variable.
 fn dump_data<H: Held>(ruby: &Ruby, iter: Obj<H>) -> Result<Obj<Snapshot>, Error>
 where
     H::Inner: Send + Sync + 'static,
 {
-    let inner = live::<H>(ruby, &iter)?;
-    Snapshot::wrap(ruby, iter.as_value(), inner)
+    snapshot(ruby, &*iter, iter.as_value())
 }
 
-/// `_load_data`, which Ruby 4.1 calls on the copy it allocates: the
-/// iterator `snapshot` holds, as `initialize_copy` copies it, refusing a
-/// frozen copy and a snapshot of another class, so a `Rev::Weekdays`
-/// never holds a `Rev<MonthIter>`.
+/// `_load_data` of the native object, which Ruby 4.1 calls on the copy it
+/// allocates: the iterator `snapshot` holds, as `initialize_copy` copies
+/// it, refusing a frozen copy and a snapshot of another class.
 fn load_data<H: Held>(ruby: &Ruby, copy: Obj<H>, snapshot: &Snapshot) -> Result<(), Error>
 where
     H::Inner: 'static,
@@ -635,44 +684,52 @@ where
     replace(copy, snapshot.value(ruby, copy.as_value())?)
 }
 
+/// A new native object holding the iterator `snapshot` holds, for the
+/// public iterator `owner`'s `_load_data`: `TypeError` for a snapshot of
+/// another class, so a `Rev::Weekdays` never holds a `Rev<MonthIter>`.
+fn restore<H: Held + Default>(ruby: &Ruby, snapshot: &Snapshot, owner: Value) -> Result<H, Error>
+where
+    H::Inner: 'static,
+{
+    let held = H::default();
+    held.reset(snapshot.value(ruby, owner)?);
+    Ok(held)
+}
+
 /// A method name the Ruby side never passes.
 fn unknown(type_name: &str, name: &str) -> Failure {
     Failure::Argument(format!("unknown {type_name} method: {name}"))
 }
 
-/// Defines `initialize_copy`, and the hooks Ruby 4.1 copies an object
-/// with for another Ractor, on an iterator class.
-macro_rules! copied {
-    ($class:ident, $wrapper:ty, $initialize_copy:expr) => {
-        $class.define_method("initialize_copy", method!($initialize_copy, 1))?;
-        $class.define_private_method("_dump_data", method!(dump_data::<$wrapper>, 0))?;
-        $class.define_private_method("_load_data", method!(load_data::<$wrapper>, 1))?;
+/// Defines one native class under `Native`, with an allocator, which
+/// `dup` and Ruby 4.1's copy for another Ractor need, `initialize_copy`,
+/// and the hooks Ruby 4.1 copies it with, and the functions every
+/// iterator's Ruby class calls: `<prefix>_rewind`, `_eq`, `_debug`,
+/// `_dump`, which snapshots it for the public iterator's `_dump_data`, and
+/// `_load`, which restores one for its `_load_data`.
+macro_rules! native_class {
+    ($ruby:ident, $native:ident, $name:literal, $prefix:literal, $wrapper:ty) => {
+        let class = $native.define_class($name, $ruby.class_object())?;
+        class.define_alloc_func::<$wrapper>();
+        class.define_method("initialize_copy", method!(initialize_copy::<$wrapper>, 1))?;
+        class.define_private_method("_dump_data", method!(dump_data::<$wrapper>, 0))?;
+        class.define_private_method("_load_data", method!(load_data::<$wrapper>, 1))?;
+        $native.define_singleton_method(
+            concat!($prefix, "_rewind"),
+            function!(rewind::<$wrapper>, 1),
+        )?;
+        $native.define_singleton_method(concat!($prefix, "_eq"), function!(eq::<$wrapper>, 2))?;
+        $native
+            .define_singleton_method(concat!($prefix, "_debug"), function!(debug::<$wrapper>, 1))?;
+        $native.define_singleton_method(
+            concat!($prefix, "_dump"),
+            function!(snapshot::<$wrapper>, 2),
+        )?;
+        $native.define_singleton_method(
+            concat!($prefix, "_load"),
+            function!(restore::<$wrapper>, 2),
+        )?;
     };
-}
-
-/// The four iterator classes under `Ferro::Time::Iter`, each with an
-/// allocator for `dup` and `new`, `initialize_copy`, and the copy hooks.
-fn define_classes(ruby: &Ruby, time: RModule) -> Result<(), Error> {
-    let iter = time.define_module("Iter")?;
-    let date: RClass = iter.define_class("DateIter", ruby.class_object())?;
-    date.define_alloc_func::<NDateIter>();
-    copied!(date, NDateIter, initialize_copy::<NDateIter>);
-    let month: RClass = iter.define_class("MonthIter", ruby.class_object())?;
-    month.define_alloc_func::<NMonthIter>();
-    copied!(month, NMonthIter, initialize_copy::<NMonthIter>);
-    let weekday: RClass = iter.define_class("WeekdayIter", ruby.class_object())?;
-    weekday.define_alloc_func::<NWeekdayIter>();
-    copied!(weekday, NWeekdayIter, initialize_copy::<NWeekdayIter>);
-    let rev: RClass = iter.define_class("Rev", ruby.class_object())?;
-    rev.define_alloc_func::<NRev>();
-    copied!(rev, NRev, rev_initialize_copy);
-    // Each subclass inherits the allocator, which Ruby's `dup`, and Ruby
-    // 4.1's Ractor copy, call with the original's class;
-    // `initialize_copy` or `_load_data` then copies the original's `Rev`,
-    // of the same kind.
-    rev.define_class("Months", rev)?;
-    rev.define_class("Weekdays", rev)?;
-    Ok(())
 }
 
 /// Defines the methods one infinite iterator's Ruby class calls on
@@ -680,8 +737,8 @@ fn define_classes(ruby: &Ruby, time: RModule) -> Result<(), Error> {
 macro_rules! cyclic {
     ($native:ident, $prefix:literal, $wrapper:ty) => {
         $native.define_singleton_method(
-            concat!($prefix, "_next"),
-            function!(cycle_next::<$wrapper>, 1),
+            concat!($prefix, "_step"),
+            function!(cycle_step::<$wrapper>, 2),
         )?;
         $native.define_singleton_method(
             concat!($prefix, "_nth"),
@@ -703,30 +760,26 @@ macro_rules! cyclic {
             concat!($prefix, "_ordered"),
             function!(cycle_ordered::<$wrapper>, 2),
         )?;
-        $native.define_singleton_method(concat!($prefix, "_eq"), function!(eq::<$wrapper>, 2))?;
-        $native
-            .define_singleton_method(concat!($prefix, "_debug"), function!(debug::<$wrapper>, 1))?;
     };
 }
 
-/// Defines the iterator classes and their native methods.
-pub fn define(ruby: &Ruby, time: RModule, native: RModule) -> Result<(), Error> {
-    define_classes(ruby, time)?;
-    native.define_singleton_method("date_iter_initialize", function!(date_iter_initialize, 3))?;
+/// Defines the native iterator classes and the functions the public
+/// iterators, which `lib/ferro/time/iter.rb` defines, call.
+pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
+    native_class!(ruby, native, "DateIter", "date_iter", NDateIter);
+    native_class!(ruby, native, "MonthIter", "month_iter", NMonthIter);
+    native_class!(ruby, native, "WeekdayIter", "weekday_iter", NWeekdayIter);
+    native_class!(ruby, native, "Rev", "rev", NRev);
+    native.define_singleton_method("date_iter_new", function!(date_iter_new, 2))?;
     native.define_singleton_method("date_iter_step", function!(date_iter_step, 2))?;
     native.define_singleton_method("date_iter_nth", function!(date_iter_nth, 3))?;
     native.define_singleton_method("date_iter_count", function!(date_iter_count, 2))?;
     native.define_singleton_method("date_iter_end", function!(date_iter_end, 2))?;
     native.define_singleton_method("date_iter_size_hint", function!(date_iter_size_hint, 1))?;
     native.define_singleton_method("date_iter_is_sorted", function!(date_iter_is_sorted, 1))?;
-    native.define_singleton_method("date_iter_eq", function!(eq::<NDateIter>, 2))?;
-    native.define_singleton_method("date_iter_debug", function!(debug::<NDateIter>, 1))?;
-    native.define_singleton_method("month_iter_initialize", function!(month_iter_initialize, 2))?;
+    native.define_singleton_method("month_iter_new", function!(month_iter_new, 1))?;
     native.define_singleton_method("month_iter_rev", function!(month_iter_rev, 1))?;
-    native.define_singleton_method(
-        "weekday_iter_initialize",
-        function!(weekday_iter_initialize, 2),
-    )?;
+    native.define_singleton_method("weekday_iter_new", function!(weekday_iter_new, 1))?;
     native.define_singleton_method("weekday_iter_rev", function!(weekday_iter_rev, 1))?;
     cyclic!(native, "month_iter", NMonthIter);
     cyclic!(native, "weekday_iter", NWeekdayIter);

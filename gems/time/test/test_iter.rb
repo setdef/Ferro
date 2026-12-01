@@ -8,10 +8,11 @@
 require "test_helper"
 
 # The Ruby side of time's iterators (doc/contributors/design/gems/time.md,
-# "Iterators"): argument types, Enumerable over a copy, the overrides'
-# argument forms, the sized Enumerator, copies and frozen iterators, equality
-# and +inspect+, +all+ and +any+ with blocks that raise or break, and what a
-# reversed weekday iterator cannot do.
+# "Iterators"): Enumerator subclasses whose +next+ and +peek+ raise
+# StopIteration while time's other steps answer +nil+, +rewind+ and +size+,
+# argument types, Enumerable over a copy, the overrides' argument forms,
+# copies and frozen iterators, equality and +inspect+, +all+ and +any+ with
+# blocks that raise or break, and what a reversed weekday iterator cannot do.
 class TestIter < Minitest::Test
   include TimeSuite
 
@@ -25,9 +26,96 @@ class TestIter < Minitest::Test
     january(1).iter_to(january(5))
   end
 
+  private def each_kind
+    [
+      five_days,
+      Month.iter_from(Month::May),
+      Weekday.iter_from(Weekday::Friday),
+      Month.iter_from(Month::May).rev,
+      Weekday.iter_from(Weekday::Friday).rev,
+]
+  end
+
+  # translation.md's row for an iterator type with an inherent method or a
+  # Debug of its own: a subclass of Enumerator named for the type.
+  def test_each_iterator_is_an_enumerator_named_for_times_type
+    [I::DateIter, I::MonthIter, I::WeekdayIter, I::Rev].each do |klass|
+      assert_operator klass, :<, Enumerator
+    end
+    each_kind.each { |iter| assert_kind_of Enumerator, iter }
+  end
+
+  # Only next and peek raise StopIteration, as an Enumerator's do; time's
+  # other steps answer nil where Rust answers None.
+  def test_next_and_peek_raise_stop_iteration_and_the_other_steps_answer_nil
+    iter = january(1).iter_to(january(1))
+    assert_equal january(1), iter.next
+    [-> { iter.next }, -> { iter.peek }, -> { iter.next_values }, -> { iter.peek_values }].each do |step|
+      error = assert_raises(StopIteration, &step)
+      assert_equal "iteration reached an end", error.message
+    end
+    assert_nil iter.next_back
+    assert_nil iter.nth(0)
+    assert_nil iter.nth_back(0)
+    assert_equal [january(1)], january(1).iter_to(january(1)).next_values
+  end
+
+  def test_peek_answers_what_next_will_and_moves_nothing
+    each_kind.each do |iter|
+      before = iter.debug
+      peeked = iter.peek
+      assert_equal peeked, iter.peek
+      assert_equal [peeked], iter.peek_values
+      assert_equal before, iter.debug, "#{iter.class} peek moved the iterator"
+      assert_equal peeked, iter.next
+      refute_equal before, iter.debug
+    end
+    iter = five_days
+    iter.next_back
+    assert_equal january(1), iter.peek
+    assert_equal 4, iter.len
+  end
+
+  # rewind returns to where the iterator stood when it was made, or when
+  # dup copied it, as Enumerator#rewind returns to the start.
+  def test_rewind_returns_to_where_the_iterator_was_made_or_copied
+    each_kind.each do |iter|
+      first = iter.next
+      iter.nth(2)
+      assert_same iter, iter.rewind
+      assert_equal first, iter.next
+      copy = iter.dup
+      second = copy.next
+      copy.nth(3)
+      copy.rewind
+      assert_equal second, copy.next, "#{iter.class} rewinds a copy to where dup made it"
+    end
+    iter = five_days
+    iter.next_back
+    iter.rewind
+    assert_equal january(5), iter.next_back
+  end
+
+  # size is time's len, or infinity for a cycle, through Enumerator's own
+  # size, so Enumerator's sized enumerators read it too.
+  def test_size_is_len_or_infinity
+    iter = five_days
+    assert_equal 5, iter.size
+    iter.next
+    assert_equal 4, iter.size
+    assert_equal 4, iter.with_index.size
+    assert_equal [[january(2), 0], [january(3), 1]], iter.with_index.first(2)
+    assert_equal january(2), iter.next
+    [Month.iter_from(Month::May), Weekday.iter_from(Weekday::Monday).rev].each do |cycle|
+      assert_equal Float::INFINITY, cycle.size
+      assert_equal Float::INFINITY, cycle.with_index.size
+    end
+  end
+
   def test_arguments_are_checked_as_rusts_types_are
     error = assert_raises(TypeError) { I::DateIter.new(1, january(1)) }
     assert_equal "no implicit conversion of Integer into Ferro::Time::Date", error.message
+    assert_raises(TypeError) { I::DateIter.new(january(1), nil) }
     assert_raises(TypeError) { january(1).iter_to("2019-01-05") }
     error = assert_raises(TypeError) { I::MonthIter.new(Weekday::Monday) }
     assert_equal "no implicit conversion of Ferro::Time::Weekday into Ferro::Time::Month", error.message
@@ -164,7 +252,11 @@ class TestIter < Minitest::Test
       -> { iter.to_a },
       -> { iter.count(january(1)) },
     ].each { |use| assert_raises(IOError, &use) }
-    assert_match(/\A#<Ferro::Time::Iter::DateIter:0x\h+>\z/, iter.inspect, "inspect stays Ruby's, as a closed IO's does")
+    assert_match(/\A#<Ferro::Time::Iter::DateIter: #<Enumerator::Generator:0x\h+>:each>\z/, iter.inspect,
+      "inspect stays Enumerator's, as a closed IO's stays IO's")
+    [-> { iter.peek }, -> { iter.rewind }, -> { iter.size }, -> { iter.with_index.to_a }].each do |use|
+      assert_raises(IOError, &use)
+    end
   end
 
   def test_every_use_of_a_consumed_cycle_raises
@@ -236,6 +328,20 @@ class TestIter < Minitest::Test
     end
   end
 
+  # A frozen Enumerator raises FrozenError from next, peek, and rewind, and
+  # so does a frozen iterator, though peek and rewind change nothing time
+  # can see.
+  def test_a_frozen_iterator_does_not_peek_or_rewind
+    each_kind.each do |iter|
+      iter.freeze
+      %i[peek peek_values next_values rewind].each do |method|
+        error = assert_raises(FrozenError, "#{iter.class}##{method}") { iter.public_send(method) }
+        assert_same iter, error.receiver
+      end
+      assert_equal 1, iter.first(1).size, "#{iter.class} walks a copy"
+    end
+  end
+
   def test_initialize_copy_and_initialize_refuse_a_frozen_iterator
     frozen = five_days.freeze
     assert_raises(FrozenError) { frozen.__send__(:initialize_copy, five_days) }
@@ -245,11 +351,16 @@ class TestIter < Minitest::Test
     assert_raises(FrozenError) { Month.iter_from(Month::May).rev.freeze.__send__(:initialize_copy, Month.iter_from(Month::May).rev) }
   end
 
-  def test_allocate_makes_values_the_public_api_also_makes
-    assert_equal I::DateIter.new(T::Date::MAX, T::Date::MIN), I::DateIter.allocate
-    assert_nil I::DateIter.allocate.next
-    assert_equal Month.iter_from(Month::January), I::MonthIter.allocate
-    assert_equal Weekday.iter_from(Weekday::Monday), I::WeekdayIter.allocate
+  # allocate makes an Enumerator that nothing initialized, whose methods
+  # raise as Enumerator's own do for one.
+  def test_allocate_makes_an_uninitialized_enumerator
+    [I::DateIter, I::MonthIter, I::WeekdayIter].each do |klass|
+      iter = klass.allocate
+      [-> { iter.next }, -> { iter.debug }, -> { iter.size }, -> { iter.to_a }, -> { iter == iter }].each do |use|
+        error = assert_raises(ArgumentError, klass.name, &use)
+        assert_equal "uninitialized enumerator", error.message
+      end
+    end
     assert_raises(NoMethodError) { I::Rev.allocate }
     assert_raises(NoMethodError) { Month.iter_from(Month::May).rev.class.allocate }
   end
@@ -272,7 +383,7 @@ class TestIter < Minitest::Test
     # time leaves the front where it was when nth takes the last date.
     assert_equal "DateIter { front: 2019-01-01, back: None }", iter.debug
     assert_equal "Rev { iter: WeekdayIter { current: Sunday } }", Weekday.iter_from(Weekday::Sunday).rev.debug
-    assert_match(/\A#<Ferro::Time::Iter::DateIter:0x\h+>\z/, iter.inspect)
+    assert_match(/\A#<Ferro::Time::Iter::DateIter: #<Enumerator::Generator:0x\h+>:each>\z/, iter.inspect)
   end
 
   def test_all_and_any_test_each_item_once_from_the_first_and_leave_the_iterator_alone
@@ -423,22 +534,12 @@ class TestIter < Minitest::Test
     assert_equal january(1), five_days.min(nil)
   end
 
-  private def each_kind
-    [
-      five_days,
-      Month.iter_from(Month::May),
-      Weekday.iter_from(Weekday::Friday),
-      Month.iter_from(Month::May).rev,
-      Weekday.iter_from(Weekday::Friday).rev,
-]
-  end
-
   # Ruby 4.1 copies an iterator for another Ractor through its Marshal
   # hooks, _dump_data on the original and _load_data on an object it
   # allocates (doc/contributors/design/gems/time.md,
-  # "Copies between Ractors"). Ruby 4.0 copies with clone and never calls
-  # them, so they are driven here as Ruby 4.1 drives them, on every Ruby;
-  # test_ractor.rb sends the iterators themselves.
+  # "Copies between Ractors"). Ruby 4.0 copies no Enumerator to another
+  # Ractor and never calls them, so they are driven here as Ruby 4.1 drives
+  # them, on every Ruby; test_ractor.rb sends the iterators themselves.
   def test_the_ractor_copy_hooks_copy_an_iterator_where_it_stands
     each_kind.each do |iter|
       iter.next
@@ -450,6 +551,9 @@ class TestIter < Minitest::Test
       assert_equal iter.debug, copy.debug
       copy.next
       refute_equal iter, copy, "the copy advances apart"
+      copy.rewind
+      assert_equal iter, copy, "the copy rewinds to where it was copied"
+      assert_equal iter.next, copy.next
     end
   end
 

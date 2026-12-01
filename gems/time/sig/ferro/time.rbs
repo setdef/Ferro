@@ -197,13 +197,24 @@ module Ferro
   # *   **ArgumentError**: An input the crate asserts against, refused with
   #     the assertion's text, such as a negative Float for `std_seconds`
   #     (`assertion failed: self >= 0.`); a macro's input that time-macros
-  #     refuses (Ferro::Time.date and the other macro functions); and
-  #     `clone(freeze: false)` on a value that cannot be unfrozen.
+  #     refuses (Ferro::Time.date and the other macro functions);
+  #     `clone(freeze: false)` on a value that cannot be unfrozen; and any
+  #     method of an iterator that `allocate` made, which nothing
+  #     initialized (`uninitialized enumerator`), as an Enumerator raises.
   #
   # *   **EncodingError**: A String a text method cannot read as UTF-8.
   #
+  # *   **StopIteration**: `next` or `peek` on an Iter::DateIter with no date
+  #     left, as on any Enumerator at its end. time's other ways to step,
+  #     such as `next_back` and `nth`, answer `nil` there.
+  #
+  # *   **Ractor::Error**: On Ruby 4.0, an iterator passed to Ractor.new or
+  #     Ractor#send, since Ruby 4.0 cannot copy an Enumerator to another
+  #     Ractor; Ruby 4.1 copies it.
+  #
   # *   **FrozenError, IOError**: `format_into` given a frozen String, a
-  #     change to a frozen Parsing::Parsed or iterator, and any use of an
+  #     change to a frozen Parsing::Parsed or iterator, `peek` or `rewind`
+  #     on a frozen iterator, as on a frozen Enumerator, and any use of an
   #     iterator after a method that uses it up, such as `count`
   #     (`Ferro::Time::Iter::DateIter consumed by DateIter#count`), as a
   #     closed IO raises. `format_into` also raises
@@ -246,7 +257,8 @@ module Ferro
   # fails in under 0.1 ms.
   #
   # Values are frozen and shareable between Ractors. The mutable objects,
-  # Parsing::Parsed and the iterators, are not: another Ractor gets a copy.
+  # Parsing::Parsed and the iterators, are not: another Ractor gets a copy,
+  # except of an iterator on Ruby 4.0, which raises `Ractor::Error`.
   #
   # An iterator that never ends, from Month.iter_from or Weekday.iter_from,
   # never ends in Ruby either: `to_a`, `map`, or `each` without a `break`
@@ -294,6 +306,11 @@ module Ferro
   # *   **An extension trait (methods a crate adds to a type it does not
   #     own)**: A refinement, which you bring into scope with `using`, as Rust
   #     code brings the trait in with `use`: Ext.
+  #
+  # *   **An iterator type (a type with Rust's `next`)**: An Enumerator
+  #     subclass named for the type, such as Iter::DateIter. Its `next`
+  #     raises `StopIteration` at the end, where Rust's answers `None`, and
+  #     time's other ways to step, such as `nth`, answer `nil` there.
   #
   # *   **A method that takes `self` by value (one that consumes its
   #     receiver)**: On an iterator, it uses the iterator up, and a later call

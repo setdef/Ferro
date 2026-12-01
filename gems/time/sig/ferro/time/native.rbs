@@ -413,45 +413,76 @@ module Ferro
       def self.utc_with_system_time: (UtcDateTime value, :== operator, Integer seconds, Integer nanoseconds) -> bool
                                    | (UtcDateTime value, :<=> operator, Integer seconds, Integer nanoseconds) -> Integer?
                                    | (UtcDateTime value, :- operator, Integer seconds, Integer nanoseconds) -> SignedDuration
-      def self.date_iter_initialize: (Iter::DateIter iter, Date start, Date end_date) -> nil
-      def self.date_iter_step: (Iter::DateIter iter, :next | :next_back name) -> Date?
-      def self.date_iter_nth: (Iter::DateIter iter, :nth | :nth_back name, Integer n) -> Date?
-      def self.date_iter_count: (Iter::DateIter iter, :len | :count name) -> Integer
-      def self.date_iter_end: (Iter::DateIter iter, :last | :max | :min name) -> Date?
-      def self.date_iter_size_hint: (Iter::DateIter iter) -> [Integer, Integer?]
-      def self.date_iter_is_sorted: (Iter::DateIter iter) -> bool
-      def self.date_iter_eq: (Iter::DateIter left, Iter::DateIter right) -> bool
-      def self.date_iter_debug: (Iter::DateIter iter) -> String
-      def self.month_iter_initialize: (Iter::MonthIter iter, Integer number) -> nil
-      def self.month_iter_rev: (Iter::MonthIter iter) -> Iter::Rev
-      def self.weekday_iter_initialize: (Iter::WeekdayIter iter, Integer days) -> nil
-      def self.weekday_iter_rev: (Iter::WeekdayIter iter) -> Iter::Rev
-      def self.month_iter_next: (Iter::MonthIter iter) -> Integer
-      def self.month_iter_nth: (Iter::MonthIter iter, Integer n) -> Integer
-      def self.month_iter_size_hint: (Iter::MonthIter iter) -> [Integer, Integer?]
-      def self.month_iter_infinite: (Iter::MonthIter iter, :count | :last name) -> bot
-      def self.month_iter_test: (Iter::MonthIter iter, :all | :any name) { (Integer number) -> boolish } -> bool
-      def self.month_iter_ordered: (Iter::MonthIter iter, :max | :min name) -> Integer
-                                 | (Iter::MonthIter iter, :is_sorted name) -> bool
-      def self.month_iter_eq: (Iter::MonthIter left, Iter::MonthIter right) -> bool
-      def self.month_iter_debug: (Iter::MonthIter iter) -> String
-      def self.weekday_iter_next: (Iter::WeekdayIter iter) -> Integer
-      def self.weekday_iter_nth: (Iter::WeekdayIter iter, Integer n) -> Integer
-      def self.weekday_iter_size_hint: (Iter::WeekdayIter iter) -> [Integer, Integer?]
-      def self.weekday_iter_infinite: (Iter::WeekdayIter iter, :count | :last name) -> bot
-      def self.weekday_iter_test: (Iter::WeekdayIter iter, :all | :any name) { (Integer days) -> boolish } -> bool
-      def self.weekday_iter_ordered: (Iter::WeekdayIter iter, :max | :min | :is_sorted name) -> nil
-      def self.weekday_iter_eq: (Iter::WeekdayIter left, Iter::WeekdayIter right) -> bool
-      def self.weekday_iter_debug: (Iter::WeekdayIter iter) -> String
-      def self.rev_next: (Iter::Rev iter) -> Integer
-      def self.rev_nth: (Iter::Rev iter, Integer n) -> Integer
-      def self.rev_size_hint: (Iter::Rev iter) -> [Integer, Integer?]
-      def self.rev_infinite: (Iter::Rev iter, :count | :last name) -> bot
-      def self.rev_test: (Iter::Rev iter, :all | :any name) { (Integer number) -> boolish } -> bool
-      def self.rev_ordered: (Iter::Rev iter, :max | :min name) -> Integer
-                          | (Iter::Rev iter, :is_sorted name) -> bool
-      def self.rev_eq: (Iter::Rev left, Iter::Rev right) -> bool
-      def self.rev_debug: (Iter::Rev iter) -> String
+      def self.date_iter_new: (Date start, Date end_date) -> DateIter
+      def self.date_iter_step: (DateIter iter, :next | :peek | :next_back name) -> Ferro::Time::Date?
+      def self.date_iter_nth: (DateIter iter, :nth | :nth_back name, Integer n) -> Ferro::Time::Date?
+      def self.date_iter_count: (DateIter iter, :len | :count name) -> Integer
+      def self.date_iter_end: (DateIter iter, :last | :max | :min name) -> Ferro::Time::Date?
+      def self.date_iter_size_hint: (DateIter iter) -> [Integer, Integer?]
+      def self.date_iter_is_sorted: (DateIter iter) -> bool
+      def self.date_iter_rewind: (DateIter iter) -> nil
+      def self.date_iter_eq: (DateIter left, DateIter right) -> bool
+      def self.date_iter_debug: (DateIter iter) -> String
+      def self.date_iter_dump: (DateIter iter, Iter::DateIter owner) -> Snapshot
+      def self.date_iter_load: (Snapshot snapshot, Iter::DateIter owner) -> DateIter
+      def self.month_iter_new: (Integer number) -> MonthIter
+      def self.month_iter_rev: (MonthIter iter) -> Rev
+      def self.weekday_iter_new: (Integer days) -> WeekdayIter
+      def self.weekday_iter_rev: (WeekdayIter iter) -> Rev
+      def self.month_iter_step: (MonthIter iter, :next | :peek name) -> Integer
+      def self.month_iter_nth: (MonthIter iter, Integer n) -> Integer
+      def self.month_iter_size_hint: (MonthIter iter) -> [Integer, Integer?]
+      def self.month_iter_infinite: (MonthIter iter, :count | :last name) -> bot
+      def self.month_iter_test: (MonthIter iter, :all | :any name) { (Integer number) -> boolish } -> bool
+      def self.month_iter_ordered: (MonthIter iter, :max | :min name) -> Integer
+                                 | (MonthIter iter, :is_sorted name) -> bool
+      def self.month_iter_rewind: (MonthIter iter) -> nil
+      def self.month_iter_eq: (MonthIter left, MonthIter right) -> bool
+      def self.month_iter_debug: (MonthIter iter) -> String
+      def self.month_iter_dump: (MonthIter iter, Iter::MonthIter owner) -> Snapshot
+      def self.month_iter_load: (Snapshot snapshot, Iter::MonthIter owner) -> MonthIter
+      def self.weekday_iter_step: (WeekdayIter iter, :next | :peek name) -> Integer
+      def self.weekday_iter_nth: (WeekdayIter iter, Integer n) -> Integer
+      def self.weekday_iter_size_hint: (WeekdayIter iter) -> [Integer, Integer?]
+      def self.weekday_iter_infinite: (WeekdayIter iter, :count | :last name) -> bot
+      def self.weekday_iter_test: (WeekdayIter iter, :all | :any name) { (Integer days) -> boolish } -> bool
+      def self.weekday_iter_ordered: (WeekdayIter iter, :max | :min | :is_sorted name) -> nil
+      def self.weekday_iter_rewind: (WeekdayIter iter) -> nil
+      def self.weekday_iter_eq: (WeekdayIter left, WeekdayIter right) -> bool
+      def self.weekday_iter_debug: (WeekdayIter iter) -> String
+      def self.weekday_iter_dump: (WeekdayIter iter, Iter::WeekdayIter owner) -> Snapshot
+      def self.weekday_iter_load: (Snapshot snapshot, Iter::WeekdayIter owner) -> WeekdayIter
+      def self.rev_step: (Rev iter, :next | :peek name) -> Integer
+      def self.rev_nth: (Rev iter, Integer n) -> Integer
+      def self.rev_size_hint: (Rev iter) -> [Integer, Integer?]
+      def self.rev_infinite: (Rev iter, :count | :last name) -> bot
+      def self.rev_test: (Rev iter, :all | :any name) { (Integer number) -> boolish } -> bool
+      def self.rev_ordered: (Rev iter, :max | :min name) -> Integer
+                          | (Rev iter, :is_sorted name) -> bool
+      def self.rev_rewind: (Rev iter) -> nil
+      def self.rev_eq: (Rev left, Rev right) -> bool
+      def self.rev_debug: (Rev iter) -> String
+      def self.rev_dump: (Rev iter, Iter::Rev owner) -> Snapshot
+      def self.rev_load: (Snapshot snapshot, Iter::Rev owner) -> Rev
+
+      # The Rust iterator a public iterator holds, and where its `rewind`
+      # returns.
+      class DateIter
+      end
+
+      class MonthIter
+      end
+
+      class WeekdayIter
+      end
+
+      class Rev
+      end
+
+      # A frozen, shareable clone of a mutable value, for Ruby 4.1's copy to
+      # another Ractor.
+      class Snapshot
+      end
       def self.unit_per: (Symbol small, Symbol large) -> Integer
       def self.unit_per_integer: (Symbol small, Symbol large) -> Integer
       def self.unit_per_float: (Symbol small, Symbol large) -> Float
