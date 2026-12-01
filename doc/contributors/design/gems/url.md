@@ -393,7 +393,11 @@ copied the builders.
 `FormUrlencoded::Serializer` keeps `finish`'s rule: `finish` takes the
 target out (`fu:src/lib.rs:339-344`), so the serializer is spent, and a
 later call raises `IOError` with form_urlencoded's panic text, as a
-consumed value does under the error rule. `encoding_override` does not
+consumed value does under the error rule. A call after `finish` is an
+input form_urlencoded panics on, which the error rule would otherwise
+refuse with `ArgumentError`; but `finish` leaves the serializer unusable
+as `close` leaves an IO, which is the consumed-value row's case, and
+Ruby's class for using a closed IO is `IOError`. `encoding_override` does not
 touch the target, so it works after `finish`, as in Rust. A String
 target is changed in place, as a `&mut String` is; `Serializer.new` and
 `for_suffix` take one, or an object that answers `to_str`, as every text
@@ -667,7 +671,12 @@ test.
 ## Conversions
 
 `FromStr` and `TryFrom<&str>` follow the translation table's `FromStr`
-row ([`translation.md`](../translation.md)). `Display` and `From<Url> for String` are `to_s`. `AsRef<str>` is
+row ([`translation.md`](../translation.md)). `Display` and `From<Url> for String` are `to_s`: both
+give a Rust caller the serialization as a `String`, and `to_s`, which
+`String(url)` and interpolation call, is Ruby's conversion of an object
+to its text. A `String.from(url)` would change a core class, which the
+translation table allows only as a refinement, to give the same text a
+second name. `AsRef<str>` is
 `as_str`, not `to_str`: Ruby calls `to_str` wherever it needs a String,
 which would let a `Url` pass for one everywhere, a conversion Rust makes
 only on request.
