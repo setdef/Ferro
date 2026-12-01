@@ -14,6 +14,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-01
+
 ## [0.9.0] - 2026-11-30
 
 ### Fixed
@@ -190,7 +192,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 - `ParseError` with a subclass per variant, and `Error` for url's `Err(())` results. A panic inside url raises `Error` instead of ending the process.
 - Built with url's `serde` and `expose_internals` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.9.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.9.1...HEAD
+[0.9.1]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.9.1
 [0.9.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.9.0
 [0.8.0]: https://github.com/setdef/Ferro/commit/5a1ba3a8b2c70d6cb4a9ff5ed2224acd7b536ca9
 [0.7.0]: https://github.com/setdef/Ferro/commit/6082b24036e839e07e132536cc473d1fc5323689
