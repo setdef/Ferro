@@ -179,12 +179,26 @@ class TestLinuxClipboard < Minitest::Test
     end
   end
 
-  def test_a_past_deadline_returns_at_once
-    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-
+  # With nothing to take the clipboard first, a write with a deadline half a
+  # second ahead serves it until the deadline, and one with a deadline
+  # already past returns at once (src/platform/linux/x11.rs:288-291). Through
+  # Wayland's protocol arboard copies in the background unless it waits
+  # forever (src/platform/linux/wayland.rs:63-68), so both return at once.
+  def test_a_deadline_ahead_waits_for_it_and_a_past_one_returns_at_once
+    clock = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
+    started = clock.call
+    clipboard.set.wait_until(started + 0.5).text("until the deadline")
+    ahead = clock.call - started
+    started = clock.call
     clipboard.set.wait_until(started - 1).text("no waiting")
+    past = clock.call - started
 
-    assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 5
+    if ClipboardSuite.wayland?
+      assert_operator ahead, :<, 0.4, "the write waited, which Wayland does not ask of it"
+    else
+      assert_operator ahead, :>=, 0.4, "the write returned before its deadline"
+    end
+    assert_operator past, :<, 0.4, "the write waited for a deadline already past"
   end
 
   # Rust code cannot build an Instant for these: it panics, and Ruby
