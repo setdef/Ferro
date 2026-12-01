@@ -80,6 +80,19 @@ class TestBeside < Minitest::Test
     assert_includes out.string, "shard 2/3"
   end
 
+  # A child can run in another folder, under a name no task here holds,
+  # with its log where this process names it.
+  def test_the_child_runs_in_the_folder_it_is_given_under_its_name
+    out = StringIO.new
+    there = File.join(@dir, "there")
+    Dir.mkdir(there)
+    Beside.new("options:time:large-dates", log: File.join(@dir, "tmp/options.log"), command: [RbConfig.ruby, "-e", "puts Dir.pwd"],
+      chdir: there).start.wait!(out:)
+
+    assert_includes out.string, "options:time:large-dates"
+    assert_includes out.string, File.realpath(there)
+  end
+
   # Split, the task runs in several children at once, each told its share
   # and writing a log of its own, and waiting for them prints every log.
   def test_a_split_task_runs_in_a_child_for_each_share_each_told_which

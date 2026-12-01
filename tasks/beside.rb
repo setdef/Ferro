@@ -79,23 +79,25 @@ class Beside
   attr_reader :log
 
   # [task] The Rake::Task to run in the child; once the child starts, it
-  #   does nothing in this rake.
+  #   does nothing in this rake. Or a name for work no task here holds.
   # [log] The file that takes what the child prints.
   # [command] What starts the child: a rake that runs +task+, or the
   #   command that does its work, as one string for the shell or as words.
   # [env] Variables to set for the child.
-  def initialize(task, log:, command: [Gem.ruby, "-S", "rake", task.name], env: {})
+  # [chdir] The folder the child runs in, if not this rake's.
+  def initialize(task, log:, command: [Gem.ruby, "-S", "rake", task.name], env: {}, chdir: nil)
     @task = task
     @log = log
     @command = command
     @env = env
+    @chdir = chdir
   end
 
   # Starts the child, and leaves the task nothing to do here.
   def start
     FileUtils.mkdir_p(File.dirname(@log))
-    @pid = Process.spawn(@env, *@command, out: @log, err: %i[child out])
-    @task.clear_actions.clear_prerequisites
+    @pid = Process.spawn(@env, *@command, out: @log, err: %i[child out], **{ chdir: @chdir }.compact)
+    @task.clear_actions.clear_prerequisites if @task.is_a?(Rake::Task)
     self
   end
 
@@ -115,6 +117,6 @@ class Beside
 
   # The task's name, with the child's variables if it has any.
   def name
-    [@task.name, *@env.map { |variable, value| "#{variable}=#{value}" }].join(" ")
+    [@task.is_a?(Rake::Task) ? @task.name : @task, *@env.map { |variable, value| "#{variable}=#{value}" }].join(" ")
   end
 end
