@@ -87,6 +87,13 @@ module Ferro
   # After what a Ruby caller sees, an entry says where that differs from
   # calling the crate from Rust.
   #
+  # Build this reference with RDoc 8.1 or later. RDoc 7.0.4, which Ruby
+  # 4.0.10 includes, builds it without a warning, but files this page at the
+  # top level as `GlobalHotkey`, beside a top-level `Hotkey`, and lists a
+  # public `new` for classes that keep theirs private, such as
+  # Hotkey::Modifiers, where calling it raises NoMethodError. Its `ri` finds
+  # none of the gem's entries.
+  #
   # ## Platforms and event loops
   #
   # Registering a shortcut works on every platform. Receiving its events
@@ -118,6 +125,76 @@ module Ferro
   # the process may link global-hotkey, or on macOS the copy that started
   # last takes every shortcut. On macOS, keep one manager for the process:
   # a second one, made while the first lives, raises Error::OsError.
+  #
+  # ## Threads and Ractors
+  #
+  # A Hotkey::HotKey, a GlobalHotKeyEvent, the constants of
+  # Hotkey::Modifiers, Hotkey::Code, and HotKeyState, and the
+  # GlobalHotKeyEventReceiver are frozen, so every thread and every Ractor
+  # can use them. GlobalHotKeyEvent.set_event_handler works only in the main
+  # Ractor, and the handler it sets runs on a Ruby thread the gem starts,
+  # with Ruby's global VM lock (the GVL) held.
+  #
+  # A GlobalHotKeyManager goes to another Ractor only once
+  # `Ractor.make_shareable(manager)` has frozen it, and only on Linux and
+  # macOS, where the crate's manager is safe to share; the other Ractor then
+  # gets the manager itself. On Windows `Ractor.make_shareable` raises
+  # Ractor::Error. Sending an unfrozen manager raises TypeError on Ruby 4.0
+  # and Ractor::Error on Ruby 4.1.
+  #
+  # A receiver's waits release the GVL, so other Ruby threads run while one
+  # waits, and an interrupt such as Ctrl-C ends the wait; the receiver's
+  # entry, under "Waits and interrupts", says what an interrupt loses. A
+  # manager's calls on Linux and macOS also wait with the GVL released, and
+  # an interrupt takes effect once the call returns; the manager's entry,
+  # under "Threads, Ractors, and cost", says how long each call takes on
+  # each system.
+  #
+  # ## Coming from Rust
+  #
+  # The modules, types, and methods keep the crate's names, and the crate's
+  # documentation describes them. Where Rust has something Ruby lacks, the
+  # gem translates it:
+  #
+  # *   A `Result`, Rust's return value that holds a value or an error: the
+  #     method answers the value, or raises. Each variant of the crate's
+  #     `Error` is a subclass of Error.
+  # *   A variant with a field, such as `Error::AlreadyRegistered(hotkey)`:
+  #     `new(field)` builds it, and `to_a` answers `[field]`, so
+  #     `in Error::AlreadyRegistered[hotkey]` matches as Rust's pattern does.
+  # *   An `Option`, a value or none: the value or `nil`, as for the
+  #     modifiers of `HotKey.new(nil, key)`.
+  # *   A closure, a Rust function value: a block, or any object that
+  #     answers `call`, for GlobalHotKeyEvent.set_event_handler.
+  # *   An iterator: an Enumerator, such as `receiver.iter` and
+  #     Hotkey::Modifiers#iter.
+  # *   `Duration` and `Instant`, Rust's spans and points of time: seconds,
+  #     as any Numeric, and a deadline as a reading of
+  #     `Process.clock_gettime(Process::CLOCK_MONOTONIC)`.
+  # *   bitflags' methods that change a value in place: a Hotkey::Modifiers
+  #     is frozen, so `flags |= Modifiers::SHIFT` stands for `insert`, and
+  #     `flags -= Modifiers::SHIFT` for `remove`; the Hotkey::Modifiers page
+  #     lists the rest.
+  # *   `Copy`, Rust's mark for a value copied bit for bit: `dup` and
+  #     `clone` of a Hotkey::Modifiers, a Hotkey::Code, or a HotKeyState
+  #     answer the value itself, which stays frozen.
+  # *   `Debug`, the text Rust's `{:?}` prints: `debug` answers it, as Rust
+  #     writes it, and `inspect` stays Ruby's.
+  # *   The crate's mark for a deprecated item: Ruby warns when code refers
+  #     to `Modifiers::SUPER`, `Modifiers::HYPER`, or `Code::Super`, `Hyper`,
+  #     or `Turbo`, once `Warning[:deprecated]` is true.
+  # *   Cargo features, options chosen when the crate compiles: the crate's
+  #     `serde` feature adds Rust's serialization, which a Ruby program does
+  #     with Ruby's tools; Hotkey::HotKey#to_s writes the text serde would,
+  #     and Hotkey::HotKey.from_str reads it. Its `tracing` feature logs why
+  #     the X11 thread stopped, to a logger no Ruby program has. The gem
+  #     builds neither.
+  # *   A panic, Rust's crash: a panic inside the crate raises Error, with
+  #     `global-hotkey panicked: ...`, and the process keeps running. A
+  #     handler that raises ends only the handler's thread, where a Rust
+  #     handler that panics can abort the process.
+  # *   `Send` and `Sync`, a type's safety across threads: [Threads and
+  #     Ractors](rdoc-ref:Ferro::GlobalHotkey@Threads+and+Ractors).
   #
   # ## Exceptions
   #

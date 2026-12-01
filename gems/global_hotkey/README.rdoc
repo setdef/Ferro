@@ -49,8 +49,9 @@ Compared with what you may use now:
   ferro-global_hotkey keeps the crate's names and its behavior on each
   platform, so the crate's
   {documentation on docs.rs}[https://docs.rs/global-hotkey/0.10.0/global_hotkey/]
-  describes the gem too. "Coming from Rust", under Usage, lists where Ruby
-  differs.
+  describes the gem too. The "Coming from Rust" section of the
+  reference's Ferro::GlobalHotkey page lists where Ruby differs
+  ({Coming from Rust}[rdoc-ref:Ferro::GlobalHotkey@Coming+from+Rust]).
 
 == Example
 
@@ -302,13 +303,9 @@ why the +rescue+ lists both.
 
 Unregister what you registered when you are done with it. Ruby frees a
 manager whenever its garbage collector runs, not when your code stops
-using it, and the shortcuts stay registered until then. On Linux an
-unregistered shortcut's keys stay grabbed until the manager's next
-+register+, so another program cannot take them before that.
-
-On Linux each manager call waits up to about 50 ms for the crate's X11
-thread, with Ruby's global VM lock released, so your other threads run.
-On macOS and Windows each call is one system call.
+using it, and the shortcuts stay registered until then. The entry for
+Ferro::GlobalHotkey::GlobalHotKeyManager#unregister says when the system
+lets the keys go on each platform.
 
 === Receive events
 
@@ -352,10 +349,7 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-Ctrl-C, <tt>Thread#raise</tt>, <tt>Thread#kill</tt>, and +Timeout+ end a
-wait. An event the wait had already taken when the interrupt came is
-lost with it, as Ruby's IO loses what a read took just before an
-interrupt. To wait with a limit, use
+Ctrl-C and +Timeout+ end a wait. To wait with a limit, use
 Ferro::GlobalHotkey::GlobalHotKeyEventReceiver#recv_timeout, which raises
 Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::RecvTimeoutError::Timeout
 when no event comes in time.
@@ -382,15 +376,12 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-The crate keeps one handler for the life of the process: the first call
-sets it, later calls change nothing, and a first call made after any
-event has gone to the receiver changes nothing either. Once a handler is
+The crate keeps one handler for the life of the process, and once it is
 set, the receiver gets no more events. The block runs on a Ruby thread
-the gem starts, named <tt>ferro-global_hotkey handler</tt>, with Ruby's
-global VM lock held, so keep it short, as handing each event to a
-<tt>Thread::Queue</tt> does. Events wait in memory while it runs. An
-exception it raises ends that thread, Ruby prints it, and later events
-are dropped.
+the gem starts, with Ruby's global VM lock held, so keep it short, as
+handing each event to a <tt>Thread::Queue</tt> does. The entry for
+Ferro::GlobalHotkey::GlobalHotKeyEvent.set_event_handler says which call
+sets the handler, and what an exception in it does.
 
 === Run an event loop on macOS and Windows
 
@@ -454,67 +445,20 @@ it.
 
 === Threads and Ractors
 
-A Ferro::GlobalHotkey::Hotkey::HotKey, a
-Ferro::GlobalHotkey::GlobalHotKeyEvent, the modifier, key, and state
-constants, and the receiver are frozen, so any Ractor can use them.
-Ferro::GlobalHotkey::GlobalHotKeyEvent.set_event_handler works only in
-the main Ractor.
-
-A Ferro::GlobalHotkey::GlobalHotKeyManager can go to another Ractor only
-after <tt>Ractor.make_shareable(manager)</tt>, and only on Linux and
-macOS, where the crate's manager is safe to share. The other Ractor then
-gets the manager itself. On Windows, <tt>Ractor.make_shareable</tt> raises
-Ractor::Error. Sending an unfrozen manager raises TypeError on Ruby 4.0
-and Ractor::Error on Ruby 4.1.
+Shortcuts, events, and the receiver are frozen, so every thread and
+Ractor can use them, and the waits let your other threads run. The
+{Threads and Ractors}[rdoc-ref:Ferro::GlobalHotkey@Threads+and+Ractors]
+section of the reference's Ferro::GlobalHotkey page says when a manager
+can go to another Ractor, and which calls an interrupt ends.
 
 === Coming from Rust
 
-The modules, types, and methods keep the crate's names, and the crate's
-documentation applies. Where Rust has something Ruby lacks, the gem
-translates it:
-
-[A +Result+ (Rust's way to return a value or an error)]
-  You get the value, or the call raises. Each variant of the crate's
-  +Error+ is a subclass of Ferro::GlobalHotkey::Error.
-[A variant with a field, such as <tt>Error::AlreadyRegistered(hotkey)</tt>]
-  <tt>new(field)</tt> builds it, and <tt>to_a</tt> answers
-  <tt>[field]</tt>, so <tt>in Error::AlreadyRegistered[hotkey]</tt>
-  matches as Rust's pattern does.
-[An +Option+ (a value or none)]
-  The value or +nil+, as for the modifiers of <tt>HotKey.new(nil, key)</tt>.
-[A closure (a Rust function value)]
-  A block, or any object that answers +call+, for
-  +set_event_handler+.
-[An iterator]
-  An Enumerator, such as <tt>receiver.iter</tt> and
-  <tt>Modifiers#iter</tt>.
-[+Duration+ and +Instant+ (Rust's spans and points of time)]
-  Seconds as any Numeric. A deadline is a reading of
-  <tt>Process.clock_gettime(Process::CLOCK_MONOTONIC)</tt>.
-[bitflags' methods that change a value in place]
-  A Modifiers is frozen, so <tt>flags |= Modifiers::SHIFT</tt> stands for
-  +insert+, and <tt>flags -= Modifiers::SHIFT</tt> for +remove+; the
-  Ferro::GlobalHotkey::Hotkey::Modifiers page lists the rest.
-[+Copy+ (a value Rust copies bit for bit)]
-  +dup+ and +clone+ of a Modifiers, a Code, or a HotKeyState answer the
-  value itself, which stays frozen.
-[+Debug+ (the text Rust's <tt>{:?}</tt> prints)]
-  +debug+ answers it, as Rust writes it; +inspect+ stays Ruby's.
-[The +deprecated+ attribute (the crate's mark for an item to stop using)]
-  Ruby warns when code refers to <tt>Modifiers::SUPER</tt>,
-  <tt>Modifiers::HYPER</tt>, or <tt>Code::Super</tt>, +Hyper+, or +Turbo+,
-  once <tt>Warning[:deprecated]</tt> is true.
-[Cargo features (options chosen when the crate is compiled)]
-  The crate's +serde+ feature adds Rust's serialization, which a Ruby
-  program does with Ruby's tools; <tt>HotKey#to_s</tt> writes the
-  text serde would, and <tt>HotKey.from_str</tt> reads it. Its +tracing+
-  feature logs why the X11 thread stopped, to a logger no Ruby program
-  has. The gem builds neither.
-[A panic (Rust's crash)]
-  A panic inside the crate raises Ferro::GlobalHotkey::Error, with
-  <tt>global-hotkey panicked: ...</tt>, and the process keeps running. A
-  handler that raises ends only the handler's thread, where a Rust handler
-  that panics can abort the process.
+The gem keeps the crate's names and translates what Ruby lacks the same
+way everywhere: a +Result+ becomes the value or an exception, an
++Option+ the value or +nil+, and a closure a block. The
+{Coming from Rust}[rdoc-ref:Ferro::GlobalHotkey@Coming+from+Rust]
+section of the reference's Ferro::GlobalHotkey page lists each
+translation.
 
 === Upgrading
 
@@ -525,43 +469,52 @@ break the API, and the CHANGELOG marks each such change *Breaking*.
 
 == Documentation
 
-- The reference is the RDoc of the gem's RBS signatures, in its +sig+
-  folder, with this README as its first page. Start at
-  Ferro::GlobalHotkey: it states the crate versions the gem binds, links
-  their source, explains the event loops, and lists every exception
-  under {Exceptions}[rdoc-ref:Ferro::GlobalHotkey@Exceptions].
+The reference ships with the gem: an entry for each module, class, and
+method, written as doc comments on the RBS signatures in the gem's +sig+
+folder, with this README as its first page. Start at
+Ferro::GlobalHotkey, the overview: it says which crate versions the gem
+binds, explains the event loops each system needs, lists every exception
+the gem raises, and shows, under "Coming from Rust", how the gem
+translates the crate's Rust. There are three ways to read it:
 
-  You build the reference with RDoc, Ruby's documentation tool, 8.1 or
-  later. Each Ruby comes with a version of RDoc: Ruby 4.1.0-preview1
-  with RDoc 8.1.0, and Ruby 4.0.10 with RDoc 7.0.4. Check which one
-  runs, and if it is older than 8.1, install the latest from
-  RubyGems.org:
+- With {ri}[https://ruby.github.io/rdoc/RI_md.html], Ruby's reader for
+  documentation in a terminal. <tt>gem install</tt> builds ri's pages as
+  it installs the gem:
 
-    rdoc --version
-    gem install rdoc
+    ri Ferro::GlobalHotkey::GlobalHotKeyManager#register
 
-  Then, in your app's folder, go to the gem's folder and build it there:
+  Bundler builds none, so build them once, from the gem's folder:
 
-    cd "$(bundle info ferro-global_hotkey --path)"
-    rdoc --main README.rdoc --op ~/ferro-global_hotkey-doc README.rdoc CHANGELOG.md lib \
-      $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
+    cd "$(bundle info ferro-global_hotkey --path)" && rdoc --ri README.rdoc CHANGELOG.md lib $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
+
+- In your editor, which shows the doc comments beside your code through
+  a language server that reads RBS signatures, such as
+  {Steep}[https://github.com/soutaro/steep]'s.
+- As HTML. After <tt>gem install</tt>, build it with:
+
+    gem rdoc ferro-global_hotkey --rdoc
+
+  and open the <tt>index.html</tt> under
+  <tt>doc/ferro-global_hotkey-VERSION/rdoc</tt> in the folder
+  <tt>gem env gemdir</tt> prints. With Bundler, build it from the gem's
+  folder into a folder you choose:
+
+    cd "$(bundle info ferro-global_hotkey --path)" && rdoc --main README.rdoc --op ~/ferro-global_hotkey-doc README.rdoc CHANGELOG.md lib $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
 
   and open <tt>~/ferro-global_hotkey-doc/index.html</tt>.
 
-  Warning: an older RDoc, such as 7.0.4, runs the same command with no
-  error or warning, and its pages look complete, but they are wrong in
-  two ways. It files the Ferro::GlobalHotkey page, where the reference
-  starts, at the top level as +GlobalHotkey+, beside a top-level
-  +Hotkey+. And it lists a +new+ for classes that keep +new+ private,
-  such as Ferro::GlobalHotkey::Hotkey::Modifiers, where calling it
-  raises NoMethodError.
-- CHANGELOG.md, in the same folder, lists each release's changes.
-- Steep and other RBS type checkers read the same signatures.
-- The global-hotkey crate's
-  {documentation}[https://docs.rs/global-hotkey/0.10.0/global_hotkey/]
-  describes each item under the name the gem keeps, and its
-  {source}[https://docs.rs/crate/global-hotkey/0.10.0/source/] is what
-  the reference cites.
+Each way needs {RDoc}[https://ruby.github.io/rdoc/] 8.1 or later. Ruby
+4.0 includes RDoc 7, so on Ruby 4.0 run <tt>gem install rdoc</tt> first,
+then build the pages with the two +rdoc+ commands for Bundler, from the
+folder the gem is in: <tt>gem contents ferro-global_hotkey --show-install-dir</tt>
+prints it if you used <tt>gem install</tt>.
+
+CHANGELOG.md, beside this README, lists each release's changes. The
+global-hotkey crate's
+{documentation}[https://docs.rs/global-hotkey/0.10.0/global_hotkey/]
+describes each item under the name the gem keeps, and its
+{source}[https://docs.rs/crate/global-hotkey/0.10.0/source/] is what the
+reference cites.
 
 == Reporting problems
 
@@ -620,6 +573,5 @@ In place of review, a gate checks each commit before it is pushed, and
 CI checks it again on Linux, macOS, and Windows: tests that register
 real shortcuts and deliver real events through the crate on each system,
 with RuboCop, Steep, RBS, RDoc coverage, Clippy, REUSE, and a check that
-installs the packaged gem outside the repository. This is the
-{Total}[https://declare-ai.org/1.0.0/total.html] level of
-declare-ai.org.
+installs the packaged gem outside the repository.
+{declare-ai.org}[https://declare-ai.org/1.0.0/total.html].
