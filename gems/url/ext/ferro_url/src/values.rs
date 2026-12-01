@@ -14,12 +14,15 @@
 use std::cmp::Ordering;
 use std::net::{Ipv4Addr, Ipv6Addr};
 
-use magnus::{function, prelude::*, Error, IntoValue, RArray, RModule, Ruby, Symbol, Value};
+use magnus::{
+    function, prelude::*, Error, Exception, IntoValue, RArray, RModule, Ruby, Symbol, Value,
+};
 use url::{Host, OpaqueOrigin, Origin, ParseError, SyntaxViolation};
 
 use crate::native_url::position;
 use crate::{
-    capture, cloned, debug_text, display_text, equal, guarded, hashed, panicked, raise, Panic,
+    capture, class, cloned, debug_text, display_text, equal, guarded, hashed, panicked, raise,
+    Panic,
 };
 
 /// The Ruby `Ferro::Url::Native::OpaqueOrigin`, which
@@ -178,10 +181,23 @@ fn parse_error_debug(ruby: &Ruby, name: Symbol) -> Result<String, Error> {
 /// (`src/parser.rs:63-71`). A panic in that `Display` raises `Error`, and
 /// never another `ParseError`, so the two cannot call each other forever.
 pub fn parse_error(ruby: &Ruby, error: ParseError) -> Error {
-    match display_text(&error) {
-        Ok(message) => raise(ruby, parse_error_path(error), message),
+    let path = parse_error_path(error);
+    let texts = display_text(&error).and_then(|message| Ok((message, debug_text(&error)?)));
+    match texts {
+        Ok((message, _)) if path != "ParseError" => raise(ruby, path, message),
+        Ok((message, debug)) => reported_parse_error(ruby, &debug, &message),
         Err(panic) => crate::error(ruby, panicked(&panic)),
     }
+}
+
+/// The base `ParseError` for a variant the gem has no class for, which a
+/// later url may add, since the enum is `#[non_exhaustive]`: built by the
+/// Ruby class's private `reported`, so that its `debug` answers url's
+/// `Debug` text (`doc/contributors/design/gems/url.md`, "Errors").
+fn reported_parse_error(ruby: &Ruby, debug: &str, message: &str) -> Error {
+    class(ruby, "ParseError")
+        .and_then(|class| class.funcall::<_, _, Exception>("reported", (debug, message)))
+        .map_or_else(|error| error, Error::from)
 }
 
 /// The constant name of url's `SyntaxViolation` variant

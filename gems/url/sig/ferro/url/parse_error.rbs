@@ -41,6 +41,8 @@ module Ferro
     #     stylesheet("main.css").as_str # => "https://example.com/css/main.css"
     #     stylesheet("http://[:::1]") # raises Ferro::Url::ParseError::InvalidIpv6Address
     class ParseError < StandardError
+      @debug: String?
+
       # Creates the error. Without a `message`, or with `nil`, a variant's
       # message is the crate's.
       #
@@ -104,6 +106,23 @@ module Ferro
       #     Ferro::Url::ParseError::EmptyHost.new ==
       #       Ferro::Url::ParseError::EmptyHost.new("another message") # => true
       def ==: (Object other) -> bool
+      # The variant's name, as the crate's `Debug` text has it, for an error
+      # of a variant this gem has no subclass for, which a later release of
+      # the crate may add; each subclass answers its own name. `nil` for a
+      # ParseError you make with `new`, which stands for no variant of the
+      # crate's. Mirrors the crate's `#[derive(Debug)]` on `ParseError`
+      # ([src/parser.rs:55](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55)).
+      #
+      # ### Example
+      #
+      #     Ferro::Url::ParseError.new("made by hand").debug # => nil
+      #     Ferro::Url::ParseError::EmptyHost.new.debug # => "EmptyHost"
+      def debug: () -> String?
+
+      # The error for a variant this gem has no subclass for: a ParseError
+      # whose message is `message` and whose #debug is `debug`, both the
+      # crate's texts, which the native layer read.
+      private def self.reported: (String debug, String message) -> ParseError
 
       # The scheme needs a host, and the input gives an empty one, as in
       # `http://`. Host.parse of an empty String raises it too.

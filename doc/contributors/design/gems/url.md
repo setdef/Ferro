@@ -137,7 +137,11 @@ host allocated, under the lock.
 (`src/parser.rs:87-98`), typographic apostrophe in "doesn’t" included.
 Rust tests in `values.rs` pin each text. `ParseError` is
 `#[non_exhaustive]`, so a variant a later url adds raises the base class
-with url's text until the gem gives it a class. The Ruby class also
+with url's text until the gem gives it a class. The native layer builds
+that exception through the class's private `reported`, which keeps url's
+`Debug` text for `ParseError#debug`, as `SyntaxViolation.reported` keeps
+a violation's; a `ParseError` made with `new` stands for no variant, and
+its `debug` is `nil`. The Ruby class also
 holds the texts, so that `ParseError::EmptyHost.new` has url's message
 as a raised one does; the tests compare the two.
 

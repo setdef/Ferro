@@ -116,6 +116,21 @@ class TestValues < Minitest::Test
   # gems"), so this test needs only the class: the one beside this gem in the
   # repository, whose Ruby source has no native code behind `new`, or an
   # installed ferro-idna. It skips where neither is there.
+  # url 2.5.9's ParseError is non_exhaustive (src/parser.rs:55-56), so a
+  # later url may return a variant the gem has no class for. It raises the
+  # base class with url's Display text, and its debug answers url's Debug
+  # text, as every variant's does.
+  def test_a_parse_error_the_gem_has_no_class_for_answers_urls_debug
+    error = U::ParseError.__send__(:reported, "FutureError", "a future error")
+
+    assert_instance_of U::ParseError, error
+    assert_equal "a future error", error.message
+    assert_equal "FutureError", error.debug
+    assert_predicate error.debug, :frozen?
+    assert_nil U::ParseError.new("made by hand").debug
+    refute_respond_to U::ParseError, :reported
+  end
+
   def test_parse_error_from_answers_idna_error_for_ferro_idnas_errors
     errors = ferro_idna_errors_class.new
     error = U::ParseError.from(errors)

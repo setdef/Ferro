@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `ParseError#debug` on the base class: url's `Debug` text for an error of a variant the gem has no subclass for, which a later url may add, and `nil` for a `ParseError` made with `new`.
+
 ### Changed
 
 - **Breaking:** A change whose result would be 4 GiB or more, from a `set_` method, a `PathSegmentsMut` call, or a `FormUrlencoded::Serializer` call from `Url#query_pairs_mut`, raises `ParseError::Overflow` with url's message, where it raised `Error` with "url panicked: called `Result::unwrap()` on an `Err` value: Overflow". The `Url` keeps the value it had before the call, as before.

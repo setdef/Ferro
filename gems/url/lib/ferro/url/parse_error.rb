@@ -39,8 +39,19 @@ module Ferro
         IdnaError.new
       end
 
+      def self.reported(debug, message)
+        error = new(message)
+        error.instance_variable_set(:@debug, -debug)
+        error
+      end
+      private_class_method :reported
+
       def ==(other)
         other.instance_of?(self.class)
+      end
+
+      def debug
+        @debug
       end
 
       def initialize(message = nil)
