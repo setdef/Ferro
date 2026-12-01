@@ -33,8 +33,24 @@ module Ferro
         Native.host_to_s(Arguments.host_parts(self))
       end
 
+      def deconstruct
+        _ = @fields
+      end
+
+      def to_a
+        deconstruct
+      end
+
       def ==(other)
-        TupleVariant.instance_method(:==).bind_call(self, other)
+        other.instance_of?(self.class) && (_ = other).deconstruct == deconstruct
+      end
+
+      def eql?(other)
+        other.instance_of?(self.class) && (_ = other).deconstruct.eql?(deconstruct)
+      end
+
+      def hash
+        [self.class, *@fields].hash
       end
 
       def <=>(other)

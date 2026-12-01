@@ -11,7 +11,7 @@ module Ferro
     #   from url 2.5.9 src/host.rs:43-212
     #++
 
-    # The host name of an URL.
+    # The host name of a URL.
     #
     # A host is a domain, an IPv4 address, or an IPv6 address, and each
     # follows different rules: a domain goes through IDNA, an address through
@@ -46,6 +46,8 @@ module Ferro
     #     Ferro::Url::Host.parse("127.0.0.1").to_a # => [#<IPAddr: IPv4:127.0.0.1/255.255.255.255>]
     module Host : Object
       include Comparable
+
+      @fields: Array[top]
 
       #--
       # SPDX-SnippetBegin
@@ -129,9 +131,37 @@ module Ferro
       #
       #     Ferro::Url::Host.parse("[0:0:0:0:0:0:0:1]").to_s # => "[::1]"
       def to_s: () -> String
+      # The host's one field, in an Array: `[domain]` for a Domain, a frozen
+      # String, and `[address]` for an Ipv4 or Ipv6, a frozen IPAddr. Ruby
+      # calls it to match an array pattern, such as
+      # `in Ferro::Url::Host::Domain[domain]`, which reads as Rust's pattern
+      # `Host::Domain(domain)` does. The crate's tuple variants give the field
+      # no name, so this and #to_a are the way to read it
+      # ([src/host.rs:46-63](https://docs.rs/crate/url/2.5.9/source/src/host.rs#46-63)).
+      # The Array is frozen, and the same one on every call.
+      #
+      # ### Example
+      #
+      #     case Ferro::Url::Host.parse("10.0.0.7")
+      #     in Ferro::Url::Host::Ipv4[address] then address.private?
+      #     end # => true
+      def deconstruct: () -> Array[String | IPAddr]
+      # The host's one field, in an Array, as #deconstruct answers it. Read
+      # the field with `domain, = host.to_a`, whose comma takes the Array's
+      # first element.
+      #
+      # ### Examples
+      #
+      #     domain, = Ferro::Url::Host.parse("Example.COM").to_a
+      #     domain # => "example.com"
+      #
+      #     # Wrong: without the comma, the variable holds the Array.
+      #     domain = Ferro::Url::Host.parse("example.com").to_a
+      #     domain # => ["example.com"]
+      def to_a: () -> Array[String | IPAddr]
       # Whether `other` is a host of the same variant whose domain or address
       # is `==`, as the crate's `PartialEq` for `Host` is, and `false` for
-      # anything else. `eql?` and `hash` agree with it, as the crate derives
+      # anything else. #eql? and #hash agree with it, as the crate derives
       # `Eq` and `Hash`. Mirrors the crate's `PartialEq<Host<T>>`
       # ([src/host.rs:200-212](https://docs.rs/crate/url/2.5.9/source/src/host.rs#200-212)).
       #
@@ -144,6 +174,30 @@ module Ferro
       #     Ferro::Url::Host.parse("127.0.0.1") == Ferro::Url::Host.parse("127.1") # => true
       #     Ferro::Url::Host.parse("127.0.0.1") == Ferro::Url::Host.parse("example.com") # => false
       def ==: (Object other) -> bool
+      # Whether `other` is a host of the same variant whose domain or address
+      # is `eql?`, so two hosts that are #== are one key in a Hash and one
+      # member of a Set. Mirrors the crate's `#[derive(Eq, Hash)]` on `Host`
+      # ([src/host.rs:45](https://docs.rs/crate/url/2.5.9/source/src/host.rs#45)).
+      #
+      # other
+      # :   Object.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Url::Host.parse("127.1").eql?(Ferro::Url::Host.parse("127.0.0.1")) # => true
+      #     Ferro::Url::Host.parse("127.0.0.1").eql?(Ferro::Url::Host.parse("[::ffff:127.0.0.1]")) # => false
+      def eql?: (Object other) -> bool
+      # A hash of the variant and its field, equal for hosts that are #eql?.
+      # Mirrors the crate's `#[derive(Hash)]` on `Host`
+      # ([src/host.rs:45](https://docs.rs/crate/url/2.5.9/source/src/host.rs#45)).
+      #
+      # ### Example
+      #
+      #     visits = Hash.new(0)
+      #     ["http://127.1/", "http://127.0.0.1:8080/"].each { |text| visits[Ferro::Url::Url.parse(text).host] += 1 }
+      #     visits.size # => 1
+      def hash: () -> Integer
       # Orders hosts as the crate's `Ord` does: Domain before Ipv4 before
       # Ipv6, then by value. `nil` for anything but a Host. Mirrors the
       # crate's `#[derive(Ord, PartialOrd)]` on `Host`

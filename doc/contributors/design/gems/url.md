@@ -242,8 +242,16 @@ on every member, in its readers, keyword `new`, `to_h`,
 fields no names. The names
 in url's method bodies (`Host::Domain(domain)` in `to_owned`,
 `src/host.rs:66-75`) are local bindings, no part of url's API. A private
-module, `TupleVariant`, gives each variant what it shares with the other
-gems' tuple variants.
+module, `TupleVariant`, holds and freezes the fields and gives each
+variant its copies and Marshal hooks. The public `Host` and `Origin`
+modules, which each variant includes after it, define the methods that
+read and compare the fields (`deconstruct`, `to_a`, `==`, `eql?`, and
+`hash`), the two modules each a copy of the same five lines. They are
+the only way to read a variant's fields, so they need reference entries,
+and RDoc documents no private module; RBS parity refuses a signature on
+a class for a method only an included module defines, so the entries
+sit on `Host` and `Origin`, beside the rest of what a host and an origin
+answer.
 
 `new` refuses a field Rust's type checker would refuse, with the class
 Ruby raises for a wrong type, and holds what Rust holds, frozen: a
@@ -259,8 +267,8 @@ caller's, as Rust's move leaves nothing aliased. `Host`'s
 derived `Ord` (`src/host.rs:45`) orders `Domain` before `Ipv4` before
 `Ipv6`, then by value, and the gem asks url for it: `Host#<=>` is a
 native call, with `Comparable`. `Comparable` defines `==` through `<=>`,
-so `Host` defines `==` as `TupleVariant`'s, which compares the fields as
-url's `PartialEq` does, and `Comparable` supplies only the order.
+so `Host` defines `==` itself, comparing the fields as url's
+`PartialEq` does, and `Comparable` supplies only the order.
 
 `OpaqueOrigin`'s one field is private (`src/origin.rs:115-117`), so the
 Ruby value holds the native one, made only by `Origin.new_opaque` and
@@ -320,17 +328,16 @@ translation table's equality rows have it. `Host` derives `Eq` and
 `Hash` with a hand-written `PartialEq<Host<T>>` (`src/host.rs:45`,
 `:200`), and `Origin` and `OpaqueOrigin` derive `PartialEq`, `Eq`, and
 `Hash` (`src/origin.rs:57`, `:116`), so the variants of `Host` and
-`Origin` compare and hash by class and fields, through `TupleVariant`,
-as the derives do. For `Host`, `TupleVariant`'s `==` is named above
-`Comparable`'s. `Url` implements all three by hand, which the gem calls.
+`Origin` compare and hash by class and fields, through the methods
+`Host` and `Origin` define, as the derives do. `Host`'s `==` comes
+before `Comparable`'s. `Url` implements all three by hand, which the gem calls.
 `ParseError` and `SyntaxViolation` derive `PartialEq` and `Eq` and no
 `Hash` (`src/parser.rs:55`, `:112`), so `ParseError#==` is the derive's
 and its `eql?` and `hash` are Ruby's, and `SyntaxViolation`'s variants
 are frozen constants. `Position` (`src/slicing.rs:104`), `ParseOptions`
 (`src/lib.rs:252`), `UrlQuery`, `PathSegmentsMut`, and form_urlencoded's
 `Parse`, `ByteSerialize`, and `Serializer` derive no `PartialEq`, and
-the gem defines no equality for them. Only `Host` defines `==` itself,
-as the paragraph on `Host`'s order says.
+the gem defines no equality for them.
 
 ## Builders that borrow a Url
 

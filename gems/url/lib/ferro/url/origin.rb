@@ -36,6 +36,26 @@ module Ferro
         Native.origin_debug(Arguments.origin_parts(self))
       end
 
+      def deconstruct
+        _ = @fields
+      end
+
+      def to_a
+        deconstruct
+      end
+
+      def ==(other)
+        other.instance_of?(self.class) && (_ = other).deconstruct == deconstruct
+      end
+
+      def eql?(other)
+        other.instance_of?(self.class) && (_ = other).deconstruct.eql?(deconstruct)
+      end
+
+      def hash
+        [self.class, *@fields].hash
+      end
+
       class Opaque
         include TupleVariant
         include Origin

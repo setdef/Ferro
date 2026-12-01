@@ -103,23 +103,12 @@ module Ferro
     # would name them in readers, keywords, `to_h`, and `with`, so each
     # variant is a plain class, as ferro-time's, ferro-rfd's, and
     # ferro-notify_rust's are. It is frozen, and so are its fields, its
-    # `dup`, its `clone`, and a `Marshal` copy, so a Ractor can share it. It
-    # compares by class and fields, and hashes by them, as url's derived
-    # `PartialEq`, `Eq`, and `Hash` do. Private to the gem.
+    # `dup`, its `clone`, and a `Marshal` copy, so a Ractor can share it.
+    # Host and Origin, which RDoc documents, read and compare the fields.
+    # Private to the gem.
     module TupleVariant
       @fields: Array[top]
 
-      # The variant's fields, in order, for Ruby's array patterns.
-      def deconstruct: () -> Array[top]
-      # The variant's fields, in order, as #deconstruct gives them.
-      def to_a: () -> Array[top]
-      # Whether `other` is the same variant with equal fields.
-      def ==: (Object other) -> bool
-      # Whether `other` is the same variant with `eql?` fields, so variants
-      # work as Hash keys and in a Set.
-      def eql?: (Object other) -> bool
-      # A hash of the variant and its fields, agreeing with #eql?.
-      def hash: () -> Integer
       # The fields, for `Marshal`.
       def marshal_dump: () -> Array[top]
       # Builds the copy `Marshal` loads from `fields`, as `new` would,

@@ -11,10 +11,10 @@ module Ferro
     #   methods from url 2.5.9 src/origin.rs:40-113
     #++
 
-    # The origin of an URL.
+    # The origin of a URL.
     #
     # Two URLs with the same origin are considered to originate from the same
-    # entity and can therefore trust each other.
+    # entity, so a browser lets a page from one read what the other serves.
     #
     # The origin is determined based on the scheme as follows:
     #
@@ -50,6 +50,8 @@ module Ferro
     #
     #     Ferro::Url::Url.parse("file:///tmp/foo").origin.is_tuple # => false
     module Origin : Object
+      @fields: Array[top]
+
       #--
       # SPDX-SnippetBegin
       # SPDX-License-Identifier: MIT OR Apache-2.0
@@ -116,6 +118,70 @@ module Ferro
       #
       #     Ferro::Url::Url.parse("https://example.com/").origin.debug # => "Tuple(\"https\", Domain(\"example.com\"), 443)"
       def debug: () -> String
+      # The origin's fields, in an Array: `[opaque]` for an Opaque, its
+      # OpaqueOrigin, and `[scheme, host, port]` for a Tuple, a frozen
+      # String, a Host, and an Integer. Ruby calls it to match an array
+      # pattern, such as `in Ferro::Url::Origin::Tuple[scheme, host, port]`,
+      # which reads as Rust's pattern `Origin::Tuple(scheme, host, port)`
+      # does. The crate's tuple variants give the fields no names, so this
+      # and #to_a are the way to read them
+      # ([src/origin.rs:58-64](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#58-64)).
+      # The Array is frozen, and the same one on every call.
+      #
+      # ### Example
+      #
+      #     case Ferro::Url::Url.parse("https://example.com/").origin
+      #     in Ferro::Url::Origin::Tuple[scheme, _host, port] then "#{scheme} on #{port}"
+      #     end # => "https on 443"
+      def deconstruct: () -> Array[OpaqueOrigin | String | Host | Integer]
+      # The origin's fields, in an Array, as #deconstruct answers them.
+      #
+      # ### Example
+      #
+      #     scheme, host, port = Ferro::Url::Url.parse("https://example.com:8443/").origin.to_a
+      #     [scheme, host.to_s, port] # => ["https", "example.com", 8443]
+      def to_a: () -> Array[OpaqueOrigin | String | Host | Integer]
+      # Whether `other` is an origin of the same variant with `==` fields, as
+      # the crate's derived `PartialEq` compares, and `false` for anything
+      # else. Two Opaque origins are equal only when they hold the same
+      # OpaqueOrigin, as an origin and its `dup` do. Mirrors the crate's
+      # `#[derive(PartialEq, Eq)]` on `Origin`
+      # ([src/origin.rs:57](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#57)).
+      #
+      # other
+      # :   Object.
+      #
+      #
+      # ### Examples
+      #
+      #     Ferro::Url::Url.parse("https://example.com/a").origin ==
+      #       Ferro::Url::Url.parse("https://example.com:443/b").origin # => true
+      #     Ferro::Url::Url.parse("https://example.com/").origin ==
+      #       Ferro::Url::Url.parse("http://example.com/").origin # => false
+      def ==: (Object other) -> bool
+      # Whether `other` is an origin of the same variant with `eql?` fields,
+      # so two origins that are #== are one key in a Hash and one member of
+      # a Set. Mirrors the crate's `#[derive(Eq, Hash)]` on `Origin`
+      # ([src/origin.rs:57](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#57)).
+      #
+      # other
+      # :   Object.
+      #
+      #
+      # ### Example
+      #
+      #     Ferro::Url::Url.parse("https://example.com/a").origin
+      #       .eql?(Ferro::Url::Url.parse("https://example.com/b").origin) # => true
+      def eql?: (Object other) -> bool
+      # A hash of the variant and its fields, equal for origins that are
+      # #eql?. Mirrors the crate's `#[derive(Hash)]` on `Origin`
+      # ([src/origin.rs:57](https://docs.rs/crate/url/2.5.9/source/src/origin.rs#57)).
+      #
+      # ### Example
+      #
+      #     pages = ["https://example.com/a", "https://example.com/b", "https://other.example/"]
+      #     pages.group_by { |page| Ferro::Url::Url.parse(page).origin }.size # => 2
+      def hash: () -> Integer
 
       # An opaque origin: a globally unique identifier, which no other origin
       # equals. Its one field is an OpaqueOrigin, and two Opaque origins are
