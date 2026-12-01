@@ -170,7 +170,16 @@ folder down, so +glob+ points it at this gem's.
 Each release's page on {GitHub}[https://github.com/setdef/Ferro/releases]
 also carries the gem file, with its SHA-256 in the notes. To install
 from it, check the SHA-256, then run <tt>gem install</tt> on the file,
-which compiles the extension from source the same way.
+which compiles the extension from source the same way:
+
+  gem install ferro-rfd-0.7.0.gem
+
+On Ruby 4.0, add <tt>--no-document</tt>. The RDoc 7 that Ruby 4.0
+includes fails while <tt>gem install</tt> builds the gem's reference, so
+the install ends with an error. The Documentation section says how to
+build the reference there:
+
+  gem install --no-document ferro-rfd-0.7.0.gem
 
 Then require it:
 
@@ -210,7 +219,8 @@ That writes +BUNDLE_BUILD__FERRO___RFD+ to your app's
 <tt>.bundle/config</tt>: commit the file, or set the variable wherever
 the app is built. Bundler builds an installed gem once, so after you
 change the setting, run <tt>bundle pristine ferro-rfd</tt>. With the gem
-file, give the flags after <tt>--</tt>:
+file, give the flags after <tt>--</tt> (on Ruby 4.0, add
+<tt>--no-document</tt> before the file name):
 
 --
 SPDX-SnippetBegin
@@ -447,18 +457,17 @@ overview: it lists the gem's classes, says which dialog each system
 shows and what each build changes, lists every exception the gem raises,
 and translates rfd's Rust under "Coming from Rust". Each way of reading
 it needs {RDoc}[https://ruby.github.io/rdoc/] 8.1 or newer, the tool
-that reads the doc comments. Print the version you have with
-<tt>rdoc --version</tt>. Ruby 4.0 includes RDoc 7, so on Ruby 4.0 run
-<tt>gem install rdoc</tt>, then build the pages with the two +rdoc+
-commands for Bundler, from the folder the gem is in:
-<tt>gem contents ferro-rfd --show-install-dir</tt> prints it if you used
-<tt>gem install</tt>.
+that reads the doc comments. <tt>rdoc --version</tt> prints the version
+you have, and <tt>gem install rdoc</tt> installs the latest. Ruby 4.0
+includes RDoc 7, which fails on the gem's signature files, so on
+Ruby 4.0 the <tt>gem install</tt> and <tt>gem rdoc</tt> forms below do
+not work: install RDoc 8.1 with <tt>gem install rdoc</tt> and use the
++rdoc+ commands.
 
 === Read it in a terminal
 
 {ri}[https://ruby.github.io/rdoc/RI_md.html] is Ruby's reader for
-documentation in a terminal. <tt>gem install</tt> builds ri's pages as it
-installs the gem, with RDoc 8.1:
+documentation in a terminal:
 
 --
 SPDX-SnippetBegin
@@ -481,8 +490,16 @@ Under it, the signature reads <tt>() -> String?</tt>, and the text
 begins "Asks the person for one file, and returns its path, or nil when
 they cancel."
 
-Bundler builds no ri pages, so build them once, from the gem's folder,
-which <tt>bundle info ferro-rfd --path</tt> prints:
+In PowerShell, +ri+ is an alias of <tt>Remove-Item</tt>, so run it
+through +ruby+:
+
+  ruby -S ri Ferro::Rfd::FileDialog#pick_file
+
+On Ruby 4.1 or later, <tt>gem install</tt> builds the pages +ri+ reads
+as it installs the gem. Bundler builds no ri pages for any gem it
+installs, and neither does <tt>gem install --no-document</tt>, so build
+them once, from the gem's folder. The first command is for
+<tt>gem install</tt>, the second for Bundler:
 
 --
 SPDX-SnippetBegin
@@ -490,7 +507,24 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  cd "$(bundle info ferro-rfd --path)" && rdoc --ri README.rdoc CHANGELOG.md lib $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
+  cd "$(gem contents ferro-rfd --show-install-dir)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  cd "$(bundle info ferro-rfd --path)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+--
+SPDX-SnippetEnd
+++
+
+In PowerShell, the +rdoc+ launcher fails on the <tt>|</tt> in the
+pattern, so run it through +ruby+ too:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  Set-Location (gem contents ferro-rfd --show-install-dir); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  Set-Location (bundle info ferro-rfd --path); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 --
 SPDX-SnippetEnd
@@ -504,7 +538,8 @@ server that reads RBS signatures, such as
 
 === Read it as HTML
 
-After <tt>gem install</tt>, build the HTML pages with:
+On Ruby 4.1 or later, build the HTML pages of a gem installed with
+<tt>gem install</tt> with:
 
 --
 SPDX-SnippetBegin
@@ -519,8 +554,10 @@ SPDX-SnippetEnd
 ++
 
 and open the <tt>index.html</tt> under <tt>doc/ferro-rfd-VERSION/rdoc</tt>
-in the folder <tt>gem env gemdir</tt> prints. With Bundler, build them from
-the gem's folder into a folder you choose:
+in the folder <tt>gem env gemdir</tt> prints. On any Ruby, build them
+from the gem's folder into <tt>ferro-rfd-doc</tt> in your home folder,
+with the command for how you installed the gem, the first for
+<tt>gem install</tt>, the second for Bundler:
 
 --
 SPDX-SnippetBegin
@@ -528,13 +565,29 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  cd "$(bundle info ferro-rfd --path)" && rdoc --main README.rdoc --op ~/ferro-rfd-doc README.rdoc CHANGELOG.md lib $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
+  cd "$(gem contents ferro-rfd --show-install-dir)" && rdoc --main README.rdoc --op "$HOME/ferro-rfd-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  cd "$(bundle info ferro-rfd --path)" && rdoc --main README.rdoc --op "$HOME/ferro-rfd-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 --
 SPDX-SnippetEnd
 ++
 
-and open <tt>~/ferro-rfd-doc/index.html</tt>.
+The same two in PowerShell:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  Set-Location (gem contents ferro-rfd --show-install-dir); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-rfd-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  Set-Location (bundle info ferro-rfd --path); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-rfd-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+--
+SPDX-SnippetEnd
+++
+
+Open <tt>ferro-rfd-doc/index.html</tt> in your home folder afterward.
 
 === Other documentation
 
