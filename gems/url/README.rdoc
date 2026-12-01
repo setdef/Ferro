@@ -642,7 +642,8 @@ forum, and ask a question under
 it is about ferro-url, and give its version, your operating system, the
 output of <tt>ruby -v</tt> and <tt>rustc -V</tt>, the code you ran, what
 you expected, and its full output. Where ferro-url and the url crate in
-Rust disagree, the bug is ferro-url's.
+Rust disagree, the bug is ferro-url's. Report a mistake in this
+documentation the same way.
 
 Report a security problem privately, as
 {SECURITY.md}[https://github.com/setdef/Ferro/blob/trunk/SECURITY.md]
