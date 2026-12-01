@@ -27,7 +27,10 @@ module Ferro
     # `Hint::Custom(key, value)` reaches them:
     # `in Hint::Custom[key, value]`. `new` refuses a field of the
     # wrong type with `TypeError`, and an integer outside `i32` with
-    # `RangeError`, as Rust's type checker would refuse it. Hints compare by
+    # `RangeError`, as Rust's type checker would refuse it; `nil` for a
+    # String, integer, or true-or-false field raises `TypeError`, a Float
+    # for an integer field is cut to its integer part (`X.new(1.5)` holds
+    # 1), and an empty String is kept. Hints compare by
     # value, as notify-rust's derive `PartialEq` and `Hash` do, so a
     # notification holds each one once. ImageData exists only on Linux, where
     # notify-rust's `images` feature builds it.

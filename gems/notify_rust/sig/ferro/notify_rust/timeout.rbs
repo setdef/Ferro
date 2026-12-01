@@ -103,6 +103,10 @@ module Ferro
       #     ([src/timeout.rs:46-56](https://docs.rs/crate/notify-rust/4.19.0/source/src/timeout.rs#46-56)). A negative, NaN, or infinite
       #     count, or one past a `Duration`'s range, raises `ArgumentError`
       #     with Rust's reason, where Rust would panic making the `Duration`.
+      #     A fraction under a millisecond, such as `0.0004`, expires
+      #     after zero milliseconds, which is Milliseconds, not Never.
+      #
+      # `nil`, a String, or a Symbol raises `TypeError`.
       #
       # So `from(2)` is two milliseconds and `from(2.0)`
       # two seconds, as `Timeout::from(2)` and
