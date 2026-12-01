@@ -374,7 +374,9 @@ class TestGateAffected < Minitest::Test
     # [root] The repository.
     # [ignoring] Features to leave out.
     def initialize(root, ignoring: [])
-      @files = Dir[File.join(root, "{gems/*/{lib,test,ext},tasks}/**/*.{rb,rake}")].reject { |path| path.include?("/vendor/") }
+      # Those git lists: an ignored folder in the working tree is no part of the repository.
+      pathspecs = %w[gems/*/lib gems/*/test gems/*/ext tasks].product(%w[rb rake]).map { |dir, extension| "#{dir}/**/*.#{extension}" }
+      @files = Tracked.files(root, *pathspecs).map { |path| File.join(root, path) }.reject { |path| path.include?("/vendor/") }
       @ignoring = ignoring
     end
 

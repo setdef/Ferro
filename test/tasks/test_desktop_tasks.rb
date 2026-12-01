@@ -91,28 +91,20 @@ class TestDesktopTasks < Minitest::Test
   end
 
   private def gems_with_desktop_tests
-    Dir.glob("gems/*/test/desktop/**/test_*.rb", base: ROOT).map { |path| path.split("/")[1] }.uniq.sort
+    Tracked.files(ROOT, "gems/*/test/desktop/**/test_*.rb").map { |path| path.split("/")[1] }.uniq.sort
   end
 
   def test_some_gem_has_desktop_tests
     refute_empty gems_with_desktop_tests
   end
 
-  # The gems' folders, as git tracks them. A checkout keeps the folder a
-  # gem moved out of, with the build output git ignores still in it, and
-  # that folder is no gem.
-  private def gem_dirs
-    IO.popen(["git", "ls-files", "-z", "--", "gems"], chdir: ROOT, &:read).split("\0")
-      .map { |path| path.split("/").first(2).join("/") }.uniq
-  end
-
   def test_the_core_tasks_run_every_test_file_but_the_desktop_ones
-    refute_empty gem_dirs
+    refute_empty Tracked.gem_dirs(ROOT)
     expected = {}
-    gem_dirs.each do |dir|
+    Tracked.gem_dirs(ROOT).each do |dir|
       gem = File.basename(dir)
-      all = Dir.glob("#{dir}/test/**/test_*.rb", base: ROOT)
-      desktop = Dir.glob("#{dir}/test/desktop/**/test_*.rb", base: ROOT)
+      all = Tracked.files(ROOT, "#{dir}/test/**/test_*.rb")
+      desktop = Tracked.files(ROOT, "#{dir}/test/desktop/**/test_*.rb")
       expected["test:ruby:core:#{gem}"] = (all - desktop).sort
       expected["test:ruby:desktop:#{gem}"] = desktop.sort unless desktop.empty?
     end

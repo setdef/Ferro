@@ -107,7 +107,7 @@ class TestPinCheck < Minitest::Test
 
   def test_the_repositorys_gems_agree
     root = File.expand_path("../..", __dir__)
-    lockfiles = Dir.glob("gems/*/Cargo.lock", base: root).to_h { |path| [path, File.read(File.join(root, path))] }
+    lockfiles = Tracked.files(root, "gems/*/Cargo.lock").to_h { |path| [path, File.read(File.join(root, path))] }
 
     refute_empty lockfiles
     assert check(lockfiles)

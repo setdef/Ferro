@@ -14,7 +14,7 @@ class TestLicenses < Minitest::Test
   ROOT = File.expand_path("..", __dir__)
 
   def test_each_gems_license_texts_match_the_roots
-    copies = Dir.glob("gems/*/LICENSES/*.txt", base: ROOT)
+    copies = Tracked.files(ROOT, "gems/*/LICENSES/*.txt")
 
     refute_empty copies
     copies.each do |copy|
@@ -25,25 +25,21 @@ class TestLicenses < Minitest::Test
     end
   end
 
-  # The gems' folders, as git tracks them. A checkout keeps the folder a
-  # gem moved out of, with the build output git ignores still in it, and
-  # that folder is no gem.
-  private def gem_dirs
-    IO.popen(["git", "ls-files", "-z", "--", "gems"], chdir: ROOT, &:read).split("\0")
-      .map { |path| path.split("/").first(2).join("/") }.uniq
-  end
-
   def test_each_gem_ships_the_licenses_its_identifiers_name
-    refute_empty gem_dirs
-    gem_dirs.each do |gem|
+    refute_empty Tracked.gem_dirs(ROOT)
+    Tracked.gem_dirs(ROOT).each do |gem|
       # Each Cargo.lock is CC0-1.0, through its .license file.
-      sources = Dir.glob(["#{gem}/{lib,sig,ext}/**/*.{rb,rbs,rs,toml}", "#{gem}/*.{rdoc,md,toml}"], base: ROOT)
+      sources = Tracked.files(
+        ROOT,
+        *%w[lib sig ext].product(%w[rb rbs rs toml]).map { |dir, extension| "#{gem}/#{dir}/**/*.#{extension}" },
+        *%w[rdoc md toml].map { |extension| "#{gem}/*.#{extension}" }
+      )
       # REUSE-IgnoreStart
       used = sources
         .flat_map { |path| File.read(File.join(ROOT, path)).scan(/SPDX-License-Identifier: (.+)$/).flatten }
         .flat_map { |expression| expression.split(/\s+(?:OR|AND)\s+/) }.uniq
       # REUSE-IgnoreEnd
-      shipped = Dir.glob("#{gem}/LICENSES/*.txt", base: ROOT).map { |path| File.basename(path, ".txt") }
+      shipped = Tracked.files(ROOT, "#{gem}/LICENSES/*.txt").map { |path| File.basename(path, ".txt") }
 
       assert_empty used + ["CC0-1.0"] - shipped, "#{gem} uses licenses it does not ship"
     end
