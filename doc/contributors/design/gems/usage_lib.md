@@ -365,7 +365,14 @@ tuple-variant row has it.
 `mut self` and answers `Self`. The Ruby method changes the builder and
 answers it, as the translation table's owning-builder row has it, so a
 chain reads as Rust's. `build` takes `self`, so afterwards the builder
-raises `IOError`, as a used `Parser` does. The builders are `Clone` and
+raises `IOError`, as a used `Parser` does, unless it is frozen. A frozen
+builder is not used up, as the consumed-value row has it, and `build` on
+one answers a new value each time from a copy of the usage builder; its
+setters raise `FrozenError`. A builder built before it was frozen stays
+used up. The copy is made under the lock the builder's slot has, so
+Ractors that build from one shared builder at once never find it empty,
+as they would between taking the usage builder out and putting it back.
+The builders are `Clone` and
 `Default`, so `dup` copies one and `.default` answers an empty one, and
 an unfrozen builder reaches another Ractor as a copy, through the same
 hooks as the model ("Ractors"). A method that takes `impl IntoIterator`
@@ -798,10 +805,10 @@ builders, and the renderers take this path. `ParseOutput`, which is not
 `Ractor.make_shareable` makes one that every Ractor can parse with, as
 "Parser" says.
 
-On Windows, the five Ractor tests run their script in a child Ruby
-(`run_ractor_script` in `test/test_helper.rb`): the builder's, the
-spec's `Change`, the manpage renderer's, and the two of the parse's.
-Elsewhere they run in the test process. The reason is a bug in Ruby
+On Windows, the six Ractor tests run their script in a child Ruby
+(`run_ractor_script` in `test/test_helper.rb`): two builder tests, the
+spec's `Change`, the manpage renderer's, and two parse tests. Elsewhere
+they run in the test process. The reason is a bug in Ruby
 4.0's Windows VM barrier: a full suite keeps threads asleep in the test process, and a GC
 inside a Ractor then waits for them forever.
 `doc/contributors/design/gems/arboard.md`, "Ruby 4.0's Ractor barrier on

@@ -160,8 +160,47 @@ class TestBuilder < Minitest::Test
 
     assert_equal %w[a b], [builder.build.name, copy.build.name]
     assert_raises(FrozenError) { A.new.freeze.name("x") }
-    assert_raises(FrozenError) { A.new.freeze.build }
     assert_includes U::SpecFlag.builder.long("v").debug, "SpecFlagBuilder"
+  end
+
+  def test_a_frozen_builder_builds_without_being_used_up
+    [F, A, C].each do |klass|
+      builder = klass.new.name("x").freeze
+      built = Array.new(2) { builder.build }
+
+      assert_equal %w[x x], built.map(&:name)
+      refute_same built.first, built.last
+      refute_predicate built.first, :frozen?
+      assert_predicate builder, :frozen?
+      assert_equal "x", builder.dup.build.name
+      assert_raises(FrozenError) { builder.name("y") }
+    end
+  end
+
+  def test_a_builder_used_before_it_was_frozen_stays_used_up
+    builder = F.new.long("x")
+    builder.build
+    builder.freeze
+
+    assert_raises(IOError) { builder.build }
+  end
+
+  def test_a_frozen_builder_builds_in_each_ractor_at_once
+    [F, A, C].each do |klass|
+      name = klass.name.sub("Ferro::UsageLib::", "")
+      result = run_ractor_script(<<~RUBY)
+        klass = Ferro::UsageLib.const_get(#{name.dump})
+        builder = Ractor.make_shareable(klass.new.name("shared"))
+        ractors = 4.times.map do
+          Ractor.new(builder) do |shared|
+            200.times.map { [shared.build.name, shared.dup.build.name, shared.debug.include?("shared")] }.uniq
+          end
+        end
+        ractors.map(&:value)
+      RUBY
+
+      assert_equal [[["shared", "shared", true]]] * 4, result
+    end
   end
 
   def test_each_type_answers_its_builder

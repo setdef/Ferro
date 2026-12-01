@@ -520,7 +520,8 @@ Ruby lacks, the gem translates it:
 [A method that takes +self+ (uses its receiver up)]
   Parser#parse, #explain, and #explain_refused use the parser up, and a
   second call raises +IOError+. A builder's +build+ does the same. A
-  frozen parser is not used up, so it reads any number of lines.
+  frozen parser or builder is not used up, so a frozen parser reads any
+  number of lines and a frozen builder builds any number of values.
 [+Clone+ and +Default+]
   +dup+ and +clone+ copy a value; <tt>Ferro::UsageLib::Spec.default</tt> and
   the other +default+ class methods answer usage's defaults. A type has
