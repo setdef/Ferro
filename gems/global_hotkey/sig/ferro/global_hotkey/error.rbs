@@ -36,8 +36,8 @@ module Ferro
     # holds the system's error; and HotKeyParseError, which holds a parse
     # error. Rust builds such a variant from its field alone, and its
     # message from the field, so these classes share `new(field)`, `to_a`,
-    # `deconstruct`, and `debug`, which their pages leave out, since the
-    # methods come from a module the documentation does not show:
+    # `deconstruct`, and `debug`, which this page lists and the classes' pages
+    # leave out:
     #
     # `new(field)`
     # :   Creates the error holding `field`, with the crate's message for
@@ -46,11 +46,14 @@ module Ferro
     #     with no argument `ArgumentError`. `raise FailedToRegister, "F24"`
     #     passes `"F24"` the same way.
     #
-    # `to_a`, `deconstruct`
+    # `to_a`
     # :   `[field]`, the field in an Array of one. Rust reaches an unnamed
     #     field by its position, with a pattern such as
     #     `Err(Error::AlreadyRegistered(hotkey))`, and so does Ruby's
     #     `in Error::AlreadyRegistered[hotkey]`.
+    #
+    # `deconstruct`
+    # :   The same Array as `to_a`, which that pattern matches.
     #
     # `debug`
     # :   The text Rust prints for the variant with `{:?}`, its debugging

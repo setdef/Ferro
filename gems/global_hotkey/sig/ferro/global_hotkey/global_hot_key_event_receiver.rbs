@@ -591,7 +591,7 @@ module Ferro
       #
       #     next_event(receiver) # => nil when no hotkey was pressed since the last read
       def try_recv: () -> GlobalHotKeyEvent
-      # Waits for the next event and returns it, for as long as it takes.
+      # Waits for the next event and answers it, for as long as it takes.
       # The wait releases Ruby's global VM lock, and an interrupt, such as
       # Ctrl-C or `Timeout`, ends it ([Waits and
       # interrupts](rdoc-ref:Ferro::GlobalHotkey::GlobalHotKeyEventReceiver@Waits+and+interrupts)).
@@ -605,7 +605,7 @@ module Ferro
       #     event.state.debug # => "Pressed"
       #     receiver.recv.state.debug # => "Released"
       def recv: () -> GlobalHotKeyEvent
-      # Waits up to `timeout` seconds for the next event and returns it, or
+      # Waits up to `timeout` seconds for the next event and answers it, or
       # raises RecvTimeoutError::Timeout once the time is up; `0` takes an
       # event that already waits and does not wait for one. The wait releases
       # Ruby's global VM lock, and an interrupt ends it, as #recv's does.
@@ -643,12 +643,12 @@ module Ferro
       #     receiver.recv_timeout("1")
       #     # raises TypeError: can't convert String into Float
       def recv_timeout: (Numeric timeout) -> GlobalHotKeyEvent
-      # Waits until `deadline` for the next event and returns it, or raises
+      # Waits until `deadline` for the next event and answers it, or raises
       # RecvTimeoutError::Timeout once the deadline passes. The wait releases
       # Ruby's global VM lock, and an interrupt ends it, as #recv's does.
       #
       # `deadline` is a time on the monotonic clock, in seconds, as
-      # `Process.clock_gettime(Process::CLOCK_MONOTONIC)` returns it, not a
+      # `Process.clock_gettime(Process::CLOCK_MONOTONIC)` answers it, not a
       # Time. A deadline already past, `0` and negative numbers included,
       # takes an event that already waits and raises
       # RecvTimeoutError::Timeout at once otherwise. A deadline that is NaN,

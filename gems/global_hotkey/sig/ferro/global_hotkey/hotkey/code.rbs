@@ -403,7 +403,7 @@ module Ferro
         #
         # Deprecated: marked as legacy in the spec, use Meta instead. Ruby
         # warns when code refers to this constant, once `Warning[:deprecated]`
-        # is true; Code.from_str and HotKey.from_str return it without a
+        # is true; Code.from_str and HotKey.from_str answer it without a
         # warning.
         Hyper: Code
         # The key whose W3C code value is `Super`; keyboard-types describes it
@@ -411,7 +411,7 @@ module Ferro
         #
         # Deprecated: marked as legacy in the spec, use Meta instead. Ruby
         # warns when code refers to this constant, once `Warning[:deprecated]`
-        # is true; Code.from_str and HotKey.from_str return it without a
+        # is true; Code.from_str and HotKey.from_str answer it without a
         # warning.
         Super: Code
         # The key whose W3C code value is `Turbo`; keyboard-types describes it
@@ -419,7 +419,7 @@ module Ferro
         #
         # Deprecated: marked as legacy in the spec, use Meta instead. Ruby
         # warns when code refers to this constant, once `Warning[:deprecated]`
-        # is true; Code.from_str and HotKey.from_str return it without a
+        # is true; Code.from_str and HotKey.from_str answer it without a
         # warning.
         Turbo: Code
         # The key whose W3C code value is `Abort`; keyboard-types describes it

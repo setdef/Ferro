@@ -74,7 +74,7 @@ class TestKeyboardTypesCodes < Minitest::Test
     assert_includes text, "        # The key whose W3C code value is `WakeUp`; keyboard-types describes\n        # it no further.\n"
     assert_includes text, "        #\n        # Deprecated: marked as legacy in the spec, use Meta instead. Ruby\n" \
       "        # warns when code refers to this constant, once `Warning[:deprecated]`\n" \
-      "        # is true; Code.from_str and HotKey.from_str return it without a\n        # warning.\n        Hyper: Code\n"
+      "        # is true; Code.from_str and HotKey.from_str answer it without a\n        # warning.\n        Hyper: Code\n"
   end
 
   # keyboard-types implements Default for Code with Unidentified

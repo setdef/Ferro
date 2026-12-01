@@ -117,7 +117,7 @@ class KeyboardTypesCodes
     # with its deprecation and the warning Ruby gives for it.
     if variant.deprecated
       warning = "Ruby warns when code refers to this constant, once `Warning[:deprecated]` is true; " \
-        "Code.from_str and HotKey.from_str return it without a warning."
+        "Code.from_str and HotKey.from_str answer it without a warning."
       docs += ["", "Deprecated: #{variant.deprecated}. #{warning}"]
     end
     docs

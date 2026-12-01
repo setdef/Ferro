@@ -188,7 +188,7 @@ module Ferro
           #     Modifiers::FLAGS.last.value.bits # => 8192
           attr_reader value: Modifiers
 
-          # Returns a new Flag, a frozen value with `name` and `value`, given
+          # Answers a new Flag, a frozen value with `name` and `value`, given
           # in that order or by keyword. Rust builds a `Flag` with
           # `Flag::new(name, value)` ([src/traits.rs:21-28](https://docs.rs/crate/bitflags/2.13.2/source/src/traits.rs#21-28)),
           # which takes a `&'static str` and the flags type, and takes no

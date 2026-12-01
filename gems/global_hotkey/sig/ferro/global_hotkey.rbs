@@ -31,10 +31,11 @@ module Ferro
   # This module binds the global-hotkey crate, which wraps all three, one to
   # one. Describe a hotkey as a Hotkey::HotKey, register it with a
   # GlobalHotKeyManager, and take each press and each release as a
-  # GlobalHotKeyEvent: read them from GlobalHotKeyEvent.receiver, or have
+  # Ferro::GlobalHotkey::GlobalHotKeyEvent. Read them from
+  # GlobalHotKeyEvent.receiver, or have
   # GlobalHotKeyEvent.set_event_handler call a block with each one. An
-  # event carries the HotKey#id of the hotkey, so compare ids to tell
-  # your hotkeys apart.
+  # event carries the Hotkey::HotKey#id of the hotkey, so compare ids to
+  # tell your hotkeys apart.
   #
   # ## Names
   #
@@ -98,7 +99,7 @@ module Ferro
   # :   The crate starts a thread that reads the X server, so
   #     events arrive with no loop. Only X11 delivers them. Under a Wayland
   #     session with no XWayland, or with no `DISPLAY`, the manager has no
-  #     server to talk to: every call returns `nil` as if it had worked, and
+  #     server to talk to: every call answers `nil` as if it had worked, and
   #     no event ever arrives.
   #
   # macOS
@@ -236,7 +237,8 @@ module Ferro
   #     that does not answer `call`, a String where a number of seconds
   #     goes, or a Float
   #     (`no implicit conversion of Float into Integer`) where an Integer
-  #     goes, such as a hotkey's id.
+  #     goes, such as a hotkey's id. Also `dup` or `clone` of a
+  #     GlobalHotKeyManager (GlobalHotKeyManager).
   #
   # RangeError
   # :   An Integer outside 0 to 4294967295 where the crate takes an unsigned
@@ -262,11 +264,9 @@ module Ferro
   # :   GlobalHotKeyEvent.set_event_handler called from a Ractor other than
   #     the main one.
   #
-  #
-  # `dup` and `clone` of a GlobalHotKeyManager raise TypeError
-  # (GlobalHotKeyManager). An exception your event handler raises does not
-  # reach your code: it ends the handler's thread
-  # (GlobalHotKeyEvent.set_event_handler).
+  # **An exception your event handler raises**
+  # :   Does not reach your code: it ends the handler's thread
+  #     (GlobalHotKeyEvent.set_event_handler).
   #
   # ### Rescuing the right class
   #
@@ -315,11 +315,11 @@ module Ferro
   #     receiver = Ferro::GlobalHotkey::GlobalHotKeyEvent.receiver
   #     2.times do
   #       event = receiver.recv # waits for the next press or release
-  #       puts "#{event.state.debug} #{event.id == record.id ? record : event.id}"
+  #       puts "#{event.state.debug} #{event.id}"
   #     end
   #     manager.unregister(record)
-  #     # prints Pressed control+alt+KeyR
-  #     # prints Released control+alt+KeyR
+  #     # prints Pressed 589860
+  #     # prints Released 589860
   #
   # The Carbon and Win32 examples call the system through
   # [Fiddle](https://rubygems.org/gems/fiddle), the gem that calls C

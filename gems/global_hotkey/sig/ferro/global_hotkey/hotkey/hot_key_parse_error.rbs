@@ -30,8 +30,7 @@ module Ferro
       #
       # Each variant holds one String, the text at fault, which the crate's
       # variant holds as its one unnamed field. The three classes share
-      # these methods, which this page lists here, since they come from a
-      # module the documentation does not show:
+      # these methods, which this page lists and the classes' pages leave out:
       #
       # `new(text)`
       # :   Creates the error holding `text`, with the crate's message for
@@ -40,10 +39,13 @@ module Ferro
       #     raises `TypeError`, and a call with no argument `ArgumentError`.
       #     `raise UnsupportedKey, "Nope"` passes `"Nope"` the same way.
       #
-      # `to_a`, `deconstruct`
+      # `to_a`
       # :   `[text]`, the field in an Array of one. Rust reaches an unnamed
       #     field by its position, with a pattern, and so does Ruby's
       #     `in UnsupportedKey[text]`.
+      #
+      # `deconstruct`
+      # :   The same Array as `to_a`, which that pattern matches.
       #
       # `debug`
       # :   The text Rust prints for the variant with `{:?}`, its debugging

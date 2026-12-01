@@ -50,9 +50,9 @@ Compared with other Ruby choices:
   ferro-global_hotkey keeps the crate's names and its behavior on each
   platform, so the crate's
   {documentation on docs.rs}[https://docs.rs/global-hotkey/0.10.0/global_hotkey/]
-  describes the gem too. The "Coming from Rust" section of the
-  reference's Ferro::GlobalHotkey page lists where Ruby differs
-  ({Coming from Rust}[rdoc-ref:Ferro::GlobalHotkey@Coming+from+Rust]).
+  describes the gem too, and the reference's
+  {Coming from Rust}[rdoc-ref:Ferro::GlobalHotkey@Coming+from+Rust]
+  section lists where Ruby differs.
 
 == Example
 
@@ -77,7 +77,7 @@ SPDX-License-Identifier: MIT-0
   receiver = Ferro::GlobalHotkey::GlobalHotKeyEvent.receiver
   2.times do
     event = receiver.recv # waits for the next press or release
-    puts "#{event.state.debug} #{event.id == record.id ? record : event.id}"
+    puts "#{event.state.debug} #{event.id}"
   end
   manager.unregister(record)
 
@@ -87,14 +87,14 @@ SPDX-SnippetEnd
 
 Press Ctrl+Alt+R in any program, and it prints:
 
-  Pressed control+alt+KeyR
-  Released control+alt+KeyR
+  Pressed 589860
+  Released 589860
 
-+from_str+ reads the hotkey's text, and <tt>to_s</tt> writes it back
-in the crate's spelling. Each event carries the id of its hotkey: compare
-<tt>event.id</tt> with <tt>record.id</tt> to tell your hotkeys apart. While the
-hotkey is registered, the press goes to this script and not to the
-program that has focus.
++from_str+ reads the hotkey's text. Each event carries the id of its
+hotkey, 589860 for Ctrl+Alt+R: compare <tt>event.id</tt> with
+<tt>record.id</tt> to tell your hotkeys apart. While the hotkey is
+registered, the press goes to this script and not to the program that
+has focus.
 
 == Compatibility
 
@@ -128,7 +128,7 @@ toolchain, and libclang comes from {LLVM}[https://llvm.org/].
 On Linux, <tt>libclang-dev</tt> is Debian's and Ubuntu's package; on macOS,
 {Xcode}[https://developer.apple.com/xcode/]'s command-line tools hold
 libclang. An X11 server is an X11 session, or
-{XWayland}[https://wayland.freedesktop.org/xserver.html] under
+{XWayland}[https://wayland.freedesktop.org/docs/html/ch05.html] under
 {Wayland}[https://wayland.freedesktop.org/]. The crate talks to the server
 itself, so no X library needs installing. Under Wayland with no XWayland,
 or with no +DISPLAY+, every call answers as if it worked and no event
@@ -212,11 +212,13 @@ The examples assign the module to a shorter constant,
 == Usage
 
 The examples in this section are a screen recorder's: Ctrl+Alt+R starts
-and stops recording, and Ctrl+Alt+P pauses. Paste them into one irb session, in
-order. Some are meant to raise, and say so in a comment; irb prints the
-error and goes on, where a script would stop at it. The examples under
-"Receive events" deliver nothing on macOS and Windows until an event loop
-runs, so read "Run an event loop on macOS and Windows" before them.
+and stops recording, and Ctrl+Alt+P pauses. Paste them into one irb
+session, in order, except the last example under "Receive events", which
+starts a new session. Some are meant to raise, and say so in a
+comment; irb prints the error and goes on, where a script would stop at
+it. The examples under "Receive events" deliver nothing on macOS and
+Windows until an event loop runs, so read "Run an event loop on macOS and
+Windows" before them.
 
 === Describe a hotkey
 
@@ -246,9 +248,9 @@ SPDX-SnippetEnd
 ++
 
 <tt>CmdOrCtrl</tt> is Command on a Mac and Control elsewhere, for the
-hotkeys most programs pair with a letter. Text the crate cannot read
-raises a subclass of Ferro::GlobalHotkey::Hotkey::HotKeyParseError, which
-says what is wrong:
+hotkeys most programs pair with a letter. +from_str+ raises a subclass
+of Ferro::GlobalHotkey::Hotkey::HotKeyParseError for text the crate
+cannot read, and the error's message says what is wrong:
 
 --
 SPDX-SnippetBegin
@@ -299,25 +301,38 @@ SPDX-License-Identifier: MIT-0
   manager.register(record)
   # raises Ferro::GlobalHotkey::Error::AlreadyRegistered: HotKey already registered: HotKey { mods: Modifiers(ALT | CONTROL), key: KeyR, id: 589860 }
 
-  manager.unregister_all([record, pause]) # => nil
-
 --
 SPDX-SnippetEnd
 ++
 
-A hotkey that this or another program holds raises
-Ferro::GlobalHotkey::Error::AlreadyRegistered, and a key the system has
-no code for raises Ferro::GlobalHotkey::Error::FailedToRegister, such as
-F24 on macOS. Every error the system gives is a subclass of
++register+ raises Ferro::GlobalHotkey::Error::AlreadyRegistered for a
+hotkey that this or another program holds, and
+Ferro::GlobalHotkey::Error::FailedToRegister for a key the system has no
+code for, such as F24 on macOS. Every error the system gives is a subclass of
 Ferro::GlobalHotkey::Error, so one +rescue+ covers them. A parse error is
 no subclass of Ferro::GlobalHotkey::Error, so a method that reads the text
 of a hotkey and registers it rescues both. The
 {Rescuing the right class}[rdoc-ref:Ferro::GlobalHotkey@Rescuing+the+right+class]
 section of the reference's Ferro::GlobalHotkey page shows how.
 
-Unregister what you registered when you are done with it. Ruby frees a
-manager whenever its garbage collector runs, not when your code stops
-using it, and the hotkeys stay registered until then. The entry for
+Unregister what you registered when you are done with it. The pause key
+means something only while a recording runs, so the recorder lets it go
+when the recording stops:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  manager.unregister(pause) # => nil
+
+--
+SPDX-SnippetEnd
+++
+
+Ruby frees a manager whenever its garbage collector runs, not when your
+code stops using it, and the hotkeys stay registered until then. The entry for
 Ferro::GlobalHotkey::GlobalHotKeyManager#unregister says when the system
 lets the keys go on each platform.
 
@@ -373,8 +388,8 @@ program that registers hotkeys and stops reading the receiver grows by
 one event for each press and each release. Read in every turn of your
 loop, or keep a thread on <tt>receiver.iter</tt>.
 
-To have the gem call your code instead, give
-Ferro::GlobalHotkey::GlobalHotKeyEvent.set_event_handler a block, before
+To have the gem call your code instead, start a new irb session and give
+Ferro::GlobalHotkey::GlobalHotKeyEvent.set_event_handler a block before
 you register a hotkey:
 
 --
@@ -383,8 +398,13 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
+  Hotkey = Ferro::GlobalHotkey::Hotkey
+
   jobs = Thread::Queue.new
   Ferro::GlobalHotkey::GlobalHotKeyEvent.set_event_handler { |event| jobs << event }
+
+  manager = Ferro::GlobalHotkey::GlobalHotKeyManager.new
+  manager.register(Hotkey::HotKey.from_str("Ctrl+Alt+R"))
 
 --
 SPDX-SnippetEnd

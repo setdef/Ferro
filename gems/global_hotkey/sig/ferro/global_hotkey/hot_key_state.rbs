@@ -40,6 +40,10 @@ module Ferro
     #       open = event.state == Ferro::GlobalHotkey::HotKeyState::Pressed
     #       puts(open ? "Microphone on" : "Microphone off")
     #     end
+    #
+    #     manager = Ferro::GlobalHotkey::GlobalHotKeyManager.new
+    #     manager.register(talk)
+    #     # prints Microphone on at a press of Ctrl+Alt+T, Microphone off at its release
     class HotKeyState
       include Comparable
 

@@ -42,8 +42,6 @@ module Ferro
     #
     #     Hotkey = Ferro::GlobalHotkey::Hotkey
     #     record = Hotkey::HotKey.from_str("ctrl+alt+KeyR")
-    #     manager = Ferro::GlobalHotkey::GlobalHotKeyManager.new
-    #     manager.register(record)
     #
     #     recording = false
     #     Ferro::GlobalHotkey::GlobalHotKeyEvent.set_event_handler do |event|
@@ -52,6 +50,9 @@ module Ferro
     #       recording = !recording
     #       puts(recording ? "Recording" : "Stopped")
     #     end
+    #
+    #     manager = Ferro::GlobalHotkey::GlobalHotKeyManager.new
+    #     manager.register(record)
     #     # prints Recording at the first press, Stopped at the second
     #
     #     event = Ferro::GlobalHotkey::GlobalHotKeyEvent.new(id: record.id, state: Ferro::GlobalHotkey::HotKeyState::Pressed)
@@ -84,7 +85,7 @@ module Ferro
       self.@handler_chosen: bool
       self.@handler_thread: Thread
 
-      # Returns a new GlobalHotKeyEvent, a frozen value with `id` and
+      # Answers a new GlobalHotKeyEvent, a frozen value with `id` and
       # `state`, given in that order or by keyword. The system makes the
       # events you receive; build one yourself to test the code that handles
       # them. A `state` that is not a HotKeyState, or an `id` that is not an
