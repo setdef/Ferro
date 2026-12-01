@@ -293,8 +293,32 @@ class TestIter < Minitest::Test
     assert_equal :done, months.any { break :done }
     count = 0
     assert_equal 3, Weekday.iter_from(Weekday::Monday).all { ((count += 1) == 3) ? (break count) : true }
-    assert_raises(LocalJumpError) { months.any }
     assert_equal Month::May, months.next
+  end
+
+  # Rust's all and any take a closure, which the translation table's
+  # closure row makes a callable or a block in its place
+  # (doc/contributors/design/translation.md).
+  def test_all_and_any_take_a_callable_or_a_block_and_not_both
+    cycles = [
+      Month.iter_from(Month::May),
+      Weekday.iter_from(Weekday::Monday),
+      Month.iter_from(Month::May).rev,
+      Weekday.iter_from(Weekday::Monday).rev,
+    ]
+    cycles.each do |cycle|
+      name = cycle.class.name
+      assert cycle.all(-> (_) { true }), name
+      refute cycle.any(proc { false }), name
+      %i[all any].each do |method|
+        error = assert_raises(ArgumentError, name) { cycle.public_send(method, -> (_) { true }) { true } }
+        assert_equal "give f or a block, not both", error.message
+        error = assert_raises(ArgumentError, name) { cycle.public_send(method) }
+        assert_equal "give f or a block", error.message
+        error = assert_raises(TypeError, name) { cycle.public_send(method, :odd?) }
+        assert_equal "wrong argument type Symbol (expected a callable)", error.message
+      end
+    end
   end
 
   def test_a_raise_or_a_break_stops_times_loop_at_once

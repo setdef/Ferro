@@ -898,14 +898,15 @@ rest on its own invariants, which every pair of valid dates keeps.
 
 time's `all` and `any` on the cycles test every month or weekday once,
 in calendar order from January or Monday, whatever the iterator's place,
-and leave it unchanged (`iter/month_iter.rs:81-95`). In Ruby they take a
-block and run time's own methods. The native closure yields each item to
-the block through magnus's `yield_value`, which runs it under
-`rb_protect`, so a block that raises or breaks stops time's loop at once,
-and the exception or `break` resumes in Ruby after the native call
-returns. The closure yields a month's or weekday's number, and the Ruby
-side turns it into the constant, so nothing of Ruby's is held in Rust
-between yields. Enumerable's `all?` and `any?` remain Ruby's and walk the
+and leave it unchanged (`iter/month_iter.rs:81-95`). In Ruby they take
+the closure as a callable or a block, as the translation table's closure
+row has it, and run time's own methods. The native closure yields each
+item to a block through magnus's `yield_value`, which runs it under
+`rb_protect`, so a closure that raises or breaks stops time's loop at
+once, and the exception or `break` resumes in Ruby after the native call
+returns. The native closure yields a month's or weekday's number, and the
+Ruby side turns it into the constant and calls the caller's closure with
+it, so nothing of Ruby's is held in Rust between yields. Enumerable's `all?` and `any?` remain Ruby's and walk the
 infinite sequence until their answer. `DateIter` overrides neither, so it
 has Enumerable's only.
 

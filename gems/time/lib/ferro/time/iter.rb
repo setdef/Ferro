@@ -152,12 +152,14 @@ module Ferro
           Native.month_iter_infinite(self, :last)
         end
 
-        def all
-          Native.month_iter_test(self, :all) { |number| yield Arguments.month_of(number) }
+        def all(f = nil, &block)
+          test = Iter.__send__(:closure, f, block)
+          Native.month_iter_test(self, :all) { |number| test.call(Arguments.month_of(number)) }
         end
 
-        def any
-          Native.month_iter_test(self, :any) { |number| yield Arguments.month_of(number) }
+        def any(f = nil, &block)
+          test = Iter.__send__(:closure, f, block)
+          Native.month_iter_test(self, :any) { |number| test.call(Arguments.month_of(number)) }
         end
 
         def max(*args, &block)
@@ -233,12 +235,14 @@ module Ferro
           Native.weekday_iter_infinite(self, :last)
         end
 
-        def all
-          Native.weekday_iter_test(self, :all) { |days| yield Arguments.weekday_of(days) }
+        def all(f = nil, &block)
+          test = Iter.__send__(:closure, f, block)
+          Native.weekday_iter_test(self, :all) { |days| test.call(Arguments.weekday_of(days)) }
         end
 
-        def any
-          Native.weekday_iter_test(self, :any) { |days| yield Arguments.weekday_of(days) }
+        def any(f = nil, &block)
+          test = Iter.__send__(:closure, f, block)
+          Native.weekday_iter_test(self, :any) { |days| test.call(Arguments.weekday_of(days)) }
         end
 
         def each
@@ -297,12 +301,14 @@ module Ferro
           Native.rev_infinite(self, :last)
         end
 
-        def all
-          Native.rev_test(self, :all) { |number| yield item(number) }
+        def all(f = nil, &block)
+          test = Iter.__send__(:closure, f, block)
+          Native.rev_test(self, :all) { |number| test.call(item(number)) }
         end
 
-        def any
-          Native.rev_test(self, :any) { |number| yield item(number) }
+        def any(f = nil, &block)
+          test = Iter.__send__(:closure, f, block)
+          Native.rev_test(self, :any) { |number| test.call(item(number)) }
         end
 
         def each
@@ -355,6 +361,16 @@ module Ferro
       class << self
         private def bare?(args, block)
           block.nil? && (args.empty? || args == [nil])
+        end
+
+        private def closure(f, block)
+          raise ArgumentError, "give f or a block, not both" if f && block
+
+          test = f || block
+          raise ArgumentError, "give f or a block" if test.nil?
+          raise TypeError, "wrong argument type #{test.class} (expected a callable)" unless test.respond_to?(:call)
+
+          test
         end
       end
     end

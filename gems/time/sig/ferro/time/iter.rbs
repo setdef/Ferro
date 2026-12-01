@@ -409,26 +409,37 @@ module Ferro
         # after using the
         # iterator up.
         def last: () -> bot
-        # Whether the block is truthy for every month, testing each of the
+        # Whether the closure is truthy for every month, testing each of the
         # twelve once, from January, and stopping at the first falsy one. The
         # iterator does not move. Mirrors time's `Iterator::all`
         # ([src/iter/month_iter.rs:81-87](https://docs.rs/crate/time/0.3.55/source/src/iter/month_iter.rs#81-87)).
+        #
+        # Takes Rust's closure as `f`, a callable such as a lambda, or as a block
+        # in its place; giving both, or neither, raises `ArgumentError`, and an
+        # `f` that does not answer `call` raises `TypeError`.
         #
         # ### Example
         #
         #     iter = Ferro::Time::Iter::MonthIter.new(Ferro::Time::Month::May)
         #     iter.all { |month| month.length(2021) >= 28 } # => true
-        def all: () { (Month) -> boolish } -> bool
-        # Whether the block is truthy for some month, testing each of the
+        #     iter.all(-> (month) { month.length(2021) >= 30 }) # => false
+        def all: (^(Month) -> boolish f) -> bool
+               | () { (Month) -> boolish } -> bool
+        # Whether the closure is truthy for some month, testing each of the
         # twelve once, from January, and stopping at the first truthy one.
         # Mirrors time's `Iterator::any`
         # ([src/iter/month_iter.rs:89-95](https://docs.rs/crate/time/0.3.55/source/src/iter/month_iter.rs#89-95)).
+        #
+        # Takes Rust's closure as `f`, a callable such as a lambda, or as a block
+        # in its place; giving both, or neither, raises `ArgumentError`, and an
+        # `f` that does not answer `call` raises `TypeError`.
         #
         # ### Example
         #
         #     iter = Ferro::Time::Iter::MonthIter.new(Ferro::Time::Month::May)
         #     iter.any { |month| month.length(2021) == 30 } # => true
-        def any: () { (Month) -> boolish } -> bool
+        def any: (^(Month) -> boolish f) -> bool
+               | () { (Month) -> boolish } -> bool
         # December, the latest month: time's `Iterator::max`
         # ([src/iter/month_iter.rs:97-100](https://docs.rs/crate/time/0.3.55/source/src/iter/month_iter.rs#97-100)),
         # which uses the
@@ -559,21 +570,31 @@ module Ferro
         # after using the
         # iterator up.
         def last: () -> bot
-        # Whether the block is truthy for every weekday, testing each of the
+        # Whether the closure is truthy for every weekday, testing each of the
         # seven once, from Monday, and stopping at the first falsy one.
         # Mirrors time's `Iterator::all`
         # ([src/iter/weekday_iter.rs:80-86](https://docs.rs/crate/time/0.3.55/source/src/iter/weekday_iter.rs#80-86)).
-        def all: () { (Weekday) -> boolish } -> bool
-        # Whether the block is truthy for some weekday, testing each of the
+        #
+        # Takes Rust's closure as `f`, a callable such as a lambda, or as a block
+        # in its place; giving both, or neither, raises `ArgumentError`, and an
+        # `f` that does not answer `call` raises `TypeError`.
+        def all: (^(Weekday) -> boolish f) -> bool
+               | () { (Weekday) -> boolish } -> bool
+        # Whether the closure is truthy for some weekday, testing each of the
         # seven once, from Monday, and stopping at the first truthy one.
         # Mirrors time's `Iterator::any`
         # ([src/iter/weekday_iter.rs:88-94](https://docs.rs/crate/time/0.3.55/source/src/iter/weekday_iter.rs#88-94)).
+        #
+        # Takes Rust's closure as `f`, a callable such as a lambda, or as a block
+        # in its place; giving both, or neither, raises `ArgumentError`, and an
+        # `f` that does not answer `call` raises `TypeError`.
         #
         # ### Example
         #
         #     iter = Ferro::Time::Iter::WeekdayIter.new(Ferro::Time::Weekday::Friday)
         #     iter.any { |day| day == Ferro::Time::Weekday::Sunday } # => true
-        def any: () { (Weekday) -> boolish } -> bool
+        def any: (^(Weekday) -> boolish f) -> bool
+               | () { (Weekday) -> boolish } -> bool
         # Yields each weekday from this iterator's place, forever, from a
         # copy; break out of the block to stop. Without a block, returns an
         # Enumerator whose `size` is `Float::INFINITY`.
@@ -685,18 +706,28 @@ module Ferro
         # after using the
         # iterator up.
         def last: () -> bot
-        # Whether the block is truthy for every item, testing each month once
+        # Whether the closure is truthy for every item, testing each month once
         # from January, or each weekday once from Monday, and stopping at the
         # first falsy one. Mirrors time's `Iterator::all`
         # ([src/iter/month_iter.rs:144-150](https://docs.rs/crate/time/0.3.55/source/src/iter/month_iter.rs#144-150),
         # [src/iter/weekday_iter.rs:127-133](https://docs.rs/crate/time/0.3.55/source/src/iter/weekday_iter.rs#127-133)).
-        def all: () { (Month | Weekday) -> boolish } -> bool
-        # Whether the block is truthy for some item, testing each month once
+        #
+        # Takes Rust's closure as `f`, a callable such as a lambda, or as a block
+        # in its place; giving both, or neither, raises `ArgumentError`, and an
+        # `f` that does not answer `call` raises `TypeError`.
+        def all: (^(Month | Weekday) -> boolish f) -> bool
+               | () { (Month | Weekday) -> boolish } -> bool
+        # Whether the closure is truthy for some item, testing each month once
         # from January, or each weekday once from Monday, and stopping at the
         # first truthy one. Mirrors time's `Iterator::any`
         # ([src/iter/month_iter.rs:152-158](https://docs.rs/crate/time/0.3.55/source/src/iter/month_iter.rs#152-158),
         # [src/iter/weekday_iter.rs:135-141](https://docs.rs/crate/time/0.3.55/source/src/iter/weekday_iter.rs#135-141)).
-        def any: () { (Month | Weekday) -> boolish } -> bool
+        #
+        # Takes Rust's closure as `f`, a callable such as a lambda, or as a block
+        # in its place; giving both, or neither, raises `ArgumentError`, and an
+        # `f` that does not answer `call` raises `TypeError`.
+        def any: (^(Month | Weekday) -> boolish f) -> bool
+               | () { (Month | Weekday) -> boolish } -> bool
         # Yields each item from this iterator's place, backward, forever, from
         # a copy; break out of the block to stop. Without a block, returns an
         # Enumerator whose `size` is `Float::INFINITY`.
@@ -719,6 +750,11 @@ module Ferro
       # Whether `max` or `min` was called as time's, with no block and no
       # argument but Enumerable's default `nil`.
       private def self.bare?: (Array[Integer?] args, Proc? block) -> bool
+
+      # The closure `all` or `any` runs: `f` or the block, refusing both,
+      # neither, and an `f` that does not answer `call`, as a Rust closure
+      # parameter takes exactly one.
+      private def self.closure: (Object? f, Proc? block) -> Object
 
       #--
       # SPDX-SnippetEnd
