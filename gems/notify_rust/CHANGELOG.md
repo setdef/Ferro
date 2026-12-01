@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-30
+
 ### Added
 
 - Leaving out notify-rust's default `z` at install: `--no-default-features --features=d`, or `d_vendored`, builds dbus-rs alone, with no zbus, no async methods, no `Future` on Linux, and no `Error::Zbus`.
@@ -145,7 +147,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Showing and waiting release Ruby's global VM lock; on Linux an interrupt ends a wait.
 - Built with notify-rust's `z` (zbus), `images`, and `chrono` features; `d`, `tokio`, `debug_namespace`, and `preview-macos-un` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify-rust/v0.5.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.6.0...HEAD
+[0.6.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.6.0
 [0.5.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.5.0
 [0.4.1]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.4.1
 [0.4.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify-rust/v0.4.0
