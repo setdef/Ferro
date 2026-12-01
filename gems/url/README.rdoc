@@ -193,10 +193,9 @@ points it at this gem's folder.
 
 === A precompiled gem
 
-A precompiled gem works on one Ruby: 4.1.0-preview1 on macOS and Linux,
-and on Windows RubyInstaller's build of Ruby's master of 2026-11-10. The
-Compatibility section of this README says what happens on another.
-Download the file for your system from the
+A precompiled gem works on one Ruby. The Compatibility section of this
+README says which, and what happens on another. Download the file for
+your system from the
 {release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.9.0]
 on GitHub, and check its SHA-256 against the one the release notes list,
 with the command for your system:
