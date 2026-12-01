@@ -56,6 +56,30 @@ module Ferro
         #     serde = iso.new(iso::Config::DEFAULT.set_year_is_six_digits(true))
         #     at.format(serde) # => "+001997-11-12T09:55:06.000000000-06:00"
         class Iso8601
+          # The class itself, which stands for Rust's unit-struct value
+          # `Iso8601`, the default configuration. time derives `Copy` for
+          # `Iso8601`
+          # ([src/format_description/well_known/iso8601.rs:31-32](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#31-32)),
+          # so a copy is the same value, as Ruby answers for an Integer.
+          # `Class#dup` would make a new class, which no format takes.
+          #
+          # ### Example
+          #
+          #     iso = Ferro::Time::FormatDescription::WellKnown::Iso8601
+          #     iso.dup.equal?(iso) # => true
+          def self.dup: () -> singleton(Iso8601)
+          # The class itself, as `dup` is. Asking for an unfrozen clone raises
+          # `ArgumentError`, as it does for an Integer, since the copy is this
+          # class.
+          #
+          # freeze
+          # :   `true`, `false`, or `nil`, as Object#clone takes it.
+          #
+          # ### Example
+          #
+          #     iso = Ferro::Time::FormatDescription::WellKnown::Iso8601
+          #     iso.clone(freeze: false) # raises ArgumentError
+          def self.clone: (?freeze: bool?) -> singleton(Iso8601)
           # An Iso8601 with the default configuration.
           #
           # The following is the default behavior: the configuration can be

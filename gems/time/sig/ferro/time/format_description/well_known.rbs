@@ -71,6 +71,29 @@ module Ferro
           #
           #     Ferro::Time::FormatDescription::WellKnown::Rfc2822.debug # => "Rfc2822"
           def self.debug: () -> String
+          # The class itself. time derives `Copy` for `Rfc2822`, whose
+          # value this class stands for
+          # ([src/format_description/well_known/rfc2822.rs:29-30](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/rfc2822.rs#29-30)),
+          # so a copy is the same value, as Ruby answers for an Integer. Ruby's
+          # `Class#dup` would make a new class, which no format takes.
+          #
+          # ### Example
+          #
+          #     rfc2822 = Ferro::Time::FormatDescription::WellKnown::Rfc2822
+          #     rfc2822.dup.equal?(rfc2822) # => true
+          def self.dup: () -> singleton(Rfc2822)
+          # The class itself, as `dup` is. Asking for an unfrozen clone raises
+          # `ArgumentError`, as it does for an Integer, since the copy is this
+          # class.
+          #
+          # freeze
+          # :   `true`, `false`, or `nil`, as Object#clone takes it.
+          #
+          # ### Example
+          #
+          #     rfc2822 = Ferro::Time::FormatDescription::WellKnown::Rfc2822
+          #     rfc2822.clone(freeze: false) # raises ArgumentError
+          def self.clone: (?freeze: bool?) -> singleton(Rfc2822)
         end
 
         # The format described in RFC 3339
@@ -104,6 +127,29 @@ module Ferro
           #
           #     Ferro::Time::FormatDescription::WellKnown::Rfc3339.debug # => "Rfc3339"
           def self.debug: () -> String
+          # The class itself. time derives `Copy` for `Rfc3339`, whose
+          # value this class stands for
+          # ([src/format_description/well_known/rfc3339.rs:29-30](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/rfc3339.rs#29-30)),
+          # so a copy is the same value, as Ruby answers for an Integer. Ruby's
+          # `Class#dup` would make a new class, which no format takes.
+          #
+          # ### Example
+          #
+          #     rfc3339 = Ferro::Time::FormatDescription::WellKnown::Rfc3339
+          #     rfc3339.dup.equal?(rfc3339) # => true
+          def self.dup: () -> singleton(Rfc3339)
+          # The class itself, as `dup` is. Asking for an unfrozen clone raises
+          # `ArgumentError`, as it does for an Integer, since the copy is this
+          # class.
+          #
+          # freeze
+          # :   `true`, `false`, or `nil`, as Object#clone takes it.
+          #
+          # ### Example
+          #
+          #     rfc3339 = Ferro::Time::FormatDescription::WellKnown::Rfc3339
+          #     rfc3339.clone(freeze: false) # raises ArgumentError
+          def self.clone: (?freeze: bool?) -> singleton(Rfc3339)
         end
 
         #--

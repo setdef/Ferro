@@ -67,6 +67,27 @@ class TestValues < Minitest::Test
     end
   end
 
+  # time's Rfc2822 and Rfc3339 are Copy unit structs, and Iso8601 is Copy
+  # (src/format_description/well_known/rfc2822.rs:29-30, rfc3339.rs:29-30,
+  # iso8601.rs:31-32). The gem passes each unit-struct value as its class, so a
+  # copy of the class is the class itself, which every format takes, as Rust's
+  # copy of the value is the same value (doc/contributors/design/translation.md,
+  # the Copy row). Ruby's Class#dup would make a new class no format takes.
+  def test_copies_of_a_class_standing_for_a_unit_struct_are_the_class_itself
+    well_known = T::FormatDescription::WellKnown
+    [well_known::Rfc2822, well_known::Rfc3339, well_known::Iso8601].each do |klass|
+      assert_same klass, klass.dup, klass.name
+      assert_same klass, klass.clone, klass.name
+      assert_same klass, klass.clone(freeze: true), klass.name
+      error = assert_raises(ArgumentError, klass.name) { klass.clone(freeze: false) }
+      assert_equal "can't unfreeze #{klass.name}", error.message
+    end
+    epoch = T::UtcDateTime::UNIX_EPOCH
+    assert_equal "1970-01-01T00:00:00Z", epoch.format(well_known::Rfc3339.dup)
+    assert_equal "Thu, 01 Jan 1970 00:00:00 +0000", epoch.format(well_known::Rfc2822.clone)
+    assert_equal epoch.format(well_known::Iso8601::DEFAULT), epoch.format(well_known::Iso8601.dup)
+  end
+
   private def copy_variants
     modifier = T::FormatDescription::Modifier
     names = %i[

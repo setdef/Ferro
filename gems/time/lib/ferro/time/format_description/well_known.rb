@@ -23,6 +23,16 @@ module Ferro
           def self.debug
             Native.well_known_debug(:Rfc2822)
           end
+
+          def self.dup
+            self
+          end
+
+          def self.clone(freeze: true)
+            raise ArgumentError, "can't unfreeze #{name}" if freeze == false
+
+            self
+          end
         end
 
         class Rfc3339
@@ -30,6 +40,16 @@ module Ferro
 
           def self.debug
             Native.well_known_debug(:Rfc3339)
+          end
+
+          def self.dup
+            self
+          end
+
+          def self.clone(freeze: true)
+            raise ArgumentError, "can't unfreeze #{name}" if freeze == false
+
+            self
           end
         end
       end

@@ -576,6 +576,12 @@ value with the default configuration. Anything else, an Array that mixes
 borrowed and owned items included, raises `TypeError`, as Rust's trait
 bound would refuse it.
 
+Each of the three is `Copy` in time, so `dup` and `clone` of each class
+answer the class itself, and `clone(freeze: false)` raises
+`ArgumentError`, as the translation table's `Copy` row has it for a
+value. Ruby's `Class#dup` would make a new anonymous class, which no
+format takes, where Rust's copy of a unit struct is the same value.
+
 `format_into` writes to a `W: io::Write` in Rust and returns time's count
 of bytes written. In Ruby it takes a String and appends to it, keeping
 what time wrote even when formatting fails partway, as Rust's writer

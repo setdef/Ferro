@@ -19,6 +19,16 @@ module Ferro
         #++
 
         class Iso8601
+          def self.dup
+            self
+          end
+
+          def self.clone(freeze: true)
+            raise ArgumentError, "can't unfreeze #{name}" if freeze == false
+
+            self
+          end
+
           def initialize(config)
             raise TypeError, "no implicit conversion of #{config.class} into #{Config}" unless config.is_a?(Config)
 
