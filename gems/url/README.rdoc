@@ -30,7 +30,7 @@ pastes before a browser follows it, resolving the links in a web page
 against the page's address, building query strings, or reading the URLs
 a Rust service or desktop app hands you.
 
-Compared with what you may use now:
+Compared with other Ruby choices:
 
 [Ruby's +URI+, and the addressable gem]
   Both {<tt>URI</tt>}[https://docs.ruby-lang.org/en/4.0/URI.html] and
