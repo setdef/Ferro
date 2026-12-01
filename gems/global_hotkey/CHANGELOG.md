@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-01
+
 ### Changed
 
 - **Breaking:** `Hotkey::HotKey.new` with fewer than two positional arguments and no keywords raises `ArgumentError`, as global-hotkey's `new` takes two, where `HotKey.new` and `HotKey.new(mods)` raised `TypeError`.
@@ -146,7 +148,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Error` with a subclass per global-hotkey error variant, `Hotkey::HotKeyParseError` with its three, `Hotkey::UnrecognizedCodeError`, and crossbeam's receive errors. A panic inside global-hotkey raises `Error` instead of ending the process.
 - Built with global-hotkey's `serde` and `tracing` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global_hotkey/v0.8.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global_hotkey/v0.9.0...HEAD
+[0.9.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.9.0
 [0.8.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.8.0
 [0.7.0]: https://github.com/setdef/Ferro/commit/9abebb9f76311f318476014332ea4d2b50bfbc09
 [0.6.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global-hotkey/v0.6.0
