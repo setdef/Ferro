@@ -12,17 +12,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-01
+
 ### Added
 
 - `Error::Unknown#deconstruct_keys` answers `{description:}`, so `in Error::Unknown(description:)` matches by the crate's field name, as `Unknown { description }` does in Rust.
 
-### Fixed
-
-- A `Set` terminal method (`text`, `html`, `image`, `file_list`) that raises `TypeError` for its argument leaves the `Set` unused; it used the `Set` up, so a later call raised `IOError`, where Rust's compiler refuses a wrong type and consumes nothing.
-
 ### Changed
 
 - **Breaking:** `Error::Unknown.new` requires its `description`, as the crate's field has no default; it defaulted `description` to `""`.
+
+### Fixed
+
+- A `Set` terminal method (`text`, `html`, `image`, `file_list`) that raises `TypeError` for its argument leaves the `Set` unused; it used the `Set` up, so a later call raised `IOError`, where Rust's compiler refuses a wrong type and consumes nothing.
 
 ## [0.4.0] - 2026-12-01
 
@@ -109,8 +111,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Images arboard would panic on (a zero width or height, or a byte count other than `width * height * 4`) raise `Error::ConversionFailure` instead; any panic inside arboard raises `Error` instead of ending the process.
 - Calls that can block (Linux reads and waiting writes) release Ruby's global VM lock, so other threads run meanwhile; the extension is Ractor-safe, and a frozen `Clipboard` is shareable.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-arboard/v0.4.0...HEAD
-[0.4.0]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.4.0
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-arboard/v0.5.0...HEAD
+[0.5.0]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.5.0
+[0.4.0]: https://github.com/setdef/Ferro/commit/113abf45e9474a1575ca7fddb8d1154944f99a48
 [0.3.0]: https://github.com/setdef/Ferro/commit/24ca0fe649e1eb671d268bc7ba7163c622eb9f5d
 [0.2.0]: https://github.com/setdef/Ferro/commit/1f06b25cc7aeb863b8e57cab49c781cfbed4d3c9
 [0.1.1]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.1.1
