@@ -625,8 +625,8 @@ there says how to set up, test, and send a change.
 
 ferro-url's code is under the MIT license or the Apache License 2.0, at
 your choice, as the url crate is. Its +LICENSES+ folder holds both
-texts. This README is CC-BY-SA-4.0, its code examples are MIT-0, so you
-can paste them with no notice, and <tt>Cargo.lock</tt> is CC0-1.0.
+texts. The code examples in this README are MIT-0, so you can paste them
+with no notice.
 
 The crates Cargo downloads to build the extension are under their
 licenses. Among them, the {ICU4X}[https://github.com/unicode-org/icu4x]
