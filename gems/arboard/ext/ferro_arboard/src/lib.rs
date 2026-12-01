@@ -72,6 +72,17 @@ use magnus::{
 )]
 struct Clipboard(Arc<lock::Lock<platform::Owned>>);
 
+/// arboard's `Clipboard` is `Send` and `Sync`, which arboard asserts only in
+/// a test of its own (`src/lib.rs:510-516`). A frozen `Clipboard` crosses to
+/// other Ractors on it (`doc/contributors/design/gems/arboard.md`,
+/// "Ractors"), and on Linux a write that waits moves the clipboard's turn to
+/// a thread of its own (`wait_thread.rs`). Compiling fails if a release of
+/// arboard takes either away.
+const _: () = {
+    const fn shared<T: Send + Sync>() {}
+    shared::<arboard::Clipboard>();
+};
+
 /// The Ruby `Ferro::Arboard::Native::NoClone`, which a Ruby `Get`, `Set`,
 /// and `Clear` hold because arboard's builders have no `Clone`. It holds
 /// nothing and has no Marshal hook, so Ruby 4.1, which copies a plain object
