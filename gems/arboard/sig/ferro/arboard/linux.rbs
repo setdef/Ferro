@@ -247,9 +247,9 @@ module Ferro
       # When a program that owns the clipboard exits, its contents vanish,
       # since no one is left to answer for them. A program that copies and
       # then exits should not have to wait until the person copies something
-      # else. It can hand the copy to a background process instead, which may
-      # outlive it, answers every request for the contents until the person
-      # copies something else, and then exits quietly.
+      # else. It can hand the copy to a background process instead. That
+      # process may outlive it, answers every request for the contents until
+      # the person copies something else, and then exits quietly.
       #
       # With this option the write sets the contents and then keeps
       # answering requests for them, and returns only once another program
@@ -260,9 +260,9 @@ module Ferro
       # running, but nothing ends it before another program takes the
       # clipboard, since the crate offers no way to cancel it: Ctrl-C,
       # `Timeout`, `Thread#raise`, and `Thread#kill` take effect only then,
-      # and your process cannot exit before. To keep the contents after your program
-      # exits, run the write in a new process, as the crate's daemonize
-      # example does
+      # and your process cannot exit before. To keep the contents after
+      # your program exits, run the write in a new process, as the crate's
+      # daemonize example does
       # ([examples/daemonize.rs](https://docs.rs/crate/arboard/3.7.0/source/examples/daemonize.rs)).
       # Do not `fork` for it: the crate keeps one X11 connection, and the
       # thread that serves it, for the whole process, and a forked child

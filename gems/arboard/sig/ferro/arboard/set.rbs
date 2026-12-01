@@ -21,19 +21,21 @@ module Ferro
     #
     # So Clipboard#set returns a Set, the only way to make one. Each option
     # records itself and returns the same Set, so options chain, and one of
-    # the format methods below then does the write, in place of whatever
-    # the clipboard held, and returns `nil`. The options exist only on the
-    # system that has them: SetExtLinux, SetExtApple, and SetExtWindows. A
-    # Set opens nothing until its format method runs.
+    # the format methods, #text, #html, #image, or #file_list, then does
+    # the write, in place of whatever the clipboard held, and returns
+    # `nil`. The options exist only on the system that has them:
+    # SetExtLinux, SetExtApple, and SetExtWindows. A Set opens nothing
+    # until its format method runs.
     #
     # A Set writes once. Its format method uses it up, even when the write
     # raises, and any later call on it, an option's included, raises
     # `IOError`, as a closed IO does. Take a new one from Clipboard#set for
     # each write. An argument of the wrong type is the exception: the format
     # method raises `TypeError` before it does anything, as Rust's compiler
-    # refuses the call, and the Set stays unused. `dup` and `clone` raise `TypeError`, since the crate's `Set`
-    # is not `Clone`, and so does sending one to another Ractor on Ruby 4.0
-    # (`Ractor::Error` on Ruby 4.1).
+    # refuses the call, and the Set stays unused. `dup` and `clone` raise
+    # `TypeError`, since the crate's `Set` is not `Clone`, and so does
+    # sending one to another Ractor on Ruby 4.0 (`Ractor::Error` on Ruby
+    # 4.1).
     #
     # Mirrors the crate's `Set`
     # ([src/lib.rs:215-264](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#215-264)),
@@ -44,7 +46,8 @@ module Ferro
     # ### Examples
     #
     # The examples on this page start from this setup, with `report.csv`
-    # and `chart.png` in the current folder:
+    # and `chart.png` in the current folder
+    # ([Usage](rdoc-ref:README.rdoc@Usage) in the README makes them):
     #
     #     clipboard = Ferro::Arboard::Clipboard.new
     #     summary = "Sales up 12% this week"
@@ -63,9 +66,10 @@ module Ferro
     #
     # A Set works once, so keep none for a second write:
     #
-    #     # Wrong: the first write used this Set up.
     #     write = clipboard.set
     #     write.text(summary)
+    #
+    #     # Wrong: the first write used this Set up.
     #     write.text("492 117")
     #     # raises IOError: Ferro::Arboard::Set consumed by Set#text
     class Set
@@ -153,17 +157,28 @@ module Ferro
       #
       # An image whose bytes do not fit its size raises
       # Error::ConversionFailure, and the clipboard keeps what it held,
-      # except where the table says otherwise. Which shape raises, and who
-      # refuses it, depends on the system. "ferro-arboard" means it raises
-      # before the crate sees the image, since on Linux and Windows the PNG
-      # encoder stops the program (panics, in Rust's word) on a byte count
-      # other than `width * height * 4`, and on macOS on an image with no
-      # bytes or a size too large to count:
+      # except where the table of shapes says otherwise. Which shape
+      # raises, and who raises it, depends on the system. Each cell of the
+      # table says who raises Error::ConversionFailure for that shape on
+      # that system:
+      #
+      # ferro-arboard
+      # :   This gem raises it before the crate sees the image, since on
+      #     Linux and Windows the crate's PNG encoder stops the program
+      #     (panics, in Rust's word) on a byte count other than `width *
+      #     height * 4`, and on macOS the crate stops on an image with no
+      #     bytes or a size too large to count.
+      #
+      # the crate
+      # :   The image reaches the crate, which raises it.
+      #
+      # no one
+      # :   Nothing raises, and the write succeeds.
       #
       # | Shape | Linux | macOS | Windows |
       # | --- | --- | --- | --- |
       # | Some bytes, fewer than `width * height * 4` | ferro-arboard | the crate | ferro-arboard |
-      # | More bytes than `width * height * 4` | ferro-arboard | no error: the crate draws the first `width * height * 4` bytes | ferro-arboard |
+      # | More bytes than `width * height * 4` | ferro-arboard | no one: the crate draws the first `width * height * 4` bytes | ferro-arboard |
       # | No bytes, with a width and a height above zero | ferro-arboard | ferro-arboard | ferro-arboard |
       # | No bytes, with a width or a height of zero | the crate | the crate | the crate, after it empties the clipboard |
       #
@@ -236,7 +251,8 @@ module Ferro
       #
       # ### Examples
       #
-      # With `report.csv` and `chart.png` in the current folder:
+      # With `report.csv` and `chart.png` in the current folder
+      # ([Usage](rdoc-ref:README.rdoc@Usage) in the README makes them):
       #
       #     clipboard.set.file_list(["report.csv", Pathname("chart.png")]) # => nil
       #     clipboard.get.file_list.map { |path| File.basename(path) } # => ["report.csv", "chart.png"]

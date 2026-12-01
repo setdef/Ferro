@@ -45,7 +45,7 @@ module Ferro
   # builds with those versions too.
   #
   # Each entry that mirrors an item of the crate links to that item's file
-  # and lines at the version above, such as
+  # and lines at the crate version this gem binds, such as
   # [src/lib.rs:85-92](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#85-92)
   # for Clipboard#get_text. A link into another crate's source says which
   # crate it is in; every other link is into arboard's.
@@ -69,9 +69,10 @@ module Ferro
   #     XWayland. A build with the `wayland-data-control` feature (FEATURES)
   #     uses the Wayland compositor's data-control protocol instead, when
   #     `WAYLAND_DISPLAY` is set and the compositor offers it. Linux has
-  #     three selections, the three constants of LinuxClipboardKind. The program that
-  #     last wrote the clipboard serves its contents to the others, so they
-  #     last only as long as it keeps a Clipboard open (SetExtLinux#wait).
+  #     three selections, the three constants of LinuxClipboardKind. The
+  #     program that last wrote the clipboard serves its contents to the
+  #     others, so they last only as long as it keeps a Clipboard open
+  #     (SetExtLinux#wait).
   #
   # Windows
   # :   The Win32 clipboard, which one thread at a time may open. The crate
@@ -154,8 +155,9 @@ module Ferro
   #
   # ## Exceptions
   #
-  # A call into this gem raises an instance of one of the classes below. The
-  # entry of each method lists the classes it raises, and links here.
+  # A call into this gem raises an instance of one of the classes this
+  # section lists. The entry of each method lists the classes it raises,
+  # and links here.
   #
   # Error::ContentNotAvailable
   # :   A read found the clipboard empty, or holding no data of the kind
@@ -186,11 +188,13 @@ module Ferro
   #     Error::ContentNotAvailable.
   #
   # Error
-  # :   The class of the five above. It is raised itself for a panic inside
-  #     the crate (Rust's way to stop on a bug), with the message
-  #     `arboard panicked: ...`, and for an error a later release of the
-  #     crate adds, until this gem gives it a class. `rescue Ferro::Arboard::Error`
-  #     covers all of these.
+  # :   The superclass of Error::ContentNotAvailable,
+  #     Error::ClipboardNotSupported, Error::ClipboardOccupied,
+  #     Error::ConversionFailure, and Error::Unknown. It is raised itself
+  #     for a panic inside the crate (Rust's way to stop on a bug), with
+  #     the message `arboard panicked: ...`, and for an error a later
+  #     release of the crate adds, until this gem gives it a class.
+  #     `rescue Ferro::Arboard::Error` covers all of these.
   #
   # TypeError
   # :   An argument of a class the method does not take: `nil`, a Symbol, or
@@ -268,7 +272,8 @@ module Ferro
   #
   # A sales report tool copies its summary, reads it back, and shares the
   # report's file with a file manager's paste. `report.csv` is a file in
-  # the current folder:
+  # the current folder ([Usage](rdoc-ref:README.rdoc@Usage) in the README
+  # makes it):
   #
   #     require "ferro/arboard"
   #

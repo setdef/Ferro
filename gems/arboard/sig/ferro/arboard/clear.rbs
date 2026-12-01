@@ -46,9 +46,10 @@ module Ferro
     #
     # A Clear works once:
     #
-    #     # Wrong: the first clear used this Clear up.
     #     wipe = clipboard.clear_with
-    #     wipe.default
+    #     wipe.default # => nil
+    #
+    #     # Wrong: the first clear used this Clear up.
     #     wipe.default
     #     # raises IOError: Ferro::Arboard::Clear consumed by Clear#default
     class Clear

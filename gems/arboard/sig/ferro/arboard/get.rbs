@@ -20,17 +20,19 @@ module Ferro
     #
     # So Clipboard#get returns a Get, the only way to make one. On Linux,
     # GetExtLinux#clipboard chooses the selection and returns the same Get,
-    # and one of the format methods below then does the read. A Get opens
-    # nothing until then. Each format method raises
-    # Error::ContentNotAvailable when the clipboard is empty or holds no
-    # data of that format, but for #html on Windows, which raises
-    # Error::Unknown ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
+    # and one of the format methods, #text, #html, #image, or #file_list,
+    # then does the read. A Get opens nothing until then. Each format
+    # method raises Error::ContentNotAvailable when the clipboard is empty
+    # or holds no data of that format, but for #html on Windows, which
+    # raises Error::Unknown
+    # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
     #
     # A Get reads once. Its format method uses it up, even when the read
     # raises, and any later call on it raises `IOError`, as a closed IO
-    # does. Take a new one from Clipboard#get for each read. `dup` and `clone`
-    # raise `TypeError`, since the crate's `Get` is not `Clone`, and so does
-    # sending one to another Ractor on Ruby 4.0 (`Ractor::Error` on Ruby 4.1).
+    # does. Take a new one from Clipboard#get for each read. `dup` and
+    # `clone` raise `TypeError`, since the crate's `Get` is not `Clone`,
+    # and so does sending one to another Ractor on Ruby 4.0
+    # (`Ractor::Error` on Ruby 4.1).
     #
     # Mirrors the crate's `Get`
     # ([src/lib.rs:176-213](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#176-213)),
@@ -51,9 +53,10 @@ module Ferro
     #
     # A Get works once, so keep none for a second read:
     #
-    #     # Wrong: the first read used this Get up.
     #     read = clipboard.get
     #     read.text # => "Sales up 12% this week"
+    #
+    #     # Wrong: the first read used this Get up.
     #     read.text
     #     # raises IOError: Ferro::Arboard::Get consumed by Get#text
     #
@@ -191,7 +194,8 @@ module Ferro
       #
       # ### Example
       #
-      # With `report.csv` in the current folder:
+      # With `report.csv` in the current folder
+      # ([Usage](rdoc-ref:README.rdoc@Usage) in the README makes it):
       #
       #     clipboard.set.file_list(["report.csv"])
       #     paths = clipboard.get.file_list

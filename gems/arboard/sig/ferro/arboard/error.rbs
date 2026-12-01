@@ -317,10 +317,11 @@ module Ferro
         #     end
         def deconstruct_keys: (Array[Symbol]? keys) -> { description: String }
 
-        # The crate's `Debug` text for an `Unknown`, formatted by Rust:
-        # `Unknown { .. }`, the pattern the crate's text uses for it, then the
-        # crate's message for #description in quotes. Mirrors the crate's
-        # `Debug`
+        # The crate's `Debug` text for an `Unknown`, formatted by Rust: the
+        # name `Unknown { .. }`, then the crate's message in quotes, which
+        # includes #description. The crate builds each name from the pattern
+        # it matches the variant with, so this one keeps the `{ .. }`.
+        # Mirrors the crate's `Debug`
         # ([src/common.rs:69-90](https://docs.rs/crate/arboard/3.7.0/source/src/common.rs#69-90)).
         #
         # ### Example

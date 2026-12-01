@@ -14,8 +14,11 @@ module Ferro
     #
     # Every system stores clipboard images differently: an NSImage on macOS,
     # a PNG on Linux, a device-independent bitmap on Windows. Converting
-    # between them and your pixels is fiddly work that loses data when
-    # done wrong.
+    # between them and your pixels means encoding and decoding PNG or TIFF
+    # data, reordering each pixel's channels (a Windows bitmap holds its
+    # pixels as ARGB), and flipping rows (the crate flips an image
+    # vertically on Windows). A slip in any of them gives wrong colors or
+    # an upside-down image.
     #
     # An ImageData holds the one layout the arboard crate converts to and
     # from: four bytes per pixel (red, green, blue, alpha, each 0 to 255),
@@ -28,8 +31,9 @@ module Ferro
     # It is a `Data` class with three members, frozen with its bytes, so no
     # code can change an image, and a Ractor can share one. A `dup`,
     # `clone`, or `with` shares the frozen bytes, which serves as a copy,
-    # since neither side can change them. ImageData.new checks no sizes: Set#image refuses an image whose `bytes` do not fit
-    # its `width` and `height`, and raises `RangeError` for a negative one
+    # since neither side can change them. ImageData.new checks no sizes:
+    # Set#image refuses an image whose `bytes` do not fit its `width` and
+    # `height`, and raises `RangeError` for a negative one
     # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). An image
     # Clipboard#get_image returns has a binary String of exactly
     # `width * height * 4` bytes.
@@ -101,8 +105,9 @@ module Ferro
       # It checks nothing beyond Data's rules: leaving a member out raises
       # `ArgumentError` (`missing keywords: :height, :bytes`). Set#image
       # checks the rest when it writes the image: `width` and `height` are
-      # Integers from 1 up, and `bytes` is a String of `width * height * 4`
-      # bytes.
+      # Integers, and `bytes` is a String whose size fits them. The table
+      # in Set#image lists the shapes that raise Error::ConversionFailure,
+      # and who raises it.
       #
       # width
       # :   Integer, the width in pixels.

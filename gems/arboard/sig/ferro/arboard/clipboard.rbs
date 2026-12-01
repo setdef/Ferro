@@ -84,7 +84,7 @@ module Ferro
     # thread in such a call finishes.
     #
     # On Windows, Ruby 4.0 can hang a program that uses Ractors, with no gem
-    # loaded (4.0.10, the latest 4.0 release, does): while the main Ractor's main
+    # loaded (Ruby 4.0.10 hangs this way): while the main Ractor's main
     # thread waits in `Ractor#value` and another of its threads sleeps, a
     # garbage collection that another Ractor starts never finishes. Ruby's
     # development branch schedules threads on Windows as Linux and macOS do,
@@ -115,7 +115,8 @@ module Ferro
     #
     # The examples on this page start from this setup, a sales report tool
     # with a summary to copy, and `report.csv` and `chart.png` in the
-    # current folder:
+    # current folder ([Usage](rdoc-ref:README.rdoc@Usage) in the README
+    # makes them):
     #
     #     require "ferro/arboard"
     #
@@ -361,13 +362,15 @@ module Ferro
       # of milliseconds for 1920 by 1080 pixels on Linux.
       #
       # An image whose bytes do not fit its size raises
-      # Error::ConversionFailure, and leaves the clipboard as it was: on
-      # every system, one with a width or height of zero or with fewer than
-      # `width * height * 4` bytes, and on Linux and Windows, one with more.
-      # On macOS the crate draws such an image from its first `width *
-      # height * 4` bytes. On Windows the crate empties the clipboard before
-      # it refuses an image with a zero width or height and no bytes. Anything but an ImageData raises `TypeError`, and
-      # a negative `width` or `height` raises `RangeError`
+      # Error::ConversionFailure: on every system, one with a width or
+      # height of zero or with fewer than `width * height * 4` bytes, and
+      # on Linux and Windows, one with more (macOS draws the first `width
+      # * height * 4` bytes of one). The clipboard keeps what it held,
+      # except on Windows, where the crate empties it before it refuses
+      # an image with a zero width or height and no bytes. Set#image lists
+      # each shape and who refuses it. Anything but
+      # an ImageData raises `TypeError`, and a negative `width` or `height`
+      # raises `RangeError`
       # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). The same as
       # `set.image(image)` (Set#image).
       #
