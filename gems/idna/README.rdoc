@@ -144,7 +144,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-idna", git: "https://github.com/setdef/Ferro", tag: "ferro-idna/v0.3.0",
+  gem "ferro-idna", git: "https://github.com/setdef/Ferro", tag: "ferro-idna/v0.3.1",
     glob: "gems/idna/*.gemspec"
 
 --
@@ -163,14 +163,14 @@ also has the gem file, with its SHA-256 in the notes. To install from
 the file, check its SHA-256 and run <tt>gem install</tt> on it, which
 compiles the extension from source the same way:
 
-  gem install ./ferro-idna-0.3.0.gem
+  gem install ./ferro-idna-0.3.1.gem
 
 On Ruby 4.0, add <tt>--no-document</tt>. The RDoc 7 that Ruby 4.0
 includes fails while <tt>gem install</tt> builds the gem's reference, so
 the install ends with an error. The Documentation section says how to
 build the reference there:
 
-  gem install --no-document ./ferro-idna-0.3.0.gem
+  gem install --no-document ./ferro-idna-0.3.1.gem
 
 Then require it:
 
