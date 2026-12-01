@@ -51,8 +51,9 @@ Compared with what you may use now:
 [The time crate, from Rust]
   ferro-time keeps the crate's names, error messages, and behavior, so the
   crate's {documentation on docs.rs}[https://docs.rs/time/0.3.55/time/]
-  describes the gem too. "Coming from Rust", under Usage, lists where Ruby
-  differs.
+  describes the gem too. The "Coming from Rust" section of the
+  reference's Ferro::Time page lists where Ruby differs
+  ({Coming from Rust}[rdoc-ref:Ferro::Time@Coming+from+Rust]).
 
 == Example
 
@@ -208,22 +209,10 @@ gems between apps by version, not by build flags, so with it on, one app
 can receive another app's build.
 
 Ferro::Time::FEATURES then holds <tt>"large-dates"</tt>. The wider build
-changes more than the range:
-
-- Ferro::Time::Date#to_s writes a <tt>+</tt> before a year of five or
-  more digits: <tt>"+10000-01-01"</tt>.
-- The crate refuses a year past 9999 in RFC 2822, when it formats or
-  parses.
-- A format description's <tt>[year]</tt> reads and writes up to six
-  digits; <tt>[year range:standard]</tt> keeps four.
-- The crate refuses <tt>[year repr:last_two]</tt> in a version 3
-  description, with
-  Ferro::Time::Error::InvalidFormatDescription::InvalidModifierCombination;
-  versions 1 and 2 still read it.
-- Parsing can be ambiguous where the default build's is not, as the
-  crate's documentation warns.
-
-Code that needs one range can check Ferro::Time::FEATURES when it loads.
+changes more than the range: Ferro::Time::Date#to_s writes a <tt>+</tt>
+before a five-digit year, the crate refuses such a year in RFC 2822, and
+the entry for Ferro::Time::FEATURES lists the rest. Code that needs one
+range can check Ferro::Time::FEATURES when it loads.
 
 == Usage
 
@@ -445,27 +434,22 @@ when, and the +rescue+ clause that covers it.
 
 === Threads and Ractors
 
-Every call keeps Ruby's global VM lock while it runs, since each takes
-microseconds. Dates, times, offsets, and durations are frozen and can
-cross Ractors. A Ferro::Time::Parsing::Parsed and the iterators change in
-place, so another Ractor gets a copy, except that Ruby 4.0 cannot copy an
-iterator, an Enumerator, to another Ractor, and raises +Ractor::Error+.
+Dates, times, offsets, and durations are frozen, so one value serves
+every thread and Ractor, and each call keeps other threads waiting for
+microseconds. The
+{Threads and Ractors}[rdoc-ref:Ferro::Time@Threads+and+Ractors] section
+of the reference's Ferro::Time page says which objects another Ractor
+gets a copy of.
 
 === Coming from Rust
 
-The classes and methods have the crate's names, and the crate's
-documentation applies. The crate's +Time+ is Ferro::Time::Time, a time of
-day, and its +Date+ is Ferro::Time::Date: neither is Ruby's, and inside a
-<tt>module Ferro</tt> block a bare +Time+ refers to Ferro::Time, so code
-there writes <tt>::Time</tt> for Ruby's. A +Result+ returns or raises,
-an +Option+ is a value or +nil+, std's +Duration+ is a Rational number
-of seconds, and std's +Instant+ a reading of
-<tt>Process.clock_gettime(Process::CLOCK_MONOTONIC)</tt>. The
-Ferro::Time page's "Coming from Rust" section lists each translation.
-
-The gem leaves out the crate's serde and rand support, which serve Rust
-libraries that Ruby code cannot call, and its hidden items, which the
-crate leaves out of its documented API.
+The gem keeps the crate's names, so its +Time+ is Ferro::Time::Time, a
+time of day, and its +Date+ is Ferro::Time::Date, neither of them Ruby's.
+A +Result+ becomes the value or an exception, and an +Option+ the value
+or +nil+. The
+{Coming from Rust}[rdoc-ref:Ferro::Time@Coming+from+Rust] section of the
+reference's Ferro::Time page lists each translation, and what the gem
+leaves unbound.
 
 === Upgrading
 
@@ -476,36 +460,51 @@ API, and the CHANGELOG says how.
 
 == Documentation
 
-- The reference is the RDoc on the RBS signatures in the gem's +sig+
-  folder: a page for every class and module, with an entry for every
-  method, and this README as its first page. Start at Ferro::Time, the
-  overview, which says which crate version the gem binds, how arguments
-  are converted, every exception under "Exceptions", what calls cost, and
-  how each Rust term translates. Build it from the gem's folder, with RDoc
-  8.1 or later. Ruby 4.1.0-preview1 includes RDoc 8.1.0. Ruby 4.0
-  includes RDoc 7.0.4, which reads the doc comments in the signatures but
-  builds no page for 22 modules, Ferro::Time itself among them, with its
-  "Exceptions" section, Ferro::Time::FormatDescription, and
-  Ferro::Time::Ext, and lists a +new+ on 53 classes that keep +new+
-  private, Ferro::Time::Month among them, all without a warning. Check
-  which RDoc runs, and install the latest if it is older than 8.1:
+The reference ships with the gem: an entry for each module, class, and
+method, written as doc comments on the RBS signatures in the gem's +sig+
+folder, with this README as its first page. Start at Ferro::Time, the
+overview: it says which crate version the gem binds and how arguments
+are converted, lists every exception the gem raises, measures what calls
+cost, and shows, under "Coming from Rust", how the gem translates the
+crate's Rust. There are three ways to read it:
 
-    rdoc --version
-    gem install rdoc
+- With {ri}[https://ruby.github.io/rdoc/RI_md.html], Ruby's reader for
+  documentation in a terminal. <tt>gem install</tt> builds ri's pages as
+  it installs the gem:
 
-  Then build the reference:
+    ri Ferro::Time::Date.from_calendar_date
 
-    cd "$(bundle info ferro-time --path)"
-    rdoc --main README.rdoc --op ~/ferro-time-doc README.rdoc CHANGELOG.md lib \
-      $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
+  Bundler builds none, so build them once, from the gem's folder:
+
+    cd "$(bundle info ferro-time --path)" && rdoc --ri README.rdoc CHANGELOG.md lib $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
+
+- In your editor, which shows the doc comments beside your code through
+  a language server that reads RBS signatures, such as
+  {Steep}[https://github.com/soutaro/steep]'s.
+- As HTML. After <tt>gem install</tt>, build it with:
+
+    gem rdoc ferro-time --rdoc
+
+  and open the <tt>index.html</tt> under
+  <tt>doc/ferro-time-VERSION/rdoc</tt> in the folder
+  <tt>gem env gemdir</tt> prints. With Bundler, build it from the gem's
+  folder into a folder you choose:
+
+    cd "$(bundle info ferro-time --path)" && rdoc --main README.rdoc --op ~/ferro-time-doc README.rdoc CHANGELOG.md lib $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
 
   and open <tt>~/ferro-time-doc/index.html</tt>.
-- CHANGELOG.md, beside this README, lists every change you can see, by
-  version.
-- The same signatures serve Steep and other type checkers.
-- The time crate's documentation, at https://docs.rs/time/0.3.55/time/,
-  explains each item under the name the gem keeps, and its source is at
-  https://github.com/time-rs/time.
+
+Each way needs {RDoc}[https://ruby.github.io/rdoc/] 8.1 or later. Ruby
+4.0 includes RDoc 7, so on Ruby 4.0 run <tt>gem install rdoc</tt> first,
+then build the pages with the two +rdoc+ commands for Bundler, from the
+folder the gem is in: <tt>gem contents ferro-time --show-install-dir</tt>
+prints it if you used <tt>gem install</tt>.
+
+CHANGELOG.md, beside this README, lists each release's changes. The time
+crate's {documentation}[https://docs.rs/time/0.3.55/time/] describes each
+item under the name the gem keeps, and its
+{source}[https://docs.rs/crate/time/0.3.55/source/] is what the reference
+cites.
 
 == Reporting problems
 
@@ -558,6 +557,5 @@ In place of review, Ferro's gate checks each commit before its push, and
 CI checks it again on Linux, macOS, and Windows: the time crate's tests,
 ported and run against the real crate with and without +large-dates+,
 with RuboCop, Steep, RBS, RDoc coverage, Clippy, REUSE, and a check that
-installs the packaged gem outside the repository. This is the
-{Total}[https://declare-ai.org/1.0.0/total.html] level of
-declare-ai.org.
+installs the packaged gem outside the repository.
+{declare-ai.org}[https://declare-ai.org/1.0.0/total.html].

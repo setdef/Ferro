@@ -97,6 +97,14 @@ module Ferro
   # for Date.from_calendar_date, and then says what a Ruby caller sees that
   # a Rust caller would not.
   #
+  # Build this reference with RDoc 8.1 or later. RDoc 7.0.4, which Ruby
+  # 4.0.10 includes, builds it without a warning, but files this page and
+  # most of the modules under it at the top level, as `Time`,
+  # `FormatDescription`, and `Ext`, builds no page for others, such as
+  # FormatDescription::WellKnown and Unit, and lists a public `new` for
+  # classes that keep theirs private, such as Month. Its `ri` finds none of
+  # the gem's entries.
+  #
   # ## Arguments
   #
   # The crate's functions take Rust's fixed-size integers, and the gem
@@ -259,14 +267,26 @@ module Ferro
   # character it cannot use, so a 1 MB String with a timestamp at its start
   # fails in under 0.1 ms.
   #
-  # Values are frozen and shareable between Ractors. The mutable objects,
-  # Parsing::Parsed and the iterators, are not: another Ractor gets a copy,
-  # except of an iterator on Ruby 4.0, which raises `Ractor::Error`.
-  #
   # An iterator that never ends, from Month.iter_from or Weekday.iter_from,
   # never ends in Ruby either: `to_a`, `map`, or `each` without a `break`
   # runs until memory runs out. Take a bounded number with `first(n)`, or
   # `lazy`.
+  #
+  # ## Threads and Ractors
+  #
+  # Call the gem from any thread, and from any Ractor. Every call holds
+  # Ruby's global VM lock (the GVL) while the crate works, for the
+  # microseconds [Cost](rdoc-ref:Ferro::Time@Cost) measures, so other
+  # threads wait that long and no longer.
+  #
+  # Dates, times, offsets, durations, and the other values are frozen and
+  # shareable between Ractors, so another Ractor gets the object itself. The
+  # mutable objects, Parsing::Parsed and the iterators, are not shareable:
+  # another Ractor gets a copy, except of an iterator on Ruby 4.0, which
+  # cannot copy an Enumerator and raises `Ractor::Error`.
+  #
+  #     Ractor.shareable?(Ferro::Time::Date::MAX) # => true
+  #     Ractor.shareable?(Ferro::Time::Parsing::Parsed.new) # => false
   #
   # ## Coming from Rust
   #
@@ -348,12 +368,24 @@ module Ferro
     #
     # With `large-dates`, years run from -999,999 to 999,999
     # instead of -9999 to 9999, so Date::MIN and Date::MAX and every type's
-    # range widen; `to_s` writes a `+` before a year of five or more digits;
-    # the crate refuses such a year in RFC 2822; and format descriptions
-    # accept and produce the extended year range. One process loads one build
-    # of the gem, so the choice is the app's, made when it installs; a
-    # precompiled gem carries the default. Code that needs one range checks
-    # this when it loads.
+    # range widen, and the build changes more than the range:
+    #
+    # *   Date#to_s writes a `+` before a year of five or more digits:
+    #     `"+10000-01-01"`.
+    # *   The crate refuses a year past 9999 in RFC 2822, when it formats or
+    #     parses.
+    # *   A format description's `[year]` reads and writes up to six
+    #     digits; `[year range:standard]` keeps four.
+    # *   The crate refuses `[year repr:last_two]` in a version 3
+    #     description, with
+    #     Error::InvalidFormatDescription::InvalidModifierCombination;
+    #     versions 1 and 2 still read it.
+    # *   Parsing can be ambiguous where the default build's is not, as the
+    #     crate's documentation warns.
+    #
+    # One process loads one build of the gem, so the choice is the app's,
+    # made when it installs; a precompiled gem carries the default. Code
+    # that needs one range checks this when it loads.
     #
     # A Rust program chooses the crate's features in its `Cargo.toml`; a Ruby
     # app chooses them when it installs the gem. With Bundler, run
