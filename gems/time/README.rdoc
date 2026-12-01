@@ -435,13 +435,12 @@ Every error the crate returns is a class under Ferro::Time::Error, so
 <tt>rescue Ferro::Time::Error</tt> catches them all. An argument the
 crate cannot take raises Ruby's built-in classes before the crate runs: an
 Integer too large for the crate's integer type raises +RangeError+, and an
-argument of the wrong class +TypeError+. The Ferro::Time page's
-"Exceptions" section lists every class the gem raises, when, and the
-+rescue+ clause that covers it.
-
-A Float where the crate takes an integer is cut toward zero with no
-error, so <tt>Ferro::Time::Duration.seconds(1.9)</tt> is one second. Use
-<tt>Ferro::Time::Duration.seconds_f64(1.9)</tt> for a Float.
+argument of the wrong class +TypeError+. A Float or a Rational where the
+crate takes an integer is of the wrong class, as it is to Rust's compiler,
+so <tt>Ferro::Time::Duration.seconds(1.9)</tt> raises +TypeError+, and
+<tt>Ferro::Time::Duration.seconds_f64(1.9)</tt> takes the Float. The
+Ferro::Time page's "Exceptions" section lists every class the gem raises,
+when, and the +rescue+ clause that covers it.
 
 === Threads and Ractors
 
