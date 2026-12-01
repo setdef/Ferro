@@ -250,6 +250,10 @@ class TestParse < Minitest::Test
     assert_raises(IOError) { parser.parse(%w[proof status]) }
     assert_raises(IOError) { parser.with_env({}) }
     assert_raises(TypeError) { U::Parser.new(proof).dup }
+    [{}, { freeze: true }, { freeze: false }].each do |options|
+      assert_raises(TypeError) { U::Parser.new(proof).clone(**options) }
+      assert_raises(TypeError) { U::Parser.new(proof).freeze.clone(**options) }
+    end
     assert_raises(TypeError) { U::Parser.new("spec") }
   end
 
