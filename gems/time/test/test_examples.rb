@@ -105,7 +105,8 @@ class TestExamples < Minitest::Test
         next
       else
         code, expectation = split(text)
-        code = "#{chunks.pop}\n#{code}" if chain?(text) && !chunks.empty?
+        closing = expectation && text.match?(/\Aend\b/) && !chunks.empty?
+        code = "#{chunks.pop}\n#{code}" if (chain?(text) || closing) && !chunks.empty?
         statement = if expectation&.start_with?("=> ")
           context.expectations << [expectation.delete_prefix("=> "), line]
           "__check__((#{code}), #{context.expectations.size - 1}, binding)"
@@ -115,7 +116,7 @@ class TestExamples < Minitest::Test
         else
           code
         end
-        if inside?(text) && !chunks.empty?
+        if inside?(text) && !closing && !chunks.empty?
           chunks[-1] = "#{chunks.last}\n#{statement}"
         else
           chunks << statement
@@ -131,10 +132,11 @@ class TestExamples < Minitest::Test
   end
 
   # A line inside a multi-line statement such as +begin+ or +if+: indented,
-  # or one of the keywords that continue it. Its own expectation checks its
-  # own code.
+  # or one of the keywords that continue it, +when+ and +in+ among them. Its
+  # own expectation checks its own code, except that of a closing +end+,
+  # which checks the whole statement it closes.
   private def inside?(text)
-    text.start_with?(" ") || text.match?(/\A(rescue|else|elsif|ensure|end|when)\b/)
+    text.start_with?(" ") || text.match?(/\A(rescue|else|elsif|ensure|end|when|in)\b/)
   end
 
   # The code and the expectation of a line, split at <tt># =></tt> or
@@ -186,6 +188,20 @@ class TestExamples < Minitest::Test
     ensure
       Warning[:deprecated] = deprecated
     end
+  end
+
+  # A +case+ with +in+ clauses is one statement, as one with +when+ is.
+  def test_a_pattern_matching_case_is_one_statement
+    lines = [
+      "case [1, 2]",
+      "in [a, b] then a + b",
+      "in _ then 0",
+      "end # => 3",
+    ].each_with_index.map { |text, index| [text, index + 1] }
+    section = Section.new(file: "example.rbs", line: 0, lines:)
+    context = Context.new(self, section)
+    source = program(section, context)
+    context.instance_eval(source, "example.rbs", 1)
   end
 
   def test_the_examples_are_many
