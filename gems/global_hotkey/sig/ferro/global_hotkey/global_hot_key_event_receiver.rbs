@@ -399,8 +399,13 @@ module Ferro
       end
 
       # The Enumerator GlobalHotKeyEventReceiver#iter answers: it waits for
-      # each event in turn and never ends. It is an Enumerator in every way,
-      # with #debug added, and only GlobalHotKeyEventReceiver#iter makes one.
+      # each event in turn and never ends. It is an Enumerator with #debug
+      # added, and only GlobalHotKeyEventReceiver#iter makes one.
+      #
+      # `dup` and `clone` raise `TypeError`, as the crate's type derives
+      # neither `Copy` nor `Clone`, so no Rust caller can copy one, and an
+      # Enumerator's copy would be a second iterator. Call
+      # GlobalHotKeyEventReceiver#iter again instead.
       #
       # Mirrors crossbeam-channel's `Iter`, the iterator `Receiver::iter`
       # answers ([src/channel.rs:1213-1259](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#1213-1259)).
@@ -424,6 +429,11 @@ module Ferro
       # is an Enumerator, with #debug added and #next, #peek, #next_values,
       # and #peek_values reading the channel again on every call, and only
       # GlobalHotKeyEventReceiver#try_iter makes one.
+      #
+      # `dup` and `clone` raise `TypeError`, as the crate's type derives
+      # neither `Copy` nor `Clone`, so no Rust caller can copy one, and an
+      # Enumerator's copy would be a second iterator. Call
+      # GlobalHotKeyEventReceiver#try_iter again instead.
       #
       # Like Rust's `TryIter`, which is not fused, a TryIter reads the
       # channel again on every `next`, `peek`, `next_values`, and
@@ -522,8 +532,13 @@ module Ferro
 
       # The Enumerator GlobalHotKeyEventReceiver#each answers without a
       # block: it waits for each event in turn and never ends, as an Iter
-      # does. It is an Enumerator in every way, with #debug added, and only
+      # does. It is an Enumerator with #debug added, and only
       # GlobalHotKeyEventReceiver#each makes one.
+      #
+      # `dup` and `clone` raise `TypeError`, as the crate's type derives
+      # neither `Copy` nor `Clone`, so no Rust caller can copy one, and an
+      # Enumerator's copy would be a second iterator. Call
+      # GlobalHotKeyEventReceiver#each again instead.
       #
       # Mirrors crossbeam-channel's `IntoIter`, the iterator a `Receiver`
       # turns into when Rust code loops over it by value

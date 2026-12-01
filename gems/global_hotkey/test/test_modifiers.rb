@@ -204,12 +204,12 @@ class TestModifiers < Minitest::Test
     native = GlobalHotkey.const_get(:Native).modifier_flags
 
     assert_equal native, Mods.iter_defined_names.map { |name, flag| [name, flag.bits] }
-    assert_instance_of Enumerator, Mods.iter_defined_names
+    assert_instance_of Mods::IterDefinedNames, Mods.iter_defined_names
     assert_equal ["SHIFT"], Mods::SHIFT.iter_equal_names.to_a
     assert_equal ["SUPER"], quietly { Mods::SUPER }.iter_equal_names.to_a
     assert_equal [], (Mods::SHIFT | Mods::ALT).iter_equal_names.to_a
     assert_equal [], Mods.empty.iter_equal_names.to_a
-    assert_instance_of Enumerator, Mods::SHIFT.iter_equal_names
+    assert_instance_of Mods::IterEqualNames, Mods::SHIFT.iter_equal_names
   end
 
   # bitflags' iter and iter_names return iterators (src/iter.rs), so the
@@ -219,14 +219,50 @@ class TestModifiers < Minitest::Test
   def test_iterators_are_enumerators_and_into_iterator_is_each
     mods = Mods::SHIFT | Mods::ALT
 
-    assert_instance_of Enumerator, mods.iter
+    assert_instance_of Mods::Iter, mods.iter
     assert_instance_of Mods::IterNames, mods.iter_names
-    assert_kind_of Enumerator, mods.iter_names
+    [mods.iter, mods.iter_names, mods.iter_equal_names, Mods.iter_defined_names].each do |iterator|
+      assert_kind_of Enumerator, iterator
+    end
     assert_equal Mods::ALT, mods.iter.next
-    assert_instance_of Enumerator, mods.each
+    assert_instance_of Mods::Iter, mods.each
     seen = []
     mods.each { |flag| seen << flag }
     assert_equal [Mods::ALT, Mods::SHIFT], seen
+  end
+
+  # bitflags' Iter, IterNames, IterDefinedNames, and IterEqualNames derive
+  # neither Copy nor Clone (src/iter.rs:13-16, :67-72, :153-156, :187-190),
+  # so no Rust caller can copy one. Enumerator's dup would make a second
+  # iterator, so dup and clone of each raise TypeError, as the translation
+  # table's row for a type with neither has it.
+  def test_an_iterator_refuses_dup_and_clone
+    mods = Mods::SHIFT | Mods::ALT
+    iterators = {
+      "Iter" => mods.iter,
+      "IterNames" => mods.iter_names,
+      "IterDefinedNames" => Mods.iter_defined_names,
+      "IterEqualNames" => mods.iter_equal_names,
+    }
+    iterators.each do |name, iterator|
+      [:dup, :clone].each do |copy|
+        assert_copy_refused(iterator, "bitflags' #{name}") { iterator.public_send(copy) }
+      end
+      [true, false].each do |freeze|
+        assert_copy_refused(iterator, "bitflags' #{name}") { iterator.clone(freeze:) }
+      end
+    end
+  end
+
+  private def assert_copy_refused(iterator, crate_type)
+    error = assert_raises(TypeError, crate_type) { yield }
+    assert_equal "can't copy #{iterator.class}: #{crate_type} is not Clone", error.message
+  end
+
+  def test_the_iterator_classes_have_no_public_constructor
+    [Mods::Iter, Mods::IterDefinedNames, Mods::IterEqualNames].each do |iterator|
+      assert_raises(NoMethodError) { iterator.new }
+    end
   end
 
   # bitflags' IterNames removes each flag's bits from what remains before

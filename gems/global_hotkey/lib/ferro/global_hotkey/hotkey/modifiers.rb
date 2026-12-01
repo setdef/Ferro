@@ -129,6 +129,58 @@ module Ferro
         ALL = new(FLAGS.sum { |flag| flag.value.bits })
         private_constant :ALL
 
+        class Iter < Enumerator
+          private_class_method :new
+
+          def initialize(source) # :nodoc:
+            # A lambda rather than a block: Steep 2.1.0 fails on a block
+            # given to super.
+            super(&-> (flags) { walk(source, flags) })
+          end
+
+          private def walk(source, flags)
+            names = source.iter_names
+            names.each { |_name, flag| flags << flag }
+            flags << names.remaining unless names.remaining.is_empty
+          end
+
+          private def initialize_copy(_source)
+            raise TypeError, "can't copy #{self.class}: bitflags' Iter is not Clone"
+          end
+        end
+
+        class IterDefinedNames < Enumerator
+          private_class_method :new
+
+          def initialize # :nodoc:
+            super(&-> (pairs) { walk(pairs) })
+          end
+
+          private def walk(pairs)
+            FLAGS.each { |flag| pairs << [flag.name, flag.value] if flag.is_named }
+          end
+
+          private def initialize_copy(_source)
+            raise TypeError, "can't copy #{self.class}: bitflags' IterDefinedNames is not Clone"
+          end
+        end
+
+        class IterEqualNames < Enumerator
+          private_class_method :new
+
+          def initialize(source) # :nodoc:
+            super(&-> (names) { walk(source, names) })
+          end
+
+          private def walk(source, names)
+            Modifiers.iter_defined_names.each { |name, flag| names << name if flag.bits == source.bits }
+          end
+
+          private def initialize_copy(_source)
+            raise TypeError, "can't copy #{self.class}: bitflags' IterEqualNames is not Clone"
+          end
+        end
+
         class IterNames < Enumerator
           private_class_method :new
 
@@ -139,6 +191,10 @@ module Ferro
             # A lambda rather than a block: Steep 2.1.0 fails on a block
             # given to super.
             super(&-> (pairs) { walk(source, pairs) })
+          end
+
+          private def initialize_copy(_source)
+            raise TypeError, "can't copy #{self.class}: bitflags' IterNames is not Clone"
           end
 
           private def walk(source, pairs)
@@ -170,9 +226,7 @@ module Ferro
           end
 
           def iter_defined_names
-            Enumerator.new do |pairs|
-              FLAGS.each { |flag| pairs << [flag.name, flag.value] if flag.is_named }
-            end
+            IterDefinedNames.__send__(:new)
           end
 
           def default
@@ -262,11 +316,7 @@ module Ferro
         alias ~ complement
 
         def iter
-          Enumerator.new do |flags|
-            names = iter_names
-            names.each { |_name, flag| flags << flag }
-            flags << names.remaining unless names.remaining.is_empty
-          end
+          Iter.__send__(:new, self)
         end
 
         def each(&block)
@@ -280,9 +330,7 @@ module Ferro
         end
 
         def iter_equal_names
-          Enumerator.new do |names|
-            Modifiers.iter_defined_names.each { |name, flag| names << name if flag.bits == bits }
-          end
+          IterEqualNames.__send__(:new, self)
         end
 
         def shift

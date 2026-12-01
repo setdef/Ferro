@@ -264,11 +264,89 @@ module Ferro
           def debug: () -> String
         end
 
+        # The Enumerator Modifiers#iter answers: it yields each flag set
+        # in a value as a Modifiers of one flag, in declaration order, then
+        # the bits that are part of no flag, if any, as one more value. It is
+        # an Enumerator with nothing added, and only Modifiers#iter and
+        # Modifiers#each without a block make one.
+        #
+        # `dup` and `clone` raise `TypeError`, as the crate's type derives
+        # neither `Copy` nor `Clone`, so no Rust caller can copy one, and an
+        # Enumerator's copy would be a second iterator. Read the
+        # iterator again with Modifiers#iter instead.
+        #
+        # Mirrors bitflags' `Iter`
+        # ([src/iter.rs:7-59](https://docs.rs/crate/bitflags/2.13.2/source/src/iter.rs#7-59)).
+        #
+        # ### Example
+        #
+        #     Modifiers = Ferro::GlobalHotkey::Hotkey::Modifiers
+        #
+        #     (Modifiers::SHIFT | Modifiers::ALT).iter.map(&:debug) # => ["Modifiers(ALT)", "Modifiers(SHIFT)"]
+        #
+        #     (Modifiers::SHIFT | Modifiers::ALT).iter.dup
+        #     # raises TypeError: can't copy Ferro::GlobalHotkey::Hotkey::Modifiers::Iter: bitflags' Iter is not Clone
+        class Iter < Enumerator[Modifiers, void]
+          # Makes the Enumerator. Use Modifiers#iter.
+          private def self.new: (Modifiers source) -> instance
+        end
+
+        # The Enumerator Modifiers.iter_defined_names answers: it yields each
+        # named flag of Modifiers::FLAGS as a pair of its name and its value,
+        # in declaration order, whether or not any value holds it. It is an
+        # Enumerator with nothing added, and only Modifiers.iter_defined_names
+        # makes one.
+        #
+        # `dup` and `clone` raise `TypeError`, as the crate's type derives
+        # neither `Copy` nor `Clone`, so no Rust caller can copy one, and an
+        # Enumerator's copy would be a second iterator. Call
+        # Modifiers.iter_defined_names again instead.
+        #
+        # Mirrors bitflags' `IterDefinedNames`
+        # ([src/iter.rs:148-182](https://docs.rs/crate/bitflags/2.13.2/source/src/iter.rs#148-182)).
+        #
+        # ### Example
+        #
+        #     Modifiers = Ferro::GlobalHotkey::Hotkey::Modifiers
+        #
+        #     Modifiers.iter_defined_names.first == ["ALT", Modifiers::ALT] # => true
+        class IterDefinedNames < Enumerator[[String, Modifiers], void]
+          # Makes the Enumerator. Use Modifiers.iter_defined_names.
+          private def self.new: () -> instance
+        end
+
+        # The Enumerator Modifiers#iter_equal_names answers: it yields the
+        # name of each flag whose bits are exactly a value's, in declaration
+        # order. It is an Enumerator with nothing added, and only
+        # Modifiers#iter_equal_names makes one.
+        #
+        # `dup` and `clone` raise `TypeError`, as the crate's type derives
+        # neither `Copy` nor `Clone`, so no Rust caller can copy one, and an
+        # Enumerator's copy would be a second iterator. Call
+        # Modifiers#iter_equal_names again instead.
+        #
+        # Mirrors bitflags' `IterEqualNames`
+        # ([src/iter.rs:184-214](https://docs.rs/crate/bitflags/2.13.2/source/src/iter.rs#184-214)).
+        #
+        # ### Example
+        #
+        #     Modifiers = Ferro::GlobalHotkey::Hotkey::Modifiers
+        #
+        #     Modifiers::SHIFT.iter_equal_names.to_a # => ["SHIFT"]
+        class IterEqualNames < Enumerator[String, void]
+          # Makes the Enumerator. Use Modifiers#iter_equal_names.
+          private def self.new: (Modifiers source) -> instance
+        end
+
         # The Enumerator Modifiers#iter_names answers: it yields each flag set
         # in a value as a pair of its name and its value, in declaration
         # order, and keeps track of the bits it has not yielded yet in
-        # #remaining. It is an Enumerator in every way, with #remaining
-        # added, and only Modifiers#iter_names makes one.
+        # #remaining. It is an Enumerator with #remaining added, and only
+        # Modifiers#iter_names makes one.
+        #
+        # `dup` and `clone` raise `TypeError`, as the crate's type derives
+        # neither `Copy` nor `Clone`, so no Rust caller can copy one, and an
+        # Enumerator's copy would be a second iterator.
         #
         # A flag is yielded when all its bits are set in the value and some
         # of them are not yet in a flag yielded before it. Bits that are part
@@ -405,15 +483,16 @@ module Ferro
         #
         #     Modifiers.all_named == Modifiers.all # => true
         def self.all_named: () -> Modifiers
-        # An Enumerator over each flag in FLAGS, in declaration order, as a
-        # pair of its name and its value. Mirrors bitflags'
-        # `Flags::iter_defined_names`, which answers a Rust iterator
+        # An IterDefinedNames, an Enumerator over each flag in FLAGS, in
+        # declaration order, as a pair of its name and its value. Mirrors
+        # bitflags' `Flags::iter_defined_names`, which answers its
+        # `IterDefinedNames`
         # ([src/traits.rs:243-246](https://docs.rs/crate/bitflags/2.13.2/source/src/traits.rs#243-246), [src/iter.rs:153-182](https://docs.rs/crate/bitflags/2.13.2/source/src/iter.rs#153-182)).
         #
         # ### Example
         #
         #     Modifiers.iter_defined_names.first == ["ALT", Modifiers::ALT] # => true
-        def self.iter_defined_names: () -> Enumerator[[String, Modifiers], void]
+        def self.iter_defined_names: () -> IterDefinedNames
         # The flag named exactly `name`, the constant's name in capitals,
         # such as `"SHIFT"`, or `nil` for any other text, `"shift"` and
         # `""` included. HYPER and SUPER come back without a warning. A
@@ -632,16 +711,16 @@ module Ferro
         #
         #     (~Modifiers.all).is_empty # => true
         def ~: () -> Modifiers
-        # An Enumerator over each flag set here, as a Modifiers of one flag,
-        # in declaration order, then the bits that are part of no flag, if any, as
-        # one more value. Mirrors bitflags' `iter`, which answers a Rust
-        # iterator ([src/public.rs:305-311](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#305-311)).
+        # An Iter, an Enumerator over each flag set here, as a Modifiers of one
+        # flag, in declaration order, then the bits that are part of no flag,
+        # if any, as one more value. Mirrors bitflags' `iter`, which answers
+        # its `Iter` ([src/public.rs:305-311](https://docs.rs/crate/bitflags/2.13.2/source/src/public.rs#305-311)).
         #
         # ### Examples
         #
         #     (Modifiers::SHIFT | Modifiers::ALT).iter.map(&:debug) # => ["Modifiers(ALT)", "Modifiers(SHIFT)"]
         #     Modifiers.from_bits_retain(0x10200).iter.map(&:bits) # => [512, 65536]
-        def iter: () -> Enumerator[Modifiers, void]
+        def iter: () -> Iter
         # Yields each value #iter yields; without a block, answers #iter's
         # Enumerator. Mirrors bitflags' `IntoIterator`, which lets Rust's
         # `for` loop walk the flags with the same iterator
@@ -653,7 +732,7 @@ module Ferro
         #     # prints Modifiers(ALT)
         #     # prints Modifiers(SHIFT)
         def each: () { (Modifiers flag) -> void } -> void
-                | () -> Enumerator[Modifiers, void]
+                | () -> Iter
         # An Enumerator, an IterNames, over each flag set here, in
         # declaration order, as a pair of its name and its value. Bits that
         # are part of no flag are left out, and IterNames#remaining holds them
@@ -670,17 +749,17 @@ module Ferro
         #     # prints SHIFT
         #     names.remaining.bits # => 65536
         def iter_names: () -> IterNames
-        # An Enumerator over the name of each flag whose bits are exactly this
-        # value's, in declaration order: one name for a value of one flag,
-        # and none for a combination. Mirrors bitflags'
-        # `Flags::iter_equal_names`, which answers a Rust iterator
+        # An IterEqualNames, an Enumerator over the name of each flag whose
+        # bits are exactly this value's, in declaration order: one name for a
+        # value of one flag, and none for a combination. Mirrors bitflags'
+        # `Flags::iter_equal_names`, which answers its `IterEqualNames`
         # ([src/traits.rs:248-255](https://docs.rs/crate/bitflags/2.13.2/source/src/traits.rs#248-255), [src/iter.rs:184-214](https://docs.rs/crate/bitflags/2.13.2/source/src/iter.rs#184-214)).
         #
         # ### Examples
         #
         #     Modifiers::SHIFT.iter_equal_names.to_a # => ["SHIFT"]
         #     (Modifiers::SHIFT | Modifiers::ALT).iter_equal_names.to_a # => []
-        def iter_equal_names: () -> Enumerator[String, void]
+        def iter_equal_names: () -> IterEqualNames
         # Whether a shift key is pressed: SHIFT is set. Mirrors
         # keyboard-types' `Modifiers::shift` ([src/modifiers.rs:36-39](https://docs.rs/crate/keyboard-types/0.8.3/source/src/modifiers.rs#36-39)).
         #

@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Error.from`, global-hotkey's `From<std::io::Error>` for `Error`: an `Error::OsError` that holds the `SystemCallError` or `IOError`, as `Error::OsError.new` builds it.
 - `Hotkey::HotKey.id`, `GlobalHotKeyEvent.id`, and `GlobalHotKeyEvent.state`, global-hotkey's methods of the names of those public fields, as class methods that take the `HotKey` or event; the instance readers `#id` and `#state` are the fields.
 
+### Changed
+
+- **Breaking:** `dup` and `clone` of `GlobalHotKeyEventReceiver::Iter`, `TryIter`, and `IntoIter` and of `Hotkey::Modifiers::IterNames` raise `TypeError`, as crossbeam's and bitflags' types are neither `Copy` nor `Clone`, where Enumerator's copy made a second iterator.
+- **Breaking:** `Hotkey::Modifiers#iter` and `#each` without a block answer a `Hotkey::Modifiers::Iter`, `Modifiers.iter_defined_names` a `Modifiers::IterDefinedNames`, and `#iter_equal_names` a `Modifiers::IterEqualNames`, each an `Enumerator` subclass named for bitflags' type whose `dup` and `clone` raise `TypeError`, where each answered a plain `Enumerator` whose copy made a second iterator.
+
 ### Fixed
 
 - **Breaking:** `GlobalHotKeyEventReceiver::TryIter#next_values` and `#peek_values` read the channel on every call, as `next` and `peek` do, so a `TryIter` that raised `StopIteration` from either answers an event that arrives later, where they stayed ended until `rewind`.

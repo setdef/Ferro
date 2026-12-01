@@ -346,7 +346,11 @@ of the kind (`events.rs`, `receiver_iter_debug`). A subclass keeps every
 Enumerator method a caller had, where a new class with Rust's
 `next` would trade `peek`, `rewind`, and `StopIteration` for nothing the
 crate has. Only the receiver makes one: crossbeam's fields are private,
-so `new` is private.
+so `new` is private. crossbeam derives neither `Copy` nor `Clone` for any
+of them (`src/channel.rs:1241-1243`, `:1293-1295`, `:1339-1341`), so no
+Rust caller can copy one, and `dup` and `clone` of each raise `TypeError`,
+as the translation table's row for a type with neither has it:
+Enumerator's copy would be a second iterator.
 
 crossbeam implements `FusedIterator` for `Iter` and `IntoIter`
 (`src/channel.rs:1245`, `:1343`) and not for `TryIter`
@@ -751,10 +755,16 @@ order (bitflags `src/traits.rs:13-62`, `:134`), with `known_bits`,
 `Modifiers.iter_defined_names`, and `Modifiers#iter_equal_names`
 (bitflags `src/traits.rs:243-255`, `src/iter.rs:153-214`). Those are
 written in Ruby over `FLAGS`, and tests compare them with Rust's through
-the same table. `iter`, `iter_names`, and the two name iterators answer
-Enumerators; `each` is `IntoIterator`, without a block answering
-`iter`'s Enumerator. `Modifiers` does not include `Enumerable`, for the
-receiver's reason.
+the same table. `iter`, `iter_names`, `iter_defined_names`, and
+`iter_equal_names` answer bitflags' `Iter`, `IterNames`, `IterDefinedNames`,
+and `IterEqualNames`, each an `Enumerator` subclass of that name under
+`Modifiers`; `each` is `IntoIterator`, without a block answering `iter`'s
+Enumerator. bitflags derives neither `Copy` nor `Clone` for any of them
+(`src/iter.rs:13-16`, `:67-72`, `:153-156`, `:187-190`), so `dup` and
+`clone` of each raise `TypeError`, as the translation table's row for a
+type with neither has it, and the three with no inherent method and no
+`Debug` are subclasses that add nothing for that reason alone.
+`Modifiers` does not include `Enumerable`, for the receiver's reason.
 
 bitflags' `IterNames` has an inherent method, `remaining`, the bits it
 has not yielded yet (bitflags `src/iter.rs:97-104`), so `iter_names`

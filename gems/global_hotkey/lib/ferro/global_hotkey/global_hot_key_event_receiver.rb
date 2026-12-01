@@ -34,6 +34,10 @@ module Ferro
         def debug
           Native.receiver_iter_debug(:iter)
         end
+
+        private def initialize_copy(_source)
+          raise TypeError, "can't copy #{self.class}: crossbeam-channel's Iter is not Clone"
+        end
       end
 
       class TryIter < Enumerator
@@ -92,6 +96,10 @@ module Ferro
         def debug
           Native.receiver_iter_debug(:try_iter)
         end
+
+        private def initialize_copy(_source)
+          raise TypeError, "can't copy #{self.class}: crossbeam-channel's TryIter is not Clone"
+        end
       end
 
       class IntoIter < Enumerator
@@ -99,6 +107,10 @@ module Ferro
 
         def debug
           Native.receiver_iter_debug(:into_iter)
+        end
+
+        private def initialize_copy(_source)
+          raise TypeError, "can't copy #{self.class}: crossbeam-channel's IntoIter is not Clone"
         end
       end
 

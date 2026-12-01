@@ -266,6 +266,27 @@ class TestReceiver < Minitest::Test
     end
   end
 
+  # crossbeam's Iter, TryIter, and IntoIter derive neither Copy nor Clone
+  # (src/channel.rs:1241-1243, :1293-1295, :1339-1341), so no Rust caller
+  # can copy one. Enumerator's dup would make a second iterator, so dup and
+  # clone of each raise TypeError, as the translation table's row for a type
+  # with neither has it.
+  def test_an_iterator_refuses_dup_and_clone
+    { "Iter" => receiver.iter, "TryIter" => receiver.try_iter, "IntoIter" => receiver.each }.each do |name, events|
+      [:dup, :clone].each do |copy|
+        assert_copy_refused(events, "crossbeam-channel's #{name}") { events.public_send(copy) }
+      end
+      [true, false].each do |freeze|
+        assert_copy_refused(events, "crossbeam-channel's #{name}") { events.clone(freeze:) }
+      end
+    end
+  end
+
+  private def assert_copy_refused(iterator, crate_type)
+    error = assert_raises(TypeError, crate_type) { yield }
+    assert_equal "can't copy #{iterator.class}: #{crate_type} is not Clone", error.message
+  end
+
   # crossbeam's IntoIterator for a receiver is its iter
   # (channel.rs:1195-1212): each yields what iter does, and without a
   # block returns iter's Enumerator.

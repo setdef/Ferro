@@ -197,12 +197,24 @@ module Ferro
     class GlobalHotKeyEventReceiver
       def initialize: () -> void
 
+      class Iter
+        # Raises `TypeError`: crossbeam-channel's `Iter` is neither `Copy` nor `Clone`.
+        private def initialize_copy: (Iter source) -> bot
+      end
+
       class TryIter
         def initialize: (GlobalHotKeyEventReceiver receiver) -> void
         # Yields the event #peek kept, then each event that waits, to `events`.
         private def walk: (Enumerator::Yielder events) -> nil
         # Reads one event, or raises `StopIteration` when none waits.
         private def read: () -> GlobalHotKeyEvent
+        # Raises `TypeError`: crossbeam-channel's `TryIter` is neither `Copy` nor `Clone`.
+        private def initialize_copy: (TryIter source) -> bot
+      end
+
+      class IntoIter
+        # Raises `TypeError`: crossbeam-channel's `IntoIter` is neither `Copy` nor `Clone`.
+        private def initialize_copy: (IntoIter source) -> bot
       end
     end
 
@@ -225,8 +237,34 @@ module Ferro
           private def check_fields: () -> void
         end
 
+        class Iter
+          def initialize: (Modifiers source) -> void
+          # Yields each flag of `source`, then the bits no flag covers.
+          private def walk: (Modifiers source, Enumerator::Yielder flags) -> void
+          # Raises `TypeError`: bitflags' `Iter` is neither `Copy` nor `Clone`.
+          private def initialize_copy: (Iter source) -> bot
+        end
+
+        class IterDefinedNames
+          def initialize: () -> void
+          # Yields each named flag of FLAGS as a pair of its name and value.
+          private def walk: (Enumerator::Yielder pairs) -> void
+          # Raises `TypeError`: bitflags' `IterDefinedNames` is neither `Copy` nor `Clone`.
+          private def initialize_copy: (IterDefinedNames source) -> bot
+        end
+
+        class IterEqualNames
+          def initialize: (Modifiers source) -> void
+          # Yields the name of each flag whose bits are `source`'s.
+          private def walk: (Modifiers source, Enumerator::Yielder names) -> void
+          # Raises `TypeError`: bitflags' `IterEqualNames` is neither `Copy` nor `Clone`.
+          private def initialize_copy: (IterEqualNames source) -> bot
+        end
+
         class IterNames
           def initialize: (Modifiers source) -> void
+          # Raises `TypeError`: bitflags' `IterNames` is neither `Copy` nor `Clone`.
+          private def initialize_copy: (IterNames source) -> bot
           # Yields each pair to `pairs` as bitflags' `IterNames::next` finds
           # it, and keeps #remaining up to date.
           private def walk: (Modifiers source, Enumerator::Yielder pairs) -> void
