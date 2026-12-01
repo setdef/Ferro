@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `to_i` on `Hyphens`, `DnsLength`, `ErrorPolicy`, `ProcessingSuccess`, and each variant of `ProcessingError`, the integer a Rust caller reads with `as`.
 
+### Changed
+
+- **Breaking:** the label and the TLD that `to_user_interface` and `process` give the `output_as_unicode` block or callable are Arrays of one-character Strings, as `Punycode.decode` answers and `Punycode.encode` takes, where they were Strings; code that read them as text uses `label.join`.
+
 ## [0.3.1] - 2026-12-01
 
 ## [0.3.0] - 2026-11-30

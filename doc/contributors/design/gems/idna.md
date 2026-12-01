@@ -113,13 +113,17 @@ back. Ruby has no borrowed String, so both exist and do the same thing.
 Every result is a UTF-8 String.
 
 Rust's `char` has no Ruby type. A character is a one-character String,
-as `String#chars` answers, so `Punycode.decode` answers an Array of them
-and `Punycode.encode` takes one. The gem relies on magnus's `char`
-conversion, which raises `TypeError` for a String of any other length and
-`EncodingError` for one that is not UTF-8 (magnus 0.9.3
-`src/r_string.rs:1350-1368`), as Rust's type checker would refuse the
-value. The label and TLD that idna hands the `output_as_unicode`
-callback are `&[char]`, and reach Ruby as Strings.
+as `String#chars` answers, and a sequence of `char` (`Vec<char>`,
+`&[char]`) is an Array of them, wherever it crosses: `Punycode.decode`
+answers one, `Punycode.encode` takes one, and the label and TLD that idna
+hands the `output_as_unicode` callback (`&[char]`, `src/uts46.rs:665`)
+reach Ruby as one each, so `label.join` is the text. A callback that took
+Strings would have two Ruby types for one Rust type, and a label that
+`Punycode.encode` takes would have to be split into characters first. The
+gem relies on magnus's `char` conversion, which raises `TypeError` for a
+String of any other length and `EncodingError` for one that is not UTF-8
+(magnus 0.9.3 `src/r_string.rs:1350-1368`), as Rust's type checker would
+refuse the value.
 
 ## Errors
 
@@ -326,8 +330,9 @@ takes a block or any object that answers `call`, exactly one of them;
 `process` takes it positionally, because its two sinks follow it. A
 block given to `process` is ignored, as Ruby ignores a block that a
 method does not take; the error rule raises only for a breach of Ruby's
-rules, and this is none. Each call gets the label and the TLD as Strings
-and the bidi flag, and a truthy answer means Unicode. ToASCII is
+rules, and this is none. Each call gets the label and the TLD as Arrays of
+one-character Strings ("Strings and encodings") and the bidi flag, and a
+truthy answer means Unicode. ToASCII is
 `->(*) { false }` and ToUnicode `->(*) { true }`, as idna's docs say
 (`src/uts46.rs:716-720`).
 

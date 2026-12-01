@@ -111,8 +111,11 @@ module Ferro
   # *   `&[u8]` and `&str`, bytes and UTF-8 text: a String for both, read as
   #     [Text arguments](rdoc-ref:Ferro::Idna@Text+arguments) says.
   # *   A `char`, one Unicode character: a String of one character, as
-  #     `String#chars` answers them, so Punycode.decode answers an Array of
-  #     them.
+  #     `String#chars` answers them. A `Vec<char>` or a `&[char]`, a
+  #     sequence of them, is an Array of those Strings wherever it crosses:
+  #     Punycode.decode answers one, Punycode.encode takes one, and the label
+  #     and the TLD that Uts46::Uts46#to_user_interface and
+  #     Uts46::Uts46#process give your block or callable are one each.
   # *   A closure, a function value: Uts46::Uts46#to_user_interface takes a
   #     block, or any object that answers `call`, and Uts46::Uts46#process
   #     takes such an object as an argument, since its two sinks follow it.

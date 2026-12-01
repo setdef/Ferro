@@ -57,7 +57,7 @@ module Ferro
       #     converter.to_unicode("xn--bcher-kva.example", uts46::AsciiDenyList::URL, uts46::Hyphens::Allow)
       #     # => ["bücher.example", nil]
       class Uts46
-        type callable = ^(String label, String tld, bool is_bidi) -> boolish
+        type callable = ^(Array[String] label, Array[String] tld, bool is_bidi) -> boolish
                       | (Object & _Decider)
 
         # A new converter, the same as Uts46.new, as the crate's `Default`
@@ -210,9 +210,12 @@ module Ferro
         # always pass through as Unicode, marked with U+FFFD; neither reaches
         # `output_as_unicode`. For each other label that contains at least one
         # non-ASCII character, the method calls `output_as_unicode` with the
-        # label in Unicode, the name's last label (its TLD) in Unicode, and
-        # whether the domain name as a whole is a bidi domain name (one with
-        # right-to-left text, such as Arabic or Hebrew). A truthy answer keeps
+        # label in Unicode, the name's last label (its TLD) in Unicode, each
+        # as an Array of one-character Strings (the crate's `&[char]`, which
+        # Punycode.decode answers and Punycode.encode takes too; `label.join`
+        # is the text), and whether the domain name as a whole is a bidi
+        # domain name (one with right-to-left text, such as Arabic or
+        # Hebrew). A truthy answer keeps
         # the label in Unicode; `false` or `nil` converts it to Punycode. In a
         # name of one label, that label is also the TLD.
         #
@@ -248,10 +251,11 @@ module Ferro
         #
         # output_as_unicode
         # :   Callable, or `nil` with a block: decides for a label (always a
-        #     non-empty String) whether it is shown as Unicode. The second
-        #     argument is the TLD, and the third whether the domain name is a
-        #     bidi domain name. The second and third stay the same during a
-        #     single call.
+        #     non-empty Array of one-character Strings) whether it is shown as
+        #     Unicode. The second argument is the TLD, an Array likewise and
+        #     empty for a name with no TLD, and the third whether the domain
+        #     name is a bidi domain name. The second and third stay the same
+        #     during a single call.
         #
         #
         # ### Examples
@@ -261,7 +265,7 @@ module Ferro
         #     uts46 = Ferro::Idna::Uts46
         #     converter = uts46::Uts46.new
         #     converter.to_user_interface("xn--53h.xn--bcher-kva.example", uts46::AsciiDenyList::URL,
-        #       uts46::Hyphens::Allow) { |label, _tld, _bidi| label != "☕" }
+        #       uts46::Hyphens::Allow) { |label, _tld, _bidi| label.join != "☕" }
         #     # => ["xn--53h.bücher.example", nil]
         #
         # Each call gets the label, the TLD, and the bidi flag; an ASCII label
@@ -270,13 +274,14 @@ module Ferro
         #     calls = []
         #     converter.to_user_interface("xn--bcher-kva.xn--53h.example", uts46::AsciiDenyList::URL,
         #       uts46::Hyphens::Allow) { |*arguments| calls << arguments }
-        #     calls # => [["bücher", "example", false], ["☕", "example", false]]
+        #     calls # => [[["b", "ü", "c", "h", "e", "r"], ["e", "x", "a", "m", "p", "l", "e"], false],
+        #     #           [["☕"], ["e", "x", "a", "m", "p", "l", "e"], false]]
         #
         # A label with an error gets no call, and stays marked in Unicode:
         #
         #     asked = []
         #     converter.to_user_interface("xn--a.xn--bcher-kva.example", uts46::AsciiDenyList::URL,
-        #       uts46::Hyphens::Allow) { |label, _tld, _bidi| asked << label; false }
+        #       uts46::Hyphens::Allow) { |label, _tld, _bidi| asked << label.join; false }
         #     # => ["\u{FFFD}.xn--bcher-kva.example", #<Ferro::Idna::Errors: Errors>]
         #     asked # => ["bücher"]
         #
@@ -286,11 +291,13 @@ module Ferro
         #     converter.to_user_interface("xn--bcher-kva.example", uts46::AsciiDenyList::URL,
         #       uts46::Hyphens::Allow, punycode_only)
         #     # => ["xn--bcher-kva.example", nil]
-        def to_user_interface: (String domain_name, AsciiDenyList ascii_deny_list, Hyphens hyphens, ?callable? output_as_unicode) ?{ (String label, String tld, bool is_bidi) -> boolish } -> pair
+        def to_user_interface: (String domain_name, AsciiDenyList ascii_deny_list, Hyphens hyphens, ?callable? output_as_unicode) ?{ (Array[String] label, Array[String] tld, bool is_bidi) -> boolish } -> pair
         # The lower-level function that #to_ascii, #to_unicode, and
         # #to_user_interface are built on: it writes the output to `sink` and,
         # optionally, the ToASCII form to `ascii_sink`, and answers a
-        # ProcessingSuccess.
+        # ProcessingSuccess. Each sink is a String, which it appends to, or any
+        # object that answers `write`, which it gives each piece the crate
+        # wrote.
         #
         # To perform the ToASCII operation, pass `->(*) { false }` as
         # `output_as_unicode`. To perform the ToUnicode operation, pass

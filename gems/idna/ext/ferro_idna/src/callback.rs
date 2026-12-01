@@ -11,7 +11,7 @@
 //! idna's frames. The first one is kept, every later call answers `false`
 //! without running Ruby, and the caller raises it once idna returns.
 
-use magnus::{prelude::*, Error, Ruby, Value};
+use magnus::{prelude::*, Error, RArray, Ruby, Value};
 
 /// A Ruby callable standing in for idna's `FnMut(&[char], &[char], bool)
 /// -> bool`, and the first exception it raised.
@@ -37,18 +37,24 @@ impl<'r> OutputAsUnicode<'r> {
         if self.failure.is_some() {
             return false;
         }
-        let label: String = label.iter().collect();
-        let tld: String = tld.iter().collect();
-        match self.callable.funcall::<_, _, Value>(
-            "call",
-            (self.ruby.str_new(&label), self.ruby.str_new(&tld), is_bidi),
-        ) {
+        match self
+            .callable
+            .funcall::<_, _, Value>("call", (self.chars(label), self.chars(tld), is_bidi))
+        {
             Ok(answer) => answer.to_bool(),
             Err(error) => {
                 self.failure = Some(error);
                 false
             }
         }
+    }
+
+    /// `chars` as Ruby holds a `&[char]`: an Array of one-character
+    /// Strings, as `Punycode.decode` answers one
+    /// (`doc/contributors/design/translation.md`, the `char` row).
+    fn chars(&self, chars: &[char]) -> RArray {
+        self.ruby
+            .ary_from_vec(chars.iter().map(char::to_string).collect::<Vec<_>>())
     }
 
     /// The exception the callable raised, if any.

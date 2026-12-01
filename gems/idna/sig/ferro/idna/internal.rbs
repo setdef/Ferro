@@ -6,7 +6,7 @@ module Ferro
     module Uts46
       class Uts46
         interface _Decider
-          def call: (String label, String tld, bool is_bidi) -> boolish
+          def call: (Array[String] label, Array[String] tld, bool is_bidi) -> boolish
         end
       end
     end

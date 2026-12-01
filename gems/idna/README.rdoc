@@ -282,9 +282,11 @@ starts with a Cyrillic letter.
 Ferro::Idna::Uts46::Uts46#to_user_interface, which the crate's authors
 recommend for a name you show, calls your block for each label that is
 not ASCII, with the label, the top-level domain (the last label), and
-whether the name holds right-to-left text. It shows the label in Unicode
-where the block answers true, and in Punycode where it answers false.
-This block shows Latin labels only:
+whether the name holds right-to-left text. The label and the top-level
+domain are each an Array of one-character Strings, so <tt>label.join</tt>
+is the text. It shows the label in Unicode where the block answers true,
+and in Punycode where it answers false. This block shows Latin labels
+only:
 
 --
 SPDX-SnippetBegin
@@ -294,7 +296,7 @@ SPDX-License-Identifier: MIT-0
 
   def display_name(domain)
     Ferro::Idna::Uts46::Uts46.new.to_user_interface(domain, Ferro::Idna::AsciiDenyList::URL,
-      Ferro::Idna::Uts46::Hyphens::Allow) { |label, _tld, _bidi| label.match?(/\A[\p{Latin}\d-]*\z/) }
+      Ferro::Idna::Uts46::Hyphens::Allow) { |label, _tld, _bidi| label.join.match?(/\A[\p{Latin}\d-]*\z/) }
   end
 
   display_name("xn--bcher-kva.example")  # => ["bücher.example", nil]
@@ -389,7 +391,7 @@ SPDX-License-Identifier: MIT-0
 ++
 
   uts46 = Ferro::Idna::Uts46
-  show_latin = ->(label, _tld, _bidi) { label.match?(/\A[\p{Latin}\d-]*\z/) }
+  show_latin = ->(label, _tld, _bidi) { label.join.match?(/\A[\p{Latin}\d-]*\z/) }
 
   display = +""
   lookup = +""

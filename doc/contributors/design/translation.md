@@ -73,6 +73,7 @@ another crate's package, whose gem would be `ferro-usage`. So the gem is
 | std's `Instant` | a `Numeric` number of seconds on the monotonic clock, the number `Process.clock_gettime(Process::CLOCK_MONOTONIC)` answers |
 | std's `Duration` | in, any `Numeric` number of seconds; out, a `Rational` number of seconds, exact to the nanosecond |
 | a `W: io::Write` parameter (time's `format_into`) | an object that answers `write`, or a `String`, which stands for a `Vec<u8>` and is appended to. An exception the object's `write` raises is the crate's `io::Error`: an `IOError` or `SystemCallError` stands for it as it is, and any other `StandardError` becomes an `IOError` |
+| `char`, `Vec<char>`, `&[char]` | a one-character `String`, and an `Array` of them for a sequence, wherever one crosses: idna's `Punycode.decode` answers one, `Punycode.encode` takes one, and the callback's label and TLD are one each |
 | lifetimes, `Send`/`Sync` bounds | dropped; documented where they change behavior |
 | a method that only turns a borrowing type into an owning one (`to_owned` on url's `Host<&str>`, time's `FormatDescriptionV3`; form_urlencoded's `Parse::into_owned`) | bound. It answers the receiver itself where its type is the same in Ruby (`Host#to_owned`, `FormatDescriptionV3#to_owned`), and the Ruby counterpart of the owning iterator type where that is another type (`Parse#into_owned` answers an `Enumerator` of the pairs `ParseIntoOwned` yields) |
 

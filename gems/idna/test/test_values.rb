@@ -269,12 +269,28 @@ class TestValues < Minitest::Test
     text, errors = Uts46::Uts46.new.to_user_interface("xn--53h.xn--bcher-kva.example", URL,
       Uts46::Hyphens::Allow) do |label, tld, bidi|
       calls << [label, tld, bidi]
-      label != "☕"
+      label != ["☕"]
     end
 
     assert_equal "xn--53h.bücher.example", text
     assert_nil errors
-    assert_equal [["☕", "example", false], ["bücher", "example", false]], calls
+    assert_equal [[["☕"], "example".chars, false], [%w[b ü c h e r], "example".chars, false]], calls
+  end
+
+  # idna's `&[char]` is an Array of one-character Strings wherever it
+  # crosses (doc/contributors/design/translation.md, the char row): the
+  # callback's label and TLD are what Punycode.decode answers and
+  # Punycode.encode takes, in `process` as in `to_user_interface`.
+  def test_a_char_slice_is_an_array_of_one_character_strings_in_every_callback
+    labels = []
+    Uts46::Uts46.new.process("xn--53h.xn--bcher-kva.example", URL, Uts46::Hyphens::Allow,
+      Uts46::ErrorPolicy::FailFast, -> (label, tld, _bidi) { labels << [label, tld] }, +"", nil)
+
+    assert_equal [[["☕"], "example".chars], [%w[b ü c h e r], "example".chars]], labels
+    labels.flatten(1).each { |chars| assert_instance_of Array, chars }
+    labels.each do |label, _tld|
+      assert_equal Idna::Punycode.decode(Idna::Punycode.encode(label)), label
+    end
   end
 
   def test_the_callback_may_be_any_callable_but_not_both
