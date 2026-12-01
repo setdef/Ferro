@@ -503,6 +503,10 @@ module Ferro
           private def debug_fields
             [@index]
           end
+
+          def deconstruct_keys(_keys)
+            { index: @index }
+          end
         end
 
         class InvalidComponentName < InvalidFormatDescription
@@ -518,6 +522,10 @@ module Ferro
 
           private def debug_fields
             [@name, @index]
+          end
+
+          def deconstruct_keys(_keys)
+            { name: @name, index: @index }
           end
         end
 
@@ -535,6 +543,10 @@ module Ferro
           private def debug_fields
             [@value, @index]
           end
+
+          def deconstruct_keys(_keys)
+            { value: @value, index: @index }
+          end
         end
 
         class MissingComponentName < InvalidFormatDescription
@@ -547,6 +559,10 @@ module Ferro
 
           private def debug_fields
             [@index]
+          end
+
+          def deconstruct_keys(_keys)
+            { index: @index }
           end
         end
 
@@ -564,6 +580,10 @@ module Ferro
           private def debug_fields
             [@name, @index]
           end
+
+          def deconstruct_keys(_keys)
+            { name: @name, index: @index }
+          end
         end
 
         class Expected < InvalidFormatDescription
@@ -579,6 +599,10 @@ module Ferro
 
           private def debug_fields
             [@what, @index]
+          end
+
+          def deconstruct_keys(_keys)
+            { what: @what, index: @index }
           end
         end
 
@@ -600,6 +624,10 @@ module Ferro
           private def debug_fields
             [@what, @context, @index]
           end
+
+          def deconstruct_keys(_keys)
+            { what: @what, context: @context, index: @index }
+          end
         end
 
         class DuplicateModifier < InvalidFormatDescription
@@ -615,6 +643,10 @@ module Ferro
 
           private def debug_fields
             [@name, @index]
+          end
+
+          def deconstruct_keys(_keys)
+            { name: @name, index: @index }
           end
         end
 
@@ -634,6 +666,10 @@ module Ferro
 
           private def debug_fields
             [@modifier, @context, @index]
+          end
+
+          def deconstruct_keys(_keys)
+            { modifier: @modifier, context: @context, index: @index }
           end
         end
       end

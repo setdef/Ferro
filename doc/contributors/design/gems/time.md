@@ -1322,6 +1322,25 @@ nests as Rust's pattern does. `Error::ComponentRange`'s `name` and
 `is_conditional` stay, since they are methods of time's type
 (`error/component_range.rs`), not fields of a variant.
 
+The `InvalidFormatDescription` variants have named fields
+(`error/invalid_format_description.rs:11-84`), so each answers
+`deconstruct_keys` with them in the crate's order, beside a reader for
+each, as the translation table's row for named fields has it, and has no
+`deconstruct` or `to_a`, since a Rust pattern with names has no position:
+`in InvalidModifier(value:, index:)` reads as
+`InvalidModifier { value, index, .. }`. `new` still takes the fields by
+position.
+
+No other enum of time, time-core, or time-macros has a variant with named
+fields that a Ruby caller can hold. The two `UnexpectedTrailingCharacters`
+variants have a field and no value ("Variants no value can have"), the
+macros' enums are `pub(crate)`, and the `Optional` variants of
+`FormatDescriptionV3Inner` are in the hidden `__private` module, which the
+gem does not bind. `Iso8601::TimePrecision`'s variants have one named
+field, `decimal_digits`, and are `Data`, which gives the reader and
+`deconstruct_keys`, and also a positional `deconstruct` that Rust's
+pattern lacks.
+
 An error class's `new` checks its fields as a Rust constructor's types
 would: a name stands for a `&'static str` and must be a String, a flag for
 a `bool` and must be `true` or `false`, and an index for a `usize` and must

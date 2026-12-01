@@ -1131,6 +1131,20 @@ module Ferro
           #     holds it. Raises TypeError for another class and
           #     RangeError outside that range.
           def initialize: (Integer index) -> void
+          # The error's fields by the crate's names, so a pattern matches them
+          # by those names, as Rust's `UnclosedOpeningBracket { index, .. }` does.
+          #
+          # keys
+          # :   Array of Symbols, or `nil`: the names a pattern asks for. The
+          #     Hash has every field, whatever the pattern asks for.
+          #
+          # ### Example
+          #
+          #     case Ferro::Time::Error::InvalidFormatDescription::UnclosedOpeningBracket.new(4)
+          #     in Ferro::Time::Error::InvalidFormatDescription::UnclosedOpeningBracket(index:)
+          #       [index] # => [4]
+          #     end
+          def deconstruct_keys: (Array[Symbol]? keys) -> { index: Integer }
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
         end
@@ -1156,6 +1170,20 @@ module Ferro
           #     holds it. Raises TypeError for another class and
           #     RangeError outside that range.
           def initialize: (String name, Integer index) -> void
+          # The error's fields by the crate's names, so a pattern matches them
+          # by those names, as Rust's `InvalidComponentName { name, index, .. }` does.
+          #
+          # keys
+          # :   Array of Symbols, or `nil`: the names a pattern asks for. The
+          #     Hash has every field, whatever the pattern asks for.
+          #
+          # ### Example
+          #
+          #     case Ferro::Time::Error::InvalidFormatDescription::InvalidComponentName.new("foo", 1)
+          #     in Ferro::Time::Error::InvalidFormatDescription::InvalidComponentName(name:, index:)
+          #       [name, index] # => ["foo", 1]
+          #     end
+          def deconstruct_keys: (Array[Symbol]? keys) -> { name: String, index: Integer }
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
         end
@@ -1181,6 +1209,20 @@ module Ferro
           #     holds it. Raises TypeError for another class and
           #     RangeError outside that range.
           def initialize: (String value, Integer index) -> void
+          # The error's fields by the crate's names, so a pattern matches them
+          # by those names, as Rust's `InvalidModifier { value, index, .. }` does.
+          #
+          # keys
+          # :   Array of Symbols, or `nil`: the names a pattern asks for. The
+          #     Hash has every field, whatever the pattern asks for.
+          #
+          # ### Example
+          #
+          #     case Ferro::Time::Error::InvalidFormatDescription::InvalidModifier.new("bar", 5)
+          #     in Ferro::Time::Error::InvalidFormatDescription::InvalidModifier(value:, index:)
+          #       [value, index] # => ["bar", 5]
+          #     end
+          def deconstruct_keys: (Array[Symbol]? keys) -> { value: String, index: Integer }
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
         end
@@ -1201,6 +1243,20 @@ module Ferro
           #     holds it. Raises TypeError for another class and
           #     RangeError outside that range.
           def initialize: (Integer index) -> void
+          # The error's fields by the crate's names, so a pattern matches them
+          # by those names, as Rust's `MissingComponentName { index, .. }` does.
+          #
+          # keys
+          # :   Array of Symbols, or `nil`: the names a pattern asks for. The
+          #     Hash has every field, whatever the pattern asks for.
+          #
+          # ### Example
+          #
+          #     case Ferro::Time::Error::InvalidFormatDescription::MissingComponentName.new(1)
+          #     in Ferro::Time::Error::InvalidFormatDescription::MissingComponentName(index:)
+          #       [index] # => [1]
+          #     end
+          def deconstruct_keys: (Array[Symbol]? keys) -> { index: Integer }
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
         end
@@ -1226,6 +1282,20 @@ module Ferro
           #     holds it. Raises TypeError for another class and
           #     RangeError outside that range.
           def initialize: (String name, Integer index) -> void
+          # The error's fields by the crate's names, so a pattern matches them
+          # by those names, as Rust's `MissingRequiredModifier { name, index, .. }` does.
+          #
+          # keys
+          # :   Array of Symbols, or `nil`: the names a pattern asks for. The
+          #     Hash has every field, whatever the pattern asks for.
+          #
+          # ### Example
+          #
+          #     case Ferro::Time::Error::InvalidFormatDescription::MissingRequiredModifier.new("repr", 5)
+          #     in Ferro::Time::Error::InvalidFormatDescription::MissingRequiredModifier(name:, index:)
+          #       [name, index] # => ["repr", 5]
+          #     end
+          def deconstruct_keys: (Array[Symbol]? keys) -> { name: String, index: Integer }
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
         end
@@ -1252,6 +1322,20 @@ module Ferro
           #     holds it. Raises TypeError for another class and
           #     RangeError outside that range.
           def initialize: (String what, Integer index) -> void
+          # The error's fields by the crate's names, so a pattern matches them
+          # by those names, as Rust's `Expected { what, index, .. }` does.
+          #
+          # keys
+          # :   Array of Symbols, or `nil`: the names a pattern asks for. The
+          #     Hash has every field, whatever the pattern asks for.
+          #
+          # ### Example
+          #
+          #     case Ferro::Time::Error::InvalidFormatDescription::Expected.new("a bracket", 6)
+          #     in Ferro::Time::Error::InvalidFormatDescription::Expected(what:, index:)
+          #       [what, index] # => ["a bracket", 6]
+          #     end
+          def deconstruct_keys: (Array[Symbol]? keys) -> { what: String, index: Integer }
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
         end
@@ -1285,6 +1369,20 @@ module Ferro
           #     holds it. Raises TypeError for another class and
           #     RangeError outside that range.
           def initialize: (String what, String context, Integer index) -> void
+          # The error's fields by the crate's names, so a pattern matches them
+          # by those names, as Rust's `NotSupported { what, context, index, .. }` does.
+          #
+          # keys
+          # :   Array of Symbols, or `nil`: the names a pattern asks for. The
+          #     Hash has every field, whatever the pattern asks for.
+          #
+          # ### Example
+          #
+          #     case Ferro::Time::Error::InvalidFormatDescription::NotSupported.new("x", "y", 7)
+          #     in Ferro::Time::Error::InvalidFormatDescription::NotSupported(what:, context:, index:)
+          #       [what, context, index] # => ["x", "y", 7]
+          #     end
+          def deconstruct_keys: (Array[Symbol]? keys) -> { what: String, context: String, index: Integer }
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
         end
@@ -1311,6 +1409,20 @@ module Ferro
           #     holds it. Raises TypeError for another class and
           #     RangeError outside that range.
           def initialize: (String name, Integer index) -> void
+          # The error's fields by the crate's names, so a pattern matches them
+          # by those names, as Rust's `DuplicateModifier { name, index, .. }` does.
+          #
+          # keys
+          # :   Array of Symbols, or `nil`: the names a pattern asks for. The
+          #     Hash has every field, whatever the pattern asks for.
+          #
+          # ### Example
+          #
+          #     case Ferro::Time::Error::InvalidFormatDescription::DuplicateModifier.new("padding", 8)
+          #     in Ferro::Time::Error::InvalidFormatDescription::DuplicateModifier(name:, index:)
+          #       [name, index] # => ["padding", 8]
+          #     end
+          def deconstruct_keys: (Array[Symbol]? keys) -> { name: String, index: Integer }
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
         end
@@ -1343,6 +1455,20 @@ module Ferro
           #     holds it. Raises TypeError for another class and
           #     RangeError outside that range.
           def initialize: (String modifier, String context, Integer index) -> void
+          # The error's fields by the crate's names, so a pattern matches them
+          # by those names, as Rust's `InvalidModifierCombination { modifier, context, index, .. }` does.
+          #
+          # keys
+          # :   Array of Symbols, or `nil`: the names a pattern asks for. The
+          #     Hash has every field, whatever the pattern asks for.
+          #
+          # ### Example
+          #
+          #     case Ferro::Time::Error::InvalidFormatDescription::InvalidModifierCombination.new("case_sensitive", "for numerical month", 9)
+          #     in Ferro::Time::Error::InvalidFormatDescription::InvalidModifierCombination(modifier:, context:, index:)
+          #       [modifier, context, index] # => ["case_sensitive", "for numerical month", 9]
+          #     end
+          def deconstruct_keys: (Array[Symbol]? keys) -> { modifier: String, context: String, index: Integer }
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
         end
