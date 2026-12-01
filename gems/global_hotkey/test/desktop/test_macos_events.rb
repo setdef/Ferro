@@ -80,6 +80,15 @@ class TestMacosEvents < Minitest::Test
       end
     end
 
+    # What reading +events+ with +read+ comes to: "stopped" at the end of
+    # the iteration, "event" for an event.
+    def outcome(events, read)
+      events.public_send(read)
+      "event"
+    rescue StopIteration
+      "stopped"
+    end
+
     MANAGER = G::GlobalHotKeyManager.new
     HOTKEY = G::Hotkey::HotKey.from_str("ctrl+alt+shift+super+F19")
   RUBY
@@ -112,6 +121,36 @@ class TestMacosEvents < Minitest::Test
     assert_equal ["GlobalHotKeyEvent { id: #{id}, state: Pressed }", "GlobalHotKeyEvent { id: #{id}, state: Released }"],
       events
     assert_equal 0, leftover
+  end
+
+  # crossbeam's TryIter is not fused (src/channel.rs:1297-1309): its next
+  # calls try_recv again after a None. One TryIter, ended on the empty
+  # channel, answers the events global-hotkey's handler sends later, by
+  # next, by peek then next, and by next_values and peek_values. Enumerator's
+  # four would raise StopIteration until rewind, so this fails if TryIter's
+  # overrides are removed.
+  def test_a_try_iter_that_has_ended_answers_the_events_the_crate_sends_after
+    (statuses, id, ended, taken, peeked, next_peeked, values), = in_child(PRELUDE + <<~RUBY)
+      events = G::GlobalHotKeyEvent.receiver.try_iter
+      ended = [:next, :peek, :next_values, :peek_values].map { |read| outcome(events, read) }
+      statuses = [dispatch(HOTKEY.id, :Pressed)]
+      taken = events.next.debug
+      ended << outcome(events, :next)
+      statuses << dispatch(HOTKEY.id, :Released)
+      peeked = events.peek.debug
+      next_peeked = events.next.debug
+      ended << outcome(events, :next_values)
+      statuses << dispatch(HOTKEY.id, :Pressed)
+      values = [events.peek_values.map(&:debug), events.next_values.map(&:debug)]
+      [statuses, HOTKEY.id, ended, taken, peeked, next_peeked, values]
+    RUBY
+
+    assert_equal [0, 0, 0], statuses
+    assert_equal %w[stopped stopped stopped stopped stopped stopped], ended
+    assert_equal "GlobalHotKeyEvent { id: #{id}, state: Pressed }", taken
+    assert_equal "GlobalHotKeyEvent { id: #{id}, state: Released }", peeked
+    assert_equal peeked, next_peeked
+    assert_equal [["GlobalHotKeyEvent { id: #{id}, state: Pressed }"]] * 2, values
   end
 
   # Without a manager no handler is on the application's target, so the

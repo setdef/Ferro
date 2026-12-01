@@ -367,10 +367,20 @@ which Rust's iterator lacks, takes an event out and keeps it for the
 `to_a` stay the Enumerator's, walking what waits when they start, after
 the kept event. The generator and the four overrides read through the
 receiver's `try_recv`, so one read path makes the crate call. The RDoc of
-`TryIter` says so, and tests pin it against a receiver whose channel
-fills between reads. The receiver does not include `Enumerable`: the
-Enumerator `each` answers already has it, and the receiver is not an
-iterator.
+`TryIter` says so. Two kinds of test pin the overrides. Tests in
+`test_receiver.rb` use a subclass of the receiver whose `try_recv` reads a
+Ruby Array, so they fill the "channel" between reads and cover each
+method and the kept event with no desktop. Tests that drive
+global-hotkey's real channel keep one `TryIter`, read `StopIteration`
+from it on the empty channel, have the crate deliver an event, and read
+that event from the same `TryIter` by `next`, by `peek` then `next`, and
+by `next_values` and `peek_values`. On Linux the event is a key press
+that xdotool sends the private X server (`test_linux_events.rb`), and on
+macOS a Carbon hot key event that the child dispatches to the
+application's event target (`test/desktop/test_macos_events.rb`);
+Windows has no such test. Each fails when the overrides are removed. The
+receiver does not include `Enumerable`: the Enumerator `each` answers
+already has it, and the receiver is not an iterator.
 
 ### The event handler
 

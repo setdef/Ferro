@@ -27,6 +27,21 @@ class TestLinuxEvents < Minitest::Test
     def described(events)
       events.map { |event| [event.id, event.state.debug] }
     end
+    # What reading +events+ with +read+ comes to: "stopped" at the end of
+    # the iteration, "event" for an event.
+    def outcome(events, read)
+      events.public_send(read)
+      "event"
+    rescue StopIteration
+      "stopped"
+    end
+    # Waits until the crate's channel holds +count+ events, which the press
+    # delivers from global-hotkey's X11 thread.
+    def wait_for(receiver, count)
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
+      sleep 0.05 until receiver.len >= count || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+      raise "only \#{receiver.len} of \#{count} events arrived" if receiver.len < count
+    end
   RUBY
 
   def setup
@@ -75,6 +90,69 @@ class TestLinuxEvents < Minitest::Test
     RUBY
 
     assert_equal ["ok", [id, "Pressed"]], outcome
+  end
+
+  # crossbeam's TryIter is not fused (src/channel.rs:1297-1309): its next
+  # calls try_recv again after a None. One TryIter, ended on the empty
+  # channel, answers the events global-hotkey's X11 thread delivers later.
+  # An Enumerator's next would raise StopIteration until rewind, so this
+  # fails if TryIter's override of next is removed.
+  def test_a_try_iter_that_has_ended_answers_the_events_the_crate_delivers_after
+    (id, ended, events, ended_again), = run_child(<<~RUBY)
+      receiver = G::GlobalHotKeyEvent.receiver
+      events = receiver.try_iter
+      ended = outcome(events, :next)
+      press
+      wait_for(receiver, 2)
+      taken = [events.next, events.next]
+      ended_again = outcome(events, :next)
+      MANAGER.unregister(HOTKEY)
+      [HOTKEY.id, ended, described(taken), ended_again]
+    RUBY
+
+    assert_equal "stopped", ended
+    assert_equal press_and_release(id), events
+    assert_equal "stopped", ended_again
+  end
+
+  # peek takes an event out of the channel and keeps it for the next that
+  # follows, from the same TryIter that had ended.
+  def test_a_try_iter_that_has_ended_peeks_and_then_nexts_the_event_the_crate_delivers
+    (id, ended, peeked, taken), = run_child(<<~RUBY)
+      receiver = G::GlobalHotKeyEvent.receiver
+      events = receiver.try_iter
+      ended = outcome(events, :peek)
+      press
+      wait_for(receiver, 2)
+      peeked = events.peek
+      taken = [events.next, events.next]
+      MANAGER.unregister(HOTKEY)
+      [HOTKEY.id, ended, described([peeked]), described(taken)]
+    RUBY
+
+    assert_equal "stopped", ended
+    assert_equal [press_and_release(id).first], peeked
+    assert_equal press_and_release(id), taken
+  end
+
+  # next_values and peek_values run through Ruby's external iteration as
+  # next and peek do, and read the channel again as they do.
+  def test_a_try_iter_that_has_ended_answers_next_values_and_peek_values_after_the_crate_delivers
+    (id, ended, peeked, taken), = run_child(<<~RUBY)
+      receiver = G::GlobalHotKeyEvent.receiver
+      events = receiver.try_iter
+      ended = [:next_values, :peek_values].map { |read| outcome(events, read) }
+      press
+      wait_for(receiver, 2)
+      peeked = events.peek_values
+      taken = [events.next_values, events.next_values]
+      MANAGER.unregister(HOTKEY)
+      [HOTKEY.id, ended, described(peeked), described(taken.flatten(1))]
+    RUBY
+
+    assert_equal %w[stopped stopped], ended
+    assert_equal [press_and_release(id).first], peeked
+    assert_equal press_and_release(id), taken
   end
 
   def test_an_unregistered_hotkey_sends_nothing
