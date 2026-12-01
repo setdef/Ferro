@@ -100,7 +100,13 @@ method the crate has stays ([ferro-url's design](gems/url.md),
 |---|---|
 | an error enum | an exception class per variant under the crate's `Error < StandardError`, with the crate's `Display` text as the message |
 | `Result<T, String>`, an error that is only a message | raises `RuntimeError` with the message, as Ruby's `raise "text"` does |
+| an error type from Rust's standard library (`ParseIntError`) | raises the built-in class Ruby raises for the same failure (`ArgumentError`, as `Integer("x")` does) with Rust's `Display` text |
 | an error type the crate re-exports from another crate's tree (notify-rust's `MacOsError`) | the crate's own tree of classes, as the error-enum row makes it, not folded into a neighbor's |
+
+On Unix, an `io::Error` with an OS code raises the `Errno` class of that
+code, as `File.open` does, and its message is Ruby's. Elsewhere, and
+with no code, it raises `IOError` with Rust's text, since Windows' codes
+are not `errno` values.
 
 A crate that gives an error no type gets no invented one from the gem
 ([`gems/usage_lib.md`](gems/usage_lib.md), "Errors that are only a
