@@ -172,6 +172,10 @@ module Ferro
         def initialize: (Native::Parse native) -> void
       end
 
+      class ParseIntoOwned
+        def initialize: (Native::Parse native, [String, String]? peeked) -> void
+      end
+
       class ByteSerialize
         def initialize: (String input) -> void
       end

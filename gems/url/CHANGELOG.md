@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `FormUrlencoded::Parse#into_owned` answers a `FormUrlencoded::ParseIntoOwned`, an `Enumerator` subclass whose `dup` and `clone` raise `TypeError`, as the crate's type has no copy, where it answered a plain `Enumerator`. Sending one to another Ractor raises `TypeError` on Ruby 4.0 and `Ractor::Error` on Ruby 4.1.
+
 ## [0.6.0] - 2026-11-30
 
 ### Added

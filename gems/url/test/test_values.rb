@@ -1310,7 +1310,8 @@ class TestValues < Minitest::Test
     pairs.next
     owned = pairs.into_owned
 
-    assert_instance_of Enumerator, owned
+    assert_instance_of U::FormUrlencoded::ParseIntoOwned, owned
+    assert_kind_of Enumerator, owned
     assert_equal [%w[b é], %w[c 3]], owned.to_a
     assert_equal [%w[b é], %w[c 3]], owned.to_a
     assert_equal %w[b é], owned.next
@@ -1321,6 +1322,17 @@ class TestValues < Minitest::Test
     name, = owned.first
 
     refute_predicate name, :frozen?
+  end
+
+  # form_urlencoded 1.2.3's ParseIntoOwned derives nothing (src/lib.rs:102-104),
+  # so neither Copy nor Clone gives a Rust caller a copy of one, and
+  # the translation table's row for such a value has dup and clone raise.
+  def test_parse_into_owned_refuses_a_copy
+    owned = U::FormUrlencoded.parse("a=1&b=2").into_owned
+
+    assert_raises(TypeError) { owned.dup }
+    assert_raises(TypeError) { owned.clone }
+    assert_equal %w[a 1], owned.next
   end
 
   # ByteSerialize derives Debug and overrides size_hint (src/lib.rs:126,

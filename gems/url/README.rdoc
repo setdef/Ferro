@@ -539,13 +539,15 @@ translates it:
   +Enumerator+, so +next+ raises +StopIteration+ at the end, where
   Rust's answers +None+. +next+ moves them as Rust's does, and a walk
   with +each+ starts where +next+ stands.
-  Ferro::Url::FormUrlencoded::Parse#into_owned answers an Enumerator of
-  the same pairs, and Ferro::Url::Host#to_owned answers the host
+  Ferro::Url::FormUrlencoded::Parse#into_owned answers a
+  Ferro::Url::FormUrlencoded::ParseIntoOwned, an Enumerator of the same
+  pairs, and Ferro::Url::Host#to_owned answers the host
   itself, since a Ruby String always owns its text.
 [+Clone+ (an explicit copy)]
   +dup+ and +clone+ copy a Url. Ferro::Url::PathSegmentsMut,
   Ferro::Url::FormUrlencoded::Serializer, and
-  Ferro::Url::FormUrlencoded::ByteSerialize, which have no +Clone+ in
+  Ferro::Url::FormUrlencoded::ByteSerialize, and
+  Ferro::Url::FormUrlencoded::ParseIntoOwned, which have no +Clone+ in
   the crate, raise +TypeError+ instead.
 [+Debug+ (the text Rust's <tt>{:?}</tt> prints)]
   +debug+ answers it; +inspect+ stays Ruby's.

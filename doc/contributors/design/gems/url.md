@@ -436,7 +436,8 @@ form_urlencoded's `Parse` has an inherent method, `into_owned`
 such an iterator type has it: `next`, `peek`, `rewind`, and
 `StopIteration` at the end are Enumerator's, and the subclass adds only
 the crate's methods, `into_owned` to `Parse` and `size_hint` and `debug`
-to `ByteSerialize`. `FormUrlencoded.parse` and `Url#query_pairs` (which
+to `ByteSerialize`. `ParseIntoOwned` has neither, and is a subclass
+anyway, for the reason given below. `FormUrlencoded.parse` and `Url#query_pairs` (which
 url types as `Parse`, `src/lib.rs:1484-1510`) answer a `Parse`, and
 `FormUrlencoded.byte_serialize` a `ByteSerialize`.
 
@@ -491,11 +492,17 @@ decodes it.
 
 `Parse::into_owned` turns `Parse`'s `Cow` pairs into `String` pairs
 (`fu:src/lib.rs:94-115`). A Ruby String is always owned, but the method
-is the crate's, so `Parse#into_owned` answers a plain `Enumerator` of the
-pairs from where the `Parse` stands, which is what `ParseIntoOwned` is:
-an iterator of `(String, String)` with nothing `Parse` lacks. It walks a
-copy taken when it is called, as Rust's `into_owned` takes a `Copy`
-value, so the `Parse` keeps its place.
+is the crate's, so `Parse#into_owned` answers a `ParseIntoOwned` of the
+pairs from where the `Parse` stands: an iterator of `(String, String)`
+with nothing `Parse` lacks. It walks a copy taken when it is called, as
+Rust's `into_owned` takes a `Copy` value, so the `Parse` keeps its place.
+
+`ParseIntoOwned` derives nothing (`fu:src/lib.rs:102-104`), so no Rust
+caller can copy one. It has no inherent method and no `Debug` of its own,
+which would leave it a plain `Enumerator`, but a plain `Enumerator`'s
+`dup` copies it, so it is an `Enumerator` subclass whose
+`initialize_copy` raises `TypeError`, as `ByteSerialize`'s does. It holds a copy of the native iterator and the pair `peek` had taken,
+so a walk, which copies the native iterator again, repeats the same pairs.
 
 `path_segments` answers std's `Split`, not a crate type, so it is an
 `Enumerator`, over segments collected when the method is called, so it
@@ -829,9 +836,9 @@ privately: the dump answers the native iterators, as made and where the
 `Parse` stands, and a pair `peek` holds, which Ruby copies, the
 iterators through `Native::Parse`'s hooks, and the load makes the copy
 an Enumerator over them, where the original stands. Marshal calls the same hooks, and the native iterator
-refuses it, as above. `ByteSerialize` is not `Clone`, so it stays
-uncopyable, as the translation table's Ractor row has it: its
-`initialize_copy` raises `TypeError` on Ruby 4.0, and it has no hooks,
+refuses it, as above. `ByteSerialize` and `ParseIntoOwned` are not `Clone`, so they stay
+uncopyable, as the translation table's Ractor row has it: their
+`initialize_copy` raises `TypeError` on Ruby 4.0, and they have no hooks,
 so the send raises `Ractor::Error` on 4.1.
 
 On Windows the Ractor tests run in a child Ruby, for Ruby 4.0.9's

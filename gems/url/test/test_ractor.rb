@@ -136,6 +136,21 @@ class TestRactor < Minitest::Test
     assert_equal((RUBY_VERSION >= "4.1") ? "Ractor::Error" : "TypeError", result)
   end
 
+  # ParseIntoOwned is not Clone either (src/lib.rs:102-104), so it is refused as
+  # ByteSerialize is, though the Parse it comes from is copied on Ruby 4.1.
+  def test_a_parse_into_owned_is_refused_to_another_ractor
+    result = run_script(<<~RUBY)
+      begin
+        owned = Ferro::Url::FormUrlencoded.parse("a=1").into_owned
+        Ractor.new(owned) { |copy| copy.to_a }.value
+      rescue Ractor::Error, TypeError => e
+        e.class.name
+      end
+    RUBY
+
+    assert_equal((RUBY_VERSION >= "4.1") ? "Ractor::Error" : "TypeError", result)
+  end
+
   # Ruby 4.1 copies the native values inside through _dump_data on the
   # original and _load_data on an object it allocates. Ruby 4.0 never calls
   # them for a Ractor, so they are driven here as Ruby 4.1 drives them, on

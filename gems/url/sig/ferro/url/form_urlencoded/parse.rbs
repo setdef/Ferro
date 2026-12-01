@@ -28,7 +28,7 @@ module Ferro
       # first pair. `dup` and `clone` copy it where it stands, and the copy
       # goes on alone. It reads a copy of the input taken when it was made, so
       # a later change to the String or the Url it came from does not reach
-      # it. #into_owned answers a plain Enumerator of the pairs from where it
+      # it. #into_owned answers a ParseIntoOwned of the pairs from where it
       # stands.
       #
       # On Ruby 4.1 another Ractor gets a copy where it stands; Ruby 4.0
@@ -118,7 +118,7 @@ module Ferro
         #     pairs.next # => ["a", "1"]
         #     pairs.rewind.next # => ["a", "1"]
         def rewind: () -> self
-        # A plain Enumerator of the pairs from where this Parse stands, as a
+        # A ParseIntoOwned of the pairs from where this Parse stands, as a
         # walk of it yields them. It walks a copy taken now, as `each` does,
         # so this Parse keeps its place, and it walks the same pairs each time.
         # At the end, its `next` raises `StopIteration`, as any Enumerator's
@@ -127,10 +127,9 @@ module Ferro
         # In Rust, `into_owned` answers a `ParseIntoOwned`, which yields pairs
         # of `String` instead of pairs of `Cow<str>` (a string that
         # may point into the input instead of copying it). A Ruby pair is
-        # always two Strings of the caller's, so the Enumerator is what
-        # `ParseIntoOwned` is, an iterator over the same pairs. The crate's
-        # `into_owned` takes a `Copy` value, so the Rust caller's iterator
-        # keeps its place too. Mirrors the crate's `Parse::into_owned` and
+        # always two Strings of the caller's, so the two yield the same pairs.
+        # The crate's `into_owned` takes a `Copy` value, so the Rust caller's
+        # iterator keeps its place too. Mirrors the crate's `Parse::into_owned` and
         # `ParseIntoOwned`
         # ([src/lib.rs:95-115](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#95-115)).
         #
@@ -144,7 +143,7 @@ module Ferro
         #     owned = Ferro::Url::FormUrlencoded.parse("a=1").into_owned
         #     owned.next # => ["a", "1"]
         #     owned.next # raises StopIteration
-        def into_owned: () -> Enumerator[[String, String], nil]
+        def into_owned: () -> ParseIntoOwned
 
         # Yields to `pairs` the pair `peeked` holds, if any, then each pair
         # of a copy of `native`.

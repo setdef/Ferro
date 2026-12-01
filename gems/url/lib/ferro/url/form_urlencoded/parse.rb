@@ -56,7 +56,7 @@ module Ferro
         def into_owned
           snapshot = Native.parse_copy(@native)
           peeked = @peeked
-          Enumerator.new(&-> (pairs) { Parse.__send__(:walk_from, snapshot, peeked, pairs) })
+          ParseIntoOwned.__send__(:new, snapshot, peeked)
         end
 
         def self.walk_from(native, peeked, pairs)
