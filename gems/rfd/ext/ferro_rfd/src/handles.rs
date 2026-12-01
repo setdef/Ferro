@@ -936,32 +936,47 @@ mod tests {
         ]
     }
 
-    /// rfd's own panic for a window handle it cannot use is the text the
+    /// rfd's own panics for a window handle it cannot use are the text the
     /// gem refuses with (`platform::refused_handle`), for every kind of
-    /// another system. On macOS rfd's async dialog converts its parent on
-    /// the calling thread before it builds anything
-    /// (`src/backend/macos/file_dialog.rs:50-51`); on Windows the sync
-    /// dialog converts it after creating the COM dialog object and before
-    /// showing it (`win_cid/file_dialog/dialog_ffi.rs:165-175`). So neither
-    /// opens a dialog, and neither reads the handle before it panics. The
-    /// portal backend panics on none.
+    /// another system, at each place rfd converts a parent. On macOS that
+    /// is one function (`src/backend/macos/utils.rs:34-45`), which rfd's
+    /// async file and message dialogs call on the calling thread before
+    /// they build anything (`src/backend/macos/file_dialog.rs:50-51`,
+    /// `message_dialog.rs:172-181`). On Windows it is three matches: the
+    /// open and save dialogs convert the parent after creating the COM
+    /// dialog object and before showing it
+    /// (`win_cid/file_dialog/dialog_ffi.rs:165-187`), and the message
+    /// dialog before it calls `MessageBoxW` or the task dialog
+    /// (`win_cid/message_dialog.rs:53-57`). So none opens a dialog, and none
+    /// reads the handle before it panics. The portal backend panics on
+    /// none.
     #[cfg(any(target_os = "macos", windows))]
     #[test]
     fn rfd_panics_on_a_refused_handle_with_the_refusals_text() {
         for spec in other_systems_windows() {
             let parent = Parent::without_lookup(ParentSpec::of_window(spec));
             #[cfg(target_os = "macos")]
-            let panicked = crate::capture(|| {
-                drop(rfd::AsyncFileDialog::new().set_parent(&parent).pick_file());
-            });
+            let panics = [
+                crate::capture(|| {
+                    drop(rfd::AsyncFileDialog::new().set_parent(&parent).pick_file());
+                }),
+                crate::capture(|| {
+                    drop(rfd::AsyncMessageDialog::new().set_parent(&parent).show());
+                }),
+            ];
             #[cfg(windows)]
-            let panicked =
-                crate::capture(|| rfd::FileDialog::new().set_parent(&parent).pick_file());
-            assert_eq!(
-                panicked.err().map(|panic| panic.0),
-                crate::platform::refused_handle(&spec).map(str::to_owned),
-                "{spec:?}"
-            );
+            let panics = [
+                crate::capture(|| drop(rfd::FileDialog::new().set_parent(&parent).pick_file())),
+                crate::capture(|| drop(rfd::FileDialog::new().set_parent(&parent).save_file())),
+                crate::capture(|| drop(rfd::MessageDialog::new().set_parent(&parent).show())),
+            ];
+            for panicked in panics {
+                assert_eq!(
+                    panicked.err().map(|panic| panic.0),
+                    crate::platform::refused_handle(&spec).map(str::to_owned),
+                    "{spec:?}"
+                );
+            }
         }
     }
 }
