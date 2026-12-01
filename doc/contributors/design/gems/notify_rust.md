@@ -571,7 +571,7 @@ so their rules are the crate's.
 `NotificationResponse::Default`, `ActionResponse::Closed`,
 `Hint::Invalid`, `DbusStack::Zbus`, and the UN enums are frozen
 constants, one per variant, with `new` private. They share
-`UnitVariant` (`unit_variant.rb`): a copy made by `dup`, `clone`, or
+`UnitVariant` (`internal/unit_variant.rb`): a copy made by `dup`, `clone`, or
 `Marshal` equals its constant, and for a type that derives `Hash` hashes
 as it does, and stays frozen, as Rust's `Copy` and `PartialEq` make every
 copy the same value; `Timeout`'s copy is `==` and not `eql?`, since it
@@ -583,7 +583,7 @@ holding one compared unequal to its `Marshal` copy, and
 The types notify-rust derives `Copy` for (`Urgency`, `Timeout`,
 `CloseReason`, `DbusStack`, and, from mac-usernotifications,
 `InterruptionLevel`, `AuthorizationStatus`, and
-`NotificationSettingStatus`) also include `CopyValue` (`copy_value.rb`),
+`NotificationSettingStatus`) also include `CopyValue` (`internal/copy_value.rb`),
 whose `dup` and `clone` answer the value itself, as the `Copy` row of
 the translation table has it, and whose `clone(freeze: false)` raises
 `ArgumentError`. That covers their tuple variants too
@@ -602,7 +602,7 @@ with data, `Timeout::Milliseconds`, `NotificationId::Xdg` and `Mac`,
 `Closed`, and `ActionResponse::Custom`. `new` takes the fields by
 position, and `deconstruct` and `to_a` give them back, so
 `in NotificationResponse::Action[key]` reads as Rust's pattern does.
-`TupleVariant` (`tuple_variant.rb`) holds what they share. The value and
+`TupleVariant` (`internal/tuple_variant.rb`) holds what they share. The value and
 its copies are frozen, so it stays shareable between Ractors.
 
 The methods that read and compare the fields (`deconstruct`, `to_a`,
@@ -635,7 +635,7 @@ the translation table. notify-rust derives `PartialEq` and `Eq` for
 `NotificationResponse`, and `Hash` for all of them but `Timeout`
 (`src/timeout.rs:13`) and `NotificationId` (`src/notification_id.rs:19`).
 `TupleVariant` and `UnitVariant` give `==`, `eql?`, and `hash` by class
-and fields, and `HashByIdentity` (`identity.rb`), which `Timeout` and
+and fields, and `HashByIdentity` (`internal/identity.rb`), which `Timeout` and
 `NotificationId` include, gives `eql?` and `hash` back to Ruby's
 identity: Ruby requires objects that are `eql?` to hash alike, and Rust
 has no hash for them to agree with. `ActionResponse` derives only `Clone`

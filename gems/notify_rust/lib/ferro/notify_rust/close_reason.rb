@@ -18,21 +18,7 @@ module Ferro
     #++
 
     module CloseReason
-      class Unit # :nodoc:
-        include UnitVariant
-        include CopyValue
-        include CloseReason
-
-        def initialize(name)
-          @name = name
-          freeze
-        end
-
-        private def to_native
-          @name
-        end
-      end
-      private_constant :Unit
+      require_relative "internal/close_reason/unit"
 
       Expired = Unit.new(:Expired)
 

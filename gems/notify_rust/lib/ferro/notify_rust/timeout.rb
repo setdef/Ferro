@@ -21,21 +21,7 @@ module Ferro
     module Timeout
       include HashByIdentity
 
-      class Unit # :nodoc:
-        include UnitVariant
-        include CopyValue
-        include Timeout
-
-        def initialize(name)
-          @name = name
-          freeze
-        end
-
-        private def to_native
-          @name
-        end
-      end
-      private_constant :Unit
+      require_relative "internal/timeout/unit"
 
       Default = Unit.new(:Default)
 

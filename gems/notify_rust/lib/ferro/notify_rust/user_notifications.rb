@@ -7,9 +7,9 @@
 
 require "ferro/notify_rust/ferro_notify_rust"
 require_relative "error"
-require_relative "copy_value"
-require_relative "unit_variant"
-require_relative "identity"
+require_relative "internal/copy_value"
+require_relative "internal/unit_variant"
+require_relative "internal/identity"
 require_relative "urgency"
 require_relative "notification_id"
 require_relative "builder"

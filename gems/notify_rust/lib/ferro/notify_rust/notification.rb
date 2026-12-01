@@ -29,19 +29,7 @@ module Ferro
         native_debug
       end
 
-      class Snapshot # :nodoc:
-        def initialize(notification)
-          @notification = notification
-          freeze
-        end
-
-        attr_reader :notification
-
-        def marshal_dump
-          raise TypeError, "no _dump_data is defined for class Ferro::NotifyRust::Notification"
-        end
-      end
-      private_constant :Snapshot
+      require_relative "internal/notification/snapshot"
 
       private def _dump_data
         Ractor.make_shareable(Snapshot.new(dup.freeze))

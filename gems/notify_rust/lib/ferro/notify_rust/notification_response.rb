@@ -19,20 +19,7 @@ module Ferro
     #++
 
     module NotificationResponse
-      class Unit # :nodoc:
-        include UnitVariant
-        include NotificationResponse
-
-        def initialize(name)
-          @name = name
-          freeze
-        end
-
-        private def to_native
-          [@name]
-        end
-      end
-      private_constant :Unit
+      require_relative "internal/notification_response/unit"
 
       Default = Unit.new(:Default)
 

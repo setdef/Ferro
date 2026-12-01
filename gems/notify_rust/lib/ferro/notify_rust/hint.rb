@@ -148,20 +148,7 @@ module Ferro
         end
       end
 
-      class Unit # :nodoc:
-        include UnitVariant
-        include Hint
-
-        def initialize(name)
-          @name = name
-          freeze
-        end
-
-        private def to_native
-          [@name]
-        end
-      end
-      private_constant :Unit
+      require_relative "internal/hint/unit"
 
       Invalid = Unit.new(:Invalid)
 
