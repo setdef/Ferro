@@ -312,6 +312,11 @@ does not exist stops rake before anything compiles.
   its side of a gated behavior is wrong, and the default build fails
   when an option leaks into it. `test/tasks/test_option_sets.rb` fails
   when a set has no job.
+- **The pre-push hook** runs the same tasks for each set of a gem the
+  push changes, on each platform where the set's features change code
+  (`FerroGem#option_platforms`), in a separate checkout for the set,
+  beside the rest of the gate ([`gate.md`](gate.md), "Option sets beside the
+  gate").
 - **The package check's full mode** installs each set from the built
   `.gem` with `gem install --local <gem> -- <set>`, into a separate
   `GEM_HOME`, and runs the gem's smoke script with `FERRO_OPTIONS`

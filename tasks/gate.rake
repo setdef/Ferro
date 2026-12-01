@@ -5,6 +5,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
+require "open3"
+require_relative "option_set_check"
+
 # The gate for one gem, while you work on it. The full gate (rake with no
 # arguments) also covers the tooling, the other gems, licensing, RDoc, and
 # the pins every gem must share.
@@ -40,9 +43,11 @@ namespace :gate do
     beside_the_tooling_tests do
       Rake::Task["lint:static:beside"].invoke(args[:base])
       begin
-        compiles.each { |name| Rake::Task[name].invoke(args[:base]) }
-        impact.compiled_gems.each { |gem| Rake::Task["compile:assume:#{gem.short_name}"].invoke }
-        beside_the_core_tests(impact.tested_gems) { others.each { |name| Rake::Task[name].invoke(args[:base]) } }
+        beside_the_option_sets(impact.changed_gems) do
+          compiles.each { |name| Rake::Task[name].invoke(args[:base]) }
+          impact.compiled_gems.each { |gem| Rake::Task["compile:assume:#{gem.short_name}"].invoke }
+          beside_the_core_tests(impact.tested_gems) { others.each { |name| Rake::Task[name].invoke(args[:base]) } }
+        end
       ensure
         Rake::Task["lint:static:wait"].invoke
       end
@@ -74,6 +79,37 @@ namespace :lint do
   end
 end
 
+# The checks of each gem's option sets, which gate:affected runs beside its
+# own for the gems a push changes (OptionSetCheck): options:<gem>:<set>:beside
+# moves the set's checkout to the commit checked and starts its checks
+# that leave the desktop alone, and options:<gem>:<set>:desktop waits for
+# them and runs its desktop tests. They use the desktop, so only the gate,
+# which allows it, runs them.
+namespace :options do
+  checks = FERRO_GEMS.flat_map { |gem| gem.option_sets.keys.map { |set| OptionSetCheck.new(gem, set) } }
+  checks.each do |check|
+    task "#{check.label}:beside" do
+      head, status = Open3.capture2("git", "rev-parse", "HEAD")
+      abort "❌ git rev-parse HEAD failed" unless status.success?
+      check.start(head.strip)
+    rescue Beside::Failure => e
+      abort "❌ #{e.message}"
+    end
+
+    task "#{check.label}:desktop" do
+      check.finish
+    rescue Beside::Failure => e
+      abort "❌ #{e.message}"
+    end
+  end
+
+  task :wait do
+    Beside.wait_all!(checks)
+  rescue Beside::Failure => e
+    abort "❌ #{e.message}"
+  end
+end
+
 namespace :test do
   desc "Run the tests rake test runs, for what changed since BASE, or every one"
   task :affected, [:base] do |_, args|
@@ -82,6 +118,24 @@ namespace :test do
     beside_the_tooling_tests do
       beside_the_core_tests(impact.tested_gems) { impact.test_tasks.each { |name| Rake::Task[name].invoke } }
     end
+  end
+end
+
+# Runs the block with the checks of each option set of +gems+ that changes
+# the code on this platform in a rake beside it, then each set's desktop
+# tests, after the block's, and waits for them all, a failed block too
+# (OptionSetCheck). A set's checks take longer than the gate's for its gem,
+# so they start first.
+def beside_the_option_sets(gems)
+  names = gems.flat_map { |gem| gem.option_sets_on.map { |set| "options:#{gem.short_name}:#{set}" } }
+  return yield if names.empty?
+
+  begin
+    names.each { |name| Rake::Task["#{name}:beside"].invoke }
+    yield
+    names.each { |name| Rake::Task["#{name}:desktop"].invoke }
+  ensure
+    Rake::Task["options:wait"].invoke
   end
 end
 

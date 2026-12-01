@@ -406,6 +406,18 @@ class TestImpact < Minitest::Test
     assert_empty impact("README.md").tested_gems
   end
 
+  # A push that renames a gem changes its folder and tasks/ferro_gems.rb,
+  # which runs every check, and the gem's option sets are still checked.
+  def test_the_changed_gems_are_those_whose_folders_change_whether_or_not_every_check_runs
+    renamed = impact("gems/url/lib/ferro/url.rb", "tasks/ferro_gems.rb", "gems/arboard/README.rdoc")
+
+    assert_predicate renamed, :full?
+    assert_equal %w[url arboard], renamed.changed_gems.map(&:short_name)
+    assert_equal %w[url], impact("gems/url/lib/ferro/url.rb", "doc/x.md").changed_gems.map(&:short_name)
+    assert_empty impact("Gemfile.lock", lockfiles: [LOCK, LOCK]).changed_gems
+    assert_empty impact("tasks/test.rake").changed_gems
+  end
+
   def test_the_whole_repository_s_checks_are_every_check_that_names_no_gem
     assert_equal Impact::CHECKS.values.flatten.uniq.grep_v(/%s/), Impact::WHOLE
   end

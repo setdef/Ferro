@@ -11,6 +11,7 @@ require "json"
 require "open3"
 require "prism"
 require "rbconfig"
+require "yaml"
 require_relative "../../tasks/impact"
 
 # Tests the tasks the pre-push hook runs (doc/contributors/design/gate.md, "What a push can affect") against the real
@@ -134,6 +135,17 @@ class TestGateAffected < Minitest::Test
     answers["assumed"] = compiling.call(first)
     answers["unassumed"] = compiling.call(last)
 
+    # Each option set's checks beside the gate: the choice it builds, and
+    # the tasks its rakes run, taken while the tasks that hold the checks
+    # still have their actions, so the checks are not yet garbage.
+    answers["option_checks"] = ObjectSpace.each_object(OptionSetCheck).to_h do |check|
+      gem = check.gem
+      same = gem.absent_sigs(check.env) == gem.absent_sigs({}) && gem.absent_code(check.env) == gem.absent_code({})
+      [check.label, { "env" => check.env.slice("FERRO_OPTIONS"), "tasks" => check.tasks, "default_files" => same }]
+    end
+    # What test:<gem> stands for, before the tasks lose their prerequisites.
+    answers["test_tasks"] = FERRO_GEMS.to_h { |gem| [gem.short_name, Rake::Task["test:#{gem.short_name}"].prerequisites.dup] }
+
     ran = []
     Rake::Task.tasks.each do |task|
       next if %w[gate:affected test:affected lint:static].include?(task.name)
@@ -149,6 +161,18 @@ class TestGateAffected < Minitest::Test
         answers["#{name}[#{args.join}]"] = ran.dup
       end
     end
+
+    # What gate:affected runs for a push that changes one gem's files
+    # alone, for each gem that offers option sets.
+    answers["one_gem"] = FERRO_GEMS.reject { |gem| gem.option_sets.empty? }.to_h do |gem|
+      Impact.define_singleton_method(:between) { |_base, gems:, **| Impact.new(paths: ["#{gem.dir}/x"], gems:) }
+      ran.clear
+      Rake::Task.tasks.each(&:reenable)
+      Rake::Task["gate:affected"].invoke("base")
+      [gem.short_name, ran.dup]
+    end
+    answers["platform"] = FerroGem.host_platform
+    answers["option_platforms"] = FERRO_GEMS.to_h { |gem| [gem.short_name, gem.option_sets.keys.to_h { |set| [set, gem.option_platforms.fetch(set, [])] }] }
     print "\n", JSON.generate(answers)
   RUBY
 
@@ -247,6 +271,53 @@ class TestGateAffected < Minitest::Test
     expected = answers.fetch("gems").to_h { |gem| [gem, ["compile:assume:#{gem}", "test:core:#{gem}"]] }
 
     assert_equal expected, answers.fetch("core_lanes")
+  end
+
+  # A push that changes a gem checks each of the gem's option sets that
+  # changes code on this system, in a checkout of its own beside the other
+  # checks, and then its desktop tests, after the gate's own
+  # (doc/contributors/design/cargo-features.md, "Tests and CI build every
+  # offered option").
+  def test_a_gem_s_selection_checks_each_of_its_option_sets_on_this_system
+    platform = answers.fetch("platform")
+
+    answers.fetch("one_gem").each do |gem, ran|
+      sets = answers.fetch("option_platforms").fetch(gem).select { |_, platforms| platforms.include?(platform) }.keys
+      started = ran.grep(/\Aoptions:#{gem}:.*:beside\z/).map { |name| name.delete_prefix("options:#{gem}:").delete_suffix(":beside") }
+      finished = ran.grep(/\Aoptions:#{gem}:.*:desktop\z/).map { |name| name.delete_prefix("options:#{gem}:").delete_suffix(":desktop") }
+
+      assert_equal sets.sort, started.sort, "the option sets of #{gem} a one-gem push starts on #{platform}"
+      assert_equal sets.sort, finished.sort, "the option sets of #{gem} whose desktop tests a one-gem push runs on #{platform}"
+      next if sets.empty?
+
+      assert_operator ran.index("options:#{gem}:#{sets.first}:beside"), :<, ran.index("compile:strict:#{gem}"), ran.inspect
+      assert_operator ran.index("test:#{gem}"), :<, ran.index("options:#{gem}:#{sets.first}:desktop"), ran.inspect
+      assert_operator ran.index("options:#{gem}:#{sets.last}:desktop"), :<, ran.index("options:wait"), ran.inspect
+    end
+  end
+
+  # A set's checks in the hook are CI's options job for it: the same
+  # FERRO_OPTIONS, and the tasks its steps run, test:<gem> as its parts.
+  # A set that keeps the default build's signature files and Ruby leaves
+  # out RBS validation and Steep, which would read what the gate's checks
+  # of the gem read.
+  def test_each_option_set_s_check_runs_what_ci_s_options_job_runs_for_it
+    workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml"))
+    steps = workflow.dig("jobs", "options", "steps").filter_map { |step| step["run"] }
+    ci_tasks = steps.flat_map { |run| run.scan(/\brake((?:\s+"[^"]+")+)/).flatten.flat_map { |words| words.scan(/"([^"]+)"/).flatten } }.uniq
+    checks = answers.fetch("option_checks")
+    offered = answers.fetch("option_platforms").flat_map { |gem, sets| sets.keys.map { |set| "#{gem}:#{set}" } }
+
+    assert_equal offered.sort, checks.keys.sort
+    checks.each do |label, check|
+      gem = label.split(":").first
+      expected = ci_tasks.map { |name| name.sub("$GEM", gem) }
+        .flat_map { |name| (name == "test:#{gem}") ? answers.fetch("test_tasks").fetch(gem) : [name] }
+      expected -= ["rbs:validate:#{gem}", "steep:#{gem}"] if check.fetch("default_files")
+
+      assert_equal({ "FERRO_OPTIONS" => label }, check.fetch("env"), label)
+      assert_equal expected.sort, check.fetch("tasks").sort, label
+    end
   end
 
   # Once a rake takes a gem's extension as compiled, no compile there

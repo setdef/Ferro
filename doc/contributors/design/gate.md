@@ -412,10 +412,13 @@ seconds over the whole repository, so they are not cut. A gem's checks
 are the gate's checks cut to that gem: its strict compile, its Rust and
 Ruby tests (the desktop tests included), Steep, RBS validation and
 parity, the placement of its doc comments, Clippy and rustfmt, and the
-packaging check.
+packaging check. A push that changes a gem's folder also checks the
+gem's option sets ("Option sets beside the gate"), which the whole gate
+leaves to CI's `options` job.
 `test/tasks/test_gate_affected.rb` loads the Rakefile and fails when a
 selection of one gem misses a task of that gem's that the whole gate
-reaches.
+reaches, or one of the gem's option sets that change the code on the
+system it runs on.
 
 ### Why each rule is sound
 
@@ -573,6 +576,64 @@ locks keep the shards' `cargo fetch` from racing each other or a build,
 and the gems' Rust tests from racing each other in `target/`. The whole
 gate, `bundle exec rake`, still runs its checks one at a time.
 
+### Option sets beside the gate
+
+A gem's option sets build code that its default build leaves out
+([`cargo-features.md`](cargo-features.md)), so a change to the gem can
+break a set while every check of the default build passes. So
+`gate:affected` also checks the option sets of each gem whose folder the
+push changes, with the tasks CI's `options` job runs for each set and
+the same `FERRO_OPTIONS` (`OptionSetCheck`, `tasks/option_set_check.rb`).
+It does so when the push runs every check too, since a push that renames
+a gem changes `tasks/ferro_gems.rb` as well as the gem's folder.
+
+A set does not build in the gate's checkout. `FERRO_OPTIONS` chooses it
+as Rake loads the Rakefile, so one rake builds one set of a gem. A set's
+build writes the gem's extension into the gem's `lib`, where the gate's
+tests load the default build, and each gem's tests start Ruby processes
+with that `lib` on their load path by name. So each set builds in a
+separate checkout, a git worktree under `tmp/option-sets/<gem>/<set>`,
+which the gate moves to the commit it checks, as the hook moves
+`tmp/ruby-4.0`. The set's rakes use the repository's bundle, whose path
+the gate hands Bundler in full, since Bundler reads a relative one
+against the Gemfile's folder. They build in a separate target folder:
+Cargo writes a library's final file to one path in a target folder
+whatever its features, and `make`, following rb_sys's Makefile, copies
+it from there once Cargo returns, so two builds of one gem in one target
+folder could each copy the other's. A checkout stays between pushes, so
+only its first build compiles every dependency.
+
+The gate starts each set's checks that leave the desktop alone (its
+Rust and Ruby tests, RBS validation, Steep, and RBS parity) in a
+separate rake, before the gate's compiles, since a set takes longer than
+the gate's checks of the same gem. It runs each set's desktop tests
+itself, one set after another, once the gate's desktop tests are done,
+since two desktop runs at once would race for the clipboard and for the
+windows on one display. Each set's rake writes to
+`tmp/options-<gem>-<set>.log`, which the gate shows when it waits for
+the set.
+
+A set that keeps the default build's signature files and Ruby
+(`FerroGem#feature_sigs`, `FerroGem#absent_code`) skips RBS validation
+and Steep, which would read the files the gate's checks of the gem
+read and give the same answer. Steep takes seconds of every processor, and
+with four sets of one gem beside the rest it set the time of the hook.
+RBS parity still runs, since it loads the set's extension.
+
+The gate checks a set on each system where the set's features change the
+code (`FerroGem#option_platforms`), and CI's job for the set runs on one
+of them. usage-lib's and time's features change code on every system.
+The others choose code for one system, and on another build what the
+default build does. rfd's GTK backends, notify-rust's dbus-rs, and
+arboard's Wayland clipboard are compiled only for Linux and the BSDs
+(rfd 0.18.0 `Cargo.toml:91-134`; notify-rust 4.19.0
+`Cargo.toml:115-117`; arboard 3.7.0 `src/platform/mod.rs:1-2`,
+`src/platform/linux/mod.rs:8`), rfd's `common-controls-v6` only for
+Windows (rfd 0.18.0 `Cargo.toml:39`, `:228`), and notify-rust's
+`preview-macos-un` only for macOS (notify-rust 4.19.0
+`Cargo.toml:153-155`). A hook on another system leaves such a set to
+CI's job for it; the gate's Clippy still builds it there.
+
 ### Time per kind of change
 
 We timed the hook's two runs from their start to the end of the slower,
@@ -612,11 +673,35 @@ check on Windows waits besides for each gem's RBS parity, its RDoc
 visibility check, and Clippy, one after another, about 45 seconds,
 and the package check, 73 seconds.
 
+The gems with option sets were timed again for the sets beside the gate,
+the same way, on a Linux build machine with 16 processors and other work
+beside, at b9ad8697 ("before") and with the sets ("after"):
+
+| Change | Sets the hook checks | Before | After | First push after |
+|---|---|---|---|---|
+| ferro-usage_lib's code | 4 | 28 s | 44 s | 89 s |
+| ferro-notify_rust's code | 4 | 24 s | 28 s | 100 s |
+| ferro-rfd's code | 3 | 19 s | 22 s | 71 s |
+
+"First push after" is the first of the two runs, which made each set's
+checkout and compiled its dependencies there; a checkout's target folder
+then holds 0.5 to 2 GB. A ferro-usage_lib change now waits for its sets'
+compiles, about 17 seconds each, all four at once beside the gate's, and
+then for Steep on the three sets that change its signature files, about
+11 seconds each. When every set still ran Steep, a ferro-notify_rust
+change took 100 seconds on a 24-processor machine with other work
+beside, against 44 seconds before, since five Steeps ran at once. On Windows, with 32 threads and other work beside, a ferro-rfd
+change took 125 seconds with its `common-controls-v6` set, and a
+ferro-usage_lib change about 150 seconds with its four sets, against 131
+before.
+
 ### What the selection leaves to CI
 
 CI runs the whole gate on every commit, on Linux, macOS, and Windows, on
 every supported Ruby, with each option set and the Wayland pass. The
-selection leaves to CI the gems a push does not touch. A failure there
+selection leaves to CI the gems a push does not touch, and a changed
+gem's option sets that change no code on the hook's system ("Option sets
+beside the gate"). A failure there
 that the push did not cause, such as a new toolchain or a system package
 that changed under the gate, is a red `trunk` like any other, fixed or
 reverted at once.

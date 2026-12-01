@@ -1,0 +1,152 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#++
+
+require "fileutils"
+require "open3"
+require_relative "beside"
+
+# One option set of one gem, checked as CI's options job checks it, beside
+# the pre-push gate (doc/contributors/design/gate.md, "Option sets beside
+# the gate"): its tests that leave the desktop alone and its signature
+# checks in a rake beside the gate's checks, and its desktop tests after
+# the gate's own.
+#
+# FERRO_OPTIONS chooses a set as the Rakefile loads, and a build with a
+# set writes the gem's extension where the default build writes it, into
+# the gem's lib, which the gate's tests load, and into the target folder.
+# So each set builds in a checkout of its own, a git worktree at the
+# commit the gate checks, with a target folder of its own, and takes the
+# repository's bundle.
+class OptionSetCheck
+  # The tasks CI's options job runs for a set (.github/workflows/ci.yml)
+  # that leave the desktop alone, by the gem's short name: test:<gem>'s
+  # tests that do, and the signature checks.
+  CORE = %w[test:core:%s rbs:validate:%s steep:%s rbs:parity:%s].freeze
+
+  # The signature checks of CORE that read only the signature files and
+  # the Ruby the build keeps (FerroGem#absent_sigs, FerroGem#absent_code),
+  # and not the extension. For a set that keeps the files the default
+  # build keeps, they read what the gate's own checks of the gem read.
+  STATIC = %w[rbs:validate:%s steep:%s].freeze
+
+  # The rest of test:<gem>, its desktop tests, where the gem has them.
+  DESKTOP = "test:desktop:%s"
+
+  # The FerroGem.
+  attr_reader :gem
+
+  # The option set's name.
+  attr_reader :set
+
+  # [gem] The FerroGem.
+  # [set] The name of one of its option sets.
+  # [root] The repository's checkout.
+  def initialize(gem, set, root: Dir.pwd)
+    @gem = gem
+    @set = set
+    @root = root
+    @beside = Beside.new("options:#{label}", log: File.join(root, "tmp", "options-#{gem.short_name}-#{set}.log"),
+      command: [Gem.ruby, "-S", "rake", *core_tasks], env:, chdir: dir)
+  end
+
+  # The set as FERRO_OPTIONS names it: <tt>usage_lib:validation</tt>.
+  def label
+    "#{gem.short_name}:#{set}"
+  end
+
+  # The set's checkout, under the repository's tmp.
+  def dir
+    File.join(@root, "tmp", "option-sets", gem.short_name, set)
+  end
+
+  # What the set's rakes run with: FERRO_OPTIONS naming the set, the
+  # checkout's Gemfile with the repository's bundle, and the checkout's
+  # own target folder.
+  def env
+    target = File.join(dir, "target")
+    {
+      "FERRO_OPTIONS" => label,
+      "BUNDLE_GEMFILE" => File.join(dir, "Gemfile"),
+      "RB_SYS_CARGO_TARGET_DIR" => target,
+      "CARGO_TARGET_DIR" => target,
+      **bundle_env,
+    }
+  end
+
+  # The tasks the set's rakes run, in order: CI's options job for it.
+  def tasks
+    [*core_tasks, *desktop_tasks]
+  end
+
+  # Moves the set's checkout to +head+, making it first if it has none,
+  # and starts its checks that leave the desktop alone beside this rake.
+  def start(head)
+    checkout(head)
+    @beside.start
+  end
+
+  # Waits for the checks started beside this rake, then runs the set's
+  # desktop tests in this one's stead, after the gate's own, since two
+  # runs of desktop tests at once would race for the session. Raises
+  # Beside::Failure if either fails.
+  def finish(out: $stdout)
+    @beside.wait!(out:)
+    return if desktop_tasks.empty?
+
+    command = [Gem.ruby, "-S", "rake", "compile:assume:#{gem.short_name}", *desktop_tasks]
+    out.puts "#{label}: #{desktop_tasks.join(' ')}"
+    raise Beside::Failure, "#{label}'s desktop tests failed" unless system(env, *command, chdir: dir)
+  end
+
+  # Waits for the checks started beside this rake, if they are still
+  # running, and raises Beside::Failure if they failed.
+  def wait!(out: $stdout)
+    @beside.wait!(out:)
+  end
+
+  # CORE, without the checks that would read the same files as the gate's
+  # own (STATIC), which Steep takes seconds of every processor to repeat.
+  private def core_tasks
+    same = gem.absent_sigs(env) == gem.absent_sigs({}) && gem.absent_code(env) == gem.absent_code({})
+    (same ? CORE - STATIC : CORE).map { |name| format(name, gem.short_name) }
+  end
+
+  private def desktop_tasks
+    name = format(DESKTOP, gem.short_name)
+    Rake::Task.task_defined?(name) ? [name] : []
+  end
+
+  # The repository's bundle, for the checkout's Gemfile: Bundler reads a
+  # relative path from its settings against the Gemfile's folder, so the
+  # path goes absolute.
+  private def bundle_env
+    return {} unless defined?(Bundler)
+
+    path = Bundler.settings[:path]
+    {
+      "BUNDLE_PATH" => (File.expand_path(path, Bundler.root) if path),
+      "BUNDLE_FROZEN" => ("true" if Bundler.frozen_bundle?),
+    }.compact
+  end
+
+  # The checkout of +head+: the one there, moved, or, when it is missing or
+  # broken, a new git worktree.
+  private def checkout(head)
+    return if File.exist?(File.join(dir, ".git")) && git("-C", dir, "checkout", "-q", "--force", "--detach", head)
+
+    FileUtils.rm_rf(dir)
+    git("worktree", "prune")
+    FileUtils.mkdir_p(File.dirname(dir))
+    raise Beside::Failure, "#{label}: git worktree add #{dir} failed" unless git("worktree", "add", "-q", "--detach", dir, head)
+  end
+
+  private def git(*)
+    output, status = Open3.capture2e("git", *, chdir: @root)
+    $stderr.print output unless status.success?
+    status.success?
+  end
+end

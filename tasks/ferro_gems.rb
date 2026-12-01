@@ -48,7 +48,8 @@ require_relative "package_check"
 #   none by default.
 # [option_platforms] The platforms where each option set's features change
 #   the code, by the set's name, as the extension names them (+linux+,
-#   +macos+, +windows+); none by default.
+#   +macos+, +windows+): the pre-push hook checks a set there, when a push
+#   changes the gem.
 #
 # A gem with test hooks builds them only here
 # (.agents/skills/bind-crate/SKILL.md, Test hooks). Its crate declares the
@@ -60,8 +61,10 @@ require_relative "package_check"
 # build with its hooks.
 #
 # A gem's option sets are built as an installer chooses them: Clippy lints
-# each on every system, CI tests each in a job of its own, and the full
-# packaging check installs each from the built gem. FERRO_OPTIONS, as
+# each on every system, CI tests each in a job of its own, the pre-push
+# gate tests a changed gem's sets where they change the code
+# (OptionSetCheck), and the full packaging check installs each from the
+# built gem. FERRO_OPTIONS, as
 # <tt>FERRO_OPTIONS=rfd:gtk3</tt>, chooses one set per gem for the compile
 # task and the Rust tests, so the gem's tests run against that build.
 class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, :native_namespace,

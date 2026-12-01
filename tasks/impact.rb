@@ -206,6 +206,13 @@ class Impact
     @all.select { |gem| @selected.include?(gem) }
   end
 
+  # The gems whose folders the change touches, in the gate's order,
+  # whether the gate runs every check or not; the pre-push gate checks
+  # their option sets.
+  def changed_gems
+    @all.select { |gem| paths.any? { |path| path.start_with?("#{gem.dir}/") } }
+  end
+
   # The gems the gate's strict compile builds: every gem when it runs
   # whole.
   def compiled_gems
