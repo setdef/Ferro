@@ -35,6 +35,17 @@ class TestErrors < Minitest::Test
     assert_equal PLATFORM == :macos, NotifyRust::Error.const_defined?(:MacNotificationSys, false)
   end
 
+  # impl From<&str> for Error makes an Error::Msg (src/error.rs:82-88).
+  def test_from_text_makes_the_msg_notify_rust_makes
+    error = NotifyRust::Error.from("it broke")
+
+    assert_instance_of NotifyRust::Error::Msg, error
+    assert_equal "it broke", error.message
+    assert_equal 'Error { kind: Msg("it broke") }', error.debug
+    assert_raises(TypeError) { NotifyRust::Error.from(:it_broke) }
+    assert_raises(TypeError) { NotifyRust::Error.from(nil) }
+  end
+
   def test_implementation_missing_has_notify_rusts_message
     assert_equal 'No Dbus implementation available, please compile with either feature ="z" or feature="d"',
       NotifyRust::Error::ImplementationMissing.new.message

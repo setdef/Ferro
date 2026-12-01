@@ -792,6 +792,14 @@ tests in `error.rs` build every variant through the public
 classes copy. `ErrorKind` is `#[non_exhaustive]` (`src/error.rs:23`), so
 a variant the gem does not know raises the base class.
 
+`Error.from(text)` is `From<&str> for Error` (`src/error.rs:82-88`): it
+answers the `Error::Msg` that notify-rust makes of the text, a class
+method as the translation table's `From` row has it. It takes a `String`,
+as `Error::Msg.new` does, and a subclass inherits it and answers a `Msg`
+too, since Ruby's class methods are inherited and the crate has one
+`from`. `From<ErrorKind>` and `From<ParseIntError>` stay unbound as the
+table below records, since neither argument has a Ruby value.
+
 An exception raised for a value notify-rust returned keeps that value's
 `Debug` text, formatted as it is raised, in `@debug`, which `debug`
 answers, since `Zbus`, `Parse`, `Image`, and `CantOpen` hold another
@@ -1227,7 +1235,7 @@ are outside notify-rust's public API, or have no Ruby counterpart:
 | `From<mac_usernotifications::CloseReason> for CloseReason` (UN) | `src/macos/unusernotifications.rs:172-179` | a conversion from mac-usernotifications's type, which no Ruby value is; notify-rust applies it inside the waits, which yield the `CloseReason` it makes |
 | `From<mac_usernotifications::NotificationResponse> for NotificationResponse` (UN) | `src/macos/unusernotifications.rs:181-193` | a conversion from mac-usernotifications's type, which no Ruby value is; notify-rust applies it inside the waits, which yield the `NotificationResponse` it makes |
 | `From<&Notification> for mac_usernotifications::Notification` (UN) | `src/macos/unusernotifications.rs:225-271` | a conversion to mac-usernotifications's type, which no Ruby value is; `show` applies it, so `Notification#show` is the Ruby way to reach it |
-| `From<&str>`, `From<num::ParseIntError>`, and `From<ErrorKind>` for `Error` | `src/error.rs:82-88`, `:135-141`, `:143-147` | `Error::Msg.new(text)` makes what the first makes, and `Error::Parse` stands for the second, whose `ParseIntError` is std's and no Ruby value. Ruby has no `ErrorKind` apart from `Error`, since each variant is a subclass of `Error`, so `new` on the subclass makes what the third makes ("Errors") |
+| `From<num::ParseIntError>` and `From<ErrorKind>` for `Error` | `src/error.rs:135-141`, `:143-147` | `Error::Parse` stands for the first, whose `ParseIntError` is std's and no Ruby value. Ruby has no `ErrorKind` apart from `Error`, since each variant is a subclass of `Error`, so `new` on the subclass makes what the second makes ("Errors") |
 | `From<dbus::Error>` (Linux, `d`), `From<zbus::Error>` (Linux), `From<mac_notification_sys::error::Error>` (macOS), and `From<mac_usernotifications::Error>` (UN) for `Error` | `src/error.rs:91-97`, `:100-106`, `:109-115`, `:127-133` | conversions from other crates' errors, which no Ruby value is; `Error::Dbus`, `Error::Zbus`, `Error::MacNotificationSys`, and `Error::MacUserNotifications` stand, and the gem raises each where notify-rust applies the impl ("Errors") |
 | `From<ImageError> for Error` (Linux, `images`) | `src/error.rs:118-124` | `Error::Image` stands for the `Error` it makes, and the gem raises it where notify-rust applies the impl ("Errors") |
 | `From<image::ImageError> for ImageError` (Linux, `images`) | `src/image.rs:197-201` | a conversion from the image crate's error, which no Ruby value is; `ImageError::CantOpen` stands, and `Image.open` raises it where notify-rust applies the impl |

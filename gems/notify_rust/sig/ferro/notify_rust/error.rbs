@@ -53,6 +53,22 @@ module Ferro
     class Error < StandardError
       @debug: String?
 
+      # The Error::Msg that notify-rust's `From<&str> for Error` makes of
+      # `text`, which it keeps as its message. Each subclass inherits this
+      # method and answers an Error::Msg too, as Ruby's class methods go.
+      # Mirrors `Error::from` (`src/error.rs:82-88`).
+      #
+      # text
+      # :   String.
+      #
+      #
+      # ### Example
+      #
+      #     error = Ferro::NotifyRust::Error.from("no server")
+      #     error.class # => Ferro::NotifyRust::Error::Msg
+      #     error.message # => "no server"
+      def self.from: (String text) -> Msg
+
       # The `Debug` text of the Rust error this exception was raised for,
       # formatted by Rust: notify-rust's `Error { kind: ... }`.
       # `nil` when there is no such value: for a panic, and for most

@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Error.from(text)`, notify-rust's `From<&str> for Error`: it answers the `Error::Msg` that notify-rust makes of the text.
+
 ### Changed
 
 - **Breaking:** `Notification`'s readers (`appname`, `summary`, `subtitle`, `body`, `icon`, `actions`, and on Linux `hints`), and a handle's, answer frozen copies, deeply, where they answered copies Ruby code could change: `notification.actions << "x"` raises `FrozenError` now, where it changed a copy and lost the change.

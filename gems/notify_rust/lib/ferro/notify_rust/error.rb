@@ -18,6 +18,10 @@ module Ferro
     #++
 
     class Error < StandardError
+      def self.from(text)
+        Msg.new(NotifyRust.__send__(:string, text))
+      end
+
       def debug
         @debug
       end
