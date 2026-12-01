@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Breaking:** `FormUrlencoded::ByteSerialize#size_hint` and `#debug` count a slice `peek` took, which is still to come, where they described the iterator past it: after `next` and `peek` on `byte_serialize("a b")`, `size_hint` answers `[1, 2]`, where it answered `[1, 1]`.
 - **Breaking:** `ParseError#==` compares two errors of variants the gem has no class for by their `debug`, the variant's name, as url compares variants, where any two such errors were equal.
 
 ## [0.7.0] - 2026-11-30

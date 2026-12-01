@@ -1457,6 +1457,30 @@ class TestValues < Minitest::Test
     assert_raises(TypeError) { U::FormUrlencoded.byte_serialize("x").dup }
   end
 
+  # Ruby's peek leaves an Enumerator where it stood, and form_urlencoded's
+  # ByteSerialize has no peek, so a peeked slice is still to come:
+  # size_hint and debug describe the iterator before it
+  # (form_urlencoded 1.2.3 src/lib.rs:126, :165-171).
+  def test_byte_serialize_size_hint_and_debug_count_a_peeked_slice
+    chunks = U::FormUrlencoded.byte_serialize("a b")
+
+    assert_equal "a", chunks.peek
+    assert_equal [1, 3], chunks.size_hint
+    assert_equal "ByteSerialize { bytes: [97, 32, 98] }", chunks.debug
+    assert_equal "a", chunks.next
+    assert_equal "+", chunks.peek
+    assert_equal [1, 2], chunks.size_hint
+    assert_equal "ByteSerialize { bytes: [32, 98] }", chunks.debug
+    assert_equal "+", chunks.next
+    assert_equal "b", chunks.peek
+    assert_equal [1, 1], chunks.size_hint
+    assert_equal "ByteSerialize { bytes: [98] }", chunks.debug
+    assert_equal "b", chunks.next
+    assert_raises(StopIteration) { chunks.peek }
+    assert_equal [0, 0], chunks.size_hint
+    assert_equal "ByteSerialize { bytes: [] }", chunks.debug
+  end
+
   def test_byte_serialize_reads_a_copy_of_its_input
     input = +"a b"
     chunks = U::FormUrlencoded.byte_serialize(input)

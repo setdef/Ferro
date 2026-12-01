@@ -502,9 +502,16 @@ is the first a walk yields. `rewind` goes back to the first item: a
 `Parse` keeps the iterator as it was made, and a `ByteSerialize` keeps a
 copy of its input's bytes and starts a new `byte_serialize` over them,
 as a Rust caller would call the function again. `next_values` and
-`peek_values` follow `next` and `peek`, and `size_hint` and `debug` read
-the iterator where it stands. A walk or a `next` calls the native `next`
-once per item, so nothing is decoded or encoded before it is asked for. `query_pairs` builds its `Parse` over a copy of
+`peek_values` follow `next` and `peek`. `size_hint` and `debug` describe
+the iterator where it stands, and a slice `peek` took is still to come,
+as Ruby's `peek` leaves an Enumerator where it was. The native iterator
+has moved past that slice, and `ByteSerialize` has no `Clone` to keep the
+state before it, so `peek` reads first how many bytes are left, which is
+the upper bound of form_urlencoded's `size_hint` (`fu:src/lib.rs:165-171`),
+and `size_hint` and `debug` ask a new `byte_serialize` over those bytes,
+which is the iterator as it stood. A walk or a `next` calls the native
+`next` once per item, so nothing is decoded or encoded before it is asked
+for. `query_pairs` builds its `Parse` over a copy of
 the `Url` taken under its lock, so a later change to the `Url` does not
 reach it, as the Rust borrow could not change either. A Ruby object
 outlives the call that made it, and Rust's iterator borrows its input,

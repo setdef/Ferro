@@ -29,14 +29,19 @@ module Ferro
         end
 
         def next
-          slice = peek
+          slice = @peeked || Native.byte_serialize_next(@native) || raise(StopIteration, "iteration reached an end")
           @peeked = nil
           slice
         end
 
         def peek
-          @peeked ||= Native.byte_serialize_next(@native)
-          @peeked || raise(StopIteration, "iteration reached an end")
+          peeked = @peeked
+          return peeked if peeked
+
+          rest = Native.byte_serialize_size_hint(@native).last || 0
+          slice = Native.byte_serialize_next(@native) || raise(StopIteration, "iteration reached an end")
+          @unpeeked_from = @bytes.bytesize - rest
+          @peeked = slice
         end
 
         def next_values
@@ -54,11 +59,23 @@ module Ferro
         end
 
         def size_hint
-          Native.byte_serialize_size_hint(@native)
+          Native.byte_serialize_size_hint(unpeeked)
         end
 
         def debug
-          Native.byte_serialize_debug(@native)
+          Native.byte_serialize_debug(unpeeked)
+        end
+
+        private def unpeeked
+          return @native unless @peeked
+
+          # Ruby's peek leaves the slice it took to come, so the iterator as
+          # it stood is a ByteSerialize over the bytes from there on. The
+          # upper bound of form_urlencoded's size_hint is the length of the
+          # bytes left (src/lib.rs:165-171), which #peek read before it took
+          # the slice.
+
+          Native.form_byte_serialize((@bytes.byteslice(@unpeeked_from..) || "").freeze)
         end
 
         private def walk(slices)

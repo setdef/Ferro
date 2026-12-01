@@ -73,6 +73,7 @@ module Ferro
         @bytes: String
         @native: Native::ByteSerialize
         @peeked: String?
+        @unpeeked_from: Integer
 
         # Makes the Enumerator over `input`. Use FormUrlencoded.byte_serialize.
         #
@@ -126,7 +127,8 @@ module Ferro
         # `[lower, upper]`: `[0, 0]` at the end, and otherwise at least one
         # and at most one per byte left. These are Rust's
         # `Iterator::size_hint`, an estimate a caller may use to reserve room,
-        # never a count. Mirrors `ByteSerialize`'s `Iterator::size_hint`
+        # never a count. A slice #peek took still counts, since it is still to
+        # come. Mirrors `ByteSerialize`'s `Iterator::size_hint`
         # ([src/lib.rs:165-171](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#165-171)).
         #
         # ### Example
@@ -135,20 +137,29 @@ module Ferro
         #     slices.size_hint # => [1, 3]
         #     slices.next # => "a"
         #     slices.size_hint # => [1, 2]
+        #     slices.peek # => "+"
+        #     slices.size_hint # => [1, 2]
         def size_hint: () -> [Integer, Integer?]
         # The bytes that remain, as the crate's `Debug` text has them: what
-        # Rust's `{:?}` formatting prints, formatted by Rust. `inspect` stays
-        # Ruby's. Mirrors the crate's `#[derive(Debug)]` on `ByteSerialize`
+        # Rust's `{:?}` formatting prints, formatted by Rust. The bytes of a
+        # slice #peek took still count, since it is still to come. `inspect`
+        # stays Ruby's. Mirrors the crate's `#[derive(Debug)]` on `ByteSerialize`
         # ([src/lib.rs:126](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#126)).
         #
         # ### Example
         #
-        #     Ferro::Url::FormUrlencoded.byte_serialize("a b").debug # => "ByteSerialize { bytes: [97, 32, 98] }"
+        #     slices = Ferro::Url::FormUrlencoded.byte_serialize("a b")
+        #     slices.debug # => "ByteSerialize { bytes: [97, 32, 98] }"
+        #     slices.peek # => "a"
+        #     slices.debug # => "ByteSerialize { bytes: [97, 32, 98] }"
         def debug: () -> String
 
         # Yields to `slices` the slice #peek took, if any, then each slice
         # that remains, for `each`.
         private def walk: (Enumerator::Yielder slices) -> nil
+        # The crate's iterator as it stood before #peek took a slice, which
+        # #size_hint and #debug describe.
+        private def unpeeked: () -> Native::ByteSerialize
         # Refuses a copy, as the crate's type has neither `Copy` nor `Clone`.
         private def initialize_copy: (ByteSerialize source) -> void
       end
