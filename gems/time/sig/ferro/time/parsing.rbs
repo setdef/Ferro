@@ -15,9 +15,9 @@ module Ferro
     #
     # Mirrors time's `parsing` module
     # ([src/parsing/mod.rs](https://docs.rs/crate/time/0.3.55/source/src/parsing/mod.rs)).
-    # Its
-    # sealed `Parsable` trait is the set of descriptions `parse` takes; Parsed
-    # is the rest.
+    # Its `Parsable` trait (the methods a type needs to serve as a
+    # description), which code outside the crate cannot implement, is the set
+    # of descriptions `parse` takes; Parsed is the rest.
     module Parsing
       #--
       # SPDX-SnippetBegin
@@ -34,24 +34,25 @@ module Ferro
       # manual control over values, in the instance that the default parser is
       # insufficient.
       #
-      # A description parses into a Parsed one component at a time, and a date
-      # or time type is built from what it gathered. Reach for it when the
-      # input lacks a part your type needs: give the missing part a default
-      # with `parse_with_defaults` (Date.parse_with_defaults and the rest), or
-      # fill one in by hand with a setter and convert with `try_from`
+      # The crate parses input into a Parsed one component at a time, then
+      # builds a date or time type from the components it holds. Reach for it
+      # when the input lacks a component your type needs: give that component a
+      # default with `parse_with_defaults` (Date.parse_with_defaults and the
+      # rest), or fill one in by hand with a setter and convert with `try_from`
       # (Date.try_from and the rest).
       #
       # A Parsed is mutable, as time's setters change it in place; the `with_`
       # builders return a changed copy instead, and `dup` copies it, as Rust's
-      # `Copy` does. time derives no equality for it, so two are equal only
-      # when they are the same object. Each getter returns `nil` for a
-      # component nothing has set. The setters return `true` when time took
-      # the value and `nil` when it refused it (Rust's
-      # `Option<()>`), so a refusal is never mistaken for success.
-      # Being mutable, a Parsed is not shareable between Ractors; one passed
-      # to Ractor.new or Ractor#send arrives as a copy. time's hidden,
-      # deprecated `offset_minute` and `offset_second` accessors (since 0.3.8)
-      # are not bound; the `_signed` ones replace them.
+      # `Copy` (copying by value, as Ruby copies an Integer) does. The crate
+      # derives no equality for it (no `PartialEq`, Rust's `==` generated from
+      # the fields), so two are equal only when they are the same object. Each
+      # getter returns `nil` for a component nothing has set. The setters return
+      # `true` when time took the value and `nil` when it refused it (Rust's
+      # `Option<()>`), so a refusal is never mistaken for success. Being
+      # mutable, a Parsed is not shareable between Ractors; one passed to
+      # Ractor.new or Ractor#send arrives as a copy. time's hidden, deprecated
+      # `offset_minute` and `offset_second` accessors (since 0.3.8) are not
+      # bound; the `_signed` ones replace them.
       #
       # Mirrors time's `parsing::Parsed`
       # ([src/parsing/parsed.rs:126-1137](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#126-1137)).
@@ -81,14 +82,15 @@ module Ferro
         #
         # input
         # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
-        #     parse, and other bytes, such as UTF-16's, fail with an Error::Parse,
-        #     not `EncodingError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     parse, and other bytes, such as UTF-16's, fail with an
+        #     Error::Parse, not `EncodingError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         #
         # literal
         # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
-        #     parse, and other bytes, such as UTF-16's, fail with an Error::Parse,
-        #     not `EncodingError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
-        #
+        #     parse, and other bytes, such as UTF-16's, fail with an
+        #     Error::Parse, not `EncodingError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         #
         # ### Example
         #
@@ -107,13 +109,14 @@ module Ferro
         #
         # input
         # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
-        #     parse, and other bytes, such as UTF-16's, fail with an Error::Parse,
-        #     not `EncodingError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     parse, and other bytes, such as UTF-16's, fail with an
+        #     Error::Parse, not `EncodingError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         #
         # item
         # :   FormatDescription::BorrowedFormatItem or
-        #     FormatDescription::OwnedFormatItem.
-        #
+        #     FormatDescription::OwnedFormatItem. Another class raises
+        #     `TypeError`, and a frozen Parsed `FrozenError`.
         #
         # ### Example
         #
@@ -133,13 +136,15 @@ module Ferro
         #
         # input
         # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
-        #     parse, and other bytes, such as UTF-16's, fail with an Error::Parse,
-        #     not `EncodingError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     parse, and other bytes, such as UTF-16's, fail with an
+        #     Error::Parse, not `EncodingError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         #
         # items
         # :   Array of FormatDescription::BorrowedFormatItem, or of
-        #     FormatDescription::OwnedFormatItem.
-        #
+        #     FormatDescription::OwnedFormatItem. Another class, or an Array
+        #     holding anything else, raises `TypeError`, and a frozen Parsed
+        #     `FrozenError`.
         #
         # ### Example
         #
@@ -157,12 +162,13 @@ module Ferro
         #
         # input
         # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
-        #     parse, and other bytes, such as UTF-16's, fail with an Error::Parse,
-        #     not `EncodingError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        #     parse, and other bytes, such as UTF-16's, fail with an
+        #     Error::Parse, not `EncodingError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         #
         # component
-        # :   FormatDescription::Component.
-        #
+        # :   FormatDescription::Component. Another class raises `TypeError`,
+        #     and a frozen Parsed `FrozenError`.
         #
         # ### Example
         #
@@ -171,7 +177,8 @@ module Ferro
         #     parsed.parse_component("07", fd::Component::Day.new(fd::Modifier::Day.default)) # => "".b
         #     parsed.day # => 7
         def parse_component: (String input, FormatDescription::Component component) -> String
-        # time's derived `Debug` for Parsed, every field as time stores it.
+        # The text Rust's `{:?}` prints for the Parsed, the crate's `Debug`,
+        # derived from its fields: every field as the crate stores it.
         def debug: () -> String
         # Obtain the `year` component, or `nil` when it is unknown. Mirrors
         # time's `Parsed::year`
@@ -282,7 +289,8 @@ module Ferro
         # ([src/parsing/parsed.rs:836](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#836)).
         #
         # value
-        # :   Integer.
+        # :   Integer. One past 32 bits raises `RangeError`, and a Float
+        #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def set_year: (Integer value) -> true?
         # Set the `year_last_two` component. Returns `true` when time set it,
         # and `nil` when time refused the value, which it may do for a value
@@ -292,7 +300,9 @@ module Ferro
         # ([src/parsing/parsed.rs:855](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#855)).
         #
         # value
-        # :   Integer.
+        # :   Integer. A negative value, or one past 255, raises `RangeError`,
+        #     and a Float `TypeError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def set_year_last_two: (Integer value) -> true?
         # Set the `iso_year` component. Returns `true` when time set it, and
         # `nil` when time refused the value, which it may do for a value out
@@ -301,7 +311,8 @@ module Ferro
         # ([src/parsing/parsed.rs:856](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#856)).
         #
         # value
-        # :   Integer.
+        # :   Integer. One past 32 bits raises `RangeError`, and a Float
+        #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def set_iso_year: (Integer value) -> true?
         # Set the `iso_year_last_two` component. Returns `true` when time set
         # it, and `nil` when time refused the value, which it may do for a
@@ -311,7 +322,9 @@ module Ferro
         # ([src/parsing/parsed.rs:857](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#857)).
         #
         # value
-        # :   Integer.
+        # :   Integer. A negative value, or one past 255, raises `RangeError`,
+        #     and a Float `TypeError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def set_iso_year_last_two: (Integer value) -> true?
         # Set the `month` component. Returns `true` when time set it, and
         # `nil` when time refused the value, which it may do for a value out
@@ -320,7 +333,7 @@ module Ferro
         # ([src/parsing/parsed.rs:876](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#876)).
         #
         # value
-        # :   Month.
+        # :   Month. Another class, such as the Integer 1, raises `TypeError`.
         def set_month: (Month value) -> true?
         # Set the `sunday_week_number` component. Returns `true` when time set
         # it, and `nil` when time refused the value, which it may do for a
@@ -330,7 +343,9 @@ module Ferro
         # ([src/parsing/parsed.rs:877](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#877)).
         #
         # value
-        # :   Integer.
+        # :   Integer. A negative value, or one past 255, raises `RangeError`,
+        #     and a Float `TypeError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def set_sunday_week_number: (Integer value) -> true?
         # Set the `monday_week_number` component. Returns `true` when time set
         # it, and `nil` when time refused the value, which it may do for a
@@ -340,7 +355,9 @@ module Ferro
         # ([src/parsing/parsed.rs:878](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#878)).
         #
         # value
-        # :   Integer.
+        # :   Integer. A negative value, or one past 255, raises `RangeError`,
+        #     and a Float `TypeError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def set_monday_week_number: (Integer value) -> true?
         # Set the `iso_week_number` component. Returns `true` when time set
         # it, and `nil` when time refused the value, which it may do for a
@@ -350,7 +367,10 @@ module Ferro
         # ([src/parsing/parsed.rs:879](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#879)).
         #
         # value
-        # :   Integer, from 1 (Rust's `NonZero<u8>`).
+        # :   Integer, from 1 to 255 (Rust's `NonZero<u8>`, an 8-bit integer
+        #     that is never 0). 0, a negative value, or one past 255 raises
+        #     `RangeError`, and a Float `TypeError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def set_iso_week_number: (Integer value) -> true?
         # Set the `weekday` component. Returns `true` when time set it, and
         # `nil` when time refused the value, which it may do for a value out
@@ -359,7 +379,7 @@ module Ferro
         # ([src/parsing/parsed.rs:880](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#880)).
         #
         # value
-        # :   Weekday.
+        # :   Weekday. Another class raises `TypeError`.
         def set_weekday: (Weekday value) -> true?
         # Set the `ordinal` component. Returns `true` when time set it, and
         # `nil` when time refused the value, which it may do for a value out
@@ -368,7 +388,10 @@ module Ferro
         # ([src/parsing/parsed.rs:881](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#881)).
         #
         # value
-        # :   Integer, from 1 (Rust's `NonZero<u16>`).
+        # :   Integer, from 1 to 65,535 (Rust's `NonZero<u16>`, a 16-bit integer
+        #     that is never 0). 0, a negative value, or one past 65,535 raises
+        #     `RangeError`, and a Float `TypeError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def set_ordinal: (Integer value) -> true?
         # Set the `day` component. Returns `true` when time set it, and `nil`
         # when time refused the value, which it may do for a value out of
@@ -377,7 +400,10 @@ module Ferro
         # ([src/parsing/parsed.rs:882](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#882)).
         #
         # value
-        # :   Integer, from 1 (Rust's `NonZero<u8>`).
+        # :   Integer, from 1 to 255 (Rust's `NonZero<u8>`, an 8-bit integer
+        #     that is never 0). 0, a negative value, or one past 255 raises
+        #     `RangeError`, and a Float `TypeError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def set_day: (Integer value) -> true?
         # Set the `hour_24` component. Returns `true` when time set it, and
         # `nil` when time refused the value, which it may do for a value out
@@ -386,7 +412,9 @@ module Ferro
         # ([src/parsing/parsed.rs:883](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#883)).
         #
         # value
-        # :   Integer.
+        # :   Integer. A negative value, or one past 255, raises `RangeError`,
+        #     and a Float `TypeError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def set_hour_24: (Integer value) -> true?
         # Set the `hour_12` component. Returns `true` when time set it, and
         # `nil` when time refused the value, which it may do for a value out
@@ -395,7 +423,10 @@ module Ferro
         # ([src/parsing/parsed.rs:884](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#884)).
         #
         # value
-        # :   Integer, from 1 (Rust's `NonZero<u8>`).
+        # :   Integer, from 1 to 255 (Rust's `NonZero<u8>`, an 8-bit integer
+        #     that is never 0). 0, a negative value, or one past 255 raises
+        #     `RangeError`, and a Float `TypeError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def set_hour_12: (Integer value) -> true?
         # Set the `hour_12_is_pm` component. Returns `true` when time set it,
         # and `nil` when time refused the value, which it may do for a value
@@ -405,7 +436,7 @@ module Ferro
         # ([src/parsing/parsed.rs:885](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#885)).
         #
         # value
-        # :   true or false.
+        # :   true or false. Another value, `nil` included, raises `TypeError`.
         def set_hour_12_is_pm: (bool value) -> true?
         # Set the `minute` component. Returns `true` when time set it, and
         # `nil` when time refused the value, which it may do for a value out
@@ -414,7 +445,9 @@ module Ferro
         # ([src/parsing/parsed.rs:886](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#886)).
         #
         # value
-        # :   Integer.
+        # :   Integer. A negative value, or one past 255, raises `RangeError`,
+        #     and a Float `TypeError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def set_minute: (Integer value) -> true?
         # Set the `second` component. Returns `true` when time set it, and
         # `nil` when time refused the value, which it may do for a value out
@@ -423,7 +456,9 @@ module Ferro
         # ([src/parsing/parsed.rs:887](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#887)).
         #
         # value
-        # :   Integer.
+        # :   Integer. A negative value, or one past 255, raises `RangeError`,
+        #     and a Float `TypeError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def set_second: (Integer value) -> true?
         # Set the `subsecond` component. Returns `true` when time set it, and
         # `nil` when time refused the value, which it may do for a value out
@@ -432,7 +467,9 @@ module Ferro
         # ([src/parsing/parsed.rs:888](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#888)).
         #
         # value
-        # :   Integer, nanoseconds.
+        # :   Integer. A negative value, or one past 32 bits, raises
+        #     `RangeError`, and a Float `TypeError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def set_subsecond: (Integer value) -> true?
         # Set the `offset_hour` component. Returns `true` when time set it,
         # and `nil` when time refused the value, which it may do for a value
@@ -442,7 +479,8 @@ module Ferro
         # ([src/parsing/parsed.rs:889](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#889)).
         #
         # value
-        # :   Integer.
+        # :   Integer, from -128 to 127; past that, `RangeError`, and a Float
+        #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def set_offset_hour: (Integer value) -> true?
         # Set the `offset_minute` component. Returns `true` when time set it,
         # and `nil` when time refused the value, which it may do for a value
@@ -452,7 +490,8 @@ module Ferro
         # ([src/parsing/parsed.rs:890](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#890)).
         #
         # value
-        # :   Integer.
+        # :   Integer, from -128 to 127; past that, `RangeError`, and a Float
+        #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def set_offset_minute_signed: (Integer value) -> true?
         # Set the `offset_second` component. Returns `true` when time set it,
         # and `nil` when time refused the value, which it may do for a value
@@ -462,7 +501,8 @@ module Ferro
         # ([src/parsing/parsed.rs:891](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#891)).
         #
         # value
-        # :   Integer.
+        # :   Integer, from -128 to 127; past that, `RangeError`, and a Float
+        #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def set_offset_second_signed: (Integer value) -> true?
         # Set the `unix_timestamp_nanos` component. Returns `true` when time
         # set it, and `nil` when time refused the value, which it may do for a
@@ -472,7 +512,8 @@ module Ferro
         # ([src/parsing/parsed.rs:892](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#892)).
         #
         # value
-        # :   Integer.
+        # :   Integer. One past 128 bits raises `RangeError`, and a Float
+        #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def set_unix_timestamp_nanos: (Integer value) -> true?
         # Set the `year_century` component. If the value is zero, the sign of
         # the century is taken from `is_negative`; otherwise the sign is
@@ -482,10 +523,11 @@ module Ferro
         # ([src/parsing/parsed.rs:839-852](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#839-852)).
         #
         # value
-        # :   Integer.
+        # :   Integer, from -32,768 to 32,767; past that, `RangeError`, and a
+        #     Float `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         #
         # is_negative
-        # :   true or false.
+        # :   true or false. Another value, `nil` included, raises `TypeError`.
         def set_year_century: (Integer value, bool is_negative) -> true?
         # Set the `iso_year_century` component. If the value is zero, the sign
         # of the century is taken from `is_negative`; otherwise the sign is
@@ -495,10 +537,11 @@ module Ferro
         # ([src/parsing/parsed.rs:860-873](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#860-873)).
         #
         # value
-        # :   Integer.
+        # :   Integer, from -32,768 to 32,767; past that, `RangeError`, and a
+        #     Float `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         #
         # is_negative
-        # :   true or false.
+        # :   true or false. Another value, `nil` included, raises `TypeError`.
         def set_iso_year_century: (Integer value, bool is_negative) -> true?
         # Set the `year` component in a copy, and return the copy, or `nil`
         # when time refused the value. This Parsed is unchanged. Mirrors
@@ -506,7 +549,8 @@ module Ferro
         # ([src/parsing/parsed.rs:931-936](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#931-936)).
         #
         # value
-        # :   Integer.
+        # :   Integer. One past 32 bits raises `RangeError`, and a Float
+        #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def with_year: (Integer value) -> Parsed?
         # Set the `year_last_two` component in a copy, and return the copy, or
         # `nil` when time refused the value. This Parsed is unchanged. Mirrors
@@ -514,7 +558,9 @@ module Ferro
         # ([src/parsing/parsed.rs:953-958](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#953-958)).
         #
         # value
-        # :   Integer.
+        # :   Integer. A negative value, or one past 255, raises `RangeError`,
+        #     and a Float `TypeError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def with_year_last_two: (Integer value) -> Parsed?
         # Set the `iso_year` component in a copy, and return the copy, or
         # `nil` when time refused the value. This Parsed is unchanged. Mirrors
@@ -522,7 +568,8 @@ module Ferro
         # ([src/parsing/parsed.rs:960-965](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#960-965)).
         #
         # value
-        # :   Integer.
+        # :   Integer. One past 32 bits raises `RangeError`, and a Float
+        #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def with_iso_year: (Integer value) -> Parsed?
         # Set the `iso_year_last_two` component in a copy, and return the
         # copy, or `nil` when time refused the value. This Parsed is
@@ -531,7 +578,9 @@ module Ferro
         # ([src/parsing/parsed.rs:982-987](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#982-987)).
         #
         # value
-        # :   Integer.
+        # :   Integer. A negative value, or one past 255, raises `RangeError`,
+        #     and a Float `TypeError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def with_iso_year_last_two: (Integer value) -> Parsed?
         # Set the `month` component in a copy, and return the copy, or `nil`
         # when time refused the value. This Parsed is unchanged. Mirrors
@@ -539,7 +588,7 @@ module Ferro
         # ([src/parsing/parsed.rs:989-994](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#989-994)).
         #
         # value
-        # :   Month.
+        # :   Month. Another class, such as the Integer 1, raises `TypeError`.
         def with_month: (Month value) -> Parsed?
         # Set the `sunday_week_number` component in a copy, and return the
         # copy, or `nil` when time refused the value. This Parsed is
@@ -548,7 +597,9 @@ module Ferro
         # ([src/parsing/parsed.rs:996-1001](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#996-1001)).
         #
         # value
-        # :   Integer.
+        # :   Integer. A negative value, or one past 255, raises `RangeError`,
+        #     and a Float `TypeError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def with_sunday_week_number: (Integer value) -> Parsed?
         # Set the `monday_week_number` component in a copy, and return the
         # copy, or `nil` when time refused the value. This Parsed is
@@ -557,7 +608,9 @@ module Ferro
         # ([src/parsing/parsed.rs:1003-1008](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#1003-1008)).
         #
         # value
-        # :   Integer.
+        # :   Integer. A negative value, or one past 255, raises `RangeError`,
+        #     and a Float `TypeError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def with_monday_week_number: (Integer value) -> Parsed?
         # Set the `iso_week_number` component in a copy, and return the copy,
         # or `nil` when time refused the value. This Parsed is unchanged.
@@ -565,7 +618,10 @@ module Ferro
         # ([src/parsing/parsed.rs:1010-1015](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#1010-1015)).
         #
         # value
-        # :   Integer, from 1 (Rust's `NonZero<u8>`).
+        # :   Integer, from 1 to 255 (Rust's `NonZero<u8>`, an 8-bit integer
+        #     that is never 0). 0, a negative value, or one past 255 raises
+        #     `RangeError`, and a Float `TypeError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def with_iso_week_number: (Integer value) -> Parsed?
         # Set the `weekday` component in a copy, and return the copy, or `nil`
         # when time refused the value. This Parsed is unchanged. Mirrors
@@ -573,7 +629,7 @@ module Ferro
         # ([src/parsing/parsed.rs:1017-1022](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#1017-1022)).
         #
         # value
-        # :   Weekday.
+        # :   Weekday. Another class raises `TypeError`.
         def with_weekday: (Weekday value) -> Parsed?
         # Set the `ordinal` component in a copy, and return the copy, or `nil`
         # when time refused the value. This Parsed is unchanged. Mirrors
@@ -581,7 +637,10 @@ module Ferro
         # ([src/parsing/parsed.rs:1024-1029](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#1024-1029)).
         #
         # value
-        # :   Integer, from 1 (Rust's `NonZero<u16>`).
+        # :   Integer, from 1 to 65,535 (Rust's `NonZero<u16>`, a 16-bit integer
+        #     that is never 0). 0, a negative value, or one past 65,535 raises
+        #     `RangeError`, and a Float `TypeError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def with_ordinal: (Integer value) -> Parsed?
         # Set the `day` component in a copy, and return the copy, or `nil`
         # when time refused the value. This Parsed is unchanged. Mirrors
@@ -589,7 +648,10 @@ module Ferro
         # ([src/parsing/parsed.rs:1031-1036](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#1031-1036)).
         #
         # value
-        # :   Integer, from 1 (Rust's `NonZero<u8>`).
+        # :   Integer, from 1 to 255 (Rust's `NonZero<u8>`, an 8-bit integer
+        #     that is never 0). 0, a negative value, or one past 255 raises
+        #     `RangeError`, and a Float `TypeError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def with_day: (Integer value) -> Parsed?
         # Set the `hour_24` component in a copy, and return the copy, or `nil`
         # when time refused the value. This Parsed is unchanged. Mirrors
@@ -597,7 +659,9 @@ module Ferro
         # ([src/parsing/parsed.rs:1038-1043](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#1038-1043)).
         #
         # value
-        # :   Integer.
+        # :   Integer. A negative value, or one past 255, raises `RangeError`,
+        #     and a Float `TypeError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def with_hour_24: (Integer value) -> Parsed?
         # Set the `hour_12` component in a copy, and return the copy, or `nil`
         # when time refused the value. This Parsed is unchanged. Mirrors
@@ -605,7 +669,10 @@ module Ferro
         # ([src/parsing/parsed.rs:1045-1050](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#1045-1050)).
         #
         # value
-        # :   Integer, from 1 (Rust's `NonZero<u8>`).
+        # :   Integer, from 1 to 255 (Rust's `NonZero<u8>`, an 8-bit integer
+        #     that is never 0). 0, a negative value, or one past 255 raises
+        #     `RangeError`, and a Float `TypeError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def with_hour_12: (Integer value) -> Parsed?
         # Set the `hour_12_is_pm` component in a copy, and return the copy, or
         # `nil` when time refused the value. This Parsed is unchanged. Mirrors
@@ -613,7 +680,7 @@ module Ferro
         # ([src/parsing/parsed.rs:1052-1057](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#1052-1057)).
         #
         # value
-        # :   true or false.
+        # :   true or false. Another value, `nil` included, raises `TypeError`.
         def with_hour_12_is_pm: (bool value) -> Parsed?
         # Set the `minute` component in a copy, and return the copy, or `nil`
         # when time refused the value. This Parsed is unchanged. Mirrors
@@ -621,7 +688,9 @@ module Ferro
         # ([src/parsing/parsed.rs:1059-1064](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#1059-1064)).
         #
         # value
-        # :   Integer.
+        # :   Integer. A negative value, or one past 255, raises `RangeError`,
+        #     and a Float `TypeError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def with_minute: (Integer value) -> Parsed?
         # Set the `second` component in a copy, and return the copy, or `nil`
         # when time refused the value. This Parsed is unchanged. Mirrors
@@ -629,7 +698,9 @@ module Ferro
         # ([src/parsing/parsed.rs:1066-1071](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#1066-1071)).
         #
         # value
-        # :   Integer.
+        # :   Integer. A negative value, or one past 255, raises `RangeError`,
+        #     and a Float `TypeError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def with_second: (Integer value) -> Parsed?
         # Set the `subsecond` component in a copy, and return the copy, or
         # `nil` when time refused the value. This Parsed is unchanged. Mirrors
@@ -637,7 +708,9 @@ module Ferro
         # ([src/parsing/parsed.rs:1073-1078](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#1073-1078)).
         #
         # value
-        # :   Integer, nanoseconds.
+        # :   Integer. A negative value, or one past 32 bits, raises
+        #     `RangeError`, and a Float `TypeError`
+        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def with_subsecond: (Integer value) -> Parsed?
         # Set the `offset_hour` component in a copy, and return the copy, or
         # `nil` when time refused the value. This Parsed is unchanged. Mirrors
@@ -645,7 +718,8 @@ module Ferro
         # ([src/parsing/parsed.rs:1080-1085](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#1080-1085)).
         #
         # value
-        # :   Integer.
+        # :   Integer, from -128 to 127; past that, `RangeError`, and a Float
+        #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def with_offset_hour: (Integer value) -> Parsed?
         # Set the `offset_minute` component in a copy, and return the copy, or
         # `nil` when time refused the value. This Parsed is unchanged. Mirrors
@@ -653,7 +727,8 @@ module Ferro
         # ([src/parsing/parsed.rs:1102-1107](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#1102-1107)).
         #
         # value
-        # :   Integer.
+        # :   Integer, from -128 to 127; past that, `RangeError`, and a Float
+        #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def with_offset_minute_signed: (Integer value) -> Parsed?
         # Set the `offset_second` component in a copy, and return the copy, or
         # `nil` when time refused the value. This Parsed is unchanged. Mirrors
@@ -661,7 +736,8 @@ module Ferro
         # ([src/parsing/parsed.rs:1124-1129](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#1124-1129)).
         #
         # value
-        # :   Integer.
+        # :   Integer, from -128 to 127; past that, `RangeError`, and a Float
+        #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def with_offset_second_signed: (Integer value) -> Parsed?
         # Set the `unix_timestamp_nanos` component in a copy, and return the
         # copy, or `nil` when time refused the value. This Parsed is
@@ -670,7 +746,8 @@ module Ferro
         # ([src/parsing/parsed.rs:1131-1136](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#1131-1136)).
         #
         # value
-        # :   Integer.
+        # :   Integer. One past 128 bits raises `RangeError`, and a Float
+        #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         def with_unix_timestamp_nanos: (Integer value) -> Parsed?
         # Set the `year_century` component in a copy, and return the copy, or
         # `nil` when time refused the value. If the value is zero, the sign of
@@ -680,10 +757,11 @@ module Ferro
         # ([src/parsing/parsed.rs:938-951](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#938-951)).
         #
         # value
-        # :   Integer.
+        # :   Integer, from -32,768 to 32,767; past that, `RangeError`, and a
+        #     Float `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         #
         # is_negative
-        # :   true or false.
+        # :   true or false. Another value, `nil` included, raises `TypeError`.
         def with_year_century: (Integer value, bool is_negative) -> Parsed?
         # Set the `iso_year_century` component in a copy, and return the copy,
         # or `nil` when time refused the value. If the value is zero, the sign
@@ -693,10 +771,11 @@ module Ferro
         # ([src/parsing/parsed.rs:967-980](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#967-980)).
         #
         # value
-        # :   Integer.
+        # :   Integer, from -32,768 to 32,767; past that, `RangeError`, and a
+        #     Float `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         #
         # is_negative
-        # :   true or false.
+        # :   true or false. Another value, `nil` included, raises `TypeError`.
         def with_iso_year_century: (Integer value, bool is_negative) -> Parsed?
 
         # Ruby's FrozenError for a frozen Parsed, before anything changes.
