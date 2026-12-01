@@ -546,6 +546,19 @@ unit variants do, and so do crossbeam's receive errors and
 `UnrecognizedCodeError`. An exception cannot be frozen, since `raise`
 sets its backtrace.
 
+`new`, `to_a`, `deconstruct`, and `debug` come from the private
+`TupleVariant`, which RDoc does not show, so their entries are two
+sections instead of a copy on each of eight classes: "Methods of a
+variant with a field" on `Error` and "Methods of each variant" on
+`Hotkey::HotKeyParseError`, which each variant's page links to. No public
+module can hold the methods: `Error` is the class its variants subclass,
+and `FailedToWatchMediaKeyEvent` and `Error` itself hold no field, so a
+`deconstruct` there would be one Rust's unit variant lacks; and RBS
+parity refuses a signature on a class for a method only an included
+module defines. The variants add no `==`, `eql?`, or `hash` to
+`Exception`'s, since the crate derives no `PartialEq` for its error types,
+and the sections say so.
+
 global-hotkey's `Debug` text for a `HotKey` appears verbatim in the
 messages of `FailedToUnRegister` and `AlreadyRegistered`
 (`src/error.rs:19-22`), which is one reason `HotKey#debug` exists.
