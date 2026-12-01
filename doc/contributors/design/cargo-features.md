@@ -305,8 +305,9 @@ does not exist stops rake before anything compiles.
   feature gates still compiles warning-free. Linux needs each set's
   libraries for that, so ci.yml's "Install display servers" step lists
   them, and `bin/linux-env` brings them where they are missing.
-- **CI** adds one job per option set, the `options` job's matrix, on the
-  platform where the feature changes code and the newest Ruby:
+- **CI** adds one job per option set, the `options` job's matrix, on one
+  platform where the set's features change code, on the newest
+  Ruby (rfd's `common-controls-v6`, on Windows, runs Ruby 4.0):
   `FERRO_OPTIONS` chooses the set, then the gem's tests run, the desktop
   tests included. Tests branch on `FEATURES`, so each build fails when
   its side of a gated behavior is wrong, and the default build fails
