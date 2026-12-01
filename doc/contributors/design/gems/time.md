@@ -1313,6 +1313,15 @@ nests as Rust's pattern does. `Error::ComponentRange`'s `name` and
 `is_conditional` stay, since they are methods of time's type
 (`error/component_range.rs`), not fields of a variant.
 
+An error class's `new` checks its fields as a Rust constructor's types
+would: a name stands for a `&'static str` and must be a String, a flag for
+a `bool` and must be `true` or `false`, and an index for a `usize` and must
+be an Integer from 0 to `2**64 - 1`. Another class raises `TypeError`, as
+the translation table's error rule has it, and an Integer outside the
+range raises `RangeError`. The check is of the class only: a String's
+encoding is not, though a Rust `str` is UTF-8, since a name goes to
+`debug` and the message as the caller gave it.
+
 ### debug
 
 Every error class answers `debug`, the `Debug` text of the time value it
@@ -1332,8 +1341,7 @@ type the gem raises, into their Ruby class and arguments and asserts
 that each shape's text equals the real value's, so a later time that
 changes a shape fails the build. `debug` is `nil` where no time value
 stands behind an error: the base class (a panic), the enums' own classes
-(a variant this gem predates), `Format::StdIo` ("io::Error"), and fields
-of no Rust type.
+(a variant this gem predates), and `Format::StdIo` ("io::Error").
 
 ### Equality
 
@@ -1632,8 +1640,9 @@ Beside the ports:
 - `test_examples.rb` runs every RDoc example in `sig/`, comparing each
   `# =>` line with what the code answers.
 - `test_values.rb`, `test_parsed.rb`, `test_iter.rb`, `test_unit.rb`,
-  `test_format_items.rb`, `test_errors.rb`, `test_error_conversions.rb`,
-  `test_integer_arguments.rb`, and `test_deprecated.rb` pin the
+  `test_format_items.rb`, `test_errors.rb`, `test_error_fields.rb`,
+  `test_error_conversions.rb`, `test_integer_arguments.rb`, and
+  `test_deprecated.rb` pin the
   Ruby-side contracts: frozen and shareable values, no allocator,
   equality, hashing, ordering, type checks, copies, frozen refusals,
   consumed iterators, and deprecation warnings.
@@ -1642,6 +1651,8 @@ Beside the ports:
   `Timestamp`'s constructors, conversions, arithmetic, and parsers near
   both ends of the range in a child Ruby, which must write nothing to
   standard error.
+- `test_citations.rb` checks that each link to the crate's source stays
+  inside its file and version.
 - `test_system_time.rb`, `test_system_time_arithmetic.rb`,
   `test_std_duration.rb`, `test_instant_ext.rb`, `test_ext_scope.rb`,
   `test_slice_conversions.rb`, and `test_io_error_conversion.rb` cover
