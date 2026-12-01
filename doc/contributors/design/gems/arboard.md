@@ -103,9 +103,10 @@ terminal method that raises uses its builder up too. The private module
 
 An argument of the wrong type is the one failure that uses nothing up:
 Rust's compiler refuses the call, so no `Set` is consumed. Each terminal
-method of `Set` converts its arguments first (`Builder#implicit_string` and
-`#implicit_array`, which raise Ruby's own `TypeError` text), and marks the
-builder used only after that. The failures that reach the crate (an
+method of `Set` first checks that the builder is unused, so a used one
+raises `IOError` whatever the argument, then converts its arguments
+(`Builder#implicit_string` and `#implicit_array`, which raise Ruby's own
+`TypeError` text), and marks the builder used only after that. The failures that reach the crate (an
 encoding error, a negative size's `RangeError`) happen after the mark, as
 the crate's own errors do.
 

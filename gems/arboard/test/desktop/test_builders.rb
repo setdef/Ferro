@@ -107,6 +107,18 @@ class TestBuilders < Minitest::Test
     assert_raises(IOError) { set.text("twice") }
   end
 
+  # A used Set raises IOError whatever the argument, as before a Set checked
+  # its arguments.
+  def test_a_used_set_raises_io_error_before_it_checks_an_argument
+    set = clipboard.set
+    set.text("used")
+
+    assert_raises(IOError) { set.text(1) }
+    assert_raises(IOError) { set.html(1, nil) }
+    assert_raises(IOError) { set.image(:image) }
+    assert_raises(IOError) { set.file_list("README.rdoc") }
+  end
+
   def test_a_clear_is_consumed_by_its_terminal_method
     clipboard.set_text("cleared")
     clear = clipboard.clear_with

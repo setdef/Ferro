@@ -37,12 +37,14 @@ module Ferro
       end
 
       def text(text)
+        live!
         text = implicit_string(text)
         consume("Set#text")
         @clipboard.__send__(:native_set_text, text, options)
       end
 
       def html(html, alt_text)
+        live!
         html = implicit_string(html)
         alt_text = implicit_string(alt_text) unless alt_text.nil?
         consume("Set#html")
@@ -50,6 +52,7 @@ module Ferro
       end
 
       def image(image)
+        live!
         raise TypeError, "wrong argument type #{image.class} (expected #{ImageData})" unless image.is_a?(ImageData)
 
         width, height = image.__send__(:dimensions)
@@ -59,6 +62,7 @@ module Ferro
       end
 
       def file_list(paths)
+        live!
         list = implicit_array(paths).map { |path| File.path(_ = path) }
         consume("Set#file_list")
         @clipboard.__send__(:native_set_file_list, list, options)
