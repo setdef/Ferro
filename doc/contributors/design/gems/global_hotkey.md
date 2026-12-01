@@ -543,7 +543,12 @@ the variant is transparent. A Windows `IOError` carries no error code, so
 `OsError` keeps the code the native layer handed over, and `debug`
 rebuilds the `io::Error` from it, or from the text when there is none.
 `OsError.new` takes a `SystemCallError` or an `IOError`, as Rust's
-`From<io::Error>` builds the variant.
+`Error::OsError(io_error)` does. The `#[from]` on the variant also
+derives `From<io::Error>` for `Error` (`src/error.rs:13-14`), which is
+`Error.from(io_error)`, as the translation table's `From` row has it. It
+answers what `OsError.new` answers, and the subclasses inherit it, as
+crossbeam's `From` impls are inherited by the subclasses of
+`TryRecvError` and `RecvTimeoutError`.
 
 ### Panics
 

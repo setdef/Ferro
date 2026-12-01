@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `Hotkey::Code.default`, keyboard-types' `Default` for `Code`: `Code::Unidentified`.
+- `Error.from`, global-hotkey's `From<std::io::Error>` for `Error`: an `Error::OsError` that holds the `SystemCallError` or `IOError`, as `Error::OsError.new` builds it.
 
 ## [0.7.0] - 2026-11-30
 

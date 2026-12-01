@@ -198,6 +198,32 @@ class TestErrors < Minitest::Test
     assert_equal 'OsError(Custom { kind: Other, error: "custom" })', from_text.debug
   end
 
+  # global-hotkey derives From<io::Error> for Error (src/error.rs:13-14),
+  # so Rust's Error::from(io_error) answers Error::OsError(io_error).
+  def test_from_an_io_error_is_an_os_error_holding_it
+    errno = Errno::EACCES.new
+    from_errno = Error.from(errno)
+
+    assert_instance_of Error::OsError, from_errno
+    assert_same errno, from_errno.to_a.first
+    assert_equal Error::OsError.new(errno).message, from_errno.message
+    assert_equal Error::OsError.new(errno).debug, from_errno.debug
+
+    io_error = IOError.new("custom")
+    from_text = Error.from(io_error)
+
+    assert_instance_of Error::OsError, from_text
+    assert_same io_error, from_text.to_a.first
+    assert_equal 'OsError(Custom { kind: Other, error: "custom" })', from_text.debug
+  end
+
+  def test_from_refuses_what_is_no_io_error
+    ["denied", nil, 13, Errno::EACCES].each do |value|
+      error = assert_raises(TypeError, value.inspect) { Error.from(value) }
+      assert_equal "wrong argument type #{value.class} (expected SystemCallError or IOError)", error.message
+    end
+  end
+
   # On Windows the field is an IOError, which keeps no code; settle hands
   # the code to the error, so debug shows the crate's Os error. Deleting
   # that hand-off fails here.

@@ -18,6 +18,12 @@ module Ferro
     #++
 
     class Error < StandardError
+      class << self
+        def from(io_error)
+          OsError.new(io_error)
+        end
+      end
+
       class OsError < Error
         include TupleVariant
 

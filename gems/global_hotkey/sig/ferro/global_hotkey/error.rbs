@@ -92,6 +92,32 @@ module Ferro
     #       reason # => "F24"
     #     end
     class Error < StandardError
+      # The error global-hotkey makes from an I/O error: an OsError that
+      # holds `io_error`, as Rust's `Error::from(io_error)`, `io_error.into()`,
+      # and the `?` operator do. Mirrors the crate's `From<std::io::Error>`
+      # impl, which the `#[from]` on the `OsError` variant derives
+      # ([src/error.rs:13-14](https://docs.rs/crate/global-hotkey/0.10.0/source/src/error.rs#13-14)).
+      # It is the same call as OsError.new, which is Rust's
+      # `Error::OsError(io_error)`, and raises `TypeError` for anything
+      # but a `SystemCallError` or an `IOError`
+      # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
+      #
+      # The subclasses of this class inherit it, and answer an OsError too.
+      #
+      # io_error
+      # :   SystemCallError or IOError, the Ruby values of an `io::Error`.
+      #
+      #
+      # ### Examples
+      #
+      #     error = Ferro::GlobalHotkey::Error.from(Errno::EACCES.new)
+      #     error.class # => Ferro::GlobalHotkey::Error::OsError
+      #     error.to_a.first.class # => Errno::EACCES
+      #
+      #     Ferro::GlobalHotkey::Error.from("Permission denied")
+      #     # raises TypeError: wrong argument type String (expected SystemCallError or IOError)
+      def self.from: (SystemCallError | IOError io_error) -> OsError
+
       # A system call failed, with the system's description of why. The
       # field is the system's error as a Ruby value: on macOS and Linux, the
       # `SystemCallError` (an `Errno` class such as `Errno::EACCES`) of its
@@ -110,8 +136,9 @@ module Ferro
       # such as from a thread other than the one that made the manager:
       # `Invalid window; it belongs to other thread. (os error 1408)`.
       #
-      # Build one from a `SystemCallError` or an `IOError`, as Rust's
-      # `From<io::Error>` builds the variant from Rust's I/O error. Its
+      # Build one from a `SystemCallError` or an `IOError` with OsError.new,
+      # Rust's `Error::OsError(io_error)`, or with Error.from, Rust's
+      # `From<io::Error>` impl for the crate's `Error`. Its
       # methods, `new`, `to_a`, `deconstruct`, and `debug`, are in [Methods
       # of a variant with a
       # field](rdoc-ref:Ferro::GlobalHotkey::Error@Methods+of+a+variant+with+a+field).
