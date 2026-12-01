@@ -68,6 +68,11 @@ module Ferro
   # for Parser#parse, and then says what a Ruby caller sees that a Rust
   # caller would not.
   #
+  # Build this reference with RDoc 8.1 or later. RDoc 7.0.4, which Ruby
+  # 4.0.10 includes, builds it without a warning, but files this page at the
+  # top level as `UsageLib`, beside most of the modules under it, such as
+  # `Docs` and `Complete`. Its `ri` finds none of the gem's entries.
+  #
   # ## The examples
   #
   # The examples on these pages read the spec of `deploy`, a program that
@@ -215,8 +220,9 @@ module Ferro
   #
   # FrozenError
   # :   A writer called on a frozen object, such as an object a reader
-  #     answered (`can't modify frozen Ferro::UsageLib::SpecCommand`), and any
-  #     call to a frozen Parser.
+  #     answered (`can't modify frozen Ferro::UsageLib::SpecCommand`), and
+  #     Parser#with_env, Parser#with_mount_outputs, and
+  #     Parser#without_running_commands on a frozen Parser.
   #
   # IOError
   # :   A Parser whose #parse, #explain, or #explain_refused already ran
@@ -260,7 +266,7 @@ module Ferro
   #     end
   #     # raises Ferro::UsageLib::Miette::Error: Missing required arg: <version>
   #
-  # ## Cost
+  # ## Threads and Ractors
   #
   # Reading a spec, parsing a command line, Docs::Cli.render_runtime_help,
   # SpecChoices#values_from_run, SpecChoices#resolved_values, and Sh.sh
@@ -273,15 +279,103 @@ module Ferro
   # any command it runs has finished.
   #
   # Every other call holds the lock: the other renderers, the generators, and
-  # every reader and writer, which compute over a spec in memory. A help
-  # page or a reference grows with the spec, one entry per command, flag,
-  # and argument, and a renderer holds the whole page as one String.
+  # every reader and writer, which compute over a spec in memory.
+  #
+  # A frozen spec can be shared with another Ractor, and one that is not
+  # frozen reaches it as a copy. A Parser and a Parse::ParseOutput go to
+  # another Ractor only frozen, since usage cannot copy either
+  # ([Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions)).
+  #
+  #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+  #     shared = spec.dup.freeze
+  #     Ractor.new(shared) { |s| Ferro::UsageLib::Parser.new(s).parse(%w[deploy rollback]).cmd.name }.value
+  #     # => "rollback"
+  #
+  # ## Cost
+  #
+  # [Threads and Ractors](rdoc-ref:Ferro::UsageLib@Threads+and+Ractors) says
+  # which calls hold Ruby's global VM lock. A help page or a reference grows
+  # with the spec, one entry per command, flag, and argument, and a renderer
+  # holds the whole page as one String.
   #
   # A spec is held in memory whole. Spec.from_str and Spec.parse_file read
   # all of the text, and Spec.parse_file also reads each file the spec
   # includes. Each reader of the spec model, such as Spec#cmd, answers a
   # frozen copy of what it reads, so reading a large subtree in a loop
   # copies it each time: read it into a local variable once.
+  #
+  # ## Coming from Rust
+  #
+  # The modules, types, and functions inside this module have usage's names,
+  # and usage's documentation applies. Where Rust has something Ruby lacks,
+  # the gem translates it:
+  #
+  # *   A `Result`, Rust's return value that holds a value or an error: the
+  #     method answers the value, or raises. Each variant of usage's
+  #     `UsageErr` is a subclass of Error::UsageErr.
+  # *   A field and a method of one name: the field keeps the instance
+  #     method, so `flag.usage` reads the stored text, and the method is a
+  #     class method: `Ferro::UsageLib::SpecFlag.usage(flag)`.
+  # *   A borrowed field, `&spec.cmd`: a reader answers a frozen copy, so
+  #     change a copy and write it back.
+  # *   A method that takes `self`, which uses its receiver up: Parser#parse,
+  #     Parser#explain, and Parser#explain_refused use the parser up, and a
+  #     second call raises `IOError`. A builder's `build` does the same. A
+  #     frozen parser or builder is not used up, so a frozen parser reads any
+  #     number of lines and a frozen builder builds any number of values.
+  # *   `Clone` and `Default`: `dup` and `clone` copy a value, and
+  #     Spec.default and the other `default` class methods answer usage's
+  #     defaults. A type has `new` only where usage gives it a constructor.
+  # *   Structs and enums: a struct whose fields Rust code sets directly,
+  #     such as Warning, is a frozen `Data` value. An enum without fields,
+  #     such as SpecCommandEffect, is a class of frozen constants.
+  # *   `io::Error`, an operating system's error: a `SystemCallError`, such
+  #     as `Errno::ENOENT`, where Ruby has one.
+  # *   `Debug`, the text Rust's `{:?}` prints: `debug` answers it, and
+  #     `inspect` stays Ruby's.
+  # *   `Err(Vec<TokenBinding>)` from `explain_refused`: Parse::Refused,
+  #     which holds the words; the one class the gem adds, since Ruby raises
+  #     only exceptions.
+  # *   Macros: module functions of the same name, so `spec_flag!` is
+  #     Ferro::UsageLib.spec_flag, with the macro's `key = value` pairs as
+  #     keywords.
+  # *   Cargo features, options chosen when the crate compiles: usage's
+  #     renderers of help, Markdown, and man pages are compiled in unless you
+  #     leave them out, and `validation` and `unstable_choices_env` only when
+  #     you ask (FEATURES).
+  # *   A panic, Rust's crash: a panic inside usage raises Error, with
+  #     `usage panicked: ...`, and the process keeps running.
+  #
+  # ## Known limits
+  #
+  # A spec, its templates, and the commands it runs are code, so read a spec
+  # and render a template only from a source you trust. These inputs fail in
+  # ways no check can refuse first:
+  #
+  # *   A command line with a global flag before a command whose `mount` has
+  #     a `run` that is not valid shell words makes usage panic, and the
+  #     parse raises `ArgumentError` with usage's text. A mounted program's
+  #     spec can carry the `run`, so the commands of mounts the parse reached
+  #     first may already have run.
+  # *   A custom Markdown template that passes something other than text to
+  #     usage's `escape_md`, `escape_md_indented`, or `repeat` filter, or to
+  #     its `source_code_link` function, makes usage panic, and raises Error.
+  #     Only the template engine's evaluation finds what reaches the filter.
+  # *   Two inputs end the Ruby process, since Rust stops a process that asks
+  #     for more memory than the machine has: a Markdown header level in the
+  #     billions, and a template, a custom one or a spec's
+  #     `source_code_link_template`, that asks for that much text. A template
+  #     that loops without end never returns. The memory a render needs
+  #     depends on the machine, and a loop that never ends looks like one
+  #     that does.
+  # *   A parse or a Sh.sh call that runs a command cannot be interrupted
+  #     until the command ends ([Threads and
+  #     Ractors](rdoc-ref:Ferro::UsageLib@Threads+and+Ractors)).
+  #
+  # usage's four `try_as_*_mut` methods, which hand Rust code a place inside
+  # a parsed value to change, have no Ruby counterpart: a parsed value is
+  # frozen, and you write a new one into the output
+  # (Parse::ParseValue).
   module UsageLib
     # The version of ferro-usage_lib, such as `"0.5.0"`.
     #
@@ -291,9 +385,11 @@ module Ferro
     # of usage it binds, as "The usage crate" does.
     VERSION: String
     # The names of the optional parts of usage this gem's extension was
-    # built with, a frozen Array of Strings, empty by default. usage calls
-    # them Cargo features (options of a Rust library, chosen when it is
-    # compiled), and offers two:
+    # built with, a frozen Array of Strings in the order of the gem's
+    # `[features]` table. usage calls them Cargo features (options of a
+    # Rust library, chosen when it is compiled). The default build has
+    # usage's renderers, `["docs", "markdown", "manpage", "roff",
+    # "cli-help"]`, and two more parts are offered:
     #
     # `validation`
     # :   Evaluates an argument's `validate=` expression. Without it, a parse
@@ -305,17 +401,24 @@ module Ferro
     #     SpecChoices#env=, SpecChoices#set_env, and
     #     SpecArgBuilder#choices_env, which only a build with it defines.
     #
+    # The renderers can be left out. A build with `--no-default-features`
+    # has none of them: Docs and Error::UsageErr::TeraError are not
+    # defined, and a parse answers `--help` with the word `help` in place
+    # of the help page. One with `--no-default-features --features=cli-help`
+    # keeps the help pages and Docs::Cli, and leaves out the Markdown and man
+    # page renderers, whose classes are then not defined.
+    #
     # Choose them when the gem compiles, since a compiled extension cannot
-    # change. From a gem file, pass them after `--`:
-    # `gem install ferro-usage_lib-0.5.0.gem -- --features=validation`. With
-    # Bundler, set them for the app before `bundle install`:
+    # change. From a gem file, pass them after `--`, as in
+    # `gem install <file> -- --features=validation`. With Bundler, set them
+    # for the app before `bundle install`:
     # `bundle config set --local build.ferro-usage_lib --features=validation`.
     # A precompiled gem, built for one platform, carries the default build,
-    # with neither.
+    # with the renderers and neither of the other two.
     #
     # ### Example
     #
-    #     Ferro::UsageLib::FEATURES # => []
+    #     Ferro::UsageLib::FEATURES # => ["docs", "markdown", "manpage", "roff", "cli-help"]
     #     Ferro::UsageLib::FEATURES.include?("validation") # => false
     FEATURES: Array[String]
 

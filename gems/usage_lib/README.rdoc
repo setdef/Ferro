@@ -55,8 +55,9 @@ Compared with what you may use now:
   ferro-usage_lib keeps the crate's module, type, and method names and
   its behavior, so usage-lib's
   {documentation on docs.rs}[https://docs.rs/usage-lib/7.4.1/usage/]
-  describes the gem too. "Coming from Rust", under Usage, lists where
-  Ruby differs.
+  describes the gem too. The "Coming from Rust" section of the
+  reference's Ferro::UsageLib page lists where Ruby differs
+  ({Coming from Rust}[rdoc-ref:Ferro::UsageLib@Coming+from+Rust]).
 
 == Example
 
@@ -197,9 +198,7 @@ with <tt>--no-default-features</tt>, or keep the help pages alone with
 
   bundle config set --local build.ferro-usage_lib "--no-default-features --features=cli-help"
 
-Without the help pages, Ferro::UsageLib::Docs is not defined and a parse
-answers <tt>--help</tt> with the word +help+ in place of the page;
-without the Markdown or man page renderer, its class is not defined.
+The entry for Ferro::UsageLib::FEATURES says what each build leaves out.
 
 Ferro::UsageLib::FEATURES lists what your copy was compiled with. Bundler
 treats a gem it installed as done, so after changing the setting, run
@@ -477,80 +476,20 @@ Ferro::UsageLib::SpecFlag.builder and the other builders for its builders.
 
 === Threads and Ractors
 
-Reading a spec, parsing, running a spec's commands, and rendering
-Markdown release Ruby's global VM lock (the GVL), so other threads run
-meanwhile. usage cannot
-stop in the middle of a call, so Ctrl-C, <tt>Timeout.timeout</tt>, and
-<tt>Thread#kill</tt> take effect once the call returns, after any
-command it runs. The other renderers and every reader and writer hold
-the lock.
-
-A frozen spec can be shared with another Ractor, and an unfrozen one
-reaches it as a copy:
-
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
-SPDX-License-Identifier: MIT-0
-++
-
-  shared = spec.dup.freeze
-  Ractor.new(shared) { |s| Ferro::UsageLib::Parser.new(s).parse(%w[deploy rollback]).cmd.name }.value
-  # => "rollback"
-
---
-SPDX-SnippetEnd
-++
+Reading a spec and parsing let your other threads run, and a frozen spec
+can be shared with another Ractor. The
+{Threads and Ractors}[rdoc-ref:Ferro::UsageLib@Threads+and+Ractors]
+section of the reference's Ferro::UsageLib page says which calls hold
+Ruby's global VM lock and when an interrupt takes effect.
 
 === Coming from Rust
 
-The modules, types, and functions inside Ferro::UsageLib have usage's
-names, and usage's documentation applies. Where Rust has something
-Ruby lacks, the gem translates it:
-
-[A +Result+ (Rust's way to return either a value or an error)]
-  You get the value, or the call raises. Each variant of usage's
-  +UsageErr+ is a subclass of Ferro::UsageLib::Error::UsageErr.
-[A field and a method of one name]
-  The field keeps the instance method, so <tt>flag.usage</tt> reads the
-  stored text, and the method is a class method:
-  <tt>Ferro::UsageLib::SpecFlag.usage(flag)</tt>.
-[Borrowed fields (<tt>&spec.cmd</tt>)]
-  A reader answers a frozen copy; change a copy and write it back.
-[A method that takes +self+ (uses its receiver up)]
-  Parser#parse, #explain, and #explain_refused use the parser up, and a
-  second call raises +IOError+. A builder's +build+ does the same. A
-  frozen parser or builder is not used up, so a frozen parser reads any
-  number of lines and a frozen builder builds any number of values.
-[+Clone+ and +Default+]
-  +dup+ and +clone+ copy a value; <tt>Ferro::UsageLib::Spec.default</tt> and
-  the other +default+ class methods answer usage's defaults. A type has
-  +new+ only where usage gives it a constructor.
-[Structs and enums]
-  A struct whose fields Rust code sets directly, such as
-  Ferro::UsageLib::Warning, is a frozen +Data+ value. An enum without
-  fields, such as Ferro::UsageLib::SpecCommandEffect, is a class of frozen
-  constants.
-[<tt>io::Error</tt> (an operating system error)]
-  A +SystemCallError+, such as <tt>Errno::ENOENT</tt>, where Ruby has
-  one.
-[+Debug+ (the text Rust's <tt>{:?}</tt> prints)]
-  +debug+ answers it; +inspect+ stays Ruby's.
-[<tt>Err(Vec<TokenBinding>)</tt> from +explain_refused+]
-  Ferro::UsageLib::Parse::Refused, which holds the words; the one class the
-  gem adds, since Ruby raises only exceptions.
-[Macros]
-  Module functions of the same name: <tt>spec_flag!</tt> is
-  Ferro::UsageLib.spec_flag, with the macro's <tt>key = value</tt> pairs as
-  keywords.
-[Cargo features (options chosen when the crate is compiled)]
-  usage's renderers of help, Markdown, and man pages are compiled in
-  unless you leave them out, and +validation+ and
-  +unstable_choices_env+ only when you ask, as "Choose optional parts of
-  usage" describes.
-[A panic (Rust's crash)]
-  A panic inside usage raises Ferro::UsageLib::Error, with
-  <tt>usage panicked: ...</tt>, and the process keeps running.
+The gem keeps usage's names and translates what Ruby lacks the same way
+everywhere: a +Result+ becomes the value or an exception, a macro such as
+<tt>spec_flag!</tt> a module function, and a method that takes +self+
+one that uses its receiver up. The
+{Coming from Rust}[rdoc-ref:Ferro::UsageLib@Coming+from+Rust] section of
+the reference's Ferro::UsageLib page lists each translation.
 
 === Upgrading
 
@@ -561,54 +500,62 @@ the API; the CHANGELOG marks each such change *Breaking*.
 
 == Limitations
 
-- A command line with a global flag before a command whose +mount+ has
-  a +run+ that is not valid shell words makes usage panic, and the parse
-  raises +ArgumentError+ with usage's text. No check can refuse it before
-  the parse, since a mounted program's spec can carry the +run+, so
-  the commands of mounts the parse reached first may already have run.
-- A custom Markdown template that passes something other than text to
-  usage's +escape_md+, +escape_md_indented+, or +repeat+ filter, or to
-  its +source_code_link+ function, makes usage panic, and raises
-  Ferro::UsageLib::Error. No check can refuse it before the render, since
-  only the template engine's evaluation finds what reaches the filter.
-- Two inputs end the Ruby process, since Rust stops a process that asks
-  for more memory than the machine has: a Markdown header level in the
-  billions, and a template, a custom one or a spec's
-  +source_code_link_template+, that asks for that much text. A template
-  that loops without end never returns. No check can refuse these before
-  the render: the memory a render needs depends on the machine, and a
-  loop that never ends looks like one that does. Render only templates
-  from a source you trust.
-- A parse or a <tt>Sh.sh</tt> call that runs a command cannot be
-  interrupted until the command ends.
-- usage's four <tt>try_as_*_mut</tt> methods, which hand Rust code a
-  place inside a parsed value to change, have no Ruby counterpart: a
-  parsed value is frozen, and you write a new one into the output.
+A spec, its templates, and the commands it runs are code: read a spec,
+and render a template, only from a source you trust. Some inputs make
+usage panic, or end the Ruby process by asking for more memory than the
+machine has, in ways no check can refuse first; the
+{Known limits}[rdoc-ref:Ferro::UsageLib@Known+limits] section of the
+reference's Ferro::UsageLib page lists them.
 
 == Documentation
 
-- The reference is the RDoc of the gem's RBS signatures, in its +sig+
-  folder, with this README as its first page. Ferro::UsageLib is the place
-  to start: it says which usage release the gem binds, links usage's
-  source, shows the spec its examples share, and lists every exception
-  the gem raises in its
-  {Exceptions}[rdoc-ref:Ferro::UsageLib@Exceptions] section. RubyGems
-  builds it when it installs the gem; read it with
-  <tt>ri Ferro::UsageLib</tt>, or build HTML in the gem's folder with RDoc
-  8.1 or later:
+The reference ships with the gem: an entry for each module, class, and
+method, written as doc comments on the RBS signatures in the gem's +sig+
+folder, with this README as its first page. Start at Ferro::UsageLib, the
+overview: it says which usage release the gem binds, shows the spec its
+examples share, lists every exception the gem raises, and shows, under
+"Coming from Rust", how the gem translates usage's Rust. There are three
+ways to read it:
 
-    cd "$(bundle info ferro-usage_lib --path)"
-    rdoc --main README.rdoc --no-skipping-tests --op ~/ferro-usage_lib-doc README.rdoc CHANGELOG.md lib \
-      $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
+- With {ri}[https://ruby.github.io/rdoc/RI_md.html], Ruby's reader for
+  documentation in a terminal. <tt>gem install</tt> builds ri's pages as
+  it installs the gem:
 
-  then open <tt>~/ferro-usage_lib-doc/index.html</tt>.
-- CHANGELOG.md, in the same folder, records each release's changes.
-- Steep and other RBS type checkers read the same signatures.
-- usage's {documentation}[https://docs.rs/usage-lib/7.4.1/usage/]
-  describes each item under the name the gem keeps, and its
-  {source}[https://docs.rs/crate/usage-lib/7.4.1/source/] is what the
-  RDoc cites. The spec format is described on
-  {usage.jdx.dev}[https://usage.jdx.dev/spec/].
+    ri Ferro::UsageLib::Parse::Parser#parse
+
+  Bundler builds none, so build them once, from the gem's folder:
+
+    cd "$(bundle info ferro-usage_lib --path)" && rdoc --ri --no-skipping-tests README.rdoc CHANGELOG.md lib $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
+
+- In your editor, which shows the doc comments beside your code through
+  a language server that reads RBS signatures, such as
+  {Steep}[https://github.com/soutaro/steep]'s.
+- As HTML. After <tt>gem install</tt>, build it with:
+
+    gem rdoc ferro-usage_lib --rdoc
+
+  and open the <tt>index.html</tt> under
+  <tt>doc/ferro-usage_lib-VERSION/rdoc</tt> in the folder
+  <tt>gem env gemdir</tt> prints, or, for a precompiled gem,
+  <tt>doc/ferro-usage_lib-VERSION-PLATFORM/rdoc</tt>. With Bundler,
+  build it from the gem's folder into a folder you choose:
+
+    cd "$(bundle info ferro-usage_lib --path)" && rdoc --main README.rdoc --no-skipping-tests --op ~/ferro-usage_lib-doc README.rdoc CHANGELOG.md lib $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
+
+  and open <tt>~/ferro-usage_lib-doc/index.html</tt>.
+
+Each way needs {RDoc}[https://ruby.github.io/rdoc/] 8.1 or later. Ruby
+4.0 includes RDoc 7, so on Ruby 4.0 run <tt>gem install rdoc</tt> first,
+then build the pages with the two +rdoc+ commands for Bundler, from the
+folder the gem is in: <tt>gem contents ferro-usage_lib --show-install-dir</tt>
+prints it if you used <tt>gem install</tt>.
+
+CHANGELOG.md, beside this README, lists each release's changes. usage's
+{documentation}[https://docs.rs/usage-lib/7.4.1/usage/] describes each
+item under the name the gem keeps, its
+{source}[https://docs.rs/crate/usage-lib/7.4.1/source/] is what the
+reference cites, and {usage.jdx.dev}[https://usage.jdx.dev/spec/]
+describes the spec format.
 
 == Reporting problems
 
@@ -668,5 +615,4 @@ Linux, macOS, and Windows: usage-lib's tests, ported to Ruby and run
 against the real crate, a fuzz test that sends random specs and command
 lines through every entry point, RuboCop, Steep, RBS, RDoc coverage,
 Clippy, REUSE, and a check that installs the packaged gem outside the
-repository. This is the {Total}[https://declare-ai.org/1.0.0/total.html]
-level of declare-ai.org.
+repository. {declare-ai.org}[https://declare-ai.org/1.0.0/total.html].
