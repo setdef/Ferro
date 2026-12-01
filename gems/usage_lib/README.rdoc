@@ -34,7 +34,7 @@ a tool whose completions and reference come from the usage CLI, a
 program another tool wraps or describes, or a script with a
 <tt># USAGE</tt> header that the usage CLI already completes.
 
-Compared with what you may use now:
+Compared with other Ruby choices:
 
 [OptionParser, optimist, and slop]
   {OptionParser}[https://docs.ruby-lang.org/en/master/OptionParser.html],
@@ -113,17 +113,20 @@ parse fills it in. In a real program, the Array is
   libclang on Windows. RubyInstaller's Ruby is a MinGW build, so on
   Windows Rust needs its <tt>x86_64-pc-windows-gnu</tt> toolchain. The
   optional +validation+ part also needs a C compiler.
-[To install a precompiled gem]
-  Nothing but Ruby, for a Ruby 4.1 prerelease on macOS (arm64), Linux
-  (x86-64 or ARM64, glibc 2.28 or later), or Windows (x64). Every other
-  Ruby installs from source.
+[To install with no compiler]
+  A precompiled gem, for macOS on arm64, Linux on x86_64 or arm64 with
+  glibc 2.28 or newer, or Windows on x64. Each works on one Ruby: Ruby
+  4.1.0-preview1 on macOS and Linux, and on Windows RubyInstaller's build
+  of Ruby's master of 2026-11-10 (commit 0e25874222). RubyGems offers
+  each to every prerelease of Ruby 4.1.0. On another prerelease, on macOS
+  or Linux, <tt>require "ferro/usage_lib"</tt> raises +LoadError+
+  (<tt>incompatible ABI version of binary</tt>); Ruby on Windows loads
+  the extension without that check, so use it there only on the Ruby it
+  was built for. Every other Ruby and system installs from source.
 [To run]
   No system library. A spec's <tt>run=</tt> commands need +sh+; on
   Windows, where none is found, usage runs them with <tt>cmd /c</tt>,
   which runs a single command and no shell script.
-
-An install from source runs <tt>cargo --locked</tt>, so Cargo builds the
-exact crate versions the gem's <tt>Cargo.lock</tt> lists.
 
 Ruby 4.0 on Windows has a bug that can hang a program using Ractors:
 while the main Ractor's main thread waits in <tt>Ractor#value</tt> and
@@ -150,18 +153,28 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-and run <tt>bundle install</tt>, which checks out the tag and compiles
-the extension. The +tag+ is the release to install. The repository holds
+and run <tt>bundle install</tt>. Bundler checks out the tag and
+compiles the gem's Rust extension from source with <tt>cargo --locked</tt>,
+so the build uses the exact crate versions in the gem's
+<tt>Cargo.lock</tt>. The +tag+ is the release to install. The repository holds
 several gems, and Bundler looks for a gemspec no more than one folder
 down, so +glob+ gives the path to this gem's gemspec.
 
 Each release's page on {GitHub}[https://github.com/setdef/Ferro/releases]
 also has the gem files, with the SHA-256 of each in the notes: the
-source gem, which compiles as Bundler does, and a precompiled gem for
-each system the Compatibility section lists. Download the one for your
-system, check its SHA-256, and run <tt>gem install</tt> on the file:
+source gem, which <tt>gem install</tt> compiles as Bundler does, and a
+precompiled gem for each system the Compatibility section lists, which
+works on one Ruby each. Download the one for your system, check its
+SHA-256, and run <tt>gem install</tt> on the file:
 
   gem install ferro-usage_lib-0.6.0-x86_64-linux-gnu.gem
+
+On Ruby 4.0, install the source gem, with <tt>--no-document</tt>. The
+RDoc 7 that Ruby 4.0 includes fails while <tt>gem install</tt> builds the
+gem's reference, so the install ends with an error. The Documentation
+section says how to build the reference there:
+
+  gem install --no-document ferro-usage_lib-0.6.0.gem
 
 Then require it:
 
@@ -174,14 +187,14 @@ names.
 
 === Choose optional parts of usage
 
-usage has two optional parts, which Rust calls Cargo features and the
-gem compiles in only when you ask: +validation+, which checks an
+usage has two optional parts, which Rust calls Cargo features and a
+build includes only when you ask: +validation+, which checks an
 argument's <tt>validate=</tt> expression, and
 +unstable_choices_env+, which reads an argument's choices from an
 environment variable. Without +validation+, a parse refuses every value
 of an argument that has a <tt>validate=</tt>, and +validation+ needs a C
-compiler. Ask for them when the gem
-compiles. With Bundler, set them for your app before
+compiler. Ask for them when the
+extension compiles. With Bundler, set them for your app before
 <tt>bundle install</tt>:
 
   bundle config set --local build.ferro-usage_lib --features=validation
@@ -514,41 +527,58 @@ method, written as doc comments on the RBS signatures in the gem's +sig+
 folder, with this README as its first page. Start at Ferro::UsageLib, the
 overview: it says which usage release the gem binds, shows the spec its
 examples share, lists every exception the gem raises, and shows, under
-"Coming from Rust", how the gem translates usage's Rust. There are three
-ways to read it:
+"Coming from Rust", how the gem translates usage's Rust.
+Each of the three ways to read it needs {RDoc}[https://ruby.github.io/rdoc/]
+8.1 or later (<tt>rdoc --version</tt> prints yours, and
+<tt>gem install rdoc</tt> installs the latest). Ruby 4.0 includes RDoc 7,
+which fails on the gem's signature files, so on Ruby 4.0 the
+<tt>gem install</tt> and <tt>gem rdoc</tt> forms do not work: install
+RDoc 8.1 with <tt>gem install rdoc</tt> and use the +rdoc+ commands
+below.
 
 - With {ri}[https://ruby.github.io/rdoc/RI_md.html], Ruby's reader for
-  documentation in a terminal. <tt>gem install</tt> builds ri's pages as
-  it installs the gem:
+  documentation in a terminal:
 
-    ri Ferro::UsageLib::Parse::Parser#parse
+    ri Ferro::UsageLib::Parser#parse
 
-  Bundler builds none, so build them once, from the gem's folder:
+  In PowerShell, +ri+ is an alias of <tt>Remove-Item</tt>, so run it
+  through +ruby+:
 
-    cd "$(bundle info ferro-usage_lib --path)" && rdoc --ri --no-skipping-tests README.rdoc CHANGELOG.md lib $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
+    ruby -S ri Ferro::UsageLib::Parser#parse
+
+  On Ruby 4.1 or later, <tt>gem install</tt> builds what +ri+ reads as it
+  installs the gem. Bundler builds nothing for any gem it installs, and
+  neither does <tt>gem install --no-document</tt>, so build it once,
+  from the gem's folder. The first command is for <tt>gem install</tt>,
+  the second for Bundler:
+
+    cd "$(gem contents ferro-usage_lib --show-install-dir)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" --no-skipping-tests README.rdoc CHANGELOG.md lib sig
+    cd "$(bundle info ferro-usage_lib --path)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" --no-skipping-tests README.rdoc CHANGELOG.md lib sig
+
+  In PowerShell, the +rdoc+ launcher fails on the <tt>|</tt> in the
+  pattern, so run it through +ruby+ too:
+
+    Set-Location (gem contents ferro-usage_lib --show-install-dir); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" --no-skipping-tests README.rdoc CHANGELOG.md lib sig
+    Set-Location (bundle info ferro-usage_lib --path); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" --no-skipping-tests README.rdoc CHANGELOG.md lib sig
 
 - In your editor, which shows the doc comments beside your code through
   a language server that reads RBS signatures, such as
   {Steep}[https://github.com/soutaro/steep]'s.
-- As HTML. After <tt>gem install</tt>, build it with:
+- As HTML, built on your machine. Open <tt>ferro-usage_lib-doc/index.html</tt>
+  in your home folder afterward. On Ruby 4.1 or later, <tt>gem rdoc
+  ferro-usage_lib --rdoc</tt> builds it for a gem installed with
+  <tt>gem install</tt>, into the <tt>doc/ferro-usage_lib-VERSION/rdoc</tt>
+  folder of the folder <tt>gem env gemdir</tt> prints. On any Ruby, build
+  it into <tt>ferro-usage_lib-doc</tt> with the command for how you installed
+  the gem, the first for <tt>gem install</tt>, the second for Bundler:
 
-    gem rdoc ferro-usage_lib --rdoc
+    cd "$(gem contents ferro-usage_lib --show-install-dir)" && rdoc --main README.rdoc --op "$HOME/ferro-usage_lib-doc" --exclude "/(native|internal)[^/]*\.rbs\z" --no-skipping-tests README.rdoc CHANGELOG.md lib sig
+    cd "$(bundle info ferro-usage_lib --path)" && rdoc --main README.rdoc --op "$HOME/ferro-usage_lib-doc" --exclude "/(native|internal)[^/]*\.rbs\z" --no-skipping-tests README.rdoc CHANGELOG.md lib sig
 
-  and open the <tt>index.html</tt> under
-  <tt>doc/ferro-usage_lib-VERSION/rdoc</tt> in the folder
-  <tt>gem env gemdir</tt> prints, or, for a precompiled gem,
-  <tt>doc/ferro-usage_lib-VERSION-PLATFORM/rdoc</tt>. With Bundler,
-  build it from the gem's folder into a folder you choose:
+  The same two in PowerShell:
 
-    cd "$(bundle info ferro-usage_lib --path)" && rdoc --main README.rdoc --no-skipping-tests --op ~/ferro-usage_lib-doc README.rdoc CHANGELOG.md lib $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
-
-  and open <tt>~/ferro-usage_lib-doc/index.html</tt>.
-
-Each way needs {RDoc}[https://ruby.github.io/rdoc/] 8.1 or later. Ruby
-4.0 includes RDoc 7, so on Ruby 4.0 run <tt>gem install rdoc</tt> first,
-then build the pages with the two +rdoc+ commands for Bundler, from the
-folder the gem is in: <tt>gem contents ferro-usage_lib --show-install-dir</tt>
-prints it if you used <tt>gem install</tt>.
+    Set-Location (gem contents ferro-usage_lib --show-install-dir); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-usage_lib-doc" --exclude "/(native|internal)[^/]*\.rbs\z" --no-skipping-tests README.rdoc CHANGELOG.md lib sig
+    Set-Location (bundle info ferro-usage_lib --path); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-usage_lib-doc" --exclude "/(native|internal)[^/]*\.rbs\z" --no-skipping-tests README.rdoc CHANGELOG.md lib sig
 
 CHANGELOG.md, beside this README, lists each release's changes. usage's
 {documentation}[https://docs.rs/usage-lib/7.4.1/usage/] describes each
@@ -584,9 +614,8 @@ covers setup, tests, and sending a change.
 ferro-usage_lib's code is under the MIT license, as usage-lib is; the
 +LICENSES+ folder holds its text. The copy of magnus, a Rust library for
 writing Ruby extensions, in its +vendor+ folder is under the MIT
-license, as magnus is. This README is under CC-BY-SA-4.0, its code
-examples under MIT-0, which needs no notice when you paste one, and
-<tt>Cargo.lock</tt> under CC0-1.0.
+license, as magnus is. The code examples in this README are MIT-0, so
+you can paste them with no notice.
 
 When you install from source, Cargo downloads the crates the extension
 is built from, each under its license. usage-lib holds code adapted from
@@ -606,13 +635,17 @@ or prose I rushed, an agent built with little or no feedback from me,
 and may or may not be useful (or safe).
 
 ferro-usage_lib is rushed: AI agents built its code, tests, and
-documentation, this README included, with little or no feedback from the
-maintainer, under Ferro's
+documentation, this README included, with little or no feedback from me,
+under Ferro's
 {AGENTS.md}[https://github.com/setdef/Ferro/blob/trunk/AGENTS.md] and
 {CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md].
-In place of review, a gate runs before each push, and CI runs again on
-Linux, macOS, and Windows: usage-lib's tests, ported to Ruby and run
-against the real crate, a fuzz test that sends random specs and command
-lines through every entry point, RuboCop, Steep, RBS, RDoc coverage,
-Clippy, REUSE, and a check that installs the packaged gem outside the
-repository. {declare-ai.org}[https://declare-ai.org/1.0.0/total.html].
+In place of review, the project's pre-push checks run on each commit
+before its push, and CI checks it again on Linux, macOS, and Windows:
+usage-lib's tests, ported to Ruby and run against the real crate, a fuzz
+test that sends random specs and command lines through every entry
+point, RuboCop, Steep, RBS, RDoc coverage, Clippy, REUSE, and a check
+that installs the packaged gem outside the repository. The Certified
+Shovelware badge under the title links to Justin Searls's definition of
+the term: software that works, that an AI coding agent wrote for the
+most part, and that would not exist without one.
+{declare-ai.org}[https://declare-ai.org/1.0.0/total.html].
