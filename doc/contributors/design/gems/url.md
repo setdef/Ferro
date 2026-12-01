@@ -162,10 +162,9 @@ gem does not depend on ferro-idna, so `from` takes the value by its class
 name, as [`repository.md`](../repository.md), "Window handles between
 gems", has ferro-rfd take a handle: any object whose class or an ancestor
 is named `Ferro::Idna::Errors` converts, and anything else raises
-`TypeError`. The test loads `Errors` from `gems/idna` when it sits beside
-this gem, since the class needs no native code to be made, and from an
-installed ferro-idna otherwise, and skips, saying so, where neither is
-there.
+`TypeError`. The test loads `Errors` from `gems/idna`, which a checkout
+of the repository always has beside this gem, since the class needs no
+native code to be made.
 
 ### Error, for Result<_, ()>
 
@@ -964,6 +963,12 @@ home's `registry/src` to build the gem, at the version `Cargo.lock`
 pins, so the answer key moves with the lock. They do not ask
 `cargo metadata`, which needs every platform's crates, and fails offline
 on a Cargo home that holds only the host's.
+
+url gates its path tests with `#[cfg(unix)]` and `#[cfg(windows)]`. The
+ports run on every system instead, as CONTRIBUTING.md asks, and each
+asserts the answer of the system it runs on: a drive letter or UNC prefix
+starts a path on Windows only, and on Unix the same text is a relative
+path, so `from_file_path` raises `Error`.
 
 `wpt.rs` reads the getters, and runs `setters_tests.json`, through url's
 `quirks` module, which the gem does not bind ("What the gem does not

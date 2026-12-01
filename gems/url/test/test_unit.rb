@@ -21,8 +21,8 @@ require "socket"
 # url's unit tests, ported, with the doctests of +is_special+
 # (<tt>src/lib.rs:906-921</tt>) and +has_host+
 # (<tt>src/lib.rs:1109-1120</tt>). Left out: +size+ (Rust's memory
-# layout) and +serde_error_message+ (serde). Windows' path tests run only
-# on Windows.
+# layout) and +serde_error_message+ (serde). A path test whose answer
+# depends on the system asserts the answer of the system it runs on.
 class TestUnit < Minitest::Test
   include UrlSuite
 
@@ -144,23 +144,35 @@ class TestUnit < Minitest::Test
     end
   end
 
+  # A Unix path is bytes, and any of them pass through; Windows takes a path
+  # as UTF-8 text, so bytes that are not text raise EncodingError.
   def test_new_path_bad_utf8
-    skip "Unix paths are bytes; Windows paths are UTF-16" if WINDOWS
+    if WINDOWS
+      assert_raises(EncodingError) { Url.from_file_path("C:\\foo\\ba\x80r".b) }
+    else
+      converted = Url.from_file_path("/foo/ba\x80r".b)
 
-    converted = Url.from_file_path("/foo/ba\x80r".b)
-
-    assert_equal "/foo/ba\x80r".b, converted.to_file_path.b
+      assert_equal "/foo/ba\x80r".b, converted.to_file_path.b
+    end
   end
 
+  # A drive letter starts a path on Windows only; on Unix a Windows path is
+  # relative, and a drive letter in a file URL is a name like any other.
   def test_new_path_windows_fun
-    skip "Windows only" unless WINDOWS
+    if WINDOWS
+      assert_from_file_path("C:\\foo\\bar", "/C:/foo/bar")
+      assert_from_file_path("C:\\foo\\ba\0r", "/C:/foo/ba%00r")
+      assert_raises(U::Error) { url("file:///C:/foo/ba%80r").to_file_path }
+      Url.from_file_path("\\\\?\\C:\\foo\\bar")
 
-    assert_from_file_path("C:\\foo\\bar", "/C:/foo/bar")
-    assert_from_file_path("C:\\foo\\ba\0r", "/C:/foo/ba%00r")
-    assert_raises(U::Error) { url("file:///C:/foo/ba%80r").to_file_path }
-    Url.from_file_path("\\\\?\\C:\\foo\\bar")
+      assert_equal "C:\\foo\\bar", url("file:///C%3A/foo/bar").to_file_path
+    else
+      assert_raises(U::Error) { Url.from_file_path("C:\\foo\\bar") }
+      assert_raises(U::Error) { Url.from_file_path("\\\\?\\C:\\foo\\bar") }
 
-    assert_equal "C:\\foo\\bar", url("file:///C%3A/foo/bar").to_file_path
+      assert_equal "/C:/foo/ba\x80r".b, url("file:///C:/foo/ba%80r").to_file_path.b
+      assert_equal "/C:/foo/bar", url("file:///C%3A/foo/bar").to_file_path
+    end
   end
 
   def test_new_directory_paths
@@ -295,11 +307,10 @@ class TestUnit < Minitest::Test
 
   # https://github.com/servo/rust-url/issues/197
   def test_issue_197
-    skip "Unix only" if WINDOWS
+    root_path, root_url = WINDOWS ? ["C:\\", "file:///C:/"] : ["/", "file:///"]
+    root = Url.from_file_path(root_path)
 
-    root = Url.from_file_path("/")
-
-    assert_equal url("file:///"), root
+    assert_equal url(root_url), root
     root.path_segments_mut.pop_if_empty
   end
 
@@ -507,18 +518,26 @@ class TestUnit < Minitest::Test
     assert_equal "[::1]", example.host_str
   end
 
+  # A UNC path names a host on Windows only; on Unix the same text is a
+  # relative path, and a file URL with a host other than the local one has no
+  # path.
   def test_windows_unc_path
-    skip "Windows only" unless WINDOWS
+    if WINDOWS
+      assert_equal "file://host/share/path/file.txt", Url.from_file_path("\\\\host\\share\\path\\file.txt").as_str
+      assert_equal "file://xn--hst-sna/share/path/file.txt", Url.from_file_path("\\\\höst\\share\\path\\file.txt").as_str
+      unc = Url.from_file_path("\\\\192.168.0.1\\share\\path\\file.txt")
 
-    assert_equal "file://host/share/path/file.txt", Url.from_file_path("\\\\host\\share\\path\\file.txt").as_str
-    assert_equal "file://xn--hst-sna/share/path/file.txt", Url.from_file_path("\\\\höst\\share\\path\\file.txt").as_str
-    unc = Url.from_file_path("\\\\192.168.0.1\\share\\path\\file.txt")
+      assert_equal U::Host::Ipv4.new(IPAddr.new("192.168.0.1")), unc.host
+      assert_equal "\\\\192.168.0.1\\share\\path\\file.txt", unc.to_file_path
+      assert_equal "file://host/share/path/file.txt",
+        Url.from_file_path("\\\\?\\UNC\\host\\share\\path\\file.txt").as_str
+      assert_raises(U::Error) { Url.from_file_path("\\\\.\\some\\path\\file.txt") }
+    else
+      assert_raises(U::Error) { Url.from_file_path("\\\\host\\share\\path\\file.txt") }
+      assert_raises(U::Error) { url("file://host/share/path/file.txt").to_file_path }
 
-    assert_equal U::Host::Ipv4.new(IPAddr.new("192.168.0.1")), unc.host
-    assert_equal "\\\\192.168.0.1\\share\\path\\file.txt", unc.to_file_path
-    assert_equal "file://host/share/path/file.txt",
-      Url.from_file_path("\\\\?\\UNC\\host\\share\\path\\file.txt").as_str
-    assert_raises(U::Error) { Url.from_file_path("\\\\.\\some\\path\\file.txt") }
+      assert_equal "/share/path/file.txt", url("file://localhost/share/path/file.txt").to_file_path
+    end
   end
 
   def test_syntax_violation_callback

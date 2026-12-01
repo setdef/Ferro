@@ -114,8 +114,7 @@ class TestValues < Minitest::Test
   # `Self::IdnaError`. The gem takes ferro-idna's value by its class name and
   # does not depend on that gem (repository.md, "Window handles between
   # gems"), so this test needs only the class: the one beside this gem in the
-  # repository, whose Ruby source has no native code behind `new`, or an
-  # installed ferro-idna. It skips where neither is there.
+  # repository, whose Ruby source has no native code behind `new`.
   # url 2.5.9's ParseError is non_exhaustive (src/parser.rs:55-56), so a
   # later url may return a variant the gem has no class for. It raises the
   # base class with url's Display text, and its debug answers url's Debug
@@ -190,16 +189,7 @@ class TestValues < Minitest::Test
   def ferro_idna_errors_class
     return Ferro::Idna::Errors if defined?(Ferro::Idna::Errors)
 
-    beside = File.join(ROOT, "..", "idna", "lib", "ferro", "idna", "errors.rb")
-    if File.exist?(beside)
-      load beside
-    else
-      begin
-        require "ferro/idna"
-      rescue LoadError
-        skip "ferro-idna is neither beside this gem nor installed"
-      end
-    end
+    load File.join(ROOT, "..", "idna", "lib", "ferro", "idna", "errors.rb")
     Ferro::Idna::Errors
   end
 
@@ -1613,8 +1603,9 @@ class TestValues < Minitest::Test
   end
 
   def test_from_file_path_takes_to_path
-    skip "Unix paths" if Gem.win_platform?
-    assert_equal "file:///tmp/a%20b", Url.from_file_path(Pathname.new("/tmp/a b")).as_str
+    path, expected = Gem.win_platform? ? ["C:/tmp/a b", "file:///C:/tmp/a%20b"] : ["/tmp/a b", "file:///tmp/a%20b"]
+
+    assert_equal expected, Url.from_file_path(Pathname.new(path)).as_str
     assert_raises(TypeError) { Url.from_file_path(42) }
   end
 
