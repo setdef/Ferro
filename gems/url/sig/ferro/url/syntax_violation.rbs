@@ -220,11 +220,12 @@ module Ferro
       # The violation's integer value: its place in the order the crate
       # declares the violations in, from 0 for Backslash to 10 for
       # UnencodedAtSign. Rust's `as` cast gives the same number, as
-      # `SyntaxViolation::Backslash as u8` does, and Rust makes the cast for
-      # this method. The crate marks the enum `non_exhaustive`, which keeps
-      # Rust code from listing every variant but not from casting one, since
-      # none holds data. A violation a later release of the crate adds has
-      # the number the crate gives it. Mirrors the crate's `SyntaxViolation`
+      # `SyntaxViolation::Backslash as u8` does, and the gem's native code
+      # makes the cast for this method. The crate marks the enum
+      # `non_exhaustive`, which keeps Rust code from listing every variant but
+      # not from casting one, since none holds data. A violation a later
+      # release of the crate adds has the number the crate gives it. Mirrors
+      # the crate's `SyntaxViolation`
       # ([src/parser.rs:106-150](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#106-150)).
       #
       # ### Examples

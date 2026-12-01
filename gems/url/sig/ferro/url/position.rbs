@@ -150,8 +150,9 @@ module Ferro
       # declares the positions in, from 0 for BeforeScheme to 15 for
       # AfterFragment, which is also the order they appear in a URL. Rust's
       # `as` cast gives the same number for the crate's `Position`, a
-      # fieldless enum, as `Position::AfterPath as u8` does, and Rust makes
-      # the cast for this method. Mirrors the crate's `Position`
+      # fieldless enum, as `Position::AfterPath as u8` does, and the gem's
+      # native code makes the cast for this method. Mirrors the crate's
+      # `Position`
       # ([src/slicing.rs:104-122](https://docs.rs/crate/url/2.5.9/source/src/slicing.rs#104-122)).
       #
       # ### Examples

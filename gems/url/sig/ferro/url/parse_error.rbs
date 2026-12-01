@@ -39,10 +39,10 @@ module Ferro
     # [src/parser.rs:55](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55));
     # `inspect` stays Ruby's. Its `to_i` returns the variant's place in the
     # order the crate declares the variants in, the number Rust's `as` cast
-    # gives it, as `ParseError::EmptyHost as u8` does, and Rust makes the
-    # cast for the method. The crate marks the enum `non_exhaustive`, which
-    # keeps Rust code from listing every variant but not from casting one,
-    # since none holds data.
+    # gives it, as `ParseError::EmptyHost as u8` does, and the gem's native
+    # code makes the cast for the method. The crate marks the enum
+    # `non_exhaustive`, which keeps Rust code from listing every variant but
+    # not from casting one, since none holds data.
     #
     # | Class | `message` | `debug` | `to_i` |
     # |---|---|---|---|
