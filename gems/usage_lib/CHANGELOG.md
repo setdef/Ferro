@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- A frozen `Parser` is never used up: `parse`, `explain`, and `explain_refused` read a line at each call, where they raised `FrozenError`, and `Ractor.make_shareable` makes a parser that any Ractor can use. Its setters still raise `FrozenError`.
+
 ## [0.6.0] - 2026-11-30
 
 ### Added

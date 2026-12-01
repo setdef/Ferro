@@ -268,19 +268,19 @@ module Ferro
         end
 
         def with_env(env)
-          usable!
+          changeable!
           @env = Arguments.env(env).freeze
           self
         end
 
         def with_mount_outputs(outputs)
-          usable!
+          changeable!
           @mount_outputs = Arguments.env(outputs).freeze
           self
         end
 
         def without_running_commands
-          usable!
+          changeable!
           @run_commands = false
           self
         end
@@ -303,13 +303,17 @@ module Ferro
 
         private def usable!
           raise IOError, "#{self.class} consumed by #{@consumed_by}" if @consumed_by
+        end
+
+        private def changeable!
+          usable!
           raise FrozenError.new("can't modify frozen #{self.class}", receiver: self) if frozen?
         end
 
         private def run(input, mode, name)
           usable!
           words = Arguments.strings(input)
-          @consumed_by = name
+          @consumed_by = name unless frozen?
           answer = Native.parse(@spec, @env, @mount_outputs, @run_commands, words, mode)
           raise Refused, answer[1] if answer[0] == :refused
 

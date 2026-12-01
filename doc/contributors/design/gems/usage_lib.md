@@ -454,10 +454,17 @@ Rust's answer `Self`. `parse`, `explain`, and `explain_refused` take
 parser from the spec and the options, runs it, and drops it, and any
 later call on that parser raises `IOError`, as a closed IO does.
 `Parser` is not `Clone`, so `dup` and `clone` raise `TypeError`: a copy
-would let one parser read two lines. A frozen parser refuses its setters
-and its terminal methods with `FrozenError`, since a terminal method
-would have to record that it used the parser up. `input` is an Array of
+would let one parser read two lines. `input` is an Array of
 Strings, `argv[0]` first, as Rust's `&[String]`.
+
+A frozen parser is not used up, as the consumed-value row has it. The
+native call already builds the Rust parser anew from the spec and the
+options each time, so a frozen parser has nothing to lose, and Ruby sets
+the mark that records a use only on an unfrozen one, since a frozen
+object cannot record it. Its setters still raise `FrozenError`, since
+they change it. A parser that read a line before it was frozen stays
+used up, and raises `IOError`. `Ractor.make_shareable` makes a parser
+every Ractor can use as the one object.
 
 `Ferro::UsageLib.parse(spec, input)` is `Parser.new(spec).parse(input)`,
 as Rust's is, and `Parse.parse_partial` and
@@ -787,14 +794,15 @@ gives its values no serialized form, so `Marshal.dump` of one still
 raises the `TypeError` Ruby raised before the hooks. The model, the
 builders, and the renderers take this path. `ParseOutput`, which is not
 `Clone`, has no copy to give, so another Ractor takes one only frozen.
-`Parser` is a plain Ruby object that refuses a copy; frozen, it is
-shareable and refuses every call.
+`Parser` is a plain Ruby object that refuses a copy, and
+`Ractor.make_shareable` makes one that every Ractor can parse with, as
+"Parser" says.
 
-On Windows, the four Ractor tests run their script in a child Ruby
+On Windows, the five Ractor tests run their script in a child Ruby
 (`run_ractor_script` in `test/test_helper.rb`): the builder's, the
-spec's `Change`, the manpage renderer's, and the parse's. Elsewhere they
-run in the test process. The reason is a bug in Ruby 4.0's Windows VM
-barrier: a full suite keeps threads asleep in the test process, and a GC
+spec's `Change`, the manpage renderer's, and the two of the parse's.
+Elsewhere they run in the test process. The reason is a bug in Ruby
+4.0's Windows VM barrier: a full suite keeps threads asleep in the test process, and a GC
 inside a Ractor then waits for them forever.
 `doc/contributors/design/gems/arboard.md`, "Ruby 4.0's Ractor barrier on
 Windows", has the bug. The child reads its program from standard input,

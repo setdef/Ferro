@@ -566,8 +566,15 @@ module Ferro
       # borrows the spec, and those three methods use the parser up: they
       # take `self`, in Rust's words.) The parser holds a frozen copy of the
       # spec, so a later change to the spec leaves it as it was. usage gives
-      # `Parser` no copy (no `Clone`), so `dup` and `clone` raise `TypeError`,
-      # and a frozen parser raises `FrozenError` for every call.
+      # `Parser` no copy (no `Clone`), so `dup` and `clone` raise `TypeError`.
+      #
+      # A frozen parser is not used up, since a frozen object cannot record
+      # that it was: it reads any number of lines, and its options are set
+      # for good, so #with_env, #with_mount_outputs, and
+      # #without_running_commands raise `FrozenError`. Set its options, then
+      # freeze it. A parser that read a line before it was frozen stays used
+      # up. `Ractor.make_shareable` makes a parser that any Ractor can use,
+      # as the one object.
       #
       # **Warning:** a parse runs the commands a spec's `mount` and
       # `choices run=` declarations name, as the user running your program
@@ -602,6 +609,15 @@ module Ferro
       #     parser.parse(%w[deploy rollback]).cmd.name # => "rollback"
       #     parser.parse(%w[deploy rollback])
       #     # raises IOError: Ferro::UsageLib::Parse::Parser consumed by Parser#parse
+      #
+      # A frozen parser reads any number of lines, and raises `FrozenError` when
+      # you change it:
+      #
+      #     parser = Ferro::UsageLib::Parser.new(spec).with_env({}).freeze
+      #     parser.parse(%w[deploy rollback]).cmd.name # => "rollback"
+      #     parser.parse(%w[deploy run 1.4.0]).cmd.name # => "run"
+      #     parser.with_env({"DEPLOY_ENV" => "production"})
+      #     # raises FrozenError: can't modify frozen Ferro::UsageLib::Parse::Parser
       class Parser
         # A parser for `spec`. Mirrors `Parser::new`, which borrows
         # the spec, so Rust's cannot change before the parse: the parser holds
@@ -799,10 +815,12 @@ module Ferro
         def explain_refused: (Array[String] input) -> ParseOutput
         # Refuses a copy: usage gives `Parser` no copy (no `Clone`).
         private def initialize_copy: (Parser original) -> void
+        # Raises `IOError` for a parser a terminal method used.
+        private def usable!: () -> void
         # Raises `IOError` for a parser a terminal method used, and
         # `FrozenError` for a frozen one.
-        private def usable!: () -> void
-        # Uses the parser up and runs the parse.
+        private def changeable!: () -> void
+        # Runs the parse, and uses the parser up unless it is frozen.
         private def run: (Array[String] input, Symbol mode, String name) -> ParseOutput
       end
 

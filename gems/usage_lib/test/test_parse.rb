@@ -250,8 +250,54 @@ class TestParse < Minitest::Test
     assert_raises(IOError) { parser.parse(%w[proof status]) }
     assert_raises(IOError) { parser.with_env({}) }
     assert_raises(TypeError) { U::Parser.new(proof).dup }
-    assert_raises(FrozenError) { U::Parser.new(proof).freeze.parse(%w[proof status]) }
     assert_raises(TypeError) { U::Parser.new("spec") }
+  end
+
+  def test_a_frozen_parser_parses_without_being_used_up
+    parser = U::Parser.new(proof).with_env({}).freeze
+
+    2.times do
+      assert_equal "status", parser.parse(%w[proof status]).cmd.name
+      assert_equal "status", parser.explain(%w[proof status]).cmd.name
+      assert_equal "status", parser.explain_refused(%w[proof status]).cmd.name
+    end
+  end
+
+  def test_a_frozen_parser_keeps_its_options_and_refuses_to_change_them
+    parser = U::Parser.new(spec(%(bin "ex"\nflag "--name <name>" env="EX_NAME"\n))).with_env({ "EX_NAME" => "fromenv" }).freeze
+
+    assert_equal "fromenv", parser.parse(%w[ex]).flags.values.first.to_s
+    assert_raises(FrozenError) { parser.with_env({}) }
+    assert_raises(FrozenError) { parser.with_mount_outputs({}) }
+    assert_raises(FrozenError) { parser.without_running_commands }
+    assert_equal "fromenv", parser.parse(%w[ex]).flags.values.first.to_s
+  end
+
+  def test_a_frozen_parser_still_refuses_what_a_parse_refuses
+    parser = U::Parser.new(proof).with_env({}).freeze
+
+    assert_raises(P::Refused) { U::Parser.new(spec(%(bin "ex"\nunknown_flags "error"\n))).with_env({}).freeze.explain_refused(%w[ex --wat]) }
+    assert_raises(U::Miette::Error) { parser.parse(%w[proof --wat]) }
+    assert_equal "status", parser.parse(%w[proof status]).cmd.name
+  end
+
+  def test_a_parser_used_before_it_was_frozen_stays_used_up
+    parser = U::Parser.new(proof).with_env({})
+    parser.parse(%w[proof status])
+    parser.freeze
+
+    assert_raises(IOError) { parser.parse(%w[proof status]) }
+  end
+
+  def test_a_frozen_parser_parses_in_each_ractor_and_here
+    result = run_ractor_script(<<~RUBY)
+      usage = Ferro::UsageLib
+      parser = Ractor.make_shareable(usage::Parser.new(usage::Spec.from_str(#{PROOF.dump})).with_env({}))
+      names = 2.times.map { Ractor.new(parser) { |shared| shared.parse(%w[proof status]).cmd.name } }.map(&:value)
+      [names, parser.parse(%w[proof status]).cmd.name, Ractor.shareable?(parser)]
+    RUBY
+
+    assert_equal [%w[status status], "status", true], result
   end
 
   def test_the_output_hands_out_the_parses_own_flags
