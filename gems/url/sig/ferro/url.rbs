@@ -112,7 +112,9 @@ module Ferro
   # *   Enums without data: the values of Position and SyntaxViolation are
   #     frozen constants, such as `Ferro::Url::Position::BeforePath`, and
   #     each variant of ParseError is a class. `to_i` answers the integer
-  #     Rust's `as` cast gives each.
+  #     Rust's `as` cast gives each. Position#<=> orders positions, which
+  #     the crate does not, because Ruby builds a Range of two positions
+  #     only from values `<=>` compares.
   # *   Values that borrow a Url: in Rust, the values Url#path_segments_mut
   #     and Url#query_pairs_mut answer borrow the URL until they go out of
   #     scope. In Ruby the block you pass is that scope, and a later call on

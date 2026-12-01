@@ -299,8 +299,11 @@ when url declares one the gem has no constant for. `Position` derives only `Copy
 identity, which every Ruby object has. Ruby builds a bounded `Range`
 only from values whose `<=>` answers, so `Position#<=>` compares the
 variants in declaration order, which is also URL order. That `<=>` is
-Ruby's requirement, not url's, so `Position` has nothing more: no
-`Comparable`. Both derive `Copy`, so `dup` and `clone` answer the
+a difference Ruby forces, by the second tier of AGENTS.md's design
+precedence: url derives no `PartialOrd` for `Position`, and Rust's
+`Range` needs none to slice, while `Range.new` raises `ArgumentError`
+("bad value for range") for two values whose `<=>` answers `nil`. So
+`Position` has nothing more: no `Comparable`, no `<`. Both derive `Copy`, so `dup` and `clone` answer the
 constant itself, as the `Copy` row of the translation table has it, and
 `clone(freeze: false)` raises `ArgumentError`. `Position` is a fieldless
 enum that is not `#[non_exhaustive]`, so Rust code outside url can cast

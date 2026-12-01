@@ -160,8 +160,14 @@ module Ferro
       #     Ferro::Url::Position::AfterFragment.to_i # => 15
       def to_i: () -> Integer
       # Orders positions as they appear in a URL, which is the order the crate
-      # declares them in, by #to_i. `nil` for anything but a Position. It
-      # exists only because Ruby's Range needs it.
+      # declares them in, by #to_i. `nil` for anything but a Position.
+      #
+      # The crate gives its `Position` no ordering (no `PartialOrd`), and
+      # Rust slices by a Range of two without one. Ruby's Range needs `<=>`:
+      # `Range.new` raises `ArgumentError` (`bad value for range`) for two
+      # values `<=>` cannot compare. So this method is a difference Ruby
+      # forces, and it is the only ordering a Position has: no `<`, no
+      # `between?`, no `Comparable`.
       #
       # other
       # :   Object.
