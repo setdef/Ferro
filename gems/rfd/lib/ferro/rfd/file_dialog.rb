@@ -6,7 +6,7 @@
 #++
 
 require "ferro/rfd/ferro_rfd"
-require_relative "builder"
+require_relative "internal/builder"
 require_relative "handles"
 
 module Ferro

@@ -6,7 +6,7 @@
 #++
 
 require "ferro/rfd/ferro_rfd"
-require_relative "tuple_variant"
+require_relative "internal/tuple_variant"
 
 module Ferro
   module Rfd
@@ -19,32 +19,7 @@ module Ferro
     #++
 
     module MessageButtons
-      class Value # :nodoc:
-        include MessageButtons
-
-        private_class_method :new
-
-        def initialize(name)
-          @name = name
-          freeze
-        end
-
-        private def initialize_copy(original)
-          super
-          freeze
-        end
-
-        private def marshal_dump
-          @name
-        end
-
-        private def marshal_load(name)
-          initialize(name)
-        end
-
-        private attr_reader :name
-      end
-      private_constant :Value
+      require_relative "internal/message_buttons/value"
 
       Ok = Value.__send__(:new, :Ok)
 

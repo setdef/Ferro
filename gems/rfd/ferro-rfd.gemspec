@@ -40,7 +40,7 @@ Gem::Specification.new do |spec|
     ls.readlines("\x0", chomp: true)
   end
   spec.require_paths = ["lib"]
-  spec.rdoc_options = ["--main", "README.rdoc"]
+  spec.rdoc_options = ["--main", "README.rdoc", "--exclude", "\\Alib/ferro/rfd/internal/"]
   # RDoc 8.1 reads the doc comments on the signatures, all but those of
   # the extension's Native module and of what Ruby keeps internal.
   spec.extra_rdoc_files = %w[README.rdoc CHANGELOG.md] +

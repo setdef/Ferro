@@ -6,7 +6,7 @@
 #++
 
 require "ferro/rfd/ferro_rfd"
-require_relative "builder"
+require_relative "internal/builder"
 require_relative "message_dialog"
 require_relative "future"
 
