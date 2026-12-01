@@ -97,11 +97,8 @@ module Ferro
   # for Date.from_calendar_date, and then says what a Ruby caller sees that
   # a Rust caller would not.
   #
-  # Build this reference with RDoc 8.1 or later. RDoc 7.0.4, which Ruby
-  # 4.0.10 includes, fails on the gem's signature files, so on Ruby 4.0
-  # `gem install` and `gem rdoc` fail with it. There, install the gem with
-  # `--no-document`, install RDoc 8.1 with `gem install rdoc`, and build
-  # the reference with the `rdoc` commands in the README.
+  # Build this reference with a recent RDoc: the README's Documentation
+  # section says which, and how to build it on Ruby 4.0, whose RDoc cannot.
   #
   # ## Arguments
   #
@@ -255,13 +252,13 @@ module Ferro
   # is a few microseconds of CPU work or one system call, for the clock or
   # the local offset. Measured on Linux with Ruby 4.1, a constructor or an
   # addition takes under half a microsecond, parsing an RFC 3339 timestamp
-  # about 1 µs, parsing ISO 8601 about 3 µs, and formatting RFC 3339 under
-  # 1 µs. A description you write costs more: formatting or parsing with
-  # an Array of format items from parse_borrowed takes 14 to 23 µs, as the
-  # gem hands the description to the crate on each call. A version 3
-  # FormatDescriptionV3, from `parse_owned(3, ...)`, formats more than a
-  # hundred times faster than the same items in an Array, so parse a long
-  # description once, as version 3, and keep it. Parsing and formatting
+  # or an ISO 8601 one about half a microsecond, and formatting RFC 3339
+  # about half a microsecond. A description you write costs more: formatting
+  # or parsing with an Array of format items from parse_borrowed takes about
+  # 9 µs, as the gem hands the description to the crate on each call. A
+  # version 3 FormatDescriptionV3, from `parse_owned(3, ...)`, formats and
+  # parses about 25 times faster than the same items in an Array, so parse a
+  # long description once, as version 3, and keep it. Parsing and formatting
   # grow with the input and the description; a parse stops at the first
   # character it cannot use, so a 1 MB String with a timestamp at its start
   # fails in under 0.1 ms.
@@ -347,13 +344,14 @@ module Ferro
   #     `ArgumentError` and the crate's message, or raised as Error
   #     ([Exceptions](rdoc-ref:Ferro::Time@Exceptions)).
   #
-  # The gem leaves out the crate's serde and rand support, which serve Rust
-  # libraries that Ruby code cannot call, and its hidden items, which the
-  # crate leaves out of its documented API. The `Instant` wrapper the crate
-  # deprecates is among them: a Numeric reading of the monotonic clock
-  # stands for it.
+  # The gem leaves out the crate's serde, rand, quickcheck, and wasm-bindgen
+  # support, which serve Rust code that Ruby code cannot call, and its
+  # hidden items, which the crate leaves out of its documented API. The
+  # `Instant` wrapper the crate deprecates is among them: a Numeric reading
+  # of the monotonic clock stands for it.
   module Time
-    # The version of ferro-time, a String such as `"0.3.0"`.
+    # The version of ferro-time, a String of three numbers separated by dots:
+    # major, minor, and patch.
     #
     # It follows this gem's Ruby API, not the crate's version. The gemspec's
     # `time_version` metadata holds the release of the time crate the gem
@@ -383,8 +381,8 @@ module Ferro
     #     crate's documentation warns.
     #
     # One process loads one build of the gem, so the choice is the app's,
-    # made when it installs; a precompiled gem carries the default. Code
-    # that needs one range checks this when it loads.
+    # made when it installs. Code that needs one range checks this when it
+    # loads.
     #
     # A Rust program chooses the crate's features in its `Cargo.toml`; a Ruby
     # app chooses them when it installs the gem. With Bundler, run

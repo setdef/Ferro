@@ -16,9 +16,9 @@ formatted, and computed by the rules of time 0.3.55, a
 {Rust}[https://www.rust-lang.org/] crate for dates and times.
 
 Ruby's parsers read generously. <tt>Time.parse</tt> reads
-<tt>2026-02-30</tt> as March 2 and <tt>2026-W44-1</tt> as November 30,
-and a timestamp with no offset in whatever zone the machine is in. A Rust
-program that uses the time crate refuses all three. ferro-time gives your
+<tt>2026-02-30</tt> as March 2, hour 24 as the next day, and a timestamp
+with no offset in whatever zone the machine is in. A Rust program that
+uses the time crate refuses all three. ferro-time gives your
 Ruby the crate's types, parsers, formatters, and error messages, so a
 string your Ruby accepts is one the Rust side accepts, and a timestamp your
 Ruby writes is one the Rust side reads.
@@ -79,6 +79,11 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
+Ferro::Time::Duration and Ferro::Time::SignedDuration are one class, the
+crate's original name for a length of time and its newer one. This README
+writes <tt>Duration.days(3)</tt> where a script builds one and
++SignedDuration+ where it names the type.
+
 This script parses five strings with Ruby's <tt>Time.parse</tt> and with
 ferro-time's RFC 3339 parser, the crate's:
 
@@ -97,7 +102,7 @@ SPDX-License-Identifier: MIT-0
     "2026-02-30T00:00:00Z",
     "2026-10-26T24:00:00Z",
     "2026-10-26T12:00:00",
-    "2026-W44-1T12:00:00Z",
+    "2026-10-26T12:00:00+0530",
   ]
   inputs.each do |input|
     ruby = begin
@@ -110,7 +115,7 @@ SPDX-License-Identifier: MIT-0
     rescue Ferro::Time::Error => e
       "raises #{e.class.name.delete_prefix('Ferro::Time::Error::')}"
     end
-    puts "#{input.ljust(22)}#{ruby.ljust(24)}#{ferro}"
+    puts "#{input.ljust(26)}#{ruby.ljust(24)}#{ferro}"
   end
 
 --
@@ -120,45 +125,79 @@ SPDX-SnippetEnd
 On a machine in Chicago, it prints the input, what <tt>Time.parse</tt>
 makes of it in UTC, and what ferro-time makes of it:
 
-  2026-10-26T12:00:00Z  2026-10-26T12:00:00Z    2026-10-26T12:00:00Z
-  2026-02-30T00:00:00Z  2026-03-02T00:00:00Z    raises Parse::TryFromParsed::ComponentRange
-  2026-10-26T24:00:00Z  2026-10-27T00:00:00Z    raises Parse::TryFromParsed::ComponentRange
-  2026-10-26T12:00:00   2026-10-26T17:00:00Z    raises Parse::ParseFromDescription::InvalidComponent
-  2026-W44-1T12:00:00Z  2026-11-30T12:00:00Z    raises Parse::ParseFromDescription::InvalidComponent
+  2026-10-26T12:00:00Z      2026-10-26T12:00:00Z    2026-10-26T12:00:00Z
+  2026-02-30T00:00:00Z      2026-03-02T00:00:00Z    raises Parse::TryFromParsed::ComponentRange
+  2026-10-26T24:00:00Z      2026-10-27T00:00:00Z    raises Parse::TryFromParsed::ComponentRange
+  2026-10-26T12:00:00       2026-10-26T17:00:00Z    raises Parse::ParseFromDescription::InvalidComponent
+  2026-10-26T12:00:00+0530  2026-10-26T06:30:00Z    raises Parse::ParseFromDescription::InvalidLiteral
 
 <tt>Time.parse</tt> rolls February 30 over into March and hour 24 into
 the next day, reads the timestamp with no offset in the machine's zone,
-so its answer changes from machine to machine, and reads the ISO week date
-as a different day. The crate refuses all four, as a Rust program does.
+so its answer changes from machine to machine, and accepts an offset
+without a colon, which RFC 3339 does not allow. The crate refuses all
+four, as a Rust program does.
 
 == Compatibility
 
-[Ruby]
-  4.0 or newer, on Linux, macOS, and Windows
-  ({RubyInstaller}[https://rubyinstaller.org/]'s Ruby).
-[To install]
-  Rust 1.88 or newer, with Cargo, and libclang:
-  <tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's command-line tools
-  on macOS, and LLVM's libclang on Windows. RubyInstaller's Ruby is a
-  MinGW build, so on Windows Rust needs its
-  <tt>x86_64-pc-windows-gnu</tt> toolchain. There is no precompiled
-  ferro-time: every install compiles the extension. The extension needs
-  no system library at run time.
-[Years]
-  -9999 to 9999 by default, or -999,999 to 999,999 in a gem installed with
-  the crate's +large-dates+ feature ("Installation" says how). One Ruby
-  process loads one build.
+  Requirement   Version or source
+  Ruby          4.0 or newer, on Linux, macOS, and Windows
+  Rust, Cargo   Rust 1.88 or newer, from rustup
+  libclang      libclang-dev, Xcode's command line tools, or LLVM
+  Years         -9999 to 9999, or -999,999 to 999,999 with large-dates
+
+Every install compiles the extension, since there is no precompiled
+ferro-time. Compiling needs {Rust}[https://www.rust-lang.org/] 1.88 or
+newer with its package manager, {Cargo}[https://doc.rust-lang.org/cargo/],
+which {rustup}[https://rustup.rs/] installs, and
+{libclang}[https://clang.llvm.org/docs/LibClang.html], which comes from the
+<tt>libclang-dev</tt> package on Debian and Ubuntu, from Xcode's command
+line tools ({Xcode}[https://developer.apple.com/xcode/]) on macOS, and
+from {LLVM}[https://llvm.org/] on Windows. The extension needs no system
+library at run time. On Windows, {RubyInstaller}[https://rubyinstaller.org/]'s
+Ruby is a {MinGW}[https://www.mingw-w64.org/] build, so Rust needs its
+<tt>x86_64-pc-windows-gnu</tt> toolchain. "Installation" gives the
+commands.
+
+The years range is the crate's +large-dates+ feature, which widens it
+("Installation" says how to choose it). One Ruby process loads one build.
+
+On Windows, a Ruby Time crosses into ferro-time as whole 100-nanosecond
+intervals since 1601, the unit the system's clock counts. A Time keeps
+only those, so <tt>Time.at(1_792_996_200, 123_456_789, :nsec)</tt> comes
+out as <tt>.1234567</tt> there and <tt>.123456789</tt> elsewhere, and a
+Time before 1601 raises +RangeError+. A comparison between a Ruby Time and
+a ferro-time value loses the same fraction first.
 
 On Windows with Ruby 4.0, a program that uses Ractors can hang when a
 Ractor runs a garbage collection while the main Ractor has a thread
 asleep and its main thread waits in <tt>Ractor#value</tt>. The hang is in
-Ruby 4.0 and happens with no gem loaded.
+Ruby 4.0 and happens with no gem loaded. Ruby bug
+{#21537}[https://bugs.ruby-lang.org/issues/21537] reports a hang in the
+same Ractor scheduler barrier on Windows, which Ruby 4.1.0 fixes.
 
 == Installation
 
-ferro-time is not on RubyGems.org, so <tt>gem install ferro-time</tt>
-will not find it. Bundler installs it from its release tag on GitHub. Add
-this line to your Gemfile:
+First install what compiling needs ("Compatibility" lists it), unless you
+have it. On Debian and Ubuntu:
+
+  sudo apt install libclang-dev
+  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+
+On macOS:
+
+  xcode-select --install
+  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+
+On Windows, in PowerShell, with {winget}[https://learn.microsoft.com/windows/package-manager/winget/]:
+
+  winget install Rustlang.Rustup
+  winget install LLVM.LLVM
+  rustup toolchain install stable-x86_64-pc-windows-gnu
+  rustup default stable-x86_64-pc-windows-gnu
+
+ferro-time is not on {RubyGems.org}[https://rubygems.org/], so
+<tt>gem install ferro-time</tt> will not find it. {Bundler}[https://bundler.io/]
+installs it from its release tag on GitHub. Add this line to your Gemfile:
 
 --
 SPDX-SnippetBegin
@@ -184,14 +223,15 @@ Without Bundler, download <tt>ferro-time-0.4.0.gem</tt> from the
 release's page on {GitHub}[https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.4.0],
 check its SHA-256 against the one the release notes list, and run
 <tt>gem install</tt> on it, which compiles the extension from source the
-same way:
+same way. On Linux and macOS, <tt>shasum -a 256 ferro-time-0.4.0.gem</tt>
+prints the checksum, and in PowerShell
+<tt>Get-FileHash ferro-time-0.4.0.gem</tt> does. Then install:
 
   gem install ferro-time-0.4.0.gem
 
-On Ruby 4.0, add <tt>--no-document</tt>. The RDoc 7 that Ruby 4.0
-includes fails while <tt>gem install</tt> builds the gem's reference, so
-the install ends with an error. The Documentation section says how to
-build the reference there:
+On Ruby 4.0, add <tt>--no-document</tt>, since the RDoc that Ruby 4.0
+includes cannot build the gem's reference and the install ends with an
+error. The Documentation section says how to build the reference there:
 
   gem install --no-document ferro-time-0.4.0.gem
 
@@ -216,9 +256,9 @@ The <tt>bundle config</tt> line writes +BUNDLE_BUILD__FERRO___TIME+ to
 your app's <tt>.bundle/config</tt>: commit that file, or set the
 variable wherever your app is built. Bundler compiles an installed gem
 once, so after you change the setting, run
-<tt>bundle pristine ferro-time</tt>. Bundler's +global_gem_cache+ setting shares compiled
-gems between apps by version, not by build flags, so with it on, one app
-can receive another app's build.
+<tt>bundle pristine ferro-time</tt>. With Bundler's +global_gem_cache+
+setting on, Bundler shares compiled gems between apps by version, not by
+build flags, so one app can receive another app's build.
 
 Ferro::Time::FEATURES then holds <tt>"large-dates"</tt>. The wider build
 changes more than the range: Ferro::Time::Date#to_s writes a <tt>+</tt>
@@ -268,8 +308,8 @@ SPDX-SnippetEnd
 
 Ferro::Time::FormatDescription::WellKnown holds the three standard
 formats. ISO 8601 parses more of the standard's forms than RFC 3339, the
-ISO week and ordinal dates among them, and its configuration chooses what
-it writes.
+ISO week and ordinal dates among them, and you choose what it writes with
+a configuration.
 
 === Describe your format
 
@@ -363,15 +403,13 @@ SPDX-SnippetEnd
 
 A Ruby +Time+ that comes back from ferro-time is in UTC. One going in
 keeps its seconds and nanoseconds since 1970 and drops any finer
-fraction. On Windows, where the system's time counts 100-nanosecond
-intervals, it keeps only whole intervals: <tt>Time.at(1_792_996_200,
-123_456_789, :nsec)</tt> comes out as <tt>.1234567</tt> there and
-<tt>.123456789</tt> elsewhere, and a +Time+ before 1601 raises
-+RangeError+. The example uses 123_456_700 nanoseconds, which every
-system keeps. A Ruby +Time+ compares with an OffsetDateTime, a
-UtcDateTime, or a Timestamp, either way round, and on Windows loses the
-same fraction first. Arithmetic with Ruby's +Time+ on the left is a
-refinement, as in Rust it is an impl you bring in:
+fraction, and on Windows drops more ("Compatibility" says how much). The
+example uses 123_456_700 nanoseconds, which every system keeps. A Ruby
++Time+ compares with an OffsetDateTime, a UtcDateTime, or a Timestamp,
+either way round. Arithmetic with Ruby's +Time+ on the left needs the
+refinement Ferro::Time::SystemTimeArithmetic, which adds <tt>+</tt> and
+<tt>-</tt> to +Time+ in the files that ask for it with +using+, as in Rust
+it is an impl you bring in:
 
 --
 SPDX-SnippetBegin
@@ -389,8 +427,8 @@ SPDX-SnippetEnd
 ++
 
 Ferro::Time::OffsetDateTime.now_local and
-Ferro::Time::UtcOffset.current_local_offset read the system's offset for
-now. Neither reads the zone's rules, so an OffsetDateTime keeps its offset
+Ferro::Time::UtcOffset.current_local_offset read the system's current offset.
+Neither reads the zone's rules, so an OffsetDateTime keeps its offset
 across a daylight saving change.
 
 === Write 5.seconds
@@ -480,11 +518,21 @@ API, and the CHANGELOG says how.
 
 The reference ships with the gem: an entry for each module, class, and
 method, written as doc comments on the RBS signatures in the gem's +sig+
-folder, with this README as its first page. Start at Ferro::Time, the
-overview: it says which crate version the gem binds and how arguments
-are converted, lists every exception the gem raises, measures what calls
-cost, and shows, under "Coming from Rust", how the gem translates the
-crate's Rust.
+folder, with this README as its first page.
+
+- Ferro::Time, the overview, says which crate version the gem binds and
+  how arguments are converted, lists every exception the gem raises,
+  measures what calls cost, and shows, under "Coming from Rust", how the
+  gem translates the crate's Rust.
+- Each class and module has a page with an entry for each of its methods.
+- CHANGELOG.md, beside this README, lists each release's changes.
+- The time crate's {documentation}[https://docs.rs/time/0.3.55/time/]
+  describes each item under the name the gem keeps, and its
+  {source}[https://docs.rs/crate/time/0.3.55/source/] is what the
+  reference cites.
+
+=== Read the reference
+
 Reading it in a terminal or as HTML needs {RDoc}[https://ruby.github.io/rdoc/]
 8.1 or later (<tt>rdoc --version</tt> prints yours, and
 <tt>gem install rdoc</tt> installs the latest); an editor needs no RDoc.
@@ -536,12 +584,6 @@ commands below.
 
     Set-Location (gem contents ferro-time --show-install-dir); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-time-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
     Set-Location (bundle info ferro-time --path); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-time-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-
-CHANGELOG.md, beside this README, lists each release's changes. The time
-crate's {documentation}[https://docs.rs/time/0.3.55/time/] describes each
-item under the name the gem keeps, and its
-{source}[https://docs.rs/crate/time/0.3.55/source/] is what the reference
-cites.
 
 == Reporting problems
 
