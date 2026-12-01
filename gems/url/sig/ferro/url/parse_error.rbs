@@ -30,6 +30,33 @@ module Ferro
     # Mirrors the crate's `ParseError`
     # ([src/parser.rs:49-98](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#49-98)).
     #
+    # ### Debug text and integer values
+    #
+    # Each subclass's `message` is the crate's `Display` text for its
+    # variant. Its `debug` returns the variant's name, as the crate's
+    # `Debug` text has it: what Rust's `{:?}` formatting prints, formatted by
+    # Rust (`#[derive(Debug)]` at
+    # [src/parser.rs:55](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55));
+    # `inspect` stays Ruby's. Its `to_i` returns the variant's place in the
+    # order the crate declares the variants in, the number Rust's `as` cast
+    # gives it, as `ParseError::EmptyHost as u8` does, and Rust makes the
+    # cast for the method. The crate marks the enum `non_exhaustive`, which
+    # keeps Rust code from listing every variant but not from casting one,
+    # since none holds data.
+    #
+    # | Class | `message` | `debug` | `to_i` |
+    # |---|---|---|---|
+    # | EmptyHost | `empty host` | `"EmptyHost"` | 0 |
+    # | IdnaError | `invalid international domain name` | `"IdnaError"` | 1 |
+    # | InvalidPort | `invalid port number` | `"InvalidPort"` | 2 |
+    # | InvalidIpv4Address | `invalid IPv4 address` | `"InvalidIpv4Address"` | 3 |
+    # | InvalidIpv6Address | `invalid IPv6 address` | `"InvalidIpv6Address"` | 4 |
+    # | InvalidDomainCharacter | `invalid domain character` | `"InvalidDomainCharacter"` | 5 |
+    # | RelativeUrlWithoutBase | `relative URL without a base` | `"RelativeUrlWithoutBase"` | 6 |
+    # | RelativeUrlWithCannotBeABaseBase | `relative URL with a cannot-be-a-base base` | `"RelativeUrlWithCannotBeABaseBase"` | 7 |
+    # | SetHostOnCannotBeABaseUrl | `a cannot-be-a-base URL doesn’t have a host to set` | `"SetHostOnCannotBeABaseUrl"` | 8 |
+    # | Overflow | `URLs more than 4 GB are not supported` | `"Overflow"` | 9 |
+    #
     # ### Example
     #
     #     def stylesheet(href)
@@ -150,24 +177,15 @@ module Ferro
       #     Ferro::Url::Url.parse("http://")
       #     # raises Ferro::Url::ParseError::EmptyHost: empty host
       class EmptyHost < ParseError
-        # The variant's name, `EmptyHost`, as the crate's `Debug` text has it:
-        # what Rust's `{:?}` formatting prints, formatted by Rust.
-        # `inspect` stays Ruby's. Mirrors the crate's
-        # `#[derive(Debug)]` on `ParseError`
-        # ([src/parser.rs:55](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55)).
+        # `"EmptyHost"`, the variant's name in the crate's `Debug` text, as
+        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
         #
         # ### Example
         #
         #     Ferro::Url::ParseError::EmptyHost.new.debug # => "EmptyHost"
         def debug: () -> String
-        # The variant's integer value, 0: its place in the order the crate
-        # declares the variants in, from 0 for EmptyHost to 9 for Overflow.
-        # Rust's `as` cast gives the same number, as
-        # `ParseError::EmptyHost as u8` does, and Rust makes the cast for this
-        # method. The crate marks the enum `non_exhaustive`, which keeps Rust
-        # code from listing every variant but not from casting one, since
-        # none holds data. Mirrors the crate's `ParseError`
-        # ([src/parser.rs:55-98](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55-98)).
+        # 0, the integer Rust's `as` cast gives the variant, as
+        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
         #
         # ### Example
         #
@@ -193,24 +211,15 @@ module Ferro
       #     Ferro::Url::Url.parse("http://exa mple/")
       #     # raises Ferro::Url::ParseError::IdnaError: invalid international domain name
       class IdnaError < ParseError
-        # The variant's name, `IdnaError`, as the crate's `Debug` text has it:
-        # what Rust's `{:?}` formatting prints, formatted by Rust.
-        # `inspect` stays Ruby's. Mirrors the crate's
-        # `#[derive(Debug)]` on `ParseError`
-        # ([src/parser.rs:55](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55)).
+        # `"IdnaError"`, the variant's name in the crate's `Debug` text, as
+        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
         #
         # ### Example
         #
         #     Ferro::Url::ParseError::IdnaError.new.debug # => "IdnaError"
         def debug: () -> String
-        # The variant's integer value, 1: its place in the order the crate
-        # declares the variants in, from 0 for EmptyHost to 9 for Overflow.
-        # Rust's `as` cast gives the same number, as
-        # `ParseError::IdnaError as u8` does, and Rust makes the cast for this
-        # method. The crate marks the enum `non_exhaustive`, which keeps Rust
-        # code from listing every variant but not from casting one, since
-        # none holds data. Mirrors the crate's `ParseError`
-        # ([src/parser.rs:55-98](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55-98)).
+        # 1, the integer Rust's `as` cast gives the variant, as
+        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
         #
         # ### Example
         #
@@ -230,24 +239,15 @@ module Ferro
       #     Ferro::Url::Url.parse("http://example.com:99999/")
       #     # raises Ferro::Url::ParseError::InvalidPort: invalid port number
       class InvalidPort < ParseError
-        # The variant's name, `InvalidPort`, as the crate's `Debug` text has
-        # it: what Rust's `{:?}` formatting prints, formatted by
-        # Rust. `inspect` stays Ruby's. Mirrors the crate's
-        # `#[derive(Debug)]` on `ParseError`
-        # ([src/parser.rs:55](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55)).
+        # `"InvalidPort"`, the variant's name in the crate's `Debug` text, as
+        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
         #
         # ### Example
         #
         #     Ferro::Url::ParseError::InvalidPort.new.debug # => "InvalidPort"
         def debug: () -> String
-        # The variant's integer value, 2: its place in the order the crate
-        # declares the variants in, from 0 for EmptyHost to 9 for Overflow.
-        # Rust's `as` cast gives the same number, as
-        # `ParseError::InvalidPort as u8` does, and Rust makes the cast for this
-        # method. The crate marks the enum `non_exhaustive`, which keeps Rust
-        # code from listing every variant but not from casting one, since
-        # none holds data. Mirrors the crate's `ParseError`
-        # ([src/parser.rs:55-98](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55-98)).
+        # 2, the integer Rust's `as` cast gives the variant, as
+        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
         #
         # ### Example
         #
@@ -268,24 +268,15 @@ module Ferro
       #     Ferro::Url::Url.parse("http://256.0.0.1/")
       #     # raises Ferro::Url::ParseError::InvalidIpv4Address: invalid IPv4 address
       class InvalidIpv4Address < ParseError
-        # The variant's name, `InvalidIpv4Address`, as the crate's `Debug`
-        # text has it: what Rust's `{:?}` formatting prints,
-        # formatted by Rust. `inspect` stays Ruby's. Mirrors the crate's
-        # `#[derive(Debug)]` on `ParseError`
-        # ([src/parser.rs:55](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55)).
+        # `"InvalidIpv4Address"`, the variant's name in the crate's `Debug` text, as
+        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
         #
         # ### Example
         #
         #     Ferro::Url::ParseError::InvalidIpv4Address.new.debug # => "InvalidIpv4Address"
         def debug: () -> String
-        # The variant's integer value, 3: its place in the order the crate
-        # declares the variants in, from 0 for EmptyHost to 9 for Overflow.
-        # Rust's `as` cast gives the same number, as
-        # `ParseError::InvalidIpv4Address as u8` does, and Rust makes the cast for this
-        # method. The crate marks the enum `non_exhaustive`, which keeps Rust
-        # code from listing every variant but not from casting one, since
-        # none holds data. Mirrors the crate's `ParseError`
-        # ([src/parser.rs:55-98](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55-98)).
+        # 3, the integer Rust's `as` cast gives the variant, as
+        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
         #
         # ### Example
         #
@@ -303,24 +294,15 @@ module Ferro
       #     Ferro::Url::Url.parse("http://[:::1]")
       #     # raises Ferro::Url::ParseError::InvalidIpv6Address: invalid IPv6 address
       class InvalidIpv6Address < ParseError
-        # The variant's name, `InvalidIpv6Address`, as the crate's `Debug`
-        # text has it: what Rust's `{:?}` formatting prints,
-        # formatted by Rust. `inspect` stays Ruby's. Mirrors the crate's
-        # `#[derive(Debug)]` on `ParseError`
-        # ([src/parser.rs:55](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55)).
+        # `"InvalidIpv6Address"`, the variant's name in the crate's `Debug` text, as
+        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
         #
         # ### Example
         #
         #     Ferro::Url::ParseError::InvalidIpv6Address.new.debug # => "InvalidIpv6Address"
         def debug: () -> String
-        # The variant's integer value, 4: its place in the order the crate
-        # declares the variants in, from 0 for EmptyHost to 9 for Overflow.
-        # Rust's `as` cast gives the same number, as
-        # `ParseError::InvalidIpv6Address as u8` does, and Rust makes the cast for this
-        # method. The crate marks the enum `non_exhaustive`, which keeps Rust
-        # code from listing every variant but not from casting one, since
-        # none holds data. Mirrors the crate's `ParseError`
-        # ([src/parser.rs:55-98](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55-98)).
+        # 4, the integer Rust's `as` cast gives the variant, as
+        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
         #
         # ### Example
         #
@@ -340,24 +322,15 @@ module Ferro
       #     Ferro::Url::Url.parse("foo://exa mple/")
       #     # raises Ferro::Url::ParseError::InvalidDomainCharacter: invalid domain character
       class InvalidDomainCharacter < ParseError
-        # The variant's name, `InvalidDomainCharacter`, as the crate's `Debug`
-        # text has it: what Rust's `{:?}` formatting prints,
-        # formatted by Rust. `inspect` stays Ruby's. Mirrors the crate's
-        # `#[derive(Debug)]` on `ParseError`
-        # ([src/parser.rs:55](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55)).
+        # `"InvalidDomainCharacter"`, the variant's name in the crate's `Debug` text, as
+        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
         #
         # ### Example
         #
         #     Ferro::Url::ParseError::InvalidDomainCharacter.new.debug # => "InvalidDomainCharacter"
         def debug: () -> String
-        # The variant's integer value, 5: its place in the order the crate
-        # declares the variants in, from 0 for EmptyHost to 9 for Overflow.
-        # Rust's `as` cast gives the same number, as
-        # `ParseError::InvalidDomainCharacter as u8` does, and Rust makes the cast for this
-        # method. The crate marks the enum `non_exhaustive`, which keeps Rust
-        # code from listing every variant but not from casting one, since
-        # none holds data. Mirrors the crate's `ParseError`
-        # ([src/parser.rs:55-98](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55-98)).
+        # 5, the integer Rust's `as` cast gives the variant, as
+        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
         #
         # ### Example
         #
@@ -379,24 +352,15 @@ module Ferro
       #     Ferro::Url::Url.parse("https://example.com/css/site.css").join("../main.css").as_str
       #     # => "https://example.com/main.css"
       class RelativeUrlWithoutBase < ParseError
-        # The variant's name, `RelativeUrlWithoutBase`, as the crate's `Debug`
-        # text has it: what Rust's `{:?}` formatting prints,
-        # formatted by Rust. `inspect` stays Ruby's. Mirrors the crate's
-        # `#[derive(Debug)]` on `ParseError`
-        # ([src/parser.rs:55](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55)).
+        # `"RelativeUrlWithoutBase"`, the variant's name in the crate's `Debug` text, as
+        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
         #
         # ### Example
         #
         #     Ferro::Url::ParseError::RelativeUrlWithoutBase.new.debug # => "RelativeUrlWithoutBase"
         def debug: () -> String
-        # The variant's integer value, 6: its place in the order the crate
-        # declares the variants in, from 0 for EmptyHost to 9 for Overflow.
-        # Rust's `as` cast gives the same number, as
-        # `ParseError::RelativeUrlWithoutBase as u8` does, and Rust makes the cast for this
-        # method. The crate marks the enum `non_exhaustive`, which keeps Rust
-        # code from listing every variant but not from casting one, since
-        # none holds data. Mirrors the crate's `ParseError`
-        # ([src/parser.rs:55-98](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55-98)).
+        # 6, the integer Rust's `as` cast gives the variant, as
+        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
         #
         # ### Example
         #
@@ -418,24 +382,15 @@ module Ferro
       #     # raises Ferro::Url::ParseError::RelativeUrlWithCannotBeABaseBase: relative URL with a cannot-be-a-base base
       #     Ferro::Url::Url.parse("data:text/plain,Stuff").join("#top").as_str # => "data:text/plain,Stuff#top"
       class RelativeUrlWithCannotBeABaseBase < ParseError
-        # The variant's name, `RelativeUrlWithCannotBeABaseBase`, as the
-        # crate's `Debug` text has it: what Rust's `{:?}`
-        # formatting prints, formatted by Rust. `inspect` stays Ruby's.
-        # Mirrors the crate's `#[derive(Debug)]` on `ParseError`
-        # ([src/parser.rs:55](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55)).
+        # `"RelativeUrlWithCannotBeABaseBase"`, the variant's name in the crate's `Debug` text, as
+        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
         #
         # ### Example
         #
         #     Ferro::Url::ParseError::RelativeUrlWithCannotBeABaseBase.new.debug # => "RelativeUrlWithCannotBeABaseBase"
         def debug: () -> String
-        # The variant's integer value, 7: its place in the order the crate
-        # declares the variants in, from 0 for EmptyHost to 9 for Overflow.
-        # Rust's `as` cast gives the same number, as
-        # `ParseError::RelativeUrlWithCannotBeABaseBase as u8` does, and Rust makes the cast for this
-        # method. The crate marks the enum `non_exhaustive`, which keeps Rust
-        # code from listing every variant but not from casting one, since
-        # none holds data. Mirrors the crate's `ParseError`
-        # ([src/parser.rs:55-98](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55-98)).
+        # 7, the integer Rust's `as` cast gives the variant, as
+        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
         #
         # ### Example
         #
@@ -454,24 +409,15 @@ module Ferro
       #     Ferro::Url::Url.parse("mailto:rms@example.net").set_host("example.com")
       #     # raises Ferro::Url::ParseError::SetHostOnCannotBeABaseUrl: a cannot-be-a-base URL doesn’t have a host to set
       class SetHostOnCannotBeABaseUrl < ParseError
-        # The variant's name, `SetHostOnCannotBeABaseUrl`, as the crate's
-        # `Debug` text has it: what Rust's `{:?}` formatting
-        # prints, formatted by Rust. `inspect` stays Ruby's. Mirrors the
-        # crate's `#[derive(Debug)]` on `ParseError`
-        # ([src/parser.rs:55](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55)).
+        # `"SetHostOnCannotBeABaseUrl"`, the variant's name in the crate's `Debug` text, as
+        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
         #
         # ### Example
         #
         #     Ferro::Url::ParseError::SetHostOnCannotBeABaseUrl.new.debug # => "SetHostOnCannotBeABaseUrl"
         def debug: () -> String
-        # The variant's integer value, 8: its place in the order the crate
-        # declares the variants in, from 0 for EmptyHost to 9 for Overflow.
-        # Rust's `as` cast gives the same number, as
-        # `ParseError::SetHostOnCannotBeABaseUrl as u8` does, and Rust makes the cast for this
-        # method. The crate marks the enum `non_exhaustive`, which keeps Rust
-        # code from listing every variant but not from casting one, since
-        # none holds data. Mirrors the crate's `ParseError`
-        # ([src/parser.rs:55-98](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55-98)).
+        # 8, the integer Rust's `as` cast gives the variant, as
+        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
         #
         # ### Example
         #
@@ -495,24 +441,15 @@ module Ferro
       #
       #     Ferro::Url::ParseError::Overflow.new.message # => "URLs more than 4 GB are not supported"
       class Overflow < ParseError
-        # The variant's name, `Overflow`, as the crate's `Debug` text has it:
-        # what Rust's `{:?}` formatting prints, formatted by Rust.
-        # `inspect` stays Ruby's. Mirrors the crate's
-        # `#[derive(Debug)]` on `ParseError`
-        # ([src/parser.rs:55](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55)).
+        # `"Overflow"`, the variant's name in the crate's `Debug` text, as
+        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
         #
         # ### Example
         #
         #     Ferro::Url::ParseError::Overflow.new.debug # => "Overflow"
         def debug: () -> String
-        # The variant's integer value, 9: its place in the order the crate
-        # declares the variants in, from 0 for EmptyHost to 9 for Overflow.
-        # Rust's `as` cast gives the same number, as
-        # `ParseError::Overflow as u8` does, and Rust makes the cast for this
-        # method. The crate marks the enum `non_exhaustive`, which keeps Rust
-        # code from listing every variant but not from casting one, since
-        # none holds data. Mirrors the crate's `ParseError`
-        # ([src/parser.rs:55-98](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55-98)).
+        # 9, the integer Rust's `as` cast gives the variant, as
+        # [ParseError](rdoc-ref:Ferro::Url::ParseError@Debug+text+and+integer+values) explains.
         #
         # ### Example
         #
