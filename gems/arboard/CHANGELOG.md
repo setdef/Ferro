@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `Error::Unknown#deconstruct_keys` answers `{description:}`, so `in Error::Unknown(description:)` matches by the crate's field name, as `Unknown { description }` does in Rust.
 
+### Fixed
+
+- A `Set` terminal method (`text`, `html`, `image`, `file_list`) that raises `TypeError` for its argument leaves the `Set` unused; it used the `Set` up, so a later call raised `IOError`, where Rust's compiler refuses a wrong type and consumes nothing.
+
 ### Changed
 
 - **Breaking:** `Error::Unknown.new` requires its `description`, as the crate's field has no default; it defaulted `description` to `""`.

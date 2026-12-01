@@ -101,6 +101,14 @@ whatever the call returns, so the mark is set as the call starts, and a
 terminal method that raises uses its builder up too. The private module
 `Builder` holds the mark, since the platform modules check it as well.
 
+An argument of the wrong type is the one failure that uses nothing up:
+Rust's compiler refuses the call, so no `Set` is consumed. Each terminal
+method of `Set` converts its arguments first (`Builder#implicit_string` and
+`#implicit_array`, which raise Ruby's own `TypeError` text), and marks the
+builder used only after that. The failures that reach the crate (an
+encoding error, a negative size's `RangeError`) happen after the mark, as
+the crate's own errors do.
+
 arboard derives no `Clone` for `Get`, `Set`, or `Clear` (`src/lib.rs:183`,
 `:222`, `:268`), so `dup` and `clone` raise `TypeError`, as
 `translation.md`'s row for a type with neither `Copy` nor `Clone` has it.

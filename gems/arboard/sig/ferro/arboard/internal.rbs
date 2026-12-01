@@ -15,6 +15,17 @@ module Ferro
       # Marks this builder used up by `name`, its terminal method; raises
       # `IOError` if one already did.
       private def consume: (String name) -> String
+      # `value` as a String, by the implicit conversion a Ruby method
+      # applies to an argument it takes as one (`to_str`). Rust's compiler
+      # refuses a value of another type before any code runs, so a terminal
+      # method checks each argument with this before it consumes the
+      # builder, and raises `TypeError`, as Ruby's own conversion does.
+      private def implicit_string: (Object? value) -> String
+      # `value` as an Array, by `to_ary`, as #implicit_string does a String.
+      private def implicit_array: (Object? value) -> Array[Object?]
+      # Raises the `TypeError` Ruby gives when it cannot convert `value` to
+      # `type`.
+      private def refuse: (Object? value, Module type) -> bot
       # Raises `TypeError`: arboard's `Get`, `Set`, and `Clear` derive no
       # `Clone` (`src/lib.rs:183`, `:222`, `:268`), so a copy would be a
       # builder no Rust caller can make, over the same clipboard, with a copy

@@ -46,6 +46,17 @@ class TestText < Minitest::Test
     assert_equal [native_path(readme)], clipboard.get.file_list
   end
 
+  # An implicit array conversion, as an Array parameter takes in Ruby.
+  def test_file_list_takes_anything_that_answers_to_ary
+    readme = File.realpath(File.expand_path("../../README.rdoc", __dir__))
+    paths = Object.new
+    paths.define_singleton_method(:to_ary) { [readme] }
+
+    clipboard.set.file_list(paths)
+
+    assert_equal [native_path(readme)], clipboard.get.file_list
+  end
+
   def test_file_list_skips_missing_files
     readme = File.realpath(File.expand_path("../../README.rdoc", __dir__))
 

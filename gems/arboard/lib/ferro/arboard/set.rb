@@ -37,26 +37,31 @@ module Ferro
       end
 
       def text(text)
+        text = implicit_string(text)
         consume("Set#text")
         @clipboard.__send__(:native_set_text, text, options)
       end
 
       def html(html, alt_text)
+        html = implicit_string(html)
+        alt_text = implicit_string(alt_text) unless alt_text.nil?
         consume("Set#html")
         @clipboard.__send__(:native_set_html, html, alt_text, options)
       end
 
       def image(image)
-        consume("Set#image")
         raise TypeError, "wrong argument type #{image.class} (expected #{ImageData})" unless image.is_a?(ImageData)
 
-        @clipboard.__send__(:native_set_image, *image.__send__(:dimensions), image.bytes, options)
+        width, height = image.__send__(:dimensions)
+        bytes = implicit_string(image.bytes)
+        consume("Set#image")
+        @clipboard.__send__(:native_set_image, width, height, bytes, options)
       end
 
       def file_list(paths)
+        list = implicit_array(paths).map { |path| File.path(_ = path) }
         consume("Set#file_list")
-        list = Array.try_convert(paths) or raise TypeError, "no implicit conversion of #{paths.class} into Array"
-        @clipboard.__send__(:native_set_file_list, list.map { |path| File.path(path) }, options)
+        @clipboard.__send__(:native_set_file_list, list, options)
       end
 
       private def options
