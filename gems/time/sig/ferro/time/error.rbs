@@ -19,15 +19,16 @@ module Ferro
     # which.
     #
     # In Ruby each of those types is a class under this one, so
-    # `rescue Ferro::Time::Error` catches everything time raises,
-    # and `rescue Ferro::Time::Error::Parse` only failed parses. An
-    # error type that is itself an enum has a subclass per variant, nested as
-    # Rust nests them. Every message is time's `Display` text.
+    # `rescue Ferro::Time::Error` catches everything time raises, and
+    # `rescue Ferro::Time::Error::Parse` only failed parses. An error type that
+    # is itself an enum has a subclass per variant, nested as Rust nests them.
+    # Every message is the text Rust's `{}` prints for the error, the crate's
+    # `Display`.
     #
-    # A panic inside time that the gem did not foresee raises this class
-    # itself, with `time panicked: ...`, which would otherwise end
-    # the Ruby process. The inputs time is known to panic on raise
-    # `RangeError` with time's message before time runs.
+    # A panic inside the crate (Rust code that stops with an error) that the gem
+    # did not foresee raises this class itself, with `time panicked: ...`, which
+    # would otherwise end the Ruby process. The inputs time is known to panic on
+    # raise `RangeError` with the crate's message before time runs.
     #
     # Because the classes nest as Rust's enums do, one failure can reach Ruby
     # as more than one class: a component out of range is
@@ -51,7 +52,8 @@ module Ferro
       # Creates the error with `message`.
       #
       # message
-      # :   String, or `nil` for the class name.
+      # :   String, or `nil` for the class name. Another object becomes its
+      #     `to_s`, as with Exception.new; nothing is raised.
       def initialize: (?String? message) -> void
       # The Error that holds `error`: `error` itself, or, for an error under
       # Error::Parse, its twin under Error::TryFromParsed or
@@ -65,16 +67,16 @@ module Ferro
       # the `TryFromParsed` or `ParseFromDescription` variant holding what the
       # Parse holds.
       #
-      # Mirrors time's `From<T> for Error`, one impl for each error type in
-      # [src/error/](https://docs.rs/crate/time/0.3.55/source/src/error/),
-      # such as `From<ConversionRange> for Error`
+      # Mirrors time's `From<T> for Error`, one implementation for each error
+      # type in
+      # [src/error/](https://docs.rs/crate/time/0.3.55/source/src/error/), such
+      # as `From<ConversionRange> for Error`
       # ([conversion_range.rs:21-26](https://docs.rs/crate/time/0.3.55/source/src/error/conversion_range.rs#21-26))
       # and `From<Parse> for Error`
       # ([parse.rs:91-101](https://docs.rs/crate/time/0.3.55/source/src/error/parse.rs#91-101)).
       #
       # error
-      # :   Error.
-      #
+      # :   Error. Another class raises `TypeError`.
       #
       # ### Examples
       #
@@ -118,25 +120,26 @@ module Ferro
       #       e.source.source.class # => Ferro::Time::Error::ComponentRange
       #     end
       def source: () -> Error?
-      # time's `Debug` text for the error value this exception stands for,
-      # formatted by Rust, or `nil` when no time value stands behind it.
+      # The text Rust's `{:?}` prints for the error value this exception stands
+      # for, formatted by Rust, or `nil` when no time value stands behind it,
+      # the crate's `Debug`.
       #
       # Logging `inspect` shows Ruby's view of an exception; a bug report
       # against time, or a comparison with what a Rust program printed, needs
-      # time's text. A class and its fields name exactly one time value,
-      # the type the class stands for, as #source answers it, so an error
-      # raised by time, built in Ruby, or derived through #source and the
-      # conversions all answer alike: Error::ComponentRange gives
+      # time's text. A class and its fields name exactly one time value, the
+      # type the class stands for, as #source answers it, so an error raised by
+      # time, built in Ruby, or reached through #source and the conversions all
+      # answer alike: Error::ComponentRange gives
       # `ComponentRange { name: "day", is_conditional: true }`, and
       # Error::Parse::TryFromParsed::ComponentRange wraps it as time's `Parse`
       # does. A message given to `new` is no part of the value.
       #
       # `nil` for this class itself, which the gem raises for a panic; for
-      # Error::Format, Error::Parse, and the other enums' classes, which
-      # hold a variant this gem predates; for Error::Format::StdIo, whose
-      # `std::io::Error`'s `Debug` no Ruby error carries; and for
-      # fields of a type no time value holds. Mirrors time's derived `Debug`
-      # on each error type
+      # Error::Format, Error::Parse, and the other enums' classes, which hold a
+      # variant this gem predates; for Error::Format::StdIo, whose
+      # `std::io::Error`'s `Debug` no Ruby error carries; and for fields of a
+      # type no time value holds. Mirrors the crate's `Debug`, derived
+      # (generated from the fields) on each error type
       # ([src/error/](https://docs.rs/crate/time/0.3.55/source/src/error/);
       # [Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
       #
@@ -164,12 +167,12 @@ module Ferro
       #     crate derives no `PartialEq` for, and an error with no crate value
       #     behind it, whose #debug answers `nil`.
       #
-      # The crate derives `Hash` as well on Error::ComponentRange alone, so
-      # only it is `eql?` to an equal error.
+      # The crate derives `Hash` (Rust's hashing of a value, generated from the
+      # fields) as well on Error::ComponentRange alone, so only it is `eql?` to
+      # an equal error.
       #
       # other
-      # :   Object.
-      #
+      # :   Any object. One of another class answers `false`.
       #
       # ### Example
       #
@@ -199,11 +202,10 @@ module Ferro
       #
       # Mirrors time's `error::ConversionRange`
       # ([src/error/conversion_range.rs:7-10](https://docs.rs/crate/time/0.3.55/source/src/error/conversion_range.rs#7-10)).
-      # Its only sources are
-      # time's conversions with std's `Duration`: SignedDuration.try_from
-      # raises it for seconds past a 64-bit signed integer, and
-      # SignedDuration#to_r for a negative duration, which no std `Duration`
-      # holds
+      # Its only sources are time's conversions with std's `Duration`:
+      # SignedDuration.try_from raises it for seconds past a 64-bit signed
+      # integer, and SignedDuration#to_r for a negative duration, which no std
+      # `Duration` holds
       # ([src/signed_duration.rs:1423-1455](https://docs.rs/crate/time/0.3.55/source/src/signed_duration.rs#1423-1455)).
       #
       # ### Example
@@ -222,8 +224,7 @@ module Ferro
         # the conversion answers its argument or refuses it.
         #
         # error
-        # :   Error.
-        #
+        # :   Error. Another class raises `TypeError`.
         #
         # ### Example
         #
@@ -231,19 +232,20 @@ module Ferro
         #     Ferro::Time::Error::ConversionRange.try_from(error).equal?(error) # => true
         #     Ferro::Time::Error::ConversionRange.try_from(Ferro::Time::Error::InvalidVariant.new) # raises Ferro::Time::Error::DifferentVariant
         def self.try_from: (Error error) -> ConversionRange
-        # Creates the error, with time's message by default.
+        # Creates the error, with the crate's message by default.
         #
         # message
-        # :   String, or `nil` for time's.
+        # :   String, or `nil` for the crate's message. Another object becomes
+        #     its `to_s`, as with Exception.new; nothing is raised.
         def initialize: (?String? message) -> void
       end
 
       # An error type indicating that a component provided to a method was out
       # of range, causing a failure.
       #
-      # A day of 32, an hour of 24, February 29 of a common year: time names
-      # the component and says whether it could have been valid had other
-      # components been different. The message is time's,
+      # A day of 32, an hour of 24, February 29 of a common year: the crate's
+      # error holds the component's name and whether it could have been valid
+      # had other components been different. The message is time's,
       # `"day was not in range"`.
       #
       # Mirrors time's `error::ComponentRange`
@@ -262,20 +264,17 @@ module Ferro
         # Error::TryFromParsed::ComponentRange. Any other Error raises
         # DifferentVariant, and anything else `TypeError`.
         #
-        # Mirrors time's `TryFrom<Error>`,
-        # `TryFrom<Format>`, and
+        # Mirrors time's `TryFrom<Error>`, `TryFrom<Format>`, and
         # `TryFrom<TryFromParsed>` for `ComponentRange`
         # ([src/error/component_range.rs:66-76](https://docs.rs/crate/time/0.3.55/source/src/error/component_range.rs#66-76),
         # [src/error/format.rs:58-68](https://docs.rs/crate/time/0.3.55/source/src/error/format.rs#58-68),
         # [src/error/try_from_parsed.rs:38-48](https://docs.rs/crate/time/0.3.55/source/src/error/try_from_parsed.rs#38-48)).
-        # A Ruby error is both its
-        # Rust type and the `Error` variant that holds it, so a nested
-        # ComponentRange converts from its Rust type, which succeeds, rather
-        # than as an `Error`, which would not.
+        # A Ruby error is both its Rust type and the `Error` variant that holds
+        # it, so a nested ComponentRange converts from its Rust type, which
+        # succeeds, rather than as an `Error`, which would not.
         #
         # error
-        # :   Error.
-        #
+        # :   Error. Another class raises `TypeError`.
         #
         # ### Example
         #
@@ -293,14 +292,17 @@ module Ferro
         # Creates the error for the component `name`.
         #
         # name
-        # :   String.
+        # :   String. Nothing checks it: another object's `to_s`
+        #     goes into the message, and #debug answers `nil`.
         #
         # is_conditional
-        # :   `true` or `false`.
+        # :   `true` or `false`. Nothing checks it: another value makes #debug
+        #     answer `nil`.
         def initialize: (String name, bool is_conditional) -> void
-        # Whether `other` is an equal ComponentRange, as #== says. time
-        # derives `Hash` on ComponentRange, the only error type it does, so an
-        # equal one is also the same Hash key.
+        # Whether `other` is an equal ComponentRange, as #== says. The crate
+        # derives `Hash` (Rust's hashing of a value, generated from the fields)
+        # on ComponentRange, the only error type it does, so an equal one is
+        # also the same Hash key.
         #
         # other
         # :   Object.
@@ -330,8 +332,7 @@ module Ferro
         # the conversion answers its argument or refuses it.
         #
         # error
-        # :   Error.
-        #
+        # :   Error. Another class raises `TypeError`.
         #
         # ### Example
         #
@@ -339,10 +340,11 @@ module Ferro
         #     Ferro::Time::Error::IndeterminateOffset.try_from(error).equal?(error) # => true
         #     Ferro::Time::Error::IndeterminateOffset.try_from(Ferro::Time::Error::InvalidVariant.new) # raises Ferro::Time::Error::DifferentVariant
         def self.try_from: (Error error) -> IndeterminateOffset
-        # Creates the error, with time's message by default.
+        # Creates the error, with the crate's message by default.
         #
         # message
-        # :   String, or `nil` for time's.
+        # :   String, or `nil` for the crate's message. Another object becomes
+        #     its `to_s`, as with Exception.new; nothing is raised.
         def initialize: (?String? message) -> void
       end
 
@@ -369,8 +371,7 @@ module Ferro
         # the conversion answers its argument or refuses it.
         #
         # error
-        # :   Error.
-        #
+        # :   Error. Another class raises `TypeError`.
         #
         # ### Example
         #
@@ -378,10 +379,11 @@ module Ferro
         #     Ferro::Time::Error::DifferentVariant.try_from(error).equal?(error) # => true
         #     Ferro::Time::Error::DifferentVariant.try_from(Ferro::Time::Error::InvalidVariant.new) # raises Ferro::Time::Error::DifferentVariant
         def self.try_from: (Error error) -> DifferentVariant
-        # Creates the error, with time's message by default.
+        # Creates the error, with the crate's message by default.
         #
         # message
-        # :   String, or `nil` for time's.
+        # :   String, or `nil` for the crate's message. Another object becomes
+        #     its `to_s`, as with Exception.new; nothing is raised.
         def initialize: (?String? message) -> void
       end
 
@@ -404,8 +406,7 @@ module Ferro
         # the conversion answers its argument or refuses it.
         #
         # error
-        # :   Error.
-        #
+        # :   Error. Another class raises `TypeError`.
         #
         # ### Example
         #
@@ -413,10 +414,11 @@ module Ferro
         #     Ferro::Time::Error::InvalidVariant.try_from(error).equal?(error) # => true
         #     Ferro::Time::Error::InvalidVariant.try_from(Ferro::Time::Error::ConversionRange.new) # raises Ferro::Time::Error::DifferentVariant
         def self.try_from: (Error error) -> InvalidVariant
-        # Creates the error, with time's message by default.
+        # Creates the error, with the crate's message by default.
         #
         # message
-        # :   String, or `nil` for time's.
+        # :   String, or `nil` for the crate's message. Another object becomes
+        #     its `to_s`, as with Exception.new; nothing is raised.
         def initialize: (?String? message) -> void
       end
 
@@ -444,8 +446,7 @@ module Ferro
         # the conversion answers its argument or refuses it.
         #
         # error
-        # :   Error.
-        #
+        # :   Error. Another class raises `TypeError`.
         #
         # ### Example
         #
@@ -465,8 +466,8 @@ module Ferro
         # ([src/error/format.rs:44-56](https://docs.rs/crate/time/0.3.55/source/src/error/format.rs#44-56)).
         #
         # error
-        # :   Error::ComponentRange, IOError, or SystemCallError.
-        #
+        # :   Error::ComponentRange, IOError, or SystemCallError. Another class
+        #     raises `TypeError`.
         #
         # ### Example
         #
@@ -489,10 +490,11 @@ module Ferro
         #     Ferro::Time::Error::Format::InsufficientTypeInformation.new.message
         #     # => "The type being formatted does not contain sufficient information to format a component."
         class InsufficientTypeInformation < Format
-          # Creates the error, with time's message by default.
+          # Creates the error, with the crate's message by default.
           #
           # message
-          # :   String, or `nil` for time's.
+          # :   String, or `nil` for the crate's message. Another object becomes
+          #     its `to_s`, as with Exception.new; nothing is raised.
           def initialize: (?String? message) -> void
         end
 
@@ -510,15 +512,15 @@ module Ferro
           # Creates the error for `component`.
           #
           # component
-          # :   String, the name of the component.
+          # :   String, the name of the component. Nothing checks it: another
+          #     object's `to_s` goes into the message, and #debug answers `nil`.
           def initialize: (String component) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
           # The variant's one field, the component's name, positional as Rust
-          # leaves it
-          # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
-          # `in InvalidComponent[name]` reads as Rust's pattern
-          # does.
+          # leaves it ([Coming from
+          # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
+          # `in InvalidComponent[name]` reads as Rust's pattern does.
           def deconstruct: () -> [String]
           # The variant's fields as an Array, as #deconstruct gives them.
           def to_a: () -> [String]
@@ -536,10 +538,12 @@ module Ferro
           # Creates the error for the component `name`.
           #
           # name
-          # :   String.
+          # :   String. Nothing checks it: another object's `to_s`
+          #     goes into the message, and #debug answers `nil`.
           #
           # is_conditional
-          # :   `true` or `false`.
+          # :   `true` or `false`. Nothing checks it: another value makes #debug
+          #     answer `nil`.
           def initialize: (String name, bool is_conditional) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
@@ -552,12 +556,12 @@ module Ferro
           #     Ferro::Time::Error::Format::ComponentRange.new("year", false).source.class
           #     # => Ferro::Time::Error::ComponentRange
           def source: () -> Error::ComponentRange
-          # The variant's one field, the Error::ComponentRange it holds, as #source
-          # answers it: positional as Rust leaves it
-          # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
-          # `in ComponentRange[range]` reads as Rust's pattern
-          # does. the crate names no field here; the name and
-          # conditionality are the held range's.
+          # The variant's one field, the Error::ComponentRange it holds, as
+          # #source answers it: positional as Rust leaves it ([Coming from
+          # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
+          # `in ComponentRange[range]` reads as Rust's pattern does. The variant
+          # has no field besides that range; the name and conditionality are the
+          # held range's.
           def deconstruct: () -> [Error::ComponentRange]
           # The variant's fields as an Array, as #deconstruct gives them.
           def to_a: () -> [Error::ComponentRange]
@@ -566,20 +570,20 @@ module Ferro
         # A value of `std::io::Error` was returned internally.
         #
         # Ruby's `IOError` and `SystemCallError` stand for Rust's
-        # `std::io::Error`, and this holds one, positional as
-        # Rust's tuple variant does: #to_a, #deconstruct, and #source answer
-        # it, and its message is the held error's, where time's `Display`
-        # writes the `io::Error`'s. The two differ for a
-        # `SystemCallError`: Rust writes
-        # `Broken pipe (os error 32)` where Ruby's message is
-        # `Broken pipe`. The code Rust appends is the system's, which on
-        # Windows is not the C `errno` a Ruby `SystemCallError` carries. A
-        # String given to `new`, as `raise` passes one, is the message of a
-        # new `IOError` it holds, as `io::Error::other` makes one
-        # from a message. #debug answers `nil`: Rust's `Debug` of an
-        # `io::Error` names its kind and the system's code, which
-        # no Ruby I/O error carries on every system. The gem formats into
-        # Strings, which never fail to write, so it never raises one itself.
+        # `std::io::Error`, and this holds one, positional as Rust's tuple
+        # variant does: #to_a, #deconstruct, and #source answer it, and its
+        # message is the held error's, where the crate's `Display` (the text
+        # Rust's `{}` prints) writes the `io::Error`'s. The two differ for a
+        # `SystemCallError`: Rust writes `Broken pipe (os error 32)` where
+        # Ruby's message is `Broken pipe`. The code Rust appends is the
+        # system's, which on Windows is not the C `errno` a Ruby
+        # `SystemCallError` carries. A String given to `new`, as `raise` passes
+        # one, is the message of a new `IOError` it holds, as `io::Error::other`
+        # makes one from a message. #debug answers `nil`: Rust's `Debug` (the
+        # text `{:?}` prints) of an `io::Error` shows its kind and the system's
+        # code, which no Ruby I/O error carries on every system. The gem formats
+        # into Strings, which never fail to write, so it never raises one
+        # itself.
         #
         # ### Example
         #
@@ -594,7 +598,8 @@ module Ferro
           #
           # error
           # :   IOError or SystemCallError, or a String, the message of a new
-          #     IOError.
+          #     IOError; `nil` holds a new IOError with no message. Another
+          #     class, such as an Integer, raises `TypeError`.
           def initialize: (?(IOError | SystemCallError | String)? error) -> void
           # The I/O error this holds, as time's `Format::source`
           # answers it
@@ -629,9 +634,13 @@ module Ferro
         #     SystemCallError.try_from(format).class # => Errno::EPIPE
         #     IOError.try_from(Ferro::Time::Error::Format::InsufficientTypeInformation.new) # raises Ferro::Time::Error::DifferentVariant
         module IoErrorConversion
-          # The IOError `format` holds.
+          # The IOError, or on SystemCallError the SystemCallError, that
+          # `format` holds. Another variant of Error::Format raises
+          # Error::DifferentVariant, a StdIo holding the other class
+          # `TypeError`, and an object that is no Error::Format `TypeError`.
           #
-          # The SystemCallError `format` holds.
+          # format
+          # :   Error::Format.
           def try_from: (Object format) -> (IOError | SystemCallError)
         end
       end
@@ -662,8 +671,7 @@ module Ferro
         # [src/error/parse.rs:79-89](https://docs.rs/crate/time/0.3.55/source/src/error/parse.rs#79-89)).
         #
         # error
-        # :   Error.
-        #
+        # :   Error. Another class raises `TypeError`.
         #
         # ### Example
         #
@@ -678,10 +686,11 @@ module Ferro
         #
         #     Ferro::Time::Error::ParseFromDescription::InvalidLiteral.new.message # => "a character literal was not valid"
         class InvalidLiteral < ParseFromDescription
-          # Creates the error, with time's message by default.
+          # Creates the error, with the crate's message by default.
           #
           # message
-          # :   String, or `nil` for time's.
+          # :   String, or `nil` for the crate's message. Another object becomes
+          #     its `to_s`, as with Exception.new; nothing is raised.
           def initialize: (?String? message) -> void
         end
 
@@ -696,15 +705,15 @@ module Ferro
           # Creates the error for the component `name`.
           #
           # name
-          # :   String, the name of the component.
+          # :   String, the name of the component. Nothing checks it: another
+          #     object's `to_s` goes into the message, and #debug answers `nil`.
           def initialize: (String name) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
           # The variant's one field, the component's name, positional as Rust
-          # leaves it
-          # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
-          # `in InvalidComponent[name]` reads as Rust's pattern
-          # does.
+          # leaves it ([Coming from
+          # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
+          # `in InvalidComponent[name]` reads as Rust's pattern does.
           def deconstruct: () -> [String]
           # The variant's fields as an Array, as #deconstruct gives them.
           def to_a: () -> [String]
@@ -718,10 +727,11 @@ module Ferro
         #     Ferro::Time::Error::ParseFromDescription::UnexpectedTrailingCharacters.new.message
         #     # => "unexpected trailing characters; the end of input was expected"
         class UnexpectedTrailingCharacters < ParseFromDescription
-          # Creates the error, with time's message by default.
+          # Creates the error, with the crate's message by default.
           #
           # message
-          # :   String, or `nil` for time's.
+          # :   String, or `nil` for the crate's message. Another object becomes
+          #     its `to_s`, as with Exception.new; nothing is raised.
           def initialize: (?String? message) -> void
         end
       end
@@ -750,8 +760,7 @@ module Ferro
         # [src/error/parse.rs:60-70](https://docs.rs/crate/time/0.3.55/source/src/error/parse.rs#60-70)).
         #
         # error
-        # :   Error.
-        #
+        # :   Error. Another class raises `TypeError`.
         #
         # ### Example
         #
@@ -769,8 +778,7 @@ module Ferro
         # ([src/error/try_from_parsed.rs:31-36](https://docs.rs/crate/time/0.3.55/source/src/error/try_from_parsed.rs#31-36)).
         #
         # component_range
-        # :   Error::ComponentRange.
-        #
+        # :   Error::ComponentRange. Another class raises `TypeError`.
         #
         # ### Example
         #
@@ -786,10 +794,11 @@ module Ferro
         #     Ferro::Time::Error::TryFromParsed::InsufficientInformation.new.message
         #     # => "the `Parsed` struct did not include enough information to construct the type"
         class InsufficientInformation < TryFromParsed
-          # Creates the error, with time's message by default.
+          # Creates the error, with the crate's message by default.
           #
           # message
-          # :   String, or `nil` for time's.
+          # :   String, or `nil` for the crate's message. Another object becomes
+          #     its `to_s`, as with Exception.new; nothing is raised.
           def initialize: (?String? message) -> void
         end
 
@@ -805,10 +814,12 @@ module Ferro
           # Creates the error for the component `name`.
           #
           # name
-          # :   String.
+          # :   String. Nothing checks it: another object's `to_s`
+          #     goes into the message, and #debug answers `nil`.
           #
           # is_conditional
-          # :   `true` or `false`.
+          # :   `true` or `false`. Nothing checks it: another value makes #debug
+          #     answer `nil`.
           def initialize: (String name, bool is_conditional) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
@@ -821,12 +832,12 @@ module Ferro
           #     Ferro::Time::Error::TryFromParsed::ComponentRange.new("hour", false).source.class
           #     # => Ferro::Time::Error::ComponentRange
           def source: () -> Error::ComponentRange
-          # The variant's one field, the Error::ComponentRange it holds, as #source
-          # answers it: positional as Rust leaves it
-          # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
-          # `in ComponentRange[range]` reads as Rust's pattern
-          # does. the crate names no field here; the name and
-          # conditionality are the held range's.
+          # The variant's one field, the Error::ComponentRange it holds, as
+          # #source answers it: positional as Rust leaves it ([Coming from
+          # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
+          # `in ComponentRange[range]` reads as Rust's pattern does. The variant
+          # has no field besides that range; the name and conditionality are the
+          # held range's.
           def deconstruct: () -> [Error::ComponentRange]
           # The variant's fields as an Array, as #deconstruct gives them.
           def to_a: () -> [Error::ComponentRange]
@@ -862,13 +873,11 @@ module Ferro
         #
         # Mirrors time's `TryFrom<Error> for Parse`
         # ([src/error/parse.rs:103-116](https://docs.rs/crate/time/0.3.55/source/src/error/parse.rs#103-116)),
-        # which
-        # takes time's `Error` variants that hold a parse's failure back into
-        # a `Parse`.
+        # which takes time's `Error` variants that hold a parse's failure back
+        # into a `Parse`.
         #
         # error
-        # :   Error.
-        #
+        # :   Error. Another class raises `TypeError`.
         #
         # ### Example
         #
@@ -890,8 +899,8 @@ module Ferro
         # [src/error/parse.rs:72-77](https://docs.rs/crate/time/0.3.55/source/src/error/parse.rs#72-77)).
         #
         # error
-        # :   Error::TryFromParsed or Error::ParseFromDescription.
-        #
+        # :   Error::TryFromParsed or Error::ParseFromDescription. Another class
+        #     raises `TypeError`.
         #
         # ### Example
         #
@@ -932,9 +941,9 @@ module Ferro
           #     Ferro::Time::Error::Parse::TryFromParsed::InsufficientInformation.new.source.class
           #     # => Ferro::Time::Error::TryFromParsed::InsufficientInformation
           def source: () -> Error::TryFromParsed
-          # The variant's one field, the Error::TryFromParsed it holds, as #source
-          # answers it: positional as Rust leaves it
-          # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
+          # The variant's one field, the Error::TryFromParsed it holds, as
+          # #source answers it: positional as Rust leaves it ([Coming from
+          # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)), so
           # `in TryFromParsed[error]` reads as Rust's pattern does.
           #
           # ### Example
@@ -953,10 +962,11 @@ module Ferro
           #     Ferro::Time::Error::Parse::TryFromParsed::InsufficientInformation.new.message
           #     # => "the `Parsed` struct did not include enough information to construct the type"
           class InsufficientInformation < TryFromParsed
-            # Creates the error, with time's message by default.
+            # Creates the error, with the crate's message by default.
             #
             # message
-            # :   String, or `nil` for time's.
+            # :   String, or `nil` for the crate's message. Another object
+            #     becomes its `to_s`, as with Exception.new; nothing is raised.
             def initialize: (?String? message) -> void
           end
 
@@ -973,10 +983,12 @@ module Ferro
             # Creates the error for the component `name`.
             #
             # name
-            # :   String.
+            # :   String. Nothing checks it: another object's `to_s`
+            #     goes into the message, and #debug answers `nil`.
             #
             # is_conditional
-            # :   `true` or `false`.
+            # :   `true` or `false`. Nothing checks it: another value makes
+            #     #debug answer `nil`.
             def initialize: (String name, bool is_conditional) -> void
             # The fields time's value holds, as `new` takes them.
             private def debug_fields: () -> Array[String | bool | Integer]
@@ -1026,10 +1038,11 @@ module Ferro
           #     Ferro::Time::Error::Parse::ParseFromDescription::InvalidLiteral.new.message
           #     # => "a character literal was not valid"
           class InvalidLiteral < ParseFromDescription
-            # Creates the error, with time's message by default.
+            # Creates the error, with the crate's message by default.
             #
             # message
-            # :   String, or `nil` for time's.
+            # :   String, or `nil` for the crate's message. Another object
+            #     becomes its `to_s`, as with Exception.new; nothing is raised.
             def initialize: (?String? message) -> void
           end
 
@@ -1045,7 +1058,9 @@ module Ferro
             # Creates the error for the component `name`.
             #
             # name
-            # :   String, the name of the component.
+            # :   String, the name of the component. Nothing checks it: another
+            #     object's `to_s` goes into the message, and #debug answers
+            #     `nil`.
             def initialize: (String name) -> void
             # The fields time's value holds, as `new` takes them.
             private def debug_fields: () -> Array[String | bool | Integer]
@@ -1066,10 +1081,11 @@ module Ferro
           #     Ferro::Time::Error::Parse::ParseFromDescription::UnexpectedTrailingCharacters.new.message
           #     # => "unexpected trailing characters; the end of input was expected"
           class UnexpectedTrailingCharacters < ParseFromDescription
-            # Creates the error, with time's message by default.
+            # Creates the error, with the crate's message by default.
             #
             # message
-            # :   String, or `nil` for time's.
+            # :   String, or `nil` for the crate's message. Another object
+            #     becomes its `to_s`, as with Exception.new; nothing is raised.
             def initialize: (?String? message) -> void
           end
         end
@@ -1077,8 +1093,8 @@ module Ferro
 
       # The format description provided was not valid.
       #
-      # Each variant is a subclass carrying the fields time names, among them
-      # the zero-based byte `index` where the problem is.
+      # Each variant is a subclass carrying the crate's fields, among them the
+      # zero-based byte `index` where the problem is.
       #
       # Mirrors time's `error::InvalidFormatDescription`
       # ([src/error/invalid_format_description.rs:8-84](https://docs.rs/crate/time/0.3.55/source/src/error/invalid_format_description.rs#8-84)).
@@ -1100,8 +1116,7 @@ module Ferro
         # the conversion answers its argument or refuses it.
         #
         # error
-        # :   Error.
-        #
+        # :   Error. Another class raises `TypeError`.
         #
         # ### Example
         #
@@ -1121,7 +1136,9 @@ module Ferro
           # Creates the error.
           #
           # index
-          # :   Integer.
+          # :   Integer, a byte index. Nothing checks it: another value's `to_s`
+          #     goes into the message, and one that is not an Integer from 0 to
+          #     `2**64 - 1` makes #debug answer `nil`.
           def initialize: (Integer index) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
@@ -1141,10 +1158,13 @@ module Ferro
           # Creates the error.
           #
           # name
-          # :   String.
+          # :   String. Nothing checks it: another object's `to_s`
+          #     goes into the message, and #debug answers `nil`.
           #
           # index
-          # :   Integer.
+          # :   Integer, a byte index. Nothing checks it: another value's `to_s`
+          #     goes into the message, and one that is not an Integer from 0 to
+          #     `2**64 - 1` makes #debug answer `nil`.
           def initialize: (String name, Integer index) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
@@ -1164,10 +1184,13 @@ module Ferro
           # Creates the error.
           #
           # value
-          # :   String.
+          # :   String. Nothing checks it: another object's `to_s`
+          #     goes into the message, and #debug answers `nil`.
           #
           # index
-          # :   Integer.
+          # :   Integer, a byte index. Nothing checks it: another value's `to_s`
+          #     goes into the message, and one that is not an Integer from 0 to
+          #     `2**64 - 1` makes #debug answer `nil`.
           def initialize: (String value, Integer index) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
@@ -1185,7 +1208,9 @@ module Ferro
           # Creates the error.
           #
           # index
-          # :   Integer.
+          # :   Integer, a byte index. Nothing checks it: another value's `to_s`
+          #     goes into the message, and one that is not an Integer from 0 to
+          #     `2**64 - 1` makes #debug answer `nil`.
           def initialize: (Integer index) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
@@ -1205,10 +1230,13 @@ module Ferro
           # Creates the error.
           #
           # name
-          # :   String.
+          # :   String. Nothing checks it: another object's `to_s`
+          #     goes into the message, and #debug answers `nil`.
           #
           # index
-          # :   Integer.
+          # :   Integer, a byte index. Nothing checks it: another value's `to_s`
+          #     goes into the message, and one that is not an Integer from 0 to
+          #     `2**64 - 1` makes #debug answer `nil`.
           def initialize: (String name, Integer index) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
@@ -1229,10 +1257,13 @@ module Ferro
           # Creates the error.
           #
           # what
-          # :   String.
+          # :   String. Nothing checks it: another object's `to_s`
+          #     goes into the message, and #debug answers `nil`.
           #
           # index
-          # :   Integer.
+          # :   Integer, a byte index. Nothing checks it: another value's `to_s`
+          #     goes into the message, and one that is not an Integer from 0 to
+          #     `2**64 - 1` makes #debug answer `nil`.
           def initialize: (String what, Integer index) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
@@ -1252,17 +1283,22 @@ module Ferro
           # The zero-based index the error occurred at.
           attr_reader index: Integer
 
-          # Creates the error. An empty `context` leaves the context out of
-          # the message, as time's `Display` does.
+          # Creates the error. An empty `context` leaves the context out of the
+          # message, as the crate's `Display` (the text Rust's `{}` prints)
+          # does.
           #
           # what
-          # :   String.
+          # :   String. Nothing checks it: another object's `to_s`
+          #     goes into the message, and #debug answers `nil`.
           #
           # context
-          # :   String.
+          # :   String. Nothing checks it: another object's `to_s`
+          #     goes into the message, and #debug answers `nil`.
           #
           # index
-          # :   Integer.
+          # :   Integer, a byte index. Nothing checks it: another value's `to_s`
+          #     goes into the message, and one that is not an Integer from 0 to
+          #     `2**64 - 1` makes #debug answer `nil`.
           def initialize: (String what, String context, Integer index) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
@@ -1283,10 +1319,13 @@ module Ferro
           # Creates the error.
           #
           # name
-          # :   String.
+          # :   String. Nothing checks it: another object's `to_s`
+          #     goes into the message, and #debug answers `nil`.
           #
           # index
-          # :   Integer.
+          # :   Integer, a byte index. Nothing checks it: another value's `to_s`
+          #     goes into the message, and one that is not an Integer from 0 to
+          #     `2**64 - 1` makes #debug answer `nil`.
           def initialize: (String name, Integer index) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
@@ -1310,13 +1349,17 @@ module Ferro
           # Creates the error.
           #
           # modifier
-          # :   String.
+          # :   String. Nothing checks it: another object's `to_s`
+          #     goes into the message, and #debug answers `nil`.
           #
           # context
-          # :   String.
+          # :   String. Nothing checks it: another object's `to_s`
+          #     goes into the message, and #debug answers `nil`.
           #
           # index
-          # :   Integer.
+          # :   Integer, a byte index. Nothing checks it: another value's `to_s`
+          #     goes into the message, and one that is not an Integer from 0 to
+          #     `2**64 - 1` makes #debug answer `nil`.
           def initialize: (String modifier, String context, Integer index) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
