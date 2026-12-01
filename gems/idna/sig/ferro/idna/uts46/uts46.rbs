@@ -60,8 +60,9 @@ module Ferro
         type callable = ^(Array[String] label, Array[String] tld, bool is_bidi) -> boolish
                       | (Object & _Decider)
 
-        # A new converter, the same as Uts46.new, as the crate's `Default`
-        # (Rust's trait for a type's default value) is
+        # A new converter, as Uts46.new answers one. Mirrors the crate's
+        # `Default for Uts46` (Rust's trait for a type's default value), which
+        # calls `Uts46::new`
         # ([src/uts46.rs:493-498](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#493-498)).
         #
         # ### Example

@@ -103,6 +103,9 @@ module Ferro
       # which appends to a `&mut String`, a String the caller lends it to
       # change.
       #
+      # It holds the GVL while the crate works, and its time grows with the
+      # length of `domain` and `out` ([Cost](rdoc-ref:Ferro::Idna@Cost)).
+      #
       # domain
       # :   String, or an object with `to_str`, read as UTF-8 text.
       #
@@ -158,6 +161,9 @@ module Ferro
       # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
       # `Idna::to_unicode`
       # ([src/deprecated.rs:107-128](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#107-128)).
+      #
+      # It holds the GVL while the crate works, and its time grows with the
+      # length of `domain` and `out` ([Cost](rdoc-ref:Ferro::Idna@Cost)).
       #
       # domain
       # :   String, or an object with `to_str`, read as UTF-8 text.

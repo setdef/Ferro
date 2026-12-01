@@ -222,6 +222,9 @@ module Ferro
       # `Config::to_ascii`
       # ([src/deprecated.rs:234-239](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#234-239)).
       #
+      # It holds the GVL while the crate works, and its time grows with the
+      # length of `domain` ([Cost](rdoc-ref:Ferro::Idna@Cost)).
+      #
       # domain
       # :   String, or an object with `to_str`, read as UTF-8 text.
       #
@@ -245,6 +248,9 @@ module Ferro
       # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
       # `Config::to_unicode`
       # ([src/deprecated.rs:241-247](https://docs.rs/crate/idna/1.1.0/source/src/deprecated.rs#241-247)).
+      #
+      # It holds the GVL while the crate works, and its time grows with the
+      # length of `domain` ([Cost](rdoc-ref:Ferro::Idna@Cost)).
       #
       # domain
       # :   String, or an object with `to_str`, read as UTF-8 text.

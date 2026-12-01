@@ -6,7 +6,7 @@
 # ferro-idna adds one module to it, Ferro::Idna, which converts domain names
 # between the Unicode form a person reads and the ASCII form DNS looks up.
 # Start there. Other gems of the [Ferro project](https://github.com/setdef/Ferro)
-# add modules of their own beside it, each binding another Rust library.
+# each add a module beside it, binding another Rust library.
 module Ferro
   #--
   # SPDX-SnippetBegin
@@ -377,11 +377,17 @@ module Ferro
   #     Ferro::Idna.domain_to_ascii_strict("a_b.example")
   #     # raises Ferro::Idna::Errors: Errors
   module Idna
-    # The version of ferro-idna, such as `"0.2.1"`.
+    # The version of ferro-idna, in the form `MAJOR.MINOR.PATCH`.
     #
     # It follows this gem's API, not the crate's version. The version of
     # the idna crate it binds is in the gemspec's `idna_version` metadata
     # and in [The idna crate](rdoc-ref:Ferro::Idna@The+idna+crate).
+    #
+    # ### Example
+    #
+    # Check for a minimum version:
+    #
+    #     Gem::Version.new(Ferro::Idna::VERSION) >= Gem::Version.new("0.4.0") # => true
     VERSION: String
     # The same class as Uts46::AsciiDenyList, under a shorter name. The crate
     # re-exports `uts46::AsciiDenyList` at its root
@@ -463,9 +469,12 @@ module Ferro
     # The two differ only in Rust, where this one takes a value that is
     # either borrowed (read where it lies) or owned (handed over), and can
     # hand the same value back to save a copy. A Ruby String is always the
-    # caller's own, and the gem copies it either way. Mirrors the crate's
+    # caller's, and the gem copies it either way. Mirrors the crate's
     # `domain_to_ascii_from_cow`
     # ([src/lib.rs:117-142](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#117-142)).
+    #
+    # It costs what domain_to_ascii_cow does
+    # ([Cost](rdoc-ref:Ferro::Idna@Cost)).
     #
     # domain
     # :   String, the domain, read as bytes.
@@ -498,6 +507,9 @@ module Ferro
     # `domain_to_ascii`
     # ([src/lib.rs:144-157](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#144-157)).
     #
+    # It holds the GVL while the crate works, and its time grows with the
+    # length of `domain` ([Cost](rdoc-ref:Ferro::Idna@Cost)).
+    #
     # domain
     # :   String, or an object with `to_str`, read as UTF-8 text.
     #
@@ -528,6 +540,9 @@ module Ferro
     # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
     # `domain_to_ascii_strict`
     # ([src/lib.rs:159-175](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#159-175)).
+    #
+    # It holds the GVL while the crate works, and its time grows with the
+    # length of `domain` ([Cost](rdoc-ref:Ferro::Idna@Cost)).
     #
     # domain
     # :   String, or an object with `to_str`, read as UTF-8 text.
@@ -571,6 +586,9 @@ module Ferro
     # ([Exceptions](rdoc-ref:Ferro::Idna@Exceptions)). Mirrors the crate's
     # `domain_to_unicode`
     # ([src/lib.rs:177-198](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#177-198)).
+    #
+    # It holds the GVL while the crate works, and its time grows with the
+    # length of `domain` ([Cost](rdoc-ref:Ferro::Idna@Cost)).
     #
     # domain
     # :   String, or an object with `to_str`, read as UTF-8 text.
