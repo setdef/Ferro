@@ -43,6 +43,58 @@ module Ferro
   # `urgency=Critical` both set, the server's behavior is
   # undefined.
   #
+  # ### Tuple variants
+  #
+  # Rust's tuple variants hold fields that have no names, so the variants
+  # here that hold data (Timeout::Milliseconds, Hint::Custom,
+  # NotificationId::Xdg, CloseReason::Other, the variants of
+  # NotificationResponse that hold a value, and ActionResponse's two) have no
+  # readers by name. Their pages leave out the methods that read and compare
+  # the fields, `to_a`, `deconstruct`, `==`, `eql?`, and `hash`, since the
+  # methods come from a module the documentation does not show, and they
+  # work the same on every one of them, as follows:
+  #
+  # `to_a`, `deconstruct`
+  # :   The fields, in an Array, in the order Rust declares them: `[ms]` for
+  #     a Timeout::Milliseconds, `[key, value]` for a Hint::Custom. Rust
+  #     reaches them by position, with a pattern such as
+  #     `Hint::Custom(key, value)`, and so does Ruby's
+  #     `in Hint::Custom[key, value]`. The Array is frozen, and the same one
+  #     on every call.
+  #
+  # `==`
+  # :   Whether `other` is a variant of the same class whose fields are
+  #     `==`, as the crate's derived `PartialEq` compares two values of one
+  #     variant. Anything else answers `false`. ActionResponse derives no
+  #     `PartialEq`, so its variants are `==` only to themselves, as any
+  #     Ruby object is.
+  #
+  # `eql?`, `hash`
+  # :   The same comparison, with `eql?` on the fields, and a hash of the
+  #     class and fields that agrees with it, as the crate's derived `Eq` and
+  #     `Hash` give, so such a variant is a Hash key and a member of a Set.
+  #     Timeout and NotificationId derive no `Hash`, and ActionResponse
+  #     derives no `PartialEq`, so Ruby's `eql?` and `hash` stand for
+  #     their variants, and each is a different key from another with the same
+  #     fields.
+  #
+  # ### Examples of tuple variants
+  #
+  #     timeout = Ferro::NotifyRust::Timeout::Milliseconds.new(6000)
+  #     ms, = timeout.to_a
+  #     ms # => 6000
+  #
+  #     # Wrong: without the comma, the variable holds the Array.
+  #     ms = timeout.to_a
+  #     ms # => [6000]
+  #
+  #     custom = Ferro::NotifyRust::Hint::Custom.new("x-tag", "volume")
+  #     custom == Ferro::NotifyRust::Hint::Custom.new("x-tag", "volume") # => true
+  #     { custom => :seen }[Ferro::NotifyRust::Hint::Custom.new("x-tag", "volume")] # => :seen
+  #
+  #     timeout == Ferro::NotifyRust::Timeout::Milliseconds.new(6000) # => true
+  #     timeout.eql?(Ferro::NotifyRust::Timeout::Milliseconds.new(6000)) # => false
+  #
   # ### Examples
   #
   #     require "ferro/notify_rust"

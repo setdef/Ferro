@@ -60,6 +60,9 @@ module Ferro
 
       # Expires after `value` milliseconds.
       #
+      # Its fields, and how it compares, are in [Tuple
+      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
+      #
       # ### Example
       #
       #     Ferro::NotifyRust::Timeout::Milliseconds.new(6000)

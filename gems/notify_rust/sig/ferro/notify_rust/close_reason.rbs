@@ -58,6 +58,9 @@ module Ferro
       # The platform reported a reason notify-rust does not know, or a
       # reserved one.
       #
+      # Its fields, and how it compares, are in [Tuple
+      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
+      #
       # ### Example
       #
       #     Ferro::NotifyRust::CloseReason.from(4) # => Ferro::NotifyRust::CloseReason::Other.new(4)

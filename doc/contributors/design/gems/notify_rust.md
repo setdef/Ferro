@@ -605,6 +605,21 @@ position, and `deconstruct` and `to_a` give them back, so
 `TupleVariant` (`tuple_variant.rb`) holds what they share. The value and
 its copies are frozen, so it stays shareable between Ractors.
 
+The methods that read and compare the fields (`deconstruct`, `to_a`,
+`==`, `eql?`, and `hash`) come from `TupleVariant`, which RDoc does not
+show, and no public module can hold them: RBS parity refuses a signature
+on a class for a method only an included module defines, and the public
+family modules (`Hint`, `Timeout`, `CloseReason`, `NotificationResponse`)
+also include unit variants, which hold no fields and answer none of the
+five (`deconstruct` on a unit variant would be a Ruby invention, since
+Rust's unit-variant pattern has no fields). A copy of the five methods on
+each of about two dozen variant classes would repeat one set of entries
+that many times. So the entries are one section, "Tuple variants", on the
+`NotifyRust` module's page, as `ferro-global_hotkey` has for its errors,
+and each variant's page links to it. The section says which families
+derive `Hash` and `PartialEq` and which do not, as the paragraph below
+records.
+
 `new` refuses a field that Rust's type checker would refuse where the
 variant is built: a String field takes a String, or what converts to
 one implicitly; a `bool` field only `true` or `false`; an integer field

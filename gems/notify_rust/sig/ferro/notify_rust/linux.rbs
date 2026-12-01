@@ -412,6 +412,9 @@ module Ferro
       # Raw image data, an Image. Builder#image_data adds one. Defined only on
       # Linux.
       #
+      # Its fields, and how it compares, are in [Tuple
+      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
+      #
       # ### Example
       #
       #     Ferro::NotifyRust::Hint::ImageData.new(Ferro::NotifyRust::Image.from_rgb(1, 1, "abc"))

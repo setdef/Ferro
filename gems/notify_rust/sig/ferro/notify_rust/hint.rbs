@@ -57,6 +57,9 @@ module Ferro
       # If true, the server may interpret action identifiers as named icons
       # and display those.
       #
+      # Its fields, and how it compares, are in [Tuple
+      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
+      #
       # ### Example
       #
       #     Ferro::NotifyRust::Hint::ActionIcons.new(true)
@@ -73,6 +76,9 @@ module Ferro
 
       # The notification's category, such as `"email"`; the
       # specification lists them.
+      #
+      # Its fields, and how it compares, are in [Tuple
+      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
       #
       # ### Example
       #
@@ -92,6 +98,9 @@ module Ferro
       # For `"firefox.desktop"`, use `"firefox"`. The
       # server may use it to find the right icon.
       #
+      # Its fields, and how it compares, are in [Tuple
+      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
+      #
       # ### Example
       #
       #     Ferro::NotifyRust::Hint::DesktopEntry.new("firefox")
@@ -107,6 +116,9 @@ module Ferro
       end
 
       # Display the image at this path.
+      #
+      # Its fields, and how it compares, are in [Tuple
+      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
       #
       # ### Example
       #
@@ -125,6 +137,9 @@ module Ferro
       # Keep the notification after an action is invoked. This does not work
       # on all servers; a Timeout of Never does the job.
       #
+      # Its fields, and how it compares, are in [Tuple
+      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
+      #
       # ### Example
       #
       #     Ferro::NotifyRust::Hint::Resident.new(true)
@@ -140,6 +155,9 @@ module Ferro
       end
 
       # Play the sound at this path.
+      #
+      # Its fields, and how it compares, are in [Tuple
+      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
       #
       # ### Example
       #
@@ -160,6 +178,9 @@ module Ferro
       # icon name, but for sounds. An example would be
       # `"message-new-instant"`.
       #
+      # Its fields, and how it compares, are in [Tuple
+      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
+      #
       # ### Example
       #
       #     Ferro::NotifyRust::Hint::SoundName.new("message-new-instant")
@@ -175,6 +196,9 @@ module Ferro
       end
 
       # Suppress the notification sound.
+      #
+      # Its fields, and how it compares, are in [Tuple
+      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
       #
       # ### Example
       #
@@ -193,6 +217,9 @@ module Ferro
       # When set, the server treats the notification as transient and bypasses
       # its persistence capability, if it has one.
       #
+      # Its fields, and how it compares, are in [Tuple
+      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
+      #
       # ### Example
       #
       #     Ferro::NotifyRust::Hint::Transient.new(true)
@@ -209,6 +236,9 @@ module Ferro
 
       # Lets the notification point to a certain x position on the screen.
       # Requires Y.
+      #
+      # Its fields, and how it compares, are in [Tuple
+      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
       #
       # ### Example
       #
@@ -227,6 +257,9 @@ module Ferro
       # Lets the notification point to a certain y position on the screen.
       # Requires X.
       #
+      # Its fields, and how it compares, are in [Tuple
+      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
+      #
       # ### Example
       #
       #     Ferro::NotifyRust::Hint::Y.new(100)
@@ -242,6 +275,9 @@ module Ferro
       end
 
       # The notification's Urgency: Low, Normal, or Critical.
+      #
+      # Its fields, and how it compares, are in [Tuple
+      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
       #
       # ### Example
       #
@@ -260,6 +296,9 @@ module Ferro
       # A hint of your own with a text value, when you need to pass something
       # entirely different. A notification keeps one per `key`: the last one
       # set.
+      #
+      # Its fields, and how it compares, are in [Tuple
+      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
       #
       # ### Example
       #
@@ -280,6 +319,9 @@ module Ferro
 
       # A hint of your own with an integer value. A notification keeps one per
       # `key`: the last one set.
+      #
+      # Its fields, and how it compares, are in [Tuple
+      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
       #
       # ### Example
       #

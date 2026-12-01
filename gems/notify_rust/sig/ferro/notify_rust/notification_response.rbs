@@ -58,6 +58,9 @@ module Ferro
 
       # The user invoked a named action button.
       #
+      # Its fields, and how it compares, are in [Tuple
+      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
+      #
       # ### Example
       #
       #     Ferro::NotifyRust::NotificationResponse::Action.new("reply")
@@ -78,6 +81,9 @@ module Ferro
       # The user submitted an inline text reply. Only notify-rust's macOS
       # backends produce it; on other platforms it never comes.
       #
+      # Its fields, and how it compares, are in [Tuple
+      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
+      #
       # ### Example
       #
       #     Ferro::NotifyRust::NotificationResponse::Reply.new("On my way")
@@ -95,6 +101,9 @@ module Ferro
       end
 
       # The notification closed without any action being taken.
+      #
+      # Its fields, and how it compares, are in [Tuple
+      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
       #
       # ### Example
       #

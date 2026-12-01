@@ -51,6 +51,9 @@ module Ferro
 
       # An XDG / D-Bus numeric identifier (Linux, BSD).
       #
+      # Its fields, and how it compares, are in [Tuple
+      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
+      #
       # ### Example
       #
       #     Ferro::NotifyRust::NotificationId::Xdg.new(42)
@@ -68,6 +71,9 @@ module Ferro
       end
 
       # A macOS `UNNotificationRequest` string identifier.
+      #
+      # Its fields, and how it compares, are in [Tuple
+      # variants](rdoc-ref:Ferro::NotifyRust@Tuple+variants).
       #
       # ### Example
       #

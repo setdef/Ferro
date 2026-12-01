@@ -57,7 +57,9 @@ module Ferro
     # and fields, and hashes by them, as notify-rust's derived `PartialEq`, `Eq`,
     # and `Hash` do. An enum that derives no `Hash` also includes
     # HashByIdentity, and one that derives no `PartialEq` ByIdentity, which
-    # give `eql?` and `hash`, and `==`, back to Ruby's identity. Private to the
+    # give `eql?` and `hash`, and `==`, back to Ruby's identity. RDoc shows no
+    # private module, so the methods' entries are the NotifyRust page's section
+    # "Tuple variants", which each variant's page links to. Private to the
     # gem.
     #
     # ### Example
