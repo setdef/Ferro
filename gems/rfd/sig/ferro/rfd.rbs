@@ -28,8 +28,9 @@ module Ferro
   #
   # This module binds the rfd crate one to one. Build a FileDialog to open or
   # save files and choose folders, or a MessageDialog to show a message, set
-  # its options, and call one terminal method, which shows the system's
-  # dialog, waits for the person, and returns what they chose.
+  # its options, and call one terminal method, the call that ends the chain
+  # of setters. It shows the system's dialog, waits for the person, and
+  # returns what they chose.
   # AsyncFileDialog and AsyncMessageDialog return a Future instead, for an
   # app whose event loop has to keep running while the dialog is open.
   #
@@ -137,9 +138,9 @@ module Ferro
   #     message, and runs no `zenity`. With no display, a dialog raises
   #     Error, as does every later GTK4 dialog in that process.
   #
-  # MessageDialog and MessageButtons say what each build's message dialog
-  # answers. So an app you package has to carry `libdbus-1`, a portal, and
-  # `zenity`, or be built with GTK and carry GTK.
+  # An app you package has to carry `libdbus-1`, a portal, and `zenity`, or
+  # be built with GTK and carry GTK. MessageDialog and MessageButtons say
+  # what each build's message dialog answers.
   #
   # ferro-rfd supports Linux, macOS, and Windows. The rfd crate also
   # compiles for the BSDs, with its Linux backends, but ferro-rfd does not
@@ -171,9 +172,9 @@ module Ferro
   #
   # rfd's documentation says that a Rust program built with
   # `common-controls-v6` needs a manifest selecting version 6 of Windows'
-  # common controls. Ruby's
-  # `ruby.exe` carries none that does, so the extension carries that
-  # manifest itself, and Windows applies it to the extension alone.
+  # common controls. Ruby's `ruby.exe` carries none that does, so the
+  # extension carries that manifest itself, and Windows applies it to the
+  # extension alone.
   #
   # ## Exceptions
   #
@@ -219,11 +220,12 @@ module Ferro
   # :   An argument of a class the method does not take: `nil` or a Symbol
   #     where text goes (`no implicit conversion of nil into String`),
   #     anything but `true` or `false` where a flag goes
-  #     (`no implicit conversion of nil into true or false`), a String where an Array of
-  #     extensions goes, a value of the wrong class where a MessageLevel or
-  #     MessageButtons goes
-  #     (`wrong argument type String (expected Ferro::Rfd::MessageLevel)`), or a parent whose `window_handle` or
-  #     `display_handle` returns something other than a handle or `nil`
+  #     (`no implicit conversion of nil into true or false`), a String where
+  #     an Array of extensions goes, a value of the wrong class where a
+  #     MessageLevel or MessageButtons goes
+  #     (`wrong argument type String (expected Ferro::Rfd::MessageLevel)`),
+  #     or a parent whose `window_handle` or `display_handle` returns
+  #     something other than a handle or `nil`
   #     (`wrong argument type String (expected a window handle)`). Also
   #     `dup` or `clone` of a Future, and sending a Future that is not frozen
   #     to another Ractor on Ruby 4.0 (Ruby 4.1 raises Ractor::Error).
@@ -243,8 +245,8 @@ module Ferro
   # RangeError
   # :   A handle field that the window system's type cannot hold: zero where
   #     it holds a non-zero number
-  #     (`number would be zero for non-zero type`), or a number too large for it, from `set_parent` and from the
-  #     handle's `debug`.
+  #     (`number would be zero for non-zero type`), or a number too large
+  #     for it, from `set_parent` and from the handle's `debug`.
   #
   # NoMethodError
   # :   A parent that does not answer `window_handle` or `display_handle`,
@@ -346,11 +348,10 @@ module Ferro
   #
   # A handle is read by its kind, the name of its class or of its nearest
   # named ancestor, and then by raw-window-handle's field names, which each
-  # handle class lists. So a handle from
-  # another gem crosses as it is when its class is named for the same
-  # raw-window-handle struct, such as `MyToolkit::Win32WindowHandle`, and
-  # answers that struct's fields. A missing field raises `NoMethodError`,
-  # and any other value `TypeError`.
+  # handle class lists. So a handle from another gem crosses as it is when
+  # its class is named for the same raw-window-handle struct, such as
+  # `MyToolkit::Win32WindowHandle`, and answers that struct's fields. A
+  # missing field raises `NoMethodError`, and any other value `TypeError`.
   #
   # A wrong Integer cannot crash your process. What a handle does depends on
   # the system and the build:
@@ -432,15 +433,14 @@ module Ferro
   # arrives as itself as a frozen file dialog does, and any Ractor may wait
   # on it; one that is not frozen stays with the Ractor that made it.
   #
-  # On Windows, every Ruby 4.0 release through 4.0.10 can hang a program
-  # that uses Ractors, with or without this gem: while the main Ractor's
-  # main thread waits in `Ractor#value` and another of its threads sleeps,
-  # a garbage collection that another Ractor starts never finishes. Ruby's
-  # 4.1 development branch shares one thread scheduler between Windows and
-  # the other systems
+  # On Windows, Ruby 4.0.0 through 4.0.10 can hang a program that uses
+  # Ractors, with or without this gem: while the main Ractor's main thread
+  # waits in `Ractor#value` and another of its threads sleeps, a garbage
+  # collection that another Ractor starts never finishes. Ruby 4.1.0-preview1
+  # and later share one thread scheduler between Windows and the other systems
   # ([ruby/ruby@90e729c](https://github.com/ruby/ruby/commit/90e729c9bcd7d5b909cc1546cd40a0e2afbb906c)),
-  # and does not hang this way. So on Windows, use Ractors only on a Ruby
-  # that is not 4.0.
+  # and do not hang this way. So on Windows, use Ractors only on Ruby
+  # 4.1.0-preview1 or later.
   #
   # ## The rfd crate
   #

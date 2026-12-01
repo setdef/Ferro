@@ -45,11 +45,11 @@ module Ferro
     #
     # Nothing waits for a Future you drop. On Windows, and on Linux in the
     # default build and the portal build, its dialog never opens unless
-    # #value runs. In Linux's
-    # GTK builds the dialog opens when the terminal method returns, and
-    # stays open until the person closes it, as an open sheet does on
-    # macOS. A FileHandle's read or write never starts unless #value runs,
-    # on any system.
+    # #value runs. In Linux's GTK builds the dialog opens when the terminal
+    # method returns, and stays open until the person closes it, as an open
+    # sheet does on macOS. A FileHandle's read or write never starts unless
+    # #value runs, on any system.
+    #
     # `dup` and `clone` raise `TypeError`
     # (`allocator undefined for Ferro::Rfd::Future`), as for a Thread: a
     # copy would answer a second time. A Future that is not frozen stays in

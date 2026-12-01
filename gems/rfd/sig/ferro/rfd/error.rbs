@@ -7,9 +7,9 @@ module Ferro
     #
     # rfd reports no errors. A dialog the person cancels returns `nil`, and so
     # does one that cannot open, such as a file dialog on Linux with no
-    # portal and no `zenity`. A few calls it cannot finish
-    # end in a Rust panic instead, Rust's crash, which in a Ruby extension
-    # would end your process with an exception no `rescue` catches.
+    # portal and no `zenity`. A few calls it cannot finish end in a Rust
+    # panic instead, Rust's crash, which in a Ruby extension would end your
+    # process with an exception no `rescue` catches.
     #
     # ferro-rfd catches each panic and raises this class, with the message
     # `rfd panicked: ` and rfd's text. Rust also prints the panic to
@@ -24,11 +24,11 @@ module Ferro
     #
     # `rescue Ferro::Rfd::Error` covers these alone. Wrong arguments, and
     # arguments rfd would panic on, raise Ruby's classes, such as
-    # `ArgumentError`; a dialog started on macOS from a thread rfd cannot show
-    # it from raises `ThreadError` with rfd's panic text, refused first or
-    # caught; and a failed FileHandle#write raises an `Errno` class: [the
-    # Exceptions section of Ferro::Rfd](rdoc-ref:Ferro::Rfd@Exceptions) lists
-    # each.
+    # `ArgumentError`. A dialog started on macOS from a thread rfd cannot show
+    # it from raises `ThreadError`, whose message is rfd's panic text,
+    # whether the gem refused the call first or caught the panic. A failed
+    # FileHandle#write raises an `Errno` class. [The Exceptions section of
+    # Ferro::Rfd](rdoc-ref:Ferro::Rfd@Exceptions) lists each.
     #
     # rfd has no error type, so this class has no counterpart in rfd. It has
     # no subclasses.

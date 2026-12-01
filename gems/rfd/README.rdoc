@@ -129,8 +129,9 @@ each result.
 Ferro::Rfd}[rdoc-ref:Ferro::Rfd@Which+dialog+each+system+shows] says what
 each system and build shows, and what an app you package has to carry.
 
-On Windows, Ruby 4.0 can hang a program that uses Ractors, with or
-without ferro-rfd; use Ractors there only on another Ruby
+On Windows, Ruby 4.0.0 through 4.0.10 can hang a program that uses
+Ractors, with or without ferro-rfd; use Ractors there only on Ruby
+4.1.0-preview1 or later
 ({Threads and Ractors in Ferro::Rfd}[rdoc-ref:Ferro::Rfd@Threads+and+Ractors]
 says why).
 
@@ -165,9 +166,9 @@ which compiles the extension from source the same way:
 
   gem install ferro-rfd-0.7.2.gem
 
-On Ruby 4.0, add <tt>--no-document</tt>. The RDoc 7 that Ruby 4.0
-includes fails while <tt>gem install</tt> builds the gem's reference, so
-the install ends with an error. {Build the pages for ri and
+On Ruby 4.0, add <tt>--no-document</tt>. Ruby 4.0.10 includes RDoc
+7.0.4, which fails while <tt>gem install</tt> builds the gem's reference,
+so the install ends with an error. {Build the pages for ri and
 HTML}[rdoc-ref:README.rdoc@Build+the+pages+for+ri+and+HTML] says how to
 build the reference there:
 
@@ -189,11 +190,11 @@ SPDX-SnippetEnd
 
 === Choose a build at install
 
-A build chooses rfd's Linux backend (the XDG portal, or GTK 3 or 4) and
-its Windows message dialog, through Cargo features, options Cargo
-applies when it compiles a Rust crate. To install a build other than the
-default, give Bundler Cargo's flags before <tt>bundle install</tt>, here
-for the GTK3 build:
+You choose rfd's Linux backend (the XDG portal, or GTK 3 or 4) and its
+Windows message dialog when you install, through Cargo features, options
+Cargo applies when it compiles a Rust crate. To install a build other
+than the default, give Bundler Cargo's flags before <tt>bundle
+install</tt>, here for the GTK3 build:
 
 --
 SPDX-SnippetBegin
@@ -240,10 +241,10 @@ Ferro::Rfd::Win32WindowHandle, name a parent window.
 
 === Open files, and handle a cancel
 
-Build a dialog with setters, then call one terminal method:
-+pick_file+, +pick_files+, +pick_folder+, +pick_folders+, or +save_file+.
-Each returns a path, an Array of paths, or +nil+ when the person
-cancels:
+Build a dialog with setters, then call one terminal method, the call
+that ends the chain of setters: +pick_file+, +pick_files+, +pick_folder+,
++pick_folders+, or +save_file+. Each returns a path, an Array of paths, or
++nil+ when the person cancels:
 
 --
 SPDX-SnippetBegin
@@ -258,10 +259,27 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-Give an extension without its dot: <tt>".md"</tt> matches only names
-that end in <tt>..md</tt>. +save_file+ writes nothing; the path it
-returns is yours to write. Ferro::Rfd::FileDialog's entries say what each
-option does on each system.
+Give an extension without its dot. On Linux and Windows, rfd puts
+<tt>*.</tt> in front of each one:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  Ferro::Rfd::FileDialog.new.add_filter("Notes", ["md"])
+
+  # Wrong: on Linux and Windows this matches only names that end in "..md".
+  Ferro::Rfd::FileDialog.new.add_filter("Notes", [".md"])
+
+--
+SPDX-SnippetEnd
+++
+
++save_file+ writes nothing; the path it returns is yours to write.
+Ferro::Rfd::FileDialog's entries say what each option does on each
+system.
 
 === Show a dialog more than once
 
@@ -336,8 +354,9 @@ SPDX-SnippetEnd
 ++
 
 What a set of buttons shows, and what a dialog closed without a button
-answers, differ by system and build: Ferro::Rfd::MessageButtons has the
-table.
+answers, differ by system and build: Ferro::Rfd::MessageButtons lists
+each set's buttons, and says what each system and build shows and
+answers.
 
 === Keep an event loop running
 
@@ -510,9 +529,10 @@ folder.
 Building either needs {RDoc}[https://ruby.github.io/rdoc/] 8.1 or
 newer, the tool that reads the doc comments: <tt>rdoc --version</tt>
 prints the version you have, and <tt>gem install rdoc</tt> installs the
-latest. Ruby 4.0 includes RDoc 7, which fails on the gem's signature
-files, so on Ruby 4.0 the <tt>gem install</tt> and <tt>gem rdoc</tt>
-forms do not work: install RDoc 8.1 and use the +rdoc+ commands.
+latest. Ruby 4.0.10 includes RDoc 7.0.4, which fails on the gem's
+signature files, so on Ruby 4.0 the <tt>gem install</tt> and
+<tt>gem rdoc</tt> forms do not work: install RDoc 8.1 and use the +rdoc+
+commands.
 
 ==== The pages ri reads
 
@@ -610,8 +630,9 @@ forum, and ask a question under
 ferro-rfd and its version, Ferro::Rfd::FEATURES, your operating system
 and desktop, the output of <tt>ruby -v</tt> and <tt>rustc -V</tt>, the
 code you ran, what you expected, and everything it printed. When
-ferro-rfd and rfd in Rust behave differently, the bug is ferro-rfd's. A mistake in the documentation is a bug too, so
-report it under Bug Reports, naming the page it is on.
+ferro-rfd and rfd in Rust behave differently, the bug is ferro-rfd's. A
+mistake in the documentation is a bug too, so report it under Bug
+Reports, naming the page it is on.
 
 Report a security problem privately, by the steps in
 {SECURITY.md}[https://github.com/setdef/Ferro/blob/trunk/SECURITY.md],

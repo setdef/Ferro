@@ -38,10 +38,10 @@ module Ferro
     end
 
     # What the four dialogs share as rfd's builders: rfd's terminal methods
-    # take `self` (`src/file_dialog.rs:144-201`,
-    # `:315-382`, `src/message_dialog.rs:81-84`,
-    # `:147-150`), so a builder works once, and here any call on a
-    # builder a terminal method has used raises `IOError`, as a closed IO does.
+    # take `self` (`src/file_dialog.rs:144-201`, `:315-382`,
+    # `src/message_dialog.rs:81-84`, `:147-150`), so a builder works once,
+    # and here any call on a builder a terminal method has used raises
+    # `IOError`, as a closed IO does.
     # A frozen builder is never used up, as the consumed-value row of
     # doc/contributors/design/translation.md has it. rfd has no such type, so
     # the module is private.

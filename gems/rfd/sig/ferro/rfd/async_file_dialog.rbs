@@ -19,8 +19,9 @@ module Ferro
     # sheet, the dialog that slides down from a window, finishes on that
     # thread's event loop.
     #
-    # This builder takes FileDialog's options, but its terminal methods
-    # return a Future at once, and Future#value waits for the answer: a
+    # This builder takes FileDialog's options, but its terminal methods, the
+    # calls that end the chain of setters, return a Future at once, and
+    # Future#value waits for the answer: a
     # FileHandle, an Array of them, or `nil` when the person cancels. rfd
     # recommends starting the dialog on the main thread and waiting for it on
     # another.
@@ -124,9 +125,8 @@ module Ferro
       #
       # In the default Linux build, a NUL byte makes the terminal method
       # raise `ArgumentError` here too, although rfd's async portal dialog
-      # would not crash your process:
-      # it would panic on a thread it starts, print the panic, and finish
-      # with `nil`
+      # would not crash your process: it would panic on a thread it starts,
+      # print the panic, and finish with `nil`
       # ([src/backend/xdg_desktop_portal.rs:28-32](https://docs.rs/crate/rfd/0.18.0/source/src/backend/xdg_desktop_portal.rs#28-32)).
       # ferro-rfd lets no input from Ruby make rfd panic, on any thread.
       #

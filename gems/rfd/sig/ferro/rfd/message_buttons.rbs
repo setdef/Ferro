@@ -46,11 +46,10 @@ module Ferro
     # returns MessageDialogResult::Cancel, except in three Linux builds,
     # where closing answers the set's cancel button: the default build and
     # the portal build, where `zenity` reports closing as that button, and
-    # the GTK4 build. There
-    # YesNo returns No, and OkCancelCustom and YesNoCancelCustom return the
-    # Custom of their cancel label (`Custom(Discard)` for
-    # `OkCancelCustom.new("Save", "Discard")`); every other set returns
-    # Cancel. The GTK3 build returns Cancel for every set
+    # the GTK4 build. There YesNo returns No, and OkCancelCustom and
+    # YesNoCancelCustom return the Custom of their cancel label
+    # (`Custom(Discard)` for `OkCancelCustom.new("Save", "Discard")`); every
+    # other set returns Cancel. The GTK3 build returns Cancel for every set
     # ([src/backend/linux/zenity.rs:156-242](https://docs.rs/crate/rfd/0.18.0/source/src/backend/linux/zenity.rs#156-242),
     # [src/backend/gtk4.rs:289-309](https://docs.rs/crate/rfd/0.18.0/source/src/backend/gtk4.rs#289-309),
     # [:356-364](https://docs.rs/crate/rfd/0.18.0/source/src/backend/gtk4.rs#356-364),
@@ -65,9 +64,10 @@ module Ferro
     # ([src/backend/gtk3/message_dialog.rs:141-158](https://docs.rs/crate/rfd/0.18.0/source/src/backend/gtk3/message_dialog.rs#141-158),
     # [:214-227](https://docs.rs/crate/rfd/0.18.0/source/src/backend/gtk3/message_dialog.rs#214-227)).
     #
-    # A set compares by identity: `==`, `eql?`, and `hash` are Ruby's, for the constants and the custom sets alike. Two
-    # `OkCustom.new("Got it")` differ, and so do a set and its `dup`, its
-    # `clone`, and its `Marshal` copy. Compare `to_a` to compare labels.
+    # A set compares by identity: `==`, `eql?`, and `hash` are Ruby's, for
+    # the constants and the custom sets alike. Two `OkCustom.new("Got it")`
+    # differ, and so do a set and its `dup`, its `clone`, and its `Marshal`
+    # copy. Compare `to_a` to compare labels.
     #
     # Mirrors rfd's `MessageButtons`
     # ([src/message_dialog.rs:161-177](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#161-177)),

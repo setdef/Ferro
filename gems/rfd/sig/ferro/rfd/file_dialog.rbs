@@ -20,11 +20,11 @@ module Ferro
     # Common Item Dialog on Windows, the XDG desktop portal on Linux.
     #
     # This builder shows whichever one you run on. Set its options, then call
-    # one terminal method: #pick_file, #pick_files, #pick_folder,
-    # #pick_folders, or #save_file, and on macOS #pick_file_or_folder and
-    # #pick_files_or_folders. Each opens the dialog, waits for the person, and
-    # returns the chosen path as a String, or an Array of them, or `nil` when
-    # the person cancels.
+    # one terminal method, the call that ends the chain of setters:
+    # #pick_file, #pick_files, #pick_folder, #pick_folders, or #save_file,
+    # and on macOS #pick_file_or_folder and #pick_files_or_folders. Each
+    # opens the dialog, waits for the person, and returns the chosen path as
+    # a String, or an Array of them, or `nil` when the person cancels.
     #
     # Use it to let a person open a document, choose where to save an export,
     # or point your program at a folder.
@@ -142,10 +142,11 @@ module Ferro
       #
       # Windows and Linux show each filter by name, for the person to choose.
       # macOS shows the names only in #save_file with two or more filters,
-      # and otherwise allows every filter's types at once. rfd puts `*.` in
-      # front of each extension, so give one without its dot: `".md"` matches
-      # only names that end in `..md`. On Linux, `"*"` and `""` match every
-      # file, and on Windows `"*"` does. With no filter, every file shows.
+      # and otherwise allows every filter's types at once. On Linux and
+      # Windows rfd puts `*.` in front of each extension, so give one without
+      # its dot: `".md"` matches only names that end in `..md`. On Linux,
+      # `"*"` and `""` match every file, and on Windows `"*"` does. With no
+      # filter, every file shows.
       #
       # name
       # :   String, the filter's name, which may be empty. Anything else raises
@@ -476,8 +477,7 @@ module Ferro
       #
       # Blocks until the dialog closes, uses the dialog up, and raises what
       # "Behavior", on FileDialog, says: on Windows, Error for a chosen name
-      # that is not valid UTF-16. Each system treats filters
-      # differently:
+      # that is not valid UTF-16. Each system treats filters differently:
       #
       # *   macOS, with one filter, grays out every other type of file. With
       #     two or more, a menu labeled "Format:" (#set_format_label) lists
