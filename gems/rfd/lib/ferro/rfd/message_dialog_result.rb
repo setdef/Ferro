@@ -42,14 +42,6 @@ module Ferro
           initialize(name)
         end
 
-        def to_s
-          Native.message_dialog_result_display([name])
-        end
-
-        def ==(other)
-          other.instance_of?(Value) && name == other.__send__(:name)
-        end
-
         private attr_reader :name
       end
       private_constant :Value
@@ -77,18 +69,19 @@ module Ferro
         def to_a
           deconstruct
         end
-
-        def to_s
-          Native.message_dialog_result_display([:Custom, *deconstruct])
-        end
-
-        def ==(other)
-          other.instance_of?(self.class) && (_ = other).deconstruct == deconstruct
-        end
       end
 
       def debug
         Native.message_dialog_result_debug(MessageDialogResult.__send__(:to_native, self))
+      end
+
+      def to_s
+        Native.message_dialog_result_display(MessageDialogResult.__send__(:to_native, self))
+      end
+
+      def ==(other)
+        other.instance_of?(self.class) &&
+          MessageDialogResult.__send__(:to_native, other) == MessageDialogResult.__send__(:to_native, self)
       end
 
       def self.default

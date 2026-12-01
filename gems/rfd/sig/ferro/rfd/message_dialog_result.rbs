@@ -103,6 +103,52 @@ module Ferro
       #     Ferro::Rfd::MessageDialogResult::Custom.new("Save").debug # => "Custom(\"Save\")"
       def debug: () -> String
 
+      # The result as rfd displays it: `"Yes"`, `"No"`, `"Ok"`, or
+      # `"Cancel"`, or for a Custom, `Custom(` and the label and `)`, with no
+      # quotes. Use it to log or show the answer.
+      #
+      # Mirrors rfd's `Display` for `MessageDialogResult`
+      # ([src/message_dialog.rs:189-203](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#189-203)),
+      # the text Rust's `{}` formatting prints, formatted by rfd.
+      #
+      # ### Examples
+      #
+      # A standard result displays as its name:
+      #
+      #     Ferro::Rfd::MessageDialogResult::Ok.to_s # => "Ok"
+      #
+      # A Custom displays its label inside `Custom(` and `)`, which string
+      # interpolation shows too:
+      #
+      #     answer = Ferro::Rfd::MessageDialogResult::Custom.new("Save")
+      #     "Ana chose #{answer}" # => "Ana chose Custom(Save)"
+      def to_s: () -> String
+
+      # Whether `other` is the same result: the same standard button, or a
+      # Custom with the same label. A copy (`dup`, `clone`, or `Marshal`)
+      # equals its original. A standard result never equals a Custom, even
+      # one labeled `"Ok"`, and nothing but a result equals one.
+      #
+      # other
+      # :   Any object.
+      #
+      # Mirrors rfd's derived `PartialEq`
+      # ([src/message_dialog.rs:179](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#179)),
+      # Rust's `==`.
+      #
+      # ### Examples
+      #
+      # Check which button the person pressed:
+      #
+      #     answer = Ferro::Rfd::MessageDialog.new.set_buttons(Ferro::Rfd::MessageButtons::YesNo).show
+      #     answer == Ferro::Rfd::MessageDialogResult::Yes # => true when Ana clicks Yes
+      #
+      # A Custom compares by its label:
+      #
+      #     Ferro::Rfd::MessageDialogResult::Custom.new("Save") == Ferro::Rfd::MessageDialogResult::Custom.new("Save") # => true
+      #     Ferro::Rfd::MessageDialogResult::Custom.new("Ok") == Ferro::Rfd::MessageDialogResult::Ok # => false
+      def ==: (Object other) -> bool
+
       # The person pressed the button with this label, one of those you gave
       # MessageButtons::OkCustom, OkCancelCustom, or YesNoCancelCustom.
       #
@@ -167,31 +213,6 @@ module Ferro
         #     label = Ferro::Rfd::MessageDialogResult::Custom.new("Save").to_a
         #     label # => ["Save"]
         def to_a: () -> Array[String]
-        # The result as rfd displays it: `Custom(` and the label and `)`,
-        # with no quotes.
-        #
-        # rfd's `Display` for `MessageDialogResult` formats it
-        # ([src/message_dialog.rs:189-203](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#189-203)).
-        #
-        # ### Example
-        #
-        #     Ferro::Rfd::MessageDialogResult::Custom.new("Save").to_s # => "Custom(Save)"
-        def to_s: () -> String
-        # Whether `other` is a Custom with the same label.
-        #
-        # A standard result never equals a Custom, even one labeled `"Ok"`.
-        #
-        # other
-        # :   Any object.
-        #
-        # Mirrors rfd's derived `PartialEq`
-        # ([src/message_dialog.rs:179](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#179)).
-        #
-        # ### Examples
-        #
-        #     Ferro::Rfd::MessageDialogResult::Custom.new("Save") == Ferro::Rfd::MessageDialogResult::Custom.new("Save") # => true
-        #     Ferro::Rfd::MessageDialogResult::Custom.new("Ok") == Ferro::Rfd::MessageDialogResult::Ok # => false
-        def ==: (Object other) -> bool
       end
 
       #--

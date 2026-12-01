@@ -185,9 +185,11 @@ sets, and its tuple variants keep Ruby's identity for `==`, `eql?`, and
 gem adds no equality the crate lacks. A `dup`, a `clone`, and a
 `Marshal` copy are new objects that differ from their original, as they
 are for any such value; `to_a` compares the labels. `TupleVariant`
-therefore defines no equality, and `MessageDialogResult::Custom` defines
-the `==` rfd derives for it, and the private `Value` class behind `Yes`,
-`No`, `Ok`, and `Cancel` the same. Each `Value` class freezes its
+therefore defines no equality. The `MessageDialogResult` module defines
+the `==` rfd derives, and rfd's `Display` as `to_s`, once for `Custom` and
+for the private `Value` class behind `Yes`, `No`, `Ok`, and `Cancel`,
+since both are the enum's in Rust, and its reference entry is where a
+reader of the enum looks for them. Each `Value` class freezes its
 copies too, through `initialize_copy` and a Marshal hook, since Ruby's
 `dup` and `Marshal.load` give an unfrozen object, which another Ractor
 would receive as a copy rather than share.

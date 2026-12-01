@@ -16,7 +16,7 @@ module Ferro
     # `Data` would name them in readers, keywords, `to_h`, and `with`, so each
     # variant is a plain class. It is frozen, and so are its `dup`, its `clone`,
     # and a `Marshal` copy, as a `Data` value's are. It defines no equality: rfd
-    # derives `PartialEq` for MessageDialogResult, whose Custom defines it, and
+    # derives `PartialEq` for MessageDialogResult, which defines it, and
     # none for MessageButtons, whose variants keep Ruby's identity. Private to
     # the gem.
     module TupleVariant
@@ -121,25 +121,6 @@ module Ferro
         # name
         # :   Symbol, the rfd variant's name.
         def initialize: (Symbol name) -> void
-        # The result's name, as rfd displays it: `"Yes"`,
-        # `"No"`, `"Ok"`, or `"Cancel"`, formatted by rfd's `Display`
-        # (`src/message_dialog.rs:189-203`).
-        #
-        # ### Example
-        #
-        #     puts "res: #{Ferro::Rfd::MessageDialogResult::Ok}" # prints "res: Ok"
-        def to_s: () -> String
-        # Whether `other` is the same result, as rfd's derived `PartialEq`
-        # compares: by variant, so a copy equals its original.
-        #
-        # other
-        # :   Object.
-        #
-        #
-        # ### Example
-        #
-        #     Ferro::Rfd::MessageDialogResult::Ok == Ferro::Rfd::MessageDialogResult::Ok.dup # => true
-        def ==: (Object other) -> bool
 
         # The variant's name, which the native layer takes.
         private attr_reader name: Symbol
