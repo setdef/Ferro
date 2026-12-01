@@ -575,23 +575,38 @@ Read it in three ways:
 
     ri Ferro::Url::Url#join
 
+  In PowerShell, +ri+ is an alias of <tt>Remove-Item</tt>, so run it
+  through +ruby+:
+
+    ruby -S ri Ferro::Url::Url#join
+
   RubyGems builds what +ri+ reads when you install a gem with
-  <tt>gem install</tt>. Bundler builds nothing for a gem from a git
-  source, so build it once from the gem's folder:
+  <tt>gem install</tt>. Bundler builds nothing for any gem it installs, a
+  gem from a git source or from <tt>vendor/cache</tt> included, so build
+  it once from the gem's folder:
 
     cd "$(bundle info ferro-url --path)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+  In PowerShell, the +rdoc+ launcher fails on the <tt>|</tt> in the
+  pattern, so run it through +ruby+ too:
+
+    Set-Location (bundle info ferro-url --path); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 - In your editor: a Ruby language server that reads RBS, such as
   Steep's, shows the doc comments on the signatures beside the code you
   write.
 - As HTML, built on your machine with RDoc 8.1 or later, with the
   command for how you installed the gem. Open
-  <tt>ferro-url-doc/index.html</tt> in your home folder afterward.
+  <tt>ferro-url-doc/index.html</tt> in your home folder afterward. The
+  first command is for <tt>gem install</tt>, the second for Bundler:
 
     cd "$(gem contents ferro-url --show-install-dir)" && rdoc --main README.rdoc --op "$HOME/ferro-url-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
     cd "$(bundle info ferro-url --path)" && rdoc --main README.rdoc --op "$HOME/ferro-url-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
-  The first is for <tt>gem install</tt>, the second for Bundler.
+  The same two in PowerShell:
+
+    Set-Location (gem contents ferro-url --show-install-dir); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-url-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    Set-Location (bundle info ferro-url --path); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-url-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 CHANGELOG.md, beside this README, lists every change you can see, by
 version. The url crate's documentation, at
