@@ -172,13 +172,13 @@ there.
 Nine of `Url`'s functions return `Result<_, ()>`: `set_port`,
 `set_ip_host`, `set_password`, `set_username`, `set_scheme`,
 `path_segments_mut`, `from_file_path`, `from_directory_path`, and
-`to_file_path`. The translation table has a `Result` raise, and Ruby
-needs a class to raise, so the gem adds
-`Ferro::Url::Error < StandardError`, whose message carries the
-function's name, `url::Url::set_port returned Err(())`, since `()` has
-no text. Returning `false` or `nil` would let a failed setter pass
-unnoticed where Rust's compiler warns, since these results are
-`#[must_use]`. `Error` also carries a panic inside url that the gem does
+`to_file_path`. The `Result<T, ()>` row of the translation table
+([`translation.md`](../translation.md), "Errors") has each raise the
+gem's base `Error`, `Ferro::Url::Error < StandardError`, whose message
+carries the function's name, `url::Url::set_port returned Err(())`,
+since `()` has no text. Returning `false` or `nil` would let a failed
+setter pass unnoticed where Rust's compiler warns, since these results
+are `#[must_use]`. `Error` also carries a panic inside url that the gem does
 not refuse first, as `url panicked: <message>`, except url's panic for a
 URL of 4 GiB or more, which raises url's `ParseError::Overflow`
 ("Inputs url panics on"). It is not a `ParseError`, which stays url's
