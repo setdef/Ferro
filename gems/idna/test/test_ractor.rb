@@ -44,17 +44,33 @@ class TestRactor < Minitest::Test
     assert_equal ["xn--bcher-kva.example", false, "53h"], result
   end
 
+  # The deprecated types are named quietly, in the main Ractor, since the
+  # tests run under -w and a Ractor may not set Warning[:deprecated].
+  SHARED_VALUES = <<~RUBY
+    idna = Ferro::Idna
+    deprecated = Warning[:deprecated]
+    Warning[:deprecated] = false
+    config = idna::Config.default.transitional_processing(true)
+    codec = idna::Idna.new(config)
+    Warning[:deprecated] = deprecated
+    values = [idna::AsciiDenyList::URL, idna::Uts46::AsciiDenyList.new(true, "_"), idna::Uts46::Uts46.new,
+      idna::Uts46::Hyphens::Check, idna::Uts46::DnsLength::Verify, config, codec,
+      idna::Uts46::ErrorPolicy::MarkErrors, idna::Uts46::ProcessingSuccess::Passthrough]
+  RUBY
+
   def test_the_gems_values_are_shareable
     result = run_script(<<~RUBY)
-      idna = Ferro::Idna
-      values = [idna::AsciiDenyList::URL, idna::Uts46::AsciiDenyList.new(true, "_"), idna::Uts46::Uts46.new,
-        idna::Uts46::Hyphens::Check, idna::Uts46::DnsLength::Verify]
-      Ractor.new(Ractor.make_shareable(values)) do |list, custom, uts46, hyphens, length|
-        uts46.to_ascii("a.example", custom, hyphens, length) + " " + (list == Ferro::Idna::AsciiDenyList::URL).to_s
+      #{SHARED_VALUES}
+      Ractor.new(Ractor.make_shareable(values)) do |list, custom, uts46, hyphens, length, config, codec, policy, success|
+        out = +"host: "
+        codec.to_ascii("faß.de", out)
+        outcome = uts46.process("a.example", custom, hyphens, policy, ->(*) { true }, +"", nil)
+        [uts46.to_ascii("a.example", custom, hyphens, length) + " " + (list == Ferro::Idna::AsciiDenyList::URL).to_s,
+          config.to_ascii("faß.de"), out, outcome.equal?(success)]
       end.value
     RUBY
 
-    assert_equal "a.example true", result
+    assert_equal ["a.example true", "fass.de", "host: fass.de", true], result
   end
 
   # Every native value is frozen when made, so Ruby 4.1, which copies a
@@ -64,14 +80,12 @@ class TestRactor < Minitest::Test
   # crosses by reference.
   def test_the_gems_values_cross_to_another_ractor_by_reference
     result = run_script(<<~RUBY)
-      idna = Ferro::Idna
-      values = [idna::AsciiDenyList::URL, idna::Uts46::AsciiDenyList.new(true, "_"), idna::Uts46::Uts46.new,
-        idna::Uts46::Hyphens::Check, idna::Uts46::DnsLength::Verify]
+      #{SHARED_VALUES}
       ids = values.map(&:object_id)
       [values.map { |value| Ractor.shareable?(value) },
         Ractor.new(*values) { |*sent| sent.map(&:object_id) }.value == ids]
     RUBY
 
-    assert_equal [[true] * 5, true], result
+    assert_equal [[true] * 9, true], result
   end
 end
