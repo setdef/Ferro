@@ -458,11 +458,6 @@ reference:
   Ruby's reader for documentation. Build what +ri+ reads first, as
   "Building the reference" says, then:
 
-    ri Ferro::NotifyRust::Builder#summary
-
-  In PowerShell, +ri+ is an alias of <tt>Remove-Item</tt>, so run it
-  through +ruby+:
-
     ruby -S ri Ferro::NotifyRust::Builder#summary
 
 - In your editor, which shows the doc comments beside your code through
@@ -473,29 +468,30 @@ reference:
 === Building the reference
 
 Reading the reference in a terminal or as HTML needs
-{RDoc}[https://ruby.github.io/rdoc/] 8.1 or later (<tt>rdoc --version</tt>
-prints yours, and <tt>gem install rdoc</tt> installs the latest); an
-editor needs no RDoc. Ruby 4.0 includes RDoc 7.0.4, which fails to build
-+ri+'s data from the gem's signature files (<tt>undefined method
-'relative_name' for nil</tt>). So on Ruby 4.0 <tt>gem install</tt>
+{RDoc}[https://ruby.github.io/rdoc/] 8.1 or later
+(<tt>ruby -S rdoc --version</tt> prints yours, and
+<tt>gem install rdoc</tt> installs the latest); an editor needs no RDoc. Ruby 4.0 includes RDoc 7.0.4, which
+fails to build +ri+'s data from the gem's signature files (<tt>undefined
+method 'relative_name' for nil</tt>). So on Ruby 4.0 <tt>gem install</tt>
 installs the gem and then ends with that error unless it takes
 <tt>--no-document</tt>, and <tt>gem rdoc</tt> fails. Install RDoc 8.1
 with <tt>gem install rdoc</tt> and use the +rdoc+ commands below.
+
+Run +rdoc+ and +ri+ as <tt>ruby -S rdoc</tt> and <tt>ruby -S ri</tt>,
+which start the ones of the Ruby on your +PATH+. macOS has an older
++rdoc+ in <tt>/usr/bin</tt>, which reads signature files as Ruby code
+and builds a reference with every entry undocumented. In PowerShell,
++ri+ is an alias of <tt>Remove-Item</tt>.
 
 For +ri+: on Ruby 4.1 or later, <tt>gem install</tt> builds what +ri+
 reads as it installs the gem. Bundler builds nothing for any gem it
 installs, and neither does <tt>gem install --no-document</tt>, so build
 it once, from the gem's folder. The first command is for
-<tt>gem install</tt>, the second for Bundler:
+<tt>gem install</tt>, the second for Bundler; each runs in bash and in
+PowerShell:
 
-    cd "$(gem contents ferro-notify_rust --show-install-dir)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-    cd "$(bundle info ferro-notify_rust --path)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-
-In PowerShell, the +rdoc+ launcher fails on the <tt>|</tt> in the
-pattern, so run it through +ruby+ too:
-
-    Set-Location (gem contents ferro-notify_rust --show-install-dir); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-    Set-Location (bundle info ferro-notify_rust --path); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    cd "$(gem contents ferro-notify_rust --show-install-dir)"; ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    cd "$(bundle info ferro-notify_rust --path)"; ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 For HTML: open <tt>ferro-notify_rust-doc/index.html</tt> in your home
 folder afterward. On Ruby 4.1 or later, <tt>gem rdoc ferro-notify_rust
@@ -503,15 +499,11 @@ folder afterward. On Ruby 4.1 or later, <tt>gem rdoc ferro-notify_rust
 the <tt>doc/ferro-notify_rust-VERSION/rdoc</tt> folder of the folder
 <tt>gem env gemdir</tt> prints. On any Ruby, build it into
 <tt>ferro-notify_rust-doc</tt> with the command for how you installed
-the gem, the first for <tt>gem install</tt>, the second for Bundler:
+the gem, the first for <tt>gem install</tt>, the second for Bundler; each
+runs in bash and in PowerShell:
 
-    cd "$(gem contents ferro-notify_rust --show-install-dir)" && rdoc --main README.rdoc --op "$HOME/ferro-notify_rust-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-    cd "$(bundle info ferro-notify_rust --path)" && rdoc --main README.rdoc --op "$HOME/ferro-notify_rust-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-
-The same two in PowerShell:
-
-    Set-Location (gem contents ferro-notify_rust --show-install-dir); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-notify_rust-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-    Set-Location (bundle info ferro-notify_rust --path); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-notify_rust-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    cd "$(gem contents ferro-notify_rust --show-install-dir)"; ruby -S rdoc --main README.rdoc --op "$HOME/ferro-notify_rust-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    cd "$(bundle info ferro-notify_rust --path)"; ruby -S rdoc --main README.rdoc --op "$HOME/ferro-notify_rust-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 == Reporting problems
 
