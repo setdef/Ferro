@@ -58,8 +58,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `MessageDialogResult`'s `eql?` and `hash` are Ruby's identity, as rfd derives no `Hash` for it; `==` still compares by variant and label, so a result is no longer a Hash key for its value.
-- `MessageButtons::OkCustom`, `OkCancelCustom`, and `YesNoCancelCustom` compare, hash, and `eql?` by identity, as rfd derives no `PartialEq`, `Eq`, or `Hash` for `MessageButtons`; two sets with the same labels, and a `dup`, `clone`, or `Marshal` copy, no longer equal each other. Compare `to_a` for the labels.
+- **Breaking:** `MessageDialogResult`'s `eql?` and `hash` are Ruby's identity, as rfd derives no `Hash` for it; `==` still compares by variant and label, so a result is no longer a Hash key for its value.
+- **Breaking:** `MessageButtons::OkCustom`, `OkCancelCustom`, and `YesNoCancelCustom` compare, hash, and `eql?` by identity, as rfd derives no `PartialEq`, `Eq`, or `Hash` for `MessageButtons`; two sets with the same labels, and a `dup`, `clone`, or `Marshal` copy, no longer equal each other. Compare `to_a` for the labels.
 
 ### Fixed
 
@@ -109,7 +109,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** the four dialogs' `inspect` is Ruby's own; rfd's `Debug` text moved to `debug`, which on macOS still looks an `AppKitWindowHandle` parent's window up. `inspect` on `MessageLevel`, `MessageButtons`, `MessageDialogResult`, and `FileHandle` is Ruby's too, instead of a constant path or rfd's text.
 - **Breaking:** a dialog works once, as rfd's builders do: its terminal method (`pick_file`, `show`, and the rest) uses it up, even when it raises, and any later call on it, setters and `debug` included, raises `IOError`. A frozen dialog's terminal method raises `FrozenError`; `dup` one first.
 - **Breaking:** a `Future` works once, as `.await` takes a Rust future: the `value` that returns its answer, or raises the exception it finished with, uses it up, and a later `value` raises `IOError`. An interrupted wait still leaves it pending.
-- **Breaking:** a NUL byte in a filter is refused only on Linux, where rfd's portal backend panics on it, with that panic's text (`called \`Result::unwrap()\` on an \`Err\` value: NulError(...)`); elsewhere it reaches rfd. It raised `ArgumentError` ("string contains null byte") on every platform.
+- **Breaking:** a NUL byte in a filter is refused only on Linux, where rfd's portal backend panics on it, with that panic's text (``called `Result::unwrap()` on an `Err` value: NulError(...)``); elsewhere it reaches rfd. It raised `ArgumentError` ("string contains null byte") on every platform.
 - **Breaking:** a window handle rfd cannot use here raises `ArgumentError` with rfd's whole panic text, `internal error: entered unreachable code: ` included.
 - **Breaking:** on macOS, a dialog started off the main thread with no running app raises `Ferro::Rfd::Error` as rfd's caught panic would, `rfd panicked: ` before rfd's message.
 - **Breaking:** on macOS, `debug` with an `AppKitWindowHandle` parent, from another thread with no running app, raises `ThreadError`; `inspect` raised `Ferro::Rfd::Error`.
