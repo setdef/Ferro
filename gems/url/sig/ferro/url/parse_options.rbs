@@ -92,7 +92,7 @@ module Ferro
       # already frozen, so a later change to the Url does not reach the
       # options. A Rust caller's options borrow the base, so no Rust code can
       # change it while they exist. The copy takes time in proportion to the
-      # URL's length, with Ruby's global VM lock held: a few hundred
+      # URL's length, with Ruby's global VM lock held: about 70
       # microseconds for a URL of 1 MB, where a frozen base, which is not
       # copied, takes under a microsecond. Freeze a base that you set on many options.
       #
