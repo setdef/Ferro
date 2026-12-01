@@ -146,7 +146,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-usage_lib", git: "https://github.com/setdef/Ferro", tag: "ferro-usage_lib/v0.6.0",
+  gem "ferro-usage_lib", git: "https://github.com/setdef/Ferro", tag: "ferro-usage_lib/v0.7.0",
     glob: "gems/usage_lib/*.gemspec"
 
 --
@@ -167,14 +167,14 @@ precompiled gem for each system the Compatibility section lists, which
 works on one Ruby each. Download the one for your system, check its
 SHA-256, and run <tt>gem install</tt> on the file:
 
-  gem install ferro-usage_lib-0.6.0-x86_64-linux-gnu.gem
+  gem install ferro-usage_lib-0.7.0-x86_64-linux-gnu.gem
 
 On Ruby 4.0, install the source gem, with <tt>--no-document</tt>. The
 RDoc 7 that Ruby 4.0 includes fails while <tt>gem install</tt> builds the
 gem's reference, so the install ends with an error. The Documentation
 section says how to build the reference there:
 
-  gem install --no-document ferro-usage_lib-0.6.0.gem
+  gem install --no-document ferro-usage_lib-0.7.0.gem
 
 Then require it:
 
@@ -202,7 +202,7 @@ extension compiles. With Bundler, set them for your app before
 That writes the setting to your app's <tt>.bundle/config</tt>. From a gem
 file, give them after <tt>--</tt>:
 
-  gem install ferro-usage_lib-0.6.0.gem -- --features=validation,unstable_choices_env
+  gem install ferro-usage_lib-0.7.0.gem -- --features=validation,unstable_choices_env
 
 usage's renderers of help pages, Markdown, and man pages are optional
 parts too, compiled in unless you leave them out. Leave them all out

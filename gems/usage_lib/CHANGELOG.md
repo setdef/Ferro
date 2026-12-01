@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-01
+
 ### Changed
 
 - A frozen `Parser` is never used up: `parse`, `explain`, and `explain_refused` read a line at each call, where they raised `FrozenError`, and `Ractor.make_shareable` makes a parser that any Ractor can use. Its setters still raise `FrozenError`.
@@ -128,7 +130,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Docs::Cli.render_help`, `render_help_styled`, and `render_runtime_help`, and `Docs::Cli::Style` with `PLAIN`, `COLOURED`, and `auto`.
 - `Miette::Error` (also `Miette::Report`) with `downcast_ref`, `Miette::MietteError`, `Miette::SourceSpan`, `Miette::SourceOffset`, and `Miette::NamedSource`.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/5d05a4b8faea523c539529ce23e6c30d25f23b28...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-usage_lib/v0.7.0...HEAD
+[0.7.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.7.0
 [0.6.0]: https://github.com/setdef/Ferro/commit/5d05a4b8faea523c539529ce23e6c30d25f23b28
 [0.5.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage-lib/v0.5.0
 [0.4.0]: https://github.com/setdef/Ferro/commit/c72cc28fdb00038c54f43e3ccd848e52de874fc9
