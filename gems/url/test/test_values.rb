@@ -32,8 +32,10 @@ class TestValues < Minitest::Test
     end
     cannot = assert_raises(U::ParseError::RelativeUrlWithCannotBeABaseBase) { url("data:text/plain,Stuff").join("x") }
     assert_equal "relative URL with a cannot-be-a-base base", cannot.message
+    assert_equal cannot.message, U::ParseError::RelativeUrlWithCannotBeABaseBase.new.message
     host = assert_raises(U::ParseError::SetHostOnCannotBeABaseUrl) { url("mailto:a@b").set_host("c") }
     assert_equal "a cannot-be-a-base URL doesn’t have a host to set", host.message
+    assert_equal host.message, U::ParseError::SetHostOnCannotBeABaseUrl.new.message
     assert_equal "URLs more than 4 GB are not supported", U::ParseError::Overflow.new.message
   end
 
