@@ -138,7 +138,7 @@ class TestLinuxDbusNotifications < Minitest::Test
   # listing and the read has no comm file left, and is no longer running.
   private def handle_threads
     Dir.glob("/proc/self/task/*/comm").count do |path|
-      File.read(path).start_with?("ferro-notify-ru")
+      File.read(path).start_with?("ferro-notify_ru")
     rescue Errno::ENOENT, Errno::ESRCH
       false
     end
