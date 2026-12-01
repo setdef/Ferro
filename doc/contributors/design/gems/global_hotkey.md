@@ -1013,6 +1013,7 @@ These have no Ruby counterpart:
 | feature `serde`: `Serialize` and `Deserialize` for `HotKey`, `HotKeyState`, `GlobalHotKeyEvent` | `Cargo.toml` `[features]`; `src/hotkey.rs:61-82`, `src/lib.rs:65`, `:75` | dropped ([`cargo-features.md`](../cargo-features.md)): it reaches only Rust's serde, and a Ruby program serializes with Ruby's tools; the text serde writes for a `HotKey` is `HotKey#to_s`, and `HotKey.from_str` reads it |
 | feature `tracing` | `Cargo.toml` `[features]`; `x11/mod.rs:34-37` | dropped ([`cargo-features.md`](../cargo-features.md)): it logs only why the X11 thread stopped, to a tracing subscriber a Ruby process never has ("Linux and the X server") |
 | `Send` and `Sync` on every type | auto traits | translated: the extension is Ractor-safe, and the values are shareable ("Ractors") |
+| `UnwindSafe` and `RefUnwindSafe` for the receiver | `crossbeam-channel src/channel.rs:739-740` | dropped: unwind safety is a Rust compiler's check on a value that crosses `catch_unwind`, and has no Ruby meaning |
 
 global-hotkey's `GlobalHotKeyEventHandler`, its two statics, and
 `GlobalHotKeyEvent::send` are private (`src/lib.rs:85-89`, `:126`), and
