@@ -691,7 +691,12 @@ constructor takes it, it is the struct literal, and it keeps every field
 as given. Without one, it is `HotKey::new(mods, key)`
 (`src/hotkey.rs:84-101`), which turns the deprecated `SUPER` into `META`
 and computes the id, `mods.bits() << 16 | key as u32`. Fields given both
-positionally and by keyword raise `ArgumentError`. Each path checks its
+positionally and by keyword raise `ArgumentError`, and so does a call
+with fewer than two positional arguments and no keyword, as `HotKey::new`
+takes two and Rust refuses a call with the wrong count. Ruby's own arity
+check cannot say that: the two forms of `new` have different arities, so
+`new(...)` passes its arguments to a private `construct` that counts
+them. Each path checks its
 fields: `mods` is a `Modifiers` (or `nil` without an `id`), `key` a
 `Code`, and `id` a `u32`, and anything else raises `TypeError` or
 `RangeError`, as a Rust literal of the wrong types would not compile. An

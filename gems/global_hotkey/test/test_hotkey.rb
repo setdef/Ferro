@@ -167,6 +167,28 @@ class TestHotKey < Minitest::Test
     assert_raises(ArgumentError) { HotKey.new(nil, Code::KeyA, key: Code::KeyB) }
   end
 
+  # global-hotkey's `new` takes two arguments (src/hotkey.rs:90): a call
+  # with fewer, and no keywords, is a wrong count of arguments.
+  def test_fewer_than_two_positional_arguments_and_no_keywords_raise_argument_error
+    [[], [Mods::SHIFT], [nil]].each do |arguments|
+      error = assert_raises(ArgumentError, arguments.inspect) { HotKey.new(*arguments) }
+
+      assert_equal "wrong number of arguments (given #{arguments.size}, expected 2..3)", error.message
+    end
+  end
+
+  def test_two_positional_arguments_of_the_wrong_type_still_raise_type_error
+    assert_raises(TypeError) { HotKey.new(nil, nil) }
+    assert_raises(TypeError) { HotKey.new(Mods::SHIFT, nil) }
+    assert_raises(TypeError) { HotKey.new(mods: nil, key: nil) }
+    assert_raises(TypeError) { HotKey.new(mods: Mods::SHIFT) }
+  end
+
+  def test_four_positional_arguments_and_an_unknown_keyword_raise_argument_error
+    assert_raises(ArgumentError) { HotKey.new(Mods::SHIFT, Code::KeyQ, 1, 2) }
+    assert_raises(ArgumentError) { HotKey.new(mods: Mods::SHIFT, key: Code::KeyQ, name: 1) }
+  end
+
   def test_a_hotkey_survives_marshal
     hotkey = HotKey.from_str("ctrl+alt+F19")
     copy = Marshal.load(Marshal.dump(hotkey))

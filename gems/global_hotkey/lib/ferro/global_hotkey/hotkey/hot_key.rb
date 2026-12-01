@@ -18,13 +18,29 @@ module Ferro
 
       class HotKey < Data.define(:mods, :key, :id)
         class << self
-          def new(given_mods = nil, given_key = nil, given_id = nil, mods: nil, key: nil, id: nil)
-            if [given_mods, given_key, given_id].any?
-              raise ArgumentError, "pass a hotkey's fields positionally or by keyword, not both" if mods || key || id
+          def new(...)
+            construct(...)
+          end
 
-              mods = given_mods
-              key = given_key
-              id = given_id
+          def construct(*given, **fields) # :nodoc:
+            # @type var given: Array[Object?]
+            # @type var fields: Hash[Symbol, Object?]
+            unknown = fields.keys - %i[mods key id]
+            unless unknown.empty?
+              label = (unknown.size == 1) ? "keyword" : "keywords"
+              raise ArgumentError, "unknown #{label}: #{unknown.map(&:inspect).join(', ')}"
+            end
+
+            if fields.empty?
+              unless (2..3).cover?(given.size)
+                raise ArgumentError, "wrong number of arguments (given #{given.size}, expected 2..3)"
+              end
+
+              mods, key, id = given
+            else
+              raise ArgumentError, "pass a hotkey's fields positionally or by keyword, not both" unless given.empty?
+
+              mods, key, id = fields.values_at(:mods, :key, :id)
             end
             return literal(mods, key, id) unless id.nil?
 
@@ -36,6 +52,7 @@ module Ferro
             bits, _, id = GlobalHotkey.__send__(:settle, Native.hotkey_new(mods&.bits, key.to_s))
             literal(Modifiers.from_bits_retain(bits), key, id)
           end
+          private :construct
 
           def id(hotkey)
             raise TypeError, "wrong argument type #{hotkey.class} (expected #{HotKey})" unless hotkey.is_a?(HotKey)

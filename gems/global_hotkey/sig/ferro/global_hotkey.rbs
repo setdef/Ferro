@@ -252,7 +252,8 @@ module Ferro
   #
   # ArgumentError
   # :   A call Ruby's rules refuse: a hotkey's fields given both by position
-  #     and by keyword, a handler and a block given together, a timeout
+  #     and by keyword, or fewer than two by position and none by keyword,
+  #     a handler and a block given together, a timeout
   #     that is negative, NaN, or 2**64 seconds or more,
   #     `clone(freeze: false)` on a value that is always frozen,
   #     or a comparison such as `<` with a value of another class.

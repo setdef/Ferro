@@ -128,7 +128,9 @@ module Ferro
         # sees](rdoc-ref:Ferro::GlobalHotkey::Hotkey::HotKey@Which+modifiers+the+system+sees)).
         #
         # Pass the fields by position, `(mods, key, id)`, or by keyword,
-        # `(mods:, key:, id:)`; giving both raises `ArgumentError`. A `mods`
+        # `(mods:, key:, id:)`. Giving both raises `ArgumentError`, and so
+        # does one or no positional field with no keyword, as the crate's
+        # `new` takes two arguments. A `mods`
         # that is not a Modifiers or `nil`, or a `key` that is not a Code,
         # raises `TypeError`, a String or a Symbol naming one included; an
         # `id` that is not an Integer, a Float included, raises `TypeError`; and
@@ -162,8 +164,11 @@ module Ferro
         #
         #     Hotkey::HotKey.new(Hotkey::Modifiers::SHIFT, Hotkey::Code::KeyQ, id: 1)
         #     # raises ArgumentError: pass a hotkey's fields positionally or by keyword, not both
-        def self.new: (?Modifiers? given_mods, ?Code? given_key, ?Integer? given_id,
-                       ?mods: Modifiers?, ?key: Code?, ?id: Integer?) -> HotKey
+        #
+        #     Hotkey::HotKey.new(Hotkey::Modifiers::SHIFT)
+        #     # raises ArgumentError: wrong number of arguments (given 1, expected 2..3)
+        def self.new: (Modifiers? mods, Code key, ?Integer? id) -> HotKey
+                    | (?mods: Modifiers?, key: Code, ?id: Integer?) -> HotKey
         # Parses `string` into a hotkey, as the crate's `FromStr` does
         # ([src/hotkey.rs:147-152](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#147-152),
         # [src/hotkey.rs:170-458](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#170-458)),
@@ -256,13 +261,18 @@ module Ferro
         def self.id: (HotKey hotkey) -> Integer
         # The hotkey a native `[bits, key name, id]` describes.
         private def self.from_parts: (parts parts) -> HotKey
+        # What `new` does with the arguments it got. `new` passes them all on,
+        # since the count of positional arguments and the presence of
+        # keywords decide which call it is, and Ruby's own arity check cannot
+        # tell the two forms of `new` apart.
+        private def self.construct: (*Object? given, **Object? fields) -> HotKey
         # The Rust struct literal: Data's construction, which keeps the
         # three fields as given and freezes the value. `new` replaces Data's
         # constructor, so this builds the value the way Data's does, through
         # its `initialize`. A field of the wrong type raises `TypeError`, and
         # an id outside a `u32` `RangeError`, as the Rust literal would not
         # compile.
-        private def self.literal: (Object? mods, Object? key, Integer id) -> HotKey
+        private def self.literal: (Object? mods, Object? key, Object? id) -> HotKey
 
         # A copy of this hotkey with the given fields changed, and the others
         # as they are. The id is not computed again: a copy with another
