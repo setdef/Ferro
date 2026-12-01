@@ -44,11 +44,11 @@ module Ferro
         #
         # Example: Fri, 21 Nov 1997 09:55:06 -0600
         #
-        # Mail and HTTP headers carry dates this way. Pass the class itself as
-        # a description. Formatting needs a date, a time, and an offset, so
-        # only UtcDateTime and OffsetDateTime format with it; the others raise
-        # `TypeError` with time's assertion, which Rust's compiler would
-        # refuse. Any type parses with it, raising Error::Parse when the input
+        # Mail and HTTP headers carry dates this way. Pass the class itself as a
+        # description. Formatting needs a date, a time, and an offset, so only
+        # UtcDateTime and OffsetDateTime format with it; the others raise
+        # `TypeError` with the crate's assertion, where Rust code would fail to
+        # compile. Any type parses with it, raising Error::Parse when the input
         # lacks what the type needs.
         #
         # Mirrors time's `Rfc2822`
@@ -63,16 +63,18 @@ module Ferro
         #     Ferro::Time::UtcDateTime.from_unix_timestamp(0).format(rfc2822) # => "Thu, 01 Jan 1970 00:00:00 +0000"
         class Rfc2822
           private def self.new: () -> instance
-          # time's derived `Debug` text for the unit struct this class stands
-          # for, formatted by Rust. `inspect` stays Ruby's
-          # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+          # The text Rust's `{:?}` prints for the unit struct this class stands
+          # for, the crate's `Debug`, derived (generated from the type's
+          # definition) and formatted by Rust. `inspect` stays Ruby's ([Coming
+          # from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
           #
           # ### Example
           #
           #     Ferro::Time::FormatDescription::WellKnown::Rfc2822.debug # => "Rfc2822"
           def self.debug: () -> String
-          # The class itself. time derives `Copy` for `Rfc2822`, whose
-          # value this class stands for
+          # The class itself. The crate derives `Copy` for `Rfc2822` (Rust
+          # copies it by value, as Ruby copies an Integer), whose value this
+          # class stands for
           # ([src/format_description/well_known/rfc2822.rs:29-30](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/rfc2822.rs#29-30)),
           # so a copy is the same value, as Ruby answers for an Integer. Ruby's
           # `Class#dup` would make a new class, which no format takes.
@@ -101,11 +103,11 @@ module Ferro
         #
         # Format example: 1985-04-12T23:20:50.52Z
         #
-        # JSON APIs and logs carry instants this way. Pass the class itself as
-        # a description. Formatting needs a date, a time, and an offset, so
-        # only UtcDateTime and OffsetDateTime format with it; the others raise
-        # `TypeError` with time's assertion, which Rust's compiler would
-        # refuse.
+        # JSON APIs and logs carry instants this way. Pass the class itself as a
+        # description. Formatting needs a date, a time, and an offset, so only
+        # UtcDateTime and OffsetDateTime format with it; the others raise
+        # `TypeError` with the crate's assertion, where Rust code would fail to
+        # compile.
         #
         # Mirrors time's `Rfc3339`
         # ([src/format_description/well_known/rfc3339.rs:1-30](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/rfc3339.rs#1-30)).
@@ -119,16 +121,18 @@ module Ferro
         #     Ferro::Time::Date::MIN.format(rfc3339) # raises TypeError
         class Rfc3339
           private def self.new: () -> instance
-          # time's derived `Debug` text for the unit struct this class stands
-          # for, formatted by Rust. `inspect` stays Ruby's
-          # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+          # The text Rust's `{:?}` prints for the unit struct this class stands
+          # for, the crate's `Debug`, derived (generated from the type's
+          # definition) and formatted by Rust. `inspect` stays Ruby's ([Coming
+          # from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
           #
           # ### Example
           #
           #     Ferro::Time::FormatDescription::WellKnown::Rfc3339.debug # => "Rfc3339"
           def self.debug: () -> String
-          # The class itself. time derives `Copy` for `Rfc3339`, whose
-          # value this class stands for
+          # The class itself. The crate derives `Copy` for `Rfc3339` (Rust
+          # copies it by value, as Ruby copies an Integer), whose value this
+          # class stands for
           # ([src/format_description/well_known/rfc3339.rs:29-30](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/rfc3339.rs#29-30)),
           # so a copy is the same value, as Ruby answers for an Integer. Ruby's
           # `Class#dup` would make a new class, which no format takes.

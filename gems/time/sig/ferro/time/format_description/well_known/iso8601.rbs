@@ -28,16 +28,18 @@ module Ferro
         # variant a Config describes: the constants cover the common ones, and
         # Iso8601.new takes any other.
         #
-        # In Rust the configuration is a const parameter, so each one is a
-        # separate type; here it is the Config the Iso8601 holds. Two Iso8601s with
-        # the same configuration are equal, as time's derived `PartialEq`
-        # says; time derives no `Hash`, so `eql?` and `hash` stay
-        # Ruby's identity. The class itself, passed as a description, is
-        # Iso8601::DEFAULT, as Rust's unit-struct value `Iso8601` is.
+        # In Rust the configuration is a const parameter (a value fixed in the
+        # type), so each one is a separate type; here it is the Config the
+        # Iso8601 holds. Two Iso8601s with the same configuration are equal, as
+        # the crate's `PartialEq` (Rust's `==`), generated from the
+        # configuration, says; the crate derives no `Hash` (Rust's hashing of a
+        # value), so `eql?` and `hash` stay Ruby's identity. The class itself,
+        # passed as a description, is Iso8601::DEFAULT, as Rust's unit-struct
+        # value `Iso8601` is.
         #
-        # Formatting a type with a configuration that needs a component the
-        # type lacks raises `TypeError` with time's assertion, which Rust's
-        # compiler would refuse. Parsing ignores the configuration, as time's
+        # Formatting a type with a configuration that needs a component the type
+        # lacks raises `TypeError` with the crate's assertion, where Rust code
+        # would fail to compile. Parsing ignores the configuration, as time's
         # parser does.
         #
         # Mirrors time's `Iso8601`
@@ -57,8 +59,8 @@ module Ferro
         #     at.format(serde) # => "+001997-11-12T09:55:06.000000000-06:00"
         class Iso8601
           # The class itself, which stands for Rust's unit-struct value
-          # `Iso8601`, the default configuration. time derives `Copy` for
-          # `Iso8601`
+          # `Iso8601`, the default configuration. The crate derives `Copy` for
+          # `Iso8601` (Rust copies it by value, as Ruby copies an Integer)
           # ([src/format_description/well_known/iso8601.rs:31-32](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#31-32)),
           # so a copy is the same value, as Ruby answers for an Integer.
           # `Class#dup` would make a new class, which no format takes.
@@ -94,8 +96,9 @@ module Ferro
           # customization, use Config::DEFAULT and Config's methods to create
           # a custom configuration.
           DEFAULT: Iso8601
-          # An Iso8601 that can only be used for parsing. Using this to format
-          # a value raises `TypeError` here, where Rust's compiler refuses it.
+          # An Iso8601 that can only be used for parsing. Using this to format a
+          # value raises `TypeError` here, where Rust code would fail to
+          # compile.
           PARSING: Iso8601
           # An Iso8601 that handles only the date, but is otherwise the same
           # as Config::DEFAULT.
@@ -119,23 +122,22 @@ module Ferro
           @config: Config
 
           # Creates the format with `config`, as Rust's
-          # `Iso8601::<{ config.encode() }>` names one.
+          # `Iso8601::<{ config.encode() }>` spells one.
           #
           # config
-          # :   Config.
-          #
+          # :   Config. Another class raises `TypeError`.
           #
           # ### Example
           #
           #     iso = Ferro::Time::FormatDescription::WellKnown::Iso8601
           #     iso.new(iso::Config::DEFAULT) == iso::DEFAULT # => true
           def initialize: (Config config) -> void
-          # Whether `other` is an Iso8601 with the same configuration, as
-          # time's derived `PartialEq` says.
+          # Whether `other` is an Iso8601 with the same configuration, as the
+          # crate's `PartialEq` (Rust's `==`), generated from the configuration,
+          # says.
           #
           # other
-          # :   Object.
-          #
+          # :   Any object. One of another class answers `false`.
           #
           # ### Example
           #
@@ -143,7 +145,8 @@ module Ferro
           #     iso::DATE_TIME_OFFSET == iso::DEFAULT # => true
           #     iso::DATE == iso::DEFAULT # => false
           def ==: (Object other) -> bool
-          # time's `Debug` text: the format and its configuration.
+          # The text Rust's `{:?}` prints, the crate's `Debug`: the format and
+          # its configuration.
           #
           # ### Example
           #
@@ -151,15 +154,16 @@ module Ferro
           #     # => "Iso8601 { config: Config { formatted_components: None, use_separators: false, year_is_six_digits: false, date_kind: Calendar, time_precision: Hour { decimal_digits: None }, offset_precision: Hour } }"
           def debug: () -> String
           # The value itself. time derives `Copy` for `Iso8601`
-          # ([src/format_description/well_known/iso8601.rs:31](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#31)), and the value is frozen here, so a copy would be the same
-          # value; Ruby answers the same way for an Integer.
+          # ([src/format_description/well_known/iso8601.rs:31](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#31)),
+          # and the value is frozen here, so a copy would be the same value;
+          # Ruby answers the same way for an Integer.
           #
           # ### Example
           #
           #     Ferro::Time::FormatDescription::WellKnown::Iso8601::DEFAULT.dup.equal?(Ferro::Time::FormatDescription::WellKnown::Iso8601::DEFAULT) # => true
           def dup: () -> self
-          # The value itself, as #dup is. Asking for an unfrozen clone
-          # raises `ArgumentError`, as it does for an Integer, since the value is
+          # The value itself, as #dup is. Asking for an unfrozen clone raises
+          # `ArgumentError`, as it does for an Integer, since the value is
           # frozen.
           #
           # freeze

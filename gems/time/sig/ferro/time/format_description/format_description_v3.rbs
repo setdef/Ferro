@@ -22,8 +22,9 @@ module Ferro
       # Both for forwards compatibility and so that it can optimize it, time
       # keeps this type deliberately opaque: it cannot be built from parts or
       # taken apart, only made by FormatDescription.parse_owned or
-      # FormatDescription.parse_borrowed and passed to `format` and `parse`.
-      # It has no equality but Ruby's identity, as time derives none.
+      # FormatDescription.parse_borrowed and passed to `format` and `parse`. It
+      # has no equality but Ruby's identity, as the crate derives none (no
+      # `PartialEq`, Rust's `==`, generated from the type's definition).
       #
       # A FormatDescriptionV3 is frozen and shareable between Ractors.
       #
@@ -37,9 +38,9 @@ module Ferro
       #     Ferro::Time::Time.from_hms(23, 0, 0).format(description) # => "23:00"
       class FormatDescriptionV3
         # The description itself. Rust's `to_owned` turns a description that
-        # borrows its input into one that owns it; a Ruby description always
-        # owns what it holds. Mirrors time's
-        # `FormatDescriptionV3::to_owned`
+        # borrows its input (points into the text it was parsed from, without
+        # copying it) into one that owns it; a Ruby description always owns what
+        # it holds. Mirrors time's `FormatDescriptionV3::to_owned`
         # ([src/format_description/format_description_v3.rs:36-46](https://docs.rs/crate/time/0.3.55/source/src/format_description/format_description_v3.rs#36-46)).
         #
         # ### Example
@@ -47,7 +48,8 @@ module Ferro
         #     description = Ferro::Time::FormatDescription.parse_borrowed(3, "[year]")
         #     description.to_owned.equal?(description) # => true
         def to_owned: () -> self
-        # time's `Debug` text for the description.
+        # The text Rust's `{:?}` prints for the description, the crate's
+        # `Debug`.
         #
         # ### Example
         #
@@ -65,7 +67,6 @@ module Ferro
         #
         # freeze
         # :   `true`, `false`, or `nil`, as Object#clone takes it.
-        #
         #
         # ### Example
         #

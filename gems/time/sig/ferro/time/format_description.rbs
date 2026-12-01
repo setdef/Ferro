@@ -67,8 +67,10 @@ module Ferro
       # ([src/format_description/parse/mod.rs:110-124](https://docs.rs/crate/time/0.3.55/source/src/format_description/parse/mod.rs#110-124)).
       #
       # input
-      # :   String, the description.
-      #
+      # :   String, the description, read as text: a String in another
+      #     encoding is converted to UTF-8 first, bytes not valid in its
+      #     encoding raise `EncodingError`, and `nil` or a Symbol `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -78,26 +80,33 @@ module Ferro
       # Parses a format description of `version` from `input`, raising an
       # Error::InvalidFormatDescription variant when it is not valid.
       #
-      # The version is Rust's const parameter. Version 3 returns a
-      # FormatDescriptionV3; versions 1 and 2 return an Array of
-      # BorrowedFormatItem, Rust's `Vec`, which is yours to change. A borrowed
-      # item cannot hold the nested items of version 2's
-      # `[optional]` and `[first]`, so time refuses them
-      # here with Error::InvalidFormatDescription::NotSupported; parse_owned
-      # reads them. Any other version raises `TypeError` with time's
-      # assertion, "invalid version provided", which Rust's compiler would
-      # refuse. In Rust the result borrows `input` where it can; in Ruby it
-      # owns what it holds, as parse_owned's does.
+      # The version is Rust's const parameter (a number fixed in the call's
+      # type). Version 3 returns a FormatDescriptionV3; versions 1 and 2 return
+      # an Array of BorrowedFormatItem, Rust's `Vec` (a growable list), which is
+      # yours to change. A borrowed item (in Rust, one that points into the text
+      # it was parsed from) cannot hold the nested items of version 2's
+      # `[optional]` and `[first]`, so the crate refuses them here with
+      # Error::InvalidFormatDescription::NotSupported; parse_owned reads them.
+      # Any other version raises `TypeError` with the crate's assertion,
+      # "invalid version provided", where Rust code would fail to compile. In
+      # Rust the result borrows `input` where it can; in Ruby it owns what it
+      # holds, as parse_owned's does.
       #
       # Mirrors time's `format_description::parse_borrowed`
       # ([src/format_description/parse/mod.rs:126-151](https://docs.rs/crate/time/0.3.55/source/src/format_description/parse/mod.rs#126-151)).
       #
       # version
-      # :   Integer, 1, 2, or 3.
+      # :   Integer, 1, 2, or 3. Any other Integer to 255 raises `TypeError`
+      #     with the crate's assertion, a negative one or one past 255
+      #     `RangeError`, and another class `TypeError`. Parse a description you
+      #     reuse once, and keep it: each call parses `input` again
+      #     ([Cost](rdoc-ref:Ferro::Time@Cost)).
       #
       # input
-      # :   String, the description.
-      #
+      # :   String, the description, read as text: a String in another
+      #     encoding is converted to UTF-8 first, bytes not valid in its
+      #     encoding raise `EncodingError`, and `nil` or a Symbol `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -117,11 +126,17 @@ module Ferro
       # ([src/format_description/parse/mod.rs:153-180](https://docs.rs/crate/time/0.3.55/source/src/format_description/parse/mod.rs#153-180)).
       #
       # version
-      # :   Integer, 1, 2, or 3.
+      # :   Integer, 1, 2, or 3. Any other Integer to 255 raises `TypeError`
+      #     with the crate's assertion, a negative one or one past 255
+      #     `RangeError`, and another class `TypeError`. Parse a description you
+      #     reuse once, and keep it: each call parses `input` again
+      #     ([Cost](rdoc-ref:Ferro::Time@Cost)).
       #
       # input
-      # :   String, the description.
-      #
+      # :   String, the description, read as text: a String in another
+      #     encoding is converted to UTF-8 first, bytes not valid in its
+      #     encoding raise `EncodingError`, and `nil` or a Symbol `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -143,8 +158,10 @@ module Ferro
       # ([src/format_description/parse/strftime.rs:12-28](https://docs.rs/crate/time/0.3.55/source/src/format_description/parse/strftime.rs#12-28)).
       #
       # input
-      # :   String, the description.
-      #
+      # :   String, the description, read as text: a String in another
+      #     encoding is converted to UTF-8 first, bytes not valid in its
+      #     encoding raise `EncodingError`, and `nil` or a Symbol `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -159,8 +176,10 @@ module Ferro
       # ([src/format_description/parse/strftime.rs:30-39](https://docs.rs/crate/time/0.3.55/source/src/format_description/parse/strftime.rs#30-39)).
       #
       # input
-      # :   String, the description.
-      #
+      # :   String, the description, read as text: a String in another
+      #     encoding is converted to UTF-8 first, bytes not valid in its
+      #     encoding raise `EncodingError`, and `nil` or a Symbol `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #

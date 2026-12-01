@@ -25,17 +25,18 @@ module Ferro
       # you can read and build by hand: literal text, components, compounds,
       # optional parts, and alternatives.
       #
-      # BorrowedFormatItem is a module, and each variant is a frozen class
-      # that includes it, holding one field by position, as Rust's tuple
-      # variants do. FormatDescription.parse_borrowed with version 1 or 2, and
-      # FormatDescription.parse_strftime_borrowed, return an Array of them.
-      # Pass an item, or an Array of items, to `format` and `parse` on any
-      # date and time type. In Rust a borrowed item points into the string it
-      # was parsed from; in Ruby it holds its frozen copy, so it differs
-      # from an OwnedFormatItem only by class. time never compares the two,
-      # and neither does this gem. time derives no `Hash` for either family, so
-      # `eql?` and `hash` are Ruby's identity, and an item is not a Hash key
-      # for its field.
+      # BorrowedFormatItem is a module, and each variant is a frozen class that
+      # includes it, holding one field by position, as Rust's tuple variants
+      # (enum variants whose fields have no names) do.
+      # FormatDescription.parse_borrowed with version 1 or 2, and
+      # FormatDescription.parse_strftime_borrowed, return an Array of them. Pass
+      # an item, or an Array of items, to `format` and `parse` on any date and
+      # time type. In Rust a borrowed item points into the string it was parsed
+      # from; in Ruby it holds its frozen copy, so it differs from an
+      # OwnedFormatItem only by class. time never compares the two, and neither
+      # does this gem. The crate has no `Hash` (Rust's hashing of a value) for
+      # either family, so `eql?` and `hash` are Ruby's identity, and an item is
+      # not a Hash key for its field.
       #
       # Mirrors time's `format_description::BorrowedFormatItem`
       # ([src/format_description/borrowed_format_item.rs:11-144](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#11-144)).
@@ -68,8 +69,8 @@ module Ferro
         # ([src/format_description/borrowed_format_item.rs:80-104](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#80-104)).
         #
         # value
-        # :   Component, or an Array of BorrowedFormatItem.
-        #
+        # :   Component, or an Array of BorrowedFormatItem. Another class, or an
+        #     Array holding anything else, raises `TypeError`.
         #
         # ### Example
         #
@@ -97,11 +98,11 @@ module Ferro
           include BorrowedFormatItem
 
           # Whether `other` is the same item, or a StringLiteral of the same
-          # bytes, as time's `PartialEq` has it
+          # bytes, as the crate's `PartialEq` (Rust's `==`) has it
           # ([src/format_description/borrowed_format_item.rs:59-78](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#59-78)).
           #
           # other
-          # :   Object.
+          # :   Any object. One of another class answers `false`.
           def ==: (Object other) -> bool
         end
 
@@ -122,11 +123,11 @@ module Ferro
           include BorrowedFormatItem
 
           # Whether `other` is the same item, or a deprecated Literal of the
-          # same bytes, as time's `PartialEq` has it
+          # same bytes, as the crate's `PartialEq` (Rust's `==`) has it
           # ([src/format_description/borrowed_format_item.rs:59-78](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#59-78)).
           #
           # other
-          # :   Object.
+          # :   Any object. One of another class answers `false`.
           def ==: (Object other) -> bool
         end
 
@@ -147,12 +148,13 @@ module Ferro
         class Component
           include BorrowedFormatItem
 
-          # Whether `other` is the same item, or the component this item
-          # holds, as time's `PartialEq<Component>` has it
+          # Whether `other` is the same item, or the component this item holds,
+          # as the crate's `PartialEq<Component>` (Rust's `==` with a Component)
+          # has it
           # ([src/format_description/borrowed_format_item.rs:118-123](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#118-123)).
           #
           # other
-          # :   Object.
+          # :   Any object. One of another class answers `false`.
           def ==: (Object other) -> bool
         end
 
@@ -177,14 +179,15 @@ module Ferro
         class Compound
           include BorrowedFormatItem
 
-          # Whether `other` is the same item, or an Array of the same items,
-          # as time's `PartialEq<&[Self]>` has it
+          # Whether `other` is the same item, or an Array of the same items, as
+          # the crate's `PartialEq<&[Self]>` (Rust's `==` with a slice of items)
+          # has it
           # ([src/format_description/borrowed_format_item.rs:132-137](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#132-137)).
-          # `array == compound` answers the same under
-          # SliceEquality, and stays Ruby's `false` outside it.
+          # `array == compound` answers the same under SliceEquality, and stays
+          # Ruby's `false` outside it.
           #
           # other
-          # :   Object.
+          # :   Any object. One of another class answers `false`.
           def ==: (Object other) -> bool
         end
 
@@ -245,13 +248,13 @@ module Ferro
       # and a Compound of its items otherwise, as time shapes it
       # ([src/format_description/parse/lexer_ast.rs:297-302](https://docs.rs/crate/time/0.3.55/source/src/format_description/parse/lexer_ast.rs#297-302)).
       # FormatDescription.parse_strftime_owned always returns a Compound. In
-      # Rust the owned form needs no lifetime; in Ruby both forms hold frozen
-      # copies of their contents.
+      # Rust the owned form needs no lifetime (Rust's check of how long borrowed
+      # text stays valid); in Ruby both forms hold frozen copies of their
+      # contents.
       #
       # Mirrors time's `format_description::OwnedFormatItem`
       # ([src/format_description/owned_format_item.rs:11-190](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#11-190)).
-      # Its
-      # `Literal` variant is deprecated since time 0.3.48 in favor of
+      # Its `Literal` variant is deprecated since time 0.3.48 in favor of
       # StringLiteral, and naming it warns.
       #
       # ### Example
@@ -273,16 +276,17 @@ module Ferro
         #++
 
         # The owned item for `value`: a Component item for a component, the
-        # owned copy of a borrowed item, or a Compound for an Array of
-        # borrowed or of owned items (an empty Array is an empty Compound).
-        # Mirrors time's `From` impls for `OwnedFormatItem`
+        # owned copy of a borrowed item (one that points into its source text),
+        # or a Compound for an Array of borrowed or of owned items (an empty
+        # Array is an empty Compound). Mirrors time's `From` impls for
+        # `OwnedFormatItem`
         # ([src/format_description/owned_format_item.rs:78-131](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#78-131),
         # [src/format_description/owned_format_item.rs:145-150](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#145-150)).
         #
         # value
         # :   Component, BorrowedFormatItem, or an Array of BorrowedFormatItem
-        #     or of OwnedFormatItem.
-        #
+        #     or of OwnedFormatItem. Another class, or an Array holding
+        #     anything else, raises `TypeError`.
         #
         # ### Example
         #
@@ -310,11 +314,11 @@ module Ferro
           include OwnedFormatItem
 
           # Whether `other` is the same item, or a StringLiteral of the same
-          # bytes, as time's `PartialEq` has it
+          # bytes, as the crate's `PartialEq` (Rust's `==`) has it
           # ([src/format_description/owned_format_item.rs:57-76](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#57-76)).
           #
           # other
-          # :   Object.
+          # :   Any object. One of another class answers `false`.
           def ==: (Object other) -> bool
         end
 
@@ -330,11 +334,11 @@ module Ferro
           include OwnedFormatItem
 
           # Whether `other` is the same item, or a deprecated Literal of the
-          # same bytes, as time's `PartialEq` has it
+          # same bytes, as the crate's `PartialEq` (Rust's `==`) has it
           # ([src/format_description/owned_format_item.rs:57-76](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#57-76)).
           #
           # other
-          # :   Object.
+          # :   Any object. One of another class answers `false`.
           def ==: (Object other) -> bool
         end
 
@@ -349,12 +353,13 @@ module Ferro
         class Component
           include OwnedFormatItem
 
-          # Whether `other` is the same item, or the component this item
-          # holds, as time's `PartialEq<Component>` has it
+          # Whether `other` is the same item, or the component this item holds,
+          # as the crate's `PartialEq<Component>` (Rust's `==` with a Component)
+          # has it
           # ([src/format_description/owned_format_item.rs:164-169](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#164-169)).
           #
           # other
-          # :   Object.
+          # :   Any object. One of another class answers `false`.
           def ==: (Object other) -> bool
         end
 
@@ -373,14 +378,15 @@ module Ferro
         class Compound
           include OwnedFormatItem
 
-          # Whether `other` is the same item, or an Array of the same items,
-          # as time's `PartialEq<&[Self]>` has it
+          # Whether `other` is the same item, or an Array of the same items, as
+          # the crate's `PartialEq<&[Self]>` (Rust's `==` with a slice of items)
+          # has it
           # ([src/format_description/owned_format_item.rs:178-183](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#178-183)).
-          # `array == compound` answers the same under
-          # SliceEquality, and stays Ruby's `false` outside it.
+          # `array == compound` answers the same under SliceEquality, and stays
+          # Ruby's `false` outside it.
           #
           # other
-          # :   Object.
+          # :   Any object. One of another class answers `false`.
           def ==: (Object other) -> bool
         end
 

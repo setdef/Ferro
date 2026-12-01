@@ -23,16 +23,17 @@ module Ferro
       #
       # Component is a module, and each of time's variants is a frozen class
       # that includes it, holding its modifier by position, as Rust's tuple
-      # variant does: #to_a gives it, and so does the pattern
-      # `in Component::Day[modifier]`. A component equals the other
-      # component of the same variant and modifier, and also the
-      # BorrowedFormatItem::Component or OwnedFormatItem::Component that holds
-      # it, as time's `PartialEq<Component>` impls have it. time derives no
-      # `Hash` for Component, so `eql?` and `hash` are Ruby's identity. The six
-      # components time deprecated in 0.3.48 (Month, Weekday, WeekNumber,
-      # Hour, UnixTimestamp, Year) still format and parse, as time keeps them
-      # working, and naming one warns when Ruby's deprecation warnings are on;
-      # time's parsers never return one.
+      # variant (an enum variant whose fields have no names) does: #to_a gives
+      # it, and so does the pattern `in Component::Day[modifier]`. A component
+      # equals the other component of the same variant and modifier, and also
+      # the BorrowedFormatItem::Component or OwnedFormatItem::Component that
+      # holds it, as the crate's `PartialEq<Component>` implementations (Rust's
+      # `==` between an item and a Component) have it. The crate has no `Hash`
+      # (Rust's hashing of a value) for Component, so `eql?` and `hash` are
+      # Ruby's identity. The six components time deprecated in 0.3.48 (Month,
+      # Weekday, WeekNumber, Hour, UnixTimestamp, Year) still format and parse,
+      # as time keeps them working, and naming one warns when Ruby's deprecation
+      # warnings are on; time's parsers never return one.
       #
       # Mirrors time's `format_description::Component`
       # ([src/format_description/component.rs:5-124](https://docs.rs/crate/time/0.3.55/source/src/format_description/component.rs#5-124)).
@@ -62,8 +63,8 @@ module Ferro
         # [src/format_description/owned_format_item.rs:133-143](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#133-143)).
         #
         # item
-        # :   BorrowedFormatItem or OwnedFormatItem.
-        #
+        # :   BorrowedFormatItem or OwnedFormatItem. Another class raises
+        #     `TypeError`.
         #
         # ### Example
         #
@@ -80,9 +81,10 @@ module Ferro
         # [src/format_description/owned_format_item.rs:171-176](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#171-176)).
         #
         # other
-        # :   Object.
+        # :   Any object. One of another class answers `false`.
         def ==: (Object other) -> bool
-        # time's `Debug` for the component: the variant and its modifier.
+        # The text Rust's `{:?}` prints for the component, the crate's `Debug`:
+        # the variant and its modifier.
         def debug: () -> String
 
         # Checks that `modifier` is this variant's modifier, as Rust's type

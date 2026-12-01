@@ -19,7 +19,8 @@ module Ferro
           #
           # Mirrors time's `iso8601::FormattedComponents`
           # ([src/format_description/well_known/iso8601.rs:92-110](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#92-110)).
-          # Variants compare by identity, as time derives `PartialEq`.
+          # Variants compare by identity, as the crate derives `PartialEq`
+          # (Rust's `==`, generated from the variants).
           #
           # ### Example
           #
@@ -57,9 +58,10 @@ module Ferro
             # :   Symbol, the variant's name.
             private def self.new: (Integer index, Symbol name) -> instance
 
-            # time's derived `Debug` text for this variant, formatted by Rust:
-            # its name. `inspect` stays Ruby's
-            # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+            # The text Rust's `{:?}` prints for this variant, the crate's
+            # `Debug`, derived (generated from the type's definition) and
+            # formatted by Rust: its name. `inspect` stays Ruby's ([Coming from
+            # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
             #
             # ### Example
             #
@@ -74,18 +76,20 @@ module Ferro
             #
             #     Ferro::Time::FormatDescription::WellKnown::Iso8601::FormattedComponents::Date.to_i # => 1
             def to_i: () -> Integer
-            # The variant itself. time derives `Copy` for `FormattedComponents`
+            # The variant itself. The crate derives `Copy` for
+            # `FormattedComponents` (Rust copies it by value, as Ruby copies an
+            # Integer)
             # ([src/format_description/well_known/iso8601.rs:93](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#93)),
-            # and the variant is frozen here, so a copy would be the same value; Ruby
-            # answers the same way for an Integer.
+            # and the variant is frozen here, so a copy would be the same value;
+            # Ruby answers the same way for an Integer.
             #
             # ### Example
             #
             #     Ferro::Time::FormatDescription::WellKnown::Iso8601::FormattedComponents::Date.dup.equal?(Ferro::Time::FormatDescription::WellKnown::Iso8601::FormattedComponents::Date) # => true
             def dup: () -> self
-            # The variant itself, as #dup is. Asking for an unfrozen clone raises
-            # `ArgumentError`, as it does for an Integer, since the variant is
-            # frozen.
+            # The variant itself, as #dup is. Asking for an unfrozen clone
+            # raises `ArgumentError`, as it does for an Integer, since the
+            # variant is frozen.
             #
             # freeze
             # :   `true`, `false`, or `nil`, as Object#clone takes it.
@@ -131,9 +135,10 @@ module Ferro
             # :   Symbol, the variant's name.
             private def self.new: (Integer index, Symbol name) -> instance
 
-            # time's derived `Debug` text for this variant, formatted by Rust:
-            # its name. `inspect` stays Ruby's
-            # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+            # The text Rust's `{:?}` prints for this variant, the crate's
+            # `Debug`, derived (generated from the type's definition) and
+            # formatted by Rust: its name. `inspect` stays Ruby's ([Coming from
+            # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
             #
             # ### Example
             #
@@ -148,18 +153,19 @@ module Ferro
             #
             #     Ferro::Time::FormatDescription::WellKnown::Iso8601::DateKind::Week.to_i # => 1
             def to_i: () -> Integer
-            # The variant itself. time derives `Copy` for `DateKind`
+            # The variant itself. The crate derives `Copy` for `DateKind` (Rust
+            # copies it by value, as Ruby copies an Integer)
             # ([src/format_description/well_known/iso8601.rs:113](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#113)),
-            # and the variant is frozen here, so a copy would be the same value; Ruby
-            # answers the same way for an Integer.
+            # and the variant is frozen here, so a copy would be the same value;
+            # Ruby answers the same way for an Integer.
             #
             # ### Example
             #
             #     Ferro::Time::FormatDescription::WellKnown::Iso8601::DateKind::Week.dup.equal?(Ferro::Time::FormatDescription::WellKnown::Iso8601::DateKind::Week) # => true
             def dup: () -> self
-            # The variant itself, as #dup is. Asking for an unfrozen clone raises
-            # `ArgumentError`, as it does for an Integer, since the variant is
-            # frozen.
+            # The variant itself, as #dup is. Asking for an unfrozen clone
+            # raises `ArgumentError`, as it does for an Integer, since the
+            # variant is frozen.
             #
             # freeze
             # :   `true`, `false`, or `nil`, as Object#clone takes it.
@@ -176,13 +182,15 @@ module Ferro
           # The precision and number of decimal digits present for the time.
           #
           # Each variant is a Data class holding `decimal_digits`: `nil` for
-          # none, or an Integer from 1 to 255, Rust's
-          # `Option<NonZero<u8>>`. Each variant's `new` refuses any
-          # other value, which Rust's type cannot hold, as magnus would:
-          # `RangeError` for an Integer out of range, `TypeError` for anything
-          # else. The variants compare by `decimal_digits` with `==`, as time
-          # derives `PartialEq` and `Eq`; time derives no `Hash`, so `eql?` and
-          # `hash` are Ruby's identity.
+          # none, or an Integer from 1 to 255, Rust's `Option<NonZero<u8>>` (no
+          # value, or an 8-bit integer that is never 0). Each variant's `new`
+          # refuses any other value, which Rust's type cannot hold, as magnus
+          # would: `RangeError` for an Integer out of range, `TypeError` for
+          # anything else. The variants compare by `decimal_digits` with `==`,
+          # as the crate derives `PartialEq` (Rust's `==`, generated from the
+          # fields) and `Eq` (Rust's promise that `==` holds for a value and
+          # itself); the crate derives no `Hash` (Rust's hashing of a value), so
+          # `eql?` and `hash` are Ruby's identity.
           #
           # Mirrors time's `iso8601::TimePrecision`
           # ([src/format_description/well_known/iso8601.rs:123-144](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#123-144)).
@@ -209,15 +217,16 @@ module Ferro
               # none.
               attr_reader decimal_digits: Integer?
 
-              # Refuses a `decimal_digits` Rust's
-              # `Option<NonZero<u8>>` cannot hold: `RangeError`
-              # outside 1 to 255, `TypeError` for anything but an Integer or
-              # `nil`, in magnus's words.
+              # Refuses a `decimal_digits` Rust's `Option<NonZero<u8>>` (no
+              # value, or an 8-bit integer that is never 0) cannot hold:
+              # `RangeError` outside 1 to 255, `TypeError` for anything but an
+              # Integer or `nil`, in magnus's words.
               def self.new: (decimal_digits: Integer?) -> instance
                           | (Integer? decimal_digits) -> instance
-              # time's derived `Debug` text for this precision, formatted by
-              # Rust. `inspect` stays Ruby's
-              # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+              # The text Rust's `{:?}` prints for this precision, the crate's
+              # `Debug`, derived (generated from the type's definition) and
+              # formatted by Rust. `inspect` stays Ruby's ([Coming from
+              # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
               #
               # ### Example
               #
@@ -239,15 +248,16 @@ module Ferro
               # none.
               attr_reader decimal_digits: Integer?
 
-              # Refuses a `decimal_digits` Rust's
-              # `Option<NonZero<u8>>` cannot hold: `RangeError`
-              # outside 1 to 255, `TypeError` for anything but an Integer or
-              # `nil`, in magnus's words.
+              # Refuses a `decimal_digits` Rust's `Option<NonZero<u8>>` (no
+              # value, or an 8-bit integer that is never 0) cannot hold:
+              # `RangeError` outside 1 to 255, `TypeError` for anything but an
+              # Integer or `nil`, in magnus's words.
               def self.new: (decimal_digits: Integer?) -> instance
                           | (Integer? decimal_digits) -> instance
-              # time's derived `Debug` text for this precision, formatted by
-              # Rust. `inspect` stays Ruby's
-              # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+              # The text Rust's `{:?}` prints for this precision, the crate's
+              # `Debug`, derived (generated from the type's definition) and
+              # formatted by Rust. `inspect` stays Ruby's ([Coming from
+              # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
               #
               # ### Example
               #
@@ -269,15 +279,16 @@ module Ferro
               # none.
               attr_reader decimal_digits: Integer?
 
-              # Refuses a `decimal_digits` Rust's
-              # `Option<NonZero<u8>>` cannot hold: `RangeError`
-              # outside 1 to 255, `TypeError` for anything but an Integer or
-              # `nil`, in magnus's words.
+              # Refuses a `decimal_digits` Rust's `Option<NonZero<u8>>` (no
+              # value, or an 8-bit integer that is never 0) cannot hold:
+              # `RangeError` outside 1 to 255, `TypeError` for anything but an
+              # Integer or `nil`, in magnus's words.
               def self.new: (decimal_digits: Integer?) -> instance
                           | (Integer? decimal_digits) -> instance
-              # time's derived `Debug` text for this precision, formatted by
-              # Rust. `inspect` stays Ruby's
-              # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+              # The text Rust's `{:?}` prints for this precision, the crate's
+              # `Debug`, derived (generated from the type's definition) and
+              # formatted by Rust. `inspect` stays Ruby's ([Coming from
+              # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
               #
               # ### Example
               #
@@ -318,9 +329,10 @@ module Ferro
             # :   Symbol, the variant's name.
             private def self.new: (Integer index, Symbol name) -> instance
 
-            # time's derived `Debug` text for this variant, formatted by Rust:
-            # its name. `inspect` stays Ruby's
-            # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+            # The text Rust's `{:?}` prints for this variant, the crate's
+            # `Debug`, derived (generated from the type's definition) and
+            # formatted by Rust: its name. `inspect` stays Ruby's ([Coming from
+            # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
             #
             # ### Example
             #
@@ -335,18 +347,19 @@ module Ferro
             #
             #     Ferro::Time::FormatDescription::WellKnown::Iso8601::OffsetPrecision::Hour.to_i # => 0
             def to_i: () -> Integer
-            # The variant itself. time derives `Copy` for `OffsetPrecision`
+            # The variant itself. The crate derives `Copy` for `OffsetPrecision`
+            # (Rust copies it by value, as Ruby copies an Integer)
             # ([src/format_description/well_known/iso8601.rs:147](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#147)),
-            # and the variant is frozen here, so a copy would be the same value; Ruby
-            # answers the same way for an Integer.
+            # and the variant is frozen here, so a copy would be the same value;
+            # Ruby answers the same way for an Integer.
             #
             # ### Example
             #
             #     Ferro::Time::FormatDescription::WellKnown::Iso8601::OffsetPrecision::Minute.dup.equal?(Ferro::Time::FormatDescription::WellKnown::Iso8601::OffsetPrecision::Minute) # => true
             def dup: () -> self
-            # The variant itself, as #dup is. Asking for an unfrozen clone raises
-            # `ArgumentError`, as it does for an Integer, since the variant is
-            # frozen.
+            # The variant itself, as #dup is. Asking for an unfrozen clone
+            # raises `ArgumentError`, as it does for an Integer, since the
+            # variant is frozen.
             #
             # freeze
             # :   `true`, `false`, or `nil`, as Object#clone takes it.
@@ -367,12 +380,14 @@ module Ferro
           # need with the `set_` methods; each returns a new Config and leaves
           # the receiver as it was, as Rust's setters take `self` by value and
           # return it. time keeps the settings private, so a Config cannot be
-          # read back, and derives no `PartialEq`, so +==+ is identity; two
-          # Iso8601s built from equal settings are equal.
+          # read back, and derives no `PartialEq` (Rust's `==`, generated from
+          # the fields), so `==` is identity; two Iso8601s built from equal
+          # settings are equal.
           #
-          # time derives only `Debug` for Config, so no Rust code can copy one,
-          # and `dup` and `clone` raise `TypeError`. Where Rust code names
-          # `Config::DEFAULT` again, read the constant again.
+          # The crate derives only `Debug` (the text Rust's `{:?}` prints) for
+          # Config, so no Rust code can copy one, and `dup` and `clone` raise
+          # `TypeError`. Where Rust code uses `Config::DEFAULT` again, read the
+          # constant again.
           #
           # Mirrors time's `iso8601::Config`
           # ([src/format_description/well_known/iso8601.rs:155-264](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#155-264)).
@@ -410,8 +425,8 @@ module Ferro
             # ([src/format_description/well_known/iso8601.rs:214-221](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#214-221)).
             #
             # formatted_components
-            # :   FormattedComponents.
-            #
+            # :   FormattedComponents. Another class, such as a Symbol, raises
+            #     `TypeError`.
             #
             # ### Example
             #
@@ -426,8 +441,8 @@ module Ferro
             # ([src/format_description/well_known/iso8601.rs:223-230](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#223-230)).
             #
             # use_separators
-            # :   `true` or `false`.
-            #
+            # :   `true` or `false`. Another value, `nil` included, raises
+            #     `TypeError`.
             #
             # ### Example
             #
@@ -442,8 +457,8 @@ module Ferro
             # ([src/format_description/well_known/iso8601.rs:232-239](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#232-239)).
             #
             # year_is_six_digits
-            # :   `true` or `false`.
-            #
+            # :   `true` or `false`. Another value, `nil` included, raises
+            #     `TypeError`.
             #
             # ### Example
             #
@@ -458,8 +473,7 @@ module Ferro
             # ([src/format_description/well_known/iso8601.rs:241-245](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#241-245)).
             #
             # date_kind
-            # :   DateKind.
-            #
+            # :   DateKind. Another class, such as a Symbol, raises `TypeError`.
             #
             # ### Example
             #
@@ -474,8 +488,7 @@ module Ferro
             # ([src/format_description/well_known/iso8601.rs:247-254](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#247-254)).
             #
             # time_precision
-            # :   A TimePrecision variant.
-            #
+            # :   A TimePrecision variant. Another class raises `TypeError`.
             #
             # ### Example
             #
@@ -491,8 +504,8 @@ module Ferro
             # ([src/format_description/well_known/iso8601.rs:256-263](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#256-263)).
             #
             # offset_precision
-            # :   OffsetPrecision.
-            #
+            # :   OffsetPrecision. Another class, such as a Symbol, raises
+            #     `TypeError`.
             #
             # ### Example
             #
@@ -523,7 +536,8 @@ module Ferro
 
             # The settings, for the native layer.
             private attr_reader settings: settings
-            # Refuses the copy, since time's Config is not `Clone`.
+            # Refuses the copy, since the crate's Config is not `Clone` (Rust's
+            # explicit copy).
             private def initialize_copy: (Config source) -> bot
             # A copy with the setting at `index` replaced by `value`.
             private def replace: (Integer index, Integer | bool value) -> Config

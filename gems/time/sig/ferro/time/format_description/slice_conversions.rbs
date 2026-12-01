@@ -16,13 +16,13 @@ module Ferro
       # time's conversions from format items to slices of them, as a
       # refinement of Ruby's Array, and SliceEquality, its comparisons.
       #
-      # time implements `TryFrom<BorrowedFormatItem>` for a slice
-      # of items, `TryFrom<OwnedFormatItem>` for a `Vec` of them,
-      # and `PartialEq` between a slice and an item. Ruby's Array stands for a
-      # slice and a `Vec` alike, and changing Array for every program that
-      # loads the gem would reach code that never asked for it, so the impls
-      # are refinements, brought into scope with `using`: this module adds
-      # Array.try_from, and SliceEquality widens Array#==.
+      # time implements `TryFrom<BorrowedFormatItem>` for a slice of items,
+      # `TryFrom<OwnedFormatItem>` for a `Vec` of them, and `PartialEq` (Rust's
+      # `==`) between a slice and an item. Ruby's Array stands for a slice and a
+      # `Vec` alike, and changing Array for every program that loads the gem
+      # would reach code that never asked for it, so the impls are refinements,
+      # brought into scope with `using`: this module adds Array.try_from, and
+      # SliceEquality widens Array#==.
       #
       # Under it, `Array.try_from(item)` answers a Compound's
       # items: a BorrowedFormatItem::Compound's frozen Array, as Rust
@@ -50,12 +50,13 @@ module Ferro
         # The items of the Compound `item`.
         #
         # item
-        # :   BorrowedFormatItem or OwnedFormatItem.
+        # :   BorrowedFormatItem or OwnedFormatItem. Another class raises
+        #     `TypeError`.
         def try_from: (Object item) -> Array[item]
       end
 
-      # time's `PartialEq` between a slice of format items and an item, as a
-      # refinement of Ruby's Array#==.
+      # The crate's `PartialEq` (Rust's `==`) between a slice of format items
+      # and an item, as a refinement of Ruby's Array#==.
       #
       # Under it, `array == item` is `true` where `item` is a
       # Compound of equal items, as time's `PartialEq<Item>` for a
@@ -80,7 +81,7 @@ module Ferro
         # format item; Ruby's Array#== otherwise.
         #
         # other
-        # :   Object.
+        # :   Any object. One of another class answers `false`.
         def ==: (Object other) -> bool
       end
 

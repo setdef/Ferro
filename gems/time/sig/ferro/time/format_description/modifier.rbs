@@ -14,21 +14,23 @@ module Ferro
 
       # Various modifiers for components.
       #
-      # A component such as `[day]` says what to write, and its
-      # modifiers say how: padded with zeroes or spaces, a sign always or only
-      # when negative, a month's name in full or short. Each kind of component
-      # has a modifier of its kind, so a setting that means nothing for it cannot be
-      # written.
+      # A component such as `[day]` says what to write, and its modifiers say
+      # how: padded with zeroes or spaces, a sign always or only when negative,
+      # a month's name in full or short. Each kind of component has a modifier
+      # of its kind, so a setting that means nothing for it cannot be written.
       #
       # Each modifier is a frozen value. Start from its `default` (or
       # Ignore.count, since an Ignore needs its count) and change one setting
       # at a time with its `with_` builders, each of which returns a new
-      # value. time builds its modifiers no other way outside the crate, so
-      # `new` is private. Where time keeps a modifier's fields to itself, the
-      # reader is private too; `inspect`, which is time's `Debug`, still shows
-      # them. Modifiers compare by their settings with `==`, as time derives
-      # `PartialEq` and `Eq`. time derives no `Hash`, so `eql?` and `hash` are
-      # Ruby's identity, and a modifier is not a Hash key for its settings.
+      # value. Code outside the time crate builds its modifiers no other way,
+      # so `new` is private. Where the crate makes a modifier's fields private,
+      # the reader is private too; `inspect` still shows them, as Rust's `{:?}`
+      # (the crate's `Debug`) does. Modifiers compare by their settings with
+      # `==`, as the crate derives `PartialEq` (Rust's `==`, generated from the
+      # fields) and `Eq` (Rust's promise that `==` holds for a value and
+      # itself). The crate derives no `Hash` (Rust's hashing of a value), so
+      # `eql?` and `hash` are Ruby's identity, and a modifier is not a Hash key
+      # for its settings.
       #
       # Mirrors time's `format_description::modifier` module
       # ([src/format_description/modifier.rs](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs)).
@@ -57,12 +59,12 @@ module Ferro
         #
         # Deprecated since time 0.3.48: used only in the deprecated `Month`
         # component. Naming it warns, in the :deprecated category, as rustc
-        # warns where Rust code names it.
+        # warns where Rust code uses it.
         #
         # Mirrors time's `modifier::MonthRepr`
         # ([src/format_description/modifier.rs:254-268](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#254-268)).
-        # Variants
-        # compare by identity, as time derives `PartialEq`.
+        # Variants compare by identity, as the crate derives `PartialEq` (Rust's
+        # `==`, generated from the variants).
         class MonthRepr < Enum
           # The number of the month (January is 1, December is 12).
           Numerical: MonthRepr
@@ -80,12 +82,12 @@ module Ferro
         #
         # Deprecated since time 0.3.48: used only in the deprecated `Weekday`
         # component. Naming it warns, in the :deprecated category, as rustc
-        # warns where Rust code names it.
+        # warns where Rust code uses it.
         #
         # Mirrors time's `modifier::WeekdayRepr`
         # ([src/format_description/modifier.rs:356-376](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#356-376)).
-        # Variants
-        # compare by identity, as time derives `PartialEq`.
+        # Variants compare by identity, as the crate derives `PartialEq` (Rust's
+        # `==`, generated from the variants).
         class WeekdayRepr < Enum
           # The short form of the weekday (e.g. "Mon").
           Short: WeekdayRepr
@@ -109,14 +111,14 @@ module Ferro
 
         # The representation used for the week number.
         #
-        # Deprecated since time 0.3.48: used only in the deprecated
-        # `WeekNumber` component. Naming it warns, in the :deprecated
-        # category, as rustc warns where Rust code names it.
+        # Deprecated since time 0.3.48: used only in the deprecated `WeekNumber`
+        # component. Naming it warns, in the :deprecated category, as rustc
+        # warns where Rust code uses it.
         #
         # Mirrors time's `modifier::WeekNumberRepr`
         # ([src/format_description/modifier.rs:463-477](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#463-477)).
-        # Variants
-        # compare by identity, as time derives `PartialEq`.
+        # Variants compare by identity, as the crate derives `PartialEq` (Rust's
+        # `==`, generated from the variants).
         class WeekNumberRepr < Enum
           # Week 1 is the week that contains January 4.
           Iso: WeekNumberRepr
@@ -134,12 +136,12 @@ module Ferro
         #
         # Deprecated since time 0.3.48: used only in the deprecated `Year`
         # component. Naming it warns, in the :deprecated category, as rustc
-        # warns where Rust code names it.
+        # warns where Rust code uses it.
         #
         # Mirrors time's `modifier::YearRepr`
         # ([src/format_description/modifier.rs:552-566](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#552-566)).
-        # Variants
-        # compare by identity, as time derives `PartialEq`.
+        # Variants compare by identity, as the crate derives `PartialEq` (Rust's
+        # `==`, generated from the variants).
         class YearRepr < Enum
           # The full value of the year.
           Full: YearRepr
@@ -159,12 +161,12 @@ module Ferro
         #
         # Deprecated since time 0.3.48: used only in the deprecated `Year`
         # component. Naming it warns, in the :deprecated category, as rustc
-        # warns where Rust code names it.
+        # warns where Rust code uses it.
         #
         # Mirrors time's `modifier::YearRange`
         # ([src/format_description/modifier.rs:568-585](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#568-585)).
-        # Variants
-        # compare by identity, as time derives `PartialEq`.
+        # Variants compare by identity, as the crate derives `PartialEq` (Rust's
+        # `==`, generated from the variants).
         class YearRange < Enum
           # Years between -9999 and 9999 are supported.
           Standard: YearRange
@@ -187,8 +189,8 @@ module Ferro
         #
         # Mirrors time's `modifier::SubsecondDigits`
         # ([src/format_description/modifier.rs:916-941](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#916-941)).
-        # Variants
-        # compare by identity, as time derives `PartialEq`.
+        # Variants compare by identity, as the crate derives `PartialEq` (Rust's
+        # `==`, generated from the variants).
         #
         # ### Example
         #
@@ -226,7 +228,8 @@ module Ferro
         #
         # Mirrors time's `modifier::Padding`
         # ([src/format_description/modifier.rs:1007-1018](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#1007-1018)).
-        # Variants compare by identity, as time derives `PartialEq`.
+        # Variants compare by identity, as the crate derives `PartialEq` (Rust's
+        # `==`, generated from the variants).
         #
         # ### Example
         #
@@ -249,11 +252,12 @@ module Ferro
         #
         # Deprecated since time 0.3.48: only used in the deprecated
         # `UnixTimestamp` component. Naming it warns, in the :deprecated
-        # category, as rustc warns where Rust code names it.
+        # category, as rustc warns where Rust code uses it.
         #
         # Mirrors time's `modifier::UnixTimestampPrecision`
         # ([src/format_description/modifier.rs:1045-1061](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#1045-1061)).
-        # Variants compare by identity, as time derives `PartialEq`.
+        # Variants compare by identity, as the crate derives `PartialEq` (Rust's
+        # `==`, generated from the variants).
         class UnixTimestampPrecision < Enum
           # Seconds since the Unix epoch.
           Second: UnixTimestampPrecision
@@ -274,7 +278,8 @@ module Ferro
         #
         # Mirrors time's `modifier::TrailingInput`
         # ([src/format_description/modifier.rs:1145-1152](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#1145-1152)).
-        # Variants compare by identity, as time derives `PartialEq`.
+        # Variants compare by identity, as the crate derives `PartialEq` (Rust's
+        # `==`, generated from the variants).
         #
         # ### Example
         #
@@ -327,8 +332,7 @@ module Ferro
           # is. Mirrors time's `Day::with_padding`.
           #
           # padding
-          # :   Padding.
-          #
+          # :   Padding. Another class, such as a Symbol, raises `TypeError`.
           #
           # ### Example
           #
@@ -340,9 +344,9 @@ module Ferro
         # Month of the year using the short form of the month name (e.g.
         # "Jan").
         #
-        # time keeps its field, `case_sensitive` (is the value case sensitive
-        # when parsing?), to itself, so its reader is private; the `with_`
-        # builder sets it.
+        # The crate makes its field, `case_sensitive` (is the value case
+        # sensitive when parsing?), private, so its reader is private; the
+        # `with_` builder sets it.
         #
         # Mirrors time's `modifier::MonthShort`
         # ([src/format_description/modifier.rs:270-282](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#270-282)).
@@ -366,8 +370,8 @@ module Ferro
           # `MonthShort::with_case_sensitive`.
           #
           # case_sensitive
-          # :   true or false.
-          #
+          # :   true or false. Another value, `nil` included, raises
+          #     `TypeError`.
           #
           # ### Example
           #
@@ -381,9 +385,9 @@ module Ferro
         # Month of the year using the long form of the month name (e.g.
         # "January").
         #
-        # time keeps its field, `case_sensitive` (is the value case sensitive
-        # when parsing?), to itself, so its reader is private; the `with_`
-        # builder sets it.
+        # The crate makes its field, `case_sensitive` (is the value case
+        # sensitive when parsing?), private, so its reader is private; the
+        # `with_` builder sets it.
         #
         # Mirrors time's `modifier::MonthLong`
         # ([src/format_description/modifier.rs:284-296](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#284-296)).
@@ -407,8 +411,8 @@ module Ferro
           # `MonthLong::with_case_sensitive`.
           #
           # case_sensitive
-          # :   true or false.
-          #
+          # :   true or false. Another value, `nil` included, raises
+          #     `TypeError`.
           #
           # ### Example
           #
@@ -422,8 +426,8 @@ module Ferro
         # Month of the year using a numerical representation (e.g. "1" for
         # January).
         #
-        # time keeps its field, `padding` (the padding to obtain the minimum
-        # width), to itself, so its reader is private; the `with_` builder
+        # The crate makes its field, `padding` (the padding to obtain the
+        # minimum width), private, so its reader is private; the `with_` builder
         # sets it.
         #
         # Mirrors time's `modifier::MonthNumerical`
@@ -448,8 +452,7 @@ module Ferro
           # `MonthNumerical::with_padding`.
           #
           # padding
-          # :   Padding.
-          #
+          # :   Padding. Another class, such as a Symbol, raises `TypeError`.
           #
           # ### Example
           #
@@ -463,8 +466,8 @@ module Ferro
         # Month of the year.
         #
         # Deprecated since time 0.3.48: use `MonthShort`, `MonthLong`, or
-        # `MonthNumeric` instead. Naming it warns, in the :deprecated
-        # category, as rustc warns where Rust code names it.
+        # `MonthNumeric` instead. Naming it warns, in the :deprecated category,
+        # as rustc warns where Rust code uses it.
         #
         # Mirrors time's `modifier::Month`
         # ([src/format_description/modifier.rs:312-339](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#312-339)).
@@ -492,21 +495,22 @@ module Ferro
           # is. Mirrors time's `Month::with_padding`.
           #
           # padding
-          # :   Padding.
+          # :   Padding. Another class, such as a Symbol, raises `TypeError`.
           def with_padding: (Padding padding) -> Month
           # Set the manner in which the month is represented. Returns a new
           # Month, leaving this one as it is. Mirrors time's
           # `Month::with_repr`.
           #
           # repr
-          # :   MonthRepr.
+          # :   MonthRepr. Another class, such as a Symbol, raises `TypeError`.
           def with_repr: (MonthRepr repr) -> Month
           # Set whether the value is case sensitive when parsing. Returns a
           # new Month, leaving this one as it is. Mirrors time's
           # `Month::with_case_sensitive`.
           #
           # case_sensitive
-          # :   true or false.
+          # :   true or false. Another value, `nil` included, raises
+          #     `TypeError`.
           def with_case_sensitive: (bool case_sensitive) -> Month
         end
 
@@ -535,8 +539,7 @@ module Ferro
           # it is. Mirrors time's `Ordinal::with_padding`.
           #
           # padding
-          # :   Padding.
-          #
+          # :   Padding. Another class, such as a Symbol, raises `TypeError`.
           #
           # ### Example
           #
@@ -547,9 +550,9 @@ module Ferro
 
         # Day of the week using the short form of the weekday (e.g. "Mon").
         #
-        # time keeps its field, `case_sensitive` (is the value case sensitive
-        # when parsing?), to itself, so its reader is private; the `with_`
-        # builder sets it.
+        # The crate makes its field, `case_sensitive` (is the value case
+        # sensitive when parsing?), private, so its reader is private; the
+        # `with_` builder sets it.
         #
         # Mirrors time's `modifier::WeekdayShort`
         # ([src/format_description/modifier.rs:378-390](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#378-390)).
@@ -573,8 +576,8 @@ module Ferro
           # `WeekdayShort::with_case_sensitive`.
           #
           # case_sensitive
-          # :   true or false.
-          #
+          # :   true or false. Another value, `nil` included, raises
+          #     `TypeError`.
           #
           # ### Example
           #
@@ -587,9 +590,9 @@ module Ferro
 
         # Day of the week using the long form of the weekday (e.g. "Monday").
         #
-        # time keeps its field, `case_sensitive` (is the value case sensitive
-        # when parsing?), to itself, so its reader is private; the `with_`
-        # builder sets it.
+        # The crate makes its field, `case_sensitive` (is the value case
+        # sensitive when parsing?), private, so its reader is private; the
+        # `with_` builder sets it.
         #
         # Mirrors time's `modifier::WeekdayLong`
         # ([src/format_description/modifier.rs:392-404](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#392-404)).
@@ -613,8 +616,8 @@ module Ferro
           # `WeekdayLong::with_case_sensitive`.
           #
           # case_sensitive
-          # :   true or false.
-          #
+          # :   true or false. Another value, `nil` included, raises
+          #     `TypeError`.
           #
           # ### Example
           #
@@ -628,9 +631,9 @@ module Ferro
         # Day of the week using a numerical representation with Sunday as the
         # first day of the week.
         #
-        # time keeps its field, `one_indexed` (is the value zero or
-        # one-indexed?), to itself, so its reader is private; the `with_`
-        # builder sets it.
+        # The crate makes its field, `one_indexed` (is the value zero or
+        # one-indexed?), private, so its reader is private; the `with_` builder
+        # sets it.
         #
         # Mirrors time's `modifier::WeekdaySunday`
         # ([src/format_description/modifier.rs:406-418](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#406-418)).
@@ -654,8 +657,8 @@ module Ferro
           # `WeekdaySunday::with_one_indexed`.
           #
           # one_indexed
-          # :   true or false.
-          #
+          # :   true or false. Another value, `nil` included, raises
+          #     `TypeError`.
           #
           # ### Example
           #
@@ -669,9 +672,9 @@ module Ferro
         # Day of the week using a numerical representation with Monday as the
         # first day of the week.
         #
-        # time keeps its field, `one_indexed` (is the value zero or
-        # one-indexed?), to itself, so its reader is private; the `with_`
-        # builder sets it.
+        # The crate makes its field, `one_indexed` (is the value zero or
+        # one-indexed?), private, so its reader is private; the `with_` builder
+        # sets it.
         #
         # Mirrors time's `modifier::WeekdayMonday`
         # ([src/format_description/modifier.rs:420-432](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#420-432)).
@@ -695,8 +698,8 @@ module Ferro
           # `WeekdayMonday::with_one_indexed`.
           #
           # one_indexed
-          # :   true or false.
-          #
+          # :   true or false. Another value, `nil` included, raises
+          #     `TypeError`.
           #
           # ### Example
           #
@@ -710,8 +713,8 @@ module Ferro
         # Day of the week.
         #
         # Deprecated since time 0.3.48: use `WeekdayShort`, `WeekdayLong`,
-        # `WeekdaySunday`, or `WeekdayMonday` instead. Naming it warns, in the :deprecated
-        # category, as rustc warns where Rust code names it.
+        # `WeekdaySunday`, or `WeekdayMonday` instead. Naming it warns, in the
+        # :deprecated category, as rustc warns where Rust code uses it.
         #
         # Mirrors time's `modifier::Weekday`
         # ([src/format_description/modifier.rs:434-461](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#434-461)).
@@ -742,21 +745,24 @@ module Ferro
           # `Weekday::with_repr`.
           #
           # repr
-          # :   WeekdayRepr.
+          # :   WeekdayRepr. Another class, such as a Symbol, raises
+          #     `TypeError`.
           def with_repr: (WeekdayRepr repr) -> Weekday
           # Set whether the value is one-indexed when using a numerical
           # representation. Returns a new Weekday, leaving this one as it is.
           # Mirrors time's `Weekday::with_one_indexed`.
           #
           # one_indexed
-          # :   true or false.
+          # :   true or false. Another value, `nil` included, raises
+          #     `TypeError`.
           def with_one_indexed: (bool one_indexed) -> Weekday
           # Set whether the value is case sensitive when parsing. Returns a
           # new Weekday, leaving this one as it is. Mirrors time's
           # `Weekday::with_case_sensitive`.
           #
           # case_sensitive
-          # :   true or false.
+          # :   true or false. Another value, `nil` included, raises
+          #     `TypeError`.
           def with_case_sensitive: (bool case_sensitive) -> Weekday
         end
 
@@ -790,8 +796,7 @@ module Ferro
           # `WeekNumberIso::with_padding`.
           #
           # padding
-          # :   Padding.
-          #
+          # :   Padding. Another class, such as a Symbol, raises `TypeError`.
           #
           # ### Example
           #
@@ -829,8 +834,7 @@ module Ferro
           # `WeekNumberSunday::with_padding`.
           #
           # padding
-          # :   Padding.
-          #
+          # :   Padding. Another class, such as a Symbol, raises `TypeError`.
           #
           # ### Example
           #
@@ -868,8 +872,7 @@ module Ferro
           # `WeekNumberMonday::with_padding`.
           #
           # padding
-          # :   Padding.
-          #
+          # :   Padding. Another class, such as a Symbol, raises `TypeError`.
           #
           # ### Example
           #
@@ -880,10 +883,9 @@ module Ferro
 
         # Week within the year.
         #
-        # Deprecated since time 0.3.48: use `WeekNumberIso`,
-        # `WeekNumberSunday`, or `WeekNumberMonday` instead. Naming it warns,
-        # in the :deprecated category, as rustc warns where Rust code names
-        # it.
+        # Deprecated since time 0.3.48: use `WeekNumberIso`, `WeekNumberSunday`,
+        # or `WeekNumberMonday` instead. Naming it warns, in the :deprecated
+        # category, as rustc warns where Rust code uses it.
         #
         # Mirrors time's `modifier::WeekNumber`
         # ([src/format_description/modifier.rs:527-550](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#527-550)).
@@ -908,24 +910,25 @@ module Ferro
           # as it is. Mirrors time's `WeekNumber::with_padding`.
           #
           # padding
-          # :   Padding.
+          # :   Padding. Another class, such as a Symbol, raises `TypeError`.
           def with_padding: (Padding padding) -> WeekNumber
           # Set the manner in which the week number is represented. Returns a
           # new WeekNumber, leaving this one as it is. Mirrors time's
           # `WeekNumber::with_repr`.
           #
           # repr
-          # :   WeekNumberRepr.
+          # :   WeekNumberRepr. Another class, such as a Symbol, raises
+          #     `TypeError`.
           def with_repr: (WeekNumberRepr repr) -> WeekNumber
         end
 
         # Year of the date. All digits are included, the calendar year is
         # used, and the range of years supported is ±999,999.
         #
-        # time keeps its fields, `padding` (the padding to obtain the minimum
-        # width) and `sign_is_mandatory` (whether the `+` sign is
+        # The crate makes its fields, `padding` (the padding to obtain the
+        # minimum width) and `sign_is_mandatory` (whether the `+` sign is
         # present when a non-negative year contains fewer digits than
-        # necessary), to itself, so their readers are private; the `with_`
+        # necessary), private, so their readers are private; the `with_`
         # builders set them.
         #
         # Mirrors time's `modifier::CalendarYearFullExtendedRange`
@@ -950,8 +953,7 @@ module Ferro
           # `CalendarYearFullExtendedRange::with_padding`.
           #
           # padding
-          # :   Padding.
-          #
+          # :   Padding. Another class, such as a Symbol, raises `TypeError`.
           #
           # ### Example
           #
@@ -965,8 +967,8 @@ module Ferro
           # `CalendarYearFullExtendedRange::with_sign_is_mandatory`.
           #
           # sign_is_mandatory
-          # :   true or false.
-          #
+          # :   true or false. Another value, `nil` included, raises
+          #     `TypeError`.
           #
           # ### Example
           #
@@ -981,10 +983,10 @@ module Ferro
         # Year of the date. All digits are included, the calendar year is
         # used, and the range of years supported is ±9,999.
         #
-        # time keeps its fields, `padding` (the padding to obtain the minimum
-        # width) and `sign_is_mandatory` (whether the `+` sign is
+        # The crate makes its fields, `padding` (the padding to obtain the
+        # minimum width) and `sign_is_mandatory` (whether the `+` sign is
         # present when a non-negative year contains fewer digits than
-        # necessary), to itself, so their readers are private; the `with_`
+        # necessary), private, so their readers are private; the `with_`
         # builders set them.
         #
         # Mirrors time's `modifier::CalendarYearFullStandardRange`
@@ -1009,8 +1011,7 @@ module Ferro
           # `CalendarYearFullStandardRange::with_padding`.
           #
           # padding
-          # :   Padding.
-          #
+          # :   Padding. Another class, such as a Symbol, raises `TypeError`.
           #
           # ### Example
           #
@@ -1023,8 +1024,8 @@ module Ferro
           # `CalendarYearFullStandardRange::with_sign_is_mandatory`.
           #
           # sign_is_mandatory
-          # :   true or false.
-          #
+          # :   true or false. Another value, `nil` included, raises
+          #     `TypeError`.
           #
           # ### Example
           #
@@ -1039,10 +1040,10 @@ module Ferro
         # Year of the date. All digits are included, the ISO week-numbering
         # year is used, and the range of years supported is ±999,999.
         #
-        # time keeps its fields, `padding` (the padding to obtain the minimum
-        # width) and `sign_is_mandatory` (whether the `+` sign is
+        # The crate makes its fields, `padding` (the padding to obtain the
+        # minimum width) and `sign_is_mandatory` (whether the `+` sign is
         # present when a non-negative year contains fewer digits than
-        # necessary), to itself, so their readers are private; the `with_`
+        # necessary), private, so their readers are private; the `with_`
         # builders set them.
         #
         # Mirrors time's `modifier::IsoYearFullExtendedRange`
@@ -1067,8 +1068,7 @@ module Ferro
           # `IsoYearFullExtendedRange::with_padding`.
           #
           # padding
-          # :   Padding.
-          #
+          # :   Padding. Another class, such as a Symbol, raises `TypeError`.
           #
           # ### Example
           #
@@ -1082,8 +1082,8 @@ module Ferro
           # `IsoYearFullExtendedRange::with_sign_is_mandatory`.
           #
           # sign_is_mandatory
-          # :   true or false.
-          #
+          # :   true or false. Another value, `nil` included, raises
+          #     `TypeError`.
           #
           # ### Example
           #
@@ -1098,10 +1098,10 @@ module Ferro
         # Year of the date. All digits are included, the ISO week-numbering
         # year is used, and the range of supported is ±9,999.
         #
-        # time keeps its fields, `padding` (the padding to obtain the minimum
-        # width) and `sign_is_mandatory` (whether the `+` sign is
+        # The crate makes its fields, `padding` (the padding to obtain the
+        # minimum width) and `sign_is_mandatory` (whether the `+` sign is
         # present when a non-negative year contains fewer digits than
-        # necessary), to itself, so their readers are private; the `with_`
+        # necessary), private, so their readers are private; the `with_`
         # builders set them.
         #
         # Mirrors time's `modifier::IsoYearFullStandardRange`
@@ -1126,8 +1126,7 @@ module Ferro
           # `IsoYearFullStandardRange::with_padding`.
           #
           # padding
-          # :   Padding.
-          #
+          # :   Padding. Another class, such as a Symbol, raises `TypeError`.
           #
           # ### Example
           #
@@ -1140,8 +1139,8 @@ module Ferro
           # `IsoYearFullStandardRange::with_sign_is_mandatory`.
           #
           # sign_is_mandatory
-          # :   true or false.
-          #
+          # :   true or false. Another value, `nil` included, raises
+          #     `TypeError`.
           #
           # ### Example
           #
@@ -1157,10 +1156,10 @@ module Ferro
         # except the last two), the calendar year is used, and the range of
         # years supported is ±999,999.
         #
-        # time keeps its fields, `padding` (the padding to obtain the minimum
-        # width) and `sign_is_mandatory` (whether the `+` sign is
+        # The crate makes its fields, `padding` (the padding to obtain the
+        # minimum width) and `sign_is_mandatory` (whether the `+` sign is
         # present when a non-negative year contains fewer digits than
-        # necessary), to itself, so their readers are private; the `with_`
+        # necessary), private, so their readers are private; the `with_`
         # builders set them.
         #
         # Mirrors time's
@@ -1188,8 +1187,7 @@ module Ferro
           # `CalendarYearCenturyExtendedRange::with_padding`.
           #
           # padding
-          # :   Padding.
-          #
+          # :   Padding. Another class, such as a Symbol, raises `TypeError`.
           #
           # ### Example
           #
@@ -1203,8 +1201,8 @@ module Ferro
           # `CalendarYearCenturyExtendedRange::with_sign_is_mandatory`.
           #
           # sign_is_mandatory
-          # :   true or false.
-          #
+          # :   true or false. Another value, `nil` included, raises
+          #     `TypeError`.
           #
           # ### Example
           #
@@ -1220,10 +1218,10 @@ module Ferro
         # except the last two), the calendar year is used, and the range of
         # years supported is ±9,999.
         #
-        # time keeps its fields, `padding` (the padding to obtain the minimum
-        # width) and `sign_is_mandatory` (whether the `+` sign is
+        # The crate makes its fields, `padding` (the padding to obtain the
+        # minimum width) and `sign_is_mandatory` (whether the `+` sign is
         # present when a non-negative year contains fewer digits than
-        # necessary), to itself, so their readers are private; the `with_`
+        # necessary), private, so their readers are private; the `with_`
         # builders set them.
         #
         # Mirrors time's
@@ -1251,8 +1249,7 @@ module Ferro
           # `CalendarYearCenturyStandardRange::with_padding`.
           #
           # padding
-          # :   Padding.
-          #
+          # :   Padding. Another class, such as a Symbol, raises `TypeError`.
           #
           # ### Example
           #
@@ -1265,8 +1262,8 @@ module Ferro
           # `CalendarYearCenturyStandardRange::with_sign_is_mandatory`.
           #
           # sign_is_mandatory
-          # :   true or false.
-          #
+          # :   true or false. Another value, `nil` included, raises
+          #     `TypeError`.
           #
           # ### Example
           #
@@ -1282,10 +1279,10 @@ module Ferro
         # except the last two), the ISO week-numbering year is used, and the
         # range of years supported is ±999,999.
         #
-        # time keeps its fields, `padding` (the padding to obtain the minimum
-        # width) and `sign_is_mandatory` (whether the `+` sign is
+        # The crate makes its fields, `padding` (the padding to obtain the
+        # minimum width) and `sign_is_mandatory` (whether the `+` sign is
         # present when a non-negative year contains fewer digits than
-        # necessary), to itself, so their readers are private; the `with_`
+        # necessary), private, so their readers are private; the `with_`
         # builders set them.
         #
         # Mirrors time's `modifier::IsoYearCenturyExtendedRange`
@@ -1310,8 +1307,7 @@ module Ferro
           # `IsoYearCenturyExtendedRange::with_padding`.
           #
           # padding
-          # :   Padding.
-          #
+          # :   Padding. Another class, such as a Symbol, raises `TypeError`.
           #
           # ### Example
           #
@@ -1325,8 +1321,8 @@ module Ferro
           # `IsoYearCenturyExtendedRange::with_sign_is_mandatory`.
           #
           # sign_is_mandatory
-          # :   true or false.
-          #
+          # :   true or false. Another value, `nil` included, raises
+          #     `TypeError`.
           #
           # ### Example
           #
@@ -1342,10 +1338,10 @@ module Ferro
         # except the last two), the ISO week-numbering year is used, and the
         # range of years supported is ±9,999.
         #
-        # time keeps its fields, `padding` (the padding to obtain the minimum
-        # width) and `sign_is_mandatory` (whether the `+` sign is
+        # The crate makes its fields, `padding` (the padding to obtain the
+        # minimum width) and `sign_is_mandatory` (whether the `+` sign is
         # present when a non-negative year contains fewer digits than
-        # necessary), to itself, so their readers are private; the `with_`
+        # necessary), private, so their readers are private; the `with_`
         # builders set them.
         #
         # Mirrors time's `modifier::IsoYearCenturyStandardRange`
@@ -1370,8 +1366,7 @@ module Ferro
           # `IsoYearCenturyStandardRange::with_padding`.
           #
           # padding
-          # :   Padding.
-          #
+          # :   Padding. Another class, such as a Symbol, raises `TypeError`.
           #
           # ### Example
           #
@@ -1384,8 +1379,8 @@ module Ferro
           # `IsoYearCenturyStandardRange::with_sign_is_mandatory`.
           #
           # sign_is_mandatory
-          # :   true or false.
-          #
+          # :   true or false. Another value, `nil` included, raises
+          #     `TypeError`.
           #
           # ### Example
           #
@@ -1400,8 +1395,8 @@ module Ferro
         # Year of the date. Only the last two digits are included, and the
         # calendar year is used.
         #
-        # time keeps its field, `padding` (the padding to obtain the minimum
-        # width), to itself, so its reader is private; the `with_` builder
+        # The crate makes its field, `padding` (the padding to obtain the
+        # minimum width), private, so its reader is private; the `with_` builder
         # sets it.
         #
         # Mirrors time's `modifier::CalendarYearLastTwo`
@@ -1426,8 +1421,7 @@ module Ferro
           # `CalendarYearLastTwo::with_padding`.
           #
           # padding
-          # :   Padding.
-          #
+          # :   Padding. Another class, such as a Symbol, raises `TypeError`.
           #
           # ### Example
           #
@@ -1441,8 +1435,8 @@ module Ferro
         # Year of the date. Only the last two digits are included, and the ISO
         # week-numbering year is used.
         #
-        # time keeps its field, `padding` (the padding to obtain the minimum
-        # width), to itself, so its reader is private; the `with_` builder
+        # The crate makes its field, `padding` (the padding to obtain the
+        # minimum width), private, so its reader is private; the `with_` builder
         # sets it.
         #
         # Mirrors time's `modifier::IsoYearLastTwo`
@@ -1467,8 +1461,7 @@ module Ferro
           # `IsoYearLastTwo::with_padding`.
           #
           # padding
-          # :   Padding.
-          #
+          # :   Padding. Another class, such as a Symbol, raises `TypeError`.
           #
           # ### Example
           #
@@ -1481,9 +1474,9 @@ module Ferro
 
         # Year of the date.
         #
-        # Deprecated since time 0.3.48: use one of the various
-        # `Year*` components instead. Naming it warns, in the :deprecated
-        # category, as rustc warns where Rust code names it.
+        # Deprecated since time 0.3.48: use one of the various `Year*`
+        # components instead. Naming it warns, in the :deprecated category, as
+        # rustc warns where Rust code uses it.
         #
         # Mirrors time's `modifier::Year`
         # ([src/format_description/modifier.rs:778-814](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#778-814)).
@@ -1518,28 +1511,29 @@ module Ferro
           # is. Mirrors time's `Year::with_padding`.
           #
           # padding
-          # :   Padding.
+          # :   Padding. Another class, such as a Symbol, raises `TypeError`.
           def with_padding: (Padding padding) -> Year
           # Set the manner in which the year is represented. Returns a new
           # Year, leaving this one as it is. Mirrors time's
           # `Year::with_repr`.
           #
           # repr
-          # :   YearRepr.
+          # :   YearRepr. Another class, such as a Symbol, raises `TypeError`.
           def with_repr: (YearRepr repr) -> Year
           # Set the range of years that are supported. Returns a new Year,
           # leaving this one as it is. Mirrors time's
           # `Year::with_range`.
           #
           # range
-          # :   YearRange.
+          # :   YearRange. Another class, such as a Symbol, raises `TypeError`.
           def with_range: (YearRange range) -> Year
           # Set whether the year is based on the ISO week number. Returns a
           # new Year, leaving this one as it is. Mirrors time's
           # `Year::with_iso_week_based`.
           #
           # iso_week_based
-          # :   true or false.
+          # :   true or false. Another value, `nil` included, raises
+          #     `TypeError`.
           def with_iso_week_based: (bool iso_week_based) -> Year
           # Set whether the `+` sign is mandatory for positive
           # years with fewer than five digits. Returns a new Year, leaving
@@ -1547,14 +1541,15 @@ module Ferro
           # `Year::with_sign_is_mandatory`.
           #
           # sign_is_mandatory
-          # :   true or false.
+          # :   true or false. Another value, `nil` included, raises
+          #     `TypeError`.
           def with_sign_is_mandatory: (bool sign_is_mandatory) -> Year
         end
 
         # Hour of the day using a 12-hour clock.
         #
-        # time keeps its field, `padding` (the padding to obtain the minimum
-        # width), to itself, so its reader is private; the `with_` builder
+        # The crate makes its field, `padding` (the padding to obtain the
+        # minimum width), private, so its reader is private; the `with_` builder
         # sets it.
         #
         # Mirrors time's `modifier::Hour12`
@@ -1576,8 +1571,7 @@ module Ferro
           # is. Mirrors time's `Hour12::with_padding`.
           #
           # padding
-          # :   Padding.
-          #
+          # :   Padding. Another class, such as a Symbol, raises `TypeError`.
           #
           # ### Example
           #
@@ -1590,8 +1584,8 @@ module Ferro
 
         # Hour of the day using a 24-hour clock.
         #
-        # time keeps its field, `padding` (the padding to obtain the minimum
-        # width), to itself, so its reader is private; the `with_` builder
+        # The crate makes its field, `padding` (the padding to obtain the
+        # minimum width), private, so its reader is private; the `with_` builder
         # sets it.
         #
         # Mirrors time's `modifier::Hour24`
@@ -1613,8 +1607,7 @@ module Ferro
           # is. Mirrors time's `Hour24::with_padding`.
           #
           # padding
-          # :   Padding.
-          #
+          # :   Padding. Another class, such as a Symbol, raises `TypeError`.
           #
           # ### Example
           #
@@ -1627,9 +1620,9 @@ module Ferro
 
         # Hour of the day.
         #
-        # Deprecated since time 0.3.48: use `Hour12` or `Hour24` instead.
-        # Naming it warns, in the :deprecated category, as rustc warns where
-        # Rust code names it.
+        # Deprecated since time 0.3.48: use `Hour12` or `Hour24` instead. Naming
+        # it warns, in the :deprecated category, as rustc warns where Rust code
+        # uses it.
         #
         # Mirrors time's `modifier::Hour`
         # ([src/format_description/modifier.rs:844-863](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#844-863)).
@@ -1654,14 +1647,15 @@ module Ferro
           # is. Mirrors time's `Hour::with_padding`.
           #
           # padding
-          # :   Padding.
+          # :   Padding. Another class, such as a Symbol, raises `TypeError`.
           def with_padding: (Padding padding) -> Hour
           # Set whether the hour uses a 12-hour clock. Returns a new Hour,
           # leaving this one as it is. Mirrors time's
           # `Hour::with_is_12_hour_clock`.
           #
           # is_12_hour_clock
-          # :   true or false.
+          # :   true or false. Another value, `nil` included, raises
+          #     `TypeError`.
           def with_is_12_hour_clock: (bool is_12_hour_clock) -> Hour
         end
 
@@ -1690,8 +1684,7 @@ module Ferro
           # is. Mirrors time's `Minute::with_padding`.
           #
           # padding
-          # :   Padding.
-          #
+          # :   Padding. Another class, such as a Symbol, raises `TypeError`.
           #
           # ### Example
           #
@@ -1732,8 +1725,8 @@ module Ferro
           # `Period::with_is_uppercase`.
           #
           # is_uppercase
-          # :   true or false.
-          #
+          # :   true or false. Another value, `nil` included, raises
+          #     `TypeError`.
           #
           # ### Example
           #
@@ -1745,8 +1738,8 @@ module Ferro
           # `Period::with_case_sensitive`.
           #
           # case_sensitive
-          # :   true or false.
-          #
+          # :   true or false. Another value, `nil` included, raises
+          #     `TypeError`.
           #
           # ### Example
           #
@@ -1780,8 +1773,7 @@ module Ferro
           # is. Mirrors time's `Second::with_padding`.
           #
           # padding
-          # :   Padding.
-          #
+          # :   Padding. Another class, such as a Symbol, raises `TypeError`.
           #
           # ### Example
           #
@@ -1817,8 +1809,8 @@ module Ferro
           # `Subsecond::with_digits`.
           #
           # digits
-          # :   SubsecondDigits.
-          #
+          # :   SubsecondDigits. Another class, such as a Symbol, raises
+          #     `TypeError`.
           #
           # ### Example
           #
@@ -1858,8 +1850,8 @@ module Ferro
           # Mirrors time's `OffsetHour::with_sign_is_mandatory`.
           #
           # sign_is_mandatory
-          # :   true or false.
-          #
+          # :   true or false. Another value, `nil` included, raises
+          #     `TypeError`.
           #
           # ### Example
           #
@@ -1870,8 +1862,7 @@ module Ferro
           # as it is. Mirrors time's `OffsetHour::with_padding`.
           #
           # padding
-          # :   Padding.
-          #
+          # :   Padding. Another class, such as a Symbol, raises `TypeError`.
           #
           # ### Example
           #
@@ -1906,8 +1897,7 @@ module Ferro
           # as it is. Mirrors time's `OffsetMinute::with_padding`.
           #
           # padding
-          # :   Padding.
-          #
+          # :   Padding. Another class, such as a Symbol, raises `TypeError`.
           #
           # ### Example
           #
@@ -1942,8 +1932,7 @@ module Ferro
           # as it is. Mirrors time's `OffsetSecond::with_padding`.
           #
           # padding
-          # :   Padding.
-          #
+          # :   Padding. Another class, such as a Symbol, raises `TypeError`.
           #
           # ### Example
           #
@@ -1977,8 +1966,10 @@ module Ferro
           # Mirrors time's `Ignore::count`.
           #
           # count
-          # :   Integer, from 1 to 65,535 (Rust's `NonZero<u16>`).
-          #
+          # :   Integer, from 1 to 65,535 (Rust's `NonZero<u16>`, a 16-bit
+          #     integer that is never 0). 0, a negative count, or one past
+          #     65,535 raises `RangeError`, and a Float or another class
+          #     `TypeError`.
           #
           # ### Example
           #
@@ -1989,8 +1980,9 @@ module Ferro
           # this one as it is. Mirrors time's `Ignore::with_count`.
           #
           # count
-          # :   Integer, from 1 to 65,535.
-          #
+          # :   Integer, from 1 to 65,535, as Ignore.count takes it: 0 or a
+          #     count past 65,535 raises `RangeError`, and another class
+          #     `TypeError`.
           #
           # ### Example
           #
@@ -2001,9 +1993,9 @@ module Ferro
 
         # A Unix timestamp in seconds.
         #
-        # time keeps its field, `sign_is_mandatory` (whether the
-        # `+` sign must be present for a non-negative timestamp),
-        # to itself, so its reader is private; the `with_` builder sets it.
+        # The crate makes its field, `sign_is_mandatory` (whether the `+` sign
+        # must be present for a non-negative timestamp), private, so its reader
+        # is private; the `with_` builder sets it.
         #
         # Mirrors time's `modifier::UnixTimestampSecond`
         # ([src/format_description/modifier.rs:1063-1075](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#1063-1075)).
@@ -2028,8 +2020,8 @@ module Ferro
           # `UnixTimestampSecond::with_sign_is_mandatory`.
           #
           # sign_is_mandatory
-          # :   true or false.
-          #
+          # :   true or false. Another value, `nil` included, raises
+          #     `TypeError`.
           #
           # ### Example
           #
@@ -2042,9 +2034,9 @@ module Ferro
 
         # A Unix timestamp in milliseconds.
         #
-        # time keeps its field, `sign_is_mandatory` (whether the
-        # `+` sign must be present for a non-negative timestamp),
-        # to itself, so its reader is private; the `with_` builder sets it.
+        # The crate makes its field, `sign_is_mandatory` (whether the `+` sign
+        # must be present for a non-negative timestamp), private, so its reader
+        # is private; the `with_` builder sets it.
         #
         # Mirrors time's `modifier::UnixTimestampMillisecond`
         # ([src/format_description/modifier.rs:1077-1089](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#1077-1089)).
@@ -2069,8 +2061,8 @@ module Ferro
           # `UnixTimestampMillisecond::with_sign_is_mandatory`.
           #
           # sign_is_mandatory
-          # :   true or false.
-          #
+          # :   true or false. Another value, `nil` included, raises
+          #     `TypeError`.
           #
           # ### Example
           #
@@ -2083,9 +2075,9 @@ module Ferro
 
         # A Unix timestamp in microseconds.
         #
-        # time keeps its field, `sign_is_mandatory` (whether the
-        # `+` sign must be present for a non-negative timestamp),
-        # to itself, so its reader is private; the `with_` builder sets it.
+        # The crate makes its field, `sign_is_mandatory` (whether the `+` sign
+        # must be present for a non-negative timestamp), private, so its reader
+        # is private; the `with_` builder sets it.
         #
         # Mirrors time's `modifier::UnixTimestampMicrosecond`
         # ([src/format_description/modifier.rs:1091-1103](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#1091-1103)).
@@ -2110,8 +2102,8 @@ module Ferro
           # `UnixTimestampMicrosecond::with_sign_is_mandatory`.
           #
           # sign_is_mandatory
-          # :   true or false.
-          #
+          # :   true or false. Another value, `nil` included, raises
+          #     `TypeError`.
           #
           # ### Example
           #
@@ -2124,9 +2116,9 @@ module Ferro
 
         # A Unix timestamp in nanoseconds.
         #
-        # time keeps its field, `sign_is_mandatory` (whether the
-        # `+` sign must be present for a non-negative timestamp),
-        # to itself, so its reader is private; the `with_` builder sets it.
+        # The crate makes its field, `sign_is_mandatory` (whether the `+` sign
+        # must be present for a non-negative timestamp), private, so its reader
+        # is private; the `with_` builder sets it.
         #
         # Mirrors time's `modifier::UnixTimestampNanosecond`
         # ([src/format_description/modifier.rs:1105-1117](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#1105-1117)).
@@ -2151,8 +2143,8 @@ module Ferro
           # `UnixTimestampNanosecond::with_sign_is_mandatory`.
           #
           # sign_is_mandatory
-          # :   true or false.
-          #
+          # :   true or false. Another value, `nil` included, raises
+          #     `TypeError`.
           #
           # ### Example
           #
@@ -2167,8 +2159,8 @@ module Ferro
         #
         # Deprecated since time 0.3.48: use `UnixTimestampSeconds`,
         # `UnixTimestampMilliseconds`, `UnixTimestampMicroseconds`, or
-        # `UnixTimestampNanoseconds` instead. Naming it warns, in the :deprecated
-        # category, as rustc warns where Rust code names it.
+        # `UnixTimestampNanoseconds` instead. Naming it warns, in the
+        # :deprecated category, as rustc warns where Rust code uses it.
         #
         # Mirrors time's `modifier::UnixTimestamp`
         # ([src/format_description/modifier.rs:1119-1143](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#1119-1143)).
@@ -2195,7 +2187,8 @@ module Ferro
           # `UnixTimestamp::with_precision`.
           #
           # precision
-          # :   UnixTimestampPrecision.
+          # :   UnixTimestampPrecision. Another class, such as a Symbol, raises
+          #     `TypeError`.
           def with_precision: (UnixTimestampPrecision precision) -> UnixTimestamp
           # Set whether the `+` sign is mandatory for non-negative
           # timestamps. Returns a new UnixTimestamp, leaving this one as it
@@ -2203,15 +2196,16 @@ module Ferro
           # `UnixTimestamp::with_sign_is_mandatory`.
           #
           # sign_is_mandatory
-          # :   true or false.
+          # :   true or false. Another value, `nil` included, raises
+          #     `TypeError`.
           def with_sign_is_mandatory: (bool sign_is_mandatory) -> UnixTimestamp
         end
 
         # The end of input.
         #
-        # time keeps its field, `trailing_input` (how to handle any input
-        # after this component), to itself, so its reader is private; the
-        # `with_` builder sets it.
+        # The crate makes its field, `trailing_input` (how to handle any input
+        # after this component), private, so its reader is private; the `with_`
+        # builder sets it.
         #
         # Mirrors time's `modifier::End`
         # ([src/format_description/modifier.rs:1154-1167](https://docs.rs/crate/time/0.3.55/source/src/format_description/modifier.rs#1154-1167)).
@@ -2236,8 +2230,8 @@ module Ferro
           # `End::with_trailing_input`.
           #
           # trailing_input
-          # :   TrailingInput.
-          #
+          # :   TrailingInput. Another class, such as a Symbol, raises
+          #     `TypeError`.
           #
           # ### Example
           #
