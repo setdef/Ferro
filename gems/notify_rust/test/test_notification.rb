@@ -68,6 +68,24 @@ class TestNotification < Minitest::Test
     assert_equal NotifyRust::Timeout::Milliseconds.new(6000), built.timeout
   end
 
+  # notify-rust's Notification has private fields and goes back into the
+  # crate, so a reader answers a frozen copy, deeply
+  # (doc/contributors/design/translation.md): a change through it raises
+  # FrozenError and cannot be lost in a copy.
+  def test_readers_answer_frozen_copies_deeply
+    built = notification.subtitle("inbox").action("default", "Open")
+
+    %i[appname summary subtitle body icon actions timeout].each do |reader|
+      assert_predicate built.public_send(reader), :frozen?, reader
+    end
+    assert(built.actions.all?(&:frozen?))
+    assert_raises(FrozenError) { built.actions << "x" }
+    assert_raises(FrozenError) { built.actions.first << "x" }
+    assert_raises(FrozenError) { built.summary << "x" }
+    assert_equal %w[default Open], built.actions
+    assert_nil notification.subtitle
+  end
+
   def test_a_second_summary_replaces_the_first
     assert_equal "invocation type 3", notification.summary("this is the summary").summary("invocation type 3").summary
   end
@@ -232,6 +250,15 @@ class TestNotification < Minitest::Test
     assert_includes built.debug, %(("foo", String): Custom("foo", "bar2"))
     refute_includes built.debug, "bar1"
     assert_raises(TypeError) { built.hint("resident") }
+  end
+
+  def test_linux_hints_are_a_frozen_set_of_frozen_hints
+    skip_unless_platform(:linux)
+    built = notification.hint(NotifyRust::Hint::Resident.new(true))
+
+    assert_predicate built.hints, :frozen?
+    assert_raises(FrozenError) { built.hints << NotifyRust::Hint::Transient.new(true) }
+    assert_equal Set[NotifyRust::Hint::Resident.new(true)], built.hints
   end
 
   def test_linux_hints_can_be_assigned

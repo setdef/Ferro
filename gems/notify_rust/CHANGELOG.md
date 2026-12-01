@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `Notification`'s readers (`appname`, `summary`, `subtitle`, `body`, `icon`, `actions`, and on Linux `hints`), and a handle's, answer frozen copies, deeply, where they answered copies Ruby code could change: `notification.actions << "x"` raises `FrozenError` now, where it changed a copy and lost the change.
+
 ## [0.7.0] - 2026-12-01
 
 ### Changed

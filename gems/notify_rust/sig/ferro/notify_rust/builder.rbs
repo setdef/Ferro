@@ -24,6 +24,10 @@ module Ferro
     # Each setter runs notify-rust's own and returns the receiver, so calls
     # chain. Called without an argument, a method that has a field of the same
     # name returns the field, which notify-rust stores as the setter left it.
+    # The field comes back as a frozen copy, deeply: the Strings, the `actions`
+    # Array and its Strings, and the `hints` Set are frozen, so
+    # `notification.actions << "x"` raises `FrozenError` where it would change
+    # a copy and lose the change. Set a field with its setter or its writer.
     # A frozen notification raises `FrozenError` from every setter.
     #
     # ### Example

@@ -51,6 +51,14 @@ class TestLinuxDbusNotifications < Minitest::Test
     end
   end
 
+  def test_a_handles_readers_answer_frozen_copies
+    handle = notification("kept").action("default", "Open").show
+
+    assert_predicate handle.summary, :frozen?
+    assert_raises(FrozenError) { handle.actions << "x" }
+    assert_raises(FrozenError) { handle.hints << NotifyRust::Hint::Transient.new(true) }
+  end
+
   def test_show_goes_through_dbus_rs_while_dbusrs_is_set
     assert_equal NotifyRust::DbusStack::Dbus, NotifyRust.dbus_stack
     handle = notification("through dbus-rs").show

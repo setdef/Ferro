@@ -199,6 +199,16 @@ notify-rust warns there, it leaves out `Custom` and `CustomInt`, which
 live in the map. `dup` and `clone` are notify-rust's `Clone`, and
 `finalize` answers a copy, as the crate's does.
 
+Each reader answers a frozen copy, deeply: the Strings, the `actions`
+Array and its Strings, and the `hints` Set are frozen, and so are the
+hints and the timeout in them. notify-rust's `Notification` has private
+fields and goes back into the crate, so the translation table's row for
+such a struct gives readers that answer, and `n.actions << "x"` raises
+`FrozenError` where it would otherwise change a copy and lose the
+change. The native layer copies a field out anyway, so Ruby freezes the
+copy it was handed, which nothing else holds. A handle's readers are the
+same methods.
+
 On a Linux handle the handle's inherent `id`, the server's number for the
 notification, hides the setter `id(u32)` it would otherwise get through
 `Deref`, as Rust's method resolution picks the inherent method first. On

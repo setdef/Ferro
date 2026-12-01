@@ -24,7 +24,7 @@ module Ferro
       private_constant :NONE
 
       def appname(appname = NONE)
-        return __send__(:native_field, :appname) if NONE.equal?(appname)
+        return __send__(:native_field, :appname).freeze if NONE.equal?(appname)
 
         __send__(:native_appname, appname)
         self
@@ -35,7 +35,7 @@ module Ferro
       end
 
       def summary(summary = NONE)
-        return __send__(:native_field, :summary) if NONE.equal?(summary)
+        return __send__(:native_field, :summary).freeze if NONE.equal?(summary)
 
         __send__(:native_summary, summary)
         self
@@ -46,7 +46,7 @@ module Ferro
       end
 
       def subtitle(subtitle = NONE)
-        return __send__(:native_field, :subtitle) if NONE.equal?(subtitle)
+        return __send__(:native_field, :subtitle)&.freeze if NONE.equal?(subtitle)
 
         __send__(:native_subtitle, subtitle)
         self
@@ -57,7 +57,7 @@ module Ferro
       end
 
       def body(body = NONE)
-        return __send__(:native_field, :body) if NONE.equal?(body)
+        return __send__(:native_field, :body).freeze if NONE.equal?(body)
 
         __send__(:native_body, body)
         self
@@ -68,7 +68,7 @@ module Ferro
       end
 
       def icon(icon = NONE)
-        return __send__(:native_field, :icon) if NONE.equal?(icon)
+        return __send__(:native_field, :icon).freeze if NONE.equal?(icon)
 
         __send__(:native_icon, icon)
         self
@@ -106,7 +106,7 @@ module Ferro
       end
 
       def actions(actions = NONE)
-        return __send__(:native_field, :actions) if NONE.equal?(actions)
+        return __send__(:native_field, :actions).each(&:freeze).freeze if NONE.equal?(actions)
 
         warn "please use .action() only", category: :deprecated, uplevel: 1
         __send__(:native_actions, actions)

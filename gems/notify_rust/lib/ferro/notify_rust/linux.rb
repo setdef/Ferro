@@ -137,7 +137,7 @@ module Ferro
       end
 
       def hints
-        Set.new(__send__(:native_field, :hints).map { |tag| Hint.__send__(:from_native, tag) })
+        Set.new(__send__(:native_field, :hints).map { |tag| Hint.__send__(:from_native, tag) }).freeze
       end
 
       def hints=(hints)

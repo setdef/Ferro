@@ -112,6 +112,17 @@ class TestLinux < Minitest::Test
     assert_raises(IOError) { kept.close }
   end
 
+  # A handle dereferences to its notification, so its readers answer frozen
+  # copies as the notification's do.
+  def test_a_handles_readers_answer_frozen_copies
+    handle = notification("kept").action("default", "Open").hint(NotifyRust::Hint::Resident.new(true)).show
+
+    assert_predicate handle.summary, :frozen?
+    assert_raises(FrozenError) { handle.actions << "x" }
+    assert_raises(FrozenError) { handle.hints << NotifyRust::Hint::Transient.new(true) }
+    assert_equal %w[default Open], handle.actions
+  end
+
   # notify-rust's deprecated show_debug prints the notification with
   # println!, to the process's standard output past Ruby's $stdout, then
   # shows it (src/notification.rs:588-601). It warns as Ruby's

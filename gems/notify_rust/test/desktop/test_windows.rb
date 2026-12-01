@@ -27,6 +27,8 @@ class TestWindows < Minitest::Test
     assert_equal "ferro-notify_rust test", handle.summary
     assert_same handle, handle.body("changed")
     assert_equal "changed", handle.body
+    assert_predicate handle.summary, :frozen?
+    assert_raises(FrozenError) { handle.actions << "x" }
     assert_match(/\ANotificationHandle \{ notification: Notification \{ /, handle.debug)
   rescue NotifyRust::Error::Msg => e
     refute_empty e.message
