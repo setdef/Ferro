@@ -601,19 +601,20 @@ Each kind of documentation has a place:
 
 RDoc builds the reference from the signatures' doc comments, with this
 README as its first page, and +ri+ and the HTML both need RDoc 8.1 or
-later. <tt>rdoc --version</tt> prints your version, and
+later. <tt>ruby -S rdoc --version</tt> prints your version, and
 <tt>gem install rdoc</tt> installs the latest. Ruby 4.0 includes RDoc 7,
 which fails on the gem's signature files, so on Ruby 4.0 the
 <tt>gem install</tt> and <tt>gem rdoc</tt> forms do not work: install
 RDoc 8.1 first, and build with the +rdoc+ commands for how you installed
 the gem.
 
+Run +rdoc+ and +ri+ as <tt>ruby -S rdoc</tt> and <tt>ruby -S ri</tt>,
+which start the ones of the Ruby on your +PATH+. macOS has an older
++rdoc+ in <tt>/usr/bin</tt>, which reads the signature files as Ruby
+code and builds a reference that lists every class and documents none of
+them. In PowerShell, +ri+ is an alias of <tt>Remove-Item</tt>.
+
 With +ri+, Ruby's reader for it:
-
-  ri Ferro::Url::Url#join
-
-In PowerShell, +ri+ is an alias of <tt>Remove-Item</tt>, so run it
-through +ruby+:
 
   ruby -S ri Ferro::Url::Url#join
 
@@ -621,42 +622,20 @@ On Ruby 4.1 or later, RubyGems builds what +ri+ reads when you install a
 gem with <tt>gem install</tt>. Bundler builds nothing for any gem it
 installs, a gem from a git source or from <tt>vendor/cache</tt>
 included, and neither does <tt>gem install --no-document</tt>, so build
-it once from the gem's folder. For a gem installed with
-<tt>gem install</tt>:
+it once from the gem's folder. The first command is for a gem installed
+with <tt>gem install</tt>, the second for Bundler; each runs in bash and
+in PowerShell:
 
-  cd "$(gem contents ferro-url --show-install-dir)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-
-For a gem installed with Bundler:
-
-  cd "$(bundle info ferro-url --path)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-
-In PowerShell, the +rdoc+ launcher fails on the <tt>|</tt> in the
-pattern, so run it through +ruby+ too. For a gem installed with
-<tt>gem install</tt>:
-
-  Set-Location (gem contents ferro-url --show-install-dir); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-
-For a gem installed with Bundler:
-
-  Set-Location (bundle info ferro-url --path); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  cd "$(gem contents ferro-url --show-install-dir)"; ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  cd "$(bundle info ferro-url --path)"; ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 As HTML, built on your machine, with the command for how you installed
-the gem. Open <tt>ferro-url-doc/index.html</tt> in your home folder
-afterward. For a gem installed with <tt>gem install</tt>:
+the gem, the first for <tt>gem install</tt>, the second for Bundler; each
+runs in bash and in PowerShell. Open <tt>ferro-url-doc/index.html</tt>
+in your home folder afterward:
 
-  cd "$(gem contents ferro-url --show-install-dir)" && rdoc --main README.rdoc --op "$HOME/ferro-url-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-
-For a gem installed with Bundler:
-
-  cd "$(bundle info ferro-url --path)" && rdoc --main README.rdoc --op "$HOME/ferro-url-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-
-In PowerShell, for a gem installed with <tt>gem install</tt>:
-
-  Set-Location (gem contents ferro-url --show-install-dir); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-url-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-
-In PowerShell, for a gem installed with Bundler:
-
-  Set-Location (bundle info ferro-url --path); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-url-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  cd "$(gem contents ferro-url --show-install-dir)"; ruby -S rdoc --main README.rdoc --op "$HOME/ferro-url-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  cd "$(bundle info ferro-url --path)"; ruby -S rdoc --main README.rdoc --op "$HOME/ferro-url-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 == Reporting problems
 
