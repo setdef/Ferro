@@ -613,9 +613,9 @@ SPDX-SnippetEnd
 ++
 
 Start a new process for it, not a +fork+; the entry for
-Ferro::Arboard::SetExtLinux#wait says why. Nothing interrupts the wait
-before another program takes the clipboard, not Ctrl-C and not a
-+Timeout+. Ferro::Arboard::SetExtLinux#wait_until returns at a deadline
+Ferro::Arboard::SetExtLinux#wait says why. Ctrl-C, a +Timeout+, and the
+end of the process's main thread end the wait, and the copy goes when
+that process exits. Ferro::Arboard::SetExtLinux#wait_until returns at a deadline
 instead, and Ferro::Arboard::SetExtLinux#wait_once after another program
 has read the contents once.
 

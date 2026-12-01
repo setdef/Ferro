@@ -257,10 +257,14 @@ module Ferro
       # contents never vanish from under the person.
       #
       # The wait releases Ruby's global VM lock, so your other threads keep
-      # running, but nothing ends it before another program takes the
-      # clipboard, since the crate offers no way to cancel it: Ctrl-C,
-      # `Timeout`, `Thread#raise`, and `Thread#kill` take effect only then,
-      # and your process cannot exit before. To keep the contents after
+      # running. Ctrl-C, `Timeout`, `Thread#raise`, and `Thread#kill` end
+      # the call, and your process exits as usual while a thread waits here.
+      # The crate offers no way to cancel the wait itself, so the write goes
+      # on in the background after an interrupt: it serves the contents until
+      # another program takes the clipboard or your process exits, and until
+      # then another call on this Clipboard waits for its turn (an interrupt
+      # ends that wait too). When your process exits, the contents vanish
+      # with it. To keep the contents after
       # your program exits, run the write in a new process, as the crate's
       # daemonize example does
       # ([examples/daemonize.rs](https://docs.rs/crate/arboard/3.7.0/source/examples/daemonize.rs)).
@@ -296,10 +300,10 @@ module Ferro
       # behind (about 2**63 seconds on Linux), raises `RangeError` when the
       # write runs, with the text Rust stops with (panics, in Rust's word)
       # for it ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)).
-      # The wait, as for #wait, releases Ruby's global VM lock, and nothing
-      # ends it before the deadline or another program takes the clipboard:
-      # Ctrl-C, `Timeout`, `Thread#raise`, and `Thread#kill` take effect only
-      # then. Through Wayland's protocol (a build with
+      # The wait releases Ruby's global VM lock, and an interrupt ends the
+      # call, as for #wait; the write then serves the contents in the
+      # background until the deadline passes, another program takes the
+      # clipboard, or your process exits. Through Wayland's protocol (a build with
       # `wayland-data-control`, FEATURES) the write returns at once and
       # serves the contents in the background.
       #
@@ -336,12 +340,11 @@ module Ferro
       #
       # Through Wayland's protocol (a build with `wayland-data-control`,
       # FEATURES) the write returns at once, and serves the contents in the
-      # background for one read; after it, the clipboard is empty. The wait,
-      # as for #wait, releases Ruby's global VM lock, and nothing ends it
-      # before another program reads the contents, since the crate offers no
-      # way to cancel it: Ctrl-C, `Timeout`, `Thread#raise`, and
-      # `Thread#kill` take effect only then, and your process cannot exit
-      # before.
+      # background for one read; after it, the clipboard is empty. The wait
+      # releases Ruby's global VM lock, and an interrupt ends the call, as
+      # for #wait; the write then serves the contents in the background until
+      # another program has read them once, another program takes the
+      # clipboard, or your process exits.
       #
       # Mirrors the crate's `SetExtLinux::wait_once`
       # ([src/platform/linux/mod.rs:346-351](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#346-351)).

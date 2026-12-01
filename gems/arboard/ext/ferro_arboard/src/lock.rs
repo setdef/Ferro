@@ -22,9 +22,14 @@
 //! call at a time reaches the system's clipboard, whichever clipboard it
 //! comes through (`doc/contributors/design/gems/arboard.md`, "The system's
 //! lock").
+//!
+//! A lock lives in an `Arc`, so a turn can outlive the caller that took it:
+//! a write that waits runs on a thread of its own, which holds the turn as
+//! a [`Held`] until arboard returns, after the Ruby call may have ended
+//! (`wait_thread.rs`).
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 
 use crate::gvl::Unblock;
 
@@ -63,10 +68,24 @@ struct Turn<'a> {
     gate: &'a Gate,
 }
 
+/// A turn that owns its lock, so whatever holds it can keep it after the
+/// caller that took it has returned. It ends when dropped. Only Linux has
+/// a write that waits, which holds one.
+#[cfg(any(
+    test,
+    all(
+        unix,
+        not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
+    )
+))]
+pub struct Held<T> {
+    lock: Arc<Lock<T>>,
+}
+
 /// One caller waiting for its turn, which Ruby's unblocking function can
 /// wake ([`Unblock`]).
 pub struct Waiter<'a, T> {
-    lock: &'a Lock<T>,
+    lock: &'a Arc<Lock<T>>,
     unblocked: AtomicBool,
 }
 
@@ -80,6 +99,12 @@ impl Gate {
             busy: Mutex::new(false),
             freed: Condvar::new(),
         }
+    }
+
+    /// Ends the turn in progress: clears the flag and wakes every waiter.
+    fn end_turn(&self) {
+        *recover(self.busy.lock()) = false;
+        self.freed.notify_all();
     }
 }
 
@@ -121,7 +146,7 @@ impl<T> Lock<T> {
     }
 
     /// A waiter for a turn, to pass to [`crate::gvl::without_gvl`].
-    pub const fn waiter(&self) -> Waiter<'_, T> {
+    pub const fn waiter(self: &Arc<Self>) -> Waiter<'_, T> {
         Waiter {
             lock: self,
             unblocked: AtomicBool::new(false),
@@ -154,8 +179,35 @@ impl<T> std::ops::DerefMut for Guard<'_, T> {
 
 impl Drop for Turn<'_> {
     fn drop(&mut self) {
-        *recover(self.gate.busy.lock()) = false;
-        self.gate.freed.notify_all();
+        self.gate.end_turn();
+    }
+}
+
+#[cfg(any(
+    test,
+    all(
+        unix,
+        not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
+    )
+))]
+impl<T> Held<T> {
+    /// Runs `operation` on the value, which this turn alone may use.
+    pub fn with<R>(&self, operation: impl FnOnce(&mut T) -> R) -> R {
+        let mut value = recover(self.lock.value.lock());
+        operation(&mut value)
+    }
+}
+
+#[cfg(any(
+    test,
+    all(
+        unix,
+        not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
+    )
+))]
+impl<T> Drop for Held<T> {
+    fn drop(&mut self) {
+        self.lock.gate().end_turn();
     }
 }
 
@@ -167,16 +219,45 @@ impl<T> Waiter<'_, T> {
     /// start its work, as the (a) case of `thread.c:1685-1699` at Ruby
     /// v4.0.9 describes: an interrupt before the work cancels it.
     pub fn lock(&self) -> Option<Guard<'_, T>> {
+        self.take_turn().then(|| self.lock.turn())
+    }
+
+    /// Waits for a turn, as [`Waiter::lock`] does, and returns it as one
+    /// that owns the lock, to hand to another thread.
+    #[cfg(any(
+        test,
+        all(
+            unix,
+            not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
+        )
+    ))]
+    pub fn hold(&self) -> Option<Held<T>> {
+        self.take_turn().then(|| Held {
+            lock: Arc::clone(self.lock),
+        })
+    }
+
+    /// Whether the unblocking function has run since this last answered
+    /// `true`, or [`Waiter::lock`] or [`Waiter::hold`] last gave up: a
+    /// caller that waits for something else after its turn asks this,
+    /// under the mutex of what it waits for, which the unblocking function
+    /// of the call takes after it sets the flag (`wait_thread.rs`).
+    pub fn interrupted(&self) -> bool {
+        self.unblocked.swap(false, Ordering::Relaxed)
+    }
+
+    /// Waits until the flag is clear and sets it, or until the unblocking
+    /// function runs. Returns whether this caller took the turn.
+    fn take_turn(&self) -> bool {
         let gate = self.lock.gate();
         let mut busy = recover(gate.busy.lock());
         loop {
-            if self.unblocked.swap(false, Ordering::Relaxed) {
-                return None;
+            if self.interrupted() {
+                return false;
             }
             if !*busy {
                 *busy = true;
-                drop(busy);
-                return Some(self.lock.turn());
+                return true;
             }
             busy = recover(gate.freed.wait(busy));
         }
@@ -199,7 +280,7 @@ impl<T: Send> Unblock for Waiter<'_, T> {
 mod tests {
     use super::{Gate, Lock};
     use crate::gvl::Unblock;
-    use std::sync::mpsc;
+    use std::sync::{mpsc, Arc};
     use std::thread;
     use std::time::Duration;
 
@@ -215,7 +296,7 @@ mod tests {
 
     #[test]
     fn a_waiter_takes_its_turn_when_the_holder_ends_its_own() {
-        let lock = Lock::new(Vec::new(), None);
+        let lock = Arc::new(Lock::new(Vec::new(), None));
         let mut holding = lock.try_lock().expect("free");
         let (waiting, waits) = mpsc::channel();
         thread::scope(|scope| {
@@ -235,7 +316,7 @@ mod tests {
 
     #[test]
     fn unblocking_ends_a_wait_without_a_turn() {
-        let lock = Lock::new(5, None);
+        let lock = Arc::new(Lock::new(5, None));
         let holding = lock.try_lock().expect("free");
         let waiter = lock.waiter();
         let (waiting, waits) = mpsc::channel();
@@ -263,7 +344,7 @@ mod tests {
 
     #[test]
     fn an_unblock_wins_over_a_free_lock_once() {
-        let lock = Lock::new(5, None);
+        let lock = Arc::new(Lock::new(5, None));
         let waiter = lock.waiter();
         waiter.unblock();
         assert!(waiter.lock().is_none());
@@ -271,8 +352,45 @@ mod tests {
     }
 
     #[test]
+    fn an_unblock_ends_a_wait_for_a_held_turn_too() {
+        let lock = Arc::new(Lock::new(5, None));
+        let waiter = lock.waiter();
+        waiter.unblock();
+        assert!(waiter.hold().is_none());
+        assert!(!waiter.interrupted(), "giving up cleared the flag");
+        waiter.unblock();
+        assert!(waiter.interrupted());
+        assert!(!waiter.interrupted(), "asking cleared the flag");
+    }
+
+    /// A held turn owns its lock, so it keeps the turn on another thread,
+    /// after the waiter and every other handle the caller had are gone,
+    /// and it ends the turn when it drops there.
+    #[test]
+    fn a_held_turn_keeps_the_lock_on_another_thread_until_it_drops() {
+        let lock = Arc::new(Lock::new(vec!["caller"], None));
+        let held = lock.waiter().hold().expect("free");
+        let (go, goes) = mpsc::channel::<()>();
+        let (ended, ends) = mpsc::channel();
+        let holder = thread::spawn(move || {
+            goes.recv().expect("the test says when");
+            held.with(|value| value.push("holder"));
+            drop(held);
+            ended.send(()).expect("the test listens");
+        });
+        assert!(lock.try_lock().is_none(), "the holder has the turn");
+        go.send(()).expect("the holder listens");
+        ends.recv().expect("the holder finishes");
+        holder.join().expect("no panic");
+        assert_eq!(
+            *lock.try_lock().expect("the turn ended"),
+            ["caller", "holder"]
+        );
+    }
+
+    #[test]
     fn a_poisoned_lock_is_recovered() {
-        let lock = Lock::new(5, None);
+        let lock = Arc::new(Lock::new(5, None));
         let _ = std::panic::catch_unwind(|| {
             let _turn = lock.try_lock().expect("free");
             panic!("poison it");
@@ -285,7 +403,7 @@ mod tests {
     fn locks_sharing_a_gate_take_turns_among_them_all() {
         static GATE: Gate = Gate::new();
         let first = Lock::new(1, Some(&GATE));
-        let second = Lock::new(2, Some(&GATE));
+        let second = Arc::new(Lock::new(2, Some(&GATE)));
         let apart = Lock::new(3, None);
         let holding = first.try_lock().expect("free");
         assert!(second.try_lock().is_none(), "the gate is taken");

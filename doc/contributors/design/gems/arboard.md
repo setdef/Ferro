@@ -431,16 +431,10 @@ the GVL held:
 - On Linux, every write with `wait`, `wait_until`, or `wait_once`, which
   serves the clipboard until another program takes it (`x11.rs:281-296`;
   `src/platform/linux/wayland.rs:63-68`). arboard gives no way to end that
-  wait, and the unblocking function the gem gives Ruby wakes only a wait
-  for the lock (`gvl.rs`), so an interrupt (`Interrupt`, `Timeout`,
-  `Thread#raise`, `Thread#kill`) takes effect once the call returns, as it
-  does for `Clipboard.new`. A run confirmed it on X11 and on Wayland (a
-  build with `wayland-data-control`): a `Thread#raise` and a `Timeout` that
-  fired while a thread waited in `wait` took effect only when another
-  process took the clipboard, seconds later, on both. On Wayland
-  `wait_until` and `wait_once` return at once, so only `wait` blocks there.
-  The gem does not return early from a helper thread, since the write would
-  go on serving the selection after the caller was told it ended.
+  wait, so the write runs on a thread of the gem's, and the calling thread
+  waits for that thread with the GVL released, in a wait that an interrupt
+  ends ("A write that waits"). On Wayland `wait_until` and `wait_once`
+  return at once, so only `wait` blocks there.
 - On every system, every other write and every clear. On X11 each sends
   the X server a request and flushes the connection (`x11.rs:233-241`,
   `:258-268`), and a write first takes the lock on the selection's data,
@@ -676,13 +670,87 @@ write. With it, both pass on both systems. The gate's Rust test
 (`lock.rs`) shows that two locks sharing one take turns among them, and
 that a lock with a gate of its own does not.
 
+### A write that waits
+
+A write with `wait`, `wait_until`, or `wait_once` serves the clipboard
+until another program takes it, and arboard has no call that ends the
+wait. Run on the calling thread, it held that thread until then:
+`Thread#raise`, `Thread#kill`, `Timeout`, and Ctrl-C took effect only
+when the call returned. A Ruby process could not exit either, since
+Ruby's exit kills every other thread and then waits for each to finish
+(`rb_thread_terminate_all`, `thread.c:484-493`). Run on X11 and on
+Wayland (a build with `wayland-data-control`), a script whose main
+thread ended while another thread waited in `set.wait.text` ran until a
+30-second timeout killed it, and so did one that sent that thread
+`Thread#kill` first; each exited once another program replaced the
+clipboard, and at once with `exit!`. A Rust program whose `main` returns
+ends its waiting threads with it.
+
+So the gem runs such a write on a thread of its own (`wait_thread.rs`).
+The calling thread waits for its turn with the clipboard, as every call
+does, and an interrupt there ends the call before the write starts. With
+the turn, it starts the thread, hands it the turn and the write, and
+waits for the thread's outcome with the GVL released. Ruby's unblocking
+function for the call wakes either wait: it sets the waiter's flag, which
+both waits read, each under its own mutex, and takes each mutex before it
+notifies that wait's condition variable, so a wait that read the flag
+just before it was set is asleep by then and wakes. An interrupt that
+raises ends the Ruby call; one that raises nothing, such as
+`Thread#wakeup`, waits again for the same thread, which runs on. When the
+process exits, Ruby kills the waiting thread through the same function,
+and the thread of the gem's ends with the process, as a Rust program's
+does.
+
+The thread keeps the turn until arboard returns, then gives it back, and
+only then leaves the outcome for the caller, so a caller that waited to
+the end finds the clipboard free. arboard's wait holds `&mut Clipboard`,
+which a Rust program cannot lend to a second call before the wait
+returns, so the gem gives no other call the clipboard either: a call on
+the same `Clipboard` after an interrupt waits for its turn, and an
+interrupt ends that wait too. Ending the thread from outside instead
+would stop native code at an arbitrary point, which is unsound, and
+returning early while arboard went on would lend the clipboard twice.
+Ending the Ruby call early tells the caller nothing untrue about the
+write: arboard already serves a selection from its own thread after a
+write without `wait`, and here the contents stay served until another
+program takes the clipboard or the process exits.
+
+The lock is in an `Arc`, and the turn the thread holds (`lock::Held`)
+owns a reference to it, so the thread can keep the clipboard after the
+Ruby call has ended and Ruby has freed the `Clipboard`. The write takes
+only Rust values (the text, the bytes, the paths, and the options), and
+the outcome becomes a Ruby value on the calling thread once it has the
+GVL back. A panic in the write is caught on the thread, as any call's is,
+and raises `Ferro::Arboard::Error` in the caller; the turn ends as the
+panic unwinds past it. The thread gets the write over a channel only once
+it has started, so if no thread can start, the write runs on the calling
+thread, as it did before the gem had such a thread, and an interrupt then
+takes effect when it returns.
+
+The exit's wait for clipboards dropping on threads of their own ("A
+clipboard's lifetime") counts only drops that have begun. A clipboard
+whose write still waits has not dropped, since the thread holds it, so
+the exit does not wait for it, and its contents go with the process, as
+they go with a Rust program's. A thread whose wait ends while the process
+exits may begin a drop, which the exit then waits for, up to arboard's
+100 ms. A child that `fork` makes while such a thread holds a turn has
+no thread, and the turn stays taken there, as any turn a thread held at
+the fork stays taken; forking does not work with the crate on Linux
+anyway ("A clipboard's lifetime").
+
+Other calls stay on the calling thread. Each ends on its own, within the
+limits "Which calls release the GVL" gives, and a thread for each would
+cost a thread start per call for no gain.
+
 ### What no interrupt can stop
 
-arboard cannot cancel a call in progress. Once arboard runs,
-`Thread#raise`, `Thread#kill`, and Ctrl-C take effect when the call
-returns, and process exit waits for it, since Ruby kills the other threads
-and then waits for each to finish (`thread.c:484-493`). A write with
-`wait` returns only once another program takes the clipboard.
+arboard cannot cancel a call in progress. Once arboard runs a call other
+than a write that waits, `Thread#raise`, `Thread#kill`, and Ctrl-C take
+effect when the call returns, and process exit waits for it, since Ruby
+kills the other threads and then waits for each to finish
+(`thread.c:484-493`). Each such call ends on its own: a read within the
+owner's time, which on macOS has no limit, and `Clipboard.new` once the
+X server answers.
 
 Dropping the last clipboard on X11 blocks for up to 100 ms, while arboard
 offers the contents to a clipboard manager, and then for a thread join
@@ -835,9 +903,12 @@ ports arboard's tests (`src/lib.rs:282-516`), `test_linux.rb` its Linux
 selection and `wait` tests and its `daemonize` example, `test_text.rb` its
 `test_decoding_uri_list` (`src/platform/linux/mod.rs:465-483`), through
 a real clipboard on every system, and the Rust tests
-in `lib.rs`, `gvl.rs`, and `lock.rs` cover what Ruby cannot reach: the
-predicates, panic capture, the deadline, the `Debug` texts, the messages,
-and the GVL loop.
+in `lib.rs`, `gvl.rs`, `lock.rs`, and `wait_thread.rs` cover what Ruby
+cannot reach: the predicates, panic capture, the deadline, the `Debug`
+texts, the messages, the GVL loop, and the hand-off of a turn to a write's
+thread. `test_waiting_write.rb` runs each case of "A write that waits" in
+a child Ruby, which it kills after a bounded wait, so a child that cannot
+exit fails its test instead of hanging the suite.
 
 Each history exclusion leaves a mark that only another program reads,
 so its tests read it as one would. On X11 a child process asks the

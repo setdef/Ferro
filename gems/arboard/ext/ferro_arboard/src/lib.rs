@@ -29,11 +29,17 @@
 mod background_drop;
 mod gvl;
 mod lock;
+#[cfg(all(
+    unix,
+    not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
+))]
+mod wait_thread;
 
 use std::any::Any;
 use std::borrow::Cow;
 use std::panic::{self, AssertUnwindSafe};
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use magnus::{
     function, method, prelude::*, Error, ExceptionClass, RArray, RModule, RString, Ruby, Symbol,
@@ -44,7 +50,9 @@ use magnus::{
 ///
 /// arboard's methods take `&mut self`, and a Ruby object may be reached from
 /// several threads, so the clipboard sits behind a lock, one whose wait Ruby
-/// can interrupt (`lock.rs`). `arboard::Clipboard` is `Send` and `Sync`
+/// can interrupt (`lock.rs`), in an `Arc`, so that a write that waits can
+/// hold a turn on a thread of its own after the Ruby call ends
+/// (`wait_thread.rs`). `arboard::Clipboard` is `Send` and `Sync`
 /// (arboard `src/lib.rs:510-516`), so a frozen instance may be shared between
 /// Ractors (`doc/contributors/design/gems/arboard.md`, "Ractors"). On macOS
 /// and Windows every clipboard's lock takes its turns from one gate
@@ -62,7 +70,7 @@ use magnus::{
     size,
     frozen_shareable
 )]
-struct Clipboard(lock::Lock<platform::Owned>);
+struct Clipboard(Arc<lock::Lock<platform::Owned>>);
 
 /// The Ruby `Ferro::Arboard::Native::NoClone`, which a Ruby `Get`, `Set`,
 /// and `Clear` hold because arboard's builders have no `Clone`. It holds
@@ -407,6 +415,11 @@ mod platform {
     }
 
     impl SetOptions {
+        /// Whether the write waits after it sets the contents.
+        pub const fn waits(&self) -> bool {
+            !matches!(self.wait, Wait::None)
+        }
+
         pub fn set(self, clipboard: &mut arboard::Clipboard) -> arboard::Set<'_> {
             let mut set = clipboard.set();
             if let Some(selection) = self.selection {
@@ -686,8 +699,12 @@ impl Clipboard {
         } else {
             Ok(capture(arboard::Clipboard::new))
         };
-        settle(ruby, outcome)
-            .map(|clipboard| Self(lock::Lock::new(platform::own(clipboard), SYSTEM_GATE)))
+        settle(ruby, outcome).map(|clipboard| {
+            Self(Arc::new(lock::Lock::new(
+                platform::own(clipboard),
+                SYSTEM_GATE,
+            )))
+        })
     }
 
     /// Runs `operation` on the clipboard, under its lock and `capture`,
@@ -725,6 +742,45 @@ impl Clipboard {
             |mut clipboard| capture(|| operation(&mut clipboard)),
         )?;
         settle(ruby, outcome)
+    }
+
+    /// Runs the `Set` that `options` build, completed by `finish`, as `with`
+    /// runs any call, unless it waits: a write with `wait`, `wait_until`, or
+    /// `wait_once` runs on a thread of its own, so an interrupt or the
+    /// process's exit ends the Ruby call while arboard serves the clipboard
+    /// (`wait_thread.rs`).
+    #[cfg(all(
+        unix,
+        not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
+    ))]
+    fn write(
+        &self,
+        ruby: &Ruby,
+        options: platform::SetOptions,
+        finish: impl FnOnce(arboard::Set<'_>) -> Result<(), arboard::Error> + Send + 'static,
+    ) -> Result<(), Error> {
+        if !options.waits() {
+            return self.with(ruby, |clipboard| finish(options.set(clipboard)));
+        }
+        let outcome = wait_thread::run(ruby, &self.0.waiter(), move |clipboard| {
+            capture(|| finish(options.set(clipboard)))
+        })?;
+        settle(ruby, outcome)
+    }
+
+    /// Runs the `Set` that `options` build, completed by `finish`, as `with`
+    /// runs any call: no write waits here.
+    #[cfg(not(all(
+        unix,
+        not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
+    )))]
+    fn write(
+        &self,
+        ruby: &Ruby,
+        options: platform::SetOptions,
+        finish: impl FnOnce(arboard::Set<'_>) -> Result<(), arboard::Error> + Send + 'static,
+    ) -> Result<(), Error> {
+        self.with(ruby, |clipboard| finish(options.set(clipboard)))
     }
 
     /// `Get#text`: arboard's `Get::text` (`src/lib.rs:188-191`).
@@ -794,7 +850,7 @@ impl Clipboard {
         args: SetArgs,
     ) -> Result<(), Error> {
         let options = platform::set_options(ruby, args)?;
-        rb_self.with(ruby, |clipboard| options.set(clipboard).text(text))
+        rb_self.write(ruby, options, move |set| set.text(text))
     }
 
     /// `Set#html`: arboard's `Set::html` (`src/lib.rs:234-246`).
@@ -806,9 +862,7 @@ impl Clipboard {
         args: SetArgs,
     ) -> Result<(), Error> {
         let options = platform::set_options(ruby, args)?;
-        rb_self.with(ruby, |clipboard| {
-            options.set(clipboard).html(html, alt_text)
-        })
+        rb_self.write(ruby, options, move |set| set.html(html, alt_text))
     }
 
     /// `Set#image`: arboard's `Set::image` (`src/lib.rs:248-258`), after
@@ -830,8 +884,8 @@ impl Clipboard {
                 &Failure::Arboard(arboard::Error::ConversionFailure),
             ));
         }
-        rb_self.with(ruby, |clipboard| {
-            options.set(clipboard).image(arboard::ImageData {
+        rb_self.write(ruby, options, move |set| {
+            set.image(arboard::ImageData {
                 width,
                 height,
                 bytes: Cow::Borrowed(&bytes),
@@ -851,7 +905,7 @@ impl Clipboard {
             .into_iter()
             .map(path_from_ruby)
             .collect::<Result<Vec<_>, _>>()?;
-        rb_self.with(ruby, |clipboard| options.set(clipboard).file_list(&paths))
+        rb_self.write(ruby, options, move |set| set.file_list(&paths))
     }
 }
 

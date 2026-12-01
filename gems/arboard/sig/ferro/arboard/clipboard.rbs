@@ -78,10 +78,12 @@ module Ferro
     # Linux, which connects to the display server and waits for its answers.
     # Only Clipboard.new on macOS and Windows keeps the lock, since it waits
     # for nothing there. Ctrl-C, `Thread#raise`, and `Thread#kill` end a wait
-    # for a turn.
-    # Once the crate is running a call, nothing stops it: an interrupt takes
-    # effect when the call returns, and the process does not exit until a
-    # thread in such a call finishes.
+    # for a turn, and they end a write that waits on Linux
+    # (SetExtLinux#wait), which goes on in the background, holding this
+    # Clipboard's turn, until another program takes the clipboard or the
+    # process exits. Once the crate is running any other call, nothing stops
+    # it: an interrupt takes effect when the call returns, and the process
+    # does not exit until a thread in such a call finishes.
     #
     # On Windows, Ruby 4.0 can hang a program that uses Ractors, with no gem
     # loaded (Ruby 4.0.10 hangs this way): while the main Ractor's main

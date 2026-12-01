@@ -46,7 +46,10 @@
 //! `Thread#raise`, and Ctrl-C take effect when it returns, as Ruby warns
 //! for a call nothing can stop (`thread.c:1677-1679`). Process exit waits
 //! for it too: Ruby kills the other threads and then waits for each to
-//! finish (`rb_thread_terminate_all`, `thread.c:484-493`).
+//! finish (`rb_thread_terminate_all`, `thread.c:484-493`). A write that
+//! waits, which only another program ends, is the exception: it runs on a
+//! thread of its own, and the work here only waits for that thread, a
+//! wait the unblocking function ends too (`wait_thread.rs`).
 //!
 //! magnus 0.9.3 does not wrap `rb_thread_call_without_gvl`, so this module
 //! calls rb-sys directly.
