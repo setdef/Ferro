@@ -131,8 +131,8 @@ crate, so they have no `to_i`.
 
 ### Conversions
 
-`FromStr` is `from_str`, `TryFrom` is `try_from`, and `From<X> for Y` is
-`Y.from(x)`, each raising where Rust returns `Err`. A conversion into a
+`FromStr`, `TryFrom`, and `From<X> for Y` follow the translation
+table's `FromStr` and `From` rows ([`translation.md`](../translation.md)). A conversion into a
 type Ruby already has is the method Ruby names it with: `From<Month> for
 u8` is `Month#to_i`, and the conversions into a std `Duration` and a
 `SystemTime` are `#to_r` and `#to_time` ("std's Duration", "System

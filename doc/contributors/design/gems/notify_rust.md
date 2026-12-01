@@ -679,8 +679,8 @@ classes keep `Exception#==`: notify-rust derives no `PartialEq` for
 
 ### Conversions
 
-A `From` impl is a class method `from`, `TryFrom` is `try_from`, and
-`FromStr` is `from_str`; each raises where Rust returns `Err`.
+`From`, `TryFrom`, and `FromStr` follow the translation table's `From`
+and `FromStr` rows ([`translation.md`](../translation.md)).
 `From<Timeout> for i32` is `Timeout#to_i`, and `Urgency#to_i` is Rust's
 `as` (Low 0, Normal 1, Critical 2). An error type that is not
 notify-rust's (`FromStr`'s `ParseIntError`, `from_key_val`'s `String`)

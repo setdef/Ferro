@@ -634,8 +634,8 @@ test.
 
 ## Conversions
 
-`FromStr` and `TryFrom<&str>` are `Url.from_str` and `Url.try_from`.
-`Display` and `From<Url> for String` are `to_s`. `AsRef<str>` is
+`FromStr` and `TryFrom<&str>` follow the translation table's `FromStr`
+row ([`translation.md`](../translation.md)). `Display` and `From<Url> for String` are `to_s`. `AsRef<str>` is
 `as_str`, not `to_str`: Ruby calls `to_str` wherever it needs a String,
 which would let a `Url` pass for one everywhere, a conversion Rust makes
 only on request.

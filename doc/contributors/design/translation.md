@@ -122,6 +122,7 @@ rule](#the-error-rule).
 | a method and a public field of one name that both take no argument (usage's `SpecFlag::usage`) | the field keeps the name on the instance; the method is a class method that takes the receiver, as Rust's fully qualified call `SpecFlag::usage(&flag)` spells it |
 | `Default` | `Klass.default`, a value of the caller's own; `new` only where the crate has `new` |
 | a `From` impl (`X::from(v)`) or `FromIterator` (`X::from_iter(iter)`) | class methods `X.from` and `X.from_iter`; `from_iter` takes anything that answers `each`, as Rust's takes any `IntoIterator` |
+| `FromStr` (`X::from_str(s)`) or `TryFrom<T>` (`X::try_from(v)`) | class methods `X.from_str(s)` and `X.try_from(value)`, each answering the value, or raising the crate's error as the error rows have it where Rust returns `Err`; `try_from` takes the Ruby value for `T`, so `TryFrom<&str>` and `TryFrom<String>` are one method that takes a `String` |
 | a const generic parameter (time's `Iso8601<CONFIG>`, time-core's `Second<N>`, `parse_borrowed::<VERSION>`) | on a function, a leading positional argument (`parse_borrowed(3, s)`); on a type, a value the Ruby object holds, given where Rust code names the type (`Iso8601.new(config)`, or `Unit::Second[60]` where the type's Ruby counterpart is a value and not a class), the parameter's default being the plain constant. Values of different parameters are different types: `==` is false and `<=>` `nil` between them, and a method Rust gives only some parameters (`per` on `Second<1>`) exists only on those values |
 
 `Data` gives `==`, `eql?`, and `hash` by value, which the equality rows
@@ -180,6 +181,16 @@ Ruby's counterpart of that bound is an object that answers `each`, so
 `from_iter` takes an `Array`, a `Set`, an `Enumerator`, or any other
 `Enumerable`, and a method that calls `each` on its argument is all it
 needs.
+
+`X::from_str(s)` and `X::try_from(v)` are associated functions too, so
+the gem keeps their names (url's `Url.from_str` and `Url.try_from`,
+global-hotkey's `HotKey.from_str` and `Code.from_str`, usage's
+`SpecFlag.from_str`, time's `Month.try_from`). Rust's `Err` becomes a
+raise, as the error rows give it, so a Ruby caller never gets a `nil` or
+a result object back. A crate may implement `TryFrom<&str>` and
+`TryFrom<String>` for one type, since Rust tells a borrowed string from
+an owned one. Ruby has one string class, so the gem binds the pair as one
+`try_from` that takes a `String`.
 
 ### Equality and copies
 
