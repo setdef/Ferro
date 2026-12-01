@@ -6,7 +6,7 @@
 #++
 
 require "ferro/arboard/ferro_arboard"
-require_relative "builder"
+require_relative "internal/builder"
 require_relative "error"
 require_relative "image_data"
 

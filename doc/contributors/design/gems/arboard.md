@@ -290,7 +290,7 @@ consumed, so the image stays usable.
 
 arboard derives only `Debug` and `Clone` for `ImageData`
 (`src/common.rs:126`), so the class includes `ByIdentity`
-(`identity.rb`), which gives `==`, `eql?`, and `hash` back to Ruby's
+(`internal/identity.rb`), which gives `==`, `eql?`, and `hash` back to Ruby's
 identity: `Data`'s value equality would add what the crate lacks, and a
 `dup` or `with` differs from its original. `ImageData` is the gem's one
 `Data.define` class and its one custom `==`, `eql?`, and `hash`;

@@ -8,7 +8,7 @@
 require_relative "arboard/version"
 require "ferro/arboard/ferro_arboard"
 require_relative "arboard/error"
-require_relative "arboard/identity"
+require_relative "arboard/internal/identity"
 require_relative "arboard/image_data"
 require_relative "arboard/get"
 require_relative "arboard/set"
