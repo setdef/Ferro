@@ -21,7 +21,14 @@ module Ferro
     # (Linux, and macOS with `preview-macos-un`) to show the
     # change.
     #
-    # Each setter runs notify-rust's own and returns the receiver, so calls
+    # A String argument is a String, or an object that converts to one with
+    # `to_str`. `nil`, a Symbol, or an Integer raises `TypeError`, and a
+    # binary String with a byte above 127 raises `EncodingError`, since
+    # notify-rust holds UTF-8. An empty String is kept as given, and so are
+    # NUL bytes. An Integer argument that does not fit its Rust type raises
+    # `RangeError`.
+    #
+    # Each setter runs notify-rust's setter and returns the receiver, so calls
     # chain. Called without an argument, a method that has a field of the same
     # name returns the field, which notify-rust stores as the setter left it.
     # The field comes back as a frozen copy, deeply: the Strings, the `actions`
@@ -42,11 +49,7 @@ module Ferro
       #
       # On macOS this does nothing; use NotifyRust.set_application there.
       # Mirrors `Notification::appname`
-      # (`src/notification.rs:153-160`).
-      #
-      # appname
-      # :   String.
-      #
+      # ([src/notification.rs:153-160](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#153-160)).
       #
       # ### Example
       #
@@ -62,11 +65,7 @@ module Ferro
       # Without `summary`, the field. With it, sets the summary: a single line
       # that often acts as the notification's title. Put more in the body.
       # Mirrors `Notification::summary`
-      # (`src/notification.rs:162-168`).
-      #
-      # summary
-      # :   String.
-      #
+      # ([src/notification.rs:162-168](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#162-168)).
       #
       # ### Example
       #
@@ -82,11 +81,7 @@ module Ferro
       # Without `subtitle`, the field: `nil` until set. With it, sets the
       # subtitle, which only macOS and Windows show; it is not part of the XDG
       # specification. Mirrors `Notification::subtitle`
-      # (`src/notification.rs:170-176`).
-      #
-      # subtitle
-      # :   String.
-      #
+      # ([src/notification.rs:170-176](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#170-176)).
       #
       # ### Example
       #
@@ -100,15 +95,14 @@ module Ferro
       #     notification.subtitle = nil
       def subtitle=: (String? subtitle) -> void
       # Without `body`, the field. With it, sets the body: the notification's
-      # text, where each line is a paragraph. Simple HTML markup should work,
-      # depending on the server; check NotifyRust.get_capabilities for
-      # `body-markup` and `body-hyperlinks`. Mirrors
+      # text, where each line is a paragraph. A server that lists
+      # `body-markup` in NotifyRust.get_capabilities renders simple HTML
+      # markup (`<b>`, `<i>`, `<u>`), and one that lists `body-hyperlinks`
+      # renders `<a href>` links; a server that lists neither shows the tags
+      # as text, or drops them. NotifyRust.get_capabilities is Linux's, so
+      # macOS and Windows show the body as plain text. Mirrors
       # `Notification::body`
-      # (`src/notification.rs:270-278`).
-      #
-      # body
-      # :   String.
-      #
+      # ([src/notification.rs:270-278](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#270-278)).
       #
       # ### Example
       #
@@ -128,11 +122,7 @@ module Ferro
       # macOS does not let you set the icon; you can pretend to be another app
       # with NotifyRust.set_application. Mirrors
       # `Notification::icon`
-      # (`src/notification.rs:280-291`).
-      #
-      # icon
-      # :   String.
-      #
+      # ([src/notification.rs:280-291](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#280-291)).
       #
       # ### Example
       #
@@ -148,7 +138,7 @@ module Ferro
       # Sets the icon to the executable's name, which for a Ruby program is
       # the Ruby interpreter's: `ruby`. macOS ignores the icon. Mirrors
       # `Notification::auto_icon`
-      # (`src/notification.rs:293-302`).
+      # ([src/notification.rs:293-302](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#293-302)).
       #
       # ### Example
       #
@@ -158,11 +148,7 @@ module Ferro
       # `image-path` hint on Linux, the content image on the right
       # of a macOS banner, the toast's image on Windows. Mirrors
       # `Notification::image_path`
-      # (`src/notification.rs:185-205`).
-      #
-      # path
-      # :   String, a path or, on Linux, a `file://` URI.
-      #
+      # ([src/notification.rs:185-205](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#185-205)).
       #
       # ### Example
       #
@@ -174,31 +160,32 @@ module Ferro
       # `"NSUserNotificationDefaultSoundName"`); on Windows a toast
       # sound name such as `"Mail"`. Mirrors
       # `Notification::sound_name`
-      # (`src/notification.rs:225-237`).
-      #
-      # name
-      # :   String.
-      #
+      # ([src/notification.rs:225-237](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#225-237)).
       #
       # ### Example
       #
       #     Ferro::NotifyRust::Notification.new.sound_name("message-new-instant")
       def sound_name: (String name) -> self
       # Without `timeout`, the field, a Timeout. With it, sets how long the
-      # notification lasts, often not respected by the server: a Timeout, or
-      # anything Timeout.from reads, as notify-rust takes anything
-      # `Into<Timeout>`. An Integer is milliseconds, where -1
-      # leaves it to the server and 0 means never expire; any other Numeric is
-      # a Rust `Duration` in seconds, so `timeout(2)` is two
-      # milliseconds and `timeout(2.0)` two seconds, as
-      # `timeout(2)` and
-      # `timeout(Duration::from_secs(2))` are in Rust. macOS
-      # ignores it. Mirrors `Notification::timeout`
-      # (`src/notification.rs:354-393`).
+      # notification lasts. Servers often ignore it, and macOS does. The
+      # argument is a Timeout, or a Numeric, which Timeout.from reads as
+      # notify-rust reads anything `Into<Timeout>`:
       #
-      # timeout
-      # :   Timeout, Integer milliseconds, or Numeric seconds.
+      # | You pass | The timeout is |
+      # |---|---|
+      # | `Timeout::Default`, or an Integer below 0 | the server's default |
+      # | `Timeout::Never`, `0`, or `0.0` | no expiry |
+      # | an Integer above 0 | that many milliseconds |
+      # | a Float, a Rational, or another non-Integer Numeric | that many seconds, cut to the millisecond |
       #
+      # So `timeout(2)` is two milliseconds and `timeout(2.0)` two seconds. A
+      # fraction under a millisecond, such as `timeout(0.0004)`, is
+      # `Timeout::Milliseconds.new(0)`, not `Never`, and a number of seconds
+      # over `4294967.295` is the server's default. `nil`, a String, or a
+      # Symbol raises `TypeError`; an Integer over `2**31 - 1` raises
+      # `RangeError`; a negative, NaN, or infinite Float raises
+      # `ArgumentError`. Mirrors `Notification::timeout`
+      # ([src/notification.rs:354-393](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#354-393)).
       #
       # ### Example
       #
@@ -209,7 +196,7 @@ module Ferro
       def timeout: () -> (Timeout::Unit | Timeout::Milliseconds)
                  | (Timeout | Numeric timeout) -> self
       # Assigns the `timeout` field, a Timeout, as Rust code may. The field
-      # holds a Timeout (`src/notification.rs:113`), so it takes no
+      # holds a Timeout ([src/notification.rs:113](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#113)), so it takes no
       # Integer or seconds; use #timeout for those.
       #
       # ### Example
@@ -226,13 +213,9 @@ module Ferro
       # warns when it runs, under the `deprecated` category, which Ruby prints
       # only while `Warning[:deprecated]` is on
       # (`-W:deprecated`, or `-w`). Mirrors the field
-      # (`src/notification.rs:80`) and
+      # ([src/notification.rs:80](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#80)) and
       # `Notification::actions`
-      # (`src/notification.rs:461-475`).
-      #
-      # actions
-      # :   Array of Strings.
-      #
+      # ([src/notification.rs:461-475](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#461-475)).
       #
       # ### Examples
       #
@@ -251,14 +234,7 @@ module Ferro
       # `label` the user sees. The identifier `"default"` is the
       # action of clicking the notification itself. Mirrors
       # `Notification::action`
-      # (`src/notification.rs:477-487`).
-      #
-      # identifier
-      # :   String.
-      #
-      # label
-      # :   String.
-      #
+      # ([src/notification.rs:477-487](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#477-487)).
       #
       # ### Example
       #
@@ -268,13 +244,11 @@ module Ferro
       # server knows by that id. NotificationHandle#update is the easier way
       # to change a notification you showed. On macOS notify-rust ignores it,
       # unless the gem was built with `preview-macos-un`, whose
-      # `id` also takes a String or a NotificationId. Mirrors
-      # `Notification::id`
-      # (`src/notification.rs:489-500`).
-      #
-      # id
-      # :   Integer from 0 to `2**32 - 1`.
-      #
+      # `id` also takes a String or a NotificationId. The id is an Integer
+      # from 0 to `2**32 - 1`: `nil` or a String raises `TypeError`, a negative
+      # Integer or one over the range raises `RangeError`, and a Float is cut
+      # to its integer part. Mirrors `Notification::id`
+      # ([src/notification.rs:489-500](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#489-500)).
       #
       # ### Example
       #
@@ -282,7 +256,7 @@ module Ferro
       def id: (Integer id) -> self
       # A copy of the notification, a new Notification. Mirrors
       # `Notification::finalize`
-      # (`src/notification.rs:514-519`).
+      # ([src/notification.rs:514-519](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#514-519)).
       #
       # ### Example
       #
@@ -314,7 +288,7 @@ module Ferro
       # Linux, Error::Zbus without a session bus or server, or Error::Dbus
       # through dbus-rs). Mirrors
       # `Notification::show`
-      # (`src/notification.rs:539-586`).
+      # ([src/notification.rs:539-586](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#539-586)).
       #
       # ### Examples
       #

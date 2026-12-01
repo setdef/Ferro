@@ -34,7 +34,7 @@ module Ferro
     # `preview-macos-un`.
     #
     # Mirrors mac-notification-sys's `Error` (mac-notification-sys
-    # `src/error.rs:69-101`).
+    # [src/error.rs:69-101](https://docs.rs/crate/mac-notification-sys/0.6.15/source/src/error.rs#69-101)).
     #
     # ### Example
     #
@@ -99,7 +99,7 @@ module Ferro
     # `preview-macos-un`.
     #
     # Mirrors mac-notification-sys's `ApplicationError`
-    # (`src/error.rs:9-36`).
+    # ([src/error.rs:9-36](https://docs.rs/crate/notify-rust/4.19.0/source/src/error.rs#9-36)).
     #
     # ### Example
     #
@@ -162,7 +162,7 @@ module Ferro
     # Defined only on macOS, without `preview-macos-un`.
     #
     # Mirrors mac-notification-sys's `NotificationError`
-    # (`src/error.rs:38-66`).
+    # ([src/error.rs:38-66](https://docs.rs/crate/notify-rust/4.19.0/source/src/error.rs#38-66)).
     #
     # ### Example
     #

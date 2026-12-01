@@ -42,9 +42,9 @@ module Ferro
     # not `Clone`, so neither is this.
     #
     # Mirrors the `impl Future` notify-rust's async methods return
-    # (`src/notification.rs:547-565`, `:574-580`,
-    # `src/xdg/mod.rs:146-238`,
-    # `src/macos/unusernotifications.rs:90-107`).
+    # ([src/notification.rs:547-565](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#547-565), [:574-580](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#574-580),
+    # [src/xdg/mod.rs:146-238](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#146-238),
+    # [src/macos/unusernotifications.rs:90-107](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/unusernotifications.rs#90-107)).
     #
     # ### Example
     #
@@ -110,7 +110,7 @@ module Ferro
       # and needs no run loop. Defined only on macOS, in a build with
       # `preview-macos-un`, and on Linux, in a build with `z`. Mirrors
       # `Notification::show_async`
-      # (`src/notification.rs:574-580`).
+      # ([src/notification.rs:574-580](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#574-580)).
       #
       # ### Example
       #
@@ -121,7 +121,7 @@ module Ferro
       # NotificationHandle. Defined only on Linux, in a build with notify-rust's
       # `z` feature, the default. Mirrors
       # `Notification::show_async`
-      # (`src/notification.rs:547-554`).
+      # ([src/notification.rs:547-554](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#547-554)).
       #
       # ### Example
       #
@@ -147,7 +147,7 @@ module Ferro
       # As #close, as a Future whose `value` returns `nil` once the
       # notification center has removed it. Mirrors
       # `NotificationHandle::close_async`
-      # (`src/macos/unusernotifications.rs:103-107`).
+      # ([src/macos/unusernotifications.rs:103-107](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/unusernotifications.rs#103-107)).
       #
       # ### Example
       #
@@ -160,7 +160,7 @@ module Ferro
       # handle is used up before `value` runs. Defined only on Linux, in a
       # build with notify-rust's `z` feature, the default. Mirrors
       # `NotificationHandle::close_async`
-      # (`src/xdg/mod.rs:223-238`).
+      # ([src/xdg/mod.rs:223-238](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#223-238)).
       #
       # ### Example
       #

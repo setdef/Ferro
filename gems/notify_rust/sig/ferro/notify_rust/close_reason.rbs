@@ -20,7 +20,7 @@ module Ferro
     # On Linux the reason is the server's `NotificationClosed` signal code.
     # macOS does not tell them apart; notify-rust reports a dismissal as
     # Dismissed and a notification that went away by itself as Expired. On
-    # Windows a toast the user cancelled is Dismissed, one that timed out is
+    # Windows a toast the user canceled is Dismissed, one that timed out is
     # Expired, and one the application hid is CloseAction.
     #
     # Other holds the platform's code by position, as Rust's
@@ -30,7 +30,7 @@ module Ferro
     # CloseReason is `Copy` in notify-rust, so `dup` and `clone` answer the
     # value itself, as they do for an Integer.
     #
-    # Mirrors notify-rust's `CloseReason` (`src/response.rs:8-34`).
+    # Mirrors notify-rust's `CloseReason` ([src/response.rs:8-34](https://docs.rs/crate/notify-rust/4.19.0/source/src/response.rs#8-34)).
     #
     # ### Examples
     #
@@ -81,7 +81,7 @@ module Ferro
       # The reason the XDG specification's code `raw_reason` means: 1 Expired,
       # 2 Dismissed, 3 CloseAction, anything else Other. Mirrors
       # `From<u32> for CloseReason`
-      # (`src/response.rs:36-45`).
+      # ([src/response.rs:36-45](https://docs.rs/crate/notify-rust/4.19.0/source/src/response.rs#36-45)).
       #
       # raw_reason
       # :   Integer from 0 to `2**32 - 1`.
@@ -98,7 +98,7 @@ module Ferro
       private def self.tag_of: (Object reason) -> close_reason_tag
 
       # notify-rust's derived `Debug` text for this reason
-      # (`src/response.rs:21`), formatted by Rust. `inspect` stays
+      # ([src/response.rs:21](https://docs.rs/crate/notify-rust/4.19.0/source/src/response.rs#21)), formatted by Rust. `inspect` stays
       # Ruby's.
       #
       # ### Example

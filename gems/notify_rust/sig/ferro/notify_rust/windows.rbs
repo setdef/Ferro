@@ -17,11 +17,7 @@ module Ferro
       # app a toast comes from. Without one, notify-rust shows toasts as
       # PowerShell's. Defined only on Windows. Mirrors
       # `Notification::app_id`
-      # (`src/notification.rs:207-212`).
-      #
-      # app_id
-      # :   String.
-      #
+      # ([src/notification.rs:207-212](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#207-212)).
       #
       # ### Example
       #

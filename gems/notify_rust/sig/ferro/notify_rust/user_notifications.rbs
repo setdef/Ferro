@@ -20,8 +20,8 @@ module Ferro
     # [macOS with preview-macos-un](rdoc-ref:Ferro::NotifyRust@macOS+with+preview-macos-un)
     # says how a bundle can wrap one. Defined only on macOS,
     # in a build with `preview-macos-un`. Mirrors notify-rust's
-    # re-export of `check_bundle` (`src/macos/mod.rs:41`;
-    # mac-usernotifications `src/lib.rs:236-244`).
+    # re-export of `check_bundle` ([src/macos/mod.rs:41](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/mod.rs#41);
+    # mac-usernotifications [src/lib.rs:236-244](https://docs.rs/crate/mac-usernotifications/0.3.1/source/src/lib.rs#236-244)).
     #
     # After NotifyRust.set_application, in a process with no bundle, this
     # answers what notify-rust answers, `nil`, since set_application makes
@@ -40,8 +40,8 @@ module Ferro
     # global VM lock released, and nothing can end the wait early. Defined
     # only on macOS, in a build with `preview-macos-un`. Mirrors
     # notify-rust's re-export of `blocking::request_auth`
-    # (`src/macos/mod.rs:35-39`; mac-usernotifications
-    # `src/auth.rs:58-69`).
+    # ([src/macos/mod.rs:35-39](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/mod.rs#35-39); mac-usernotifications
+    # [src/auth.rs:58-69](https://docs.rs/crate/mac-usernotifications/0.3.1/source/src/auth.rs#58-69)).
     #
     # ### Example
     #
@@ -51,8 +51,8 @@ module Ferro
     # waits, and which an interrupt (Ctrl-C, `Thread#raise`,
     # `Timeout`) ends. Defined only on macOS, in a build with
     # `preview-macos-un`. Mirrors notify-rust's re-export of
-    # `request_auth` (`src/macos/mod.rs:41`; mac-usernotifications
-    # `src/auth.rs:49-56`).
+    # `request_auth` ([src/macos/mod.rs:41](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/mod.rs#41); mac-usernotifications
+    # [src/auth.rs:49-56](https://docs.rs/crate/mac-usernotifications/0.3.1/source/src/auth.rs#49-56)).
     #
     # ### Example
     #
@@ -63,8 +63,8 @@ module Ferro
     # waits with Ruby's global VM lock released. Defined only on macOS, in a
     # build with `preview-macos-un`. Mirrors notify-rust's
     # re-export of `blocking::get_notification_settings`
-    # (`src/macos/mod.rs:35-39`; mac-usernotifications
-    # `src/auth.rs:108-115`).
+    # ([src/macos/mod.rs:35-39](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/mod.rs#35-39); mac-usernotifications
+    # [src/auth.rs:108-115](https://docs.rs/crate/mac-usernotifications/0.3.1/source/src/auth.rs#108-115)).
     #
     # ### Example
     #
@@ -73,8 +73,8 @@ module Ferro
     # As NotifyRust.get_notification_settings_blocking, as a Future, which an
     # interrupt ends. Defined only on macOS, in a build with
     # `preview-macos-un`. Mirrors notify-rust's re-export of
-    # `get_notification_settings` (`src/macos/mod.rs:41`;
-    # mac-usernotifications `src/auth.rs:99-106`).
+    # `get_notification_settings` ([src/macos/mod.rs:41](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/mod.rs#41);
+    # mac-usernotifications [src/auth.rs:99-106](https://docs.rs/crate/mac-usernotifications/0.3.1/source/src/auth.rs#99-106)).
     #
     # ### Example
     #
@@ -100,8 +100,8 @@ module Ferro
     # answers its `Debug` text. Defined only on macOS, in a build with
     # notify-rust's `preview-macos-un` feature. Mirrors
     # mac-usernotifications's `InterruptionLevel`, which notify-rust
-    # re-exports (`src/lib.rs:183-184`; mac-usernotifications
-    # `src/interrupt.rs:3-20`).
+    # re-exports ([src/lib.rs:183-184](https://docs.rs/crate/notify-rust/4.19.0/source/src/lib.rs#183-184); mac-usernotifications
+    # [src/interrupt.rs:3-20](https://docs.rs/crate/mac-usernotifications/0.3.1/source/src/interrupt.rs#3-20)).
     #
     # ### Example
     #
@@ -115,8 +115,6 @@ module Ferro
 
       # The variant named `name`.
       #
-      # name
-      # :   Symbol.
       private def self.new: (Symbol name) -> InterruptionLevel
       # The variant a native tag names.
       private def self.from_native: (Symbol name) -> InterruptionLevel
@@ -138,12 +136,8 @@ module Ferro
       # entitlement macOS grants only to an application with Apple's
       # permission. Raises TypeError for anything but an Urgency. Mirrors
       # `From<Urgency> for InterruptionLevel`
-      # (`src/macos/unusernotifications.rs:195-203`), the conversion
+      # ([src/macos/unusernotifications.rs:195-203](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/unusernotifications.rs#195-203)), the conversion
       # Builder#urgency applies to an Urgency.
-      #
-      # urgency
-      # :   Urgency.
-      #
       #
       # ### Example
       #
@@ -167,7 +161,7 @@ module Ferro
     # constant, compared by variant, whose `dup` and `clone` answer itself.
     # Defined only on macOS, in a build with `preview-macos-un`.
     # Mirrors mac-usernotifications's `AuthorizationStatus`
-    # (mac-usernotifications `src/settings.rs:5-38`), which
+    # (mac-usernotifications [src/settings.rs:5-38](https://docs.rs/crate/mac-usernotifications/0.3.1/source/src/settings.rs#5-38)), which
     # notify-rust's settings return.
     #
     # ### Example
@@ -182,8 +176,6 @@ module Ferro
 
       # The variant named `name`.
       #
-      # name
-      # :   Symbol.
       private def self.new: (Symbol name) -> AuthorizationStatus
       # The variant a native tag names.
       private def self.from_native: (Symbol name) -> AuthorizationStatus
@@ -215,7 +207,7 @@ module Ferro
     # answer itself. Defined only on macOS, in a build with
     # `preview-macos-un`. Mirrors mac-usernotifications's
     # `NotificationSettingStatus` (mac-usernotifications
-    # `src/settings.rs:40-62`).
+    # [src/settings.rs:40-62](https://docs.rs/crate/mac-usernotifications/0.3.1/source/src/settings.rs#40-62)).
     #
     # ### Example
     #
@@ -229,8 +221,6 @@ module Ferro
 
       # The variant named `name`.
       #
-      # name
-      # :   Symbol.
       private def self.new: (Symbol name) -> NotificationSettingStatus
       # The variant a native tag names.
       private def self.from_native: (Symbol name) -> NotificationSettingStatus
@@ -262,10 +252,10 @@ module Ferro
     # NotificationSettingStatus. #debug answers its `Debug` text. Defined only
     # on macOS, in a build with `preview-macos-un`. Mirrors
     # mac-usernotifications's `NotificationSettings` (mac-usernotifications
-    # `src/settings.rs:64-84`).
+    # [src/settings.rs:64-84](https://docs.rs/crate/mac-usernotifications/0.3.1/source/src/settings.rs#64-84)).
     #
     # mac-usernotifications derives `PartialEq` and `Eq` for it and no `Hash`
-    # (`src/settings.rs:70`), so `==` compares the fields, and `eql?` and
+    # ([src/settings.rs:70](https://docs.rs/crate/mac-usernotifications/0.3.1/source/src/settings.rs#70)), so `==` compares the fields, and `eql?` and
     # `hash` are Ruby's identity.
     #
     # ### Example
@@ -374,7 +364,7 @@ module Ferro
     # `Canceled`, has no data. #debug answers the `Debug` text Rust formats;
     # `inspect` stays Ruby's. Defined only on macOS, in a build with
     # `preview-macos-un`. Mirrors mac-usernotifications's `Error`
-    # (mac-usernotifications `src/error.rs:1-20`).
+    # (mac-usernotifications [src/error.rs:1-20](https://docs.rs/crate/mac-usernotifications/0.3.1/source/src/error.rs#1-20)).
     #
     # ### Example
     #
@@ -389,8 +379,6 @@ module Ferro
       # Without `message`, mac-usernotifications's text for the variant; the
       # base class takes the message it is given.
       #
-      # message
-      # :   String.
       def initialize: (?String? message) -> void
 
       # Whether `other` is an error of the same class with the same #debug
@@ -398,10 +386,6 @@ module Ferro
       # errors. Ruby's `Exception#==` also compares the message and the
       # backtrace, which the derive has no counterpart for. `eql?` and `hash`
       # stay Ruby's, since the crate derives no `Hash`.
-      #
-      # other
-      # :   any object.
-      #
       #
       # ### Example
       #
@@ -468,11 +452,10 @@ module Ferro
       # later read it. Defined only on macOS, in a build with
       # `preview-macos-un`. Mirrors
       # `Notification::interruption_level`
-      # (`src/notification.rs:256-268`).
+      # ([src/notification.rs:256-268](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#256-268)).
       #
       # level
       # :   InterruptionLevel.
-      #
       #
       # ### Example
       #
@@ -485,12 +468,11 @@ module Ferro
       # with `preview-macos-un`. Mirrors
       # `Notification::urgency`, which takes
       # `impl Into<InterruptionLevel>`
-      # (`src/notification.rs:445-459`,
-      # `src/macos/unusernotifications.rs:195-203`).
+      # ([src/notification.rs:445-459](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#445-459),
+      # [src/macos/unusernotifications.rs:195-203](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/unusernotifications.rs#195-203)).
       #
       # urgency
       # :   Urgency, or InterruptionLevel.
-      #
       #
       # ### Example
       #
@@ -506,12 +488,11 @@ module Ferro
       # `preview-macos-un` this replaces the Integer-only `id` of
       # other builds. Mirrors `Notification::id`, which takes
       # `impl Into<NotificationId>`
-      # (`src/notification.rs:502-512`).
+      # ([src/notification.rs:502-512](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#502-512)).
       #
       # id
       # :   NotificationId, String, or Integer from 0 to
       #     `2**32 - 1`.
-      #
       #
       # ### Example
       #
@@ -541,7 +522,7 @@ module Ferro
 
       # As #update, as a Future, which needs no run loop and which an
       # interrupt ends. Mirrors `NotificationHandle::update_async`
-      # (`src/macos/unusernotifications.rs:90-96`).
+      # ([src/macos/unusernotifications.rs:90-96](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/unusernotifications.rs#90-96)).
       #
       # ### Example
       #

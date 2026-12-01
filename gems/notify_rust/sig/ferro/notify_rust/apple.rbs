@@ -41,12 +41,8 @@ module Ferro
     # mac-notification-sys's message and `Debug` text, since notify-rust
     # exports no name for that error in this build. Defined only on macOS.
     # Mirrors mac-notification-sys's `set_application`
-    # (`src/lib.rs:146-158`), which notify-rust re-exports
-    # (`src/macos/mod.rs:16-21`).
-    #
-    # bundle_ident
-    # :   String.
-    #
+    # ([src/lib.rs:146-158](https://docs.rs/crate/notify-rust/4.19.0/source/src/lib.rs#146-158)), which notify-rust re-exports
+    # ([src/macos/mod.rs:16-21](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/mod.rs#16-21)).
     #
     # ### Example
     #
@@ -57,11 +53,10 @@ module Ferro
     # releases Ruby's global VM lock while the script runs. In a build with
     # `preview-macos-un` it warns, as set_application does. Defined
     # only on macOS. Mirrors mac-notification-sys's
-    # `get_bundle_identifier_or_default` (`src/lib.rs:119-123`).
+    # `get_bundle_identifier_or_default` ([src/lib.rs:119-123](https://docs.rs/crate/notify-rust/4.19.0/source/src/lib.rs#119-123)).
     #
     # app_name
     # :   String, such as `"Safari"`.
-    #
     #
     # ### Example
     #
@@ -97,8 +92,7 @@ module Ferro
       # A handle holding a copy of `notification`, as Builder#show makes one,
       # and with the same block: the block is the handle's scope. Rust moves
       # the notification into the handle; Ruby keeps yours, so the handle
-      # holds a copy. notify-rust means to make this private in 5.0 ("TODO:
-      # make private in 5.0"); Builder#show is the usual way.
+      # holds a copy. Builder#show is the usual way to make a handle.
       #
       # Without `preview-macos-un`, nothing is sent until a wait
       # sends it, or the handle's scope ends: without a block it sends at once
@@ -109,12 +103,11 @@ module Ferro
       # with the message
       # `notify-rust panicked: UNUserNotificationCenter: failed to deliver notification: ...`.
       # Defined only on macOS. Mirrors `NotificationHandle::new`
-      # (`src/macos/nsusernotifications.rs:14-20`,
-      # `src/macos/unusernotifications.rs:25-40`).
+      # ([src/macos/nsusernotifications.rs:14-20](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/nsusernotifications.rs#14-20),
+      # [src/macos/unusernotifications.rs:25-40](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/unusernotifications.rs#25-40)).
       #
       # notification
       # :   Notification.
-      #
       #
       # ### Example
       #
@@ -218,7 +211,7 @@ module Ferro
     # them back; Notification#debug shows them. Defined only on macOS.
     #
     # Mirrors notify-rust's `NsNotificationExt`
-    # (`src/macos/ns_ext.rs:3-31`).
+    # ([src/macos/ns_ext.rs:3-31](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/ns_ext.rs#3-31)).
     #
     # ### Example
     #
@@ -233,11 +226,7 @@ module Ferro
       # Sets the label of the close button, and returns the notification.
       # Clicking it is reported as CloseReason::Dismissed. Mirrors
       # `NsNotificationExt::close_button`
-      # (`src/macos/ns_ext.rs:22-25`).
-      #
-      # label
-      # :   String.
-      #
+      # ([src/macos/ns_ext.rs:22-25](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/ns_ext.rs#22-25)).
       #
       # ### Example
       #
@@ -248,11 +237,7 @@ module Ferro
       # action is added (Builder#action); the label is `"Options"`
       # until you set one. Mirrors
       # `NsNotificationExt::actions_label`
-      # (`src/macos/ns_ext.rs:27-30`).
-      #
-      # label
-      # :   String.
-      #
+      # ([src/macos/ns_ext.rs:27-30](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/ns_ext.rs#27-30)).
       #
       # ### Example
       #
@@ -280,12 +265,8 @@ module Ferro
       # Error::MacNotificationSys, with the message `Can not schedule
       # notification in the past`, for a time in the past. Defined only on
       # macOS. Mirrors `Notification::schedule`
-      # (`src/notification.rs:521-528`), which takes a chrono
+      # ([src/notification.rs:521-528](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#521-528)), which takes a chrono
       # `DateTime`.
-      #
-      # time
-      # :   ::Time.
-      #
       #
       # ### Example
       #
@@ -297,11 +278,7 @@ module Ferro
       # for a timestamp that is infinite or `2**64` seconds or more ahead,
       # which makes notify-rust panic. Defined only on macOS. Mirrors
       # `Notification::schedule_raw`
-      # (`src/notification.rs:530-537`).
-      #
-      # timestamp
-      # :   Float, or another Numeric.
-      #
+      # ([src/notification.rs:530-537](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#530-537)).
       #
       # ### Example
       #
@@ -334,11 +311,7 @@ module Ferro
       # nothing in the gem prints. notify-rust keeps the placeholder in a
       # private field, so no method reads it back; Notification#debug shows
       # it. Mirrors `Notification::reply`
-      # (`src/notification.rs:239-254`).
-      #
-      # placeholder
-      # :   String.
-      #
+      # ([src/notification.rs:239-254](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#239-254)).
       #
       # ### Example
       #

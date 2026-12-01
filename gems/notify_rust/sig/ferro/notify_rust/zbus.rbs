@@ -47,16 +47,12 @@ module Ferro
 
       # As #show_async, but to the server that owns the bus name
       # `de.hoodie.Notification.` followed by `sub_bus`, its
-      # slashes read as dots, instead of the desktop's. notify-rust's own
-      # tests use it to talk to a server of their own. The Future raises
+      # slashes read as dots, instead of the desktop's. notify-rust's
+      # tests use it to talk to a server they start. The Future raises
       # Error::Msg (`invalid subpath`) for a name D-Bus would refuse. Defined
       # only on Linux, in a build with `z`. Mirrors
       # `Notification::show_async_at_bus`
-      # (`src/notification.rs:556-565`).
-      #
-      # sub_bus
-      # :   String.
-      #
+      # ([src/notification.rs:556-565](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#556-565)).
       #
       # ### Example
       #
@@ -86,7 +82,7 @@ module Ferro
       # `ArgumentError` without a block, since Rust requires the closure.
       # Defined only on Linux, in a build with `z`. Mirrors
       # `NotificationHandle::wait_for_action_async`
-      # (`src/xdg/mod.rs:146-195`).
+      # ([src/xdg/mod.rs:146-195](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#146-195)).
       #
       # ### Example
       #

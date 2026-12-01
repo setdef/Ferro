@@ -5,7 +5,7 @@
 #
 # Rust has well-tested crates for jobs Ruby's standard library leaves alone,
 # such as desktop notifications. Each Ferro gem binds one crate, keeps its
-# names and behavior, and adds nothing of its own.
+# names and behavior, and adds nothing.
 module Ferro
   #--
   # SPDX-SnippetBegin
@@ -19,9 +19,9 @@ module Ferro
   #
   # Desktop notifications are popup messages a program shows to tell the user
   # something happened: a download finished, a build failed, a message
-  # arrived. Each system shows them its own way: Linux and the BSDs through
-  # the XDG notification server on D-Bus, macOS through its notification
-  # center, Windows as toasts.
+  # arrived. Each system shows them differently: Linux through the XDG
+  # notification server on D-Bus, macOS through its notification center,
+  # Windows as toasts.
   #
   # This module binds notify-rust (https://github.com/hoodie/notify-rust) one
   # to one. Build a Notification, then #show it. On Linux the
@@ -40,8 +40,6 @@ module Ferro
   # handle that updates and closes. That backend serves only a process that is
   # part of a signed application bundle
   # ([macOS with preview-macos-un](rdoc-ref:Ferro::NotifyRust@macOS+with+preview-macos-un)).
-  # Careful: nothing checks whether you set a hint twice. With `urgency=Low`
-  # and `urgency=Critical` both set, the server's behavior is undefined.
   #
   # ## Platforms
   #
@@ -49,6 +47,10 @@ module Ferro
   # a method only where notify-rust compiles it, so `respond_to?` answers.
   #
   # ### Linux
+  #
+  # notify-rust builds this backend for the BSDs as well, as it does for
+  # every Unix that is not macOS; the gem's supported systems are Linux,
+  # macOS, and Windows.
   #
   # notify-rust sends to the XDG notification server over the D-Bus session
   # bus, through zbus, or through dbus-rs in a build that has it
@@ -200,7 +202,7 @@ module Ferro
   # while another closes. A setter or `update` on another thread meanwhile
   # waits for them, as with a Mutex, where Rust would refuse to compile it.
   # In a build with `d` or `d_vendored`, notify-rust's Linux handle cannot
-  # cross threads, so each lives on a thread of its own, which every call on
+  # cross threads, so each lives on a separate thread, which every call on
   # it reaches. A dbus-rs handle's waits are dbus-rs's blocking calls: an
   # interrupt ends the Ruby wait, and dbus-rs stops waiting when the
   # notification closes.
@@ -334,7 +336,7 @@ module Ferro
   module NotifyRust
     # The version of ferro-notify_rust.
     #
-    # It follows this gem's own API, not notify-rust's. The gemspec's
+    # It follows the gem's API, not notify-rust's. The gemspec's
     # `notify_rust_version` metadata names the notify-rust release it binds.
     VERSION: String
     # The Cargo features of notify-rust this build was compiled with, as
@@ -345,7 +347,7 @@ module Ferro
     # `--features=preview-macos-un`, notify-rust's
     # `UNUserNotificationCenter` backend for macOS, or `["d"]` for one
     # installed with `--no-default-features --features=d`, dbus-rs alone. A
-    # feature builds code only on its own system, and is listed wherever it
+    # feature builds code only on its system, and is listed wherever it
     # was chosen. What a feature compiles is defined only in a build with it,
     # so `respond_to?` and `defined?` answer.
     #

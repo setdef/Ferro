@@ -24,13 +24,13 @@ module Ferro
     # Each variant holds its field by position, as Rust's pattern
     # `ActionResponse::Custom(key)` reaches it: `to_a` gives it.
     # notify-rust derives only `Clone` and `Debug` for this type
-    # (`src/response.rs:110`), so Rust code cannot compare two, and neither
+    # ([src/response.rs:110](https://docs.rs/crate/notify-rust/4.19.0/source/src/response.rs#110)), so Rust code cannot compare two, and neither
     # can Ruby code: `==`, `eql?`, and `hash` are Ruby's identity, and two
     # variants with the same field, a `dup`, a `clone`, and a `Marshal`
     # copy differ. To compare the fields, compare `to_a`.
     #
     # Mirrors notify-rust's `ActionResponse`
-    # (`src/response.rs:104-116`).
+    # ([src/response.rs:104-116](https://docs.rs/crate/notify-rust/4.19.0/source/src/response.rs#104-116)).
     #
     # ### Example
     #
@@ -96,7 +96,7 @@ module Ferro
 
       # The response for the action key `key`: Custom. Mirrors
       # `From<&str> for ActionResponse`
-      # (`src/response.rs:118-122`).
+      # ([src/response.rs:118-122](https://docs.rs/crate/notify-rust/4.19.0/source/src/response.rs#118-122)).
       #
       # key
       # :   String, the action's identifier.
@@ -110,7 +110,7 @@ module Ferro
       private def self.from_native: (action_response_tag tag) -> ActionResponse
 
       # notify-rust's derived `Debug` text for this response
-      # (`src/response.rs:110`), formatted by Rust. `inspect` stays
+      # ([src/response.rs:110](https://docs.rs/crate/notify-rust/4.19.0/source/src/response.rs#110)), formatted by Rust. `inspect` stays
       # Ruby's.
       #
       # ### Example

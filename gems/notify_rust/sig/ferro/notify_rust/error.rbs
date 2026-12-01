@@ -35,7 +35,7 @@ module Ferro
     # Rust formatted when it raised; `inspect` stays Ruby's.
     #
     # Mirrors notify-rust's `error::Error` and `ErrorKind`
-    # (`src/error.rs:15-78`).
+    # ([src/error.rs:15-78](https://docs.rs/crate/notify-rust/4.19.0/source/src/error.rs#15-78)).
     #
     # ### Examples
     #
@@ -56,11 +56,7 @@ module Ferro
       # The Error::Msg that notify-rust's `From<&str> for Error` makes of
       # `text`, which it keeps as its message. Each subclass inherits this
       # method and answers an Error::Msg too, as Ruby's class methods go.
-      # Mirrors `Error::from` (`src/error.rs:82-88`).
-      #
-      # text
-      # :   String.
-      #
+      # Mirrors `Error::from` ([src/error.rs:82-88](https://docs.rs/crate/notify-rust/4.19.0/source/src/error.rs#82-88)).
       #
       # ### Example
       #
@@ -75,7 +71,7 @@ module Ferro
       # exceptions Ruby code makes, though a subclass whose variant holds only
       # text builds the value notify-rust would. Mirrors notify-rust's
       # `#[derive(Debug)]` on `Error` and `ErrorKind`
-      # (`src/error.rs:15-16`, `:21-22`).
+      # ([src/error.rs:15-16](https://docs.rs/crate/notify-rust/4.19.0/source/src/error.rs#15-16), [:21-22](https://docs.rs/crate/notify-rust/4.19.0/source/src/error.rs#21-22)).
       #
       # ### Example
       #
@@ -150,7 +146,6 @@ module Ferro
         # conversion
         # :   String, why the value could not be converted.
         #
-        #
         # ### Example
         #
         #     Ferro::NotifyRust::Error::Conversion.new("invalid input \"x\"").message
@@ -178,7 +173,6 @@ module Ferro
         #
         # message
         # :   String, the error message.
-        #
         #
         # ### Example
         #

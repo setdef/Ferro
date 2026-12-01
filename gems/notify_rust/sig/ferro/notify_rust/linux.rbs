@@ -17,7 +17,7 @@ module Ferro
     # `"actions"`, `"body"`, `"body-markup"`,
     # and `"persistence"`. Raises Error::Zbus, or Error::Dbus through
     # dbus-rs, when there is no server. Defined only on Linux. Mirrors `get_capabilities`
-    # (`src/xdg/mod.rs:487-493`).
+    # ([src/xdg/mod.rs:487-493](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#487-493)).
     #
     # ### Example
     #
@@ -25,7 +25,7 @@ module Ferro
     def self.get_capabilities: () -> Array[String]
     # The running notification server's ServerInformation. Raises Error::Zbus,
     # or Error::Dbus through dbus-rs, when there is no server. Defined only on Linux. Mirrors
-    # `get_server_information` (`src/xdg/mod.rs:515-523`).
+    # `get_server_information` ([src/xdg/mod.rs:515-523](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#515-523)).
     #
     # ### Example
     #
@@ -41,11 +41,10 @@ module Ferro
     # released; notify-rust offers no way to cancel it, so Ctrl-C and process
     # exit wait for it too. Without a session bus notify-rust panics, which
     # raises Error. Defined only on Linux. Mirrors `handle_action`
-    # (`src/xdg/mod.rs:574-586`).
+    # ([src/xdg/mod.rs:574-586](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#574-586)).
     #
     # id
     # :   Integer, the notification's id.
-    #
     #
     # ### Example
     #
@@ -56,7 +55,7 @@ module Ferro
     # or `d_vendored` DbusStack::Dbus while the environment has `DBUSRS` set,
     # and always in such a build without notify-rust's default `z`. Defined
     # only on Linux. Mirrors `dbus_stack`
-    # (`src/xdg/mod.rs:451-475`).
+    # ([src/xdg/mod.rs:451-475](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#451-475)).
     #
     # ### Example
     #
@@ -85,7 +84,7 @@ module Ferro
     # from `get_server_information.spec_version` when that call
     # failed. Defined only on Linux.
     #
-    # Mirrors notify-rust's `SPEC_VERSION` (`src/lib.rs:237-244`).
+    # Mirrors notify-rust's `SPEC_VERSION` ([src/lib.rs:237-244](https://docs.rs/crate/notify-rust/4.19.0/source/src/lib.rs#237-244)).
     #
     # ### Example
     #
@@ -111,7 +110,7 @@ module Ferro
     # The XDG notification specification renamed some hints between versions:
     # raw image data is `icon_data` in 1.0, `image_data` in 1.1, and
     # `image-data` from 1.2, and notify-rust picks the name by the
-    # server's version (`src/image.rs:179-185`). Code that sends
+    # server's version ([src/image.rs:179-185](https://docs.rs/crate/notify-rust/4.19.0/source/src/image.rs#179-185)). Code that sends
     # hints may need to know which version the server speaks, and compare it
     # with another.
     #
@@ -121,11 +120,11 @@ module Ferro
     # `new` and `[]` are private. Defined only on Linux.
     #
     # notify-rust derives `Eq` and writes `PartialEq` by hand, comparing both
-    # numbers, and derives no `Hash` (`src/miniver.rs:4`, `:39-43`), so `==`
+    # numbers, and derives no `Hash` ([src/miniver.rs:4](https://docs.rs/crate/notify-rust/4.19.0/source/src/miniver.rs#4), [:39-43](https://docs.rs/crate/notify-rust/4.19.0/source/src/miniver.rs#39-43)), so `==`
     # compares both numbers, and `eql?` and `hash` are Ruby's identity.
     #
     # Mirrors notify-rust's `miniver::Version`
-    # (`src/miniver.rs:4-45`).
+    # ([src/miniver.rs:4-45](https://docs.rs/crate/notify-rust/4.19.0/source/src/miniver.rs#4-45)).
     #
     # ### Example
     #
@@ -151,12 +150,11 @@ module Ferro
       # other
       # :   Object, the value to compare with.
       #
-      #
       # ### Example
       #
       #     Ferro::NotifyRust::SPEC_VERSION <=> Ferro::NotifyRust::SPEC_VERSION # => 0
       def <=>: (Object other) -> Integer?
-      # miniver's derived `Debug` text (`src/miniver.rs:4`),
+      # miniver's derived `Debug` text ([src/miniver.rs:4](https://docs.rs/crate/notify-rust/4.19.0/source/src/miniver.rs#4)),
       # formatted by Rust from a copy of SPEC_VERSION, the one way to the
       # type, given these fields. Reading SPEC_VERSION the first time asks the
       # server, with Ruby's global VM lock released. `inspect` stays Data's.
@@ -200,7 +198,7 @@ module Ferro
     # Each message ends with a newline, as notify-rust writes it. #debug
     # answers notify-rust's `Debug` text for the error. Defined only on Linux.
     #
-    # Mirrors notify-rust's `ImageError` (`src/image.rs:126-165`).
+    # Mirrors notify-rust's `ImageError` ([src/image.rs:126-165](https://docs.rs/crate/notify-rust/4.19.0/source/src/image.rs#126-165)).
     #
     # ### Example
     #
@@ -212,7 +210,7 @@ module Ferro
     class ImageError < StandardError
       @debug: String?
 
-      # notify-rust's derived `Debug` text (`src/image.rs:127`) for
+      # notify-rust's derived `Debug` text ([src/image.rs:127](https://docs.rs/crate/notify-rust/4.19.0/source/src/image.rs#127)) for
       # the error this exception was raised for, formatted by Rust. `nil` for
       # one Ruby code made, except for the subclasses whose variant holds
       # nothing, which Rust formats; CantOpen holds the image crate's error, a
@@ -294,7 +292,7 @@ module Ferro
     # Hint::ImageData. Images compare by value and are frozen. Defined only on
     # Linux.
     #
-    # Mirrors notify-rust's `Image` (`src/image.rs:19-92`).
+    # Mirrors notify-rust's `Image` ([src/image.rs:19-92](https://docs.rs/crate/notify-rust/4.19.0/source/src/image.rs#19-92)).
     #
     # ### Examples
     #
@@ -312,7 +310,7 @@ module Ferro
       # ImageError::WrongDataSize for another byte count. notify-rust checks
       # the count with 32-bit arithmetic that wraps, so a product past
       # `2**31` wraps as it does there. Mirrors
-      # `Image::from_rgb` (`src/image.rs:60-65`).
+      # `Image::from_rgb` ([src/image.rs:60-65](https://docs.rs/crate/notify-rust/4.19.0/source/src/image.rs#60-65)).
       #
       # width
       # :   Integer within a 32-bit signed range.
@@ -323,14 +321,13 @@ module Ferro
       # data
       # :   binary String.
       #
-      #
       # ### Example
       #
       #     Ferro::NotifyRust::Image.from_rgb(1, 1, "\xFF\x00\x00".b) # one red pixel
       def self.from_rgb: (Integer width, Integer height, String data) -> Image
       # An image of `width` by `height` RGBA pixels: four bytes each, alpha
       # last. Raises as ::from_rgb does. Mirrors `Image::from_rgba`
-      # (`src/image.rs:67-72`).
+      # ([src/image.rs:67-72](https://docs.rs/crate/notify-rust/4.19.0/source/src/image.rs#67-72)).
       #
       # width
       # :   Integer within a 32-bit signed range.
@@ -341,7 +338,6 @@ module Ferro
       # data
       # :   binary String of `width * height * 4` bytes.
       #
-      #
       # ### Example
       #
       #     Ferro::NotifyRust::Image.from_rgba(1, 1, "\x00\x00\xFF\x80".b) # one half-transparent blue pixel
@@ -350,11 +346,10 @@ module Ferro
       # RGBA. Raises ImageError::CantOpen when it cannot be read or decoded,
       # and ImageError::CantConvert for another pixel format. Decoding
       # releases Ruby's global VM lock. Mirrors `Image::open`
-      # (`src/image.rs:74-78`).
+      # ([src/image.rs:74-78](https://docs.rs/crate/notify-rust/4.19.0/source/src/image.rs#74-78)).
       #
       # path
       # :   String, or an object with `to_path`.
-      #
       #
       # ### Example
       #
@@ -366,10 +361,6 @@ module Ferro
 
       # Whether `other` is an Image with the same size, format, and bytes, as
       # notify-rust's derived `PartialEq` says.
-      #
-      # other
-      # :   any object.
-      #
       #
       # ### Example
       #
@@ -384,7 +375,7 @@ module Ferro
       #     { image => "avatar" }
       def hash: () -> Integer
       # A new Image equal to this one, as notify-rust's derived `Clone` makes
-      # (`src/image.rs:20`). The copy is frozen, as every Image is.
+      # ([src/image.rs:20](https://docs.rs/crate/notify-rust/4.19.0/source/src/image.rs#20)). The copy is frozen, as every Image is.
       #
       # ### Example
       #
@@ -398,12 +389,11 @@ module Ferro
       # freeze
       # :   `true`, `false`, or `nil`.
       #
-      #
       # ### Example
       #
       #     image.clone == image # => true
       def clone: (?freeze: bool?) -> Image
-      # notify-rust's derived `Debug` text (`src/image.rs:20`),
+      # notify-rust's derived `Debug` text ([src/image.rs:20](https://docs.rs/crate/notify-rust/4.19.0/source/src/image.rs#20)),
       # formatted by Rust: the size, format, and every byte. `inspect` stays
       # Ruby's.
       #
@@ -469,7 +459,7 @@ module Ferro
     # DbusStack is `Copy` in notify-rust, so `dup` and `clone` answer the
     # value itself, as they do for an Integer.
     #
-    # Mirrors notify-rust's `DbusStack` (`src/xdg/mod.rs:401-408`).
+    # Mirrors notify-rust's `DbusStack` ([src/xdg/mod.rs:401-408](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#401-408)).
     #
     # ### Example
     #
@@ -492,7 +482,7 @@ module Ferro
       # :   Symbol, the notify-rust variant's name.
       private def self.new: (:Dbus | :Zbus name) -> instance
       # notify-rust's derived `Debug` text for this stack
-      # (`src/xdg/mod.rs:402`), formatted by Rust: the variant's
+      # ([src/xdg/mod.rs:402](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#402)), formatted by Rust: the variant's
       # name. `inspect` stays Ruby's.
       #
       # ### Example
@@ -519,12 +509,16 @@ module Ferro
       # Adds a Hint. A notification holds each distinct hint once, and one
       # Hint::Custom or Hint::CustomInt per name: the last one set. Most hints
       # have no effect on the big XDG desktops. Defined only on Linux; macOS
-      # and Windows have no hints. Mirrors `Notification::hint`
-      # (`src/notification.rs:304-347`).
+      # and Windows have no hints.
       #
-      # hint
-      # :   Hint.
+      # > **Warning:** nothing checks whether you set a hint twice. Two
+      # > hints of one kind that differ, such as `Hint::Urgency` with Low and
+      # > with Critical, are both kept, and what the server does is
+      # > undefined, as notify-rust warns
+      # > ([src/lib.rs:42](https://docs.rs/crate/notify-rust/4.19.0/source/src/lib.rs#42)).
       #
+      # Mirrors `Notification::hint`
+      # ([src/notification.rs:304-347](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#304-347)).
       #
       # ### Example
       #
@@ -552,11 +546,7 @@ module Ferro
       # for the server's specification version, which it asks the server for
       # the first time one is sent. Defined only on Linux. Mirrors
       # `Notification::image_data`
-      # (`src/notification.rs:178-183`).
-      #
-      # image
-      # :   Image.
-      #
+      # ([src/notification.rs:178-183](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#178-183)).
       #
       # ### Example
       #
@@ -565,11 +555,10 @@ module Ferro
       # Decodes the image file at `path` and adds it as Hint::ImageData.
       # Raises Error::Image when it cannot be read or decoded. Defined only on
       # Linux. Mirrors `Notification::image`
-      # (`src/notification.rs:214-223`).
+      # ([src/notification.rs:214-223](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#214-223)).
       #
       # path
       # :   String, or an object with `to_path`.
-      #
       #
       # ### Example
       #
@@ -590,7 +579,7 @@ module Ferro
       # this warns when it runs, under the `deprecated` category, which Ruby
       # prints only while `Warning[:deprecated]` is on. Defined
       # only on Linux. Mirrors `Notification::show_debug`
-      # (`src/notification.rs:588-601`).
+      # ([src/notification.rs:588-601](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#588-601)).
       #
       # ### Example
       #

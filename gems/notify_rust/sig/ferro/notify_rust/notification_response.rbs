@@ -29,7 +29,7 @@ module Ferro
     # it, and `in NotificationResponse::Action[key]` matches it.
     #
     # Mirrors notify-rust's `NotificationResponse`
-    # (`src/response.rs:47-90`).
+    # ([src/response.rs:47-90](https://docs.rs/crate/notify-rust/4.19.0/source/src/response.rs#47-90)).
     #
     # ### Examples
     #
@@ -123,7 +123,7 @@ module Ferro
 
       # The response for the action key `key`: Action. Mirrors
       # `From<&str> for NotificationResponse`
-      # (`src/response.rs:92-102`).
+      # ([src/response.rs:92-102](https://docs.rs/crate/notify-rust/4.19.0/source/src/response.rs#92-102)).
       #
       # key
       # :   String, the action's identifier.
@@ -138,14 +138,14 @@ module Ferro
 
       # Whether this is Default, the user activating the notification itself.
       # Mirrors `NotificationResponse::is_default_action`
-      # (`src/response.rs:85-90`).
+      # ([src/response.rs:85-90](https://docs.rs/crate/notify-rust/4.19.0/source/src/response.rs#85-90)).
       #
       # ### Example
       #
       #     Ferro::NotifyRust::NotificationResponse::Default.is_default_action # => true
       def is_default_action: () -> bool
       # notify-rust's derived `Debug` text for this response
-      # (`src/response.rs:63`), formatted by Rust. `inspect` stays
+      # ([src/response.rs:63](https://docs.rs/crate/notify-rust/4.19.0/source/src/response.rs#63)), formatted by Rust. `inspect` stays
       # Ruby's.
       #
       # ### Example

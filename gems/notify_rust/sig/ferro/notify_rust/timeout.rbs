@@ -15,7 +15,7 @@ module Ferro
     # How long a notification stays before it expires.
     #
     # Some notifications matter for a moment, others until the user deals with
-    # them. Servers pick their own default, and many ignore what you ask: the
+    # them. Servers pick a default, and many ignore what you ask: the
     # lifetime is "often not respected by the server".
     #
     # A timeout is one of three things: Default, expire as the server decides;
@@ -26,13 +26,13 @@ module Ferro
     # `Timeout::Milliseconds(ms)` does: `to_a` gives it, and
     # `in Timeout::Milliseconds[ms]` matches it. `==` compares by value, as
     # notify-rust's derived `PartialEq` does. notify-rust derives no `Hash`
-    # for `Timeout` (`src/timeout.rs:13`), so `eql?` and `hash` are Ruby's
+    # for `Timeout` ([src/timeout.rs:13](https://docs.rs/crate/notify-rust/4.19.0/source/src/timeout.rs#13)), so `eql?` and `hash` are Ruby's
     # identity, and a timeout is not a Hash key for its value.
     #
     # Timeout is `Copy` in notify-rust, so `dup` and `clone` answer the value
     # itself, as they do for an Integer.
     #
-    # Mirrors notify-rust's `Timeout` (`src/timeout.rs:3-26`).
+    # Mirrors notify-rust's `Timeout` ([src/timeout.rs:3-26](https://docs.rs/crate/notify-rust/4.19.0/source/src/timeout.rs#3-26)).
     #
     # ### Examples
     #
@@ -81,7 +81,7 @@ module Ferro
       end
 
       # Default, the timeout a new Notification has. Mirrors the derived
-      # `Default` (`src/timeout.rs:13-19`).
+      # `Default` ([src/timeout.rs:13-19](https://docs.rs/crate/notify-rust/4.19.0/source/src/timeout.rs#13-19)).
       #
       # ### Example
       #
@@ -94,13 +94,13 @@ module Ferro
       #     reads them: a positive number expires after that many, 0 never
       #     expires, and a negative number leaves it to the server. Mirrors
       #     `From<i32> for Timeout`
-      #     (`src/timeout.rs:35-44`). Raises `RangeError` outside a
+      #     ([src/timeout.rs:35-44](https://docs.rs/crate/notify-rust/4.19.0/source/src/timeout.rs#35-44)). Raises `RangeError` outside a
       #     32-bit signed range.
       # *   Any other Numeric is a Rust `Duration`, in seconds: zero never
       #     expires, more milliseconds than 32 bits hold leaves it to the
       #     server, and anything else expires after its whole milliseconds.
       #     Mirrors `From<Duration> for Timeout`
-      #     (`src/timeout.rs:46-56`). A negative, NaN, or infinite
+      #     ([src/timeout.rs:46-56](https://docs.rs/crate/notify-rust/4.19.0/source/src/timeout.rs#46-56)). A negative, NaN, or infinite
       #     count, or one past a `Duration`'s range, raises `ArgumentError`
       #     with Rust's reason, where Rust would panic making the `Duration`.
       #
@@ -121,7 +121,7 @@ module Ferro
       # The timeout `string` names: `"default"`,
       # `"never"`, or a number of milliseconds. Raises
       # `ArgumentError` with Rust's reason for anything else. Mirrors `FromStr
-      # for Timeout` (`src/timeout.rs:68-78`).
+      # for Timeout` ([src/timeout.rs:68-78](https://docs.rs/crate/notify-rust/4.19.0/source/src/timeout.rs#68-78)).
       #
       # string
       # :   String to parse.
@@ -138,7 +138,7 @@ module Ferro
       # The timeout as the notification specification sends it: -1 for
       # Default, 0 for Never, or the milliseconds. Mirrors
       # `From<Timeout> for i32`
-      # (`src/timeout.rs:58-66`), which wraps milliseconds past
+      # ([src/timeout.rs:58-66](https://docs.rs/crate/notify-rust/4.19.0/source/src/timeout.rs#58-66)), which wraps milliseconds past
       # `2**31 - 1` to a negative number, as Rust's `as i32` does.
       #
       # ### Example
@@ -146,7 +146,7 @@ module Ferro
       #     Ferro::NotifyRust::Timeout::Never.to_i # => 0
       def to_i: () -> Integer
       # notify-rust's derived `Debug` text for this timeout
-      # (`src/timeout.rs:13`), formatted by Rust. `inspect` stays
+      # ([src/timeout.rs:13](https://docs.rs/crate/notify-rust/4.19.0/source/src/timeout.rs#13)), formatted by Rust. `inspect` stays
       # Ruby's.
       #
       # ### Example

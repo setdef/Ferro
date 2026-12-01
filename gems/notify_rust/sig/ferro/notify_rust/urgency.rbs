@@ -35,7 +35,7 @@ module Ferro
     # Urgency is `Copy` in notify-rust, so `dup` and `clone` answer the value
     # itself, as they do for an Integer.
     #
-    # Mirrors notify-rust's `Urgency` (`src/urgency.rs:27-35`).
+    # Mirrors notify-rust's `Urgency` ([src/urgency.rs:27-35](https://docs.rs/crate/notify-rust/4.19.0/source/src/urgency.rs#27-35)).
     #
     # ### Examples
     #
@@ -74,7 +74,7 @@ module Ferro
       # `"high"`, or `"hi"` for Critical. Raises
       # Error::Conversion for anything else. Mirrors
       # `TryFrom<&str> for Urgency`
-      # (`src/urgency.rs:37-53`).
+      # ([src/urgency.rs:37-53](https://docs.rs/crate/notify-rust/4.19.0/source/src/urgency.rs#37-53)).
       #
       # string
       # :   String, the name.
@@ -87,7 +87,7 @@ module Ferro
       # The urgency a number means on the wire: 0 is Low, 1 is Normal, and 2
       # or more is Critical; `nil`, no number, is Normal. Mirrors
       # `From<u64>` and `From<Option<u64>>` for
-      # `Urgency` (`src/urgency.rs:55-75`).
+      # `Urgency` ([src/urgency.rs:55-75](https://docs.rs/crate/notify-rust/4.19.0/source/src/urgency.rs#55-75)).
       #
       # value
       # :   Integer from 0 to `2**64 - 1`, or `nil`.
@@ -99,7 +99,7 @@ module Ferro
       #     Ferro::NotifyRust::Urgency.from(nil) # => Ferro::NotifyRust::Urgency::Normal
       def self.from: (Integer? value) -> Urgency
       # notify-rust's derived `Debug` text for this urgency
-      # (`src/urgency.rs:27`), formatted by Rust: the variant's
+      # ([src/urgency.rs:27](https://docs.rs/crate/notify-rust/4.19.0/source/src/urgency.rs#27)), formatted by Rust: the variant's
       # name. `inspect` stays Ruby's.
       #
       # ### Example
@@ -108,7 +108,7 @@ module Ferro
       def debug: () -> String
       # The urgency's integer value, Rust's
       # `Urgency::Critical as u8`: the discriminant notify-rust
-      # declares (`src/urgency.rs:27-35`), Low 0, Normal 1, and
+      # declares ([src/urgency.rs:27-35](https://docs.rs/crate/notify-rust/4.19.0/source/src/urgency.rs#27-35)), Low 0, Normal 1, and
       # Critical 2, as Rust computes it.
       #
       # ### Example

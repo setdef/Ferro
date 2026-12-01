@@ -19,7 +19,7 @@ module Ferro
       # up unless Builder#id set one. Defined only on macOS, in a build with
       # `preview-macos-un`, and on Linux. Mirrors
       # `NotificationHandle::id`
-      # (`src/macos/unusernotifications.rs:61-64`).
+      # ([src/macos/unusernotifications.rs:61-64](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/unusernotifications.rs#61-64)).
       #
       # ### Example
       #
@@ -28,7 +28,7 @@ module Ferro
 
       # The id the server gave the notification. Defined only on Linux.
       # Mirrors `NotificationHandle::id`
-      # (`src/xdg/mod.rs:319-327`).
+      # ([src/xdg/mod.rs:319-327](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#319-327)).
       #
       # ### Example
       #
@@ -39,7 +39,7 @@ module Ferro
       # `nil` at once, before it is gone. The handle stays usable, as
       # notify-rust's `close` borrows it here. Mirrors
       # `NotificationHandle::close`
-      # (`src/macos/unusernotifications.rs:98-101`).
+      # ([src/macos/unusernotifications.rs:98-101](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/unusernotifications.rs#98-101)).
       #
       # ### Example
       #
@@ -50,7 +50,7 @@ module Ferro
       # notify-rust's takes `self`, so it uses the handle up; #close_async
       # borrows it instead. Defined only on Linux. Mirrors
       # `NotificationHandle::close`
-      # (`src/xdg/mod.rs:197-221`).
+      # ([src/xdg/mod.rs:197-221](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#197-221)).
       #
       # ### Example
       #
@@ -70,7 +70,7 @@ module Ferro
       # Builder#show does, with Ruby's global VM lock released. Raises
       # Error::MacUserNotifications. A frozen handle raises `FrozenError`.
       # Mirrors `NotificationHandle::update`
-      # (`src/macos/unusernotifications.rs:79-88`).
+      # ([src/macos/unusernotifications.rs:79-88](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/unusernotifications.rs#79-88)).
       #
       # ### Example
       #
@@ -81,13 +81,12 @@ module Ferro
       # Sends the notification again with the same id, so the server replaces
       # the one it shows; change it first with the Builder setters. Watch out
       # for differences between servers: on Plasma 5, change the appname too,
-      # so the old message is really replaced and not just amended. Xfce
-      # behaves well. Raises Error::Zbus, or Error::Dbus through dbus-rs,
-      # when the call fails. notify-rust offers no way to cancel it, so an
+      # so the old message is really replaced and not just amended. Raises
+      # Error::Zbus, or Error::Dbus through dbus-rs, when the call fails. notify-rust offers no way to cancel it, so an
       # interrupt takes effect once it returns. Defined only on Linux.
       # Mirrors
       # `NotificationHandle::update`
-      # (`src/xdg/mod.rs:290-317`).
+      # ([src/xdg/mod.rs:290-317](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#290-317)).
       #
       # ### Example
       #
