@@ -47,7 +47,9 @@ module Ferro
           @receiver = receiver
           # @type ivar @peeked: Array[GlobalHotKeyEvent]
           @peeked = []
-          super() { |events| walk(events) }
+          # A lambda rather than a block: Steep 2.1.0 fails on a block
+          # given to super.
+          super(&-> (events) { walk(events) })
         end
 
         def next

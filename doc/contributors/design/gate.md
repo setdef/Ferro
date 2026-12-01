@@ -42,6 +42,12 @@ Some checks need a word on why they are built the way they are.
   `CARGO_TERM_COLOR=always`, which starts a warning with a color code
   instead of `warning`, so `CargoOutput` strips terminal styles before it
   matches.
+- **A block given to `super` is a lambda.** Steep 2.1.0 checks
+  `super(...) { ... }` against the method it is in, not the superclass's,
+  so a subclass whose `initialize` takes an argument fails on
+  `super() { ... }` with a missing argument, and Steep then crashes while
+  it reports that. `super(&-> (x) { ... })` is checked against the
+  superclass, so such a call passes its block as a lambda.
 - **A test that hangs is named.** A clipboard call that never returns
   would hang the run with nothing printed, since Minitest prints a test's
   name only once it finishes. Every test process loads
