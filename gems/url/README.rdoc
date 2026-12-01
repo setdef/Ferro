@@ -164,8 +164,8 @@ the port past 65535, which a browser refuses.
 == Installation
 
 ferro-url is not on RubyGems.org, so <tt>gem install ferro-url</tt> will
-not find it. Install it from its release on GitHub, from source with
-Bundler, or as a precompiled gem.
+not find it. Install it in one of two ways: from source with Bundler, or
+as a precompiled gem from its release on GitHub.
 
 === From source, with Bundler
 
@@ -193,6 +193,9 @@ points it at this gem's folder.
 
 === A precompiled gem
 
+A precompiled gem works on one Ruby: 4.1.0-preview1 on macOS and Linux,
+and on Windows RubyInstaller's build of Ruby's master of 2026-11-10. The
+Compatibility section of this README says what happens on another.
 Download the file for your system from the
 {release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.8.0]
 on GitHub, and check its SHA-256 against the one the release notes list,
