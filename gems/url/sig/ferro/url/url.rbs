@@ -235,8 +235,9 @@ module Ferro
       #     Ferro::Url::Url.from_str("https://example.net/").host_str # => "example.net"
       #     Ferro::Url::Url.from_str("  https://example.net/docs\n").as_str # => "https://example.net/docs"
       #     Ferro::Url::Url.from_str("docs/index.html")
-      #     # raises Ferro::Url::ParseError::RelativeUrlWithoutBase, "relative URL without a base"
-      #     Ferro::Url::Url.from_str(nil) # raises TypeError
+      #     # raises Ferro::Url::ParseError::RelativeUrlWithoutBase: relative URL without a base
+      #     Ferro::Url::Url.from_str(nil)
+      #     # raises TypeError: no implicit conversion of nil into String
       def self.from_str: (String input) -> Url
       # The same as Url.parse, raising the same exceptions
       # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)), as the crate's
@@ -254,8 +255,9 @@ module Ferro
       #     Ferro::Url::Url.try_from("https://example.net/").scheme # => "https"
       #     Ferro::Url::Url.try_from("  https://example.net/docs\n").as_str # => "https://example.net/docs"
       #     Ferro::Url::Url.try_from("docs/index.html")
-      #     # raises Ferro::Url::ParseError::RelativeUrlWithoutBase, "relative URL without a base"
-      #     Ferro::Url::Url.try_from(nil) # raises TypeError
+      #     # raises Ferro::Url::ParseError::RelativeUrlWithoutBase: relative URL without a base
+      #     Ferro::Url::Url.try_from(nil)
+      #     # raises TypeError: no implicit conversion of nil into String
       def self.try_from: (String input) -> Url
       # Returns a default ParseOptions that can fully configure the URL
       # parser. Mirrors the crate's `Url::options`
@@ -274,7 +276,7 @@ module Ferro
       #
       #     Ferro::Url::Url.options.parse("https://api.example.com/").as_str # => "https://api.example.com/"
       #     Ferro::Url::Url.options.parse("version.json")
-      #     # raises Ferro::Url::ParseError::RelativeUrlWithoutBase, "relative URL without a base"
+      #     # raises Ferro::Url::ParseError::RelativeUrlWithoutBase: relative URL without a base
       #     Ferro::Url::Url.options.frozen? # => true
       def self.options: () -> ParseOptions
       # Converts a file name into a URL in the `file` scheme.
@@ -454,7 +456,8 @@ module Ferro
       #
       #     url = Ferro::Url::Url.parse("https://example.net/")
       #     url.into_string # => "https://example.net/"
-      #     url.as_str # raises IOError: Ferro::Url::Url consumed by Url#into_string
+      #     url.as_str
+      #     # raises IOError: Ferro::Url::Url consumed by Url#into_string
       def into_string: () -> String
       # Returns the serialization of this URL, as the crate's `Display`
       # (Rust's `to_s`) and `From<Url> for String` (its conversion
@@ -503,7 +506,7 @@ module Ferro
       #     Ferro::Url::Url.parse("HTTPS://example.com/").scheme # => "https"
       #     Ferro::Url::Url.parse("MailTo:rms@example.com").scheme # => "mailto"
       #     Ferro::Url::Url.parse("//example.com/")
-      #     # raises Ferro::Url::ParseError::RelativeUrlWithoutBase, "relative URL without a base"
+      #     # raises Ferro::Url::ParseError::RelativeUrlWithoutBase: relative URL without a base
       def scheme: () -> String
       # Returns whether the URL is special (has a special scheme: `ftp`,
       # `file`, `http`, `https`, `ws`, or `wss`). Mirrors the crate's
@@ -713,7 +716,7 @@ module Ferro
       #     url.socket_addrs { url.scheme == "socks5" ? 1080 : nil } # => [#<Addrinfo: 127.0.0.1:1080>]
       #
       #     Ferro::Url::Url.parse("socks5://127.0.0.1").socket_addrs
-      #     # raises ArgumentError, "give a default_port_number or a block"
+      #     # raises ArgumentError: give a default_port_number or a block
       def socket_addrs: (?^() -> Integer? default_port_number) ?{ () -> Integer? } -> Array[Addrinfo]
       # Returns the path for this URL, as a percent-encoded ASCII string.
       #
@@ -1001,7 +1004,8 @@ module Ferro
       #     url.path_segments_mut { |path| path.clear.push("logout") }
       #     url.as_str # => "http://example.net/logout"
       #
-      #     Ferro::Url::Url.parse("mailto:me@example.com").path_segments_mut # raises Ferro::Url::Error
+      #     Ferro::Url::Url.parse("mailto:me@example.com").path_segments_mut
+      #     # raises Ferro::Url::Error: url::Url::path_segments_mut returned Err(())
       def path_segments_mut: () -> PathSegmentsMut
                            | [T] () { (PathSegmentsMut segments) -> T } -> T
       # Changes this URL's port number, or removes it for `nil`.
@@ -1038,8 +1042,10 @@ module Ferro
       #     https.as_str # => "https://example.net/"
       #     https.port # => nil
       #
-      #     url.set_port(70000) # raises RangeError: fixnum too big to convert into `u16`
-      #     url.set_port("80") # raises TypeError: no implicit conversion of String into Integer
+      #     url.set_port(70000)
+      #     # raises RangeError: fixnum too big to convert into `u16`
+      #     url.set_port("80")
+      #     # raises TypeError: no implicit conversion of String into Integer
       #     Ferro::Url::Url.parse("mailto:rms@example.net").set_port(80)
       #     # raises Ferro::Url::Error: url::Url::set_port returned Err(())
       def set_port: (Integer? port) -> nil
@@ -1214,7 +1220,8 @@ module Ferro
       #     url.set_username("")
       #     url.as_str # => "ftp://example.com/"
       #
-      #     url.set_username(nil) # raises TypeError: no implicit conversion of nil into String
+      #     url.set_username(nil)
+      #     # raises TypeError: no implicit conversion of nil into String
       def set_username: (String username) -> nil
       # Changes this URL's scheme. The crate lowercases it, and ignores a
       # `:` after it. A port that is the new scheme's default
@@ -1339,8 +1346,10 @@ module Ferro
       #     # raises RangeError: byte range starts at 21 but ends at 8
       #
       #     # Wrong: an offset is no Position, and a Position is no offset.
-      #     url[0..3] # raises TypeError: a Url slices by Position, not Integer
-      #     url[1] # raises TypeError: wrong argument type Integer
+      #     url[0..3]
+      #     # raises TypeError: a Url slices by Position, not Integer
+      #     url[1]
+      #     # raises TypeError: wrong argument type Integer (expected a Range of Positions)
       def []: (Range[Position?] range) -> String
       # Whether `other` is a Url with the same serialization, as the crate's
       # `PartialEq` (what Rust's `==` calls) compares
@@ -1386,13 +1395,18 @@ module Ferro
       #
       #     page = Ferro::Url::Url.parse("https://example.net/docs").freeze
       #     page.frozen? # => true
-      #     page.set_path("/blog") # raises FrozenError
-      #     page.path_segments_mut { |segments| segments.push("blog") } # raises FrozenError
+      #     page.set_path("/blog")
+      #     # raises FrozenError: can't modify frozen Ferro::Url::Url: #<Ferro::Url::Url:...>
+      #     page.path_segments_mut { |segments| segments.push("blog") }
+      #     # raises FrozenError: can't modify frozen Ferro::Url::Url: #<Ferro::Url::Url:...>
       #
       #     # FrozenError comes before a TypeError, a ParseError, or an Error.
-      #     page.set_path(nil) # raises FrozenError
-      #     page.set_host(nil) # raises FrozenError
-      #     Ferro::Url::Url.parse("mailto:rms@example.net").freeze.set_port(80) # raises FrozenError
+      #     page.set_path(nil)
+      #     # raises FrozenError: can't modify frozen Ferro::Url::Url: #<Ferro::Url::Url:...>
+      #     page.set_host(nil)
+      #     # raises FrozenError: can't modify frozen Ferro::Url::Url: #<Ferro::Url::Url:...>
+      #     Ferro::Url::Url.parse("mailto:rms@example.net").freeze.set_port(80)
+      #     # raises FrozenError: can't modify frozen Ferro::Url::Url: #<Ferro::Url::Url:...>
       #
       #     page.clone.frozen? # => true
       #     copy = page.dup

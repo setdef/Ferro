@@ -89,8 +89,10 @@ module Ferro
       #     Ferro::Url::Host.parse("127.1").to_s # => "127.0.0.1"
       #     Ferro::Url::Host.parse("[::1]").to_s # => "[::1]"
       #
-      #     Ferro::Url::Host.parse("::1") # raises Ferro::Url::ParseError::IdnaError
-      #     Ferro::Url::Host.parse("") # raises Ferro::Url::ParseError::EmptyHost
+      #     Ferro::Url::Host.parse("::1")
+      #     # raises Ferro::Url::ParseError::IdnaError: invalid international domain name
+      #     Ferro::Url::Host.parse("")
+      #     # raises Ferro::Url::ParseError::EmptyHost: empty host
       def self.parse: (String input) -> Host
       # Parses an opaque host, the host of a URL whose scheme is not special
       # (not `http`, `https`, `ws`, `wss`, `ftp`, or `file`): percent-encoded
@@ -118,7 +120,8 @@ module Ferro
       #
       #     Ferro::Url::Host.parse_opaque("Bücher").debug # => "Domain(\"B%C3%BCcher\")"
       #     Ferro::Url::Host.parse_opaque("").to_a # => [""]
-      #     Ferro::Url::Host.parse_opaque("a b") # raises Ferro::Url::ParseError::InvalidDomainCharacter
+      #     Ferro::Url::Host.parse_opaque("a b")
+      #     # raises Ferro::Url::ParseError::InvalidDomainCharacter: invalid domain character
       def self.parse_opaque: (String input) -> Host
 
       # The host as a URL writes it: a domain as is, an IPv4 address as four
@@ -293,7 +296,7 @@ module Ferro
         #     Ferro::Url::Host.parse("Bücher.example").to_a # => ["xn--bcher-kva.example"]
         #
         #     Ferro::Url::Host::Domain.new(443)
-        #     # raises TypeError, "no implicit conversion of Integer into String"
+        #     # raises TypeError: no implicit conversion of Integer into String
         def initialize: (String domain) -> void
       end
 
@@ -353,7 +356,7 @@ module Ferro
         #
         #     # Wrong: a String is not an address.
         #     Ferro::Url::Host::Ipv4.new("127.0.0.1")
-        #     # raises TypeError, "wrong argument type String (expected an IPv4 IPAddr)"
+        #     # raises TypeError: wrong argument type String (expected an IPv4 IPAddr)
         def initialize: (IPAddr address) -> void
       end
 
@@ -414,7 +417,7 @@ module Ferro
         #
         #     # Wrong: an IPv4 address is the other variant's.
         #     Ferro::Url::Host::Ipv6.new(IPAddr.new("127.0.0.1"))
-        #     # raises TypeError, "wrong address family (expected an IPv6 IPAddr)"
+        #     # raises TypeError: wrong address family (expected an IPv6 IPAddr)
         def initialize: (IPAddr address) -> void
       end
 

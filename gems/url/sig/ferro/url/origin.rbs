@@ -235,7 +235,7 @@ module Ferro
         #
         #     # Wrong: only an OpaqueOrigin makes an opaque origin.
         #     Ferro::Url::Origin::Opaque.new("sandbox")
-        #     # raises TypeError, "wrong argument type String (expected Ferro::Url::OpaqueOrigin)"
+        #     # raises TypeError: wrong argument type String (expected Ferro::Url::OpaqueOrigin)
         def initialize: (OpaqueOrigin opaque) -> void
       end
 
@@ -316,7 +316,7 @@ module Ferro
         #     Ferro::Url::Origin::Tuple.new("HTTPS", host, 443) == shop # => false
         #
         #     Ferro::Url::Origin::Tuple.new("https", host, 70_000)
-        #     # raises RangeError, "fixnum too big to convert into `u16`"
+        #     # raises RangeError: fixnum too big to convert into `u16`
         def initialize: (String scheme, Host host, Integer port) -> void
       end
 

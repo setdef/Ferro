@@ -226,7 +226,7 @@ module Ferro
       #     # => "PathSegmentsMut { url: Url { scheme: \"https\", cannot_be_a_base: false, username: \"\", password: None, host: Some(Domain(\"example.com\")), port: None, path: \"/a/b\", query: None, fragment: None }, after_first_slash: 20, after_path: \"\", old_after_path_position: 21 }"
       #
       #     Ferro::Url::Url.parse("https://example.com/a?b").path_segments_mut(&:debug)
-      #     # raises ArgumentError, "start byte index 22 is out of bounds for string of length 21"
+      #     # raises ArgumentError: start byte index 22 is out of bounds for string of length 21
       def debug: () -> String
 
       # Runs one operation on the URL's path, records a frozen copy of it for #debug,

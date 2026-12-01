@@ -177,7 +177,7 @@ module Ferro
       # ### Example
       #
       #     Ferro::Url::SyntaxViolation::Backslash.clone(freeze: false)
-      #     # raises ArgumentError, "can't unfreeze Ferro::Url::SyntaxViolation"
+      #     # raises ArgumentError: can't unfreeze Ferro::Url::SyntaxViolation
       def clone: (?freeze: bool?) -> self
       # The same text as #description. The crate's `Display` (what Rust's
       # `{}` formatting prints, as `to_s` is for Ruby) prints it

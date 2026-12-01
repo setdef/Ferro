@@ -43,6 +43,11 @@ module Ferro
       # bit-for-bit copy wherever it is passed) nor `Clone` (a copy on
       # request, as `dup` is Ruby's), so a Rust caller cannot copy one either.
       #
+      # A walk leaves a ByteSerialize at its end, so a second `to_a` answers
+      # `[]`, with no error. A FormUrlencoded::Parse walks the other way and
+      # stays where it was. Keep what the first walk answers, or call #rewind
+      # before the second.
+      #
       # Mirrors the crate's `ByteSerialize`
       # ([src/lib.rs:125-172](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#125-172)).
       #
@@ -52,9 +57,18 @@ module Ferro
       #     slices.next # => "bar"
       #     slices.peek # => "+"
       #     slices.to_a # => ["+", "%26", "+", "baz"]
-      #     slices.next # raises StopIteration
+      #     slices.next
+      #     # raises StopIteration: iteration reached an end
       #
       #     Ferro::Url::FormUrlencoded.byte_serialize("bar & baz").to_a.join # => "bar+%26+baz"
+      #
+      # The second walk finds nothing left:
+      #
+      #     encoded = Ferro::Url::FormUrlencoded.byte_serialize("a b")
+      #     encoded.to_a.join # => "a+b"
+      #     # Wrong: the first walk took the iterator to its end.
+      #     encoded.to_a.join # => ""
+      #     encoded.rewind.to_a.join # => "a+b"
       class ByteSerialize < Enumerator[String, nil]
         @bytes: String
         @native: Native::ByteSerialize

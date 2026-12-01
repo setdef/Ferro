@@ -39,7 +39,8 @@ module Ferro
     #     end
     #
     #     stylesheet("main.css").as_str # => "https://example.com/css/main.css"
-    #     stylesheet("http://[:::1]") # raises Ferro::Url::ParseError::InvalidIpv6Address
+    #     stylesheet("http://[:::1]")
+    #     # raises Ferro::Url::ParseError::InvalidIpv6Address: invalid IPv6 address
     class ParseError < StandardError
       @debug: String?
       @to_i: Integer?
@@ -79,7 +80,9 @@ module Ferro
       #
       # ### Examples
       #
-      # The example needs ferro-idna, in your Gemfile beside ferro-url:
+      # The example needs ferro-idna in your Gemfile beside ferro-url; its
+      # [README](https://github.com/setdef/Ferro/blob/trunk/gems/idna/README.rdoc)
+      # gives the line to add:
       #
       #     require "ferro/idna"
       #
@@ -87,7 +90,7 @@ module Ferro
       #     Ferro::Url::ParseError.from(errors)
       #     # => #<Ferro::Url::ParseError::IdnaError: invalid international domain name>
       #     Ferro::Url::ParseError.from("xn--a.example")
-      #     # raises TypeError, "wrong argument type String (expected Ferro::Idna::Errors)"
+      #     # raises TypeError: wrong argument type String (expected Ferro::Idna::Errors)
       def self.from: (Object errors) -> IdnaError
       # Whether `other` is an error of the same variant, whatever the two
       # messages and backtraces. Ruby's Exception#== compares those too, so
@@ -144,7 +147,7 @@ module Ferro
       # ### Example
       #
       #     Ferro::Url::Url.parse("http://")
-      #     # raises Ferro::Url::ParseError::EmptyHost, "empty host"
+      #     # raises Ferro::Url::ParseError::EmptyHost: empty host
       class EmptyHost < ParseError
         # The variant's name, `EmptyHost`, as the crate's `Debug` text has it:
         # what Rust's `{:?}` formatting prints, formatted by Rust.
@@ -185,8 +188,9 @@ module Ferro
       # ### Examples
       #
       #     Ferro::Url::Url.parse("http://xn--a/")
-      #     # raises Ferro::Url::ParseError::IdnaError, "invalid international domain name"
-      #     Ferro::Url::Url.parse("http://exa mple/") # raises Ferro::Url::ParseError::IdnaError
+      #     # raises Ferro::Url::ParseError::IdnaError: invalid international domain name
+      #     Ferro::Url::Url.parse("http://exa mple/")
+      #     # raises Ferro::Url::ParseError::IdnaError: invalid international domain name
       class IdnaError < ParseError
         # The variant's name, `IdnaError`, as the crate's `Debug` text has it:
         # what Rust's `{:?}` formatting prints, formatted by Rust.
@@ -223,7 +227,7 @@ module Ferro
       # ### Example
       #
       #     Ferro::Url::Url.parse("http://example.com:99999/")
-      #     # raises Ferro::Url::ParseError::InvalidPort, "invalid port number"
+      #     # raises Ferro::Url::ParseError::InvalidPort: invalid port number
       class InvalidPort < ParseError
         # The variant's name, `InvalidPort`, as the crate's `Debug` text has
         # it: what Rust's `{:?}` formatting prints, formatted by
@@ -259,8 +263,9 @@ module Ferro
       # ### Example
       #
       #     Ferro::Url::Url.parse("http://1.2.3.4.5/")
-      #     # raises Ferro::Url::ParseError::InvalidIpv4Address, "invalid IPv4 address"
-      #     Ferro::Url::Url.parse("http://256.0.0.1/") # raises Ferro::Url::ParseError::InvalidIpv4Address
+      #     # raises Ferro::Url::ParseError::InvalidIpv4Address: invalid IPv4 address
+      #     Ferro::Url::Url.parse("http://256.0.0.1/")
+      #     # raises Ferro::Url::ParseError::InvalidIpv4Address: invalid IPv4 address
       class InvalidIpv4Address < ParseError
         # The variant's name, `InvalidIpv4Address`, as the crate's `Debug`
         # text has it: what Rust's `{:?}` formatting prints,
@@ -295,7 +300,7 @@ module Ferro
       # ### Example
       #
       #     Ferro::Url::Url.parse("http://[:::1]")
-      #     # raises Ferro::Url::ParseError::InvalidIpv6Address, "invalid IPv6 address"
+      #     # raises Ferro::Url::ParseError::InvalidIpv6Address: invalid IPv6 address
       class InvalidIpv6Address < ParseError
         # The variant's name, `InvalidIpv6Address`, as the crate's `Debug`
         # text has it: what Rust's `{:?}` formatting prints,
@@ -332,7 +337,7 @@ module Ferro
       # ### Example
       #
       #     Ferro::Url::Url.parse("foo://exa mple/")
-      #     # raises Ferro::Url::ParseError::InvalidDomainCharacter, "invalid domain character"
+      #     # raises Ferro::Url::ParseError::InvalidDomainCharacter: invalid domain character
       class InvalidDomainCharacter < ParseError
         # The variant's name, `InvalidDomainCharacter`, as the crate's `Debug`
         # text has it: what Rust's `{:?}` formatting prints,
@@ -369,7 +374,7 @@ module Ferro
       # ### Example
       #
       #     Ferro::Url::Url.parse("../main.css")
-      #     # raises Ferro::Url::ParseError::RelativeUrlWithoutBase, "relative URL without a base"
+      #     # raises Ferro::Url::ParseError::RelativeUrlWithoutBase: relative URL without a base
       #     Ferro::Url::Url.parse("https://example.com/css/site.css").join("../main.css").as_str
       #     # => "https://example.com/main.css"
       class RelativeUrlWithoutBase < ParseError
@@ -409,7 +414,7 @@ module Ferro
       # ### Examples
       #
       #     Ferro::Url::Url.parse("data:text/plain,Stuff").join("other")
-      #     # raises Ferro::Url::ParseError::RelativeUrlWithCannotBeABaseBase, "relative URL with a cannot-be-a-base base"
+      #     # raises Ferro::Url::ParseError::RelativeUrlWithCannotBeABaseBase: relative URL with a cannot-be-a-base base
       #     Ferro::Url::Url.parse("data:text/plain,Stuff").join("#top").as_str # => "data:text/plain,Stuff#top"
       class RelativeUrlWithCannotBeABaseBase < ParseError
         # The variant's name, `RelativeUrlWithCannotBeABaseBase`, as the
@@ -446,7 +451,7 @@ module Ferro
       # ### Example
       #
       #     Ferro::Url::Url.parse("mailto:rms@example.net").set_host("example.com")
-      #     # raises Ferro::Url::ParseError::SetHostOnCannotBeABaseUrl, "a cannot-be-a-base URL doesn’t have a host to set"
+      #     # raises Ferro::Url::ParseError::SetHostOnCannotBeABaseUrl: a cannot-be-a-base URL doesn’t have a host to set
       class SetHostOnCannotBeABaseUrl < ParseError
         # The variant's name, `SetHostOnCannotBeABaseUrl`, as the crate's
         # `Debug` text has it: what Rust's `{:?}` formatting

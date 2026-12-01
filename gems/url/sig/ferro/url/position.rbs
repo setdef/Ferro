@@ -20,11 +20,14 @@ module Ferro
     #
     # A range of positions slices the serialization instead, with Url#[]:
     #
-    #     url[nil..nil]                                        # the serialization
-    #     url[...Position::AfterQuery]                         # without the fragment
-    #     url[Position::BeforeUsername...Position::AfterPort]  # the authority
-    #     url[Position::BeforePath...Position::AfterQuery]     # a data URL's payload
-    #     url[Position::BeforeUsername..]                      # scheme-relative
+    #     url = Ferro::Url::Url.parse("https://ada:pw@example.com:8443/docs?page=2#top")
+    #     url[nil..nil] # => "https://ada:pw@example.com:8443/docs?page=2#top"
+    #     url[...Ferro::Url::Position::AfterQuery] # => "https://ada:pw@example.com:8443/docs?page=2"
+    #     url[Ferro::Url::Position::BeforeUsername...Ferro::Url::Position::AfterPort] # => "ada:pw@example.com:8443"
+    #     url[Ferro::Url::Position::BeforeUsername..] # => "ada:pw@example.com:8443/docs?page=2#top"
+    #
+    #     data = Ferro::Url::Url.parse("data:text/plain,Hello?World#")
+    #     data[Ferro::Url::Position::BeforePath...Ferro::Url::Position::AfterQuery] # => "text/plain,Hello?World"
     #
     # In a pseudo-grammar (where `[ ... ]?` makes a sub-sequence
     # optional), URL components and delimiters that separate them are:
@@ -130,7 +133,7 @@ module Ferro
       # ### Example
       #
       #     Ferro::Url::Position::BeforePath.clone(freeze: false)
-      #     # raises ArgumentError, "can't unfreeze Ferro::Url::Position"
+      #     # raises ArgumentError: can't unfreeze Ferro::Url::Position
       def clone: (?freeze: bool?) -> self
       # The variant's name, as the crate's `Debug` text has it: what Rust's
       # `{:?}` formatting prints, formatted by Rust. `inspect`

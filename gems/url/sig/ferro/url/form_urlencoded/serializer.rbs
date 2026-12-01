@@ -120,7 +120,7 @@ module Ferro
         #
         #     # Wrong: a frozen literal cannot be changed in place.
         #     Ferro::Url::FormUrlencoded::Serializer.new("".freeze).append_pair("a", "1")
-        #     # raises FrozenError, "can't modify frozen String: \"\""
+        #     # raises FrozenError: can't modify frozen String: ""
         #
         # A target of your own: a request whose body the serializer fills, and
         # which #finish returns.
@@ -176,7 +176,7 @@ module Ferro
         #     # => "/search?lang=en&q=ruby"
         #     Ferro::Url::FormUrlencoded::Serializer.for_suffix(+"?", 5).append_pair("q", "1").finish # => "?q=1"
         #     Ferro::Url::FormUrlencoded::Serializer.for_suffix(+"?", -1)
-        #     # raises RangeError, "can't convert negative integer to unsigned"
+        #     # raises RangeError: can't convert negative integer to unsigned
         #
         # A target of your own, whose String already holds a path:
         #
@@ -223,7 +223,7 @@ module Ferro
         #     Ferro::Url::FormUrlencoded::Serializer.for_suffix(+"/search?lang=en", 8).clear.finish # => "/search?"
         #
         #     Ferro::Url::FormUrlencoded::Serializer.for_suffix(+"é", 1).clear
-        #     # raises ArgumentError, "assertion failed: self.is_char_boundary(new_len)"
+        #     # raises ArgumentError: assertion failed: self.is_char_boundary(new_len)
         def clear: () -> self
         # Sets the character encoding to be used for names and values before
         # percent-encoding.
@@ -302,7 +302,7 @@ module Ferro
         #     Ferro::Url::FormUrlencoded::Serializer.new(+"").append_pair("a", "b c").finish # => "a=b+c"
         #     Ferro::Url::FormUrlencoded::Serializer.new(+"").append_pair("a", "").finish # => "a="
         #     Ferro::Url::FormUrlencoded::Serializer.new(+"").append_pair("a", nil)
-        #     # raises TypeError, "no implicit conversion of nil into String"
+        #     # raises TypeError: no implicit conversion of nil into String
         def append_pair: (String name, String value) -> self
         # Serializes and appends a name of parameter without any value, and
         # without `=`. An empty name writes nothing but the
@@ -362,7 +362,7 @@ module Ferro
         #
         #     # Wrong: a pair holds a name and a value, and nothing more.
         #     Ferro::Url::FormUrlencoded::Serializer.new(+"").extend_pairs([["a", "1", "2"]])
-        #     # raises ArgumentError, "wrong array length at 0 (expected 2, was 3)"
+        #     # raises ArgumentError: wrong array length at 0 (expected 2, was 3)
         def extend_pairs: (Enumerable[[String | Url, String | Url]] iter) -> self
         # Serializes and appends a number of names without values, in order,
         # as #append_key_only does for each, in one call. Raises `IOError` if
@@ -404,7 +404,8 @@ module Ferro
         #
         #     serializer = Ferro::Url::FormUrlencoded::Serializer.new(+"")
         #     serializer.finish # => ""
-        #     serializer.finish # raises IOError, "url::form_urlencoded::Serializer double finish"
+        #     serializer.finish
+        #     # raises IOError: url::form_urlencoded::Serializer double finish
         #
         # #finish returns what your target's `finish` answers, here its text,
         # frozen:

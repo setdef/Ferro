@@ -79,7 +79,7 @@ module Ferro
       # ### Example
       #
       #     Ferro::Url::Url.options.clone(freeze: false)
-      #     # raises ArgumentError, "can't unfreeze Ferro::Url::ParseOptions"
+      #     # raises ArgumentError: can't unfreeze Ferro::Url::ParseOptions
       def clone: (?freeze: bool?) -> self
       # Returns options that parse relative references against `new`. See the
       # notes of Url#join for more details about how this base is considered
@@ -159,7 +159,7 @@ module Ferro
       #
       #     # A character the encoding lacks raises from inside the parse:
       #     options.parse("http://example.com/?q=€")
-      #     # raises Encoding::UndefinedConversionError, "U+20AC from UTF-8 to ISO-8859-1"
+      #     # raises Encoding::UndefinedConversionError: U+20AC from UTF-8 to ISO-8859-1
       def encoding_override: (Object? new) -> ParseOptions
       # Returns options that call `new` for each non-fatal SyntaxViolation
       # that occurs during parsing, with the violation. The parse still
@@ -214,7 +214,8 @@ module Ferro
       # ### Examples
       #
       #     Ferro::Url::Url.options.parse("https://example.net").as_str # => "https://example.net/"
-      #     Ferro::Url::Url.options.parse("../a") # raises Ferro::Url::ParseError::RelativeUrlWithoutBase
+      #     Ferro::Url::Url.options.parse("../a")
+      #     # raises Ferro::Url::ParseError::RelativeUrlWithoutBase: relative URL without a base
       def parse: (String input) -> Url
 
       # `new`, a callable or `nil`; anything else raises `TypeError`.

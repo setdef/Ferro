@@ -23,8 +23,10 @@ module Ferro
     # where FormUrlencoded.parse decodes the bytes as UTF-8 and skips the
     # empty piece, as the URL Standard says:
     #
+    #     require "uri"
+    #
     #     URI.decode_www_form("q=é")
-    #     # raises ArgumentError, "the input of URI.decode_www_form must be ASCII only string"
+    #     # raises ArgumentError: the input of URI.decode_www_form must be ASCII only string
     #     Ferro::Url::FormUrlencoded.parse("q=é").to_a # => [["q", "é"]]
     #
     #     URI.decode_www_form("a=1&&b=2") # => [["a", "1"], ["", ""], ["b", "2"]]
