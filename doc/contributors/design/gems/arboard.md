@@ -540,10 +540,11 @@ returns, and process exit waits for it, since Ruby kills the other threads
 and then waits for each to finish (`thread.c:484-493`). A write with
 `wait` returns only once another program takes the clipboard.
 
-Dropping a clipboard on X11 can block for up to 100 ms, while arboard
+Dropping the last clipboard on X11 blocks for up to 100 ms, while arboard
 offers the contents to a clipboard manager, and then for a thread join
 (`x11.rs:788-801`, `:1105-1135`). Ruby frees a clipboard during a GC
-sweep, and a free function cannot release the GVL, so that wait holds it.
+sweep, and a free function cannot release the GVL, so on Linux the
+clipboard drops on a thread of its own ("A clipboard's lifetime").
 
 ## Ractors
 
@@ -591,7 +592,29 @@ On Linux the program that last set the clipboard owns its contents, so
 they live only as long as a clipboard in that process stays open. On X11,
 when the last clipboard drops, arboard offers the contents to a clipboard
 manager and waits at most 100 ms (`x11.rs:788-801`, `:1106-1135`), so the
-handover can fail. `SetExtLinux#wait` serves the contents until another
+handover can fail.
+
+That wait, and the join of arboard's server thread after it, would hold
+the GVL in the free function, so on Linux `BackgroundDrop`
+(`background_drop.rs`) moves arboard's whole clipboard to a thread of its
+own and drops it there. The thread owns the contents until arboard's drop
+ends, so they stay served until the manager has them, as they do when
+arboard drops in place. If no thread can start, the clipboard drops in the
+free function, as it did before. At a normal exit Ruby frees every
+clipboard and then destroys its VM, and a process that ended there would
+end a drop still running, so the contents would never reach the manager.
+So `Init_` registers a function with `ruby_vm_at_exit`, which Ruby calls
+from `ruby_vm_destruct` after it has freed every object (Ruby v4.0.9
+`eval.c:268-276`, `vm.c:3417`), and that function waits for every drop
+still running. A count under a `Mutex` with a `Condvar` tracks them, not
+join handles, so a long-running program keeps nothing for each drop. A
+child that `fork` made inherits the count but not the threads, so the
+function waits only in the process that loaded the extension. Only Linux
+drops this way: on Windows arboard's clipboard holds nothing
+(`windows.rs:535-537`), and on macOS dropping it releases the pasteboard
+object. `test_dropping_the_last_clipboard_waits_for_the_manager_off_the_collector`
+and `test_contents_reach_a_clipboard_manager_when_the_program_exits` play
+a clipboard manager through Xlib to show both halves. `SetExtLinux#wait` serves the contents until another
 program takes them, and arboard's `examples/daemonize.rs` runs it in a
 separate process so the contents outlive the program; `SetExtLinux#wait`'s
 RDoc shows the Ruby form. Forking does not work: arboard keeps one X11

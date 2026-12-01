@@ -87,8 +87,10 @@ module Ferro
     # The crate asks that every clipboard be dropped (freed, in Rust's word)
     # before the program exits. Ruby frees each Clipboard when its garbage
     # collector collects it, and frees any left at a normal exit; `exit!`
-    # skips that. On X11, freeing the process's last Clipboard waits up to
-    # 100 ms for a clipboard manager, during a garbage collection.
+    # skips that. On X11, freeing the process's last Clipboard offers its
+    # contents to a clipboard manager and waits up to 100 ms for it, on a
+    # thread of its own, so the garbage collection that frees it goes on, and
+    # a process that exits waits for that handover first.
     #
     # Mirrors the crate's `Clipboard`
     # ([src/lib.rs:36-174](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#36-174)).

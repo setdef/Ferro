@@ -22,6 +22,11 @@
 //!   runs under `catch_unwind` and raises `Ferro::Arboard::Error` instead
 //!   (`doc/contributors/design/gems/arboard.md`, "Panics").
 
+#[cfg(all(
+    unix,
+    not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
+))]
+mod background_drop;
 mod gvl;
 mod lock;
 
@@ -43,18 +48,18 @@ use magnus::{
 /// (arboard `src/lib.rs:510-516`), so a frozen instance may be shared between
 /// Ractors (`doc/contributors/design/gems/arboard.md`, "Ractors").
 ///
-/// Ruby frees it during a GC sweep, which drops arboard's clipboard there.
-/// On X11, dropping the last one hands the contents to the clipboard
-/// manager, waiting up to 100 ms (arboard `src/platform/linux/x11.rs:790`),
-/// and joins the server thread (`x11.rs:1105-1135`), all with the GVL held,
-/// since a free function cannot release it.
+/// Ruby frees it during a GC sweep, holding the GVL. On X11, dropping the
+/// last one hands the contents to the clipboard manager, waiting up to
+/// 100 ms (arboard `src/platform/linux/x11.rs:790`), and joins the server
+/// thread (`x11.rs:1105-1135`), so on Linux arboard's clipboard drops on a
+/// thread of its own (`platform::Owned`, `background_drop.rs`).
 #[magnus::wrap(
     class = "Ferro::Arboard::Clipboard",
     free_immediately,
     size,
     frozen_shareable
 )]
-struct Clipboard(lock::Lock<arboard::Clipboard>);
+struct Clipboard(lock::Lock<platform::Owned>);
 
 /// The Ruby `Ferro::Arboard::Native::NoClone`, which a Ruby `Get`, `Set`,
 /// and `Clear` hold because arboard's builders have no `Clone`. It holds
@@ -259,6 +264,15 @@ mod platform {
 
     pub const NAME: &str = "linux";
 
+    /// arboard's clipboard, which drops on a thread of its own, since
+    /// dropping the last one on X11 waits for a clipboard manager
+    /// (`background_drop.rs`).
+    pub type Owned = crate::background_drop::BackgroundDrop<arboard::Clipboard>;
+
+    pub const fn own(clipboard: arboard::Clipboard) -> Owned {
+        Owned::new(clipboard)
+    }
+
     /// Opening connects to the X server and waits for its answers (arboard
     /// `src/platform/linux/x11.rs:139-172`), over TCP for a remote display,
     /// which x11rb connects with no timeout (x11rb 0.13.2
@@ -392,6 +406,14 @@ mod platform {
 
     pub const NAME: &str = "macos";
 
+    /// arboard's clipboard, which drops where Ruby frees it: releasing the
+    /// general pasteboard waits for nothing.
+    pub type Owned = arboard::Clipboard;
+
+    pub const fn own(clipboard: arboard::Clipboard) -> Owned {
+        clipboard
+    }
+
     /// Opening takes the general pasteboard (arboard
     /// `src/platform/osx.rs:111-129`), which waits for no other program.
     pub const BLOCKS_ON_NEW: bool = false;
@@ -461,6 +483,14 @@ mod platform {
     use magnus::value::ReprValue;
 
     pub const NAME: &str = "windows";
+
+    /// arboard's clipboard, which drops where Ruby frees it: it holds
+    /// nothing (`src/platform/windows.rs:535-537`).
+    pub type Owned = arboard::Clipboard;
+
+    pub const fn own(clipboard: arboard::Clipboard) -> Owned {
+        clipboard
+    }
 
     /// Opening does nothing until a builder opens the clipboard (arboard
     /// `src/platform/windows.rs:535-537`).
@@ -608,7 +638,7 @@ impl Clipboard {
         } else {
             Ok(capture(arboard::Clipboard::new))
         };
-        settle(ruby, outcome).map(|clipboard| Self(lock::Lock::new(clipboard)))
+        settle(ruby, outcome).map(|clipboard| Self(lock::Lock::new(platform::own(clipboard))))
     }
 
     /// Runs `operation` on the clipboard, under its lock and `capture`,
@@ -817,6 +847,42 @@ fn features() -> Vec<&'static str> {
         .collect()
 }
 
+/// Has Ruby wait, as its VM is destroyed, for every clipboard still
+/// dropping on a thread of its own (`background_drop.rs`), so the contents
+/// reach a clipboard manager at exit, as they did when a clipboard dropped
+/// in the free function.
+#[cfg(all(
+    unix,
+    not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
+))]
+fn finish_background_drops_at_exit() {
+    /// What Ruby calls once its VM is gone: it touches nothing of Ruby's,
+    /// and catches a panic, which cannot unwind out of an `extern "C"`
+    /// function.
+    extern "C" fn finish(_vm: *mut rb_sys::ruby_vm_t) {
+        if background_drop::in_loading_process() {
+            let _ = panic::catch_unwind(|| background_drop::DROPS.finish());
+        }
+    }
+
+    background_drop::loaded();
+    let hook: unsafe extern "C" fn(*mut rb_sys::ruby_vm_t) = finish;
+    // SAFETY: `ruby_vm_at_exit` is Ruby's public API for a function to run
+    // when the VM is destroyed (`include/ruby/vm.h:34-50` at Ruby v4.0.9).
+    // It allocates a list node with Ruby's allocator (`vm.c:1006-1014`), so
+    // it needs the GVL, which `Init_` holds, on the main Ractor. Ruby runs
+    // the function from `ruby_vm_destruct` (`vm.c:3417`), which
+    // `rb_ec_cleanup` calls after `rb_ec_finalize` has freed every object,
+    // and so dropped every clipboard (`eval.c:268-276`), with no execution
+    // context left. `finish` reads no Ruby value, touches only std's `Mutex`
+    // and `Condvar`, and never unwinds. A process that exits with `exit!`,
+    // or crashes, runs neither the frees nor this.
+    #[allow(unsafe_code)]
+    unsafe {
+        rb_sys::ruby_vm_at_exit(Some(hook));
+    }
+}
+
 #[magnus::init]
 fn init(ruby: &Ruby) -> Result<(), Error> {
     // SAFETY: Ruby asks a Ractor-safe extension to share no unshareable
@@ -824,9 +890,10 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // it calls (doc/extension.rdoc:2207-2286 at Ruby v4.0.1). This crate
     // keeps no Ruby value in a static except magnus's class lookups, and
     // classes are shareable (extension.rdoc:2239-2240). Its one wrapped
-    // type is `lock::Lock<arboard::Clipboard>`, built of std's `Mutex` and
-    // `Condvar`, and arboard asserts its `Clipboard` is `Send + Sync`
-    // (arboard src/lib.rs:510-516). extension.rdoc:2278-2280 says a
+    // type is `lock::Lock` around arboard's clipboard, built of std's `Mutex`
+    // and `Condvar`, and arboard asserts its `Clipboard` is `Send + Sync`
+    // (arboard src/lib.rs:510-516). On Linux the clipboard drops on a thread
+    // of its own, which counts the drop under another `Mutex`. extension.rdoc:2278-2280 says a
     // frozen-shareable object's wrapped data must not be mutated. This
     // crate reads that rule as a guard against unsynchronized mutation and
     // deliberately mutates a frozen clipboard under its lock, which
@@ -841,6 +908,12 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     unsafe {
         rb_sys::rb_ext_ractor_safe(true);
     }
+
+    #[cfg(all(
+        unix,
+        not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
+    ))]
+    finish_background_drops_at_exit();
 
     let arboard = ruby.define_module("Ferro")?.define_module("Arboard")?;
     arboard.const_set("PLATFORM", ruby.to_symbol(platform::NAME))?;
