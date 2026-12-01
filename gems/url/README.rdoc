@@ -177,7 +177,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-url", git: "https://github.com/setdef/Ferro", tag: "ferro-url/v0.8.0",
+  gem "ferro-url", git: "https://github.com/setdef/Ferro", tag: "ferro-url/v0.9.0",
     glob: "gems/url/*.gemspec"
 
 --
@@ -197,7 +197,7 @@ A precompiled gem works on one Ruby: 4.1.0-preview1 on macOS and Linux,
 and on Windows RubyInstaller's build of Ruby's master of 2026-11-10. The
 Compatibility section of this README says what happens on another.
 Download the file for your system from the
-{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.8.0]
+{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.9.0]
 on GitHub, and check its SHA-256 against the one the release notes list,
 with the command for your system:
 
@@ -207,13 +207,13 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  sha256sum ferro-url-0.8.0-x86_64-linux-gnu.gem
-  shasum -a 256 ferro-url-0.8.0-arm64-darwin.gem
-  certutil -hashfile ferro-url-0.8.0-x64-mingw-ucrt.gem SHA256
+  sha256sum ferro-url-0.9.0-x86_64-linux-gnu.gem
+  shasum -a 256 ferro-url-0.9.0-arm64-darwin.gem
+  certutil -hashfile ferro-url-0.9.0-x64-mingw-ucrt.gem SHA256
 
 Then install the file:
 
-  gem install ./ferro-url-0.8.0-x86_64-linux-gnu.gem
+  gem install ./ferro-url-0.9.0-x86_64-linux-gnu.gem
 
 In an app that uses Bundler, put the file in the app's
 <tt>vendor/cache</tt> folder instead, add the gem to the Gemfile, and

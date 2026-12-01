@@ -14,6 +14,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-11-30
+
 ### Fixed
 
 - **Breaking:** `OpaqueOrigin#dup` and `#clone` answer a frozen copy, as every other value of `Origin` does, where they answered an unfrozen one.
@@ -188,7 +190,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 - `ParseError` with a subclass per variant, and `Error` for url's `Err(())` results. A panic inside url raises `Error` instead of ending the process.
 - Built with url's `serde` and `expose_internals` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.8.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.9.0...HEAD
+[0.9.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.9.0
 [0.8.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.8.0
 [0.7.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.7.0
 [0.6.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.6.0
