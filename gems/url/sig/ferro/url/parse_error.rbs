@@ -13,7 +13,7 @@ module Ferro
 
     # Errors that can occur during parsing.
     #
-    # A URL fails to parse for a handful of reasons, each with a different
+    # The url crate gives ten reasons for a ParseError, each with a different
     # remedy: a relative reference needs a base, a port must be a number under
     # 65536, a host cannot be empty. One error for all of them would leave you
     # guessing which.

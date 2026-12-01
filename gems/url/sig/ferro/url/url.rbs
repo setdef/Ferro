@@ -11,7 +11,8 @@ module Ferro
     #   from url 2.5.9 src/lib.rs:225-2871 and src/slicing.rs:13-39
     #++
 
-    # A parsed URL record, read and changed as a browser reads and changes it.
+    # A parsed URL record, read and changed by the rules of the WHATWG URL
+    # Standard.
     #
     # Ruby's `URI` follows RFC 3986. Browsers follow the WHATWG URL Standard
     # (https://url.spec.whatwg.org/), under which a parser accepts and refuses
@@ -37,8 +38,8 @@ module Ferro
     # A Url changes in place: a `set_` method changes the receiver, and every
     # variable that holds it sees the change. `dup` and `clone` give an
     # independent copy, as the crate's `Clone` (Rust's explicit copy of a
-    # value) does. A frozen Url refuses every method that changes it with
-    # `FrozenError`, as any frozen Ruby object does.
+    # value) does. Every method that changes a frozen Url raises
+    # `FrozenError`, as a changing method does on any frozen Ruby object.
     # `Ractor.make_shareable` freezes one and lets it cross
     # Ractors; one that is not frozen reaches another Ractor as a copy.
     #
@@ -677,11 +678,12 @@ module Ferro
       # If the URL has the default port number of a scheme that is unknown to
       # the crate, `default_port_number` provides an opportunity to supply the
       # actual port number, or `nil`. It is a callable (an object that responds to
-      # `call`) or a block, one of them, as the crate requires its closure: both
-      # or neither raises `ArgumentError`, and an argument that does not respond to
-      # `call` raises `TypeError`. The gem calls it only where the crate
-      # would: for a URL with a host and no port the crate knows. A callable that returns `nil`, such as `-> {}`,
-      # says the URL has no other port.
+      # `call`) or a block, one of them, as the crate requires its closure:
+      # both or neither raises `ArgumentError`, and an argument that does not
+      # respond to `call` raises `TypeError`. The gem calls it only where the
+      # crate would: for a URL with a host and no port the crate knows. A
+      # callable that returns `nil`, such as `-> {}`, says the URL has no other
+      # port.
       #
       # If the host is a domain, the system's resolver looks it up on a
       # separate thread while this one waits with Ruby's global VM lock
@@ -1410,11 +1412,10 @@ module Ferro
       #
       #     { Ferro::Url::Url.parse("https://example.net") => 1 }[Ferro::Url::Url.parse("https://example.net/")] # => 1
       def hash: () -> Integer
-      # Freezes the Url and returns it, as Object#freeze does. A frozen Url
-      # refuses every method that changes it with `FrozenError`, including the
-      # methods #path_segments_mut and #query_pairs_mut; `clone` keeps it
-      # frozen, and `dup` gives a copy that can change ([the Copies and frozen
-      # URLs section of
+      # Freezes the Url and returns it, as Object#freeze does. Every method
+      # that changes a frozen Url raises `FrozenError`, #path_segments_mut and
+      # #query_pairs_mut included; `clone` keeps it frozen, and `dup` gives a
+      # copy that can change ([the Copies and frozen URLs section of
       # Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Copies+and+frozen+URLs)).
       #
       # ### Examples
@@ -1448,11 +1449,11 @@ module Ferro
       # `clone` freezes the copy's native URL when the copy will be frozen,
       # which Ruby does without calling #freeze.
       private def initialize_clone: (Url source, ?freeze: bool?) -> void
-      # The native URL, for the native layer, once a Url that Url#into_string
-      # consumed refuses every use.
+      # The native URL, for the native layer. Raises `IOError` once
+      # Url#into_string has consumed the Url.
       private def native: () -> Native::Url
-      # Refuses to change a frozen Url, as Ruby refuses to change any frozen
-      # object.
+      # Raises `FrozenError` on a frozen Url, as Ruby does when code changes
+      # any frozen object.
       private def writable!: () -> void
     end
 

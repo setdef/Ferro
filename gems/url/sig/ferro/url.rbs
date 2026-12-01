@@ -3,8 +3,8 @@
 
 # The namespace of ferro-url.
 #
-# ferro-url defines one module here, Ferro::Url, which parses URLs as browsers
-# do. Start there. Other gems of the Ferro project
+# ferro-url defines one module here, Ferro::Url, which parses URLs by the
+# WHATWG URL Standard. Start there. Other gems of the Ferro project
 # (https://github.com/setdef/Ferro), each binding one Rust library to Ruby,
 # add modules beside it.
 module Ferro
@@ -97,6 +97,20 @@ module Ferro
   # [src/lib.rs:318-342](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#318-342)
   # for Url.parse, and then says what a Ruby caller sees that a Rust caller
   # would not.
+  #
+  # ## Where url departs from the URL Standard
+  #
+  # The url crate follows the URL Standard, and for some inputs its answer
+  # differs from the standard's. The crate's tests run the standard's
+  # web-platform-tests, and the crate's
+  # [tests/expected_failures.txt](https://docs.rs/crate/url/2.5.9/source/tests/expected_failures.txt)
+  # lists the cases it fails. Many are `file:` URLs, such as `file:////foo`,
+  # and the rest are mostly non-special URLs, such as
+  # `non-special:opaque  ?hi`. The gem gives the crate's answer in each, as
+  # it does everywhere. An entry that documents a difference says so, as
+  # SyntaxViolation::FileWithHostAndWindowsDrive does for a `file:` URL with
+  # a host and a drive letter, where the standard drops the host and the
+  # crate keeps it.
   #
   # ## Coming from Rust
   #

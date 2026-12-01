@@ -11,18 +11,21 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 {rdoc-image:https://img.shields.io/badge/docs.rs-url%202.5.9-blue}[https://docs.rs/url/2.5.9/url/]
 {rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
 
-URLs for Ruby, parsed the way browsers parse them, through url 2.5.9,
-the {Rust}[https://www.rust-lang.org/] crate that implements the
-{WHATWG URL Standard}[https://url.spec.whatwg.org/].
+URLs for Ruby, by the {WHATWG URL Standard}[https://url.spec.whatwg.org/],
+through url 2.5.9, the {Rust}[https://www.rust-lang.org/] crate that
+implements it. For some inputs the crate's answer differs from the
+standard's, and the reference says where, under
+{Where url departs from the URL Standard}[rdoc-ref:Ferro::Url@Where+url+departs+from+the+URL+Standard].
 
 A person types <tt>HTTPS://Bücher.example\shop</tt>. A browser goes to
 <tt>https://xn--bcher-kva.example/shop</tt>; Ruby's
 {<tt>URI</tt>}[https://docs.ruby-lang.org/en/4.0/URI.html] raises
 <tt>URI::InvalidURIError</tt>. ferro-url parses, resolves, changes, and
-serializes URLs by the URL Standard, as browsers and JavaScript's
-{<tt>new URL()</tt>}[https://nodejs.org/api/url.html] do, and reads and
-writes the <tt>application/x-www-form-urlencoded</tt> text of query
-strings and HTML form bodies. Your Ruby gets the answer a browser gets.
+serializes URLs by the URL Standard, which browsers and JavaScript's
+{<tt>new URL()</tt>}[https://nodejs.org/api/url.html] follow, and reads
+and writes the <tt>application/x-www-form-urlencoded</tt> text of query
+strings and HTML form bodies. For that address, your Ruby gets the answer
+a browser gets.
 
 It is for Ruby code that has to agree with a browser, or with a Rust
 program that uses the url crate: checking a link that a person types or
@@ -465,9 +468,9 @@ SPDX-SnippetEnd
 ++
 
 Each call changes the URL at once, and the value is consumed when the
-block ends, as Ferro::Url::PathSegmentsMut says. Every setter raises
-+FrozenError+ on a frozen Url; Ferro::Url::Url#dup gives a copy you can
-change.
+block ends, as Ferro::Url::PathSegmentsMut says. Every method that
+changes a frozen Url raises +FrozenError+; Ferro::Url::Url#dup gives a
+copy you can change.
 
 === Build and read form text
 
