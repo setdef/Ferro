@@ -30,6 +30,9 @@ module Ferro
     # for an Integer out of range, and `FrozenError` on a frozen object
     # ([Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions)).
     #
+    # The examples in these entries read `DEPLOY_SPEC`, the spec that
+    # [the examples section of Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@The+examples) defines.
+    #
     # ### Example
     #
     #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
@@ -77,7 +80,7 @@ module Ferro
       # :   SpecCommand.
       def self.usage: (SpecCommand command) -> String
       # Nested subcommands indexed by name: a Hash of String names to
-      # #SpecCommand values. Mirrors the field `SpecCommand::subcommands`
+      # SpecCommand values. Mirrors the field `SpecCommand::subcommands`
       # ([src/spec/cmd.rs:49](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#49)).
       attr_accessor subcommands: Hash[String, SpecCommand]
       # Positional arguments for this command: an Array of SpecArg values.
@@ -142,7 +145,7 @@ module Ferro
       # `nil`. Mirrors the field `SpecCommand::display_order`
       # ([src/spec/cmd.rs:107](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#107)).
       attr_accessor display_order: Integer?
-      # True when this command came from a `SpecMount`, i.e: `true` or
+      # True when this command came from a `SpecMount`: `true` or
       # `false`. Mirrors the field `SpecCommand::mounted`
       # ([src/spec/cmd.rs:118](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#118)).
       attr_accessor mounted: bool
@@ -303,7 +306,7 @@ module Ferro
       # of SpecOutput values. Mirrors the field `SpecCommand::outputs`
       # ([src/spec/cmd.rs:228](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#228)).
       attr_accessor outputs: Array[SpecOutput]
-      # The flag whose **value** picks among `Self::outputs`, e.g: a String,
+      # The flag whose **value** picks among the `outputs` field: a String,
       # or `nil`. Mirrors the field `SpecCommand::select`
       # ([src/spec/cmd.rs:234](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#234)).
       attr_accessor select: String?
@@ -312,7 +315,7 @@ module Ferro
       # ([src/spec/cmd.rs:237](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#237)).
       attr_accessor exit_codes: Array[SpecExitCode]
       # Custom completers for arguments: a Hash of String names to
-      # #SpecComplete values. Mirrors the field `SpecCommand::complete`
+      # SpecComplete values. Mirrors the field `SpecCommand::complete`
       # ([src/spec/cmd.rs:240](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#240)).
       attr_accessor complete: Hash[String, SpecComplete]
       # The text Rust's `{:?}` formatting prints for this value (usage's

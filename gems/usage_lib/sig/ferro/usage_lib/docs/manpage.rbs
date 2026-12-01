@@ -15,6 +15,9 @@ module Ferro
       # `usage::docs::manpage`, which the usage CLI's
       # `usage generate manpage` runs.
       #
+      # The examples in these entries read `DEPLOY_SPEC`, the spec that
+      # [the examples section of Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@The+examples) defines.
+      #
       # ### Example
       #
       # Write the man page of `deploy` where `man deploy` finds it once the

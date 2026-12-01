@@ -21,6 +21,9 @@ module Ferro
     # the same.
     #
     # Mirrors usage's `miette` module ([src/miette.rs](https://docs.rs/crate/usage-lib/7.4.1/source/src/miette.rs)).
+    #
+    # The examples in these entries read `DEPLOY_SPEC`, the spec that
+    # [the examples section of Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@The+examples) defines.
     module Miette
       #--
       # SPDX-SnippetBegin
@@ -34,7 +37,7 @@ module Ferro
       # stopped at.
       #
       # Parser#parse, Parser#explain, Ferro::UsageLib.parse, and
-      # Parse.parse_partial raise it, where Rust's return it as the error of
+      # Parse.parse_partial raise it, where Rust's versions return it as the error of
       # their `Result` (a value that is either an answer or an error). Its
       # message is usage's text, ready to show the person who typed the
       # command line: each mistake on a separate line, or, for `--help` or

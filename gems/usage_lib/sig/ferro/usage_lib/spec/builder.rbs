@@ -271,7 +271,7 @@ module Ferro
       #   their doc comments
       #++
 
-      # A new #SpecFlagBuilder. Mirrors `SpecFlag::builder`.
+      # A new SpecFlagBuilder. Mirrors `SpecFlag::builder`.
       def self.builder: () -> SpecFlagBuilder
 
       #--
@@ -399,8 +399,10 @@ module Ferro
       # Set as hidden. Mirrors `SpecArgBuilder::hide`
       # ([src/spec/builder.rs:725-728](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#725-728)).
       def hide: (bool is_hidden) -> self
-      # Set environment variable name Heading to list this under in help
-      # output. Mirrors `SpecArgBuilder::help_heading`
+      # Sets the heading help output lists this argument under. Mirrors
+      # `SpecArgBuilder::help_heading`, whose doc comment in usage opens with
+      # the line "Set environment variable name", left over from `env`, which
+      # this entry leaves out
       # ([src/spec/builder.rs:732-735](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#732-735)).
       def help_heading: (String help_heading) -> self
       # Sets `env`. Mirrors `SpecArgBuilder::env`
@@ -467,7 +469,7 @@ module Ferro
       #   their doc comments
       #++
 
-      # A new #SpecArgBuilder. Mirrors `SpecArg::builder`.
+      # A new SpecArgBuilder. Mirrors `SpecArg::builder`.
       def self.builder: () -> SpecArgBuilder
 
       #--
@@ -702,7 +704,7 @@ module Ferro
       #   their doc comments
       #++
 
-      # A new #SpecCommandBuilder. Mirrors `SpecCommand::builder`.
+      # A new SpecCommandBuilder. Mirrors `SpecCommand::builder`.
       def self.builder: () -> SpecCommandBuilder
 
       #--

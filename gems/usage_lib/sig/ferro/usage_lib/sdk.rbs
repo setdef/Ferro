@@ -18,6 +18,9 @@ module Ferro
     # Sdk.generate answers an SdkOutput, whose files you write under a
     # folder of your choosing; usage writes no file, and runs nothing.
     #
+    # The examples in these entries read `DEPLOY_SPEC`, the spec that
+    # [the examples section of Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@The+examples) defines.
+    #
     # ### Example
     #
     # A Python client for `deploy`, written to a folder `sdk`:

@@ -16,6 +16,9 @@ module Ferro
       # `usage::docs::markdown`, which the usage CLI's
       # `usage generate markdown` runs.
       #
+      # The examples in these entries read `DEPLOY_SPEC`, the spec that
+      # [the examples section of Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@The+examples) defines.
+      #
       # ### Example
       #
       # Write a page for `deploy` and a page for each of its commands:

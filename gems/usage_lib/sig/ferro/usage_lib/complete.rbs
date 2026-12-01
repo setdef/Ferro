@@ -20,6 +20,9 @@ module Ferro
     # script also needs the bash-completion package. Writing the script runs
     # nothing.
     #
+    # The examples in these entries read `DEPLOY_SPEC`, the spec that
+    # [the examples section of Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@The+examples) defines.
+    #
     # ### Example
     #
     # A bash completion script for `deploy`, which embeds its spec:
@@ -51,9 +54,8 @@ module Ferro
       #     `"usage"` or `"/usr/local/bin/usage"`.
       #
       # shell
-      # :   String: `"bash"`, `"fish"`,
-      #     `"nu"`,
-      #     `"powershell"`, or `"zsh"`.
+      # :   String: `"bash"`, `"fish"`, `"nu"` (Nushell), `"powershell"`, or
+      #     `"zsh"`.
       #
       # bin
       # :   String: the name of the program being completed.
@@ -78,8 +80,8 @@ module Ferro
         # The path to the `usage` binary, a String, such as `"usage"` or
         # `"/usr/local/bin/usage"`. Mirrors the field `CompleteOptions::usage_bin` ([src/complete/mod.rs:12-13](https://docs.rs/crate/usage-lib/7.4.1/source/src/complete/mod.rs#12-13)).
         attr_reader usage_bin: String
-        # The shell to complete for, a String: `"bash"`, `"fish"`, `"zsh"`, or
-        # `"powershell"`. Mirrors the field `CompleteOptions::shell` ([src/complete/mod.rs:14-15](https://docs.rs/crate/usage-lib/7.4.1/source/src/complete/mod.rs#14-15)).
+        # The shell to complete for, a String: `"bash"`, `"fish"`, `"nu"`
+        # (Nushell), `"powershell"`, or `"zsh"`. Mirrors the field `CompleteOptions::shell` ([src/complete/mod.rs:14-15](https://docs.rs/crate/usage-lib/7.4.1/source/src/complete/mod.rs#14-15)).
         attr_reader shell: String
         # The name of the program to complete, a String.
         # Mirrors the field `CompleteOptions::bin` ([src/complete/mod.rs:16-17](https://docs.rs/crate/usage-lib/7.4.1/source/src/complete/mod.rs#16-17)).

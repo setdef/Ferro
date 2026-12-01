@@ -18,6 +18,11 @@ man page, Markdown reference, and shell completions. ferro-usage_lib
 binds usage-lib 7.4.1, the {Rust}[https://www.rust-lang.org/] library
 behind the usage CLI.
 
+Three things carry the name usage. In this README, "usage" is the project
+and its spec format, "the usage CLI" is its command-line program, and
+"usage-lib" is the Rust library the CLI and this gem use. Rust code
+imports usage-lib as +usage+, the name the reference's pages use for it.
+
 A usage spec is a file of {KDL}[https://kdl.dev], a document language
 whose nodes read like commands with arguments. A program that keeps its
 command line in one is described once: the usage CLI turns the spec into
@@ -25,9 +30,13 @@ completion scripts for bash, zsh, fish, Nushell, and PowerShell, a man
 page, and a reference site, and this gem parses the command line by the
 same file, so the program accepts exactly what its documentation says.
 The gem also prints the help page the spec describes, and writes the
-reference, the man page, and the completion scripts from Ruby. usage
-itself generates parsers for Go and clients for TypeScript and Python,
-and nothing for Ruby.
+reference, the man page, and the completion scripts from Ruby.
+usage-lib also writes a Go parser and TypeScript and Python clients from
+a spec, and has no generator for Ruby (its
+{go}[https://docs.rs/crate/usage-lib/7.4.1/source/src/go/mod.rs] and
+{sdk}[https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs]
+modules, whose +SdkLanguage+ lists the two clients). The gem offers them
+as Ferro::UsageLib::Go and Ferro::UsageLib::Sdk.
 
 It is for Ruby programs whose command line should live in a usage spec:
 a tool whose completions and reference come from the usage CLI, a
@@ -41,8 +50,8 @@ Compared with other Ruby choices:
   in Ruby's standard library, {optimist}[https://github.com/ManageIQ/optimist],
   and {slop}[https://github.com/leejarvis/slop] declare options in Ruby
   code, one call per option, and print a help summary from those calls.
-  Their declarations exist only inside the running program, so no other
-  tool can read them to write completions or a reference.
+  Their declarations live in the program's code, where a spec is a file:
+  the usage CLI reads a spec to write completions and a reference.
 [Thor, dry-cli, GLI, Clamp, and TTY::Option]
   {Thor}[https://github.com/rails/thor], {dry-cli}[https://dry-rb.org/gems/dry-cli],
   {GLI}[https://github.com/davetron5000/gli], {Clamp}[https://github.com/mdub/clamp],
@@ -104,35 +113,43 @@ parse fills it in. In a real program, the Array is
 
 == Compatibility
 
-[Ruby]
-  4.0 or newer, on Linux, macOS, and Windows
-  ({RubyInstaller}[https://rubyinstaller.org/]'s Ruby).
-[To install from source]
-  Rust 1.91 or newer, with Cargo, and libclang: <tt>libclang-dev</tt>
-  on Debian and Ubuntu, Xcode's command-line tools on macOS, and LLVM's
-  libclang on Windows. RubyInstaller's Ruby is a MinGW build, so on
-  Windows Rust needs its <tt>x86_64-pc-windows-gnu</tt> toolchain. The
-  optional +validation+ part also needs a C compiler.
-[To install with no compiler]
-  A precompiled gem, for macOS on arm64, Linux on x86_64 or arm64 with
-  glibc 2.28 or newer, or Windows on x64. Each works on one Ruby: Ruby
-  4.1.0-preview1 on macOS and Linux, and on Windows RubyInstaller's build
-  of Ruby's master of 2026-11-10 (commit 0e25874222). RubyGems offers
-  each to every prerelease of Ruby 4.1.0. On another prerelease, on macOS
-  or Linux, <tt>require "ferro/usage_lib"</tt> raises +LoadError+
-  (<tt>incompatible ABI version of binary</tt>); Ruby on Windows loads
-  the extension without that check, so use it there only on the Ruby it
-  was built for. Every other Ruby and system installs from source.
-[To run]
-  No system library. A spec's <tt>run=</tt> commands need +sh+; on
-  Windows, where none is found, usage runs them with <tt>cmd /c</tt>,
-  which runs a single command and no shell script.
+  Requirement       Version or source
+  Ruby              4.0 or newer, on Linux, macOS, and Windows
+  To compile        Rust 1.91 or newer with Cargo, and libclang
+  To run            No system library; +sh+ for a spec's <tt>run=</tt> commands
+  Precompiled gem   macOS arm64; Linux x86_64 or arm64 with glibc 2.28 or newer;
+                    Windows x64; one Ruby each
 
-Ruby 4.0 on Windows has a bug that can hang a program using Ractors:
-while the main Ractor's main thread waits in <tt>Ractor#value</tt> and
-another of its threads sleeps, a garbage collection started by another
-Ractor never finishes. Plain Ruby hangs the same way, with no gem
-loaded.
+Compiling needs {Rust}[https://www.rust-lang.org/] 1.91 or newer with its
+package manager, {Cargo}[https://doc.rust-lang.org/cargo/], which
+{rustup}[https://rustup.rs/] installs, and
+{libclang}[https://clang.llvm.org/docs/LibClang.html]:
+<tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's command-line tools on
+macOS, and {LLVM}[https://llvm.org/] on Windows.
+{RubyInstaller}[https://rubyinstaller.org/]'s Ruby is a
+{MinGW}[https://www.mingw-w64.org/] build, so on Windows Rust needs its
+<tt>x86_64-pc-windows-gnu</tt> toolchain. The optional +validation+ part
+also needs a C compiler.
+
+A precompiled gem needs no compiler. It works on one Ruby: Ruby
+4.1.0-preview1 on macOS and Linux, and on Windows RubyInstaller's build
+of Ruby's master of 2026-11-10 (commit 0e25874222). RubyGems offers each
+to every prerelease of Ruby 4.1.0. On another prerelease, on macOS or
+Linux, <tt>require "ferro/usage_lib"</tt> raises +LoadError+
+(<tt>incompatible ABI version of binary</tt>); Ruby on Windows loads the
+extension without that check, so use it there only on the Ruby it was built
+for. Every other Ruby and system installs from source.
+
+A spec's <tt>run=</tt> commands run through +sh+. On Windows, where none is
+found, usage-lib runs them with <tt>cmd /c</tt>, which runs a single
+command and no shell script.
+
+On Windows with Ruby 4.0, a program that uses Ractors can hang when a
+Ractor runs a garbage collection while the main Ractor has a thread asleep
+and its main thread waits in <tt>Ractor#value</tt>. The hang is in Ruby 4.0
+and happens with no gem loaded. Ruby bug
+{#21537}[https://bugs.ruby-lang.org/issues/21537] reports a hang in the
+same Ractor scheduler barrier on Windows, which Ruby 4.1.0 fixes.
 
 == Installation
 
@@ -164,15 +181,17 @@ Each release's page on {GitHub}[https://github.com/setdef/Ferro/releases]
 also has the gem files, with the SHA-256 of each in the notes: the
 source gem, which <tt>gem install</tt> compiles as Bundler does, and a
 precompiled gem for each system the Compatibility section lists, which
-works on one Ruby each. Download the one for your system, check its
-SHA-256, and run <tt>gem install</tt> on the file:
+works on one Ruby each. Download the one for your system and compare its
+SHA-256 with the one in the "Gems" table of the release's notes. On Linux
+and macOS, <tt>shasum -a 256 FILE</tt> prints it, and in PowerShell
+<tt>Get-FileHash FILE</tt> does. Then run <tt>gem install</tt> on the file:
 
   gem install ferro-usage_lib-0.7.0-x86_64-linux-gnu.gem
 
-On Ruby 4.0, install the source gem, with <tt>--no-document</tt>. The
-RDoc 7 that Ruby 4.0 includes fails while <tt>gem install</tt> builds the
-gem's reference, so the install ends with an error. The Documentation
-section says how to build the reference there:
+On Ruby 4.0, install the source gem, with <tt>--no-document</tt>, since
+the RDoc that Ruby 4.0 includes cannot build the gem's reference and the
+install ends with an error. The Documentation section says how to build
+the reference there:
 
   gem install --no-document ferro-usage_lib-0.7.0.gem
 
@@ -182,19 +201,17 @@ Then require it:
 
 The gem's name, its require path, and its module, Ferro::UsageLib, come
 from the crate's name on crates.io, +usage-lib+. Rust code imports the
-same library as +usage+, and the modules and types inside keep usage's
-names.
+same library as +usage+, and the modules and types inside keep its names.
 
-=== Choose optional parts of usage
+=== Choose optional parts of usage-lib
 
-usage has two optional parts, which Rust calls Cargo features and a
+usage-lib has two optional parts, which Rust calls Cargo features and a
 build includes only when you ask: +validation+, which checks an
-argument's <tt>validate=</tt> expression, and
-+unstable_choices_env+, which reads an argument's choices from an
-environment variable. Without +validation+, a parse refuses every value
-of an argument that has a <tt>validate=</tt>, and +validation+ needs a C
-compiler. Ask for them when the
-extension compiles. With Bundler, set them for your app before
+argument's <tt>validate=</tt> expression, and +unstable_choices_env+, which
+reads an argument's choices from an environment variable. Without
++validation+, a parse refuses every value of an argument that has a
+<tt>validate=</tt>, and +validation+ needs a C compiler. Ask for them when
+the extension compiles. With Bundler, set them for your app before
 <tt>bundle install</tt>:
 
   bundle config set --local build.ferro-usage_lib --features=validation
@@ -204,22 +221,25 @@ file, give them after <tt>--</tt>:
 
   gem install ferro-usage_lib-0.7.0.gem -- --features=validation,unstable_choices_env
 
-usage's renderers of help pages, Markdown, and man pages are optional
+usage-lib's renderers of help pages, Markdown, and man pages are optional
 parts too, compiled in unless you leave them out. Leave them all out
 with <tt>--no-default-features</tt>, or keep the help pages alone with
 <tt>--no-default-features --features=cli-help</tt>:
 
   bundle config set --local build.ferro-usage_lib "--no-default-features --features=cli-help"
 
-The entry for Ferro::UsageLib::FEATURES says what each build leaves out.
+To change the choice later:
 
-Ferro::UsageLib::FEATURES lists what your copy was compiled with. Bundler
-treats a gem it installed as done, so after changing the setting, run
-<tt>bundle pristine ferro-usage_lib</tt> to compile it again. With
-Bundler's +global_gem_cache+ setting on, one app can receive another's
-build, since the cache does not tell builds apart. A precompiled gem
-has the renderers and neither of the other two parts; to compile one
-otherwise, add
+1. Change the setting as above.
+2. Run <tt>bundle pristine ferro-usage_lib</tt>, since Bundler treats a
+   gem it installed as done and compiles it again only then.
+3. Read Ferro::UsageLib::FEATURES, which lists what your copy was
+   compiled with. The entry for it says what each build leaves out.
+
+Two things work against a choice. With Bundler's +global_gem_cache+
+setting on, one app can receive another's build, since the cache does not
+tell builds apart. And a precompiled gem has the renderers and neither of
+the other two parts; to compile one otherwise, add
 <tt>force_ruby_platform: true</tt> to the gem's line in your Gemfile.
 
 == Usage
@@ -274,8 +294,9 @@ SPDX-SnippetEnd
 
 Ferro::UsageLib::Parser#parse answers a Ferro::UsageLib::Parse::ParseOutput,
 or raises Ferro::UsageLib::Miette::Error with a message ready to show the
-person who typed the command line. A parser reads one line, so make one
-for each:
+person who typed the command line. (usage-lib's error type there follows
+the Rust library {miette}[https://docs.rs/miette]'s, and the gem keeps its
+name.) A parser reads one line, so make one for each:
 
 --
 SPDX-SnippetBegin
@@ -301,7 +322,25 @@ SPDX-SnippetEnd
 ++
 
 Each value is a Ferro::UsageLib::Parse::ParseValue: +to_s+ gives its text,
-and a pattern match tells one value from several. The first word of the
+and a +case+ tells one value from several:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  case deploy_command_line(spec, %w[rollback 2]).args.values.first
+  in Ferro::UsageLib::Parse::ParseValue::String[steps] then "undo #{steps}"
+  in Ferro::UsageLib::Parse::ParseValue::MultiString[steps] then "undo #{steps.join(', ')}"
+  end
+  # => "undo 2"
+
+--
+SPDX-SnippetEnd
+++
+
+The first word of the
 Array is the program's name, whatever it says: leave it out and usage
 skips the first real word.
 
@@ -376,7 +415,7 @@ still raises Miette::Error.
 === Read flags from a given environment
 
 A flag with <tt>env="DEPLOY_ENV"</tt> takes its value from that
-variable. By default usage reads the process environment; with
+variable. By default usage-lib reads the process environment; with
 Ferro::UsageLib::Parser#with_env it reads a Hash, and only the Hash:
 
 --
@@ -515,7 +554,7 @@ the API; the CHANGELOG marks each such change *Breaking*.
 
 A spec, its templates, and the commands it runs are code: read a spec,
 and render a template, only from a source you trust. Some inputs make
-usage panic, or end the Ruby process by asking for more memory than the
+usage-lib panic, or end the Ruby process by asking for more memory than the
 machine has, in ways no check can refuse first; the
 {Known limits}[rdoc-ref:Ferro::UsageLib@Known+limits] section of the
 reference's Ferro::UsageLib page lists them.
@@ -524,27 +563,41 @@ reference's Ferro::UsageLib page lists them.
 
 The reference ships with the gem: an entry for each module, class, and
 method, written as doc comments on the RBS signatures in the gem's +sig+
-folder, with this README as its first page. Start at Ferro::UsageLib, the
-overview: it says which usage release the gem binds, shows the spec its
-examples share, lists every exception the gem raises, and shows, under
-"Coming from Rust", how the gem translates usage's Rust.
-Reading it in a terminal or as HTML needs {RDoc}[https://ruby.github.io/rdoc/]
-8.1 or later (<tt>rdoc --version</tt> prints yours, and
-<tt>gem install rdoc</tt> installs the latest); an editor needs no RDoc.
-Ruby 4.0 includes RDoc 7, which fails on the gem's signature files, so
-on Ruby 4.0 the <tt>gem install</tt> and <tt>gem rdoc</tt> forms do not
-work: install RDoc 8.1 with <tt>gem install rdoc</tt> and use the +rdoc+
-commands below.
+folder, with this README as its first page.
+
+- Ferro::UsageLib, the overview, says which usage-lib release the gem
+  binds, shows the spec its examples share, lists every exception the gem
+  raises, and shows, under "Coming from Rust", how the gem translates
+  usage-lib's Rust.
+- Each class and module has a page with an entry for each of its methods.
+- CHANGELOG.md, beside this README, lists each release's changes.
+- usage-lib's {documentation}[https://docs.rs/usage-lib/7.4.1/usage/]
+  describes each item under the name the gem keeps, its
+  {source}[https://docs.rs/crate/usage-lib/7.4.1/source/] is what the
+  reference cites, and {usage.jdx.dev}[https://usage.jdx.dev/spec/]
+  describes the spec format.
+
+=== Read the reference
+
+Reading it in a terminal needs {RDoc}[https://ruby.github.io/rdoc/] 8.1
+or later (<tt>rdoc --version</tt> prints yours, and <tt>gem install
+rdoc</tt> installs the latest); an editor needs no RDoc. Ruby 4.0
+includes RDoc 7, which fails on the gem's signature files when it builds
+what +ri+ reads, so on Ruby 4.0 <tt>gem install</tt>, <tt>gem rdoc</tt>,
+and <tt>rdoc --ri</tt> end with an error: install RDoc 8.1 with
+<tt>gem install rdoc</tt> and use the +rdoc+ commands below. RDoc 7 builds
+the HTML with the +rdoc+ command below, and reports one entry
+undocumented, which RDoc 8.1 does not.
 
 - With {ri}[https://ruby.github.io/rdoc/RI_md.html], Ruby's reader for
   documentation in a terminal:
 
-    ri Ferro::UsageLib::Parser#parse
+    ri Ferro::UsageLib::Parse::Parser#parse
 
   In PowerShell, +ri+ is an alias of <tt>Remove-Item</tt>, so run it
   through +ruby+:
 
-    ruby -S ri Ferro::UsageLib::Parser#parse
+    ruby -S ri Ferro::UsageLib::Parse::Parser#parse
 
   On Ruby 4.1 or later, <tt>gem install</tt> builds what +ri+ reads as it
   installs the gem. Bundler builds nothing for any gem it installs, and
@@ -580,21 +633,15 @@ commands below.
     Set-Location (gem contents ferro-usage_lib --show-install-dir); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-usage_lib-doc" --exclude "/(native|internal)[^/]*\.rbs\z" --no-skipping-tests README.rdoc CHANGELOG.md lib sig
     Set-Location (bundle info ferro-usage_lib --path); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-usage_lib-doc" --exclude "/(native|internal)[^/]*\.rbs\z" --no-skipping-tests README.rdoc CHANGELOG.md lib sig
 
-CHANGELOG.md, beside this README, lists each release's changes. usage's
-{documentation}[https://docs.rs/usage-lib/7.4.1/usage/] describes each
-item under the name the gem keeps, its
-{source}[https://docs.rs/crate/usage-lib/7.4.1/source/] is what the
-reference cites, and {usage.jdx.dev}[https://usage.jdx.dev/spec/]
-describes the spec format.
-
 == Reporting problems
 
 Post a bug to {Bug Reports}[https://forum.setdef.com/tags/c/ferro/bug]
 on the setdef forum, and a question to
 {Discussion}[https://forum.setdef.com/tags/c/ferro/discussion]. Name
 ferro-usage_lib and its version, and include your operating system, the
-output of <tt>ruby -v</tt> and <tt>rustc -V</tt>, the spec, the command
-line you parsed, what you expected, and everything it printed. When
+output of <tt>ruby -v</tt> (and <tt>rustc -V</tt> if you compiled the
+gem), the spec, the command line you parsed, what you expected, and
+everything it printed. When
 ferro-usage_lib answers differently from usage-lib in Rust, the fault
 is ferro-usage_lib's.
 

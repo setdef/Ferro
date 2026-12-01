@@ -16,8 +16,8 @@ module Ferro
   # program's commands, flags, and arguments: their names, their help, the
   # values each takes, its default, and the environment variable it reads.
   # The [usage CLI](https://usage.jdx.dev) generates a reference, a man page,
-  # and completion scripts for bash, zsh, fish, and PowerShell from that file.
-  # This module parses a command line by the same file, so a Ruby program
+  # and completion scripts for bash, zsh, fish, Nushell, and PowerShell from
+  # that file. This module parses a command line by the same file, so a Ruby program
   # accepts exactly what its generated documentation says, and prints the
   # same help. Choose by what you want to do:
   #
@@ -68,11 +68,9 @@ module Ferro
   # for Parser#parse, and then says what a Ruby caller sees that a Rust
   # caller would not.
   #
-  # Build this reference with RDoc 8.1 or later. RDoc 7.0.4, which Ruby
-  # 4.0.10 includes, fails on the gem's signature files, so on Ruby 4.0
-  # `gem install` and `gem rdoc` fail with it. There, install the gem with
-  # `--no-document`, install RDoc 8.1 with `gem install rdoc`, and build
-  # the reference with the `rdoc` commands in the README.
+  # The RDoc that Ruby 4.0 includes cannot build the ri data of this
+  # reference. The README's Documentation section says which RDoc to use,
+  # with which commands.
   #
   # ## The examples
   #
@@ -409,13 +407,10 @@ module Ferro
     # keeps the help pages and Docs::Cli, and leaves out the Markdown and man
     # page renderers, whose classes are then not defined.
     #
-    # Choose them when the gem compiles, since a compiled extension cannot
-    # change. From a gem file, pass them after `--`, as in
-    # `gem install <file> -- --features=validation`. With Bundler, set them
-    # for the app before `bundle install`:
-    # `bundle config set --local build.ferro-usage_lib --features=validation`.
-    # A precompiled gem, built for one platform, carries the default build,
-    # with the renderers and neither of the other two.
+    # A compiled extension cannot change, so choose them when the gem
+    # compiles; the README's "Choose optional parts of usage-lib" section gives
+    # the commands. A precompiled gem, built for one platform, carries the
+    # default build, with the renderers and neither of the other two.
     #
     # ### Example
     #

@@ -127,8 +127,8 @@ module Ferro
           # ([src/spec/config.rs:236](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#236)).
           attr_accessor findup: bool
           # Which class of file this is. `Project` files are the ones a
-          # repository can carry, and so the ones a `scope="global"` setting
-          # refuses to be read from: a SpecConfigFileScope. Mirrors the field
+          # repository can carry, from which usage reads no `scope="global"`
+          # setting: a SpecConfigFileScope. Mirrors the field
           # `SpecConfigFile::scope`
           # ([src/spec/config.rs:239](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/config.rs#239)).
           attr_accessor scope: SpecConfigFileScope

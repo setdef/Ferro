@@ -21,6 +21,9 @@ module Ferro
     # Docs::Markdown with `markdown`, and Docs::Manpage with `manpage`.
     # Ferro::UsageLib::FEATURES lists the features a build has, and a build
     # without one does not define what it builds.
+    #
+    # The examples in these entries read `DEPLOY_SPEC`, the spec that
+    # [the examples section of Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@The+examples) defines.
     module Docs
       # A program's help page, as its `--help` prints it: usage's module
       # `usage::docs::cli`.
@@ -69,7 +72,9 @@ module Ferro
           #
           # ### Example
           #
-          # A program that prints to a pipe, as the test of this example did:
+          # The answer is `true` when the process's standard output is a pipe
+          # or a file and `NO_COLOR` or `CLICOLOR_FORCE` does not change that,
+          # as in `ruby script.rb | cat`:
           #
           #     Ferro::UsageLib::Docs::Cli::Style.auto == Ferro::UsageLib::Docs::Cli::Style::PLAIN # => true
           def self.auto: () -> Style
@@ -78,7 +83,7 @@ module Ferro
           # The text Rust's `{:?}` formatting prints for this value (usage's
           # `Debug`, which Rust derives from the fields).
           def debug: () -> String
-          # Whether the style colours, for the native layer.
+          # Whether the style colors, for the native layer.
           private def coloured: () -> bool
         end
 
@@ -200,7 +205,7 @@ module Ferro
         #     cli.render_help(spec, spec.cmd, false).lines.grep(/server>  /) # => ["  <server>  Where to deploy [output of `echo web1; echo web2`]\n"]
         #     cli.render_runtime_help(spec, spec.cmd, false, cli::Style::PLAIN, nil).lines.grep(/server>  /) # => ["  <server>  Where to deploy [web1, web2]\n"]
         def self.render_runtime_help: (Spec spec, SpecCommand cmd, bool long, Style style, Hash[String, String]? env) -> String
-        # Whether `style`, a Style, colours.
+        # Whether `style`, a Style, colors.
         private def self.coloured: (Style style) -> bool
 
         #--

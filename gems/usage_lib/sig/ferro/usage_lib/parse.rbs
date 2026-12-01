@@ -17,6 +17,9 @@ module Ferro
     # Parser reads one command line; ParseOutput says what it found: the
     # command the words chose, the values of its flags and arguments, what
     # each word became, and every mistake.
+    #
+    # The examples in these entries read `DEPLOY_SPEC`, the spec that
+    # [the examples section of Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@The+examples) defines.
     module Parse
       type values = Hash[SpecFlag, ParseValue]
 
@@ -123,7 +126,7 @@ module Ferro
         # `ParseOutput::errors` ([src/parse.rs:435](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#435)).
         def errors=: (Array[Error::UsageErr] value) -> Array[Error::UsageErr]
         # Whether `flag`, one this output handed out, comes from a mounted
-        # program rather than to the one that mounted it. It compares by
+        # program rather than from the one that mounted it. It compares by
         # identity, as usage compares the address of the flag it shares (its
         # `Arc`, a pointer several owners hold): an equal flag read from a
         # SpecCommand is never one. Mirrors
@@ -585,8 +588,8 @@ module Ferro
       # up. `Ractor.make_shareable` makes a parser that any Ractor can use,
       # as the one object.
       #
-      # **Warning:** a parse runs the commands a spec's `mount` and
-      # `choices run=` declarations name, as the user running your program
+      # **Warning:** a parse runs the commands that a spec's `mount` and
+      # `choices run=` declarations give, as the user running your program
       # ([Specs that run commands](rdoc-ref:Ferro::UsageLib@Specs+that+run+commands)).
       # Parse only by a spec you would run as a script, or give
       # #with_mount_outputs and #without_running_commands for one you would
@@ -839,64 +842,141 @@ module Ferro
         private def run: (Array[String] input, Symbol mode, String name) -> ParseOutput
       end
 
-      # Parses `input` by `spec` with usage's defaults. Mirrors
-      # `usage::parse` ([src/parse.rs:1244-1254](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#1244-1254)), which
-      # is `Parser::new(spec).parse(input)`.
+      # Parses `input` by `spec` with usage's defaults: Parser.new(spec).parse(input),
+      # which reads the process environment. Mirrors `usage::parse`
+      # ([src/parse.rs:1244-1254](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#1244-1254)).
+      # Answers a ParseOutput, or raises Miette::Error as Parser#parse does.
+      #
+      # **Warning:** it can run the commands a spec's `mount` and
+      # `choices run=` declarations give, as Parser#parse does ([Specs that
+      # run commands](rdoc-ref:Ferro::UsageLib@Specs+that+run+commands)).
       #
       # spec
-      # :   Spec.
+      # :   Spec to read the line by.
       #
       # input
-      # :   Array of Strings.
+      # :   Array of Strings, the whole command line with the program's name
+      #     first, as Parser#parse takes it.
+      #
+      # ### Example
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+      #     output = Ferro::UsageLib::Parse.parse(spec, %w[deploy rollback 2])
+      #     output.args.values.map(&:to_s) # => ["2"]
       def self.parse: (Spec spec, Array[String] input) -> ParseOutput
-      # Parses `input` without applying defaults. Raises Miette::Error.
-      # Mirrors `usage::parse::parse_partial`
+      # Parses `input` without applying defaults or the environment, so the
+      # output holds what the words gave and nothing else. usage suggests it
+      # for help text and for the raw values. Mirrors
+      # `usage::parse::parse_partial`
       # ([src/parse.rs:1275-1281](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#1275-1281)).
+      # Raises Miette::Error for a mistake that stops the parse.
+      #
+      # **Warning:** it can run the commands a spec's `mount` and
+      # `choices run=` declarations give, as Parser#parse does ([Specs that
+      # run commands](rdoc-ref:Ferro::UsageLib@Specs+that+run+commands)).
       #
       # spec
-      # :   Spec.
+      # :   Spec to read the line by.
       #
       # input
-      # :   Array of Strings.
+      # :   Array of Strings, the whole command line with the program's name
+      #     first.
+      #
+      # ### Example
+      #
+      # The `--env` flag has a default, which a full parse applies and a
+      # partial one leaves out:
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+      #     input = %w[deploy run 1.4.0]
+      #     Ferro::UsageLib::Parse.parse(spec, input).flags.keys.map(&:name) # => ["env"]
+      #     Ferro::UsageLib::Parse.parse_partial(spec, input).flags.keys.map(&:name) # => []
       def self.parse_partial: (Spec spec, Array[String] input) -> ParseOutput
-      # As Parse.parse_partial, without `default_subcommand_on_empty`, for
-      # completing the word under the cursor. Mirrors
-      # `parse_partial_for_completion` ([src/parse.rs:1256-1273](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#1256-1273)).
+      # As Parse.parse_partial, except that the spec's `default_subcommand_on_empty`
+      # is not applied, so a program completing the word under the cursor sees
+      # every subcommand and flag that can still come next. Mirrors
+      # `parse_partial_for_completion`
+      # ([src/parse.rs:1256-1273](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#1256-1273)).
+      # Raises Miette::Error for a mistake that stops the parse.
+      #
+      # **Warning:** it runs commands as Parse.parse_partial does ([Specs that
+      # run commands](rdoc-ref:Ferro::UsageLib@Specs+that+run+commands)).
       #
       # spec
-      # :   Spec.
+      # :   Spec to read the line by.
       #
       # input
-      # :   Array of Strings.
+      # :   Array of Strings, the words before the cursor, with the program's
+      #     name first.
+      #
+      # ### Example
+      #
+      # A spec that runs its `run` command when none is given:
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(<<~KDL)
+      #       bin "deploy"
+      #       default_subcommand "run"
+      #       default_subcommand_on_empty #true
+      #       cmd "run" help="Deploy a version"
+      #       cmd "rollback" help="Undo the last deploy"
+      #     KDL
+      #     Ferro::UsageLib::Parse.parse_partial(spec, %w[deploy]).cmd.name # => "run"
+      #     Ferro::UsageLib::Parse.parse_partial_for_completion(spec, %w[deploy]).cmd.name # => "deploy"
       def self.parse_partial_for_completion: (Spec spec, Array[String] input) -> ParseOutput
       # Runs a partial parse in `mode`.
       private def self.partial: (Spec spec, Array[String] input, Symbol mode) -> ParseOutput
-      # The file name in `argv0`'s path, without `.exe`. Mirrors
-      # `multicall_basename` ([src/parse.rs:1283-1291](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#1283-1291)).
+      # The file name in `argv0`'s path, without a trailing `.exe`, so Windows
+      # and Unix agree. A multicall program is one executable that behaves as
+      # several, by the name it is run under, as BusyBox does: `ls` is a link
+      # to `busybox`, and the program reads `argv0` to learn which applet to
+      # run. Mirrors `multicall_basename`
+      # ([src/parse.rs:1283-1291](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#1283-1291)).
       #
       # argv0
-      # :   String.
+      # :   String, the name the program was run under, `$0` in a Ruby program.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::Parse.multicall_basename("/usr/bin/ls") # => "ls"
+      #     Ferro::UsageLib::Parse.multicall_basename("C:\\tools\\ls.exe") # => "ls"
       def self.multicall_basename: (String argv0) -> String
-      # The applet a multicall program was run as, or `nil` when `argv0` is
-      # the program itself, `name` or `bin`. Mirrors `multicall_applet`
+      # The applet a multicall program (see .multicall_basename) was run as,
+      # or `nil` when `argv0` is the program itself. The applet's name is the
+      # first word to parse, in place of the program's. Mirrors
+      # `multicall_applet`
       # ([src/parse.rs:1293-1317](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#1293-1317)).
       #
       # argv0
-      # :   String.
+      # :   String, the name the program was run under.
       #
       # name
-      # :   String.
+      # :   String, the spec's `name`; running under it is running the
+      #     program itself.
       #
       # bin
-      # :   String, or `nil`.
+      # :   String, the spec's `bin`, or `nil`; running under it is running the
+      #     program itself too.
+      #
+      # ### Example
+      #
+      #     Ferro::UsageLib::Parse.multicall_applet("/bin/ls", "busybox", "busybox") # => "ls"
+      #     Ferro::UsageLib::Parse.multicall_applet("/bin/busybox", "busybox", nil) # => nil
       def self.multicall_applet: (String argv0, String name, String? bin) -> String?
       # The flags a command recognizes at the end of `chain`, the commands
-      # from the root down: the command's flags and the global flags above it, merged as a
-      # parse merges them. Mirrors `available_flags`
+      # from the root down: the command's flags and the global flags above it,
+      # merged as a parse merges them, each flag once. An empty `chain` has
+      # none. Mirrors `available_flags`
       # ([src/parse.rs:217-264](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#217-264)).
       #
       # chain
-      # :   Array of SpecCommand.
+      # :   Array of SpecCommand, the root command first and the command in
+      #     question last, such as `output.cmds`.
+      #
+      # ### Example
+      #
+      #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
+      #     run = spec.cmd.subcommands["run"]
+      #     Ferro::UsageLib::Parse.available_flags([spec.cmd, run]).map(&:name) # => ["env", "verbose"]
       def self.available_flags: (Array[SpecCommand] chain) -> Array[SpecFlag]
 
       #--

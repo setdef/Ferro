@@ -22,6 +22,9 @@ module Ferro
     # Go.generate_with_types does, Ruby raises `RuntimeError` with usage's
     # message, as `raise "message"` does.
     #
+    # The examples in these entries read `DEPLOY_SPEC`, the spec that
+    # [the examples section of Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@The+examples) defines.
+    #
     # ### Example
     #
     # The Go source for `deploy`'s command line, in package `cli`:

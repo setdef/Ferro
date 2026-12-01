@@ -32,6 +32,9 @@ module Ferro
     # for an Integer out of range, and `FrozenError` on a frozen object
     # ([Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions)).
     #
+    # The examples in these entries read `DEPLOY_SPEC`, the spec that
+    # [the examples section of Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@The+examples) defines.
+    #
     # ### Example
     #
     #     flag = Ferro::UsageLib::SpecFlag.from_str("-e --env <env>")

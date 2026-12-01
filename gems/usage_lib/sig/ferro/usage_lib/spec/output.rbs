@@ -27,7 +27,7 @@ module Ferro
       # ([src/spec/output.rs:184-189](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/output.rs#184-189))
       # makes it. It is not frozen.
       def self.new: (String name) -> instance
-      # The token a user types for it, e.g: a String. Mirrors the field
+      # The token a user types for it, such as `human` or `json`: a String. Mirrors the field
       # `SpecOutput::name`
       # ([src/spec/output.rs:149](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/output.rs#149)).
       attr_accessor name: String

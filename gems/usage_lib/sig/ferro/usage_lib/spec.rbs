@@ -37,6 +37,9 @@ module Ferro
     #
     # Mirrors usage's `Spec` ([src/spec/mod.rs:48-194](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#48-194)).
     #
+    # The examples in these entries read `DEPLOY_SPEC`, the spec that
+    # [the examples section of Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@The+examples) defines.
+    #
     # ### Example
     #
     # Read a spec, write it back as KDL, and change the help of its root
@@ -95,12 +98,12 @@ module Ferro
       # ([src/spec/mod.rs:60](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#60)).
       attr_accessor complete: Hash[String, SpecComplete]
       # Named executable surfaces promoted from commands in this canonical
-      # spec: a Hash of String names to #SpecView values. Mirrors the field
+      # spec: a Hash of String names to SpecView values. Mirrors the field
       # `Spec::views`
       # ([src/spec/mod.rs:63](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#63)).
       attr_accessor views: Hash[String, SpecView]
       # Reusable flag declarations, by name: a Hash of String names to
-      # #SpecFlagSet values. Mirrors the field `Spec::flagsets`
+      # SpecFlagSet values. Mirrors the field `Spec::flagsets`
       # ([src/spec/mod.rs:70](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#70)).
       attr_accessor flagsets: Hash[String, SpecFlagSet]
       # Every file this spec was read from: its path, each `include`, and
@@ -115,8 +118,9 @@ module Ferro
       # the field `Spec::source_code_link_template`
       # ([src/spec/mod.rs:83](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#83)).
       attr_accessor source_code_link_template: String?
-      # Where the CLI's source lives, e.g: a String, or `nil`. Mirrors the
-      # field `Spec::repository`
+      # Where the CLI's source lives, such as `https://github.com/jdx/mise`: a
+      # String, or `nil`. It is not #source_code_link_template, which links
+      # each command to its source. Mirrors the field `Spec::repository`
       # ([src/spec/mod.rs:91](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#91)).
       attr_accessor repository: String?
       # The program's author, from `author`, or `nil`. The long help page and
@@ -146,7 +150,7 @@ module Ferro
       # String, or `nil`. Mirrors the field `Spec::logo`
       # ([src/spec/mod.rs:111](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#111)).
       attr_accessor logo: String?
-      # How `Self::logo` is coloured, from the `help_template` style
+      # How the `logo` field is colored, from the `help_template` style
       # vocabulary: a String, or `nil`. Mirrors the field `Spec::logo_style`
       # ([src/spec/mod.rs:118](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#118)).
       attr_accessor logo_style: String?
@@ -200,7 +204,7 @@ module Ferro
       # `Spec::outputs`
       # ([src/spec/mod.rs:146](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#146)).
       attr_accessor outputs: Array[SpecOutput]
-      # The CLI-wide flag whose value picks among `Self::outputs`: a String,
+      # The CLI-wide flag whose value picks among the `outputs` field: a String,
       # or `nil`. Mirrors the field `Spec::select`
       # ([src/spec/mod.rs:149](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#149)).
       attr_accessor select: String?
@@ -349,8 +353,12 @@ module Ferro
       #     begin
       #       Ferro::UsageLib::Spec.parse_file("missing.usage.kdl")
       #     rescue Ferro::UsageLib::Error::UsageErr::FileError => e
-      #       e.message # => "No such file or directory (os error 2)\nFile: missing.usage.kdl"
+      #       e.message.end_with?("\nFile: missing.usage.kdl") # => true
       #     end
+      #
+      # The first line of that message is the operating system's text, such as
+      # `No such file or directory (os error 2)` on Linux and macOS and
+      # `The system cannot find the file specified. (os error 2)` on Windows.
       def self.parse_file: (String | _ToPath path) -> Spec
       # Reads the spec a script carries in its comments
       # (`# USAGE ...` lines), at `path`. Mirrors
