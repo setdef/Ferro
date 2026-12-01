@@ -218,6 +218,10 @@ module Ferro
 
             private attr_reader :settings # :nodoc:
 
+            private def initialize_copy(_source)
+              raise TypeError, "can't copy #{self.class}: time's iso8601::Config is not Clone"
+            end
+
             private def replace(index, value)
               settings = @settings.dup
               settings[index] = value

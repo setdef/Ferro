@@ -631,6 +631,11 @@ rule fails the build.
 `Config` is not `Copy` and has no `PartialEq`
 (`format_description/well_known/iso8601.rs:155-174`), so the Ruby
 `Config` is frozen, each setter answers a new one, and `==` is identity.
+It derives only `Debug` (`:158-161`) and is not `Clone` either, so
+`dup` and `clone` raise `TypeError`, as the translation table's row for
+a type with neither has it. A Rust caller outside the crate cannot copy
+one, and builds each from `Config::DEFAULT`, which Rust builds anew at
+each use, as Ruby code reads the constant again.
 `Iso8601` derives `PartialEq`, so two `Iso8601`s with equal settings are
 `==`. `Config#encode` answers time's encoding, an Integer, which only
 Rust's const parameter has a use for. `TimePrecision`'s variants refuse a

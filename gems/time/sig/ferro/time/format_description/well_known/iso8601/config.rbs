@@ -370,6 +370,10 @@ module Ferro
           # read back, and derives no `PartialEq`, so +==+ is identity; two
           # Iso8601s built from equal settings are equal.
           #
+          # time derives only `Debug` for Config, so no Rust code can copy one,
+          # and `dup` and `clone` raise `TypeError`. Where Rust code names
+          # `Config::DEFAULT` again, read the constant again.
+          #
           # Mirrors time's `iso8601::Config`
           # ([src/format_description/well_known/iso8601.rs:155-264](https://docs.rs/crate/time/0.3.55/source/src/format_description/well_known/iso8601.rs#155-264)).
           #
@@ -519,6 +523,8 @@ module Ferro
 
             # The settings, for the native layer.
             private attr_reader settings: settings
+            # Refuses the copy, since time's Config is not `Clone`.
+            private def initialize_copy: (Config source) -> bot
             # A copy with the setting at `index` replaced by `value`.
             private def replace: (Integer index, Integer | bool value) -> Config
             # The place of `value` in `enum`, refusing anything else as Rust's

@@ -69,6 +69,17 @@ class TestIso8601 < Minitest::Test
     refute_equal config, Config::DEFAULT.set_use_separators(true)
   end
 
+  # time's Config derives only Debug (iso8601.rs:158-161), so no Rust caller
+  # can copy one: each builds from Config::DEFAULT, which Rust names again.
+  def test_a_config_cannot_be_copied
+    [Config::DEFAULT, Config::DEFAULT.set_use_separators(false)].each do |config|
+      assert_raises(TypeError) { config.dup }
+      assert_raises(TypeError) { config.clone }
+      assert_raises(TypeError) { config.clone(freeze: false) }
+      assert_raises(TypeError) { config.clone(freeze: true) }
+    end
+  end
+
   # time's encoding puts each setting in a byte, most significant first
   # (src/format_description/well_known/iso8601/adt_hack.rs:51-87).
   def test_encode_is_time_s_encoding

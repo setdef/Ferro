@@ -189,6 +189,7 @@ needs.
 | a type's `eql?` and `hash` | follow the crate only where it derives `Hash` as well as `Eq`, and stay Ruby's identity otherwise |
 | an error type that derives `PartialEq` (url's `ParseError`, idna's `ProcessingError`) | `==` compares as the derive does, by class and fields, not as `Exception#==`, which also compares messages and backtraces; `eql?` and `hash` as the row above. An error type that derives no `PartialEq` keeps `Exception#==`, Ruby's own `==` for an exception, and its `eql?` and `hash` stay Ruby's |
 | a `Copy` type's value | `dup` and `clone` answer the value itself, as for an `Integer`, so a copy stays frozen, shareable, and equal to its original; `clone(freeze: false)` raises `ArgumentError`, since the value cannot be unfrozen (ferro-idna's option enums, ferro-time's `Copy` types) |
+| a value of a type that implements neither `Copy` nor `Clone` | `dup` and `clone` raise `TypeError`, as Ruby raises for an object it cannot copy, whatever `freeze:` says (url's `ByteSerialize`, time's ISO 8601 `Config`) |
 
 Every Ruby object has identity equality, and a gem adds no equality the
 crate lacks, so where the crate has no `PartialEq`, two values built
@@ -196,6 +197,14 @@ alike, a `dup`, and a `Marshal` copy all differ. Ruby requires objects
 that are `eql?` to hash alike, and a type that derives `Eq` without
 `Hash`, or `PartialEq` without `Eq`, has no crate hash for `hash` to
 follow.
+
+No Rust caller outside the crate can copy a value of a type with neither
+`Copy` nor `Clone`: it names the value's constructor or constant again, and
+Ruby code reads the constant or calls the constructor again. A Ruby copy
+would be a second value that Rust has no way to make, with an identity of
+its own, and Ruby's `Object#dup` would make it unfrozen even where the
+original is frozen. An exception class keeps Ruby's `dup` and `clone`, as
+the second exception below has it.
 
 The `Copy` row has three exceptions:
 
