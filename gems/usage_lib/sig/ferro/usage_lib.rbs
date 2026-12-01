@@ -69,9 +69,10 @@ module Ferro
   # caller would not.
   #
   # Build this reference with RDoc 8.1 or later. RDoc 7.0.4, which Ruby
-  # 4.0.10 includes, builds it without a warning, but files this page at the
-  # top level as `UsageLib`, beside most of the modules under it, such as
-  # `Docs` and `Complete`. Its `ri` finds none of the gem's entries.
+  # 4.0.10 includes, fails on the gem's signature files, so on Ruby 4.0
+  # `gem install` and `gem rdoc` fail with it. There, install the gem with
+  # `--no-document`, install RDoc 8.1 with `gem install rdoc`, and build
+  # the reference with the `rdoc` commands in the README.
   #
   # ## The examples
   #
