@@ -323,12 +323,12 @@ pub fn notification_id_from_ruby(ruby: &Ruby, tag: RArray) -> Result<Notificatio
 }
 
 /// `Native.hint_from_key_val`: `Hint::from_key_val` (`src/hints.rs:128-144`),
-/// raising `ArgumentError` with its `String` error
+/// raising `RuntimeError` with its `String` error, which is only a message
 /// (`doc/contributors/design/gems/notify_rust.md`, "Conversions").
 pub fn hint_from_key_val(ruby: &Ruby, name: RString, value: RString) -> Result<RArray, Error> {
     match Hint::from_key_val(&name.to_string()?, &value.to_string()?) {
         Ok(hint) => Ok(hint_to_ruby(ruby, &hint)),
-        Err(failure) => Err(Error::new(ruby.exception_arg_error(), failure)),
+        Err(failure) => Err(Error::new(ruby.exception_runtime_error(), failure)),
     }
 }
 

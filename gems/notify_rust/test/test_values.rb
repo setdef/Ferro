@@ -316,13 +316,18 @@ class TestValues < Minitest::Test
     assert_equal hint::Y.new(7), hint.from_key_val("y", "7")
   end
 
-  def test_hint_from_key_val_raises_notify_rusts_reasons
+  # `Hint::from_key_val` answers `Result<Hint, String>` (src/hints.rs:129),
+  # an error that is only a message, which raises `RuntimeError` as the
+  # translation table's row for it has it. The bool and integer reasons are
+  # the `Display` text of std's parse errors, but notify-rust turns them
+  # into a `String` before they leave `from_key_val`.
+  def test_hint_from_key_val_raises_notify_rusts_reasons_as_runtime_errors
     hint = NotifyRust::Hint
 
-    assert_equal "unknown name", assert_raises(ArgumentError) { hint.from_key_val("urgency", "low") }.message
+    assert_equal "unknown name", assert_raises(RuntimeError) { hint.from_key_val("urgency", "low") }.message
     assert_equal "provided string was not `true` or `false`",
-      assert_raises(ArgumentError) { hint.from_key_val("resident", "yes") }.message
-    assert_equal "invalid digit found in string", assert_raises(ArgumentError) { hint.from_key_val("x", "left") }.message
+      assert_raises(RuntimeError) { hint.from_key_val("resident", "yes") }.message
+    assert_equal "invalid digit found in string", assert_raises(RuntimeError) { hint.from_key_val("x", "left") }.message
   end
 
   def test_hint_accessors_answer_as_notify_rusts_do

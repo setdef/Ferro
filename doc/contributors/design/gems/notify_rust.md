@@ -682,9 +682,13 @@ classes keep `Exception#==`: notify-rust derives no `PartialEq` for
 `From`, `TryFrom`, and `FromStr` follow the translation table's `From`
 and `FromStr` rows ([`translation.md`](../translation.md)).
 `From<Timeout> for i32` is `Timeout#to_i`, and `Urgency#to_i` is Rust's
-`as` (Low 0, Normal 1, Critical 2). An error type that is not
-notify-rust's (`FromStr`'s `ParseIntError`, `from_key_val`'s `String`)
-raises `ArgumentError` with Rust's text, as Ruby's `Integer("x")` does.
+`as` (Low 0, Normal 1, Critical 2). `FromStr for Timeout` returns
+std's `ParseIntError`, so it raises `ArgumentError` with Rust's text, as
+Ruby's `Integer("x")` does. `Hint.from_key_val` returns a `String`, so
+it raises `RuntimeError` with that text, as the translation table's
+error rows have it. Its bool and integer reasons are the `Display` text
+of std's parse errors, which notify-rust turns into a `String` before
+they leave `from_key_val` (`src/hints.rs:128-144`).
 
 `Timeout.from` picks the impl by class, as Rust picks by type. An
 Integer is `From<i32>`, milliseconds, as an integer literal is an `i32`

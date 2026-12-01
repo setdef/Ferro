@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `Hint.from_key_val` raises `RuntimeError` where it raised `ArgumentError`, since notify-rust's error is a `String`, which is only a message.
+
 ## [0.6.0] - 2026-11-30
 
 ### Added

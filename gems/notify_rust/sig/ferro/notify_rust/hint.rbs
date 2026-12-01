@@ -308,9 +308,9 @@ module Ferro
       # or `"false"`; `x` and `y` take a number; `category`,
       # `desktop-entry`, `image-path`,
       # `sound-file`, and `sound-name` take any text.
-      # Raises `ArgumentError` with notify-rust's reason otherwise, such as
-      # `unknown name`. Mirrors `Hint::from_key_val`
-      # (`src/hints.rs:128-144`).
+      # Raises `RuntimeError` with notify-rust's reason otherwise, such as
+      # `unknown name`, since the reason is a `String` and no error type.
+      # Mirrors `Hint::from_key_val` (`src/hints.rs:128-144`).
       #
       # name
       # :   String, the hint's specification name.
