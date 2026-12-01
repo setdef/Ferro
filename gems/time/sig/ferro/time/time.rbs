@@ -18,13 +18,15 @@ module Ferro
     # and a zone, so a time of day alone ends up as a String or a count of
     # seconds, and the arithmetic that wraps past midnight is yours to write.
     #
-    # A Time is time's `Time`, a value from 0:00 to 23:59:59.999999999. Build
-    # one with Time.from_hms and its finer siblings, read its parts, and add
-    # or subtract a SignedDuration: the result wraps around midnight, as
-    # time's does, and never fails.
+    # A Time is the time crate's `Time`, a value from 0:00 to
+    # 23:59:59.999999999. Build one with Time.from_hms and its finer siblings,
+    # read its parts, and add or subtract a SignedDuration: the result wraps
+    # around midnight, as the crate's does, and never fails.
     #
-    # A Time is frozen and shareable between Ractors. It is not Ruby's ::Time;
-    # inside the Ferro namespace, write `::Time` for Ruby's.
+    # A Time is frozen and shareable between Ractors, and each method answers
+    # in well under a microsecond, parsing and formatting aside
+    # ([Cost](rdoc-ref:Ferro::Time@Cost)). It is not Ruby's ::Time; inside the
+    # Ferro namespace, write `::Time` for Ruby's.
     #
     # Mirrors time's `Time`
     # ([src/time.rs:51-85](https://docs.rs/crate/time/0.3.55/source/src/time.rs#51-85)).
@@ -54,6 +56,9 @@ module Ferro
       # `Time::from_hms`
       # ([src/time.rs:179-200](https://docs.rs/crate/time/0.3.55/source/src/time.rs#179-200)).
       #
+      # A negative component, or one past 255, raises `RangeError`, and a
+      # Float `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #
       # hour
       # :   Integer, from 0 to 23.
       #
@@ -63,15 +68,21 @@ module Ferro
       # second
       # :   Integer, from 0 to 59.
       #
-      #
       # ### Example
       #
       #     Ferro::Time::Time.from_hms(1, 2, 3).to_s # => "1:02:03.0"
+      #     Ferro::Time::Time.from_hms(1, 60, 0) # raises Ferro::Time::Error::ComponentRange: minute was not in range
+      #     Ferro::Time::Time.from_hms(-1, 0, 0) # raises RangeError: can't convert negative integer to unsigned
+      #     Ferro::Time::Time.from_hms(1.5, 0, 0) # raises TypeError: no implicit conversion of Float into Integer
       def self.from_hms: (Integer hour, Integer minute, Integer second) -> Time
       # Creates a Time from the hour, minute, second, and millisecond, raising
       # Error::ComponentRange when one is out of range. Mirrors time's
       # `Time::from_hms_milli`
       # ([src/time.rs:219-246](https://docs.rs/crate/time/0.3.55/source/src/time.rs#219-246)).
+      #
+      # A negative component, an hour, minute, or second past 255, or a
+      # millisecond past 65,535, raises `RangeError`, and a Float `TypeError`
+      # ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # hour
       # :   Integer, from 0 to 23.
@@ -85,7 +96,6 @@ module Ferro
       # millisecond
       # :   Integer, from 0 to 999.
       #
-      #
       # ### Example
       #
       #     Ferro::Time::Time.from_hms_milli(1, 2, 3, 4).to_s # => "1:02:03.004"
@@ -94,6 +104,10 @@ module Ferro
       # Error::ComponentRange when one is out of range. Mirrors time's
       # `Time::from_hms_micro`
       # ([src/time.rs:248-275](https://docs.rs/crate/time/0.3.55/source/src/time.rs#248-275)).
+      #
+      # A negative component, an hour, minute, or second past 255, or a
+      # microsecond past 32 bits, raises `RangeError`, and a Float `TypeError`
+      # ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # hour
       # :   Integer, from 0 to 23.
@@ -107,7 +121,6 @@ module Ferro
       # microsecond
       # :   Integer, from 0 to 999,999.
       #
-      #
       # ### Example
       #
       #     Ferro::Time::Time.from_hms_micro(1, 2, 3, 4).to_s # => "1:02:03.000004"
@@ -116,6 +129,10 @@ module Ferro
       # Error::ComponentRange when one is out of range. Mirrors time's
       # `Time::from_hms_nano`
       # ([src/time.rs:277-304](https://docs.rs/crate/time/0.3.55/source/src/time.rs#277-304)).
+      #
+      # A negative component, an hour, minute, or second past 255, or a
+      # nanosecond past 32 bits, raises `RangeError`, and a Float `TypeError`
+      # ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # hour
       # :   Integer, from 0 to 23.
@@ -129,10 +146,11 @@ module Ferro
       # nanosecond
       # :   Integer, from 0 to 999,999,999.
       #
-      #
       # ### Example
       #
       #     Ferro::Time::Time.from_hms_nano(1, 2, 3, 4).to_s # => "1:02:03.000000004"
+      #     Ferro::Time::Time.from_hms_nano(1, 2, 3, 1_000_000_000)
+      #     # raises Ferro::Time::Error::ComponentRange: nanosecond was not in range
       def self.from_hms_nano: (Integer hour, Integer minute, Integer second, Integer nanosecond) -> Time
       # Parses a Time from `input` with `description`, which takes the same
       # kinds of description as #format. Raises an Error::Parse variant when
@@ -146,8 +164,12 @@ module Ferro
       #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # description
-      # :   A format description.
-      #
+      # :   A format description, as #format takes one. Another object, such as
+      #     a String like `"[year]"`, raises `TypeError`. With an Array of
+      #     format items, each call hands the whole description to the crate
+      #     again; parse a description you reuse once, as a
+      #     FormatDescription::FormatDescriptionV3
+      #     ([Cost](rdoc-ref:Ferro::Time@Cost)).
       #
       # ### Example
       #
@@ -162,13 +184,14 @@ module Ferro
       # input
       # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
       #     parse, and other bytes, such as UTF-16's, fail with an Error::Parse,
-      #     not `EncodingError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     not `EncodingError`; `nil` or a Symbol raises `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # description
-      # :   A format description.
+      # :   A format description, as parse takes one.
       #
       # defaults
-      # :   Parsing::Parsed.
+      # :   Parsing::Parsed. Another class raises `TypeError`.
       def self.parse_with_defaults: (String input, FormatDescription::description description, Parsing::Parsed defaults) -> Time
       # The Time that `parsed` describes, raising an Error::TryFromParsed
       # variant when it lacks a component the Time needs or holds one out of
@@ -176,7 +199,7 @@ module Ferro
       # ([src/parsing/parsed.rs:1230-1288](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#1230-1288)).
       #
       # parsed
-      # :   Parsing::Parsed.
+      # :   Parsing::Parsed. Another class, such as a Hash, raises `TypeError`.
       def self.try_from: (Parsing::Parsed parsed) -> Time
 
       # The clock hour, from 0 to 23. Mirrors time's `Time::hour`
@@ -232,8 +255,8 @@ module Ferro
       #     time = Ferro::Time::Time.from_hms_nano(12, 30, 45, 123_456_789)
       #     time.nanosecond # => 123_456_789
       def nanosecond: () -> Integer
-      # The clock hour, minute, and second. An Array for Rust's tuple. Mirrors
-      # time's `Time::as_hms`
+      # The clock hour, minute, and second. An Array, where Rust answers a tuple
+      # (a fixed group of values). Mirrors time's `Time::as_hms`
       # ([src/time.rs:306-316](https://docs.rs/crate/time/0.3.55/source/src/time.rs#306-316)).
       #
       # ### Example
@@ -241,8 +264,9 @@ module Ferro
       #     time = Ferro::Time::Time.from_hms_nano(12, 30, 45, 123_456_789)
       #     time.as_hms # => [12, 30, 45]
       def as_hms: () -> [Integer, Integer, Integer]
-      # The clock hour, minute, second, and millisecond. An Array for Rust's
-      # tuple. Mirrors time's `Time::as_hms_milli`
+      # The clock hour, minute, second, and millisecond. An Array, where Rust
+      # answers a tuple (a fixed group of values). Mirrors time's
+      # `Time::as_hms_milli`
       # ([src/time.rs:318-333](https://docs.rs/crate/time/0.3.55/source/src/time.rs#318-333)).
       #
       # ### Example
@@ -250,8 +274,9 @@ module Ferro
       #     time = Ferro::Time::Time.from_hms_nano(12, 30, 45, 123_456_789)
       #     time.as_hms_milli # => [12, 30, 45, 123]
       def as_hms_milli: () -> [Integer, Integer, Integer, Integer]
-      # The clock hour, minute, second, and microsecond. An Array for Rust's
-      # tuple. Mirrors time's `Time::as_hms_micro`
+      # The clock hour, minute, second, and microsecond. An Array, where Rust
+      # answers a tuple (a fixed group of values). Mirrors time's
+      # `Time::as_hms_micro`
       # ([src/time.rs:335-353](https://docs.rs/crate/time/0.3.55/source/src/time.rs#335-353)).
       #
       # ### Example
@@ -259,8 +284,9 @@ module Ferro
       #     time = Ferro::Time::Time.from_hms_nano(12, 30, 45, 123_456_789)
       #     time.as_hms_micro # => [12, 30, 45, 123_456]
       def as_hms_micro: () -> [Integer, Integer, Integer, Integer]
-      # The clock hour, minute, second, and nanosecond. An Array for Rust's
-      # tuple. Mirrors time's `Time::as_hms_nano`
+      # The clock hour, minute, second, and nanosecond. An Array, where Rust
+      # answers a tuple (a fixed group of values). Mirrors time's
+      # `Time::as_hms_nano`
       # ([src/time.rs:355-373](https://docs.rs/crate/time/0.3.55/source/src/time.rs#355-373)).
       #
       # ### Example
@@ -274,8 +300,8 @@ module Ferro
       # ([src/time.rs:466-526](https://docs.rs/crate/time/0.3.55/source/src/time.rs#466-526)).
       #
       # other
-      # :   Time.
-      #
+      # :   Ferro::Time::Time. Another class, Ruby's ::Time included, raises
+      #     `TypeError`.
       #
       # ### Example
       #
@@ -283,13 +309,13 @@ module Ferro
       #     time.duration_until(Ferro::Time::Time.from_hms(13, 0, 0)).to_s # => "29m14s876ms543µs211ns"
       def duration_until: (Time other) -> SignedDuration
       # The span from `other` to the next instance of this time, always from
-      # zero up to one day, wrapping past midnight when `other` is later in the day. Mirrors
-      # time's `Time::duration_since`
+      # zero up to one day, wrapping past midnight when `other` is later in the
+      # day. Mirrors time's `Time::duration_since`
       # ([src/time.rs:528-540](https://docs.rs/crate/time/0.3.55/source/src/time.rs#528-540)).
       #
       # other
-      # :   Time.
-      #
+      # :   Ferro::Time::Time. Another class, Ruby's ::Time included, raises
+      #     `TypeError`.
       #
       # ### Example
       #
@@ -301,8 +327,8 @@ module Ferro
       # ([src/time.rs:684-699](https://docs.rs/crate/time/0.3.55/source/src/time.rs#684-699)).
       #
       # hour
-      # :   Integer.
-      #
+      # :   Integer. A negative hour, or one past 255, raises `RangeError`, and
+      #     a Float `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -315,8 +341,8 @@ module Ferro
       # ([src/time.rs:716-731](https://docs.rs/crate/time/0.3.55/source/src/time.rs#716-731)).
       #
       # minute
-      # :   Integer.
-      #
+      # :   Integer. A negative minute, or one past 255, raises `RangeError`,
+      #     and a Float `TypeError`.
       #
       # ### Example
       #
@@ -329,8 +355,8 @@ module Ferro
       # ([src/time.rs:750-765](https://docs.rs/crate/time/0.3.55/source/src/time.rs#750-765)).
       #
       # second
-      # :   Integer.
-      #
+      # :   Integer. A negative second, or one past 255, raises `RangeError`,
+      #     and a Float `TypeError`.
       #
       # ### Example
       #
@@ -344,8 +370,8 @@ module Ferro
       # ([src/time.rs:783-806](https://docs.rs/crate/time/0.3.55/source/src/time.rs#783-806)).
       #
       # millisecond
-      # :   Integer.
-      #
+      # :   Integer. A negative millisecond, or one past 65,535, raises
+      #     `RangeError`, and a Float `TypeError`.
       #
       # ### Example
       #
@@ -359,8 +385,8 @@ module Ferro
       # ([src/time.rs:828-851](https://docs.rs/crate/time/0.3.55/source/src/time.rs#828-851)).
       #
       # microsecond
-      # :   Integer.
-      #
+      # :   Integer. A negative microsecond, or one past 32 bits, raises
+      #     `RangeError`, and a Float `TypeError`.
       #
       # ### Example
       #
@@ -374,8 +400,8 @@ module Ferro
       # ([src/time.rs:872-894](https://docs.rs/crate/time/0.3.55/source/src/time.rs#872-894)).
       #
       # nanosecond
-      # :   Integer.
-      #
+      # :   Integer. A negative nanosecond, or one past 32 bits, raises
+      #     `RangeError`, and a Float `TypeError`.
       #
       # ### Example
       #
@@ -429,19 +455,21 @@ module Ferro
       #     time.truncate_to_microsecond.as_hms_nano # => [12, 30, 45, 123_456_000]
       def truncate_to_microsecond: () -> Time
       # Adds the part of `duration` shorter than a day, wrapping past
-      # midnight, as time's `Add<SignedDuration>` does. It never
+      # midnight, as Rust's `+` does on the crate's value. It never
       # fails. Ruby's `+=` works through it. Mirrors time's
       # `Add<SignedDuration> for Time`
       # ([src/time.rs:1086-1101](https://docs.rs/crate/time/0.3.55/source/src/time.rs#1086-1101)).
       #
-      # Given Numeric seconds, it adds the part of a std `Duration` shorter
-      # than a day, as `Add<std::time::Duration> for Time` does
+      # Given Numeric seconds, it adds the part of a std `Duration` (the
+      # unsigned length of time of Rust's standard library) shorter than a
+      # day, as `Add<std::time::Duration> for Time` does
       # ([src/time.rs:1110-1125](https://docs.rs/crate/time/0.3.55/source/src/time.rs#1110-1125));
       # Ferro::Time::SignedDuration says how a number is read.
       #
       # duration
-      # :   SignedDuration, or Numeric seconds.
-      #
+      # :   SignedDuration, or Numeric seconds. A negative number, or an Integer
+      #     past 64 bits, raises `RangeError`, as a std `Duration` cannot hold
+      #     it; a NaN `ArgumentError`; and `nil` or a String `TypeError`.
       #
       # ### Example
       #
@@ -450,7 +478,7 @@ module Ferro
       #     (Ferro::Time::Time.from_hms(0, 0, 1) + Ferro::Time::Duration.seconds(-2)).to_s # => "23:59:59.0"
       def +: (SignedDuration | Numeric duration) -> Time
       # Subtracts the part of a SignedDuration shorter than a day, wrapping
-      # past midnight, as time's `Sub<SignedDuration>` does; or,
+      # past midnight, as Rust's `-` does on the crate's value; or,
       # given another Time, returns the signed span between the two within one
       # day, as `Sub for Time` does. Given Numeric seconds, it subtracts the
       # part of a std `Duration` shorter than a day, as
@@ -459,8 +487,8 @@ module Ferro
       # ([src/time.rs:1134-1225](https://docs.rs/crate/time/0.3.55/source/src/time.rs#1134-1225)).
       #
       # other
-      # :   SignedDuration, Time, or Numeric seconds.
-      #
+      # :   SignedDuration, Ferro::Time::Time, or Numeric seconds, as #+ takes
+      #     them. Ruby's ::Time raises `TypeError`.
       #
       # ### Example
       #
@@ -471,38 +499,45 @@ module Ferro
       # FormatDescription::FormatDescriptionV3,
       # FormatDescription::WellKnown::Rfc2822 or
       # FormatDescription::WellKnown::Rfc3339 (the classes themselves), or a
-      # FormatDescription::WellKnown::Iso8601. Raises an Error::Format variant
-      # when a component cannot be formatted, and `TypeError` when a
-      # well-known format needs a component this type lacks, which Rust's
-      # compiler refuses. Mirrors time's `Time::format`
+      # FormatDescription::WellKnown::Iso8601, or a format item or an Array of
+      # them. Raises an Error::Format variant when a component cannot be
+      # formatted, and `TypeError` when a well-known format needs a component
+      # this type lacks, a call Rust code would fail to compile. Mirrors time's
+      # `Time::format`
       # ([src/time.rs:909-921](https://docs.rs/crate/time/0.3.55/source/src/time.rs#909-921)).
       #
       # description
-      # :   A format description.
-      #
+      # :   A format description. Another object, such as a String like
+      #     `"[year]"`, raises `TypeError`. With an Array of format items, each
+      #     call hands the whole description to the crate again; parse a
+      #     description you reuse once, as a
+      #     FormatDescription::FormatDescriptionV3
+      #     ([Cost](rdoc-ref:Ferro::Time@Cost)).
       #
       # ### Example
       #
       #     time = Ferro::Time::Time.from_hms_nano(12, 30, 45, 123_456_789)
       #     time.format(Ferro::Time::FormatDescription::WellKnown::Iso8601::TIME) # => "12:30:45.123456789"
+      #     time.format(Ferro::Time::FormatDescription::WellKnown::Rfc2822) # raises TypeError
       def format: (FormatDescription::description description) -> String
       # Formats the value with `description` onto the end of `output` and
       # returns the count time's `format_into` returns, which is the number of
       # bytes written except where time leaves some out, as it does for the
       # digits of a fraction of a second in RFC 3339 and for an ISO 8601 hour
-      # or minute with a decimal fraction. Rust writes to any
-      # `io::Write`; here `output` is a String, which keeps what
-      # time wrote even when formatting fails partway, as Rust's writer does.
-      # A frozen `output` raises `FrozenError` before anything is formatted.
-      # Mirrors time's `Time::format_into`
+      # or minute with a decimal fraction. Rust writes to any `io::Write` (a
+      # sink of bytes, such as a file); here `output` is a String, which keeps
+      # what the crate wrote even when formatting fails partway, as Rust's
+      # writer does. Mirrors time's `Time::format_into`
       # ([src/time.rs:899-907](https://docs.rs/crate/time/0.3.55/source/src/time.rs#899-907)).
       #
       # output
-      # :   String, appended to.
+      # :   String, appended to. A frozen String raises `FrozenError` before
+      #     anything is formatted; a String Ruby cannot append UTF-8 to, such
+      #     as one in UTF-16, `Encoding::CompatibilityError`; and another
+      #     class `TypeError`.
       #
       # description
-      # :   A format description.
-      #
+      # :   A format description, as #format takes one.
       #
       # ### Example
       #
@@ -511,8 +546,8 @@ module Ferro
       #     time.format_into(output, Ferro::Time::FormatDescription::WellKnown::Iso8601::TIME) # => 18
       #     output # => "on 12:30:45.123456789"
       def format_into: (String output, FormatDescription::description description) -> Integer
-      # Whether `other` is the same Time, by time's `PartialEq`. `false` for
-      # anything else.
+      # Whether `other` is the same Time, as the crate's `PartialEq` (Rust's
+      # `==`) finds it. `false` for anything else.
       #
       # ### Example
       #
@@ -520,46 +555,50 @@ module Ferro
       #     time == Ferro::Time::Time::MAX # => false
       #     time == time # => true
       def ==: (Object other) -> bool
-      # Whether `other` is an equal Time, as time's `Eq` says, so that equal
-      # values are the same Hash key.
+      # Whether `other` is an equal Time, as #== answers, so that equal values
+      # are the same Hash key, as the crate's `Eq` (Rust's promise that `==`
+      # holds for a value and itself) allows.
       #
       # ### Example
       #
       #     time = Ferro::Time::Time.from_hms_nano(12, 30, 45, 123_456_789)
       #     time.eql?(time) # => true
       def eql?: (Object other) -> bool
-      # A hash of the value, through time's `Hash`, so equal values hash
-      # alike.
+      # A hash of the value, through the crate's `Hash` (Rust's hashing of a
+      # value), so equal values hash alike.
       #
       # ### Example
       #
       #     time = Ferro::Time::Time.from_hms_nano(12, 30, 45, 123_456_789)
       #     time.hash == time.hash # => true
       def hash: () -> Integer
-      # Compares with another Time by time's `Ord`, so the Comparable
-      # operators answer as Rust's do; `nil` for anything else.
+      # Compares with another Time by the crate's `Ord` (Rust's ordering
+      # behind `<`), so the Comparable operators answer as Rust's do; `nil`
+      # for anything else, and `<` with anything else raises `ArgumentError`,
+      # as Comparable does.
       #
       # ### Example
       #
       #     time = Ferro::Time::Time.from_hms_nano(12, 30, 45, 123_456_789)
       #     time <=> Ferro::Time::Time::MAX # => -1
       def <=>: (Time other) -> Integer | (Object other) -> Integer?
-      # The value as time's `Display` writes it.
+      # The value as Rust's `{}` prints it, the crate's `Display`.
       #
       # ### Example
       #
       #     time = Ferro::Time::Time.from_hms_nano(12, 30, 45, 123_456_789)
       #     time.to_s # => "12:30:45.123456789"
       def to_s: () -> String
-      # The value as time's `Debug` writes it.
+      # The value as Rust's `{:?}` prints it, the crate's `Debug`.
       #
       # ### Example
       #
       #     time = Ferro::Time::Time.from_hms_nano(12, 30, 45, 123_456_789)
       #     time.debug # => "12:30:45.123456789"
       def debug: () -> String
-      # The value itself. A Time is `Copy` in Rust and frozen here, so a copy
-      # would be the same value; Ruby answers the same way for an Integer.
+      # The value itself. A Time is `Copy` in Rust (copied by value, as
+      # Ruby copies an Integer) and frozen here, so a copy would be the same
+      # value; Ruby answers the same way for an Integer.
       #
       # ### Example
       #
@@ -572,7 +611,6 @@ module Ferro
       #
       # freeze
       # :   `true`, `false`, or `nil`, as Object#clone takes it.
-      #
       #
       # ### Example
       #
