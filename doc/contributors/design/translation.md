@@ -247,9 +247,9 @@ The `Copy` row has three exceptions:
 |---|---|
 | a closure argument (`Fn`, `FnMut`, `FnOnce`) | a callable, an object that answers `call`, else `TypeError`. A method whose closure is its last parameter takes a block in its place; giving both raises `ArgumentError`, as does giving neither where Rust requires the closure |
 | a method that consumes `self` | a block form wherever Rust ties something to the end of a scope, as `File.open` takes a block; without a block, a consumed value raises on further use, as a closed `IO` does. A frozen, shareable value is not consumed |
-| a method returning `impl Iterator`, or an iterator type that the next two rows do not cover | an `Enumerator`, or a class with Rust's `next` (`nil` at the end, by the `Option` row), `each`, and `Enumerable`; never an `Array` |
-| an iterator type with an inherent method or a `Debug` of its own (bitflags' `IterNames`, crossbeam's `Iter`) | a subclass of `Enumerator` named for the type, adding only those methods, so it keeps `peek`, `rewind`, and `StopIteration`. It keeps the crate's trait methods that Enumerable does not stand for (`DoubleEndedIterator::next_back`), each answering `nil` where Rust answers `None`; only `next` and `peek` raise `StopIteration` |
-| an iterator type with neither `Copy` nor `Clone`, and no inherent method or `Debug` of its own (form_urlencoded's `ParseIntoOwned`) | a subclass of `Enumerator` named for the type, adding no method, whose `dup` and `clone` raise `TypeError`, as the row for a value of a type with neither does |
+| a method returning `impl Iterator`, an iterator type from Rust's standard library (url's `path_segments` answers std's `str::Split`), or one the crate defines that the next two rows do not cover | an `Enumerator`, or a class with Rust's `next` (`nil` at the end, by the `Option` row), `each`, and `Enumerable`; never an `Array` |
+| an iterator type the crate defines, with an inherent method or a `Debug` of its own (bitflags' `IterNames`, crossbeam's `Iter`) | a subclass of `Enumerator` named for the type, adding only those methods, so it keeps `peek`, `rewind`, and `StopIteration`. It keeps the crate's trait methods that Enumerable does not stand for (`DoubleEndedIterator::next_back`), each answering `nil` where Rust answers `None`; only `next` and `peek` raise `StopIteration` |
+| an iterator type the crate defines, with neither `Copy` nor `Clone`, and no inherent method or `Debug` of its own (form_urlencoded's `ParseIntoOwned`) | a subclass of `Enumerator` named for the type, adding no method, whose `dup` and `clone` raise `TypeError`, as the row for a value of a type with neither does |
 | a public macro that builds a value (usage's `spec_flag!`) | a module function named for the macro, `UsageLib.spec_flag`, taking what the macro takes as Ruby positional and keyword arguments, where a literal is a String and a `key = value` pair is a keyword, and answering what it expands to, through the builder calls the gem binds |
 
 An iterator type whose methods go beyond `Iterator`, such as `remaining`
@@ -260,6 +260,13 @@ methods and the `debug` text the crate's type has, and nothing else. An
 iterator type without `Clone` is such a subclass even when it has neither,
 so that its `dup` raises `TypeError`: a plain `Enumerator`'s `dup` makes one,
 which no Rust caller can make of the type.
+
+The two subclass rows cover the iterator types the bound crate defines,
+which are part of its API. An iterator type from Rust's standard library,
+such as `str::Split`, takes its Ruby counterpart, the plain `Enumerator`,
+whatever `Debug` or `Clone` it has, as a Ruby `String` stands for std's
+`String`
+([ferro-url's design](gems/url.md), "Iterators").
 
 idna's `to_user_interface` and global-hotkey's `set_event_handler` take
 a block in place of their last parameter. Rust also calls
