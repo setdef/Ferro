@@ -647,9 +647,12 @@ Ferro::Arboard::Clipboard.
 
 Read it in a terminal, in your editor, or as HTML. A terminal or HTML
 build needs {RDoc}[https://ruby.github.io/rdoc/] 8.1 or later
-(<tt>rdoc --version</tt> prints yours, and <tt>gem install rdoc</tt>
-installs the latest); an editor needs no RDoc. Ruby 4.0 includes RDoc 7,
-so there run <tt>gem install rdoc</tt> first.
+(<tt>ruby -S rdoc --version</tt> prints yours, and
+<tt>gem install rdoc</tt> installs the latest); an editor needs no RDoc.
+Ruby 4.0 includes RDoc 7, so there run <tt>gem install rdoc</tt> first.
+Every command here runs +rdoc+ and +ri+ as <tt>ruby -S rdoc</tt> and
+<tt>ruby -S ri</tt>, which run the ones that belong to your Ruby: macOS
+has an older +rdoc+ of its own, which reads no signature files.
 
 === Finding the gem folder
 
@@ -670,11 +673,6 @@ In PowerShell:
 {ri}[https://ruby.github.io/rdoc/RI_md.html] is Ruby's reader for
 documentation:
 
-  ri Ferro::Arboard::Clipboard#get_text
-
-In PowerShell, +ri+ is an alias of <tt>Remove-Item</tt>, so run it
-through +ruby+:
-
   ruby -S ri Ferro::Arboard::Clipboard#get_text
 
 On Ruby 4.1 or later, <tt>gem install</tt> builds what +ri+ reads as it
@@ -685,11 +683,6 @@ build it once, from the gem's folder
 ({Finding the gem folder}[rdoc-ref:README.rdoc@Finding+the+gem+folder]).
 This builds what +ri+ reads into <tt>.rdoc</tt> in your home folder if
 that exists, and otherwise into <tt>.local/share/rdoc</tt> there:
-
-  rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-
-In PowerShell, the +rdoc+ launcher fails on the <tt>|</tt> in the
-pattern, so run it through +ruby+ too:
 
   ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
@@ -710,11 +703,7 @@ build it from the gem's folder
 into <tt>ferro-arboard-doc</tt> in your home folder, and open
 <tt>ferro-arboard-doc/index.html</tt> there:
 
-  rdoc --main README.rdoc --op "$HOME/ferro-arboard-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-
-In PowerShell:
-
-  ruby -S rdoc --main README.rdoc --op "$HOME\ferro-arboard-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  ruby -S rdoc --main README.rdoc --op "$HOME/ferro-arboard-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 === Changelog and crate documentation
 
