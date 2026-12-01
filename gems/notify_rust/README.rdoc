@@ -17,8 +17,8 @@ A Ruby program that finishes a long job, or needs someone's attention,
 can print to a terminal nobody is watching. The desktop has a better
 place: the notification each system pops up in a corner of the screen.
 Each system shows it through a different API: the XDG notification
-server over D-Bus on Linux and the BSDs, the notification center on
-macOS, toasts on Windows. Ruby's standard library binds none of them.
+server over D-Bus on Linux, the notification center on macOS, toasts on
+Windows. Ruby's standard library binds none of them.
 
 ferro-notify_rust binds {notify-rust}[https://github.com/hoodie/notify-rust]
 one to one, and keeps notify-rust's names and behavior. Build a
@@ -35,13 +35,9 @@ have. {terminal-notifier}[https://github.com/julienXX/terminal-notifier]
 is a command-line tool that Ruby code can run, on macOS alone.
 ferro-notify_rust needs no C library or helper program at run time, and
 has one API on Linux, macOS, and Windows. If you know notify-rust from
-Rust, the gem keeps its names and behavior, and the "Coming from Rust"
-section of the reference's Ferro::NotifyRust page lists where Ruby differs
-({Coming from Rust}[rdoc-ref:Ferro::NotifyRust@Coming+from+Rust]).
-
-ferro-notify_rust binds notify-rust 4.19.0, and its
-+notify_rust_version+ metadata is that version. The gem's version
-follows the gem's API, not notify-rust's version.
+Rust, the gem keeps its names and behavior, and the
+{Coming from Rust}[rdoc-ref:Ferro::NotifyRust@Coming+from+Rust] section
+of the reference's Ferro::NotifyRust page lists where Ruby differs.
 
 == A first example
 
@@ -75,32 +71,40 @@ notification closes without either.
 
 [Ruby] 4.0 or newer, on Linux, macOS, and Windows, including Ruby 4.1's
        development builds from RubyInstaller on Windows.
-[Linux and the BSDs] The XDG notification server, over the D-Bus session
-                     bus, through zbus, which needs no C library, unless
-                     you install it with dbus-rs alone. Any
-                     desktop's server works (GNOME Shell's, KDE
-                     Plasma's, dunst, mako); which hints, actions, and
-                     timeouts it honors is the server's choice.
+[Linux] The XDG notification server, which every desktop runs on the D-Bus
+        session bus (the system's message bus for programs in one login).
+        The gem reaches it through zbus, a Rust D-Bus library that needs no
+        C library, unless you install the gem with dbus-rs alone, Rust
+        bindings to the libdbus C library. Any desktop's server works
+        (GNOME Shell's, KDE Plasma's, dunst, mako); which hints, actions,
+        and timeouts it honors is the server's choice.
 [macOS] The notification center, through +NSUserNotificationCenter+.
-        Notifications come from Finder unless you name another
-        installed app (see macOS). Installed with notify-rust's
-        +preview-macos-un+ feature, through +UNUserNotificationCenter+
-        instead, which serves only an app bundle (see macOS's
-        UserNotifications).
-[Windows] Toasts, through the Windows Runtime. Toasts come from
-          PowerShell unless you give an app's ID (see Windows).
+        Notifications come from Finder unless you name another installed
+        app (see macOS). Installed with notify-rust's +preview-macos-un+
+        feature, through +UNUserNotificationCenter+ instead, which serves
+        only an app bundle (see macOS's UserNotifications).
+[Windows] Toasts, through the Windows Runtime. Toasts come from PowerShell
+          unless you give an app's ID (see Windows).
 
 Installing compiles a Rust extension from source, which needs Rust 1.89
 or newer. There are no precompiled gems of it.
 
-No other library in the process may link notify-rust or
-mac-notification-sys: on macOS each copy undoes the other's hook on the
-app the notifications come from.
+Two limits to know:
 
-On Windows with Ruby 4.0, a program that uses Ractors can hang when a
-Ractor starts a garbage collection while the main Ractor has another
-thread asleep and its main thread waits in <tt>Ractor#value</tt>. The
-hang is in Ruby 4.0 and happens with no gem loaded.
+* On macOS, mac-notification-sys, the crate notify-rust uses, makes the
+  process report the app you chose as its bundle identifier, by replacing
+  the +bundleIdentifier+ method of +NSBundle+, and installs an object
+  of the crate's as the notification center's one delegate, which receives the
+  person's answers. A second copy of the crate in the process would replace both,
+  so notifications would come from the wrong app and their answers would
+  reach the wrong copy. So no other library in the process may link
+  notify-rust or mac-notification-sys.
+* On Windows with Ruby 4.0, a program that uses Ractors can hang when a
+  Ractor starts a garbage collection while the main Ractor has another
+  thread asleep and its main thread waits in <tt>Ractor#value</tt>. The
+  hang is in Ruby 4.0 and happens with no gem loaded
+  ({Ruby bug #21537}[https://bugs.ruby-lang.org/issues/21537] describes
+  it).
 
 == Install
 
@@ -129,10 +133,8 @@ its tag and its built source gem, with the gem's SHA-256, for a
 +glob+, because the gemspec sits two folders down in the repository.
 Bundler and <tt>gem install</tt> both compile the extension from source.
 On Ruby 4.0, <tt>gem install</tt> takes <tt>--no-document</tt>, as in
-<tt>gem install --no-document --local ferro-notify_rust-VERSION.gem</tt>:
-the RDoc 7 that Ruby 4.0 includes fails while <tt>gem install</tt> builds
-the gem's reference, so the install ends with an error. The
-Documentation section says how to build the reference there.
+<tt>gem install --no-document --local ferro-notify_rust-VERSION.gem</tt>;
+"Building the reference" says why.
 
 The machine you install on needs:
 
@@ -156,14 +158,28 @@ alone. macOS and Windows need nothing more.
 === Choosing notify-rust's features
 
 Three of notify-rust's features are off unless you choose them when the
-gem installs: +preview-macos-un+ replaces its macOS backend with
-+UNUserNotificationCenter+; +d+ adds dbus-rs, which links the system's
-libdbus-1 (<tt>libdbus-1-dev</tt> on Debian and Ubuntu), as a second
-way to reach the Linux notification server; and +d_vendored+ does the
-same with a libdbus compiled from the source the libdbus-sys crate
-ships, which is libdbus's own, under AFL-2.1 OR GPL-2.0-or-later, and
-which the gem does not ship. Pass Cargo's flag, with the feature's
-name, after <tt>--</tt>:
+gem installs, and notify-rust's default feature, +z+, is on unless you
+leave it out:
+
+[+preview-macos-un+]
+  Changes: replaces the macOS backend with +UNUserNotificationCenter+.
+  Needs: macOS, and an app bundle at run time.
+[+d+]
+  Changes: adds dbus-rs, Rust bindings to libdbus, as a second way to
+  reach the Linux notification server.
+  Needs: Linux, with the system's libdbus-1 and its headers
+  (<tt>libdbus-1-dev</tt> on Debian and Ubuntu).
+[+d_vendored+]
+  Changes: the same as +d+, with a libdbus that Cargo compiles from the
+  source the libdbus-sys crate ships, which the gem does not ship.
+  Needs: Linux, and a C compiler. libdbus's license is in License.
+[no +z+]
+  Changes: +z+ is zbus, the Rust D-Bus library the default Linux build
+  uses; leaving it out, with <tt>--no-default-features --features=d</tt>
+  (or +d_vendored+ in place of +d+), builds dbus-rs alone.
+  Needs: +d+ or +d_vendored+ with it.
+
+Pass Cargo's flag, with the feature's name, after <tt>--</tt>:
 
 --
 SPDX-SnippetBegin
@@ -185,11 +201,7 @@ setting, run <tt>bundle pristine ferro-notify_rust</tt>, which reads it
 again. With Bundler's +global_gem_cache+ on, one app can receive
 another's build, since Bundler does not key built gems by their build
 options. Ferro::NotifyRust::FEATURES lists the features the loaded
-extension was built with, so a program that needs one can check.
-
-To build dbus-rs alone, leave out notify-rust's default feature, +z+,
-which is zbus: <tt>--no-default-features --features=d</tt>, or
-+d_vendored+ in place of +d+. The
+extension was built with, so a program that needs one can check. The
 {Build options}[rdoc-ref:Ferro::NotifyRust@Build+options] section of the
 reference's Ferro::NotifyRust page says how each build reaches the
 server, and what a build without +z+ lacks.
@@ -213,12 +225,24 @@ Notification.new starts empty, with the running program's name as its
 [+timeout+] How long it stays: Timeout::Default, Timeout::Never, an
             Integer of milliseconds, or any other Numeric of seconds.
             Servers may ignore it, and macOS does.
-[+sound_name+, +subtitle+, +appname+, +id+] As notify-rust's
-                                            documentation says, each on
-                                            the platforms that read it.
+[+sound_name+] The name of a sound to play with it: a name from the
+               freedesktop.org sound theme on Linux, such as
+               <tt>"message-new-instant"</tt>.
+               {Builder#sound_name}[rdoc-ref:Ferro::NotifyRust::Builder#sound_name]
+               says what macOS and Windows take.
+[+subtitle+] A line under the summary, which macOS and Windows show and
+             Linux does not.
+             {Builder#subtitle}[rdoc-ref:Ferro::NotifyRust::Builder#subtitle]
+[+appname+] The name that groups a program's notifications on some Linux
+            desktops. It starts as the running program's name, and macOS
+            ignores it.
+            {Builder#appname}[rdoc-ref:Ferro::NotifyRust::Builder#appname]
+[+id+] A number that makes the notification replace the one the server
+       knows by that number. Linux uses it, and macOS ignores it.
+       {Builder#id}[rdoc-ref:Ferro::NotifyRust::Builder#id]
 
-Called with no argument, a setter named for one of notify-rust's fields
-returns the field, as the entry for Ferro::NotifyRust::Builder shows. A
+Called with no argument, a setter named for a field returns the field, as
+a frozen copy, as the entry for Ferro::NotifyRust::Builder shows. A
 method a platform lacks is not defined there, so <tt>respond_to?</tt>
 answers.
 
@@ -243,8 +267,8 @@ SPDX-SnippetEnd
 === Waiting for the person
 
 +show+ returns a NotificationHandle, or, with a block, yields it and
-returns the block's value. A handle waits three ways, each once, since
-notify-rust's waits take the handle:
+returns the block's value. A handle waits three ways, and a wait uses the
+handle up, so each works once:
 
 [+wait_for_action+] Yields the identifier of the action, or
                     <tt>"__closed"</tt>.
@@ -277,11 +301,10 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-A variant that carries data holds it by position, as notify-rust's
-tuple variants do: +to_a+ gives it, and a pattern such as
-<tt>Action["deploy"]</tt> reads as Rust's does. After a wait, or at the
-end of +show+'s block, the handle is used up, as Rust drops it, and any
-call on it raises +IOError+, as a closed IO does.
+A response that carries data holds it by position: +to_a+ gives it, and
+a pattern such as <tt>Action["deploy"]</tt> matches it. After a wait, or
+at the end of +show+'s block, the handle is used up, and any call on it
+raises +IOError+, as a closed IO does.
 
 Other Ruby threads run while a wait waits, and on Linux Ctrl-C ends
 it. The
@@ -327,9 +350,11 @@ unless you name another with NotifyRust.set_application, such as
 <tt>Ferro::NotifyRust.set_application("com.apple.Terminal")</tt>, once,
 before the first notification. Builder#reply adds a text field for
 the person's answer. This example prints <tt>Reply("...")</tt> with what
-the person typed, or, in a plain +ruby+ process left as Finder, where
-the notification center does not confirm delivery,
-<tt>Closed(Expired)</tt> after about two seconds:
+the person typed.
+
+A plain +ruby+ process, left as Finder, is one the notification center
+does not know, so it never confirms delivery. There the same example
+prints <tt>Closed(Expired)</tt> after about two seconds:
 
 --
 SPDX-SnippetBegin
@@ -345,8 +370,9 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-A wait off the main thread finishes only while the main thread runs its
-run loop. The {macOS}[rdoc-ref:Ferro::NotifyRust@macOS] section of the
+macOS delivers the person's answer through the main thread's run loop,
+which a windowed app's event loop runs. A wait off the main thread
+finishes only while the main thread runs it. The {macOS}[rdoc-ref:Ferro::NotifyRust@macOS] section of the
 reference's Ferro::NotifyRust page says when +show+ sends, and which
 parts of a notification macOS shows.
 
@@ -404,43 +430,32 @@ SPDX-SnippetEnd
 Every setter works on the handle, and Urgency::Critical makes the toast
 a reminder, which stays on screen until the person dismisses it.
 
-=== Coming from Rust
-
-The API is notify-rust's: an +Option+ is +nil+, a +Duration+ is a
-Numeric of seconds, a closure is a block, and an error raises a class
-under Ferro::NotifyRust::Error with notify-rust's message. The
-{Coming from Rust}[rdoc-ref:Ferro::NotifyRust@Coming+from+Rust] section
-of the reference's Ferro::NotifyRust page lists each translation, and
-what the gem leaves unbound.
-
 === Upgrading
 
 Read CHANGELOG.md for what changed, then change the +tag+ in your
 Gemfile and run <tt>bundle install</tt>. The gem's version follows its
-Ruby API, not notify-rust's version. Before 1.0.0, a minor release can
-break the API, and the CHANGELOG marks each such change *Breaking*.
+Ruby API, not notify-rust's version, which the +notify_rust_version+
+metadata of the gemspec names. Before 1.0.0, a minor release can break
+the API, and the CHANGELOG marks each such change *Breaking*.
 
 == Documentation
 
 The reference ships with the gem: an entry for each module, class, and
 method, written as doc comments on the RBS signatures in the gem's +sig+
-folder, with this README as its first page. Start at Ferro::NotifyRust,
+folder, with this README as its first page. It documents every system's
+methods, whichever system you build it on. Start at Ferro::NotifyRust,
 the overview: it says what each system shows and which methods it has,
 what each build option changes, what threads and Ractors can rely on,
-and, under "Coming from Rust", how the gem translates notify-rust's
-Rust. Then read Ferro::NotifyRust::Builder, which holds every setter.
-The reference documents every system's methods, whichever system you
-build it on.
-Reading it in a terminal or as HTML needs {RDoc}[https://ruby.github.io/rdoc/]
-8.1 or later (<tt>rdoc --version</tt> prints yours, and
-<tt>gem install rdoc</tt> installs the latest); an editor needs no RDoc.
-Ruby 4.0 includes RDoc 7, which fails on the gem's signature files, so
-on Ruby 4.0 the <tt>gem install</tt> and <tt>gem rdoc</tt> forms do not
-work: install RDoc 8.1 with <tt>gem install rdoc</tt> and use the +rdoc+
-commands below.
+and how the gem translates notify-rust's Rust. Then read Ferro::NotifyRust::Builder, which holds every setter.
+CHANGELOG.md, beside this README, lists each release's changes.
+notify-rust's {documentation}[https://docs.rs/notify-rust/4.19.0] describes
+each item under the name the gem keeps, and its source is at
+https://github.com/hoodie/notify-rust. There are three ways to read the
+reference:
 
-- With {ri}[https://ruby.github.io/rdoc/RI_md.html], Ruby's reader for
-  documentation in a terminal:
+- In a terminal, with {ri}[https://ruby.github.io/rdoc/RI_md.html],
+  Ruby's reader for documentation. Build what +ri+ reads first, as
+  "Building the reference" says, then:
 
     ri Ferro::NotifyRust::Builder#summary
 
@@ -449,44 +464,53 @@ commands below.
 
     ruby -S ri Ferro::NotifyRust::Builder#summary
 
-  On Ruby 4.1 or later, <tt>gem install</tt> builds what +ri+ reads as it
-  installs the gem. Bundler builds nothing for any gem it installs, and
-  neither does <tt>gem install --no-document</tt>, so build it once,
-  from the gem's folder. The first command is for <tt>gem install</tt>,
-  the second for Bundler:
+- In your editor, which shows the doc comments beside your code through
+  a language server that reads RBS signatures, such as
+  {Steep}[https://github.com/soutaro/steep]'s.
+- As HTML, built on your machine. "Building the reference" says how.
+
+=== Building the reference
+
+Reading the reference in a terminal or as HTML needs
+{RDoc}[https://ruby.github.io/rdoc/] 8.1 or later (<tt>rdoc --version</tt>
+prints yours, and <tt>gem install rdoc</tt> installs the latest); an
+editor needs no RDoc. Ruby 4.0 includes RDoc 7.0.4, which fails to build
++ri+'s data from the gem's signature files (<tt>undefined method
+'relative_name' for nil</tt>). So on Ruby 4.0 <tt>gem install</tt>
+installs the gem and then ends with that error unless it takes
+<tt>--no-document</tt>, and <tt>gem rdoc</tt> fails. Install RDoc 8.1
+with <tt>gem install rdoc</tt> and use the +rdoc+ commands below.
+
+For +ri+: on Ruby 4.1 or later, <tt>gem install</tt> builds what +ri+
+reads as it installs the gem. Bundler builds nothing for any gem it
+installs, and neither does <tt>gem install --no-document</tt>, so build
+it once, from the gem's folder. The first command is for
+<tt>gem install</tt>, the second for Bundler:
 
     cd "$(gem contents ferro-notify_rust --show-install-dir)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
     cd "$(bundle info ferro-notify_rust --path)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
-  In PowerShell, the +rdoc+ launcher fails on the <tt>|</tt> in the
-  pattern, so run it through +ruby+ too:
+In PowerShell, the +rdoc+ launcher fails on the <tt>|</tt> in the
+pattern, so run it through +ruby+ too:
 
     Set-Location (gem contents ferro-notify_rust --show-install-dir); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
     Set-Location (bundle info ferro-notify_rust --path); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
-- In your editor, which shows the doc comments beside your code through
-  a language server that reads RBS signatures, such as
-  {Steep}[https://github.com/soutaro/steep]'s.
-- As HTML, built on your machine. Open <tt>ferro-notify_rust-doc/index.html</tt>
-  in your home folder afterward. On Ruby 4.1 or later, <tt>gem rdoc
-  ferro-notify_rust --rdoc</tt> builds it for a gem installed with
-  <tt>gem install</tt>, into the <tt>doc/ferro-notify_rust-VERSION/rdoc</tt>
-  folder of the folder <tt>gem env gemdir</tt> prints. On any Ruby, build
-  it into <tt>ferro-notify_rust-doc</tt> with the command for how you installed
-  the gem, the first for <tt>gem install</tt>, the second for Bundler:
+For HTML: open <tt>ferro-notify_rust-doc/index.html</tt> in your home
+folder afterward. On Ruby 4.1 or later, <tt>gem rdoc ferro-notify_rust
+--rdoc</tt> builds it for a gem installed with <tt>gem install</tt>, into
+the <tt>doc/ferro-notify_rust-VERSION/rdoc</tt> folder of the folder
+<tt>gem env gemdir</tt> prints. On any Ruby, build it into
+<tt>ferro-notify_rust-doc</tt> with the command for how you installed
+the gem, the first for <tt>gem install</tt>, the second for Bundler:
 
     cd "$(gem contents ferro-notify_rust --show-install-dir)" && rdoc --main README.rdoc --op "$HOME/ferro-notify_rust-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
     cd "$(bundle info ferro-notify_rust --path)" && rdoc --main README.rdoc --op "$HOME/ferro-notify_rust-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
-  The same two in PowerShell:
+The same two in PowerShell:
 
     Set-Location (gem contents ferro-notify_rust --show-install-dir); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-notify_rust-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
     Set-Location (bundle info ferro-notify_rust --path); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-notify_rust-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-
-CHANGELOG.md, beside this README, lists each release's changes.
-notify-rust's {documentation}[https://docs.rs/notify-rust/4.19.0] describes
-each item under the name the gem keeps, and its source is at
-https://github.com/hoodie/notify-rust.
 
 == Reporting problems
 
@@ -507,9 +531,10 @@ and not on the forum.
 
 ferro-notify_rust lives in the
 {Ferro repository}[https://github.com/setdef/Ferro], with a gem for each
-of several Rust crates. Its
+of several Rust crates. Ferro lands every change on one branch, +trunk+,
+with no other branches. Its
 {CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md]
-covers setup, tests, and sending a change.
+holds the rules for everyone who changes the repository.
 
 == License
 
@@ -517,6 +542,11 @@ ferro-notify_rust's code is MIT OR Apache-2.0, as notify-rust's is. The
 copy of magnus in <tt>vendor/</tt> is MIT, as magnus is. The code
 examples in this README are MIT-0, so you can paste them with no notice.
 The license texts are in LICENSES/.
+
+The libdbus that +d_vendored+ compiles is libdbus's source, which the
+libdbus-sys crate ships, under AFL-2.1 OR GPL-2.0-or-later. The gem does
+not ship it, and only an install that asks for +d_vendored+ compiles it
+into the extension.
 
 == How ferro-notify_rust is made
 
@@ -541,5 +571,4 @@ RBS, RDoc coverage, Clippy, REUSE, and a check that installs the
 packaged gem outside the repository. The Certified Shovelware badge
 under the title links to Justin Searls's definition of the term:
 software that works, that an AI coding agent wrote for the most part,
-and that would not exist without one.
-{declare-ai.org}[https://declare-ai.org/1.0.0/total.html].
+and that would not exist without one. {declare-ai.org}[https://declare-ai.org/1.0.0/total.html].
