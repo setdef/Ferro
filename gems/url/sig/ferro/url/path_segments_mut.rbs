@@ -24,7 +24,7 @@ module Ferro
     # may be the empty string). Url#path_segments_mut returns one of these, or
     # yields it to a block, and each method changes the URL at once and
     # returns `self`, so calls chain. Between calls you may read the URL and
-    # change it through its other methods. One given to a block is spent when
+    # change it through its other methods. One given to a block is consumed when
     # the block ends: every method then raises `IOError`, as a closed IO does.
     # Every method that changes the path raises FrozenError once the Url is
     # frozen, even if it was not when this value was made. It cannot be
@@ -116,7 +116,7 @@ module Ferro
       # encoded, a `"."` or `".."` is ignored, and an
       # empty one adds a trailing slash.
       #
-      # The segment is read as UTF-8 text: an object that answers `to_str`
+      # The segment is read as UTF-8 text: an object that responds to `to_str`
       # is read through it, and a String in another encoding is
       # converted first. `nil` or an Integer raises TypeError, and invalid
       # bytes, or a binary String with a byte over 127, raise EncodingError,
@@ -170,7 +170,7 @@ module Ferro
       # segment is ignored if it is `"."` or `".."`. No
       # segments leave the path as it was. Each segment is read as #push reads
       # one, and a segment that raises leaves the URL as it was. `segments`
-      # that does not answer `each` (`nil`, a String, or an Integer) raises
+      # that does not respond to `each` (`nil`, a String, or an Integer) raises
       # TypeError before the URL is touched. It raises FrozenError once the
       # Url is frozen, and IOError once the block it was given to ends
       # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the crate's

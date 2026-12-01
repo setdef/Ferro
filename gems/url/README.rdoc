@@ -263,7 +263,7 @@ A part the URL lacks is +nil+, as the password is here.
 Ferro::Url::Url#port is +nil+ for a scheme's default port;
 Ferro::Url::Url#port_or_known_default returns the default instead.
 
-Ferro::Url::Url#query_pairs answers a Ferro::Url::FormUrlencoded::Parse,
+Ferro::Url::Url#query_pairs returns a Ferro::Url::FormUrlencoded::Parse,
 an Enumerator that decodes one pair each time you ask for one. A walk
 with +each+ or +to_a+ starts where +next+ stands and leaves it there:
 
@@ -402,7 +402,7 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-Each call changes the URL at once, and the value is finished when the
+Each call changes the URL at once, and the value is consumed when the
 block ends, as Ferro::Url::PathSegmentsMut says. Every setter raises
 +FrozenError+ on a frozen Url; Ferro::Url::Url#dup gives a copy you can
 change.
@@ -438,7 +438,7 @@ encoding, so a binary request body reads as it is.
 
 === Parse with a base URL, and hear about mistakes
 
-Ferro::Url::Url.options answers a Ferro::Url::ParseOptions, which
+Ferro::Url::Url.options returns a Ferro::Url::ParseOptions, which
 parses with a base URL, and can call you back for each mistake the
 parser fixes, such as a backslash for a slash. Use the callback to warn
 a person whose input a browser would accept, but which is not written

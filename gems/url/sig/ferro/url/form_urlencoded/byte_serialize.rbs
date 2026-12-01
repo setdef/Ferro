@@ -24,8 +24,8 @@ module Ferro
       # `each`, `to_a`, or any other Enumerable method, which yields the
       # slices that remain and leaves it at the end, as a Rust `for` loop
       # takes this iterator. #rewind starts again from the first slice.
-      # #size_hint and #debug answer what the [form_urlencoded
-      # crate](rdoc-ref:Ferro::Url::FormUrlencoded) answers for the iterator
+      # #size_hint and #debug return what the [form_urlencoded
+      # crate](rdoc-ref:Ferro::Url::FormUrlencoded) returns for the iterator
       # where it stands; a slice #peek has taken is no longer in them.
       # `dup` and `clone` raise `TypeError`, and so does sending one to
       # another Ractor on Ruby 4.0; Ruby 4.1 raises `Ractor::Error`
@@ -35,7 +35,7 @@ module Ferro
       # global VM lock held, and makes one new String; #rewind copies the
       # input again, in time in proportion to its length.
       #
-      # The crate's `ByteSerialize` is an iterator: its `next` answers `None`
+      # The crate's `ByteSerialize` is an iterator: its `next` returns `None`
       # (Rust's `nil`) at the end, where #next raises `StopIteration`, as a
       # Ruby Enumerator does, and it cannot go back, where #rewind starts a
       # new one over the same bytes, as a new call to the crate's
@@ -43,9 +43,9 @@ module Ferro
       # bit-for-bit copy wherever it is passed) nor `Clone` (a copy on
       # request, as `dup` is Ruby's), so a Rust caller cannot copy one either.
       #
-      # A walk leaves a ByteSerialize at its end, so a second `to_a` answers
+      # A walk leaves a ByteSerialize at its end, so a second `to_a` returns
       # `[]`, with no error. A FormUrlencoded::Parse walks the other way and
-      # stays where it was. Keep what the first walk answers, or call #rewind
+      # stays where it was. Keep what the first walk returns, or call #rewind
       # before the second.
       #
       # Mirrors the crate's `ByteSerialize`
@@ -85,7 +85,7 @@ module Ferro
         # `StopIteration` at the end. Mirrors `ByteSerialize`'s
         # `Iterator::next`
         # ([src/lib.rs:138-163](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#138-163)),
-        # which answers `None` there.
+        # which returns `None` there.
         #
         # ### Example
         #
@@ -93,7 +93,7 @@ module Ferro
         #     slices.next # => "a"
         #     slices.next # => "+"
         def next: () -> String
-        # The slice #next would answer, which stays to come, or
+        # The slice #next would return, which stays to come, or
         # `StopIteration` at the end, as Enumerator#peek does.
         #
         # ### Example
@@ -102,13 +102,13 @@ module Ferro
         #     slices.peek # => "a"
         #     slices.next # => "a"
         def peek: () -> String
-        # #next, in an Array, as Enumerator#next_values answers it.
+        # #next, in an Array, as Enumerator#next_values returns it.
         #
         # ### Example
         #
         #     Ferro::Url::FormUrlencoded.byte_serialize("a").next_values # => ["a"]
         def next_values: () -> [String]
-        # #peek, in an Array, as Enumerator#peek_values answers it.
+        # #peek, in an Array, as Enumerator#peek_values returns it.
         #
         # ### Example
         #

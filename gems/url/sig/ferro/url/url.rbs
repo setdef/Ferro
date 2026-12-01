@@ -48,7 +48,7 @@ module Ferro
     # `set_port(80)` on a `mailto:` URL raises it and not Error. Methods that
     # only read a frozen Url, such as #join and #as_str, work as on any other.
     #
-    # #debug answers the crate's `Debug` text, the form Rust prints for a
+    # #debug returns the crate's `Debug` text, the form Rust prints for a
     # developer; `inspect` is Ruby's. A panic in the crate (Rust's crash on a
     # bug), which would end the Ruby process, raises Error instead, and the
     # Url keeps its value from before the call.
@@ -63,7 +63,7 @@ module Ferro
     # `to_str` raises `TypeError`
     # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Every String a Url
     # returns is a new String in UTF-8, except the path #to_file_path
-    # answers on Unix, which is in the file system's encoding.
+    # returns on Unix, which is in the file system's encoding.
     #
     # The bytes of `é` in ISO-8859-1 parse once they are marked as
     # ISO-8859-1, and fail marked as UTF-8:
@@ -179,7 +179,7 @@ module Ferro
       #
       # Raises a ParseError variant if `input` is not an absolute URL, and
       # `EncodingError` or `TypeError` if `input` or a name or value is not
-      # UTF-8 text, or `TypeError` if `iter` does not answer `each` (`nil`, a
+      # UTF-8 text, or `TypeError` if `iter` does not respond to `each` (`nil`, a
       # String, or an Integer) or yields an item that is no Array, and
       # ArgumentError for an Array of other than two elements, as
       # FormUrlencoded::Serializer#extend_pairs raises them
@@ -668,11 +668,11 @@ module Ferro
       #
       # If the URL has the default port number of a scheme that is unknown to
       # the crate, `default_port_number` provides an opportunity to supply the
-      # actual port number, or `nil`. It is a callable (an object that answers
+      # actual port number, or `nil`. It is a callable (an object that responds to
       # `call`) or a block, one of them, as the crate requires its closure: both
-      # or neither raises `ArgumentError`, and an argument that does not answer
+      # or neither raises `ArgumentError`, and an argument that does not respond to
       # `call` raises `TypeError`. The crate calls it only for a URL with a host
-      # and no port it knows. A callable that answers `nil`, such as `-> {}`,
+      # and no port it knows. A callable that returns `nil`, such as `-> {}`,
       # says the URL has no other port.
       #
       # If the host is a domain, the system's resolver looks it up on a
@@ -681,7 +681,7 @@ module Ferro
       # lookup, but an interrupt (Ctrl-C, `Thread#raise`,
       # `Timeout`) ends the wait at once, and the lookup finishes alone, as
       # `Addrinfo.getaddrinfo` leaves its resolver thread. An
-      # interrupt that arrives just as the lookup answers raises all the same,
+      # interrupt that arrives just as the lookup finishes raises all the same,
       # and the addresses are lost, as what a Ruby IO has read is lost to an
       # interrupt that arrives as the read returns. If no thread can start,
       # the lookup runs on this thread instead, still with the lock released,
@@ -698,8 +698,8 @@ module Ferro
       # `failed to lookup address information: Name or service not known`.
       # On Unix, a resolver failure with an OS error (`EAI_SYSTEM`) raises
       # that error's `Errno` class. An exception the callable or block raises reaches you
-      # unchanged. A Float it answers is cut to an Integer, as is any object
-      # that answers `to_int`; anything else but `nil` raises `TypeError`,
+      # unchanged. A Float it returns is cut to an Integer, as is any object
+      # that responds to `to_int`; anything else but `nil` raises `TypeError`,
       # and a number outside 0 to 65535 `RangeError`
       # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). An IPv6 address keeps
       # its scope id, as an Addrinfo can, but not its flow label. Mirrors the
@@ -707,7 +707,7 @@ module Ferro
       # ([src/lib.rs:1304-1365](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#1304-1365)).
       #
       # default_port_number
-      # :   Callable that answers an Integer or `nil`, or give a block instead.
+      # :   Callable that returns an Integer or `nil`, or give a block instead.
       #
       #
       # ### Example
@@ -907,7 +907,7 @@ module Ferro
       #
       # With a block, the block gets the serializer and the method returns the
       # block's value. When the block ends, however it ends, the serializer is
-      # used up, and any later call on it raises `IOError`, as a closed IO
+      # consumed, and any later call on it raises `IOError`, as a closed IO
       # does. Without a block the method returns the serializer, to chain
       # calls on. Either way each call changes the URL at once, and the URL is
       # whole between calls.
@@ -983,7 +983,7 @@ module Ferro
       #
       # With a block, the block gets the PathSegmentsMut and the method
       # returns the block's value. When the block ends, however it ends, the
-      # PathSegmentsMut is used up, and any later call on it raises `IOError`,
+      # PathSegmentsMut is consumed, and any later call on it raises `IOError`,
       # as a closed IO does. Without a block the method returns the
       # PathSegmentsMut, to chain calls on. Either way each call changes the
       # URL at once, and the URL is whole between calls.
@@ -1013,7 +1013,7 @@ module Ferro
       # Changes this URL's port number, or removes it for `nil`.
       #
       # Note that default port numbers are not reflected in the serialization:
-      # setting 443 on an `https` URL removes its port, and #port then answers
+      # setting 443 on an `https` URL removes its port, and #port then returns
       # `nil`. A Float is truncated to an Integer, as `1.9` sets
       # port 1.
       #

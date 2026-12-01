@@ -40,7 +40,7 @@ module Ferro
     #     url.as_str # => "https://example.com/"
     #     violations.map(&:debug) # => ["ExpectedDoubleSlash"]
     #
-    # Each constant's example calls this `forgiven`, which answers the URL the
+    # Each constant's example calls this `forgiven`, which returns the URL the
     # parser made of `input` and the names of the violations it reported, in
     # order:
     #

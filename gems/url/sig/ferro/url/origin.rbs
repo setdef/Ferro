@@ -31,7 +31,7 @@ module Ferro
     # Url#origin returns one of the two variants, each a class that
     # includes this module. An origin is frozen, and so are its fields, so
     # another Ractor can share it. Its fields are read by position, as Rust
-    # code reads a tuple variant: `origin.to_a` answers `[scheme, host,
+    # code reads a tuple variant: `origin.to_a` returns `[scheme, host,
     # port]` for a Tuple, and the pattern
     # `in Ferro::Url::Origin::Tuple[scheme, host, port]` matches as Rust's
     # `Origin::Tuple(scheme, host, port)` does. The crate's authors gave the
@@ -134,7 +134,7 @@ module Ferro
       #     in Ferro::Url::Origin::Tuple[scheme, _host, port] then "#{scheme} on #{port}"
       #     end # => "https on 443"
       def deconstruct: () -> Array[OpaqueOrigin | String | Host | Integer]
-      # The origin's fields, in an Array, as #deconstruct answers them.
+      # The origin's fields, in an Array, as #deconstruct returns them.
       #
       # ### Example
       #
@@ -244,7 +244,7 @@ module Ferro
       # a frozen String; the Host; and the port, an Integer from 0 to 65535
       # (Rust's `u16`). The port is always an Integer: the scheme's default
       # when the URL has no port, so `https://example.com` and
-      # `https://example.com:443` have one origin, while Url#port answers
+      # `https://example.com:443` have one origin, while Url#port returns
       # `nil` for the first. Read them by position, as Rust code does:
       # `scheme, host, port = origin.to_a`, or
       # `in Origin::Tuple[scheme, host, port]`.
@@ -292,14 +292,14 @@ module Ferro
         # scheme
         # :   String, in lowercase, as a URL's scheme is, read as UTF-8 text.
         #     A String in another encoding is converted to UTF-8 first, and
-        #     an object that answers `to_str` is converted to a String.
+        #     an object that responds to `to_str` is converted to a String.
         #
         # host
         # :   Host.
         #
         # port
         # :   Integer from 0 to 65535. A Float is cut to an Integer, so
-        #     `443.9` is 443, and an object that answers `to_int` is
+        #     `443.9` is 443, and an object that responds to `to_int` is
         #     converted with it.
         #
         #

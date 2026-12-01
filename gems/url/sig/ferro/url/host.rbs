@@ -22,7 +22,7 @@ module Ferro
     # this module. A host is frozen, and so is the domain or address it
     # holds, so another Ractor can share it and a Hash key stays as it was
     # put in. Its one field is read by position, as Rust code reads a tuple
-    # variant: `host.to_a` answers `[domain]` or `[address]`, and the pattern
+    # variant: `host.to_a` returns `[domain]` or `[address]`, and the pattern
     # `in Ferro::Url::Host::Domain[domain]` matches as Rust's
     # `Host::Domain(domain)` does. The crate's authors gave the field no
     # name, so the class has no reader for it. Hosts compare and hash by
@@ -77,7 +77,7 @@ module Ferro
       #
       # input
       # :   String, read as UTF-8 text. A String in another encoding is
-      #     converted to UTF-8 first, and an object that answers `to_str` is
+      #     converted to UTF-8 first, and an object that responds to `to_str` is
       #     converted to a String. Invalid bytes, or a binary String with a
       #     byte over 127, raise EncodingError; `nil` and other objects raise
       #     TypeError.
@@ -110,7 +110,7 @@ module Ferro
       #
       # input
       # :   String, read as UTF-8 text. A String in another encoding is
-      #     converted to UTF-8 first, and an object that answers `to_str` is
+      #     converted to UTF-8 first, and an object that responds to `to_str` is
       #     converted to a String. Invalid bytes, or a binary String with a
       #     byte over 127, raise EncodingError; `nil` and other objects raise
       #     TypeError.
@@ -149,7 +149,7 @@ module Ferro
       #     in Ferro::Url::Host::Ipv4[address] then address.private?
       #     end # => true
       def deconstruct: () -> Array[String | IPAddr]
-      # The host's one field, in an Array, as #deconstruct answers it. Read
+      # The host's one field, in an Array, as #deconstruct returns it. Read
       # the field with `domain, = host.to_a`, whose comma takes the Array's
       # first element.
       #
@@ -281,7 +281,7 @@ module Ferro
         # domain
         # :   String, the domain as a URL writes it, read as UTF-8 text. A
         #     String in another encoding is converted to UTF-8 first, and an
-        #     object that answers `to_str` is converted to a String. Invalid
+        #     object that responds to `to_str` is converted to a String. Invalid
         #     bytes, or a binary String with a byte over 127, raise
         #     EncodingError; `nil` and other objects raise TypeError.
         #

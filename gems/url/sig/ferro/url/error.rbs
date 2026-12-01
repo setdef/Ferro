@@ -5,7 +5,7 @@ module Ferro
   module Url
     # A call the url crate refused without saying why.
     #
-    # Many of the crate's setters and conversions answer only yes or no.
+    # Many of the crate's setters and conversions return only yes or no.
     # Url#set_port cannot set a port on a `mailto:` URL,
     # Url#set_scheme cannot turn `http` into `foo`, Url.from_file_path cannot
     # take a relative path. Each such method raises this class when the crate

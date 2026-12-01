@@ -74,7 +74,7 @@ module Ferro
       #
       # input
       # :   String, read as bytes whatever its encoding, or an object that
-      #     answers `to_str`. `nil` and other objects raise TypeError.
+      #     responds to `to_str`. `nil` and other objects raise TypeError.
       #
       #
       # ### Examples
@@ -107,7 +107,7 @@ module Ferro
       #
       # input
       # :   String, read as bytes whatever its encoding, or an object that
-      #     answers `to_str`. `nil` and other objects raise TypeError.
+      #     responds to `to_str`. `nil` and other objects raise TypeError.
       #
       #
       # ### Examples
@@ -118,7 +118,7 @@ module Ferro
       #     Ferro::Url::FormUrlencoded.byte_serialize("").to_a # => []
       def self.byte_serialize: (String input) -> ByteSerialize
 
-      # An encoding override: an object that answers `call` with a String
+      # An encoding override: an object that responds to `call` with a String
       # and returns the bytes to write for it, as a String, or `nil` for
       # UTF-8. ParseOptions#encoding_override and
       # Serializer#encoding_override take one. Mirrors form_urlencoded's

@@ -28,7 +28,7 @@ module Ferro
       # first pair. `dup` and `clone` copy it where it stands, and the copy
       # goes on alone. It reads a copy of the input taken when it was made, so
       # a later change to the String or the Url it came from does not reach
-      # it. #into_owned answers a ParseIntoOwned of the pairs from where it
+      # it. #into_owned returns a ParseIntoOwned of the pairs from where it
       # stands.
       #
       # On Ruby 4.1 another Ractor gets a copy where it stands; Ruby 4.0
@@ -44,7 +44,7 @@ module Ferro
       #
       # The `Parse` of the [form_urlencoded
       # crate](rdoc-ref:Ferro::Url::FormUrlencoded) is an iterator: its
-      # `next` answers `None` (Rust's `nil`) at the end, where #next raises
+      # `next` returns `None` (Rust's `nil`) at the end, where #next raises
       # `StopIteration`, as a Ruby Enumerator does. The crate's type is
       # `Copy`, which in Rust means a value copied bit for bit wherever it is
       # passed, so a `for` loop or `into_owned` takes a copy and the
@@ -91,7 +91,7 @@ module Ferro
         # The next `[name, value]` pair, which moves the iterator past it, or
         # `StopIteration` at the end. Mirrors `Parse`'s `Iterator::next`
         # ([src/lib.rs:48-68](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#48-68)),
-        # which answers `None` there.
+        # which returns `None` there.
         #
         # ### Example
         #
@@ -100,7 +100,7 @@ module Ferro
         #     pairs.next
         #     # raises StopIteration: iteration reached an end
         def next: () -> [String, String]
-        # The pair #next would answer, which stays to come, or
+        # The pair #next would return, which stays to come, or
         # `StopIteration` at the end, as Enumerator#peek does.
         #
         # ### Example
@@ -109,13 +109,13 @@ module Ferro
         #     pairs.peek # => ["a", "1"]
         #     pairs.next # => ["a", "1"]
         def peek: () -> [String, String]
-        # #next, in an Array, as Enumerator#next_values answers it.
+        # #next, in an Array, as Enumerator#next_values returns it.
         #
         # ### Example
         #
         #     Ferro::Url::FormUrlencoded.parse("a=1").next_values # => [["a", "1"]]
         def next_values: () -> [[String, String]]
-        # #peek, in an Array, as Enumerator#peek_values answers it.
+        # #peek, in an Array, as Enumerator#peek_values returns it.
         #
         # ### Example
         #
@@ -137,7 +137,7 @@ module Ferro
         # At the end, its `next` raises `StopIteration`, as any Enumerator's
         # does ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
         #
-        # In Rust, `into_owned` answers a `ParseIntoOwned`, which yields pairs
+        # In Rust, `into_owned` returns a `ParseIntoOwned`, which yields pairs
         # of `String` instead of pairs of `Cow<str>` (a string that
         # may point into the input instead of copying it). A Ruby pair is
         # always two Strings of the caller's, so the two yield the same pairs.

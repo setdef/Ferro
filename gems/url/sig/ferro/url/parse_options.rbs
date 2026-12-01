@@ -134,7 +134,7 @@ module Ferro
       # again, and #parse raises the exception once the parser returns. A
       # return value that is not a String raises TypeError then.
       #
-      # Anything but `nil` or an object that answers `call` raises TypeError
+      # Anything but `nil` or an object that responds to `call` raises TypeError
       # here ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). Mirrors the
       # crate's `ParseOptions::encoding_override`
       # ([src/lib.rs:270-275](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#270-275)).
@@ -167,7 +167,7 @@ module Ferro
       #
       # It runs inside the parse, as #encoding_override's callable does, and #parse
       # raises an exception it raises. Anything but `nil` or an object that
-      # answers `call` raises TypeError here
+      # responds to `call` raises TypeError here
       # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)). A Ruby callable may
       # push to an Array it closes over, as the example does. The crate takes
       # an `Fn`, a Rust closure that may not change what it captures, so a
@@ -205,7 +205,7 @@ module Ferro
       #
       # input
       # :   String, read as UTF-8 text. A String in another encoding is
-      #     converted to UTF-8 first, and an object that answers `to_str` is
+      #     converted to UTF-8 first, and an object that responds to `to_str` is
       #     converted to a String. Invalid bytes, or a binary String with a
       #     byte over 127, raise EncodingError; `nil` and other objects raise
       #     TypeError.

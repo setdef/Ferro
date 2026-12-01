@@ -52,10 +52,10 @@ module Ferro
       # `TypeError`.
       def self.origin_parts: (Origin origin) -> origin_parts
       # `target` as a Serializer's target that is not a String: an object
-      # that answers `as_mut_string` and `finish`, or `TypeError`.
+      # that responds to `as_mut_string` and `finish`, or `TypeError`.
       def self.target: [F] (Object target) -> FormUrlencoded::_Target[F]
       # The String a Serializer's target appends to: a String target
-      # itself, or what a Target's `as_mut_string` answers, which must be a
+      # itself, or what a Target's `as_mut_string` returns, which must be a
       # String, or `TypeError`.
       def self.target_string: [F] (String | FormUrlencoded::_Target[F] target) -> String
       # The bytes a callable returned for an encoding override: a String, or
@@ -67,11 +67,11 @@ module Ferro
       # (doc/contributors/design/gems/url.md, "Text, paths, and network
       # types").
       def self.path: (String | _ToPath path) -> String
-      # `value` itself when it answers `each`, as Rust's IntoIterator is,
+      # `value` itself when it responds to `each`, as Rust's IntoIterator is,
       # without reading it. Anything else, `nil` and a String included, raises
       # `TypeError` naming `name`, the parameter that took it.
       def self.enumerable: [T] (Enumerable[T] value, String name) -> Enumerable[T]
-      # What `value` yields, as an Array: `value` is any object that answers
+      # What `value` yields, as an Array: `value` is any object that responds to
       # `each`, as Rust's IntoIterator is. Anything else, `nil` and a String
       # included, raises `TypeError` naming `name`, the parameter that took
       # it.
@@ -155,19 +155,19 @@ module Ferro
     end
 
     module FormUrlencoded
-      # What an encoding override answers, as the function form_urlencoded's
+      # What an encoding override returns, as the function form_urlencoded's
       # `EncodingOverride` holds (form_urlencoded 1.2.3 src/lib.rs:425): the
       # bytes to write for a text, as a String.
       interface _EncodingOverride
         def call: (String text) -> String
       end
 
-      # What a Serializer's target answers, as form_urlencoded's `Target`
+      # What a Serializer's target returns, as form_urlencoded's `Target`
       # trait has it (form_urlencoded 1.2.3 src/lib.rs:182-206).
       interface _Target[F]
         # The String each operation appends to.
         def as_mut_string: () -> String
-        # What Serializer#finish answers.
+        # What Serializer#finish returns.
         def finish: () -> F
       end
 

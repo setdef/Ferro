@@ -113,7 +113,7 @@ module Ferro
       def ==: (Object other) -> bool
       # The variant's name, as the crate's `Debug` text has it, for an error
       # of a variant this gem has no subclass for, which a later release of
-      # the crate may add; each subclass answers its name. `nil` for a
+      # the crate may add; each subclass returns its name. `nil` for a
       # ParseError you make with `new`, which stands for no variant of the
       # crate's. Mirrors the crate's `#[derive(Debug)]` on `ParseError`
       # ([src/parser.rs:55](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55)).

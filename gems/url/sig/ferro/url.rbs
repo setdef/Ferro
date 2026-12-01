@@ -35,7 +35,7 @@ module Ferro
   # *   Url: a parsed URL, which you read, slice, resolve links against, and
   #     change in place.
   # *   StringConversion: a refinement that adds `String.from(url)`.
-  # *   ParseOptions: what Url.options answers, which parses with a base
+  # *   ParseOptions: what Url.options returns, which parses with a base
   #     URL, an encoding for the query, or a callback for each mistake the
   #     parser forgives.
   # *   ParseError: why a String is not a URL, with a subclass for each
@@ -78,6 +78,12 @@ module Ferro
   # `Url` means the class Ferro::Url::Url, and "a URL" means any URL. A Rust
   # crate is a library, as a gem is.
   #
+  # Three more words keep one meaning throughout. A method *returns* its
+  # result. An object *responds to* a method when it has one, as
+  # `respond_to?` reports. A value is *consumed* once Rust would have moved
+  # it into a call or dropped it at the end of its scope, and any later call
+  # on it raises `IOError`, as one on a closed IO does.
+  #
   # *   The url crate's documentation: https://docs.rs/url/2.5.9/url/
   # *   Its source: https://docs.rs/crate/url/2.5.9/source/
   # *   form_urlencoded's documentation:
@@ -111,37 +117,37 @@ module Ferro
   #     `IPAddr`s, and a socket address is an `Addrinfo`.
   # *   Enums without data: the values of Position and SyntaxViolation are
   #     frozen constants, such as `Ferro::Url::Position::BeforePath`, and
-  #     each variant of ParseError is a class. `to_i` answers the integer
+  #     each variant of ParseError is a class. `to_i` returns the integer
   #     Rust's `as` cast gives each. Position#<=> orders positions, which
   #     the crate does not, because Ruby builds a Range of two positions
   #     only from values `<=>` compares.
   # *   Values that borrow a Url: in Rust, the values Url#path_segments_mut
-  #     and Url#query_pairs_mut answer borrow the URL until they go out of
+  #     and Url#query_pairs_mut return borrow the URL until they go out of
   #     scope. In Ruby the block you pass is that scope, and a later call on
   #     the value raises `IOError`.
   # *   A trait, a named set of methods a type can implement: where the
   #     crate takes a value of any type that implements a trait, the gem
-  #     takes any object that answers the trait's methods.
+  #     takes any object that responds to the trait's methods.
   #     FormUrlencoded::Serializer.new takes a String, or any object that
-  #     answers `as_mut_string` and `finish`, as the crate takes any
+  #     responds to `as_mut_string` and `finish`, as the crate takes any
   #     `Target`. Where the crate takes anything that is `AsRef<str>`, such
   #     as the segments of PathSegmentsMut#extend and the names and values
   #     of Url.parse_with_params, the gem takes a String, an object that
-  #     answers `to_str`, or a Url, whose Url#as_str it reads.
+  #     responds to `to_str`, or a Url, whose Url#as_str it reads.
   # *   Iterators: FormUrlencoded::Parse, FormUrlencoded::ParseIntoOwned, and
   #     FormUrlencoded::ByteSerialize are subclasses of `Enumerator`, so
-  #     `next` raises `StopIteration` at the end, where Rust's answers
+  #     `next` raises `StopIteration` at the end, where Rust's returns
   #     `None`. `next` moves each as Rust's does. A walk with `each` or
   #     another Enumerable method leaves a FormUrlencoded::Parse where it
   #     was, as a Rust `for` loop over that `Copy` iterator does, and moves a
   #     FormUrlencoded::ByteSerialize to its end. An iterator type from
-  #     Rust's standard library, such as the one Url#path_segments answers,
+  #     Rust's standard library, such as the one Url#path_segments returns,
   #     is a plain `Enumerator`.
   # *   `Clone`, Rust's explicit copy: `dup` and `clone` copy a Url.
   #     PathSegmentsMut, FormUrlencoded::Serializer,
   #     FormUrlencoded::ByteSerialize, and FormUrlencoded::ParseIntoOwned
   #     have no `Clone` in the crate, and raise `TypeError` instead.
-  # *   `Debug`, the text Rust's `{:?}` prints: `debug` answers it, and
+  # *   `Debug`, the text Rust's `{:?}` prints: `debug` returns it, and
   #     `inspect` stays Ruby's.
   # *   `AsRef<str>` and `Display`, a URL as text: Url#as_str and Url#to_s.
   #     A Url has no `to_str`, so Ruby never takes one for a String unasked.
@@ -149,7 +155,7 @@ module Ferro
   #     would change a core Ruby class: a refinement, which changes the
   #     class only where you say `using`. StringConversion adds `String.from(url)`, the
   #     crate's `From<Url> for String`, which consumes the Url.
-  # *   Methods that answer `bool`: they keep the crate's names, with no
+  # *   Methods that return `bool`: they keep the crate's names, with no
   #     `?`, as in `url.is_special`.
   # *   A deprecated function: Url#into_string, which the crate deprecates in
   #     favor of `String.from(url)`, warns when `Warning[:deprecated]` is on.
@@ -212,11 +218,11 @@ module Ferro
   #     a String where an IPAddr, a Host, an OpaqueOrigin, or a Url goes, as
   #     for the `new` of each variant of Host and Origin, or an IPAddr of the
   #     other family; an argument of Url#[] that is not an exclusive Range of
-  #     Position values; a callback that does not answer `call`, or an
+  #     Position values; a callback that does not respond to `call`, or an
   #     encoding override that returns no String; and a
   #     FormUrlencoded::Serializer target that is neither text nor an object
-  #     that answers `as_mut_string` and `finish`, or whose `as_mut_string`
-  #     answers no String.
+  #     that responds to `as_mut_string` and `finish`, or whose `as_mut_string`
+  #     returns no String.
   #     Also a copy the crate cannot make: `dup` or `clone` of a
   #     FormUrlencoded::ByteSerialize, a FormUrlencoded::ParseIntoOwned, a
   #     PathSegmentsMut, or a FormUrlencoded::Serializer, `Marshal.dump` of

@@ -55,7 +55,7 @@ module Ferro
     # same as `url[x..]`.
     #
     # Ruby builds a bounded Range only from values whose `<=>`
-    # answers, so positions have `<=>`, in the order they appear in
+    # returns an Integer, so positions have `<=>`, in the order they appear in
     # a URL. Beyond that and #to_i there is no `<` or `between?`, since
     # [the url crate](rdoc-ref:Ferro::Url@The+url+crate) gives its
     # `Position` no ordering, and `==` is identity, since the crate gives it

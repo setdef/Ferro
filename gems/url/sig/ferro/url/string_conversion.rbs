@@ -23,7 +23,7 @@ module Ferro
     # `String::from` is a call a Rust caller chooses to make.
     #
     # Use it where Rust code you port says `String::from(url)` or
-    # `url.into()`. Url#to_s and Url#as_str answer the same text and leave
+    # `url.into()`. Url#to_s and Url#as_str return the same text and leave
     # the Url as it was.
     #
     # ### Examples
