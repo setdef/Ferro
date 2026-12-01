@@ -534,7 +534,7 @@ the same change.
 
 | Change | Linux before | Linux after | Windows before | Windows after |
 |---|---|---|---|---|
-| One gem's code: ferro-usage-lib | 40 s | 32 s | 118 s | 122 s |
+| One gem's code: ferro-usage_lib | 40 s | 32 s | 118 s | 122 s |
 | One gem's code: ferro-idna | 17 s | 17 s | 163 s | 88 s |
 | A document | 17 s | 18 s | | |
 | `tasks/test.rake` | 41 s | 39 s | | |
@@ -542,12 +542,12 @@ the same change.
 
 Two runs of one kind of change differ by up to about 15 seconds on Linux
 and 60 on Windows, so the table shows no gain on Windows. Before the
-tooling's tests were split among shards, the same kinds took ferro-usage-lib
+tooling's tests were split among shards, the same kinds took ferro-usage_lib
 97 s and ferro-idna 63 s on a Linux machine with 24 processors, and 432 s
 and 286 s on Windows.
 
 On Linux a change to one gem waits for the gem's compile, its Rust and
-Ruby tests, and Clippy, one after another; ferro-usage-lib's compile
+Ruby tests, and Clippy, one after another; ferro-usage_lib's compile
 takes about 11 seconds of its 32. A change to `tasks/test.rake` or any
 other file that reaches no gem takes as long as the tooling's tests: each
 shard takes 6 to 15 seconds there, and the gems' Ruby tests run one
