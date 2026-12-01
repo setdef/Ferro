@@ -25,7 +25,7 @@ Ferro is a repository of Ruby gems, each binding one Rust crate one-to-one. For 
 - An audit against the crate's source finds nothing left that Ruby could match
 - The maintainer approves.
 
-Write the project's name as `Ferro`, capitalized, and each gem's name as `ferro-<crate>`, in lowercase.
+Write the project's name as `Ferro`, capitalized, and each gem's name as `ferro-<crate_name>`, in lowercase.
 
 ## Committing to the trunk
 
