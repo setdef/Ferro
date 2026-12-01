@@ -132,6 +132,42 @@ class TestManager < Minitest::Test
     assert_nil @manager.register_all([])
   end
 
+  # macOS's manager is Send and Sync (macos/mod.rs:41-42) and not Clone, so
+  # a frozen one is shareable and another Ractor gets the object itself.
+  # Windows' holds an HWND, a raw pointer (windows/mod.rs:22-24), and so is
+  # neither Send nor Sync: Ruby cannot make it shareable, and it crosses
+  # to no Ractor, frozen or not (doc/contributors/design/gems/
+  # global_hotkey.md, "Ractors"). Linux's is in test/test_linux_manager.rb.
+  def test_a_frozen_manager_crosses_to_another_ractor_only_where_the_crate_lets_it
+    skip_unless_platform(:macos) unless PLATFORM == :windows
+
+    (unfrozen, outcome), = in_child(<<~RUBY)
+      manager = Ferro::GlobalHotkey::GlobalHotKeyManager.new
+      unfrozen = begin
+        Ractor.new { Ractor.receive }.send(manager)
+        "sent"
+      rescue TypeError, Ractor::Error
+        "refused"
+      end
+      shared = begin
+        Ractor.make_shareable(manager)
+        Ractor.new(manager) { |shared| [shared.object_id, Ractor.shareable?(shared)] }.value
+          .then { |id, shareable| ["shared", id == manager.object_id, shareable] }
+      rescue Ractor::Error => e
+        ["unshareable", e.message]
+      end
+      [unfrozen, shared]
+    RUBY
+
+    assert_equal "refused", unfrozen
+    if PLATFORM == :windows
+      assert_equal "unshareable", outcome.first
+      assert_match(/\Acan not make shareable object for #<Ferro::GlobalHotkey::Native::Manager/, outcome.last)
+    else
+      assert_equal ["shared", true, true], outcome
+    end
+  end
+
   # Carbon refuses to install the same handler twice, so while one manager
   # lives, a second fails to install its own (macos/mod.rs:56-70).
   def test_macos_has_one_manager_at_a_time

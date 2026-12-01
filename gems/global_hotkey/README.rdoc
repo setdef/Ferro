@@ -456,10 +456,16 @@ it.
 
 A Ferro::GlobalHotkey::Hotkey::HotKey, a
 Ferro::GlobalHotkey::GlobalHotKeyEvent, the modifier, key, and state
-constants, and the receiver are frozen, so any Ractor can use them. A
-manager stays in the Ractor that made it, and
+constants, and the receiver are frozen, so any Ractor can use them.
 Ferro::GlobalHotkey::GlobalHotKeyEvent.set_event_handler works only in
 the main Ractor.
+
+A Ferro::GlobalHotkey::GlobalHotKeyManager can go to another Ractor only
+after <tt>Ractor.make_shareable(manager)</tt>, and only on Linux and
+macOS, where the crate's manager is safe to share. The other Ractor then
+gets the manager itself. On Windows, <tt>Ractor.make_shareable</tt> raises
+Ractor::Error. Sending an unfrozen manager raises TypeError on Ruby 4.0
+and Ractor::Error on Ruby 4.1.
 
 === Coming from Rust
 

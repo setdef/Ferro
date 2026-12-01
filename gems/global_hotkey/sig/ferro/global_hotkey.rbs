@@ -191,9 +191,12 @@ module Ferro
   #     the main one.
   #
   #
-  # A manager cannot be copied or sent to another Ractor: its `dup` and
-  # `clone` raise TypeError, and sending it raises TypeError on Ruby 4.0 and
-  # Ractor::Error on Ruby 4.1. An exception your event handler
+  # A manager cannot be copied: its `dup` and `clone` raise TypeError, and
+  # sending an unfrozen one to another Ractor raises TypeError on Ruby 4.0
+  # and Ractor::Error on Ruby 4.1. A frozen one, which
+  # `Ractor.make_shareable` makes on Linux and macOS and raises
+  # Ractor::Error for on Windows, is shared with other Ractors where it
+  # exists (GlobalHotKeyManager). An exception your event handler
   # raises does not reach your code: it ends the handler's thread, and Ruby
   # reports it on standard error (GlobalHotKeyEvent.set_event_handler).
   #

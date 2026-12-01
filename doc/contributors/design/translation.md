@@ -294,7 +294,8 @@ rule](#the-error-rule) says.
 | Rust | Ruby |
 |---|---|
 | a value that implements `Send` and is not frozen | another Ractor gets a copy of it, as a Rust caller hands a copy to another thread; on Ruby 4.0 an `Enumerator` subclass is refused with `Ractor::Error`, since Ruby 4.0 copies no Enumerator |
-| a value that implements `Send` and not `Clone`, and is not frozen | another Ractor is refused it, with `TypeError` on Ruby 4.0 and `Ractor::Error` on Ruby 4.1; a frozen one is shareable, and another Ractor gets the object itself (arboard's `Clipboard`, rfd's `Future`) |
+| a value that implements `Send` and not `Clone`, and is not frozen | another Ractor is refused it, with `TypeError` on Ruby 4.0 and `Ractor::Error` on Ruby 4.1; a frozen one is shareable, and another Ractor gets the object itself (arboard's `Clipboard`, rfd's `Future`, global-hotkey's `GlobalHotKeyManager` on Linux and macOS) |
+| a value whose type is not `Send` (global-hotkey's `GlobalHotKeyManager` on Windows, which holds an `HWND`) | another Ractor is refused it, frozen or not, since Ruby cannot make the object shareable: `Ractor.make_shareable` raises `Ractor::Error`, and an unfrozen send is refused as the row above has it |
 
 Ruby 4.0 makes the copy with `clone`, which runs `initialize_copy`. Ruby
 4.1 copies a typed data object only through a Marshal hook, so the class

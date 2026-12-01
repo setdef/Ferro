@@ -58,11 +58,13 @@ unsafe impl Send for Platform {}
 const WAITS: bool = !BOUND;
 
 /// With the GVL released, a second Ruby thread can call the same manager
-/// while the first waits, so the manager is shared between threads, which
-/// Rust allows only for a `Sync` type. Linux's is: global-hotkey's holds a
-/// crossbeam `Sender` (`x11/mod.rs:26-28`). Compiling fails if it stops
-/// being so.
-#[cfg(not(any(target_os = "macos", windows)))]
+/// while the first waits, and a frozen manager is shared between Ractors
+/// (below), so the manager is shared between threads, which Rust allows
+/// only for a `Sync` type. Linux's is: global-hotkey's holds a crossbeam
+/// `Sender` (`x11/mod.rs:26-28`). macOS's is too, by the crate's own
+/// `unsafe impl Sync` (`macos/mod.rs:42`). Compiling fails if either stops
+/// being so. Windows' holds an `HWND`, a raw pointer, and is not.
+#[cfg(not(windows))]
 const _: () = {
     const fn shared<T: Sync>() {}
     shared::<Manager>();
@@ -76,7 +78,25 @@ const _: () = {
 /// On macOS and Windows that runs on the thread that made it, deferred
 /// when the garbage collector frees it elsewhere (`owned.rs`), and always
 /// under `catch_unwind`, since a panic in a sweep would abort the process.
-#[magnus::wrap(class = "Ferro::GlobalHotkey::Native::Manager", free_immediately, size)]
+///
+/// Where the crate's manager is `Send` and `Sync` (macOS and Linux), a
+/// frozen one is shareable between Ractors, as the translation table's row
+/// for a `Send` value without `Clone` has it. Where it is neither
+/// (Windows), Ruby is not told it may be shared, so it crosses to no
+/// Ractor (`doc/contributors/design/gems/global_hotkey.md`, "Ractors").
+#[cfg_attr(
+    not(windows),
+    magnus::wrap(
+        class = "Ferro::GlobalHotkey::Native::Manager",
+        free_immediately,
+        size,
+        frozen_shareable
+    )
+)]
+#[cfg_attr(
+    windows,
+    magnus::wrap(class = "Ferro::GlobalHotkey::Native::Manager", free_immediately, size)
+)]
 pub struct Manager {
     inner: Owned<Platform>,
 }

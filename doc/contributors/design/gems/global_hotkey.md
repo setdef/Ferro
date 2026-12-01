@@ -850,17 +850,41 @@ Ractor's thread, touches only the wait's cancel channel.
 the receiver are frozen and shareable, so another Ractor receives the
 object itself. `HotKeyState` and `Code` answer `_dump` and `_load` for
 Marshal alone, to load a constant as the same object. Their constants are
-their only instances, and no copy of one could differ from it. A manager
-stays with the Ractor that made it.
-global-hotkey's manager is not `Clone` (`src/lib.rs:135-137`), so no
-Rust caller can copy one, and the gem gives it no Marshal hooks, as the
-translation table's row for a `Send` value without `Clone` has it: Ruby
-4.0 refuses to copy it with `TypeError`, since `Native::Manager` has no
+their only instances, and no copy of one could differ from it.
+
+What a manager does when sent follows from whether global-hotkey's type
+is `Send` and `Sync` on the platform, which differs:
+
+| Platform | The crate's manager | A frozen one | An unfrozen one |
+|---|---|---|---|
+| Linux | `Send` and `Sync`, since it holds a crossbeam `Sender` (`x11/mod.rs:26-28`) | shareable; another Ractor gets the object itself | refused |
+| macOS | `Send` and `Sync`, by the crate's `unsafe impl`s (`macos/mod.rs:41-42`) | shareable; another Ractor gets the object itself | refused |
+| Windows | neither: it holds an `HWND`, a raw pointer (`windows/mod.rs:22-24`; `HWND` is `*mut c_void` in windows-sys 0.59) | none exists: `Ractor.make_shareable` raises `Ractor::Error` | refused |
+
+The manager is not `Clone` (`src/lib.rs:135-137`), so no Rust caller can
+copy one, and the gem gives it no Marshal hooks, as the translation
+table's row for a `Send` value without `Clone` has it: Ruby 4.0 refuses
+to copy an unfrozen one with `TypeError`, since `Native::Manager` has no
 allocator, and Ruby 4.1 with `Ractor::Error`. Ruby moves no typed
 object, so a move, which Rust's `Send` allows on Linux and macOS, raises
-too, a limit of Ruby's that the gem cannot lift.
+too, a limit of Ruby's that the gem cannot lift. A frozen one that Ruby
+can share is not copied. `Native::Manager` is declared `frozen_shareable`
+to Ruby on Linux and macOS, where `manager.rs` asserts `Sync` when
+compiling, so a crate release that took `Sync` away fails the build, and
+it is not declared so on Windows, where Ruby then refuses to make a manager
+shareable and the translation table's row for a value that is not `Send`
+applies.
 
-For the same reason `GlobalHotKeyManager#dup` and `#clone` raise
+Sharing a manager between Ractors on macOS lets two calls reach Carbon at
+once, since each Ractor has a lock of its own and the lock that serializes
+macOS calls ("macOS and Windows keep the GVL") is one per Ractor. Carbon's
+`RegisterEventHotKey` is documented as not thread safe (`CarbonEvents.h`),
+and global-hotkey's macOS manager makes the call outside the mutexes it
+holds (`macos/mod.rs:118-145`), as it does for a Rust program that shares
+its `Sync` manager between threads. The gem follows the crate, which says
+the type is `Sync`.
+
+Since no copy can exist, `GlobalHotKeyManager#dup` and `#clone` raise
 `TypeError`, worded as Ruby words it for a class with no allocator, as
 ferro-arboard's `Clipboard` and ferro-rfd's `Future` do. Without that,
 `Object#dup` would answer a second Ruby manager holding the same
@@ -1015,7 +1039,7 @@ These have no Ruby counterpart:
 | `Result<T>` | `src/error.rs:27-28` | an alias for a `Result`, which a Ruby method expresses by answering or raising |
 | feature `serde`: `Serialize` and `Deserialize` for `HotKey`, `HotKeyState`, `GlobalHotKeyEvent` | `Cargo.toml` `[features]`; `src/hotkey.rs:61-82`, `src/lib.rs:65`, `:75` | dropped ([`cargo-features.md`](../cargo-features.md)): it reaches only Rust's serde, and a Ruby program serializes with Ruby's tools; the text serde writes for a `HotKey` is `HotKey#to_s`, and `HotKey.from_str` reads it |
 | feature `tracing` | `Cargo.toml` `[features]`; `x11/mod.rs:34-37` | dropped ([`cargo-features.md`](../cargo-features.md)): it logs only why the X11 thread stopped, to a tracing subscriber a Ruby process never has ("Linux and the X server") |
-| `Send` and `Sync` on every type | auto traits | translated: the extension is Ractor-safe, and the values are shareable ("Ractors") |
+| `Send` and `Sync` on every type | auto traits | translated: the extension is Ractor-safe, the values are shareable, and a manager is shareable where the crate's is `Sync` ("Ractors") |
 | `UnwindSafe` and `RefUnwindSafe` for the receiver | `crossbeam-channel src/channel.rs:739-740` | dropped: unwind safety is a Rust compiler's check on a value that crosses `catch_unwind`, and has no Ruby meaning |
 
 global-hotkey's `GlobalHotKeyEventHandler`, its two statics, and

@@ -54,14 +54,13 @@ class TestLinuxManager < Minitest::Test
     resume_x_server
   end
 
-  # global-hotkey's manager is not Clone, so no Rust caller can copy one,
-  # and a manager stays with the Ractor that made it
-  # (doc/contributors/design/gems/global_hotkey.md, "Ractors"): sending one,
-  # copied or moved, raises, and
-  # the manager still works. Ruby 4.0 refuses with TypeError, since the
-  # class has no allocator; Ruby 4.1 with Ractor::Error, since it has no
-  # Marshal hook to copy the manager with.
-  def test_a_manager_stays_with_its_ractor
+  # global-hotkey's manager is not Clone, so no Rust caller can copy one:
+  # an unfrozen one is refused to another Ractor, copied or moved, and
+  # still works (doc/contributors/design/gems/global_hotkey.md, "Ractors").
+  # Ruby 4.0 refuses with TypeError, since the class has no allocator;
+  # Ruby 4.1 with Ractor::Error, since it has no Marshal hook to copy the
+  # manager with.
+  def test_an_unfrozen_manager_is_refused_to_another_ractor
     outcomes, = in_child(<<~RUBY, XServer.env)
       G = Ferro::GlobalHotkey
       manager = G::GlobalHotKeyManager.new
@@ -78,6 +77,25 @@ class TestLinuxManager < Minitest::Test
     RUBY
 
     assert_equal %w[refused refused], outcomes
+  end
+
+  # global-hotkey's X11 manager holds a crossbeam Sender (x11/mod.rs:26-28),
+  # which is Send and Sync, and the type is not Clone, so a frozen one is
+  # shareable and another Ractor gets the object itself, as the translation
+  # table's row has it. The Ractor registers and unregisters through it.
+  def test_a_frozen_manager_is_shared_with_another_ractor
+    (same, shareable, registered), = in_child(<<~RUBY, XServer.env)
+      G = Ferro::GlobalHotkey
+      manager = Ractor.make_shareable(G::GlobalHotKeyManager.new)
+      hotkey = Ractor.make_shareable(G::Hotkey::HotKey.from_str("ctrl+alt+shift+F17"))
+      Ractor.new(manager, hotkey) do |shared, key|
+        [shared.object_id, Ractor.shareable?(shared), [shared.register(key), shared.unregister(key)]]
+      end.value.then { |id, shareable, registered| [id == manager.object_id, shareable, registered] }
+    RUBY
+
+    assert same, "another Ractor got a copy, not the manager itself"
+    assert shareable
+    assert_equal [nil, nil], registered
   end
 
   # global-hotkey's X11 backend looks the key up before it looks for a

@@ -45,9 +45,16 @@ module Ferro
     # VM lock (the GVL) released, so other Ruby threads run meanwhile. On
     # macOS and Windows each call is one system call that waits for nothing,
     # and holds the lock. The crate's manager cannot be copied, so neither
-    # can a GlobalHotKeyManager: `dup` and `clone` raise TypeError, and a
-    # manager stays in the Ractor that made it, as sending it to another
-    # raises TypeError on Ruby 4.0 and Ractor::Error on Ruby 4.1.
+    # can a GlobalHotKeyManager: `dup` and `clone` raise TypeError, and
+    # sending an unfrozen one to another Ractor raises TypeError on Ruby 4.0
+    # and Ractor::Error on Ruby 4.1. On Linux and macOS, where the crate's
+    # manager is `Send` and `Sync`, `Ractor.make_shareable(manager)` makes
+    # one that every Ractor can use, and sending it gives the other Ractor
+    # the manager itself. On macOS, two Ractors that call it at once reach
+    # Carbon at once, which Apple documents as not thread safe. On Windows
+    # the crate's manager holds a window handle and is neither, so
+    # `Ractor.make_shareable` raises Ractor::Error and no Ractor can get one
+    # from another.
     #
     # Mirrors the crate's `GlobalHotKeyManager`
     # ([src/lib.rs:135-163](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#135-163)), and on each platform its backend: the
