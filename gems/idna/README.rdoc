@@ -104,8 +104,9 @@ scripts, so the call raises Ferro::Idna::Errors.
 Ferro::Idna.domain_to_unicode answers a pair: the text, and +nil+ or the
 errors it found ("Show a domain to a person").
 
-Given the same three names, the +to_ascii+ of simpleidn 0.3.0 and of
-addressable 2.10.0's IDNA module answer:
+The +to_ascii+ of simpleidn 0.3.0 and of addressable 2.10.0's IDNA
+module, without idn-ruby, answer these three names as the table shows.
+The first is the script's last name:
 
   Name                   simpleidn                addressable      ferro-idna
   "shop\u200D.example"   "xn--shop-876a.example"  "shop.example"   raises
@@ -121,20 +122,21 @@ simpleidn's +to_unicode+ decodes to the control character U+0080.
 
 == Compatibility
 
-[Ruby]
-  4.0 or newer, on Linux, macOS, and Windows
-  ({RubyInstaller}[https://rubyinstaller.org/]'s Ruby).
-[To install]
-  Rust 1.88 or newer, with Cargo (both from {rustup}[https://rustup.rs/]),
-  and libclang: <tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's
-  command-line tools on macOS, and LLVM's libclang on Windows.
-  RubyInstaller's Ruby is a MinGW build, so on Windows Rust needs its
-  <tt>x86_64-pc-windows-gnu</tt> toolchain, which "Installation" installs.
-  There is no precompiled ferro-idna: every install compiles the
-  extension.
-[To run]
-  No system library, such as ICU. The idna crate's Unicode data, for
-  Unicode 18.0.0, is compiled into the extension.
+  Needed        When         What
+  Ruby          to use       4.0 or newer, on Linux, macOS, or Windows
+  Rust, Cargo   to install   1.88 or newer
+  libclang      to install   a package or tool for each system, below
+
+On Windows, use {RubyInstaller}[https://rubyinstaller.org/]'s Ruby. Get
+Rust and Cargo from {rustup}[https://rustup.rs/]. libclang is
+<tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's command-line tools on
+macOS, and LLVM's libclang on Windows. RubyInstaller's Ruby is a MinGW
+build, so on Windows Rust needs its <tt>x86_64-pc-windows-gnu</tt>
+toolchain, which "Installation" installs. There is no precompiled
+ferro-idna: every install compiles the extension.
+
+Running ferro-idna needs no system library, such as ICU. The idna crate's
+Unicode data, for Unicode 18.0.0, is compiled into the extension.
 
 Ruby 4.0 on Windows has a bug that can hang a program using Ractors,
 Ruby's way to run code in parallel with objects that are not shared:
@@ -144,13 +146,6 @@ Ractor never finishes. Plain Ruby hangs the same way, with no gem
 loaded.
 
 == Installation
-
-On Windows, once Rust is installed ("Compatibility" lists what compiling
-needs), install the toolchain that RubyInstaller's Ruby needs, in
-PowerShell:
-
-  rustup toolchain install stable-x86_64-pc-windows-gnu
-  rustup default stable-x86_64-pc-windows-gnu
 
 ferro-idna is not on RubyGems.org, so <tt>gem install ferro-idna</tt>
 does not find it. Bundler installs it from its release tag on GitHub. Add
@@ -169,7 +164,15 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-and run <tt>bundle install</tt>. Bundler checks out the tag and compiles
+On Windows only, once Rust is installed ("Compatibility" lists what
+compiling needs) and before you run <tt>bundle install</tt> or
+<tt>gem install</tt>, install the toolchain that RubyInstaller's Ruby
+needs, in PowerShell:
+
+  rustup toolchain install stable-x86_64-pc-windows-gnu
+  rustup default stable-x86_64-pc-windows-gnu
+
+Then run <tt>bundle install</tt>. Bundler checks out the tag and compiles
 the gem's Rust extension from source with <tt>cargo --locked</tt>, so
 the build uses the exact crate versions in the gem's <tt>Cargo.lock</tt>,
 Unicode's data among them. The +tag+ is the release to install. The repository holds
@@ -206,7 +209,10 @@ With either, require it:
 
 The names follow the crate's. Ferro::Idna holds the crate's functions,
 such as Ferro::Idna.domain_to_ascii_cow, and its deny lists, such as
-Ferro::Idna::AsciiDenyList::URL. Ferro::Idna::Uts46 is the crate's
+Ferro::Idna::AsciiDenyList::URL. The crate re-exports its
++AsciiDenyList+ at its root, so Ferro::Idna::AsciiDenyList and
+Ferro::Idna::Uts46::AsciiDenyList are one class under two names.
+Ferro::Idna::Uts46 is the crate's
 +uts46+ module, which holds a type of the same name, so its class is
 Ferro::Idna::Uts46::Uts46, with the options beside it.
 Ferro::Idna::Punycode encodes and decodes single labels. The crate's two
@@ -371,7 +377,10 @@ SPDX-License-Identifier: MIT-0
       ascii_or_error(converter, domain, uts46::AsciiDenyList::URL, uts46::Hyphens::Allow, dns_length)
     end
   end
-  # => [["xn--bcher-kva.example.", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example"], ["xn--bcher-kva.example.", :error], [:error, :error]]
+  # => [["xn--bcher-kva.example.",
+  #      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example"],
+  #     ["xn--bcher-kva.example.", :error],
+  #     [:error, :error]]
 
   [uts46::AsciiDenyList::EMPTY, uts46::AsciiDenyList::URL, uts46::AsciiDenyList::STD3].map do |deny_list|
     ["rare books.example", "rare_books.example"].map do |domain|
@@ -464,17 +473,20 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  Ferro::Idna::Punycode.encode_str("bücher")         # => "bcher-kva"
-  Ferro::Idna::Punycode.decode_to_string("bcher-kva") # => "bücher"
-  Ferro::Idna::Punycode.decode("bcher-kva")          # => ["b", "ü", "c", "h", "e", "r"]
-  Ferro::Idna::Punycode.decode_to_string("ü")        # => nil
-  Ferro::Idna::Punycode.encode_str("Bücher")         # => "Bcher-kva"
+  Ferro::Idna::Punycode.encode_str("bücher")              # => "bcher-kva"
+  Ferro::Idna::Punycode.decode_to_string("bcher-kva")     # => "bücher"
+  Ferro::Idna::Punycode.decode("bcher-kva")               # => ["b", "ü", "c", "h", "e", "r"]
+  Ferro::Idna::Punycode.decode_to_string("ü")             # => nil
+  Ferro::Idna::Punycode.decode_to_string("xn--bcher-kva") # => "xn--bÊcher"
+  Ferro::Idna::Punycode.encode_str("Bücher")              # => "Bcher-kva"
 
 --
 SPDX-SnippetEnd
 ++
 
-Text that is not Punycode decodes to +nil+. Punycode keeps capitals as
+Malformed Punycode decodes to +nil+, as <tt>ü</tt> does. A label that
+still has its <tt>xn--</tt> prefix is not malformed: it decodes to wrong
+text, so remove the prefix first. Punycode keeps capitals as
 they are, so <tt>Bücher</tt> and <tt>bücher</tt> encode differently; to
 convert a whole name, use the functions in "Convert a domain for a
 lookup", which map capitals first.
@@ -602,22 +614,27 @@ folder, with this README as its first page.
 === Read the reference
 
 Reading it in a terminal or as HTML needs {RDoc}[https://ruby.github.io/rdoc/]
-8.1 or later (<tt>rdoc --version</tt> prints yours, and
+8.1 or later (<tt>ruby -S rdoc --version</tt> prints yours, and
 <tt>gem install rdoc</tt> installs the latest); an editor needs no RDoc.
-Ruby 4.0 includes RDoc 7, which fails on the gem's signature files, so
-on Ruby 4.0 the <tt>gem install</tt> and <tt>gem rdoc</tt> forms do not
-work: install RDoc 8.1 with <tt>gem install rdoc</tt> and use the +rdoc+
-commands under "In a terminal with ri" and "As HTML".
+Ruby 4.0 includes RDoc 7, which cannot read the gem's signature files:
+on Ruby 4.0, <tt>gem install</tt> and <tt>gem rdoc</tt> end with an
+error, and +rdoc+ leaves pages out of the reference. Install RDoc 8.1
+with <tt>gem install rdoc</tt> and use the <tt>ruby -S rdoc</tt>
+commands under "In a terminal with ri" and "As HTML". They print
+warnings that constants are already initialized, which you can ignore,
+and <tt>gem rdoc</tt> still fails.
+
+Each +rdoc+ and +ri+ command below starts with <tt>ruby -S</tt>, which
+runs the RDoc that your +ruby+ has, in the same words in every shell.
+macOS comes with an older +rdoc+ that finds no documentation in
+signature files, and a bare +rdoc+ there can run it. In PowerShell, a
+bare +ri+ is an alias of <tt>Remove-Item</tt>. The commands run as
+written in bash, zsh, and PowerShell.
 
 ==== In a terminal with ri
 
 {ri}[https://ruby.github.io/rdoc/RI_md.html] is Ruby's reader for
 documentation in a terminal:
-
-  ri Ferro::Idna.domain_to_ascii_cow
-
-In PowerShell, +ri+ is an alias of <tt>Remove-Item</tt>, so run it
-through +ruby+:
 
   ruby -S ri Ferro::Idna.domain_to_ascii_cow
 
@@ -626,21 +643,13 @@ installs the gem. Bundler builds nothing for any gem it installs, and
 neither does <tt>gem install --no-document</tt>, so build it once, from
 the gem's folder. If you installed with <tt>gem install</tt>:
 
-  cd "$(gem contents ferro-idna --show-install-dir)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  cd "$(gem contents ferro-idna --show-install-dir)"
+  ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 If you installed with Bundler:
 
-  cd "$(bundle info ferro-idna --path)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-
-In PowerShell, the +rdoc+ launcher fails on the <tt>|</tt> in the
-pattern, so run it through +ruby+ too. If you installed with
-<tt>gem install</tt>:
-
-  Set-Location (gem contents ferro-idna --show-install-dir); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-
-If you installed with Bundler:
-
-  Set-Location (bundle info ferro-idna --path); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  cd "$(bundle info ferro-idna --path)"
+  ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 ==== In your editor
 
@@ -659,19 +668,13 @@ builds it for a gem installed with <tt>gem install</tt>, into the
 <tt>ferro-idna-doc</tt> with the command for how you installed the gem.
 If you installed with <tt>gem install</tt>:
 
-  cd "$(gem contents ferro-idna --show-install-dir)" && rdoc --main README.rdoc --op "$HOME/ferro-idna-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  cd "$(gem contents ferro-idna --show-install-dir)"
+  ruby -S rdoc --main README.rdoc --op "$HOME/ferro-idna-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 If you installed with Bundler:
 
-  cd "$(bundle info ferro-idna --path)" && rdoc --main README.rdoc --op "$HOME/ferro-idna-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-
-In PowerShell, if you installed with <tt>gem install</tt>:
-
-  Set-Location (gem contents ferro-idna --show-install-dir); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-idna-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-
-and if you installed with Bundler:
-
-  Set-Location (bundle info ferro-idna --path); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-idna-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+  cd "$(bundle info ferro-idna --path)"
+  ruby -S rdoc --main README.rdoc --op "$HOME/ferro-idna-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 == Reporting problems
 
