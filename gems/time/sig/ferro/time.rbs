@@ -98,12 +98,10 @@ module Ferro
   # a Rust caller would not.
   #
   # Build this reference with RDoc 8.1 or later. RDoc 7.0.4, which Ruby
-  # 4.0.10 includes, builds it without a warning, but files this page and
-  # most of the modules under it at the top level, as `Time`,
-  # `FormatDescription`, and `Ext`, builds no page for others, such as
-  # FormatDescription::WellKnown and Unit, and lists a public `new` for
-  # classes that keep theirs private, such as Month. Its `ri` finds none of
-  # the gem's entries.
+  # 4.0.10 includes, fails on the gem's signature files, so on Ruby 4.0
+  # `gem install` and `gem rdoc` fail with it. There, install the gem with
+  # `--no-document`, install RDoc 8.1 with `gem install rdoc`, and build
+  # the reference with the `rdoc` commands in the README.
   #
   # ## Arguments
   #
