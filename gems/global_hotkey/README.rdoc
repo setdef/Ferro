@@ -144,7 +144,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-global_hotkey", git: "https://github.com/setdef/Ferro", tag: "ferro-global_hotkey/v0.7.0",
+  gem "ferro-global_hotkey", git: "https://github.com/setdef/Ferro", tag: "ferro-global_hotkey/v0.8.0",
     glob: "gems/global_hotkey/*.gemspec"
 
 --
@@ -163,14 +163,14 @@ offers the gem file, with its SHA-256 in the release notes. To install
 from the file, check its SHA-256, then run <tt>gem install</tt> on it,
 which compiles the extension from source the same way:
 
-  gem install ferro-global_hotkey-0.7.0.gem
+  gem install ferro-global_hotkey-0.8.0.gem
 
 On Ruby 4.0, add <tt>--no-document</tt>. The RDoc 7 that Ruby 4.0
 includes fails while <tt>gem install</tt> builds the gem's reference, so
 the install ends with an error. The Documentation section says how to
 build the reference there:
 
-  gem install --no-document ferro-global_hotkey-0.7.0.gem
+  gem install --no-document ferro-global_hotkey-0.8.0.gem
 
 Then require it:
 
