@@ -46,10 +46,28 @@ use crate::native_url::NativeUrl;
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Panic(pub String);
 
+/// What url's `to_u32(..).unwrap()` panics with for a URL of 4 GiB or more
+/// (url 2.5.9 `src/parser.rs:1751-1757`; `src/lib.rs:1610`, `:1646`, and
+/// the rest): std's text for `unwrap` on an `Err`, with the `Debug` of url's
+/// `ParseError::Overflow`.
+const OVERFLOW: &str = "called `Result::unwrap()` on an `Err` value: Overflow";
+
 impl Panic {
-    /// The `Error` this panic raises, as "url panicked: <message>".
+    /// url's `ParseError` that this panic stands for, known by its whole
+    /// message: `Overflow`, for a change whose result is 4 GiB or more,
+    /// which no check before the call can foresee
+    /// (`doc/contributors/design/gems/url.md`, "Inputs url panics on").
+    pub(crate) fn parse_error(&self) -> Option<url::ParseError> {
+        (self.0 == OVERFLOW).then_some(url::ParseError::Overflow)
+    }
+
+    /// The exception this panic raises: url's `ParseError` where
+    /// `parse_error` names one, else `Error`, as "url panicked: <message>".
     pub(crate) fn into_error(self, ruby: &Ruby) -> Error {
-        error(ruby, panicked(&self))
+        self.parse_error().map_or_else(
+            || error(ruby, panicked(&self)),
+            |parse| values::parse_error(ruby, parse),
+        )
     }
 }
 
@@ -340,6 +358,19 @@ mod tests {
         assert_eq!(equal(&opaque, &opaque.clone()), Ok(true));
         assert_eq!(equal(&opaque, &url::Origin::new_opaque()), Ok(false));
         assert_eq!(hashed(&opaque), hashed(&opaque.clone()));
+    }
+
+    #[test]
+    fn only_urls_overflow_panic_stands_for_a_parse_error() {
+        let text = "called `Result::unwrap()` on an `Err` value: Overflow";
+        let overflow = Panic(text.to_owned());
+        assert_eq!(overflow.parse_error(), Some(url::ParseError::Overflow));
+        assert_eq!(Panic("boom".to_owned()).parse_error(), None);
+        assert_eq!(Panic(format!("{text}!")).parse_error(), None);
+        assert_eq!(
+            Panic(text.replace("Overflow", "EmptyHost")).parse_error(),
+            None
+        );
     }
 
     #[test]

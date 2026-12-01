@@ -326,8 +326,13 @@ module Ferro
         def debug: () -> String
       end
 
-      # The URL would be longer than 4 GB, which the crate does not support.
-      # Reaching it takes an input or a change of over 4 GB, so the example
+      # The URL would be 4 GiB or longer, which the crate does not support.
+      # Url.parse and the other parsers raise it for an input that long, and
+      # so does a change whose result would be that long: a `set_` method, a
+      # PathSegmentsMut call, or a FormUrlencoded::Serializer call from
+      # Url#query_pairs_mut. The crate panics on such a change, and the gem
+      # raises this class in its place; the Url keeps the value it had
+      # before the call. Reaching it takes 4 GiB of memory, so the example
       # shows only the message.
       #
       # Mirrors the crate's `ParseError::Overflow`

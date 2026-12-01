@@ -62,7 +62,9 @@ module Ferro
   #
   # ParseError
   # :   The text is not a URL, or not a host: Url.parse and its siblings,
-  #     Url#join, Url#set_host, ParseOptions#parse, and Host.parse. It is
+  #     Url#join, Url#set_host, ParseOptions#parse, and Host.parse, and
+  #     ParseError::Overflow from any method that changes a Url, for a
+  #     result of 4 GiB or more. It is
   #     raised as one of its subclasses, one for each reason the crate gives,
   #     such as ParseError::EmptyHost, with the crate's message, such as
   #     `empty host`. `rescue Ferro::Url::ParseError` covers every
@@ -75,7 +77,9 @@ module Ferro
   #     says which of the crate's functions refused, as in
   #     `url::Url::set_port returned Err(())`. A panic inside the
   #     crate that the gem does not refuse first raises it too, with the
-  #     message `url panicked: ...`.
+  #     message `url panicked: ...`, except the crate's panic on a change
+  #     whose result would be 4 GiB or more, which raises
+  #     ParseError::Overflow.
   #     `rescue Ferro::Url::Error` covers both.
   #
   # TypeError

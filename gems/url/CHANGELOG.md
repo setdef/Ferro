@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** A change whose result would be 4 GiB or more, from a `set_` method, a `PathSegmentsMut` call, or a `FormUrlencoded::Serializer` call from `Url#query_pairs_mut`, raises `ParseError::Overflow` with url's message, where it raised `Error` with "url panicked: called `Result::unwrap()` on an `Err` value: Overflow". The `Url` keeps the value it had before the call, as before.
 - **Breaking:** `FormUrlencoded::Parse#into_owned` answers a `FormUrlencoded::ParseIntoOwned`, an `Enumerator` subclass whose `dup` and `clone` raise `TypeError`, as the crate's type has no copy, where it answered a plain `Enumerator`. Sending one to another Ractor raises `TypeError` on Ruby 4.0 and `Ractor::Error` on Ruby 4.1.
 
 ## [0.6.0] - 2026-11-30

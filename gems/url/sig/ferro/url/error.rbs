@@ -28,7 +28,10 @@ module Ferro
     # crate runs: `RangeError` for a slice of a URL that runs backward,
     # `ArgumentError` for a FormUrlencoded::Serializer start position the
     # crate cannot use, and `IOError` for a serializer used after `finish`, as
-    # for a closed IO.
+    # for a closed IO. A change whose result would be 4 GiB or more makes
+    # the crate panic too, as no check beforehand can know the result's
+    # length, and that panic raises ParseError::Overflow, the crate's error
+    # for a URL that long, and not this class.
     #
     # ### Examples
     #

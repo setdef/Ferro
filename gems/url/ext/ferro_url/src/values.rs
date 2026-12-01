@@ -18,7 +18,9 @@ use magnus::{function, prelude::*, Error, IntoValue, RArray, RModule, Ruby, Symb
 use url::{Host, OpaqueOrigin, Origin, ParseError, SyntaxViolation};
 
 use crate::native_url::position;
-use crate::{capture, cloned, debug_text, display_text, equal, guarded, hashed, raise, Panic};
+use crate::{
+    capture, cloned, debug_text, display_text, equal, guarded, hashed, panicked, raise, Panic,
+};
 
 /// The Ruby `Ferro::Url::Native::OpaqueOrigin`, which
 /// `Ferro::Url::OpaqueOrigin` holds. url keeps its number private
@@ -173,11 +175,12 @@ fn parse_error_debug(ruby: &Ruby, name: Symbol) -> Result<String, Error> {
 }
 
 /// url's `ParseError` as a Ruby exception, with its `Display` text
-/// (`src/parser.rs:63-71`).
+/// (`src/parser.rs:63-71`). A panic in that `Display` raises `Error`, and
+/// never another `ParseError`, so the two cannot call each other forever.
 pub fn parse_error(ruby: &Ruby, error: ParseError) -> Error {
     match display_text(&error) {
         Ok(message) => raise(ruby, parse_error_path(error), message),
-        Err(panic) => panic.into_error(ruby),
+        Err(panic) => crate::error(ruby, panicked(&panic)),
     }
 }
 

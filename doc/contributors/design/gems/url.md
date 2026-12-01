@@ -172,8 +172,10 @@ function's name, `url::Url::set_port returned Err(())`, since `()` has
 no text. Returning `false` or `nil` would let a failed setter pass
 unnoticed where Rust's compiler warns, since these results are
 `#[must_use]`. `Error` also carries a panic inside url that the gem does
-not refuse first, as `url panicked: <message>`. It is not a
-`ParseError`, which stays url's error.
+not refuse first, as `url panicked: <message>`, except url's panic for a
+URL of 4 GiB or more, which raises url's `ParseError::Overflow`
+("Inputs url panics on"). It is not a `ParseError`, which stays url's
+error.
 
 ### Inputs url panics on
 
@@ -198,9 +200,28 @@ so a Rust test drives each wrapper with a value whose impls do.
 | any call on a finished `Serializer` | `fu:src/lib.rs:339-344`, `:353-358` | `IOError`, `url::form_urlencoded::Serializer finished`, or `double finish` |
 
 A refusal comes before url runs, so Rust's panic hook never prints it.
-The other panics need an input over 4 GiB, where url's setters unwrap
-`to_u32` (`src/parser.rs:1751-1757`; `src/lib.rs:1589`, `:1646`, and the
-rest), or broken internal offsets, which "Url is an entity" rules out.
+The other panics need broken internal offsets, which "Url is an entity"
+rules out, or a change whose result is 4 GiB or more.
+
+A setter, a `PathSegmentsMut` call, or a `Serializer` call on a
+`UrlQuery` whose result is 4 GiB or more reaches url's
+`to_u32(..).unwrap()` (`src/parser.rs:1751-1757`; `src/lib.rs:1610`,
+`:1646`, `:1709`, `:1768`, `:1804`, `:1920`, `:2102`, `:2111`, `:2220`,
+`:2315`, `:2481`; `src/path_segments.rs:52`). No check before the call
+can know the result's length, since percent-encoding grows the input
+by a factor that depends on its characters, and the check would have
+to run url's encoding to find it. So the gem lets url panic, and,
+by the error rule's third bullet, the caught panic, known by its whole
+message (``called `Result::unwrap()` on an `Err` value: Overflow``,
+std's text with the `Debug` of url's `ParseError::Overflow`), raises
+`ParseError::Overflow` with url's text: the error url returns for a
+parse whose result would be as long. `Panic::into_error` in `lib.rs`
+is the one place a caught panic becomes a Ruby exception, so every call
+gets this. The Url is put back as it was, as for any panic.
+`a_change_to_4_gib_panics_with_the_overflow_the_gem_raises` drives the
+real panic; its input and the URL hold over 4 GiB each, so it runs only
+where Linux reports 10 GiB of memory free (`MemAvailable`), and says it
+skipped otherwise, which is every system but Linux.
 
 ## Values
 
