@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Breaking:** `ParseError#==` compares two errors of variants the gem has no class for by their `debug`, the variant's name, as url compares variants, where any two such errors were equal.
+
 ## [0.7.0] - 2026-11-30
 
 ### Added

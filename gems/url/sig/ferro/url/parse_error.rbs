@@ -97,9 +97,10 @@ module Ferro
       # two errors raised in different places would differ; this compares as
       # the crate's equality (`PartialEq` and `Eq`, derived on `ParseError` at
       # [src/parser.rs:55](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55))
-      # does, by variant alone, since no variant has a field. The crate
-      # derives no hashing (`Hash`), so `eql?` and `hash` stay
-      # Ruby's.
+      # does, by variant alone, since no variant has a field. Two errors of
+      # variants this gem has no subclass for are both ParseError, so they
+      # compare by #debug, the variant's name. The crate derives no hashing
+      # (`Hash`), so `eql?` and `hash` stay Ruby's.
       #
       # other
       # :   Object.

@@ -48,7 +48,7 @@ module Ferro
       private_class_method :reported
 
       def ==(other)
-        other.instance_of?(self.class)
+        other.instance_of?(self.class) && other.debug == debug
       end
 
       def debug

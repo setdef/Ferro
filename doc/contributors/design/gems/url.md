@@ -147,7 +147,10 @@ as a raised one does; the tests compare the two.
 
 `ParseError` derives `PartialEq` and `Eq` (`src/parser.rs:55`) and no
 `Hash`, and no variant has a field, so `ParseError#==` answers whether the
-other object is an instance of the same variant class. Ruby's
+other object is an instance of the same variant class. A variant the gem
+has no class for raises the base class, so two of them would compare
+equal by class alone; `==` also compares their `debug`, url's name for
+the variant, which every instance of one subclass shares. Ruby's
 `Exception#==` would also compare messages and backtraces, and two
 `EmptyHost`s raised on different lines would differ. `eql?` and `hash`
 stay Ruby's, since url derives no `Hash` for them to follow.

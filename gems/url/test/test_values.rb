@@ -133,6 +133,21 @@ class TestValues < Minitest::Test
     refute_respond_to U::ParseError, :reported
   end
 
+  # Two errors of variants the gem has no class for are both the base
+  # class, so the class alone cannot tell them apart; url's derived
+  # PartialEq compares the variant, which each one's Debug text holds.
+  def test_parse_errors_of_variants_the_gem_has_no_class_for_compare_by_variant
+    future = U::ParseError.__send__(:reported, "FutureError", "a future error", 10)
+    again = U::ParseError.__send__(:reported, "FutureError", "a future error", 10)
+    other = U::ParseError.__send__(:reported, "OtherError", "another error", 11)
+
+    assert_equal future, again
+    refute_equal future, other
+    refute_equal other, future
+    refute_equal future, U::ParseError.new("a future error")
+    assert_equal U::ParseError.new("one"), U::ParseError.new("two")
+  end
+
   # url 2.5.9 implements AsRef<str> for Url (src/lib.rs:2866-2871), so where
   # url or form_urlencoded takes any AsRef<str>, a Rust caller passes &url,
   # and the crate reads its serialization. A Ruby caller passes the Url.
