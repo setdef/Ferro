@@ -226,6 +226,14 @@ without asking RubyGems.org:
 SPDX-SnippetEnd
 ++
 
+On Ruby 4.0, no precompiled gem applies, and the RDoc 7 that Ruby 4.0
+includes fails while <tt>gem install</tt> builds a gem's reference. The
+release also has the source gem, which <tt>gem install</tt> compiles as
+Bundler does. Install it with <tt>--no-document</tt>, and see the
+Documentation section for building the reference:
+
+  gem install --no-document ./ferro-url-0.9.0.gem
+
 === Require it
 
 With either, require it:
@@ -567,7 +575,10 @@ on the RBS signatures in the gem's +sig+ folder, with this README as its
 first page. It ships with the gem. Start at Ferro::Url, which says which
 release of the url crate the gem binds, lists every class and every
 exception, and translates the crate's Rust; then read Ferro::Url::Url.
-Read it in three ways:
+Ruby 4.0 includes RDoc 7, which fails on the gem's signature files, so
+on Ruby 4.0 the <tt>gem install</tt> and <tt>gem rdoc</tt> forms do not
+work: install RDoc 8.1 with <tt>gem install rdoc</tt> and use the
++rdoc+ commands below. Read it in three ways:
 
 - With +ri+, Ruby's reader for it, which needs RDoc 8.1 or later
   (<tt>rdoc --version</tt> prints yours, and <tt>gem install rdoc</tt>
@@ -580,16 +591,20 @@ Read it in three ways:
 
     ruby -S ri Ferro::Url::Url#join
 
-  RubyGems builds what +ri+ reads when you install a gem with
-  <tt>gem install</tt>. Bundler builds nothing for any gem it installs, a
-  gem from a git source or from <tt>vendor/cache</tt> included, so build
-  it once from the gem's folder:
+  On Ruby 4.1 or later, RubyGems builds what +ri+ reads when you
+  install a gem with <tt>gem install</tt>. Bundler builds nothing for any
+  gem it installs, a gem from a git source or from <tt>vendor/cache</tt>
+  included, and neither does <tt>gem install --no-document</tt>, so build
+  it once from the gem's folder. The first command is for
+  <tt>gem install</tt>, the second for Bundler:
 
+    cd "$(gem contents ferro-url --show-install-dir)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
     cd "$(bundle info ferro-url --path)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
   In PowerShell, the +rdoc+ launcher fails on the <tt>|</tt> in the
   pattern, so run it through +ruby+ too:
 
+    Set-Location (gem contents ferro-url --show-install-dir); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
     Set-Location (bundle info ferro-url --path); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 - In your editor: a Ruby language server that reads RBS, such as
@@ -674,7 +689,5 @@ crate, with RuboCop, Steep, RBS, RDoc coverage, Clippy, REUSE, and a
 check that installs the packaged gem outside the repository. The
 Certified Shovelware badge under the title links to Justin Searls's
 definition of the term: software that works, that an AI coding agent
-wrote for the most part, and that would not exist without one. This
-disclosure is at the
-{Total level}[https://declare-ai.org/1.0.0/total.html] of
-declare-ai.org.
+wrote for the most part, and that would not exist without one.
+{declare-ai.org}[https://declare-ai.org/1.0.0/total.html].
