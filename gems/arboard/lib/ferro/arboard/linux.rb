@@ -47,6 +47,10 @@ module Ferro
         Native.linux_clipboard_kind_debug(@name)
       end
 
+      def to_i
+        Native.linux_clipboard_kind_to_i(@name)
+      end
+
       Clipboard = new(:Clipboard)
 
       Primary = new(:Primary)

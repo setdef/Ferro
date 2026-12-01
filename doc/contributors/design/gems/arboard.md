@@ -288,7 +288,11 @@ converts it, and a public one would add what the crate lacks. A
 type checker would refuse it. arboard derives `Copy` for it
 (`src/platform/linux/mod.rs:104`), so `dup` and `clone` answer the
 instance itself, as the `Copy` row of the translation table has it, and
-`clone(freeze: false)` raises `ArgumentError`.
+`clone(freeze: false)` raises `ArgumentError`. The enum has no fields,
+so Rust code casts a selection to an integer with `as u8`, and `to_i`
+answers what the native layer's cast gives, by the translation table's
+fieldless-enum row; `linux_clipboard_kind_as_u8_counts_the_variants_from_zero`
+pins the crate's order.
 
 ### Debug
 

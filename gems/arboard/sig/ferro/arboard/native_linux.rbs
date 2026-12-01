@@ -5,6 +5,7 @@ module Ferro
   module Arboard
     module Native
       def self.linux_clipboard_kind_debug: (Symbol name) -> String
+      def self.linux_clipboard_kind_to_i: (Symbol name) -> Integer
     end
   end
 end

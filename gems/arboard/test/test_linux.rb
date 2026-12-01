@@ -113,6 +113,14 @@ class TestLinux < Minitest::Test
     refute_equal "Ferro::Arboard::LinuxClipboardKind::Primary", kinds::Primary.inspect
   end
 
+  # The enum has no fields, so Rust code casts a selection to an integer
+  # with `as u8`, by the order the variants are declared in
+  # (src/platform/linux/mod.rs:104-122); the native layer casts it the same
+  # way (linux_clipboard_kind_as_u8_counts_the_variants_from_zero).
+  def test_to_i_answers_what_rust_casts_each_kind_to
+    assert_equal [0, 1, 2], [kinds::Clipboard, kinds::Primary, kinds::Secondary].map(&:to_i)
+  end
+
   # LinuxClipboardKind derives Copy and Clone (src/platform/linux/mod.rs:104),
   # so a Rust copy is the value itself, as the Copy row of
   # doc/contributors/design/translation.md has it.

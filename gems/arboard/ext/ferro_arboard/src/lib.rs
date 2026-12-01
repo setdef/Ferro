@@ -306,6 +306,13 @@ mod platform {
         kind(ruby, name).map(|selection| super::debug_text(&selection))
     }
 
+    /// `LinuxClipboardKind#to_i`: the variant's integer value, the number
+    /// Rust's `as u8` gives for the fieldless enum
+    /// (`src/platform/linux/mod.rs:104-122`).
+    pub fn linux_clipboard_kind_to_i(ruby: &Ruby, name: Symbol) -> Result<u8, Error> {
+        kind(ruby, name).map(|selection| selection as u8)
+    }
+
     fn wait(ruby: &Ruby, value: Value) -> Result<Wait, Error> {
         if value.is_nil() {
             return Ok(Wait::None);
@@ -939,6 +946,14 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         "linux_clipboard_kind_debug",
         function!(platform::linux_clipboard_kind_debug, 1),
     )?;
+    #[cfg(all(
+        unix,
+        not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
+    ))]
+    native.define_singleton_method(
+        "linux_clipboard_kind_to_i",
+        function!(platform::linux_clipboard_kind_to_i, 1),
+    )?;
     Ok(())
 }
 
@@ -1191,6 +1206,27 @@ mod tests {
         assert_eq!(debug_text(&LinuxClipboardKind::Clipboard), "Clipboard");
         assert_eq!(debug_text(&LinuxClipboardKind::Primary), "Primary");
         assert_eq!(debug_text(&LinuxClipboardKind::Secondary), "Secondary");
+    }
+
+    /// `LinuxClipboardKind#to_i` answers what `as u8` gives for each
+    /// variant, in the order arboard declares them
+    /// (`src/platform/linux/mod.rs:104-122`), so an arboard release that
+    /// reorders them fails here.
+    #[cfg(all(
+        unix,
+        not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
+    ))]
+    #[test]
+    fn linux_clipboard_kind_as_u8_counts_the_variants_from_zero() {
+        use arboard::LinuxClipboardKind;
+        assert_eq!(
+            [
+                LinuxClipboardKind::Clipboard as u8,
+                LinuxClipboardKind::Primary as u8,
+                LinuxClipboardKind::Secondary as u8,
+            ],
+            [0, 1, 2]
+        );
     }
 
     /// The shapes the guard refuses on Linux and Windows are the ones the

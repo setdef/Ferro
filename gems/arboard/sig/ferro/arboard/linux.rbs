@@ -120,6 +120,20 @@ module Ferro
       #     Ferro::Arboard::LinuxClipboardKind::Primary.debug # => "Primary"
       def debug: () -> String
 
+      # The selection's integer value: 0 for Clipboard, 1 for Primary, and 2
+      # for Secondary, the order the crate declares them in.
+      #
+      # Mirrors what Rust's `as u8` gives for the crate's enum, which has no
+      # fields, so Rust code can cast a selection to an integer
+      # ([src/platform/linux/mod.rs:104-122](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#104-122)).
+      # The crate has no conversion back, and the gem adds none.
+      #
+      # ### Examples
+      #
+      #     Ferro::Arboard::LinuxClipboardKind::Clipboard.to_i # => 0
+      #     Ferro::Arboard::LinuxClipboardKind::Secondary.to_i # => 2
+      def to_i: () -> Integer
+
       # The selection itself, not a copy, as Ruby answers for an Integer:
       # each of the three is frozen, and the only one of its kind.
       #
