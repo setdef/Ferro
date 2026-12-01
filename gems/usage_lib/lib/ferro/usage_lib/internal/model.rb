@@ -7,7 +7,7 @@
 
 module Ferro
   module UsageLib
-    module Model # :nodoc:
+    module Model # :nodoc: all
       module Frozen
         def dup
           self

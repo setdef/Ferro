@@ -88,7 +88,7 @@ A native call that can fail answers `[:ok, value]` or
 `[:error, path, message, debug, fields]`. Ruby raises the class at
 `path` under `Ferro::UsageLib`, built from usage's `Display` and `Debug`
 texts and the variant's fields (`ext/ferro_usage_lib/src/failure.rs`,
-`lib/ferro/usage_lib/arguments.rb`). So every exception is made in Ruby,
+`lib/ferro/usage_lib/internal/arguments.rb`). So every exception is made in Ruby,
 where its class is defined, and the native layer never needs a Ruby
 class to build one.
 
@@ -388,7 +388,7 @@ for them, as the translation table's macro row has it:
 `longs`, and `aliases`. Each takes the macro's string literals as
 Strings and its `key = value` pairs as keywords, and answers what the
 macro expands to, through the builders the gem binds
-(`lib/ferro/usage_lib/macros.rb`).
+(`lib/ferro/usage_lib/internal/macros.rb`).
 
 - `spec_flag!("--output" => "<file>")` writes the flag's argument after
   `=>`. Ruby reads `"--output" => "<file>"` as a keyword, so the argument
@@ -796,7 +796,7 @@ with `clone`, through the native `initialize_copy`. Ruby 4.1 makes it
 only through a Marshal hook, so each owned class answers private
 `_dump_data`, a frozen, shareable snapshot of a frozen copy, and
 `_load_data`, which copies the snapshot into the object the receiving
-Ractor allocated (`Model::Owned` in `lib/ferro/usage_lib/model.rb`). usage
+Ractor allocated (`Model::Owned` in `lib/ferro/usage_lib/internal/model.rb`). usage
 gives its values no serialized form, so `Marshal.dump` of one still
 raises the `TypeError` Ruby raised before the hooks. The model, the
 builders, and the renderers take this path. `ParseOutput`, which is not

@@ -5,7 +5,7 @@
 # SPDX-License-Identifier: MIT
 #++
 
-require_relative "error_variant"
+require_relative "internal/error_variant"
 
 module Ferro
   module UsageLib

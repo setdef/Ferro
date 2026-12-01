@@ -30,20 +30,7 @@ module Ferro
             Native.config_base_from(Arguments.string(name))
           end
 
-          class Unit # :nodoc:
-            include Model::Frozen
-            include Base
-
-            attr_reader :name
-
-            private_class_method :new
-
-            def initialize(name)
-              @name = name
-              freeze
-            end
-          end
-          private_constant :Unit
+          require "ferro/usage_lib/internal/spec/config_type/base/unit"
 
           Bool = Unit.__send__(:new, "Bool")
           String = Unit.__send__(:new, "String")

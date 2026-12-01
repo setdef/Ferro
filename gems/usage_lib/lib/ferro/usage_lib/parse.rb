@@ -44,20 +44,7 @@ module Ferro
         end
         private_class_method :parts
 
-        class Unit # :nodoc:
-          include Model::Frozen
-          include TokenRole
-
-          attr_reader :name
-
-          private_class_method :new
-
-          def initialize(name)
-            @name = name
-            freeze
-          end
-        end
-        private_constant :Unit
+        require_relative "internal/parse/token_role/unit"
 
         Program = Unit.__send__(:new, "Program")
         Separator = Unit.__send__(:new, "Separator")
@@ -120,20 +107,7 @@ module Ferro
         end
         private_class_method :parts
 
-        class Unit # :nodoc:
-          include Model::Frozen
-          include ValueOrigin
-
-          attr_reader :name
-
-          private_class_method :new
-
-          def initialize(name)
-            @name = name
-            freeze
-          end
-        end
-        private_constant :Unit
+        require_relative "internal/parse/value_origin/unit"
 
         DefaultMissing = Unit.__send__(:new, "DefaultMissing")
         Default = Unit.__send__(:new, "Default")

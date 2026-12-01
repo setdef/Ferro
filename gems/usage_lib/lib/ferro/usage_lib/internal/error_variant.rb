@@ -7,7 +7,7 @@
 
 module Ferro
   module UsageLib
-    module ErrorVariant # :nodoc:
+    module ErrorVariant # :nodoc: all
       def field_kinds
         @field_kinds ||= {} #: Hash[Symbol, Symbol]
       end

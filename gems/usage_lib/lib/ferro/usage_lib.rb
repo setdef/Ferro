@@ -14,10 +14,10 @@ module Ferro
   end
 end
 
-require_relative "usage_lib/arguments"
+require_relative "usage_lib/internal/arguments"
 require_relative "usage_lib/error"
 require_relative "usage_lib/miette"
-require_relative "usage_lib/model"
+require_relative "usage_lib/internal/model"
 require_relative "usage_lib/spec"
 require_relative "usage_lib/spec/admonition"
 require_relative "usage_lib/spec/arg"
@@ -55,7 +55,7 @@ require_relative "usage_lib/sh"
 require_relative "usage_lib/complete"
 require_relative "usage_lib/sdk"
 require_relative "usage_lib/go"
-require_relative "usage_lib/macros"
+require_relative "usage_lib/internal/macros"
 
 module Ferro
   module UsageLib
