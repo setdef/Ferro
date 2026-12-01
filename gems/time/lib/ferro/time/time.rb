@@ -165,7 +165,7 @@ module Ferro
       def format_into(output, description)
         Arguments.sink(output)
         written, count, failure = Native.time_format_into(self, Arguments.description(description))
-        output << written
+        output.append_as_bytes(written)
         raise(failure || Error) unless count
 
         count

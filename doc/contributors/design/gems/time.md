@@ -654,8 +654,11 @@ time's `format` passes its output through `String::from_utf8_lossy` when
 a description can write bytes that are not UTF-8, which the deprecated
 `Literal` items can (`formatting/formattable.rs:291-313`), so the gem's
 `format` replaces such bytes with U+FFFD as time does, and `format_into`
-appends the raw bytes, as Rust's writer receives them. time deprecated
-non-UTF-8 formatting in 0.3.48, and the gem offers no other.
+appends the raw bytes, as Rust's writer receives them, with
+`String#append_as_bytes`, which leaves the sink's encoding as it was: `<<`
+would raise `Encoding::CompatibilityError` for bytes that are not ASCII
+after text that is not ASCII, and make an ASCII sink binary. time
+deprecated non-UTF-8 formatting in 0.3.48, and the gem offers no other.
 
 ## Format items
 

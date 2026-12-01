@@ -286,10 +286,11 @@ module Ferro
       # ([src/utc_offset.rs:471-479](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#471-479)).
       #
       # output
-      # :   String, appended to. A frozen String raises `FrozenError` before
-      #     anything is formatted; a String Ruby cannot append UTF-8 to, such
-      #     as one in UTF-16, `Encoding::CompatibilityError`; and another
-      #     class `TypeError`.
+      # :   String, appended to. It keeps its encoding whatever bytes time
+      #     writes: they go on its end as they are, even when it holds text
+      #     that is not ASCII and they are not ASCII. A frozen String raises
+      #     `FrozenError` before anything is formatted, and another class
+      #     `TypeError`.
       #
       # description
       # :   A format description, as #format takes one.

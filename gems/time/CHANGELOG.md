@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Breaking:** `format_into` appends the bytes time wrote to its String as they are and leaves the String's encoding as it was, where it used `<<`, which raised `Encoding::CompatibilityError` for bytes that are not ASCII after text that is not ASCII, and made a String that held only ASCII, an empty one included, binary when the bytes were not ASCII.
+
 ## [0.4.0] - 2026-12-01
 
 ### Added

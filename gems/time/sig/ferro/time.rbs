@@ -229,9 +229,7 @@ module Ferro
   #     on a frozen iterator, as on a frozen Enumerator, and any use of an
   #     iterator after a method that uses it up, such as `count`
   #     (`Ferro::Time::Iter::DateIter consumed by DateIter#count`), as a
-  #     closed IO raises. `format_into` also raises
-  #     `Encoding::CompatibilityError` for an output String Ruby cannot append
-  #     UTF-8 to, such as one in UTF-16.
+  #     closed IO raises.
   #
   # *   **NoMethodError**: A method the crate's type lacks, such as `<` on a
   #     Weekday, which the crate leaves unordered.
