@@ -334,7 +334,7 @@ rule](#the-error-rule) says.
 | Rust | Ruby |
 |---|---|
 | a value that implements `Send` and is not frozen | another Ractor gets a copy of it, as a Rust caller hands a copy to another thread; on Ruby 4.0 an `Enumerator` subclass is refused with `Ractor::Error`, since Ruby 4.0 copies no Enumerator |
-| a value that implements `Send` and `Sync` and not `Clone`, and is not frozen | another Ractor is refused it, with `TypeError` on Ruby 4.0 and `Ractor::Error` on Ruby 4.1; a frozen one is shareable, and another Ractor gets the object itself (arboard's `Clipboard`, rfd's `Future`, global-hotkey's `GlobalHotKeyManager` on Linux and macOS) |
+| a value that implements `Send` and `Sync` and not `Clone`, and is not frozen | another Ractor is refused it, with `TypeError` on Ruby 4.0 and `Ractor::Error` on Ruby 4.1; a frozen one is shareable, and another Ractor gets the object itself (arboard's `Clipboard`, global-hotkey's `GlobalHotKeyManager` on Linux and macOS) |
 | a value whose type is not `Send`, or is `Send` and not `Sync` (global-hotkey's `GlobalHotKeyManager` on Windows, which holds an `HWND`) | another Ractor is refused it, frozen or not, since Ruby cannot make the object shareable: `Ractor.make_shareable` raises `Ractor::Error`, and an unfrozen send is refused as the row above has it |
 
 A frozen object is shared: every Ractor that has it uses it at once, which
@@ -359,6 +359,12 @@ turn, as the error rule has it
 ([ferro-global_hotkey's design](gems/global_hotkey.md), "Carbon's lock").
 ferro-arboard's one lock, which every `Clipboard` in the process shares,
 does it for arboard ([its design](gems/arboard.md), "The system's lock").
+A gem can also hold a crate's `Send` type behind a lock the gem adds, which
+makes the gem's type `Sync`, so the rule above holds of it. The future rfd
+answers is `Send` alone, and ferro-rfd's `Future` holds it behind a `Mutex`
+(`Sync` for what is `Send`), so a frozen one is shared and each waiter
+takes the lock for one poll ([ferro-rfd's design](gems/rfd.md),
+"Ractors").
 
 Ruby 4.0 makes the copy with `clone`, which runs `initialize_copy`. Ruby
 4.1 copies a typed data object only through a Marshal hook, so the class

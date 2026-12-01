@@ -511,6 +511,18 @@ poll is also what starts the dialog
 should not do. A Ruby program that must not block waits on another
 thread, as `Thread.new { future.value }` does, and the RDoc shows that.
 
+`value` is the whole of the counterpart because a Rust caller has nothing
+more to ask of an rfd future. Its async methods answer `impl Future`, a
+type that offers `.await`, `poll`, and a drop, and no more. `.await` is
+`value`, and `poll` is the readiness check above. rfd has no way to
+cancel: a Rust caller stops waiting by dropping the future, and what a drop
+does is each backend's to say, not a call rfd offers (the GTK 3 message
+dialog destroys its window as it drops, `src/backend/gtk3/message_dialog.rs:183-189`).
+A `cancel` would
+bind nothing the crate has, and would have to choose whether to close the
+dialog. What stops a wait in Ruby is an interrupt, below, which leaves
+the dialog open.
+
 What starts the work is rfd's, and the gem keeps it. rfd's call that
 makes the future runs when the terminal method runs, not at the first
 poll, so macOS opens its sheet at once, as rfd does. On Windows and with
@@ -1030,7 +1042,12 @@ data object only through `_dump_data` and `_load_data`, as
 `translation.md`'s row for a `Send` value without `Clone` has it.
 
 A frozen `Future` is shareable, and another Ractor gets the object
-itself, as the same row has it. `Native::Future` is magnus's
+itself, though rfd's future is `Send` and not `Sync`
+(`src/backend.rs:65`, `DialogFutureType`): the gem holds it behind a
+`Mutex`, which is `Sync` for what is `Send`, so a second
+Ractor that calls `value` takes the lock only for a poll, and waits
+beside the first ("Waiters").
+`Native::Future` is magnus's
 `frozen_shareable`: its two `Mutex`es, around rfd's future and around
 its waiters' wakers, are `Sync` because what they hold is `Send`, and
 the gem mutates a frozen one only under those locks, as
