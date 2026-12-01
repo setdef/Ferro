@@ -162,7 +162,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-idna", git: "https://github.com/setdef/Ferro", tag: "ferro-idna/v0.3.1",
+  gem "ferro-idna", git: "https://github.com/setdef/Ferro", tag: "ferro-idna/v0.4.0",
     glob: "gems/idna/*.gemspec"
 
 --
@@ -182,21 +182,21 @@ its SHA-256. To install from the file, check that SHA-256 and run
 <tt>gem install</tt> on it, which compiles the extension from source the
 same way. On Linux and macOS, this prints the checksum:
 
-  shasum -a 256 ferro-idna-0.3.1.gem
+  shasum -a 256 ferro-idna-0.4.0.gem
 
 and in PowerShell, this does:
 
-  Get-FileHash ferro-idna-0.3.1.gem
+  Get-FileHash ferro-idna-0.4.0.gem
 
 Then install:
 
-  gem install ./ferro-idna-0.3.1.gem
+  gem install ./ferro-idna-0.4.0.gem
 
 On Ruby 4.0, add <tt>--no-document</tt>, since the RDoc that Ruby 4.0
 includes cannot build the gem's reference and the install ends with an
 error. The Documentation section says how to build the reference there:
 
-  gem install --no-document ./ferro-idna-0.3.1.gem
+  gem install --no-document ./ferro-idna-0.4.0.gem
 
 With either, require it:
 

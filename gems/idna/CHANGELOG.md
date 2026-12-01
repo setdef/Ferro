@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-01
+
 ### Added
 
 - `to_i` on `Hyphens`, `DnsLength`, `ErrorPolicy`, `ProcessingSuccess`, and each variant of `ProcessingError`, the integer a Rust caller reads with `as`.
@@ -87,7 +89,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The deprecated `Config` and `Idna`, warning as deprecated constants.
 - `Errors` and `Uts46::ProcessingError` with a subclass per variant. A panic inside idna raises `Errors` instead of ending the process, and the inputs idna panics on raise `ArgumentError` with idna's message.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-idna/v0.3.1...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-idna/v0.4.0...HEAD
+[0.4.0]: https://github.com/setdef/Ferro/releases/tag/ferro-idna/v0.4.0
 [0.3.1]: https://github.com/setdef/Ferro/releases/tag/ferro-idna/v0.3.1
 [0.3.0]: https://github.com/setdef/Ferro/releases/tag/ferro-idna/v0.3.0
 [0.2.1]: https://github.com/setdef/Ferro/releases/tag/ferro-idna/v0.2.1
