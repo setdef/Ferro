@@ -148,6 +148,12 @@ Linux or macOS, where building a builder opens nothing. On Windows it is a
 translation Ruby forces: opening at the terminal call keeps the clipboard
 open no longer than Rust would.
 
+The crate's failure to open surfaces at the same place in both. arboard
+stores the opening's `Result` in the builder and returns it from the
+terminal call (`windows.rs:567-573`, `:582`, `:588`, `:667`, `:675`), so
+`ClipboardOccupied`, after the crate's retries, comes from the terminal
+call whether the clipboard opened there or when the builder was made.
+
 ## Errors
 
 `Ferro::Arboard::Error < StandardError` has one subclass per variant of
@@ -423,7 +429,17 @@ the GVL held:
   `src/raw.rs:523-551`).
 - On Linux, every write with `wait`, `wait_until`, or `wait_once`, which
   serves the clipboard until another program takes it (`x11.rs:281-296`;
-  `src/platform/linux/wayland.rs:63-68`).
+  `src/platform/linux/wayland.rs:63-68`). arboard gives no way to end that
+  wait, and the unblocking function the gem gives Ruby wakes only a wait
+  for the lock (`gvl.rs`), so an interrupt (`Interrupt`, `Timeout`,
+  `Thread#raise`, `Thread#kill`) takes effect once the call returns, as it
+  does for `Clipboard.new`. A run confirmed it on X11 and on Wayland (a
+  build with `wayland-data-control`): a `Thread#raise` and a `Timeout` that
+  fired while a thread waited in `wait` took effect only when another
+  process took the clipboard, seconds later, on both. On Wayland
+  `wait_until` and `wait_once` return at once, so only `wait` blocks there.
+  The gem does not return early from a helper thread, since the write would
+  go on serving the selection after the caller was told it ended.
 - On every system, every other write and every clear. On X11 each sends
   the X server a request and flushes the connection (`x11.rs:233-241`,
   `:258-268`), and a write first takes the lock on the selection's data,
