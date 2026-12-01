@@ -366,6 +366,11 @@ module Ferro
     # `form_urlencoded_version` metadata.
     VERSION: String
 
+    # An encoding override, FormUrlencoded::encoding_override, which the url
+    # crate re-exports as `url::EncodingOverride`
+    # ([src/lib.rs:214](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#214)).
+    type encoding_override = FormUrlencoded::encoding_override
+
     type host_parts = [String, String | Integer]
     type origin_parts = [String, Native::OpaqueOrigin] | [String, String, host_parts, Integer]
     type operation = Array[Symbol | String | Array[String] | Array[[String, String]] | Array[Array[String]]]

@@ -272,7 +272,7 @@ module Ferro
         #     replacing = ->(text) { text.encode("ISO-8859-1", undef: :replace).b }
         #     Ferro::Url::FormUrlencoded::Serializer.new(+"").encoding_override(replacing)
         #       .append_pair("q", "€").finish # => "q=%3F"
-        def encoding_override: (Object? new) -> self
+        def encoding_override: (encoding_override new) -> self
         # Serializes and appends a name/value pair, after a `&`
         # when pairs come before it. An empty value writes `a=`,
         # and an empty name and value write `=`. Mirrors the

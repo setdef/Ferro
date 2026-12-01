@@ -160,7 +160,7 @@ module Ferro
       #     # A character the encoding lacks raises from inside the parse:
       #     options.parse("http://example.com/?q=€")
       #     # raises Encoding::UndefinedConversionError: U+20AC from UTF-8 to ISO-8859-1
-      def encoding_override: (Object? new) -> ParseOptions
+      def encoding_override: (encoding_override new) -> ParseOptions
       # Returns options that call `new` for each non-fatal SyntaxViolation
       # that occurs during parsing, with the violation. The parse still
       # succeeds, and the URL is the one the parser made of the input.

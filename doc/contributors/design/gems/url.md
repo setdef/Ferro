@@ -1008,7 +1008,16 @@ mean:
 |---|---|---|
 | `Error` for `ParseError`, from `std` or from `core` | `src/parser.rs:81-85` | translated: `ParseError < StandardError` |
 | `Send` and `Sync` on every type | auto traits | translated: the extension is Ractor-safe ("Ractors") |
-| `EncodingOverride`, form_urlencoded's type alias, which url re-exports | `src/lib.rs:214`; `fu:src/lib.rs:425` | translated: a type alias names no value Ruby could hold, so the two `encoding_override` setters take what it stands for, a callable or `nil` ("ParseOptions and callbacks") |
+
+`EncodingOverride`, form_urlencoded's type alias (`fu:src/lib.rs:425`),
+which url re-exports (`src/lib.rs:214`), stands for a type, not a value,
+and Ruby has no types to alias. RBS does, so it is the type alias
+`FormUrlencoded::encoding_override`, and `Ferro::Url::encoding_override`
+where url re-exports it: `nil`, or an object that answers `call` with a
+String and returns a String, through an interface in `internal.rbs`
+(`_EncodingOverride`) intersected with `Object`, since the setters ask the
+argument `respond_to?` and its `class` before they keep it. The two
+`encoding_override` setters take one ("ParseOptions and callbacks").
 
 url's private `parser` module, whose `pub` items (`SchemeType`,
 `default_port`, `Input`, `Pattern`, `Parser`, `Context`, `ParseResult`,
