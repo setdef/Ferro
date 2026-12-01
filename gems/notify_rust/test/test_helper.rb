@@ -159,6 +159,19 @@ module NotifySuite
         match_rules(member).any? { |name, count| count > before.fetch(name, 0) }
       end
 
+      # Ends the processes +pids+ with TERM and returns once each has
+      # exited, a child of this process or not: dbus-daemon forks away with
+      # --fork, so its parent is init, and it removes its socket as it
+      # exits, which would race the removal of the folder that holds it.
+      def terminate(*pids)
+        pids.each do |pid|
+          Process.kill(:TERM, pid)
+        rescue Errno::ESRCH
+          nil
+        end
+        pids.each { |pid| await_exit(pid) }
+      end
+
       private def missing_reason
         return "needs Linux" unless NotifySuite::PLATFORM == :linux
 
@@ -209,17 +222,25 @@ module NotifySuite
         raise "dunst did not start: #{File.read(File.join(@dir, 'dunst.log'))}"
       end
 
+      # Whether +pid+ is a process that has not exited. A zombie, which an
+      # init that does not reap leaves, has.
+      def alive?(pid)
+        Process.kill(0, pid)
+        !File.read("/proc/#{pid}/stat").rpartition(") ").last.start_with?("Z")
+      rescue Errno::ESRCH, Errno::ENOENT
+        false
+      end
+
+      # Waits for +pid+ to exit: a child by waiting for it, any other
+      # process by asking whether it is still there.
+      private def await_exit(pid)
+        Process.wait(pid)
+      rescue Errno::ECHILD
+        sleep 0.01 while alive?(pid)
+      end
+
       private def stop
-        [@dunst, @bus, @xvfb].compact.each do |pid|
-          Process.kill(:TERM, pid)
-        rescue Errno::ESRCH
-          nil
-        end
-        [@dunst, @xvfb].compact.each do |pid|
-          Process.wait(pid)
-        rescue Errno::ECHILD
-          nil
-        end
+        terminate(*[@dunst, @bus, @xvfb].compact)
         FileUtils.remove_entry(@dir) if @dir
       end
     end
