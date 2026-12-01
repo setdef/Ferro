@@ -14,18 +14,6 @@ module Ferro
           freeze
         end
 
-        def deconstruct
-          [@field]
-        end
-
-        def to_a
-          deconstruct
-        end
-
-        def ==(other)
-          other.instance_of?(self.class) && (_ = other).deconstruct == deconstruct
-        end
-
         private def initialize_copy(original)
           super
           freeze

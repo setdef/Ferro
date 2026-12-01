@@ -79,14 +79,66 @@ module Ferro
         #     # => Ferro::Time::FormatDescription::BorrowedFormatItem::Component.new(day)
         def self.from: (FormatDescription::Component | Array[BorrowedFormatItem] value) -> (Component | Compound)
 
+        @field: item_field
+
+        # The item's one field, in an Array of one, which Ruby reads to match an
+        # array pattern such as `in BorrowedFormatItem::StringLiteral[text]`, as
+        # Rust's pattern `BorrowedFormatItem::StringLiteral(text)` reads the
+        # field by position. time's variants give the field no name, so you read
+        # it with this or #to_a. The field is the one the variant's page gives,
+        # and it is frozen. The Array is a new one on every call, so changing it
+        # leaves the item as it was. A Compound of no items answers `[[]]`.
+        #
+        # ### Example
+        #
+        #     item = Ferro::Time::FormatDescription::BorrowedFormatItem::StringLiteral.new(":")
+        #     case item
+        #     in Ferro::Time::FormatDescription::BorrowedFormatItem::StringLiteral[text] then text
+        #     end # => ":"
+        #
+        #     Ferro::Time::FormatDescription::BorrowedFormatItem::Compound.new([]).deconstruct # => [[]]
+        def deconstruct: () -> [item_field]
+        # The item's one field, in an Array of one, as #deconstruct gives it.
+        # Read the field with `text, = item.to_a`, whose comma takes the Array's
+        # first element.
+        #
+        # ### Examples
+        #
+        #     text, = Ferro::Time::FormatDescription::BorrowedFormatItem::StringLiteral.new(":").to_a
+        #     text # => ":"
+        #
+        #     # Wrong: without the comma, the variable holds the Array.
+        #     text = Ferro::Time::FormatDescription::BorrowedFormatItem::StringLiteral.new(":").to_a
+        #     text # => [":"]
+        def to_a: () -> [item_field]
+        # Whether `other` is an item of the same class whose field is `==` to
+        # this one's, as the crate's `PartialEq` for `BorrowedFormatItem` has it
+        # for two items of one variant
+        # ([src/format_description/borrowed_format_item.rs:59-78](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#59-78)).
+        # Anything else answers `false`, apart from the cases a variant's page
+        # gives: a Literal equals a StringLiteral of the same bytes, a Component
+        # item equals the component it holds, and a Compound equals an Array of
+        # the same items.
+        #
+        # other
+        # :   Any object. One of another class answers `false`.
+        #
+        # ### Example
+        #
+        #     dash = Ferro::Time::FormatDescription::BorrowedFormatItem::StringLiteral.new("-")
+        #     dash == Ferro::Time::FormatDescription::BorrowedFormatItem::StringLiteral.new("-") # => true
+        #     dash == Ferro::Time::FormatDescription::BorrowedFormatItem::StringLiteral.new("/") # => false
+        #     dash == "-" # => false
+        def ==: (Object other) -> bool
+
         # Bytes that are formatted as-is.
         #
-        # These bytes should be UTF-8, but need not be; time passes them
-        # through `String::from_utf8_lossy` when it has to, as
-        # `format` and `debug` do, while `format_into` writes them as they
-        # are. Its one field is a frozen binary copy of the String given,
-        # positional as in Rust: #to_a gives it, and so does the pattern
-        # `in Literal[bytes]`.
+        # These bytes should be UTF-8, but need not be; time passes them through
+        # `String::from_utf8_lossy` when it has to, as `format` and `debug` do,
+        # while `format_into` writes them as they are. Its one field is a frozen
+        # binary copy of the String given, positional as in Rust:
+        # BorrowedFormatItem#to_a gives it, and so does the pattern `in
+        # Literal[bytes]`.
         #
         # Deprecated since time 0.3.48: "use `StringLiteral` instead; raw
         # bytes are not recommended". Naming it warns when Ruby's deprecation
@@ -109,8 +161,8 @@ module Ferro
         # A string that is formatted as-is.
         #
         # Its one field is the text, a frozen UTF-8 String, positional as in
-        # Rust: #to_a gives it, and so does the pattern
-        # `in StringLiteral[text]`.
+        # Rust: BorrowedFormatItem#to_a gives it, and so does the pattern `in
+        # StringLiteral[text]`.
         #
         # Mirrors time's `BorrowedFormatItem::StringLiteral`
         # ([src/format_description/borrowed_format_item.rs:25-26](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#25-26)).
@@ -134,8 +186,8 @@ module Ferro
         # A minimal representation of a single non-literal item.
         #
         # Its one field is the FormatDescription::Component, positional as in
-        # Rust: #to_a gives it, and so does the pattern
-        # `in Component[component]`.
+        # Rust: BorrowedFormatItem#to_a gives it, and so does the pattern `in
+        # Component[component]`.
         #
         # Mirrors time's `BorrowedFormatItem::Component`
         # ([src/format_description/borrowed_format_item.rs:27-28](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#27-28)).
@@ -162,8 +214,8 @@ module Ferro
         # or complete description.
         #
         # Its one field is the items, a frozen Array of BorrowedFormatItem,
-        # positional as in Rust: #to_a gives it, and so does the pattern
-        # `in Compound[items]`.
+        # positional as in Rust: BorrowedFormatItem#to_a gives it, and so does
+        # the pattern `in Compound[items]`.
         #
         # Mirrors time's `BorrowedFormatItem::Compound`
         # ([src/format_description/borrowed_format_item.rs:29-31](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#29-31)).
@@ -197,8 +249,8 @@ module Ferro
         # This variant has no effect on formatting, as the value is guaranteed
         # to be present.
         #
-        # Its one field is the BorrowedFormatItem that may be absent,
-        # positional as in Rust: #to_a gives it, and so does the pattern
+        # Its one field is the BorrowedFormatItem that may be absent, positional
+        # as in Rust: BorrowedFormatItem#to_a gives it, and so does the pattern
         # `in Optional[item]`.
         #
         # Mirrors time's `BorrowedFormatItem::Optional`
@@ -219,8 +271,8 @@ module Ferro
         # used. An empty slice is a no-op when formatting or parsing.
         #
         # Its one field is the alternatives, a frozen Array of
-        # BorrowedFormatItem, positional as in Rust: #to_a gives it, and so
-        # does the pattern `in First[items]`.
+        # BorrowedFormatItem, positional as in Rust: BorrowedFormatItem#to_a
+        # gives it, and so does the pattern `in First[items]`.
         #
         # Mirrors time's `BorrowedFormatItem::First`
         # ([src/format_description/borrowed_format_item.rs:37-41](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#37-41)).
@@ -295,14 +347,66 @@ module Ferro
         #     # => Ferro::Time::FormatDescription::OwnedFormatItem::StringLiteral.new("T")
         def self.from: (FormatDescription::Component | BorrowedFormatItem | Array[BorrowedFormatItem] | Array[OwnedFormatItem] value) -> OwnedFormatItem
 
+        @field: item_field
+
+        # The item's one field, in an Array of one, which Ruby reads to match an
+        # array pattern such as `in OwnedFormatItem::StringLiteral[text]`, as
+        # Rust's pattern `OwnedFormatItem::StringLiteral(text)` reads the field
+        # by position. time's variants give the field no name, so you read it
+        # with this or #to_a. The field is the one the variant's page gives, and
+        # it is frozen. The Array is a new one on every call, so changing it
+        # leaves the item as it was. A Compound of no items answers `[[]]`.
+        #
+        # ### Example
+        #
+        #     item = Ferro::Time::FormatDescription::OwnedFormatItem::StringLiteral.new(":")
+        #     case item
+        #     in Ferro::Time::FormatDescription::OwnedFormatItem::StringLiteral[text] then text
+        #     end # => ":"
+        #
+        #     Ferro::Time::FormatDescription::OwnedFormatItem::Compound.new([]).deconstruct # => [[]]
+        def deconstruct: () -> [item_field]
+        # The item's one field, in an Array of one, as #deconstruct gives it.
+        # Read the field with `text, = item.to_a`, whose comma takes the Array's
+        # first element.
+        #
+        # ### Examples
+        #
+        #     text, = Ferro::Time::FormatDescription::OwnedFormatItem::StringLiteral.new(":").to_a
+        #     text # => ":"
+        #
+        #     # Wrong: without the comma, the variable holds the Array.
+        #     text = Ferro::Time::FormatDescription::OwnedFormatItem::StringLiteral.new(":").to_a
+        #     text # => [":"]
+        def to_a: () -> [item_field]
+        # Whether `other` is an item of the same class whose field is `==` to
+        # this one's, as the crate's `PartialEq` for `OwnedFormatItem` has it
+        # for two items of one variant
+        # ([src/format_description/owned_format_item.rs:57-76](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#57-76)).
+        # Anything else answers `false`, apart from the cases a variant's page
+        # gives: a Literal equals a StringLiteral of the same bytes, a Component
+        # item equals the component it holds, and a Compound equals an Array of
+        # the same items.
+        #
+        # other
+        # :   Any object. One of another class answers `false`.
+        #
+        # ### Example
+        #
+        #     dash = Ferro::Time::FormatDescription::OwnedFormatItem::StringLiteral.new("-")
+        #     dash == Ferro::Time::FormatDescription::OwnedFormatItem::StringLiteral.new("-") # => true
+        #     dash == Ferro::Time::FormatDescription::OwnedFormatItem::StringLiteral.new("/") # => false
+        #     dash == "-" # => false
+        def ==: (Object other) -> bool
+
         # Bytes that are formatted as-is.
         #
-        # These bytes should be UTF-8, but need not be; time passes them
-        # through `String::from_utf8_lossy` when it has to, as
-        # `format` and `debug` do, while `format_into` writes them as they
-        # are. Its one field is a frozen binary copy of the String given,
-        # positional as in Rust: #to_a gives it, and so does the pattern
-        # `in Literal[bytes]`.
+        # These bytes should be UTF-8, but need not be; time passes them through
+        # `String::from_utf8_lossy` when it has to, as `format` and `debug` do,
+        # while `format_into` writes them as they are. Its one field is a frozen
+        # binary copy of the String given, positional as in Rust:
+        # OwnedFormatItem#to_a gives it, and so does the pattern `in
+        # Literal[bytes]`.
         #
         # Deprecated since time 0.3.48: "use `StringLiteral` instead; raw
         # bytes are not recommended". Naming it warns when Ruby's deprecation
@@ -325,8 +429,8 @@ module Ferro
         # A string that is formatted as-is.
         #
         # Its one field is the text, a frozen UTF-8 String, positional as in
-        # Rust: #to_a gives it, and so does the pattern
-        # `in StringLiteral[text]`.
+        # Rust: OwnedFormatItem#to_a gives it, and so does the pattern `in
+        # StringLiteral[text]`.
         #
         # Mirrors time's `OwnedFormatItem::StringLiteral`
         # ([src/format_description/owned_format_item.rs:24-25](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#24-25)).
@@ -345,8 +449,8 @@ module Ferro
         # A minimal representation of a single non-literal item.
         #
         # Its one field is the FormatDescription::Component, positional as in
-        # Rust: #to_a gives it, and so does the pattern
-        # `in Component[component]`.
+        # Rust: OwnedFormatItem#to_a gives it, and so does the pattern `in
+        # Component[component]`.
         #
         # Mirrors time's `OwnedFormatItem::Component`
         # ([src/format_description/owned_format_item.rs:26-27](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#26-27)).
@@ -367,8 +471,8 @@ module Ferro
         # or complete description.
         #
         # Its one field is the items, a frozen Array of OwnedFormatItem,
-        # positional as in Rust: #to_a gives it, and so does the pattern
-        # `in Compound[items]`.
+        # positional as in Rust: OwnedFormatItem#to_a gives it, and so does the
+        # pattern `in Compound[items]`.
         #
         # Mirrors time's `OwnedFormatItem::Compound`
         # ([src/format_description/owned_format_item.rs:28-30](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#28-30)).
@@ -396,9 +500,9 @@ module Ferro
         # This variant has no effect on formatting, as the value is guaranteed
         # to be present.
         #
-        # Its one field is the OwnedFormatItem that may be absent, positional
-        # as in Rust: #to_a gives it, and so does the pattern
-        # `in Optional[item]`.
+        # Its one field is the OwnedFormatItem that may be absent, positional as
+        # in Rust: OwnedFormatItem#to_a gives it, and so does the pattern `in
+        # Optional[item]`.
         #
         # Mirrors time's `OwnedFormatItem::Optional`
         # ([src/format_description/owned_format_item.rs:31-35](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#31-35)).
@@ -410,9 +514,9 @@ module Ferro
         # parse is used. When formatting, the first element is used. An empty
         # Array is a no-op when formatting or parsing.
         #
-        # Its one field is the alternatives, a frozen Array of
-        # OwnedFormatItem, positional as in Rust: #to_a gives it, and so does
-        # the pattern `in First[items]`.
+        # Its one field is the alternatives, a frozen Array of OwnedFormatItem,
+        # positional as in Rust: OwnedFormatItem#to_a gives it, and so does the
+        # pattern `in First[items]`.
         #
         # Mirrors time's `OwnedFormatItem::First`
         # ([src/format_description/owned_format_item.rs:36-39](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#36-39)).

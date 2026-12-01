@@ -32,10 +32,18 @@ module Ferro
           modifier
         end
 
+        def deconstruct
+          [@field]
+        end
+
+        def to_a
+          deconstruct
+        end
+
         def ==(other)
           case other
           when BorrowedFormatItem::Component, OwnedFormatItem::Component then (_ = other).deconstruct.first == self
-          else super
+          else other.instance_of?(self.class) && (_ = other).deconstruct == deconstruct
           end
         end
 

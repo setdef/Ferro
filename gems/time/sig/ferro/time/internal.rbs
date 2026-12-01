@@ -314,14 +314,17 @@ module Ferro
       # variant in time, holding one field Rust reaches by position, as in
       # `Component::Day(modifier) => ...`.
       #
-      # So `new` takes the field by position, #deconstruct and #to_a give it
+      # So `new` takes the field by position, `deconstruct` and `to_a` give it
       # back, and no reader names it, since time names none
       # (doc/contributors/design/translation.md). Ruby's `Data` would name it
       # in a reader, a keyword, `to_h`, and `with`, so a variant is a plain
       # class. It is frozen, compares by class and field as time's derived
       # `PartialEq` and `Eq` do; time derives no `Hash` for these types, so
       # `eql?` and `hash` are Ruby's identity. `dup` and `clone` stay frozen,
-      # as a `Data` value's do.
+      # as a `Data` value's do. BorrowedFormatItem, OwnedFormatItem, and
+      # Component define `deconstruct`, `to_a`, and `==` themselves, a copy
+      # in each, so that RDoc documents them: RBS parity refuses a signature
+      # on a class for a method only an included module defines.
       #
       # The family module (an item family, or Component) defines a private
       # `check`, which refuses a field of the wrong type as Rust's type
@@ -334,17 +337,6 @@ module Ferro
         # field
         # :   The variant's one field.
         def initialize: (F field) -> void
-        # The variant's one field, in an Array of one, for Ruby's array
-        # patterns: `in StringLiteral[text]`.
-        def deconstruct: () -> [F]
-        # The variant's fields as an Array, as #deconstruct gives them.
-        def to_a: () -> [F]
-        # Whether `other` is the same variant with an equal field.
-        #
-        # other
-        # :   Object.
-        def ==: (Object other) -> bool
-
         # Keeps a copy frozen, as `dup` and `clone` keep a `Data` value.
         private def initialize_copy: (self original) -> void
       end

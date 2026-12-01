@@ -709,10 +709,16 @@ every member, in its reader, keyword `new`, `to_h`, `deconstruct_keys`,
 `with`, and `inspect`, and the tuple-variant row allows no name the
 crate does not give. A private module,
 `FormatDescription::TupleVariant`, gives each variant the parts of
-`Data` a tuple variant keeps: `new(field)`, `deconstruct`, `to_a`, `==`
-by class and field, and frozen `dup` and `clone`. `eql?` and `hash` stay
-Ruby's identity, since time derives `Eq` for these types and no `Hash`.
-A `Compound` or `First` holds a frozen Array and a literal a frozen
+`Data` a tuple variant keeps: `new(field)` and frozen `dup` and `clone`.
+The three public modules each variant includes, `BorrowedFormatItem`,
+`OwnedFormatItem`, and `Component`, define the methods that read and
+compare the field (`deconstruct`, `to_a`, and `==` by class and field),
+each a copy of the same short methods. They are the one way to read a
+variant's field, so they need reference entries, and RDoc documents no
+private module: RBS parity refuses a signature on a class for a method
+only an included module defines, so the entries sit on the three
+modules. `eql?` and `hash` stay Ruby's identity, since time derives `Eq` for
+these types and no `Hash`. A `Compound` or `First` holds a frozen Array and a literal a frozen
 String, so every item is deeply frozen and shareable, as a Rust value no
 method changes. Steep reads a module's instance type as no subtype of
 `Object`, so the signatures declare the three modules with `: Object`,

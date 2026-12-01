@@ -47,6 +47,8 @@ module Ferro
       module Component : Object
         include TupleVariant[Data]
 
+        @field: Data
+
         #--
         # SPDX-SnippetBegin
         # SPDX-License-Identifier: MIT OR Apache-2.0
@@ -73,6 +75,35 @@ module Ferro
         #     # raises Ferro::Time::Error::DifferentVariant: value was of a different variant than required
         def self.try_from: (BorrowedFormatItem | OwnedFormatItem item) -> Component
 
+        # The component's modifier, in an Array of one, which Ruby reads to
+        # match an array pattern such as `in Component::Day[modifier]`, as
+        # Rust's pattern `Component::Day(modifier)` reads the field by position.
+        # time's variants give the field no name, so you read it with this or
+        # #to_a. The modifier is a frozen value of the Modifier type that goes
+        # with the variant. The Array is a new one on every call, so changing it
+        # leaves the component as it was.
+        #
+        # ### Example
+        #
+        #     day = Ferro::Time::FormatDescription::Component::Day.new(Ferro::Time::FormatDescription::Modifier::Day.default)
+        #     case day
+        #     in Ferro::Time::FormatDescription::Component::Day[modifier] then modifier == Ferro::Time::FormatDescription::Modifier::Day.default
+        #     end # => true
+        def deconstruct: () -> [Data]
+        # The component's modifier, in an Array of one, as #deconstruct gives
+        # it. Read the modifier with `modifier, = component.to_a`, whose comma
+        # takes the Array's first element.
+        #
+        # ### Examples
+        #
+        #     day = Ferro::Time::FormatDescription::Component::Day.new(Ferro::Time::FormatDescription::Modifier::Day.default)
+        #     modifier, = day.to_a
+        #     modifier == Ferro::Time::FormatDescription::Modifier::Day.default # => true
+        #
+        #     # Wrong: without the comma, the variable holds the Array.
+        #     modifier = day.to_a
+        #     modifier == Ferro::Time::FormatDescription::Modifier::Day.default # => false
+        def to_a: () -> [Data]
         # Whether `other` is the same component, or a format item that holds it,
         # as the crate's `PartialEq` (Rust's `==`), derived from the variants,
         # and its `PartialEq<BorrowedFormatItem>` and

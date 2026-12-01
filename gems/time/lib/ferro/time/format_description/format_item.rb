@@ -42,6 +42,18 @@ module Ferro
           end
         end
 
+        def deconstruct
+          [@field]
+        end
+
+        def to_a
+          deconstruct
+        end
+
+        def ==(other)
+          other.instance_of?(self.class) && (_ = other).deconstruct == deconstruct
+        end
+
         class Literal
           include BorrowedFormatItem
 
@@ -98,6 +110,18 @@ module Ferro
           when Array then Compound.new(Arguments.owned_items(value))
           else raise TypeError, "no implicit conversion of #{value.class} into #{name}"
           end
+        end
+
+        def deconstruct
+          [@field]
+        end
+
+        def to_a
+          deconstruct
+        end
+
+        def ==(other)
+          other.instance_of?(self.class) && (_ = other).deconstruct == deconstruct
         end
 
         class Literal
