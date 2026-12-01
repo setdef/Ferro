@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-11-30
+
 ### Fixed
 
 - A thread that calls `value` on a frozen `Future` while another thread or Ractor waits on it waits too, and gets the same answer, where it raised `ThreadError`.
@@ -139,7 +141,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dialogs release Ruby's global VM lock while open. Calls rfd would panic on raise `ArgumentError` or `Ferro::Rfd::Error` instead: a NUL byte in a filter, a window handle the platform cannot use, and on macOS a dialog off the main thread without a running app; any other panic inside rfd raises `Ferro::Rfd::Error`.
 - On Linux, rfd's XDG desktop portal backend (rfd's default); its GTK backend and Windows' `common-controls-v6` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-rfd/v0.6.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-rfd/v0.6.1...HEAD
+[0.6.1]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.6.1
 [0.6.0]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.6.0
 [0.5.0]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.5.0
 [0.4.0]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.4.0
