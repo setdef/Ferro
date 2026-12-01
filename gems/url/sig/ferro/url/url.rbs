@@ -79,24 +79,23 @@ module Ferro
     #
     # ## Cost
     #
-    # Every method but #socket_addrs holds Ruby's global VM lock (the GVL)
-    # while the crate works, so no other Ruby thread runs meanwhile. The work
-    # grows with the length of the URL: a URL of a few kilobytes parses in
-    # microseconds, and one of several megabytes takes milliseconds, all of
-    # them with the lock held. Each method that returns a String, #as_str
-    # included, copies it, `dup` and `clone` copy the whole URL, and #==,
-    # #<=>, and #hash read the whole serialization.
+    # How long a method holds Ruby's global VM lock (the GVL) grows with the
+    # length of the URL ([the Threads and Ractors section of
+    # Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Threads+and+Ractors) says what
+    # the lock means for other threads): a URL of a few kilobytes parses in
+    # microseconds, and one of several megabytes takes milliseconds. Each
+    # method that returns a String, #as_str included, copies it, `dup` and
+    # `clone` copy the whole URL, and #==, #<=>, and #hash read the whole
+    # serialization.
     #
     # A method that changes the URL (each `set_` method, and each call on the
     # PathSegmentsMut or FormUrlencoded::Serializer that #path_segments_mut
     # and #query_pairs_mut give) first copies the whole URL, so that it can
-    # put it back if the crate panics, whatever the change is. On a URL with
-    # 1 MB of query, #set_port takes about 20 microseconds and #set_path about
-    # 60, where on a short URL each takes under a microsecond. Pushing 200
-    # segments one call at a time onto a path with that query after it takes
-    # about 15 milliseconds, and one PathSegmentsMut#extend of the same
-    # segments under 1. So make many changes in one call where a method takes
-    # an Enumerable.
+    # put it back if the crate panics, whatever the change is. Each such call
+    # takes time in proportion to the URL's length, #set_port included.
+    # Pushing 200 segments one call at a time copies the URL 200 times, where
+    # one PathSegmentsMut#extend of the same segments copies it once. So make
+    # many changes in one call where a method takes an Enumerable.
     #
     # #path_segments and #query_pairs read a copy of the URL taken when you
     # call them. #path_segments splits the whole path at once, so on a path of
@@ -118,13 +117,12 @@ module Ferro
     # block. Hold a `Mutex` around a series of changes that must
     # not be split.
     #
-    # Every method but #socket_addrs also holds Ruby's global VM lock (the
-    # GVL) for the whole call, so no other Ruby thread runs meanwhile: for
-    # milliseconds on a URL of several megabytes, as [the Cost section of
-    # Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Cost) says. #socket_addrs waits
-    # for the system's resolver with the GVL released, so other threads run
-    # while it waits, and an interrupt such as `Timeout` or Ctrl-C ends the
-    # wait.
+    # Every method but #socket_addrs holds Ruby's global VM lock (the GVL) for
+    # the whole call, so no other Ruby thread runs meanwhile, for as long as
+    # [the Cost section of Ferro::Url::Url](rdoc-ref:Ferro::Url::Url@Cost)
+    # says. #socket_addrs waits for the system's resolver with the GVL
+    # released, so other threads run while it waits, and an interrupt such as
+    # `Timeout` or Ctrl-C ends the wait.
     #
     # A frozen Url crosses Ractors as it is: `Ractor.make_shareable(url)`
     # freezes it and makes it shareable. One that is not frozen reaches
