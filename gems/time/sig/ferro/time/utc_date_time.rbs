@@ -17,12 +17,14 @@ module Ferro
     # always zero. Ruby's ::Time can be in UTC, but nothing keeps it there:
     # one call to `localtime` and the same value prints differently.
     #
-    # A UtcDateTime is time's `UtcDateTime`, the instant an
+    # A UtcDateTime is the time crate's `UtcDateTime`, the instant an
     # OffsetDateTime in UTC holds, kept without the offset. Build one from a
-    # Date and a Time, a Unix timestamp, or UtcDateTime.now; convert it with #to_offset;
-    # compare and subtract it with OffsetDateTime and Ruby's ::Time.
+    # Date and a Time, a Unix timestamp, or UtcDateTime.now; convert it with
+    # #to_offset; compare and subtract it with OffsetDateTime and Ruby's ::Time.
     #
-    # A UtcDateTime is frozen and shareable between Ractors.
+    # A UtcDateTime is frozen and shareable between Ractors, and each method
+    # answers in well under a microsecond, parsing and formatting aside
+    # ([Cost](rdoc-ref:Ferro::Time@Cost)).
     #
     # Mirrors time's `UtcDateTime`
     # ([src/utc_date_time.rs:33-41](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#33-41)).
@@ -63,11 +65,11 @@ module Ferro
       # ([src/utc_date_time.rs:137-152](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#137-152)).
       #
       # date
-      # :   Date.
+      # :   Date. Another class, Ruby's ::Date included, raises `TypeError`.
       #
       # time
-      # :   Time.
-      #
+      # :   Ferro::Time::Time. Another class, Ruby's ::Time included, raises
+      #     `TypeError`.
       #
       # ### Example
       #
@@ -80,8 +82,9 @@ module Ferro
       # ([src/utc_date_time.rs:167-221](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#167-221)).
       #
       # timestamp
-      # :   Integer, seconds since the epoch.
-      #
+      # :   Integer, seconds since the epoch, negative before 1970. One past 64
+      #     bits raises `RangeError`, and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -93,21 +96,21 @@ module Ferro
       # ([src/utc_date_time.rs:223-263](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#223-263)).
       #
       # timestamp
-      # :   Integer, nanoseconds since the epoch.
-      #
+      # :   Integer, nanoseconds since the epoch, negative before 1970. One past
+      #     128 bits raises `RangeError`, and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
       #     Ferro::Time::UtcDateTime.from_unix_timestamp_nanos(1_546_300_800_000_000_001).nanosecond # => 1
       def self.from_unix_timestamp_nanos: (Integer timestamp) -> UtcDateTime
-      # Converts an OffsetDateTime, as time's
-      # `From<OffsetDateTime>` does, a Timestamp, as
-      # `From<Timestamp>` does, or Ruby's ::Time, as
-      # `From<SystemTime>` does, Ruby's ::Time standing for Rust's
-      # `SystemTime`. A ::Time keeps its seconds and nanoseconds since the
-      # epoch and drops any finer fraction. Where Rust panics because the
-      # result is outside the supported range, this raises `RangeError` with
-      # time's message. Mirrors time's
+      # Converts an OffsetDateTime, as time's `From<OffsetDateTime>` does, a
+      # Timestamp, as `From<Timestamp>` does, or Ruby's ::Time, as
+      # `From<SystemTime>` does, Ruby's ::Time standing for Rust's `SystemTime`.
+      # A ::Time keeps its seconds and nanoseconds since the epoch and drops any
+      # finer fraction. Where a Rust program panics (stops with an error)
+      # because the result is outside the supported range, this raises
+      # `RangeError` with the crate's message. Mirrors time's
       # `From<OffsetDateTime> for UtcDateTime` and
       # `From<Timestamp> for UtcDateTime`
       # ([src/interop/offsetdatetime_utcdatetime.rs:60-69](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_utcdatetime.rs#60-69),
@@ -116,7 +119,6 @@ module Ferro
       #
       # value
       # :   OffsetDateTime, Timestamp, or ::Time.
-      #
       #
       # ### Example
       #
@@ -135,8 +137,12 @@ module Ferro
       #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # description
-      # :   A format description.
-      #
+      # :   A format description, as #format takes one. Another object, such as
+      #     a String like `"[year]"`, raises `TypeError`. With an Array of
+      #     format items, each call hands the whole description to the crate
+      #     again; parse a description you reuse once, as a
+      #     FormatDescription::FormatDescriptionV3
+      #     ([Cost](rdoc-ref:Ferro::Time@Cost)).
       #
       # ### Example
       #
@@ -151,13 +157,14 @@ module Ferro
       # input
       # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
       #     parse, and other bytes, such as UTF-16's, fail with an Error::Parse,
-      #     not `EncodingError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     not `EncodingError`; `nil` or a Symbol raises `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # description
-      # :   A format description.
+      # :   A format description, as parse takes one.
       #
       # defaults
-      # :   Parsing::Parsed.
+      # :   Parsing::Parsed. Another class raises `TypeError`.
       def self.parse_with_defaults: (String input, FormatDescription::description description, Parsing::Parsed defaults) -> UtcDateTime
       # The UtcDateTime that `parsed` describes, raising an
       # Error::TryFromParsed variant when it lacks a component the UtcDateTime
@@ -166,7 +173,7 @@ module Ferro
       # ([src/parsing/parsed.rs:1308-1350](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#1308-1350)).
       #
       # parsed
-      # :   Parsing::Parsed.
+      # :   Parsing::Parsed. Another class, such as a Hash, raises `TypeError`.
       def self.try_from: (Parsing::Parsed parsed) -> UtcDateTime
 
       # The date component. Mirrors time's `UtcDateTime::date`
@@ -251,8 +258,9 @@ module Ferro
       #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789).as_utc
       #     datetime.monday_based_week # => 0
       def monday_based_week: () -> Integer
-      # The year, month, and day, as a three-element Array for Rust's tuple.
-      # Mirrors time's `UtcDateTime::to_calendar_date`
+      # The year, month, and day, as a three-element Array, where Rust answers a
+      # tuple (a fixed group of values). Mirrors time's
+      # `UtcDateTime::to_calendar_date`
       # ([src/utc_date_time.rs:532-545](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#532-545)).
       #
       # ### Example
@@ -260,8 +268,9 @@ module Ferro
       #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789).as_utc
       #     datetime.to_calendar_date # => [2019, Ferro::Time::Month::January, 1]
       def to_calendar_date: () -> [Integer, Month, Integer]
-      # The year and the day of the year, as a two-element Array for Rust's
-      # tuple. Mirrors time's `UtcDateTime::to_ordinal_date`
+      # The year and the day of the year, as a two-element Array, where Rust
+      # answers a tuple (a fixed group of values). Mirrors time's
+      # `UtcDateTime::to_ordinal_date`
       # ([src/utc_date_time.rs:547-556](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#547-556)).
       #
       # ### Example
@@ -269,9 +278,10 @@ module Ferro
       #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789).as_utc
       #     datetime.to_ordinal_date # => [2019, 1]
       def to_ordinal_date: () -> [Integer, Integer]
-      # The ISO year, ISO week number, and weekday, as a three-element Array
-      # for Rust's tuple. The ISO year may differ from #year near the turn of
-      # a year. Mirrors time's `UtcDateTime::to_iso_week_date`
+      # The ISO year, ISO week number, and weekday, as a three-element Array,
+      # where Rust answers a tuple (a fixed group of values). The ISO year may
+      # differ from #year near the turn of a year. Mirrors time's
+      # `UtcDateTime::to_iso_week_date`
       # ([src/utc_date_time.rs:558-587](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#558-587)).
       #
       # ### Example
@@ -351,8 +361,8 @@ module Ferro
       #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789).as_utc
       #     datetime.nanosecond # => 123_456_789
       def nanosecond: () -> Integer
-      # The clock hour, minute, and second. An Array for Rust's tuple. Mirrors
-      # time's `UtcDateTime::as_hms`
+      # The clock hour, minute, and second. An Array, where Rust answers a tuple
+      # (a fixed group of values). Mirrors time's `UtcDateTime::as_hms`
       # ([src/utc_date_time.rs:626-636](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#626-636)).
       #
       # ### Example
@@ -360,8 +370,9 @@ module Ferro
       #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789).as_utc
       #     datetime.as_hms # => [12, 30, 45]
       def as_hms: () -> [Integer, Integer, Integer]
-      # The clock hour, minute, second, and millisecond. An Array for Rust's
-      # tuple. Mirrors time's `UtcDateTime::as_hms_milli`
+      # The clock hour, minute, second, and millisecond. An Array, where Rust
+      # answers a tuple (a fixed group of values). Mirrors time's
+      # `UtcDateTime::as_hms_milli`
       # ([src/utc_date_time.rs:638-651](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#638-651)).
       #
       # ### Example
@@ -369,8 +380,9 @@ module Ferro
       #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789).as_utc
       #     datetime.as_hms_milli # => [12, 30, 45, 123]
       def as_hms_milli: () -> [Integer, Integer, Integer, Integer]
-      # The clock hour, minute, second, and microsecond. An Array for Rust's
-      # tuple. Mirrors time's `UtcDateTime::as_hms_micro`
+      # The clock hour, minute, second, and microsecond. An Array, where Rust
+      # answers a tuple (a fixed group of values). Mirrors time's
+      # `UtcDateTime::as_hms_micro`
       # ([src/utc_date_time.rs:653-666](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#653-666)).
       #
       # ### Example
@@ -378,8 +390,9 @@ module Ferro
       #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789).as_utc
       #     datetime.as_hms_micro # => [12, 30, 45, 123_456]
       def as_hms_micro: () -> [Integer, Integer, Integer, Integer]
-      # The clock hour, minute, second, and nanosecond. An Array for Rust's
-      # tuple. Mirrors time's `UtcDateTime::as_hms_nano`
+      # The clock hour, minute, second, and nanosecond. An Array, where Rust
+      # answers a tuple (a fixed group of values). Mirrors time's
+      # `UtcDateTime::as_hms_nano`
       # ([src/utc_date_time.rs:668-681](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#668-681)).
       #
       # ### Example
@@ -392,8 +405,7 @@ module Ferro
       # ([src/utc_date_time.rs:773-790](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#773-790)).
       #
       # duration
-      # :   SignedDuration.
-      #
+      # :   SignedDuration. A Numeric, or another class, raises `TypeError`.
       #
       # ### Example
       #
@@ -406,8 +418,7 @@ module Ferro
       # ([src/utc_date_time.rs:792-809](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#792-809)).
       #
       # duration
-      # :   SignedDuration.
-      #
+      # :   SignedDuration. A Numeric, or another class, raises `TypeError`.
       #
       # ### Example
       #
@@ -419,8 +430,7 @@ module Ferro
       # ([src/utc_date_time.rs:811-832](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#811-832)).
       #
       # duration
-      # :   SignedDuration.
-      #
+      # :   SignedDuration. A Numeric, or another class, raises `TypeError`.
       #
       # ### Example
       #
@@ -432,29 +442,28 @@ module Ferro
       # ([src/utc_date_time.rs:834-855](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#834-855)).
       #
       # duration
-      # :   SignedDuration.
-      #
+      # :   SignedDuration. A Numeric, or another class, raises `TypeError`.
       #
       # ### Example
       #
       #     Ferro::Time::UtcDateTime::MIN.saturating_sub(Ferro::Time::Duration::DAY) == Ferro::Time::UtcDateTime::MIN # => true
       def saturating_sub: (SignedDuration duration) -> UtcDateTime
-      # Adds `duration`, as time's `Add<SignedDuration>` does.
-      # Where Rust panics because the result leaves the supported range, this
-      # raises `RangeError` with time's message, "resulting value is out of
-      # range". Ruby's `+=` works through it. Mirrors time's
-      # `Add<SignedDuration> for UtcDateTime`
+      # Adds `duration`, as Rust's `+` does on the crate's value. Where a Rust
+      # program panics (stops with an error) because the result leaves the
+      # supported range, this raises `RangeError` with the crate's message,
+      # "resulting value is out of range". Ruby's `+=` works through it. Mirrors
+      # time's `Add<SignedDuration> for UtcDateTime`
       # ([src/utc_date_time.rs:1322-1333](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#1322-1333)).
-      # Given Numeric seconds,
-      # it adds a std `Duration`, as `Add<std::time::Duration>`
-      # does through PlainDateTime#+
+      # Given Numeric seconds, it adds a std `Duration` (the unsigned length of
+      # time of Rust's standard library), as `Add<std::time::Duration>` does
+      # through PlainDateTime#+
       # ([src/utc_date_time.rs:1335-1346](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#1335-1346)),
-      # with its
-      # messages.
+      # with its messages.
       #
       # duration
-      # :   SignedDuration, or Numeric seconds.
-      #
+      # :   SignedDuration, or Numeric seconds. A negative number, or an Integer
+      #     past 64 bits, raises `RangeError`, as a std `Duration` cannot hold
+      #     it; a NaN `ArgumentError`; and `nil` or a String `TypeError`.
       #
       # ### Example
       #
@@ -462,15 +471,14 @@ module Ferro
       #     (datetime + Ferro::Time::Duration::DAY).to_s # => "2019-01-02 12:30:45.123456789 +00"
       #     Ferro::Time::UtcDateTime::MAX + Ferro::Time::Duration::DAY # raises RangeError
       def +: (SignedDuration | Numeric duration) -> UtcDateTime
-      # The same instant in `offset`. Where Rust panics because the local date
-      # and time leave the supported range, this raises `RangeError` with
-      # time's message, "local datetime out of valid range". Mirrors time's
-      # `UtcDateTime::to_offset`
+      # The same instant in `offset`. Where a Rust program panics (stops with an
+      # error) because the local date and time leave the supported range, this
+      # raises `RangeError` with the crate's message, "local datetime out of
+      # valid range". Mirrors time's `UtcDateTime::to_offset`
       # ([src/utc_date_time.rs:265-294](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#265-294)).
       #
       # offset
-      # :   UtcOffset.
-      #
+      # :   UtcOffset. Another class raises `TypeError`.
       #
       # ### Example
       #
@@ -483,8 +491,7 @@ module Ferro
       # ([src/utc_date_time.rs:296-334](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#296-334)).
       #
       # offset
-      # :   UtcOffset.
-      #
+      # :   UtcOffset. Another class raises `TypeError`.
       #
       # ### Example
       #
@@ -513,8 +520,8 @@ module Ferro
       # ([src/utc_date_time.rs:860-873](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#860-873)).
       #
       # time
-      # :   Time.
-      #
+      # :   Ferro::Time::Time. Another class, Ruby's ::Time included, raises
+      #     `TypeError`.
       #
       # ### Example
       #
@@ -526,8 +533,7 @@ module Ferro
       # ([src/utc_date_time.rs:875-888](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#875-888)).
       #
       # date
-      # :   Date.
-      #
+      # :   Date. Another class, Ruby's ::Date included, raises `TypeError`.
       #
       # ### Example
       #
@@ -541,8 +547,9 @@ module Ferro
       # ([src/utc_date_time.rs:890-905](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#890-905)).
       #
       # year
-      # :   Integer.
-      #
+      # :   Integer, from -9999 to 9999, or past them with `large-dates`
+      #     (FEATURES). One past 32 bits raises `RangeError`, and a Float
+      #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -556,8 +563,7 @@ module Ferro
       # ([src/utc_date_time.rs:907-924](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#907-924)).
       #
       # month
-      # :   Month.
-      #
+      # :   Month. Another class, such as the Integer 1, raises `TypeError`.
       #
       # ### Example
       #
@@ -571,8 +577,10 @@ module Ferro
       # ([src/utc_date_time.rs:926-941](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#926-941)).
       #
       # day
-      # :   Integer.
-      #
+      # :   Integer, from 1 to the month's last day. Day 0 raises
+      #     Error::ComponentRange too; a negative day, or one past 255,
+      #     `RangeError`; and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -586,8 +594,10 @@ module Ferro
       # ([src/utc_date_time.rs:943-957](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#943-957)).
       #
       # ordinal
-      # :   Integer.
-      #
+      # :   Integer, from 1 to 365, or 366 in a leap year. Day 0 raises
+      #     Error::ComponentRange too; a negative day, or one past 65,535,
+      #     `RangeError`; and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -600,8 +610,8 @@ module Ferro
       # ([src/utc_date_time.rs:974-988](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#974-988)).
       #
       # hour
-      # :   Integer.
-      #
+      # :   Integer. A negative hour, or one past 255, raises `RangeError`, and
+      #     a Float `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -615,8 +625,9 @@ module Ferro
       # ([src/utc_date_time.rs:1005-1021](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#1005-1021)).
       #
       # minute
-      # :   Integer.
-      #
+      # :   Integer. A negative minute, or one past 255, raises `RangeError`,
+      #     and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -630,8 +641,9 @@ module Ferro
       # ([src/utc_date_time.rs:1038-1054](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#1038-1054)).
       #
       # second
-      # :   Integer.
-      #
+      # :   Integer. A negative second, or one past 255, raises `RangeError`,
+      #     and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -645,8 +657,9 @@ module Ferro
       # ([src/utc_date_time.rs:1071-1090](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#1071-1090)).
       #
       # millisecond
-      # :   Integer.
-      #
+      # :   Integer. A negative millisecond, or one past 65,535, raises
+      #     `RangeError`, and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -660,8 +673,9 @@ module Ferro
       # ([src/utc_date_time.rs:1107-1126](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#1107-1126)).
       #
       # microsecond
-      # :   Integer.
-      #
+      # :   Integer. A negative microsecond, or one past 32 bits, raises
+      #     `RangeError`, and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -675,8 +689,9 @@ module Ferro
       # ([src/utc_date_time.rs:1143-1159](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#1143-1159)).
       #
       # nanosecond
-      # :   Integer.
-      #
+      # :   Integer. A negative nanosecond, or one past 32 bits, raises
+      #     `RangeError`, and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -738,16 +753,16 @@ module Ferro
       #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789).as_utc
       #     datetime.truncate_to_microsecond.as_hms_nano # => [12, 30, 45, 123_456_000]
       def truncate_to_microsecond: () -> UtcDateTime
-      # Subtracts a SignedDuration, raising `RangeError` with time's message,
-      # "resulting value is out of range", where Rust panics; or returns the
-      # span from `other` to this instant, given a UtcDateTime, a
+      # Subtracts a SignedDuration, raising `RangeError` with the crate's
+      # message, "resulting value is out of range", where Rust panics; or
+      # returns the span from `other` to this instant, given a UtcDateTime, a
       # OffsetDateTime, or Ruby's ::Time, as time's `Sub` impls do. Ruby's
-      # `::Time#-` is unchanged, so `time - datetime`
-      # stays Ruby's. Given Numeric seconds, it subtracts a std `Duration`, as
-      # `Sub<std::time::Duration>` does through PlainDateTime#-
+      # `::Time#-` is unchanged, so `time - datetime` stays Ruby's. Given
+      # Numeric seconds, it subtracts a std `Duration` (the unsigned length of
+      # time of Rust's standard library), as `Sub<std::time::Duration>` does
+      # through PlainDateTime#-
       # ([src/utc_date_time.rs:1384-1395](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#1384-1395)),
-      # with its messages.
-      # Mirrors time's `Sub for UtcDateTime`
+      # with its messages. Mirrors time's `Sub for UtcDateTime`
       # ([src/interop/offsetdatetime_utcdatetime.rs:6-17](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_utcdatetime.rs#6-17),
       # [src/interop/utcdatetime_systemtime.rs:7-18](https://docs.rs/crate/time/0.3.55/source/src/interop/utcdatetime_systemtime.rs#7-18)).
       #
@@ -755,27 +770,24 @@ module Ferro
       # :   SignedDuration, UtcDateTime, OffsetDateTime, Timestamp, ::Time, or
       #     Numeric seconds.
       #
-      #
       # ### Example
       #
       #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789).as_utc
       #     (datetime - Ferro::Time::Duration::HOUR).hour # => 11
       #     (datetime - datetime.replace_time(Ferro::Time::Time::MIDNIGHT)).to_s # => "12h30m45s123ms456µs789ns"
       def -: (SignedDuration | Numeric other) -> UtcDateTime | (UtcDateTime | OffsetDateTime | Timestamp | ::Time other) -> SignedDuration
-      # Whether `other` is the same instant: a UtcDateTime, a OffsetDateTime,
-      # a Timestamp, or Ruby's ::Time, by time's `PartialEq` impls. `false`
-      # for anything else. Ruby's `::Time#<=>` asks the other
-      # value when it is not a ::Time (`time.c:3987` at Ruby
-      # v4.0.9), so `time == datetime` answers through this method
-      # too, as time's impls with `SystemTime` on the left do. Mirrors time's
-      # `PartialEq for UtcDateTime`
+      # Whether `other` is the same instant: a UtcDateTime, a OffsetDateTime, a
+      # Timestamp, or Ruby's ::Time, as the crate's `PartialEq` implementations
+      # (Rust's `==` between two types) find it. `false` for anything else.
+      # Ruby's `::Time#<=>` asks the other value when it is not a ::Time, so
+      # `time == datetime` answers through this method too, as time's impls with
+      # `SystemTime` on the left do. Mirrors time's `PartialEq for UtcDateTime`
       # ([src/interop/offsetdatetime_utcdatetime.rs:32-37](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_utcdatetime.rs#32-37),
       # [src/interop/timestamp_utcdatetime.rs:38-43](https://docs.rs/crate/time/0.3.55/source/src/interop/timestamp_utcdatetime.rs#38-43),
       # [src/interop/utcdatetime_systemtime.rs:33-38](https://docs.rs/crate/time/0.3.55/source/src/interop/utcdatetime_systemtime.rs#33-38)).
       #
       # other
-      # :   Object.
-      #
+      # :   Any object. One of another class answers `false`.
       #
       # ### Example
       #
@@ -783,9 +795,10 @@ module Ferro
       #     datetime == datetime.to_time # => true
       #     datetime == datetime.date # => false
       def ==: (Object other) -> bool
-      # Whether `other` is an equal UtcDateTime, as time's `Eq` says, so equal
-      # values are the same Hash key. Unlike #==, a value of another type is
-      # never `eql?`.
+      # Whether `other` is an equal UtcDateTime, as the crate's `Eq` (Rust's
+      # promise that `==` holds for a value and itself) says, so equal values
+      # are the same Hash key. Unlike #==, a value of another type is never
+      # `eql?`.
       #
       # ### Example
       #
@@ -793,27 +806,26 @@ module Ferro
       #     datetime.eql?(datetime) # => true
       #     datetime.eql?(datetime.to_time) # => false
       def eql?: (Object other) -> bool
-      # A hash of the value, through time's `Hash`, so equal values hash
-      # alike.
+      # A hash of the value, through the crate's `Hash` (Rust's hashing of a
+      # value), so equal values hash alike.
       #
       # ### Example
       #
       #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789).as_utc
       #     datetime.hash == datetime.hash # => true
       def hash: () -> Integer
-      # Orders by instant against a UtcDateTime, a OffsetDateTime, a
-      # Timestamp, or Ruby's ::Time, by time's `Ord` and `PartialOrd` impls,
-      # so the Comparable operators answer as Rust's do; `nil` for anything
-      # else. Ruby's `::Time#<=>` asks this method in turn, so
-      # `time < datetime` works too. Mirrors time's `PartialOrd for
-      # UtcDateTime`
+      # Orders by instant against a UtcDateTime, a OffsetDateTime, a Timestamp,
+      # or Ruby's ::Time, by the crate's `Ord` and `PartialOrd` implementations
+      # (Rust's ordering behind `<`, within one type and between two), so the
+      # Comparable operators answer as Rust's do; `nil` for anything else.
+      # Ruby's `::Time#<=>` asks this method in turn, so `time < datetime` works
+      # too. Mirrors time's `PartialOrd for UtcDateTime`
       # ([src/interop/offsetdatetime_utcdatetime.rs](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_utcdatetime.rs),
       # [src/interop/timestamp_utcdatetime.rs](https://docs.rs/crate/time/0.3.55/source/src/interop/timestamp_utcdatetime.rs),
       # [src/interop/utcdatetime_systemtime.rs](https://docs.rs/crate/time/0.3.55/source/src/interop/utcdatetime_systemtime.rs)).
       #
       # other
-      # :   Object.
-      #
+      # :   Any object. One of another class answers `nil`.
       #
       # ### Example
       #
@@ -838,15 +850,20 @@ module Ferro
       # FormatDescription::FormatDescriptionV3,
       # FormatDescription::WellKnown::Rfc2822 or
       # FormatDescription::WellKnown::Rfc3339 (the classes themselves), or a
-      # FormatDescription::WellKnown::Iso8601. Raises an Error::Format variant
-      # when a component cannot be formatted, and `TypeError` when a
-      # well-known format needs a component this type lacks, which Rust's
-      # compiler refuses. Mirrors time's `UtcDateTime::format`
+      # FormatDescription::WellKnown::Iso8601, or a format item or an Array of
+      # them. Raises an Error::Format variant when a component cannot be
+      # formatted, and `TypeError` when a well-known format needs a component
+      # this type lacks, a call Rust code would fail to compile. Mirrors time's
+      # `UtcDateTime::format`
       # ([src/utc_date_time.rs:1175-1194](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#1175-1194)).
       #
       # description
-      # :   A format description.
-      #
+      # :   A format description. Another object, such as a String like
+      #     `"[year]"`, raises `TypeError`. With an Array of format items, each
+      #     call hands the whole description to the crate again; parse a
+      #     description you reuse once, as a
+      #     FormatDescription::FormatDescriptionV3
+      #     ([Cost](rdoc-ref:Ferro::Time@Cost)).
       #
       # ### Example
       #
@@ -857,19 +874,20 @@ module Ferro
       # returns the count time's `format_into` returns, which is the number of
       # bytes written except where time leaves some out, as it does for the
       # digits of a fraction of a second in RFC 3339 and for an ISO 8601 hour
-      # or minute with a decimal fraction. Rust writes to any
-      # `io::Write`; here `output` is a String, which keeps what
-      # time wrote even when formatting fails partway, as Rust's writer does.
-      # A frozen `output` raises `FrozenError` before anything is formatted.
-      # Mirrors time's `UtcDateTime::format_into`
+      # or minute with a decimal fraction. Rust writes to any `io::Write` (a
+      # sink of bytes, such as a file); here `output` is a String, which keeps
+      # what the crate wrote even when formatting fails partway, as Rust's
+      # writer does. Mirrors time's `UtcDateTime::format_into`
       # ([src/utc_date_time.rs:1164-1173](https://docs.rs/crate/time/0.3.55/source/src/utc_date_time.rs#1164-1173)).
       #
       # output
-      # :   String, appended to.
+      # :   String, appended to. A frozen String raises `FrozenError` before
+      #     anything is formatted; a String Ruby cannot append UTF-8 to, such
+      #     as one in UTF-16, `Encoding::CompatibilityError`; and another
+      #     class `TypeError`.
       #
       # description
-      # :   A format description.
-      #
+      # :   A format description, as #format takes one.
       #
       # ### Example
       #
@@ -878,23 +896,23 @@ module Ferro
       #     datetime.format_into(output, Ferro::Time::FormatDescription::WellKnown::Rfc3339) # => 21
       #     output # => "on 2019-01-01T12:30:45.123456789Z"
       def format_into: (String output, FormatDescription::description description) -> Integer
-      # The value as time's `Display` writes it.
+      # The value as Rust's `{}` prints it, the crate's `Display`.
       #
       # ### Example
       #
       #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789).as_utc
       #     datetime.to_s # => "2019-01-01 12:30:45.123456789 +00"
       def to_s: () -> String
-      # The value as time's `Debug` writes it.
+      # The value as Rust's `{:?}` prints it, the crate's `Debug`.
       #
       # ### Example
       #
       #     datetime = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1).with_hms_nano(12, 30, 45, 123_456_789).as_utc
       #     datetime.debug # => "2019-01-01 12:30:45.123456789 +00"
       def debug: () -> String
-      # The value itself. A UtcDateTime is `Copy` in Rust and frozen here, so
-      # a copy would be the same value; Ruby answers the same way for an
-      # Integer.
+      # The value itself. A UtcDateTime is `Copy` in Rust (copied by value, as
+      # Ruby copies an Integer) and frozen here, so a copy would be the same
+      # value; Ruby answers the same way for an Integer.
       #
       # ### Example
       #
@@ -907,7 +925,6 @@ module Ferro
       #
       # freeze
       # :   `true`, `false`, or `nil`, as Object#clone takes it.
-      #
       #
       # ### Example
       #

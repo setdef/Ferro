@@ -26,11 +26,12 @@ module Ferro
     # through days and weeks, and add or subtract a SignedDuration. Dates
     # compare, order, and hash as the crate's do.
     #
-    # A Date is frozen and shareable between Ractors, and each method answers
-    # in well under a microsecond ([Cost](rdoc-ref:Ferro::Time@Cost)). It is
-    # not Ruby's ::Date, and ferro-time converts between the two nowhere,
-    # because the crate has no such conversion. Use Ruby's for Ruby's rules,
-    # and this one when the answer must match the crate's.
+    # A Date is frozen and shareable between Ractors, and each method answers in
+    # well under a microsecond, parsing and formatting aside
+    # ([Cost](rdoc-ref:Ferro::Time@Cost)). It is not Ruby's ::Date, and
+    # ferro-time converts between the two nowhere, because the crate has no such
+    # conversion. Use Ruby's for Ruby's rules, and this one when the answer must
+    # match the crate's.
     #
     # Mirrors time's `Date`
     # ([src/date.rs:45-58](https://docs.rs/crate/time/0.3.55/source/src/date.rs#45-58)).
