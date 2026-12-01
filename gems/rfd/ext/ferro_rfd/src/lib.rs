@@ -41,6 +41,20 @@ pub(crate) fn capture<T>(operation: impl FnOnce() -> T) -> Result<T, Panic> {
     panic::catch_unwind(AssertUnwindSafe(operation)).map_err(|payload| panic_of(&payload))
 }
 
+/// A frozen `FileDialog`, `AsyncFileDialog`, or `FileHandle` is shared
+/// between Ractors, so each has to be `Sync` as well as `Send`
+/// (`doc/contributors/design/translation.md`, "Sending to another Ractor").
+/// rfd implements both for `FileDialog` by hand (`src/file_dialog.rs:34-35`),
+/// `AsyncFileDialog` holds one, and `FileHandle` holds a `PathBuf`
+/// (`src/file_handle/native.rs:9-10`). Compiling fails if a release of rfd
+/// takes either away from one of them.
+const _: () = {
+    const fn shared<T: Send + Sync>() {}
+    shared::<rfd::FileDialog>();
+    shared::<rfd::AsyncFileDialog>();
+    shared::<rfd::FileHandle>();
+};
+
 /// The panic a caught payload carries.
 pub(crate) fn panic_of(payload: &Box<dyn Any + Send>) -> Panic {
     Panic(panic_message(payload.as_ref()))

@@ -987,7 +987,11 @@ These were rejected:
 rfd's builders are `Send` (`src/file_dialog.rs:32-35`,
 `src/message_dialog.rs:24-26`), and each call builds a new one, so a
 call may come from any thread, macOS's checks included, and the
-extension marks itself Ractor-safe. The `SAFETY` comment on that block
+extension marks itself Ractor-safe. The file builders and `FileHandle`
+are `Sync` as well (`src/file_dialog.rs:34-35`,
+`src/file_handle/native.rs:9-10`), which a frozen one's sharing needs, and
+`ext/ferro_rfd/src/lib.rs` asserts it where it compiles, so a release of
+rfd that took `Sync` away fails the build. The `SAFETY` comment on that block
 in `ext/ferro_rfd/src/lib.rs` gives the reasons from Ruby's
 `extension.rdoc`.
 
