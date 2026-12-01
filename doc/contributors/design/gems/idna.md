@@ -163,7 +163,9 @@ no `Display` (`src/uts46.rs:421-433`), so Ruby's
 `Uts46::ProcessingError < StandardError` has a subclass per variant whose
 message is the variant's `Debug` text, `ValidityError` or `SinkError`.
 Raising loses nothing: with `ErrorPolicy::MarkErrors`, the output idna
-wrote before the error is in the caller's sink.
+wrote before the error is in the caller's sink. `SinkError` is raised
+when a sink's `write` raises, with that exception as its `cause`
+("Sinks").
 
 `ProcessingError` derives `PartialEq`, which compares variants alone, so
 `ProcessingError#==` answers whether the other object is an instance of
@@ -199,7 +201,9 @@ wrapper with a value whose impls do.
 The other panics in idna's source cannot be reached from Ruby. The
 `unreachable!` arms on `ProcessingError::SinkError`
 (`src/uts46.rs:584`, `:689`; `src/deprecated.rs:103`, `:126`) run only for
-a sink that fails, and the gem's sinks are Rust Strings, which never fail.
+a sink that fails, and the sinks the gem hands idna, a recording writer
+for `process` and Rust Strings for the deprecated `Idna`, never fail: a
+Ruby sink's failure is raised after idna returns ("Sinks").
 `From<PunycodeEncodeError> for ProcessingError` is `unreachable!`
 (`src/uts46.rs:441-447`) because idna caps the input it encodes
 (`PUNYCODE_ENCODE_MAX_INPUT_LENGTH`, `src/uts46.rs:44`). The remaining
@@ -347,27 +351,56 @@ idna returns, dropping the text idna computed.
 ### Sinks
 
 `process` writes to a `W: core::fmt::Write`, which the caller reads
-afterwards. Ruby's `sink` and `ascii_sink` are mutable Strings, and
-`ascii_sink` may be `nil`, Rust's `None`. Inside, the native layer hands
-idna Rust Strings, and Ruby appends what each received once idna returns,
-whether `process` succeeded or raised `ValidityError`. A Rust String never
-fails, so `SinkError` never arises from Ruby, though the class exists
-because idna's enum has the variant; a Rust test drives idna to
-`SinkError` with a failing sink written in Rust. A frozen sink, or one
-that is not a String, raises before idna runs, so a refused call leaves
-both sinks as they were. The appends use Ruby's `<<`, `sink` first and
-then `ascii_sink`, before the outcome is settled, so a sink Ruby cannot
-append to (a non-empty UTF-16 String for any output, or a binary one
-holding a high byte for output that is not ASCII) raises
-`Encoding::CompatibilityError` in place of the answer or of
-`ValidityError`, after idna ran, and `sink` already holds its output
-when the append to `ascii_sink` fails. The RDoc states those cases, and tests pin
-the order.
+afterwards. Ruby's `sink` and `ascii_sink` are each a mutable String,
+which the call appends to, or any object that answers `write`, which it
+gives each piece idna wrote; `ascii_sink` may be `nil`, Rust's `None`.
+This is ferro-time's design for `format_into`
+([`time.md`](time.md), "Formatting and parsing"), so the two gems give
+a Ruby sink what a crate writes the same way: the extension hands idna a
+writer that records each `write_str` (`Pieces`, in `src/uts46.rs`), and
+Ruby gives the sinks what it recorded once idna returns, `sink` first
+and then `ascii_sink`, which is the order idna writes them in
+(`src/uts46.rs:935`). `fmt::Write::write_char` makes a `write_str` of the
+character, so a piece is what one `write_str` was given, and one of no
+text is a piece, as a Rust writer would see it.
 
-The gem does not take any object that answers `<<` as a sink. idna writes
-piece by piece, so such a sink would run Ruby code for every piece, and
-an exception it raised would come back to idna as a `fmt::Error`, which
-idna reports as `SinkError`, losing the exception.
+The sink's `write` is called once for each piece, in order, with a
+UTF-8 String. An exception it raises ends the calls, as a `fmt::Error`
+ends idna's writing, and is raised as `ProcessingError::SinkError`, with
+the exception as its `cause`: raising `SinkError` inside the `rescue`
+sets the `cause` as Ruby does for any exception. The later pieces and
+the other sink are never written, and the failure takes the place of
+`ValidityError`, since in Rust the sink's failure comes first. Only a
+`StandardError` stands for the `fmt::Error`; an exception that is not
+one, a `Interrupt` or a `throw` among them, passes through, as it does
+from ferro-time's sink, since no Rust writer reports one. The sink's
+answer is not read, as `write_str` reads none.
+
+Recording rather than calling the sink inside idna keeps the sink's
+exception whole: idna's `fmt::Error` carries nothing, so an exception
+raised beneath idna's frames would come back to idna as a `fmt::Error`
+and be lost, so the gem calls no Ruby sink beneath idna. It has two
+costs, which the RDoc states. The sink hears nothing until idna
+has finished, so `output_as_unicode` runs for every label even when the
+sink would have failed at an early one, where Rust would have stopped
+calling it. An exception the callback raises comes out before any sink
+is written to, where Rust would have met a sink's failure first if the
+sink failed earlier.
+
+A String sink takes all the pieces at once, with `<<` and not
+`append_as_bytes`, as it always has: the output is UTF-8, so the append
+follows Ruby's rules for `<<`, and a sink Ruby cannot append to (a
+non-empty UTF-16 String for any output, or a binary one holding a high
+byte for output that is not ASCII) raises `Encoding::CompatibilityError`
+in place of the answer or of `ValidityError`, after idna ran, and
+`sink` already holds its output when the append to `ascii_sink` fails.
+The RDoc states those cases, and tests pin the order. A frozen String
+raises `FrozenError` and an object that is neither a String nor answers
+`write` raises `TypeError`, both before idna runs, so a refused call
+leaves both sinks as they were.
+
+A Rust test drives idna to `SinkError` with a failing sink written in
+Rust, and the recorder's pieces equal what a `String` sink receives.
 
 ## The deprecated Config and Idna
 

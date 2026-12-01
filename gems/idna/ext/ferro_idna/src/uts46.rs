@@ -279,12 +279,34 @@ pub fn uts46_to_user_interface(
     })
 }
 
+/// What idna wrote to a sink, one entry for each `write_str` call (and
+/// each `write_char`, which `fmt::Write` makes a `write_str` of the
+/// character), so Ruby can give its sink the same calls
+/// (`doc/contributors/design/gems/idna.md`, "Sinks"). A `write_str` of no
+/// text is a call too, as a Rust writer would see it.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Pieces(pub Vec<String>);
+
+impl std::fmt::Write for Pieces {
+    fn write_str(&mut self, piece: &str) -> std::fmt::Result {
+        self.0.push(piece.to_owned());
+        Ok(())
+    }
+}
+
+/// What `process` hands Ruby: the outcome's variant name, under
+/// `ProcessingSuccess` or `ProcessingError`, and the pieces each sink
+/// received. The second sink's are `None` unless it was asked for.
+type Processed = (String, Vec<String>, Option<Vec<String>>);
+
 /// `Uts46::process(domain_name, ascii_deny_list, hyphens, error_policy,
 /// output_as_unicode, sink, ascii_sink)` (`src/uts46.rs:693-1045`), with a
-/// Ruby callable as the closure and Rust Strings as the sinks
+/// Ruby callable as the closure and a recording writer for each sink
 /// (`doc/contributors/design/gems/idna.md`, "Sinks"): the outcome's
-/// variant name, under `ProcessingSuccess` or `ProcessingError`, and what
-/// each sink received. `ascii_sink` is `None` unless `with_ascii_sink`.
+/// variant name, under `ProcessingSuccess` or `ProcessingError`, and the
+/// pieces each sink received, unwritten, so Ruby gives them to its sinks
+/// once idna has returned. `ascii_sink` is `None` unless
+/// `with_ascii_sink`.
 pub fn uts46_process(
     ruby: &Ruby,
     domain_name: RString,
@@ -293,15 +315,15 @@ pub fn uts46_process(
     error_policy_name: Symbol,
     callable: Value,
     with_ascii_sink: bool,
-) -> Result<(String, String, Option<String>), Error> {
+) -> Result<Processed, Error> {
     let domain_name = bytes(domain_name);
     let list = list.0;
     let hyphens = hyphens(ruby, hyphens_name)?;
     let error_policy = error_policy(ruby, error_policy_name)?;
     guarded(ruby, move || {
         let mut callback = OutputAsUnicode::new(ruby, callable);
-        let mut sink = String::new();
-        let mut ascii_sink = with_ascii_sink.then(String::new);
+        let mut sink = Pieces::default();
+        let mut ascii_sink = with_ascii_sink.then(Pieces::default);
         let outcome = Uts46::new().process(
             &domain_name,
             list,
@@ -312,7 +334,11 @@ pub fn uts46_process(
             ascii_sink.as_mut(),
         );
         callback.finish()?;
-        Ok((outcome_name(outcome).to_owned(), sink, ascii_sink))
+        Ok((
+            outcome_name(outcome).to_owned(),
+            sink.0,
+            ascii_sink.map(|pieces| pieces.0),
+        ))
     })
 }
 
@@ -378,7 +404,7 @@ const fn outcome_name(outcome: Result<ProcessingSuccess, ProcessingError>) -> &'
 
 #[cfg(test)]
 mod tests {
-    use super::{outcome_name, refusal};
+    use super::{outcome_name, refusal, Pieces};
     use crate::debug_text;
     use idna::uts46::{
         AsciiDenyList, DnsLength, ErrorPolicy, Hyphens, ProcessingError, ProcessingSuccess, Uts46,
@@ -467,6 +493,29 @@ mod tests {
         assert_eq!(ProcessingSuccess::WroteToSink as isize, 1);
         assert_eq!(ProcessingError::ValidityError as isize, 0);
         assert_eq!(ProcessingError::SinkError as isize, 1);
+    }
+
+    /// A recording writer receives what a `String` does, in the calls
+    /// idna made, so Ruby's sink gets idna's own pieces.
+    #[test]
+    fn pieces_are_what_idna_wrote_to_a_sink() {
+        let run = |sink: &mut dyn std::fmt::Write| {
+            Uts46::new().process(
+                "Bücher.example".as_bytes(),
+                AsciiDenyList::URL,
+                Hyphens::Allow,
+                ErrorPolicy::MarkErrors,
+                |_, _, _| true,
+                sink,
+                None,
+            )
+        };
+        let (mut pieces, mut string) = (Pieces::default(), String::new());
+        assert_eq!(run(&mut pieces), Ok(ProcessingSuccess::WroteToSink));
+        assert_eq!(run(&mut string), Ok(ProcessingSuccess::WroteToSink));
+        assert_eq!(pieces.0.concat(), string);
+        assert_eq!(string, "bücher.example");
+        assert!(pieces.0.len() > 1, "{:?}", pieces.0);
     }
 
     #[test]

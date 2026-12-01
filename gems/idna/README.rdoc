@@ -377,11 +377,13 @@ names, such as a host name with an underscore.
 
 === Get the display form and the lookup form in one pass
 
-Ferro::Idna::Uts46::Uts46#process writes the display form to one String
-and the ASCII form to another, and answers how it went. It raises
+Ferro::Idna::Uts46::Uts46#process writes the display form to one sink
+and the ASCII form to another, and answers how it went. A sink is a
+String, which it appends to, or any object that answers +write+, such as
+a file, which it gives each piece it wrote. It raises
 Ferro::Idna::Uts46::ProcessingError::ValidityError for a bad name. With
 Ferro::Idna::Uts46::ErrorPolicy::MarkErrors, the display form it wrote
-before it raised stays in the String, with U+FFFD marks; with
+before it raised stays in the sink, with U+FFFD marks; with
 <tt>ErrorPolicy::FailFast</tt>, both stay empty:
 
 --
@@ -420,10 +422,12 @@ SPDX-SnippetEnd
 
 <tt>ProcessingSuccess::Passthrough</tt> means the input was already right, and
 the call wrote nothing: use the input as it is, for both forms. Pass
-+nil+ for the second String to skip the ASCII form. Here the callable
-comes before the two Strings, as a lambda, since +process+ takes no
-block. Each String must be one you can change: a frozen one raises
-+FrozenError+ before any work starts.
++nil+ for the second sink to skip the ASCII form. Here the callable
+comes before the two sinks, as a lambda, since +process+ takes no
+block. A String sink must be one you can change: a frozen one raises
++FrozenError+ before any work starts. When a sink's +write+ raises,
++process+ raises Ferro::Idna::Uts46::ProcessingError::SinkError, whose
++cause+ is that exception.
 
 === Encode and decode Punycode
 

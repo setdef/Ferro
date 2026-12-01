@@ -20,7 +20,8 @@ module Ferro
       # went wrong.
       #
       # Each of the idna crate's variants is a subclass: ValidityError, which
-      # Uts46#process raises, and SinkError, which it never does. The crate
+      # Uts46#process raises for a domain in error, and SinkError, which it
+      # raises when a sink's `write` raises. The crate
       # gives the type no `Display` text (Rust's text for a person), so each
       # message is the variant's name, its `Debug` text. It is not a subclass
       # of Errors, which the other conversions raise
@@ -112,9 +113,10 @@ module Ferro
         # The sink failed. The partial output written to the sinks must not be
         # used.
         #
-        # This gem's sinks are Strings, which never fail, so Uts46#process
-        # never raises it; the class exists because the crate's enum has the
-        # variant.
+        # Uts46#process raises it when a sink's `write` raises, as the crate
+        # returns it when a sink returns `fmt::Error` (Rust's error for a
+        # failed write). The exception the sink raised is the error's `cause`.
+        # A String sink never fails.
         #
         # ### Example
         #

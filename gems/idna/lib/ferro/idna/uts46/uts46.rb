@@ -46,13 +46,13 @@ module Ferro
         end
 
         def process(domain_name, ascii_deny_list, hyphens, error_policy, output_as_unicode, sink, ascii_sink)
-          check_sink(sink)
-          check_sink(ascii_sink) unless ascii_sink.nil?
+          Arguments.sink(sink)
+          Arguments.sink(ascii_sink) if ascii_sink
           outcome, written, ascii_written = Native.uts46_process(Arguments.bytes(domain_name),
             Arguments.deny_list(ascii_deny_list), Arguments.variant(hyphens, Hyphens),
-            Arguments.variant(error_policy, ErrorPolicy), callback(output_as_unicode, nil), !ascii_sink.nil?)
-          sink << written
-          ascii_sink << ascii_written if ascii_sink && ascii_written
+            Arguments.variant(error_policy, ErrorPolicy), callback(output_as_unicode, nil), ascii_sink ? true : false)
+          Arguments.write_into(sink, written)
+          Arguments.write_into(ascii_sink, ascii_written) if ascii_sink && ascii_written
           settle(outcome)
         end
 
@@ -64,11 +64,6 @@ module Ferro
           raise TypeError, "output_as_unicode must respond to call" unless decide.respond_to?(:call)
 
           decide
-        end
-
-        private def check_sink(sink)
-          raise TypeError, "no implicit conversion of #{Arguments.named(sink)} into String" unless sink.is_a?(String)
-          raise FrozenError.new("can't modify frozen String: #{sink.inspect}", receiver: sink) if sink.frozen?
         end
 
         private def settle(outcome)

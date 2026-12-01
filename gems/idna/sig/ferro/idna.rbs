@@ -120,7 +120,9 @@ module Ferro
   #     block, or any object that answers `call`, and Uts46::Uts46#process
   #     takes such an object as an argument, since its two sinks follow it.
   # *   A sink, the `fmt::Write` the crate writes its output to: a String
-  #     that is not frozen, which the call appends to.
+  #     that is not frozen, which the call appends to, or any object that
+  #     answers `write`, which the call gives each piece the crate wrote.
+  #     An exception its `write` raises is the crate's `SinkError`.
   # *   An enum: each variant is a frozen constant, such as
   #     Uts46::Hyphens::Allow, and its class has no public `new`. A copy
   #     made with `Marshal` loads as the same constant. `to_i` answers the
@@ -216,6 +218,11 @@ module Ferro
   # :   Uts46::Uts46#process found the domain in error. It is not an Errors.
   #     `rescue Ferro::Idna::Uts46::ProcessingError` covers it.
   #
+  # Uts46::ProcessingError::SinkError
+  # :   A sink's `write` raised in Uts46::Uts46#process. Its `cause` is the
+  #     exception the sink raised. `rescue
+  #     Ferro::Idna::Uts46::ProcessingError` covers it.
+  #
   # Error
   # :   The crate panicked (Rust's crash on a broken assumption), which would
   #     otherwise end the Ruby process. The message is `idna panicked: ` and
@@ -233,8 +240,8 @@ module Ferro
   #     wrong option class, such as a DnsLength where a Hyphens goes or the
   #     Symbol `:Allow`
   #     (`wrong argument type Symbol (expected Ferro::Idna::Uts46::Hyphens)`),
-  #     a sink or an `out` that is not a
-  #     String, a callable that does not answer `call`, anything but a Config
+  #     a sink that is neither a String nor an object that answers `write`,
+  #     an `out` that is not a String, a callable that does not answer `call`, anything but a Config
   #     for Ferro::Idna::Idna.new, and anything but an Array of one-character
   #     Strings for Punycode.encode. Also `dup` or `clone` of a Uts46::Uts46
   #     or a Ferro::Idna::Idna (`allocator undefined for
@@ -270,13 +277,14 @@ module Ferro
   #     output.
   #
   # FrozenError
-  # :   A frozen `sink` or `ascii_sink` for Uts46::Uts46#process, or a frozen
+  # :   A frozen String `sink` or `ascii_sink` for Uts46::Uts46#process, or a frozen
   #     `out` for Ferro::Idna::Idna#to_ascii and #to_unicode, refused before
   #     the crate runs.
   #
   # An exception that your block or callable raises in
   # Uts46::Uts46#to_user_interface or Uts46::Uts46#process reaches you
-  # unchanged, and so do `throw` and `break`.
+  # unchanged, and so do `throw` and `break`. So does an exception that is not
+  # a StandardError, and so does a `throw`, from the `write` of a sink.
   #
   # Naming Config or Ferro::Idna::Idna prints Ruby's warning for a deprecated
   # constant when `Warning[:deprecated]` is on, and raises nothing.

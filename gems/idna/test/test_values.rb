@@ -363,6 +363,136 @@ class TestValues < Minitest::Test
     assert_empty fail_fast
   end
 
+  # An object that answers write stands for idna's `W: fmt::Write`, as one
+  # that answers write stands for time's `io::Write`; each call gives it the
+  # piece idna wrote, and idna's processing is over before the first call
+  # (doc/contributors/design/gems/idna.md, "Sinks").
+  class Recorder
+    attr_reader :calls
+
+    def initialize(fail_at: nil, error: IOError.new("closed"))
+      @calls = []
+      @fail_at = fail_at
+      @error = error
+    end
+
+    def write(piece)
+      @calls << piece
+      raise @error if @fail_at == @calls.size
+
+      piece.bytesize
+    end
+  end
+
+  private def process_into(domain, sink, ascii_sink = nil, policy: Uts46::ErrorPolicy::MarkErrors, decide: -> (*) { true })
+    Uts46::Uts46.new.process(domain, URL, Uts46::Hyphens::Allow, policy, decide, sink, ascii_sink)
+  end
+
+  def test_an_object_sink_is_given_each_piece_idna_wrote
+    display = Recorder.new
+    lookup = Recorder.new
+    string = +""
+
+    assert_same Uts46::ProcessingSuccess::WroteToSink, process_into("Bücher.example", display, lookup)
+    process_into("Bücher.example", string)
+
+    assert_operator display.calls.size, :>, 1
+    assert_equal string, display.calls.join
+    assert_equal "bücher.example", display.calls.join
+    assert_equal "xn--bcher-kva.example", lookup.calls.join
+    (display.calls + lookup.calls).each do |piece|
+      assert_instance_of String, piece
+      assert_equal Encoding::UTF_8, piece.encoding
+    end
+  end
+
+  def test_a_string_and_an_object_may_be_the_two_sinks
+    string = +"display: "
+    lookup = Recorder.new
+
+    process_into("Bücher.example", string, lookup)
+
+    assert_equal "display: bücher.example", string
+    assert_equal "xn--bcher-kva.example", lookup.calls.join
+  end
+
+  def test_an_object_sink_has_every_piece_before_a_validity_error_is_raised
+    display = Recorder.new
+
+    assert_raises(Uts46::ProcessingError::ValidityError) { process_into("xn--a.example", display) }
+    assert_equal "�.example", display.calls.join
+  end
+
+  def test_an_exception_from_a_sink_is_a_sink_error_with_it_as_its_cause
+    [IOError.new("closed"), Errno::EPIPE.new, RuntimeError.new("boom"), ArgumentError.new("bad")].each do |cause|
+      display = Recorder.new(fail_at: 2, error: cause)
+      lookup = Recorder.new
+
+      error = assert_raises(Uts46::ProcessingError::SinkError, cause.class.name) do
+        process_into("Bücher.example", display, lookup)
+      end
+
+      assert_equal "SinkError", error.message
+      assert_same cause, error.cause
+      assert_equal 2, display.calls.size, "idna stops writing at the first failure"
+      assert_empty lookup.calls
+      assert_equal 1, error.to_i
+    end
+  end
+
+  def test_a_failing_ascii_sink_is_a_sink_error_after_the_display_sink_has_its_pieces
+    display = Recorder.new
+    lookup = Recorder.new(fail_at: 1)
+
+    error = assert_raises(Uts46::ProcessingError::SinkError) { process_into("Bücher.example", display, lookup) }
+
+    assert_instance_of IOError, error.cause
+    assert_equal "bücher.example", display.calls.join
+    assert_equal 1, lookup.calls.size
+  end
+
+  def test_a_sink_failure_comes_before_a_validity_error
+    display = Recorder.new(fail_at: 1)
+
+    error = assert_raises(Uts46::ProcessingError::SinkError) { process_into("xn--a.example", display) }
+
+    assert_instance_of IOError, error.cause
+    assert_equal 1, display.calls.size
+  end
+
+  def test_a_string_sink_that_cannot_be_appended_to_still_raises_encoding_error_first
+    ascii = Recorder.new
+    display = "display: ".encode("UTF-16LE")
+
+    assert_raises(Encoding::CompatibilityError) { process_into("Bücher.example", display, ascii) }
+    assert_empty ascii.calls
+  end
+
+  # Only a StandardError stands for the io::Error a Rust writer reports; a
+  # throw or an Exception that is not one passes through, as ferro-time's
+  # sink does.
+  def test_what_a_sink_raises_that_is_not_a_standard_error_passes_through
+    assert_raises(NotImplementedError) do
+      process_into("Bücher.example", Recorder.new(fail_at: 1, error: NotImplementedError.new))
+    end
+
+    thrown = catch(:stop) do
+      process_into("Bücher.example", Class.new { def write(_) = throw(:stop, :thrown) }.new)
+    end
+    assert_equal :thrown, thrown
+  end
+
+  def test_an_object_that_does_not_answer_write_is_refused_before_idna_runs
+    called = false
+    decide = -> (*) { called = true }
+
+    [Object.new, :sink, 7, Class.new { def <<(piece) = piece }.new].each do |sink|
+      assert_raises(TypeError, sink.inspect) { process_into("Bücher.example", sink, decide:) }
+      assert_raises(TypeError, sink.inspect) { process_into("Bücher.example", +"", sink, decide:) }
+    end
+    refute called
+  end
+
   def test_a_sink_is_a_string_you_may_change
     uts46 = Uts46::Uts46.new
     process = -> (sink, ascii) { uts46.process("a", URL, Uts46::Hyphens::Allow, Uts46::ErrorPolicy::FailFast, -> (*) { true }, sink, ascii) }
@@ -392,7 +522,7 @@ class TestValues < Minitest::Test
         assert_raises(TypeError) { idna_class.new(value) }.message
       assert_equal "no implicit conversion of #{named} into String",
         assert_raises(TypeError) { idna_class.default.to_ascii("a", value) }.message
-      assert_equal "no implicit conversion of #{named} into String",
+      assert_equal "wrong argument type #{named} (expected String or an object that answers write)",
         assert_raises(TypeError) { process.call(value) }.message
     end
   end

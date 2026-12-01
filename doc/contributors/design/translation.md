@@ -73,6 +73,7 @@ another crate's package, whose gem would be `ferro-usage`. So the gem is
 | std's `Instant` | a `Numeric` number of seconds on the monotonic clock, the number `Process.clock_gettime(Process::CLOCK_MONOTONIC)` answers |
 | std's `Duration` | in, any `Numeric` number of seconds; out, a `Rational` number of seconds, exact to the nanosecond |
 | a `W: io::Write` parameter (time's `format_into`) | an object that answers `write`, or a `String`, which stands for a `Vec<u8>` and is appended to. An exception the object's `write` raises is the crate's `io::Error`: an `IOError` or `SystemCallError` stands for it as it is, and any other `StandardError` becomes an `IOError` |
+| a `W: fmt::Write` parameter (idna's `Uts46::process`) | an object that answers `write`, or a `String`, which is appended to. It is given each piece of text the crate wrote, as a `String`. An exception the object's `write` raises is the crate's `fmt::Error`, which carries nothing, so any `StandardError` stands for it, whatever its class, and the exception is the `cause` of the error the crate's `Err` becomes (idna's `ProcessingError::SinkError`) |
 | `char`, `Vec<char>`, `&[char]` | a one-character `String`, and an `Array` of them for a sequence, wherever one crosses: idna's `Punycode.decode` answers one, `Punycode.encode` takes one, and the callback's label and TLD are one each |
 | lifetimes, `Send`/`Sync` bounds | dropped; documented where they change behavior |
 | a method that only turns a borrowing type into an owning one (`to_owned` on url's `Host<&str>`, time's `FormatDescriptionV3`; form_urlencoded's `Parse::into_owned`) | bound. It answers the receiver itself where its type is the same in Ruby (`Host#to_owned`, `FormatDescriptionV3#to_owned`), and the Ruby counterpart of the owning iterator type where that is another type (`Parse#into_owned` answers an `Enumerator` of the pairs `ParseIntoOwned` yields) |
@@ -95,7 +96,12 @@ Ruby has no trait for a byte sink, so any object that answers `write`
 (an IO, a StringIO) stands for an `io::Write`, and a failed `write` is the
 `io::Error` that the paragraph after the errors table gives
 ([ferro-time's design](gems/time.md), "Formatting and parsing" and
-"io::Error").
+"io::Error"). It stands for a `fmt::Write`, a sink of text, the same way,
+and the pieces it is given are Strings; a failed `write` is the
+`fmt::Error`, which holds nothing, so the exception is kept as the
+`cause` of the error the crate's `Err` becomes
+([ferro-idna's design](gems/idna.md), "Sinks"). A Ruby sink is given what
+the crate wrote only after the crate returns, in both gems.
 
 A Ruby String is always owned, so a method that only makes a borrowing
 type owning changes nothing in Ruby; it is bound all the same, because a

@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `to_i` on `Hyphens`, `DnsLength`, `ErrorPolicy`, `ProcessingSuccess`, and each variant of `ProcessingError`, the integer a Rust caller reads with `as`.
+- **Breaking:** `Uts46#process` takes, for each sink, any object that answers `write` as well as a String, and gives it each piece idna wrote; an exception its `write` raises is raised as `ProcessingError::SinkError`, with the exception as its `cause`. The `TypeError` for any other sink is worded `wrong argument type X (expected String or an object that answers write)`, where it said `no implicit conversion of X into String`; code that matched the old message raises or answers differently.
 
 ### Changed
 

@@ -39,6 +39,16 @@ module Ferro
       # `[text, ok]`: the text, and `nil` or an unraised Errors
       # (doc/contributors/design/gems/idna.md, "A Result inside a tuple").
       def self.pair: ([String, bool] native) -> pair
+      # Refuses a sink that is a frozen String, or neither a String nor an
+      # object that answers `write`, before idna runs.
+      def self.sink: (String | _Writer sink) -> void
+      # Gives `sink` what idna wrote to it, `pieces`: a String takes them
+      # joined, with `<<`, and any other sink gets a `write` call for each
+      # (doc/contributors/design/gems/idna.md, "Sinks").
+      def self.write_into: (String | _Writer sink, Array[String] pieces) -> void
+      # `sink.write(piece)`, with a StandardError it raises raised as
+      # Uts46::ProcessingError::SinkError, whose `cause` it is.
+      def self.write_piece: (_Writer sink, String piece) -> void
       # Appends `text` to `out`: the bytes as they are for a binary String,
       # which keeps its encoding, and `<<` for any other.
       def self.append: (String out, String text) -> void
