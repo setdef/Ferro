@@ -1951,9 +1951,18 @@ module Ferro
       # The owned items of an Array of borrowed or of owned items, as time's
       # `From<Vec<_>>` impls for `OwnedFormatItem` take them.
       def self.owned_items: (Array[FormatDescription::BorrowedFormatItem] | Array[FormatDescription::OwnedFormatItem] items) -> Array[FormatDescription::OwnedFormatItem]
-      # Refuses an `output` that is not a String, or is frozen, before
-      # anything is formatted.
-      def self.sink: (String output) -> void
+      # Refuses an `output` that is a frozen String, or neither a String nor
+      # an object that answers `write`, before anything is formatted.
+      def self.sink: (String | _Writer output) -> void
+      # Writes what time wrote, `written`, to `output`: a String takes the
+      # bytes as they are, and any other sink gets a `write` call for each
+      # piece, `ends` giving where each ends. Then answers the `count` time
+      # returned, or raises the `failure` it stopped with.
+      def self.write_into: (String | _Writer output, String written, Array[Integer] ends, Integer? count, Exception? failure) -> Integer
+      # `output.write(piece)`, with an exception it raises raised as an
+      # Error::Format::StdIo that holds it: an IOError or SystemCallError as
+      # it is, and any other StandardError as an IOError of its message.
+      def self.write_piece: (_Writer output, String piece) -> void
       # The nanoseconds from `now`, a reading of the monotonic clock in
       # nanoseconds, to `instant`, a reading in seconds, a fraction of a
       # nanosecond dropped toward the past

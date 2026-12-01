@@ -12,6 +12,8 @@
 //! (`items::Items`, `doc/contributors/design/gems/time.md`,
 //! "Crossing to Rust").
 
+use std::io;
+
 use magnus::{function, prelude::*, Error, Exception, RModule, RString, Ruby, Symbol, Value};
 use time::format_description::well_known::{Rfc2822, Rfc3339};
 use time::format_description::{self, FormatDescriptionV3, OwnedFormatItem};
@@ -103,16 +105,16 @@ pub trait Formatted: Sized + Copy {
     /// The date, time, and offset the value holds, for ISO 8601.
     fn parts(self) -> (Option<Date>, Option<Time>, Option<UtcOffset>);
     /// `format_into` with a version 3 description or format items.
-    fn with<D: Formattable + ?Sized>(
+    fn with<D: Formattable + ?Sized, W: io::Write + ?Sized>(
         self,
         description: &D,
-        out: &mut Vec<u8>,
+        out: &mut W,
     ) -> Result<usize, error::Format>;
     /// `format_into` with RFC 2822, or time's assertion for a type that
     /// cannot provide every component.
-    fn rfc2822(self, out: &mut Vec<u8>) -> Result<usize, Failure>;
+    fn rfc2822<W: io::Write + ?Sized>(self, out: &mut W) -> Result<usize, Failure>;
     /// `format_into` with RFC 3339, likewise.
-    fn rfc3339(self, out: &mut Vec<u8>) -> Result<usize, Failure>;
+    fn rfc3339<W: io::Write + ?Sized>(self, out: &mut W) -> Result<usize, Failure>;
     /// `parse` with each description.
     fn parse(input: &str, description: &Description) -> Result<Self, error::Parse>;
     /// `parse_with_defaults` with each description.
@@ -131,7 +133,7 @@ macro_rules! formatted {
                 $parts
             }
 
-            fn with<D: Formattable + ?Sized>(self, description: &D, out: &mut Vec<u8>) -> Result<usize, error::Format> {
+            fn with<D: Formattable + ?Sized, W: io::Write + ?Sized>(self, description: &D, out: &mut W) -> Result<usize, error::Format> {
                 self.format_into(out, description)
             }
 
@@ -161,20 +163,20 @@ macro_rules! formatted {
         }
     };
     (@rfc full) => {
-        fn rfc2822(self, out: &mut Vec<u8>) -> Result<usize, Failure> {
+        fn rfc2822<W: io::Write + ?Sized>(self, out: &mut W) -> Result<usize, Failure> {
             Ok(self.format_into(out, &Rfc2822)?)
         }
 
-        fn rfc3339(self, out: &mut Vec<u8>) -> Result<usize, Failure> {
+        fn rfc3339<W: io::Write + ?Sized>(self, out: &mut W) -> Result<usize, Failure> {
             Ok(self.format_into(out, &Rfc3339)?)
         }
     };
     (@rfc partial) => {
-        fn rfc2822(self, _: &mut Vec<u8>) -> Result<usize, Failure> {
+        fn rfc2822<W: io::Write + ?Sized>(self, _: &mut W) -> Result<usize, Failure> {
             Err(Failure::Type(RFC2822_NEEDS.to_owned()))
         }
 
-        fn rfc3339(self, _: &mut Vec<u8>) -> Result<usize, Failure> {
+        fn rfc3339<W: io::Write + ?Sized>(self, _: &mut W) -> Result<usize, Failure> {
             Err(Failure::Type(RFC3339_NEEDS.to_owned()))
         }
     };
@@ -188,12 +190,39 @@ formatted!(UtcDateTime, |v| (Some(v.date()), Some(v.time()), Some(UtcOffset::UTC
 formatted!(Timestamp, |v| (Some(v.date()), Some(v.time()), Some(UtcOffset::UTC)), rfc: full);
 formatted!(OffsetDateTime, |v| (Some(v.date()), Some(v.time()), Some(v.offset())), rfc: full);
 
+/// What time wrote to its writer, and where each of its `write` calls
+/// ended, so Ruby can hand a sink the same calls
+/// (`doc/contributors/design/gems/time.md`, "Formatting and parsing").
+/// time writes each part of a format with `write_all`, and
+/// `Write::write_all` makes one `write` call for what it is given, so a
+/// piece is what one `write_all` wrote. A `write_all` of no bytes makes no
+/// call, as it makes none to any writer.
+#[derive(Debug, Default)]
+pub struct Pieces {
+    /// Every byte written, in order.
+    pub bytes: Vec<u8>,
+    /// For each `write` call, the length of `bytes` after it.
+    pub ends: Vec<usize>,
+}
+
+impl io::Write for Pieces {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.bytes.extend_from_slice(buf);
+        self.ends.push(self.bytes.len());
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
 /// Formats `value` into `out` with `description`, keeping in `out` what
 /// time wrote before a failure, as its writer would.
-fn write<T: Formatted>(
+fn write<T: Formatted, W: io::Write + ?Sized>(
     value: T,
     description: &Description,
-    out: &mut Vec<u8>,
+    out: &mut W,
 ) -> Result<usize, Failure> {
     match description {
         Description::V3(description) => Ok(value.with(description, out)?),
@@ -224,22 +253,24 @@ where
     })
 }
 
+/// What `format_into` hands Ruby: the bytes time wrote, where each of its
+/// `write` calls ended, and the count time returned or the failure it
+/// stopped with.
+type Written = (RString, Vec<usize>, Option<usize>, Option<Exception>);
+
 /// `format_into` (`src/date.rs:1466-1482` and each type's): the bytes
-/// time wrote, and the count time returned or the failure it stopped
-/// with, unraised, so Ruby appends the bytes before it raises
+/// time wrote, where each of its `write` calls ended, and the count time
+/// returned or the failure it stopped with, unraised, so Ruby writes the
+/// pieces to its sink before it raises
 /// (`doc/contributors/design/gems/time.md`, "Formatting and parsing").
-fn format_into<W: Wrapped>(
-    ruby: &Ruby,
-    value: &W,
-    description: Value,
-) -> Result<(RString, Option<usize>, Option<Exception>), Error>
+fn format_into<W: Wrapped>(ruby: &Ruby, value: &W, description: Value) -> Result<Written, Error>
 where
     W::Inner: Formatted,
 {
     let description = Description::from_value(description)?;
     let value = value.inner();
     let (written, result) = guarded(ruby, || {
-        let mut out = Vec::new();
+        let mut out = Pieces::default();
         let result = write(value, &description, &mut out);
         Ok((out, result))
     })?;
@@ -247,7 +278,12 @@ where
         Ok(count) => (Some(count), None),
         Err(failure) => (None, Some(failure.into_exception(ruby)?)),
     };
-    Ok((ruby.str_from_slice(&written), count, exception))
+    Ok((
+        ruby.str_from_slice(&written.bytes),
+        written.ends,
+        count,
+        exception,
+    ))
 }
 
 /// `parse` (`src/date.rs:1491-1509` and each type's).
@@ -356,7 +392,7 @@ pub fn define(ruby: &Ruby, time: RModule, native: RModule) -> Result<(), Error> 
 
 #[cfg(test)]
 mod tests {
-    use super::{write, Description, RFC2822_NEEDS, RFC3339_NEEDS};
+    use super::{write, Description, Pieces, RFC2822_NEEDS, RFC3339_NEEDS};
     use crate::Failure;
     use time::format_description::{self, well_known::Rfc3339};
     use time::{Date, Month, OffsetDateTime};
@@ -376,6 +412,38 @@ mod tests {
         assert!(result.is_err());
         assert_eq!(out, theirs);
         assert_eq!(String::from_utf8(out).unwrap(), "2020-03-");
+    }
+
+    /// What a `write_all` is given reaches the writer as one `write` call,
+    /// and time makes one `write_all` for each part of what it formats, so
+    /// a sink Ruby calls once for each piece sees the calls time made
+    /// (src/formatting/mod.rs:62-92).
+    #[test]
+    fn the_pieces_are_the_write_calls_of_time() {
+        use std::io::Write;
+        let description = format_description::parse_owned::<3>("[year]-[month]").unwrap();
+        let date = Date::from_calendar_date(2020, Month::March, 4).unwrap();
+        let mut out = Pieces::default();
+        write(date, &Description::V3(description), &mut out).unwrap();
+        assert_eq!(out.bytes, b"2020-03");
+        assert_eq!(out.ends.last(), Some(&out.bytes.len()));
+        assert!(out.ends.windows(2).all(|pair| pair[0] < pair[1]));
+        let mut start = 0;
+        let pieces: Vec<&[u8]> = out
+            .ends
+            .iter()
+            .map(|&end| {
+                let piece = &out.bytes[start..end];
+                start = end;
+                piece
+            })
+            .collect();
+        assert!(pieces.len() > 2);
+        assert!(pieces.contains(&b"-".as_slice()));
+
+        let mut empty = Pieces::default();
+        empty.write_all(b"").unwrap();
+        assert_eq!(empty.ends, Vec::<usize>::new());
     }
 
     #[test]

@@ -23,6 +23,7 @@
 //! Parsing reads no configuration (`src/parsing/iso8601.rs`,
 //! `src/parsing/parsable.rs:894-954`), so one instantiation parses for all.
 
+use std::io;
 use std::num::NonZero;
 
 use time::format_description::well_known::iso8601::{
@@ -166,7 +167,7 @@ const fn offset_part(separators: bool, precision: u8) -> EncodedConfig {
 type Written = Result<usize, error::Format>;
 
 /// Formats `date` with the date-only configuration.
-fn format_date(date: Date, parts: Parts, out: &mut Vec<u8>) -> Written {
+fn format_date<W: io::Write + ?Sized>(date: Date, parts: Parts, out: &mut W) -> Written {
     macro_rules! arms {
         ($($sep:literal $six:literal $kind:literal),+) => {
             match (parts.separators, parts.six_digit_years, parts.date_kind) {
@@ -212,7 +213,7 @@ macro_rules! time_digits {
 }
 
 /// Formats `time` with the time-only configuration.
-fn format_time(time: Time, parts: Parts, out: &mut Vec<u8>) -> Written {
+fn format_time<W: io::Write + ?Sized>(time: Time, parts: Parts, out: &mut W) -> Written {
     let digits = parts.decimal_digits;
     match (parts.separators, parts.time_precision) {
         (false, 0) => with_digits!(time_digits!(time, out, digits, false, 0,)),
@@ -226,7 +227,7 @@ fn format_time(time: Time, parts: Parts, out: &mut Vec<u8>) -> Written {
 }
 
 /// Formats `offset` with the offset-only configuration.
-fn format_offset(offset: UtcOffset, parts: Parts, out: &mut Vec<u8>) -> Written {
+fn format_offset<W: io::Write + ?Sized>(offset: UtcOffset, parts: Parts, out: &mut W) -> Written {
     match (parts.separators, parts.offset_precision) {
         (false, 0) => offset.format_into(out, &Iso8601::<{ offset_part(false, 0) }>),
         (false, _) => offset.format_into(out, &Iso8601::<{ offset_part(false, 1) }>),
@@ -244,17 +245,18 @@ fn format_offset(offset: UtcOffset, parts: Parts, out: &mut Vec<u8>) -> Written 
 //   :185-187)
 
 /// Formats a value with the configuration `parts`, given the date, time,
-/// and offset it holds, appending to `out` what time would have written
-/// even when a part fails, and returning the byte count time's
+/// and offset it holds, writing to `out` what time would have written even
+/// when a part fails, in the `write` calls time makes (each part's own, and
+/// one each for the `T` and the `Z`), and returning the byte count time's
 /// `format_into` returns: each part's own count, so an hour or minute
 /// fraction counts as time counts it (`format_float`'s bytes are not
 /// added, `src/formatting/iso8601.rs:125-140`).
-pub fn format(
+pub fn format<W: io::Write + ?Sized>(
     parts: Parts,
     date: Option<Date>,
     time: Option<Time>,
     offset: Option<UtcOffset>,
-    out: &mut Vec<u8>,
+    out: &mut W,
 ) -> Result<usize, Failure> {
     let (with_date, with_time, with_offset) = match parts.components {
         1 => (true, false, false),
@@ -292,14 +294,14 @@ pub fn format(
     }
     if let (true, Some(time)) = (with_time, time) {
         if with_date && parts.separators {
-            out.push(b'T');
+            out.write_all(b"T").map_err(error::Format::from)?;
             bytes += 1;
         }
         bytes += format_time(time, parts, out)?;
     }
     if let (true, Some(offset)) = (with_offset, offset) {
         if with_time && offset.is_utc() {
-            out.push(b'Z');
+            out.write_all(b"Z").map_err(error::Format::from)?;
             bytes += 1;
         } else {
             bytes += format_offset(offset, parts, out)?;
@@ -322,12 +324,14 @@ pub fn debug(parts: Parts) -> String {
 #[cfg(test)]
 mod tests {
     use super::{config, debug, format, Parts, PARSER};
+    use crate::format::Pieces;
     use time::format_description::well_known::Iso8601;
     use time::{Date, Month, OffsetDateTime, PlainDateTime, Time, UtcDateTime, UtcOffset};
 
     /// time's own result for a value and a configuration: the output it
-    /// wrote, and the byte count it returned or the error it stopped with.
-    type Outcome = (String, Result<usize, String>);
+    /// wrote, where each of its `write` calls ended, and the byte count it
+    /// returned or the error it stopped with.
+    type Outcome = (String, Vec<usize>, Result<usize, String>);
 
     fn ours(
         parts: Parts,
@@ -335,17 +339,19 @@ mod tests {
         time: Option<Time>,
         offset: Option<UtcOffset>,
     ) -> Outcome {
-        let mut out = Vec::new();
+        let mut out = Pieces::default();
         let result = format(parts, date, time, offset, &mut out);
         (
-            String::from_utf8(out).unwrap(),
+            String::from_utf8(out.bytes).unwrap(),
+            out.ends,
             result.map_err(|failure| format!("{failure:?}")),
         )
     }
 
-    fn theirs(out: Vec<u8>, result: Result<usize, time::error::Format>) -> Outcome {
+    fn theirs(out: Pieces, result: Result<usize, time::error::Format>) -> Outcome {
         (
-            String::from_utf8(out).unwrap(),
+            String::from_utf8(out.bytes).unwrap(),
+            out.ends,
             result.map_err(|error| format!("{:?}", crate::Failure::Format(error))),
         )
     }
@@ -392,7 +398,7 @@ mod tests {
                 let _ = (&plain, &offset);
                 let (value, date, time, offset): (_, Option<Date>, Option<Time>, Option<UtcOffset>) =
                     check!(@$kind plain, offset);
-                let mut out = Vec::new();
+                let mut out = Pieces::default();
                 let result = value.format_into(&mut out, &Iso8601::<ENCODED>);
                 assert_eq!(ours(parts, date, time, offset), theirs(out, result), "{C:?} {value}");
             }

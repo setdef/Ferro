@@ -583,11 +583,39 @@ value. Ruby's `Class#dup` would make a new anonymous class, which no
 format takes, where Rust's copy of a unit struct is the same value.
 
 `format_into` writes to a `W: io::Write` in Rust and returns time's count
-of bytes written. In Ruby it takes a String and appends to it, keeping
-what time wrote even when formatting fails partway, as Rust's writer
-keeps what it received, and a frozen String raises `FrozenError` first.
-The count is each part's own formatter's, as time's is. A String never
-fails to take bytes, so the gem never raises `Format::StdIo` itself.
+of bytes written. Ruby's counterpart of `io::Write` is an object that
+answers `write`, such as an IO or a StringIO, so `format_into` takes one,
+or a String, which stands for a `Vec<u8>` and which it appends to. A
+frozen String raises `FrozenError` first, and any other object
+`TypeError`, as Rust's trait bound would refuse it. What time wrote stays
+in the sink even when formatting fails partway, as Rust's writer keeps
+what it received. The count is each part's own formatter's, as time's is.
+
+The extension does not call the sink while time formats, since Ruby code
+could then run beneath time's formatter, between Rust frames that hold
+values on the heap, where the collector does not look ("Error arguments
+and the garbage collector"). It formats into a writer that records
+each `write` call time makes (`Pieces`, in `format.rs`), and Ruby
+then gives the sink a `write` call for each, in order, with a binary
+String of the bytes time passed to that `write_all`, as the sink would
+have received them from Rust. Formatting has no effect but its output, so
+the sink cannot tell the difference, except that it sees nothing until
+time is done. An exception the sink's `write` raises ends the calls, as an
+`io::Error` ends `write_all`, and is raised as `Error::Format::StdIo`. A
+failure of time's, if there was one, is raised only after every call has
+succeeded, since in Rust the sink's failure comes first too. A String sink
+takes all the bytes at once, with `append_as_bytes`.
+
+An IOError or SystemCallError is what `std::io::Error` stands for
+("io::Error"), so `StdIo` holds the exception the sink raised. Any other
+StandardError is a failure Rust's writer would report as an `io::Error`,
+since it has no other error to return, so it becomes an IOError with the
+error's message, the way `io::Error::other` wraps a message, and the
+original is the `StdIo`'s `cause`. An exception that is not a
+StandardError, Interrupt or a `throw` among them, passes through: no Rust
+writer reports one. The sink's answer is not read, as `write_all` reads
+none: it ends when the writer took the bytes, and a Ruby `write` has no
+short write to report.
 
 `FormatDescriptionV3#to_owned` and the ISO 8601 `Config#set_*` take their
 receiver by value in Rust, but their Ruby values are frozen and
@@ -1420,7 +1448,8 @@ value: `debug` and `==` ignore it.
 
 Ruby raises an I/O failure as `IOError` (a closed or unwritable stream)
 or a `SystemCallError` (the system's errno), so those two stand for
-`std::io::Error`. `Error::Format::StdIo` holds one, positionally, with
+`std::io::Error`, and a `format_into` raises `Error::Format::StdIo`
+when its sink's `write` raises ("Formatting and parsing"). `Error::Format::StdIo` holds one, positionally, with
 its message, as time's `Display` writes the `io::Error`'s, and
 `deconstruct`, `to_a`, and `source` answer it. `StdIo.new` and
 `Error::Format.from` take one, and a String given to `new`, as `raise`

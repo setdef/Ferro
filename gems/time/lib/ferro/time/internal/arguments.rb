@@ -284,8 +284,38 @@ module Ferro
         end
 
         def sink(output)
-          raise TypeError, "no implicit conversion of #{output.class} into String" unless output.is_a?(String)
-          raise FrozenError.new("can't modify frozen String: #{output.inspect}", receiver: output) if output.frozen?
+          case output
+          when String
+            raise FrozenError.new("can't modify frozen String: #{output.inspect}", receiver: output) if output.frozen?
+          else
+            unless (_ = output).respond_to?(:write)
+              raise TypeError, "wrong argument type #{(_ = output).class} (expected String or an object that answers write)"
+            end
+          end
+        end
+
+        def write_into(output, written, ends, count, failure)
+          case output
+          when String
+            output.append_as_bytes(written)
+          else
+            start = 0
+            ends.each do |stop|
+              write_piece(output, _ = written.byteslice(start, stop - start))
+              start = stop
+            end
+          end
+          raise(failure || Error) unless count
+
+          count
+        end
+
+        def write_piece(output, piece)
+          output.write(piece)
+        rescue IOError, SystemCallError => error
+          raise Error::Format::StdIo.new(error)
+        rescue => error
+          raise Error::Format::StdIo.new(IOError.new(error.message))
         end
 
         def instant_offset(instant, now)

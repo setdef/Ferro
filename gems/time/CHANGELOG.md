@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `deconstruct_keys` on each `Error::InvalidFormatDescription` variant, answering its fields by time's names, so `in Error::InvalidFormatDescription::InvalidModifier(value:, index:)` matches as Rust's `InvalidModifier { value, index, .. }` does.
+- `format_into` takes any object that answers `write`, such as an IO or a StringIO, as well as a String, and calls `write` with a binary String for each piece time writes, as Rust's `W: io::Write` receives them. An exception the sink's `write` raises ends the formatting and raises `Error::Format::StdIo`, which holds it: an IOError or SystemCallError as it is, and any other StandardError as an IOError of its message. What the sink took before stays taken.
 
 ### Fixed
 

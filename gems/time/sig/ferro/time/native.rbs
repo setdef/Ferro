@@ -341,22 +341,22 @@ module Ferro
       def self.iso8601_encode: (settings settings) -> Integer
       def self.iso8601_config_debug: (settings settings) -> String
       def self.date_format: (Date value, native_description description) -> String
-      def self.date_format_into: (Date value, native_description description) -> [String, Integer?, Exception?]
+      def self.date_format_into: (Date value, native_description description) -> [String, Array[Integer], Integer?, Exception?]
       def self.date_parse: (String input, native_description description) -> Date
       def self.time_format: (Time value, native_description description) -> String
-      def self.time_format_into: (Time value, native_description description) -> [String, Integer?, Exception?]
+      def self.time_format_into: (Time value, native_description description) -> [String, Array[Integer], Integer?, Exception?]
       def self.time_parse: (String input, native_description description) -> Time
       def self.utc_offset_format: (UtcOffset value, native_description description) -> String
-      def self.utc_offset_format_into: (UtcOffset value, native_description description) -> [String, Integer?, Exception?]
+      def self.utc_offset_format_into: (UtcOffset value, native_description description) -> [String, Array[Integer], Integer?, Exception?]
       def self.utc_offset_parse: (String input, native_description description) -> UtcOffset
       def self.plain_format: (PlainDateTime value, native_description description) -> String
-      def self.plain_format_into: (PlainDateTime value, native_description description) -> [String, Integer?, Exception?]
+      def self.plain_format_into: (PlainDateTime value, native_description description) -> [String, Array[Integer], Integer?, Exception?]
       def self.plain_parse: (String input, native_description description) -> PlainDateTime
       def self.utc_format: (UtcDateTime value, native_description description) -> String
-      def self.utc_format_into: (UtcDateTime value, native_description description) -> [String, Integer?, Exception?]
+      def self.utc_format_into: (UtcDateTime value, native_description description) -> [String, Array[Integer], Integer?, Exception?]
       def self.utc_parse: (String input, native_description description) -> UtcDateTime
       def self.offset_date_time_format: (OffsetDateTime value, native_description description) -> String
-      def self.offset_date_time_format_into: (OffsetDateTime value, native_description description) -> [String, Integer?, Exception?]
+      def self.offset_date_time_format_into: (OffsetDateTime value, native_description description) -> [String, Array[Integer], Integer?, Exception?]
       def self.offset_date_time_parse: (String input, native_description description) -> OffsetDateTime
 
       def self.offset_date_time_from_system_time: (Integer seconds, Integer nanoseconds) -> OffsetDateTime
@@ -408,7 +408,7 @@ module Ferro
       def self.timestamp_try_from_parsed: (Parsing::Parsed parsed) -> Timestamp
       def self.timestamp_parse_with_defaults: (String input, native_description description, Parsing::Parsed defaults) -> Timestamp
       def self.timestamp_format: (Timestamp value, native_description description) -> String
-      def self.timestamp_format_into: (Timestamp value, native_description description) -> [String, Integer?, Exception?]
+      def self.timestamp_format_into: (Timestamp value, native_description description) -> [String, Array[Integer], Integer?, Exception?]
       def self.timestamp_parse: (String input, native_description description) -> Timestamp
       def self.utc_with_system_time: (UtcDateTime value, :== operator, Integer seconds, Integer nanoseconds) -> bool
                                    | (UtcDateTime value, :<=> operator, Integer seconds, Integer nanoseconds) -> Integer?

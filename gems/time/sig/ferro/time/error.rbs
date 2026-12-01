@@ -424,8 +424,8 @@ module Ferro
       #
       # Each variant is a subclass, and a variant a later time adds raises
       # this class with time's text, since the enum is non-exhaustive. The gem
-      # never raises `StdIo` itself: it formats into Strings, which never fail
-      # to write.
+      # raises `StdIo` when the sink a `format_into` writes to raises an
+      # exception from its `write`; a String sink never fails to write.
       #
       # Mirrors time's `error::Format`
       # ([src/error/format.rs:9-24](https://docs.rs/crate/time/0.3.55/source/src/error/format.rs#9-24)).
@@ -577,9 +577,10 @@ module Ferro
         # one, is the message of a new `IOError` it holds, as `io::Error::other`
         # makes one from a message. #debug answers `nil`: Rust's `Debug` (the
         # text `{:?}` prints) of an `io::Error` shows its kind and the system's
-        # code, which no Ruby I/O error carries on every system. The gem formats
-        # into Strings, which never fail to write, so it never raises one
-        # itself.
+        # code, which no Ruby I/O error carries on every system. A `format_into`
+        # raises one when its sink's `write` raises: the sink's IOError or
+        # SystemCallError, or an IOError with the message of any other
+        # StandardError.
         #
         # ### Example
         #

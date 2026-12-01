@@ -737,17 +737,24 @@ module Ferro
       # bytes written except where time leaves some out, as it does for the
       # digits of a fraction of a second in RFC 3339 and for an ISO 8601 hour
       # or minute with a decimal fraction. Rust writes to any `io::Write` (a
-      # sink of bytes, such as a file); here `output` is a String, which keeps
-      # what the crate wrote even when formatting fails partway, as Rust's
-      # writer does. Mirrors time's `PlainDateTime::format_into`
+      # sink of bytes, such as a file); here `output` is a String or any object
+      # that answers `write`, and what the crate wrote stays in it when
+      # formatting fails partway, as it does in Rust's writer. Mirrors time's `PlainDateTime::format_into`
       # ([src/plain_date_time.rs:1046-1055](https://docs.rs/crate/time/0.3.55/source/src/plain_date_time.rs#1046-1055)).
       #
       # output
-      # :   String, appended to. It keeps its encoding whatever bytes time
+      # :   String, appended to, or an object that answers `write`, such as an
+      #     IO or a StringIO. A String keeps its encoding whatever bytes time
       #     writes: they go on its end as they are, even when it holds text
-      #     that is not ASCII and they are not ASCII. A frozen String raises
-      #     `FrozenError` before anything is formatted, and another class
-      #     `TypeError`.
+      #     that is not ASCII and they are not ASCII. Any other sink gets one
+      #     `write` call, with a binary String, for each piece time writes, as
+      #     Rust's writer gets each `write_all`, and its answer is not read.
+      #     An exception its `write` raises stops the formatting and is raised
+      #     as `Error::Format::StdIo`, as time raises an `io::Error`: an
+      #     IOError or SystemCallError is the error the StdIo holds, and any
+      #     other StandardError becomes an IOError with its message. What the
+      #     sink took before stays taken. A frozen String raises `FrozenError`
+      #     before anything is formatted, and any other object `TypeError`.
       #
       # description
       # :   A format description, as #format takes one.
@@ -758,7 +765,7 @@ module Ferro
       #     output = +"on "
       #     datetime.format_into(output, Ferro::Time::FormatDescription::WellKnown::Iso8601::DATE_TIME) # => 29
       #     output # => "on 2019-01-01T12:30:45.123456789"
-      def format_into: (String output, FormatDescription::description description) -> Integer
+      def format_into: (String | _Writer output, FormatDescription::description description) -> Integer
       # Whether `other` is the same PlainDateTime, as the crate's `PartialEq`
       # (Rust's `==`) finds it. `false` for anything else.
       #
