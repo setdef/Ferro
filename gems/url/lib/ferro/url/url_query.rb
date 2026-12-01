@@ -20,10 +20,15 @@ module Ferro
 
       def initialize(url) # :nodoc:
         @url = url
+        @no_clone = Native.no_clone
         freeze
       end
 
       private attr_reader :url # :nodoc:
+
+      private def initialize_copy(_source)
+        raise TypeError, "can't copy #{self.class}: url's UrlQuery is not Clone"
+      end
     end
 
     #--

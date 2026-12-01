@@ -386,9 +386,10 @@ Ruby code.
 Each `PathSegmentsMut` method answers the receiver, so a chain reads as
 Rust's.
 
-Neither builder can be copied. url's `PathSegmentsMut` derives only
-`Debug` (`src/path_segments.rs:41`), and form_urlencoded's `Serializer`
-derives nothing (`fu:src/lib.rs:174-180`) and, holding an
+Neither builder can be copied, nor can the `UrlQuery` a `Serializer`
+holds. url's `PathSegmentsMut` and `UrlQuery` derive only `Debug`
+(`src/path_segments.rs:41`, `src/lib.rs:3194`), and form_urlencoded's
+`Serializer` derives nothing (`fu:src/lib.rs:174-180`) and, holding an
 `EncodingOverride` (`fu:src/lib.rs:425`), is not `Send` either, so no
 Rust caller can copy one, and a Ruby copy would share the original's
 record of calls, or write to its target after a `finish`. So each
@@ -397,8 +398,8 @@ refuses `dup` and `clone` in `initialize_copy`, with `TypeError`, as
 `clone`, so it refuses the send with that `TypeError`. Ruby 4.1 copies
 a plain object field by field without `clone`, and refuses only a typed
 data object that has no Marshal hook, with `Ractor::Error`; so each
-builder also holds a `Native::NoClone`, a typed data object that holds
-nothing and has no hook, and Ruby 4.1 refuses the builder for it, as the
+of the three also holds a `Native::NoClone`, a typed data object that holds
+nothing and has no hook, and Ruby 4.1 refuses the value for it, as the
 translation table's Ractor row has it. Marshal refuses it too, with
 `TypeError`. A Marshal hook that raised would have done for Ruby
 4.1.0-preview1, which asks every object for one, but Ruby's master, as

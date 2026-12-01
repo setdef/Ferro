@@ -1319,15 +1319,16 @@ class TestValues < Minitest::Test
     assert_equal expected, segments.debug
   end
 
-  # url 2.5.9's PathSegmentsMut derives only Debug (src/path_segments.rs:41)
-  # and form_urlencoded 1.2.3's Serializer derives nothing
-  # (src/lib.rs:174-180), so a Rust caller can copy neither, and a copy
-  # would share the original's state: its recorded operations, or its
-  # target after a finish.
-  def test_path_segments_mut_and_serializer_refuse_a_copy
+  # url 2.5.9's PathSegmentsMut and UrlQuery derive only Debug
+  # (src/path_segments.rs:41, src/lib.rs:3194) and form_urlencoded 1.2.3's
+  # Serializer derives nothing (src/lib.rs:174-180), so a Rust caller can
+  # copy none of them, and a copy would share the original's state: its
+  # recorded operations, or its target after a finish.
+  def test_path_segments_mut_url_query_and_serializer_refuse_a_copy
     target = url("https://example.com/a")
     {
       target.path_segments_mut => "url's PathSegmentsMut is not Clone",
+      U::UrlQuery.__send__(:new, target) => "url's UrlQuery is not Clone",
       target.query_pairs_mut => "form_urlencoded's Serializer is not Clone",
       U::FormUrlencoded::Serializer.new(+"") => "form_urlencoded's Serializer is not Clone",
     }.each do |value, reason|

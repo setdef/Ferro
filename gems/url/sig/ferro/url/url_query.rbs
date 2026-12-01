@@ -38,6 +38,7 @@ module Ferro
     #     url.as_str # => "https://example.net/?q=1#top"
     class UrlQuery
       @url: Url
+      @no_clone: Native::NoClone
 
       # Holds `url`.
       #
@@ -47,6 +48,9 @@ module Ferro
 
       # The Url this target writes to, for the Serializer.
       private attr_reader url: Url
+
+      # Refuses a copy, as the crate's `UrlQuery` has no `Clone`.
+      private def initialize_copy: (UrlQuery source) -> bot
     end
 
     #--

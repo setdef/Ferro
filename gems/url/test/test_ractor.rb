@@ -63,8 +63,8 @@ class TestRactor < Minitest::Test
     assert_equal [["https://example.com/b?q=1&r=2", false], "https://example.com/a?q=1", false], result
   end
 
-  # Neither url's PathSegmentsMut nor form_urlencoded's Serializer is Clone,
-  # and the Serializer is not Send either, so no copy of one exists to send:
+  # None of url's PathSegmentsMut and UrlQuery and form_urlencoded's
+  # Serializer is Clone, and the Serializer is not Send either, so no copy of one exists to send:
   # Ruby 4.0's clone raises the TypeError of initialize_copy, and Ruby 4.1
   # refuses the native value each holds for the purpose, as the translation
   # table's Ractor row has it (doc/contributors/design/gems/url.md,
@@ -72,7 +72,8 @@ class TestRactor < Minitest::Test
   def test_a_path_segments_mut_and_a_serializer_are_refused_to_another_ractor
     result = run_script(<<~RUBY)
       url = Ferro::Url::Url.parse("https://example.com/a")
-      [url.path_segments_mut, url.query_pairs_mut, Ferro::Url::FormUrlencoded::Serializer.new(+"")].map do |value|
+      query = Ferro::Url::UrlQuery.__send__(:new, url)
+      [url.path_segments_mut, query, url.query_pairs_mut, Ferro::Url::FormUrlencoded::Serializer.new(+"")].map do |value|
         Ractor.new(value) { |copy| copy.class.name }.value
       rescue Ractor::Error, TypeError => e
         [e.class.name, e.message]
@@ -87,6 +88,7 @@ class TestRactor < Minitest::Test
     else
       assert_equal [
         ["TypeError", "can't copy Ferro::Url::PathSegmentsMut: url's PathSegmentsMut is not Clone"],
+        ["TypeError", "can't copy Ferro::Url::UrlQuery: url's UrlQuery is not Clone"],
         ["TypeError", "can't copy Ferro::Url::FormUrlencoded::Serializer: form_urlencoded's Serializer is not Clone"],
         ["TypeError", "can't copy Ferro::Url::FormUrlencoded::Serializer: form_urlencoded's Serializer is not Clone"],
 ], result
