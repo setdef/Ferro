@@ -17,12 +17,14 @@ module Ferro
     # will accept. An offset held as a value of its type can be checked once,
     # compared, negated, and formatted as ISO 8601 writes it.
     #
-    # A UtcOffset is time's `UtcOffset`: hours, minutes, and seconds that
-    # share one sign. Build one with UtcOffset.from_hms or
-    # UtcOffset.from_whole_seconds, or ask the system for its local offset
-    # with UtcOffset.current_local_offset and UtcOffset.local_offset_at.
+    # A UtcOffset is the time crate's `UtcOffset`: hours, minutes, and seconds
+    # that share one sign. Build one with UtcOffset.from_hms or
+    # UtcOffset.from_whole_seconds, or ask the system for its local offset with
+    # UtcOffset.current_local_offset and UtcOffset.local_offset_at.
     #
-    # A UtcOffset is frozen and shareable between Ractors.
+    # A UtcOffset is frozen and shareable between Ractors, and each method
+    # answers in well under a microsecond, parsing and formatting aside
+    # ([Cost](rdoc-ref:Ferro::Time@Cost)).
     #
     # Mirrors time's `UtcOffset`
     # ([src/utc_offset.rs:53-78](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#53-78)).
@@ -44,8 +46,10 @@ module Ferro
 
       # Creates a UtcOffset from the hours, minutes, and seconds. The sign of
       # the first non-zero component wins: a minute or second with the other
-      # sign takes the hour's, as time's does. Raises Error::ComponentRange
-      # when a component is out of range. Mirrors time's
+      # sign takes the hour's, as the crate's does. Raises Error::ComponentRange
+      # when a component is out of range, and `RangeError` for one past -128
+      # or 127, and a Float `TypeError`
+      # ([Arguments](rdoc-ref:Ferro::Time@Arguments)). Mirrors time's
       # `UtcOffset::from_hms`
       # ([src/utc_offset.rs:183-206](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#183-206)).
       #
@@ -58,11 +62,13 @@ module Ferro
       # seconds
       # :   Integer, from -59 to 59.
       #
-      #
       # ### Example
       #
       #     Ferro::Time::UtcOffset.from_hms(1, 2, 3).as_hms # => [1, 2, 3]
       #     Ferro::Time::UtcOffset.from_hms(1, -2, -3).as_hms # => [1, 2, 3]
+      #     Ferro::Time::UtcOffset.from_hms(0, 60, 0)
+      #     # raises Ferro::Time::Error::ComponentRange: offset minute was not in range
+      #     Ferro::Time::UtcOffset.from_hms(128, 0, 0) # raises RangeError
       def self.from_hms: (Integer hours, Integer minutes, Integer seconds) -> UtcOffset
       # Creates a UtcOffset from a number of seconds, raising
       # Error::ComponentRange outside -93,599 to 93,599. Mirrors time's
@@ -70,12 +76,14 @@ module Ferro
       # ([src/utc_offset.rs:268-280](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#268-280)).
       #
       # seconds
-      # :   Integer.
-      #
+      # :   Integer. One past 32 bits raises `RangeError`, and a Float
+      #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
       #     Ferro::Time::UtcOffset.from_whole_seconds(3_723).as_hms # => [1, 2, 3]
+      #     Ferro::Time::UtcOffset.from_whole_seconds(93_600)
+      #     # raises Ferro::Time::Error::ComponentRange: seconds was not in range
       def self.from_whole_seconds: (Integer seconds) -> UtcOffset
       # The system's offset from UTC at the instant `datetime` holds, raising
       # Error::IndeterminateOffset when it cannot be determined. The system's
@@ -85,8 +93,7 @@ module Ferro
       # ([src/utc_offset.rs:435-449](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#435-449)).
       #
       # datetime
-      # :   OffsetDateTime.
-      #
+      # :   OffsetDateTime. Another class raises `TypeError`.
       #
       # ### Example
       #
@@ -115,8 +122,12 @@ module Ferro
       #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # description
-      # :   A format description.
-      #
+      # :   A format description, as #format takes one. Another object, such as
+      #     a String like `"[year]"`, raises `TypeError`. With an Array of
+      #     format items, each call hands the whole description to the crate
+      #     again; parse a description you reuse once, as a
+      #     FormatDescription::FormatDescriptionV3
+      #     ([Cost](rdoc-ref:Ferro::Time@Cost)).
       #
       # ### Example
       #
@@ -131,13 +142,14 @@ module Ferro
       # input
       # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
       #     parse, and other bytes, such as UTF-16's, fail with an Error::Parse,
-      #     not `EncodingError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     not `EncodingError`; `nil` or a Symbol raises `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # description
-      # :   A format description.
+      # :   A format description, as parse takes one.
       #
       # defaults
-      # :   Parsing::Parsed.
+      # :   Parsing::Parsed. Another class raises `TypeError`.
       def self.parse_with_defaults: (String input, FormatDescription::description description, Parsing::Parsed defaults) -> UtcOffset
       # The UtcOffset that `parsed` describes, raising an Error::TryFromParsed
       # variant when it lacks a component the UtcOffset needs or holds one out
@@ -145,11 +157,12 @@ module Ferro
       # ([src/parsing/parsed.rs:1290-1297](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#1290-1297)).
       #
       # parsed
-      # :   Parsing::Parsed.
+      # :   Parsing::Parsed. Another class, such as a Hash, raises `TypeError`.
       def self.try_from: (Parsing::Parsed parsed) -> UtcOffset
 
       # The hours, minutes, and seconds, all with the offset's sign, as an
-      # Array for Rust's tuple. Mirrors time's `UtcOffset::as_hms`
+      # Array, where Rust answers a tuple (a fixed group of values). Mirrors
+      # time's `UtcOffset::as_hms`
       # ([src/utc_offset.rs:305-316](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#305-316)).
       #
       # ### Example
@@ -242,15 +255,20 @@ module Ferro
       # FormatDescription::FormatDescriptionV3,
       # FormatDescription::WellKnown::Rfc2822 or
       # FormatDescription::WellKnown::Rfc3339 (the classes themselves), or a
-      # FormatDescription::WellKnown::Iso8601. Raises an Error::Format variant
-      # when a component cannot be formatted, and `TypeError` when a
-      # well-known format needs a component this type lacks, which Rust's
-      # compiler refuses. Mirrors time's `UtcOffset::format`
+      # FormatDescription::WellKnown::Iso8601, or a format item or an Array of
+      # them. Raises an Error::Format variant when a component cannot be
+      # formatted, and `TypeError` when a well-known format needs a component
+      # this type lacks, a call Rust code would fail to compile. Mirrors time's
+      # `UtcOffset::format`
       # ([src/utc_offset.rs:481-494](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#481-494)).
       #
       # description
-      # :   A format description.
-      #
+      # :   A format description. Another object, such as a String like
+      #     `"[year]"`, raises `TypeError`. With an Array of format items, each
+      #     call hands the whole description to the crate again; parse a
+      #     description you reuse once, as a
+      #     FormatDescription::FormatDescriptionV3
+      #     ([Cost](rdoc-ref:Ferro::Time@Cost)).
       #
       # ### Example
       #
@@ -261,19 +279,20 @@ module Ferro
       # returns the count time's `format_into` returns, which is the number of
       # bytes written except where time leaves some out, as it does for the
       # digits of a fraction of a second in RFC 3339 and for an ISO 8601 hour
-      # or minute with a decimal fraction. Rust writes to any
-      # `io::Write`; here `output` is a String, which keeps what
-      # time wrote even when formatting fails partway, as Rust's writer does.
-      # A frozen `output` raises `FrozenError` before anything is formatted.
-      # Mirrors time's `UtcOffset::format_into`
+      # or minute with a decimal fraction. Rust writes to any `io::Write` (a
+      # sink of bytes, such as a file); here `output` is a String, which keeps
+      # what the crate wrote even when formatting fails partway, as Rust's
+      # writer does. Mirrors time's `UtcOffset::format_into`
       # ([src/utc_offset.rs:471-479](https://docs.rs/crate/time/0.3.55/source/src/utc_offset.rs#471-479)).
       #
       # output
-      # :   String, appended to.
+      # :   String, appended to. A frozen String raises `FrozenError` before
+      #     anything is formatted; a String Ruby cannot append UTF-8 to, such
+      #     as one in UTF-16, `Encoding::CompatibilityError`; and another
+      #     class `TypeError`.
       #
       # description
-      # :   A format description.
-      #
+      # :   A format description, as #format takes one.
       #
       # ### Example
       #
@@ -282,8 +301,8 @@ module Ferro
       #     offset.format_into(output, Ferro::Time::FormatDescription.parse_owned(3, "[offset_hour]:[offset_minute]")) # => 6
       #     output # => "on -01:02"
       def format_into: (String output, FormatDescription::description description) -> Integer
-      # Whether `other` is the same UtcOffset, by time's `PartialEq`. `false`
-      # for anything else.
+      # Whether `other` is the same UtcOffset, as the crate's `PartialEq`
+      # (Rust's `==`) finds it. `false` for anything else.
       #
       # ### Example
       #
@@ -291,47 +310,50 @@ module Ferro
       #     offset == Ferro::Time::UtcOffset::UTC # => false
       #     offset == offset # => true
       def ==: (Object other) -> bool
-      # Whether `other` is an equal UtcOffset, as time's `Eq` says, so that
-      # equal values are the same Hash key.
+      # Whether `other` is an equal UtcOffset, as #== answers, so that equal
+      # values are the same Hash key, as the crate's `Eq` (Rust's promise that
+      # `==` holds for a value and itself) allows.
       #
       # ### Example
       #
       #     offset = Ferro::Time::UtcOffset.from_hms(-1, -2, -3)
       #     offset.eql?(offset) # => true
       def eql?: (Object other) -> bool
-      # A hash of the value, through time's `Hash`, so equal values hash
-      # alike.
+      # A hash of the value, through the crate's `Hash` (Rust's hashing of a
+      # value), so equal values hash alike.
       #
       # ### Example
       #
       #     offset = Ferro::Time::UtcOffset.from_hms(-1, -2, -3)
       #     offset.hash == offset.hash # => true
       def hash: () -> Integer
-      # Compares with another UtcOffset by time's `Ord`, so the Comparable
-      # operators answer as Rust's do; `nil` for anything else.
+      # Compares with another UtcOffset by the crate's `Ord` (Rust's ordering
+      # behind `<`), so the Comparable operators answer as Rust's do; `nil`
+      # for anything else, and `<` with anything else raises `ArgumentError`,
+      # as Comparable does.
       #
       # ### Example
       #
       #     offset = Ferro::Time::UtcOffset.from_hms(-1, -2, -3)
       #     offset <=> Ferro::Time::UtcOffset::UTC # => -1
       def <=>: (UtcOffset other) -> Integer | (Object other) -> Integer?
-      # The value as time's `Display` writes it.
+      # The value as Rust's `{}` prints it, the crate's `Display`.
       #
       # ### Example
       #
       #     offset = Ferro::Time::UtcOffset.from_hms(-1, -2, -3)
       #     offset.to_s # => "-01:02:03"
       def to_s: () -> String
-      # The value as time's `Debug` writes it.
+      # The value as Rust's `{:?}` prints it, the crate's `Debug`.
       #
       # ### Example
       #
       #     offset = Ferro::Time::UtcOffset.from_hms(-1, -2, -3)
       #     offset.debug # => "-01:02:03"
       def debug: () -> String
-      # The value itself. A UtcOffset is `Copy` in Rust and frozen here, so a
-      # copy would be the same value; Ruby answers the same way for an
-      # Integer.
+      # The value itself. A UtcOffset is `Copy` in Rust (copied by value, as
+      # Ruby copies an Integer) and frozen here, so a copy would be the same
+      # value; Ruby answers the same way for an Integer.
       #
       # ### Example
       #
@@ -344,7 +366,6 @@ module Ferro
       #
       # freeze
       # :   `true`, `false`, or `nil`, as Object#clone takes it.
-      #
       #
       # ### Example
       #

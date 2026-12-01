@@ -14,33 +14,33 @@ module Ferro
 
     # Conversion between units of time.
     #
-    # Code that turns seconds into nanoseconds, or weeks into minutes, tends
-    # to grow constants of its making, and a wrong count of zeros in `1_000_000_000`
-    # hides in plain sight. time names each unit and answers how many of one
-    # fit in another.
+    # Code that turns seconds into nanoseconds, or weeks into minutes, tends to
+    # grow constants of its making, and a wrong count of zeros in
+    # `1_000_000_000` hides in plain sight. The time crate has a value for each
+    # unit and answers how many of one fit in another.
     #
     # Each unit, Unit::Nanosecond to Unit::Week, is a frozen value. Ask the
     # smaller unit how many of it fit in a larger one with `per`:
     # `Unit::Nanosecond.per(Unit::Second)` is one billion. Units
     # order from smallest to largest, and Unit::Unit lists them as an enum.
     #
-    # Mirrors time's `unit` module, which is time-core's
-    # ([time-core src/unit.rs](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs),
+    # Mirrors time's `unit` module, which is time-core's ([time-core
+    # src/unit.rs](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs),
     # re-exported at
     # [src/lib.rs:141](https://docs.rs/crate/time/0.3.55/source/src/lib.rs#141)).
     #
-    # Rust's units take a const `N` that defaults to 1: `Second::<60>` is a
-    # unit of time representing exactly 60 seconds. Give a unit its `N` with
-    # `[]`, as `Unit::Second[60]`, and a variant of Unit::Unit the same way.
-    # Rust compares only units and variants of one `N`, and they compare as
-    # those of `N = 1` do, so a unit of one `N` is unequal
-    # and unordered beside a unit of another, as beside any value that is no
-    # unit. `per` and `per_t` exist only where `N` is 1, as time-core
-    # defines them
-    # ([time-core src/unit.rs:21-28](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs#21-28),
+    # Rust's units take a const `N` (a number fixed in the type, as a generic
+    # parameter) that defaults to 1: `Second::<60>` is a unit
+    # of time representing exactly 60 seconds. Give a unit its `N` with `[]`, as
+    # `Unit::Second[60]`, and a variant of Unit::Unit the same way. Rust
+    # compares only units and variants of one `N`, and they compare as those of
+    # `N = 1` do, so a unit of one `N` is unequal and unordered beside a unit of
+    # another, as beside any value that is no unit. `per` and `per_t` exist only
+    # where `N` is 1, as time-core defines them ([time-core
+    # src/unit.rs:21-28](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs#21-28),
     # [time-core src/unit.rs:38-72](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs#38-72)).
-    # `debug`
-    # leaves `N` out, as Rust's derived `Debug` does; `inspect` shows it.
+    # `debug` leaves `N` out, as Rust's `{:?}` prints it, the crate's `Debug`,
+    # derived (generated from the type's definition); `inspect` shows it.
     #
     # ### Examples
     #
@@ -89,19 +89,19 @@ module Ferro
       # enum: eight frozen variants, Unit::Unit::Nanosecond to
       # Unit::Unit::Week, ordered from smallest to largest.
       #
-      # A variant equals and compares with the unit it names, as time's
-      # `PartialEq` and `PartialOrd` say, so
-      # `Unit::Unit::Second == Unit::Second`. They stay two values,
-      # as Rust keeps the variant and the struct two types: neither is
+      # A variant equals and compares with the unit it stands for, as the
+      # crate's `PartialEq` and `PartialOrd` (Rust's `==` and ordering between
+      # two types) say, so `Unit::Unit::Second == Unit::Second`. They stay two
+      # values, as Rust keeps the variant and the struct two types: neither is
       # `eql?` to the other, and a variant has no `per`.
       #
-      # Rust's `Unit` takes a const `N` too, 1 by default, and the
-      # constants are its variants for `N = 1`; `Unit::Unit::Second[60]` is
-      # Rust's `Unit::<60>::Second`, which compares only with variants and
-      # units of the same `N`.
+      # Rust's `Unit` takes a const `N` too (a number fixed in the type), 1 by
+      # default, and the constants are its variants for `N = 1`;
+      # `Unit::Unit::Second[60]` is Rust's `Unit::<60>::Second`, which compares
+      # only with variants and units of the same `N`.
       #
-      # Mirrors time's `unit::Unit`
-      # ([time-core src/unit.rs:289-311](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs#289-311)).
+      # Mirrors time's `unit::Unit` ([time-core
+      # src/unit.rs:289-311](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs#289-311)).
       #
       # ### Example
       #
@@ -148,16 +148,15 @@ module Ferro
         private def self.new: (Integer place, Symbol name, ?Integer n) -> instance
 
         # This variant of Rust's `Unit` with the const `N` given:
-        # `Unit::<60>::Second` is `Unit::Unit::Second[60]`, and `[1]`
-        # answers the constant itself. It compares only with variants and
-        # units of the same `N`
-        # ([time-core src/unit.rs:289-311](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs#289-311)).
+        # `Unit::<60>::Second` is `Unit::Unit::Second[60]`, and `[1]` answers
+        # the constant itself. It compares only with variants and units of the
+        # same `N` ([time-core
+        # src/unit.rs:289-311](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs#289-311)).
         #
         # n
         # :   Integer from 0 to `2**128 - 1`, Rust's `u128`; anything else
         #     raises `TypeError`, and an Integer outside that range
         #     `RangeError`.
-        #
         #
         # ### Example
         #
@@ -165,25 +164,25 @@ module Ferro
         #     unit::Unit::Second[60] == unit::Second[60] # => true
         #     unit::Unit::Second[60] == unit::Unit::Second # => false
         def []: (Object n) -> Unit
-        # Orders variants from smallest to largest, as time derives `Ord`, and
-        # against the units by the unit each names, when both have the same
-        # `N`; `nil` for another `N` and for anything else.
+        # Orders variants from smallest to largest, as the crate derives `Ord`
+        # (Rust's ordering behind `<`, generated from the order of the
+        # variants), and against the units by the unit each stands for, when
+        # both have the same `N`; `nil` for another `N` and for anything else.
         #
         # other
-        # :   Object.
-        #
+        # :   Any object. One of another class answers `nil`.
         #
         # ### Example
         #
         #     Ferro::Time::Unit::Unit::Week <=> Ferro::Time::Unit::Day # => 1
         def <=>: (Value | Unit other) -> Integer? | (Object other) -> Integer?
         # Whether `other` is the same variant with the same `N`, as time-core's
-        # derived `Eq` and `Hash` say for one type; a unit is another type,
-        # and never `eql?`.
+        # `Eq` and `Hash` (Rust's equality and hashing, generated from the
+        # variant and `N`) say for one type; a unit is another type, and never
+        # `eql?`.
         #
         # other
-        # :   Object.
-        #
+        # :   Any object. One of another class answers `false`.
         #
         # ### Example
         #
@@ -192,18 +191,18 @@ module Ferro
         def eql?: (Object other) -> bool
         # A hash of the variant and its `N`, the same for every `eql?` variant.
         def hash: () -> Integer
-        # time-core's derived `Debug` text for this variant, formatted by
-        # Rust. `inspect` stays Ruby's
-        # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
-        # Mirrors time-core's
-        # derived `Debug` for `Unit`
-        # ([time-core src/unit.rs:289-309](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs#289-309)).
+        # The variant as Rust's `{:?}` prints it, time-core's `Debug`, derived
+        # from the variant's name. `inspect` stays Ruby's ([Coming from
+        # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)). Mirrors time-core's
+        # derived `Debug` for `Unit` ([time-core
+        # src/unit.rs:289-309](https://docs.rs/crate/time-core/0.1.9/source/src/unit.rs#289-309)).
         #
         # ### Example
         #
         #     Ferro::Time::Unit::Unit::Hour.debug # => "Hour"
         def debug: () -> String
-        # The variant itself. time-core derives `Copy` for it, and it is
+        # The variant itself. time-core derives `Copy` for it (Rust copies it
+        # by value, as Ruby copies an Integer), and it is
         # frozen here, so a copy would be the same value; Ruby answers the
         # same way for an Integer.
         #
@@ -217,7 +216,6 @@ module Ferro
         #
         # freeze
         # :   `true`, `false`, or `nil`, as Object#clone takes it.
-        #
         #
         # ### Example
         #

@@ -14,8 +14,9 @@ module Ferro
     # Utility functions, including updating time zone information.
     #
     # Leap years, the length of a month, the number of ISO weeks in a year:
-    # the calendar arithmetic every date library does, exposed as time does
-    # it, so a Ruby program asks the same questions and gets the same answers.
+    # the calendar arithmetic every date library does, exposed as the time
+    # crate does it, so a Ruby program asks the same questions and gets the
+    # same answers.
     #
     # Util also refreshes the system's time-zone information where time can
     # prove the call sound (Util.refresh_tz). time's `refresh_tz_unchecked` is
@@ -31,12 +32,13 @@ module Ferro
     #     Ferro::Time::Util.days_in_month(Ferro::Time::Month::February, 2100) # => 28
     module Util
       # Whether `year` is a leap year in the proleptic Gregorian calendar.
-      # Mirrors time-core's `util::is_leap_year`
-      # ([time-core src/util.rs:69-88](https://docs.rs/crate/time-core/0.1.9/source/src/util.rs#69-88)).
+      # Mirrors time-core's `util::is_leap_year` ([time-core
+      # src/util.rs:69-88](https://docs.rs/crate/time-core/0.1.9/source/src/util.rs#69-88)).
       #
       # year
-      # :   Integer.
-      #
+      # :   Integer, from -9999 to 9999, or past them with `large-dates`
+      #     (FEATURES). One past 32 bits raises `RangeError`, and a Float
+      #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -44,13 +46,14 @@ module Ferro
       #     Ferro::Time::Util.is_leap_year(2001) # => false
       #     Ferro::Time::Util.is_leap_year(2100) # => false
       def self.is_leap_year: (Integer year) -> bool
-      # The number of days in `year`: 366 in a leap year, 365 otherwise.
-      # Mirrors time-core's `util::days_in_year`
-      # ([time-core src/util.rs:90-105](https://docs.rs/crate/time-core/0.1.9/source/src/util.rs#90-105)).
+      # The number of days in `year`: 366 in a leap year, 365 otherwise. Mirrors
+      # time-core's `util::days_in_year` ([time-core
+      # src/util.rs:90-105](https://docs.rs/crate/time-core/0.1.9/source/src/util.rs#90-105)).
       #
       # year
-      # :   Integer.
-      #
+      # :   Integer, from -9999 to 9999, or past them with `large-dates`
+      #     (FEATURES). One past 32 bits raises `RangeError`, and a Float
+      #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -58,12 +61,13 @@ module Ferro
       #     Ferro::Time::Util.days_in_year(2000) # => 366
       def self.days_in_year: (Integer year) -> Integer
       # The number of ISO weeks in `year`: 53 or 52. Mirrors time-core's
-      # `util::weeks_in_year`
-      # ([time-core src/util.rs:107-132](https://docs.rs/crate/time-core/0.1.9/source/src/util.rs#107-132)).
+      # `util::weeks_in_year` ([time-core
+      # src/util.rs:107-132](https://docs.rs/crate/time-core/0.1.9/source/src/util.rs#107-132)).
       #
       # year
-      # :   Integer.
-      #
+      # :   Integer, from -9999 to 9999, or past them with `large-dates`
+      #     (FEATURES). One past 32 bits raises `RangeError`, and a Float
+      #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -79,8 +83,8 @@ module Ferro
       #
       # year
       # :   Integer, any year 32 bits hold, inside the range of a Date or not;
-      #     one past 32 bits raises `RangeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
-      #
+      #     one past 32 bits raises `RangeError`, and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -102,27 +106,29 @@ module Ferro
       # ([src/util.rs:40-54](https://docs.rs/crate/time/0.3.55/source/src/util.rs#40-54)).
       #
       # year
-      # :   Integer.
+      # :   Integer, from -9999 to 9999, or past them with `large-dates`
+      #     (FEATURES). One past 32 bits raises `RangeError`, and a Float
+      #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # month
-      # :   Month.
-      #
+      # :   Month. Another class, such as the Integer 1, raises `TypeError`.
       #
       # ### Example
       #
       #     Ferro::Time::Util.days_in_year_month(2020, Ferro::Time::Month::February) # => 29
       def self.days_in_year_month: (Integer year, Month month) -> Integer
       # Attempts to update time zone information from the system, as `tzset`
-      # does. Returns `true` when it ran, or `nil` when the call is not known
-      # to be sound: time runs it only on illumos, NetBSD, and macOS, whose
-      # environment functions are thread-safe, or in a single-threaded
-      # process, which a Ruby process on Linux never is. On a system that is
-      # not Unix, such as Windows, time's fallback has nothing to refresh and
-      # returns `true` having done nothing
+      # does. Returns `true` when it ran, or `nil` when the call is not known to
+      # be sound: time runs it only on illumos, NetBSD, and macOS, whose
+      # environment functions are thread-safe, or in a single-threaded process,
+      # which a Ruby process on Linux never is. On a system that is not Unix,
+      # such as Windows, time's fallback has nothing to refresh and returns
+      # `true` having done nothing
       # ([src/sys/refresh_tz/mod.rs:1-2](https://docs.rs/crate/time/0.3.55/source/src/sys/refresh_tz/mod.rs#1-2),
       # [src/sys/refresh_tz/imp.rs:1-11](https://docs.rs/crate/time/0.3.55/source/src/sys/refresh_tz/imp.rs#1-11)).
-      # Rust's `Option<()>` is `true` or
-      # `nil` here, since Ruby's `nil` alone could not tell the two apart.
+      # Rust's `Option<()>` (a value or nothing, where the value carries no
+      # data) is `true` or `nil` here, since Ruby's `nil` alone
+      # could not tell the two apart.
       #
       # Mirrors time's `util::refresh_tz`
       # ([src/util.rs:126-133](https://docs.rs/crate/time/0.3.55/source/src/util.rs#126-133)).

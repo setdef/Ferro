@@ -17,15 +17,16 @@ module Ferro
     # code that passes weekdays around as Integers mixes the counts up.
     #
     # Weekday has seven frozen instances, Weekday::Monday to Weekday::Sunday,
-    # which step to the next and previous weekday and give each of time's
-    # four numberings by name. As order is dependent on context (Sunday could be either two days
-    # after or five days before Friday), Weekday does not compare with
-    # `<` or `>`, as time derives no `Ord` for it.
+    # which step to the next and previous weekday and give each of the time
+    # crate's four numberings by name. As order is dependent on context (Sunday
+    # could be either two days after or five days before Friday), Weekday does
+    # not compare with `<` or `>`, as the crate derives no `Ord` for it (Rust's
+    # ordering behind `<`, generated from the order of the variants).
     #
     # Mirrors time's `Weekday`
     # ([src/weekday.rs:12-247](https://docs.rs/crate/time/0.3.55/source/src/weekday.rs#12-247)).
-    # Step with #next
-    # and #previous, or cycle through the week with Weekday.iter_from.
+    # Step with #next and #previous, or cycle through the week with
+    # Weekday.iter_from.
     #
     # ### Examples
     #
@@ -61,14 +62,13 @@ module Ferro
       # :   Symbol, the variant's name.
       private def self.new: (Integer days_from_monday, Symbol name) -> instance
 
-      # Parses a weekday from its English name, exactly as time's `Display`
-      # writes it, raising Error::InvalidVariant for anything else. Mirrors
-      # time's `FromStr for Weekday`
+      # Parses a weekday from its English name, exactly as Rust's `{}` prints it
+      # (the crate's `Display`), raising Error::InvalidVariant for anything
+      # else. Mirrors time's `FromStr for Weekday`
       # ([src/weekday.rs:231-247](https://docs.rs/crate/time/0.3.55/source/src/weekday.rs#231-247)).
       #
       # text
-      # :   String.
-      #
+      # :   String. `nil` or a Symbol raises `TypeError`.
       #
       # ### Example
       #
@@ -80,8 +80,7 @@ module Ferro
       # ([src/weekday.rs:173-191](https://docs.rs/crate/time/0.3.55/source/src/weekday.rs#173-191)).
       #
       # start
-      # :   Weekday.
-      #
+      # :   Weekday. Another class raises `TypeError`.
       #
       # ### Example
       #
@@ -111,8 +110,9 @@ module Ferro
       # ([src/weekday.rs:74-95](https://docs.rs/crate/time/0.3.55/source/src/weekday.rs#74-95)).
       #
       # n
-      # :   Integer, from 0 to 255.
-      #
+      # :   Integer, from 0 to 255. A negative `n`, or one past 255, raises
+      #     `RangeError`, and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -124,8 +124,9 @@ module Ferro
       # ([src/weekday.rs:97-118](https://docs.rs/crate/time/0.3.55/source/src/weekday.rs#97-118)).
       #
       # n
-      # :   Integer, from 0 to 255.
-      #
+      # :   Integer, from 0 to 255. A negative `n`, or one past 255, raises
+      #     `RangeError`, and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -164,17 +165,17 @@ module Ferro
       #
       #     Ferro::Time::Weekday::Monday.number_days_from_sunday # => 1
       def number_days_from_sunday: () -> Integer
-      # The weekday's English name, as time's `Display` writes it
+      # The weekday's English name, as Rust's `{}` prints it, the crate's
+      # `Display`
       # ([src/weekday.rs:194-229](https://docs.rs/crate/time/0.3.55/source/src/weekday.rs#194-229)).
       #
       # ### Example
       #
       #     Ferro::Time::Weekday::Friday.to_s # => "Friday"
       def to_s: () -> String
-      # time's derived `Debug` text for this weekday, formatted by Rust: the
-      # variant's name. `inspect` stays Ruby's
-      # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
-      # Mirrors time's derived
+      # The weekday as Rust's `{:?}` prints it, the crate's `Debug`, derived
+      # from the variant's name. `inspect` stays Ruby's ([Coming from
+      # Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)). Mirrors time's derived
       # `Debug` for `Weekday`
       # ([src/weekday.rs:12-33](https://docs.rs/crate/time/0.3.55/source/src/weekday.rs#12-33)).
       #
@@ -183,10 +184,9 @@ module Ferro
       #     Ferro::Time::Weekday::Friday.debug # => "Friday"
       def debug: () -> String
       # The weekday's integer value, Rust's `weekday as u8`: Weekday is
-      # `#[repr(u8)]` and fieldless, so Monday is 0 and Sunday 6,
-      # and Ruby's conversion to an Integer stands in for Rust's `as`,
-      # which has no name to keep
-      # ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
+      # `#[repr(u8)]` and fieldless, so Monday is 0 and Sunday 6, and Ruby's
+      # conversion to an Integer stands in for Rust's `as`, which has no name to
+      # keep ([Coming from Rust](rdoc-ref:Ferro::Time@Coming+from+Rust)).
       # Mirrors time's `Weekday`
       # ([src/weekday.rs:12-33](https://docs.rs/crate/time/0.3.55/source/src/weekday.rs#12-33)).
       #
@@ -194,9 +194,11 @@ module Ferro
       #
       #     Ferro::Time::Weekday::Sunday.to_i # => 6
       def to_i: () -> Integer
-      # The variant itself. time derives `Copy` for `Weekday`
-      # ([src/weekday.rs:17](https://docs.rs/crate/time/0.3.55/source/src/weekday.rs#17)), and the variant is frozen here, so a copy would be the same
-      # value; Ruby answers the same way for an Integer.
+      # The variant itself. The crate derives `Copy` for `Weekday` (Rust copies
+      # it by value, as Ruby copies an Integer)
+      # ([src/weekday.rs:17](https://docs.rs/crate/time/0.3.55/source/src/weekday.rs#17)),
+      # and the variant is frozen here, so a copy would be the same value; Ruby
+      # answers the same way for an Integer.
       #
       # ### Example
       #
