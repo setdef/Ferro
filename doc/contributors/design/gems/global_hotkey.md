@@ -663,7 +663,8 @@ event, a `Data` class, includes `HashByIdentity` (`identity.rb`), which
 gives `eql?` and `hash` back to Ruby's identity, and the state's
 constants have none of their own. bitflags derives only `Debug` for
 `Flag` (`src/traits.rs:13`), so `Modifiers::Flag` includes `ByIdentity`,
-which gives all three back. The receivers' errors are the case above.
+which gives all three back. The receive errors, which derive `PartialEq`
+and `Eq` and no `Hash`, are in "Classes and messages".
 
 ### Code
 
@@ -772,8 +773,8 @@ for each field, and Rust's type checker takes no other types. It is a
 `Data.define(:name, :value)` all the same, as `HotKey` and
 `GlobalHotKeyEvent` are, so that keyword construction, `to_h`, and
 `with` work on the values of this gem alike; Rust code cannot use those
-on a `Flag`, which is the cost of the choice, and `ByIdentity` (above)
-keeps the equality bitflags does not give it. A `Data` class checks no
+on a `Flag`, which is the cost of the choice, and `ByIdentity`
+("Equality") keeps the equality bitflags does not give it. A `Data` class checks no
 field, so `Flag.new` and `with` check them as `HotKey.new` checks its
 fields (`TypeError` for a `name` that is not a `String` or a `value` that
 is not a `Modifiers`), and raise where the wrong field is given, not at
@@ -1017,3 +1018,19 @@ bitflags' `parser` module holds free functions generic over `Flags`:
 keyboard-types gives `Modifiers`, and a Rust caller reaches them only by
 depending on bitflags and naming `bitflags::parser`, so they are outside
 global-hotkey's public API, and the gem leaves them unbound.
+
+bitflags marks three more items `#[doc(hidden)]` that `Modifiers` and its
+iterators carry, so they are outside the public API too, as the
+translation table has it for a hidden item, and the gem leaves them
+unbound:
+
+- `Iter::__private_const_new` and `IterNames::__private_const_new`, which
+  bitflags' macro calls to build the iterators in a `const fn` (bitflags
+  2.13.2 `src/iter.rs:27-36`, `:85-96`).
+- The `BitFlags` trait, which bitflags implements for every `Flags` type
+  and re-exports at its root (`src/traits.rs:460-474`,
+  `src/lib.rs:296-297`). It is `#[deprecated]` as well, with the note
+  "use the `Flags` trait instead", but the table's row for a hidden item
+  applies: it binds a deprecated item and leaves a hidden one unbound,
+  since the authors tell its users not to call it. `Flags`, the trait it
+  points to, is bound ("Modifiers").

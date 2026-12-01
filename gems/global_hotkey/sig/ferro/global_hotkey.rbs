@@ -79,7 +79,9 @@ module Ferro
   #     https://docs.rs/crate/crossbeam-channel/0.5.17/source/
   #
   # Each entry that mirrors an item of one of these crates says which, and
-  # links to the item's file and lines at the version above, such as
+  # links to the item's file and lines at the version [The global-hotkey
+  # crate](rdoc-ref:Ferro::GlobalHotkey@The+global-hotkey+crate) gives for
+  # that crate, such as
   # [src/lib.rs:135-163](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#135-163)
   # for GlobalHotKeyManager. A link with no crate named is global-hotkey's.
   # After what a Ruby caller sees, an entry says where that differs from
@@ -119,9 +121,9 @@ module Ferro
   #
   # ## Exceptions
   #
-  # A call into this gem raises an instance of one of the classes below,
-  # every one a StandardError. The entry of each method lists the classes it
-  # raises, and links here.
+  # A call into this gem raises an instance of one of the classes listed
+  # under Exceptions, every one a StandardError. The entry of each method
+  # lists the classes it raises, and links here.
   #
   # Error
   # :   The system refused to register or unregister a shortcut, or to make

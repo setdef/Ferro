@@ -35,9 +35,9 @@ module Ferro
     # FailedToRegister, which name the hotkey or the reason; OsError, which
     # holds the system's error; and HotKeyParseError, which holds a parse
     # error. Rust builds such a variant from its field alone, and its
-    # message from the field, so these classes share the methods below,
-    # which their pages leave out, since the methods come from a module the
-    # documentation does not show:
+    # message from the field, so these classes share `new(field)`, `to_a`,
+    # `deconstruct`, and `debug`, which their pages leave out, since the
+    # methods come from a module the documentation does not show:
     #
     # `new(field)`
     # :   Creates the error holding `field`, with the crate's message for
