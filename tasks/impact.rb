@@ -18,8 +18,7 @@ require "open3"
 # that read the whole repository. A file in tasks/ reaches the checks
 # whose code it holds (TASK_FILES), and a gem Gemfile.lock locks reaches
 # the checks that load it: one of these gems its own, a lint tool's those
-# that run the tool (TOOL_GEMS), and an exception file those that load it
-# (EXCEPTION_FILES). The rest of the tooling, the bundle, the
+# that run the tool (TOOL_GEMS). The rest of the tooling, the bundle, the
 # pins, and CI are what every check runs on, so a change to any of them,
 # or to a path no rule here names, runs every check.
 #
@@ -109,18 +108,6 @@ class Impact
     "tasks/test_shard.rb" => %w[test],
     "tasks/test_watchdog.rb" => %w[test],
     "tasks/test_watchdog_guard.rb" => %w[test],
-  }.freeze
-
-  # The checks a change to each exception file at the root reaches, which
-  # then run for every gem: those with a task that loads the file. A task
-  # every push runs whole needs no entry: the ban on Clippy allows is the
-  # only task that loads clippy_exceptions.rb, and the ban on +untyped+ is
-  # one of two that load rbs_exceptions.rb, beside the RBS parity check.
-  # TestGateAffected derives each file's checks from the Rakefile and fails
-  # when this lists fewer.
-  EXCEPTION_FILES = {
-    "clippy_exceptions.rb" => [],
-    "rbs_exceptions.rb" => %w[lint:rbs],
   }.freeze
 
   # The gems Gemfile.lock locks that only the lint tools load, with the
@@ -295,9 +282,6 @@ class Impact
       nil
     elsif TASK_FILES.key?(path)
       @whole |= TASK_FILES.fetch(path)
-      nil
-    elsif EXCEPTION_FILES.key?(path)
-      @whole |= EXCEPTION_FILES.fetch(path)
       nil
     elsif path == Lockfile::PATH
       sort_lockfile(lockfiles)
