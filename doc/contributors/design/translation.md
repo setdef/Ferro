@@ -294,8 +294,27 @@ rule](#the-error-rule) says.
 | Rust | Ruby |
 |---|---|
 | a value that implements `Send` and is not frozen | another Ractor gets a copy of it, as a Rust caller hands a copy to another thread; on Ruby 4.0 an `Enumerator` subclass is refused with `Ractor::Error`, since Ruby 4.0 copies no Enumerator |
-| a value that implements `Send` and not `Clone`, and is not frozen | another Ractor is refused it, with `TypeError` on Ruby 4.0 and `Ractor::Error` on Ruby 4.1; a frozen one is shareable, and another Ractor gets the object itself (arboard's `Clipboard`, rfd's `Future`, global-hotkey's `GlobalHotKeyManager` on Linux and macOS) |
-| a value whose type is not `Send` (global-hotkey's `GlobalHotKeyManager` on Windows, which holds an `HWND`) | another Ractor is refused it, frozen or not, since Ruby cannot make the object shareable: `Ractor.make_shareable` raises `Ractor::Error`, and an unfrozen send is refused as the row above has it |
+| a value that implements `Send` and `Sync` and not `Clone`, and is not frozen | another Ractor is refused it, with `TypeError` on Ruby 4.0 and `Ractor::Error` on Ruby 4.1; a frozen one is shareable, and another Ractor gets the object itself (arboard's `Clipboard`, rfd's `Future`, global-hotkey's `GlobalHotKeyManager` on Linux and macOS) |
+| a value whose type is not `Send`, or is `Send` and not `Sync` (global-hotkey's `GlobalHotKeyManager` on Windows, which holds an `HWND`) | another Ractor is refused it, frozen or not, since Ruby cannot make the object shareable: `Ractor.make_shareable` raises `Ractor::Error`, and an unfrozen send is refused as the row above has it |
+
+A frozen object is shared: every Ractor that has it uses it at once, which
+is what `Sync` allows and `Send` alone does not. So a gem declares a type
+shareable only where it is `Sync` as well as `Send`, and asserts that when
+it compiles, so a crate release that took `Sync` away fails the build.
+Rust moves a value that is `Send` and not `Sync` to another thread and
+cannot share it, and Ruby moves no typed object, so such a value has no
+Ruby counterpart across Ractors and is refused as a value that is not
+`Send` is.
+
+A crate's `Sync` can be a promise its platform's API does not keep.
+global-hotkey asserts it for its macOS manager, though Carbon's
+`RegisterEventHotKey` is not thread safe and the crate calls it before it
+takes its mutex. A Rust author chooses where to share such a value, and a
+frozen one in Ruby lets a second Ractor in, since Ruby's lock no longer
+keeps the calls one at a time. The gem then serializes the calls that
+reach the platform with a lock of its own, and a second Ractor waits its
+turn, as the error rule has it
+([ferro-global_hotkey's design](gems/global_hotkey.md), "Carbon's lock").
 
 Ruby 4.0 makes the copy with `clone`, which runs `initialize_copy`. Ruby
 4.1 copies a typed data object only through a Marshal hook, so the class
