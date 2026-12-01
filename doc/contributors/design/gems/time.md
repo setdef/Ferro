@@ -1570,7 +1570,7 @@ repr:last_two]` with `InvalidModifierCombination` at byte index
 beside `last_two` (`:579-582`, `:591-594`). time's tests never meet it,
 since their `fd!` defaults to version 1. The gem answers as time does,
 `test_version_3_last_two_years_parse_as_time_parses_them` pins it, and
-the README says so.
+the RDoc of `FEATURES` says so.
 time-macros accepts the same description, so
 `Ferro::Time.format_description("[year repr:last_two]", version: 3)`
 answers a description where `parse_owned(3, ...)` raises ("Macros").

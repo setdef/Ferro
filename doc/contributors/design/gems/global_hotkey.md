@@ -253,7 +253,7 @@ arrives during a wait usually stays for the next read. Ruby's IO
 discards data the same way: `rb_thread_io_blocking_call` checks
 interrupts after a read returns (`thread.c:1986-1999` at v4.0.9), and
 one that raises there discards what the read took. The receiver's RDoc
-and the README say so.
+says so.
 
 ### Manager calls on Linux
 
@@ -476,7 +476,7 @@ comes from a spawned thread (`windows/mod.rs:158-171`), where a panic
 ends only that thread. The gem ends delivery and keeps the process and
 the grabs: keeping delivery alive would be resilience the crate lacks,
 and ending the process for a Ruby exception would be no Ruby behavior.
-The handler's RDoc and the README say so.
+The handler's RDoc says so.
 
 ## Linux and the X server
 
@@ -503,8 +503,8 @@ poll never does (x11rb 0.13.2 `src/rust_connection/mod.rs`,
 grabbed until that manager's next `register`, which waits for the
 keyboard mapping, or until the manager is freed and its connection
 closes; meanwhile another client's grab of them is `AlreadyRegistered`.
-That is global-hotkey's behavior, so the gem keeps it, and its RDoc and
-README say it, and
+That is global-hotkey's behavior, so the gem keeps it, and its RDoc
+says it, and
 `test_linux_an_unregister_reaches_the_x_server_with_the_next_register`
 pins it. A test that grabs a combination another manager in the same
 process just unregistered meets the unflushed ungrab, so a test that
