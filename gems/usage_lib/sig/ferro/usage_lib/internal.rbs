@@ -55,12 +55,12 @@ module Ferro
           def initialize: (String name) -> void
         end
 
-        # A variant of a later usage that this gem does not bind: a value of
-        # TokenRole, private to the gem, that holds usage's `Debug` text for it.
+        # A variant of a later usage-lib that this gem does not bind: a value of
+        # TokenRole, private to the gem, that holds usage-lib's `Debug` text for it.
         class Unrecognized
           include Model::Frozen
           include TokenRole
-          # usage's `Debug` text for the variant.
+          # usage-lib's `Debug` text for the variant.
           attr_reader debug: String
           # The variant's name, the first word of #debug.
           def name: () -> String
@@ -104,12 +104,12 @@ module Ferro
           def initialize: (String name) -> void
         end
 
-        # A variant of a later usage that this gem does not bind: a value of
-        # ValueOrigin, private to the gem, that holds usage's `Debug` text for it.
+        # A variant of a later usage-lib that this gem does not bind: a value of
+        # ValueOrigin, private to the gem, that holds usage-lib's `Debug` text for it.
         class Unrecognized
           include Model::Frozen
           include ValueOrigin
-          # usage's `Debug` text for the variant.
+          # usage-lib's `Debug` text for the variant.
           attr_reader debug: String
           # The variant's name, the first word of #debug.
           def name: () -> String
@@ -214,8 +214,8 @@ module Ferro
       def self.settle: [T] (answer[T] answer) -> T
       # The exception of a native failure,
       # `[path, message, debug, fields]`: the class at `path` under
-      # Ferro::UsageLib, with usage's texts, holding `fields`. A panic inside
-      # usage is the base Error, which is no variant and holds no fields.
+      # Ferro::UsageLib, with usage-lib's texts, holding `fields`. A panic inside
+      # usage-lib is the base Error, which is no variant and holds no fields.
       def self.failure: ([String, String, String, Array[native_field]] parts) -> Exception
       # The class path of `klass` under Ferro::UsageLib, as the native layer
       # names it: `Error::UsageErr::InvalidFlag`.
@@ -251,7 +251,7 @@ module Ferro
       # Declares a tuple variant's fields, by kind, in Rust's order.
       private def tuple_fields: (*Symbol kinds) -> void
 
-      # An error the native layer raised, with usage's texts and the fields it
+      # An error the native layer raised, with usage-lib's texts and the fields it
       # gave, read into Ruby values.
       private def from_native: (String message, String debug, Array[native_field] fields) -> Exception
 
@@ -299,8 +299,8 @@ module Ferro
   module UsageLib
     type field_value = String | Integer | Array[String] | Miette::SourceSpan | Miette::NamedSource | SystemCallError | IOError | Miette::MietteError | Error::EnumParseError | Exception | nil
 
-    # What usage's error classes share: the fields of their Rust variant,
-    # usage's texts, and the round trip to the native layer. Private to the
+    # What usage-lib's error classes share: the fields of their Rust variant,
+    # usage-lib's texts, and the round trip to the native layer. Private to the
     # gem: Ruby code outside it cannot name this module.
     #
     # A class extends it and names its fields with ErrorVariant#struct_fields
@@ -346,14 +346,14 @@ module Ferro
     module ErrorVariant : Class
       # The instance methods every error class gains.
       module Methods : Exception
-        # Creates an error of no variant usage has, which no Rust value stands
+        # Creates an error of no variant usage-lib has, which no Rust value stands
         # for, so it raises `TypeError`, as for any error built with fields
         # the native layer cannot make a Rust value of.
         def initialize: () -> void
         # Keeps `given`, the fields by name, checked against the class's
-        # kinds, and takes usage's message for them.
+        # kinds, and takes usage-lib's message for them.
         private def build: (Hash[Symbol, field_value] given) -> void
-        # The text Rust's `{:?}` formatting prints for this error (usage's
+        # The text Rust's `{:?}` formatting prints for this error (usage-lib's
         # `Debug`); `inspect` stays Ruby's.
         def debug: () -> String
         # The fields in the form the native layer takes.
@@ -364,7 +364,7 @@ module Ferro
 
       # The instance methods of a struct variant's class.
       module StructMethods
-        # The variant's fields by usage's names, for Ruby's hash patterns, as
+        # The variant's fields by usage-lib's names, for Ruby's hash patterns, as
         # Rust's `Variant { field, .. }` pattern reaches them. It answers
         # every field, whichever `keys` Ruby asks for.
         def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, field_value]
@@ -387,7 +387,7 @@ module Ferro
     # What the spec model's classes share. Private to the gem: Ruby code
     # outside it cannot name this module.
     module Model
-      # The methods of a frozen class that holds one of usage's values: a copy
+      # The methods of a frozen class that holds one of usage-lib's values: a copy
       # of it cannot be told from it, so `dup` and `clone` answer the object
       # itself.
       module Frozen
@@ -398,16 +398,16 @@ module Ferro
         def clone: (?freeze: bool?) -> self
       end
 
-      # The methods of a class whose objects own one of usage's values. `dup`
+      # The methods of a class whose objects own one of usage-lib's values. `dup`
       # and `clone` copy the value through the native `initialize_copy`, as
-      # usage copies one (its `Clone`). Ruby 4.0 copies an unfrozen object for
+      # usage-lib copies one (its `Clone`). Ruby 4.0 copies an unfrozen object for
       # another Ractor the same way; Ruby 4.1 copies one only through the
       # Marshal hooks below, around a frozen snapshot Ruby hands to the other
       # Ractor as it is.
       module Owned : Object
         # What an object hands another Ractor on Ruby 4.1: a frozen copy,
         # shareable, which the receiver copies again into an object of its
-        # own. usage gives its values no serialized form, so Marshal still
+        # own. usage-lib gives its values no serialized form, so Marshal still
         # refuses one in the words it used before the hooks.
         class Snapshot
           # value
@@ -429,7 +429,7 @@ module Ferro
 
       # The methods of a tuple variant this gem defines in Ruby: its parts by
       # position, which #deconstruct and #to_a give back, as Rust's pattern
-      # binds them, and `==` by class and parts, as usage compares them (its
+      # binds them, and `==` by class and parts, as usage-lib compares them (its
       # derived `PartialEq`, Rust's `==`). `eql?` and `hash` stay Ruby's
       # identity, since the types that include it derive no `Hash`.
       module Positional
@@ -444,7 +444,7 @@ module Ferro
         private def hold: (*Object parts) -> void
       end
 
-      # What a `Data` class includes whose usage type derives `PartialEq` and
+      # What a `Data` class includes whose usage-lib type derives `PartialEq` and
       # `Eq` and no `Hash`: `eql?` and `hash` are Ruby's identity, which gives
       # back what `Data` adds, since Ruby requires objects that are `eql?` to
       # hash alike and Rust has no hash for them to agree with.
@@ -455,7 +455,7 @@ module Ferro
         def hash: () -> Integer
       end
 
-      # What a class includes whose usage type derives no `PartialEq`: `==`,
+      # What a class includes whose usage-lib type derives no `PartialEq`: `==`,
       # `eql?`, and `hash` are Ruby's identity, which gives back what `Data`
       # adds.
       module ByIdentity
@@ -465,7 +465,7 @@ module Ferro
         def ==: (Object other) -> bool
       end
 
-      # A fieldless enum of usage's: a class whose variants are its frozen
+      # A fieldless enum of usage-lib's: a class whose variants are its frozen
       # constants, in Rust's order. The class extends this module and names
       # its variants with #variants.
       module FieldlessEnum : Class
@@ -473,9 +473,9 @@ module Ferro
         def variants_in_order: () -> Array[Object]
         # Defines a frozen constant for each of `names`, in order.
         private def variants: (*Symbol names) -> void
-        # The variant usage gives when none is chosen (its `Default`).
+        # The variant usage-lib gives when none is chosen (its `Default`).
         private def native_default: () -> Object
-        # The variant whose word usage's `FromStr` reads in `text`, or
+        # The variant whose word usage-lib's `FromStr` reads in `text`, or
         # Error::EnumParseError.
         private def native_from_str: (String text) -> Object
       end
@@ -485,7 +485,7 @@ module Ferro
         include Frozen
         # The variant's name, as Rust names it.
         def name: () -> String
-        # The variant's name, as Rust's `{:?}` formatting prints it (usage's
+        # The variant's name, as Rust's `{:?}` formatting prints it (usage-lib's
         # derived `Debug`). `inspect` stays Ruby's.
         def debug: () -> String
         # Keeps `name` and freezes the variant.

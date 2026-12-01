@@ -3,18 +3,18 @@
 
 module Ferro
   module UsageLib
-    # A panic inside usage, and the namespace of usage's `error` module.
+    # A panic inside usage-lib, and the namespace of usage-lib's `error` module.
     #
     # A panic is Rust's crash on a broken assumption. It would end the Ruby
     # process, since it reaches Ruby as `fatal`, which no `rescue` catches,
     # so the gem catches every one and raises this class instead, with the
-    # message `usage panicked: ` and usage's text. One input is known to
-    # make usage panic:
+    # message `usage panicked: ` and usage-lib's text. One input is known to
+    # make usage-lib panic:
     #
     # *   A custom Markdown template that passes a value other than a String
-    #     to usage's `escape_md`, `escape_md_indented`, or `repeat` filter,
+    #     to usage-lib's `escape_md`, `escape_md_indented`, or `repeat` filter,
     #     or a `cmd` whose `full_cmd` holds one to its `source_code_link`
-    #     function. usage takes the value as text without checking it
+    #     function. usage-lib takes the value as text without checking it
     #     ([src/docs/markdown/renderer.rs:319](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#319) and
     #     [:330](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/renderer.rs#330), [src/docs/markdown/tera.rs:21](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/tera.rs#21) and
     #     [:141](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/markdown/tera.rs#141)).
@@ -24,14 +24,14 @@ module Ferro
     #     and the panic's text, which Rust writes for any unwrap of nothing,
     #     does not say which call panicked.
     #
-    # usage reports everything else that goes wrong with separate error classes,
+    # usage-lib reports everything else that goes wrong with separate error classes,
     # which are not subclasses of this class: UsageErr for a spec or a
     # command line, EnumParseError for a word an enumeration does not name,
     # and Miette::Error from a parse. So `rescue Ferro::UsageLib::Error` catches
     # a panic alone. [Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions), on the
     # Ferro::UsageLib page, lists every exception the gem raises.
     #
-    # usage's module `usage::error` and this class have one Ruby name, so the
+    # usage-lib's module `usage::error` and this class have one Ruby name, so the
     # class holds the module's items: Error::UsageErr and
     # Error::EnumParseError.
     #
@@ -51,7 +51,7 @@ module Ferro
     #       e.message # => "Failed to parse KDL document: No closing '}' for child block"
     #     end
     #
-    #     # Wrong: Ferro::UsageLib::Error covers a panic, not a spec usage refuses.
+    #     # Wrong: Ferro::UsageLib::Error covers a panic, not a spec usage-lib refuses.
     #     begin
     #       Ferro::UsageLib::Spec.from_str(text)
     #     rescue Ferro::UsageLib::Error
@@ -68,15 +68,15 @@ module Ferro
       #++
 
       # A word that is none of an enumeration's values, such as `"maybe"`
-      # for SpecCommandEffect.from_str. Its message is usage's:
+      # for SpecCommandEffect.from_str. Its message is usage-lib's:
       # `` invalid enum value `maybe` ``. Each `from_str` of the gem's
       # enumerations raises it, and `rescue Ferro::UsageLib::Error::EnumParseError`
       # covers it; it is not an Error::UsageErr.
       #
-      # usage's `EnumParseError(pub String)` holds the word by position, so
+      # usage-lib's `EnumParseError(pub String)` holds the word by position, so
       # #deconstruct and #to_a give it back. `new` takes the word.
       #
-      # Mirrors usage's `EnumParseError` ([src/error.rs:6-8](https://docs.rs/crate/usage-lib/7.4.1/source/src/error.rs#6-8)).
+      # Mirrors usage-lib's `EnumParseError` ([src/error.rs:6-8](https://docs.rs/crate/usage-lib/7.4.1/source/src/error.rs#6-8)).
       #
       # ### Example
       #
@@ -87,14 +87,14 @@ module Ferro
       #       e.to_a    # => ["maybe"]
       #     end
       class EnumParseError < StandardError
-        # Creates the error from its fields, with usage's message for them.
+        # Creates the error from its fields, with usage-lib's message for them.
         def initialize: (String text) -> void
         extend ErrorVariant
         include ErrorVariant::Methods
         include ErrorVariant::TupleMethods
       end
 
-      # A spec or a command line usage refused, or a command it could not
+      # A spec or a command line usage-lib refused, or a command it could not
       # run. Each kind of mistake is a subclass, such as MissingArg or
       # KdlError, and `rescue Ferro::UsageLib::Error::UsageErr` covers them all.
       #
@@ -105,21 +105,21 @@ module Ferro
       # Parser#explain answers every mistake as one of these, in
       # Parse::ParseOutput#errors, and raises none.
       #
-      # Each subclass is a variant of usage's `UsageErr` enumeration (a Rust
+      # Each subclass is a variant of usage-lib's `UsageErr` enumeration (a Rust
       # enum: a type whose value is one of several named variants, each with
-      # different fields). Its message is usage's text for the error, and
+      # different fields). Its message is usage-lib's text for the error, and
       # #debug the text Rust's `{:?}` formatting prints. A subclass whose
       # variant gives its fields names, such as InvalidFlag, has a reader for each
       # and takes them as keywords, and #deconstruct_keys gives them by those
       # names, for Ruby's `in InvalidFlag(token:)` patterns, as Rust's
       # `InvalidFlag { token, .. }` does; one whose variant holds them by position,
       # such as MissingArg, gives them back with #deconstruct and #to_a, for
-      # Ruby's `in` patterns, and takes them in order. usage marks the
-      # enumeration `#[non_exhaustive]`, so a later usage can add variants:
+      # Ruby's `in` patterns, and takes them in order. usage-lib marks the
+      # enumeration `#[non_exhaustive]`, so a later usage-lib can add variants:
       # this gem raises UsageErr itself for one it does not know, and
       # `UsageErr.new` raises `TypeError`, since no variant stands for it.
       #
-      # Mirrors usage's `UsageErr` ([src/error.rs:10-169](https://docs.rs/crate/usage-lib/7.4.1/source/src/error.rs#10-169)).
+      # Mirrors usage-lib's `UsageErr` ([src/error.rs:10-169](https://docs.rs/crate/usage-lib/7.4.1/source/src/error.rs#10-169)).
       #
       # ### Example
       #
@@ -159,7 +159,7 @@ module Ferro
         #     error.reason  # => "requires an argument"
         #     error.message # => "Invalid flag `--env`: requires an argument"
         class InvalidFlag < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (token: String, reason: String, span: ::Ferro::UsageLib::Miette::SourceSpan, input: String) -> void
           include ErrorVariant::StructMethods
@@ -176,7 +176,7 @@ module Ferro
         # A required flag was not given. Its field is the flag's name; the
         # message is `Missing required flag: --NAME <NAME>`.
         class MissingFlag < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
@@ -186,7 +186,7 @@ module Ferro
         # name; the message is
         # `Flag --NAME cannot be used multiple times`.
         class DuplicateFlag < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
@@ -195,13 +195,13 @@ module Ferro
         # A required group had none of its members given. The message is
         # `Missing one of the required flags in group GROUP: MEMBERS`.
         class MissingGroup < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (group: String, members: String) -> void
           include ErrorVariant::StructMethods
           # The group's name.
           attr_reader group: String
-          # Its members, as usage lists them in one String.
+          # Its members, as usage-lib lists them in one String.
           attr_reader members: String
         end
 
@@ -209,7 +209,7 @@ module Ferro
         # message, a Miette::SourceSpan, and the Miette::NamedSource it points
         # into; the error's message is `Invalid usage config`.
         class InvalidInput < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (String text, ::Ferro::UsageLib::Miette::SourceSpan span, ::Ferro::UsageLib::Miette::NamedSource source) -> void
           include ErrorVariant::TupleMethods
@@ -218,7 +218,7 @@ module Ferro
         # The spec is wrong. Its field says how; the message is
         # `Invalid usage spec: ...`.
         class InvalidSpec < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
@@ -227,7 +227,7 @@ module Ferro
         # A required argument was not given. Its field is the argument's name;
         # the message is `Missing required arg: <NAME>`.
         class MissingArg < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
@@ -235,7 +235,7 @@ module Ferro
 
         # One instance of a repeatable clause lacks a required argument.
         class MissingClauseArg < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (clause: String, instance: Integer, arg: String) -> void
           include ErrorVariant::StructMethods
@@ -252,7 +252,7 @@ module Ferro
         # the message is
         # `` `COMMAND` needs a subcommand: one of ... ``.
         class MissingSubcommand < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (String text, String text2) -> void
           include ErrorVariant::TupleMethods
@@ -261,7 +261,7 @@ module Ferro
         # An argument that only follows `--` was given before it.
         # Its field is the argument's name.
         class ArgRequiresDoubleDash < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
@@ -269,7 +269,7 @@ module Ferro
 
         # A help flag was given. Its field, and the message, is the help page.
         class Help < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
@@ -278,16 +278,16 @@ module Ferro
         # A version flag was given. Its field, and the message, is the version
         # text.
         class Version < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
         end
 
-        # usage's diagnostics module failed. Its field is the
+        # usage-lib's diagnostics module failed. Its field is the
         # Miette::MietteError; the message is `Invalid usage config: ...`.
         class Miette < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (::Ferro::UsageLib::Miette::MietteError error) -> void
           include ErrorVariant::TupleMethods
@@ -298,7 +298,7 @@ module Ferro
         # of its code, such as `Errno::ENOENT`, and elsewhere an `IOError`
         # with Rust's text. The message is that error's text.
         class IO < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (SystemCallError | IOError io_error) -> void
           include ErrorVariant::TupleMethods
@@ -307,7 +307,7 @@ module Ferro
         # A word named no variant of an enum. Its field is the
         # Error::EnumParseError, whose message this error has.
         class Strum < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (::Ferro::UsageLib::Error::EnumParseError error) -> void
           include ErrorVariant::TupleMethods
@@ -316,7 +316,7 @@ module Ferro
         # Output that should be UTF-8 was not. Its field is the bytes, a
         # binary String, which Rust's `FromUtf8Error` holds.
         class FromUtf8Error < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (String bytes) -> void
           include ErrorVariant::TupleMethods
@@ -325,9 +325,9 @@ module Ferro
         # The spec is not valid KDL. Its field, the KDL parser's error, has no
         # Ruby value, so it reads as `nil`; the message is
         # `Failed to parse KDL document: ` and the first problem the parser
-        # found. Only usage makes one: `new` raises `TypeError`.
+        # found. Only usage-lib makes one: `new` raises `TypeError`.
         class KdlError < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (nil error) -> void
           include ErrorVariant::TupleMethods
@@ -337,22 +337,22 @@ module Ferro
         # error, as for IO, and the path, a String; the message is the error's
         # text and `File: PATH` on a second line, such as
         # `"No such file or directory (os error 2)\nFile: deploy.usage.kdl"` on Linux
-        # and macOS; Windows words the first line its own way.
+        # and macOS; Windows words the first line differently.
         # On Unix the path keeps the bytes of a name that is not UTF-8, in the
         # filesystem's encoding, as `Dir` gives that name; the message holds
-        # usage's text for them.
+        # usage-lib's text for them.
         class FileError < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (SystemCallError | IOError io_error, String path) -> void
           include ErrorVariant::TupleMethods
         end
 
         # A `run=` script could not be run, exited with a failure,
-        # or wrote what usage could not read. Its field, and the message,
+        # or wrote what usage-lib could not read. Its field, and the message,
         # holds the shell and the script.
         class ShellError < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
@@ -360,7 +360,7 @@ module Ferro
 
         # A variadic argument got fewer values than its `var_min`.
         class VarArgTooFew < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (name: String, min: Integer, got: Integer) -> void
           include ErrorVariant::StructMethods
@@ -374,7 +374,7 @@ module Ferro
 
         # A variadic argument got more values than its `var_max`.
         class VarArgTooMany < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (name: String, max: Integer, got: Integer) -> void
           include ErrorVariant::StructMethods
@@ -388,7 +388,7 @@ module Ferro
 
         # A variadic flag got fewer values than its `var_min`.
         class VarFlagTooFew < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (name: String, min: Integer, got: Integer) -> void
           include ErrorVariant::StructMethods
@@ -402,7 +402,7 @@ module Ferro
 
         # A variadic flag got more values than its `var_max`.
         class VarFlagTooMany < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (name: String, max: Integer, got: Integer) -> void
           include ErrorVariant::StructMethods
@@ -414,9 +414,9 @@ module Ferro
           attr_reader got: Integer
         end
 
-        # A path was not a file name usage could read. Its field is the path.
+        # A path was not a file name usage-lib could read. Its field is the path.
         class InvalidPath < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
@@ -425,7 +425,7 @@ module Ferro
         # A view the spec does not declare, or declares wrongly. Its field
         # says how.
         class InvalidView < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
@@ -434,7 +434,7 @@ module Ferro
         # A command's `output` and `select` declarations disagree. Its field
         # says how.
         class InvalidOutput < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
@@ -443,7 +443,7 @@ module Ferro
         # A value its declaration refuses. The message is
         # `Invalid value for NAME: VALUE: REASON`.
         class InvalidValue < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (name: String, value: String, reason: String) -> void
           include ErrorVariant::StructMethods
@@ -455,10 +455,10 @@ module Ferro
           attr_reader reason: String
         end
 
-        # A shell usage cannot write completions for. Its field is the shell's
+        # A shell usage-lib cannot write completions for. Its field is the shell's
         # name.
         class UnsupportedShell < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
@@ -467,7 +467,7 @@ module Ferro
         # A mount whose command Parser#with_mount_outputs gave no output for.
         # Its field is the command.
         class MissingMountOutput < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (String text) -> void
           include ErrorVariant::TupleMethods
@@ -476,7 +476,7 @@ module Ferro
         # Variables under the spec's `unknown_env` prefix that nothing
         # declares, all at once.
         class UnknownEnv < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (prefix: String, names: Array[String]) -> void
           include ErrorVariant::StructMethods

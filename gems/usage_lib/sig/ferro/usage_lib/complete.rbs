@@ -10,7 +10,7 @@ module Ferro
     # SPDX-SnippetComment: usage-lib 7.4.1's complete, src/complete/mod.rs:1-90
     #++
 
-    # Shell completion scripts, as usage's module `usage::complete` writes
+    # Shell completion scripts, as usage-lib's module `usage::complete` writes
     # them for the usage CLI's `usage generate completion`.
     #
     # A script asks the `usage` program for its completions as the person
@@ -43,7 +43,7 @@ module Ferro
       # SPDX-SnippetComment: usage-lib 7.4.1's complete, src/complete/mod.rs:1-90
       #++
 
-      # What to generate a completion script for. Mirrors usage's
+      # What to generate a completion script for. Mirrors usage-lib's
       # `CompleteOptions`
       # ([src/complete/mod.rs:10-26](https://docs.rs/crate/usage-lib/7.4.1/source/src/complete/mod.rs#10-26)),
       # a struct whose fields Rust code sets directly, so a frozen `Data`
@@ -105,7 +105,7 @@ module Ferro
 
       # The completion script `options` describe. A spec that declares a view
       # for `options.bin` is completed as that view. Raises
-      # Error::UsageErr::UnsupportedShell for a shell usage has no script for,
+      # Error::UsageErr::UnsupportedShell for a shell usage-lib has no script for,
       # and Error::UsageErr::InvalidView for a view it cannot make. Mirrors
       # `complete::complete`
       # ([src/complete/mod.rs:28-71](https://docs.rs/crate/usage-lib/7.4.1/source/src/complete/mod.rs#28-71)).

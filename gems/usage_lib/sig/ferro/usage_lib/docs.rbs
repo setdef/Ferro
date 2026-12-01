@@ -11,12 +11,12 @@ module Ferro
     #   and src/docs/cli/style.rs:1-47
     #++
 
-    # Documentation written from a spec, as usage's module `usage::docs`:
+    # Documentation written from a spec, as usage-lib's module `usage::docs`:
     # Docs::Cli writes the help page `--help` prints, Docs::Markdown a
     # reference in Markdown, and Docs::Manpage a man page.
     #
     # The gem compiles them in unless the installer leaves them out
-    # (README, "Choose optional parts of usage"), as usage builds them only
+    # (README, "Choose optional parts of usage-lib"), as usage-lib builds them only
     # with its Cargo features: Docs and Docs::Cli with `cli-help`,
     # Docs::Markdown with `markdown`, and Docs::Manpage with `manpage`.
     # Ferro::UsageLib::FEATURES lists the features a build has, and a build
@@ -25,7 +25,7 @@ module Ferro
     # The examples in these entries read `DEPLOY_SPEC`, the spec that
     # [the examples section of Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@The+examples) defines.
     module Docs
-      # A program's help page, as its `--help` prints it: usage's module
+      # A program's help page, as its `--help` prints it: usage-lib's module
       # `usage::docs::cli`.
       #
       # Cli.render_help writes the page in plain text, and
@@ -50,9 +50,9 @@ module Ferro
         #++
 
         # Whether a help page is drawn with ANSI color: PLAIN or COLOURED. A
-        # frozen value: `dup` and `clone` answer the style itself, as usage's
+        # frozen value: `dup` and `clone` answer the style itself, as usage-lib's
         # type is `Copy` (Rust copies it bit for bit). Styles compare by
-        # value. Mirrors usage's `Style`
+        # value. Mirrors usage-lib's `Style`
         # ([src/docs/cli/style.rs:3-47](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/cli/style.rs#3-47)).
         class Style
           include Model::Frozen
@@ -80,7 +80,7 @@ module Ferro
           def self.auto: () -> Style
           # Whether `other` is the same style.
           def ==: (Object other) -> bool
-          # The text Rust's `{:?}` formatting prints for this value (usage's
+          # The text Rust's `{:?}` formatting prints for this value (usage-lib's
           # `Debug`, which Rust derives from the fields).
           def debug: () -> String
           # Whether the style colors, for the native layer.

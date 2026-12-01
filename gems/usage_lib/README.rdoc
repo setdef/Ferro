@@ -18,10 +18,10 @@ man page, Markdown reference, and shell completions. ferro-usage_lib
 binds usage-lib 7.4.1, the {Rust}[https://www.rust-lang.org/] library
 behind the usage CLI.
 
-Three things carry the name usage. In this README, "usage" is the project
-and its spec format, "the usage CLI" is its command-line program, and
-"usage-lib" is the Rust library the CLI and this gem use. Rust code
-imports usage-lib as +usage+, the name the reference's pages use for it.
+Three things carry the name usage. In this README and in the reference,
+"usage" is the project and its spec format, "the usage CLI" is its
+command-line program, and "usage-lib" is the Rust library the CLI and this
+gem use. Rust code imports usage-lib as +usage+.
 
 A usage spec is a file of {KDL}[https://kdl.dev], a document language
 whose nodes read like commands with arguments. A program that keeps its
@@ -58,8 +58,9 @@ Compared with other Ruby choices:
   and {TTY::Option}[https://github.com/piotrmurach/tty-option] declare
   commands, options, and arguments in Ruby classes or blocks, and
   generate help from them. They organize a whole application around
-  those classes. ferro-usage_lib only reads the command line and hands
-  you the values; what each command does stays your code.
+  those classes. ferro-usage_lib parses the command line and hands you
+  the values, and also prints help and writes documentation; what each
+  command does stays your code.
 [The usage-lib crate, from Rust]
   ferro-usage_lib keeps the crate's module, type, and method names and
   its behavior, so usage-lib's
@@ -230,7 +231,8 @@ with <tt>--no-default-features</tt>, or keep the help pages alone with
 
 To change the choice later:
 
-1. Change the setting as above.
+1. Change the setting with the <tt>bundle config</tt> or <tt>gem install</tt>
+   command that chose it.
 2. Run <tt>bundle pristine ferro-usage_lib</tt>, since Bundler treats a
    gem it installed as done and compiles it again only then.
 3. Read Ferro::UsageLib::FEATURES, which lists what your copy was
@@ -275,7 +277,7 @@ Ferro::UsageLib::Spec.from_str reads text, and
 Ferro::UsageLib::Spec.parse_script reads a script whose comments hold its
 spec on <tt># USAGE</tt> lines. A spec with a mistake raises a
 subclass of Ferro::UsageLib::Error::UsageErr, such as InvalidInput for a
-node usage does not know:
+node usage-lib does not know:
 
 --
 SPDX-SnippetBegin
@@ -296,7 +298,10 @@ Ferro::UsageLib::Parser#parse answers a Ferro::UsageLib::Parse::ParseOutput,
 or raises Ferro::UsageLib::Miette::Error with a message ready to show the
 person who typed the command line. (usage-lib's error type there follows
 the Rust library {miette}[https://docs.rs/miette]'s, and the gem keeps its
-name.) A parser reads one line, so make one for each:
+name.) A parser reads one line, so make one for each. The first word of
+the Array is the program's name, whatever it says, which is why
+<tt>deploy_command_line</tt> puts <tt>"deploy"</tt> before the arguments:
+leave the name out and usage-lib skips the first real word:
 
 --
 SPDX-SnippetBegin
@@ -340,20 +345,40 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-The first word of the
-Array is the program's name, whatever it says: leave it out and usage
-skips the first real word.
+A parse raises Miette::Error, not Error::UsageErr, so a rescue of the one
+misses the other:
 
-A parse raises Miette::Error and not Error::UsageErr, so rescue that
-class. Ferro::UsageLib::Miette::Error#downcast_ref answers the
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  # Wrong: a parse wraps usage-lib's error in a Miette::Error.
+  begin
+    Ferro::UsageLib::Parser.new(spec).parse(%w[deploy run])
+  rescue Ferro::UsageLib::Error::UsageErr
+    nil
+  end
+  # raises Ferro::UsageLib::Miette::Error: Missing required arg: <version>
+
+--
+SPDX-SnippetEnd
+++
+
+Rescue Ferro::UsageLib::Miette::Error, as <tt>deploy_command_line</tt>
+does. Ferro::UsageLib::Miette::Error#downcast_ref answers the
 Error::UsageErr inside where the parse stopped at one.
 
 === Show help and the version
 
 <tt>-h</tt>, <tt>--help</tt>, <tt>-V</tt>, and <tt>--version</tt> make
 the parse raise Miette::Error too, with the help page or the version as
-its message, so the rescue above prints them. To print a page yourself,
-use Ferro::UsageLib::Docs::Cli.render_help:
+its message, so the <tt>rescue</tt> in <tt>deploy_command_line</tt> prints
+them. To print a page yourself, use Ferro::UsageLib::Docs::Cli.render_help.
+It takes the spec, the command whose page to print, and +true+ for the
+long page, which shows each <tt>long_help</tt> in place of its +help+, or
++false+ for the short one. This prints the short page of <tt>rollback</tt>:
 
 --
 SPDX-SnippetBegin
@@ -382,8 +407,6 @@ prints
   Global flags:
     -v, --verbose  Print each step
 
-The last argument chooses the long page, which shows each
-<tt>long_help</tt> in place of its +help+.
 Ferro::UsageLib::Docs::Cli.render_help_styled adds ANSI color when you
 pass it Ferro::UsageLib::Docs::Cli::Style.auto, which colors when standard
 output is a terminal or +CLICOLOR_FORCE+ is set to anything but
@@ -493,8 +516,39 @@ SPDX-SnippetEnd
 ++
 
 A completion script calls the usage CLI as the person types, so a
-machine that uses it needs the CLI installed. Ferro::UsageLib::Sdk writes
-TypeScript and Python clients, and Ferro::UsageLib::Go a Go parser.
+machine that uses one needs the CLI installed
+({installation}[https://usage.jdx.dev/cli/#installation]). The example
+gives the script's options as keywords:
+
+[+usage_bin+]
+  how the script starts the usage CLI: +usage+ when it is on +PATH+, or
+  the path to the program.
+[+shell+]
+  the shell the script is for: <tt>"bash"</tt>, <tt>"fish"</tt>,
+  <tt>"nu"</tt> (Nushell), <tt>"powershell"</tt>, or <tt>"zsh"</tt>.
+[+bin+]
+  the name of the program to complete.
+[+cache_key+]
+  a value that changes when the spec does, such as the program's version,
+  or +nil+. The script keeps its spec in a cache file whose name holds the
+  key, so a new key makes a new file; +nil+ gives one fixed file name.
+[+spec+]
+  the spec to embed in the script.
+[+usage_cmd+]
+  a command that prints the spec when the script runs, for a script that
+  embeds none, or +nil+. The example embeds +spec+, so it passes +nil+.
+[+source_file+]
+  the file to name in the script's first comment, <tt>@generated by
+  usage-cli from FILE</tt>, or +nil+ for the words <tt>usage spec</tt>.
+
+zsh loads the script as the file <tt>_deploy</tt> in a folder of its
++fpath+, which the script's first line, <tt>#compdef deploy</tt>, ties to
+the program <tt>deploy</tt>. For the folder, add one with
+<tt>fpath=(~/.zfunc $fpath)</tt> in <tt>~/.zshrc</tt> before its
+<tt>compinit</tt>, and put <tt>_deploy</tt> there.
+
+Ferro::UsageLib::Sdk writes TypeScript and Python clients, and
+Ferro::UsageLib::Go a Go parser.
 
 === Build or change a spec in Ruby
 
@@ -523,7 +577,7 @@ SPDX-SnippetEnd
 ++
 
 Ferro::UsageLib.spec_flag, Ferro::UsageLib.spec_arg, and
-Ferro::UsageLib.spec_cmd stand for usage's macros, and
+Ferro::UsageLib.spec_cmd stand for usage-lib's macros, and
 Ferro::UsageLib::SpecFlag.builder and the other builders for its builders.
 
 === Threads and Ractors
@@ -536,7 +590,7 @@ Ruby's global VM lock and when an interrupt takes effect.
 
 === Coming from Rust
 
-The gem keeps usage's names and translates what Ruby lacks the same way
+The gem keeps usage-lib's names and translates what Ruby lacks the same way
 everywhere: a +Result+ becomes the value or an exception, a macro such as
 <tt>spec_flag!</tt> a module function, and a method that takes +self+
 one that uses its receiver up. The
@@ -547,7 +601,7 @@ the reference's Ferro::UsageLib page lists each translation.
 
 Read CHANGELOG.md for what changed, then change the +tag+ in your
 Gemfile and run <tt>bundle install</tt>. The gem's version follows its
-Ruby API, not usage's version. Before 1.0.0, a minor release can break
+Ruby API, not usage-lib's version. Before 1.0.0, a minor release can break
 the API; the CHANGELOG marks each such change *Breaking*.
 
 == Limitations

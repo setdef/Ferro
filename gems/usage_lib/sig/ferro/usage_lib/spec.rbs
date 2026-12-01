@@ -32,10 +32,10 @@ module Ferro
     # frozen spec can be shared between Ractors; an unfrozen one reaches
     # another Ractor as a copy. #to_s writes the spec back as KDL.
     #
-    # usage's module `usage::spec` and this class have one Ruby name, so the
+    # usage-lib's module `usage::spec` and this class have one Ruby name, so the
     # class also holds that module's items, such as Spec::Cmd::SpecExample.
     #
-    # Mirrors usage's `Spec` ([src/spec/mod.rs:48-194](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#48-194)).
+    # Mirrors usage-lib's `Spec` ([src/spec/mod.rs:48-194](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#48-194)).
     #
     # The examples in these entries read `DEPLOY_SPEC`, the spec that
     # [the examples section of Ferro::UsageLib](rdoc-ref:Ferro::UsageLib@The+examples) defines.
@@ -186,9 +186,9 @@ module Ferro
       # Mirrors the field `Spec::disable_help`
       # ([src/spec/mod.rs:139](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#139)).
       attr_accessor disable_help: bool?
-      # The oldest release of usage the spec says it needs, from
+      # The oldest release of usage-lib the spec says it needs, from
       # `min_usage_version`, or `nil`. Reading a spec that asks for a release
-      # newer than 7.4.1 still succeeds: usage writes a warning to its log,
+      # newer than 7.4.1 still succeeds: usage-lib writes a warning to its log,
       # which a Ruby program does not see. Mirrors the field
       # `Spec::min_usage_version`
       # ([src/spec/mod.rs:141](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#141)).
@@ -269,7 +269,7 @@ module Ferro
       # `Spec::unknown_env`
       # ([src/spec/mod.rs:193](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#193)).
       attr_accessor unknown_env: SpecUnknownEnv?
-      # Whether the spec declares nothing: no name, bin, usage, commands,
+      # Whether the spec declares nothing: no name, bin, usage-lib, commands,
       # config, completions, views, or examples. Mirrors
       # `Spec::is_empty` ([src/spec/mod.rs:376-385](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#376-385)).
       def is_empty: () -> bool
@@ -308,7 +308,7 @@ module Ferro
       #
       # Raises Error::UsageErr::KdlError for text that is not KDL, another
       # Error::UsageErr for KDL that is not a spec, such as
-      # Error::UsageErr::InvalidInput for a node usage does not know, and
+      # Error::UsageErr::InvalidInput for a node usage-lib does not know, and
       # `TypeError` or `EncodingError` for an argument that is not text
       # ([Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions)). The whole text
       # and the spec it makes are held in memory.
@@ -377,7 +377,7 @@ module Ferro
       def self.parse_script_str: (String text) -> Spec
       # Reads a spec from `text` as if from the file at `path`: relative
       # `include` paths are found from `path`'s folder, and diagnostics and
-      # #sources name `path`. The file need not exist; usage reads only the
+      # #sources name `path`. The file need not exist; usage-lib reads only the
       # files `text` includes. Mirrors `Spec::parse_str_with_path`
       # ([src/spec/mod.rs:345-347](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#345-347)).
       #
@@ -428,7 +428,7 @@ module Ferro
       # ([src/spec/mod.rs:1281-1643](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#1281-1643)),
       # the text Rust's `{}` formatting prints.
       def to_s: () -> String
-      # The text Rust's `{:?}` formatting prints for the spec (usage's
+      # The text Rust's `{:?}` formatting prints for the spec (usage-lib's
       # `Debug`, which Rust derives from the fields). `inspect` stays Ruby's.
       def debug: () -> String
       include Model::Owned
@@ -439,7 +439,7 @@ module Ferro
       # raises `FrozenError`. Mirrors `Spec::restamp`
       # ([src/spec/mod.rs:197-211](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#197-211)).
       def restamp: () -> nil
-      # Merges `other` into this spec, as usage merges a file a spec
+      # Merges `other` into this spec, as usage-lib merges a file a spec
       # includes. Each field that `other` sets replaces this spec's: its
       # #version, its #about, and the others. The lists `other` has, such as
       # #examples and #complete, join this spec's. Of the root command,
@@ -447,7 +447,7 @@ module Ferro
       # arguments; its subcommands join this spec's, replacing one of the
       # same name. `other` stays as it was.
       #
-      # It changes the spec and answers `nil`, as usage's method changes the
+      # It changes the spec and answers `nil`, as usage-lib's method changes the
       # spec in place (it takes `&mut self`, in Rust's words). Ruby's
       # Hash#merge answers a new value instead; this one does not. A frozen
       # spec raises `FrozenError`. Mirrors `Spec::merge` ([src/spec/mod.rs:1036-1100](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/mod.rs#1036-1100)).
@@ -505,7 +505,7 @@ module Ferro
       #     run = Ferro::UsageLib::Spec.from(spec.cmd.subcommands["run"])
       #     [run.bin, run.about] # => ["run", "Deploy a version"]
       def self.from: (SpecCommand cmd) -> Spec
-      # Reads a spec from KDL `text`, as Spec.from_str does. usage marks it
+      # Reads a spec from KDL `text`, as Spec.from_str does. usage-lib marks it
       # deprecated (Rust's `#[deprecated]`) with no note, so each call warns
       # in the `:deprecated` category, which Ruby prints only when
       # `Warning[:deprecated]` is on. Use Spec.from_str. Mirrors
@@ -514,7 +514,7 @@ module Ferro
       # text
       # :   String.
       def self.parse_spec: (String text) -> Spec
-      # A new Spec holding usage's default for each field (Rust's `Default`),
+      # A new Spec holding usage-lib's default for each field (Rust's `Default`),
       # not frozen, for you to fill in with the writers.
       def self.default: () -> instance
     end

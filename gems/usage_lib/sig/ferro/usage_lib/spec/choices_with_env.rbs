@@ -16,7 +16,7 @@ module Ferro
       # ([src/spec/choices.rs:26-28](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#26-28)).
       def env: () -> String?
       # The environment variable the choices read values from, or `nil`:
-      # usage's method `SpecChoices::env`
+      # usage-lib's method `SpecChoices::env`
       # ([src/spec/choices.rs:85-90](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#85-90)),
       # which reads the field #env. It is a class method that takes the
       # choices, as SpecChoices.run is, and exists only in a build with

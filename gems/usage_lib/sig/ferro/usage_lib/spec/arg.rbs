@@ -13,18 +13,18 @@ module Ferro
     # A positional argument a command takes, such as `<file>` or
     # `[args]...`, as a spec declares it with `arg`.
     #
-    # Arguments compare by name alone, as usage's `==` and hash do (its
+    # Arguments compare by name alone, as usage-lib's `==` and hash do (its
     # `PartialEq` and `Hash`)
     # ([src/spec/arg.rs:1172-1182](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#1172-1182)).
     #
-    # An argument has no `new`, as usage gives `SpecArg` no constructor: read
+    # An argument has no `new`, as usage-lib gives `SpecArg` no constructor: read
     # one from a spec, or make one with SpecArg.from_str, SpecArg.from,
     # SpecArg.builder, SpecArg.default, or Ferro::UsageLib.spec_arg. An argument
     # you make is yours to change with its writers. One a reader answers, such
     # as one in SpecCommand#args, is a frozen copy: copy it with `dup`, change
     # the copy, and write it back.
     #
-    # Mirrors usage's `SpecArg` ([src/spec/arg.rs:61-210](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#61-210)).
+    # Mirrors usage-lib's `SpecArg` ([src/spec/arg.rs:61-210](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#61-210)).
     #
     # A writer raises `TypeError` for a value of the wrong class, `RangeError`
     # for an Integer out of range, and `FrozenError` on a frozen object
@@ -38,7 +38,7 @@ module Ferro
     #     arg.var      # => true
     class SpecArg
       include Model::Owned
-      # A new SpecArg holding usage's default for each field (Rust's
+      # A new SpecArg holding usage-lib's default for each field (Rust's
       # `Default`), not frozen, for you to fill in with the writers.
       def self.default: () -> instance
       # Name of the argument (used in help text): a String. Mirrors the field
@@ -53,15 +53,15 @@ module Ferro
       # `END`: an Array of Strings. Mirrors the field `SpecArg::value_names`
       # ([src/spec/arg.rs:72](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#72)).
       attr_accessor value_names: Array[String]
-      # Generated usage string (e.g., "<file>" or "file"), as usage stored it:
+      # Generated usage string (e.g., "<file>" or "file"), as usage-lib stored it:
       # a String. Mirrors the field `SpecArg::usage`
       # ([src/spec/arg.rs:74](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#74)).
       # SpecArg.usage computes the string from the argument as it is.
       attr_accessor usage: String
-      # The usage string of `arg`, computed from its other fields as usage's
+      # The usage string of `arg`, computed from its other fields as usage-lib's
       # `SpecArg::usage` does
       # ([src/spec/arg.rs:538-590](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#538-590)). The instance method #usage
-      # reads the field of the same name, which holds what usage stored when
+      # reads the field of the same name, which holds what usage-lib stored when
       # it read the value and does not follow a later change through a writer;
       # this answers for the value as it is now.
       #
@@ -266,10 +266,10 @@ module Ferro
       # ([src/spec/arg.rs:1167-1171](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#1167-1171)),
       # the text Rust's `{}` formatting prints.
       def to_s: () -> String
-      # The text Rust's `{:?}` formatting prints for this value (usage's
+      # The text Rust's `{:?}` formatting prints for this value (usage-lib's
       # `Debug`, which Rust derives from the fields). `inspect` stays Ruby's.
       def debug: () -> String
-      # Whether `other` is an argument with the same name, as usage compares
+      # Whether `other` is an argument with the same name, as usage-lib compares
       # them (its `PartialEq`, Rust's `==`).
       def ==: (Object other) -> bool
       # As #==, so arguments of one name are one Hash key.
@@ -279,7 +279,7 @@ module Ferro
     end
 
     # An argument or flag required when `selector` has `value`:
-    # `required_if_eq`. Mirrors usage's `SpecRequiredIfEq`
+    # `required_if_eq`. Mirrors usage-lib's `SpecRequiredIfEq`
     # ([src/spec/arg.rs:18-23](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#18-23)).
     class SpecRequiredIfEq < Data
       include Model::HashByIdentity
@@ -294,39 +294,39 @@ module Ferro
       # `selector` and `value`, in that order.
       def self.new: (String selector, String value) -> instance
                   | (selector: String, value: String) -> instance
-      # The text Rust's `{:?}` formatting prints for this value (usage's
+      # The text Rust's `{:?}` formatting prints for this value (usage-lib's
       # `Debug`, which Rust derives from the fields).
       def debug: () -> String
     end
 
     # Where an argument stands toward `--`: anywhere (Automatic,
     # the default), Optional, only after it (Required), or keeping
-    # `--` as a value (Preserve). Mirrors usage's
+    # `--` as a value (Preserve). Mirrors usage-lib's
     # `SpecDoubleDashChoices` ([src/spec/arg.rs:24-43](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#24-43)).
     class SpecDoubleDashChoices
       extend Model::FieldlessEnum
       include Model::Variant
       # Once an arg is entered, behave as if "--" was passed
       #
-      # Mirrors usage's `SpecDoubleDashChoices::Automatic`
+      # Mirrors usage-lib's `SpecDoubleDashChoices::Automatic`
       # ([src/spec/arg.rs:28](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#28)).
       Automatic: SpecDoubleDashChoices
       # Allow "--" to be passed
       #
-      # Mirrors usage's `SpecDoubleDashChoices::Optional`
+      # Mirrors usage-lib's `SpecDoubleDashChoices::Optional`
       # ([src/spec/arg.rs:31](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#31)).
       Optional: SpecDoubleDashChoices
       # Require "--" to be passed
       #
-      # Mirrors usage's `SpecDoubleDashChoices::Required`
+      # Mirrors usage-lib's `SpecDoubleDashChoices::Required`
       # ([src/spec/arg.rs:33](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#33)).
       Required: SpecDoubleDashChoices
       # Preserve "--" tokens as values (only for variadic args)
       #
-      # Mirrors usage's `SpecDoubleDashChoices::Preserve`
+      # Mirrors usage-lib's `SpecDoubleDashChoices::Preserve`
       # ([src/spec/arg.rs:35](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/arg.rs#35)).
       Preserve: SpecDoubleDashChoices
-      # The default, Optional. Mirrors usage's `Default`, the value Rust gives
+      # The default, Optional. Mirrors usage-lib's `Default`, the value Rust gives
       # when none is chosen.
       def self.default: () -> SpecDoubleDashChoices
       # The variant whose word is `text`, such as `"required"`, or

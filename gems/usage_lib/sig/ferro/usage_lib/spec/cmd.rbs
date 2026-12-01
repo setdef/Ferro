@@ -21,9 +21,9 @@ module Ferro
     # change the copy, and write it back. SpecCommand.default and
     # SpecCommand.builder make a command that is yours to change, not frozen.
     #
-    # Mirrors usage's `SpecCommand` ([src/spec/cmd.rs:41-249](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#41-249)).
+    # Mirrors usage-lib's `SpecCommand` ([src/spec/cmd.rs:41-249](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#41-249)).
     # Rust's `usage` is both a field and a method of the command; Ruby's #usage
-    # reads the field, which usage writes from the method when it reads a
+    # reads the field, which usage-lib writes from the method when it reads a
     # spec, and SpecCommand.usage is the method.
     #
     # A writer raises `TypeError` for a value of the wrong class, `RangeError`
@@ -50,23 +50,23 @@ module Ferro
     #     spec.cmd.find_subcommand("run").help # => "Deploy a version to a server"
     class SpecCommand
       include Model::Owned
-      # A new SpecCommand holding usage's default for each field (Rust's
+      # A new SpecCommand holding usage-lib's default for each field (Rust's
       # `Default`), not frozen, for you to fill in with the writers.
       def self.default: () -> instance
       # Full command path from root (e.g., "git", "remote", "add"): an Array
       # of Strings. Mirrors the field `SpecCommand::full_cmd`
       # ([src/spec/cmd.rs:45](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#45)).
       attr_accessor full_cmd: Array[String]
-      # Generated usage string, as usage stored it: a String. Mirrors the
+      # Generated usage string, as usage-lib stored it: a String. Mirrors the
       # field `SpecCommand::usage`
       # ([src/spec/cmd.rs:47](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#47)).
       # SpecCommand.usage computes the string from the command as it is.
       attr_accessor usage: String
       # The usage string of `command`, computed from its other fields as
-      # usage's `SpecCommand::usage` does
+      # usage-lib's `SpecCommand::usage` does
       # ([src/spec/cmd.rs:818-820](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#818-820), which answers
       # [:826-892](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#826-892)). The instance method #usage reads the field of
-      # the same name, which holds what usage stored when it read the value
+      # the same name, which holds what usage-lib stored when it read the value
       # and does not follow a later change through a writer; this answers for
       # the value as it is now.
       #
@@ -318,7 +318,7 @@ module Ferro
       # SpecComplete values. Mirrors the field `SpecCommand::complete`
       # ([src/spec/cmd.rs:240](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#240)).
       attr_accessor complete: Hash[String, SpecComplete]
-      # The text Rust's `{:?}` formatting prints for this value (usage's
+      # The text Rust's `{:?}` formatting prints for this value (usage-lib's
       # `Debug`, which Rust derives from the fields). `inspect` stays Ruby's.
       def debug: () -> String
       # Every command under this one, depth first, as an Array of SpecCommand.
@@ -375,7 +375,7 @@ module Ferro
         # The same class as Ferro::UsageLib::SpecCommand.
         SpecCommand: singleton(SpecCommand)
         # A spec's `example`: a command line, with an optional header and
-        # help. Mirrors usage's `SpecExample`
+        # help. Mirrors usage-lib's `SpecExample`
         # ([src/spec/cmd.rs:316-357](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#316-357)).
         #
         # A writer raises `TypeError` for a value of the wrong class, `RangeError`
@@ -383,11 +383,11 @@ module Ferro
         # ([Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions)).
         class SpecExample
           include Model::Owned
-          # A new SpecExample holding usage's default for each field (Rust's
+          # A new SpecExample holding usage-lib's default for each field (Rust's
           # `Default`), not frozen, for you to fill in with the writers.
           def self.default: () -> instance
           # An example that runs `code`, with no header or help and an empty
-          # language, as usage's `SpecExample::new`
+          # language, as usage-lib's `SpecExample::new`
           # ([src/spec/cmd.rs:327-332](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#327-332))
           # makes it. It is not frozen; set the rest with #header, #help, and
           # #lang.
@@ -397,7 +397,7 @@ module Ferro
           # ([src/spec/cmd.rs:319](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#319)).
           attr_accessor code: String
           # With no argument, the field `header`, which #header= sets. With
-          # one, usage's builder method `SpecExample::header`
+          # one, usage-lib's builder method `SpecExample::header`
           # ([src/spec/cmd.rs:335-338](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#335-338)),
           # which sets the field and answers this object, changed. Rust tells
           # the two apart by syntax; Ruby has one name for both, so the number
@@ -408,7 +408,7 @@ module Ferro
           # ([src/spec/cmd.rs:320](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#320)).
           def header=: (String? value) -> String?
           # With no argument, the field `help`, which #help= sets. With one,
-          # usage's builder method `SpecExample::help`
+          # usage-lib's builder method `SpecExample::help`
           # ([src/spec/cmd.rs:341-344](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#341-344)),
           # which sets the field and answers this object, changed. Rust tells
           # the two apart by syntax; Ruby has one name for both, so the number
@@ -419,7 +419,7 @@ module Ferro
           # ([src/spec/cmd.rs:321](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#321)).
           def help=: (String? value) -> String?
           # With no argument, the field `lang`, which #lang= sets. With one,
-          # usage's builder method `SpecExample::lang`
+          # usage-lib's builder method `SpecExample::lang`
           # ([src/spec/cmd.rs:347-350](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#347-350)),
           # which sets the field and answers this object, changed. Rust tells
           # the two apart by syntax; Ruby has one name for both, so the number
@@ -430,19 +430,19 @@ module Ferro
           # String for none. Mirrors the field `SpecExample::lang`
           # ([src/spec/cmd.rs:322](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#322)).
           def lang=: (String value) -> String
-          # The text Rust's `{:?}` formatting prints for this value (usage's
+          # The text Rust's `{:?}` formatting prints for this value (usage-lib's
           # `Debug`, which Rust derives from the fields). `inspect` stays
           # Ruby's.
           def debug: () -> String
         end
-        # A spec's help heading, with its help. Mirrors usage's `SpecHeading`
+        # A spec's help heading, with its help. Mirrors usage-lib's `SpecHeading`
         # ([src/spec/cmd.rs:358-372](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#358-372)).
         class SpecHeading
           include Model::Owned
-          # A new SpecHeading holding usage's default for each field (Rust's
+          # A new SpecHeading holding usage-lib's default for each field (Rust's
           # `Default`), not frozen, for you to fill in with the writers.
           def self.default: () -> instance
-          # A heading titled `title` whose help is `help`, as usage's
+          # A heading titled `title` whose help is `help`, as usage-lib's
           # `SpecHeading::new`
           # ([src/spec/cmd.rs:366-371](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#366-371))
           # makes it. It is not frozen.
@@ -456,7 +456,7 @@ module Ferro
           # Mirrors the field `SpecHeading::help`
           # ([src/spec/cmd.rs:361](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/cmd.rs#361)).
           attr_accessor help: String
-          # The text Rust's `{:?}` formatting prints for this value (usage's
+          # The text Rust's `{:?}` formatting prints for this value (usage-lib's
           # `Debug`, which Rust derives from the fields). `inspect` stays
           # Ruby's.
           def debug: () -> String

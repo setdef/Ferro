@@ -10,19 +10,19 @@ module Ferro
     # SPDX-SnippetComment: usage-lib 7.4.1's sh, src/sh.rs:1-158
     #++
 
-    # Running the shell scripts a spec embeds in `run=`, as usage runs a
-    # `choices run=` or a `mount`: usage's module `usage::sh`. The script
+    # Running the shell scripts a spec embeds in `run=`, as usage-lib runs a
+    # `choices run=` or a `mount`: usage-lib's module `usage::sh`. The script
     # runs as the user running your program, with its environment, so run
     # only scripts you trust.
     #
-    # usage hands the script to `sh -c`, the language a spec's `run=` is
+    # usage-lib hands the script to `sh -c`, the language a spec's `run=` is
     # written in. On Windows, when no `sh` can be started, it falls back to
     # `cmd /c`, which runs a plain command but no pipeline, `a; b`, or shebang
     # script. Standard input is closed and standard error is the process's,
-    # and the script sees `__USAGE` set to usage's version, 7.4.1.
+    # and the script sees `__USAGE` set to usage-lib's version, 7.4.1.
     #
     # Both methods release Ruby's global VM lock while the script runs, so
-    # other threads run meanwhile. Neither can be interrupted: usage waits for
+    # other threads run meanwhile. Neither can be interrupted: usage-lib waits for
     # the script to end, so Ctrl-C, `Timeout.timeout`, and `Thread#kill`
     # take effect once it has, however long it runs. Each holds the script's
     # whole output in memory.

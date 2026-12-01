@@ -11,8 +11,8 @@ module Ferro
     #++
 
     # What a command, flag, or argument does to the world: Read, Write, or
-    # Destructive, ordered from least to most dangerous, as usage derives
-    # `Ord`. Mirrors usage's `SpecCommandEffect`
+    # Destructive, ordered from least to most dangerous, as usage-lib derives
+    # `Ord`. Mirrors usage-lib's `SpecCommandEffect`
     # ([src/spec/effect.rs:30-69](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/effect.rs#30-69)).
     #
     # ### Example
@@ -25,19 +25,19 @@ module Ferro
       # Only inspects state. Running it twice is the same as running it once,
       # and not running it changes nothing.
       #
-      # Mirrors usage's `SpecCommandEffect::Read`
+      # Mirrors usage-lib's `SpecCommandEffect::Read`
       # ([src/spec/effect.rs:35](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/effect.rs#35)).
       Read: SpecCommandEffect
       # Creates or modifies state, but does not remove anything the user
       # cannot recreate by running another command.
       #
-      # Mirrors usage's `SpecCommandEffect::Write`
+      # Mirrors usage-lib's `SpecCommandEffect::Write`
       # ([src/spec/effect.rs:38](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/effect.rs#38)).
       Write: SpecCommandEffect
       # May delete or irreversibly overwrite something. Deserves a
       # confirmation prompt.
       #
-      # Mirrors usage's `SpecCommandEffect::Destructive`
+      # Mirrors usage-lib's `SpecCommandEffect::Destructive`
       # ([src/spec/effect.rs:41](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/effect.rs#41)).
       Destructive: SpecCommandEffect
       # The variant whose word is `text`, such as `"write"`, or

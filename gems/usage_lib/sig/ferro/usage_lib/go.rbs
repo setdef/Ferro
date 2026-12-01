@@ -14,12 +14,12 @@ module Ferro
     # A spec's parse tables as Go source: Rust's module
     # `usage::go`, which the usage CLI's `usage generate go` runs.
     #
-    # The output is a Go file of package-level variables that usage's Go
+    # The output is a Go file of package-level variables that usage-lib's Go
     # library parses a command line with, to check in beside the program. It
     # holds no help text.
     #
-    # Where usage fails with a bare message and no error type, as
-    # Go.generate_with_types does, Ruby raises `RuntimeError` with usage's
+    # Where usage-lib fails with a bare message and no error type, as
+    # Go.generate_with_types does, Ruby raises `RuntimeError` with usage-lib's
     # message, as `raise "message"` does.
     #
     # The examples in these entries read `DEPLOY_SPEC`, the spec that
@@ -42,7 +42,7 @@ module Ferro
       #   and src/go/types.rs:1-45
       #++
 
-      # How to emit. Mirrors usage's `GoOptions`
+      # How to emit. Mirrors usage-lib's `GoOptions`
       # ([src/go/mod.rs:49-59](https://docs.rs/crate/usage-lib/7.4.1/source/src/go/mod.rs#49-59)),
       # a struct whose fields Rust code sets directly, so a frozen `Data`
       # value here.
@@ -62,10 +62,10 @@ module Ferro
         # Returns a new GoOptions, a frozen value whose member is `package`.
         def self.new: (String? package) -> instance
                     | (package: String?) -> instance
-        # The options usage gives when none are chosen (its `Default`): no
+        # The options usage-lib gives when none are chosen (its `Default`): no
         # package.
         def self.default: () -> GoOptions
-        # The text Rust's `{:?}` formatting prints for this value (usage's
+        # The text Rust's `{:?}` formatting prints for this value (usage-lib's
         # `Debug`, which Rust derives from the fields).
         def debug: () -> String
       end
@@ -73,43 +73,43 @@ module Ferro
       # A Go type Go.generate_with_types gives a value-taking flag or
       # argument: Int, Int64, Uint64, Float64, Bool, or Duration, a
       # `time.Duration`. A variadic one becomes a slice of it.
-      # Mirrors usage's `go::ValueType`
+      # Mirrors usage-lib's `go::ValueType`
       # ([src/go/types.rs:7-45](https://docs.rs/crate/usage-lib/7.4.1/source/src/go/types.rs#7-45)).
       class ValueType
         extend Model::FieldlessEnum
         include Model::Variant
         # Go's machine-sized signed integer.
         #
-        # Mirrors usage's `ValueType::Int`
+        # Mirrors usage-lib's `ValueType::Int`
         # ([src/go/types.rs:13](https://docs.rs/crate/usage-lib/7.4.1/source/src/go/types.rs#13)).
         Int: ValueType
         # A signed 64-bit integer.
         #
-        # Mirrors usage's `ValueType::Int64`
+        # Mirrors usage-lib's `ValueType::Int64`
         # ([src/go/types.rs:15](https://docs.rs/crate/usage-lib/7.4.1/source/src/go/types.rs#15)).
         Int64: ValueType
         # An unsigned 64-bit integer.
         #
-        # Mirrors usage's `ValueType::Uint64`
+        # Mirrors usage-lib's `ValueType::Uint64`
         # ([src/go/types.rs:17](https://docs.rs/crate/usage-lib/7.4.1/source/src/go/types.rs#17)).
         Uint64: ValueType
         # A 64-bit floating point value.
         #
-        # Mirrors usage's `ValueType::Float64`
+        # Mirrors usage-lib's `ValueType::Float64`
         # ([src/go/types.rs:19](https://docs.rs/crate/usage-lib/7.4.1/source/src/go/types.rs#19)).
         Float64: ValueType
         # A boolean text value (not a valueless boolean flag).
         #
-        # Mirrors usage's `ValueType::Bool`
+        # Mirrors usage-lib's `ValueType::Bool`
         # ([src/go/types.rs:21](https://docs.rs/crate/usage-lib/7.4.1/source/src/go/types.rs#21)).
         Bool: ValueType
         # A duration in Go's notation, such as `1m30s`.
         #
-        # Mirrors usage's `ValueType::Duration`
+        # Mirrors usage-lib's `ValueType::Duration`
         # ([src/go/types.rs:23](https://docs.rs/crate/usage-lib/7.4.1/source/src/go/types.rs#23)).
         Duration: ValueType
-        # The variant `text` spells on usage's command line, such as `"int64"`
-        # or `"duration"`; else raises `RuntimeError` with usage's message.
+        # The variant `text` spells on usage-lib's command line, such as `"int64"`
+        # or `"duration"`; else raises `RuntimeError` with usage-lib's message.
         # Mirrors its `FromStr`
         # ([src/go/types.rs:26-44](https://docs.rs/crate/usage-lib/7.4.1/source/src/go/types.rs#26-44)),
         # which Rust's `str::parse` calls to read text.
@@ -117,7 +117,7 @@ module Ferro
         # text
         # :   String.
         def self.from_str: (String text) -> ValueType
-        # The variant's name, as Rust's `{:?}` formatting prints it (usage's
+        # The variant's name, as Rust's `{:?}` formatting prints it (usage-lib's
         # derived `Debug`).
         def debug: () -> String
       end
@@ -137,7 +137,7 @@ module Ferro
       # As Go.generate, with the Go type of each flag and argument
       # `field_types` names, by the key of its generated constant, such as `{
       # "FlagTimeout" => ValueType::Duration }`. Raises `RuntimeError` with
-      # usage's message for a key that names no value-taking flag or argument,
+      # usage-lib's message for a key that names no value-taking flag or argument,
       # and for a spec with both `unknown_env` and a `mount`. Mirrors
       # `go::generate_with_types`
       # ([src/go/mod.rs:71-100](https://docs.rs/crate/usage-lib/7.4.1/source/src/go/mod.rs#71-100)),

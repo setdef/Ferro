@@ -11,7 +11,7 @@ module Ferro
       # SPDX-SnippetComment: usage-lib 7.4.1's docs::manpage, src/docs/manpage/renderer.rs:1-36
       #++
 
-      # A spec's man page, in roff, the format `man` reads: usage's module
+      # A spec's man page, in roff, the format `man` reads: usage-lib's module
       # `usage::docs::manpage`, which the usage CLI's
       # `usage generate manpage` runs.
       #
@@ -45,13 +45,13 @@ module Ferro
         # chains, and a frozen renderer refuses it with `FrozenError`. The
         # renderer holds a copy of the spec, so a later change to the spec
         # does not reach the page. `dup` and `clone` copy the renderer, as
-        # usage copies one (its `Clone`).
+        # usage-lib copies one (its `Clone`).
         #
         # #render holds Ruby's global VM lock (the GVL) while it works, and
         # the page grows with the spec, a few lines for each command, flag,
         # and argument.
         #
-        # Mirrors usage's `ManpageRenderer`
+        # Mirrors usage-lib's `ManpageRenderer`
         # ([src/docs/manpage/renderer.rs:6-36](https://docs.rs/crate/usage-lib/7.4.1/source/src/docs/manpage/renderer.rs#6-36)).
         #
         # A writer raises `TypeError` for a value of the wrong class, `RangeError`
@@ -66,7 +66,7 @@ module Ferro
           # spec
           # :   Spec.
           def self.new: (Spec spec) -> ManpageRenderer
-          # The text Rust's `{:?}` formatting prints for this value (usage's
+          # The text Rust's `{:?}` formatting prints for this value (usage-lib's
           # `Debug`, which Rust derives from the fields). `inspect` stays
           # Ruby's.
           def debug: () -> String

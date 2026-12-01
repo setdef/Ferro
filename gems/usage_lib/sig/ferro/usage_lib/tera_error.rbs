@@ -13,14 +13,14 @@ module Ferro
         #   src/error.rs:88-90
         #++
 
-        # A template failed: Tera, the template engine usage renders its
+        # A template failed: Tera, the template engine usage-lib renders its
         # pages with, refused it. Its field, Tera's error, has no Ruby value,
-        # so it reads as `nil`; the message is Tera's. Only usage makes one:
-        # `new` raises `TypeError`. usage has the variant only with its
+        # so it reads as `nil`; the message is Tera's. Only usage-lib makes one:
+        # `new` raises `TypeError`. usage-lib has the variant only with its
         # `cli-help` feature, which brings Tera, so a build without it does
         # not define the class (Ferro::UsageLib::FEATURES).
         class TeraError < UsageErr
-          # Creates the error from its fields, with usage's message for
+          # Creates the error from its fields, with usage-lib's message for
           # them.
           def initialize: (nil error) -> void
           include ErrorVariant::TupleMethods

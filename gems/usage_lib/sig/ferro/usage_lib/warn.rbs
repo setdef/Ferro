@@ -15,7 +15,7 @@ module Ferro
     # lists them; nothing prints them, so a program renders them when its
     # logging is ready.
     #
-    # Mirrors usage's `Warning` ([src/warn.rs:13-110](https://docs.rs/crate/usage-lib/7.4.1/source/src/warn.rs#13-110)).
+    # Mirrors usage-lib's `Warning` ([src/warn.rs:13-110](https://docs.rs/crate/usage-lib/7.4.1/source/src/warn.rs#13-110)).
     #
     # ### Example
     #
@@ -89,7 +89,7 @@ module Ferro
       # What to print for the warning, one line. Mirrors
       # `Warning::render` ([src/warn.rs:95-110](https://docs.rs/crate/usage-lib/7.4.1/source/src/warn.rs#95-110)).
       def render: () -> String
-      # The text Rust's `{:?}` formatting prints for this value (usage's
+      # The text Rust's `{:?}` formatting prints for this value (usage-lib's
       # `Debug`, which Rust derives from the fields).
       def debug: () -> String
       # The members, for the native layer.
@@ -98,38 +98,38 @@ module Ferro
 
     # The kinds of deprecation a parse can meet: DeprecatedFlag,
     # DeprecatedCommand, DeprecatedEnv, and Other, the default. Mirrors
-    # usage's `WarningKind`
+    # usage-lib's `WarningKind`
     # ([src/warn.rs:30-45](https://docs.rs/crate/usage-lib/7.4.1/source/src/warn.rs#30-45)),
-    # which usage marks `#[non_exhaustive]` so that a later usage can add
+    # which usage-lib marks `#[non_exhaustive]` so that a later usage-lib can add
     # kinds: a kind this gem does not know reads as Other.
     class WarningKind
       extend Model::FieldlessEnum
       include Model::Variant
       # A flag whose declaration says not to use it any more.
       #
-      # Mirrors usage's `WarningKind::DeprecatedFlag`
+      # Mirrors usage-lib's `WarningKind::DeprecatedFlag`
       # ([src/warn.rs:37](https://docs.rs/crate/usage-lib/7.4.1/source/src/warn.rs#37)).
       DeprecatedFlag: WarningKind
       # A command whose declaration says not to use it any more.
       #
-      # Mirrors usage's `WarningKind::DeprecatedCommand`
+      # Mirrors usage-lib's `WarningKind::DeprecatedCommand`
       # ([src/warn.rs:39](https://docs.rs/crate/usage-lib/7.4.1/source/src/warn.rs#39)).
       DeprecatedCommand: WarningKind
       # A value that arrived through a `deprecated_env` alias rather than a
       # current name.
       #
-      # Mirrors usage's `WarningKind::DeprecatedEnv`
+      # Mirrors usage-lib's `WarningKind::DeprecatedEnv`
       # ([src/warn.rs:41](https://docs.rs/crate/usage-lib/7.4.1/source/src/warn.rs#41)).
       DeprecatedEnv: WarningKind
-      # Something a CLI's own layer says, which this crate has no name for.
+      # Something a CLI's layer says, which usage-lib has no name for.
       #
-      # Mirrors usage's `WarningKind::Other`
+      # Mirrors usage-lib's `WarningKind::Other`
       # ([src/warn.rs:44](https://docs.rs/crate/usage-lib/7.4.1/source/src/warn.rs#44)).
       Other: WarningKind
-      # The default, Other. Mirrors usage's `Default`, the value Rust gives
+      # The default, Other. Mirrors usage-lib's `Default`, the value Rust gives
       # when none is chosen.
       def self.default: () -> WarningKind
-      # The variant's name, as Rust's `{:?}` formatting prints it (usage's
+      # The variant's name, as Rust's `{:?}` formatting prints it (usage-lib's
       # derived `Debug`).
       def debug: () -> String
     end
@@ -152,7 +152,7 @@ module Ferro
       # :   String, or `nil`.
       def self.version_reaches: (String? current, String? warn_at) -> bool
       # Orders two versions: -1, 0, or 1, or `nil` when either is not a
-      # version usage reads. Mirrors `warn::compare`
+      # version usage-lib reads. Mirrors `warn::compare`
       # ([src/warn.rs:127-151](https://docs.rs/crate/usage-lib/7.4.1/source/src/warn.rs#127-151)), whose `Ordering` is Ruby's
       # `<=>` answer.
       #
@@ -163,7 +163,7 @@ module Ferro
       # :   String.
       def self.compare: (String a, String b) -> Integer?
       # Removes from `warnings`, in place, those a program at `version` has
-      # not reached, and answers `nil`, as usage's function changes the Array
+      # not reached, and answers `nil`, as usage-lib's function changes the Array
       # it is given and answers nothing. Mirrors `warn::retain_reached`
       # ([src/warn.rs:168-172](https://docs.rs/crate/usage-lib/7.4.1/source/src/warn.rs#168-172)).
       #

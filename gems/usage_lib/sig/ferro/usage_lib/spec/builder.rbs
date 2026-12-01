@@ -15,10 +15,10 @@ module Ferro
     # answers the builder, so calls chain as Rust's do; #build answers the
     # SpecFlag and uses the builder up, after which any call raises `IOError`,
     # since Rust's `build` takes the builder. `dup` copies an unused builder,
-    # as usage copies one (its `Clone`). A frozen builder is not used up:
+    # as usage-lib copies one (its `Clone`). A frozen builder is not used up:
     # #build answers a new value at each call, and a setter raises
     # `FrozenError`. It is shareable between Ractors; an unfrozen one reaches
-    # another Ractor as a copy. SpecFlag.builder answers a new one too. Mirrors usage's
+    # another Ractor as a copy. SpecFlag.builder answers a new one too. Mirrors usage-lib's
     # `SpecFlagBuilder`
     # ([src/spec/builder.rs:41-514](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#41-514)).
     #
@@ -34,15 +34,15 @@ module Ferro
       include Model::Owned
       # A builder with nothing set. Mirrors `SpecFlagBuilder::new`.
       def self.new: () -> instance
-      # An empty builder, usage's default (Rust's `Default`); `new` answers
+      # An empty builder, usage-lib's default (Rust's `Default`); `new` answers
       # the same. Mirrors `SpecFlagBuilder::default`.
       def self.default: () -> SpecFlagBuilder
-      # The SpecFlag built, not frozen and yours to change, with what usage
+      # The SpecFlag built, not frozen and yours to change, with what usage-lib
       # works out at the end (its usage line, and a name from its first long
       # or short spelling where none was set). Uses the builder up, unless it is
       # frozen. Mirrors `SpecFlagBuilder::build`.
       def build: () -> SpecFlag
-      # The text Rust's `{:?}` formatting prints for the builder (usage's
+      # The text Rust's `{:?}` formatting prints for the builder (usage-lib's
       # `Debug`, which Rust derives from the fields).
       def debug: () -> String
       # Set the flag name. Mirrors `SpecFlagBuilder::name`
@@ -283,10 +283,10 @@ module Ferro
     # answers the builder, so calls chain as Rust's do; #build answers the
     # SpecArg and uses the builder up, after which any call raises `IOError`,
     # since Rust's `build` takes the builder. `dup` copies an unused builder,
-    # as usage copies one (its `Clone`). A frozen builder is not used up:
+    # as usage-lib copies one (its `Clone`). A frozen builder is not used up:
     # #build answers a new value at each call, and a setter raises
     # `FrozenError`. It is shareable between Ractors; an unfrozen one reaches
-    # another Ractor as a copy. SpecArg.builder answers a new one too. Mirrors usage's
+    # another Ractor as a copy. SpecArg.builder answers a new one too. Mirrors usage-lib's
     # `SpecArgBuilder`
     # ([src/spec/builder.rs:517-852](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#517-852)).
     #
@@ -302,15 +302,15 @@ module Ferro
       include Model::Owned
       # A builder with nothing set. Mirrors `SpecArgBuilder::new`.
       def self.new: () -> instance
-      # An empty builder, usage's default (Rust's `Default`); `new` answers
+      # An empty builder, usage-lib's default (Rust's `Default`); `new` answers
       # the same. Mirrors `SpecArgBuilder::default`.
       def self.default: () -> SpecArgBuilder
-      # The SpecArg built, not frozen and yours to change, with what usage
+      # The SpecArg built, not frozen and yours to change, with what usage-lib
       # works out at the end (its usage line, and a name from its first long
       # or short spelling where none was set). Uses the builder up, unless it is
       # frozen. Mirrors `SpecArgBuilder::build`.
       def build: () -> SpecArg
-      # The text Rust's `{:?}` formatting prints for the builder (usage's
+      # The text Rust's `{:?}` formatting prints for the builder (usage-lib's
       # `Debug`, which Rust derives from the fields).
       def debug: () -> String
       # Label the audience or compatibility surface this argument is for.
@@ -400,7 +400,7 @@ module Ferro
       # ([src/spec/builder.rs:725-728](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#725-728)).
       def hide: (bool is_hidden) -> self
       # Sets the heading help output lists this argument under. Mirrors
-      # `SpecArgBuilder::help_heading`, whose doc comment in usage opens with
+      # `SpecArgBuilder::help_heading`, whose doc comment in usage-lib opens with
       # the line "Set environment variable name", left over from `env`, which
       # this entry leaves out
       # ([src/spec/builder.rs:732-735](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#732-735)).
@@ -481,11 +481,11 @@ module Ferro
     # and answers the builder, so calls chain as Rust's do; #build answers the
     # SpecCommand and uses the builder up, after which any call raises
     # `IOError`, since Rust's `build` takes the builder. `dup` copies an
-    # unused builder, as usage copies one (its `Clone`). A frozen builder is
+    # unused builder, as usage-lib copies one (its `Clone`). A frozen builder is
     # not used up: #build answers a new value at each call, and a setter
     # raises `FrozenError`. It is shareable between Ractors; an unfrozen one
     # reaches another Ractor as a copy. SpecCommand.builder answers a new one
-    # too. Mirrors usage's `SpecCommandBuilder`
+    # too. Mirrors usage-lib's `SpecCommandBuilder`
     # ([src/spec/builder.rs:854-1157](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/builder.rs#854-1157)).
     #
     # A writer raises `TypeError` for a value of the wrong class, `RangeError`
@@ -501,15 +501,15 @@ module Ferro
       # A builder with nothing set. Mirrors
       # `SpecCommandBuilder::new`.
       def self.new: () -> instance
-      # An empty builder, usage's default (Rust's `Default`); `new` answers
+      # An empty builder, usage-lib's default (Rust's `Default`); `new` answers
       # the same. Mirrors `SpecCommandBuilder::default`.
       def self.default: () -> SpecCommandBuilder
-      # The SpecCommand built, not frozen and yours to change, with what usage
+      # The SpecCommand built, not frozen and yours to change, with what usage-lib
       # works out at the end (its usage line, and a name from its first long
       # or short spelling where none was set). Uses the builder up, unless it is
       # frozen. Mirrors `SpecCommandBuilder::build`.
       def build: () -> SpecCommand
-      # The text Rust's `{:?}` formatting prints for the builder (usage's
+      # The text Rust's `{:?}` formatting prints for the builder (usage-lib's
       # `Debug`, which Rust derives from the fields).
       def debug: () -> String
       # Label the audience or compatibility surface this command is for.

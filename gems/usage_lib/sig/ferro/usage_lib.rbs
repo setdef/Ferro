@@ -36,14 +36,15 @@ module Ferro
   #     Complete.complete, Sdk.generate, Go.generate.
   # *   To build or change a spec in Ruby: the spec's writers, such as
   #     SpecCommand#help=, and the builders, such as SpecFlag.builder, or the
-  #     functions named for usage's macros, such as Ferro::UsageLib.spec_flag.
+  #     functions named for usage-lib's macros, such as Ferro::UsageLib.spec_flag.
   #
-  # ## The usage crate
+  # ## The usage-lib crate
   #
-  # In this documentation, "usage" means the Rust library this gem binds:
-  # usage-lib 7.4.1, the library behind the usage CLI, which Rust code calls
-  # `usage`. A Rust crate is a library, as a gem is. This release of the gem
-  # builds with exactly that version.
+  # In this documentation, "usage" is the project and its spec format, "the
+  # usage CLI" is its command-line program, and "usage-lib" is the Rust
+  # library this gem binds: usage-lib 7.4.1, the library behind the usage
+  # CLI, which Rust code imports as `usage`. A Rust crate is a library, as a
+  # gem is. This release of the gem builds with exactly that version.
   #
   # *   The crate's documentation:
   #     [docs.rs/usage-lib/7.4.1/usage](https://docs.rs/usage-lib/7.4.1/usage/)
@@ -53,17 +54,17 @@ module Ferro
   #     [usage.jdx.dev/spec](https://usage.jdx.dev/spec/)
   #
   # The crate's top level, `usage`, is this module, which takes its name
-  # from the crate's name on crates.io, usage-lib. usage's modules are
+  # from the crate's name on crates.io, usage-lib. usage-lib's modules are
   # modules here, under the same names: `usage::parse` is Parse, and
-  # `usage::docs::cli` is Docs::Cli. An item that usage's top level also
+  # `usage::docs::cli` is Docs::Cli. An item that usage-lib's top level also
   # offers is the same object at both names, so Ferro::UsageLib::Parser is
   # Parse::Parser, and Ferro::UsageLib::SpecFlag is Spec::Flag::SpecFlag.
-  # Where usage has a module and a type of one name, they share one Ruby
+  # Where usage-lib has a module and a type of one name, they share one Ruby
   # name: the class Spec also holds the items of the module `usage::spec`,
   # and the class Error those of `usage::error`.
   #
-  # An entry that mirrors an item of usage links to that item's file and
-  # lines at the version above, such as
+  # An entry that mirrors an item of usage-lib links to that item's file and
+  # lines at usage-lib 7.4.1, such as
   # [src/parse.rs:781-797](https://docs.rs/crate/usage-lib/7.4.1/source/src/parse.rs#781-797)
   # for Parser#parse, and then says what a Ruby caller sees that a Rust
   # caller would not.
@@ -134,12 +135,12 @@ module Ferro
   # ## Exceptions
   #
   # Every exception a call into this gem raises is a StandardError of one of
-  # the classes below. usage's errors are not subclasses of Error, so a
-  # `rescue Ferro::UsageLib::Error` does not catch them. Each entry also lists
-  # the classes it raises, and links here.
+  # the classes this section lists. usage-lib's errors are not subclasses of
+  # Error, so a `rescue Ferro::UsageLib::Error` does not catch them. Each entry
+  # also lists the classes it raises, and links here.
   #
   # Error::UsageErr
-  # :   A spec or a command line usage refused, or a command it could not
+  # :   A spec or a command line usage-lib refused, or a command it could not
   #     run. Each kind is a subclass, such as Error::UsageErr::KdlError for
   #     text that is not KDL, Error::UsageErr::FileError for a file that
   #     cannot be read, and Error::UsageErr::ShellError for a command that
@@ -151,7 +152,7 @@ module Ferro
   # Miette::Error
   # :   A command line that did not parse, from Parser#parse,
   #     Parser#explain, Ferro::UsageLib.parse, Parse.parse_partial, and
-  #     Parse.parse_partial_for_completion. Its message is usage's: each
+  #     Parse.parse_partial_for_completion. Its message is usage-lib's: each
   #     mistake on a separate line, or the help page for `--help`.
   #     Miette::Error#downcast_ref answers the Error::UsageErr inside, where
   #     the parse stopped at one. Also raised by Miette.bail.
@@ -168,27 +169,27 @@ module Ferro
   #     `rescue Ferro::UsageLib::Error::EnumParseError` covers it.
   #
   # RuntimeError
-  # :   usage refused with a bare message, which has no error type:
+  # :   usage-lib refused with a bare message, which has no error type:
   #     Go.generate_with_types, Go::ValueType.from_str, HelpTemplate.check,
   #     and HelpTemplate.check_style.
   #
   # Error
-  # :   usage panicked (Rust's crash on a broken assumption), which would
+  # :   usage-lib panicked (Rust's crash on a broken assumption), which would
   #     otherwise end the Ruby process. The message is `usage panicked: `
-  #     and usage's text. One input is known to panic: a custom Markdown
-  #     template that passes a value other than a String to usage's
+  #     and usage-lib's text. One input is known to panic: a custom Markdown
+  #     template that passes a value other than a String to usage-lib's
   #     `escape_md`, `escape_md_indented`, or `repeat` filter, or to its
   #     `source_code_link` function in a `cmd`'s `full_cmd` (Error).
   #     `rescue Ferro::UsageLib::Error` covers it alone.
   #
   # ArgumentError
-  # :   An input on which usage's macro would panic, refused first with the
+  # :   An input on which usage-lib's macro would panic, refused first with the
   #     panic's text: Ferro::UsageLib.spec_flag with a short flag of one
   #     character (`short flag must be -X format`). Also a parse that puts
   #     a global flag before a command whose `mount` has a `run` that is not
-  #     valid shell words, raised with usage's panic text
+  #     valid shell words, raised with usage-lib's panic text
   #     (`mount command should be valid shell syntax: ParseError`) once
-  #     usage panics, since only the parse finds it (Parse::Parser#parse).
+  #     usage-lib panics, since only the parse finds it (Parse::Parser#parse).
   #     Also a keyword a
   #     function named for a macro does not take
   #     (`unknown keyword: :global`), and a wrong number of arguments.
@@ -198,13 +199,13 @@ module Ferro
   #     `nil` where a String goes
   #     (`no implicit conversion of NilClass into String`), a Symbol in a
   #     command line, a String where an Integer goes. Also `dup` or `clone`
-  #     of a Parser or a Parse::ParseOutput, which usage cannot copy
+  #     of a Parser or a Parse::ParseOutput, which usage-lib cannot copy
   #     (`can't copy Ferro::UsageLib::Parse::Parser`), and sending a Parser
   #     that is not frozen to another Ractor on Ruby 4.0.
   #
   # Ractor::Error
   # :   Sending a Parser or a Parse::ParseOutput that is not frozen to
-  #     another Ractor on Ruby 4.1, since usage cannot copy either
+  #     another Ractor on Ruby 4.1, since usage-lib cannot copy either
   #     (`can not copy Ferro::UsageLib::Parse::Parser object.`).
   #
   # RangeError
@@ -229,11 +230,11 @@ module Ferro
   #     builder whose `build` already ran.
   #
   # NoMethodError
-  # :   `new` on a class usage gives no constructor, such as SpecFlag:
+  # :   `new` on a class usage-lib gives no constructor, such as SpecFlag:
   #     read such a value from a spec, or call its `default` or `from_str`.
   #
   # An exception your block raises in HelpTemplate.substitute reaches you
-  # unchanged. Spec.parse_spec, which usage deprecates, warns and raises
+  # unchanged. Spec.parse_spec, which usage-lib deprecates, warns and raises
   # nothing.
   #
   # ### Rescuing the right class
@@ -257,7 +258,7 @@ module Ferro
   # A parse raises Miette::Error, not Error::UsageErr, so a rescue of the one
   # misses the other:
   #
-  #     # Wrong: a parse wraps usage's error in a Miette::Error.
+  #     # Wrong: a parse wraps usage-lib's error in a Miette::Error.
   #     begin
   #       Ferro::UsageLib::Parser.new(spec).parse(%w[deploy run])
   #     rescue Ferro::UsageLib::Error::UsageErr
@@ -269,11 +270,11 @@ module Ferro
   #
   # Reading a spec, parsing a command line, Docs::Cli.render_runtime_help,
   # SpecChoices#values_from_run, SpecChoices#resolved_values, and Sh.sh
-  # release Ruby's global VM lock (the GVL) while usage works, since they can
+  # release Ruby's global VM lock (the GVL) while usage-lib works, since they can
   # read files and run commands, and so does a Markdown render, whose
   # templates can loop for long; other Ruby threads run meanwhile. Each
   # converts its arguments before it lets go of the lock, and its answer
-  # after. usage cannot be stopped in the middle of a call, so Ctrl-C,
+  # after. usage-lib cannot be stopped in the middle of a call, so Ctrl-C,
   # Timeout.timeout, and Thread#kill take effect once the call returns, after
   # any command it runs has finished.
   #
@@ -282,7 +283,7 @@ module Ferro
   #
   # A frozen spec can be shared with another Ractor, and one that is not
   # frozen reaches it as a copy. A Parser and a Parse::ParseOutput go to
-  # another Ractor only frozen, since usage cannot copy either
+  # another Ractor only frozen, since usage-lib cannot copy either
   # ([Exceptions](rdoc-ref:Ferro::UsageLib@Exceptions)).
   #
   #     spec = Ferro::UsageLib::Spec.from_str(DEPLOY_SPEC)
@@ -305,12 +306,12 @@ module Ferro
   #
   # ## Coming from Rust
   #
-  # The modules, types, and functions inside this module have usage's names,
-  # and usage's documentation applies. Where Rust has something Ruby lacks,
+  # The modules, types, and functions inside this module have usage-lib's names,
+  # and usage-lib's documentation applies. Where Rust has something Ruby lacks,
   # the gem translates it:
   #
   # *   A `Result`, Rust's return value that holds a value or an error: the
-  #     method answers the value, or raises. Each variant of usage's
+  #     method answers the value, or raises. Each variant of usage-lib's
   #     `UsageErr` is a subclass of Error::UsageErr.
   # *   A field and a method of one name: the field keeps the instance
   #     method, so `flag.usage` reads the stored text, and the method is a
@@ -323,8 +324,8 @@ module Ferro
   #     frozen parser or builder is not used up, so a frozen parser reads any
   #     number of lines and a frozen builder builds any number of values.
   # *   `Clone` and `Default`: `dup` and `clone` copy a value, and
-  #     Spec.default and the other `default` class methods answer usage's
-  #     defaults. A type has `new` only where usage gives it a constructor.
+  #     Spec.default and the other `default` class methods answer usage-lib's
+  #     defaults. A type has `new` only where usage-lib gives it a constructor.
   # *   Structs and enums: a struct whose fields Rust code sets directly,
   #     such as Warning, is a frozen `Data` value. An enum without fields,
   #     such as SpecCommandEffect, is a class of frozen constants.
@@ -338,11 +339,11 @@ module Ferro
   # *   Macros: module functions of the same name, so `spec_flag!` is
   #     Ferro::UsageLib.spec_flag, with the macro's `key = value` pairs as
   #     keywords.
-  # *   Cargo features, options chosen when the crate compiles: usage's
+  # *   Cargo features, options chosen when the crate compiles: usage-lib's
   #     renderers of help, Markdown, and man pages are compiled in unless you
   #     leave them out, and `validation` and `unstable_choices_env` only when
   #     you ask (FEATURES).
-  # *   A panic, Rust's crash: a panic inside usage raises Error, with
+  # *   A panic, Rust's crash: a panic inside usage-lib raises Error, with
   #     `usage panicked: ...`, and the process keeps running.
   #
   # ## Known limits
@@ -352,13 +353,13 @@ module Ferro
   # ways no check can refuse first:
   #
   # *   A command line with a global flag before a command whose `mount` has
-  #     a `run` that is not valid shell words makes usage panic, and the
-  #     parse raises `ArgumentError` with usage's text. A mounted program's
+  #     a `run` that is not valid shell words makes usage-lib panic, and the
+  #     parse raises `ArgumentError` with usage-lib's text. A mounted program's
   #     spec can carry the `run`, so the commands of mounts the parse reached
   #     first may already have run.
   # *   A custom Markdown template that passes something other than text to
-  #     usage's `escape_md`, `escape_md_indented`, or `repeat` filter, or to
-  #     its `source_code_link` function, makes usage panic, and raises Error.
+  #     usage-lib's `escape_md`, `escape_md_indented`, or `repeat` filter, or to
+  #     its `source_code_link` function, makes usage-lib panic, and raises Error.
   #     Only the template engine's evaluation finds what reaches the filter.
   # *   Two inputs end the Ruby process, since Rust stops a process that asks
   #     for more memory than the machine has: a Markdown header level in the
@@ -371,23 +372,23 @@ module Ferro
   #     until the command ends ([Threads and
   #     Ractors](rdoc-ref:Ferro::UsageLib@Threads+and+Ractors)).
   #
-  # usage's four `try_as_*_mut` methods, which hand Rust code a place inside
+  # usage-lib's four `try_as_*_mut` methods, which hand Rust code a place inside
   # a parsed value to change, have no Ruby counterpart: a parsed value is
   # frozen, and you write a new one into the output
   # (Parse::ParseValue).
   module UsageLib
     # The version of ferro-usage_lib, such as `"0.5.0"`.
     #
-    # It follows this gem's Ruby API, not usage's version: a change that can
+    # It follows this gem's Ruby API, not usage-lib's version: a change that can
     # break code written for an earlier release raises the minor version
     # before 1.0.0. The gemspec's `usage_lib_version` metadata holds the version
-    # of usage it binds, as "The usage crate" does.
+    # of usage-lib it binds, as "The usage-lib crate" does.
     VERSION: String
-    # The names of the optional parts of usage this gem's extension was
+    # The names of the optional parts of usage-lib this gem's extension was
     # built with, a frozen Array of Strings in the order of the gem's
-    # `[features]` table. usage calls them Cargo features (options of a
+    # `[features]` table. usage-lib calls them Cargo features (options of a
     # Rust library, chosen when it is compiled). The default build has
-    # usage's renderers, `["docs", "markdown", "manpage", "roff",
+    # usage-lib's renderers, `["docs", "markdown", "manpage", "roff",
     # "cli-help"]`, and two more parts are offered:
     #
     # `validation`

@@ -14,12 +14,12 @@ module Ferro
     # filled in: Rust's module `usage::help_template`.
     #
     # A spec can say what order its help sections come in, `help_template
-    # "{{about}}{{usage}}..."`, and nothing more. The template holds
+    # "{{about}}{{usage-lib}}..."`, and nothing more. The template holds
     # placeholders for pre-rendered sections, from the closed list SECTIONS,
     # and color tags, `{$heading}...{/$}`, from STYLES.
     #
-    # Where usage fails with a bare message and no error type, as
-    # HelpTemplate.check does, Ruby raises `RuntimeError` with usage's
+    # Where usage-lib fails with a bare message and no error type, as
+    # HelpTemplate.check does, Ruby raises `RuntimeError` with usage-lib's
     # message, as `raise "message"` does.
     #
     # ### Example
@@ -51,8 +51,8 @@ module Ferro
       # :   String.
       def self.is_set: (String template) -> bool
       # `nil` if every `{{...}}` in `template` names a section and every color
-      # tag a style; else raises `RuntimeError` with usage's message, which
-      # names the sections. usage holds a spec's template to this check when
+      # tag a style; else raises `RuntimeError` with usage-lib's message, which
+      # names the sections. usage-lib holds a spec's template to this check when
       # it reads the spec. Mirrors `help_template::check`
       # ([src/help_template.rs:180-209](https://docs.rs/crate/usage-lib/7.4.1/source/src/help_template.rs#180-209)).
       #
@@ -81,7 +81,7 @@ module Ferro
       #     `nil` when a block is given.
       def self.substitute: (String template, ?_Section? section) ?{ (String name) -> String? } -> String
       # `nil` if `specification`, styles combined with `+`, names
-      # only STYLES; else raises `RuntimeError` with usage's message. usage
+      # only STYLES; else raises `RuntimeError` with usage-lib's message. usage-lib
       # checks every style a spec names this way, such as
       # `logo "..." style="cyan+bold"`. Mirrors
       # `help_template::check_style`
