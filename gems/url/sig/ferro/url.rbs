@@ -180,9 +180,9 @@ module Ferro
   # ## Exceptions
   #
   # Every exception the gem raises is a StandardError of one of the classes
-  # this section lists; an exception from code of yours that the gem calls reaches you as
-  # it was raised, as the end of this section says. Each method's entry also
-  # lists the classes it raises, and links here.
+  # below. An exception from code of yours that the gem calls reaches you as it
+  # was raised, as the end of this section says. Each method's entry also lists
+  # the classes it raises, and links here.
   #
   # ParseError
   # :   The text is not a URL, or not a host: Url.parse and its siblings,
@@ -207,28 +207,39 @@ module Ferro
   #     `rescue Ferro::Url::Error` covers both.
   #
   # TypeError
-  # :   An argument of a class the method does not take. That is `nil`, a
-  #     Symbol, or an Integer where text goes
-  #     (`no implicit conversion of nil into String`); `nil`, a String, or an
-  #     Integer where an Enumerable goes, such as the pairs of
-  #     Url.parse_with_params and FormUrlencoded::Serializer#extend_pairs,
-  #     the names of FormUrlencoded::Serializer#extend_keys_only, and the
-  #     segments of PathSegmentsMut#extend
-  #     (`wrong argument type NilClass for iter (expected an Enumerable)`);
-  #     a String where an IPAddr, a Host, an OpaqueOrigin, or a Url goes, as
-  #     for the `new` of each variant of Host and Origin, or an IPAddr of the
-  #     other family; an argument of Url#[] that is not an exclusive Range of
-  #     Position values; a callback that does not respond to `call`, or an
-  #     encoding override that returns no String; and a
-  #     FormUrlencoded::Serializer target that is neither text nor an object
-  #     that responds to `as_mut_string` and `finish`, or whose `as_mut_string`
-  #     returns no String.
-  #     Also a copy the crate cannot make: `dup` or `clone` of a
-  #     FormUrlencoded::ByteSerialize, a FormUrlencoded::ParseIntoOwned, a
-  #     PathSegmentsMut, or a FormUrlencoded::Serializer, `Marshal.dump` of
-  #     either of the last two, and, on Ruby 4.0, sending any of the four to
-  #     another Ractor
-  #     (`can't copy Ferro::Url::PathSegmentsMut: url's PathSegmentsMut is not Clone`).
+  # :   An argument of a class the method does not take, or a copy the crate
+  #     cannot make. The causes are listed after this entry.
+  #
+  # An argument of a class the method does not take:
+  #
+  # * `nil`, a Symbol, or an Integer where text goes
+  #   (`no implicit conversion of nil into String`).
+  # * `nil`, a String, or an Integer where an Enumerable goes, such as the
+  #   pairs of Url.parse_with_params and
+  #   FormUrlencoded::Serializer#extend_pairs, the names of
+  #   FormUrlencoded::Serializer#extend_keys_only, and the segments of
+  #   PathSegmentsMut#extend
+  #   (`wrong argument type NilClass for iter (expected an Enumerable)`).
+  # * A String where an IPAddr, a Host, an OpaqueOrigin, or a Url goes, as
+  #   for the `new` of each variant of Host and Origin.
+  # * An IPAddr of the other family, for the `new` of Host::Ipv4 or
+  #   Host::Ipv6.
+  # * An argument of Url#[] that is not an exclusive Range of Position
+  #   values.
+  # * A callback that does not respond to `call`.
+  # * An encoding override that returns no String.
+  # * A FormUrlencoded::Serializer target that is neither text nor an
+  #   object that responds to `as_mut_string` and `finish`, or whose
+  #   `as_mut_string` returns no String.
+  #
+  # A copy the crate cannot make:
+  #
+  # * `dup` or `clone` of a FormUrlencoded::ByteSerialize, a
+  #   FormUrlencoded::ParseIntoOwned, a PathSegmentsMut, or a
+  #   FormUrlencoded::Serializer.
+  # * `Marshal.dump` of a PathSegmentsMut or a FormUrlencoded::Serializer.
+  # * On Ruby 4.0, sending any of those four to another Ractor
+  #   (`can't copy Ferro::Url::PathSegmentsMut: url's PathSegmentsMut is not Clone`).
   #
   # EncodingError
   # :   A String the gem cannot read as UTF-8 text: one in UTF-8 that holds
@@ -248,18 +259,25 @@ module Ferro
   #     falls after its end (`byte range starts at 25 but ends at 12`).
   #
   # ArgumentError
-  # :   An item of the pairs of Url.parse_with_params or
-  #     FormUrlencoded::Serializer#extend_pairs that is an Array of other than
-  #     two elements (`wrong array length at 0 (expected 2, was 3)`), as
-  #     Array#to_h raises it; one that is no Array raises TypeError.
-  #     Also an input the crate would panic on, refused first with Rust's message:
-  #     FormUrlencoded::Serializer#clear from a start inside a character, or
-  #     PathSegmentsMut#debug where the crate's `Debug` would slice past the
-  #     end of the URL's text, as it can for a URL with a query or a
-  #     fragment. Also
-  #     `clone(freeze: false)` on a Position, SyntaxViolation, or
-  #     ParseOptions, which cannot be unfrozen. Also Url#socket_addrs, given
-  #     both a callable and a block, or neither.
+  # :   An argument the method refuses, or an input the crate would panic on.
+  #     The causes are listed after this entry.
+  #
+  # An argument the method refuses:
+  #
+  # * An item of the pairs of Url.parse_with_params or
+  #   FormUrlencoded::Serializer#extend_pairs that is an Array of other than
+  #   two elements (`wrong array length at 0 (expected 2, was 3)`), as
+  #   Array#to_h raises it. An item that is no Array raises TypeError.
+  # * `clone(freeze: false)` on a Position, SyntaxViolation, or
+  #   ParseOptions, which cannot be unfrozen.
+  # * Url#socket_addrs, given both a callable and a block, or neither.
+  #
+  # An input the crate would panic on, refused first with Rust's message:
+  #
+  # * FormUrlencoded::Serializer#clear from a start inside a character.
+  # * PathSegmentsMut#debug where the crate's `Debug` would slice past the
+  #   end of the URL's text, as it can for a URL with a query or a
+  #   fragment.
   #
   # IOError
   # :   An object that is consumed: a Url after Url#into_string, a
