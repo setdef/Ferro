@@ -164,7 +164,7 @@ impl Failure {
             Self::Parse(failure) => values::parse_error(ruby, failure),
             Self::Unit(function) => error(ruby, unit_error(function)),
             Self::Message(message) => error(ruby, message),
-            Self::Panic(panic) => error(ruby, panicked(&panic)),
+            Self::Panic(panic) => panic.into_error(ruby),
         }
     }
 }
@@ -174,7 +174,7 @@ pub(crate) fn guarded<T>(
     ruby: &Ruby,
     operation: impl FnOnce() -> Result<T, Error>,
 ) -> Result<T, Error> {
-    capture(operation).unwrap_or_else(|panic| Err(error(ruby, panicked(&panic))))
+    capture(operation).unwrap_or_else(|panic| Err(panic.into_error(ruby)))
 }
 
 /// The Ruby `Ferro::Url::Native::NoClone`, which a Ruby `PathSegmentsMut`

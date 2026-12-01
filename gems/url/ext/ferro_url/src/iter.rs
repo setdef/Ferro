@@ -22,7 +22,7 @@ use url::Url;
 
 use crate::copy::Copied;
 use crate::native_url::placeholder;
-use crate::{capture, error, panicked, Failure, Panic};
+use crate::{capture, Failure, Panic};
 
 /// An iterator together with what it borrows from.
 ///
@@ -165,7 +165,7 @@ fn form_parse(ruby: &Ruby, input: RString) -> Result<NativeParse, Error> {
     // 1.2.3 `src/lib.rs:31-46`), as `Owned::new` requires.
     #[allow(unsafe_code)]
     let pairs = unsafe { Owned::new(bytes, |bytes| form_urlencoded::parse(bytes)) }
-        .map_err(|panic| error(ruby, panicked(&panic)))?;
+        .map_err(|panic| panic.into_error(ruby))?;
     Ok(NativeParse(Mutex::new(pairs)))
 }
 
@@ -184,13 +184,13 @@ pub fn query_pairs(url: Url) -> Result<NativeParse, Panic> {
 /// `Parse::next` (`src/lib.rs:48-71`): the next pair, or `nil`.
 fn parse_next(ruby: &Ruby, parse: &NativeParse) -> Result<Option<(String, String)>, Error> {
     let mut parse = parse.lock();
-    capture(|| parse.next_pair()).map_err(|panic| error(ruby, panicked(&panic)))
+    capture(|| parse.next_pair()).map_err(|panic| panic.into_error(ruby))
 }
 
 /// `Parse`'s `Copy` (`src/lib.rs:43`): a copy where `parse` is.
 fn parse_copy(ruby: &Ruby, parse: &NativeParse) -> Result<NativeParse, Error> {
     capture(|| NativeParse(Mutex::new(parse.lock().clone())))
-        .map_err(|panic| error(ruby, panicked(&panic)))
+        .map_err(|panic| panic.into_error(ruby))
 }
 
 /// `form_urlencoded::byte_serialize(input)` (`src/lib.rs:117-124`) over a
@@ -203,7 +203,7 @@ fn form_byte_serialize(ruby: &Ruby, input: RString) -> Result<NativeByteSerializ
     // requires.
     #[allow(unsafe_code)]
     let chunks = unsafe { Owned::new(bytes, |bytes| form_urlencoded::byte_serialize(bytes)) }
-        .map_err(|panic| error(ruby, panicked(&panic)))?;
+        .map_err(|panic| panic.into_error(ruby))?;
     Ok(NativeByteSerialize(Mutex::new(chunks)))
 }
 
@@ -218,7 +218,7 @@ fn bytes(ruby: &Ruby, input: RString) -> RString {
 /// `ByteSerialize::next` (`src/lib.rs:138-163`): the next slice, or `nil`.
 fn byte_serialize_next(ruby: &Ruby, bytes: &NativeByteSerialize) -> Result<Option<String>, Error> {
     let mut bytes = bytes.lock();
-    capture(|| bytes.next_str()).map_err(|panic| error(ruby, panicked(&panic)))
+    capture(|| bytes.next_str()).map_err(|panic| panic.into_error(ruby))
 }
 
 /// `ByteSerialize::size_hint` (`src/lib.rs:165-171`).
@@ -229,15 +229,12 @@ fn byte_serialize_size_hint(
     bytes
         .lock()
         .size_hint()
-        .map_err(|panic| error(ruby, panicked(&panic)))
+        .map_err(|panic| panic.into_error(ruby))
 }
 
 /// `ByteSerialize`'s `Debug` (`src/lib.rs:126`), formatted by Rust.
 fn byte_serialize_debug(ruby: &Ruby, bytes: &NativeByteSerialize) -> Result<String, Error> {
-    bytes
-        .lock()
-        .debug()
-        .map_err(|panic| error(ruby, panicked(&panic)))
+    bytes.lock().debug().map_err(|panic| panic.into_error(ruby))
 }
 
 pub fn define(native: RModule) -> Result<(), Error> {

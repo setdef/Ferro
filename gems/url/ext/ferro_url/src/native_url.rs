@@ -22,7 +22,7 @@ use crate::form::{self, Encodings};
 use crate::gvl;
 use crate::iter::{self, NativeParse};
 use crate::values::{host_to_ruby, origin_to_ruby, parse_error, syntax_violation_name};
-use crate::{capture, cloned, error, guarded, panicked, Failure, Panic};
+use crate::{capture, cloned, guarded, Failure, Panic};
 
 /// The Ruby `Ferro::Url::Native::Url`, which `Ferro::Url::Url` holds.
 ///
@@ -410,7 +410,7 @@ fn url_socket_addrs(
     match outcome {
         Ok(Ok(addresses)) => Ok(addresses),
         Ok(Err((errno, message))) => Err(io_error(ruby, errno, message)),
-        Err(payload) => Err(error(ruby, panicked(&crate::panic_of(&payload)))),
+        Err(payload) => Err(crate::panic_of(&payload).into_error(ruby)),
     }
 }
 
@@ -703,7 +703,7 @@ fn path_segments_mut_debug(
         Ok(Some(Ok(text))) => Ok(text),
         Ok(Some(Err(panic))) => Err(Error::new(ruby.exception_arg_error(), panic)),
         Ok(None) => Err(Failure::Unit("url::Url::path_segments_mut").into_error(ruby)),
-        Err(panic) => Err(error(ruby, panicked(&panic))),
+        Err(panic) => Err(panic.into_error(ruby)),
     }
 }
 
