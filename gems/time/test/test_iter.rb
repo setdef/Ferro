@@ -309,6 +309,18 @@ class TestIter < Minitest::Test
     refute_same rev, rev.dup
   end
 
+  # Enumerator's own copy keeps the original's generator, so each copy gets
+  # one of its own, which walks the copy.
+  def test_a_copy_walks_from_its_own_place
+    each_kind.each do |iter|
+      [iter.dup, iter.clone].each do |copy|
+        copy.next
+        assert_equal [copy.peek], copy.first(1), "#{iter.class} copy walks the copy"
+        assert_equal [iter.peek], iter.first(1), "#{iter.class} original walks the original"
+      end
+    end
+  end
+
   def test_a_frozen_iterator_does_not_advance
     iter = five_days.freeze
     [-> { iter.next }, -> { iter.next_back }, -> { iter.nth(1) }, -> { iter.nth_back(1) }].each do |advance|
@@ -549,6 +561,7 @@ class TestIter < Minitest::Test
       copy.__send__(:_load_data, snapshot)
       assert_equal iter, copy
       assert_equal iter.debug, copy.debug
+      assert_equal iter.first(2), copy.first(2), "the copy walks"
       copy.next
       refute_equal iter, copy, "the copy advances apart"
       copy.rewind
