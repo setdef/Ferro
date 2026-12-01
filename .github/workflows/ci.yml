@@ -60,8 +60,11 @@ jobs:
         if: runner.os == 'Windows'
         run: git config --global core.symlinks true
 
+      # The tags come too, one commit deep: test/tasks/test_changelog_links.rb
+      # reads `git tag` and skips where there are none.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-tags: true
           persist-credentials: false
 
       # mise.toml pins the toolchains contributors use; CI reads the same
