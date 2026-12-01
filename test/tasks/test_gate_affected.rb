@@ -73,6 +73,7 @@ class TestGateAffected < Minitest::Test
 
     answers = {}
     answers["default"] = Rake::Task["default"].prerequisites.dup
+    answers["gems"] = FERRO_GEMS.map(&:short_name)
     answers["missing"] = FERRO_GEMS.flat_map do |gem|
       Impact.new(paths: ["#{gem.dir}/x"], gems: FERRO_GEMS).tasks.reject { |name| Rake::Task.task_defined?(name) }
     end
@@ -107,6 +108,25 @@ class TestGateAffected < Minitest::Test
       selection = reached.call(Impact.new(paths: ["#{gem.dir}/x"], gems: FERRO_GEMS).tasks)
       [gem.short_name, mine.call(whole, gem) - mine.call(selection, gem)]
     end
+
+    # Each gem's tests that leave the desktop alone, which the hook's runs
+    # start in a rake of their own: what starts that rake, by the gem.
+    answers["core_lanes"] = ObjectSpace.each_object(Beside).filter_map do |beside|
+      command = beside.command.drop_while { |word| word != "rake" }.drop(1)
+      [command.last.delete_prefix("test:core:"), command] if command.last&.start_with?("test:core:")
+    end.to_h
+    # The tasks with work that compile and compile:<gem> reach for the
+    # first gem once compile:assume:<gem> has run, and for the last gem,
+    # which it leaves alone.
+    first, last = FERRO_GEMS.first, FERRO_GEMS.last
+    Rake::Task["compile:assume:#{first.short_name}"].invoke
+    compiling = lambda do |gem|
+      reached.call(["compile", "compile:#{gem.short_name}"]).select do |name|
+        name.include?(gem.extension_name) && Rake::Task[name].actions.any?
+      end.sort
+    end
+    answers["assumed"] = compiling.call(first)
+    answers["unassumed"] = compiling.call(last)
 
     ran = []
     Rake::Task.tasks.each do |task|
@@ -157,11 +177,16 @@ class TestGateAffected < Minitest::Test
   # (lint:static), start in rakes of their own before the rest, and the
   # gate waits for them after it.
   def test_with_no_base_gate_affected_runs_the_whole_gate
+    gems = answers.fetch("gems")
     whole = [
       "test:allow_desktop",
       "test:tooling:beside",
       "lint:static:beside",
-      *(Impact::CHECKS.keys - Impact::STATIC),
+      "compile:strict",
+      *gems.map { |gem| "compile:assume:#{gem}" },
+      *gems.map { |gem| "test:core:#{gem}:beside" },
+      *(Impact::CHECKS.keys - Impact::STATIC - ["compile:strict"]),
+      "test:core:wait",
       "lint:static:wait",
       "test:tooling:wait",
     ]
@@ -180,6 +205,7 @@ class TestGateAffected < Minitest::Test
       test:tooling
       reuse:lint
       rust:no_allows
+      test:core:wait
       lint:static:wait
       test:tooling:wait
     ], answers.fetch("gate:affected[HEAD]")
@@ -188,8 +214,27 @@ class TestGateAffected < Minitest::Test
   end
 
   def test_test_affected_runs_rake_test_or_the_selection_s_tests_and_leaves_the_desktop_alone
-    assert_equal %w[test:tooling:beside test test:tooling:wait], answers.fetch("test:affected[]")
-    assert_equal %w[test:tooling:beside test:tooling test:tooling:wait], answers.fetch("test:affected[HEAD]")
+    lanes = answers.fetch("gems").map { |gem| "test:core:#{gem}:beside" }
+
+    assert_equal ["test:tooling:beside", *lanes, "test", "test:core:wait", "test:tooling:wait"], answers.fetch("test:affected[]")
+    assert_equal %w[test:tooling:beside test:tooling test:core:wait test:tooling:wait], answers.fetch("test:affected[HEAD]")
+  end
+
+  # Each gem's tests that leave the desktop alone run in a rake of their
+  # own, which takes the gem's extension as compiled, since the rake that
+  # starts it compiled it.
+  def test_each_gem_s_core_tests_run_in_a_rake_that_takes_its_extension_as_compiled
+    expected = answers.fetch("gems").to_h { |gem| [gem, ["compile:assume:#{gem}", "test:core:#{gem}"]] }
+
+    assert_equal expected, answers.fetch("core_lanes")
+  end
+
+  # Once a rake takes a gem's extension as compiled, no compile there
+  # configures, makes, or installs it again, which would write the
+  # extension a test beside it may have loaded.
+  def test_a_gem_taken_as_compiled_compiles_nothing_more
+    assert_empty answers.fetch("assumed")
+    refute_empty answers.fetch("unassumed")
   end
 
   # Each file in tasks/ Impact::TASK_FILES lists runs no check it does not

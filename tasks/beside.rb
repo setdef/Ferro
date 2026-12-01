@@ -39,6 +39,9 @@ class Beside
     raise Failure, failures.join("; ") unless failures.empty?
   end
 
+  # What starts the child: a rake that runs the task.
+  attr_reader :command
+
   # [task] The Rake::Task to run in the child; once the child starts, it
   #   does nothing in this rake.
   # [log] The file that takes what the child prints.

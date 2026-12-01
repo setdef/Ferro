@@ -36,10 +36,13 @@ namespace :gate do
   task :affected, [:base] => "test:allow_desktop" do |_, args|
     impact = Impact.between(args[:base], gems: FERRO_GEMS)
     puts "gate:affected: #{impact.description}"
+    compiles, others = impact.other_tasks.partition { |name| name.start_with?("compile:strict") }
     beside_the_tooling_tests do
       Rake::Task["lint:static:beside"].invoke(args[:base])
       begin
-        impact.other_tasks.each { |name| Rake::Task[name].invoke(args[:base]) }
+        compiles.each { |name| Rake::Task[name].invoke(args[:base]) }
+        impact.compiled_gems.each { |gem| Rake::Task["compile:assume:#{gem.short_name}"].invoke }
+        beside_the_core_tests(impact.tested_gems) { others.each { |name| Rake::Task[name].invoke(args[:base]) } }
       ensure
         Rake::Task["lint:static:wait"].invoke
       end
@@ -76,8 +79,21 @@ namespace :test do
   task :affected, [:base] do |_, args|
     impact = Impact.between(args[:base], gems: FERRO_GEMS)
     puts "test:affected: #{impact.description}"
-    beside_the_tooling_tests { impact.test_tasks.each { |name| Rake::Task[name].invoke } }
+    beside_the_tooling_tests do
+      beside_the_core_tests(impact.tested_gems) { impact.test_tasks.each { |name| Rake::Task[name].invoke } }
+    end
   end
+end
+
+# Runs the block with the tests of +gems+ that leave the desktop alone in a
+# rake for each gem, beside it, each started once its gem is compiled, and
+# waits for them, a failed block too. Each gem's tests run apart from the
+# others', so a gem's tests need not wait for every gem before it.
+def beside_the_core_tests(gems)
+  gems.each { |gem| Rake::Task["test:core:#{gem.short_name}:beside"].invoke }
+  yield
+ensure
+  Rake::Task["test:core:wait"].invoke
 end
 
 # Runs the block with the tooling's tests in separate rakes beside it,

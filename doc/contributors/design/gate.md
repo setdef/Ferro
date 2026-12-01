@@ -507,18 +507,39 @@ since its parity check loads the compiled extension. `lint:static` is
 not one of the gate's tasks and does not allow the desktop tests, since
 it runs none.
 
+Both runs also start each gem's tests that leave the desktop alone,
+`test:core:<name>`, in a separate rake for each gem once the gem is
+compiled, and go on with the other checks, the desktop tests among them.
+Each gem's tests read only that gem, and one after another they would set
+the time of a run that tests every gem. `gate:affected` compiles first,
+as the whole gate does, with `compile:strict`; `test:affected`, which has
+no strict compile, compiles each gem before starting its tests.
+
+A compiled gem is taken as compiled from then on, in the rake that
+compiled it and in the rakes it starts (`compile:assume:<name>`), so a
+later task that compiles the gem, as every gem's tests and RBS parity do,
+does nothing. Otherwise each would configure the extension again and
+install it into the gem's `lib/`: rb_sys's `rb_sys:env:default`, which
+every extension's configure step depends on, is a task and not a file,
+so Rake takes it as newer than any Makefile. On Windows that cost about
+two seconds a gem in each rake, and the install would write an extension
+that a test beside it has loaded.
+
 Each child rake writes what it prints to a separate log
-(`tmp/test-tooling-1.log` and on, and `tmp/lint-static.log`), and the
-run shows the logs once the children end, so their output does not
-interleave. A failure in any fails the run, once all have ended.
+(`tmp/test-tooling-1.log` and on, `tmp/lint-static.log`, and
+`tmp/test-core-<name>.log`), and the run shows the logs once the children
+end, so their output does not interleave. A failure in any fails the run,
+once all have ended.
 
 The checks that run beside each other share nothing that could make one
 flaky. The tooling's tests use no desktop, build in temporary folders,
-and only read the checkout; the static checks only read it; the compiles
-and the gems' tests write `target/` and each gem's `lib/` and `tmp/`.
-Cargo's locks keep the shards' `cargo fetch` from racing each other or a
-build. The whole gate, `bundle exec rake`, still runs its checks one at
-a time.
+and only read the checkout; the static checks only read it. Each gem's
+core tests read that gem's extension, which nothing writes once it is
+compiled, and use no desktop, so they run beside the desktop tests,
+which still run one after another in the rake the hook started. Cargo's
+locks keep the shards' `cargo fetch` from racing each other or a build,
+and the gems' Rust tests from racing each other in `target/`. The whole
+gate, `bundle exec rake`, still runs its checks one at a time.
 
 ### Time per kind of change
 

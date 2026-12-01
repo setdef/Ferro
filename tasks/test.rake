@@ -113,4 +113,25 @@ namespace :test do
     desc "Run #{gem.name}'s tests, Rust then Ruby#{", the desktop ones if #{Desktop::VARIABLE}=1" if kinds.key?(:desktop)}"
     task gem.short_name => ["test:core:#{gem.short_name}", *("test:desktop:#{gem.short_name}" if kinds.key?(:desktop))]
   end
+
+  # The pre-push hook's runs start each gem's tests that leave the desktop
+  # alone in a rake of its own, once the gem is compiled, and go on with
+  # the other checks, the desktop tests among them, meanwhile
+  # (doc/contributors/design/gate.md, "Checks that run beside the others").
+  # The child takes the extension as compiled, and so does this rake from
+  # then on, so neither writes it while the other has it loaded.
+  core = FERRO_GEMS.to_h do |gem|
+    name = gem.short_name
+    beside = Beside.new(Rake::Task["test:core:#{name}"], log: "tmp/test-core-#{name}.log",
+      command: [Gem.ruby, "-S", "rake", "compile:assume:#{name}", "test:core:#{name}"])
+    task "core:#{name}:beside" => ["compile:#{name}", "compile:assume:#{name}"] do
+      beside.start
+    end
+    [name, beside]
+  end
+  task "core:wait" do
+    Beside.wait_all!(core.values)
+  rescue Beside::Failure => e
+    abort "❌ #{e.message}"
+  end
 end

@@ -389,6 +389,23 @@ class TestImpact < Minitest::Test
     assert_equal %w[test:tooling], impact("README.md").test_tasks
   end
 
+  # The gems whose extensions the strict compile builds, which the gate
+  # then takes as compiled, and the gems whose tests run, each gem's
+  # beside the others': the selected gems, or every gem where the check
+  # runs whole.
+  def test_the_compile_and_the_tests_cover_the_selected_gems_or_every_gem_when_whole
+    url = impact("gems/url/lib/ferro/url.rb")
+
+    assert_equal %w[url], url.compiled_gems.map(&:short_name)
+    assert_equal %w[url], url.tested_gems.map(&:short_name)
+    assert_equal GEMS, impact("tasks/gate.rake").compiled_gems
+    assert_equal GEMS, impact("tasks/gate.rake").tested_gems
+    assert_empty impact("tasks/test.rake").compiled_gems
+    assert_equal GEMS, impact("tasks/test.rake").tested_gems
+    assert_equal GEMS, impact("tasks/compile.rake").compiled_gems
+    assert_empty impact("README.md").tested_gems
+  end
+
   def test_the_whole_repository_s_checks_are_every_check_that_names_no_gem
     assert_equal Impact::CHECKS.values.flatten.uniq.grep_v(/%s/), Impact::WHOLE
   end

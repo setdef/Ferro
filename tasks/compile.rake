@@ -68,6 +68,27 @@ class FerroExtensionTask < RbSys::ExtensionTask
       ENV["RB_SYS_CARGO_PROFILE"] ||= "release"
     end
   end
+
+  # compile:assume:<gem>, which a rake runs once the gem's extension is
+  # compiled at the commit it checks, by itself or by the rake that started
+  # it, and which leaves every later compile of the gem in that rake
+  # nothing to do (doc/contributors/design/gate.md, "Checks that run beside
+  # the others"). Without it each rake that compiles the gem runs its
+  # extconf.rb, make, and make install again, since the rb_sys:env:default
+  # task every Makefile depends on is a task, not a file, and so always
+  # newer than the Makefile; and make install writes the extension into
+  # the gem's lib while a test process beside it may have it loaded. It
+  # empties compile:<extension>:<platform>, which both compile:<gem> and
+  # rake-compiler's compile reach.
+  def define_compile_tasks(for_platform = nil, ruby_ver = RUBY_VERSION)
+    super
+    return if for_platform
+
+    compile = "compile:#{@name}:#{platform}"
+    task "compile:assume:#{@ferro_gem.short_name}" do
+      Rake::Task[compile].clear_prerequisites.clear_actions
+    end
+  end
 end
 
 # One extension task per gem. rake-compiler names them after the

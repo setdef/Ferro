@@ -205,6 +205,18 @@ class Impact
     @all.select { |gem| @selected.include?(gem) }
   end
 
+  # The gems the gate's strict compile builds: every gem when it runs
+  # whole.
+  def compiled_gems
+    whole?("compile:strict") ? @all : gems
+  end
+
+  # The gems whose tests the gate runs: every gem when the tests run
+  # whole.
+  def tested_gems
+    whole?("test") ? @all : gems
+  end
+
   # The tasks the gate runs, in order: +default+, the whole gate, or each
   # check, cut to the gems it runs for, or whole by the task the default
   # task names, which checks every gem in one run (one Steep, say, not one
