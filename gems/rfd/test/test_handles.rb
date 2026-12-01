@@ -171,16 +171,19 @@ class TestHandles < Minitest::Test
     Ferro::Rfd::AsyncMessageDialog,
   ].freeze
 
+  FILE_BUILDERS = [Ferro::Rfd::FileDialog, Ferro::Rfd::AsyncFileDialog].freeze
+
   # rfd's portal built with wayland reads a Wayland window and display as
-  # libwayland objects (src/backend/xdg_desktop_portal/window_identifier/
-  # mod.rs:33-38), which no Integer can be checked to be, so that build's
-  # terminal methods refuse the pair (doc/contributors/design/gems/rfd.md,
-  # "Wayland"). rfd's set_parent copies the pair without reading it, so
-  # set_parent takes it and Debug shows it.
+  # libwayland objects for a file dialog (src/backend/xdg_desktop_portal/
+  # window_identifier/mod.rs:33-38), which no Integer can be checked to be,
+  # so that build's file dialogs refuse the pair in their terminal methods
+  # (doc/contributors/design/gems/rfd.md, "Wayland"). rfd's set_parent
+  # copies the pair without reading it, so set_parent takes it and Debug
+  # shows it.
   def test_the_portal_with_wayland_refuses_a_wayland_window_with_a_wayland_display
     skip "only rfd's portal built with wayland reads Wayland handles; this build: #{FEATURES.inspect}" unless
       READS_WAYLAND
-    BUILDERS.each do |builder|
+    FILE_BUILDERS.each do |builder|
       subject = builder.new.set_parent(Parent.new(WAYLAND, WAYLAND_DISPLAY))
       assert_includes subject.debug, "parent: Some(Wayland(WaylandWindowHandle { surface: 0x10 })), " \
         "parent_display: Some(Wayland(WaylandDisplayHandle { display: 0x20 }))"
@@ -188,6 +191,24 @@ class TestHandles < Minitest::Test
         "both addresses as libwayland objects, and Ruby cannot check that they are; ferro-rfd built " \
         "without its wayland feature, or with GTK, takes them", subject
     end
+  end
+
+  # rfd's portal message dialogs run zenity, which takes no parent, and
+  # never read the parent (src/backend/xdg_desktop_portal.rs:292-320), so
+  # a message dialog takes the Wayland pair in every Linux build: with no
+  # zenity on PATH, it answers Cancel.
+  def test_a_message_dialog_takes_a_wayland_window_with_a_wayland_display
+    skip_unless_portal
+    parent = Parent.new(WAYLAND, WAYLAND_DISPLAY)
+    pair = "parent: Some(Wayland(WaylandWindowHandle { surface: 0x10 })), " \
+      "parent_display: Some(Wayland(WaylandDisplayHandle { display: 0x20 }))"
+    sync = Ferro::Rfd::MessageDialog.new.set_parent(parent)
+    async = Ferro::Rfd::AsyncMessageDialog.new.set_parent(parent)
+
+    assert_includes sync.debug, pair
+    assert_includes async.debug, pair
+    assert_same Ferro::Rfd::MessageDialogResult::Cancel, where_no_dialog_opens { sync.show }
+    assert_same Ferro::Rfd::MessageDialogResult::Cancel, where_no_dialog_opens { async.show.value }
   end
 
   # Every other Linux build compares the surface (GTK3) or ignores it, and
@@ -205,7 +226,7 @@ class TestHandles < Minitest::Test
       builder: Ferro::Rfd::MessageDialog
     assert_parent %i[linux macos windows], Parent.new(nil, WAYLAND_DISPLAY),
       "parent: None, parent_display: Some(Wayland(WaylandDisplayHandle { display: 0x20 }))"
-    taking_the_pair = READS_WAYLAND ? [] : BUILDERS
+    taking_the_pair = READS_WAYLAND ? BUILDERS - FILE_BUILDERS : BUILDERS
     taking_the_pair.each do |builder|
       assert_parent %i[linux], Parent.new(WAYLAND, WAYLAND_DISPLAY),
         "parent: Some(Wayland(WaylandWindowHandle { surface: 0x10 })), " \

@@ -562,17 +562,19 @@ pub fn parent(ruby: &Ruby, pair: (Option<RArray>, Option<RArray>)) -> Result<Par
 
 /// Refuses a parent rfd would panic on, or read through, in the dialog
 /// it is about to run, with `ArgumentError`: a window kind rfd's backend
-/// here cannot use, with rfd's own message, and, for a file dialog, the
-/// Wayland pair the portal would read (`doc/contributors/design/gems/rfd.md`,
-/// "Inputs rfd is known to panic on" and "Wayland"). rfd panics only in
-/// the terminal call, so the refusal waits for it, and `debug` shows the
-/// parent as rfd holds it.
-pub fn refuse_parent(ruby: &Ruby, spec: &ParentSpec) -> Result<(), Error> {
+/// here cannot use, with rfd's own message, and, for a file dialog
+/// (`file`), the Wayland pair the portal would read. rfd's portal message
+/// dialogs run `zenity` and never read the parent
+/// (`src/backend/xdg_desktop_portal.rs:292-320`), so a message dialog takes
+/// the pair (`doc/contributors/design/gems/rfd.md`, "Inputs rfd is known
+/// to panic on" and "Wayland"). rfd panics only in the terminal call, so
+/// the refusal waits for it, and `debug` shows the parent as rfd holds it.
+pub fn refuse_parent(ruby: &Ruby, spec: &ParentSpec, file: bool) -> Result<(), Error> {
     let refusal = spec
         .window
         .as_ref()
         .and_then(platform::refused_handle)
-        .or_else(|| platform::refused_pair(spec));
+        .or_else(|| platform::refused_pair(spec).filter(|_| file));
     refusal.map_or(Ok(()), |message| {
         Err(Error::new(ruby.exception_arg_error(), message))
     })

@@ -356,7 +356,7 @@ error rule says, and a wait that could never finish raises
 | text that does not convert to UTF-8, at its setter or a tuple variant's `new`, and on Windows a path | `EncodingError` | magnus's conversion to a Rust `String`, run before the replay would ("Strings and paths") |
 | a parent without `window_handle` or `display_handle`, or a handle missing a field of its kind | `NoMethodError` | Ruby's class for it, naming the method |
 | a window number that matches no window, or a window without a content view | `ArgumentError` | a wrong argument; in Rust the parent would be a dangling `NSView` |
-| a Wayland window with a Wayland display, in the default build | `ArgumentError` | rfd's portal would read both addresses as libwayland objects ("Wayland") |
+| a Wayland window with a Wayland display, for a file dialog in the default build | `ArgumentError` | rfd's portal would read both addresses as libwayland objects ("Wayland") |
 | `Future#value` on macOS's main thread for a sheet | `ThreadError` | the main thread would wait on itself |
 | `AppKitWindowHandle#debug` from another thread with no running app | `ThreadError` | nothing would drain the main queue |
 | `Future#dup` or `#clone` | `TypeError` | rfd's futures are not `Clone` |
@@ -687,7 +687,7 @@ resolves it itself or refuses it:
 | `Win32WindowHandle` | passes the `HWND` to `IFileDialog::Show` and `MessageBoxW` (`src/backend/win_cid/file_dialog/dialog_ffi.rs:129-131`, `src/backend/win_cid/message_dialog.rs:207-208`); Windows checks an `HWND`, and a bad one fails the call, which rfd answers as `nil` or `Cancel` | bound as raw-window-handle has it |
 | `XlibWindowHandle`, `XcbWindowHandle` | the portal formats the window ID as text, `x11:<hex>`, and never reads the display (`src/backend/xdg_desktop_portal/window_identifier/mod.rs:24-43`) | bound as raw-window-handle has it |
 | `AppKitWindowHandle` | retains `ns_view` as an `NSView` and asks it for its window (`src/backend/macos/utils.rs:34-45`) | translated: a window number the gem looks up |
-| `WaylandWindowHandle` with `WaylandDisplayHandle` | the portal built with `wayland` reads both as libwayland objects | refused in that build; bound everywhere else |
+| `WaylandWindowHandle` with `WaylandDisplayHandle` | the portal built with `wayland` reads both as libwayland objects for a file dialog | refused for a file dialog in that build; bound everywhere else |
 | `UiKitWindowHandle`, `OrbitalWindowHandle`, `OhosNdkWindowHandle`, `DrmWindowHandle`, `GbmWindowHandle`, `WinRtWindowHandle`, `WebWindowHandle`, `WebCanvasWindowHandle`, `WebOffscreenCanvasWindowHandle`, `AndroidNdkWindowHandle`, `HaikuWindowHandle` | the portal and GTK3 match none of them and ignore the parent (`window_identifier/mod.rs:39-41`, `src/backend/gtk3/utils.rs:179`), GTK4 ignores every parent (`src/backend/gtk4.rs:251`), and Windows and macOS panic with `unreachable!` before reading one (`src/backend/win_cid/file_dialog/dialog_ffi.rs:171`, `:183`; `src/backend/win_cid/message_dialog.rs:56`; `src/backend/macos/utils.rs:43`) | bound as raw-window-handle has them; taken on Linux, refused on Windows and macOS ("Inputs rfd is known to panic on") |
 
 Display handles carry addresses that rfd reads only in the Wayland pair,
@@ -772,8 +772,9 @@ there.
 
 ### Wayland
 
-rfd reads a Wayland parent in one build only. With the portal and
-`wayland`, the default, `from_raw_handle` takes a Wayland window with a
+rfd reads a Wayland parent in one build only, and only for a file
+dialog. With the portal and `wayland`, the default, a file dialog's
+`from_raw_handle` takes a Wayland window with a
 Wayland display (`window_identifier/mod.rs:33-38`), hands the display
 pointer to wayland-backend's `unsafe fn from_foreign_display`, which
 calls libwayland's `wl_display_create_queue` on it (wayland-backend
@@ -795,18 +796,22 @@ Everywhere else rfd never follows the pointers. The portal without
 `wayland` matches only X11 windows and ignores the rest
 (`window_identifier/mod.rs:39-41`), and with `wayland`, a Wayland window
 with no display, or with another kind of display, falls to the same arm.
+The portal's message dialogs run `zenity`, which takes no parent, and
+never read the parent in any build (`src/backend/xdg_desktop_portal.rs:292-320`).
 GTK3 compares the surface pointer with GTK's toplevel windows' and reads
 nothing through it (`src/backend/gtk3/utils.rs:127-189`). GTK4 opens
 every dialog with `None::<&Window>` (`src/backend/gtk4.rs:251`).
 
 So `WaylandWindowHandle` and `WaylandDisplayHandle` are bound as
 raw-window-handle has them, with a non-zero address each, and every
-build takes them, except that the portal built with `wayland`, on Linux
-and the BSDs, where `set_parent` refuses a Wayland window with a Wayland
-display with `ArgumentError`. Every build is sound; only what a build
-accepts differs, as GTK3's NUL refusals differ from the portal's. A Rust
-test pins which builds refuse, and the Ruby tests run in the default
-build and in each option set's CI job.
+build takes them, except that in the portal built with `wayland` a file
+dialog's terminal method refuses a Wayland window with a Wayland display
+with `ArgumentError`. A message dialog takes the pair in that build too,
+since rfd never reads it there: refusing it would refuse what the crate
+accepts. Every build is sound; only what a build accepts differs, as
+GTK3's NUL refusals differ from the portal's. A Rust test pins which
+builds refuse, and the Ruby tests run in the default build and in each
+option set's CI job.
 
 ## Backends and Cargo features
 

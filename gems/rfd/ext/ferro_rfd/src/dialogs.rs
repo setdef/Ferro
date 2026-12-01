@@ -173,7 +173,7 @@ fn refuse_file(ruby: &Ruby, settings: &FileSettings) -> Result<(), Error> {
     settings
         .parent
         .as_ref()
-        .map_or(Ok(()), |parent| handles::refuse_parent(ruby, parent))
+        .map_or(Ok(()), |parent| handles::refuse_parent(ruby, parent, true))
 }
 
 /// rfd's `FileDialog` with these settings and `parent`, the one
@@ -529,8 +529,9 @@ fn message_settings(ruby: &Ruby, args: MessageArgs) -> Result<MessageSettings, E
 /// call: a title, description, or label GTK3 cannot convert, in the order
 /// GTK3 converts them, so a refusal names the text its first panic would
 /// (`backend/gtk3/message_dialog.rs:35-82`), and a parent
-/// (`handles::refuse_parent`). As for a file dialog, the refusal waits for
-/// the terminal call, as rfd's panic does.
+/// (`handles::refuse_parent`), but never the Wayland pair, which no
+/// message dialog of rfd's reads. As for a file dialog, the refusal waits
+/// for the terminal call, as rfd's panic does.
 fn refuse_message(ruby: &Ruby, settings: &MessageSettings) -> Result<(), Error> {
     for text in labels(&settings.buttons).into_iter().chain(
         [settings.title.as_deref(), settings.description.as_deref()]
@@ -542,7 +543,7 @@ fn refuse_message(ruby: &Ruby, settings: &MessageSettings) -> Result<(), Error> 
     settings
         .parent
         .as_ref()
-        .map_or(Ok(()), |parent| handles::refuse_parent(ruby, parent))
+        .map_or(Ok(()), |parent| handles::refuse_parent(ruby, parent, false))
 }
 
 /// rfd's `MessageDialog` with these settings and `parent` (rfd
