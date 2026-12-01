@@ -10,6 +10,7 @@ require "json"
 require "open3"
 require "rbconfig"
 require "rubygems/package"
+require "stringio"
 require "tmpdir"
 
 # Checks that each gem works once packaged, not just in the repository.
@@ -140,6 +141,10 @@ class PackageCheck
     end
   RUBY
 
+  # The key of the thread variable that holds where a gem's thread prints
+  # (#each_gem_at_once).
+  OUT = :ferro_package_check_out
+
   # [root] The repository root.
   # [gems] The gems to check, in dependency order.
   # [out] Where progress goes.
@@ -154,25 +159,64 @@ class PackageCheck
 
   # Builds, unpacks, and smoke-tests each gem against the repository's
   # compiled extensions. Each script sees only its own gem's lib directory
-  # and those of the gems it declares.
+  # and those of the gems it declares. Each step checks the gems at once
+  # (#each_gem_at_once).
   def fast
     Dir.mktmpdir("ferro-package") do |work|
-      packages = @gems.to_h { |gem| [gem.name, build(gem, work)] }
-      unpacked = packages.transform_values { |package| unpack(package, work) }
-      specs = packages.transform_values { |package| Gem::Package.new(package).spec }
-      @gems.each do |gem|
+      built = each_gem_at_once do |gem|
+        package = build(gem, work)
+        [package, unpack(package, work), Gem::Package.new(package).spec]
+      end
+      unpacked = @gems.zip(built).to_h { |gem, (_, dir, _)| [gem.name, dir] }
+      specs = @gems.zip(built).to_h { |gem, (_, _, spec)| [gem.name, spec] }
+      each_gem_at_once do |gem|
         verify_files(gem, unpacked[gem.name])
         verify_crate(gem, unpacked[gem.name], specs[gem.name])
         verify_licensing(gem, unpacked[gem.name])
         gem.rebuild ? build_extension(gem, unpacked[gem.name], specs[gem.name], work) : copy_extension(gem, unpacked[gem.name])
       end
       env = isolated_env(File.join(work, "gems"))
-      @gems.each do |gem|
+      each_gem_at_once do |gem|
         allowed = dependency_closure(gem.name, specs)
         libs = allowed.filter_map { |name| unpacked[name] }.map { |dir| File.join(dir, "lib") }
         smoke(gem, env:, load_paths: libs, dir: unpacked[gem.name], mode: "fast", allowed:, work:)
       end
     end
+  end
+
+  # The block's value for each gem, run for every gem at once, each in a
+  # thread of its own. Each gem's steps spend their time waiting on the
+  # processes they start (gem build, cargo, reuse, a smoke script), so the
+  # gate's packaging check of every gem takes about as long as its slowest
+  # gem. What each prints is shown in the gems' order once all have ended,
+  # and then the first gem's error, if any, is raised.
+  private def each_gem_at_once(&)
+    runs = @gems.map do |gem|
+      printed = StringIO.new
+      thread = Thread.new do
+        Thread.current.report_on_exception = false
+        Thread.current[OUT] = printed
+        yield gem
+      end
+      [printed, thread]
+    end
+    results = runs.map do |printed, thread|
+      [thread.value, nil]
+    rescue => e
+      [nil, e]
+    ensure
+      @out.print printed.string
+    end
+    error = results.filter_map(&:last).first
+    raise error if error
+
+    results.map(&:first)
+  end
+
+  # Where this thread prints: its gem's StringIO in #each_gem_at_once, or
+  # +out+.
+  private def out
+    Thread.current[OUT] || @out
   end
 
   # Installs each gem into an empty GEM_HOME, compiling native extensions
@@ -313,7 +357,7 @@ class PackageCheck
     end
     raise Failure, "#{spec.full_name} #{problems.join('; ')}" if problems.any?
 
-    @out.puts "✅ #{spec.full_name}: precompiled, for Ruby #{spec.required_ruby_version}"
+    out.puts "✅ #{spec.full_name}: precompiled, for Ruby #{spec.required_ruby_version}"
   end
 
   private def unpack(package, work)
@@ -335,7 +379,7 @@ class PackageCheck
     problems << "lacks files the repository loads (git add them, or add them to spec.files):\n#{list(missing)}" if missing.any?
     raise Failure, "#{gem.name} #{problems.join("\n")}" if problems.any?
 
-    @out.puts "✅ #{gem.name}: #{packaged.size} files, none missing, no development files"
+    out.puts "✅ #{gem.name}: #{packaged.size} files, none missing, no development files"
   end
 
   # Tracked and untracked (not ignored) files under the packaged paths, plus
@@ -369,7 +413,7 @@ class PackageCheck
     end
     verify_rb_sys(gem, spec, metadata)
 
-    @out.puts "✅ #{gem.name}: #{gem.crate} resolves alone against the packaged Cargo.lock"
+    out.puts "✅ #{gem.name}: #{gem.crate} resolves alone against the packaged Cargo.lock"
   end
 
   # Runs the REUSE tool on the unpacked gem, which has no repository around
@@ -378,7 +422,7 @@ class PackageCheck
     return unless gem.reuse
 
     run!({}, "reuse", "--root", dir, "lint", chdir: dir)
-    @out.puts "✅ #{gem.name}: the package is REUSE-compliant on its own"
+    out.puts "✅ #{gem.name}: the package is REUSE-compliant on its own"
   end
 
   private def verify_rb_sys(gem, spec, metadata)
@@ -429,7 +473,7 @@ class PackageCheck
 
     FileUtils.mkdir_p(File.dirname(File.join(dir, gem.extension_file)))
     FileUtils.cp(built, File.join(dir, gem.extension_file))
-    @out.puts "✅ #{gem.name}: the extension compiles from the package"
+    out.puts "✅ #{gem.name}: the extension compiles from the package"
   end
 
   # Runs the require-all script, then the gem's smoke script, each in a
@@ -447,8 +491,8 @@ class PackageCheck
       chdir: Dir.tmpdir)
     output, errors = capture!(env, Gem.ruby, *includes, script.call("smoke", "#{gem.smoke}\n#{ISOLATED}"),
       *context.call(mode), chdir: Dir.tmpdir)
-    @out.puts "✅ #{gem.name}: #{output.strip}"
-    @out.puts errors unless errors.empty?
+    out.puts "✅ #{gem.name}: #{output.strip}"
+    out.puts errors unless errors.empty?
   end
 
   private def ours

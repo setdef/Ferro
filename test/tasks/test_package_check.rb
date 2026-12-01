@@ -289,6 +289,30 @@ class TestPackageCheck < Minitest::Test
     assert_includes @out.string, "✅ other: 42"
   end
 
+  # The gems' smoke scripts run at once: each waits for the other's mark,
+  # which it could not see if the gems ran one after another. What each
+  # printed still comes in the gems' order.
+  def test_the_gems_are_checked_at_once_and_reported_in_order
+    write("other/other.gemspec", gemspec("other"))
+    write("other/lib/other.rb", "module Other; end\n")
+    git("add", ".")
+    marks = Dir.mktmpdir("marks")
+    meet = lambda do |mine, theirs|
+      <<~RUBY
+        File.write(#{File.join(marks, mine).dump}, "")
+        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 30
+        sleep 0.05 until File.exist?(#{File.join(marks, theirs).dump}) || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+        puts File.exist?(#{File.join(marks, theirs).dump}) ? "met #{theirs}" : "alone"
+      RUBY
+    end
+
+    check(target(smoke: meet.call("fixture", "other")), target(name: "other", smoke: meet.call("other", "fixture")))
+
+    assert_match(/✅ fixture: met other.*✅ other: met fixture/m, @out.string)
+  ensure
+    FileUtils.remove_entry(marks) if marks
+  end
+
   def test_the_compiled_extension_is_copied_into_the_package
     write("fixture/lib/fixture/native.#{RbConfig::CONFIG['DLEXT']}", "compiled\n")
     smoke = %(puts File.read(File.join(ARGV[0], "lib/fixture/native.#{RbConfig::CONFIG['DLEXT']}")))
