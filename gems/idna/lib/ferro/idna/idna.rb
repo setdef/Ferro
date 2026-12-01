@@ -43,8 +43,8 @@ module Ferro
         raise TypeError, "no implicit conversion of #{Arguments.named(out)} into String" unless out.is_a?(String)
         raise FrozenError.new("can't modify frozen String: #{out.inspect}", receiver: out) if out.frozen?
 
-        text, ok = Native.public_send(function, @config.__send__(:flags), domain, out)
-        out.replace(text)
+        appended, ok = Native.public_send(function, @config.__send__(:flags), domain, out)
+        Arguments.append(out, appended)
         raise Errors unless ok
 
         nil

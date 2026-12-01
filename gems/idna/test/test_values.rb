@@ -518,6 +518,33 @@ class TestValues < Minitest::Test
     assert_raises(TypeError) { idna_class.new(:config) }
   end
 
+  # idna appends to the String it is given (src/deprecated.rs:78-105), so
+  # `out` keeps its encoding, as ferro-time's format_into leaves its
+  # String's.
+  def test_idna_appends_to_out_and_leaves_its_encoding_as_it_was
+    codec = idna_class.default
+    binary = "host: ".b
+
+    assert_nil codec.to_ascii("☕.example", binary)
+    assert_equal "host: xn--53h.example".b, binary
+    assert_equal Encoding::BINARY, binary.encoding
+
+    unicode = "host: ".b
+    assert_nil codec.to_unicode("xn--53h.example", unicode)
+    assert_equal "host: ☕.example".b, unicode
+    assert_equal Encoding::BINARY, unicode.encoding
+
+    latin1 = "host: ".encode(Encoding::ISO_8859_1)
+    assert_nil codec.to_ascii("☕.example", latin1)
+    assert_equal Encoding::ISO_8859_1, latin1.encoding
+    assert_equal "host: xn--53h.example", latin1
+
+    marked = "host: ".b
+    assert_raises(Idna::Errors) { codec.to_unicode("xn--a.example", marked) }
+    assert_equal Encoding::BINARY, marked.encoding
+    assert_equal "host: �.example".b, marked
+  end
+
   def test_the_deprecated_constants_warn
     deprecated = Warning[:deprecated]
     Warning[:deprecated] = true

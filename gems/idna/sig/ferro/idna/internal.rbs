@@ -39,6 +39,9 @@ module Ferro
       # `[text, ok]`: the text, and `nil` or an unraised Errors
       # (doc/contributors/design/gems/idna.md, "A Result inside a tuple").
       def self.pair: ([String, bool] native) -> pair
+      # Appends `text` to `out`: the bytes as they are for a binary String,
+      # which keeps its encoding, and `<<` for any other.
+      def self.append: (String out, String text) -> void
     end
   end
 end

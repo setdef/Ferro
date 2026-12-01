@@ -79,11 +79,12 @@ pub fn config_to_unicode(
 }
 
 /// `Idna::new(config).to_ascii(domain, &mut out)` (`src/deprecated.rs:76-106`),
-/// with `out` starting as Ruby's String: the String after the call, and
+/// with `out` starting as Ruby's String: what idna appended to it, and
 /// whether it succeeded. When idna rewrites the domain, it checks the DNS
 /// length, when its Config asks, against all of `out`, and on that failure
 /// the appended text stays. When the domain passes through unchanged, idna
-/// checks the domain alone and appends nothing on failure.
+/// checks the domain alone and appends nothing on failure. Ruby appends
+/// the text, so `out` keeps its encoding.
 pub fn idna_to_ascii(
     ruby: &Ruby,
     flags: Flags,
@@ -92,14 +93,15 @@ pub fn idna_to_ascii(
 ) -> Result<(String, bool), Error> {
     guarded(ruby, move || {
         let mut out = out;
+        let start = out.len();
         let result = Idna::new(config(flags)).to_ascii(&domain, &mut out);
-        Ok((out, result.is_ok()))
+        Ok((out.split_off(start), result.is_ok()))
     })
 }
 
 /// `Idna::new(config).to_unicode(domain, &mut out)`
-/// (`src/deprecated.rs:108-128`): the String after the call, and whether
-/// it succeeded.
+/// (`src/deprecated.rs:108-128`): what idna appended to the String, and
+/// whether it succeeded.
 pub fn idna_to_unicode(
     ruby: &Ruby,
     flags: Flags,
@@ -108,8 +110,9 @@ pub fn idna_to_unicode(
 ) -> Result<(String, bool), Error> {
     guarded(ruby, move || {
         let mut out = out;
+        let start = out.len();
         let result = Idna::new(config(flags)).to_unicode(&domain, &mut out);
-        Ok((out, result.is_ok()))
+        Ok((out.split_off(start), result.is_ok()))
     })
 }
 

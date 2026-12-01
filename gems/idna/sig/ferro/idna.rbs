@@ -258,12 +258,14 @@ module Ferro
   #     with a byte over 127 (`expected utf-8, got ASCII-8BIT`) ([Text
   #     arguments](rdoc-ref:Ferro::Idna@Text+arguments)). Also its subclass
   #     Encoding::CompatibilityError from Uts46::Uts46#process, when Ruby
-  #     cannot append the output to a sink: a non-empty sink in an encoding
-  #     that is not ASCII-compatible, such as UTF-16LE, or one that holds
-  #     non-ASCII text in an encoding other than UTF-8 while the output is
-  #     not ASCII. The crate has run by then, the error takes the place of
-  #     the answer or of ValidityError, and the sink Ruby could not append
-  #     to keeps what it held. Ruby appends to `ascii_sink` after `sink`, so
+  #     cannot append the output to a String sink, and from
+  #     Ferro::Idna::Idna#to_ascii and #to_unicode, when it cannot append to
+  #     `out`: a non-empty String in an encoding that is not
+  #     ASCII-compatible, such as UTF-16LE, or one that holds non-ASCII text
+  #     in an encoding other than UTF-8 while the output is not ASCII. The
+  #     crate has run by then, the error takes the place of the answer or of
+  #     ValidityError, and the String Ruby could not append to keeps what it
+  #     held. Ruby appends to `ascii_sink` after `sink`, so
   #     when the append to `ascii_sink` fails, `sink` already has its
   #     output.
   #

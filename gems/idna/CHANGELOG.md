@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Breaking:** the label and the TLD that `to_user_interface` and `process` give the `output_as_unicode` block or callable are Arrays of one-character Strings, as `Punycode.decode` answers and `Punycode.encode` takes, where they were Strings; code that read them as text uses `label.join`.
 
+### Fixed
+
+- **Breaking:** `Idna#to_ascii` and `Idna#to_unicode` append to `out` and leave its encoding as it was, where they replaced its contents and made it UTF-8; a binary `out` stays binary, and an `out` that holds non-ASCII text in another encoding raises `Encoding::CompatibilityError` for non-ASCII output.
+
 ## [0.3.1] - 2026-12-01
 
 ## [0.3.0] - 2026-11-30

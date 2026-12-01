@@ -38,6 +38,10 @@ module Ferro
         text, ok = native
         [text, ok ? nil : Errors.new]
       end
+
+      def self.append(out, text)
+        (out.encoding == Encoding::BINARY) ? out.append_as_bytes(text) : out << text
+      end
     end
   end
 end

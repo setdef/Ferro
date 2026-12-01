@@ -393,9 +393,14 @@ Rust's setters do on a `Copy` value.
 
 `Idna::to_ascii` and `Idna::to_unicode` append to a `&mut String` the
 caller holds. Ruby takes a mutable String, hands the native layer its
-text, and replaces the String's contents with what idna left there, then
-raises `Errors` if idna failed. A frozen String, or anything but a String,
-raises before idna runs.
+text, and appends to the String what idna added, then raises `Errors` if
+idna failed. The native layer answers the text after the length the
+String had, which idna only appends to, so the String keeps its encoding:
+a binary one stays binary, taking the bytes as they are, and any other
+takes the text with `<<`, whose rules the RDoc gives. A frozen String, or
+anything but a String, raises before idna runs. A String that is not
+UTF-8 text reaches the native layer transcoded, or raises `EncodingError`,
+as for every `&str` ("Strings and encodings").
 
 `Idna::to_ascii` checks the DNS length, when its `Config` asks, over
 different text depending on idna's outcome. When idna rewrites the
