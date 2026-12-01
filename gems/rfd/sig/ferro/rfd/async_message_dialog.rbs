@@ -142,8 +142,8 @@ module Ferro
       def set_buttons: (MessageButtons btn) -> self
       # Keeps the dialog in front of `parent`'s window, and on macOS opens it
       # as a sheet on that window. Returns the dialog. On Linux the default
-      # build and the GTK4 build ignore it, and the GTK3 build uses it only
-      # when it is one of your process's GTK windows.
+      # build, the portal build, and the GTK4 build ignore it, and the GTK3
+      # build uses it only when it is one of your process's GTK windows.
       # FileDialog#set_parent says what `parent` answers and what it raises,
       # but for a Wayland window with its Wayland display, which every
       # build takes for a message dialog, since rfd never reads the parent

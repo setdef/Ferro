@@ -5,8 +5,9 @@ module Ferro
   module Rfd
     # rfd panicked: it could not do what you asked, and said so by crashing.
     #
-    # rfd reports no errors. A dialog the person cancels returns `nil`, and
-    # one that cannot open usually does too. A few calls it cannot finish
+    # rfd reports no errors. A dialog the person cancels returns `nil`, and so
+    # does one that cannot open, such as a file dialog on Linux with no
+    # portal and no `zenity`. A few calls it cannot finish
     # end in a Rust panic instead, Rust's crash, which in a Ruby extension
     # would end your process with an exception no `rescue` catches.
     #

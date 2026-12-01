@@ -249,8 +249,9 @@ module Ferro
       # Blocks until the dialog closes, uses the dialog up, and raises what
       # "Behavior", on MessageDialog, says. A dialog that could not open
       # returns MessageDialogResult::Cancel, and so does one closed without a
-      # button, except in two Linux builds that answer a close as the cancel
-      # button: MessageButtons says which sets and answers.
+      # button, except in three Linux builds, the default, the portal, and
+      # the GTK4 build, which answer a close as the cancel button:
+      # MessageButtons says which sets and answers.
       #
       # Mirrors rfd's `MessageDialog::show`
       # ([src/message_dialog.rs:81-84](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#81-84)).

@@ -8,12 +8,12 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 {rdoc-image:https://img.shields.io/github/v/tag/setdef/Ferro?filter=ferro-rfd%2F*&label=ferro-rfd}[https://github.com/setdef/Ferro/releases]
 {rdoc-image:https://github.com/setdef/Ferro/actions/workflows/ci.yml/badge.svg?branch=trunk}[https://github.com/setdef/Ferro/actions/workflows/ci.yml]
 {rdoc-image:https://img.shields.io/badge/license-MIT-blue}[https://github.com/setdef/Ferro/tree/trunk/gems/rfd/LICENSES]
-{rdoc-image:https://img.shields.io/badge/docs.rs-rfd%200.18.0-blue}[https://docs.rs/rfd/0.18.0/rfd/]
 {rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
 
 The system's dialogs for Ruby: open files, choose folders, choose
-where to save, and ask a question with a few buttons, through the dialog
-each desktop already shows its people. ferro-rfd binds rfd 0.18.0,
+where to save, and ask a question with a few buttons, in the dialog the
+person's desktop draws, with their bookmarks and recent folders.
+ferro-rfd binds rfd 0.18.0,
 {Rusty File Dialogs}[https://github.com/PolyMeilex/rfd], a
 {Rust}[https://www.rust-lang.org/] crate (a Rust library).
 
@@ -29,7 +29,7 @@ file manager, where nobody reads the terminal: a tool that asks for a
 folder to import, an app built on a Ruby GUI toolkit that has no file
 dialogs, a script that reports its result in a message box.
 
-Compared with what you may use now:
+Compared with other Ruby choices:
 
 [The tk gem]
   {tk}[https://github.com/ruby/tk] binds the Tcl/Tk toolkit, and needs
@@ -55,11 +55,13 @@ Compared with what you may use now:
 [The rfd crate, from Rust]
   ferro-rfd keeps rfd's names and behavior, so rfd's
   {documentation}[https://docs.rs/rfd/0.18.0/rfd/] describes the gem as
-  well. "Coming from Rust", under Usage, lists where Ruby differs.
+  well. Where Ruby differs is in the reference's "Coming from Rust"
+  section, in "The rfd crate" on the Ferro::Rfd page
+  ({Coming from Rust}[rdoc-ref:Ferro::Rfd@Coming+from+Rust]).
 
 == Example
 
-This script asks for a note to open, then asks whether to keep it:
+This script asks Ana for one of her notes, then asks whether to keep it:
 
 --
 SPDX-SnippetBegin
@@ -74,63 +76,72 @@ SPDX-License-Identifier: MIT-0
     .add_filter("Notes", ["md", "txt"])
     .set_directory(Dir.home)
     .pick_file
-  path # => "/home/ana/notes/groceries.md" when Ana picks it, or nil when she cancels
+  abort "No note chosen" if path.nil?
 
   answer = Ferro::Rfd::MessageDialog.new
-    .set_title("Archive")
-    .set_description("Move groceries.md to the archive?")
+    .set_title("Keep this note?")
+    .set_description("Keep #{File.basename(path)}?")
     .set_buttons(Ferro::Rfd::MessageButtons::YesNo)
     .show
-  answer.to_s # => "Yes" when Ana clicks Yes, or "No"
+  puts answer
 
 --
 SPDX-SnippetEnd
 ++
 
 Each call opens the system's dialog and waits until the person closes
-it. The examples in this README follow Ana, whose notes are in
-<tt>/home/ana/notes</tt> on Linux, and say which choice gives each
-result. Other Ruby threads keep running while a dialog is open.
+it. When Ana picks <tt>/home/ana/notes/groceries.md</tt> and clicks Yes,
+the script prints:
+
+  Yes
+
+When she cancels the first dialog, it prints <tt>No note chosen</tt> to
+standard error and exits with status 1. Other Ruby threads keep running
+while a dialog is open. The examples in this README follow Ana, whose
+notes are in <tt>/home/ana/notes</tt> on Linux, and say which choice gives
+each result.
 
 == Compatibility
 
 [Ruby]
   4.0 or newer, on Linux, macOS, and Windows
-  ({RubyInstaller}[https://rubyinstaller.org/]'s Ruby).
+  ({RubyInstaller}[https://rubyinstaller.org/]'s Ruby). ferro-rfd does not
+  support the BSDs, though rfd compiles for them with its Linux backends.
 [To install]
-  Rust 1.92 or newer, with Cargo, and libclang: <tt>libclang-dev</tt> on
-  Debian and Ubuntu, Xcode's command-line tools on macOS, LLVM's libclang
-  on Windows. On Windows, Rust needs its <tt>x86_64-pc-windows-gnu</tt>
-  toolchain, since RubyInstaller's Ruby is a MinGW build. The default
-  Linux build also needs <tt>pkg-config</tt> and libwayland's development
-  files (<tt>libwayland-dev</tt> on Debian and Ubuntu, <tt>wayland-devel</tt>
-  on Fedora). There is no
-  precompiled ferro-rfd: every install compiles the extension.
+  Rust 1.92 or newer, with {Cargo}[https://doc.rust-lang.org/cargo/], and
+  {libclang}[https://clang.llvm.org/docs/LibClang.html]:
+  <tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's command-line tools
+  on macOS, LLVM's libclang on Windows. On Windows, Rust needs its
+  <tt>x86_64-pc-windows-gnu</tt> toolchain, since RubyInstaller's Ruby is
+  a MinGW build. The default Linux build also needs
+  {pkg-config}[https://www.freedesktop.org/wiki/Software/pkg-config/] and
+  libwayland's development files (<tt>libwayland-dev</tt> on Debian and
+  Ubuntu, <tt>wayland-devel</tt> on Fedora). Every install compiles the
+  extension; there is no precompiled ferro-rfd.
 [To run, on Linux]
-  libwayland-client, in the default build. For a dialog, the XDG desktop
-  portal with a file chooser (GNOME's, KDE's, or GTK's), reached through
-  <tt>libdbus-1</tt>; without them, rfd runs
-  {zenity}[https://gitlab.gnome.org/GNOME/zenity], and it runs zenity for
-  every message dialog. With neither, a file dialog returns +nil+ and a
-  message dialog returns Cancel at once. The GTK builds show GTK's
-  dialogs instead, which need GTK and a display. An app you package
-  should carry <tt>libdbus-1</tt>, a portal, and zenity, or be built
-  with GTK and carry GTK.
+  libwayland-client, in the default build. A file dialog needs the
+  {XDG desktop portal}[https://flatpak.github.io/xdg-desktop-portal/],
+  which rfd reaches through <tt>libdbus-1</tt>, or
+  {zenity}[https://gitlab.gnome.org/GNOME/zenity], and a message dialog
+  needs zenity; without them, a file dialog returns +nil+ and a message
+  dialog returns Cancel at once. The GTK builds need GTK and a display
+  instead.
 [To run, on macOS]
-  A dialog opens on the main thread, or from another thread of an app
-  that runs its event loop on the main thread. Elsewhere it raises
-  +ThreadError+ before anything opens, so a command-line program
-  opens its dialogs on the main thread. An async file dialog started
-  from another thread also needs that app to have a window, and
-  otherwise raises +ThreadError+.
+  Open dialogs on the main thread, or from another thread of an app that
+  runs its event loop on the main thread. Elsewhere a dialog raises
+  +ThreadError+ before anything opens.
 
-ferro-rfd supports Linux, macOS, and Windows, and not the BSDs, though
-rfd compiles for them with its Linux backends.
+"Which dialog each system shows", on the Ferro::Rfd page, says what each
+system and build shows, and what an app you package has to carry.
 
-Ruby 4.0 on Windows has a bug that can hang a program using Ractors:
-while the main Ractor's main thread waits in <tt>Ractor#value</tt> and
-another of its threads sleeps, a garbage collection that another Ractor
-starts never finishes. It happens without ferro-rfd as well.
+On Windows, every Ruby 4.0 release through 4.0.10 can hang a program
+that uses Ractors, with or without ferro-rfd: while the main Ractor's
+main thread waits in <tt>Ractor#value</tt> and another of its threads
+sleeps, a garbage collection that another Ractor starts never finishes.
+Ruby's 4.1 development branch
+({the change}[https://github.com/ruby/ruby/commit/90e729c9bcd7d5b909cc1546cd40a0e2afbb906c])
+does not hang this way. So on Windows, use Ractors only on a Ruby that
+is not 4.0.
 
 == Installation
 
@@ -152,65 +163,70 @@ SPDX-SnippetEnd
 ++
 
 and run <tt>bundle install</tt>, which checks the tag out and compiles
-the extension. The +tag+ is the release to install. The repository holds
-several gems, and Bundler looks for a gemspec only one folder down, so
-+glob+ points it at this gem's.
+the extension from source. The +tag+ is the release to install. The
+repository holds several gems, and Bundler looks for a gemspec only one
+folder down, so +glob+ points it at this gem's.
 
 Each release's page on {GitHub}[https://github.com/setdef/Ferro/releases]
 also carries the gem file, with its SHA-256 in the notes. To install
 from it, check the SHA-256, then run <tt>gem install</tt> on the file,
-which compiles the extension the same way.
+which compiles the extension from source the same way.
 
 Then require it:
 
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
   require "ferro/rfd"
 
-=== Choose a backend at install
+--
+SPDX-SnippetEnd
+++
 
-rfd's Cargo features (options chosen when a Rust library compiles)
-choose its Linux backend and its Windows message dialog. Give Cargo's
-flags to Bundler before <tt>bundle install</tt>:
+=== Choose a build at install
+
+A build chooses rfd's Linux backend (the XDG portal, or GTK 3 or 4) and
+its Windows message dialog, through Cargo features, options Cargo
+applies when it compiles a Rust crate. To install a build other than the
+default, give Bundler Cargo's flags before <tt>bundle install</tt>, here
+for the GTK3 build:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
 
   bundle config set --local build.ferro-rfd "--no-default-features --features=gtk3"
 
+--
+SPDX-SnippetEnd
+++
+
 That writes +BUNDLE_BUILD__FERRO___RFD+ to your app's
 <tt>.bundle/config</tt>: commit the file, or set the variable wherever
-the app is built. With the gem file, give the flags after <tt>--</tt>:
+the app is built. Bundler builds an installed gem once, so after you
+change the setting, run <tt>bundle pristine ferro-rfd</tt>. With the gem
+file, give the flags after <tt>--</tt>:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
 
   gem install ferro-rfd-0.6.1.gem -- --no-default-features --features=gtk3
 
-The choices are:
+--
+SPDX-SnippetEnd
+++
 
-[No flags: the default build]
-  rfd's defaults: the XDG portal, with rfd's Wayland support, which needs
-  libwayland. A Wayland window given as a dialog's parent with its
-  Wayland display raises +ArgumentError+, and any other Wayland parent is
-  ignored.
-[<tt>--no-default-features --features=xdg-portal</tt>: the portal build]
-  The portal without Wayland support, which builds and runs without
-  libwayland, and ignores a Wayland parent.
-[<tt>--no-default-features --features=gtk3</tt>, or <tt>gtk4</tt>]
-  GTK's dialogs on Linux. Building needs GTK 3's development files
-  (<tt>libgtk-3-dev</tt> on Debian and Ubuntu), or GTK 4.10's or newer
-  (<tt>libgtk-4-dev</tt>), and running needs GTK and a display: without
-  one, a GTK3 dialog waits forever, and a GTK4 dialog raises
-  Ferro::Rfd::Error, as does every later one in the process. rfd runs
-  GTK on a thread it starts, so it contends with an app that runs GTK's
-  main loop itself.
-[<tt>--features=common-controls-v6</tt>]
-  On Windows, message dialogs that show button labels you choose; it
-  needs a resource compiler, such as MSYS2's +windres+, to build.
-
-Ferro::Rfd::FEATURES lists the features the loaded build has. A wrong
-choice fails the install, in the words of the tool that refuses it:
-Cargo for a feature the gem lacks, rfd's build for two Linux backends or
-none, and the gem for <tt>--features gtk3</tt> written with a space.
-Bundler builds an installed gem once, so after you change the setting,
-run <tt>bundle pristine ferro-rfd</tt>. With Bundler's
-+global_gem_cache+ on, one app can receive a build another app chose,
-since Bundler keys the cache by version and not by flags; +FEATURES+
-shows which build loaded. "Build options", on the Ferro::Rfd page, says
-what each choice changes.
+"Build options", on the Ferro::Rfd page, lists each build, what it
+changes, and what it needs; Ferro::Rfd::FEATURES lists the features the
+loaded build has.
 
 == Usage
 
@@ -240,13 +256,16 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-Give an extension without its dot: rfd puts <tt>*.</tt> in front of each,
-so <tt>".md"</tt> matches only names that end in <tt>..md</tt>. The
-dialog checks nothing about the path it returns; <tt>save_file</tt>
-writes nothing, and the path is yours to write.
+Give an extension without its dot: <tt>".md"</tt> matches only names
+that end in <tt>..md</tt>. +save_file+ writes nothing; the path it
+returns is yours to write. Ferro::Rfd::FileDialog's entries say what each
+option does on each system.
 
-A terminal method uses the dialog up, and any later call on it raises
-+IOError+. To show the same dialog twice, <tt>dup</tt> it first:
+=== Show a dialog more than once
+
+A terminal method uses the dialog up, as rfd's takes its builder, and
+any later call on it raises +IOError+. To show the same dialog again,
+<tt>dup</tt> it before each call:
 
 --
 SPDX-SnippetBegin
@@ -267,8 +286,14 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-A frozen dialog is never used up, since Ruby cannot mark a frozen object
-as used, so it shows at each call; its setters raise +FrozenError+:
+A frozen dialog is never used up, so it shows at each call, and its
+setters raise +FrozenError+; "A dialog, from setters to answer", on the
+Ferro::Rfd page, shows both ways.
+
+=== Check a dialog's options without opening it
+
++debug+ returns rfd's description of a dialog's options, the text Rust's
+<tt>{:?}</tt> formatting prints, and opens nothing:
 
 --
 SPDX-SnippetBegin
@@ -276,19 +301,12 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  export = Ferro::Rfd::FileDialog.new.add_filter("CSV", ["csv"]).set_file_name("report.csv").freeze
-  export.save_file # => "/home/ana/report.csv" when Ana keeps the name
-  export.save_file # => nil when she cancels
+  Ferro::Rfd::FileDialog.new.set_title("Open a note").debug
+  # => "FileDialog { filters: [], starting_directory: None, file_name: None, title: Some(\"Open a note\"), parent: None, parent_display: None, can_create_directories: None, show_hidden_files: None, format_label: None }"
 
 --
 SPDX-SnippetEnd
 ++
-
-To check a dialog's options without opening it, call +debug+, which
-returns rfd's description of them:
-
-  Ferro::Rfd::FileDialog.new.set_title("Open a note").debug
-  # => "FileDialog { filters: [], starting_directory: None, file_name: None, title: Some(\"Open a note\"), parent: None, parent_display: None, can_create_directories: None, show_hidden_files: None, format_label: None }"
 
 === Ask a question
 
@@ -314,18 +332,9 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-Labels you choose show on Linux and macOS, and on Windows in the
-<tt>common-controls-v6</tt> build; elsewhere on Windows the dialog shows
-Windows' OK and Cancel, and returns <tt>MessageDialogResult::Ok</tt> or
-+Cancel+. A dialog closed without a button returns
-<tt>MessageDialogResult::Cancel</tt>, but on Linux in the default and
-portal builds, where zenity cannot tell closing from a button, and in the
-GTK4 build, it returns the cancel button's answer:
-<tt>Custom.new("Discard")</tt> here. The GTK3 build returns Cancel. Its
-async dialog answers a custom set's buttons as
-<tt>MessageDialogResult::Ok</tt>, +Cancel+, +Yes+, or +No+, in the order
-the set lists them, where every other build answers +Custom+.
-Ferro::Rfd::MessageButtons has the table of every set and its answers.
+What a set of buttons shows, and what a dialog closed without a button
+answers, differ by system and build: Ferro::Rfd::MessageButtons has the
+table.
 
 === Keep an event loop running
 
@@ -350,10 +359,9 @@ SPDX-SnippetEnd
 
 An async file dialog answers a Ferro::Rfd::FileHandle, whose +path+ is
 the file's. On macOS, start the dialog on the main thread of a running
-app, where rfd opens it as a sheet, and call +value+ from another
-thread. On Windows, and on Linux in the default and portal builds, an
-async dialog, a message dialog included, opens when +value+ first waits;
-in the GTK builds it opens at once.
+app, where it opens as a sheet, and call +value+ from another thread;
+"When the dialog opens", on Ferro::Rfd::AsyncFileDialog, says when each
+system opens it.
 
 === Place a dialog over your window
 
@@ -378,28 +386,13 @@ SPDX-SnippetEnd
 ++
 
 "Parent windows", on the Ferro::Rfd page, lists the handles each system
-takes. No wrong number can crash your process: Windows checks an
-+HWND+, and on macOS ferro-rfd takes a window's number and looks the
-window up, where rfd would take a pointer. A handle of another system
-raises +ArgumentError+ on Windows and macOS. On Linux, the default and
-portal builds place a file dialog over an X11 window and over no Wayland
-window, the GTK3 build places a dialog over one of your process's GTK
-windows, and the GTK4 build ignores the parent.
+and build takes, and the ones the gem refuses.
 
-=== Threads, interrupts, and errors
+=== Handle errors and interrupts
 
-A dialog releases Ruby's global VM lock while it is open, so other
-threads run, but nothing closes it early: Ctrl-C, <tt>Thread#raise</tt>,
-and +Timeout+ take effect when the person closes it, and the answer is
-then lost. An interrupt ends a wait in <tt>Future#value</tt> at once
-instead, and a later +value+ waits on. The extension is Ractor-safe, and
-a handle, a FileHandle, a dialog, or a Future that
-<tt>Ractor.make_shareable</tt> froze can be shared between Ractors.
-
-rfd has no error type, and crashes on a few calls; ferro-rfd
-catches each crash as Ferro::Rfd::Error. Reading a file a person chose
-through its Ferro::Rfd::FileHandle raises it for a file that cannot be
-read:
+rfd has no error type, and crashes on a few calls; ferro-rfd catches
+each crash as Ferro::Rfd::Error. Reading a file a person chose through
+its Ferro::Rfd::FileHandle raises it for a file that cannot be read:
 
 --
 SPDX-SnippetBegin
@@ -421,49 +414,22 @@ SPDX-SnippetEnd
 ++
 
 That example runs in a folder holding <tt>notes/groceries.md</tt>.
-{Exceptions}[rdoc-ref:Ferro::Rfd@Exceptions], on the Ferro::Rfd page,
-lists every exception the gem raises, when, and the +rescue+ that
-covers it.
+"Exceptions", on the Ferro::Rfd page, lists every exception the gem
+raises, when, and the +rescue+ that covers it
+({Exceptions}[rdoc-ref:Ferro::Rfd@Exceptions]).
+
+Nothing closes a dialog early: Ctrl-C, <tt>Thread#raise</tt>, and
++Timeout+ take effect when the person closes it, and the answer is then
+lost. An interrupt ends a wait in <tt>Future#value</tt> at once instead,
+and a later +value+ waits on; "A dialog, from setters to answer" and
+Ferro::Rfd::Future say more.
 
 === Coming from Rust
 
 The types and methods have rfd's names, and rfd's documentation applies.
-Where Rust has something Ruby lacks, the gem translates it:
-
-[A builder method that takes +self+ (Rust moves the builder into the call)]
-  The terminal method uses the dialog up; a later call raises +IOError+.
-  +dup+ is rfd's +Clone+. A frozen dialog is never used up.
-[+Option+ (a value or nothing)]
-  The value or +nil+.
-[An +impl Future+ (a value that finishes later, waited for with <tt>.await</tt>)]
-  A Ferro::Rfd::Future, and <tt>Future#value</tt> waits. It answers
-  once, as <tt>.await</tt> takes the future, unless it is frozen, which
-  answers again.
-[A trait bound on +set_parent+ (any value that can give both handles)]
-  Any object that answers +window_handle+ and +display_handle+.
-[+Debug+ (the text Rust's <tt>{:?}</tt> prints)]
-  +debug+ returns it; +inspect+ stays Ruby's.
-[+Display+ (the text Rust's <tt>{}</tt> prints)]
-  +to_s+, on Ferro::Rfd::MessageDialogResult.
-[Enums (a type whose value is one of a fixed list of variants)]
-  Constants such as Ferro::Rfd::MessageButtons::YesNo, and a class for
-  each variant that carries values, such as
-  Ferro::Rfd::MessageButtons::OkCustom, whose values +to_a+ returns.
-[+Default+ (a type's default value)]
-  A +default+ class method, such as Ferro::Rfd::MessageLevel.default.
-[+From+ (a conversion of one type into another)]
-  A +from+ class method: Rust's <tt>FileHandle::from(path)</tt> is
-  <tt>Ferro::Rfd::FileHandle.from(path)</tt>. rfd has no
-  <tt>FileHandle::new</tt>, so neither does the gem.
-[A panic (Rust's crash)]
-  Ferro::Rfd::Error, which you can rescue. Inputs rfd is known to panic
-  on, such as a parent window of another system, raise +ArgumentError+
-  with rfd's message before rfd sees them.
-[raw-window-handle's AppKit pointer]
-  Ferro::Rfd::AppKitWindowHandle holds a window number instead, since no
-  Ruby value can keep a pointer valid.
-[Cargo features (options chosen when a crate compiles)]
-  Flags at install, as "Choose a backend at install" shows.
+"Coming from Rust", in "The rfd crate" on the Ferro::Rfd page, lists
+each Rust construct and what the gem makes of it
+({Coming from Rust}[rdoc-ref:Ferro::Rfd@Coming+from+Rust]).
 
 === Upgrading
 
@@ -474,43 +440,109 @@ API, so read its CHANGELOG entries before you move to it.
 
 == Documentation
 
-- The reference is the RDoc of the gem's RBS signatures, in its +sig+
-  folder, with this README as its first page. Start at Ferro::Rfd: it
-  gives the rfd version the gem binds, links rfd's source, and lists
-  every exception under {Exceptions}[rdoc-ref:Ferro::Rfd@Exceptions].
+The reference ships with the gem: an entry for every class, module, and
+method, written as doc comments on the RBS signatures in the gem's +sig+
+folder, with this README as its first page. Start at Ferro::Rfd, the
+overview: it lists the gem's classes, says which dialog each system
+shows and what each build changes, lists every exception the gem raises,
+and translates rfd's Rust under "Coming from Rust". Each way of reading
+it needs {RDoc}[https://ruby.github.io/rdoc/] 8.1 or newer, the tool
+that reads the doc comments. Print the version you have with
+<tt>rdoc --version</tt>. Ruby 4.0 includes RDoc 7, so on Ruby 4.0 run
+<tt>gem install rdoc</tt>, then build the pages with the two +rdoc+
+commands for Bundler, from the folder the gem is in:
+<tt>gem contents ferro-rfd --show-install-dir</tt> prints it if you used
+<tt>gem install</tt>.
 
-  The reference needs RDoc 8.1 or newer.
-  {RDoc}[https://ruby.github.io/rdoc/], the tool that turns Ruby's
-  doc comments into HTML pages, comes with Ruby, and the version differs
-  by Ruby: 7.0.4 with Ruby 4.0.10, and 8.1.0 with Ruby
-  4.1.0-preview1. Print the version you have, and if it is below 8.1,
-  install the newest one from RubyGems.org:
+=== Read it in a terminal
 
-    rdoc --version
-    gem install rdoc
+{ri}[https://ruby.github.io/rdoc/RI_md.html] is Ruby's reader for
+documentation in a terminal. <tt>gem install</tt> builds ri's pages as it
+installs the gem, with RDoc 8.1:
 
-  With RDoc 8.1, build the pages in the gem's installed folder:
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
 
-    cd "$(bundle info ferro-rfd --path)"
-    rdoc --main README.rdoc --op ~/ferro-rfd-doc README.rdoc CHANGELOG.md lib \
-      $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
+  ri Ferro::Rfd::FileDialog#pick_file
 
-  Then open <tt>~/ferro-rfd-doc/index.html</tt> in a browser.
+--
+SPDX-SnippetEnd
+++
 
-  Warning: RDoc 7.0.4 runs that command too, and prints no error, but it
-  builds the reference wrong. Ferro::Rfd, where the reference starts,
-  comes out as a page named +Rfd+ at the top level, and so do Ferro::Rfd::MessageButtons and
-  Ferro::Rfd::MessageDialogResult, each without the +Ferro::Rfd+ in its
-  name. Ferro::Rfd::Future and Ferro::Rfd::MessageLevel list a +new+
-  method that Ruby keeps private, so calling it raises +NoMethodError+.
-  Without RDoc 8.1, this README, CHANGELOG.md, and rfd's documentation
-  are what you can read.
-- CHANGELOG.md, in the same folder, lists each release's changes.
-- Steep and other RBS type checkers read the same signatures.
-- rfd's {documentation}[https://docs.rs/rfd/0.18.0/rfd/] describes each
-  item under the name the gem keeps, and its
-  {source}[https://docs.rs/crate/rfd/0.18.0/source/] is what the RDoc
-  cites.
+It prints the entry for FileDialog#pick_file: the method's name, the gem
+it comes from, its signature, its text, and its examples, beginning:
+
+  = Ferro::Rfd::FileDialog#pick_file
+
+Under it, the signature reads <tt>() -> String?</tt>, and the text
+begins "Asks the person for one file, and returns its path, or nil when
+they cancel."
+
+Bundler builds no ri pages, so build them once, from the gem's folder,
+which <tt>bundle info ferro-rfd --path</tt> prints:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  cd "$(bundle info ferro-rfd --path)" && rdoc --ri README.rdoc CHANGELOG.md lib $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
+
+--
+SPDX-SnippetEnd
+++
+
+=== Read it in your editor
+
+Your editor shows the doc comments beside your code through a language
+server that reads RBS signatures, such as
+{Steep}[https://github.com/soutaro/steep]'s, from the gem's +sig+ folder.
+
+=== Read it as HTML
+
+After <tt>gem install</tt>, build the HTML pages with:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  gem rdoc ferro-rfd --rdoc
+
+--
+SPDX-SnippetEnd
+++
+
+and open the <tt>index.html</tt> under <tt>doc/ferro-rfd-VERSION/rdoc</tt>
+in the folder <tt>gem env gemdir</tt> prints. With Bundler, build them from
+the gem's folder into a folder you choose:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  cd "$(bundle info ferro-rfd --path)" && rdoc --main README.rdoc --op ~/ferro-rfd-doc README.rdoc CHANGELOG.md lib $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
+
+--
+SPDX-SnippetEnd
+++
+
+and open <tt>~/ferro-rfd-doc/index.html</tt>.
+
+=== Other documentation
+
+CHANGELOG.md, beside this README, lists each release's changes. rfd's
+{documentation}[https://docs.rs/rfd/0.18.0/rfd/] describes each item
+under the name the gem keeps, and its
+{source}[https://docs.rs/crate/rfd/0.18.0/source/] is what the
+reference cites.
 
 == Reporting problems
 
@@ -538,11 +570,11 @@ says how to set up, run the tests, and send a change.
 == License
 
 ferro-rfd's code is under the MIT license, as rfd is; the +LICENSES+
-folder holds its text. The copy of magnus, a Rust library for writing
-Ruby extensions, in the +vendor+ folder is under the MIT license too.
-This README is under CC-BY-SA-4.0, its code examples under MIT-0, which
-needs no notice when you copy one, and <tt>Cargo.lock</tt> under
-CC0-1.0.
+folder holds its text. The copy of
+{magnus}[https://github.com/matsadler/magnus], a Rust library for writing
+Ruby extensions, in the +vendor+ folder is under the MIT license too. The
+code examples in this README are under MIT-0, which needs no notice when
+you copy one into your program.
 
 When you install the gem, Cargo downloads the crates the extension is
 built from, each under its license.
@@ -558,16 +590,17 @@ ownership of the outcome or product because I tested and iterated. Code
 or prose I rushed, an agent built with little or no feedback from me,
 and may or may not be useful (or safe).
 
-All of ferro-rfd is rushed: its code, its tests, and its documentation,
-this README among them, came from AI agents working with little or no
-feedback from the maintainer, to Ferro's
+ferro-rfd is rushed: AI agents built its code, tests, and documentation,
+this README included, with little or no feedback from me, under the rules
+in Ferro's
 {AGENTS.md}[https://github.com/setdef/Ferro/blob/trunk/AGENTS.md] and
 {CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md].
-Checks stand where review would: before each push a gate runs on the
-commit, and after it CI runs again on Linux, macOS, and Windows. They
-run tests against the real rfd crate, some opening real dialogs and
-closing them and others answering rfd's Linux fallback, along with
-RuboCop, Steep, RBS, RDoc coverage, Clippy, REUSE, and an install of the
-packaged gem outside the repository. This is the
-{Total}[https://declare-ai.org/1.0.0/total.html] level of
-declare-ai.org.
+In place of review, the project's pre-push checks run on each commit
+before its push, and CI checks it again on Linux, macOS, and Windows:
+tests against the real rfd crate, some opening real dialogs and closing
+them and others answering rfd's Linux fallback, with RuboCop, Steep, RBS,
+RDoc coverage, Clippy, REUSE, and a check that installs the packaged gem
+outside the repository. The Certified Shovelware badge under the title
+links to Justin Searls's definition of the term: software that works,
+that an AI coding agent wrote for the most part, and that would not exist
+without one. {declare-ai.org}[https://declare-ai.org/1.0.0/total.html].
