@@ -37,18 +37,19 @@ module TimeSuite
   # <tt>#[cfg(feature = "large-dates")]</tt> test branches.
   LARGE_DATES = Ferro::Time::FEATURES.include?("large-dates")
 
-  # The directory of the time crate Cargo unpacked to build this gem, at
-  # the version its Cargo.lock pins. Cargo unpacks every crate it builds
-  # under its home's <tt>registry/src</tt>; this reads it there, offline.
-  def self.crate_dir
-    @crate_dir ||= begin
-      version = File.read(File.join(ROOT, "Cargo.lock"))[/^name = "time"\nversion = "([^"]+)"$/, 1]
+  # The directory of a crate Cargo unpacked to build this gem, time unless
+  # +crate+ names another, at the version its Cargo.lock pins. Cargo
+  # unpacks every crate it builds under its home's <tt>registry/src</tt>;
+  # this reads it there, offline.
+  def self.crate_dir(crate = "time")
+    (@crate_dirs ||= {})[crate] ||= begin
+      version = File.read(File.join(ROOT, "Cargo.lock"))[/^name = "#{Regexp.escape(crate)}"\nversion = "([^"]+)"$/, 1]
       home = ENV.fetch("CARGO_HOME", File.join(Dir.home, ".cargo"))
       # A pattern treats backslashes as escapes, and a Windows CARGO_HOME
       # has them, so the home is the glob's base rather than its pattern.
-      found = Dir.glob(File.join("registry", "src", "*", "time-#{version}"), base: home).first
+      found = Dir.glob(File.join("registry", "src", "*", "#{crate}-#{version}"), base: home).first
       (found && File.join(home, found)) ||
-        raise("time #{version} is not unpacked under #{home}; compile the gem first")
+        raise("#{crate} #{version} is not unpacked under #{home}; compile the gem first")
     end
   end
 
