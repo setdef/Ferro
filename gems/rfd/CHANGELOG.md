@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-30
+
 ### Changed
 
 - **Breaking:** An input rfd panics on in a terminal method raises the same `ArgumentError` from the terminal method (`pick_file`, `save_file`, `show`, and the rest), where the setter given it raised: a NUL byte in a filter in the default and portal builds, or in a title, description, or custom label in the GTK3 build, and a parent window of another system on Windows and macOS, or a Wayland window with its Wayland display given to a file dialog in the default build. The setters take such an input, as rfd's do, so `debug` shows it and `dup` copies it.
@@ -149,7 +151,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dialogs release Ruby's global VM lock while open. Calls rfd would panic on raise `ArgumentError` or `Ferro::Rfd::Error` instead: a NUL byte in a filter, a window handle the platform cannot use, and on macOS a dialog off the main thread without a running app; any other panic inside rfd raises `Ferro::Rfd::Error`.
 - On Linux, rfd's XDG desktop portal backend (rfd's default); its GTK backend and Windows' `common-controls-v6` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-rfd/v0.6.1...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-rfd/v0.7.0...HEAD
+[0.7.0]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.7.0
 [0.6.1]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.6.1
 [0.6.0]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.6.0
 [0.5.0]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.5.0

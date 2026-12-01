@@ -155,7 +155,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-rfd", git: "https://github.com/setdef/Ferro", tag: "ferro-rfd/v0.6.1",
+  gem "ferro-rfd", git: "https://github.com/setdef/Ferro", tag: "ferro-rfd/v0.7.0",
     glob: "gems/rfd/*.gemspec"
 
 --
@@ -218,7 +218,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem install ferro-rfd-0.6.1.gem -- --no-default-features --features=gtk3
+  gem install ferro-rfd-0.7.0.gem -- --no-default-features --features=gtk3
 
 --
 SPDX-SnippetEnd
