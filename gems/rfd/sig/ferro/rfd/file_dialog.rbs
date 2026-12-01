@@ -118,6 +118,8 @@ module Ferro
       #
       # ### Example
       #
+      # A default dialog is the same as a new one, as `debug` shows:
+      #
       #     Ferro::Rfd::FileDialog.default.debug == Ferro::Rfd::FileDialog.new.debug # => true
       def self.default: () -> FileDialog
 
@@ -128,6 +130,8 @@ module Ferro
       # ([src/file_dialog.rs:38-42](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#38-42)).
       #
       # ### Example
+      #
+      # A new dialog holds rfd's defaults, which `debug` shows:
       #
       #     Ferro::Rfd::FileDialog.new.debug
       #     # => "FileDialog { filters: [], starting_directory: None, file_name: None, title: None, parent: None, parent_display: None, can_create_directories: None, show_hidden_files: None, format_label: None }"
@@ -168,6 +172,9 @@ module Ferro
       #
       # ### Examples
       #
+      # Offer Ana her notes, or every file; each call adds a filter, as
+      # `debug` shows:
+      #
       #     Ferro::Rfd::FileDialog.new.add_filter("Notes", ["md", "txt"]).add_filter("All files", ["*"]).debug
       #     # => "FileDialog { filters: [Filter { name: \"Notes\", extensions: [\"md\", \"txt\"] }, Filter { name: \"All files\", extensions: [\"*\"] }], ... }"
       #
@@ -199,6 +206,9 @@ module Ferro
       #
       # ### Examples
       #
+      # Start in Ana's notes folder, or clear a folder set before with an
+      # empty path:
+      #
       #     Ferro::Rfd::FileDialog.new.set_directory("/home/ana/notes").debug
       #     # => "FileDialog { filters: [], starting_directory: Some(\"/home/ana/notes\"), ... }"
       #
@@ -223,6 +233,8 @@ module Ferro
       #
       # ### Example
       #
+      # Suggest a name for an export:
+      #
       #     Ferro::Rfd::FileDialog.new.set_file_name("report.csv").debug
       #     # => "FileDialog { filters: [], starting_directory: None, file_name: Some(\"report.csv\"), ... }"
       def set_file_name: (String file_name) -> self
@@ -246,6 +258,8 @@ module Ferro
       # ([src/file_dialog.rs:87-94](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#87-94)).
       #
       # ### Example
+      #
+      # A second title replaces the first:
       #
       #     Ferro::Rfd::FileDialog.new.set_title("Open a note").set_title("Open a draft").debug
       #     # => "FileDialog { filters: [], starting_directory: None, file_name: None, title: Some(\"Open a draft\"), ... }"
@@ -277,6 +291,9 @@ module Ferro
       #
       # ### Examples
       #
+      # Keep the dialog over an X11 window, and see what a parent without
+      # the two methods raises:
+      #
       #     Parent = Data.define(:window_handle, :display_handle)
       #
       #     window = Parent.new(Ferro::Rfd::XlibWindowHandle.new(0x3a00007), nil)
@@ -303,6 +320,9 @@ module Ferro
       #
       # ### Examples
       #
+      # Forbid new folders on macOS, and see what a value other than `true`
+      # or `false` raises:
+      #
       #     Ferro::Rfd::FileDialog.new.set_can_create_directories(false).debug
       #     # => "FileDialog { ..., can_create_directories: Some(false), ... }"
       #
@@ -326,6 +346,8 @@ module Ferro
       #
       # ### Example
       #
+      # Show hidden files where the system reads the option:
+      #
       #     Ferro::Rfd::FileDialog.new.set_show_hidden_files(true).debug
       #     # => "FileDialog { ..., show_hidden_files: Some(true), format_label: None }"
       def set_show_hidden_files: (bool show) -> self
@@ -343,6 +365,8 @@ module Ferro
       # ([src/file_dialog.rs:127-133](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#127-133)).
       #
       # ### Example
+      #
+      # Label the format menu macOS shows when saving with two filters:
       #
       #     Ferro::Rfd::FileDialog.new
       #       .add_filter("Markdown", ["md"])
@@ -362,10 +386,21 @@ module Ferro
       # Mirrors rfd's `FileDialog::pick_file`
       # ([src/file_dialog.rs:144-147](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#144-147)).
       #
-      # ### Example
+      # ### Examples
+      #
+      # Ask Ana for a note:
       #
       #     path = Ferro::Rfd::FileDialog.new.add_filter("Notes", ["md"]).pick_file
       #     path # => "/home/ana/notes/groceries.md" when Ana picks it, or nil when she cancels
+      #
+      # Handle a cancel before using the path:
+      #
+      #     path = Ferro::Rfd::FileDialog.new.add_filter("Notes", ["md"]).pick_file
+      #     if path
+      #       puts File.read(path)
+      #     else
+      #       puts "No note chosen"
+      #     end
       def pick_file: () -> String?
       # Asks the person for one or more files, and returns their paths, in an
       # Array, or `nil` when they cancel.
@@ -377,10 +412,19 @@ module Ferro
       # Mirrors rfd's `FileDialog::pick_files`
       # ([src/file_dialog.rs:149-152](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#149-152)).
       #
-      # ### Example
+      # ### Examples
+      #
+      # Ask Ana for her notes:
       #
       #     Ferro::Rfd::FileDialog.new.add_filter("Notes", ["md"]).pick_files
       #     # => ["/home/ana/notes/groceries.md", "/home/ana/notes/trips.md"] when Ana picks both
+      #
+      # Read each note Ana picks; `Array()` turns a cancel's `nil` into no
+      # notes:
+      #
+      #     paths = Ferro::Rfd::FileDialog.new.add_filter("Notes", ["md"]).pick_files
+      #     Array(paths).each { |path| puts File.basename(path) }
+      #     # prints "groceries.md" and "trips.md" when Ana picks both, and nothing when she cancels
       def pick_files: () -> Array[String]?
       # Asks the person for one folder, and returns its path, or `nil` when
       # they cancel.
@@ -392,10 +436,17 @@ module Ferro
       # Mirrors rfd's `FileDialog::pick_folder`
       # ([src/file_dialog.rs:154-157](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#154-157)).
       #
-      # ### Example
+      # ### Examples
+      #
+      # Ask for a folder, starting in Ana's home folder:
       #
       #     Ferro::Rfd::FileDialog.new.set_directory(Dir.home).pick_folder
       #     # => "/home/ana/notes" when Ana picks it
+      #
+      # Ask for a folder to import, titled for the task:
+      #
+      #     folder = Ferro::Rfd::FileDialog.new.set_title("Import notes from").pick_folder
+      #     Dir.children(folder) if folder # => ["groceries.md", "trips.md"] when Ana picks her notes folder
       def pick_folder: () -> String?
       # Asks the person for one or more folders, and returns their paths, in
       # an Array, or `nil` when they cancel.
@@ -407,10 +458,17 @@ module Ferro
       # Mirrors rfd's `FileDialog::pick_folders`
       # ([src/file_dialog.rs:159-162](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#159-162)).
       #
-      # ### Example
+      # ### Examples
+      #
+      # Ask for several folders:
       #
       #     Ferro::Rfd::FileDialog.new.pick_folders
       #     # => ["/home/ana/notes", "/home/ana/photos"] when Ana picks both
+      #
+      # Back up each folder Ana picks:
+      #
+      #     folders = Ferro::Rfd::FileDialog.new.set_title("Back up").pick_folders
+      #     Array(folders).map { |folder| File.basename(folder) } # => ["notes", "photos"] when Ana picks both
       def pick_folders: () -> Array[String]?
       # Asks the person where to save a file, and returns the path, or `nil`
       # when they cancel. Nothing is written: the path is yours to write to.
@@ -435,11 +493,19 @@ module Ferro
       #
       # ### Examples
       #
+      # Ask where to save an export, suggesting a name; with two filters,
+      # Linux adds no extension:
+      #
       #     path = Ferro::Rfd::FileDialog.new.add_filter("CSV", ["csv"]).set_file_name("report.csv").save_file
       #     path # => "/home/ana/report.csv" when Ana keeps the name, or nil when she cancels
       #
       #     Ferro::Rfd::FileDialog.new.add_filter("CSV", ["csv"]).add_filter("Plain text", ["txt"]).save_file
       #     # => "/home/ana/report" on Linux when Ana types "report", with no extension added
+      #
+      # Write the export where Ana chose, since the dialog writes nothing:
+      #
+      #     path = Ferro::Rfd::FileDialog.new.add_filter("CSV", ["csv"]).set_file_name("report.csv").save_file
+      #     File.write(path, "item,count\nmilk,1\n") if path
       def save_file: () -> String?
       # rfd's description of this dialog's options, the text Rust's `Debug`
       # formatting prints for it. `inspect` stays Ruby's.
@@ -454,6 +520,8 @@ module Ferro
       # ([src/file_dialog.rs:19](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#19)).
       #
       # ### Example
+      #
+      # Check what a dialog will show before it opens:
       #
       #     Ferro::Rfd::FileDialog.new.set_title("Open a note").debug
       #     # => "FileDialog { filters: [], starting_directory: None, file_name: None, title: Some(\"Open a note\"), parent: None, parent_display: None, can_create_directories: None, show_hidden_files: None, format_label: None }"

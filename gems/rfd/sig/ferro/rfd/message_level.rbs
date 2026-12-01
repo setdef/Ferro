@@ -35,6 +35,8 @@ module Ferro
     #
     # ### Examples
     #
+    # Warn Ana before she loses work:
+    #
     #     Ferro::Rfd::MessageDialog.new
     #       .set_level(Ferro::Rfd::MessageLevel::Warning)
     #       .set_description("groceries.md changed on disk.")
@@ -73,6 +75,8 @@ module Ferro
       #
       # ### Example
       #
+      # The default level is Info:
+      #
       #     Ferro::Rfd::MessageLevel.default.equal?(Ferro::Rfd::MessageLevel::Info) # => true
       def self.default: () -> MessageLevel
 
@@ -83,6 +87,8 @@ module Ferro
       # ([src/message_dialog.rs:153](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#153)).
       #
       # ### Example
+      #
+      # rfd's description of a level:
       #
       #     Ferro::Rfd::MessageLevel::Error.debug # => "Error"
       def debug: () -> String
@@ -97,6 +103,8 @@ module Ferro
       #
       # ### Examples
       #
+      # The integer Rust's `as` gives the level:
+      #
       #     Ferro::Rfd::MessageLevel::Warning.to_i # => 1
       #     Ferro::Rfd::MessageLevel.default.to_i # => 0
       def to_i: () -> Integer
@@ -106,6 +114,8 @@ module Ferro
       # ([src/message_dialog.rs:153](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#153)).
       #
       # ### Example
+      #
+      # A copy is the level itself:
       #
       #     Ferro::Rfd::MessageLevel::Info.dup.equal?(Ferro::Rfd::MessageLevel::Info) # => true
       def dup: () -> self
@@ -120,6 +130,8 @@ module Ferro
       # ([src/message_dialog.rs:153](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#153)).
       #
       # ### Examples
+      #
+      # A clone is the level itself, and cannot be unfrozen:
       #
       #     Ferro::Rfd::MessageLevel::Error.clone.equal?(Ferro::Rfd::MessageLevel::Error) # => true
       #     Ferro::Rfd::MessageLevel::Error.clone(freeze: false)

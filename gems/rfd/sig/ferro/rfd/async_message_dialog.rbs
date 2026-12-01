@@ -63,6 +63,8 @@ module Ferro
     #
     # ### Example
     #
+    # Report a finished export without blocking the thread that started it:
+    #
     #     future = Ferro::Rfd::AsyncMessageDialog.new
     #       .set_title("Unsaved changes")
     #       .set_description("Save groceries.md before closing?")
@@ -83,6 +85,8 @@ module Ferro
       #
       # ### Example
       #
+      # A default dialog is the same as a new one, as `debug` shows:
+      #
       #     Ferro::Rfd::AsyncMessageDialog.default.debug == Ferro::Rfd::AsyncMessageDialog.new.debug # => true
       def self.default: () -> AsyncMessageDialog
 
@@ -92,6 +96,8 @@ module Ferro
       # ([src/message_dialog.rs:96-98](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#96-98)).
       #
       # ### Example
+      #
+      # A new dialog holds rfd's defaults, which `debug` shows:
       #
       #     Ferro::Rfd::AsyncMessageDialog.new.debug
       #     # => "AsyncMessageDialog(MessageDialog { title: \"\", description: \"\", level: Info, buttons: Ok, parent: None, parent_display: None })"
@@ -104,6 +110,8 @@ module Ferro
       #
       # ### Example
       #
+      # Report an error:
+      #
       #     Ferro::Rfd::AsyncMessageDialog.new.set_level(Ferro::Rfd::MessageLevel::Error).debug
       #     # => "AsyncMessageDialog(MessageDialog { title: \"\", description: \"\", level: Error, buttons: Ok, parent: None, parent_display: None })"
       def set_level: (MessageLevel level) -> self
@@ -114,6 +122,8 @@ module Ferro
       # ([src/message_dialog.rs:109-113](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#109-113)).
       #
       # ### Example
+      #
+      # Title a warning about unsaved changes:
       #
       #     Ferro::Rfd::AsyncMessageDialog.new.set_title("Unsaved changes").debug
       #     # => "AsyncMessageDialog(MessageDialog { title: \"Unsaved changes\", description: \"\", level: Info, buttons: Ok, parent: None, parent_display: None })"
@@ -126,6 +136,8 @@ module Ferro
       #
       # ### Example
       #
+      # Say what finished:
+      #
       #     Ferro::Rfd::AsyncMessageDialog.new.set_description("Export finished.").debug
       #     # => "AsyncMessageDialog(MessageDialog { title: \"\", description: \"Export finished.\", level: Info, buttons: Ok, parent: None, parent_display: None })"
       def set_description: (String text) -> self
@@ -136,6 +148,8 @@ module Ferro
       # ([src/message_dialog.rs:123-132](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#123-132)).
       #
       # ### Example
+      #
+      # Ask a yes-or-no question:
       #
       #     Ferro::Rfd::AsyncMessageDialog.new.set_buttons(Ferro::Rfd::MessageButtons::YesNo).debug
       #     # => "AsyncMessageDialog(MessageDialog { title: \"\", description: \"\", level: Info, buttons: YesNo, parent: None, parent_display: None })"
@@ -154,6 +168,8 @@ module Ferro
       # ([src/message_dialog.rs:134-145](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#134-145)).
       #
       # ### Example
+      #
+      # Keep the dialog over a Windows window:
       #
       #     Parent = Data.define(:window_handle, :display_handle)
       #     window = Parent.new(Ferro::Rfd::Win32WindowHandle.new(0x40A2C), Ferro::Rfd::WindowsDisplayHandle.new)
@@ -176,6 +192,8 @@ module Ferro
       #
       # ### Example
       #
+      # Start the dialog, then wait for the answer on another thread:
+      #
       #     future = Ferro::Rfd::AsyncMessageDialog.new.set_description("Export finished.").show
       #     future.value.to_s # => "Ok" when Ana clicks OK
       def show: () -> Future
@@ -190,6 +208,8 @@ module Ferro
       # ([src/message_dialog.rs:92](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#92)).
       #
       # ### Example
+      #
+      # Check what a dialog will show before it opens:
       #
       #     Ferro::Rfd::AsyncMessageDialog.new.set_title("Unsaved changes").debug
       #     # => "AsyncMessageDialog(MessageDialog { title: \"Unsaved changes\", description: \"\", level: Info, buttons: Ok, parent: None, parent_display: None })"

@@ -121,6 +121,9 @@ module Ferro
       #
       # ### Examples
       #
+      # Wait for a read, then ask again, which raises once the answer was
+      # taken:
+      #
       #     future = Ferro::Rfd::FileHandle.from("notes/groceries.md").read
       #     future.value # => "milk\neggs\n"
       #     future.value # raises IOError: Ferro::Rfd::Future consumed by Future#value

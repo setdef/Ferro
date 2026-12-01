@@ -38,6 +38,9 @@ module Ferro
     #
     # ### Examples
     #
+    # Read a note through its handle, or through Ruby, which takes the
+    # handle as a path:
+    #
     #     note = Ferro::Rfd::FileHandle.from("notes/groceries.md")
     #     note.file_name # => "groceries.md"
     #     File.read(note) # => "milk\neggs\n"
@@ -71,6 +74,8 @@ module Ferro
       #
       # ### Examples
       #
+      # Make a handle for a note in the current folder:
+      #
       #     Ferro::Rfd::FileHandle.from("notes/groceries.md").path # => "notes/groceries.md"
       #     Ferro::Rfd::FileHandle.from("").path # => ""
       #     Ferro::Rfd::FileHandle.from(nil) # raises TypeError: no implicit conversion of nil into String
@@ -98,6 +103,8 @@ module Ferro
       #
       # ### Examples
       #
+      # The last part of the handle's path:
+      #
       #     Ferro::Rfd::FileHandle.from("/home/ana/notes/groceries.md").file_name # => "groceries.md"
       #     Ferro::Rfd::FileHandle.from("/").file_name # => ""
       def file_name: () -> String
@@ -108,6 +115,8 @@ module Ferro
       # ([src/file_handle/native.rs:29-34](https://docs.rs/crate/rfd/0.18.0/source/src/file_handle/native.rs#29-34)).
       #
       # ### Example
+      #
+      # The path the handle was made from:
       #
       #     Ferro::Rfd::FileHandle.from("/home/ana/notes/groceries.md").path # => "/home/ana/notes/groceries.md"
       def path: () -> String
@@ -120,6 +129,8 @@ module Ferro
       # builds.
       #
       # ### Example
+      #
+      # The same path, under the name rfd gives it:
       #
       #     Ferro::Rfd::FileHandle.from("/home/ana/notes/groceries.md").inner # => "/home/ana/notes/groceries.md"
       def inner: () -> String
@@ -140,6 +151,8 @@ module Ferro
       # an `async fn`, which returns a Rust future.
       #
       # ### Examples
+      #
+      # Read a note, waiting for the bytes:
       #
       #     Ferro::Rfd::FileHandle.from("notes/groceries.md").read.value # => "milk\neggs\n"
       #
@@ -170,6 +183,8 @@ module Ferro
       #
       # ### Examples
       #
+      # Write a note, then read it back:
+      #
       #     todo = Ferro::Rfd::FileHandle.from("notes/todo.md")
       #     todo.write("call Bo\n").value # => nil
       #     File.read(todo) # => "call Bo\n"
@@ -193,6 +208,8 @@ module Ferro
       #
       # ### Example
       #
+      # rfd's description of the handle:
+      #
       #     Ferro::Rfd::FileHandle.from("/home/ana/notes/groceries.md").debug # => "\"/home/ana/notes/groceries.md\""
       def debug: () -> String
       # The file's path, so that `File.read(handle)` and the other methods
@@ -203,6 +220,8 @@ module Ferro
       # Rust's conversion of a handle into a path.
       #
       # ### Example
+      #
+      # Ruby's file methods take the handle as a path:
       #
       #     File.exist?(Ferro::Rfd::FileHandle.from("notes/groceries.md")) # => true
       def to_path: () -> String

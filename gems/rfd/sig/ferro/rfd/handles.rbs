@@ -30,6 +30,8 @@ module Ferro
     #
     # ### Examples
     #
+    # Make one, and read what it holds:
+    #
     #     handle = Ferro::Rfd::Win32WindowHandle.new(0x40A2C)
     #     handle.hinstance # => nil
     #     handle == Ferro::Rfd::Win32WindowHandle.new(hwnd: 0x40A2C, hinstance: nil) # => true
@@ -65,6 +67,8 @@ module Ferro
       #
       # ### Examples
       #
+      # Make one as Rust does, and check what it holds with `debug`:
+      #
       #     Ferro::Rfd::Win32WindowHandle.new(0x40A2C).debug # => "Win32WindowHandle { hwnd: 264748, hinstance: None }"
       #     Ferro::Rfd::Win32WindowHandle.new(0x40A2C, 0x400000).debug # => "Win32WindowHandle { hwnd: 264748, hinstance: Some(4194304) }"
       #     Ferro::Rfd::Win32WindowHandle.new(0x40A2C).with(hinstance: 0x400000).debug # => "Win32WindowHandle { hwnd: 264748, hinstance: Some(4194304) }"
@@ -83,6 +87,8 @@ module Ferro
       # ([src/windows.rs:51](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/windows.rs#51)).
       #
       # ### Example
+      #
+      # raw-window-handle's description of a handle:
       #
       #     Ferro::Rfd::Win32WindowHandle.new(7).debug # => "Win32WindowHandle { hwnd: 7, hinstance: None }"
       def debug: () -> String
@@ -111,6 +117,8 @@ module Ferro
     #
     # ### Example
     #
+    # Make one, and read what it holds:
+    #
     #     Ferro::Rfd::XlibWindowHandle.new(0x3a00007).visual_id # => 0
     class XlibWindowHandle < Data
       # The window's X11 ID, an Integer.
@@ -133,6 +141,8 @@ module Ferro
       #
       # ### Example
       #
+      # Make one as Rust does, and check what it holds with `debug`:
+      #
       #     Ferro::Rfd::XlibWindowHandle.new(window: 0x3a00007).debug # => "XlibWindowHandle { window: 60817415, visual_id: 0 }"
       def self.new: (Integer window, ?Integer visual_id) -> instance
                   | (window: Integer, ?visual_id: Integer) -> instance
@@ -144,6 +154,8 @@ module Ferro
       # ([src/unix.rs:47](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#47)).
       #
       # ### Example
+      #
+      # raw-window-handle's description of a handle:
       #
       #     Ferro::Rfd::XlibWindowHandle.new(5).debug # => "XlibWindowHandle { window: 5, visual_id: 0 }"
       def debug: () -> String
@@ -161,6 +173,8 @@ module Ferro
     # ([src/unix.rs:122-127](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#122-127)).
     #
     # ### Example
+    #
+    # Make one, and read what it holds:
     #
     #     Ferro::Rfd::XcbWindowHandle.new(0x3a00007).visual_id # => nil
     class XcbWindowHandle < Data
@@ -185,6 +199,8 @@ module Ferro
       #
       # ### Examples
       #
+      # Make one as Rust does, and check what it holds with `debug`:
+      #
       #     Ferro::Rfd::XcbWindowHandle.new(5).debug # => "XcbWindowHandle { window: 5, visual_id: None }"
       #     Ferro::Rfd::XcbWindowHandle.new(0).debug # raises RangeError: number would be zero for non-zero type
       def self.new: (Integer window, ?Integer? visual_id) -> instance
@@ -199,6 +215,8 @@ module Ferro
       # ([src/unix.rs:121](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#121)).
       #
       # ### Example
+      #
+      # raw-window-handle's description of a handle:
       #
       #     Ferro::Rfd::XcbWindowHandle.new(5, 33).debug # => "XcbWindowHandle { window: 5, visual_id: Some(33) }"
       def debug: () -> String
@@ -237,6 +255,8 @@ module Ferro
     #
     # ### Examples
     #
+    # Make one, and read what it holds:
+    #
     #     Parent = Data.define(:window_handle, :display_handle)
     #     wayland = Parent.new(Ferro::Rfd::WaylandWindowHandle.new(0x5581_2c4e_7a10), Ferro::Rfd::WaylandDisplayHandle.new(0x5581_2c4d_0e30))
     #     Ferro::Rfd::FileDialog.new.set_parent(wayland).pick_file
@@ -251,6 +271,8 @@ module Ferro
       #
       # ### Example
       #
+      # Make one as Rust does, and check what it holds with `debug`:
+      #
       #     Ferro::Rfd::WaylandWindowHandle.new(surface: 0x10).surface # => 16
       def self.new: (Integer surface) -> instance
                   | (surface: Integer) -> instance
@@ -264,6 +286,8 @@ module Ferro
       # ([src/unix.rs:183](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#183)).
       #
       # ### Example
+      #
+      # raw-window-handle's description of a handle:
       #
       #     Ferro::Rfd::WaylandWindowHandle.new(surface: 0x10).debug # => "WaylandWindowHandle { surface: 0x10 }"
       def debug: () -> String
@@ -282,6 +306,8 @@ module Ferro
     #
     # ### Example
     #
+    # Make one, and read what it holds:
+    #
     #     Ferro::Rfd::WaylandDisplayHandle.new(0x5581_2c4d_0e30).display # => 94013282389552
     class WaylandDisplayHandle < Data
       # The address of the `wl_display`, an Integer that is not zero.
@@ -291,6 +317,8 @@ module Ferro
       # keyword. Zero raises `RangeError` from `set_parent` and #debug.
       #
       # ### Example
+      #
+      # Make one as Rust does, and check what it holds with `debug`:
       #
       #     Ferro::Rfd::WaylandDisplayHandle.new(display: 0x10).display # => 16
       def self.new: (Integer display) -> instance
@@ -305,6 +333,8 @@ module Ferro
       # ([src/unix.rs:155](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#155)).
       #
       # ### Example
+      #
+      # raw-window-handle's description of a handle:
       #
       #     Ferro::Rfd::WaylandDisplayHandle.new(display: 0x10).debug # => "WaylandDisplayHandle { display: 0x10 }"
       def debug: () -> String
@@ -337,6 +367,8 @@ module Ferro
     #
     # ### Example
     #
+    # Make one, and read what it holds:
+    #
     #     Ferro::Rfd::AppKitWindowHandle.new(window_number: 8213).window_number # => 8213
     class AppKitWindowHandle < Data
       # The window's number, an Integer, as `-[NSWindow windowNumber]`
@@ -347,6 +379,8 @@ module Ferro
       # or by keyword. It looks nothing up until a dialog runs.
       #
       # ### Example
+      #
+      # Make one as Rust does, and check what it holds with `debug`:
       #
       #     Ferro::Rfd::AppKitWindowHandle.new(8213) == Ferro::Rfd::AppKitWindowHandle.new(window_number: 8213) # => true
       def self.new: (Integer window_number) -> instance
@@ -364,11 +398,15 @@ module Ferro
     #
     # ### Example
     #
+    # Make one, and read what it holds:
+    #
     #     Ferro::Rfd::AppKitDisplayHandle.new == Ferro::Rfd::AppKitDisplayHandle.new # => true
     class AppKitDisplayHandle < Data
       # Creates the handle, a frozen value with no fields.
       #
       # ### Example
+      #
+      # Make one as Rust does, and check what it holds with `debug`:
       #
       #     Ferro::Rfd::AppKitDisplayHandle.new.frozen? # => true
       def self.new: () -> instance
@@ -380,6 +418,8 @@ module Ferro
       # ([src/appkit.rs:8](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/appkit.rs#8)).
       #
       # ### Example
+      #
+      # raw-window-handle's description of a handle:
       #
       #     Ferro::Rfd::AppKitDisplayHandle.new.debug # => "AppKitDisplayHandle"
       def debug: () -> String
@@ -395,11 +435,15 @@ module Ferro
     #
     # ### Example
     #
+    # Make one, and read what it holds:
+    #
     #     Ferro::Rfd::WindowsDisplayHandle.new == Ferro::Rfd::WindowsDisplayHandle.new # => true
     class WindowsDisplayHandle < Data
       # Creates the handle, a frozen value with no fields.
       #
       # ### Example
+      #
+      # Make one as Rust does, and check what it holds with `debug`:
       #
       #     Ferro::Rfd::WindowsDisplayHandle.new.frozen? # => true
       def self.new: () -> instance
@@ -411,6 +455,8 @@ module Ferro
       # ([src/windows.rs:11](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/windows.rs#11)).
       #
       # ### Example
+      #
+      # raw-window-handle's description of a handle:
       #
       #     Ferro::Rfd::WindowsDisplayHandle.new.debug # => "WindowsDisplayHandle"
       def debug: () -> String
@@ -428,6 +474,8 @@ module Ferro
     #
     # ### Example
     #
+    # Make one, and read what it holds:
+    #
     #     Ferro::Rfd::XlibDisplayHandle.new(display: nil, screen: 0).screen # => 0
     class XlibDisplayHandle < Data
       # The address of Xlib's `Display`, an Integer that is not zero, or
@@ -442,6 +490,8 @@ module Ferro
       #
       # ### Example
       #
+      # Make one as Rust does, and check what it holds with `debug`:
+      #
       #     Ferro::Rfd::XlibDisplayHandle.new(nil, 0) == Ferro::Rfd::XlibDisplayHandle.new(display: nil, screen: 0) # => true
       def self.new: (Integer? display, Integer screen) -> instance
                   | (display: Integer?, screen: Integer) -> instance
@@ -455,6 +505,8 @@ module Ferro
       # ([src/unix.rs:7](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#7)).
       #
       # ### Examples
+      #
+      # raw-window-handle's description of a handle:
       #
       #     Ferro::Rfd::XlibDisplayHandle.new(display: nil, screen: 0).debug # => "XlibDisplayHandle { display: None, screen: 0 }"
       #     Ferro::Rfd::XlibDisplayHandle.new(display: 0, screen: 0).debug # raises RangeError: number would be zero for non-zero type
@@ -474,6 +526,8 @@ module Ferro
     #
     # ### Example
     #
+    # Make one, and read what it holds:
+    #
     #     Ferro::Rfd::XcbDisplayHandle.new(connection: nil, screen: 0).connection # => nil
     class XcbDisplayHandle < Data
       # The address of the `xcb_connection_t`, an Integer that is not zero,
@@ -488,6 +542,8 @@ module Ferro
       #
       # ### Example
       #
+      # Make one as Rust does, and check what it holds with `debug`:
+      #
       #     Ferro::Rfd::XcbDisplayHandle.new(nil, 0).screen # => 0
       def self.new: (Integer? connection, Integer screen) -> instance
                   | (connection: Integer?, screen: Integer) -> instance
@@ -501,6 +557,8 @@ module Ferro
       # ([src/unix.rs:81](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#81)).
       #
       # ### Example
+      #
+      # raw-window-handle's description of a handle:
       #
       #     Ferro::Rfd::XcbDisplayHandle.new(connection: 0x10, screen: 0).debug # => "XcbDisplayHandle { connection: Some(0x10), screen: 0 }"
       def debug: () -> String
@@ -523,6 +581,8 @@ module Ferro
     # ([src/uikit.rs:87-92](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/uikit.rs#87-92)).
     #
     # ### Example
+    #
+    # Make one, and read what it holds:
     #
     #     Ferro::Rfd::UiKitWindowHandle.new(0x10).debug # => "UiKitWindowHandle { ui_view: 0x10, ui_view_controller: None }"
     class UiKitWindowHandle < Data
@@ -550,6 +610,8 @@ module Ferro
       #
       # ### Example
       #
+      # Make one as Rust does, and check what it holds with `debug`:
+      #
       #     Ferro::Rfd::UiKitWindowHandle.new(0x10).ui_view_controller # => nil
       def self.new: (Integer ui_view, ?Integer? ui_view_controller) -> instance
                   | (ui_view: Integer, ?ui_view_controller: Integer?) -> instance
@@ -564,6 +626,8 @@ module Ferro
       # ([src/uikit.rs:86](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/uikit.rs#86)).
       #
       # ### Example
+      #
+      # raw-window-handle's description of a handle:
       #
       #     Ferro::Rfd::UiKitWindowHandle.new(0x10).debug # => "UiKitWindowHandle { ui_view: 0x10, ui_view_controller: None }"
       def debug: () -> String
@@ -583,6 +647,8 @@ module Ferro
     #
     # ### Example
     #
+    # Make one, and read what it holds:
+    #
     #     Ferro::Rfd::UiKitDisplayHandle.new == Ferro::Rfd::UiKitDisplayHandle.new # => true
     class UiKitDisplayHandle < Data
       # Creates the handle, a frozen value with no fields.
@@ -591,6 +657,8 @@ module Ferro
       # ([src/uikit.rs:21](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/uikit.rs#21)).
       #
       # ### Example
+      #
+      # Make one as Rust does, and check what it holds with `debug`:
       #
       #     Ferro::Rfd::UiKitDisplayHandle.new.frozen? # => true
       def self.new: () -> instance
@@ -602,6 +670,8 @@ module Ferro
       # ([src/uikit.rs:8](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/uikit.rs#8)).
       #
       # ### Example
+      #
+      # raw-window-handle's description of a handle:
       #
       #     Ferro::Rfd::UiKitDisplayHandle.new.debug # => "UiKitDisplayHandle"
       def debug: () -> String
@@ -625,6 +695,8 @@ module Ferro
     #
     # ### Example
     #
+    # Make one, and read what it holds:
+    #
     #     Ferro::Rfd::OrbitalWindowHandle.new(0x10).debug # => "OrbitalWindowHandle { window: 0x10 }"
     class OrbitalWindowHandle < Data
       # The address of the Orbital window, an Integer that is not zero.
@@ -643,6 +715,8 @@ module Ferro
       #
       # ### Example
       #
+      # Make one as Rust does, and check what it holds with `debug`:
+      #
       #     Ferro::Rfd::OrbitalWindowHandle.new(window: 0x10).window # => 16
       def self.new: (Integer window) -> instance
                   | (window: Integer) -> instance
@@ -657,6 +731,8 @@ module Ferro
       # ([src/redox.rs:48](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/redox.rs#48)).
       #
       # ### Example
+      #
+      # raw-window-handle's description of a handle:
       #
       #     Ferro::Rfd::OrbitalWindowHandle.new(0x10).debug # => "OrbitalWindowHandle { window: 0x10 }"
       def debug: () -> String
@@ -677,6 +753,8 @@ module Ferro
     #
     # ### Example
     #
+    # Make one, and read what it holds:
+    #
     #     Ferro::Rfd::OrbitalDisplayHandle.new == Ferro::Rfd::OrbitalDisplayHandle.new # => true
     class OrbitalDisplayHandle < Data
       # Creates the handle, a frozen value with no fields.
@@ -685,6 +763,8 @@ module Ferro
       # ([src/redox.rs:21](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/redox.rs#21)).
       #
       # ### Example
+      #
+      # Make one as Rust does, and check what it holds with `debug`:
       #
       #     Ferro::Rfd::OrbitalDisplayHandle.new.frozen? # => true
       def self.new: () -> instance
@@ -696,6 +776,8 @@ module Ferro
       # ([src/redox.rs:8](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/redox.rs#8)).
       #
       # ### Example
+      #
+      # raw-window-handle's description of a handle:
       #
       #     Ferro::Rfd::OrbitalDisplayHandle.new.debug # => "OrbitalDisplayHandle"
       def debug: () -> String
@@ -718,6 +800,8 @@ module Ferro
     #
     # ### Example
     #
+    # Make one, and read what it holds:
+    #
     #     Ferro::Rfd::OhosNdkWindowHandle.new(0x10).debug # => "OhosNdkWindowHandle { native_window: 0x10 }"
     class OhosNdkWindowHandle < Data
       # The address of the `NativeWindow`, an Integer that is not zero.
@@ -736,6 +820,8 @@ module Ferro
       #
       # ### Example
       #
+      # Make one as Rust does, and check what it holds with `debug`:
+      #
       #     Ferro::Rfd::OhosNdkWindowHandle.new(native_window: 0x10).native_window # => 16
       def self.new: (Integer native_window) -> instance
                   | (native_window: Integer) -> instance
@@ -750,6 +836,8 @@ module Ferro
       # ([src/ohos.rs:64](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/ohos.rs#64)).
       #
       # ### Example
+      #
+      # raw-window-handle's description of a handle:
       #
       #     Ferro::Rfd::OhosNdkWindowHandle.new(0x10).debug # => "OhosNdkWindowHandle { native_window: 0x10 }"
       def debug: () -> String
@@ -769,6 +857,8 @@ module Ferro
     #
     # ### Example
     #
+    # Make one, and read what it holds:
+    #
     #     Ferro::Rfd::OhosDisplayHandle.new == Ferro::Rfd::OhosDisplayHandle.new # => true
     class OhosDisplayHandle < Data
       # Creates the handle, a frozen value with no fields.
@@ -777,6 +867,8 @@ module Ferro
       # ([src/ohos.rs:37](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/ohos.rs#37)).
       #
       # ### Example
+      #
+      # Make one as Rust does, and check what it holds with `debug`:
       #
       #     Ferro::Rfd::OhosDisplayHandle.new.frozen? # => true
       def self.new: () -> instance
@@ -788,6 +880,8 @@ module Ferro
       # ([src/ohos.rs:24](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/ohos.rs#24)).
       #
       # ### Example
+      #
+      # raw-window-handle's description of a handle:
       #
       #     Ferro::Rfd::OhosDisplayHandle.new.debug # => "OhosDisplayHandle"
       def debug: () -> String
@@ -811,6 +905,8 @@ module Ferro
     #
     # ### Example
     #
+    # Make one, and read what it holds:
+    #
     #     Ferro::Rfd::DrmWindowHandle.new(31).debug # => "DrmWindowHandle { plane: 31 }"
     class DrmWindowHandle < Data
       # The handle of the primary DRM plane, a 32-bit Integer.
@@ -829,6 +925,8 @@ module Ferro
       #
       # ### Example
       #
+      # Make one as Rust does, and check what it holds with `debug`:
+      #
       #     Ferro::Rfd::DrmWindowHandle.new(plane: 31).plane # => 31
       def self.new: (Integer plane) -> instance
                   | (plane: Integer) -> instance
@@ -843,6 +941,8 @@ module Ferro
       # ([src/unix.rs:238](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#238)).
       #
       # ### Example
+      #
+      # raw-window-handle's description of a handle:
       #
       #     Ferro::Rfd::DrmWindowHandle.new(31).debug # => "DrmWindowHandle { plane: 31 }"
       def debug: () -> String
@@ -865,6 +965,8 @@ module Ferro
     #
     # ### Example
     #
+    # Make one, and read what it holds:
+    #
     #     Ferro::Rfd::GbmWindowHandle.new(0x10).debug # => "GbmWindowHandle { gbm_surface: 0x10 }"
     class GbmWindowHandle < Data
       # The address of the `gbm_surface`, an Integer that is not zero.
@@ -883,6 +985,8 @@ module Ferro
       #
       # ### Example
       #
+      # Make one as Rust does, and check what it holds with `debug`:
+      #
       #     Ferro::Rfd::GbmWindowHandle.new(gbm_surface: 0x10).gbm_surface # => 16
       def self.new: (Integer gbm_surface) -> instance
                   | (gbm_surface: Integer) -> instance
@@ -897,6 +1001,8 @@ module Ferro
       # ([src/unix.rs:292](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#292)).
       #
       # ### Example
+      #
+      # raw-window-handle's description of a handle:
       #
       #     Ferro::Rfd::GbmWindowHandle.new(0x10).debug # => "GbmWindowHandle { gbm_surface: 0x10 }"
       def debug: () -> String
@@ -920,6 +1026,8 @@ module Ferro
     #
     # ### Example
     #
+    # Make one, and read what it holds:
+    #
     #     Ferro::Rfd::WinRtWindowHandle.new(0x10).debug # => "WinRtWindowHandle { core_window: 0x10 }"
     class WinRtWindowHandle < Data
       # The address of the `CoreWindow`, an Integer that is not zero.
@@ -938,6 +1046,8 @@ module Ferro
       #
       # ### Example
       #
+      # Make one as Rust does, and check what it holds with `debug`:
+      #
       #     Ferro::Rfd::WinRtWindowHandle.new(core_window: 0x10).core_window # => 16
       def self.new: (Integer core_window) -> instance
                   | (core_window: Integer) -> instance
@@ -952,6 +1062,8 @@ module Ferro
       # ([src/windows.rs:93](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/windows.rs#93)).
       #
       # ### Example
+      #
+      # raw-window-handle's description of a handle:
       #
       #     Ferro::Rfd::WinRtWindowHandle.new(0x10).debug # => "WinRtWindowHandle { core_window: 0x10 }"
       def debug: () -> String
@@ -975,6 +1087,8 @@ module Ferro
     #
     # ### Example
     #
+    # Make one, and read what it holds:
+    #
     #     Ferro::Rfd::WebWindowHandle.new(1).debug # => "WebWindowHandle { id: 1 }"
     class WebWindowHandle < Data
       # The canvas's ID, a 32-bit Integer.
@@ -993,6 +1107,8 @@ module Ferro
       #
       # ### Example
       #
+      # Make one as Rust does, and check what it holds with `debug`:
+      #
       #     Ferro::Rfd::WebWindowHandle.new(id: 1).id # => 1
       def self.new: (Integer id) -> instance
                   | (id: Integer) -> instance
@@ -1007,6 +1123,8 @@ module Ferro
       # ([src/web.rs:48](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/web.rs#48)).
       #
       # ### Example
+      #
+      # raw-window-handle's description of a handle:
       #
       #     Ferro::Rfd::WebWindowHandle.new(1).debug # => "WebWindowHandle { id: 1 }"
       def debug: () -> String
@@ -1030,6 +1148,8 @@ module Ferro
     #
     # ### Example
     #
+    # Make one, and read what it holds:
+    #
     #     Ferro::Rfd::WebCanvasWindowHandle.new(0x10).debug # => "WebCanvasWindowHandle { obj: 0x10 }"
     class WebCanvasWindowHandle < Data
       # The address of the canvas's `JsValue`, an Integer that is not zero.
@@ -1048,6 +1168,8 @@ module Ferro
       #
       # ### Example
       #
+      # Make one as Rust does, and check what it holds with `debug`:
+      #
       #     Ferro::Rfd::WebCanvasWindowHandle.new(obj: 0x10).obj # => 16
       def self.new: (Integer obj) -> instance
                   | (obj: Integer) -> instance
@@ -1062,6 +1184,8 @@ module Ferro
       # ([src/web.rs:81](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/web.rs#81)).
       #
       # ### Example
+      #
+      # raw-window-handle's description of a handle:
       #
       #     Ferro::Rfd::WebCanvasWindowHandle.new(0x10).debug # => "WebCanvasWindowHandle { obj: 0x10 }"
       def debug: () -> String
@@ -1085,6 +1209,8 @@ module Ferro
     #
     # ### Example
     #
+    # Make one, and read what it holds:
+    #
     #     Ferro::Rfd::WebOffscreenCanvasWindowHandle.new(0x10).debug # => "WebOffscreenCanvasWindowHandle { obj: 0x10 }"
     class WebOffscreenCanvasWindowHandle < Data
       # The address of the canvas's `JsValue`, an Integer that is not zero.
@@ -1103,6 +1229,8 @@ module Ferro
       #
       # ### Example
       #
+      # Make one as Rust does, and check what it holds with `debug`:
+      #
       #     Ferro::Rfd::WebOffscreenCanvasWindowHandle.new(obj: 0x10).obj # => 16
       def self.new: (Integer obj) -> instance
                   | (obj: Integer) -> instance
@@ -1117,6 +1245,8 @@ module Ferro
       # ([src/web.rs:156](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/web.rs#156)).
       #
       # ### Example
+      #
+      # raw-window-handle's description of a handle:
       #
       #     Ferro::Rfd::WebOffscreenCanvasWindowHandle.new(0x10).debug # => "WebOffscreenCanvasWindowHandle { obj: 0x10 }"
       def debug: () -> String
@@ -1136,6 +1266,8 @@ module Ferro
     #
     # ### Example
     #
+    # Make one, and read what it holds:
+    #
     #     Ferro::Rfd::WebDisplayHandle.new == Ferro::Rfd::WebDisplayHandle.new # => true
     class WebDisplayHandle < Data
       # Creates the handle, a frozen value with no fields.
@@ -1144,6 +1276,8 @@ module Ferro
       # ([src/web.rs:21](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/web.rs#21)).
       #
       # ### Example
+      #
+      # Make one as Rust does, and check what it holds with `debug`:
       #
       #     Ferro::Rfd::WebDisplayHandle.new.frozen? # => true
       def self.new: () -> instance
@@ -1155,6 +1289,8 @@ module Ferro
       # ([src/web.rs:8](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/web.rs#8)).
       #
       # ### Example
+      #
+      # raw-window-handle's description of a handle:
       #
       #     Ferro::Rfd::WebDisplayHandle.new.debug # => "WebDisplayHandle"
       def debug: () -> String
@@ -1177,6 +1313,8 @@ module Ferro
     #
     # ### Example
     #
+    # Make one, and read what it holds:
+    #
     #     Ferro::Rfd::AndroidNdkWindowHandle.new(0x10).debug # => "AndroidNdkWindowHandle { a_native_window: 0x10 }"
     class AndroidNdkWindowHandle < Data
       # The address of the `ANativeWindow`, an Integer that is not zero.
@@ -1195,6 +1333,8 @@ module Ferro
       #
       # ### Example
       #
+      # Make one as Rust does, and check what it holds with `debug`:
+      #
       #     Ferro::Rfd::AndroidNdkWindowHandle.new(a_native_window: 0x10).a_native_window # => 16
       def self.new: (Integer a_native_window) -> instance
                   | (a_native_window: Integer) -> instance
@@ -1209,6 +1349,8 @@ module Ferro
       # ([src/android.rs:48](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/android.rs#48)).
       #
       # ### Example
+      #
+      # raw-window-handle's description of a handle:
       #
       #     Ferro::Rfd::AndroidNdkWindowHandle.new(0x10).debug # => "AndroidNdkWindowHandle { a_native_window: 0x10 }"
       def debug: () -> String
@@ -1228,6 +1370,8 @@ module Ferro
     #
     # ### Example
     #
+    # Make one, and read what it holds:
+    #
     #     Ferro::Rfd::AndroidDisplayHandle.new == Ferro::Rfd::AndroidDisplayHandle.new # => true
     class AndroidDisplayHandle < Data
       # Creates the handle, a frozen value with no fields.
@@ -1236,6 +1380,8 @@ module Ferro
       # ([src/android.rs:21](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/android.rs#21)).
       #
       # ### Example
+      #
+      # Make one as Rust does, and check what it holds with `debug`:
       #
       #     Ferro::Rfd::AndroidDisplayHandle.new.frozen? # => true
       def self.new: () -> instance
@@ -1247,6 +1393,8 @@ module Ferro
       # ([src/android.rs:8](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/android.rs#8)).
       #
       # ### Example
+      #
+      # raw-window-handle's description of a handle:
       #
       #     Ferro::Rfd::AndroidDisplayHandle.new.debug # => "AndroidDisplayHandle"
       def debug: () -> String
@@ -1268,6 +1416,8 @@ module Ferro
     # ([src/haiku.rs:49-54](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/haiku.rs#49-54)).
     #
     # ### Example
+    #
+    # Make one, and read what it holds:
     #
     #     Ferro::Rfd::HaikuWindowHandle.new(0x10).debug # => "HaikuWindowHandle { b_window: 0x10, b_direct_window: None }"
     class HaikuWindowHandle < Data
@@ -1295,6 +1445,8 @@ module Ferro
       #
       # ### Example
       #
+      # Make one as Rust does, and check what it holds with `debug`:
+      #
       #     Ferro::Rfd::HaikuWindowHandle.new(0x10).b_direct_window # => nil
       def self.new: (Integer b_window, ?Integer? b_direct_window) -> instance
                   | (b_window: Integer, ?b_direct_window: Integer?) -> instance
@@ -1309,6 +1461,8 @@ module Ferro
       # ([src/haiku.rs:48](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/haiku.rs#48)).
       #
       # ### Example
+      #
+      # raw-window-handle's description of a handle:
       #
       #     Ferro::Rfd::HaikuWindowHandle.new(0x10).debug # => "HaikuWindowHandle { b_window: 0x10, b_direct_window: None }"
       def debug: () -> String
@@ -1328,6 +1482,8 @@ module Ferro
     #
     # ### Example
     #
+    # Make one, and read what it holds:
+    #
     #     Ferro::Rfd::HaikuDisplayHandle.new == Ferro::Rfd::HaikuDisplayHandle.new # => true
     class HaikuDisplayHandle < Data
       # Creates the handle, a frozen value with no fields.
@@ -1336,6 +1492,8 @@ module Ferro
       # ([src/haiku.rs:21](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/haiku.rs#21)).
       #
       # ### Example
+      #
+      # Make one as Rust does, and check what it holds with `debug`:
       #
       #     Ferro::Rfd::HaikuDisplayHandle.new.frozen? # => true
       def self.new: () -> instance
@@ -1347,6 +1505,8 @@ module Ferro
       # ([src/haiku.rs:8](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/haiku.rs#8)).
       #
       # ### Example
+      #
+      # raw-window-handle's description of a handle:
       #
       #     Ferro::Rfd::HaikuDisplayHandle.new.debug # => "HaikuDisplayHandle"
       def debug: () -> String
@@ -1368,6 +1528,8 @@ module Ferro
     #
     # ### Example
     #
+    # Make one, and read what it holds:
+    #
     #     Ferro::Rfd::DrmDisplayHandle.new(fd: 7).debug # => "DrmDisplayHandle { fd: 7 }"
     class DrmDisplayHandle < Data
       # The DRM device's file descriptor, a 32-bit Integer.
@@ -1382,6 +1544,8 @@ module Ferro
       #
       # ### Example
       #
+      # Make one as Rust does, and check what it holds with `debug`:
+      #
       #     Ferro::Rfd::DrmDisplayHandle.new(7) == Ferro::Rfd::DrmDisplayHandle.new(fd: 7) # => true
       def self.new: (Integer fd) -> instance
                   | (fd: Integer) -> instance
@@ -1395,6 +1559,8 @@ module Ferro
       # ([src/unix.rs:211](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#211)).
       #
       # ### Example
+      #
+      # raw-window-handle's description of a handle:
       #
       #     Ferro::Rfd::DrmDisplayHandle.new(-1).debug # => "DrmDisplayHandle { fd: -1 }"
       def debug: () -> String
@@ -1415,6 +1581,8 @@ module Ferro
     #
     # ### Example
     #
+    # Make one, and read what it holds:
+    #
     #     Ferro::Rfd::GbmDisplayHandle.new(gbm_device: 0x10).debug # => "GbmDisplayHandle { gbm_device: 0x10 }"
     class GbmDisplayHandle < Data
       # The address of the `gbm_device`, an Integer that is not zero.
@@ -1427,6 +1595,8 @@ module Ferro
       # ([src/unix.rs:285-287](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#285-287)).
       #
       # ### Example
+      #
+      # Make one as Rust does, and check what it holds with `debug`:
       #
       #     Ferro::Rfd::GbmDisplayHandle.new(0x10).gbm_device # => 16
       def self.new: (Integer gbm_device) -> instance
@@ -1441,6 +1611,8 @@ module Ferro
       # ([src/unix.rs:264](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#264)).
       #
       # ### Example
+      #
+      # raw-window-handle's description of a handle:
       #
       #     Ferro::Rfd::GbmDisplayHandle.new(gbm_device: 0x10).debug # => "GbmDisplayHandle { gbm_device: 0x10 }"
       def debug: () -> String

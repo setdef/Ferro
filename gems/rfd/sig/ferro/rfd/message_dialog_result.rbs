@@ -42,6 +42,8 @@ module Ferro
     #
     # ### Examples
     #
+    # Check which button Ana pressed, and keep a result out of a Hash key:
+    #
     #     answer = Ferro::Rfd::MessageDialog.new.set_buttons(Ferro::Rfd::MessageButtons::YesNo).show
     #     answer == Ferro::Rfd::MessageDialogResult::Yes # => true when Ana clicks Yes
     #
@@ -87,6 +89,8 @@ module Ferro
       #
       # ### Example
       #
+      # The default result is Cancel:
+      #
       #     Ferro::Rfd::MessageDialogResult.default.equal?(Ferro::Rfd::MessageDialogResult::Cancel) # => true
       def self.default: () -> MessageDialogResult
 
@@ -98,6 +102,8 @@ module Ferro
       # ([src/message_dialog.rs:179](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#179)).
       #
       # ### Example
+      #
+      # rfd's description of a result:
       #
       #     Ferro::Rfd::MessageDialogResult::Yes.debug # => "Yes"
       #     Ferro::Rfd::MessageDialogResult::Custom.new("Save").debug # => "Custom(\"Save\")"
@@ -162,6 +168,8 @@ module Ferro
       #
       # ### Example
       #
+      # Act on the label of the button Ana pressed:
+      #
       #     result = Ferro::Rfd::MessageDialogResult::Custom.new("Discard")
       #     case result
       #     in Ferro::Rfd::MessageDialogResult::Custom["Save"] then :save
@@ -185,6 +193,8 @@ module Ferro
         #
         # ### Example
         #
+        # Make a result to compare with an answer, and read its label back:
+        #
         #     Ferro::Rfd::MessageDialogResult::Custom.new("Save").to_a # => ["Save"]
         def initialize: (String label) -> void
         # The result's label, in an Array of one, which Ruby reads to match an
@@ -196,6 +206,8 @@ module Ferro
         #
         # ### Example
         #
+        # Match the result in a pattern, as Rust matches the variant:
+        #
         #     case Ferro::Rfd::MessageDialogResult::Custom.new("Discard")
         #     in Ferro::Rfd::MessageDialogResult::Custom[label] then label
         #     end # => "Discard"
@@ -205,6 +217,8 @@ module Ferro
         # first element.
         #
         # ### Examples
+        #
+        # Read the label back:
         #
         #     label, = Ferro::Rfd::MessageDialogResult::Custom.new("Save").to_a
         #     label # => "Save"

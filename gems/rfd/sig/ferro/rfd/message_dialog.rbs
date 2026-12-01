@@ -119,6 +119,8 @@ module Ferro
       #
       # ### Example
       #
+      # A default dialog is the same as a new one, as `debug` shows:
+      #
       #     Ferro::Rfd::MessageDialog.default.debug == Ferro::Rfd::MessageDialog.new.debug # => true
       def self.default: () -> MessageDialog
 
@@ -129,6 +131,8 @@ module Ferro
       # ([src/message_dialog.rs:29-31](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#29-31)).
       #
       # ### Example
+      #
+      # A new dialog holds rfd's defaults, which `debug` shows:
       #
       #     Ferro::Rfd::MessageDialog.new.debug
       #     # => "MessageDialog { title: \"\", description: \"\", level: Info, buttons: Ok, parent: None, parent_display: None }"
@@ -149,6 +153,8 @@ module Ferro
       # ([src/message_dialog.rs:33-40](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#33-40)).
       #
       # ### Examples
+      #
+      # Warn Ana, and see what a level's name instead of the level raises:
       #
       #     Ferro::Rfd::MessageDialog.new.set_level(Ferro::Rfd::MessageLevel::Warning).debug
       #     # => "MessageDialog { title: \"\", description: \"\", level: Warning, buttons: Ok, parent: None, parent_display: None }"
@@ -173,6 +179,8 @@ module Ferro
       #
       # ### Example
       #
+      # Title a warning about unsaved changes:
+      #
       #     Ferro::Rfd::MessageDialog.new.set_title("Unsaved changes").debug
       #     # => "MessageDialog { title: \"Unsaved changes\", description: \"\", level: Info, buttons: Ok, parent: None, parent_display: None }"
       def set_title: (String text) -> self
@@ -188,6 +196,8 @@ module Ferro
       # ([src/message_dialog.rs:48-54](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#48-54)).
       #
       # ### Example
+      #
+      # Ask about one file:
       #
       #     Ferro::Rfd::MessageDialog.new.set_description("Save groceries.md before closing?").debug
       #     # => "MessageDialog { title: \"\", description: \"Save groceries.md before closing?\", level: Info, buttons: Ok, parent: None, parent_display: None }"
@@ -207,6 +217,9 @@ module Ferro
       # ([src/message_dialog.rs:56-65](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#56-65)).
       #
       # ### Examples
+      #
+      # Offer three standard buttons, or two labeled for the task, and see
+      # what a Symbol raises:
       #
       #     Ferro::Rfd::MessageDialog.new.set_buttons(Ferro::Rfd::MessageButtons::YesNoCancel).debug
       #     # => "MessageDialog { title: \"\", description: \"\", level: Info, buttons: YesNoCancel, parent: None, parent_display: None }"
@@ -238,6 +251,8 @@ module Ferro
       #
       # ### Example
       #
+      # Keep the dialog over a Windows window:
+      #
       #     Parent = Data.define(:window_handle, :display_handle)
       #     window = Parent.new(Ferro::Rfd::Win32WindowHandle.new(0x40A2C), Ferro::Rfd::WindowsDisplayHandle.new)
       #     Ferro::Rfd::MessageDialog.new.set_parent(window).debug
@@ -256,13 +271,29 @@ module Ferro
       # Mirrors rfd's `MessageDialog::show`
       # ([src/message_dialog.rs:81-84](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#81-84)).
       #
-      # ### Example
+      # ### Examples
+      #
+      # Ask a yes-or-no question:
       #
       #     answer = Ferro::Rfd::MessageDialog.new
       #       .set_description("Delete trips.md?")
       #       .set_buttons(Ferro::Rfd::MessageButtons::YesNo)
       #       .show
       #     answer == Ferro::Rfd::MessageDialogResult::Yes # => true when Ana clicks Yes
+      #
+      # Act on a custom set's answer, or on a close, which most builds
+      # answer as Cancel:
+      #
+      #     answer = Ferro::Rfd::MessageDialog.new
+      #       .set_title("Unsaved changes")
+      #       .set_buttons(Ferro::Rfd::MessageButtons::YesNoCancelCustom.new("Save", "Discard", "Keep editing"))
+      #       .show
+      #     case answer
+      #     in Ferro::Rfd::MessageDialogResult::Custom["Save"] then :save
+      #     in Ferro::Rfd::MessageDialogResult::Custom["Discard"] then :discard
+      #     else :keep_editing
+      #     end
+      #     # => :save when Ana clicks Save
       def show: () -> MessageDialogResult
       # rfd's description of this dialog's options, the text Rust's `Debug`
       # formatting prints for it. `inspect` stays Ruby's.
@@ -275,6 +306,8 @@ module Ferro
       # ([src/message_dialog.rs:14](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#14)).
       #
       # ### Example
+      #
+      # Check what a dialog will show before it opens:
       #
       #     Ferro::Rfd::MessageDialog.new.set_title("Unsaved changes").set_level(Ferro::Rfd::MessageLevel::Warning).debug
       #     # => "MessageDialog { title: \"Unsaved changes\", description: \"\", level: Warning, buttons: Ok, parent: None, parent_display: None }"

@@ -26,6 +26,8 @@ module Ferro
       #
       # ### Example
       #
+      # Ask for a file or a folder on macOS:
+      #
       #     Ferro::Rfd::FileDialog.new.pick_file_or_folder
       #     # => "/Users/ana/notes" when Ana picks that folder, or nil when she cancels
       def pick_file_or_folder: () -> String?
@@ -39,6 +41,8 @@ module Ferro
       # ([src/file_dialog.rs:172-178](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#172-178)).
       #
       # ### Example
+      #
+      # Ask for several files or folders on macOS:
       #
       #     Ferro::Rfd::FileDialog.new.pick_files_or_folders
       #     # => ["/Users/ana/notes", "/Users/ana/todo.md"] when Ana picks both
@@ -69,6 +73,8 @@ module Ferro
       #
       # ### Example
       #
+      # Ask for a file or a folder on macOS:
+      #
       #     Ferro::Rfd::AsyncFileDialog.new.pick_file_or_folder.value&.path
       #     # => "/Users/ana/notes" when Ana picks that folder
       def pick_file_or_folder: () -> Future
@@ -83,6 +89,8 @@ module Ferro
       # ([src/file_dialog.rs:349-355](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#349-355)).
       #
       # ### Example
+      #
+      # Ask for several files or folders on macOS:
       #
       #     Ferro::Rfd::AsyncFileDialog.new.pick_files_or_folders.value&.map(&:path)
       #     # => ["/Users/ana/notes", "/Users/ana/todo.md"] when Ana picks both
