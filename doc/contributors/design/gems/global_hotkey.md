@@ -570,7 +570,7 @@ Each variant with a field takes it as Rust's constructor does:
 crate's `Display` text, which Rust formats from a value it rebuilds from
 the field (`Native.error_display`), as `debug` formats the `Debug` text,
 so neither can drift from the crate
-(`lib/ferro/global_hotkey/tuple_variant.rb`).
+(`lib/ferro/global_hotkey/internal/tuple_variant.rb`).
 `raise Error::FailedToRegister, "F24"` passes the field the same way,
 since `Exception.exception` calls `new`. The field is required, as Rust
 has no such value without one, and a field of the wrong type raises
@@ -723,7 +723,7 @@ Each `Data.define` class and each custom `==`, `eql?`, or `hash` in
 `src/code.rs:22`, `src/modifiers.rs:13`), and `Modifiers` defines `eql?`
 and `hash` by its bits. `GlobalHotKeyEvent` and `HotKeyState` derive
 `PartialEq`, `Eq`, `Ord`, and no `Hash` (`src/lib.rs:63`, `:74`), so the
-event, a `Data` class, includes `HashByIdentity` (`identity.rb`), which
+event, a `Data` class, includes `HashByIdentity` (`internal/identity.rb`), which
 gives `eql?` and `hash` back to Ruby's identity, and the state's
 constants have none of their own. bitflags derives only `Debug` for
 `Flag` (`src/traits.rs:13`), so `Modifiers::Flag` includes `ByIdentity`,

@@ -5,7 +5,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #++
 
-require_relative "tuple_variant"
+require_relative "internal/tuple_variant"
 
 module Ferro
   module GlobalHotkey
@@ -71,19 +71,7 @@ module Ferro
         include TupleVariant
       end
 
-      module HotKeyField # :nodoc:
-        private def check(hotkey)
-          case hotkey
-          when Hotkey::HotKey then hotkey
-          else raise TypeError, "wrong argument type #{hotkey.class} (expected #{Hotkey::HotKey})"
-          end
-        end
-
-        private def native_field
-          GlobalHotkey.__send__(:parts, @field)
-        end
-      end
-      private_constant :HotKeyField
+      require_relative "internal/error/hot_key_field"
 
       class FailedToUnRegister < Error
         include TupleVariant

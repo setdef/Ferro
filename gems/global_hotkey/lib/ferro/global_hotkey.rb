@@ -7,7 +7,7 @@
 
 require_relative "global_hotkey/version"
 require "ferro/global_hotkey/ferro_global_hotkey"
-require_relative "global_hotkey/identity"
+require_relative "global_hotkey/internal/identity"
 require_relative "global_hotkey/u32"
 require_relative "global_hotkey/error"
 require_relative "global_hotkey/hotkey"
