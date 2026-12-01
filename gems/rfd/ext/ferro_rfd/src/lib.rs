@@ -208,8 +208,6 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         "message_dialog_result_display",
         function!(dialogs::message_dialog_result_display, 1),
     )?;
-    native.define_singleton_method("check_filter", function!(dialogs::check_filter, 2))?;
-    native.define_singleton_method("check_text", function!(dialogs::check_text, 1))?;
     native.define_singleton_method("check_string", function!(dialogs::check_string, 1))?;
     native.define_singleton_method("check_path", function!(check_path, 1))?;
     native.define_singleton_method("features", function!(features, 0))?;

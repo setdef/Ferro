@@ -239,7 +239,7 @@ module Ferro
     #
     #     Parent = Data.define(:window_handle, :display_handle)
     #     wayland = Parent.new(Ferro::Rfd::WaylandWindowHandle.new(0x5581_2c4e_7a10), Ferro::Rfd::WaylandDisplayHandle.new(0x5581_2c4d_0e30))
-    #     Ferro::Rfd::FileDialog.new.set_parent(wayland)
+    #     Ferro::Rfd::FileDialog.new.set_parent(wayland).pick_file
     #     # raises ArgumentError: a Wayland window with a Wayland display is refused: rfd's portal backend would read both addresses as libwayland objects, and Ruby cannot check that they are; ferro-rfd built without its wayland feature, or with GTK, takes them
     class WaylandWindowHandle < Data
       # The address of the window's `wl_surface`, an Integer that is not
@@ -512,8 +512,8 @@ module Ferro
     # rfd shows no dialog over a window of this kind on Linux, Windows, or
     # macOS. On Linux it ignores the window, so the dialog opens without a
     # parent, as it does for a Rust caller. On Windows and macOS, where rfd
-    # would panic on it, `set_parent` raises `ArgumentError` with the text of
-    # that panic ([Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows)). rfd
+    # would panic on it, the dialog's terminal method raises `ArgumentError`
+    # with the text of that panic ([Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows)). rfd
     # reads nothing through the handle on any system, so a wrong number
     # cannot corrupt memory.
     #
@@ -613,8 +613,8 @@ module Ferro
     # rfd shows no dialog over a window of this kind on Linux, Windows, or
     # macOS. On Linux it ignores the window, so the dialog opens without a
     # parent, as it does for a Rust caller. On Windows and macOS, where rfd
-    # would panic on it, `set_parent` raises `ArgumentError` with the text of
-    # that panic ([Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows)). rfd
+    # would panic on it, the dialog's terminal method raises `ArgumentError`
+    # with the text of that panic ([Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows)). rfd
     # reads nothing through the handle on any system, so a wrong number
     # cannot corrupt memory.
     #
@@ -706,8 +706,8 @@ module Ferro
     # rfd shows no dialog over a window of this kind on Linux, Windows, or
     # macOS. On Linux it ignores the window, so the dialog opens without a
     # parent, as it does for a Rust caller. On Windows and macOS, where rfd
-    # would panic on it, `set_parent` raises `ArgumentError` with the text of
-    # that panic ([Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows)). rfd
+    # would panic on it, the dialog's terminal method raises `ArgumentError`
+    # with the text of that panic ([Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows)). rfd
     # reads nothing through the handle on any system, so a wrong number
     # cannot corrupt memory.
     #
@@ -799,8 +799,8 @@ module Ferro
     # rfd shows no dialog over a window of this kind on Linux, Windows, or
     # macOS. On Linux it ignores the window, so the dialog opens without a
     # parent, as it does for a Rust caller. On Windows and macOS, where rfd
-    # would panic on it, `set_parent` raises `ArgumentError` with the text of
-    # that panic ([Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows)). rfd
+    # would panic on it, the dialog's terminal method raises `ArgumentError`
+    # with the text of that panic ([Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows)). rfd
     # reads nothing through the handle on any system, so a wrong number
     # cannot corrupt memory.
     #
@@ -853,8 +853,8 @@ module Ferro
     # rfd shows no dialog over a window of this kind on Linux, Windows, or
     # macOS. On Linux it ignores the window, so the dialog opens without a
     # parent, as it does for a Rust caller. On Windows and macOS, where rfd
-    # would panic on it, `set_parent` raises `ArgumentError` with the text of
-    # that panic ([Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows)). rfd
+    # would panic on it, the dialog's terminal method raises `ArgumentError`
+    # with the text of that panic ([Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows)). rfd
     # reads nothing through the handle on any system, so a wrong number
     # cannot corrupt memory.
     #
@@ -908,8 +908,8 @@ module Ferro
     # rfd shows no dialog over a window of this kind on Linux, Windows, or
     # macOS. On Linux it ignores the window, so the dialog opens without a
     # parent, as it does for a Rust caller. On Windows and macOS, where rfd
-    # would panic on it, `set_parent` raises `ArgumentError` with the text of
-    # that panic ([Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows)). rfd
+    # would panic on it, the dialog's terminal method raises `ArgumentError`
+    # with the text of that panic ([Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows)). rfd
     # reads nothing through the handle on any system, so a wrong number
     # cannot corrupt memory.
     #
@@ -963,8 +963,8 @@ module Ferro
     # rfd shows no dialog over a window of this kind on Linux, Windows, or
     # macOS. On Linux it ignores the window, so the dialog opens without a
     # parent, as it does for a Rust caller. On Windows and macOS, where rfd
-    # would panic on it, `set_parent` raises `ArgumentError` with the text of
-    # that panic ([Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows)). rfd
+    # would panic on it, the dialog's terminal method raises `ArgumentError`
+    # with the text of that panic ([Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows)). rfd
     # reads nothing through the handle on any system, so a wrong number
     # cannot corrupt memory.
     #
@@ -1018,8 +1018,8 @@ module Ferro
     # rfd shows no dialog over a window of this kind on Linux, Windows, or
     # macOS. On Linux it ignores the window, so the dialog opens without a
     # parent, as it does for a Rust caller. On Windows and macOS, where rfd
-    # would panic on it, `set_parent` raises `ArgumentError` with the text of
-    # that panic ([Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows)). rfd
+    # would panic on it, the dialog's terminal method raises `ArgumentError`
+    # with the text of that panic ([Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows)). rfd
     # reads nothing through the handle on any system, so a wrong number
     # cannot corrupt memory.
     #
@@ -1073,8 +1073,8 @@ module Ferro
     # rfd shows no dialog over a window of this kind on Linux, Windows, or
     # macOS. On Linux it ignores the window, so the dialog opens without a
     # parent, as it does for a Rust caller. On Windows and macOS, where rfd
-    # would panic on it, `set_parent` raises `ArgumentError` with the text of
-    # that panic ([Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows)). rfd
+    # would panic on it, the dialog's terminal method raises `ArgumentError`
+    # with the text of that panic ([Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows)). rfd
     # reads nothing through the handle on any system, so a wrong number
     # cannot corrupt memory.
     #
@@ -1165,8 +1165,8 @@ module Ferro
     # rfd shows no dialog over a window of this kind on Linux, Windows, or
     # macOS. On Linux it ignores the window, so the dialog opens without a
     # parent, as it does for a Rust caller. On Windows and macOS, where rfd
-    # would panic on it, `set_parent` raises `ArgumentError` with the text of
-    # that panic ([Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows)). rfd
+    # would panic on it, the dialog's terminal method raises `ArgumentError`
+    # with the text of that panic ([Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows)). rfd
     # reads nothing through the handle on any system, so a wrong number
     # cannot corrupt memory.
     #
@@ -1257,8 +1257,8 @@ module Ferro
     # rfd shows no dialog over a window of this kind on Linux, Windows, or
     # macOS. On Linux it ignores the window, so the dialog opens without a
     # parent, as it does for a Rust caller. On Windows and macOS, where rfd
-    # would panic on it, `set_parent` raises `ArgumentError` with the text of
-    # that panic ([Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows)). rfd
+    # would panic on it, the dialog's terminal method raises `ArgumentError`
+    # with the text of that panic ([Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows)). rfd
     # reads nothing through the handle on any system, so a wrong number
     # cannot corrupt memory.
     #

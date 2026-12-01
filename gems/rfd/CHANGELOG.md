@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** An input rfd panics on in a terminal method raises the same `ArgumentError` from the terminal method (`pick_file`, `save_file`, `show`, and the rest), where the setter given it raised: a NUL byte in a filter in the default and portal builds, or in a title, description, or custom label in the GTK3 build, and a parent window of another system on Windows and macOS, or a Wayland window with its Wayland display in the default build. The setters take such an input, as rfd's do, so `debug` shows it and `dup` copies it.
+
 ## [0.6.1] - 2026-11-30
 
 ### Fixed

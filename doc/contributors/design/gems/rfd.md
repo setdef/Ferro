@@ -270,9 +270,13 @@ raise exactly what the caught panic would.
 
 The gem refuses each before rfd sees it, as the error rule in
 `translation.md` requires, with `ArgumentError` and the panic's text
-verbatim, both when the setter runs and again at replay. Each refusal
-applies only where rfd would panic: refusing what the crate accepts is
-not fidelity.
+verbatim, in the terminal method, where rfd would panic. rfd's setters
+take each of these inputs and its `Debug` shows them, so the gem's setters
+take them too, and `debug` and `dup` of such a builder work as they do in
+Rust; a setter that refused would make a builder Rust code can make
+unreachable from Ruby. The terminal method has used the builder up by
+then, as Rust's call that panics has moved it. Each refusal applies only
+where rfd would panic: refusing what the crate accepts is not fidelity.
 
 - **A NUL byte in a filter, with the portal.** The portal backend
   unwraps `CString::new` on each filter's name and on `*.extension` for
@@ -663,9 +667,10 @@ Soundness does not rest on the value's class: every kind the gem takes
 is either checked by the platform or never followed by rfd, so any
 object that passes the kind check is as safe as one of ferro-rfd's.
 
-`set_parent` refuses a parent that this build's rfd cannot take when it
-is called, rather than when the dialog runs, and the replay checks it
-again. The parent counts only while its window exists, and on Windows a
+`set_parent` takes any parent whose handles Rust's types can hold, as
+rfd's does, and the terminal method refuses one this build's rfd would
+panic on, or read through, as "Inputs rfd is known to panic on" has it.
+The parent counts only while its window exists, and on Windows a
 dialog owned by another thread's window waits on that thread's message
 loop.
 

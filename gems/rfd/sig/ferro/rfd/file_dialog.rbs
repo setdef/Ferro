@@ -40,6 +40,13 @@ module Ferro
     # Rust code shows a dialog it clones before each call, and its setters
     # raise `FrozenError`. `Ractor.make_shareable` freezes one.
     #
+    # An option rfd panics on in a terminal method, such as a NUL byte in a
+    # filter in the default Linux build, raises `ArgumentError` from the
+    # terminal method, with the text of rfd's panic, before rfd sees it. The
+    # setter takes the option, as rfd's does, so #debug shows it and `dup`
+    # copies it. The entries of #add_filter, #set_title, and #set_parent say
+    # which options each build refuses.
+    #
     # A terminal method blocks its thread until the person closes the dialog,
     # with Ruby's global VM lock released, so other threads run. Nothing
     # interrupts it: Ctrl-C, `Thread#raise`, and `Thread#kill` take effect
@@ -148,9 +155,10 @@ module Ferro
       #     does not convert to UTF-8 `EncodingError`.
       #
       # In the default Linux build, a NUL byte in the name or an extension
-      # raises `ArgumentError` with the text of the panic rfd's portal
-      # backend would raise, such as ``called `Result::unwrap()` on an `Err`
-      # value: NulError(2, [116, 101, 0, 120, 116])``; other builds take it
+      # makes the terminal method raise `ArgumentError` with the text of the
+      # panic rfd's portal backend would raise there, such as ``called
+      # `Result::unwrap()` on an `Err` value: NulError(2, [116, 101, 0, 120,
+      # 116])``; other builds take it
       # ([Exceptions](rdoc-ref:Ferro::Rfd@Exceptions)).
       #
       # Mirrors rfd's `FileDialog::add_filter`
@@ -222,8 +230,9 @@ module Ferro
       # title
       # :   String. Anything else raises `TypeError`, and text that does not
       #     convert to UTF-8 `EncodingError`. In the GTK3 build, a NUL
-      #     byte raises `ArgumentError` with the text of the panic rfd would
-      #     raise inside GTK, where it would end your process
+      #     byte makes the terminal method raise `ArgumentError` with the
+      #     text of the panic rfd would raise inside GTK, where it would end
+      #     your process
       #     ([src/backend/gtk3/file_dialog/dialog_ffi.rs:26](https://docs.rs/crate/rfd/0.18.0/source/src/backend/gtk3/file_dialog/dialog_ffi.rs#26));
       #     GTK4 ends the title at the NUL byte, and the other backends pass it
       #     on.
@@ -251,9 +260,9 @@ module Ferro
       #     with a handle value or `nil`. A parent without those methods raises
       #     `NoMethodError`, a value that is not a handle `TypeError`, and a
       #     zero where a handle holds a non-zero number `RangeError`. On
-      #     Windows and macOS, a handle of another system raises
-      #     `ArgumentError`, as does a Wayland window with a Wayland display in
-      #     the default Linux build
+      #     Windows and macOS, a handle of another system makes the terminal
+      #     method raise `ArgumentError`, as does a Wayland window with a
+      #     Wayland display in the default Linux build
       #     ([Exceptions](rdoc-ref:Ferro::Rfd@Exceptions)).
       #
       # Mirrors rfd's `FileDialog::set_parent`

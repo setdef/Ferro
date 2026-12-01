@@ -92,29 +92,36 @@ class TestMessageDialog < Minitest::Test
   # rfd's GTK3 backend unwraps CString::new on each custom label, then the
   # title, then the description (src/backend/gtk3/message_dialog.rs:44-82),
   # on GTK's thread, where the panic aborts the process. With GTK3 built
-  # each setter refuses a NUL byte with that panic's text, and the native
-  # layer refuses in rfd's order; every other backend takes the byte.
-  def test_a_nul_byte_in_a_message_is_refused_only_where_rfd_panics
+  # the terminal method refuses a NUL byte with that panic's text, in rfd's
+  # order; every setter takes the byte, as rfd's does, and so does every
+  # other backend. The terminal call is an async dialog's, since a sync one
+  # under GTK3 without a display would wait forever were the refusal
+  # missing.
+  def test_a_nul_byte_in_a_message_is_refused_by_the_terminal_method_only_where_rfd_panics
     text = "called `Result::unwrap()` on an `Err` value: NulError(1, [97, 0, 98])"
     labels = Ferro::Rfd::MessageButtons::OkCancelCustom.new("ok", "a\0b")
     [Ferro::Rfd::MessageDialog.new, Ferro::Rfd::AsyncMessageDialog.new].each do |subject|
-      calls = [-> { subject.set_title("a\0b") }, -> { subject.set_description("a\0b") }, -> { subject.set_buttons(labels) }]
-      calls.each do |call|
-        if GTK3
-          assert_equal text, assert_raises(ArgumentError) { call.call }.message
-        else
-          assert_same subject, call.call
-        end
-      end
+      assert_same subject, subject.set_title("a\0b")
+      assert_same subject, subject.set_description("a\0b")
+      assert_same subject, subject.set_buttons(labels)
+      assert_includes subject.debug, 'title: "a\\0b", description: "a\\0b"'
     end
     return unless GTK3
 
+    setters = [-> (dialog) { dialog.set_title("a\0b") }, -> (dialog) { dialog.set_description("a\0b") }, -> (dialog) { dialog.set_buttons(labels) }]
+    setters.each do |set|
+      subject = set.call(Ferro::Rfd::AsyncMessageDialog.new)
+      assert_equal text, assert_raises(ArgumentError) { where_no_dialog_opens { subject.show } }.message
+    end
     native = Ferro::Rfd.const_get(:Native)
-    settings = [:Info, "t\0", "d\0d", [:OkCustom, "\0"], nil]
-    error = assert_raises(ArgumentError) { native.message_dialog_debug(settings) }
-    assert_equal "called `Result::unwrap()` on an `Err` value: NulError(0, [0])", error.message
-    error = assert_raises(ArgumentError) { native.message_dialog_debug([:Info, "t\0", "d\0d", [:Ok], nil]) }
-    assert_equal "called `Result::unwrap()` on an `Err` value: NulError(1, [116, 0])", error.message
+    [
+      [[:Info, "t\0", "d\0d", [:OkCustom, "\0"], nil], "NulError(0, [0])"],
+      [[:Info, "t\0", "d\0d", [:Ok], nil], "NulError(1, [116, 0])"],
+    ].each do |settings, nul_error|
+      assert_includes native.message_dialog_debug(settings), 'title: "t\\0"'
+      error = assert_raises(ArgumentError) { where_no_dialog_opens { native.async_message_dialog(settings) } }
+      assert_equal "called `Result::unwrap()` on an `Err` value: #{nul_error}", error.message
+    end
   end
 
   # As for a file dialog's title: the NUL check reads the text magnus

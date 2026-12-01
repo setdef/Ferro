@@ -116,8 +116,9 @@ module Ferro
       # `extensions`. Returns the dialog. FileDialog#add_filter says what each
       # system shows and which values it takes.
       #
-      # In the default Linux build, a NUL byte raises `ArgumentError` here
-      # too, although rfd's async portal dialog would not crash your process:
+      # In the default Linux build, a NUL byte makes the terminal method
+      # raise `ArgumentError` here too, although rfd's async portal dialog
+      # would not crash your process:
       # it would panic on a thread it starts, print the panic, and finish
       # with `nil`
       # ([src/backend/xdg_desktop_portal.rs:28-32](https://docs.rs/crate/rfd/0.18.0/source/src/backend/xdg_desktop_portal.rs#28-32)).

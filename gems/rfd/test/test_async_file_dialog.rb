@@ -80,7 +80,8 @@ class TestAsyncFileDialog < Minitest::Test
 
   def test_a_nul_byte_in_a_filter_is_refused_where_rfd_panics
     skip_unless_portal
-    assert_raises(ArgumentError) { dialog.add_filter("te\0xt", ["txt"]) }
+    subject = dialog.add_filter("te\0xt", ["txt"])
+    assert_raises(ArgumentError) { where_no_dialog_opens { subject.pick_file } }
   end
 
   def test_inspect_stays_rubys

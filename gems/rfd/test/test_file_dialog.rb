@@ -85,67 +85,65 @@ class TestFileDialog < Minitest::Test
     assert_raises(TypeError) { dialog.add_filter("text", "txt") }
   end
 
-  # rfd's portal backend unwraps CString::new on each filter name and
-  # "*.extension" (src/backend/xdg_desktop_portal.rs:47-65), so on Linux a
-  # NUL byte panics there, and add_filter refuses it with that panic's
-  # text; a Rust test drives the real panic. Elsewhere rfd takes the byte,
-  # and so does the gem.
-  def test_a_nul_byte_in_a_filter_is_refused_only_where_rfd_panics
-    subject = dialog
+  # rfd's setter takes a NUL byte in a filter, and its Debug shows it, but
+  # its portal backend unwraps CString::new on each filter name and
+  # "*.extension" in the terminal call (src/backend/xdg_desktop_portal.rs:47-65).
+  # So add_filter takes the byte in every build, and with the portal the
+  # terminal method refuses it with that panic's text; a Rust test drives
+  # the real panic. Elsewhere rfd takes the byte, and so does the gem.
+  def test_a_nul_byte_in_a_filter_is_refused_by_the_terminal_method_only_where_rfd_panics
     {
-      ["te\0xt", ["txt"]] => "NulError(2, [116, 101, 0, 120, 116])",
-      ["text", ["t\0xt"]] => "NulError(3, [42, 46, 116, 0, 120, 116])",
-    }.each do |(name, extensions), nul_error|
-      if PORTAL
-        error = assert_raises(ArgumentError) { subject.add_filter(name, extensions) }
-        assert_equal "called `Result::unwrap()` on an `Err` value: #{nul_error}", error.message
-      else
+      ["te\0xt", ["txt"]] => ["NulError(2, [116, 101, 0, 120, 116])", 'Filter { name: "te\\0xt", extensions: ["txt"] }'],
+      ["text", ["t\0xt"]] => ["NulError(3, [42, 46, 116, 0, 120, 116])", 'Filter { name: "text", extensions: ["t\\0xt"] }'],
+    }.each do |(name, extensions), (nul_error, debug)|
+      [dialog, Ferro::Rfd::AsyncFileDialog.new].each do |subject|
         assert_same subject, subject.add_filter(name, extensions)
-      end
-    end
+        assert_includes subject.debug, debug
+        assert_includes subject.dup.debug, debug
+        next unless PORTAL
 
-    if PORTAL
-      assert_equal DEFAULT, subject.debug
-    else
-      assert_includes subject.debug, 'Filter { name: "te\\0xt", extensions: ["txt"] }'
+        error = assert_raises(ArgumentError) { where_no_dialog_opens { subject.pick_file } }
+        assert_equal "called `Result::unwrap()` on an `Err` value: #{nul_error}", error.message
+        assert_raises(IOError) { subject.debug }
+      end
     end
   end
 
-  # The native layer refuses it too, so a call that bypasses the builder
-  # cannot reach rfd.
+  # The native layer's terminal call refuses it too, so a call that
+  # bypasses the builder cannot reach rfd, and its Debug shows it.
   def test_the_native_layer_refuses_a_nul_byte_in_a_filter_with_the_portal
     skip_unless_portal
     native = Ferro::Rfd.const_get(:Native)
     settings = [[["te\0xt", ["txt"]]], nil, nil, nil, nil, nil, nil, nil]
 
-    error = assert_raises(ArgumentError) { native.file_dialog_debug(settings) }
+    assert_includes native.file_dialog_debug(settings), 'Filter { name: "te\\0xt", extensions: ["txt"] }'
+    error = assert_raises(ArgumentError) { where_no_dialog_opens { native.file_dialog(:pick_file, settings) } }
     assert_equal "called `Result::unwrap()` on an `Err` value: NulError(2, [116, 101, 0, 120, 116])", error.message
   end
 
   # rfd's GTK3 backend unwraps CString::new on the title
   # (src/backend/gtk3/file_dialog/dialog_ffi.rs:26) on GTK's thread, where
-  # the panic aborts the process, so with GTK3 built set_title refuses a
-  # NUL byte with that panic's text, and so does the native layer. Every
-  # other backend takes the byte.
-  def test_a_nul_byte_in_a_title_is_refused_only_where_rfd_panics
+  # the panic aborts the process, so with GTK3 built the terminal method
+  # refuses a NUL byte with that panic's text, and so does the native
+  # layer's. set_title takes it in every build, as rfd's does. The test
+  # calls an async dialog's terminal method, since a sync one under GTK3
+  # without a display would wait forever were the refusal missing.
+  def test_a_nul_byte_in_a_title_is_refused_by_the_terminal_method_only_where_rfd_panics
     text = "called `Result::unwrap()` on an `Err` value: NulError(2, [111, 112, 0, 101, 110])"
     native = Ferro::Rfd.const_get(:Native)
     settings = [[], nil, nil, "op\0en", nil, nil, nil, nil]
 
     [dialog, Ferro::Rfd::AsyncFileDialog.new].each do |subject|
-      if GTK3
-        error = assert_raises(ArgumentError) { subject.set_title("op\0en") }
-        assert_equal text, error.message
-        assert_includes subject.debug, "title: None"
-      else
-        assert_includes subject.set_title("op\0en").debug, 'title: Some("op\\0en")'
-      end
+      assert_includes subject.set_title("op\0en").debug, 'title: Some("op\\0en")'
     end
-    if GTK3
-      assert_equal text, assert_raises(ArgumentError) { native.file_dialog_debug(settings) }.message
-    else
-      assert_includes native.file_dialog_debug(settings), 'title: Some("op\\0en")'
-    end
+    assert_includes native.file_dialog_debug(settings), 'title: Some("op\\0en")'
+    return unless GTK3
+
+    subject = Ferro::Rfd::AsyncFileDialog.new.set_title("op\0en")
+    assert_equal text, assert_raises(ArgumentError) { where_no_dialog_opens { subject.pick_file } }.message
+    assert_equal text, assert_raises(ArgumentError) {
+      where_no_dialog_opens { native.async_file_dialog(:pick_file, settings) }
+    }.message
   end
 
   # Only the title reaches CString::new unwrapped under GTK3; it skips a
@@ -219,7 +217,8 @@ class TestFileDialog < Minitest::Test
     end
     return unless GTK3
 
-    error = assert_raises(ArgumentError) { dialog.set_title("a\0b".encode(Encoding::UTF_16LE)) }
+    subject = Ferro::Rfd::AsyncFileDialog.new.set_title("a\0b".encode(Encoding::UTF_16LE))
+    error = assert_raises(ArgumentError) { where_no_dialog_opens { subject.pick_file } }
     assert_equal "called `Result::unwrap()` on an `Err` value: NulError(1, [97, 0, 98])", error.message
   end
 

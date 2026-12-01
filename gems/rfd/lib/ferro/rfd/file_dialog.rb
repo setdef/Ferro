@@ -59,7 +59,7 @@ module Ferro
 
       def set_title(title)
         live!
-        @title = Rfd.__send__(:text, title)
+        @title = Rfd.__send__(:string, title)
         self
       end
 

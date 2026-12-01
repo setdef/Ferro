@@ -47,19 +47,19 @@ module Ferro
 
       def set_title(text)
         live!
-        @title = Rfd.__send__(:text, text)
+        @title = Rfd.__send__(:string, text)
         self
       end
 
       def set_description(text)
         live!
-        @description = Rfd.__send__(:text, text)
+        @description = Rfd.__send__(:string, text)
         self
       end
 
       def set_buttons(btn)
         live!
-        MessageButtons.__send__(:variant, btn).drop(1).each { |label| Native.check_text(label) }
+        MessageButtons.__send__(:variant, btn)
         @buttons = btn
         self
       end

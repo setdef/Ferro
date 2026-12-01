@@ -551,24 +551,35 @@ fn display(ruby: &Ruby, tuple: RArray) -> Result<DisplaySpec, Error> {
     }
 }
 
-/// The parent a `[window, display]` pair describes, refusing a window
-/// kind rfd would panic on here with rfd's own message
-/// (`doc/contributors/design/gems/rfd.md`, "Inputs rfd is known to panic on").
+/// The parent a `[window, display]` pair describes, as Rust's types hold
+/// it: a value no raw-window-handle struct can hold, such as a zero
+/// `hwnd`, raises here, as Rust's types refuse it before any call.
 pub fn parent(ruby: &Ruby, pair: (Option<RArray>, Option<RArray>)) -> Result<ParentSpec, Error> {
     let window = pair.0.map(|tuple| window(ruby, tuple)).transpose()?;
-    if let Some(message) = window.as_ref().and_then(platform::refused_handle) {
-        return Err(Error::new(ruby.exception_arg_error(), message));
-    }
     let display = pair.1.map(|tuple| display(ruby, tuple)).transpose()?;
-    let spec = ParentSpec { window, display };
-    if let Some(message) = platform::refused_pair(&spec) {
-        return Err(Error::new(ruby.exception_arg_error(), message));
-    }
-    Ok(spec)
+    Ok(ParentSpec { window, display })
 }
 
-/// `Native.check_parent`: refuses a parent `set_parent` cannot take, when
-/// it is set rather than when the dialog runs.
+/// Refuses a parent rfd would panic on, or read through, in the dialog
+/// it is about to run, with `ArgumentError`: a window kind rfd's backend
+/// here cannot use, with rfd's own message, and, for a file dialog, the
+/// Wayland pair the portal would read (`doc/contributors/design/gems/rfd.md`,
+/// "Inputs rfd is known to panic on" and "Wayland"). rfd panics only in
+/// the terminal call, so the refusal waits for it, and `debug` shows the
+/// parent as rfd holds it.
+pub fn refuse_parent(ruby: &Ruby, spec: &ParentSpec) -> Result<(), Error> {
+    let refusal = spec
+        .window
+        .as_ref()
+        .and_then(platform::refused_handle)
+        .or_else(|| platform::refused_pair(spec));
+    refusal.map_or(Ok(()), |message| {
+        Err(Error::new(ruby.exception_arg_error(), message))
+    })
+}
+
+/// `Native.check_parent`: converts a parent's handles as `set_parent`
+/// receives them, so a value Rust's types cannot hold raises there.
 pub fn check_parent(ruby: &Ruby, pair: (Option<RArray>, Option<RArray>)) -> Result<(), Error> {
     parent(ruby, pair).map(|_| ())
 }

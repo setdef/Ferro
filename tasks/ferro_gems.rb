@@ -387,8 +387,10 @@ FERRO_GEMS = [
       # replays a builder through rfd (its Debug text), which proves the
       # extension loads and reaches the crate, checks the features it was
       # built with (FERRO_OPTIONS names the option set the check installed),
-      # and on Linux refuses what the backend built would panic on: a filter
-      # for the portal, a title for GTK3.
+      # and on Linux refuses, in an async dialog's terminal method, what the
+      # backend built would panic on: a filter for the portal, a title for
+      # GTK3. An async dialog's terminal method opens nothing with the
+      # portal, and nothing without a display under GTK3.
       chosen = ENV.fetch("FERRO_OPTIONS", "")[/(?<=rfd:)[^,]+/]
       features = {
         nil => %w[xdg-portal wayland],
@@ -401,8 +403,10 @@ FERRO_GEMS = [
       dialog = Ferro::Rfd::FileDialog.new.add_filter("Text", ["txt"]).set_title("Smoke")
       abort "rfd did not see the builder: \#{dialog.debug}" unless dialog.debug.include?('title: Some("Smoke")')
       if Ferro::Rfd.const_get(:PLATFORM) == :linux && features != %w[gtk4]
+        bad = Ferro::Rfd::AsyncFileDialog.new
+        features.include?("gtk3") ? bad.set_title("bad\\0title") : bad.add_filter("bad\\0name", ["txt"])
         begin
-          features.include?("gtk3") ? dialog.set_title("bad\\0title") : dialog.add_filter("bad\\0name", ["txt"])
+          bad.pick_file
           abort "a NUL byte reached rfd"
         rescue ArgumentError
         end

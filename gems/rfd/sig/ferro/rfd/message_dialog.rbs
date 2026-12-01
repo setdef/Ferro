@@ -33,6 +33,11 @@ module Ferro
     # never used up: #show shows it at each call, and its setters raise
     # `FrozenError`.
     #
+    # An option rfd panics on in #show, such as a NUL byte in the title in
+    # the GTK3 build, raises `ArgumentError` from #show, with the text of
+    # rfd's panic, before rfd sees it. The setter takes the option, as rfd's
+    # does, so #debug shows it and `dup` copies it.
+    #
     # #show blocks its thread until the person closes the dialog, with Ruby's
     # global VM lock released, so other threads run. Nothing interrupts it:
     # Ctrl-C, `Thread#raise`, and `Thread#kill` take effect when the dialog
@@ -151,8 +156,8 @@ module Ferro
       # text
       # :   String. Anything else raises `TypeError`, and text that does not
       #     convert to UTF-8 `EncodingError`. In the GTK3 build, a NUL
-      #     byte raises `ArgumentError` with the text of the panic rfd would
-      #     raise inside GTK, where it would end your process
+      #     byte makes #show raise `ArgumentError` with the text of the panic
+      #     rfd would raise inside GTK, where it would end your process
       #     ([src/backend/gtk3/message_dialog.rs:79-80](https://docs.rs/crate/rfd/0.18.0/source/src/backend/gtk3/message_dialog.rs#79-80));
       #     other builds take it.
       #
@@ -169,8 +174,8 @@ module Ferro
       #
       # text
       # :   String. Anything else raises `TypeError`, text that does not
-      #     convert to UTF-8 `EncodingError`, and in the GTK3 build a NUL byte
-      #     `ArgumentError`, as in #set_title.
+      #     convert to UTF-8 `EncodingError`. In the GTK3 build a NUL byte
+      #     makes #show raise `ArgumentError`, as in #set_title.
       #
       # Mirrors rfd's `MessageDialog::set_description`
       # ([src/message_dialog.rs:48-54](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#48-54)).
@@ -189,7 +194,7 @@ module Ferro
       # :   One of MessageButtons' four constants, or a set of labels you
       #     choose, such as `MessageButtons::OkCancelCustom.new("Save", "Discard")`.
       #     Anything else raises `TypeError`. In the GTK3 build, a label with a
-      #     NUL byte raises `ArgumentError`, as in #set_title.
+      #     NUL byte makes #show raise `ArgumentError`, as in #set_title.
       #
       # Mirrors rfd's `MessageDialog::set_buttons`
       # ([src/message_dialog.rs:56-65](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#56-65)).

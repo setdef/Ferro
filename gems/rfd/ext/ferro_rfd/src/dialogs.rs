@@ -98,12 +98,6 @@ fn refuse_filter(ruby: &Ruby, filter: &(String, Vec<String>)) -> Result<(), Erro
     })
 }
 
-/// `Native.check_filter`: refuses a filter rfd would panic on, when
-/// `add_filter` is called rather than when the dialog runs.
-pub fn check_filter(ruby: &Ruby, name: String, extensions: Vec<String>) -> Result<(), Error> {
-    refuse_filter(ruby, &(name, extensions))
-}
-
 /// The text rfd's GTK3 backend panics with for `text`, if it panics: it
 /// unwraps `CString::new` on a file dialog's title
 /// (rfd `src/backend/gtk3/file_dialog/dialog_ffi.rs:26`) and on a message's
@@ -140,15 +134,6 @@ pub fn check_string(text: RString) -> Result<(), Error> {
     text.to_string().map(drop)
 }
 
-/// `Native.check_text`: refuses a title, description, or label rfd would
-/// panic on, when its setter is called rather than when the dialog runs.
-/// It checks the text as magnus converts it to UTF-8, as the dialog's
-/// replay into rfd does (`RString::to_string`), so it reads what rfd
-/// reads: text in UTF-16LE holds zero bytes, and no NUL character.
-pub fn check_text(ruby: &Ruby, text: RString) -> Result<(), Error> {
-    refuse_text(ruby, text.to_string()?.as_bytes())
-}
-
 fn file_settings(ruby: &Ruby, args: FileArgs) -> Result<FileSettings, Error> {
     let (
         filters,
@@ -160,12 +145,6 @@ fn file_settings(ruby: &Ruby, args: FileArgs) -> Result<FileSettings, Error> {
         show_hidden_files,
         format_label,
     ) = args;
-    for filter in &filters {
-        refuse_filter(ruby, filter)?;
-    }
-    if let Some(title) = &title {
-        refuse_text(ruby, title.as_bytes())?;
-    }
     Ok(FileSettings {
         filters,
         directory: directory.map(path_from_ruby).transpose()?,
@@ -176,6 +155,25 @@ fn file_settings(ruby: &Ruby, args: FileArgs) -> Result<FileSettings, Error> {
         show_hidden_files,
         format_label,
     })
+}
+
+/// Refuses settings rfd would panic on in a file dialog's terminal call:
+/// a filter the portal cannot convert, a title GTK3 cannot, and a parent
+/// (`handles::refuse_parent`). rfd's setters take them, and its `Debug`
+/// shows them, so the refusal waits for the terminal call, as rfd's panic
+/// does (`doc/contributors/design/gems/rfd.md`, "Inputs rfd is known to
+/// panic on").
+fn refuse_file(ruby: &Ruby, settings: &FileSettings) -> Result<(), Error> {
+    for filter in &settings.filters {
+        refuse_filter(ruby, filter)?;
+    }
+    if let Some(title) = &settings.title {
+        refuse_text(ruby, title.as_bytes())?;
+    }
+    settings
+        .parent
+        .as_ref()
+        .map_or(Ok(()), |parent| handles::refuse_parent(ruby, parent))
 }
 
 /// rfd's `FileDialog` with these settings and `parent`, the one
@@ -399,6 +397,7 @@ fn show<T: Send>(
 pub fn file_dialog(ruby: &Ruby, op: Symbol, args: FileArgs) -> Result<Value, Error> {
     let op = FileOp::parse(ruby, op)?;
     let settings = file_settings(ruby, args)?;
+    refuse_file(ruby, &settings)?;
     let parent = settings.parent;
     let picked = show(ruby, parent, move |parent| {
         Picked::run(op, file_dialog_of(&settings, parent))
@@ -447,6 +446,7 @@ fn make(
 pub fn async_file_dialog(ruby: &Ruby, op: Symbol, args: FileArgs) -> Result<Future, Error> {
     let op = FileOp::parse(ruby, op)?;
     let settings = file_settings(ruby, args)?;
+    refuse_file(ruby, &settings)?;
     refuse(ruby, platform::refuse_async(true))?;
     let parent = settings.parent;
     let pending = make(ruby, parent, move |parent| {
@@ -516,15 +516,6 @@ fn labels(buttons: &MessageButtons) -> Vec<&str> {
 fn message_settings(ruby: &Ruby, args: MessageArgs) -> Result<MessageSettings, Error> {
     let (level_name, title, description, buttons_tuple, parent) = args;
     let buttons = buttons(ruby, buttons_tuple)?;
-    // In the order rfd's GTK3 backend converts them, so a refusal names
-    // the text its first panic would (`backend/gtk3/message_dialog.rs:35-82`).
-    for text in labels(&buttons).into_iter().chain(
-        [title.as_deref(), description.as_deref()]
-            .into_iter()
-            .flatten(),
-    ) {
-        refuse_text(ruby, text.as_bytes())?;
-    }
     Ok(MessageSettings {
         level: level(ruby, level_name)?,
         title,
@@ -532,6 +523,26 @@ fn message_settings(ruby: &Ruby, args: MessageArgs) -> Result<MessageSettings, E
         buttons,
         parent: parent.map(|pair| handles::parent(ruby, pair)).transpose()?,
     })
+}
+
+/// Refuses settings rfd would panic on in a message dialog's terminal
+/// call: a title, description, or label GTK3 cannot convert, in the order
+/// GTK3 converts them, so a refusal names the text its first panic would
+/// (`backend/gtk3/message_dialog.rs:35-82`), and a parent
+/// (`handles::refuse_parent`). As for a file dialog, the refusal waits for
+/// the terminal call, as rfd's panic does.
+fn refuse_message(ruby: &Ruby, settings: &MessageSettings) -> Result<(), Error> {
+    for text in labels(&settings.buttons).into_iter().chain(
+        [settings.title.as_deref(), settings.description.as_deref()]
+            .into_iter()
+            .flatten(),
+    ) {
+        refuse_text(ruby, text.as_bytes())?;
+    }
+    settings
+        .parent
+        .as_ref()
+        .map_or(Ok(()), |parent| handles::refuse_parent(ruby, parent))
 }
 
 /// rfd's `MessageDialog` with these settings and `parent` (rfd
@@ -659,6 +670,7 @@ pub fn result_to_ruby(ruby: &Ruby, result: MessageDialogResult) -> RArray {
 /// button pressed (rfd `src/message_dialog.rs:81-84`).
 pub fn message_dialog(ruby: &Ruby, args: MessageArgs) -> Result<RArray, Error> {
     let settings = message_settings(ruby, args)?;
+    refuse_message(ruby, &settings)?;
     let parent = settings.parent;
     let result = show(ruby, parent, move |parent| {
         message_dialog_of(&settings, parent).show()
@@ -692,6 +704,7 @@ fn async_message_launch(parent: Option<ParentSpec>) -> (Option<&'static str>, bo
 /// own, from any thread (rfd `src/backend/macos/message_dialog.rs:172-183`).
 pub fn async_message_dialog(ruby: &Ruby, args: MessageArgs) -> Result<Future, Error> {
     let settings = message_settings(ruby, args)?;
+    refuse_message(ruby, &settings)?;
     let (refusal, needs_main_loop) = async_message_launch(settings.parent);
     refuse(ruby, refusal)?;
     let parent = settings.parent;

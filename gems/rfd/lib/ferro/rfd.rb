@@ -49,13 +49,6 @@ module Ferro
     end
     private_class_method :path
 
-    def self.text(value) # :nodoc:
-      text = string(value)
-      Native.check_text(text)
-      text
-    end
-    private_class_method :text
-
     def self.bool(value) # :nodoc:
       return true if true.equal?(value)
       return false if false.equal?(value)
@@ -78,8 +71,7 @@ module Ferro
       raise TypeError, "no implicit conversion of #{extensions.class} into Array" unless list
 
       name = string(name)
-      extensions = list.map { |extension| -extension.to_s }.freeze
-      Native.check_filter(name, extensions)
+      extensions = list.map { |extension| string(extension.to_s) }.freeze
       [name, extensions]
     end
     private_class_method :filter

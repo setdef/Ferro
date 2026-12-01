@@ -89,16 +89,26 @@ class TestHandles < Minitest::Test
   }.freeze
   # SPDX-SnippetEnd
 
-  # Sets +parent+ on a new +builder+. On a platform in +reaching+, rfd
-  # takes it and its Debug text holds +debug+; on any other, rfd refuses
-  # it with REFUSED's message, which the gem raises as ArgumentError.
+  # Sets +parent+ on a new +builder+, whose Debug text then holds +debug+,
+  # as rfd's set_parent takes any parent. On a platform outside +reaching+,
+  # rfd's terminal method would panic on it with REFUSED's message, so the
+  # gem's raises that as ArgumentError before rfd sees the parent.
   private def assert_parent(reaching, parent, debug, builder: Ferro::Rfd::FileDialog)
-    if reaching.include?(PLATFORM)
-      assert_includes builder.new.set_parent(parent).debug, debug
-    else
-      error = assert_raises(ArgumentError) { builder.new.set_parent(parent) }
-      assert_equal REFUSED.fetch(PLATFORM), error.message
+    subject = builder.new.set_parent(parent)
+    assert_includes subject.debug, debug
+    return if reaching.include?(PLATFORM)
+
+    assert_refused REFUSED.fetch(PLATFORM), subject
+  end
+
+  # Calls +subject+'s terminal method where no dialog opens, and checks
+  # that it raises ArgumentError with +message+. Where the gem failed to
+  # refuse, rfd's own panic raises Ferro::Rfd::Error instead.
+  private def assert_refused(message, subject)
+    error = assert_raises(ArgumentError) do
+      where_no_dialog_opens { subject.respond_to?(:show) ? subject.show : subject.pick_file }
     end
+    assert_equal message, error.message
   end
 
   # raw-window-handle's structs have public fields, so the values are
@@ -163,16 +173,20 @@ class TestHandles < Minitest::Test
 
   # rfd's portal built with wayland reads a Wayland window and display as
   # libwayland objects (src/backend/xdg_desktop_portal/window_identifier/
-  # mod.rs:33-38), which no Integer can be checked to be, so that build
-  # refuses the pair (doc/contributors/design/gems/rfd.md, "Wayland").
+  # mod.rs:33-38), which no Integer can be checked to be, so that build's
+  # terminal methods refuse the pair (doc/contributors/design/gems/rfd.md,
+  # "Wayland"). rfd's set_parent copies the pair without reading it, so
+  # set_parent takes it and Debug shows it.
   def test_the_portal_with_wayland_refuses_a_wayland_window_with_a_wayland_display
     skip "only rfd's portal built with wayland reads Wayland handles; this build: #{FEATURES.inspect}" unless
       READS_WAYLAND
     BUILDERS.each do |builder|
-      error = assert_raises(ArgumentError) { builder.new.set_parent(Parent.new(WAYLAND, WAYLAND_DISPLAY)) }
-      assert_equal "a Wayland window with a Wayland display is refused: rfd's portal backend would read " \
+      subject = builder.new.set_parent(Parent.new(WAYLAND, WAYLAND_DISPLAY))
+      assert_includes subject.debug, "parent: Some(Wayland(WaylandWindowHandle { surface: 0x10 })), " \
+        "parent_display: Some(Wayland(WaylandDisplayHandle { display: 0x20 }))"
+      assert_refused "a Wayland window with a Wayland display is refused: rfd's portal backend would read " \
         "both addresses as libwayland objects, and Ruby cannot check that they are; ferro-rfd built " \
-        "without its wayland feature, or with GTK, takes them", error.message
+        "without its wayland feature, or with GTK, takes them", subject
     end
   end
 
@@ -212,10 +226,7 @@ class TestHandles < Minitest::Test
     taken = { windows: [WIN32], macos: [], linux: [WIN32, XLIB, XCB, WAYLAND, APPKIT] }.fetch(PLATFORM)
 
     refused.each do |handle|
-      BUILDERS.each do |builder|
-        error = assert_raises(ArgumentError) { builder.new.set_parent(Parent.new(handle, nil)) }
-        assert_equal REFUSED.fetch(PLATFORM), error.message
-      end
+      BUILDERS.each { |builder| assert_refused REFUSED.fetch(PLATFORM), builder.new.set_parent(Parent.new(handle, nil)) }
     end
     taken.each do |handle|
       BUILDERS.each { |builder| assert_instance_of builder, builder.new.set_parent(Parent.new(handle, nil)) }
@@ -358,8 +369,7 @@ class TestHandles < Minitest::Test
       assert_includes Ferro::Rfd::FileDialog.new.set_parent(parent).debug,
         "parent: None, parent_display: Some(AppKit(AppKitDisplayHandle))"
     when :windows
-      error = assert_raises(ArgumentError) { Ferro::Rfd::FileDialog.new.set_parent(parent) }
-      assert_equal REFUSED[:windows], error.message
+      assert_refused REFUSED[:windows], Ferro::Rfd::FileDialog.new.set_parent(parent)
     when :macos
       error = assert_raises(ArgumentError) { Ferro::Rfd::FileDialog.new.set_parent(parent).debug }
       assert_equal "no window of this app has window number 4242", error.message
@@ -383,8 +393,7 @@ class TestHandles < Minitest::Test
         "Win32WindowHandle { hwnd: 8, hinstance: Some(9) }"
     when :macos
       [win32, subclass, xcb].each do |parent|
-        error = assert_raises(ArgumentError) { Ferro::Rfd::FileDialog.new.set_parent(parent) }
-        assert_equal REFUSED[:macos], error.message
+        assert_refused REFUSED[:macos], Ferro::Rfd::FileDialog.new.set_parent(parent)
       end
     else
       assert_includes Ferro::Rfd::FileDialog.new.set_parent(xcb).debug,
