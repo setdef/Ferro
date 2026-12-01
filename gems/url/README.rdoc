@@ -232,12 +232,10 @@ With either, require it:
 
   require "ferro/url"
 
-The module Ferro::Url binds the url crate; the
-{The url crate}[rdoc-ref:Ferro::Url@The+url+crate] section of
-Ferro::Url, in the reference, says which release. Its class
-Ferro::Url::Url is the crate's +Url+ type, so a URL is a
-<tt>Ferro::Url::Url</tt>. Ferro::Url::FormUrlencoded has the form text
-functions, and the other classes are the values these return; the
+The module Ferro::Url binds the url crate. Its class Ferro::Url::Url is
+the crate's +Url+ type, so a URL is a <tt>Ferro::Url::Url</tt>.
+Ferro::Url::FormUrlencoded has the form text functions, and the other
+classes are the values these return; the
 {Classes}[rdoc-ref:Ferro::Url@Classes] section of Ferro::Url lists them
 all.
 
