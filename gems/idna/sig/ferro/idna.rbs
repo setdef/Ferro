@@ -81,16 +81,13 @@ module Ferro
   # documentation writes in full, since Ferro::Idna alone is this module.
   #
   # An entry that mirrors an item of the crate links to that item's file and
-  # lines at the version above, such as
+  # lines at idna 1.1.0, such as
   # [src/lib.rs:86-115](https://docs.rs/crate/idna/1.1.0/source/src/lib.rs#86-115)
   # for Ferro::Idna.domain_to_ascii_cow, and then says what a Ruby caller
   # sees that a Rust caller would not.
   #
-  # Build this reference with RDoc 8.1 or later. RDoc 7.0.4, which Ruby
-  # 4.0.10 includes, fails on the gem's signature files, so on Ruby 4.0
-  # `gem install` and `gem rdoc` fail with it. There, install the gem with
-  # `--no-document`, install RDoc 8.1 with `gem install rdoc`, and build
-  # the reference with the `rdoc` commands in the README.
+  # The README's Documentation section says how to read this reference in a
+  # terminal, in an editor, and as HTML, and which RDoc each needs.
   #
   # ## Coming from Rust
   #
@@ -197,7 +194,7 @@ module Ferro
   # ## Exceptions
   #
   # Every exception a call into this gem raises is a StandardError of one of
-  # the classes below. Each entry also lists the classes it raises, and
+  # the classes this section lists. Each entry also lists the classes it raises, and
   # links here.
   #
   # Errors
@@ -360,7 +357,8 @@ module Ferro
   # characters, or past 2,000 bytes of Punycode after `xn--`. Those limits
   # are well above DNS's 63 bytes. The Punycode module has no such limit:
   # Punycode.decode_to_string of a label of 30,000 `ü` characters took 54
-  # milliseconds on the machine above, with the lock held.
+  # milliseconds on the same x86-64 Linux machine with Ruby 4.1, with the
+  # lock held.
   #
   # ### Examples
   #
@@ -400,7 +398,7 @@ module Ferro
     # (https://url.spec.whatwg.org/#concept-domain-to-ascii). It maps
     # characters (upper case to lower case, and other kinds of equivalence),
     # normalizes them, and encodes each non-ASCII label in Punycode. Answers
-    # a new String, or raises Errors when the domain fails.
+    # a new String.
     #
     # Most applications should be using this function or
     # domain_to_ascii_from_cow rather than the sibling functions, and most

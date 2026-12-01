@@ -212,8 +212,7 @@ module Ferro
       def use_idna_2008_rules: (bool value) -> self
       # Converts `domain` by UTS 46 ToASCII
       # (http://www.unicode.org/reports/tr46/#ToASCII) under this
-      # configuration's flags, and answers a new String. Raises Errors when
-      # the domain fails.
+      # configuration's flags, and answers a new String.
       #
       # It converts `domain` to UTF-8 first ([Text
       # arguments](rdoc-ref:Ferro::Idna@Text+arguments)). Raises Errors when

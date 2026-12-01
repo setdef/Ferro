@@ -84,8 +84,7 @@ module Ferro
         def initialize: () -> void
         # Converts `domain_name` to its ASCII form by UTS #46's ToASCII
         # operation (https://www.unicode.org/reports/tr46/#ToASCII), with the
-        # options given, and answers a new String. Raises Errors when the
-        # domain fails.
+        # options given, and answers a new String.
         #
         # An empty String answers itself under DnsLength::Ignore and fails
         # under either check, as does a lone dot. A trailing root dot passes

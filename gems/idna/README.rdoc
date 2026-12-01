@@ -14,11 +14,13 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 Internationalized domain names for Ruby: turn the Unicode name a person
 reads into the ASCII name DNS looks up, and back, by the rules browsers
 follow. ferro-idna binds idna 1.1.0, the {Rust}[https://www.rust-lang.org/]
-crate that Rust's url crate converts host names with.
+crate that Rust's url crate uses to convert host names.
 
 A person types <tt>Bücher.example</tt> into a form. DNS has only ASCII,
 so a browser looks up <tt>xn--bcher-kva.example</tt>, the name's
-Punycode form. Between the two lie the rules of Unicode's
+Punycode form: {Punycode}[https://www.rfc-editor.org/rfc/rfc3492] writes
+a label of any Unicode characters with letters, digits, and hyphens.
+Between the two lie the rules of Unicode's
 {UTS #46}[https://www.unicode.org/reports/tr46/]: map each character
 (capitals and full-width letters to lowercase ASCII ones), normalize, refuse
 a label that mixes left-to-right and right-to-left letters or holds a
@@ -44,9 +46,10 @@ Compared with other Ruby choices:
   as <tt>bücher.example</tt>.
 [The simpleidn gem]
   {simpleidn}[https://github.com/mmriis/simpleidn] is pure Ruby. It maps
-  characters with the UTS #46 table and encodes Punycode, and, as its
-  README says, it does not check the rules for right-to-left text, for
-  joiners, or for label length. So it converts names that a browser, and
+  characters with the UTS #46 table and encodes Punycode, and, as
+  {simpleidn's README}[https://github.com/mmriis/simpleidn#readme] says, it
+  does not check the rules for right-to-left text, for joiners, or for
+  label length. So it converts names that a browser, and
   ferro-idna, refuse. "Example" shows them.
 [The addressable gem]
   {addressable}[https://github.com/sporkmonger/addressable] parses URLs.
@@ -64,7 +67,12 @@ Compared with other Ruby choices:
 == Example
 
 This script converts names a person might type to the form DNS looks
-up, and one such form back:
+up, and one such form back. +url_rules+ is the list of ASCII characters
+a URL's host cannot hold, such as a space, and
+<tt>domain_to_ascii_cow</tt> is the crate's function for the URL
+Standard's domain to ASCII: <tt>cow</tt> is for Rust's +Cow+, a value
+that is borrowed or owned, since in Rust the function hands back its
+argument without a copy when the name needs no change:
 
 --
 SPDX-SnippetBegin
@@ -117,22 +125,32 @@ simpleidn's +to_unicode+ decodes to the control character U+0080.
   4.0 or newer, on Linux, macOS, and Windows
   ({RubyInstaller}[https://rubyinstaller.org/]'s Ruby).
 [To install]
-  Rust 1.88 or newer, with Cargo, and libclang: <tt>libclang-dev</tt>
-  on Debian and Ubuntu, Xcode's command-line tools on macOS, and LLVM's
-  libclang on Windows. RubyInstaller's Ruby is a MinGW build, so on
-  Windows Rust needs its <tt>x86_64-pc-windows-gnu</tt> toolchain. There
-  is no precompiled ferro-idna: every install compiles the extension.
+  Rust 1.88 or newer, with Cargo (both from {rustup}[https://rustup.rs/]),
+  and libclang: <tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's
+  command-line tools on macOS, and LLVM's libclang on Windows.
+  RubyInstaller's Ruby is a MinGW build, so on Windows Rust needs its
+  <tt>x86_64-pc-windows-gnu</tt> toolchain, which "Installation" installs.
+  There is no precompiled ferro-idna: every install compiles the
+  extension.
 [To run]
   No system library, such as ICU. The idna crate's Unicode data, for
   Unicode 18.0.0, is compiled into the extension.
 
-Ruby 4.0 on Windows has a bug that can hang a program using Ractors:
+Ruby 4.0 on Windows has a bug that can hang a program using Ractors,
+Ruby's way to run code in parallel with objects that are not shared:
 while the main Ractor's main thread waits in <tt>Ractor#value</tt> and
 another of its threads sleeps, a garbage collection started by another
 Ractor never finishes. Plain Ruby hangs the same way, with no gem
 loaded.
 
 == Installation
+
+On Windows, once Rust is installed ("Compatibility" lists what compiling
+needs), install the toolchain that RubyInstaller's Ruby needs, in
+PowerShell:
+
+  rustup toolchain install stable-x86_64-pc-windows-gnu
+  rustup default stable-x86_64-pc-windows-gnu
 
 ferro-idna is not on RubyGems.org, so <tt>gem install ferro-idna</tt>
 does not find it. Bundler installs it from its release tag on GitHub. Add
@@ -159,22 +177,32 @@ several gems, and Bundler looks for a gemspec no more than one folder
 down, so +glob+ gives the path to this gem's gemspec.
 
 Each release's page on {GitHub}[https://github.com/setdef/Ferro/releases]
-also has the gem file, with its SHA-256 in the notes. To install from
-the file, check its SHA-256 and run <tt>gem install</tt> on it, which
-compiles the extension from source the same way:
+also has the gem file, and the "Gems" table in the release notes gives
+its SHA-256. To install from the file, check that SHA-256 and run
+<tt>gem install</tt> on it, which compiles the extension from source the
+same way. On Linux and macOS, this prints the checksum:
+
+  shasum -a 256 ferro-idna-0.3.1.gem
+
+and in PowerShell, this does:
+
+  Get-FileHash ferro-idna-0.3.1.gem
+
+Then install:
 
   gem install ./ferro-idna-0.3.1.gem
 
-On Ruby 4.0, add <tt>--no-document</tt>. The RDoc 7 that Ruby 4.0
-includes fails while <tt>gem install</tt> builds the gem's reference, so
-the install ends with an error. The Documentation section says how to
-build the reference there:
+On Ruby 4.0, add <tt>--no-document</tt>, since the RDoc that Ruby 4.0
+includes cannot build the gem's reference and the install ends with an
+error. The Documentation section says how to build the reference there:
 
   gem install --no-document ./ferro-idna-0.3.1.gem
 
-Then require it:
+With either, require it:
 
   require "ferro/idna"
+
+== Usage
 
 The names follow the crate's. Ferro::Idna holds the crate's functions,
 such as Ferro::Idna.domain_to_ascii_cow, and its deny lists, such as
@@ -182,11 +210,7 @@ Ferro::Idna::AsciiDenyList::URL. Ferro::Idna::Uts46 is the crate's
 +uts46+ module, which holds a type of the same name, so its class is
 Ferro::Idna::Uts46::Uts46, with the options beside it.
 Ferro::Idna::Punycode encodes and decodes single labels. The crate's two
-deprecated types are Ferro::Idna::Config and Ferro::Idna::Idna; this
-README writes <tt>Ferro::Idna::Idna</tt> for that class, and "the idna
-crate" for the crate.
-
-== Usage
+deprecated types are Ferro::Idna::Config and Ferro::Idna::Idna.
 
 The examples in this section use a bookshop, <tt>bücher.example</tt>.
 
@@ -562,68 +586,92 @@ break the API; the CHANGELOG marks each such change *Breaking*.
 
 The reference ships with the gem: an entry for each module, class, and
 method, written as doc comments on the RBS signatures in the gem's +sig+
-folder, with this README as its first page. Start at Ferro::Idna, the
-overview: it says which crate version the gem binds and which functions
-read bytes and which read text, lists every exception the gem raises,
-and shows, under "Coming from Rust", how the gem translates the crate's
-Rust. Then read Ferro::Idna::Uts46, which explains each option.
+folder, with this README as its first page.
+
+- Ferro::Idna, the overview, says which crate version the gem binds and
+  which functions read bytes and which read text, lists every exception
+  the gem raises, and shows, under "Coming from Rust", how the gem
+  translates the crate's Rust.
+- Ferro::Idna::Uts46 explains each option.
+- CHANGELOG.md, beside this README, lists each release's changes.
+- The idna crate's {documentation}[https://docs.rs/idna/1.1.0/idna/]
+  describes each item under the name the gem keeps, and its
+  {source}[https://docs.rs/crate/idna/1.1.0/source/] is what the
+  reference cites.
+
+=== Read the reference
+
 Reading it in a terminal or as HTML needs {RDoc}[https://ruby.github.io/rdoc/]
 8.1 or later (<tt>rdoc --version</tt> prints yours, and
 <tt>gem install rdoc</tt> installs the latest); an editor needs no RDoc.
 Ruby 4.0 includes RDoc 7, which fails on the gem's signature files, so
 on Ruby 4.0 the <tt>gem install</tt> and <tt>gem rdoc</tt> forms do not
 work: install RDoc 8.1 with <tt>gem install rdoc</tt> and use the +rdoc+
-commands below.
+commands under "In a terminal with ri" and "As HTML".
 
-- With {ri}[https://ruby.github.io/rdoc/RI_md.html], Ruby's reader for
-  documentation in a terminal:
+==== In a terminal with ri
 
-    ri Ferro::Idna.domain_to_ascii_cow
+{ri}[https://ruby.github.io/rdoc/RI_md.html] is Ruby's reader for
+documentation in a terminal:
 
-  In PowerShell, +ri+ is an alias of <tt>Remove-Item</tt>, so run it
-  through +ruby+:
+  ri Ferro::Idna.domain_to_ascii_cow
 
-    ruby -S ri Ferro::Idna.domain_to_ascii_cow
+In PowerShell, +ri+ is an alias of <tt>Remove-Item</tt>, so run it
+through +ruby+:
 
-  On Ruby 4.1 or later, <tt>gem install</tt> builds what +ri+ reads as it
-  installs the gem. Bundler builds nothing for any gem it installs, and
-  neither does <tt>gem install --no-document</tt>, so build it once,
-  from the gem's folder. The first command is for <tt>gem install</tt>,
-  the second for Bundler:
+  ruby -S ri Ferro::Idna.domain_to_ascii_cow
 
-    cd "$(gem contents ferro-idna --show-install-dir)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-    cd "$(bundle info ferro-idna --path)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+On Ruby 4.1 or later, <tt>gem install</tt> builds what +ri+ reads as it
+installs the gem. Bundler builds nothing for any gem it installs, and
+neither does <tt>gem install --no-document</tt>, so build it once, from
+the gem's folder. If you installed with <tt>gem install</tt>:
 
-  In PowerShell, the +rdoc+ launcher fails on the <tt>|</tt> in the
-  pattern, so run it through +ruby+ too:
+  cd "$(gem contents ferro-idna --show-install-dir)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
-    Set-Location (gem contents ferro-idna --show-install-dir); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-    Set-Location (bundle info ferro-idna --path); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+If you installed with Bundler:
 
-- In your editor, which shows the doc comments beside your code through
-  a language server that reads RBS signatures, such as
-  {Steep}[https://github.com/soutaro/steep]'s.
-- As HTML, built on your machine. Open <tt>ferro-idna-doc/index.html</tt>
-  in your home folder afterward. On Ruby 4.1 or later, <tt>gem rdoc
-  ferro-idna --rdoc</tt> builds it for a gem installed with
-  <tt>gem install</tt>, into the <tt>doc/ferro-idna-VERSION/rdoc</tt>
-  folder of the folder <tt>gem env gemdir</tt> prints. On any Ruby, build
-  it into <tt>ferro-idna-doc</tt> with the command for how you installed
-  the gem, the first for <tt>gem install</tt>, the second for Bundler:
+  cd "$(bundle info ferro-idna --path)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
-    cd "$(gem contents ferro-idna --show-install-dir)" && rdoc --main README.rdoc --op "$HOME/ferro-idna-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-    cd "$(bundle info ferro-idna --path)" && rdoc --main README.rdoc --op "$HOME/ferro-idna-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+In PowerShell, the +rdoc+ launcher fails on the <tt>|</tt> in the
+pattern, so run it through +ruby+ too. If you installed with
+<tt>gem install</tt>:
 
-  The same two in PowerShell:
+  Set-Location (gem contents ferro-idna --show-install-dir); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
-    Set-Location (gem contents ferro-idna --show-install-dir); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-idna-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
-    Set-Location (bundle info ferro-idna --path); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-idna-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+If you installed with Bundler:
 
-CHANGELOG.md, beside this README, lists each release's changes. The
-idna crate's {documentation}[https://docs.rs/idna/1.1.0/idna/] describes
-each item under the name the gem keeps, and its
-{source}[https://docs.rs/crate/idna/1.1.0/source/] is what the reference
-cites.
+  Set-Location (bundle info ferro-idna --path); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+==== In your editor
+
+Your editor shows the doc comments beside your code through a language
+server that reads RBS signatures, such as
+{Steep}[https://github.com/soutaro/steep]'s.
+
+==== As HTML
+
+The commands below build the reference on your machine, into
+<tt>ferro-idna-doc</tt> in your home folder; open its +index.html+
+afterward. On Ruby 4.1 or later, <tt>gem rdoc ferro-idna --rdoc</tt>
+builds it for a gem installed with <tt>gem install</tt>, into the
+<tt>doc/ferro-idna-VERSION/rdoc</tt> folder of the folder
+<tt>gem env gemdir</tt> prints. On any Ruby, build it into
+<tt>ferro-idna-doc</tt> with the command for how you installed the gem.
+If you installed with <tt>gem install</tt>:
+
+  cd "$(gem contents ferro-idna --show-install-dir)" && rdoc --main README.rdoc --op "$HOME/ferro-idna-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+If you installed with Bundler:
+
+  cd "$(bundle info ferro-idna --path)" && rdoc --main README.rdoc --op "$HOME/ferro-idna-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+In PowerShell, if you installed with <tt>gem install</tt>:
+
+  Set-Location (gem contents ferro-idna --show-install-dir); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-idna-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+and if you installed with Bundler:
+
+  Set-Location (bundle info ferro-idna --path); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-idna-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 == Reporting problems
 
@@ -681,7 +729,7 @@ idna crate's tests, ported to Ruby and run against the real crate
 (Unicode's IdnaTestV2.txt conformance data among them), RuboCop, Steep,
 RBS, RDoc coverage, Clippy, REUSE, and a check that installs the
 packaged gem outside the repository. The Certified Shovelware badge
-under the title links to Justin Searls's definition of the term:
+links to Justin Searls's definition of the term:
 software that works, that an AI coding agent wrote for the most part,
 and that would not exist without one.
 {declare-ai.org}[https://declare-ai.org/1.0.0/total.html].

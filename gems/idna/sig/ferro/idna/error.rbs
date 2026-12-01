@@ -21,8 +21,8 @@ module Ferro
     #
     # ### Example
     #
-    # The rescue is defensive: the crate panics on no input the gem passes
-    # it, and this call raises nothing.
+    # The rescue is defensive: no input the gem is known to pass the crate
+    # makes it panic, and this call raises nothing.
     #
     #     begin
     #       Ferro::Idna.domain_to_ascii_strict("example.com")
