@@ -900,7 +900,9 @@ magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.3
   every refusal.
 - `Image::from_raw_data` multiplies `i32`s (`src/image.rs:45`), which
   panics on overflow in a debug build and wraps in a release one. The gem
-  builds release, so it behaves as notify-rust does there.
+  builds release, so it behaves as notify-rust does there, and a test
+  pins the wrap: a 65536 by 65536 image with no bytes is the size
+  notify-rust accepts, since `2**32` is 0 as an `i32`.
 - `at_bus` unwraps `NotificationBus::custom`, and is not bound ("What
   the gem does not bind"). `show_async_at_bus` answers that case as
   `Error::Msg("invalid subpath")` itself.

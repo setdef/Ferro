@@ -317,6 +317,19 @@ class TestNotification < Minitest::Test
     assert_raises(ArgumentError) { image.clone(freeze: 1) }
   end
 
+  # Image::from_raw_data multiplies i32s (src/image.rs:40-47), which wraps
+  # in a release build, the profile the compile tasks and an installed gem
+  # use: 65536 * 65536 is 2**32, which an i32 holds as 0, so an empty String
+  # is the size the crate wants.
+  def test_linux_a_size_whose_product_overflows_wraps_as_a_release_build_does
+    skip_unless_platform(:linux)
+    image = NotifyRust::Image.from_rgb(65_536, 65_536, "")
+
+    assert_equal "Image { width: 65536, height: 65536, rowstride: 196608, alpha: false, bits_per_sample: 8, " \
+      "channels: 3, data: [] }", image.debug
+    assert_raises(NotifyRust::ImageError::WrongDataSize) { NotifyRust::Image.from_rgb(65_536, 65_536, "\0") }
+  end
+
   # Each ImageError keeps the Debug text of the error notify-rust returned
   # (src/image.rs:127); one Ruby code made is rebuilt where the variant
   # holds nothing, and CantOpen, which holds the image crate's error, has
