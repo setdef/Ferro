@@ -98,8 +98,6 @@ module Ferro
       #     Ferro::NotifyRust::Urgency.from(900) # => Ferro::NotifyRust::Urgency::Critical
       #     Ferro::NotifyRust::Urgency.from(nil) # => Ferro::NotifyRust::Urgency::Normal
       def self.from: (Integer? value) -> Urgency
-
-      def initialize: (urgency_tag name) -> void
       # notify-rust's derived `Debug` text for this urgency
       # (`src/urgency.rs:27`), formatted by Rust: the variant's
       # name. `inspect` stays Ruby's.

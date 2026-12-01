@@ -64,7 +64,6 @@ module Ferro
       # :   the block to run.
       private def self.new: [T] () { () -> T } -> Future[T]
 
-      def initialize: () { () -> T } -> void
       # Runs the work and returns what it returned: a NotificationHandle from
       # Builder#show_async, `nil` from the handle's async methods, and on
       # macOS `true` or `false` from NotifyRust.request_auth and

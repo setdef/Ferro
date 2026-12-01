@@ -423,23 +423,28 @@ FERRO_GEMS = [
     platform_sigs: {
       "linux" => %w[
         sig/ferro/notify_rust/linux.rbs
+        sig/ferro/notify_rust/internal_linux.rbs
         sig/ferro/notify_rust/native_linux.rbs
         sig/ferro/notify_rust/deref.rbs
         sig/ferro/notify_rust/linux_un.rbs
         sig/ferro/notify_rust/async.rbs
+        sig/ferro/notify_rust/internal_async.rbs
         sig/ferro/notify_rust/zbus.rbs
 ],
       "linux-d" => %w[
         sig/ferro/notify_rust/linux.rbs
+        sig/ferro/notify_rust/internal_linux.rbs
         sig/ferro/notify_rust/native_linux.rbs
         sig/ferro/notify_rust/deref.rbs
         sig/ferro/notify_rust/linux_un.rbs
         sig/ferro/notify_rust/async.rbs
+        sig/ferro/notify_rust/internal_async.rbs
         sig/ferro/notify_rust/zbus.rbs
         sig/ferro/notify_rust/dbus.rbs
 ],
       "linux-d-only" => %w[
         sig/ferro/notify_rust/linux.rbs
+        sig/ferro/notify_rust/internal_linux.rbs
         sig/ferro/notify_rust/native_linux.rbs
         sig/ferro/notify_rust/deref.rbs
         sig/ferro/notify_rust/linux_un.rbs
@@ -454,6 +459,7 @@ FERRO_GEMS = [
         sig/ferro/notify_rust/deref.rbs
         sig/ferro/notify_rust/linux_un.rbs
         sig/ferro/notify_rust/async.rbs
+        sig/ferro/notify_rust/internal_async.rbs
 ],
       "windows" => %w[sig/ferro/notify_rust/windows.rbs sig/ferro/notify_rust/deref.rbs],
     },

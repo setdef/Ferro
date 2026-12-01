@@ -28,7 +28,7 @@ module Ferro
     class Future
       private_class_method :new
 
-      def initialize(&work)
+      def initialize(&work) # :nodoc:
         @work = work
         @lock = Thread::Mutex.new
         @consumed = false
@@ -37,7 +37,7 @@ module Ferro
         @error = nil
       end
 
-      def initialize_copy(_original)
+      def initialize_copy(_original) # :nodoc:
         raise TypeError, "allocator undefined for #{self.class}"
       end
 
