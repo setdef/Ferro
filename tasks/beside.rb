@@ -17,6 +17,38 @@ class Beside
   # Raised when the child fails.
   class Failure < StandardError; end
 
+  # The line that begins what Beside.report prints, which the pre-push hook
+  # looks for in a run's log.
+  REPORT_HEADING = "Failed beside the other checks:"
+
+  @failed = []
+
+  class << self
+    # The children that failed in this process, in the order they were
+    # waited for.
+    attr_reader :failed
+
+    # Prints to +out+ what each failed child printed, less Ruby's warnings,
+    # under REPORT_HEADING, or nothing if none failed. The run prints each
+    # child's output when it waits, and the checks that run after a failed
+    # one print more, so this puts the failure last, where a person or the
+    # pre-push hook looking at the end of the run finds it.
+    def report(out: $stdout)
+      return if failed.empty?
+
+      out.puts REPORT_HEADING
+      failed.each do |child|
+        out.puts "#{child.name}:", File.foreach(child.log).grep_v(/: warning: /)
+      end
+    end
+
+    # Records a failed child, and has the process report it as it ends.
+    def failed!(child)
+      at_exit { report } if failed.empty?
+      failed << child
+    end
+  end
+
   # +count+ children that run +task+ between them, each given
   # <tt>variable=INDEX/COUNT</tt>, with INDEX from 0, as TestShard reads
   # it, and a log of its own: +log+'s name with -1, -2, and so on before
@@ -42,6 +74,9 @@ class Beside
 
   # What starts the child.
   attr_reader :command
+
+  # The file that takes what the child prints.
+  attr_reader :log
 
   # [task] The Rake::Task to run in the child; once the child starts, it
   #   does nothing in this rake.
@@ -72,11 +107,14 @@ class Beside
     _, status = Process.wait2(@pid)
     @pid = nil
     out.puts "#{name}, run beside the other checks, printed:", File.read(@log)
-    raise Failure, "#{name} failed (#{status})" unless status.success?
+    return if status.success?
+
+    self.class.failed!(self)
+    raise Failure, "#{name} failed (#{status})"
   end
 
   # The task's name, with the child's variables if it has any.
-  private def name
+  def name
     [@task.name, *@env.map { |variable, value| "#{variable}=#{value}" }].join(" ")
   end
 end

@@ -185,7 +185,15 @@ gate_status=$?
 wait "$ruby40_pid"
 ruby40_status=$?
 if [ "$ruby40_status" -ne 0 ]; then
-  tail -n 60 "$ruby40_log" >&2
+  # A rake that waits for checks that ran beside it prints what failed as
+  # its last words (tasks/beside.rb), after output that can run to hundreds
+  # of lines; otherwise the end of the log is all there is to show.
+  failed_from=$(grep -n -m1 '^Failed beside the other checks:' "$ruby40_log" | cut -d: -f1)
+  if [ -n "$failed_from" ]; then
+    tail -n "+$failed_from" "$ruby40_log" >&2
+  else
+    tail -n 60 "$ruby40_log" >&2
+  fi
   echo "pre-push: the tests on Ruby 4.0 failed with status $ruby40_status; all they printed is in $ruby40_log." >&2
 fi
 [ "$gate_status" -eq 0 ] || exit "$gate_status"

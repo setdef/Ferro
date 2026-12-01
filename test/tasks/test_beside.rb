@@ -21,6 +21,7 @@ class TestBeside < Minitest::Test
   end
 
   def teardown
+    Beside.failed.clear
     FileUtils.rm_rf(@dir)
   end
 
@@ -106,5 +107,33 @@ class TestBeside < Minitest::Test
 
   def test_waiting_for_a_child_never_started_does_nothing
     beside("exit 1").wait!(out: StringIO.new)
+  end
+
+  # A rake that waits for its lanes prints each one's output as it comes,
+  # and the checks after a failed lane print more, so the failure is far
+  # from the end of the run, where the hook shows what is left of a log.
+  # Reported last, a failed lane is what the run ends with.
+  def test_a_failed_child_is_reported_last_with_its_output_but_not_its_warnings
+    running = beside(<<~RUBY).start
+      puts "a.rb:1: warning: noise"
+      puts "1) Error: the failing test"
+      exit 1
+    RUBY
+    assert_raises(Beside::Failure) { running.wait!(out: StringIO.new) }
+    out = StringIO.new
+    Beside.report(out:)
+
+    assert_includes out.string, "#{Beside::REPORT_HEADING}\n"
+    assert_includes out.string, "tooling"
+    assert_includes out.string, "1) Error: the failing test"
+    refute_includes out.string, "noise"
+  end
+
+  def test_nothing_is_reported_when_no_child_failed
+    beside(%(puts "all well")).start.wait!(out: StringIO.new)
+    out = StringIO.new
+    Beside.report(out:)
+
+    assert_empty out.string
   end
 end

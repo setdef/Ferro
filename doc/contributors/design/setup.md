@@ -276,5 +276,7 @@ slower of the two.
   clipboard, windows, and hotkeys, which two runs at once would race for,
   so a desktop test that differs on Ruby 4.0 is seen by CI alone.
 - **Its own log.** What it prints goes to `tmp/pre-push-ruby-4.0.log`, and
-  its last 60 lines to you if it fails. It runs setup for 4.0 after the
+  if it fails, you get the failed checks the rake reported as it ended
+  (`Beside.report`; [`gate.md`](gate.md), "Checks that run beside the
+  others"), or the last 60 lines when it reported none. It runs setup for 4.0 after the
   gate's setup is done, so the two share nothing still being installed.

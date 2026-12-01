@@ -540,6 +540,13 @@ the time of a run that tests every gem. `gate:affected` compiles first,
 as the whole gate does, with `compile:strict`; `test:affected`, which has
 no strict compile, compiles each gem before starting its tests.
 
+A rake prints each process's output when it waits for it, and the checks
+that run after a failed one print more, so a failure would sit hundreds of
+lines before the end of the run, where the hook shows what a log ends
+with. A process that failed is therefore printed again, less Ruby's
+warnings, as the rake ends, under "Failed beside the other checks:"
+(`Beside.report`).
+
 A compiled gem is taken as compiled from then on, in the rake that
 compiled it and in the rakes it starts (`compile:assume:<name>`), so a
 later task that compiles the gem, as every gem's tests and RBS parity do,

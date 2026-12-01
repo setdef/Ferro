@@ -51,6 +51,12 @@ class TestPrePushHook < Minitest::Test
     [ -z "$GATE_COMMITS" ] || [ -n "$MISE_ENV" ] || git -c user.name=ferro -c user.email=ferro@localhost -c commit.gpgSign=false commit --quiet --allow-empty --message "made while the gate ran"
     if [ -n "$MISE_ENV" ]; then
       echo "ruby 4.0 tests said this"
+      if [ -n "$RUBY40_LANE_FAILED" ]; then
+        i=0; while [ "$i" -lt 100 ]; do echo "later output $i"; i=$((i + 1)); done
+        echo "Failed beside the other checks:"
+        echo "the lane's failing test"
+        i=0; while [ "$i" -lt 100 ]; do echo "the lane's output $i"; i=$((i + 1)); done
+      fi
       exit "${RUBY40_STATUS:-0}"
     fi
     exit "${GATE_STATUS:-0}"
@@ -450,6 +456,18 @@ class TestPrePushHook < Minitest::Test
     assert_includes output, "pre-push: the tests on Ruby 4.0 failed with status 5; all they printed is in tmp/pre-push-ruby-4.0.log."
     assert_includes output, "ruby 4.0 tests said this"
     assert_equal gate, calls
+  end
+
+  # A rake that waited for lanes that ran beside it ends its log with what
+  # failed in them, after output that can run to hundreds of lines, which
+  # the end of the log alone would cut off.
+  def test_a_run_on_ruby_4_0_whose_lane_failed_shows_what_failed_in_the_lane
+    output, status = push("refs/heads/trunk #{@first} refs/heads/trunk #{ZERO}", extra: { "RUBY40_STATUS" => "1", "RUBY40_LANE_FAILED" => "1" })
+
+    assert_equal 1, status.exitstatus, output
+    assert_includes output, "the lane's failing test"
+    assert_includes output, "the lane's output 99"
+    refute_includes output, "later output 0\n"
   end
 
   # A failing gate does not hide the other run, and the push waits for it,
