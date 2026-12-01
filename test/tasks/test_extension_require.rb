@@ -37,7 +37,7 @@ class TestExtensionRequire < Minitest::Test
       .flat_map do |file|
         File.foreach(File.join(dir, file)).with_index(1).filter_map do |line, lineno|
           required = line[/^\s*require_relative\s+["']([^"']+)["']/, 1] or next
-          resolved = File.join(File.dirname(file), required)
+          resolved = Pathname(File.dirname(file)).join(required).cleanpath.to_s
           next if files.any? { |packaged| packaged == "#{resolved}.rb" || packaged == resolved }
 
           "#{file}:#{lineno}: require_relative #{required.inspect}"
@@ -71,6 +71,24 @@ class TestExtensionRequire < Minitest::Test
       files = %w[lib/ferro/demo.rb lib/ferro/demo/version.rb]
 
       assert_equal ['lib/ferro/demo.rb:2: require_relative "demo/ferro_demo"'],
+        self.class.unpackaged_require_relatives(dir, files, ["lib"])
+    end
+  end
+
+  # A path that climbs out of the file's folder names the same file once
+  # it is resolved.
+  def test_the_rule_passes_a_require_relative_that_climbs_to_a_packaged_file
+    Dir.mktmpdir do |dir|
+      FileUtils.mkdir_p(File.join(dir, "lib/ferro/demo/sub"))
+      FileUtils.mkdir_p(File.join(dir, "lib/ferro/demo/internal"))
+      File.write(File.join(dir, "lib/ferro/demo/sub/part.rb"), <<~RUBY)
+        require_relative "../internal/kept"
+        require_relative "../internal/gone"
+      RUBY
+      File.write(File.join(dir, "lib/ferro/demo/internal/kept.rb"), "")
+      files = %w[lib/ferro/demo/sub/part.rb lib/ferro/demo/internal/kept.rb]
+
+      assert_equal ['lib/ferro/demo/sub/part.rb:2: require_relative "../internal/gone"'],
         self.class.unpackaged_require_relatives(dir, files, ["lib"])
     end
   end
