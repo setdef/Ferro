@@ -26,7 +26,7 @@ system keeps one differently: NSPasteboard on macOS, X11 selections or
 Wayland's data-control protocol on Linux, and the Win32 clipboard on
 Windows.
 
-Compared with what you may use now:
+Compared with other Ruby choices:
 
 [The clipboard gem]
   {clipboard}[https://github.com/janlelis/clipboard] copies, pastes, and
@@ -156,16 +156,17 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-and run <tt>bundle install</tt>, which checks out that release and
-compiles the extension. The +tag+ chooses the release. The repository
+and run <tt>bundle install</tt>. Bundler checks out that release and
+compiles the gem's Rust extension from source. The +tag+ chooses the
+release. The repository
 holds gems for several crates, and +glob+ tells Bundler where this one's
 gemspec is.
 
 Each release on {GitHub}[https://github.com/setdef/Ferro/releases] also
 has the gem file attached, with its SHA-256 in the release notes. Check
 the file's SHA-256, then run <tt>gem install</tt> on it, which fetches
-rb_sys, the gem that builds the extension, and compiles the extension the
-same way:
+rb_sys, the gem that builds the extension, and compiles the extension
+from source the same way:
 
 --
 SPDX-SnippetBegin
@@ -178,6 +179,13 @@ SPDX-License-Identifier: MIT-0
 --
 SPDX-SnippetEnd
 ++
+
+On Ruby 4.0, add <tt>--no-document</tt>. The RDoc 7 that Ruby 4.0
+includes fails while <tt>gem install</tt> builds the gem's reference, so
+the install ends with an error. The Documentation section says how to
+build the reference there:
+
+  gem install --no-document ferro-arboard-0.3.0.gem
 
 The extension builds with <tt>cargo --locked</tt>, so it compiles the
 exact crate versions the gem's <tt>Cargo.lock</tt> lists. To let Cargo
@@ -195,8 +203,8 @@ By default ferro-arboard talks to the X11 server, as the crate does: on a
 Wayland desktop it goes through XWayland, as any X11 program does. The
 crate can talk to a Wayland compositor's data-control protocol instead,
 when it is built with its <tt>wayland-data-control</tt> feature (an
-option chosen when the Rust code compiles). The gem compiles when it
-installs, so you choose then. With Bundler:
+option chosen when the Rust code compiles). Bundler and <tt>gem install</tt>
+compile the extension when you install, so you choose then. With Bundler:
 
 --
 SPDX-SnippetBegin
@@ -215,7 +223,8 @@ That setting goes in your app's <tt>.bundle/config</tt>, as
 +BUNDLE_BUILD__FERRO___ARBOARD+: commit the file, or set the variable
 wherever your app is built. Bundler compiles an installed gem once, so
 after you change the setting, run <tt>bundle pristine ferro-arboard</tt>.
-With RubyGems alone, the flag goes after <tt>--</tt>:
+With RubyGems alone, the flag goes after <tt>--</tt> (on Ruby 4.0, add
+<tt>--no-document</tt> before the file name):
 
 --
 SPDX-SnippetBegin
@@ -619,39 +628,58 @@ method, written as doc comments on the RBS signatures in the gem's +sig+
 folder. Start at Ferro::Arboard, the overview, which states the crate
 version the gem binds, describes each system's clipboard, translates the
 crate's Rust under "Coming from Rust", and lists every exception the gem
-raises. Then read Ferro::Arboard::Clipboard. There are three ways to read
-it:
+raises. Then read Ferro::Arboard::Clipboard.
+Each of the three ways to read it needs {RDoc}[https://ruby.github.io/rdoc/]
+8.1 or later (<tt>rdoc --version</tt> prints yours, and
+<tt>gem install rdoc</tt> installs the latest). Ruby 4.0 includes RDoc 7,
+which fails on the gem's signature files, so on Ruby 4.0 the
+<tt>gem install</tt> and <tt>gem rdoc</tt> forms do not work: install
+RDoc 8.1 with <tt>gem install rdoc</tt> and use the +rdoc+ commands
+below.
 
 - With {ri}[https://ruby.github.io/rdoc/RI_md.html], Ruby's reader for
-  documentation in a terminal. <tt>gem install</tt> builds ri's pages as it
-  installs the gem:
+  documentation in a terminal:
 
     ri Ferro::Arboard::Clipboard#get_text
 
-  Bundler builds none, so build them once, from the gem's folder, where
-  ri looks for them:
+  In PowerShell, +ri+ is an alias of <tt>Remove-Item</tt>, so run it
+  through +ruby+:
 
-    cd "$(bundle info ferro-arboard --path)" && rdoc --ri README.rdoc CHANGELOG.md lib $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
+    ruby -S ri Ferro::Arboard::Clipboard#get_text
 
-- In your editor, which reads the signatures and their doc comments
-  through an RBS language server, such as {Steep}[https://github.com/soutaro/steep]'s.
-- As HTML. After <tt>gem install</tt>, build it with:
+  On Ruby 4.1 or later, <tt>gem install</tt> builds what +ri+ reads as it
+  installs the gem. Bundler builds nothing for any gem it installs, and
+  neither does <tt>gem install --no-document</tt>, so build it once,
+  from the gem's folder. The first command is for <tt>gem install</tt>,
+  the second for Bundler:
 
-    gem rdoc ferro-arboard --rdoc
+    cd "$(gem contents ferro-arboard --show-install-dir)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    cd "$(bundle info ferro-arboard --path)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
-  and open the <tt>index.html</tt> under
-  <tt>doc/ferro-arboard-VERSION/rdoc</tt> in <tt>gem env gemdir</tt>.
-  With Bundler, build it from the gem's folder into a folder you choose:
+  In PowerShell, the +rdoc+ launcher fails on the <tt>|</tt> in the
+  pattern, so run it through +ruby+ too:
 
-    cd "$(bundle info ferro-arboard --path)" && rdoc --op ~/ferro-arboard-doc README.rdoc CHANGELOG.md lib $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
+    Set-Location (gem contents ferro-arboard --show-install-dir); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    Set-Location (bundle info ferro-arboard --path); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
-  and open <tt>~/ferro-arboard-doc/index.html</tt>.
+- In your editor, which shows the doc comments beside your code through
+  a language server that reads RBS signatures, such as
+  {Steep}[https://github.com/soutaro/steep]'s.
+- As HTML, built on your machine. Open <tt>ferro-arboard-doc/index.html</tt>
+  in your home folder afterward. On Ruby 4.1 or later, <tt>gem rdoc
+  ferro-arboard --rdoc</tt> builds it for a gem installed with
+  <tt>gem install</tt>, into the <tt>doc/ferro-arboard-VERSION/rdoc</tt>
+  folder of the folder <tt>gem env gemdir</tt> prints. On any Ruby, build
+  it into <tt>ferro-arboard-doc</tt> with the command for how you installed
+  the gem, the first for <tt>gem install</tt>, the second for Bundler:
 
-Each way needs {RDoc}[https://ruby.github.io/rdoc/] 8.1 or later. Ruby
-4.0 includes RDoc 7, with which ri finds nothing of the gem's and the
-HTML files some pages wrong. On Ruby 4.0, run <tt>gem install rdoc</tt>,
-then build the pages with the two +rdoc+ commands for Bundler, from the
-folder the gem is installed in.
+    cd "$(gem contents ferro-arboard --show-install-dir)" && rdoc --main README.rdoc --op "$HOME/ferro-arboard-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    cd "$(bundle info ferro-arboard --path)" && rdoc --main README.rdoc --op "$HOME/ferro-arboard-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+  The same two in PowerShell:
+
+    Set-Location (gem contents ferro-arboard --show-install-dir); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-arboard-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    Set-Location (bundle info ferro-arboard --path); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-arboard-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 CHANGELOG.md, beside this README, lists each release's changes. The
 arboard crate's {documentation}[https://docs.rs/arboard/3.7.0/arboard/]
@@ -689,10 +717,9 @@ ferro-arboard's code is under the MIT license or the Apache License 2.0,
 at your choice, as the arboard crate is. The copy of
 {magnus}[https://github.com/matsadler/magnus], a Rust library for writing
 Ruby extensions, in its +vendor+ folder is under the MIT license, as
-magnus is. This README is under CC-BY-SA-4.0, its code examples under
-MIT-0, which needs no notice when you paste one, and <tt>Cargo.lock</tt>
-under CC0-1.0. The +LICENSES+ folder holds the text of each of those five
-licenses.
+magnus is. The code examples in this README are MIT-0, so you can paste
+them with no notice. The +LICENSES+ folder holds the text of each license
+named here.
 
 When you install the gem, Cargo downloads the crates the extension is
 built from, each under its license.
@@ -713,9 +740,12 @@ documentation, this README included, with little or no feedback from me,
 under the rules in Ferro's
 {AGENTS.md}[https://github.com/setdef/Ferro/blob/trunk/AGENTS.md] and
 {CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md].
-In place of review, a gate checks each commit before its push, and CI
-checks it again on Linux, macOS, and Windows: tests that read and write
-the real clipboard on each system, under X11 and Wayland on Linux, with
-RuboCop, Steep, RBS, RDoc coverage, Clippy, REUSE, and a check that
-installs the packaged gem outside the repository.
+In place of review, the project's pre-push checks run on each commit
+before its push, and CI checks it again on Linux, macOS, and Windows:
+tests that read and write the real clipboard on each system, under X11
+and Wayland on Linux, with RuboCop, Steep, RBS, RDoc coverage, Clippy,
+REUSE, and a check that installs the packaged gem outside the repository.
+The Certified Shovelware badge under the title links to Justin Searls's
+definition of the term: software that works, that an AI coding agent
+wrote for the most part, and that would not exist without one.
 {declare-ai.org}[https://declare-ai.org/1.0.0/total.html].
