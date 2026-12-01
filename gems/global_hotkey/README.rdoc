@@ -28,7 +28,7 @@ ferro-global_hotkey gives a Ruby program one API for the three.
 It is for Ruby programs that run on someone's desktop: a tray app, a
 recorder, a tool that pastes or captures on a key, a game's overlay.
 
-Compared with what you may use now:
+Compared with other Ruby choices:
 
 [Ruby's standard library]
   It has no API for global shortcuts.
@@ -119,10 +119,6 @@ program that has focus.
 [To run, on Windows]
   A message loop on the thread that makes the manager.
 
-The gem compiles its Rust extension when you install it, with
-<tt>cargo --locked</tt>, so it builds the exact crate versions its
-<tt>Cargo.lock</tt> lists.
-
 Two limits come from how the crate keeps its state, once for each
 process. No other library loaded in the same process may contain a
 copy of global-hotkey: on macOS, the copy that started last would
@@ -155,15 +151,26 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-and run <tt>bundle install</tt>, which checks out the tag and compiles
-the extension. The +tag+ picks the release. The repository holds a gem
+and run <tt>bundle install</tt>. Bundler checks out the tag and
+compiles the gem's Rust extension from source with <tt>cargo --locked</tt>,
+so the build uses the exact crate versions in the gem's
+<tt>Cargo.lock</tt>. The +tag+ picks the release. The repository holds a gem
 for each of several crates, and Bundler looks for a gemspec only one
 folder deep, so +glob+ points it at this gem's.
 
 Each release on {GitHub}[https://github.com/setdef/Ferro/releases] also
 offers the gem file, with its SHA-256 in the release notes. To install
 from the file, check its SHA-256, then run <tt>gem install</tt> on it,
-which compiles the extension the same way.
+which compiles the extension from source the same way:
+
+  gem install ferro-global_hotkey-0.7.0.gem
+
+On Ruby 4.0, add <tt>--no-document</tt>. The RDoc 7 that Ruby 4.0
+includes fails while <tt>gem install</tt> builds the gem's reference, so
+the install ends with an error. The Documentation section says how to
+build the reference there:
+
+  gem install --no-document ferro-global_hotkey-0.7.0.gem
 
 Then require it:
 
@@ -180,8 +187,9 @@ The examples assign the module to a shorter constant,
 == Usage
 
 The examples in this section are a screen recorder's: Ctrl+Alt+R starts
-and stops recording, and Ctrl+Alt+P pauses. Run them in order, in a new Ruby
-process.
+and stops recording, and Ctrl+Alt+P pauses. Paste them into one irb session, in
+order. Some are meant to raise, and say so in a comment; irb prints the
+error and goes on, where a script would stop at it.
 
 === Describe a shortcut
 
@@ -475,39 +483,58 @@ folder, with this README as its first page. Start at
 Ferro::GlobalHotkey, the overview: it says which crate versions the gem
 binds, explains the event loops each system needs, lists every exception
 the gem raises, and shows, under "Coming from Rust", how the gem
-translates the crate's Rust. There are three ways to read it:
+translates the crate's Rust.
+Each of the three ways to read it needs {RDoc}[https://ruby.github.io/rdoc/]
+8.1 or later (<tt>rdoc --version</tt> prints yours, and
+<tt>gem install rdoc</tt> installs the latest). Ruby 4.0 includes RDoc 7,
+which fails on the gem's signature files, so on Ruby 4.0 the
+<tt>gem install</tt> and <tt>gem rdoc</tt> forms do not work: install
+RDoc 8.1 with <tt>gem install rdoc</tt> and use the +rdoc+ commands
+below.
 
 - With {ri}[https://ruby.github.io/rdoc/RI_md.html], Ruby's reader for
-  documentation in a terminal. <tt>gem install</tt> builds ri's pages as
-  it installs the gem:
+  documentation in a terminal:
 
     ri Ferro::GlobalHotkey::GlobalHotKeyManager#register
 
-  Bundler builds none, so build them once, from the gem's folder:
+  In PowerShell, +ri+ is an alias of <tt>Remove-Item</tt>, so run it
+  through +ruby+:
 
-    cd "$(bundle info ferro-global_hotkey --path)" && rdoc --ri README.rdoc CHANGELOG.md lib $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
+    ruby -S ri Ferro::GlobalHotkey::GlobalHotKeyManager#register
+
+  On Ruby 4.1 or later, <tt>gem install</tt> builds what +ri+ reads as it
+  installs the gem. Bundler builds nothing for any gem it installs, and
+  neither does <tt>gem install --no-document</tt>, so build it once,
+  from the gem's folder. The first command is for <tt>gem install</tt>,
+  the second for Bundler:
+
+    cd "$(gem contents ferro-global_hotkey --show-install-dir)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    cd "$(bundle info ferro-global_hotkey --path)" && rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+  In PowerShell, the +rdoc+ launcher fails on the <tt>|</tt> in the
+  pattern, so run it through +ruby+ too:
+
+    Set-Location (gem contents ferro-global_hotkey --show-install-dir); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    Set-Location (bundle info ferro-global_hotkey --path); ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 - In your editor, which shows the doc comments beside your code through
   a language server that reads RBS signatures, such as
   {Steep}[https://github.com/soutaro/steep]'s.
-- As HTML. After <tt>gem install</tt>, build it with:
+- As HTML, built on your machine. Open <tt>ferro-global_hotkey-doc/index.html</tt>
+  in your home folder afterward. On Ruby 4.1 or later, <tt>gem rdoc
+  ferro-global_hotkey --rdoc</tt> builds it for a gem installed with
+  <tt>gem install</tt>, into the <tt>doc/ferro-global_hotkey-VERSION/rdoc</tt>
+  folder of the folder <tt>gem env gemdir</tt> prints. On any Ruby, build
+  it into <tt>ferro-global_hotkey-doc</tt> with the command for how you installed
+  the gem, the first for <tt>gem install</tt>, the second for Bundler:
 
-    gem rdoc ferro-global_hotkey --rdoc
+    cd "$(gem contents ferro-global_hotkey --show-install-dir)" && rdoc --main README.rdoc --op "$HOME/ferro-global_hotkey-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    cd "$(bundle info ferro-global_hotkey --path)" && rdoc --main README.rdoc --op "$HOME/ferro-global_hotkey-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
-  and open the <tt>index.html</tt> under
-  <tt>doc/ferro-global_hotkey-VERSION/rdoc</tt> in the folder
-  <tt>gem env gemdir</tt> prints. With Bundler, build it from the gem's
-  folder into a folder you choose:
+  The same two in PowerShell:
 
-    cd "$(bundle info ferro-global_hotkey --path)" && rdoc --main README.rdoc --op ~/ferro-global_hotkey-doc README.rdoc CHANGELOG.md lib $(find sig -name '*.rbs' ! -name 'native*' ! -name 'internal*')
-
-  and open <tt>~/ferro-global_hotkey-doc/index.html</tt>.
-
-Each way needs {RDoc}[https://ruby.github.io/rdoc/] 8.1 or later. Ruby
-4.0 includes RDoc 7, so on Ruby 4.0 run <tt>gem install rdoc</tt> first,
-then build the pages with the two +rdoc+ commands for Bundler, from the
-folder the gem is in: <tt>gem contents ferro-global_hotkey --show-install-dir</tt>
-prints it if you used <tt>gem install</tt>.
+    Set-Location (gem contents ferro-global_hotkey --show-install-dir); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-global_hotkey-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+    Set-Location (bundle info ferro-global_hotkey --path); ruby -S rdoc --main README.rdoc --op "$HOME\ferro-global_hotkey-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
 CHANGELOG.md, beside this README, lists each release's changes. The
 global-hotkey crate's
@@ -546,9 +573,8 @@ ferro-global_hotkey's code is under the Apache License 2.0 or the MIT
 license, at your choice, as the global-hotkey crate is; the +LICENSES+
 folder holds both texts. The copy of magnus, a Rust library for writing
 Ruby extensions, in its +vendor+ folder is under the MIT license, as
-magnus is. This README is under CC-BY-SA-4.0, its code examples under
-MIT-0, which needs no notice when you paste one, and <tt>Cargo.lock</tt>
-under CC0-1.0.
+magnus is. The code examples in this README are MIT-0, so you can paste
+them with no notice.
 
 When you install the gem, Cargo downloads the crates the extension is
 built from, each under its license.
@@ -565,13 +591,17 @@ or prose I rushed, an agent built with little or no feedback from me,
 and may or may not be useful (or safe).
 
 ferro-global_hotkey is rushed: AI agents built its code, tests, and
-documentation, this README included, with little or no feedback from the
-maintainer, under the rules of Ferro's
+documentation, this README included, with little or no feedback from me,
+under the rules of Ferro's
 {AGENTS.md}[https://github.com/setdef/Ferro/blob/trunk/AGENTS.md] and
 {CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md].
-In place of review, a gate checks each commit before it is pushed, and
-CI checks it again on Linux, macOS, and Windows: tests that register
-real shortcuts and deliver real events through the crate on each system,
-with RuboCop, Steep, RBS, RDoc coverage, Clippy, REUSE, and a check that
-installs the packaged gem outside the repository.
+In place of review, the project's pre-push checks run on each commit
+before its push, and CI checks it again on Linux, macOS, and Windows:
+tests that register real shortcuts and deliver real events through the
+crate on each system, with RuboCop, Steep, RBS, RDoc coverage, Clippy,
+REUSE, and a check that installs the packaged gem outside the
+repository. The Certified Shovelware badge under the title links to
+Justin Searls's definition of the term: software that works, that an AI
+coding agent wrote for the most part, and that would not exist without
+one.
 {declare-ai.org}[https://declare-ai.org/1.0.0/total.html].
