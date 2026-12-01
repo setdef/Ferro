@@ -124,6 +124,14 @@ module Ferro
         enumerable(value, name).to_enum(:each).to_a
       end
 
+      def self.as_ref_str(item)
+        item.is_a?(Url) ? item.as_str : item
+      end
+
+      def self.as_ref_strs(value, name)
+        enumerated(value, name).map { |item| as_ref_str(item) }
+      end
+
       def self.pairs(pairs, parameter)
         enumerated(pairs, parameter).each_with_index.map do |item, index|
           pair = Array.try_convert(item)
@@ -131,7 +139,7 @@ module Ferro
           raise ArgumentError, "wrong array length at #{index} (expected 2, was #{pair.size})" unless pair.size == 2
 
           name, value = pair
-          [name, value]
+          [as_ref_str(name), as_ref_str(value)]
         end
       end
     end

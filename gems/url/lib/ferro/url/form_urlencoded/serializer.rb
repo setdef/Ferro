@@ -70,7 +70,7 @@ module Ferro
         end
 
         def extend_keys_only(iter)
-          run(:extend_keys_only, Arguments.enumerated(iter, "iter"))
+          run(:extend_keys_only, Arguments.as_ref_strs(iter, "iter"))
         end
 
         def finish

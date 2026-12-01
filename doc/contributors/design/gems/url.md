@@ -672,6 +672,14 @@ row ([`translation.md`](../translation.md)). `Display` and `From<Url> for String
 which would let a `Url` pass for one everywhere, a conversion Rust makes
 only on request.
 
+Where url or form_urlencoded takes any `AsRef<str>` (the segments of
+`PathSegmentsMut::extend`, the names and values of
+`Serializer::extend_pairs`, `extend_keys_only`, and
+`Url::parse_with_params`), a Rust caller can pass `&url`, and the crate
+reads its serialization. So the Ruby methods take a `Url` there too and
+read its `as_str` (`Arguments.as_ref_str`), which is the request Rust's
+bound makes; everywhere else a `Url` stays no String.
+
 `Url::into_string` is
 `#[deprecated(since = "2.3.0", note = "use Into<String>")]`
 (`src/lib.rs:656-678`). The gem binds it, as the translation table binds

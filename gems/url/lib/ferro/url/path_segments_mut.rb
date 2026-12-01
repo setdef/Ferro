@@ -43,7 +43,7 @@ module Ferro
       end
 
       def extend(segments)
-        run([:extend, Arguments.enumerated(segments, "segments")])
+        run([:extend, Arguments.as_ref_strs(segments, "segments")])
       end
 
       def debug

@@ -178,7 +178,9 @@ module Ferro
       # ([src/path_segments.rs:175-266](https://docs.rs/crate/url/2.5.9/source/src/path_segments.rs#175-266)).
       #
       # segments
-      # :   Enumerable of Strings.
+      # :   Enumerable of Strings, or of Urls, each of which passes as its
+      #     Url#as_str, as the crate takes anything that is `AsRef<str>`
+      #     (Rust's borrow of a value as text) and a `Url` is.
       #
       #
       # ### Example
@@ -190,7 +192,7 @@ module Ferro
       #     url = Ferro::Url::Url.parse("https://github.com/servo")
       #     url.path_segments_mut.extend(["..", "rust-url", ".", "pulls"])
       #     url.as_str # => "https://github.com/servo/rust-url/pulls"
-      def extend: (Enumerable[String] segments) -> self
+      def extend: (Enumerable[String | Url] segments) -> self
       # The URL as the Rust value holds it, with what follows the path cut
       # away, and the offsets it keeps, as the crate's `Debug` text has them:
       # what Rust's `{:?}` formatting prints, formatted by Rust.

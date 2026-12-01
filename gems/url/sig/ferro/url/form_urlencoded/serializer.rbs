@@ -346,7 +346,9 @@ module Ferro
         #
         # iter
         # :   Enumerable of name and value pairs, each a two-element Array,
-        #     such as a Hash.
+        #     such as a Hash. A name or value is a String, or a Url, which
+        #     passes as its Url#as_str, as the crate takes anything that is
+        #     `AsRef<str>` (Rust's borrow of a value as text) and a `Url` is.
         #
         #
         # ### Example
@@ -354,10 +356,14 @@ module Ferro
         #     Ferro::Url::FormUrlencoded::Serializer.new(+"").extend_pairs({ "a" => "1", "b" => "2" }).finish # => "a=1&b=2"
         #     Ferro::Url::FormUrlencoded::Serializer.new(+"").extend_pairs([["a", "1"], ["a", "2"]]).finish # => "a=1&a=2"
         #
+        #     back = Ferro::Url::Url.parse("https://example.com/cart")
+        #     Ferro::Url::FormUrlencoded::Serializer.new(+"").extend_pairs({ "return_to" => back }).finish
+        #     # => "return_to=https%3A%2F%2Fexample.com%2Fcart"
+        #
         #     # Wrong: a pair holds a name and a value, and nothing more.
         #     Ferro::Url::FormUrlencoded::Serializer.new(+"").extend_pairs([["a", "1", "2"]])
         #     # raises ArgumentError, "wrong array length at 0 (expected 2, was 3)"
-        def extend_pairs: (Enumerable[[String, String]] iter) -> self
+        def extend_pairs: (Enumerable[[String | Url, String | Url]] iter) -> self
         # Serializes and appends a number of names without values, in order,
         # as #append_key_only does for each, in one call. Raises `IOError` if
         # called after #finish or, for one from Url#query_pairs_mut, once the
@@ -369,13 +375,14 @@ module Ferro
         # ([src/lib.rs:304-325](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#304-325)).
         #
         # iter
-        # :   Enumerable of Strings.
+        # :   Enumerable of Strings, or of Urls, each of which passes as its
+        #     Url#as_str, as the crate takes anything that is `AsRef<str>`.
         #
         #
         # ### Example
         #
         #     Ferro::Url::FormUrlencoded::Serializer.new(+"").extend_keys_only(["a", "b"]).finish # => "a&b"
-        def extend_keys_only: (Enumerable[String] iter) -> self
+        def extend_keys_only: (Enumerable[String | Url] iter) -> self
         # Returns what the target finishes as: a String target itself, the
         # same object you passed (or the String its `to_str` answered); what
         # the `finish` method of a target of your own answers, which this

@@ -133,6 +133,26 @@ class TestValues < Minitest::Test
     refute_respond_to U::ParseError, :reported
   end
 
+  # url 2.5.9 implements AsRef<str> for Url (src/lib.rs:2866-2871), so where
+  # url or form_urlencoded takes any AsRef<str>, a Rust caller passes &url,
+  # and the crate reads its serialization. A Ruby caller passes the Url.
+  def test_a_url_passes_where_the_crate_takes_as_ref_str
+    back = url("https://example.com/cart")
+
+    assert_equal "return_to=https%3A%2F%2Fexample.com%2Fcart",
+      U::FormUrlencoded::Serializer.new(+"").extend_pairs([["return_to", back]]).finish
+    assert_equal "https%3A%2F%2Fexample.com%2Fcart=1",
+      U::FormUrlencoded::Serializer.new(+"").extend_pairs({ back => "1" }).finish
+    assert_equal "https%3A%2F%2Fexample.com%2Fcart", U::FormUrlencoded::Serializer.new(+"").extend_keys_only([back]).finish
+    assert_equal "https://a/?next=https%3A%2F%2Fexample.com%2Fcart",
+      U::Url.parse_with_params("https://a/", [["next", back]]).as_str
+    path = url("https://a/")
+    path.path_segments_mut.extend([back])
+
+    assert_equal "https://a/https:%2F%2Fexample.com%2Fcart", path.as_str
+    refute_respond_to back, :to_str
+  end
+
   def test_parse_error_from_answers_idna_error_for_ferro_idnas_errors
     errors = ferro_idna_errors_class.new
     error = U::ParseError.from(errors)

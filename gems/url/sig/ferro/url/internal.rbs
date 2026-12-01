@@ -76,12 +76,19 @@ module Ferro
       # included, raises `TypeError` naming `name`, the parameter that took
       # it.
       def self.enumerated: [T] (Enumerable[T] value, String name) -> Array[T]
+      # An item where url takes any `AsRef<str>`, as url's Url is: a Url as
+      # its as_str, as a Rust caller passes `&url`, and anything else as it
+      # is.
+      def self.as_ref_str: (String | Url item) -> String
+      # The items of `value`, each through as_ref_str.
+      def self.as_ref_strs: (Enumerable[String | Url] value, String name) -> Array[String]
       # `pairs`, any Enumerable of two-element pairs, as an Array of String
       # pairs for the native layer. `parameter` is the parameter that took it.
       # An item that is not an Array, nor converts to one with `to_ary`,
       # raises `TypeError`, and an Array of another length `ArgumentError`,
-      # each naming the item's index, as Array#to_h does.
-      def self.pairs: (Enumerable[[String, String]] pairs, String parameter) -> Array[[String, String]]
+      # each naming the item's index, as Array#to_h does. A Url name or
+      # value passes through as_ref_str.
+      def self.pairs: (Enumerable[[String | Url, String | Url]] pairs, String parameter) -> Array[[String, String]]
     end
   end
 end

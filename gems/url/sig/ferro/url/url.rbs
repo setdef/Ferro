@@ -174,7 +174,9 @@ module Ferro
       # iter
       # :   Enumerable of name and value pairs, each a two-element Array, such
       #     as an Array of pairs or a Hash, each name and value a String ([Text
-      #     arguments](rdoc-ref:Ferro::Url::Url@Text+arguments)).
+      #     arguments](rdoc-ref:Ferro::Url::Url@Text+arguments)) or a Url,
+      #     which passes as its #as_str, as the crate takes anything that is
+      #     `AsRef<str>` (Rust's borrow of a value as text) and a `Url` is.
       #
       #
       # ### Example
@@ -193,7 +195,7 @@ module Ferro
       #     # => "https://example.net/search?"
       #     Ferro::Url::Url.parse_with_params("https://example.net/search", { page: 2 })
       #     # raises TypeError: no implicit conversion of Symbol into String
-      def self.parse_with_params: (String input, Enumerable[[String, String]] iter) -> Url
+      def self.parse_with_params: (String input, Enumerable[[String | Url, String | Url]] iter) -> Url
       # The same as Url.parse, raising the same exceptions
       # ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)), as the crate's
       # `FromStr` (what Rust's `"...".parse()` calls) is
