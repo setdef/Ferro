@@ -101,7 +101,7 @@ module Ferro
       # It checks nothing beyond Data's rules: leaving a member out raises
       # `ArgumentError` (`missing keywords: :height, :bytes`). Set#image
       # checks the rest when it writes the image: `width` and `height` are
-      # Integers from 0 up, and `bytes` is a String of `width * height * 4`
+      # Integers from 1 up, and `bytes` is a String of `width * height * 4`
       # bytes.
       #
       # width
@@ -116,17 +116,32 @@ module Ferro
       #
       # ### Examples
       #
+      # A one-pixel red image, by keywords, and the same by position:
+      #
       #     red = Ferro::Arboard::ImageData.new(width: 1, height: 1, bytes: [255, 0, 0, 255].pack("C*"))
       #     red.width # => 1
-      #
       #     Ferro::Arboard::ImageData.new(1, 1, [255, 0, 0, 255].pack("C*")).height # => 1
+      #
+      # The image freezes a copy of a String that is not frozen, and leaves
+      # yours as it was:
       #
       #     pixels = [255, 0, 0, 255].pack("C*")
       #     red = Ferro::Arboard::ImageData.new(width: 1, height: 1, bytes: pixels)
       #     red.bytes.frozen? # => true
       #     pixels.frozen? # => false
       #
+      # Bytes given in another encoding are held as binary:
+      #
       #     Ferro::Arboard::ImageData.new(width: 1, height: 1, bytes: "\u00FF\u00FF").bytes.encoding # => #<Encoding:BINARY (ASCII-8BIT)>
+      #
+      # A size the bytes do not fit is accepted here, and refused when the
+      # image is written:
+      #
+      #     tall = Ferro::Arboard::ImageData.new(width: 1, height: 2, bytes: [255, 0, 0, 255].pack("C*"))
+      #     Ferro::Arboard::Clipboard.new.set_image(tall)
+      #     # raises Ferro::Arboard::Error::ConversionFailure: The image or the text that was about the be transferred to/from the clipboard could not be converted to the appropriate format.
+      #
+      # A missing member raises:
       #
       #     Ferro::Arboard::ImageData.new(width: 1)
       #     # raises ArgumentError: missing keywords: :height, :bytes
@@ -150,10 +165,10 @@ module Ferro
       #     # => "ImageData { width: 1, height: 1, bytes: [255, 0, 0, 255] }"
       def debug: () -> String
 
-      # A copy of the image's `bytes`, a String of your own that is not
+      # A copy of the image's `bytes`, a String you own that is not
       # frozen, so you may change it without changing the image. The copy
       # takes time and memory in proportion to the bytes. To read the
-      # pixels, #bytes answers them with no copy.
+      # pixels, #bytes returns them with no copy.
       #
       # Mirrors the crate's `ImageData::into_owned_bytes`
       # ([src/common.rs:135-139](https://docs.rs/crate/arboard/3.7.0/source/src/common.rs#135-139)),

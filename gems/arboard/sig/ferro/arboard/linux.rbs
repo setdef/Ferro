@@ -28,8 +28,7 @@ module Ferro
     # [clipboard specification](https://specifications.freedesktop.org/clipboard/latest/)
     # says how the selections differ.
     #
-    # Defined only on Linux and the other systems the arboard crate serves
-    # through X11 or Wayland, so `defined?(Ferro::Arboard::LinuxClipboardKind)`
+    # Defined only on Linux, so `defined?(Ferro::Arboard::LinuxClipboardKind)`
     # answers whether you have it.
     #
     # Mirrors the crate's `LinuxClipboardKind`
@@ -55,14 +54,14 @@ module Ferro
     #     clipboard.set.clipboard(Kind::Clipboard).text("for Ctrl+V") # => nil
     #     clipboard.set.clipboard(Kind::Primary).text("for the middle button") # => nil
     #     clipboard.set.clipboard(Kind::Secondary).text("for neither")
-    #     # => nil on X11
-    #     # raises Ferro::Arboard::Error::ClipboardNotSupported: The selected clipboard is not supported with the current system configuration. on Wayland
+    #     # On X11, => nil
+    #     # Through Wayland, raises Ferro::Arboard::Error::ClipboardNotSupported: The selected clipboard is not supported with the current system configuration.
     #
     #     clipboard.get.clipboard(Kind::Clipboard).text # => "for Ctrl+V"
     #     clipboard.get.clipboard(Kind::Primary).text # => "for the middle button"
     #     clipboard.get.clipboard(Kind::Secondary).text
-    #     # => "for neither" on X11
-    #     # raises Ferro::Arboard::Error::ClipboardNotSupported: The selected clipboard is not supported with the current system configuration. on Wayland
+    #     # On X11, => "for neither"
+    #     # Through Wayland, raises Ferro::Arboard::Error::ClipboardNotSupported: The selected clipboard is not supported with the current system configuration.
     #
     # A read with no selection reads the Clipboard one:
     #
@@ -134,7 +133,7 @@ module Ferro
       #     Ferro::Arboard::LinuxClipboardKind::Secondary.to_i # => 2
       def to_i: () -> Integer
 
-      # The selection itself, not a copy, as Ruby answers for an Integer:
+      # The selection itself, not a copy, as Ruby returns for an Integer:
       # each of the three is frozen, and the only one of its kind.
       #
       # The crate derives `Copy` for the enum, so Rust copies a selection
@@ -146,7 +145,7 @@ module Ferro
       #     Ferro::Arboard::LinuxClipboardKind::Primary.dup.equal?(Ferro::Arboard::LinuxClipboardKind::Primary) # => true
       def dup: () -> self
 
-      # The selection itself, as #dup answers. Asking for an unfrozen copy
+      # The selection itself, as #dup returns. Asking for an unfrozen copy
       # raises `ArgumentError`, as it does for an Integer, since every
       # LinuxClipboardKind is frozen.
       #
@@ -167,7 +166,7 @@ module Ferro
     #
     # A Get is the same on every system, but only Linux has more than one
     # selection to read from. This module adds that choice to Get, on Linux
-    # alone, so `respond_to?(:clipboard)` on a Get answers whether you have
+    # alone, so `respond_to?(:clipboard)` on a Get returns whether you have
     # it.
     #
     # Mirrors the crate's `GetExtLinux`
@@ -245,7 +244,7 @@ module Ferro
       #
       # When a program that owns the clipboard exits, its contents vanish,
       # since no one is left to answer for them. A program that copies and
-      # then exits does not want to wait until the person copies something
+      # then exits should not have to wait until the person copies something
       # else. It can hand the copy to a background process instead, which may
       # outlive it, answers every request for the contents until the person
       # copies something else, and then exits quietly.
@@ -344,10 +343,12 @@ module Ferro
       #
       # ### Example
       #
-      # Copy a sign-in code for one paste:
+      # Copy a sign-in code for one paste: the call returns once another
+      # program has read it, and the clipboard keeps the code until this
+      # process exits or something else is copied.
       #
       #     clipboard = Ferro::Arboard::Clipboard.new
-      #     clipboard.set.wait_once.text("492 117")
+      #     clipboard.set.wait_once.text("492 117") # => nil, once another program pastes it
       def wait_once: () -> self
 
       # Writes to `selection`, a LinuxClipboardKind, in place of the
@@ -409,7 +410,7 @@ module Ferro
     module ClearExtLinux : Builder
       @clipboard: Clipboard
 
-      # Empties `selection`, a LinuxClipboardKind, and answers `nil`. This
+      # Empties `selection`, a LinuxClipboardKind, and returns `nil`. This
       # finishes the Clear.
       #
       # A `selection` that is not a LinuxClipboardKind raises `TypeError`,

@@ -65,7 +65,7 @@ module Ferro
       private def self.new: (Clipboard clipboard) -> instance
 
       # Removes whatever the system's default clipboard holds, in any
-      # format, and answers `nil`. Clearing an empty clipboard does the same.
+      # format, and returns `nil`. Clearing an empty clipboard does the same.
       # On Linux that is the Clipboard selection.
       #
       # On Linux and Windows this raises a subclass of Error if the system
@@ -78,6 +78,10 @@ module Ferro
       #
       # ### Example
       #
+      # Copy a sign-in code, then clear it once the person has pasted it;
+      # nothing is left to read:
+      #
+      #     clipboard.set_text("492 117")
       #     clipboard.clear_with.default # => nil
       #     clipboard.get_text
       #     # raises Ferro::Arboard::Error::ContentNotAvailable: The clipboard contents were not available in the requested format or the clipboard is empty.

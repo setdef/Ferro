@@ -141,15 +141,15 @@ module Ferro
       #
       #     clipboard.set_html("<p>Sales up <b>12%</b> this week</p>", "Sales up 12% this week")
       #     clipboard.get.html
-      #     # => "<p>Sales up <b>12%</b> this week</p>" on Linux and Windows
-      #     # => "<html><head><meta http-equiv=\"content-type\" content=\"text/html; charset=utf-8\"></head><body><p>Sales up <b>12%</b> this week</p></body></html>" on macOS
+      #     # On Linux and Windows, => "<p>Sales up <b>12%</b> this week</p>"
+      #     # On macOS, => "<html><head><meta http-equiv=\"content-type\" content=\"text/html; charset=utf-8\"></head><body><p>Sales up <b>12%</b> this week</p></body></html>"
       #
       # Text alone is no HTML:
       #
       #     clipboard.set_text("Sales up 12% this week")
       #     clipboard.get.html
-      #     # raises Ferro::Arboard::Error::ContentNotAvailable: The clipboard contents were not available in the requested format or the clipboard is empty. on macOS and Linux
-      #     # raises Ferro::Arboard::Error::Unknown: Unknown error while interacting with the clipboard: failed to read clipboard string on Windows
+      #     # On macOS and Linux, raises Ferro::Arboard::Error::ContentNotAvailable: The clipboard contents were not available in the requested format or the clipboard is empty.
+      #     # On Windows, raises Ferro::Arboard::Error::Unknown: Unknown error while interacting with the clipboard: failed to read clipboard string
       #
       #     html = begin
       #       clipboard.get.html

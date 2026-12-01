@@ -21,7 +21,7 @@ module Ferro
     # This module adds that opt-out to Set, on macOS alone. Linux and
     # Windows have options of the same name, SetExtLinux#exclude_from_history
     # and SetExtWindows#exclude_from_history, so
-    # `respond_to?(:exclude_from_history)` on a Set answers whether the
+    # `respond_to?(:exclude_from_history)` on a Set returns whether the
     # system you run on has one.
     #
     # Mirrors the crate's `SetExtApple`

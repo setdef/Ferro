@@ -7,7 +7,7 @@ module Ferro
     # methods take `self` (`src/lib.rs:189-212`,
     # `:227-263`, `:275`), so a builder works once, and
     # here any call on a builder a terminal method has used raises `IOError`,
-    # as a closed IO does (doc/contributors/design/translation.md). arboard
+    # as a closed IO does (https://github.com/setdef/Ferro/blob/trunk/doc/contributors/design/translation.md). arboard
     # has no such type, so the module is private.
     module Builder
       @consumed_by: String?
@@ -41,7 +41,7 @@ module Ferro
       # other
       # :   Object.
       def eql?: (Object other) -> bool
-      # Ruby's own hash for this object, as `Kernel#hash` gives it.
+      # Ruby's hash for this object, as `Kernel#hash` gives it.
       def hash: () -> Integer
     end
   end
@@ -50,7 +50,7 @@ end
 # Each `initialize` below is private in Ruby, as is the `new` of its class,
 # and RDoc 8.1 would publish a public `new` from any `initialize` it reads,
 # so they are declared here, where it reads none
-# (doc/contributors/design/gate.md, "Doc comments in sig/").
+# (https://github.com/setdef/Ferro/blob/trunk/doc/contributors/design/gate.md, "Doc comments in sig/").
 module Ferro
   module Arboard
     class Get

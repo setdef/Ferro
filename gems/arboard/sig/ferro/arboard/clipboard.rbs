@@ -89,12 +89,12 @@ module Ferro
     # raises Ractor::Error on Ruby 4.1 and `TypeError` on Ruby 4.0, since a
     # Clipboard cannot be copied: `dup` and `clone` raise `TypeError`.
     #
-    # The crate asks that every clipboard be dropped (freed, in Rust's word)
-    # before the program exits. Ruby frees each Clipboard when its garbage
+    # The crate's authors ask that every clipboard be dropped (freed, in
+    # Rust's word) before the program exits. Ruby frees each Clipboard when its garbage
     # collector collects it, and frees any left at a normal exit; `exit!`
     # skips that. On X11, freeing the process's last Clipboard offers its
     # contents to a clipboard manager and waits up to 100 ms for it, on a
-    # thread of its own, so the garbage collection that frees it goes on, and
+    # separate thread, so the garbage collection that frees it goes on, and
     # a process that exits waits for that handover first.
     #
     # Mirrors the crate's `Clipboard`
@@ -166,9 +166,19 @@ module Ferro
       # Mirrors the crate's `Clipboard::new`
       # ([src/lib.rs:75-83](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#75-83)).
       #
-      # ### Example
+      # ### Examples
+      #
+      # Open one clipboard, and keep it for as long as your program copies
+      # and pastes:
       #
       #     clipboard = Ferro::Arboard::Clipboard.new
+      #     clipboard.set_text("Sales up 12% this week") # => nil
+      #
+      # On Linux with no X server, as over SSH without X forwarding, opening
+      # raises:
+      #
+      #     Ferro::Arboard::Clipboard.new
+      #     # On Linux with no X server, raises Ferro::Arboard::Error::Unknown: Unknown error while interacting with the clipboard: X11 server connection timed out because it was unreachable
       def self.new: () -> instance
 
       # Reads text from the clipboard, as a new UTF-8 String.
@@ -219,7 +229,7 @@ module Ferro
       def get_text: () -> String
 
       # Puts `text` on the clipboard, in place of whatever it held in any
-      # format, and answers `nil`.
+      # format, and returns `nil`.
       #
       # `text` is a String, or an object with `to_str`. A String in another
       # encoding, such as UTF-16, is converted to UTF-8 first. The empty
@@ -255,7 +265,7 @@ module Ferro
 
       # Puts `html` on the clipboard, with `alt_text` as the plain text that
       # programs that paste no HTML get, in place of whatever it held, and
-      # answers `nil`.
+      # returns `nil`.
       #
       # Both arguments are required: pass `nil` as `alt_text` for no plain
       # text. Each takes what #set_text takes, and raises as it does. The
@@ -289,9 +299,9 @@ module Ferro
       #
       #     clipboard.set_html("<p>Sales up <b>12%</b> this week</p>", nil)
       #     clipboard.get_text
-      #     # raises Ferro::Arboard::Error::ContentNotAvailable: The clipboard contents were not available in the requested format or the clipboard is empty. on macOS and X11
-      #     # => "" on Windows
-      #     # => "<p>Sales up <b>12%</b> this week</p>" on Wayland
+      #     # On macOS and X11, raises Ferro::Arboard::Error::ContentNotAvailable: The clipboard contents were not available in the requested format or the clipboard is empty.
+      #     # On Windows, => ""
+      #     # Through Wayland, => "<p>Sales up <b>12%</b> this week</p>"
       #
       # Leaving out `alt_text` is no way to say "none":
       #
@@ -335,7 +345,7 @@ module Ferro
       def get_image: () -> ImageData
 
       # Puts `image`, an ImageData, on the clipboard, in place of whatever it
-      # held, and answers `nil`.
+      # held, and returns `nil`.
       #
       # The crate stores it as an NSImage on macOS, as a PNG under the
       # `image/png` type on Linux, and as a PNG and a `CF_DIBV5` bitmap on
@@ -370,7 +380,7 @@ module Ferro
       #     # raises Ferro::Arboard::Error::ConversionFailure: The image or the text that was about the be transferred to/from the clipboard could not be converted to the appropriate format.
       def set_image: (ImageData image) -> void
 
-      # Removes whatever the clipboard holds, in any format, and answers
+      # Removes whatever the clipboard holds, in any format, and returns
       # `nil`. Clearing an empty clipboard does the same.
       #
       # On Linux and Windows this raises a subclass of Error if the system
@@ -412,9 +422,25 @@ module Ferro
       # Mirrors the crate's `Clipboard::clear_with`
       # ([src/lib.rs:160-163](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#160-163)).
       #
-      # ### Example
+      # ### Examples
       #
+      # Clear the clipboard through a Clear, as #clear does in one call:
+      #
+      #     clipboard.set_text("492 117")
       #     clipboard.clear_with.default # => nil
+      #
+      # On Linux, clear the Primary selection, the one the middle mouse
+      # button pastes, and leave the others:
+      #
+      #     clipboard.clear_with.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary) # => nil
+      #
+      # A Clear works once:
+      #
+      #     clear = clipboard.clear_with
+      #     clear.default # => nil
+      #     # Wrong: the first call used this Clear up.
+      #     clear.default
+      #     # raises IOError: Ferro::Arboard::Clear consumed by Clear#default
       def clear_with: () -> Clear
 
       # Starts a read, as a Get: finish it with Get#text, Get#html,
@@ -427,10 +453,22 @@ module Ferro
       # Mirrors the crate's `Clipboard::get`
       # ([src/lib.rs:165-168](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#165-168)).
       #
-      # ### Example
+      # ### Examples
+      #
+      # Read text through a Get, as #get_text does in one call:
       #
       #     clipboard.set_text(summary)
       #     clipboard.get.text # => "Sales up 12% this week"
+      #
+      # Read HTML, which only a Get reads:
+      #
+      #     clipboard.set_html("<p>Sales up <b>12%</b> this week</p>", summary)
+      #     clipboard.get.html.include?("<b>12%</b>") # => true
+      #
+      # On Linux, read the Primary selection, which the mouse last selected:
+      #
+      #     clipboard.set.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary).text("north,112")
+      #     clipboard.get.clipboard(Ferro::Arboard::LinuxClipboardKind::Primary).text # => "north,112"
       def get: () -> Get
 
       # Starts a write, as a Set: choose its options, then finish it with
@@ -443,9 +481,26 @@ module Ferro
       # Mirrors the crate's `Clipboard::set`
       # ([src/lib.rs:170-173](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#170-173)).
       #
-      # ### Example
+      # ### Examples
+      #
+      # Copy a file, as a file manager does; only a Set writes a file list:
       #
       #     clipboard.set.file_list(["report.csv"]) # => nil
+      #
+      # Copy a sign-in code out of clipboard history, with the option your
+      # system has:
+      #
+      #     write = clipboard.set
+      #     write = write.exclude_from_history if write.respond_to?(:exclude_from_history)
+      #     write.text("492 117") # => nil
+      #
+      # A Set works once:
+      #
+      #     write = clipboard.set
+      #     write.text("492 117") # => nil
+      #     # Wrong: the first write used this Set up.
+      #     write.text("118 204")
+      #     # raises IOError: Ferro::Arboard::Set consumed by Set#text
       def set: () -> Set
 
       private def native_get_text: (Symbol? selection) -> String

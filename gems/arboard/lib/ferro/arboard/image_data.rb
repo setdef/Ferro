@@ -23,7 +23,7 @@ module Ferro
         # A copy that shares a String with its original must not change it,
         # as Rust's Clone of the image copies its bytes, so the image holds
         # them frozen, and binary, as the translation table's bytes row has
-        # it (doc/contributors/design/gems/arboard.md, "ImageData"). Steep
+        # it (https://github.com/setdef/Ferro/blob/trunk/doc/contributors/design/gems/arboard.md, "ImageData"). Steep
         # checks this method and its super against Object's initialize, as
         # the core signatures give Data none; sig/ declares the shape as
         # self.new, as rbs:parity asks of a Data class.

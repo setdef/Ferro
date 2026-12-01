@@ -22,7 +22,7 @@ module Ferro
     # So Clipboard#set returns a Set, the only way to make one. Each option
     # records itself and returns the same Set, so options chain, and one of
     # the format methods below then does the write, in place of whatever
-    # the clipboard held, and answers `nil`. The options exist only on the
+    # the clipboard held, and returns `nil`. The options exist only on the
     # system that has them: SetExtLinux, SetExtApple, and SetExtWindows. A
     # Set opens nothing until its format method runs.
     #
@@ -84,7 +84,7 @@ module Ferro
       # :   Clipboard, the clipboard to write.
       private def self.new: (Clipboard clipboard) -> instance
 
-      # Puts `text` on the clipboard, and answers `nil`.
+      # Puts `text` on the clipboard, and returns `nil`.
       #
       # `text` is a String, or an object with `to_str`. A String in another
       # encoding is converted to UTF-8 first. The empty String is text too,
@@ -111,7 +111,7 @@ module Ferro
       def text: (String text) -> void
 
       # Puts `html` on the clipboard, with `alt_text` as the plain text that
-      # programs that paste no HTML get, or `nil` for none, and answers
+      # programs that paste no HTML get, or `nil` for none, and returns
       # `nil`.
       #
       # Each argument takes what #text takes, and raises as it does. The
@@ -142,7 +142,7 @@ module Ferro
       #     clipboard.get_text # => "Sales up 12% this week"
       def html: (String html, String? alt_text) -> void
 
-      # Puts `image`, an ImageData, on the clipboard, and answers `nil`.
+      # Puts `image`, an ImageData, on the clipboard, and returns `nil`.
       #
       # The crate stores it as an NSImage on macOS, as a PNG under the
       # `image/png` type on Linux, and as a PNG and a `CF_DIBV5` bitmap on
@@ -192,7 +192,7 @@ module Ferro
       def image: (ImageData image) -> void
 
       # Puts a list of files on the clipboard, as a file manager's copy
-      # does, and answers `nil`.
+      # does, and returns `nil`.
       #
       # `paths` is an Array of Strings, or of objects that answer `to_path`,
       # such as Pathname. The crate stores each file's absolute, real path,
@@ -247,8 +247,8 @@ module Ferro
       #     clipboard.set.file_list([])
       #     # raises Ferro::Arboard::Error::ConversionFailure: The image or the text that was about the be transferred to/from the clipboard could not be converted to the appropriate format.
       #     clipboard.get_text
-      #     # => "Sales up 12% this week" on Linux and Windows
-      #     # raises Ferro::Arboard::Error::ContentNotAvailable: The clipboard contents were not available in the requested format or the clipboard is empty. on macOS
+      #     # On Linux and Windows, => "Sales up 12% this week"
+      #     # On macOS, raises Ferro::Arboard::Error::ContentNotAvailable: The clipboard contents were not available in the requested format or the clipboard is empty.
       #
       # One path alone is still a list:
       #

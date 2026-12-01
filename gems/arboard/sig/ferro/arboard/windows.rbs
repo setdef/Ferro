@@ -19,7 +19,7 @@ module Ferro
     # should go to neither.
     #
     # This module adds those opt-outs to Set, on Windows alone, so
-    # `respond_to?(:exclude_from_cloud)` on a Set answers whether you have
+    # `respond_to?(:exclude_from_cloud)` on a Set returns whether you have
     # them. Each records itself and returns the same Set, for chaining.
     # Each marks the contents with a clipboard format that Windows reads.
     #
@@ -51,8 +51,12 @@ module Ferro
       #
       # ### Example
       #
+      # Copy a password that no clipboard history or cloud sync should see;
+      # it still pastes:
+      #
       #     clipboard = Ferro::Arboard::Clipboard.new
-      #     clipboard.set.exclude_from_monitoring.text("492 117") # => nil
+      #     clipboard.set.exclude_from_monitoring.text("correct horse") # => nil
+      #     clipboard.get_text # => "correct horse"
       def exclude_from_monitoring: () -> self
 
       # Keeps the contents from going up to the Windows 10 and 11 cloud
@@ -64,10 +68,17 @@ module Ferro
       # Mirrors the crate's `SetExtWindows::exclude_from_cloud`
       # ([src/platform/windows.rs:853-857](https://docs.rs/crate/arboard/3.7.0/source/src/platform/windows.rs#853-857)).
       #
-      # ### Example
+      # ### Examples
+      #
+      # Copy a sign-in code that stays on this computer, though it may still
+      # show in the local clipboard history:
       #
       #     clipboard = Ferro::Arboard::Clipboard.new
       #     clipboard.set.exclude_from_cloud.text("492 117") # => nil
+      #
+      # Chain it with #exclude_from_history to keep the code out of both:
+      #
+      #     clipboard.set.exclude_from_cloud.exclude_from_history.text("492 117") # => nil
       def exclude_from_cloud: () -> self
 
       # Keeps the contents out of the system's clipboard history list
@@ -78,10 +89,21 @@ module Ferro
       # Mirrors the crate's `SetExtWindows::exclude_from_history`
       # ([src/platform/windows.rs:859-863](https://docs.rs/crate/arboard/3.7.0/source/src/platform/windows.rs#859-863)).
       #
-      # ### Example
+      # ### Examples
+      #
+      # Copy a sign-in code that the clipboard history list (Windows key+V)
+      # leaves out:
       #
       #     clipboard = Ferro::Arboard::Clipboard.new
       #     clipboard.set.exclude_from_history.text("492 117") # => nil
+      #
+      # Each option works on a Set that is not yet used:
+      #
+      #     write = clipboard.set
+      #     write.text("492 117")
+      #     # Wrong: the write used this Set up.
+      #     write.exclude_from_history
+      #     # raises IOError: Ferro::Arboard::Set consumed by Set#text
       def exclude_from_history: () -> self
     end
 

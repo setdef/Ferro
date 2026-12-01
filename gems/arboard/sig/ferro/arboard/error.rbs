@@ -32,7 +32,7 @@ module Ferro
     # And a kind of failure that a later release of the crate adds raises it
     # with the crate's message, until ferro-arboard gives that kind a class.
     #
-    # Each subclass answers #debug with the crate's `Debug` text for its
+    # Each subclass's #debug returns the crate's `Debug` text for its
     # kind (the text Rust's `{:?}` prints), and `inspect` stays Ruby's. This
     # class is no kind of the crate's, so it has no `debug`.
     #
@@ -215,9 +215,10 @@ module Ferro
       # the format the clipboard holds it in.
       #
       # A write raises it for an ImageData whose bytes do not fit its size,
-      # which ferro-arboard refuses before the crate sees it where the crate
-      # would panic on it (Set#image lists the shapes on each system), and
-      # for a file list with no file at any of its paths. A read raises it for
+      # and for a file list with no file at any of its paths. Some of those
+      # images the crate would panic on, and ferro-arboard refuses them
+      # before the crate sees them; Set#image lists the shapes on each
+      # system. A read raises it for
       # an image another program copied in a format the crate cannot decode,
       # for text another program copied that is not valid UTF-8, on Linux
       # and Windows, and for such HTML, on Linux.

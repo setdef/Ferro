@@ -55,7 +55,9 @@ module Ferro
   # ## Platforms
   #
   # Each system's clipboard works differently, and the crate leaves some
-  # of the differences in place.
+  # of the differences in place. ferro-arboard supports macOS, Linux, and
+  # Windows, and not the BSDs, though the crate also compiles for them,
+  # with its Linux code.
   #
   # macOS
   # :   The general pasteboard. A process outside a login session, such as
@@ -70,13 +72,11 @@ module Ferro
   #     three selections, the three constants of LinuxClipboardKind. The program that
   #     last wrote the clipboard serves its contents to the others, so they
   #     last only as long as it keeps a Clipboard open (SetExtLinux#wait).
-  #     The same holds on the other systems the crate serves through X11 or
-  #     Wayland, such as FreeBSD.
   #
   # Windows
   # :   The Win32 clipboard, which one thread at a time may open. The crate
   #     opens it for each call and closes it after, and a call that finds
-  #     another program holding it tries 5 times, 5 ms apart, then raises
+  #     another program holding it tries 6 times, 5 ms apart, then raises
   #     Error::ClipboardOccupied.
   #
   # Some options exist on one system only: GetExtLinux, SetExtLinux, and
@@ -84,6 +84,73 @@ module Ferro
   # Windows. Each is defined only where it exists, so `respond_to?` answers
   # whether you have one, and a call on another system raises
   # `NoMethodError`.
+  #
+  # ## Coming from Rust
+  #
+  # The classes, methods, errors, and messages keep the crate's names, and
+  # the crate's documentation applies. Where Rust has something Ruby lacks,
+  # the gem translates it:
+  #
+  # A `Result` (Rust's way to return a value or an error)
+  # :   You get the value, or the call raises. Each variant of the crate's
+  #     `Error` is a subclass of Error.
+  #
+  # An `Option` (a value or none)
+  # :   The value or `nil`, as for the plain text of
+  #     `set_html(html, nil)` (Clipboard#set_html).
+  #
+  # A builder (`Get`, `Set`, `Clear`) whose finishing method takes `self`
+  # :   A Ruby object that works once: a second call raises `IOError`, as a
+  #     closed IO does, where Rust's compiler refuses the code. On Windows
+  #     the crate opens the clipboard when you create its builder, and holds
+  #     it until you finish it; a Get, Set, or Clear here opens it only when
+  #     you finish it, so one you never finish keeps no other program
+  #     waiting.
+  #
+  # Borrowed and owned bytes (`Cow`), and a path (`PathBuf`)
+  # :   A String. An ImageData holds its `bytes` frozen and binary, so where
+  #     Rust's `Clone` copies them, a `dup` shares a String neither image
+  #     can change. ImageData#into_owned_bytes returns an unfrozen copy of
+  #     the bytes, yours to change, and ImageData#to_owned_img the image
+  #     itself.
+  #
+  # An `Instant` (a point on Rust's monotonic clock)
+  # :   Seconds as any Numeric, a reading of
+  #     `Process.clock_gettime(Process::CLOCK_MONOTONIC)`, for
+  #     SetExtLinux#wait_until.
+  #
+  # `Debug` (the text Rust's `{:?}` prints)
+  # :   `debug` returns it on an error, an ImageData, or a
+  #     LinuxClipboardKind, as Rust writes it; `inspect` stays Ruby's.
+  #
+  # `Copy` (a value Rust copies bit for bit), and `as u8`
+  # :   `dup` and `clone` of a LinuxClipboardKind return the value itself,
+  #     which stays frozen, and LinuxClipboardKind#to_i returns what `as u8`
+  #     gives.
+  #
+  # Platform traits (`SetExtLinux` and the rest)
+  # :   Modules included only on their system, so `respond_to?` returns
+  #     whether you have an option.
+  #
+  # Cargo features (options chosen when the crate compiles)
+  # :   The crate's default, `image-data`, is always built.
+  #     `wayland-data-control` is yours to choose at install (FEATURES).
+  #
+  # A panic (Rust's way to stop on a bug)
+  # :   An image the crate would panic on raises Error::ConversionFailure
+  #     before it reaches the crate. Any other panic inside the crate raises
+  #     Error, with `arboard panicked: ...`, and your process keeps running;
+  #     Rust still prints its `thread ... panicked at ...` line to standard
+  #     error first.
+  #
+  # A call Rust's compiler refuses, such as Set#image given something other than an ImageData
+  # :   It raises `TypeError`.
+  #
+  # A clipboard freed by the garbage collector
+  # :   Rust drops a clipboard where its owner goes out of scope. Ruby frees
+  #     one when its garbage collector collects it, or at a normal exit, and
+  #     on Linux drops the crate's clipboard on a separate thread
+  #     (Clipboard).
   #
   # ## Exceptions
   #
@@ -223,12 +290,20 @@ module Ferro
   #     clipboard.get_text
   #     # raises Ferro::Arboard::Error::ContentNotAvailable: The clipboard contents were not available in the requested format or the clipboard is empty.
   module Arboard
-    # The version of ferro-arboard, such as `"0.1.1"`.
+    # The version of ferro-arboard, such as `"0.3.0"`.
     #
     # It follows this gem's Ruby API, not the crate's version. The gem's
     # `arboard_version` metadata holds the crate release it binds.
     #
-    # ### Example
+    # ### Examples
+    #
+    # Check that the gem is at least 0.3.0, the first release whose
+    # ImageData holds its bytes frozen:
+    #
+    #     Gem::Version.new(Ferro::Arboard::VERSION) >= Gem::Version.new("0.3.0") # => true
+    #
+    # Read the crate release the gem binds from its metadata, not from
+    # VERSION:
     #
     #     Gem.loaded_specs["ferro-arboard"].metadata["arboard_version"] # => "3.7.0"
     VERSION: String
@@ -250,14 +325,16 @@ module Ferro
     # once. On macOS and Windows, and on Linux under X11, the feature
     # changes nothing.
     #
-    # To build the feature, pass it to `gem install` after `--`, or set it
-    # for Bundler:
+    # To build the feature with Bundler, set it before `bundle install`:
     #
-    #     gem install ferro-arboard -- --features=wayland-data-control
     #     bundle config set --local build.ferro-arboard "--features=wayland-data-control"
     #
     # Bundler compiles an installed gem once, so after you change that
-    # setting, run `bundle pristine ferro-arboard`. A feature the gem does
+    # setting, run `bundle pristine ferro-arboard`. ferro-arboard is not on
+    # RubyGems.org, so with RubyGems alone, run `gem install` on the `.gem`
+    # file of a [release](https://github.com/setdef/Ferro/releases), with
+    # `--features=wayland-data-control` after `--`, as the gem's README
+    # shows under "Choosing Wayland support on Linux". A feature the gem does
     # not offer fails the install. Mirrors the crate's features
     # ([Cargo.toml:32-45](https://docs.rs/crate/arboard/3.7.0/source/Cargo.toml#32-45)),
     # which a Rust program chooses in its `Cargo.toml`, and its choice
