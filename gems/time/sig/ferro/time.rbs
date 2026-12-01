@@ -137,7 +137,10 @@ module Ferro
   # crate takes a std `Duration` (the unsigned length of time of Rust's
   # standard library) or a `SystemTime` (a reading of the system clock), the
   # gem takes a Numeric number of seconds or a Ruby ::Time, as each entry
-  # says.
+  # says. A ::Time keeps its nanoseconds, except on Windows, where a
+  # `SystemTime` counts whole 100 ns intervals since 1601: a ::Time there keeps
+  # only those, so 123_456_789 ns becomes 123_456_700, and one before 1601
+  # raises `RangeError`.
   #
   # Text comes in two forms, as in the crate. Every `parse` method, and
   # FormatDescription.parse_borrowed and parse_owned, read the String as

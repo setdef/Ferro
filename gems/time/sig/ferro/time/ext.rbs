@@ -542,7 +542,9 @@ module Ferro
       # SignedDuration arithmetic on Ruby's ::Time, which stands for Rust's
       # `SystemTime` in this gem. The ::Time crosses as its whole seconds and
       # nanoseconds since the epoch, and a ::Time it returns is in UTC, since
-      # a `SystemTime` has no offset, as OffsetDateTime#to_time is.
+      # a `SystemTime` has no offset, as OffsetDateTime#to_time is. On Windows,
+      # where a SystemTime counts whole 100 ns intervals, a ::Time keeps only
+      # those, so 123_456_789 ns becomes 123_456_700.
       #
       # Mirrors time's `ext::SystemTimeExt`
       # ([src/ext/systemtime.rs:12-82](https://docs.rs/crate/time/0.3.55/source/src/ext/systemtime.rs#12-82)).

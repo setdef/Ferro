@@ -142,10 +142,12 @@ module Ferro
       # as `From<Timestamp>` does, or Ruby's ::Time, as `From<SystemTime>` does,
       # Ruby's ::Time standing for Rust's `SystemTime`; the result is in UTC. A
       # ::Time keeps its seconds and nanoseconds since the epoch and drops any
-      # finer fraction. Where a Rust program panics (stops with an error)
-      # because the result is outside the supported range, this raises
-      # `RangeError` with the crate's message. Mirrors time's
-      # `From<UtcDateTime> for OffsetDateTime`
+      # finer fraction; on Windows, where a SystemTime counts whole 100 ns
+      # intervals, it keeps only those, so 123_456_789 ns becomes 123_456_700,
+      # and a ::Time before 1601 raises `RangeError` with std's message. Where a
+      # Rust program panics (stops with an error) because the result is outside
+      # the supported range, this raises `RangeError` with the crate's message.
+      # Mirrors time's `From<UtcDateTime> for OffsetDateTime`
       # ([src/interop/offsetdatetime_utcdatetime.rs:71-80](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_utcdatetime.rs#71-80),
       # [src/interop/offsetdatetime_timestamp.rs:80-92](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_timestamp.rs#80-92),
       # [src/interop/offsetdatetime_systemtime.rs:59-67](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_systemtime.rs#59-67)).
@@ -157,6 +159,7 @@ module Ferro
       # ### Example
       #
       #     Ferro::Time::OffsetDateTime.from(::Time.at(0, in: "+09:00")) == Ferro::Time::OffsetDateTime::UNIX_EPOCH # => true
+      #     Ferro::Time::OffsetDateTime.from(::Time.at(0, 123_456_700, :nsec)).nanosecond # => 123_456_700
       def self.from: (UtcDateTime | Timestamp | ::Time value) -> OffsetDateTime
       # Parses a OffsetDateTime from `input` with `description`, which takes
       # the same kinds of description as #format. Raises an Error::Parse
@@ -910,6 +913,9 @@ module Ferro
       # ([src/interop/offsetdatetime_utcdatetime.rs:19-30](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_utcdatetime.rs#19-30),
       # [src/interop/offsetdatetime_systemtime.rs:7-17](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_systemtime.rs#7-17)).
       #
+      # On Windows, a ::Time first loses what a SystemTime cannot hold, the
+      # nanoseconds below a whole 100 ns, before the span is taken.
+      #
       # other
       # :   SignedDuration, OffsetDateTime, UtcDateTime, Timestamp, ::Time, or
       #     Numeric seconds. A negative number raises `RangeError`, a NaN
@@ -931,6 +937,9 @@ module Ferro
       # `PartialEq for OffsetDateTime`
       # ([src/interop/offsetdatetime_utcdatetime.rs:39-44](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_utcdatetime.rs#39-44),
       # [src/interop/offsetdatetime_systemtime.rs:31-36](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_systemtime.rs#31-36)).
+      #
+      # On Windows, a ::Time first loses what a SystemTime cannot hold, the
+      # nanoseconds below a whole 100 ns, before it is compared.
       #
       # other
       # :   Any object. One of another class answers `false`.
@@ -973,6 +982,9 @@ module Ferro
       # ([src/interop/offsetdatetime_utcdatetime.rs](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_utcdatetime.rs),
       # [src/interop/offsetdatetime_systemtime.rs](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_systemtime.rs)).
       #
+      # On Windows, a ::Time first loses what a SystemTime cannot hold, the
+      # nanoseconds below a whole 100 ns, before it is compared.
+      #
       # other
       # :   Any object. One of another class answers `nil`.
       #
@@ -986,7 +998,9 @@ module Ferro
       # `From<OffsetDateTime> for SystemTime`, with Ruby's ::Time
       # standing for `SystemTime`, which has no offset. Where std panics
       # because the instant is outside `SystemTime`'s range (narrower on
-      # Windows), this raises `RangeError` with std's message. Mirrors time's
+      # Windows, where it starts in 1601), this raises `RangeError` with std's
+      # message. On Windows the ::Time keeps only whole 100 ns intervals of the
+      # nanoseconds, as a SystemTime does. Mirrors time's
       # `From<OffsetDateTime> for SystemTime`
       # ([src/interop/offsetdatetime_systemtime.rs:69-82](https://docs.rs/crate/time/0.3.55/source/src/interop/offsetdatetime_systemtime.rs#69-82)).
       #
