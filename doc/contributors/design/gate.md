@@ -169,9 +169,7 @@ It runs RDoc over the files the gemspec lists, with its `rdoc_options`,
 as RubyGems does at install, loads the gem in a child process, and fails
 on each method or attribute RDoc lists that Ruby makes private or
 protected. A method Ruby does not define where the check runs is one
-platform's API, and passes. The check passes over the gems in
-`DocVisibility::NOT_YET`, whose RDoc still lists such items; each leaves
-the list in the commit that fixes it.
+platform's API, and passes.
 
 Every gem is held to this: RDoc reads its signatures, `docs:placement`
 checks it, and its gemspec lists its signature files

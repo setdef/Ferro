@@ -29,10 +29,7 @@ namespace :docs do
 
   FERRO_GEMS.each do |gem|
     desc "Fail when #{gem.name}'s RDoc lists a method or attribute that Ruby keeps private"
-    held = !DocVisibility::NOT_YET.include?(gem.short_name)
-    task "visibility:#{gem.short_name}" => (held ? ["compile:#{gem.short_name}"] : []) do
-      next puts "docs:visibility:#{gem.short_name}: #{gem.name} is not held to this check yet" unless held
-
+    task "visibility:#{gem.short_name}" => "compile:#{gem.short_name}" do
       lib = File.join(gem.dir, "lib")
       requires = Dir.glob("ferro/*.rb", base: lib).map { |path| path.delete_suffix(".rb") }
       found = DocVisibility.violations(gem.dir, requires:)

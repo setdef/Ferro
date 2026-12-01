@@ -139,12 +139,6 @@ class TestDocVisibility < Minitest::Test
     end
   end
 
-  # A misspelled name would leave the gem it meant checked, and the list
-  # wrong.
-  def test_each_gem_the_check_passes_over_exists
-    assert_empty DocVisibility::NOT_YET - FERRO_GEMS.map(&:short_name)
-  end
-
   private def with_gem(sig:, internal: nil, nodoc: false)
     Dir.mktmpdir do |dir|
       FileUtils.mkdir_p(File.join(dir, "lib"))

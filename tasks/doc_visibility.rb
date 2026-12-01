@@ -23,11 +23,6 @@ require "rbconfig"
 # define at all is left alone, since a gem documents one platform's API on
 # every platform.
 module DocVisibility
-  # The gems, by short name, whose RDoc still lists something Ruby keeps
-  # private, which the check passes over until each is fixed. A gem leaves
-  # the list in the commit that fixes it.
-  NOT_YET = %w[].freeze
-
   # Each listed method or attribute of the gem in +dir+ that Ruby keeps
   # from callers outside its class, as "Name (file): what", once the
   # files in +requires+ are loaded from the gem's lib/. A child process
