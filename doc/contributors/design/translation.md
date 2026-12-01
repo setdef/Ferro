@@ -219,7 +219,7 @@ The `Copy` row has three exceptions:
 |---|---|
 | a closure argument (`Fn`, `FnMut`, `FnOnce`) | a callable, an object that answers `call`, else `TypeError`. A method whose closure is its last parameter takes a block in its place; giving both raises `ArgumentError`, as does giving neither where Rust requires the closure |
 | a method that consumes `self` | a block form wherever Rust ties something to the end of a scope, as `File.open` takes a block; without a block, a consumed value raises on further use, as a closed `IO` does. A frozen, shareable value is not consumed |
-| a method returning `impl Iterator`, or an iterator type | an `Enumerator`, or a class with Rust's `next` (`nil` at the end, by the `Option` row), `each`, and `Enumerable`; never an `Array` |
+| a method returning `impl Iterator`, or an iterator type that the next row does not cover | an `Enumerator`, or a class with Rust's `next` (`nil` at the end, by the `Option` row), `each`, and `Enumerable`; never an `Array` |
 | an iterator type with an inherent method or a `Debug` of its own (bitflags' `IterNames`, crossbeam's `Iter`) | a subclass of `Enumerator` named for the type, adding only those methods, so it keeps `peek`, `rewind`, and `StopIteration`. It keeps the crate's trait methods that Enumerable does not stand for (`DoubleEndedIterator::next_back`), each answering `nil` where Rust answers `None`; only `next` and `peek` raise `StopIteration` |
 | a public macro that builds a value (usage's `spec_flag!`) | a module function named for the macro, `UsageLib.spec_flag`, taking what the macro takes as Ruby positional and keyword arguments, where a literal is a String and a `key = value` pair is a keyword, and answering what it expands to, through the builder calls the gem binds |
 
@@ -254,7 +254,7 @@ rule](#the-error-rule) says.
 
 | Rust | Ruby |
 |---|---|
-| a value that implements `Send` and is not frozen | another Ractor gets a copy of it, as a Rust caller hands a copy to another thread |
+| a value that implements `Send` and is not frozen | another Ractor gets a copy of it, as a Rust caller hands a copy to another thread; on Ruby 4.0 an `Enumerator` subclass is refused with `Ractor::Error`, since Ruby 4.0 copies no Enumerator |
 | a value that implements `Send` and not `Clone`, and is not frozen | another Ractor is refused it, with `TypeError` on Ruby 4.0 and `Ractor::Error` on Ruby 4.1; a frozen one is shareable, and another Ractor gets the object itself (arboard's `Clipboard`, rfd's `Future`) |
 
 Ruby 4.0 makes the copy with `clone`, which runs `initialize_copy`. Ruby
