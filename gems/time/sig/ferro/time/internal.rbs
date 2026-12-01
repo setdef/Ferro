@@ -1910,6 +1910,12 @@ module Ferro
       def self.any_item: (Object item) -> FormatDescription::item
       # `value`, refusing anything but `true` or `false`, as Rust's `bool`.
       def self.flag: (bool value) -> bool
+      # `value`, refusing anything but a String, as Rust's `&'static str`.
+      def self.string: (String value) -> String
+      # `value`, refusing anything but an Integer from 0 to `2**64 - 1`, as
+      # Rust's `usize`: TypeError for another class, RangeError outside the
+      # range.
+      def self.usize: (Integer value) -> Integer
       # `parsed`, refusing anything but a Parsing::Parsed.
       def self.parsed: (Parsing::Parsed parsed) -> Parsing::Parsed
       # Checks `value` against the type time gives a modifier's field: one of

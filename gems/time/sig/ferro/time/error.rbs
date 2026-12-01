@@ -292,12 +292,10 @@ module Ferro
         # Creates the error for the component `name`.
         #
         # name
-        # :   String. Nothing checks it: another object's `to_s`
-        #     goes into the message, and #debug answers `nil`.
+        # :   String. Raises TypeError for another class.
         #
         # is_conditional
-        # :   `true` or `false`. Nothing checks it: another value makes #debug
-        #     answer `nil`.
+        # :   `true` or `false`. Raises TypeError for another value.
         def initialize: (String name, bool is_conditional) -> void
         # Whether `other` is an equal ComponentRange, as #== says. The crate
         # derives `Hash` (Rust's hashing of a value, generated from the fields)
@@ -512,8 +510,8 @@ module Ferro
           # Creates the error for `component`.
           #
           # component
-          # :   String, the name of the component. Nothing checks it: another
-          #     object's `to_s` goes into the message, and #debug answers `nil`.
+          # :   String, the name of the component. Raises TypeError for
+          #     another class.
           def initialize: (String component) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
@@ -538,12 +536,10 @@ module Ferro
           # Creates the error for the component `name`.
           #
           # name
-          # :   String. Nothing checks it: another object's `to_s`
-          #     goes into the message, and #debug answers `nil`.
+          # :   String. Raises TypeError for another class.
           #
           # is_conditional
-          # :   `true` or `false`. Nothing checks it: another value makes #debug
-          #     answer `nil`.
+          # :   `true` or `false`. Raises TypeError for another value.
           def initialize: (String name, bool is_conditional) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
@@ -705,8 +701,8 @@ module Ferro
           # Creates the error for the component `name`.
           #
           # name
-          # :   String, the name of the component. Nothing checks it: another
-          #     object's `to_s` goes into the message, and #debug answers `nil`.
+          # :   String, the name of the component. Raises TypeError for
+          #     another class.
           def initialize: (String name) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
@@ -814,12 +810,10 @@ module Ferro
           # Creates the error for the component `name`.
           #
           # name
-          # :   String. Nothing checks it: another object's `to_s`
-          #     goes into the message, and #debug answers `nil`.
+          # :   String. Raises TypeError for another class.
           #
           # is_conditional
-          # :   `true` or `false`. Nothing checks it: another value makes #debug
-          #     answer `nil`.
+          # :   `true` or `false`. Raises TypeError for another value.
           def initialize: (String name, bool is_conditional) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
@@ -983,12 +977,10 @@ module Ferro
             # Creates the error for the component `name`.
             #
             # name
-            # :   String. Nothing checks it: another object's `to_s`
-            #     goes into the message, and #debug answers `nil`.
+            # :   String. Raises TypeError for another class.
             #
             # is_conditional
-            # :   `true` or `false`. Nothing checks it: another value makes
-            #     #debug answer `nil`.
+            # :   `true` or `false`. Raises TypeError for another value.
             def initialize: (String name, bool is_conditional) -> void
             # The fields time's value holds, as `new` takes them.
             private def debug_fields: () -> Array[String | bool | Integer]
@@ -1058,9 +1050,8 @@ module Ferro
             # Creates the error for the component `name`.
             #
             # name
-            # :   String, the name of the component. Nothing checks it: another
-            #     object's `to_s` goes into the message, and #debug answers
-            #     `nil`.
+            # :   String, the name of the component. Raises TypeError for
+            #     another class.
             def initialize: (String name) -> void
             # The fields time's value holds, as `new` takes them.
             private def debug_fields: () -> Array[String | bool | Integer]
@@ -1136,9 +1127,9 @@ module Ferro
           # Creates the error.
           #
           # index
-          # :   Integer, a byte index. Nothing checks it: another value's `to_s`
-          #     goes into the message, and one that is not an Integer from 0 to
-          #     `2**64 - 1` makes #debug answer `nil`.
+          # :   Integer, a byte index from 0 to `2**64 - 1`, as Rust's `usize`
+          #     holds it. Raises TypeError for another class and
+          #     RangeError outside that range.
           def initialize: (Integer index) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
@@ -1158,13 +1149,12 @@ module Ferro
           # Creates the error.
           #
           # name
-          # :   String. Nothing checks it: another object's `to_s`
-          #     goes into the message, and #debug answers `nil`.
+          # :   String. Raises TypeError for another class.
           #
           # index
-          # :   Integer, a byte index. Nothing checks it: another value's `to_s`
-          #     goes into the message, and one that is not an Integer from 0 to
-          #     `2**64 - 1` makes #debug answer `nil`.
+          # :   Integer, a byte index from 0 to `2**64 - 1`, as Rust's `usize`
+          #     holds it. Raises TypeError for another class and
+          #     RangeError outside that range.
           def initialize: (String name, Integer index) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
@@ -1184,13 +1174,12 @@ module Ferro
           # Creates the error.
           #
           # value
-          # :   String. Nothing checks it: another object's `to_s`
-          #     goes into the message, and #debug answers `nil`.
+          # :   String. Raises TypeError for another class.
           #
           # index
-          # :   Integer, a byte index. Nothing checks it: another value's `to_s`
-          #     goes into the message, and one that is not an Integer from 0 to
-          #     `2**64 - 1` makes #debug answer `nil`.
+          # :   Integer, a byte index from 0 to `2**64 - 1`, as Rust's `usize`
+          #     holds it. Raises TypeError for another class and
+          #     RangeError outside that range.
           def initialize: (String value, Integer index) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
@@ -1208,9 +1197,9 @@ module Ferro
           # Creates the error.
           #
           # index
-          # :   Integer, a byte index. Nothing checks it: another value's `to_s`
-          #     goes into the message, and one that is not an Integer from 0 to
-          #     `2**64 - 1` makes #debug answer `nil`.
+          # :   Integer, a byte index from 0 to `2**64 - 1`, as Rust's `usize`
+          #     holds it. Raises TypeError for another class and
+          #     RangeError outside that range.
           def initialize: (Integer index) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
@@ -1230,13 +1219,12 @@ module Ferro
           # Creates the error.
           #
           # name
-          # :   String. Nothing checks it: another object's `to_s`
-          #     goes into the message, and #debug answers `nil`.
+          # :   String. Raises TypeError for another class.
           #
           # index
-          # :   Integer, a byte index. Nothing checks it: another value's `to_s`
-          #     goes into the message, and one that is not an Integer from 0 to
-          #     `2**64 - 1` makes #debug answer `nil`.
+          # :   Integer, a byte index from 0 to `2**64 - 1`, as Rust's `usize`
+          #     holds it. Raises TypeError for another class and
+          #     RangeError outside that range.
           def initialize: (String name, Integer index) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
@@ -1257,13 +1245,12 @@ module Ferro
           # Creates the error.
           #
           # what
-          # :   String. Nothing checks it: another object's `to_s`
-          #     goes into the message, and #debug answers `nil`.
+          # :   String. Raises TypeError for another class.
           #
           # index
-          # :   Integer, a byte index. Nothing checks it: another value's `to_s`
-          #     goes into the message, and one that is not an Integer from 0 to
-          #     `2**64 - 1` makes #debug answer `nil`.
+          # :   Integer, a byte index from 0 to `2**64 - 1`, as Rust's `usize`
+          #     holds it. Raises TypeError for another class and
+          #     RangeError outside that range.
           def initialize: (String what, Integer index) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
@@ -1288,17 +1275,15 @@ module Ferro
           # does.
           #
           # what
-          # :   String. Nothing checks it: another object's `to_s`
-          #     goes into the message, and #debug answers `nil`.
+          # :   String. Raises TypeError for another class.
           #
           # context
-          # :   String. Nothing checks it: another object's `to_s`
-          #     goes into the message, and #debug answers `nil`.
+          # :   String. Raises TypeError for another class.
           #
           # index
-          # :   Integer, a byte index. Nothing checks it: another value's `to_s`
-          #     goes into the message, and one that is not an Integer from 0 to
-          #     `2**64 - 1` makes #debug answer `nil`.
+          # :   Integer, a byte index from 0 to `2**64 - 1`, as Rust's `usize`
+          #     holds it. Raises TypeError for another class and
+          #     RangeError outside that range.
           def initialize: (String what, String context, Integer index) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
@@ -1319,13 +1304,12 @@ module Ferro
           # Creates the error.
           #
           # name
-          # :   String. Nothing checks it: another object's `to_s`
-          #     goes into the message, and #debug answers `nil`.
+          # :   String. Raises TypeError for another class.
           #
           # index
-          # :   Integer, a byte index. Nothing checks it: another value's `to_s`
-          #     goes into the message, and one that is not an Integer from 0 to
-          #     `2**64 - 1` makes #debug answer `nil`.
+          # :   Integer, a byte index from 0 to `2**64 - 1`, as Rust's `usize`
+          #     holds it. Raises TypeError for another class and
+          #     RangeError outside that range.
           def initialize: (String name, Integer index) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]
@@ -1349,17 +1333,15 @@ module Ferro
           # Creates the error.
           #
           # modifier
-          # :   String. Nothing checks it: another object's `to_s`
-          #     goes into the message, and #debug answers `nil`.
+          # :   String. Raises TypeError for another class.
           #
           # context
-          # :   String. Nothing checks it: another object's `to_s`
-          #     goes into the message, and #debug answers `nil`.
+          # :   String. Raises TypeError for another class.
           #
           # index
-          # :   Integer, a byte index. Nothing checks it: another value's `to_s`
-          #     goes into the message, and one that is not an Integer from 0 to
-          #     `2**64 - 1` makes #debug answer `nil`.
+          # :   Integer, a byte index from 0 to `2**64 - 1`, as Rust's `usize`
+          #     holds it. Raises TypeError for another class and
+          #     RangeError outside that range.
           def initialize: (String modifier, String context, Integer index) -> void
           # The fields time's value holds, as `new` takes them.
           private def debug_fields: () -> Array[String | bool | Integer]

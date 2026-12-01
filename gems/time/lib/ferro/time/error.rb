@@ -96,8 +96,8 @@ module Ferro
         attr_reader :is_conditional
 
         def initialize(name, is_conditional)
-          @name = name
-          @is_conditional = is_conditional
+          @name = Arguments.string(name)
+          @is_conditional = Arguments.flag(is_conditional)
           super("#{name} was not in range")
         end
 
@@ -195,7 +195,7 @@ module Ferro
 
         class InvalidComponent < Format
           def initialize(component)
-            @component = component
+            @component = Arguments.string(component)
             super("The #{component} component cannot be formatted into the requested format.")
           end
 
@@ -214,8 +214,8 @@ module Ferro
 
         class ComponentRange < Format
           def initialize(name, is_conditional)
-            @name = name
-            @is_conditional = is_conditional
+            @name = Arguments.string(name)
+            @is_conditional = Arguments.flag(is_conditional)
             super("#{name} was not in range")
           end
 
@@ -297,7 +297,7 @@ module Ferro
 
         class InvalidComponent < ParseFromDescription
           def initialize(name)
-            @name = name
+            @name = Arguments.string(name)
             super("the '#{name}' component could not be parsed")
           end
 
@@ -351,8 +351,8 @@ module Ferro
 
         class ComponentRange < TryFromParsed
           def initialize(name, is_conditional)
-            @name = name
-            @is_conditional = is_conditional
+            @name = Arguments.string(name)
+            @is_conditional = Arguments.flag(is_conditional)
             super("#{name} was not in range")
           end
 
@@ -425,8 +425,8 @@ module Ferro
 
           class ComponentRange < TryFromParsed
             def initialize(name, is_conditional)
-              @name = name
-              @is_conditional = is_conditional
+              @name = Arguments.string(name)
+              @is_conditional = Arguments.flag(is_conditional)
               super("#{name} was not in range")
             end
 
@@ -461,7 +461,7 @@ module Ferro
 
           class InvalidComponent < ParseFromDescription
             def initialize(name)
-              @name = name
+              @name = Arguments.string(name)
               super("the '#{name}' component could not be parsed")
             end
 
@@ -496,7 +496,7 @@ module Ferro
           attr_reader :index
 
           def initialize(index)
-            @index = index
+            @index = Arguments.usize(index)
             super("unclosed opening bracket at byte index #{index}")
           end
 
@@ -511,8 +511,8 @@ module Ferro
           attr_reader :index
 
           def initialize(name, index)
-            @name = name
-            @index = index
+            @name = Arguments.string(name)
+            @index = Arguments.usize(index)
             super("invalid component name `#{name}` at byte index #{index}")
           end
 
@@ -527,8 +527,8 @@ module Ferro
           attr_reader :index
 
           def initialize(value, index)
-            @value = value
-            @index = index
+            @value = Arguments.string(value)
+            @index = Arguments.usize(index)
             super("invalid modifier `#{value}` at byte index #{index}")
           end
 
@@ -541,7 +541,7 @@ module Ferro
           attr_reader :index
 
           def initialize(index)
-            @index = index
+            @index = Arguments.usize(index)
             super("missing component name at byte index #{index}")
           end
 
@@ -556,8 +556,8 @@ module Ferro
           attr_reader :index
 
           def initialize(name, index)
-            @name = name
-            @index = index
+            @name = Arguments.string(name)
+            @index = Arguments.usize(index)
             super("missing required modifier `#{name}` for component at byte index #{index}")
           end
 
@@ -572,8 +572,8 @@ module Ferro
           attr_reader :index
 
           def initialize(what, index)
-            @what = what
-            @index = index
+            @what = Arguments.string(what)
+            @index = Arguments.usize(index)
             super("expected #{what} at byte index #{index}")
           end
 
@@ -590,9 +590,9 @@ module Ferro
           attr_reader :index
 
           def initialize(what, context, index)
-            @what = what
-            @context = context
-            @index = index
+            @what = Arguments.string(what)
+            @context = Arguments.string(context)
+            @index = Arguments.usize(index)
             super(context.empty? ? "#{what} is not supported at byte index #{index}" :
               "#{what} is not supported in #{context} at byte index #{index}")
           end
@@ -608,8 +608,8 @@ module Ferro
           attr_reader :index
 
           def initialize(name, index)
-            @name = name
-            @index = index
+            @name = Arguments.string(name)
+            @index = Arguments.usize(index)
             super("duplicate modifier `#{name}` at byte index #{index}")
           end
 
@@ -626,9 +626,9 @@ module Ferro
           attr_reader :index
 
           def initialize(modifier, context, index)
-            @modifier = modifier
-            @context = context
-            @index = index
+            @modifier = Arguments.string(modifier)
+            @context = Arguments.string(context)
+            @index = Arguments.usize(index)
             super("the `#{modifier}` modifier is not valid at byte index #{index} #{context}")
           end
 

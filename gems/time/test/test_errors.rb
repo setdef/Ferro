@@ -343,14 +343,13 @@ class TestErrors < Minitest::Test
   end
 
   # An error with no time value behind it answers nil: a panic, a variant
-  # this gem predates, a std::io::Error, or fields of no Rust type.
+  # this gem predates, or a std::io::Error.
   def test_an_error_with_no_time_value_answers_nil
     assert_nil E.new("time panicked: x").debug
     assert_nil E::Format.new("a variant time adds later").debug
     assert_nil E::Parse::ParseFromDescription.new("a variant time adds later").debug
     assert_nil E::Format::StdIo.new("broken pipe").debug
     assert_nil E::Format::StdIo.new(Errno::EPIPE.new).debug
-    assert_nil E::ComponentRange.new(1, "x").debug
     assert_equal 'ComponentRange { name: "day", is_conditional: true }', Class.new(E::ComponentRange).new("day", true).debug
   end
 

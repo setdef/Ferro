@@ -133,6 +133,20 @@ module Ferro
           value
         end
 
+        def string(value)
+          raise TypeError, "no implicit conversion of #{value.class} into String" unless value.is_a?(String)
+
+          value
+        end
+
+        def usize(value)
+          raise TypeError, "no implicit conversion of #{value.class} into Integer" unless value.is_a?(Integer)
+          raise RangeError, "integer #{value} too small to convert into `usize`" if value.negative?
+          raise RangeError, "integer #{value} too big to convert into `usize`" if value > U64_MAX
+
+          value
+        end
+
         def parsed(parsed)
           raise TypeError, "no implicit conversion of #{parsed.class} into Ferro::Time::Parsing::Parsed" unless parsed.is_a?(Parsing::Parsed)
 
