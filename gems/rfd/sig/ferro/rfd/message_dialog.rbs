@@ -77,7 +77,8 @@ module Ferro
     #     [src/backend/gtk3/message_dialog.rs:202-212](https://docs.rs/crate/rfd/0.18.0/source/src/backend/gtk3/message_dialog.rs#202-212),
     #     [src/backend/gtk4.rs:313-365](https://docs.rs/crate/rfd/0.18.0/source/src/backend/gtk4.rs#313-365)).
     #
-    # [Exceptions](rdoc-ref:Ferro::Rfd@Exceptions) lists every exception.
+    # [The Exceptions section of Ferro::Rfd](rdoc-ref:Ferro::Rfd@Exceptions)
+    # lists every exception.
     #
     # Mirrors rfd's `MessageDialog`
     # ([src/message_dialog.rs:9-85](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#9-85)).
@@ -233,18 +234,19 @@ module Ferro
       def set_buttons: (MessageButtons btn) -> self
       # Keeps the dialog in front of `parent`'s window. Returns the dialog.
       #
-      # rfd uses the parent on Windows, and on macOS, where the alert becomes
-      # a sheet on that window. On Linux the default build and the portal
-      # build run `zenity`, which takes no parent, so they ignore the parent;
-      # the GTK3 build places the dialog over it when it is one of your
-      # process's GTK windows; and the GTK4 build ignores it.
-      # FileDialog#set_parent says what `parent` answers and what it raises,
-      # but for a Wayland window with its Wayland display, which every build
-      # takes for a message dialog, since rfd never reads the parent of one
-      # on Linux
-      # ([src/backend/xdg_desktop_portal.rs:292-320](https://docs.rs/crate/rfd/0.18.0/source/src/backend/xdg_desktop_portal.rs#292-320));
-      # and [Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows) says which
-      # handles each system takes.
+      # rfd uses the parent on Windows, and on macOS, where the alert becomes a
+      # sheet on that window. On Linux the default build and the portal build
+      # run `zenity`, which takes no parent, so they ignore the parent; the GTK3
+      # build places the dialog over it when it is one of your process's GTK
+      # windows; and the GTK4 build ignores it. FileDialog#set_parent says what
+      # `parent` answers and what it raises. A Wayland window with its Wayland
+      # display is the one difference: the default Linux build's file dialogs
+      # refuse it, and every build takes it for a message dialog, since rfd
+      # never reads the parent of one on Linux
+      # ([src/backend/xdg_desktop_portal.rs:292-320](https://docs.rs/crate/rfd/0.18.0/source/src/backend/xdg_desktop_portal.rs#292-320)).
+      # [The Parent windows section of
+      # Ferro::Rfd](rdoc-ref:Ferro::Rfd@Parent+windows) says which handles each
+      # system takes.
       #
       # Mirrors rfd's `MessageDialog::set_parent`
       # ([src/message_dialog.rs:67-79](https://docs.rs/crate/rfd/0.18.0/source/src/message_dialog.rs#67-79)).

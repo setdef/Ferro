@@ -117,24 +117,29 @@ module Ferro
   #     Any thread may open one.
   #
   # Linux
-  # :   In the default build and the portal build ("Build options"), rfd
-  #     asks the XDG desktop portal, over D-Bus, for the desktop's file
-  #     dialog. Without a portal, rfd runs
-  #     `zenity`, and it runs `zenity` for every message dialog. Without a
-  #     portal and without `zenity`, a file dialog returns `nil` and a
-  #     message dialog MessageDialogResult::Cancel, at once. In the `zenity`
-  #     fallback, rfd shows no title on a file dialog, and starts `zenity`
-  #     in the starting directory, so a directory that does not exist makes
-  #     the dialog return `nil` without opening. The GTK builds open GTK's
-  #     dialogs instead, a GTK message dialog in the GTK3 build and a GTK
-  #     alert dialog in the GTK4 build, and run no `zenity`: GTK3 with no
-  #     display waits forever, and GTK4 with no display raises Error, as
-  #     does every later GTK4 dialog in that process. MessageDialog and
-  #     MessageButtons say what each build's message dialog answers. rfd
-  #     reaches the portal through `libdbus-1`, which it loads when a dialog
-  #     opens, and the default build also needs `libwayland-client` to
-  #     load. So an app you package carries `libdbus-1`, a portal, and
-  #     `zenity`, or is built with GTK and carries GTK.
+  # :   The default build asks the XDG desktop portal, over D-Bus, for the
+  #     desktop's file dialog, and runs `zenity` for every message dialog.
+  #     The builds differ ("Build options"), as this list says:
+  #
+  # *   The default build and the portal build run `zenity` for a file
+  #     dialog too, when there is no portal. Without a portal and without
+  #     `zenity`, a file dialog returns `nil` and a message dialog
+  #     MessageDialogResult::Cancel, at once. In the `zenity` fallback, rfd
+  #     shows no title on a file dialog, and starts `zenity` in the starting
+  #     directory, so a directory that does not exist makes the dialog
+  #     return `nil` without opening. rfd reaches the portal through
+  #     `libdbus-1`, which it loads when a dialog opens, and the default
+  #     build also needs `libwayland-client` to load.
+  # *   The GTK3 build opens GTK's dialogs, a GTK message dialog for a
+  #     message, and runs no `zenity`. With no display, a dialog waits
+  #     forever.
+  # *   The GTK4 build opens GTK's dialogs, a GTK alert dialog for a
+  #     message, and runs no `zenity`. With no display, a dialog raises
+  #     Error, as does every later GTK4 dialog in that process.
+  #
+  # MessageDialog and MessageButtons say what each build's message dialog
+  # answers. So an app you package carries `libdbus-1`, a portal, and
+  # `zenity`, or is built with GTK and carries GTK.
   #
   # ferro-rfd supports Linux, macOS, and Windows. The rfd crate also
   # compiles for the BSDs, with its Linux backends, but ferro-rfd does not
@@ -175,38 +180,40 @@ module Ferro
   # Every exception the gem raises is a StandardError of one of the classes
   # this section lists, or Ractor::Error, as TypeError says. The entries of
   # the four dialogs, FileHandle, and Future link here, and each method's
-  # entry names what it raises. An exception that reaches a call from
+  # entry lists what it raises. An exception that reaches a call from
   # outside the gem keeps its class: Ctrl-C while a dialog is open raises
   # `Interrupt` when the dialog closes, which is no StandardError, so a
   # `rescue => e` misses it.
   #
   # Error
   # :   rfd panicked: Rust's crash, which ferro-rfd catches. The message is
-  #     `rfd panicked: ` and rfd's text, and Rust also prints the panic to
-  #     standard error. FileHandle#read raises it, from Future#value, for a
-  #     file it cannot read. A GTK4 dialog with no display raises it too, and so does a file
-  #     dialog's terminal method on Windows when the person picks a name
-  #     that is not valid UTF-16, such as one with an unpaired surrogate;
-  #     an async file dialog's Future#value answers `nil` there instead,
-  #     since rfd panics on a thread it starts.
-  #     `rescue Ferro::Rfd::Error` covers each.
+  #     `rfd panicked: ` and rfd's text. Error lists where it is raised, and
+  #     `rescue Ferro::Rfd::Error` covers those alone.
   #
   # ArgumentError
-  # :   An input rfd would panic on, refused by the terminal method
-  #     before rfd sees it, with the text of rfd's panic: a parent window of another system on Windows or
-  #     macOS, a NUL byte in a filter in the default Linux build, in a
-  #     title, description, or label in the GTK3 build, or in a file name
-  #     given beside a directory to a pick dialog in the GTK4 build. On macOS, an X11
-  #     window raises
+  # :   An input rfd would panic on, or one ferro-rfd refuses itself. Ruby
+  #     raises it too for a wrong number of arguments.
+  #
+  # The terminal method refuses an input rfd would panic on before rfd sees
+  # it, with the text of rfd's panic:
+  #
+  # *   a parent window of another system on Windows or macOS: on macOS, an
+  #     X11 window raises
   #     `internal error: entered unreachable code: unsupported window handle, expected: MacOS`,
-  #     and on Windows the same text ends in `Windows`. Also inputs
-  #     ferro-rfd refuses itself: a Wayland window with a Wayland display,
-  #     given to a file dialog in the default Linux build, a macOS window
-  #     number that matches no window of your app
-  #     (`no window of this app has window number 42`) or a window with no
-  #     content view (`window number 42 has no content view`), a path with a NUL
-  #     byte (`path name contains null byte`), and `clone(freeze: false)` on
-  #     a MessageLevel. Ruby raises it too for a wrong number of arguments.
+  #     and on Windows the same text ends in `Windows`;
+  # *   a NUL byte in a filter in the default Linux build, in a title,
+  #     description, or label in the GTK3 build, or in a file name given
+  #     beside a directory to a pick dialog in the GTK4 build.
+  #
+  # ferro-rfd refuses these itself:
+  #
+  # *   a Wayland window with a Wayland display, given to a file dialog in
+  #     the default Linux build;
+  # *   a macOS window number that matches no window of your app
+  #     (`no window of this app has window number 42`), or a window with no
+  #     content view (`window number 42 has no content view`);
+  # *   a path with a NUL byte (`path name contains null byte`);
+  # *   `clone(freeze: false)` on a MessageLevel.
   #
   # TypeError
   # :   An argument of a class the method does not take: `nil` or a Symbol
@@ -253,8 +260,8 @@ module Ferro
   #
   # SystemCallError
   # :   A failed FileHandle#write on Linux and macOS, from Future#value: the
-  #     `Errno` class of the system's error, such as Errno::ENOENT, naming
-  #     the path, as Ruby's file methods do.
+  #     `Errno` class of the system's error, such as Errno::ENOENT, whose
+  #     message holds the path, as it does for Ruby's file methods.
   #
   # FrozenError
   # :   A setter of a frozen dialog.
@@ -345,36 +352,43 @@ module Ferro
   # answers that struct's fields. A missing field raises `NoMethodError`,
   # and any other value `TypeError`.
   #
-  # A wrong Integer cannot crash your process. Windows checks an `HWND`, and
-  # a dialog with a stale one fails and returns `nil` or
-  # MessageDialogResult::Cancel. The portal receives an X11 window ID as
-  # text. rfd reads nothing through a handle of the other kinds. On macOS,
-  # an AppKitWindowHandle holds the window's number, which ferro-rfd looks
-  # up when the dialog runs, where rfd would take a pointer to the window's
-  # view; a number that matches no window raises
-  # `ArgumentError`. In the default Linux build, rfd would read a Wayland
-  # window and display as pointers into libwayland for a file dialog, so
-  # that build's file dialogs refuse the pair with `ArgumentError`; its
-  # message dialogs, and every other build, take it.
+  # A wrong Integer cannot crash your process. What a handle does depends on
+  # the system and the build:
   #
-  # So neither the default build nor the portal build places a dialog over
-  # a Wayland window. The default build's file dialogs refuse a Wayland
-  # window with its Wayland display, and the build ignores a Wayland window with no display or with
-  # another kind, as the portal build ignores every Wayland window. rfd's
-  # portal reads a Wayland window only with a Wayland display
-  # ([src/backend/xdg_desktop_portal/window_identifier/mod.rs:24-43](https://docs.rs/crate/rfd/0.18.0/source/src/backend/xdg_desktop_portal/window_identifier/mod.rs#24-43)).
+  # *   Windows checks an `HWND`, and a dialog with a stale one fails and
+  #     returns `nil` or MessageDialogResult::Cancel.
+  # *   The portal receives an X11 window ID as text.
+  # *   rfd reads nothing through a handle of the other kinds.
+  # *   On macOS, an AppKitWindowHandle holds the window's number, which
+  #     ferro-rfd looks up when the dialog runs, where rfd would take a
+  #     pointer to the window's view; a number that matches no window raises
+  #     `ArgumentError`.
+  # *   In the default Linux build, rfd would read a Wayland window and
+  #     display as pointers into libwayland for a file dialog, so that
+  #     build's file dialogs refuse the pair with `ArgumentError`; its
+  #     message dialogs, and every other build, take it.
   #
   # A handle of another system raises `ArgumentError` on Windows and macOS,
   # as rfd would panic there. On Linux what a parent does depends on the
-  # build. The default build and the portal build hand an X11 window to the
-  # portal, which places a file dialog over it, and run `zenity` for a
-  # message dialog, which takes no parent. The GTK3 build looks for an X11
-  # or Wayland window among your process's GTK windows, and places a file
-  # or message dialog over the one it finds; any other window is no parent.
-  # The GTK4 build ignores every parent. A parent counts only while its
-  # window exists, so keep the window open until the dialog closes. On
-  # Windows, a dialog whose parent another thread owns waits on that
-  # thread's message loop.
+  # build:
+  #
+  # *   The default build and the portal build hand an X11 window to the
+  #     portal, which places a file dialog over it, and run `zenity` for a
+  #     message dialog, which takes no parent. Neither places a dialog over
+  #     a Wayland window. The default build's file dialogs refuse a Wayland
+  #     window with its Wayland display, and the build ignores a Wayland
+  #     window with no display or with another kind, as the portal build
+  #     ignores every Wayland window. rfd's portal reads a Wayland window
+  #     only with a Wayland display
+  #     ([src/backend/xdg_desktop_portal/window_identifier/mod.rs:24-43](https://docs.rs/crate/rfd/0.18.0/source/src/backend/xdg_desktop_portal/window_identifier/mod.rs#24-43)).
+  # *   The GTK3 build looks for an X11 or Wayland window among your
+  #     process's GTK windows, and places a file or message dialog over the
+  #     one it finds; any other window is no parent.
+  # *   The GTK4 build ignores every parent.
+  #
+  # A parent counts only while its window exists, so keep the window open
+  # until the dialog closes. On Windows, a dialog whose parent another
+  # thread owns waits on that thread's message loop.
   #
   # On macOS the window is looked up on the main thread when the dialog
   # runs, or when `debug` describes it. From another thread, the lookup and

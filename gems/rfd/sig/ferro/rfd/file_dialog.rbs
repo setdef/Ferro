@@ -62,12 +62,13 @@ module Ferro
     # panic to standard error. Ruby's own file methods can still reach such
     # a file.
     #
-    # On macOS a dialog opens on the main thread. Off the main thread, it
-    # needs an app running its event loop there, and otherwise raises
-    # `ThreadError` before anything opens. On Linux, without the XDG portal and without
+    # On macOS a dialog opens on the main thread. Off the main thread, it needs
+    # an app running its event loop there, and otherwise raises `ThreadError`
+    # before anything opens. On Linux, without the XDG portal and without
     # `zenity`, a terminal method returns `nil` at once; "Which dialog each
-    # system shows", on Ferro::Rfd, says what each system needs.
-    # [Exceptions](rdoc-ref:Ferro::Rfd@Exceptions) lists every exception.
+    # system shows", on Ferro::Rfd, says what each system needs. [The Exceptions
+    # section of Ferro::Rfd](rdoc-ref:Ferro::Rfd@Exceptions) lists every
+    # exception.
     #
     # Mirrors rfd's `FileDialog`
     # ([src/file_dialog.rs:15-202](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#15-202)).
@@ -158,12 +159,12 @@ module Ferro
       #     `TypeError`, a single String included, and an element whose text
       #     does not convert to UTF-8 `EncodingError`.
       #
-      # In the default Linux build, a NUL byte in the name or an extension
-      # makes the terminal method raise `ArgumentError` with the text of the
-      # panic rfd's portal backend would raise there, such as ``called
+      # In the default Linux build, a NUL byte in the name or an extension makes
+      # the terminal method raise `ArgumentError` with the text of the panic
+      # rfd's portal backend would raise there, such as ``called
       # `Result::unwrap()` on an `Err` value: NulError(2, [116, 101, 0, 120,
-      # 116])``; other builds take it
-      # ([Exceptions](rdoc-ref:Ferro::Rfd@Exceptions)).
+      # 116])``; other builds take it ([the Exceptions section of
+      # Ferro::Rfd](rdoc-ref:Ferro::Rfd@Exceptions)).
       #
       # Mirrors rfd's `FileDialog::add_filter`
       # ([src/file_dialog.rs:44-62](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#44-62)),
@@ -267,12 +268,12 @@ module Ferro
       # Keeps the dialog in front of `parent`'s window. Returns the dialog.
       #
       # rfd uses the parent on Windows, on macOS, and on Linux with the XDG
-      # portal, which takes an X11 window. On Linux the GTK3 build uses it
-      # only when it is one of your process's GTK windows, and the GTK4
-      # build ignores it. Both handles are read now, and the window is used when the
-      # dialog opens, so keep it open until then.
-      # [Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows), on Ferro::Rfd,
-      # lists the handles each system takes, with an example for each.
+      # portal, which takes an X11 window. On Linux the GTK3 build uses it only
+      # when it is one of your process's GTK windows, and the GTK4 build ignores
+      # it. Both handles are read now, and the window is used when the dialog
+      # opens, so keep it open until then. [The Parent windows section of
+      # Ferro::Rfd](rdoc-ref:Ferro::Rfd@Parent+windows) lists the
+      # handles each system takes, with an example for each.
       #
       # parent
       # :   Any object that answers `window_handle` and `display_handle`, each

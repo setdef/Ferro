@@ -110,9 +110,9 @@ module Ferro
       # or on Windows an `IOError`, when FileHandle#write fails. On macOS,
       # waiting on the main thread for a sheet raises `ThreadError` at once,
       # since the sheet finishes on that thread's event loop. A second #value,
-      # after an answer or an exception, raises `IOError`, unless the Future
-      # is frozen, which answers again, to every thread that waits on it
-      # ([Exceptions](rdoc-ref:Ferro::Rfd@Exceptions)).
+      # after an answer or an exception, raises `IOError`, unless the Future is
+      # frozen, which answers again, to every thread that waits on it ([the
+      # Exceptions section of Ferro::Rfd](rdoc-ref:Ferro::Rfd@Exceptions)).
       #
       # It blocks until the work finishes, with Ruby's global VM lock
       # released, and an interrupt ends the wait without ending the work, as

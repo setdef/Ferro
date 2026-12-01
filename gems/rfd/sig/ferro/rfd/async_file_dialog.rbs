@@ -62,11 +62,12 @@ module Ferro
     # ### Behavior
     #
     # Like FileDialog, a dialog works once: a terminal method uses it up, and
-    # any later call on it raises `IOError`; `dup` an unused dialog to start
-    # it again. A frozen dialog is never used up: each terminal method starts
-    # it again, and its setters raise `FrozenError`. Each option means what
-    # it means on FileDialog, and is refused as it is there.
-    # [Exceptions](rdoc-ref:Ferro::Rfd@Exceptions) lists every exception.
+    # any later call on it raises `IOError`; `dup` an unused dialog to start it
+    # again. A frozen dialog is never used up: each terminal method starts it
+    # again, and its setters raise `FrozenError`. Each option means what it
+    # means on FileDialog, and is refused as it is there. [The Exceptions
+    # section of Ferro::Rfd](rdoc-ref:Ferro::Rfd@Exceptions) lists every
+    # exception.
     #
     # Mirrors rfd's `AsyncFileDialog`
     # ([src/file_dialog.rs:204-383](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#204-383)),
@@ -179,10 +180,10 @@ module Ferro
       #     Ferro::Rfd::AsyncFileDialog.new.set_title("Open a note").debug
       #     # => "AsyncFileDialog { file_dialog: FileDialog { ..., title: Some(\"Open a note\"), ... } }"
       def set_title: (String title) -> self
-      # Keeps the dialog in front of `parent`'s window, and on macOS opens it
-      # as a sheet on that window. Returns the dialog. FileDialog#set_parent
-      # says what `parent` answers and what it raises, and
-      # [Parent windows](rdoc-ref:Ferro::Rfd@Parent+windows) which handles
+      # Keeps the dialog in front of `parent`'s window, and on macOS opens it as
+      # a sheet on that window. Returns the dialog. FileDialog#set_parent says
+      # what `parent` answers and what it raises, and [the Parent windows
+      # section of Ferro::Rfd](rdoc-ref:Ferro::Rfd@Parent+windows) which handles
       # each system takes.
       #
       # Mirrors rfd's `AsyncFileDialog::set_parent`
