@@ -386,6 +386,11 @@ Ruby code.
 Each `PathSegmentsMut` method answers the receiver, so a chain reads as
 Rust's.
 
+`PathSegmentsMut` has a `debug`, and `UrlQuery` has none, though url
+derives `Debug` for both (`src/path_segments.rs:41`,
+`src/lib.rs:3194-3196`): no Ruby or Rust caller can hold a `UrlQuery`,
+as "Debug and inspect" says, so the gem has nothing to answer.
+
 Neither builder can be copied, nor can the `UrlQuery` a `Serializer`
 holds. url's `PathSegmentsMut` and `UrlQuery` derive only `Debug`
 (`src/path_segments.rs:41`, `src/lib.rs:3194`), and form_urlencoded's
@@ -1006,9 +1011,12 @@ if the extension has test hooks.
 The gem binds every public item of url 2.5.9 and form_urlencoded 1.2.3,
 the deprecated `into_string` included, and defers nothing. Its
 platform-gated items (`socket_addrs`, `from_file_path`,
-`from_directory_path`, `to_file_path`) compile on Unix and Windows among
-others (`src/lib.rs:1331-1338`, `:2541-2550`), every system Ruby runs
-the gem on, so the gem has no platform signature file.
+`from_directory_path`, `to_file_path`) compile under
+`cfg(any(unix, windows, redox, wasi, hermit))` (`src/lib.rs:1331-1338`,
+`:2541-2550`, `:2589-2598`, `:2714-2723`). A Ruby extension builds only
+on a system that is one of those, since Ruby runs on Unix and on
+Windows, so every system the gem builds on has the four, and it defines
+them everywhere, with no platform check and no platform signature file.
 
 These items are outside url's public API, so they are not part of what
 the gem binds, and are not deferrals:
