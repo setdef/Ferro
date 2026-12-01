@@ -64,6 +64,7 @@ another crate's package, whose gem would be `ferro-usage`. So the gem is
 |---|---|
 | `Result<T, E>` | returns `T`, or raises |
 | `Option<T>` | `T` or `nil` |
+| a tuple (the `(String, String)` pair form_urlencoded's `Parse` yields, the `(i32, Month, u8)` time's `Date::to_calendar_date` answers) | an `Array` of its items in order, each as the row for its type has it, made anew for each value and not frozen. A `Result` inside one is the value, not a raise (idna's `(String, Result<(), Errors>)` is `[text, nil]` or `[text, errors]`). Where a function takes one (url's pairs for `Url.parse_with_params`), the argument is an `Array` of that length, and another length raises `ArgumentError` |
 | `String`, `&str`, `Cow<str>`, `impl Into<Cow<str>>` | `String` |
 | `Vec<u8>`, `&[u8]`, `Cow<[u8]>` | binary `String` |
 | `PathBuf`, `&Path`, `impl AsRef<Path>` | `String` |
@@ -77,6 +78,13 @@ another crate's package, whose gem would be `ferro-usage`. So the gem is
 | `char`, `Vec<char>`, `&[char]` | a one-character `String`, and an `Array` of them for a sequence, wherever one crosses: idna's `Punycode.decode` answers one, `Punycode.encode` takes one, and the callback's label and TLD are one each |
 | lifetimes, `Send`/`Sync` bounds | dropped; documented where they change behavior |
 | a method that only turns a borrowing type into an owning one (`to_owned` on url's `Host<&str>`, time's `FormatDescriptionV3`; form_urlencoded's `Parse::into_owned`) | bound. It answers the receiver itself where its type is the same in Ruby (`Host#to_owned`, `FormatDescriptionV3#to_owned`), and the Ruby counterpart of the owning iterator type where that is another type (`Parse#into_owned` answers an `Enumerator` of the pairs `ParseIntoOwned` yields) |
+
+Ruby has no tuple, and an `Array` is what multiple assignment takes
+apart, so `year, month, day = date.to_calendar_date` reads as Rust's
+`let (year, month, day) = date.to_calendar_date();`. A tuple is not a
+tuple variant: a variant's fields are positional on the variant's class
+(the tuple-variant row), and a tuple has no class of the crate's to hold
+them, so the gem adds none.
 
 `inspect` stays Ruby's because Rubyists rely on what it shows. `to_i` is
 Ruby's conversion to an Integer, and Rust's `as` has no name to
