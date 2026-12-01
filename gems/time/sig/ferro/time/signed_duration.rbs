@@ -863,55 +863,6 @@ module Ferro
       #     duration = Ferro::Time::Duration.new(93_784, 5)
       #     duration.clone.equal?(duration) # => true
       def clone: (?freeze: bool?) -> self
-
-      # A number on the left of a SignedDuration, as #coerce hands it to
-      # Ruby's numeric operators. It answers each operator the time crate has
-      # with a number on the left, and refuses every other with Ruby's error.
-      # Where it takes the number as a std `Duration` (the unsigned length of
-      # time of Rust's standard library), a negative number raises
-      # `RangeError`.
-      class Scalar
-        @number: Numeric
-
-        # Holds `number`, the Numeric on the left.
-        def initialize: (Numeric number) -> void
-        # `duration` times the number, as the crate's
-        # `Mul<SignedDuration> for i32` and `for f64` compute
-        # `rhs * self`. Rust has no `*` of a std `Duration` by a
-        # SignedDuration, so any other Numeric raises Ruby's `TypeError`.
-        def *: (SignedDuration other) -> SignedDuration
-        # The number as a std `Duration` plus `duration`, as time's
-        # `Add<SignedDuration> for std::time::Duration` computes
-        # `rhs + self`.
-        def +: (SignedDuration other) -> SignedDuration
-        # The number as a std `Duration` minus `duration`, as time's
-        # `Sub<SignedDuration> for std::time::Duration` does.
-        def -: (SignedDuration other) -> SignedDuration
-        # The number as a std `Duration` divided by `duration`, a Float, as
-        # time's `Div<SignedDuration> for std::time::Duration`
-        # does.
-        def /: (SignedDuration other) -> Float
-        # The number as a std `Duration` compared with `duration`, as the
-        # crate's `PartialOrd<SignedDuration> for std::time::Duration` (Rust's
-        # ordering between two types) compares; `nil` for a number no std
-        # `Duration` holds.
-        def <=>: (SignedDuration other) -> Integer?
-        # Whether the number is less than `duration`, by #<=>; `nil`, so that
-        # Ruby raises its `ArgumentError`, where they do not compare.
-        def <: (SignedDuration other) -> bool?
-        # See #<.
-        def <=: (SignedDuration other) -> bool?
-        # See #<.
-        def >: (SignedDuration other) -> bool?
-        # See #<.
-        def >=: (SignedDuration other) -> bool?
-        # Raises the `TypeError` Ruby raises for an operand that does not
-        # coerce, since Rust has no other operator with a number on the left.
-        def method_missing: (Symbol _name, *Object) -> bot
-        # Answers `false`: the wrapper responds to no operator it does not
-        # define.
-        private def respond_to_missing?: (Symbol _name, bool _include_private) -> false
-      end
     end
 
     #--

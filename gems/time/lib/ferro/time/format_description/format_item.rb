@@ -18,18 +18,7 @@ module Ferro
       #   src/format_description/owned_format_item.rs
       #++
 
-      module Item # :nodoc:
-        include TupleVariant
-
-        private def check(field)
-          Arguments.item_field(_ = self, _ = field)
-        end
-
-        def debug
-          Native.format_item_debug(0, Arguments.encode_item(_ = self))
-        end
-      end
-      private_constant :Item
+      require "ferro/time/internal/format_description/item"
 
       module BorrowedFormatItem
         include Item

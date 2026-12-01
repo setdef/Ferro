@@ -6,7 +6,7 @@
 //! seconds in, a Rational number of seconds out).
 //!
 //! Ruby hands a std `Duration` over as its whole seconds and nanoseconds,
-//! `[seconds, nanoseconds]`, which `Std` reads; `lib/ferro/time/arguments.rb`
+//! `[seconds, nanoseconds]`, which `Std` reads; `lib/ferro/time/internal/arguments.rb`
 //! makes the pair from a Numeric. A std `Duration` coming back crosses as
 //! its whole nanoseconds, which Ruby divides into a Rational. Every
 //! operator time documents as panicking is refused first, with

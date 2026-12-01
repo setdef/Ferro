@@ -16,12 +16,7 @@ module Ferro
     #++
 
     module Iter
-      module Frozen # :nodoc:
-        private def check_frozen
-          raise FrozenError.new("can't modify frozen #{self.class}: #{inspect}", receiver: self) if frozen?
-        end
-      end
-      private_constant :Frozen
+      require_relative "internal/iter/frozen"
 
       class DateIter < Enumerator
         include Frozen
@@ -503,28 +498,9 @@ module Ferro
           @native || raise(ArgumentError, "uninitialized enumerator")
         end
 
-        class Months < Rev # :nodoc:
-          def max(*args, &block)
-            return super unless Iter.__send__(:bare?, args, block)
+        require_relative "internal/iter/rev/months"
 
-            Arguments.month_of(Native.rev_ordered(native, :max))
-          end
-
-          def min(*args, &block)
-            return super unless Iter.__send__(:bare?, args, block)
-
-            Arguments.month_of(Native.rev_ordered(native, :min))
-          end
-
-          def is_sorted
-            Native.rev_ordered(native, :is_sorted)
-          end
-        end
-
-        class Weekdays < Rev # :nodoc:
-        end
-
-        private_constant :Months, :Weekdays
+        require_relative "internal/iter/rev/weekdays"
       end
 
       class << self

@@ -82,7 +82,7 @@ no Ruby object between the two. Only native functions make one, and each
 freezes the object as it wraps it, so a value never exists unfrozen.
 
 Ruby turns most arguments into the shapes the native layer takes before
-it calls a native function (`arguments.rb`): a Month as its number, a
+it calls a native function (`internal/arguments.rb`): a Month as its number, a
 format description as an encoding the native layer rebuilds ("Crossing
 to Rust"), and seconds as the parts of a std `Duration`. So a wrong
 argument raises Ruby's `TypeError` before anything reaches time.
@@ -672,7 +672,7 @@ Every modifier is a `Copy` struct with a derived `PartialEq` and `Eq`
 (`modifier.rs`) and no `Hash`, so each is a frozen `Data` class whose `==`
 is `Data`'s, which compares what Rust's derive compares, and whose `eql?`
 and `hash` are Ruby's identity: the private `Value` module includes
-`HashByIdentity` (`identity.rb`), which gives back what `Data` adds,
+`HashByIdentity` (`internal/identity.rb`), which gives back what `Data` adds,
 because Ruby requires objects that are `eql?` to hash alike and Rust has
 no hash for them to agree with. time makes none of them
 constructible outside the crate: those with public fields are

@@ -17,52 +17,9 @@ module Ferro
       #++
 
       module Modifier
-        module Value # :nodoc:
-          include HashByIdentity
+        require "ferro/time/internal/format_description/modifier/value"
 
-          def initialize(**fields)
-            kinds = self.class.const_get(:KINDS)
-            fields.each { |name, value| Arguments.modifier_field(kinds.fetch(name), value) }
-            super
-          end
-
-          def debug
-            Native.format_item_debug(2, __send__(:encode))
-          end
-
-          private def encode
-            kinds = self.class.const_get(:KINDS)
-            [self.class.name.to_s.split("::").last.to_s] + kinds.keys.map { |name| Arguments.encode_field(__send__(name)) }
-          end
-        end
-        private_constant :Value
-
-        class Enum # :nodoc:
-          private_class_method :new
-
-          def initialize(index, name)
-            @index = index
-            @name = name
-            freeze
-          end
-
-          def debug
-            Native.modifier_enum_debug(self.class.name.to_s.split("::").last.to_s.to_sym, @index)
-          end
-
-          def dup
-            self
-          end
-
-          def clone(freeze: true)
-            raise ArgumentError, "can't unfreeze #{self.class.name}" if freeze == false
-
-            self
-          end
-
-          private attr_reader :index
-        end
-        private_constant :Enum
+        require "ferro/time/internal/format_description/modifier/enum"
 
         class MonthRepr < Enum
           def self.default
