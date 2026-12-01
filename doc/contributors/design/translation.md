@@ -72,6 +72,7 @@ another crate's package, whose gem would be `ferro-usage`. So the gem is
 | a fieldless enum's integer value (`Urgency::Low as u8`) | `to_i` |
 | std's `Instant` | a `Numeric` number of seconds on the monotonic clock, the number `Process.clock_gettime(Process::CLOCK_MONOTONIC)` answers |
 | std's `Duration` | in, any `Numeric` number of seconds; out, a `Rational` number of seconds, exact to the nanosecond |
+| a `W: io::Write` parameter (time's `format_into`) | an object that answers `write`, or a `String`, which stands for a `Vec<u8>` and is appended to. An exception the object's `write` raises is the crate's `io::Error`: an `IOError` or `SystemCallError` stands for it as it is, and any other `StandardError` becomes an `IOError` |
 | lifetimes, `Send`/`Sync` bounds | dropped; documented where they change behavior |
 | a method that only turns a borrowing type into an owning one (`to_owned` on url's `Host<&str>`, time's `FormatDescriptionV3`; form_urlencoded's `Parse::into_owned`) | bound. It answers the receiver itself where its type is the same in Ruby (`Host#to_owned`, `FormatDescriptionV3#to_owned`), and the Ruby counterpart of the owning iterator type where that is another type (`Parse#into_owned` answers an `Enumerator` of the pairs `ParseIntoOwned` yields) |
 
@@ -88,6 +89,12 @@ items that use it unbound. A `Duration` comes out as a `Rational`, as
 Ruby's `Time#subsec` and `Time#to_r` do, and never as
 `ActiveSupport::Duration`, whose calendar arithmetic is not a
 `Duration`'s and whose gem a non-Rails app should not need.
+
+Ruby has no trait for a byte sink, so any object that answers `write`
+(an IO, a StringIO) stands for an `io::Write`, and a failed `write` is the
+`io::Error` that the paragraph after the errors table gives
+([ferro-time's design](gems/time.md), "Formatting and parsing" and
+"io::Error").
 
 A Ruby String is always owned, so a method that only makes a borrowing
 type owning changes nothing in Ruby; it is bound all the same, because a
@@ -122,7 +129,7 @@ rule](#the-error-rule).
 | a struct with public fields | `Data.define`, with `==`, `eql?`, and `hash` as the equality rows allow |
 | a struct that is `#[non_exhaustive]` or has a private field, and that the crate takes back into itself (usage's `Spec`, `SpecFlag`, `SpecCommand`) | a class that wraps the native value, with a reader and a writer (`name=`) per public field. A struct that is `Copy` (time's format-description modifiers) is a frozen `Data` class instead, as the `Copy` row has it: a reader per public field and no writer, and Ruby code changes a field with `Data#with`, which answers a new value and leaves the receiver as it was, since Rust's write to a field of a `Copy` value changes only that copy |
 | a tuple variant's fields (`AlreadyRegistered(HotKey)`) | positional, as Rust leaves them: `deconstruct` and `to_a`, so `in AlreadyRegistered[hotkey]` reads as Rust's pattern does; no reader names the crate does not give |
-| a variant's fields with names (arboard's `Error::Unknown { description }`) | by name, as Rust's pattern gives them: `deconstruct_keys` answering a Hash of the crate's field names, and a reader for each, so `in Unknown(description:)` reads as Rust's pattern does; no `deconstruct`, since Rust's pattern with names has no position |
+| a variant's fields with names (arboard's `Error::Unknown { description }`) | by name, as Rust's pattern gives them: `deconstruct_keys` answering a Hash of the crate's field names, and a reader for each, so `in Unknown(description:)` reads as Rust's pattern does. An exception class or other class defines no `deconstruct`, since Rust's pattern with names has no position; a `Data` class (ferro-time's `Iso8601::TimePrecision`) keeps the positional `deconstruct` that `Data` gives ([ferro-time's design](gems/time.md), "Errors") |
 | a method answering `&mut` into an enum variant's payload (usage's `ParseValue::try_as_bool_mut`) | impossible; Ruby code stores a new variant instead |
 | a borrowing builder (`clipboard.get().text()`) | an object that holds its clipboard: `clipboard.get.text` |
 | an owning builder (`SpecFlag::builder().long("verbose").build()`), each method taking `mut self` and answering `Self` | an object whose methods change it and answer it, so a chain reads as Rust's; the terminal method that takes `self` and answers another type (`build`) uses the builder up, as the consumed-value row has it. A builder that is `Copy` (url's `ParseOptions`) is a frozen value instead, as the `Copy` row has it: each method answers a new one and leaves the receiver as it was, and its terminal method (`parse`) uses nothing up |
@@ -327,12 +334,16 @@ Ruby counterpart across Ractors and is refused as a value that is not
 A crate's `Sync` can be a promise its platform's API does not keep.
 global-hotkey asserts it for its macOS manager, though Carbon's
 `RegisterEventHotKey` is not thread safe and the crate calls it before it
-takes its mutex. A Rust author chooses where to share such a value, and a
+takes its mutex. arboard asserts it for its `Clipboard`, though on macOS
+and Windows two calls that reach the system's clipboard at once, through
+separate `Clipboard`s, crash the process. A Rust author chooses where to share such a value, and a
 frozen one in Ruby lets a second Ractor in, since Ruby's lock no longer
 keeps the calls one at a time. The gem then serializes the calls that
 reach the platform with a lock of its own, and a second Ractor waits its
 turn, as the error rule has it
 ([ferro-global_hotkey's design](gems/global_hotkey.md), "Carbon's lock").
+ferro-arboard's one lock, which every `Clipboard` in the process shares,
+does it for arboard ([its design](gems/arboard.md), "The system's lock").
 
 Ruby 4.0 makes the copy with `clone`, which runs `initialize_copy`. Ruby
 4.1 copies a typed data object only through a Marshal hook, so the class
