@@ -22,21 +22,31 @@ class TestClipboardImageData < Minitest::Test
     assert Ractor.shareable?(read), "an image read from the clipboard holds its bytes frozen"
   end
 
-  # Each shape is refused with ConversionFailure, or drawn, as this
-  # platform's arboard decides. On Linux and Windows ferro-arboard refuses
-  # them all, since the PNG encoder there asserts the byte count (image
-  # 0.25.10 src/codecs/png.rs:740-746). On macOS it refuses only the empty
-  # buffer, which arboard would panic on (src/platform/osx.rs:58-69), and
-  # arboard itself refuses the rest, when CGImageCreate fails
+  # Each shape raises ConversionFailure, or is drawn, as this platform's
+  # arboard decides. On Linux and Windows the PNG encoder arboard calls
+  # asserts the byte count (image 0.25.10 src/codecs/png.rs:740-746), so
+  # ferro-arboard refuses every shape whose bytes are not four a pixel
+  # before arboard sees it. An empty image of zero size reaches arboard,
+  # which raises ConversionFailure itself: on Linux before it writes
+  # anything (src/platform/linux/mod.rs:33-35), on Windows once it has
+  # emptied the clipboard (src/platform/windows.rs:712-721), when the
+  # encoder refuses a zero width. On macOS ferro-arboard refuses only the
+  # empty buffer, which arboard would panic on (src/platform/osx.rs:58-69),
+  # and arboard itself refuses the rest, when CGImageCreate fails
   # (osx.rs:80-95); the two shapes DRAWN_ON lists it draws, from the first
   # width * height * 4 bytes, since it builds the image with 4 * width bytes
   # a row from however many bytes it gets (osx.rs:80-95). The platform is a
   # value, so every system runs every shape. A refused shape leaves the
   # clipboard its text, which shows no image reached it: arboard clears the
-  # clipboard only after it converts the image (osx.rs:345-347).
+  # clipboard only after it converts the image (osx.rs:345-347), except
+  # where EMPTIED_ON says it empties the clipboard first.
   DRAWN_ON = {
     "too many bytes" => %i[macos],
     "a byte count that is not a pixel" => %i[macos],
+  }.freeze
+
+  EMPTIED_ON = {
+    "zero size" => %i[windows],
   }.freeze
 
   {
@@ -61,7 +71,11 @@ class TestClipboardImageData < Minitest::Test
         error = assert_raises(Ferro::Arboard::Error::ConversionFailure) { clipboard.set_image(image) }
 
         assert_equal CONVERSION_FAILURE, error.message
-        assert_equal "keep me", clipboard.get_text
+        if EMPTIED_ON.fetch(shape, []).include?(PLATFORM)
+          assert_no_text
+        else
+          assert_equal "keep me", clipboard.get_text
+        end
       end
     end
   end

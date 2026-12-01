@@ -194,8 +194,16 @@ fidelity.
 - **Linux and Windows.** arboard encodes a PNG
   (`src/platform/linux/mod.rs:38-46`, `src/platform/windows.rs:132-144`),
   and image's PNG encoder asserts the byte count (image
-  `src/codecs/png.rs:740-746`). `is_drawable_rgba` refuses a width or
-  height of zero, and any byte count other than `width * height * 4`.
+  `src/codecs/png.rs:740-746`). `png_encoder_takes` refuses any byte count
+  other than `width * height * 4`. An image with a zero width or height
+  and no bytes passes the assertion, so it reaches arboard, which returns
+  `ConversionFailure` for it: on Linux before it writes anything
+  (`linux/mod.rs:33-35`), and on Windows once it has emptied the clipboard
+  (`windows.rs:712-721`), when the encoder refuses a zero dimension. The
+  guard used to refuse it too, which kept the Windows clipboard full, and
+  on Wayland raised `ConversionFailure` where arboard raises
+  `ClipboardNotSupported` for the Secondary selection before it encodes
+  (`wayland.rs:210-220`).
 - **macOS.** arboard unwraps `CGDataProviderCreateWithData`, which fails
   for an empty buffer (`src/platform/osx.rs:58-69`), and computes `4 *
   width` unchecked (`osx.rs:86`). `is_drawable_by_core_graphics` refuses
@@ -208,9 +216,10 @@ fidelity.
 The two predicates are compiled for their platforms and, in tests,
 everywhere, so their unit tests run on every system. Off macOS,
 `refused_images_are_ones_arboards_png_encoder_panics_on` gives image's
-encoder each refused shape and checks the assertion's text, so an arboard
-or image release that stops panicking fails it, and the guard can shrink
-with it. That test is why image `=0.25.10`, with `png`, is a
+encoder each refused shape and checks the assertion's text, and each shape
+the guard lets through and checks that it does not panic, so an arboard or
+image release that stops panicking fails it, and the guard can shrink with
+it. That test is why image `=0.25.10`, with `png`, is a
 dev-dependency off macOS: the version and feature arboard already pulls
 there, which adds no crate to the lockfile.
 

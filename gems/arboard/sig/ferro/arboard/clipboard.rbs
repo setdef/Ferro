@@ -340,7 +340,8 @@ module Ferro
       # every system, one with a width or height of zero or with fewer than
       # `width * height * 4` bytes, and on Linux and Windows, one with more.
       # On macOS the crate draws such an image from its first `width *
-      # height * 4` bytes. Anything but an ImageData raises `TypeError`, and
+      # height * 4` bytes. On Windows the crate empties the clipboard before
+      # it refuses an image with a zero width or height and no bytes. Anything but an ImageData raises `TypeError`, and
       # a negative `width` or `height` raises `RangeError`
       # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). The same as
       # `set.image(image)` (Set#image).

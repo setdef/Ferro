@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Breaking:** an `ImageData` holds its `bytes` as a binary String, a frozen binary copy of a String in another encoding; it kept the String's encoding.
+- **Breaking:** `Set#image` passes an image with a zero `width` or `height` and no bytes to arboard, which does not panic on it: arboard raises `ConversionFailure` for it, on Windows once it has emptied the clipboard, and through Wayland's protocol the Secondary selection raises `ClipboardNotSupported` first; ferro-arboard raised `ConversionFailure` itself and left the clipboard as it was.
 
 ### Fixed
 

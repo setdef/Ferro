@@ -153,18 +153,21 @@ fn settle<T>(ruby: &Ruby, outcome: std::thread::Result<Result<T, Failure>>) -> R
         .map_err(|failure| raise(ruby, &failure))
 }
 
-/// Whether arboard can draw an RGBA buffer of `len` bytes as a `width` by
-/// `height` image on Linux and Windows: both dimensions non-zero and exactly
-/// four bytes per pixel. There arboard encodes a PNG, and the image crate's
-/// encoder asserts the byte count (image 0.25.10 `src/codecs/png.rs:740-746`),
-/// a panic (`doc/contributors/design/gems/arboard.md`, "The image guard").
+/// Whether the PNG encoder arboard calls on Linux and Windows takes an RGBA
+/// buffer of `len` bytes as a `width` by `height` image without panicking:
+/// exactly four bytes per pixel. The image crate's encoder asserts the byte
+/// count (image 0.25.10 `src/codecs/png.rs:740-746`), a panic; it returns an
+/// error for a zero dimension, which arboard raises as `ConversionFailure`,
+/// and on Linux arboard refuses an empty buffer or a zero dimension itself
+/// (`src/platform/linux/mod.rs:33-35`), so those reach arboard
+/// (`doc/contributors/design/gems/arboard.md`, "The image guard").
 ///
 /// This function and its three tests come from Tokra's `tokra_clipboard`
 /// binding (AGPL-3.0-or-later). Their author, Kerrick Long, relicensed them
 /// to MIT OR Apache-2.0 for Ferro.
 #[cfg(any(test, not(target_os = "macos")))]
-const fn is_drawable_rgba(len: usize, width: usize, height: usize) -> bool {
-    width != 0 && height != 0 && len == width.saturating_mul(height).saturating_mul(4)
+const fn png_encoder_takes(len: usize, width: usize, height: usize) -> bool {
+    len == width.saturating_mul(height).saturating_mul(4)
 }
 
 /// Whether arboard can take an RGBA buffer of `len` bytes as a `width` by
@@ -189,7 +192,7 @@ const fn is_drawable_by_core_graphics(len: usize, width: usize, height: usize) -
 /// as a `width` by `height` image without panicking.
 #[cfg(not(target_os = "macos"))]
 const fn arboard_can_draw(len: usize, width: usize, height: usize) -> bool {
-    is_drawable_rgba(len, width, height)
+    png_encoder_takes(len, width, height)
 }
 
 /// Whether this platform's arboard can take an RGBA buffer of `len` bytes
@@ -961,7 +964,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
 mod tests {
     use super::{
         capture, class_and_message, deadline, debug_text, is_drawable_by_core_graphics,
-        is_drawable_rgba, panic_message, Failure,
+        panic_message, png_encoder_takes, Failure,
     };
     use std::borrow::Cow;
     use std::panic::{self, AssertUnwindSafe};
@@ -993,30 +996,30 @@ mod tests {
             .map(|payload| panic_message(payload.as_ref()))
     }
 
-    // The three is_drawable_rgba tests come from Tokra, relicensed with the
+    // The three png_encoder_takes tests come from Tokra, relicensed with the
     // function they test.
     #[test]
     fn accepts_four_bytes_per_pixel() {
-        assert!(is_drawable_rgba(8, 2, 1));
-        assert!(is_drawable_rgba(8, 1, 2));
-        assert!(is_drawable_rgba(24, 3, 2));
+        assert!(png_encoder_takes(8, 2, 1));
+        assert!(png_encoder_takes(8, 1, 2));
+        assert!(png_encoder_takes(24, 3, 2));
     }
 
     #[test]
-    fn rejects_zero_dimensions_and_empty_bytes() {
-        assert!(!is_drawable_rgba(0, 0, 0));
-        assert!(!is_drawable_rgba(0, 0, 5));
-        assert!(!is_drawable_rgba(0, 5, 0));
-        assert!(!is_drawable_rgba(4, 0, 1));
-        assert!(!is_drawable_rgba(4, 1, 0));
-        assert!(!is_drawable_rgba(0, 1, 1));
+    fn accepts_no_bytes_for_a_zero_dimension_and_rejects_any_other_count() {
+        assert!(png_encoder_takes(0, 0, 0));
+        assert!(png_encoder_takes(0, 0, 5));
+        assert!(png_encoder_takes(0, 5, 0));
+        assert!(!png_encoder_takes(4, 0, 1));
+        assert!(!png_encoder_takes(4, 1, 0));
+        assert!(!png_encoder_takes(0, 1, 1));
     }
 
     #[test]
     fn rejects_mismatched_byte_counts() {
-        assert!(!is_drawable_rgba(7, 2, 1));
-        assert!(!is_drawable_rgba(9, 2, 1));
-        assert!(!is_drawable_rgba(4, usize::MAX, 2));
+        assert!(!png_encoder_takes(7, 2, 1));
+        assert!(!png_encoder_takes(9, 2, 1));
+        assert!(!png_encoder_takes(4, usize::MAX, 2));
     }
 
     #[test]
@@ -1233,9 +1236,8 @@ mod tests {
     /// PNG encoder arboard calls there panics on (image 0.25.10
     /// `src/codecs/png.rs:740-746`, from arboard
     /// `src/platform/linux/mod.rs:38-46` and `src/platform/windows.rs:132-144`),
-    /// or ones arboard refuses itself with `ConversionFailure`: on Linux
-    /// any empty buffer or zero dimension (`linux/mod.rs:33-35`), on Windows
-    /// an empty zero-size image the encoder returns an error for.
+    /// and a shape it takes without panicking, such as an empty zero-size
+    /// image, which it refuses with an error, reaches arboard.
     #[cfg(not(target_os = "macos"))]
     #[test]
     fn refused_images_are_ones_arboards_png_encoder_panics_on() {
@@ -1252,7 +1254,7 @@ mod tests {
             })
         };
         for (len, width, height) in [(4, 2, 1), (12, 2, 1), (5, 1, 1), (4, 0, 1), (4, 1, 0)] {
-            assert!(!is_drawable_rgba(len, width as usize, height as usize));
+            assert!(!png_encoder_takes(len, width as usize, height as usize));
             let expected = u64::from(width) * u64::from(height) * 4;
             assert_eq!(
                 encode(len, width, height),
@@ -1261,10 +1263,10 @@ mod tests {
                 ))
             );
         }
-        assert!(!is_drawable_rgba(0, 0, 0));
-        assert_eq!(encode(0, 0, 0), None);
-        assert!(is_drawable_rgba(8, 2, 1));
-        assert_eq!(encode(8, 2, 1), None);
+        for (len, width, height) in [(0, 0, 0), (0, 0, 1), (0, 1, 0), (8, 2, 1)] {
+            assert!(png_encoder_takes(len, width as usize, height as usize));
+            assert_eq!(encode(len, width, height), None);
+        }
     }
 
     /// `deadline` refuses what `Instant + Duration::from_secs_f64` would

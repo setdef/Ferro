@@ -151,14 +151,15 @@ module Ferro
       #
       # An image whose bytes do not fit its size raises
       # Error::ConversionFailure, and the clipboard keeps what it held. On
-      # Linux and Windows that is an image with a width or height of zero,
-      # or a byte count other than `width * height * 4`. ferro-arboard
-      # refuses those itself, before the crate sees them, since the PNG
-      # encoder there stops the program (panics, in Rust's word) on such an
-      # image. On macOS it refuses an image with no bytes, or a size too
-      # large to count, for the same reason, and the crate refuses a width
-      # or height of zero, or too few bytes; it draws a longer buffer from
-      # its first `width * height * 4` bytes.
+      # Linux and Windows that is an image with a byte count other than
+      # `width * height * 4`, which ferro-arboard refuses itself, before the
+      # crate sees it, since the PNG encoder there stops the program (panics,
+      # in Rust's word) on such an image, and an image with a width or height
+      # of zero and no bytes, which the crate refuses; on Windows the crate
+      # empties the clipboard first. On macOS ferro-arboard refuses an image
+      # with no bytes, or a size too large to count, for the same reason, and
+      # the crate refuses a width or height of zero, or too few bytes; it
+      # draws a longer buffer from its first `width * height * 4` bytes.
       #
       # Anything but an ImageData raises `TypeError`, as does a `width` or
       # `height` that is not an Integer, a Float included, since a Rust caller
