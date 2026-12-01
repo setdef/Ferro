@@ -265,6 +265,7 @@ module Ferro
           @mount_outputs = nil
           @run_commands = true
           @consumed_by = nil
+          @no_clone = Native.no_clone
         end
 
         def with_env(env)
@@ -295,6 +296,15 @@ module Ferro
 
         def explain_refused(input)
           run(input, :explain_refused, "Parser#explain_refused")
+        end
+
+        def freeze
+          # A frozen parser drops the marker that stops Ruby 4.1 from copying
+          # one, so another Ractor can share it, and Ractor.make_shareable
+          # calls this method before it reads the parser's instance variables
+          # (doc/contributors/design/gems/usage_lib.md, "Ractors").
+          @no_clone = nil unless frozen?
+          super
         end
 
         private def initialize_copy(_original)

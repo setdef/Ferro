@@ -801,16 +801,25 @@ gives its values no serialized form, so `Marshal.dump` of one still
 raises the `TypeError` Ruby raised before the hooks. The model, the
 builders, and the renderers take this path. `ParseOutput`, which is not
 `Clone`, has no copy to give, so another Ractor takes one only frozen.
-`Parser` is a plain Ruby object that refuses a copy, and
+`Parser` is a plain Ruby object whose `initialize_copy` raises, which is
+all Ruby 4.0 needs to refuse it. Ruby 4.1 copies a plain object field by
+field and runs neither `initialize_copy` nor a Marshal hook, so a
+`Parser` holds a `Native::NoClone`, a typed data object with nothing in
+it and no hook, and Ruby 4.1 refuses the object that holds one with
+`Ractor::Error`, as ferro-url's builders do ([`url.md`](url.md), "Builders
+that borrow a Url"). A frozen `Parser` is not used up, and
 `Ractor.make_shareable` makes one that every Ractor can parse with, as
-"Parser" says.
+"Parser" says. It needs no marker, and one would keep it from being
+shareable, so `freeze` drops the marker. `Ractor.make_shareable` calls
+`freeze` before it looks at the parser's instance variables
+(`ractor.c`, `make_shareable_freeze`).
 
-On Windows, the six Ractor tests run their script in a child Ruby
+On Windows, the seven Ractor tests run their script in a child Ruby
 (`run_ractor_script` in `test/test_helper.rb`): two builder tests, the
-spec's `Change`, the manpage renderer's, and two parse tests. Elsewhere
-they run in the test process. The reason is a bug in Ruby
-4.0's Windows VM barrier: a full suite keeps threads asleep in the test process, and a GC
-inside a Ractor then waits for them forever.
+spec's `Change`, the manpage renderer's, and three parse tests. Elsewhere
+they run in the test process. The reason is a bug in Ruby 4.0's Windows
+VM barrier: a full suite keeps threads asleep in the test process, and a
+GC inside a Ractor then waits for them forever.
 `doc/contributors/design/gems/arboard.md`, "Ruby 4.0's Ractor barrier on
 Windows", has the bug. The child reads its program from standard input,
 because Ruby on Windows brace-expands and globs its command-line

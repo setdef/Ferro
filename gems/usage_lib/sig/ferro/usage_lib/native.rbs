@@ -8,6 +8,13 @@ module Ferro
     end
 
     module Native
+      def self.no_clone: () -> NoClone
+
+      class NoClone
+      end
+    end
+
+    module Native
       def self.sdk_generate: (Spec spec, [String, String?, String?] members) -> Array[[String, String]]
       def self.sdk_python_generate: (Spec spec, [String, String?, String?] members) -> Array[[String, String]]
       def self.sdk_typescript_generate: (Spec spec, [String, String?, String?] members) -> Array[[String, String]]

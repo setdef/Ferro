@@ -566,7 +566,8 @@ module Ferro
       # borrows the spec, and those three methods use the parser up: they
       # take `self`, in Rust's words.) The parser holds a frozen copy of the
       # spec, so a later change to the spec leaves it as it was. usage gives
-      # `Parser` no copy (no `Clone`), so `dup` and `clone` raise `TypeError`.
+      # `Parser` no copy (no `Clone`), so `dup` and `clone` raise `TypeError`, and
+      # another Ractor takes one only frozen.
       #
       # A frozen parser is not used up, since a frozen object cannot record
       # that it was: it reads any number of lines, and its options are set
@@ -813,7 +814,13 @@ module Ferro
         #       e.tokens[4].roles # => [Ferro::UsageLib::Parse::TokenRole::Unread]
         #     end
         def explain_refused: (Array[String] input) -> ParseOutput
-        # Refuses a copy: usage gives `Parser` no copy (no `Clone`).
+        # Freezes the parser. Another Ractor receives a frozen parser as it is,
+        # where it refuses one that is not frozen (Ractor::Error on Ruby 4.1,
+        # TypeError on Ruby 4.0).
+        def freeze: () -> self
+        # Refuses a copy: usage gives `Parser` no copy (no `Clone`). Ruby 4.1 runs
+        # no `initialize_copy` to copy a plain object for another Ractor, so a
+        # parser holds a `Native::NoClone`, which Ruby 4.1 refuses to copy.
         private def initialize_copy: (Parser original) -> void
         # Raises `IOError` for a parser a terminal method used.
         private def usable!: () -> void

@@ -151,6 +151,20 @@ pub(crate) fn settle<T>(
     }
 }
 
+/// The Ruby `Ferro::UsageLib::Native::NoClone`, which a Ruby `Parser` holds
+/// because usage's `Parser` has no `Clone`. It holds nothing and has no
+/// Marshal hook, so Ruby 4.1, which copies a plain object for another Ractor
+/// field by field, refuses the parser that holds it, as the translation
+/// table's Ractor row has it, and Marshal refuses it too
+/// (`doc/contributors/design/gems/usage_lib.md`, "Ractors").
+#[magnus::wrap(class = "Ferro::UsageLib::Native::NoClone", free_immediately, size)]
+struct NoClone;
+
+/// A new `NoClone`.
+const fn no_clone() -> NoClone {
+    NoClone
+}
+
 #[magnus::init]
 fn init(ruby: &Ruby) -> Result<(), Error> {
     // SAFETY: Ruby asks a Ractor-safe extension to share no unshareable
@@ -171,7 +185,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // value first refuses a frozen object with `FrozenError`, in native
     // code (`check_frozen`) or in the Ruby method that calls it, so a
     // shared object is read and never changed. An unfrozen object is its
-    // own Ractor's, and another Ractor receives a copy of it. Every other
+    // own Ractor's, and another Ractor receives a copy of it. `NoClone`
+    // holds nothing. Every other
     // value a function touches is an argument, which Ruby guarantees is the
     // calling Ractor's own or shareable (extension.rdoc:2260-2261).
     // `rb_ext_ractor_safe` takes a plain flag, called from `Init_` as
@@ -184,6 +199,11 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     let usage = ruby.define_module("Ferro")?.define_module("UsageLib")?;
     let native = usage.define_module("Native")?;
     native.define_singleton_method("features", magnus::function!(features, 0))?;
+    // Ruby allocates none of these: `no_clone` makes the one object.
+    native
+        .define_class("NoClone", ruby.class_object())?
+        .undef_default_alloc_func();
+    native.define_singleton_method("no_clone", magnus::function!(no_clone, 0))?;
     failure::init(ruby, native)?;
     spec::init(ruby, usage, native)?;
     model::init(ruby, usage, native)?;

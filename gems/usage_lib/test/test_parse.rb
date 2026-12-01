@@ -304,6 +304,35 @@ class TestParse < Minitest::Test
     assert_equal [%w[status status], "status", true], result
   end
 
+  # usage's Parser is Send and not Clone, so no copy exists to send. Ruby 4.0
+  # copies a plain object with clone, which raises the TypeError of
+  # initialize_copy. Ruby 4.1 copies one field by field, so a Parser holds a
+  # Native::NoClone, a typed data object with no Marshal hook, which Ruby 4.1
+  # refuses. A frozen Parser is shareable, and another Ractor gets the object
+  # itself (doc/contributors/design/gems/usage_lib.md, "Ractors").
+  def test_a_parser_is_refused_to_another_ractor_unless_it_is_frozen
+    refused, shareable, shared = run_ractor_script(<<~RUBY)
+      spec = Ferro::UsageLib::Spec.from_str(%(bin "ex")).freeze
+      refused = begin
+        Ractor.new(Ferro::UsageLib::Parser.new(spec)) { |copy| copy.class.name }.value
+      rescue TypeError, Ractor::Error => e
+        [e.class.name, e.message]
+      end
+      frozen = Ferro::UsageLib::Parser.new(spec).freeze
+      [refused, Ractor.shareable?(frozen), Ractor.new(frozen) { |parser| parser.frozen? }.value]
+    RUBY
+
+    assert_kind_of Array, refused, "a parser crossed to another Ractor"
+    if RUBY_VERSION >= "4.1"
+      assert_equal "Ractor::Error", refused.first
+      assert_match(/\Acan not copy (a )?Ferro::UsageLib::/, refused.last)
+    else
+      assert_equal ["TypeError", "can't copy Ferro::UsageLib::Parse::Parser"], refused
+    end
+    assert shareable
+    assert shared
+  end
+
   def test_the_output_hands_out_the_parses_own_flags
     output = U::Parser.new(proof).with_env({}).parse(%w[proof status --json])
     flag = output.flags.keys.first

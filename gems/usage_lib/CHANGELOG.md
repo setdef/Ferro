@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A frozen `Parser` is never used up: `parse`, `explain`, and `explain_refused` read a line at each call, where they raised `FrozenError`, and `Ractor.make_shareable` makes a parser that any Ractor can use. Its setters still raise `FrozenError`.
 - A frozen `SpecFlagBuilder`, `SpecArgBuilder`, or `SpecCommandBuilder` is never used up: `build` answers a new value at each call, where it raised `FrozenError`. Its setters still raise `FrozenError`.
 
+### Fixed
+
+- **Breaking:** Sending a `Parser` that is not frozen to another Ractor raises `Ractor::Error` on Ruby 4.1, as usage's `Parser` has no `Clone`; Ruby 4.1 copied it. A frozen `Parser` is still shared.
+
 ## [0.6.0] - 2026-11-30
 
 ### Added

@@ -195,7 +195,13 @@ module Ferro
   #     (`no implicit conversion of NilClass into String`), a Symbol in a
   #     command line, a String where an Integer goes. Also `dup` or `clone`
   #     of a Parser or a Parse::ParseOutput, which usage cannot copy
-  #     (`can't copy Ferro::UsageLib::Parse::Parser`).
+  #     (`can't copy Ferro::UsageLib::Parse::Parser`), and sending a Parser
+  #     that is not frozen to another Ractor on Ruby 4.0.
+  #
+  # Ractor::Error
+  # :   Sending a Parser or a Parse::ParseOutput that is not frozen to
+  #     another Ractor on Ruby 4.1, since usage cannot copy either
+  #     (`can not copy Ferro::UsageLib::Parse::Parser object.`).
   #
   # RangeError
   # :   An Integer below zero, or too big for the count it stands for
