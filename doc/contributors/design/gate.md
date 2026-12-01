@@ -671,40 +671,38 @@ CI's job for it; the gate's Clippy still builds it there.
 
 We timed the hook's two runs from their start to the end of the slower,
 with setup done and the checkout built at the commit before, for one
-change of each kind. A change to one gem's code adds a comment to its
-crate, so its extension compiles again; a lint tool's version is
-`parallel`'s, in `Gemfile.lock`. Each time is the second of two runs of
-the same change. On Linux the machine had 24 processors and ran nothing
-else (`--quiet`); on Windows it had 32 and other work beside. "Before" is
-the gate at ca1b92c6, with the gems' tests, the package check, and the
-shards' rakes one after another; "after" is the gate at a9efb978.
+change of each kind, at 0f615e4a. A change to one gem's code adds a
+comment to its crate, so its extension compiles again; a change to
+`rbs_exceptions.rb` or a task file adds a comment too. Each time is the
+second of two runs of the same change. On Linux the machine had 24
+processors, and on Windows 32 threads; other work ran beside both.
 
-| Change | Linux before | Linux after | Windows before | Windows after |
-|---|---|---|---|---|
-| One gem's code: ferro-usage_lib | | 35 s | | 131 s |
-| One gem's code: ferro-idna | | 21 s | 136 s | 80 s |
-| A document | | 19 s | | 74 s |
-| A lint tool's version in `Gemfile.lock` | | 19 s | | |
-| `tasks/test.rake` | 42 s | 22 s | | 95 s |
-| `tasks/compile.rake` | | 49 s | | |
-| Every check (`tasks/ferro_gems.rb`, say) | 99 s | 57 s | | 196 s |
+| Change | Linux | Windows |
+|---|---|---|
+| One gem's code: ferro-usage_lib | 80 s | 133 s |
+| One gem's code: ferro-idna | 20 s | 204 s |
+| A document | 18 s | 272 s |
+| `rbs_exceptions.rb` | 26 s | 187 s |
+| `tasks/test.rake` | 51 s | 142 s |
+| Every check (`tasks/ferro_gems.rb`, say) | 113 s | 175 s |
 
-Two runs of one kind of change differ by up to about 15 seconds on Linux
-and 60 on Windows. A release changes one gem's files and its lines in
+Two runs of one kind of change differ by up to about 30 seconds on Linux
+and 130 on Windows, and on Windows the times follow the other work on the
+machine more than the kind of change: a document took longer than any
+gem's code. A release changes one gem's files and its lines in
 `Gemfile.lock`, which `Impact` sorts as a change to that gem's code.
 
-On Linux a change to one gem waits for the gem's compile, then its Rust
-tests and Clippy, which share Cargo's lock on `target/`. A change that
-reaches every check waits for every gem's compile, about 20 seconds,
-and then for ferro-global_hotkey's Ruby tests, which take 13 seconds,
-and the package check, 12 seconds. On Windows the tooling's tests on Ruby 4.0
-set the time of most kinds: that run starts 15 seconds into the hook,
-after both setups, and its eight shards end about 65 seconds later. Twice
-as many shards there made each shard slower, not the run shorter: the
-tests' work grew from 347 to 493 seconds. A change that reaches every
-check on Windows waits besides for each gem's RBS parity, its RDoc
-visibility check, and Clippy, one after another, about 45 seconds,
-and the package check, 73 seconds.
+The kinds' checks decide how much a quiet machine takes. A change to one
+gem waits for the gem's compile, then its Rust tests and Clippy, which
+share Cargo's lock on `target/`. A change to a document, which runs no
+gem's checks, takes about 18 seconds on Linux, all of it the tooling's
+tests. A change that reaches every check, timed again task by task, took
+80 seconds on Linux: the compiles end 32 seconds in and the tests 61
+seconds in; REUSE and Clippy then take 6 seconds, and the package check 13. On
+Windows the same run took 177 seconds: the compiles end at 54 seconds, the
+tests on Ruby 4.0 at 98, and then each gem's RBS parity, `docs:visibility`,
+and `docs:pages` checks, REUSE, and Clippy run one after another for about
+35 seconds before the package check, which takes 42. The tooling's tests set the time of the kinds that run no compile.
 
 The gems with option sets were timed again for the sets beside the gate,
 the same way, on a Linux build machine with 16 processors and other work
