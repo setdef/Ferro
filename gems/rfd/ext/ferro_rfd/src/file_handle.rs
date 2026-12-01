@@ -12,20 +12,23 @@ use rfd::FileHandle;
 use crate::future::{Future, Output};
 use crate::{capture, path_from_ruby, settle};
 
-fn handle(path: Value) -> Result<FileHandle, Error> {
-    path_from_ruby(path).map(FileHandle::from)
+/// rfd's `FileHandle` for `path`, which rfd's `From<PathBuf>` makes under
+/// `catch_unwind`, as every call into rfd runs.
+fn handle(ruby: &Ruby, path: Value) -> Result<FileHandle, Error> {
+    let path = path_from_ruby(path)?;
+    settle(ruby, capture(|| FileHandle::from(path)))
 }
 
 /// `Native.file_name`: rfd's `FileHandle::file_name`, empty when the last
 /// component is missing or not UTF-8 (`native.rs:20-27`).
 pub fn file_name(ruby: &Ruby, path: Value) -> Result<String, Error> {
-    let handle = handle(path)?;
+    let handle = handle(ruby, path)?;
     settle(ruby, capture(|| handle.file_name()))
 }
 
 /// `Native.file_handle_debug`: rfd's `Debug`, the path's (`native.rs:99-103`).
 pub fn debug(ruby: &Ruby, path: Value) -> Result<String, Error> {
-    let handle = handle(path)?;
+    let handle = handle(ruby, path)?;
     settle(ruby, capture(|| format!("{handle:?}")))
 }
 
@@ -34,8 +37,8 @@ pub fn debug(ruby: &Ruby, path: Value) -> Result<String, Error> {
 /// thread that reads the file, and the future unwraps what it read, so a
 /// file that cannot be read panics in the poll (`native.rs:57`);
 /// `Future#value` raises that as `Ferro::Rfd::Error`.
-pub fn read(path: Value) -> Result<Future, Error> {
-    let handle = handle(path)?;
+pub fn read(ruby: &Ruby, path: Value) -> Result<Future, Error> {
+    let handle = handle(ruby, path)?;
     Ok(Future::new(
         Box::pin(async move { Output::Bytes(handle.read().await) }),
         false,
@@ -44,8 +47,8 @@ pub fn read(path: Value) -> Result<Future, Error> {
 
 /// `Native.write`: rfd's `FileHandle::write`, as a `Future` that finishes
 /// once the bytes are written (`native.rs:60-82`).
-pub fn write(path: Value, data: RString) -> Result<Future, Error> {
-    let handle = handle(path)?;
+pub fn write(ruby: &Ruby, path: Value, data: RString) -> Result<Future, Error> {
+    let handle = handle(ruby, path)?;
     let bytes = data.to_bytes().to_vec();
     Ok(Future::new(
         Box::pin(async move {

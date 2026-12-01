@@ -21,7 +21,7 @@ use rfd::{
 
 use crate::future::{Future, Output};
 use crate::handles::{self, Parent, ParentSpec};
-use crate::{gvl, path_from_ruby, path_to_ruby, platform, settle, Panic};
+use crate::{capture, gvl, path_from_ruby, path_to_ruby, platform, settle, Panic};
 
 type ParentPair = (Option<RArray>, Option<RArray>);
 
@@ -646,20 +646,23 @@ pub fn async_message_dialog_debug(ruby: &Ruby, args: MessageArgs) -> Result<Stri
 /// `Native.message_level_debug`: rfd's derived `Debug` of the level
 /// `name` names (rfd `src/message_dialog.rs:153`).
 pub fn message_level_debug(ruby: &Ruby, name: Symbol) -> Result<String, Error> {
-    level(ruby, name).map(|level| format!("{level:?}"))
+    let level = level(ruby, name)?;
+    settle(ruby, capture(|| format!("{level:?}")))
 }
 
 /// `Native.message_level_to_i`: `MessageLevel::Warning as i32`, the
 /// integer Rust's `as` gives the fieldless level `name` names (rfd
 /// `src/message_dialog.rs:153-159`, which gives no discriminants).
 pub fn message_level_to_i(ruby: &Ruby, name: Symbol) -> Result<i32, Error> {
-    level(ruby, name).map(|level| level as i32)
+    let level = level(ruby, name)?;
+    settle(ruby, capture(|| level as i32))
 }
 
 /// `Native.message_buttons_debug`: rfd's derived `Debug` of the buttons a
 /// tagged Array names (rfd `src/message_dialog.rs:161`).
 pub fn message_buttons_debug(ruby: &Ruby, tuple: RArray) -> Result<String, Error> {
-    buttons(ruby, tuple).map(|buttons| format!("{buttons:?}"))
+    let buttons = buttons(ruby, tuple)?;
+    settle(ruby, capture(|| format!("{buttons:?}")))
 }
 
 /// The result a tagged Array names: `[:Yes]`, or `[:Custom, text]`
@@ -682,7 +685,8 @@ fn result_from_ruby(ruby: &Ruby, tuple: RArray) -> Result<MessageDialogResult, E
 /// `Native.message_dialog_result_debug`: rfd's derived `Debug` of the
 /// result a tagged Array names (rfd `src/message_dialog.rs:179`).
 pub fn message_dialog_result_debug(ruby: &Ruby, tuple: RArray) -> Result<String, Error> {
-    result_from_ruby(ruby, tuple).map(|result| format!("{result:?}"))
+    let result = result_from_ruby(ruby, tuple)?;
+    settle(ruby, capture(|| format!("{result:?}")))
 }
 
 /// `Native.message_dialog_result_display`: rfd's `Display` of the result
@@ -690,7 +694,8 @@ pub fn message_dialog_result_debug(ruby: &Ruby, tuple: RArray) -> Result<String,
 /// `MessageDialogResult#to_s`, formatted by rfd so it cannot drift from
 /// it.
 pub fn message_dialog_result_display(ruby: &Ruby, tuple: RArray) -> Result<String, Error> {
-    result_from_ruby(ruby, tuple).map(|result| result.to_string())
+    let result = result_from_ruby(ruby, tuple)?;
+    settle(ruby, capture(|| result.to_string()))
 }
 
 /// A result as Ruby rebuilds it: `[:Yes]`, or `[:Custom, text]` (rfd

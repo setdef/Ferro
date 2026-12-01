@@ -657,7 +657,8 @@ pub fn window_debug(ruby: &Ruby, tuple: RArray) -> Result<String, Error> {
 /// `Native.display_handle_debug`: raw-window-handle's `Debug` of the
 /// display handle a tagged Array describes.
 pub fn display_debug(ruby: &Ruby, tuple: RArray) -> Result<String, Error> {
-    display(ruby, tuple).map(|spec| display_struct_debug(spec.raw()))
+    let spec = display(ruby, tuple)?;
+    crate::settle(ruby, crate::capture(|| display_struct_debug(spec.raw())))
 }
 
 #[cfg(test)]
