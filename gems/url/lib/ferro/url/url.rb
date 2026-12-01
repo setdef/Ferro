@@ -71,10 +71,9 @@ module Ferro
       end
 
       def into_string
-        warn "#{self.class}#into_string is deprecated; use #to_s", category: :deprecated, uplevel: 1
-        text = as_str
-        @consumed = true unless frozen?
-        text
+        warn "#{self.class}#into_string is deprecated; use String.from under Ferro::Url::StringConversion",
+          category: :deprecated, uplevel: 1
+        consume("Url#into_string")
       end
 
       def debug
@@ -299,9 +298,15 @@ module Ferro
       end
 
       private def native
-        raise IOError, "#{self.class} consumed by Url#into_string" if @consumed
+        raise IOError, "#{self.class} consumed by #{@consumed}" if @consumed
 
         @native
+      end
+
+      private def consume(by)
+        text = as_str
+        @consumed = by unless frozen?
+        text
       end
 
       private def writable!

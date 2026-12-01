@@ -688,15 +688,22 @@ test.
 ## Conversions
 
 `FromStr` and `TryFrom<&str>` follow the translation table's `FromStr`
-row ([`translation.md`](../translation.md)). `Display` and `From<Url> for String` are `to_s`: both
-give a Rust caller the serialization as a `String`, and `to_s`, which
-`String(url)` and interpolation call, is Ruby's conversion of an object
-to its text. A `String.from(url)` would change a core class, which the
-translation table allows only as a refinement, to give the same text a
-second name. `AsRef<str>` is
-`as_str`, not `to_str`: Ruby calls `to_str` wherever it needs a String,
-which would let a `Url` pass for one everywhere, a conversion Rust makes
-only on request.
+row ([`translation.md`](../translation.md)). `Display` is `to_s`, which
+`String(url)` and interpolation call, Ruby's conversion of an object to
+its text. `AsRef<str>` is `as_str`, not `to_str`: Ruby calls `to_str`
+wherever it needs a String, which would let a `Url` pass for one
+everywhere, a conversion Rust makes only on request.
+
+`From<Url> for String` (`src/lib.rs:2801-2806`) gives the same text as
+`Display`, but it is a conversion a Rust caller names, `String::from(url)`,
+and it moves the `Url`. By the `From` row it is `String.from`, and since
+`String` is a core class, by the core-class rows a refinement, in a
+module named for what it adds, `StringConversion`, brought into scope
+with `using`. It consumes a `Url` that is not frozen, as `into_string`
+does, so a later call raises `IOError` naming `String.from`. `to_s` stays
+`Display`, which borrows. Outside the refinement's scope `String.from`
+does not exist, and `test_values.rb`, which never says `using`, checks
+that.
 
 Where url or form_urlencoded takes any `AsRef<str>` (the segments of
 `PathSegmentsMut::extend`, the names and values of
@@ -714,13 +721,14 @@ method: it calls `warn` with `category: :deprecated` and `uplevel: 1`,
 so it prints only when `Warning[:deprecated]` is on, naming the caller's
 line. The gem marks every deprecated item this way; ferro-idna's
 deprecated items are types, so it uses `deprecate_constant`
-([`idna.md`](idna.md), "The deprecated Config and Idna"). `into_string`
-takes `self` by value, so a `Url` that is not frozen is consumed, as the
-consumed-value row has it: any later call on it, or any call that takes
-it as an argument, raises `IOError` ("Ferro::Url::Url consumed by
-Url#into_string"). A frozen `Url` is not consumed, since a frozen object
-cannot record that it was used up, and a Rust caller who wants a `Url`
-after `into_string` clones it first.
+([`idna.md`](idna.md), "The deprecated Config and Idna"). Its warning
+says to use `String.from`, url's `Into<String>`, as url's deprecation note
+says to use `Into<String>`. `into_string` takes `self` by value, so a `Url` that is not frozen
+is consumed, as the consumed-value row has it: any later call on it, or
+any call that takes it as an argument, raises `IOError` ("Ferro::Url::Url
+consumed by Url#into_string"). A frozen `Url` is not consumed, since a
+frozen object cannot record that it was consumed, and a Rust caller who
+wants a `Url` after `into_string` clones it first.
 
 `Host::to_owned` turns a `Host<&str>` into a `Host<String>`
 (`src/host.rs:66-75`). A Ruby host always owns its domain, so

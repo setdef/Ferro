@@ -275,10 +275,16 @@ class TestValues < Minitest::Test
     Warning[:deprecated] = false
     _, silent = capture_io { url("https://example.net/").into_string }
 
-    assert_match(/test_values\.rb:\d+: warning: Ferro::Url::Url#into_string is deprecated; use #to_s/, warning)
+    assert_match(/test_values\.rb:\d+: warning: Ferro::Url::Url#into_string is deprecated; use String\.from under Ferro::Url::StringConversion/, warning)
     assert_empty silent
   ensure
     Warning[:deprecated] = deprecated
+  end
+
+  # String.from is a refinement (test_string_conversion.rb), so this file,
+  # which never says `using`, sees Ruby's String unchanged.
+  def test_ruby_s_string_is_unchanged_without_using
+    assert_raises(NoMethodError) { String.from(url("https://example.net/")) }
   end
 
   private def quietly

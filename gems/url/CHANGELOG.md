@@ -12,6 +12,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Ferro::Url::StringConversion`, a refinement that adds `String.from(url)`, url's `From<Url> for String`: under `using Ferro::Url::StringConversion` it answers the URL's serialization and consumes a `Url` that is not frozen, as `Url#into_string` does.
+
+### Changed
+
+- `Url#into_string`'s deprecation warning says to use `String.from` under `Ferro::Url::StringConversion`, url's `Into<String>`, where it said to use `#to_s`.
+
 ### Fixed
 
 - **Breaking:** `FormUrlencoded::ByteSerialize#size_hint` and `#debug` count a slice `peek` took, which is still to come, where they described the iterator past it: after `next` and `peek` on `byte_serialize("a b")`, `size_hint` answers `[1, 2]`, where it answered `[1, 1]`.

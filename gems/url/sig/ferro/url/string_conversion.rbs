@@ -1,0 +1,81 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+module Ferro
+  module Url
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: 2013-2025 The rust-url developers
+    # SPDX-SnippetComment: From<Url> for String from url 2.5.9 src/lib.rs:2801-2806
+    #++
+
+    # The url crate's conversion of a Url into a String, as a refinement of
+    # Ruby's String that adds `String.from(url)`.
+    #
+    # Rust code turns a URL into its text with `String::from(url)`, which
+    # moves the URL into the call, so that nothing uses it again. The crate
+    # implements that `From<Url> for String` on Rust's `String`, a type it
+    # does not own. Ruby's String is a core class, and changing it for every
+    # program that loads the gem would reach code that never asked for it,
+    # so the conversion is a refinement: it exists only in a file or module
+    # that says `using Ferro::Url::StringConversion`, as Rust's
+    # `String::from` is a call a Rust caller chooses to make.
+    #
+    # Use it where Rust code you port says `String::from(url)` or
+    # `url.into()`. Url#to_s and Url#as_str answer the same text and leave
+    # the Url as it was.
+    #
+    # ### Examples
+    #
+    #     using Ferro::Url::StringConversion
+    #
+    #     url = Ferro::Url::Url.parse("https://example.net/")
+    #     String.from(url) # => "https://example.net/"
+    #     url.as_str
+    #     # raises IOError: Ferro::Url::Url consumed by String.from
+    #
+    # A frozen Url cannot record that it was consumed, so it stays usable:
+    #
+    #     using Ferro::Url::StringConversion
+    #
+    #     url = Ferro::Url::Url.parse("https://example.net/").freeze
+    #     String.from(url) # => "https://example.net/"
+    #     url.as_str # => "https://example.net/"
+    module StringConversion
+      # Returns the serialization of `url`, a new String of your own, and
+      # consumes `url`.
+      #
+      # After this call, a Url that is not frozen is consumed: any later
+      # call on it, or any call that takes it as an argument, raises
+      # `IOError`, as a closed IO does, since Rust moves the URL into the
+      # call. A frozen Url is not consumed, since it cannot record that it
+      # was without changing after it was frozen; a Rust caller who wants
+      # the URL after the call clones it first. Anything but a Url raises
+      # `TypeError` ([Exceptions](rdoc-ref:Ferro::Url@Exceptions)).
+      #
+      # Outside the scope of `using Ferro::Url::StringConversion`,
+      # `String.from` raises `NoMethodError`, as it does without the gem.
+      #
+      # Mirrors the crate's `From<Url> for String`
+      # ([src/lib.rs:2801-2806](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2801-2806)).
+      #
+      # url
+      # :   Url.
+      #
+      #
+      # ### Example
+      #
+      #     using Ferro::Url::StringConversion
+      #
+      #     String.from(Ferro::Url::Url.parse("https://example.net/a b")) # => "https://example.net/a%20b"
+      #     String.from("https://example.net/")
+      #     # raises TypeError: wrong argument type String (expected Ferro::Url::Url)
+      def from: (Url url) -> String
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end
