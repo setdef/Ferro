@@ -38,10 +38,222 @@ module Ferro
   # `UNUserNotificationCenter` and its API: InterruptionLevel,
   # NotifyRust.request_auth, NotifyRust.get_notification_settings, and a
   # handle that updates and closes. That backend serves only a process that is
-  # part of a signed application bundle, as the README says. Careful: nothing
-  # checks whether you set a hint twice. With `urgency=Low` and
-  # `urgency=Critical` both set, the server's behavior is
-  # undefined.
+  # part of a signed application bundle
+  # ([macOS with preview-macos-un](rdoc-ref:Ferro::NotifyRust@macOS+with+preview-macos-un)).
+  # Careful: nothing checks whether you set a hint twice. With `urgency=Low`
+  # and `urgency=Critical` both set, the server's behavior is undefined.
+  #
+  # ## Platforms
+  #
+  # notify-rust compiles a different API on each system, and the gem defines
+  # a method only where notify-rust compiles it, so `respond_to?` answers.
+  #
+  # ### Linux
+  #
+  # notify-rust sends to the XDG notification server over the D-Bus session
+  # bus, through zbus, or through dbus-rs in a build that has it
+  # ([Build options](rdoc-ref:Ferro::NotifyRust@Build+options)). Any
+  # desktop's server works (GNOME Shell's, KDE Plasma's, dunst, mako), and
+  # which hints, actions, and timeouts it honors is the server's choice. The
+  # XDG notification specification
+  # (https://specifications.freedesktop.org/notification-spec/latest/)
+  # defines each hint and each server capability. With no session bus, or no
+  # server on it, Builder#show raises Error::Zbus, or Error::Dbus in a build
+  # with dbus-rs alone.
+  #
+  # The server keeps each notification by its id, so the handle does more
+  # there:
+  #
+  # *   Every Builder setter works on the NotificationHandle too, and
+  #     NotificationHandle#update shows the change in place, as notify-rust's
+  #     `Deref` does; its `id` is the server's id for the notification, and
+  #     `close` closes it.
+  # *   NotifyRust.handle_action waits for the server's action signal for an
+  #     id, and yields an ActionResponse.
+  # *   Builder#hint adds a Hint (a category, a sound, a position, Resident,
+  #     Transient, or a custom one), `urgency` sets an Urgency, and `image`
+  #     and `image_data` attach an Image, from a file or from pixels.
+  # *   NotifyRust.get_capabilities and NotifyRust.get_server_information ask
+  #     the server what it supports, and SPEC_VERSION is notify-rust's reading
+  #     of the server's specification version.
+  #
+  # ### macOS
+  #
+  # notify-rust sends to the notification center through
+  # `NSUserNotificationCenter`, and macOS shows each notification as coming
+  # from an installed app: Finder, unless you name another with
+  # NotifyRust.set_application, such as
+  # `Ferro::NotifyRust.set_application("com.apple.Terminal")`. It works once
+  # per process, before the first notification; a later call raises
+  # MacOsError. When the notification center does not confirm delivery, as
+  # for a plain `ruby` process left as Finder, an unanswered notification
+  # reports itself closed, with CloseReason::Expired, after about two
+  # seconds.
+  #
+  # `reply` adds a text field, which replaces any buttons, and the answer
+  # arrives as NotificationResponse::Reply. `close_button` and
+  # `actions_label` label the close button and the button that opens more
+  # than one action, and `schedule` shows a notification at a Time.
+  # Builder#show sends when the handle drops, as notify-rust's does: without
+  # a block at once, with one when the block ends, unless a wait inside it
+  # sent first. A wait off the main thread finishes only while the main
+  # thread runs its run loop, as a windowed app's does.
+  #
+  # notify-rust sends the summary, subtitle, body, sound, image path, and
+  # actions, and ignores the icon, timeout, app name, and id. `hint` and
+  # `urgency` do not exist there, and the Urgency constant is deprecated,
+  # as notify-rust deprecates its export there.
+  #
+  # ### macOS with preview-macos-un
+  #
+  # Installed with notify-rust's `preview-macos-un` feature, the gem sends
+  # through `UNUserNotificationCenter`. That center serves only a process
+  # that is part of an application bundle, signed, ad hoc or otherwise, and
+  # started through Launch Services, as `open` starts it. macOS asks the
+  # person once whether the app may notify them, and keeps the answer by the
+  # bundle's identifier, where System Settings, Notifications, can change it.
+  # Outside such a bundle, as in a plain `ruby`, every call that needs the
+  # center raises MacOsError::NoBundleIdentifier.
+  #
+  # A Ruby app packaged as a `.app` has a bundle already. For any other Ruby,
+  # a bundle can hold a copy of the `ruby` executable in `Contents/MacOS`, a
+  # link there named `lib` to that Ruby's `lib` folder, and an `Info.plist`
+  # naming the executable and a bundle identifier, signed with
+  # `codesign --force --sign -`.
+  #
+  # There Builder#show sends at once and returns a live handle, which answers
+  # its `id`, updates and closes the notification, and answers every Builder
+  # setter, as on Linux. A timeout removes the notification when it passes,
+  # and the waits then report CloseReason::Expired. The waits, `show`, and
+  # `update` need the main thread's run loop, as without the feature: away
+  # from the main thread, while it runs none, `show` and `update` raise
+  # Error::MacUserNotifications (`Mainthread not running`), and the waits
+  # end at once, as though the notification closed. The async forms,
+  # `show_async`, `update_async`, `close_async`, NotifyRust.request_auth, and
+  # NotifyRust.get_notification_settings, need no run loop.
+  #
+  # notify-rust deprecates NotifyRust.set_application and
+  # NotifyRust.get_bundle_identifier_or_default there. In a process with no
+  # bundle, `set_application` would make the center end the process, so
+  # after it the gem refuses every call that reaches the center.
+  #
+  # ### Windows
+  #
+  # A toast comes from PowerShell unless you give your app's AppUserModelID
+  # with `app_id`. Every Builder setter works on the handle, and
+  # Urgency::Critical makes the toast a reminder, which stays on screen until
+  # the person dismisses it.
+  #
+  # ## Build options
+  #
+  # Three of notify-rust's features are chosen when the gem installs, and
+  # FEATURES lists those the loaded extension was built with. Each changes
+  # nothing on the other systems, where notify-rust compiles it out.
+  #
+  # *   `preview-macos-un` replaces the macOS backend with
+  #     `UNUserNotificationCenter`
+  #     ([macOS with preview-macos-un](rdoc-ref:Ferro::NotifyRust@macOS+with+preview-macos-un)).
+  # *   `d` adds dbus-rs, which links the system's libdbus-1, as a second way
+  #     to reach the Linux notification server, and `d_vendored` does the
+  #     same with a libdbus compiled from the source the libdbus-sys crate
+  #     ships. notify-rust then sends through dbus-rs while the environment
+  #     has `DBUSRS` set, read at each `show`, and through zbus otherwise;
+  #     NotifyRust.dbus_stack says which. dbus-rs's errors raise Error::Dbus.
+  #     notify-rust's async methods panic on a dbus-rs handle, so
+  #     `wait_for_action_async` and `close_async` raise `NotImplementedError`
+  #     there.
+  # *   Leaving out the default `z`, which is zbus, with
+  #     `--no-default-features --features=d` (or `d_vendored` in place of
+  #     `d`), builds dbus-rs alone. That build sends every call through
+  #     dbus-rs, whatever `DBUSRS` says, and NotifyRust.dbus_stack answers
+  #     DbusStack::Dbus. It has no async methods, so Future, `show_async`,
+  #     `show_async_at_bus`, `close_async`, `wait_for_action_async`, and
+  #     Error::Zbus do not exist there. On Linux, `--no-default-features`
+  #     without `d` or `d_vendored` fails to install, with notify-rust's
+  #     message `you have to build with either zbus or dbus turned on`.
+  #     Elsewhere `z` builds nothing, and leaving it out changes only
+  #     FEATURES.
+  #
+  # notify-rust's image and chrono features are always built. Three are not
+  # offered: `tokio` and `z-with-tokio` only choose the runtime zbus runs on
+  # inside the process, and `debug_namespace` only changes a bus name
+  # notify-rust hides from its API.
+  #
+  # ## Threads and Ractors
+  #
+  # Showing, waiting, and asking the server run with Ruby's global VM lock
+  # (the GVL) released, so other Ruby threads run meanwhile, and no call
+  # holds the lock while it waits for a person or a server.
+  #
+  # On Linux an interrupt (Ctrl-C, `Thread#raise`, `Timeout`) ends a wait.
+  # notify-rust offers no way to stop a wait on macOS or Windows, nor
+  # NotificationHandle#update, NotifyRust.handle_action,
+  # NotifyRust.get_capabilities, and NotifyRust.get_server_information on
+  # Linux, so there the interrupt takes effect once the person answers or the
+  # call returns, and discards what it returned. zbus sets no timeout on a
+  # D-Bus call, so a Linux server that never answers blocks those calls for
+  # good, as it does in Rust.
+  #
+  # On Linux with zbus, `close_async`, `wait_for_action_async`, and
+  # `show_async` return a Future, whose `value` runs the work and answers
+  # once. The two async methods borrow the handle, so one thread can wait
+  # while another closes. A setter or `update` on another thread meanwhile
+  # waits for them, as with a Mutex, where Rust would refuse to compile it.
+  # In a build with `d` or `d_vendored`, notify-rust's Linux handle cannot
+  # cross threads, so each lives on a thread of its own, which every call on
+  # it reaches. A dbus-rs handle's waits are dbus-rs's blocking calls: an
+  # interrupt ends the Ruby wait, and dbus-rs stops waiting when the
+  # notification closes.
+  #
+  # The extension is Ractor-safe. A frozen Notification, an Image, and the
+  # values of the other classes are shareable, so another Ractor gets the
+  # object itself; a Notification that is not frozen reaches it as a copy.
+  # A handle and a Future stay with their Ractor.
+  #
+  # ## Coming from Rust
+  #
+  # The API is notify-rust's, and its documentation describes the gem. Where
+  # Rust has no Ruby meaning, the gem translates it:
+  #
+  # *   An `Option`: the value or `nil`.
+  # *   A `Duration`: a Numeric number of seconds.
+  # *   A closure: a block. A wait without the block Rust requires raises
+  #     `ArgumentError` before it waits.
+  # *   `Default`: each enum's `.default`.
+  # *   `Debug`: every type with a Rust `Debug` answers `debug` with that
+  #     text, formatted by Rust, and `inspect` stays Ruby's.
+  # *   A `Result`: the value, or an exception. Each of notify-rust's error
+  #     kinds is a class under Error, with notify-rust's message. On macOS,
+  #     mac-notification-sys's errors, which notify-rust re-exports and
+  #     NotifyRust.set_application returns, have classes apart from Error:
+  #     MacOsError, ApplicationError, and NotificationError. With
+  #     `preview-macos-un`, mac-usernotifications's error is MacOsError, as
+  #     notify-rust exports it there, and `set_application`'s error, which
+  #     notify-rust exports under no name there, raises
+  #     Error::MacNotificationSys.
+  # *   A panic inside notify-rust, which would end your Ruby process: it
+  #     raises Error with the message `notify-rust panicked: ...`.
+  # *   An `async` method: a Future, on Linux with zbus and on macOS with
+  #     `preview-macos-un`, stands for one, and does its work when you first
+  #     call `value`, as polling a Rust future does.
+  # *   `Deref`: Builder holds the setters Notification shares with a handle
+  #     that dereferences to it (Linux, Windows, and macOS with
+  #     `preview-macos-un`), as Rust's `Deref` shares them.
+  # *   Conversions keep notify-rust's rules: `From` is `from`, `TryFrom` is
+  #     `try_from`, `FromStr` is `from_str`, and Timeout#to_i and Urgency#to_i
+  #     answer Rust's integers.
+  # *   Types notify-rust returns without naming them: with
+  #     `preview-macos-un`, mac-usernotifications's `NotificationSettings`,
+  #     `AuthorizationStatus`, and `NotificationSettingStatus` are
+  #     NotificationSettings and its neighbors.
+  # *   Deprecated items are bound, and warn in Ruby's `:deprecated`
+  #     category when they run, which Ruby prints only while
+  #     `Warning[:deprecated]` is on: the `actions` setter, Linux's
+  #     `show_debug`, and, on macOS, naming the Urgency constant.
+  # *   Items the gem leaves out: Notification.at_bus, which notify-rust
+  #     hides, and Image's conversions from the image crate's types, for
+  #     which Image.open stands.
+  # *   `Send` and `Sync`: [Threads and Ractors](rdoc-ref:Ferro::NotifyRust@Threads+and+Ractors).
   #
   # ### Tuple variants
   #
@@ -127,15 +339,15 @@ module Ferro
     VERSION: String
     # The Cargo features of notify-rust this build was compiled with, as
     # frozen Strings, chosen when the gem was installed
-    # (doc/contributors/design/cargo-features.md): `["z"]`, notify-rust's
-    # default, zbus, for the default build, `["z", "preview-macos-un"]` for
-    # one installed with
-    # `gem install ferro-notify_rust -- --features=preview-macos-un`,
-    # notify-rust's `UNUserNotificationCenter` backend for macOS, or `["d"]`
-    # for one installed with `--no-default-features --features=d`, dbus-rs
-    # alone. A feature builds code only on its own system, and is listed
-    # wherever it was chosen. What a feature compiles is defined only in a build with it, so
-    # `respond_to?` and `defined?` answer.
+    # ([Build options](rdoc-ref:Ferro::NotifyRust@Build+options)): `["z"]`,
+    # notify-rust's default, zbus, for the default build,
+    # `["z", "preview-macos-un"]` for one installed with
+    # `--features=preview-macos-un`, notify-rust's
+    # `UNUserNotificationCenter` backend for macOS, or `["d"]` for one
+    # installed with `--no-default-features --features=d`, dbus-rs alone. A
+    # feature builds code only on its own system, and is listed wherever it
+    # was chosen. What a feature compiles is defined only in a build with it,
+    # so `respond_to?` and `defined?` answer.
     #
     # ### Example
     #

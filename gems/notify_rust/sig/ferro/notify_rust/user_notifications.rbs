@@ -17,7 +17,8 @@ module Ferro
     # Checks that the process is part of an application bundle with a bundle
     # identifier, which `UNUserNotificationCenter` needs: returns `nil`, or
     # raises MacOsError::NoBundleIdentifier. A Ruby started as `ruby` is not;
-    # see the gem's README for a bundle that wraps one. Defined only on macOS,
+    # [macOS with preview-macos-un](rdoc-ref:Ferro::NotifyRust@macOS+with+preview-macos-un)
+    # says how a bundle can wrap one. Defined only on macOS,
     # in a build with `preview-macos-un`. Mirrors notify-rust's
     # re-export of `check_bundle` (`src/macos/mod.rs:41`;
     # mac-usernotifications `src/lib.rs:236-244`).
