@@ -37,6 +37,7 @@ class TestGateAffected < Minitest::Test
     require "rake"
     require "json"
     require "set"
+    require "prism"
     tasks_dir = File.join(Dir.pwd, "tasks/")
     definers = Hash.new { |hash, name| hash[name] = Set.new }
     record = lambda do |name|
@@ -93,6 +94,37 @@ class TestGateAffected < Minitest::Test
         [*definers[name], *actions.select { |path| path.start_with?("tasks/") }]
       end
       [check, files.uniq.sort]
+    end
+    # The checks that read each exception file at the root: the tasks whose
+    # actions name the file, found by the block each action runs, then the
+    # checks that reach one. A task Impact::WHOLE names runs on every push,
+    # so its check needs no rule of its own.
+    blocks = Hash.new do |hash, path|
+      hash[path] = Prism.parse_file(path).value.then do |tree|
+        found = []
+        walk = lambda do |node|
+          found << node if node.is_a?(Prism::BlockNode)
+          node.compact_child_nodes.each(&walk)
+        end
+        walk.call(tree)
+        found
+      end
+    end
+    readers = Rake::Task.tasks.each_with_object(Hash.new { |hash, file| hash[file] = [] }) do |task, found|
+      task.actions.each do |action|
+        path, line = action.source_location
+        next unless path&.start_with?(Dir.pwd)
+
+        text = blocks[path].select { |block| block.location.start_line == line }.map(&:slice).join
+        %w[clippy_exceptions.rb rbs_exceptions.rb].each { |file| found[file] << task.name if text.include?(file) }
+      end
+    end
+    answers["exception_checks"] = %w[clippy_exceptions.rb rbs_exceptions.rb].to_h do |file|
+      checks = Impact::CHECKS.filter_map do |check, templates|
+        names = templates.flat_map { |name| name.include?("%s") ? FERRO_GEMS.map { |gem| format(name, gem.short_name) } : [name] }
+        check if (reached.call(names) & (readers[file] - Impact::WHOLE)).any?
+      end
+      [file, checks]
     end
     # The files of each locked gem the Rakefile loads, by the feature a
     # require would name.
@@ -178,7 +210,8 @@ class TestGateAffected < Minitest::Test
 
   def self.answers
     @answers ||= begin
-      output, errors, status = Open3.capture3(RbConfig.ruby, "-e", CHILD, chdir: ROOT)
+      # The script goes in on standard input, not as an argument: a command line over 8191 characters breaks on Windows.
+      output, errors, status = Open3.capture3(RbConfig.ruby, "-", chdir: ROOT, stdin_data: CHILD)
       raise "the child rake failed: #{errors}" unless status.success?
 
       JSON.parse(output.rpartition("\n").last)
@@ -337,6 +370,16 @@ class TestGateAffected < Minitest::Test
     Impact::TASK_FILES.each do |path, checks|
       assert_empty reach.checks(path) - checks, "#{path} holds code these checks run, which Impact::TASK_FILES leaves out"
     end
+  end
+
+  # Each exception file at the root runs no check it does not list: no
+  # task of an unlisted check loads it, apart from the tasks every push runs.
+  def test_each_exception_file_lists_every_check_that_loads_it
+    answers.fetch("exception_checks").each do |path, checks|
+      assert_empty checks - Impact::EXCEPTION_FILES.fetch(path), "#{path} is loaded by these checks, which Impact::EXCEPTION_FILES leaves out"
+    end
+    assert_equal Impact::EXCEPTION_FILES.keys.sort, answers.fetch("exception_checks").keys.sort
+    assert_includes answers.fetch("exception_checks").fetch("rbs_exceptions.rb"), "lint:rbs"
   end
 
   # The derivation finds what it should: compile.rake's extension tasks

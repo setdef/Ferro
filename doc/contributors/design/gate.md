@@ -421,6 +421,7 @@ place:
 | `gems/<other>/**`, for any other folder | every check |
 | `doc/**`, `.agents/**`, `.claude/**`, and `README.md`, `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `SECURITY.md` at the root | no gem's checks |
 | a file in `tasks/` that `Impact::TASK_FILES` lists | the checks it lists, for every gem |
+| `rbs_exceptions.rb`, `clippy_exceptions.rb` at the root | the checks `Impact::EXCEPTION_FILES` lists (RBS parity, for the first), for every gem |
 | `Gemfile.lock`, where only the lines of gems `Impact` knows changed | for one of these gems, its checks; for a gem in `Impact::TOOL_GEMS`, the checks it lists, for every gem |
 | anything else | every check |
 
@@ -479,6 +480,15 @@ system it runs on.
   chooses what the gate runs (`impact.rb`, `gate.rake`), one that sets up
   what every check runs in (`setup.rb`, `linux_env.rb`, `windows_env.rb`,
   `clang_headers.rb`), and any new file.
+- **The exception files.** Only tasks read `clippy_exceptions.rb` and
+  `rbs_exceptions.rb`: the ban on Clippy allows loads the first, and the ban
+  on `untyped` and the RBS parity check, which takes it as `--allow`, load
+  the second. Both bans run on every push, so a change to the first reaches
+  no check beyond them, and a change to the second adds the parity check,
+  for every gem, since an exception can excuse a method in any gem's
+  signatures. `test/tasks/test_gate_affected.rb` finds each file's readers
+  by the tasks whose blocks name it, and fails when `EXCEPTION_FILES` leaves
+  out a check that reaches one, apart from those that run on every push.
 - **`Gemfile.lock`.** `Impact::Lockfile` files each line of the lock
   under the gem it locks, and each dependency line under the gem that has
   the dependency, so `Impact` compares the two versions of the file gem by

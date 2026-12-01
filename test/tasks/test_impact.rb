@@ -164,8 +164,6 @@ class TestImpact < Minitest::Test
       .rubocop.yml
       vendor/goodcop/base.yml
       Steepfile
-      rbs_exceptions.rb
-      clippy_exceptions.rb
       rustfmt.toml
       REUSE.toml
       LICENSES/MIT.txt
@@ -227,6 +225,23 @@ class TestImpact < Minitest::Test
     root = File.expand_path("../..", __dir__)
 
     Impact::TASK_FILES.each_key { |path| assert_path_exists File.join(root, path) }
+  end
+
+  # An exception file at the root reaches the checks that load it, for
+  # every gem; the Clippy-allow check runs on every push already.
+  def test_an_exception_file_runs_the_checks_that_load_it_for_every_gem
+    result = impact("rbs_exceptions.rb")
+
+    refute_predicate result, :full?, result.reason
+    assert_includes result.tasks, "lint:rbs"
+    assert_empty result.tasks.grep(/\Acompile:strict/)
+    assert_equal Impact::WHOLE, impact("clippy_exceptions.rb").tasks
+  end
+
+  def test_every_exception_file_listed_exists
+    root = File.expand_path("../..", __dir__)
+
+    Impact::EXCEPTION_FILES.each_key { |path| assert_path_exists File.join(root, path) }
   end
 
   def test_a_task_file_not_listed_runs_every_check
