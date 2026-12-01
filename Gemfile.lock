@@ -31,7 +31,7 @@ PATH
 PATH
   remote: gems/time
   specs:
-    ferro-time (0.4.0)
+    ferro-time (0.5.0)
       rb_sys (~> 0.9.129)
 
 PATH
@@ -199,7 +199,7 @@ CHECKSUMS
   ferro-idna (0.3.1)
   ferro-notify_rust (0.7.0)
   ferro-rfd (0.7.1)
-  ferro-time (0.4.0)
+  ferro-time (0.5.0)
   ferro-url (0.9.1)
   ferro-usage_lib (0.7.0)
   ffi (1.17.4) sha256=bcd1642e06f0d16fc9e09ac6d49c3a7298b9789bcb58127302f934e437d60acf
