@@ -42,8 +42,9 @@ Compared with what you may use now:
 [The url crate, from Rust]
   ferro-url keeps the crate's names, error messages, and behavior, so the
   crate's {documentation on docs.rs}[https://docs.rs/url/2.5.9/url/]
-  describes the gem too. "Coming from Rust", under Usage, lists where
-  Ruby differs.
+  describes the gem too.
+  {Coming from Rust}[rdoc-ref:Ferro::Url@Coming+from+Rust], in the
+  reference, lists where Ruby differs.
 
 == Example
 
@@ -138,17 +139,13 @@ the port past 65535, which a browser refuses.
 [To install with no compiler]
   A precompiled gem, on a prerelease of Ruby 4.1.0, for macOS on arm64,
   Linux on x86_64 or arm64 with glibc 2.28 or newer, or Windows on x64.
-  Each loads only on the Ruby it was built on, which its release notes
-  list. Every other Ruby and system installs from source.
+  RubyGems offers each to every prerelease of Ruby 4.1.0, but it works
+  only on the one it was built on, which its release notes name. Every
+  other Ruby and system installs from source.
 
 The gem compiles its Rust extension when you install it, with
 <tt>cargo --locked</tt>, so it builds the exact crate versions in its
 <tt>Cargo.lock</tt>.
-
-On Windows with Ruby 4.0, a program that uses Ractors can hang when a
-Ractor runs a garbage collection while the main Ractor has a thread
-asleep and its main thread waits in <tt>Ractor#value</tt>. The hang is
-in Ruby 4.0 and happens with no gem loaded.
 
 == Installation
 
@@ -183,10 +180,11 @@ With either, require it:
 
   require "ferro/url"
 
-The module Ferro::Url holds {the url crate}[rdoc-ref:Ferro::Url@The+url+crate],
+The module Ferro::Url binds {the url crate}[rdoc-ref:Ferro::Url@The+url+crate],
 and its class Ferro::Url::Url is the crate's +Url+ type, so a URL is a
-<tt>Ferro::Url::Url</tt>. Ferro::Url::FormUrlencoded holds the form text
-functions, and the other classes are the values these return.
+<tt>Ferro::Url::Url</tt>. Ferro::Url::FormUrlencoded has the form text
+functions, and the other classes are the values these return;
+{Classes}[rdoc-ref:Ferro::Url@Classes] lists them all.
 
 == Usage
 
@@ -224,10 +222,9 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-The input is a String in UTF-8, or in an encoding Ruby can convert to
-UTF-8. A String with bytes that are not valid in its encoding raises
-+EncodingError+, and +nil+ raises +TypeError+. Spaces and control
-characters at either end are dropped, as a browser drops them.
+Spaces and control characters at either end are dropped, as a browser
+drops them. The input is UTF-8 text, as
+{Text arguments}[rdoc-ref:Ferro::Url::Url@Text+arguments] details, and
 {Exceptions}[rdoc-ref:Ferro::Url@Exceptions] lists every exception the
 gem raises, when, and the +rescue+ clause that covers it.
 
@@ -261,9 +258,8 @@ scheme's default port; Ferro::Url::Url#port_or_known_default gives the
 default instead.
 
 Ferro::Url::Url#query_pairs answers a Ferro::Url::FormUrlencoded::Parse,
-an Enumerator that decodes one pair each time you ask for one. +next+
-moves it, and a walk with +each+ or +to_a+ starts from there and leaves
-it where it was, as a Rust +for+ loop over this copyable iterator does:
+an Enumerator that decodes one pair each time you ask for one. A walk
+with +each+ or +to_a+ starts where +next+ stands and leaves it there:
 
 --
 SPDX-SnippetBegin
@@ -385,7 +381,8 @@ SPDX-License-Identifier: MIT-0
 
   docs = Ferro::Url::Url.parse("https://shop.example/docs/guide/")
   docs.path_segments_mut { |path| path.push("faq") }
-  docs.as_str # => "https://shop.example/docs/guide//faq"  # Wrong: the empty segment stayed
+  # Wrong: the empty segment stays, and the path gets two slashes.
+  docs.as_str # => "https://shop.example/docs/guide//faq"
 
   docs = Ferro::Url::Url.parse("https://shop.example/docs/guide/")
   docs.path_segments_mut { |path| path.pop_if_empty.push("faq").push("returns & refunds") }
@@ -399,12 +396,10 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-Each call changes the URL at once. When the block ends, the value it got
-is finished, and a later call on it raises +IOError+, as a closed file
-does.
-
-Every setter raises +FrozenError+ on a frozen Url. Ferro::Url::Url#dup
-gives a copy you can change.
+Each call changes the URL at once, and the value is finished when the
+block ends, as Ferro::Url::PathSegmentsMut says. Every setter raises
++FrozenError+ on a frozen Url; Ferro::Url::Url#dup gives a copy you can
+change.
 
 === Build and read form text
 
@@ -482,103 +477,25 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetEnd
 ++
 
-Paths follow the system's rules: these are Unix paths, and on Windows
-Ferro::Url::Url.from_file_path takes drive paths, such as
-<tt>C:\Users\ada</tt>, and UNC paths instead. A relative path raises
-Error on every system.
+These are Unix paths. On Windows, Ferro::Url::Url.from_file_path takes
+drive and UNC paths instead, as its entry shows.
 
 === Threads and Ractors
 
-Every method but Ferro::Url::Url#socket_addrs keeps Ruby's global VM
-lock while it runs, since each does a short piece of CPU work.
-Ferro::Url::Url#socket_addrs looks the host up through the system's
-resolver, which can wait seconds for DNS, so it waits with the lock
-released, and other threads run meanwhile. An interrupt, such as
-+Timeout+ or Ctrl-C, ends the wait.
-
-A Url is safe to share between threads. A frozen one can cross Ractors:
-<tt>Ractor.make_shareable(url)</tt> freezes it and makes it shareable.
-One that is not frozen arrives in another Ractor as a copy, which
-changes apart from the original.
+A Url is safe to use from several threads, and a frozen one can cross
+Ractors. {Threads and Ractors}[rdoc-ref:Ferro::Url::Url@Threads+and+Ractors]
+says what you can rely on, and what it costs.
 
 === Coming from Rust
 
-The classes and methods have the crate's names, and the crate's
-documentation applies. Where Rust has something Ruby lacks, the gem
-translates it:
-
-[A +Result+ (Rust's return value that holds a value or an error)]
-  The method returns the value or raises. Each variant of the crate's
-  +ParseError+ is a subclass of Ferro::Url::ParseError. A
-  <tt>Result<_, ()></tt>, whose error holds nothing, raises
-  Ferro::Url::Error.
-[An +Option+ (a value or +None+)]
-  The value or +nil+: <tt>url.fragment # => nil</tt>.
-[Enums with data]
-  +Host+ and +Origin+ variants are frozen classes, such as
-  <tt>Ferro::Url::Host::Domain</tt>, whose fields you read by position,
-  as Rust's tuple variants have no field names: <tt>host.to_a</tt>, or
-  <tt>in Ferro::Url::Host::Domain[domain]</tt>. Rust's IP addresses are
-  +IPAddr+, and a socket address is an +Addrinfo+.
-[Enums without data]
-  +Position+ and +SyntaxViolation+ values are frozen constants, such as
-  <tt>Ferro::Url::Position::BeforePath</tt>.
-[Values that borrow a Url]
-  In Rust, the values that Ferro::Url::Url#path_segments_mut and
-  Ferro::Url::Url#query_pairs_mut answer borrow the URL until they go
-  out of scope. In Ruby the block you pass is that scope.
-[A trait (a named set of methods a type can implement)]
-  Where the crate takes a value of any type that implements a trait, the
-  gem takes any object that answers the trait's methods.
-  Ferro::Url::FormUrlencoded::Serializer.new takes a String, or any
-  object that answers +as_mut_string+ and +finish+, as the crate takes
-  any +Target+.
-[Iterators]
-  Ferro::Url::FormUrlencoded::Parse and
-  Ferro::Url::FormUrlencoded::ByteSerialize are subclasses of
-  +Enumerator+, so +next+ raises +StopIteration+ at the end, where
-  Rust's answers +None+. +next+ moves them as Rust's does, and a walk
-  with +each+ starts where +next+ stands.
-  Ferro::Url::FormUrlencoded::Parse#into_owned answers a
-  Ferro::Url::FormUrlencoded::ParseIntoOwned, an Enumerator of the same
-  pairs, and Ferro::Url::Host#to_owned answers the host
-  itself, since a Ruby String always owns its text.
-[+Clone+ (an explicit copy)]
-  +dup+ and +clone+ copy a Url. Ferro::Url::PathSegmentsMut,
-  Ferro::Url::FormUrlencoded::Serializer, and
-  Ferro::Url::FormUrlencoded::ByteSerialize, and
-  Ferro::Url::FormUrlencoded::ParseIntoOwned, which have no +Clone+ in
-  the crate, raise +TypeError+ instead.
-[+Debug+ (the text Rust's <tt>{:?}</tt> prints)]
-  +debug+ answers it; +inspect+ stays Ruby's.
-[<tt>AsRef<str></tt> and +Display+ (a URL as text)]
-  Ferro::Url::Url#as_str and Ferro::Url::Url#to_s. A Url has no
-  +to_str+, so Ruby never takes one for a String unasked.
-[Methods that answer +bool+]
-  They keep the crate's names, with no <tt>?</tt>:
-  <tt>url.is_special # => true</tt>.
-[A deprecated function]
-  Ferro::Url::Url#into_string, which the crate deprecates in favor of
-  +to_s+, warns when <tt>Warning[:deprecated]</tt> is on, and a Url that
-  is not frozen raises +IOError+ on any later call, as Rust's moved
-  value cannot be used again.
-[A panic (Rust's crash)]
-  A panic inside the crate raises Ferro::Url::Error, and the Url keeps
-  the value it had before the call. An input the crate is known to panic
-  on raises the Ruby class that fits before the crate runs: +RangeError+
-  for a slice that ends before it starts, for one. Your Ruby process
-  goes on.
-[An encoding override]
-  A Ferro::Url::FormUrlencoded::Serializer calls its override for every
-  name and value before it writes any, in the order it writes them,
-  where Rust calls it while it writes.
-
-The gem leaves out three parts of the crate that no Ruby program can
-use: serde support (Rust's serialization library; store
-Ferro::Url::Url#as_str and parse it again), the debugger visualizer
-(which only tells a Windows debugger how to show a URL), and the crate's
-hidden internals (+check_invariants+ and the +quirks+ module, which the
-crate leaves out of its documented API).
+The gem keeps the crate's names and translates what Ruby lacks the same
+way everywhere: a +Result+ becomes a return value or an exception, an
++Option+ becomes a value or +nil+, and a +bool+ method keeps its name,
+with no <tt>?</tt>.
+{Coming from Rust}[rdoc-ref:Ferro::Url@Coming+from+Rust] lists each
+translation, and
+{What the gem does not bind}[rdoc-ref:Ferro::Url@What+the+gem+does+not+bind]
+lists the parts of the crate no Ruby program can use.
 
 === Upgrading
 
@@ -592,14 +509,17 @@ break the API, and the CHANGELOG says how.
 - The reference is the RDoc on the RBS signatures in the gem's +sig+
   folder: a page for every class, with an entry for every method, and
   this README as its first page. Start at Ferro::Url, the overview, which
-  says which crate version the gem binds and lists every exception under
-  {Exceptions}[rdoc-ref:Ferro::Url@Exceptions], and go on to
-  Ferro::Url::Url. Build it from the gem's folder, with RDoc 8.1 or
+  says which crate version the gem binds, lists every class under
+  {Classes}[rdoc-ref:Ferro::Url@Classes] and every exception under
+  {Exceptions}[rdoc-ref:Ferro::Url@Exceptions], and translates the
+  crate's Rust under
+  {Coming from Rust}[rdoc-ref:Ferro::Url@Coming+from+Rust]; then go on
+  to Ferro::Url::Url. Build it from the gem's folder, with RDoc 8.1 or
   later. Ruby 4.1.0-preview1 includes RDoc 8.1.0. Ruby 4.0 includes
   RDoc 7.0, which reads the doc comments in the signatures but builds no
   page for the modules Ferro::Url, the overview with its list of
   exceptions, Ferro::Url::FormUrlencoded, Ferro::Url::Host, and
-  Ferro::Url::Origin, and lists a +new+ that eight classes keep private,
+  Ferro::Url::Origin, and lists a +new+ that ten classes keep private,
   all without a warning. Check which RDoc runs, and install the latest
   if it is older than 8.1:
 
@@ -678,6 +598,5 @@ In place of review, Ferro's gate checks each commit before its push, and
 CI checks it again on Linux, macOS, and Windows: the url crate's tests
 and web-platform-tests, ported and run against the real crate, with
 RuboCop, Steep, RBS, RDoc coverage, Clippy, REUSE, and a check that
-installs the packaged gem outside the repository. This is the
-{Total}[https://declare-ai.org/1.0.0/total.html] level of
-declare-ai.org.
+installs the packaged gem outside the repository.
+{declare-ai.org}[https://declare-ai.org/1.0.0/total.html].
