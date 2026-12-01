@@ -325,24 +325,8 @@ Ferro::Url::Url#port_or_known_default returns the default instead.
 
 Ferro::Url::Url#query_pairs returns a Ferro::Url::FormUrlencoded::Parse,
 an Enumerator that decodes one pair each time you ask for one. A walk
-with +each+ or +to_a+ starts where +next+ stands and leaves it there:
-
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
-SPDX-License-Identifier: MIT-0
-++
-
-  pairs = url.query_pairs
-  pairs.to_a                                # => [["id", "42"], ["sort", "desc"]]
-  pairs.next                                # => ["id", "42"]
-  pairs.to_a                                # => [["sort", "desc"]]
-  pairs.find { |name, _| name == "sort" }   # => ["sort", "desc"]
-  pairs.next                                # => ["sort", "desc"]
-
---
-SPDX-SnippetEnd
-++
+with +each+ or +to_a+ starts where +next+ stands and leaves it there, as
+the entry for Ferro::Url::FormUrlencoded::Parse shows.
 
 Ferro::Url::Position has a constant for each place between a URL's
 parts, and a Range of two of them slices the serialization:
