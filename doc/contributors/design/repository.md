@@ -416,7 +416,13 @@ and the maintainer approves the release. Complete means:
   nothing it needs to make sense or to be true sits only outside the
   gem's folder, and every link it gives is absolute and works for a
   reader of the installed gem, such as a link to the crate's published
-  source or to this repository's issue tracker;
+  source or to this repository's issue tracker. The clause governs the
+  links that leave the gem's folder. A cross-reference within the gem's
+  own reference, RDoc's `rdoc-ref:` form, is how RDoc links one entry to
+  another: it works in the HTML reference, and `ri` and an editor show
+  it as text, so its text names its target, class and section ("the
+  Exceptions section of Ferro::Url"), and a reader of `ri` looks that up
+  by name;
 - the definition of done in `AGENTS.md` holds on every system and every
   Ruby that CI covers.
 
