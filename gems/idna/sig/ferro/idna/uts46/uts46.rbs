@@ -39,7 +39,7 @@ module Ferro
       # domain ([Text arguments](rdoc-ref:Ferro::Idna@Text+arguments)). Each
       # holds Ruby's GVL while the crate works, and #to_user_interface and
       # #process call your block or callable in the middle of that work
-      # ([Cost](rdoc-ref:Ferro::Idna@Cost)).
+      # ([Threads and Ractors](rdoc-ref:Ferro::Idna@Threads+and+Ractors)).
       #
       # Mirrors the crate's `uts46::Uts46`
       # ([src/uts46.rs:488-1045](https://docs.rs/crate/idna/1.1.0/source/src/uts46.rs#488-1045)).
@@ -221,10 +221,12 @@ module Ferro
         #
         # Pass `output_as_unicode` as a block or as any object that answers
         # `call`, not both. It runs on your thread, in the middle of the
-        # crate's work ([Cost](rdoc-ref:Ferro::Idna@Cost)). An exception it
-        # raises stops later calls (each later label becomes Punycode) and
-        # reaches you unchanged once the crate returns, and the text the crate
-        # computed is dropped; `throw` and `break` leave the call the same way.
+        # crate's work, and other threads take turns while it runs
+        # ([Threads and Ractors](rdoc-ref:Ferro::Idna@Threads+and+Ractors)).
+        # An exception it raises stops later calls (each later label becomes
+        # Punycode) and reaches you unchanged once the crate returns, and the
+        # text the crate computed is dropped; `throw` and `break` leave the
+        # call the same way.
         #
         # Raises `ArgumentError` for both a callable and a block, or neither,
         # and `TypeError` for a callable that does not answer `call`, a

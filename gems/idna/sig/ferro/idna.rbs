@@ -86,6 +86,67 @@ module Ferro
   # for Ferro::Idna.domain_to_ascii_cow, and then says what a Ruby caller
   # sees that a Rust caller would not.
   #
+  # Build this reference with RDoc 8.1 or later. RDoc 7.0.4, which Ruby
+  # 4.0.10 includes, builds it without a warning, but files this page at the
+  # top level as `Idna`, beside `Uts46` and `Punycode`, and lists a public
+  # `new` for classes that keep theirs private, such as Config. Its `ri`
+  # finds none of the gem's entries.
+  #
+  # ## Coming from Rust
+  #
+  # The modules, types, and functions keep the crate's names, and the
+  # crate's documentation describes them. Where Rust has something Ruby
+  # lacks, the gem translates it, the same way in every entry:
+  #
+  # *   A `Result`, Rust's return value that holds either a value or an
+  #     error: the method answers the value, or raises. The crate's `Errors`
+  #     is Errors, and each variant of its `ProcessingError` is a subclass of
+  #     Uts46::ProcessingError.
+  # *   Text paired with a `Result`, as the crate's `domain_to_unicode`
+  #     returns: a two-element Array, `[text, nil]` or `[text, errors]`,
+  #     whose Errors is not raised, so you keep the text.
+  # *   A `Cow`, a value that is either borrowed or owned: Ruby has no
+  #     borrowed String, so Ferro::Idna.domain_to_ascii_cow and
+  #     Ferro::Idna.domain_to_ascii_from_cow do the same thing.
+  # *   `&[u8]` and `&str`, bytes and UTF-8 text: a String for both, read as
+  #     [Text arguments](rdoc-ref:Ferro::Idna@Text+arguments) says.
+  # *   A `char`, one Unicode character: a String of one character, as
+  #     `String#chars` answers them, so Punycode.decode answers an Array of
+  #     them.
+  # *   A closure, a function value: Uts46::Uts46#to_user_interface takes a
+  #     block, or any object that answers `call`, and Uts46::Uts46#process
+  #     takes such an object as an argument, since its two sinks follow it.
+  # *   A sink, the `fmt::Write` the crate writes its output to: a String
+  #     that is not frozen, which the call appends to.
+  # *   An enum: each variant is a frozen constant, such as
+  #     Uts46::Hyphens::Allow, and its class has no public `new`. A copy
+  #     made with `Marshal` loads as the same constant.
+  # *   `Copy`, Rust's mark for a value copied bit for bit: `dup` and
+  #     `clone` answer the value itself, which stays frozen and equal, as
+  #     for an AsciiDenyList, an enum's constants, and a Config.
+  # *   A type without `Clone`, which Rust code cannot copy: `dup` and
+  #     `clone` raise `TypeError`, as on Uts46::Uts46 and Ferro::Idna::Idna;
+  #     make another with `new`.
+  # *   `Default`, a type's default value: a `default` class method, such as
+  #     Uts46::Uts46.default.
+  # *   `Debug`, the text Rust's `{:?}` prints: `debug` answers it where the
+  #     crate has one, as Errors#debug does, and `inspect` stays Ruby's.
+  # *   The crate's mark for a deprecated item: naming Config or
+  #     Ferro::Idna::Idna prints Ruby's warning for a deprecated constant
+  #     when `Warning[:deprecated]` is on.
+  # *   Cargo features, options chosen when the crate compiles: the crate's
+  #     three, `std`, `alloc`, and `compiled_data`, are all built in, so
+  #     there is nothing to choose at install.
+  # *   A panic, Rust's crash: an input the crate is known to panic on
+  #     raises `ArgumentError` with the crate's message before the crate
+  #     runs, as `Uts46::AsciiDenyList.new(false, "a")` does
+  #     (`ASCII deny list must not contain letters.`), and any other panic
+  #     raises Error (`idna panicked: ...`). Either is an exception you can
+  #     rescue, and the process goes on.
+  # *   `Send` and `Sync`, a type's safety across threads: every value you
+  #     configure the gem with is frozen and shareable between Ractors
+  #     ([Threads and Ractors](rdoc-ref:Ferro::Idna@Threads+and+Ractors)).
+  #
   # ## Text arguments
   #
   # The crate takes a domain in two forms, and the gem keeps both: some
@@ -239,22 +300,46 @@ module Ferro
   #     end
   #     # raises Ferro::Idna::Errors: Errors
   #
-  # ## Cost
+  # ## Threads and Ractors
   #
-  # Every call holds Ruby's global VM lock (the GVL) while the crate works,
-  # so no other Ruby thread runs until it returns. A call copies its input
-  # once and answers new Strings, and its time grows with the input's
-  # length. Measured with Ruby 4.1 on an x86-64 Linux machine, a domain such
-  # as `Bücher.example` takes under a microsecond. A megabyte of ASCII labels
-  # takes 2 milliseconds, a megabyte of labels such as `üüü` takes 7, and ten
-  # megabytes of those take 85, all of it with the lock held. A name DNS can
-  # look up has at most 253 bytes, so only unchecked input makes a long call.
+  # Call the gem from any thread, and from any Ractor. Every call holds
+  # Ruby's global VM lock (the GVL) while the crate works, so no other Ruby
+  # thread runs until it returns; [Cost](rdoc-ref:Ferro::Idna@Cost) says for
+  # how long.
   #
   # Uts46::Uts46#to_user_interface and Uts46::Uts46#process call your block
   # or callable in the middle of the crate's work, on your thread. It runs as
   # any Ruby code does: Ruby lets other threads take turns while it computes,
   # and run while it sleeps or waits for I/O. Only the crate's work
   # keeps them waiting.
+  #
+  # Every value you configure the gem with is frozen when made, and
+  # shareable between Ractors, so one object serves every thread and every
+  # Ractor: the deny lists, the option constants such as
+  # Uts46::Hyphens::Allow, Uts46::Uts46, Config, and Ferro::Idna::Idna.
+  # What a call answers is new and not frozen, so your code may change it:
+  # its Strings, the Errors beside the text of Ferro::Idna.domain_to_unicode
+  # and the `to_unicode` methods, and the exceptions it raises.
+  #
+  #     Ractor.shareable?(Ferro::Idna::AsciiDenyList::URL) # => true
+  #     Ractor.shareable?(Ferro::Idna::Uts46::Uts46.new) # => true
+  #     Ractor.new { Ferro::Idna.domain_to_ascii_cow("Bücher.example", Ferro::Idna::AsciiDenyList::URL) }.value
+  #     # => "xn--bcher-kva.example"
+  #
+  #     text, errors = Ferro::Idna.domain_to_unicode("xn--a.example")
+  #     [text.frozen?, errors.frozen?] # => [false, false]
+  #
+  # ## Cost
+  #
+  # Every call holds the GVL while the crate works
+  # ([Threads and Ractors](rdoc-ref:Ferro::Idna@Threads+and+Ractors)). A
+  # call copies its input once and answers new Strings, and its time grows
+  # with the input's length. Measured with Ruby 4.1 on an x86-64 Linux
+  # machine, a domain such as `Bücher.example` takes under a microsecond. A
+  # megabyte of ASCII labels takes 2 milliseconds, a megabyte of labels such
+  # as `üüü` takes 7, and ten megabytes of those take 85, all of it with the
+  # lock held. A name DNS can look up has at most 253 bytes, so only
+  # unchecked input makes a long call.
   #
   # Punycode can take time that grows with the square of a label's length,
   # so UTS #46 processing treats a label as an error past 1,000 non-ASCII
