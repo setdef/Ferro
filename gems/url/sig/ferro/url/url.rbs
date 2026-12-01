@@ -105,6 +105,30 @@ module Ferro
     # as soon as it has its answer, where `to_a` decodes every pair and holds
     # them all in an Array.
     #
+    # ## Threads and Ractors
+    #
+    # A Url is safe to use from several threads at once. Each method call
+    # reads or changes the URL whole, under a lock the Url holds, so no
+    # thread sees a URL half changed. When two threads call `set_` methods on
+    # one Url, one call runs to its end before the other starts; which runs
+    # last is the thread scheduler's choice, and the URL ends as that call
+    # left it. A PathSegmentsMut or FormUrlencoded::Serializer from
+    # #path_segments_mut or #query_pairs_mut changes the URL one call at a
+    # time, so another thread's change can come between two calls of one
+    # block. Hold a `Mutex` around a series of changes that must
+    # not be split.
+    #
+    # Every method but #socket_addrs also holds Ruby's global VM lock (the
+    # GVL) for the whole call, so no other Ruby thread runs meanwhile: for
+    # milliseconds on a URL of several megabytes, as [Cost](rdoc-ref:Ferro::Url::Url@Cost)
+    # says. #socket_addrs waits for the system's resolver with the GVL
+    # released, so other threads run while it waits, and an interrupt such
+    # as `Timeout` or Ctrl-C ends the wait.
+    #
+    # A frozen Url crosses Ractors as it is: `Ractor.make_shareable(url)`
+    # freezes it and makes it shareable. One that is not frozen reaches
+    # another Ractor as a copy, which changes apart from the original.
+    #
     # ## Examples
     #
     #     url = Ferro::Url::Url.parse("https://github.com/rust-lang/rust/issues?labels=E-easy&state=open")

@@ -30,6 +30,44 @@ module Ferro
   # browser resolves `href="../main.css"`; and encode forms with
   # FormUrlencoded.
   #
+  # ## Classes
+  #
+  # *   Url: a parsed URL, which you read, slice, resolve links against, and
+  #     change in place.
+  # *   ParseOptions: what Url.options answers, which parses with a base
+  #     URL, an encoding for the query, or a callback for each mistake the
+  #     parser forgives.
+  # *   ParseError: why a String is not a URL, with a subclass for each
+  #     reason the crate gives, from ParseError::EmptyHost to
+  #     ParseError::Overflow.
+  # *   Error: a call the crate refused without giving a reason, or a panic
+  #     inside the crate.
+  # *   Host: a URL's host, which is a Host::Domain, a Host::Ipv4, or a
+  #     Host::Ipv6.
+  # *   Origin: a URL's origin, which is an Origin::Tuple or an
+  #     Origin::Opaque.
+  # *   OpaqueOrigin: the unique identifier an Origin::Opaque holds.
+  # *   Position: a place between two parts of a URL; Url#[] slices a URL by
+  #     a Range of two.
+  # *   SyntaxViolation: a mistake the parser forgave, as
+  #     ParseOptions#syntax_violation_callback hears of it.
+  # *   PathSegmentsMut: edits a URL's path one segment at a time, from
+  #     Url#path_segments_mut.
+  # *   UrlQuery: the target that a FormUrlencoded::Serializer from
+  #     Url#query_pairs_mut writes the URL's query to.
+  # *   FormUrlencoded: reads and writes `application/x-www-form-urlencoded`
+  #     text, the text of an HTML form body or a query string, through
+  #     these classes:
+  #     *   FormUrlencoded::Parse: the name and value pairs of form text,
+  #         decoded one at a time, from FormUrlencoded.parse and
+  #         Url#query_pairs.
+  #     *   FormUrlencoded::ParseIntoOwned: the same pairs, from
+  #         FormUrlencoded::Parse#into_owned.
+  #     *   FormUrlencoded::ByteSerialize: a String's form encoding, one
+  #         slice at a time, from FormUrlencoded.byte_serialize.
+  #     *   FormUrlencoded::Serializer: builds form text pair by pair, in a
+  #         String or in a URL's query.
+  #
   # ## The url crate
   #
   # In this documentation, "the url crate", or "the crate" once an entry has
@@ -52,6 +90,78 @@ module Ferro
   # [src/lib.rs:318-342](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#318-342)
   # for Url.parse, and then says what a Ruby caller sees that a Rust caller
   # would not.
+  #
+  # ## Coming from Rust
+  #
+  # The classes and methods keep the crate's names, and the crate's
+  # documentation applies to them. Where Rust has something Ruby lacks, the
+  # gem translates it, the same way everywhere:
+  #
+  # *   A `Result`, Rust's return value that holds a value or an error: the
+  #     method returns the value or raises. Each variant of the crate's
+  #     `ParseError` is a subclass of ParseError. A `Result<_, ()>`, whose
+  #     error holds nothing, raises Error, whose message holds the function's name.
+  # *   An `Option`, a value or `None`: the value or `nil`, as
+  #     `url.fragment` is `nil` for a URL with no fragment.
+  # *   Enums with data: the variants of Host and Origin are frozen classes,
+  #     such as Host::Domain, whose fields you read by position, since
+  #     Rust's tuple variants name none: `host.to_a`, or
+  #     `in Ferro::Url::Host::Domain[domain]`. Rust's IP addresses are
+  #     `IPAddr`s, and a socket address is an `Addrinfo`.
+  # *   Enums without data: the values of Position and SyntaxViolation are
+  #     frozen constants, such as `Ferro::Url::Position::BeforePath`, and
+  #     each variant of ParseError is a class. `to_i` answers the integer
+  #     Rust's `as` cast gives each.
+  # *   Values that borrow a Url: in Rust, the values Url#path_segments_mut
+  #     and Url#query_pairs_mut answer borrow the URL until they go out of
+  #     scope. In Ruby the block you pass is that scope, and a later call on
+  #     the value raises `IOError`.
+  # *   A trait, a named set of methods a type can implement: where the
+  #     crate takes a value of any type that implements a trait, the gem
+  #     takes any object that answers the trait's methods.
+  #     FormUrlencoded::Serializer.new takes a String, or any object that
+  #     answers `as_mut_string` and `finish`, as the crate takes any
+  #     `Target`. Where the crate takes anything that is `AsRef<str>`, such
+  #     as the segments of PathSegmentsMut#extend and the names and values
+  #     of Url.parse_with_params, the gem takes a String, an object that
+  #     answers `to_str`, or a Url, whose Url#as_str it reads.
+  # *   Iterators: FormUrlencoded::Parse, FormUrlencoded::ParseIntoOwned, and
+  #     FormUrlencoded::ByteSerialize are subclasses of `Enumerator`, so
+  #     `next` raises `StopIteration` at the end, where Rust's answers
+  #     `None`. `next` moves each as Rust's does. A walk with `each` or
+  #     another Enumerable method leaves a FormUrlencoded::Parse where it
+  #     was, as a Rust `for` loop over that `Copy` iterator does, and moves a
+  #     FormUrlencoded::ByteSerialize to its end. An iterator type from
+  #     Rust's standard library, such as the one Url#path_segments answers,
+  #     is a plain `Enumerator`.
+  # *   `Clone`, Rust's explicit copy: `dup` and `clone` copy a Url.
+  #     PathSegmentsMut, FormUrlencoded::Serializer,
+  #     FormUrlencoded::ByteSerialize, and FormUrlencoded::ParseIntoOwned
+  #     have no `Clone` in the crate, and raise `TypeError` instead.
+  # *   `Debug`, the text Rust's `{:?}` prints: `debug` answers it, and
+  #     `inspect` stays Ruby's.
+  # *   `AsRef<str>`, `Display`, and `From<Url> for String`, a URL as text:
+  #     Url#as_str and Url#to_s. A Url has no `to_str`, so Ruby never takes
+  #     one for a String unasked.
+  # *   Methods that answer `bool`: they keep the crate's names, with no
+  #     `?`, as in `url.is_special`.
+  # *   A deprecated function: Url#into_string, which the crate deprecates in
+  #     favor of `to_s`, warns when `Warning[:deprecated]` is on, and a Url
+  #     that is not frozen raises `IOError` on any later call, as Rust's
+  #     moved value cannot be used again.
+  # *   A panic, Rust's crash: an input the crate is known to panic on raises
+  #     the Ruby class that fits before the crate runs, such as `RangeError`
+  #     for a slice that ends before it starts. A change whose result would
+  #     be 4 GiB or more raises ParseError::Overflow. Any other panic inside
+  #     the crate raises Error, and the Url keeps the value it had before
+  #     the call. Your Ruby process goes on.
+  # *   An encoding override: a FormUrlencoded::Serializer calls its override
+  #     for every name and value before it writes any, in the order it
+  #     writes them, where Rust calls it while it writes.
+  # *   `Send` and `Sync`, a type's safety across threads: a Url is safe to
+  #     use from several threads, and a frozen one crosses Ractors.
+  #     [Threads and Ractors](rdoc-ref:Ferro::Url::Url@Threads+and+Ractors)
+  #     says what a caller can rely on, and what it costs.
   #
   # ## Exceptions
   #
@@ -83,28 +193,27 @@ module Ferro
   #     `rescue Ferro::Url::Error` covers both.
   #
   # TypeError
-  # :   An argument of a class the method does not take: `nil`, a Symbol, or
-  #     an Integer where text goes (`no implicit conversion of nil into
-  #     String`), `nil`, a String, or an Integer where an Enumerable goes, as
-  #     for the pairs of Url.parse_with_params and
-  #     FormUrlencoded::Serializer#extend_pairs, the names of
-  #     FormUrlencoded::Serializer#extend_keys_only, or the segments of
-  #     PathSegmentsMut#extend
-  #     (`wrong argument type NilClass for iter (expected an Enumerable)`),
-  #     a String where an IPAddr, a Host, an OpaqueOrigin, or a Url goes (as
-  #     for the `new` of each variant of Host and Origin), an IPAddr of the
-  #     other family, a Range of anything but
-  #     Position values, an inclusive Range, an argument of Url#[] that is no
-  #     Range, a callback that does not answer
-  #     `call`, or an encoding override that returns no String. A
+  # :   An argument of a class the method does not take. That is `nil`, a
+  #     Symbol, or an Integer where text goes
+  #     (`no implicit conversion of nil into String`); `nil`, a String, or an
+  #     Integer where an Enumerable goes, such as the pairs of
+  #     Url.parse_with_params and FormUrlencoded::Serializer#extend_pairs,
+  #     the names of FormUrlencoded::Serializer#extend_keys_only, and the
+  #     segments of PathSegmentsMut#extend
+  #     (`wrong argument type NilClass for iter (expected an Enumerable)`);
+  #     a String where an IPAddr, a Host, an OpaqueOrigin, or a Url goes, as
+  #     for the `new` of each variant of Host and Origin, or an IPAddr of the
+  #     other family; an argument of Url#[] that is not an exclusive Range of
+  #     Position values; a callback that does not answer `call`, or an
+  #     encoding override that returns no String; and a
   #     FormUrlencoded::Serializer target that is neither text nor an object
-  #     that answers `as_mut_string` and `finish`, and an `as_mut_string`
-  #     that answers anything but a String, raise it too. Also `dup` or
-  #     `clone` of a FormUrlencoded::ByteSerialize or a
-  #     FormUrlencoded::ParseIntoOwned, which cannot be copied,
-  #     and sending one to another Ractor on Ruby 4.0. Also `dup`, `clone`, or Marshal of a
-  #     PathSegmentsMut or a FormUrlencoded::Serializer, which cannot be
-  #     copied, and sending one to another Ractor on Ruby 4.0
+  #     that answers `as_mut_string` and `finish`, or whose `as_mut_string`
+  #     answers no String.
+  #     Also a copy the crate cannot make: `dup` or `clone` of a
+  #     FormUrlencoded::ByteSerialize, a FormUrlencoded::ParseIntoOwned, a
+  #     PathSegmentsMut, or a FormUrlencoded::Serializer, `Marshal.dump` of
+  #     either of the last two, and, on Ruby 4.0, sending any of the four to
+  #     another Ractor
   #     (`can't copy Ferro::Url::PathSegmentsMut: url's PathSegmentsMut is not Clone`).
   #
   # EncodingError
@@ -211,7 +320,20 @@ module Ferro
   #     end
   #     # raises Ferro::Url::ParseError::InvalidIpv6Address: invalid IPv6 address
   #
-  # ### Examples
+  # ## What the gem does not bind
+  #
+  # The gem binds every public item of url 2.5.9 and form_urlencoded 1.2.3.
+  # It leaves out three parts of the url crate that no Ruby program can
+  # use:
+  #
+  # *   serde support, the traits of Rust's serialization library: store
+  #     Url#as_str and parse it again with Url.parse.
+  # *   the debugger visualizer, which only tells a Windows debugger how to
+  #     show a URL.
+  # *   the crate's hidden internals, `Url::check_invariants` and the
+  #     `quirks` module, which the crate leaves out of its documented API.
+  #
+  # ## Examples
   #
   #     require "ferro/url"
   #
