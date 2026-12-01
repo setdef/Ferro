@@ -59,7 +59,7 @@ module Ferro
     # valid UTF-16, such as a name with an unpaired surrogate. rfd panics
     # when the person picks such a file or folder, so the terminal method
     # raises Error (`rfd panicked: ` and rfd's text), and Rust prints the
-    # panic to standard error. Ruby's own file methods can still reach such
+    # panic to standard error. Ruby's file methods can still reach such
     # a file.
     #
     # On macOS a dialog opens on the main thread. Off the main thread, it needs

@@ -138,8 +138,8 @@ module Ferro
   #     Error, as does every later GTK4 dialog in that process.
   #
   # MessageDialog and MessageButtons say what each build's message dialog
-  # answers. So an app you package carries `libdbus-1`, a portal, and
-  # `zenity`, or is built with GTK and carries GTK.
+  # answers. So an app you package has to carry `libdbus-1`, a portal, and
+  # `zenity`, or be built with GTK and carry GTK.
   #
   # ferro-rfd supports Linux, macOS, and Windows. The rfd crate also
   # compiles for the BSDs, with its Linux backends, but ferro-rfd does not

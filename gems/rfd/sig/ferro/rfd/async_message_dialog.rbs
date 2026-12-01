@@ -28,8 +28,8 @@ module Ferro
     # :   Without a parent window (no parent, or one whose `window_handle` is
     #     `nil`), the alert opens at once, from any thread, with or without an
     #     app. With a parent window it opens as a sheet, and off the main
-    #     thread with no running app #show raises Error before anything
-    #     opens.
+    #     thread with no running app #show raises `ThreadError` before
+    #     anything opens.
     #
     # Windows
     # :   The dialog opens when Future#value first waits, on a thread rfd
@@ -63,7 +63,8 @@ module Ferro
     #
     # ### Example
     #
-    # Report a finished export without blocking the thread that started it:
+    # Ask whether to save before closing, without blocking the thread that
+    # asked:
     #
     #     future = Ferro::Rfd::AsyncMessageDialog.new
     #       .set_title("Unsaved changes")

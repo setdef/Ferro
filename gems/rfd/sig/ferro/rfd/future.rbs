@@ -38,9 +38,10 @@ module Ferro
     # Waiting releases Ruby's global VM lock, so other threads run. An
     # interrupt, such as Ctrl-C, `Thread#raise`, `Thread#kill`, or `Timeout`,
     # ends the wait at once without closing the dialog: call #value again to
-    # wait on. An interrupt that arrives as the answer does still raises, and
-    # the next #value returns the answer without waiting. One that lands
-    # after the answer is recorded and before #value returns loses it.
+    # wait on. When an interrupt arrives in the same moment as the answer,
+    # #value raises the interrupt, and the next #value returns the answer
+    # without waiting. An interrupt that lands after the answer is recorded
+    # and before #value returns loses it.
     #
     # Nothing waits for a Future you drop. On Windows, and on Linux in the
     # default build and the portal build, its dialog never opens unless
