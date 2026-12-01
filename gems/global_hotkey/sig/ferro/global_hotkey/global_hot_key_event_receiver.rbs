@@ -421,19 +421,22 @@ module Ferro
 
       # The Enumerator GlobalHotKeyEventReceiver#try_iter answers: it takes
       # the events that already wait and ends when the channel is empty. It
-      # is an Enumerator in every way, with #debug added, and only
+      # is an Enumerator, with #debug added and #next, #peek, #next_values,
+      # and #peek_values reading the channel again on every call, and only
       # GlobalHotKeyEventReceiver#try_iter makes one.
       #
       # Like Rust's `TryIter`, which is not fused, a TryIter reads the
-      # channel again on every `next` and `peek`: after `StopIteration` on an
-      # empty channel, the next call answers an event that arrived since. An
-      # Enumerator's `next` would stay ended until `rewind`, so a program
-      # that kept one TryIter and polled it between frames, as Rust code can,
-      # would see no event after the first empty read. `each` and `to_a` walk
-      # the events that wait when they start and end at the first empty read.
-      # `peek` takes the event out of the channel and keeps it, so no event
-      # is lost: the `next` that follows answers it, and so does a walk with
-      # `each` or `to_a`, which yields it first. `rewind` leaves it there.
+      # channel again on every `next`, `peek`, `next_values`, and
+      # `peek_values`: after `StopIteration` on an empty channel, the next
+      # call answers an event that arrived since. An Enumerator's four would
+      # stay ended until `rewind`, so a program that kept one TryIter and
+      # polled it between frames, as Rust code can, would see no event after
+      # the first empty read. `each` and `to_a` walk the events that wait
+      # when they start and end at the first empty read. `peek` and
+      # `peek_values` take the event out of the channel and keep it, so no
+      # event is lost: the `next` or `next_values` that follows answers it,
+      # and so does a walk with `each` or `to_a`, which yields it first.
+      # `rewind` leaves it there.
       #
       # ### Examples
       #
@@ -441,6 +444,10 @@ module Ferro
       #     events.next # raises StopIteration: the channel is empty
       #     # A hotkey fires.
       #     events.next # => the event
+      #
+      #     events.next_values # raises StopIteration: the channel is empty again
+      #     # A hotkey fires.
+      #     events.next_values # => [the event]
       #
       #     receiver.try_iter.to_a # => every event that waits now
       #
@@ -475,6 +482,32 @@ module Ferro
         #     events.peek # => the event
         #     events.next # => the same event
         def peek: () -> GlobalHotKeyEvent
+
+        # The event #next answers, in an Array of one, as Enumerator's
+        # `next_values` answers the values one `yield` gave. It reads the
+        # channel on every call, as #next does, so a call after a
+        # `StopIteration` answers an event that arrived since; Enumerator's
+        # would raise `StopIteration` until `rewind`, with no error for an
+        # event that is waiting. An event that #peek took comes first.
+        #
+        # ### Example
+        #
+        #     events = receiver.try_iter
+        #     events.next_values # raises StopIteration: the channel is empty
+        #     # A hotkey fires.
+        #     events.next_values # => [the event]
+        def next_values: () -> [GlobalHotKeyEvent]
+
+        # The event #peek answers, in an Array of one, kept for the next
+        # #next or #next_values, as Enumerator's `peek_values` does. It reads
+        # the channel again on every call, as #peek does, so a call after a
+        # `StopIteration` answers an event that arrived since.
+        #
+        # ### Example
+        #
+        #     events.peek_values # => [the event]
+        #     events.next_values # => [the same event]
+        def peek_values: () -> [GlobalHotKeyEvent]
 
         # The text Rust prints for the iterator with `{:?}`, its debugging
         # format: `TryIter { .. }`, which shows nothing of its state.

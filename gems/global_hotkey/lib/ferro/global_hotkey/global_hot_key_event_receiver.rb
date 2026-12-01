@@ -59,6 +59,16 @@ module Ferro
           @peeked.first
         end
 
+        def next_values
+          # Enumerator's next_values stays ended after StopIteration as its
+          # next does; an event is one yielded value, so the Array of one.
+          [self.next]
+        end
+
+        def peek_values
+          [peek]
+        end
+
         private def walk(events)
           events << @peeked.shift until @peeked.empty?
           # Kernel#loop would rescue a StopIteration the consumer's block

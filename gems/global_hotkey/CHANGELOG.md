@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Hotkey::Code.default`, keyboard-types' `Default` for `Code`: `Code::Unidentified`.
 - `Error.from`, global-hotkey's `From<std::io::Error>` for `Error`: an `Error::OsError` that holds the `SystemCallError` or `IOError`, as `Error::OsError.new` builds it.
 
+### Fixed
+
+- **Breaking:** `GlobalHotKeyEventReceiver::TryIter#next_values` and `#peek_values` read the channel on every call, as `next` and `peek` do, so a `TryIter` that raised `StopIteration` from either answers an event that arrives later, where they stayed ended until `rewind`.
+
 ## [0.7.0] - 2026-11-30
 
 ### Changed

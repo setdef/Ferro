@@ -319,6 +319,49 @@ class TestReceiver < Minitest::Test
     assert_empty events.to_a
   end
 
+  # Enumerator#next_values and #peek_values run the generator through
+  # Ruby's external iteration as next and peek do, and stay ended once it
+  # raised StopIteration, so TryIter reads the channel again for them too:
+  # each answers the event in an Array of one, as for a yield of one value.
+  def test_next_values_reads_the_channel_again_after_an_empty_read
+    queue = []
+    subclass = Class.new(Receiver) do
+      define_method(:try_recv) { queue.empty? ? raise(Receiver::TryRecvError::Empty) : queue.shift }
+    end
+    events = subclass.__send__(:new).try_iter
+
+    assert_raises(StopIteration) { events.next_values }
+    queue << :first
+
+    assert_equal [:first], events.next_values
+    assert_raises(StopIteration) { events.next_values }
+    queue.push(:a, :b)
+
+    assert_equal :a, events.peek
+    assert_equal [:a], events.next_values
+    assert_equal [:b], events.next_values
+  end
+
+  def test_peek_values_reads_the_channel_again_after_an_empty_read
+    queue = []
+    subclass = Class.new(Receiver) do
+      define_method(:try_recv) { queue.empty? ? raise(Receiver::TryRecvError::Empty) : queue.shift }
+    end
+    events = subclass.__send__(:new).try_iter
+
+    assert_raises(StopIteration) { events.peek_values }
+    queue << :first
+
+    assert_equal [:first], events.peek_values
+    assert_equal [:first], events.peek_values
+    assert_equal :first, events.next
+    assert_raises(StopIteration) { events.peek_values }
+    queue << :second
+
+    assert_equal [:second], events.peek_values
+    assert_equal [:second], events.next_values
+  end
+
   def test_an_event_a_try_iter_peeked_is_not_lost_to_each_or_rewind
     queue = [:a]
     subclass = Class.new(Receiver) do

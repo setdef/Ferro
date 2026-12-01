@@ -358,12 +358,16 @@ holds. Ruby can do what Rust does here, so `TryIter` does: it stays an
 `Enumerator` subclass, as the translation table's iterator rows have it,
 and overrides `next` and `peek` to read the channel afresh on each call,
 `StopIteration` when nothing waits and the event when one has arrived
-since. `peek`, which Rust's iterator lacks, takes an event out and keeps
-it for the `next` that follows, so none is lost, and `rewind` leaves it.
-`each` and `to_a` stay the Enumerator's, walking what waits when they
-start, after the kept event. The generator and the two overrides read
-through the receiver's `try_recv`, so one read path makes the crate call. The RDoc of
-`TryIter` says so, and a test pins it against a receiver whose channel
+since. `next_values` and `peek_values` are overridden too, each answering
+the Array of one that `next` or `peek` answers: Enumerator's run the
+generator through the same external iteration, so they stay ended after
+the first `StopIteration`, with no error, as its `next` does. `peek`,
+which Rust's iterator lacks, takes an event out and keeps it for the
+`next` that follows, so none is lost, and `rewind` leaves it. `each` and
+`to_a` stay the Enumerator's, walking what waits when they start, after
+the kept event. The generator and the four overrides read through the
+receiver's `try_recv`, so one read path makes the crate call. The RDoc of
+`TryIter` says so, and tests pin it against a receiver whose channel
 fills between reads. The receiver does not include `Enumerable`: the
 Enumerator `each` answers already has it, and the receiver is not an
 iterator.
