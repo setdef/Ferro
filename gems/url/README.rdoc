@@ -39,8 +39,20 @@ Compared with what you may use now:
   and addressable adds RFC 3987 for Unicode. +URI+ accepts some strings a
   browser refuses, refuses some it accepts, and reads others as different
   URLs. +URI+ has no IDNA, the rules that turn a
-  Unicode domain into the ASCII form DNS uses; no origins; and no URL
+  Unicode domain into the ASCII form DNS uses; an origin only for an
+  HTTP or HTTPS URL, as a String (<tt>uri</tt> 1.1.2); and no URL
   Standard setters. "Example" shows where +URI+ and ferro-url differ.
+[The uri-whatwg_parser gem]
+  {uri-whatwg_parser}[https://rubygems.org/gems/uri-whatwg_parser]
+  0.3.3 is a Ruby implementation of the URL Standard's parser, which
+  needs no compiler. Requiring it replaces the parser behind
+  <tt>URI.parse</tt>, so a URL stays a +URI+ object, such as
+  <tt>URI::HTTPS</tt>, with +URI+'s methods and no
+  <tt>query_pairs</tt>, and a string that does not parse raises one
+  class, <tt>URI::WhatwgParser::ParseError</tt>. On the five strings in
+  "Example" it gives the answers ferro-url gives. ferro-url returns the
+  crate's +Url+, which reads a query as pairs, and raises one subclass of
+  Ferro::Url::ParseError for each reason.
 [The url crate, from Rust]
   ferro-url keeps the crate's names, error messages, and behavior, so the
   crate's {documentation on docs.rs}[https://docs.rs/url/2.5.9/url/]
