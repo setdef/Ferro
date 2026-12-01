@@ -142,7 +142,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-usage_lib", git: "https://github.com/setdef/Ferro", tag: "ferro-usage_lib/v0.5.0",
+  gem "ferro-usage_lib", git: "https://github.com/setdef/Ferro", tag: "ferro-usage_lib/v0.6.0",
     glob: "gems/usage_lib/*.gemspec"
 
 --
@@ -160,7 +160,7 @@ source gem, which compiles as Bundler does, and a precompiled gem for
 each system the Compatibility section lists. Download the one for your
 system, check its SHA-256, and run <tt>gem install</tt> on the file:
 
-  gem install ferro-usage_lib-0.5.0-x86_64-linux-gnu.gem
+  gem install ferro-usage_lib-0.6.0-x86_64-linux-gnu.gem
 
 Then require it:
 
@@ -188,7 +188,7 @@ compiles. With Bundler, set them for your app before
 That writes the setting to your app's <tt>.bundle/config</tt>. From a gem
 file, give them after <tt>--</tt>:
 
-  gem install ferro-usage_lib-0.5.0.gem -- --features=validation,unstable_choices_env
+  gem install ferro-usage_lib-0.6.0.gem -- --features=validation,unstable_choices_env
 
 usage's renderers of help pages, Markdown, and man pages are optional
 parts too, compiled in unless you leave them out. Leave them all out
