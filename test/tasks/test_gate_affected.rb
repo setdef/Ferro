@@ -115,6 +115,12 @@ class TestGateAffected < Minitest::Test
       command = beside.command.drop_while { |word| word != "rake" }.drop(1)
       [command.last.delete_prefix("test:core:"), command] if command.last&.start_with?("test:core:")
     end.to_h
+    # The tooling's shards: what the task that starts them needs first, and
+    # what starts each.
+    answers["tooling_shards"] = {
+      "prerequisites" => Rake::Task["test:tooling:beside"].prerequisites.dup,
+      "commands" => ObjectSpace.each_object(Beside).map(&:command).select { |command| command.join(" ").include?("TestShard.install") }.uniq,
+    }
     # The tasks with work that compile and compile:<gem> reach for the
     # first gem once compile:assume:<gem> has run, and for the last gem,
     # which it leaves alone.
@@ -218,6 +224,20 @@ class TestGateAffected < Minitest::Test
 
     assert_equal ["test:tooling:beside", *lanes, "test", "test:core:wait", "test:tooling:wait"], answers.fetch("test:affected[]")
     assert_equal %w[test:tooling:beside test:tooling test:core:wait test:tooling:wait], answers.fetch("test:affected[HEAD]")
+  end
+
+  # The tooling's shards run the tests' command, not a rake, which would
+  # load the Rakefile and fetch every gem's crates again in each, and the
+  # rake that starts them fetches the crates first, once.
+  def test_the_tooling_s_shards_run_the_test_command_after_one_fetch
+    shards = answers.fetch("tooling_shards")
+
+    assert_equal %w[package:fetch], shards.fetch("prerequisites")
+    assert_equal 1, shards.fetch("commands").size
+    command = shards.fetch("commands").first.join(" ")
+    assert command.start_with?(RbConfig.ruby), command
+    assert_includes command, "test/tasks/test_gate_affected.rb"
+    refute_match(/\srake\s/, command)
   end
 
   # Each gem's tests that leave the desktop alone run in a rake of their

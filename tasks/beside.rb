@@ -7,8 +7,9 @@
 
 require "fileutils"
 
-# A rake task run in a child rake, beside the rake that starts it, which
-# goes on with its other tasks meanwhile (doc/contributors/design/gate.md,
+# A rake task's work run in a child process, a rake or the command the
+# task would run, beside the rake that starts it, which goes on with its
+# other tasks meanwhile (doc/contributors/design/gate.md,
 # "Checks that run beside the others"). What the child prints goes to a
 # log, shown when the rake that started it waits for it, so the two runs'
 # output does not interleave.
@@ -39,13 +40,14 @@ class Beside
     raise Failure, failures.join("; ") unless failures.empty?
   end
 
-  # What starts the child: a rake that runs the task.
+  # What starts the child.
   attr_reader :command
 
   # [task] The Rake::Task to run in the child; once the child starts, it
   #   does nothing in this rake.
   # [log] The file that takes what the child prints.
-  # [command] What starts the child: a rake that runs +task+.
+  # [command] What starts the child: a rake that runs +task+, or the
+  #   command that does its work, as one string for the shell or as words.
   # [env] Variables to set for the child.
   def initialize(task, log:, command: [Gem.ruby, "-S", "rake", task.name], env: {})
     @task = task

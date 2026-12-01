@@ -479,17 +479,22 @@ reaches.
 ### Checks that run beside the others
 
 The hook's two runs, `gate:affected` and `test:affected`, start the
-tooling's tests in separate rakes before their other checks, and wait
-for those rakes after them (`Beside`, `tasks/beside.rb`). Every push
+tooling's tests in separate processes before their other checks, and
+wait for those processes after them (`Beside`, `tasks/beside.rb`). Every push
 runs the tooling's tests, and they read the tooling, not what the gems
 build, so they need not wait for the compiles and the gems' tests, nor
 those for them. Run one at a time, they take about 45 seconds on a Linux
 build machine and 220 on a Windows one, and every push runs them on both
 Rubies, so they set the time of the whole hook. Each run therefore
-splits them among shards, rakes that each run every Nth test of each
-class by name (`TestShard`, `tasks/test_shard.rb`), given
-`FERRO_TEST_SHARD=INDEX/COUNT`. A run starts one shard for every two
-processors, from one to eight, since the two runs start theirs at once.
+splits them among shards, processes that each run every Nth test of
+each class by name (`TestShard`, `tasks/test_shard.rb`), given
+`FERRO_TEST_SHARD=INDEX/COUNT`. A shard runs the command `test:tooling`
+runs, not a rake: a rake would load the Rakefile and fetch every gem's
+crates again in each shard, which cost each shard about twelve seconds
+before its first test on Windows with Ruby 4.0. The run fetches the
+crates once, before it starts the shards. A run starts one shard for
+every two processors, from one to eight, since the two runs start theirs
+at once.
 Splitting by test rather than by file spreads a slow file's tests, such
 as those of the pre-push hook, over every shard. A shard takes the
 variable out of its environment before its tests run, so a suite that a

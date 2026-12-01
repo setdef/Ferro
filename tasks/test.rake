@@ -41,7 +41,7 @@ namespace :test do
   end
 
   # The tooling's tests can run split among processes (tasks/test_shard.rb).
-  Minitest::TestTask.create(:tooling) do |t|
+  tooling_tests = Minitest::TestTask.create(:tooling) do |t|
     t.test_prelude = %(#{watchdog}; require "tasks/test_shard"; TestShard.install)
     t.libs = %w[test .]
     t.test_globs = ["test/**/test_*.rb"]
@@ -52,13 +52,14 @@ namespace :test do
   # compiling downloads only this machine's.
   task tooling: "package:fetch"
 
-  # The pre-push hook's runs start the tooling's tests in separate rakes,
-  # beside their other checks, each running a share of the tests, and wait
-  # for them at the end (doc/contributors/design/gate.md, "Checks that run
-  # beside the others").
+  # The pre-push hook's runs start the tooling's tests in separate
+  # processes, beside their other checks, each running a share of the
+  # tests, and wait for them at the end (doc/contributors/design/gate.md,
+  # "Checks that run beside the others"). Each runs the tests' own command,
+  # not a rake, and this rake fetches the crates once for them all.
   tooling = Beside.split(Rake::Task["test:tooling"], count: TestShard.beside, variable: TestShard::VARIABLE,
-    log: "tmp/test-tooling.log")
-  task "tooling:beside" do
+    log: "tmp/test-tooling.log", command: ["#{FileUtils::RUBY} #{tooling_tests.make_test_cmd}"])
+  task "tooling:beside" => "package:fetch" do
     tooling.each(&:start)
   end
   task "tooling:wait" do
