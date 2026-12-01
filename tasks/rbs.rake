@@ -6,6 +6,7 @@
 #++
 
 require_relative "lint"
+require_relative "steep_output"
 
 desc "Type-check every gem with Steep, and forbid untyped signatures"
 task steep: %w[steep:check steep:no_untyped]
@@ -13,13 +14,13 @@ task steep: %w[steep:check steep:no_untyped]
 namespace :steep do
   desc "Run Steep on every gem (Steepfile has a target per gem)"
   task :check do
-    sh "bundle exec steep check"
+    SteepOutput.run!("bundle", "exec", "steep", "check")
   end
 
   FERRO_GEMS.each do |gem|
     desc "Run Steep on #{gem.name}"
     task gem.short_name do
-      sh "bundle", "exec", "steep", "check", "--group", gem.short_name
+      SteepOutput.run!("bundle", "exec", "steep", "check", "--group", gem.short_name)
     end
   end
 

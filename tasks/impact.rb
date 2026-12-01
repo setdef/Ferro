@@ -101,6 +101,7 @@ class Impact
     "tasks/release.rb" => [],
     "tasks/releases.rake" => [],
     "tasks/rust.rake" => %w[test lint:rust package:check],
+    "tasks/steep_output.rb" => %w[steep lint:rbs],
     "tasks/test.rake" => %w[test],
     "tasks/test_shard.rb" => %w[test],
     "tasks/test_watchdog.rb" => %w[test],
