@@ -93,7 +93,8 @@ module Ferro
   # The crate parses international domain names with idna 1.1.0 and
   # percent-encodes with percent-encoding 2.3.2; this release of the gem
   # builds with exactly those versions. An entry that mirrors an item of the
-  # crate links to that item's file and lines at the version above, such as
+  # crate links to that item's file and lines in url 2.5.9 or
+  # form_urlencoded 1.2.3, such as
   # [src/lib.rs:318-342](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#318-342)
   # for Url.parse, and then says what a Ruby caller sees that a Rust caller
   # would not.
@@ -180,7 +181,7 @@ module Ferro
   # ## Exceptions
   #
   # Every exception the gem raises is a StandardError of one of the classes
-  # below; an exception from code of yours that the gem calls reaches you as
+  # this section lists; an exception from code of yours that the gem calls reaches you as
   # it was raised, as the end of this section says. Each method's entry also
   # lists the classes it raises, and links here.
   #

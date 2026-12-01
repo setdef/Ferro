@@ -277,7 +277,7 @@ module Ferro
         # scheme's default. It holds a frozen copy of the scheme, so your
         # String stays yours.
         #
-        # A field of the wrong type or range raises, as each line below says:
+        # A field of the wrong type or range raises:
         # TypeError for a scheme that is not text, for a host that is not a
         # Host (`wrong argument type String (expected Ferro::Url::Host)`), or
         # for a port that is not a number (`no implicit conversion of String

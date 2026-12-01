@@ -671,8 +671,8 @@ module Ferro
       # actual port number, or `nil`. It is a callable (an object that responds to
       # `call`) or a block, one of them, as the crate requires its closure: both
       # or neither raises `ArgumentError`, and an argument that does not respond to
-      # `call` raises `TypeError`. The crate calls it only for a URL with a host
-      # and no port it knows. A callable that returns `nil`, such as `-> {}`,
+      # `call` raises `TypeError`. The gem calls it only where the crate
+      # would: for a URL with a host and no port the crate knows. A callable that returns `nil`, such as `-> {}`,
       # says the URL has no other port.
       #
       # If the host is a domain, the system's resolver looks it up on a
