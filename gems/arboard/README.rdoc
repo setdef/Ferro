@@ -52,8 +52,10 @@ Compared with other Ruby choices:
   system, so the crate's
   {documentation}[https://docs.rs/arboard/3.7.0/arboard/] describes the
   gem too. The "Coming from Rust" section of the reference's
-  Ferro::Arboard page lists where Ruby differs
-  ({Coming from Rust}[rdoc-ref:Ferro::Arboard@Coming+from+Rust]).
+  Ferro::Arboard page
+  ({Coming from Rust}[rdoc-ref:Ferro::Arboard@Coming+from+Rust]) lists
+  where Ruby differs: each Rust construct and what the gem makes of it,
+  such as a +Result+, which returns the value or raises.
 
 == Example
 
@@ -96,15 +98,16 @@ ferro-arboard needs Ruby 4.0 or newer, on macOS, Linux, or Windows. It
 does not support the BSDs, though the crate compiles for them with its
 Linux code. Each system needs this:
 
-  System   Ruby                           To install                         To run
-  -------  -----------------------------  ---------------------------------  ----------------------
-  macOS    4.0 or newer                   Rust 1.88 or newer, with Cargo,    A login session
-                                          and Xcode's command-line tools
-  Linux    4.0 or newer                   Rust 1.88 or newer, with Cargo,    An X11 server
-                                          and libclang
-  Windows  4.0 or newer, RubyInstaller's  Rust 1.88 or newer, with Cargo,    Nothing more
-                                          its x86_64-pc-windows-gnu
-                                          toolchain, and LLVM's libclang
+  System   To install                         To run
+  -------  ---------------------------------  ----------------------
+  macOS    Rust 1.88 or newer, with Cargo,    A login session
+           and Xcode's command-line tools
+  Linux    Rust 1.88 or newer, with Cargo,    An X11 server
+           and libclang
+  Windows  RubyInstaller's Ruby, and Rust      Nothing more
+           1.88 or newer, with Cargo, the
+           x86_64-pc-windows-gnu toolchain,
+           and LLVM's libclang
 
 {Rust}[https://www.rust-lang.org/] comes with
 {Cargo}[https://doc.rust-lang.org/cargo/], and
@@ -192,8 +195,9 @@ SPDX-SnippetEnd
 
 On Ruby 4.0, add <tt>--no-document</tt>. The RDoc 7 that Ruby 4.0
 includes fails while <tt>gem install</tt> builds the gem's reference, so
-the install ends with an error. The Documentation section says how to
-build the reference there:
+the install ends with an error.
+{Documentation}[rdoc-ref:README.rdoc@Documentation] says how to read the
+reference there:
 
   gem install --no-document ferro-arboard-0.5.1.gem
 
@@ -234,7 +238,7 @@ That setting goes in your app's <tt>.bundle/config</tt>, as
 wherever your app is built. Bundler compiles an installed gem once, so
 after you change the setting, run <tt>bundle pristine ferro-arboard</tt>.
 With RubyGems alone, the flag goes after <tt>--</tt> (on Ruby 4.0, add
-<tt>--no-document</tt> before the file name):
+<tt>--no-document</tt> before the file name, as under Installation):
 
 --
 SPDX-SnippetBegin
@@ -270,9 +274,12 @@ entry for Ferro::Arboard::FEATURES lists each difference.
 
 == Usage
 
-The examples in this section are a sales report tool's. Paste them into
-one irb session, in order, in a folder that holds the report's two files,
-<tt>report.csv</tt> and <tt>chart.png</tt>. Some are meant to raise, and
+The examples in this section are a sales report tool's. They use the
+report's two files, <tt>report.csv</tt> and <tt>chart.png</tt>, which only
+have to exist. In an empty folder, make them with
+<tt>touch report.csv chart.png</tt>, or in PowerShell with
+<tt>New-Item report.csv, chart.png</tt>. Then paste the examples into one
+irb session started in that folder, in order. Some are meant to raise, and
 say so in a comment; irb prints the error and goes on, where a script
 would stop at it.
 
@@ -505,10 +512,10 @@ gem raises, and when.
 === Options and platforms
 
 Ferro::Arboard::Clipboard#get, Ferro::Arboard::Clipboard#set, and
-Ferro::Arboard::Clipboard#clear_with each return an
-object that takes options before it does the work: chain the options,
-then finish with a format such as +text+. Each works once, and raises
-+IOError+ if you call it again, so take a new one for each call:
+Ferro::Arboard::Clipboard#clear_with each return an object that takes
+options before it does the work: chain the options, then finish with a
+format such as +text+. Each works once, and raises +IOError+ if you call
+it again, so take a new one for each call:
 
 --
 SPDX-SnippetBegin
@@ -518,10 +525,10 @@ SPDX-License-Identifier: MIT-0
 
   clipboard.set_text(summary)
 
-  # Wrong: the first read used this one up.
   read = clipboard.get
   read.text # => "Sales up 12% this week"
-  # This raises:
+
+  # Wrong: the first read used this one up.
   read.text
   # raises IOError: Ferro::Arboard::Get consumed by Get#text
 
@@ -536,9 +543,10 @@ Each option exists only on the system that has it, so
 
 [Linux]
   The three constants of Ferro::Arboard::LinuxClipboardKind are the
-  three selections: +Clipboard+, the one Ctrl+C and Ctrl+V use; +Primary+, the one the
-  middle mouse button pastes; and +Secondary+, which only X11 has. Pass
-  one to the +clipboard+ option of a read, a write, or a clear.
+  three selections: +Clipboard+, the one Ctrl+C and Ctrl+V use;
+  +Primary+, the one the middle mouse button pastes; and +Secondary+,
+  which only X11 has. Pass one to the +clipboard+ option of a read, a
+  write, or a clear.
   Ferro::Arboard::SetExtLinux#exclude_from_history keeps a copy out of
   clipboard managers' histories.
 [macOS]
@@ -621,13 +629,6 @@ too. Any Ractor may open a clipboard, and one frozen with
 and cost" section of the Ferro::Arboard::Clipboard entry says how long
 each call can wait, and what an interrupt does.
 
-=== Coming from Rust
-
-The "Coming from Rust" section of the reference's Ferro::Arboard page
-({Coming from Rust}[rdoc-ref:Ferro::Arboard@Coming+from+Rust]) lists
-each Rust construct and what the gem makes of it in Ruby, such as a
-+Result+, which returns the value or raises.
-
 === Upgrading
 
 Read CHANGELOG.md for what changed, then change the +tag+ in your Gemfile
@@ -640,66 +641,82 @@ and each such change is marked *Breaking* in the CHANGELOG.
 The reference ships with the gem: an entry for every class, module, and
 method, written as doc comments on the RBS signatures in the gem's +sig+
 folder. Start at Ferro::Arboard, the overview. It holds the crate version
-the gem binds, a description of each system's clipboard, each Rust
-construct and what it becomes in Ruby (under "Coming from Rust"), and
-every exception the gem raises. Then read Ferro::Arboard::Clipboard.
-Reading it in a terminal or as HTML needs {RDoc}[https://ruby.github.io/rdoc/]
-8.1 or later (<tt>rdoc --version</tt> prints yours, and
-<tt>gem install rdoc</tt> installs the latest); an editor needs no RDoc.
-Ruby 4.0 includes RDoc 7, which fails on the gem's signature files, so
-on Ruby 4.0 <tt>gem install</tt> without <tt>--no-document</tt> ends with
-an error, and the +ri+ and HTML builds need RDoc 8.1: install it with
-<tt>gem install rdoc</tt>, then use the +rdoc+ commands below.
+the gem binds, a description of each system's clipboard, how each Rust
+construct becomes Ruby, and every exception the gem raises. Then read
+Ferro::Arboard::Clipboard.
 
-- In a terminal, with {ri}[https://ruby.github.io/rdoc/RI_md.html], Ruby's
-  reader for documentation:
+Read it in a terminal, in your editor, or as HTML. A terminal or HTML
+build needs {RDoc}[https://ruby.github.io/rdoc/] 8.1 or later
+(<tt>rdoc --version</tt> prints yours, and <tt>gem install rdoc</tt>
+installs the latest); an editor needs no RDoc. Ruby 4.0 includes RDoc 7,
+so there run <tt>gem install rdoc</tt> first.
 
-    ri Ferro::Arboard::Clipboard#get_text
+=== Finding the gem folder
 
-  In PowerShell, +ri+ is an alias of <tt>Remove-Item</tt>, so run it
-  through +ruby+:
+To build the reference yourself, start in the gem's folder. Go there
+with the first line for a gem installed with <tt>gem install</tt>, or the
+second for Bundler:
 
-    ruby -S ri Ferro::Arboard::Clipboard#get_text
+  cd "$(gem contents ferro-arboard --show-install-dir)"
+  cd "$(bundle info ferro-arboard --path)"
 
-  On Ruby 4.1 or later, <tt>gem install</tt> builds what +ri+ reads as it
-  installs the gem, into the <tt>doc/ferro-arboard-VERSION/ri</tt> folder of
-  the folder <tt>gem env gemdir</tt> prints. Bundler
-  builds nothing for any gem it installs, and neither does <tt>gem install
-  --no-document</tt>, so build it once, from the gem's folder. Go to the
-  gem's folder first, the first line for <tt>gem install</tt>, the second
-  for Bundler:
+In PowerShell:
 
-    cd "$(gem contents ferro-arboard --show-install-dir)"
-    cd "$(bundle info ferro-arboard --path)"
+  Set-Location (gem contents ferro-arboard --show-install-dir)
+  Set-Location (bundle info ferro-arboard --path)
 
-  Then build what +ri+ reads, into <tt>.rdoc</tt> in your home folder if
-  that exists, and otherwise into <tt>.local/share/rdoc</tt> there:
+=== In a terminal
 
-    rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+{ri}[https://ruby.github.io/rdoc/RI_md.html] is Ruby's reader for
+documentation:
 
-  In PowerShell, the +rdoc+ launcher fails on the <tt>|</tt> in the
-  pattern, so run it through +ruby+ too:
+  ri Ferro::Arboard::Clipboard#get_text
 
-    Set-Location (gem contents ferro-arboard --show-install-dir)
-    Set-Location (bundle info ferro-arboard --path)
-    ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+In PowerShell, +ri+ is an alias of <tt>Remove-Item</tt>, so run it
+through +ruby+:
 
-- In your editor, which shows the doc comments beside your code through
-  a language server that reads RBS signatures, such as
-  {Steep}[https://github.com/soutaro/steep]'s.
-- As HTML, built on your machine. On Ruby 4.1 or later, <tt>gem rdoc
-  ferro-arboard --rdoc</tt> builds it for a gem installed with
-  <tt>gem install</tt>, into the <tt>doc/ferro-arboard-VERSION/rdoc</tt>
-  folder of the folder <tt>gem env gemdir</tt> prints; open its
-  <tt>index.html</tt>. On any Ruby, go to the gem's folder as above, then
-  build it into <tt>ferro-arboard-doc</tt> in your home folder, and open
-  <tt>ferro-arboard-doc/index.html</tt> there:
+  ruby -S ri Ferro::Arboard::Clipboard#get_text
 
-    rdoc --main README.rdoc --op "$HOME/ferro-arboard-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+On Ruby 4.1 or later, <tt>gem install</tt> builds what +ri+ reads as it
+installs the gem, into the <tt>doc/ferro-arboard-VERSION/ri</tt> folder of
+the folder <tt>gem env gemdir</tt> prints. Bundler builds nothing for any
+gem it installs, and neither does <tt>gem install --no-document</tt>, so
+build it once, from the gem's folder
+({Finding the gem folder}[rdoc-ref:README.rdoc@Finding+the+gem+folder]).
+This builds what +ri+ reads into <tt>.rdoc</tt> in your home folder if
+that exists, and otherwise into <tt>.local/share/rdoc</tt> there:
 
-  In PowerShell:
+  rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
 
-    ruby -S rdoc --main README.rdoc --op "$HOME\ferro-arboard-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+In PowerShell, the +rdoc+ launcher fails on the <tt>|</tt> in the
+pattern, so run it through +ruby+ too:
+
+  ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+=== In your editor
+
+Your editor shows the doc comments beside your code through a language
+server that reads RBS signatures, such as
+{Steep}[https://github.com/soutaro/steep]'s.
+
+=== As HTML
+
+On Ruby 4.1 or later, <tt>gem rdoc ferro-arboard --rdoc</tt> builds it
+for a gem installed with <tt>gem install</tt>, into the
+<tt>doc/ferro-arboard-VERSION/rdoc</tt> folder of the folder
+<tt>gem env gemdir</tt> prints; open its <tt>index.html</tt>. On any Ruby,
+build it from the gem's folder
+({Finding the gem folder}[rdoc-ref:README.rdoc@Finding+the+gem+folder])
+into <tt>ferro-arboard-doc</tt> in your home folder, and open
+<tt>ferro-arboard-doc/index.html</tt> there:
+
+  rdoc --main README.rdoc --op "$HOME/ferro-arboard-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+In PowerShell:
+
+  ruby -S rdoc --main README.rdoc --op "$HOME\ferro-arboard-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+=== Changelog and crate documentation
 
 CHANGELOG.md, beside this README, lists each release's changes. The
 arboard crate's {documentation}[https://docs.rs/arboard/3.7.0/arboard/]
