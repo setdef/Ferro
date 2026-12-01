@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-01
+
 ## [0.8.0] - 2026-12-01
 
 ### Added
@@ -143,7 +145,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Docs::Cli.render_help`, `render_help_styled`, and `render_runtime_help`, and `Docs::Cli::Style` with `PLAIN`, `COLOURED`, and `auto`.
 - `Miette::Error` (also `Miette::Report`) with `downcast_ref`, `Miette::MietteError`, `Miette::SourceSpan`, `Miette::SourceOffset`, and `Miette::NamedSource`.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-usage_lib/v0.8.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-usage_lib/v0.8.1...HEAD
+[0.8.1]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.8.1
 [0.8.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.8.0
 [0.7.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.7.0
 [0.6.0]: https://github.com/setdef/Ferro/commit/5d05a4b8faea523c539529ce23e6c30d25f23b28
