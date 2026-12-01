@@ -698,7 +698,10 @@ Against the crate's source, the gem's `Data.define` classes and its
 the three `Data` classes, as the table has them; `TupleVariant` and
 `UnitVariant` are the value equality of the first row, which the modules
 above take back where a type derives less; `Image`'s `==`, `eql?`, and
-`hash` call the crate's own derives (`src/image.rs:20`). The error
+`hash` call the crate's own derives (`src/image.rs:20`), and its `dup`
+and `clone` call the crate's `Clone` (`src/image.rs:20`) and answer a new,
+frozen `Image`, since the allocator is undefined and no `Image` changes
+(`clone(freeze: false)` answers a frozen copy too, as a `Hint`'s does). The error
 classes keep `Exception#==`: notify-rust derives no `PartialEq` for
 `Error` or `ErrorKind`.
 

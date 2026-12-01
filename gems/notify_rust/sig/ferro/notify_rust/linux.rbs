@@ -383,6 +383,26 @@ module Ferro
       #
       #     { image => "avatar" }
       def hash: () -> Integer
+      # A new Image equal to this one, as notify-rust's derived `Clone` makes
+      # (`src/image.rs:20`). The copy is frozen, as every Image is.
+      #
+      # ### Example
+      #
+      #     copy = image.dup
+      #     copy == image # => true
+      #     copy.equal?(image) # => false
+      def dup: () -> Image
+      # As #dup. `freeze` takes `true`, `false`, or `nil`, as Object#clone
+      # does, and the copy is frozen whichever it is, since no Image changes.
+      #
+      # freeze
+      # :   `true`, `false`, or `nil`.
+      #
+      #
+      # ### Example
+      #
+      #     image.clone == image # => true
+      def clone: (?freeze: bool?) -> Image
       # notify-rust's derived `Debug` text (`src/image.rs:20`),
       # formatted by Rust: the size, format, and every byte. `inspect` stays
       # Ruby's.
@@ -394,6 +414,7 @@ module Ferro
       def debug: () -> String
 
       private def native_equal: (Object other) -> bool
+      private def native_clone: () -> Image
       private def native_hash: () -> Integer
       private def native_debug: () -> String
     end

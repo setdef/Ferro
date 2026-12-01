@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- On Linux, `Image#dup` and `#clone` answer a frozen copy equal to the image, as notify-rust's `Clone` makes one; they raised `TypeError`.
 - `Error.from(text)`, notify-rust's `From<&str> for Error`: it answers the `Error::Msg` that notify-rust makes of the text.
 
 ### Changed

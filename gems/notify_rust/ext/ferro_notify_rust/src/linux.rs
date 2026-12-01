@@ -80,6 +80,11 @@ impl Image {
         i64::from_ne_bytes(hasher.finish().to_ne_bytes())
     }
 
+    /// `#native_clone`: notify-rust's derived `Clone` (`src/image.rs:20`).
+    fn duplicate(ruby: &Ruby, rb_self: &Self) -> Obj<Self> {
+        ruby.obj_wrap(Self(rb_self.0.clone()))
+    }
+
     /// `#debug`: notify-rust's derived `Debug` (`src/image.rs:20`).
     fn debug(&self) -> String {
         format!("{:?}", self.0)
@@ -355,6 +360,7 @@ pub fn define(ruby: &Ruby, notify_rust: RModule, native: RModule) -> Result<(), 
     image.define_singleton_method("native_open", function!(open, 1))?;
     image.define_private_method("native_equal", method!(Image::equal, 1))?;
     image.define_private_method("native_hash", method!(Image::hash, 0))?;
+    image.define_private_method("native_clone", method!(Image::duplicate, 0))?;
     image.define_private_method("native_debug", method!(Image::debug, 0))?;
 
     handle::define(ruby, notify_rust)?;

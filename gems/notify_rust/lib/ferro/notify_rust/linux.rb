@@ -93,6 +93,16 @@ module Ferro
         native_hash
       end
 
+      def dup
+        native_clone.freeze
+      end
+
+      def clone(freeze: nil)
+        raise ArgumentError, "unexpected value for freeze: #{freeze.class}" unless freeze.nil? || true.equal?(freeze) || false.equal?(freeze)
+
+        dup
+      end
+
       def debug
         native_debug
       end

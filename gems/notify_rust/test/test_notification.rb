@@ -300,6 +300,23 @@ class TestNotification < Minitest::Test
     end
   end
 
+  # Image derives Clone (src/image.rs:20), so dup and clone answer an equal
+  # copy, frozen as every Image is.
+  def test_linux_an_image_copies_as_the_crate_clones_it
+    skip_unless_platform(:linux)
+    image = NotifyRust::Image.from_rgb(1, 1, "\xFF\x00\x00".b)
+
+    [image.dup, image.clone, image.clone(freeze: true), image.clone(freeze: false)].each do |copy|
+      assert_instance_of NotifyRust::Image, copy
+      refute_same image, copy
+      assert_equal image, copy
+      assert_equal image.hash, copy.hash
+      assert_equal image.debug, copy.debug
+      assert_predicate copy, :frozen?
+    end
+    assert_raises(ArgumentError) { image.clone(freeze: 1) }
+  end
+
   # Each ImageError keeps the Debug text of the error notify-rust returned
   # (src/image.rs:127); one Ruby code made is rebuilt where the variant
   # holds nothing, and CantOpen, which holds the image crate's error, has
