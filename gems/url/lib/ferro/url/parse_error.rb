@@ -39,9 +39,10 @@ module Ferro
         IdnaError.new
       end
 
-      def self.reported(debug, message)
+      def self.reported(debug, message, to_i)
         error = new(message)
         error.instance_variable_set(:@debug, -debug)
+        error.instance_variable_set(:@to_i, to_i)
         error
       end
       private_class_method :reported
@@ -54,6 +55,10 @@ module Ferro
         @debug
       end
 
+      def to_i
+        @to_i
+      end
+
       def initialize(message = nil)
         super(message || MESSAGES[self.class.name.to_s.split("::").last.to_s.to_sym])
       end
@@ -62,11 +67,19 @@ module Ferro
         def debug
           Native.parse_error_debug(:EmptyHost)
         end
+
+        def to_i
+          Native.parse_error_to_i(:EmptyHost)
+        end
       end
 
       class IdnaError < ParseError
         def debug
           Native.parse_error_debug(:IdnaError)
+        end
+
+        def to_i
+          Native.parse_error_to_i(:IdnaError)
         end
       end
 
@@ -74,11 +87,19 @@ module Ferro
         def debug
           Native.parse_error_debug(:InvalidPort)
         end
+
+        def to_i
+          Native.parse_error_to_i(:InvalidPort)
+        end
       end
 
       class InvalidIpv4Address < ParseError
         def debug
           Native.parse_error_debug(:InvalidIpv4Address)
+        end
+
+        def to_i
+          Native.parse_error_to_i(:InvalidIpv4Address)
         end
       end
 
@@ -86,11 +107,19 @@ module Ferro
         def debug
           Native.parse_error_debug(:InvalidIpv6Address)
         end
+
+        def to_i
+          Native.parse_error_to_i(:InvalidIpv6Address)
+        end
       end
 
       class InvalidDomainCharacter < ParseError
         def debug
           Native.parse_error_debug(:InvalidDomainCharacter)
+        end
+
+        def to_i
+          Native.parse_error_to_i(:InvalidDomainCharacter)
         end
       end
 
@@ -98,11 +127,19 @@ module Ferro
         def debug
           Native.parse_error_debug(:RelativeUrlWithoutBase)
         end
+
+        def to_i
+          Native.parse_error_to_i(:RelativeUrlWithoutBase)
+        end
       end
 
       class RelativeUrlWithCannotBeABaseBase < ParseError
         def debug
           Native.parse_error_debug(:RelativeUrlWithCannotBeABaseBase)
+        end
+
+        def to_i
+          Native.parse_error_to_i(:RelativeUrlWithCannotBeABaseBase)
         end
       end
 
@@ -110,11 +147,19 @@ module Ferro
         def debug
           Native.parse_error_debug(:SetHostOnCannotBeABaseUrl)
         end
+
+        def to_i
+          Native.parse_error_to_i(:SetHostOnCannotBeABaseUrl)
+        end
       end
 
       class Overflow < ParseError
         def debug
           Native.parse_error_debug(:Overflow)
+        end
+
+        def to_i
+          Native.parse_error_to_i(:Overflow)
         end
       end
     end

@@ -121,13 +121,15 @@ class TestValues < Minitest::Test
   # base class with url's Display text, and its debug answers url's Debug
   # text, as every variant's does.
   def test_a_parse_error_the_gem_has_no_class_for_answers_urls_debug
-    error = U::ParseError.__send__(:reported, "FutureError", "a future error")
+    error = U::ParseError.__send__(:reported, "FutureError", "a future error", 10)
 
     assert_instance_of U::ParseError, error
     assert_equal "a future error", error.message
     assert_equal "FutureError", error.debug
     assert_predicate error.debug, :frozen?
+    assert_equal 10, error.to_i
     assert_nil U::ParseError.new("made by hand").debug
+    assert_nil U::ParseError.new("made by hand").to_i
     refute_respond_to U::ParseError, :reported
   end
 
@@ -636,9 +638,7 @@ class TestValues < Minitest::Test
 
   # url 2.5.9's Position is a fieldless enum and not non_exhaustive
   # (src/slicing.rs:104-122), so Rust code outside the crate can cast it:
-  # `Position::AfterPath as u8` is 11. to_i is that cast, which Rust makes;
-  # SyntaxViolation and ParseError are non_exhaustive, so Rust forbids the
-  # cast and they have no to_i.
+  # `Position::AfterPath as u8` is 11. to_i is that cast, which Rust makes.
   def test_position_to_i_is_rusts_cast_of_each_variant
     names = %i[
       BeforeScheme
@@ -661,8 +661,46 @@ class TestValues < Minitest::Test
 
     assert_equal (0..15).to_a, names.map { |name| Position.const_get(name).to_i }
     assert_equal names, Position.constants.sort_by { |name| Position.const_get(name).to_i }
-    refute_respond_to U::SyntaxViolation::Backslash, :to_i
-    refute_respond_to U::ParseError::EmptyHost.new, :to_i
+  end
+
+  # url 2.5.9's ParseError and SyntaxViolation are non_exhaustive
+  # (src/parser.rs:55-56, :112-113), but their variants are fieldless, so
+  # Rust code outside the crate can cast them as it casts Position:
+  # `SyntaxViolation::Backslash as u8` is 0. to_i is that cast, which Rust
+  # makes, in the order url declares the variants (src/parser.rs:87-150).
+  def test_parse_error_and_syntax_violation_to_i_are_rusts_cast
+    errors = %i[
+      EmptyHost
+      IdnaError
+      InvalidPort
+      InvalidIpv4Address
+      InvalidIpv6Address
+      InvalidDomainCharacter
+      RelativeUrlWithoutBase
+      RelativeUrlWithCannotBeABaseBase
+      SetHostOnCannotBeABaseUrl
+      Overflow
+    ]
+    violations = %i[
+      Backslash
+      C0SpaceIgnored
+      EmbeddedCredentials
+      ExpectedDoubleSlash
+      ExpectedFileDoubleSlash
+      FileWithHostAndWindowsDrive
+      NonUrlCodePoint
+      NullInFragment
+      PercentDecode
+      TabOrNewlineIgnored
+      UnencodedAtSign
+    ]
+
+    assert_equal (0..9).to_a, errors.map { |name| U::ParseError.const_get(name).new.to_i }
+    assert_equal 6, assert_raises(U::ParseError) { url("x") }.to_i
+    assert_equal (0..10).to_a, violations.map { |name| U::SyntaxViolation.const_get(name).to_i }
+    heard = []
+    U::Url.options.syntax_violation_callback(-> (violation) { heard << violation.to_i }).parse("https:\\\\a\\b")
+    assert_equal [3, 0], heard
   end
 
   def test_slicing_takes_exclusive_and_open_ranges_only
@@ -700,17 +738,18 @@ class TestValues < Minitest::Test
   # description and Debug text, equal to another of its variant, as url
   # derives PartialEq.
   def test_a_violation_the_gem_has_no_constant_for_reaches_the_callback
-    reported = U::SyntaxViolation.__send__(:reported, "FutureViolation", "a future violation")
+    reported = U::SyntaxViolation.__send__(:reported, "FutureViolation", "a future violation", 11)
 
     assert_instance_of U::SyntaxViolation, reported
     assert_equal "a future violation", reported.description
     assert_equal "a future violation", reported.to_s
     assert_equal "FutureViolation", reported.debug
+    assert_equal 11, reported.to_i
     assert_predicate reported, :frozen?
     assert Ractor.shareable?(reported)
-    assert_equal reported, U::SyntaxViolation.__send__(:reported, "FutureViolation", "a future violation")
+    assert_equal reported, U::SyntaxViolation.__send__(:reported, "FutureViolation", "a future violation", 11)
     refute_equal reported, U::SyntaxViolation::Backslash
-    assert_same U::SyntaxViolation::Backslash, U::SyntaxViolation.__send__(:reported, "Backslash", "backslash")
+    assert_same U::SyntaxViolation::Backslash, U::SyntaxViolation.__send__(:reported, "Backslash", "backslash", 0)
     refute_respond_to U::SyntaxViolation, :reported
   end
 

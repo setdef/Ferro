@@ -177,6 +177,15 @@ fn parse_error_debug(ruby: &Ruby, name: Symbol) -> Result<String, Error> {
     debug_text(&error).map_err(|panic| panic.into_error(ruby))
 }
 
+/// The integer value of url's `ParseError` variant named `name`, Rust's
+/// `error as u8`: a fieldless enum's discriminant, which Rust code outside
+/// url can take though the enum is `#[non_exhaustive]` (`src/parser.rs:55-98`).
+fn parse_error_to_i(ruby: &Ruby, name: Symbol) -> Result<u8, Error> {
+    let name = name.name()?;
+    let error = parse_error_named(&name).ok_or_else(|| no_variant(ruby, "ParseError", &name))?;
+    Ok(error as u8)
+}
+
 /// url's `ParseError` as a Ruby exception, with its `Display` text
 /// (`src/parser.rs:63-71`). A panic in that `Display` raises `Error`, and
 /// never another `ParseError`, so the two cannot call each other forever.
@@ -185,7 +194,7 @@ pub fn parse_error(ruby: &Ruby, error: ParseError) -> Error {
     let texts = display_text(&error).and_then(|message| Ok((message, debug_text(&error)?)));
     match texts {
         Ok((message, _)) if path != "ParseError" => raise(ruby, path, message),
-        Ok((message, debug)) => reported_parse_error(ruby, &debug, &message),
+        Ok((message, debug)) => reported_parse_error(ruby, &debug, &message, error as u8),
         Err(panic) => crate::error(ruby, panicked(&panic)),
     }
 }
@@ -193,10 +202,11 @@ pub fn parse_error(ruby: &Ruby, error: ParseError) -> Error {
 /// The base `ParseError` for a variant the gem has no class for, which a
 /// later url may add, since the enum is `#[non_exhaustive]`: built by the
 /// Ruby class's private `reported`, so that its `debug` answers url's
-/// `Debug` text (`doc/contributors/design/gems/url.md`, "Errors").
-fn reported_parse_error(ruby: &Ruby, debug: &str, message: &str) -> Error {
+/// `Debug` text and its integer value (`doc/contributors/design/gems/url.md`,
+/// "Errors").
+fn reported_parse_error(ruby: &Ruby, debug: &str, message: &str, to_i: u8) -> Error {
     class(ruby, "ParseError")
-        .and_then(|class| class.funcall::<_, _, Exception>("reported", (debug, message)))
+        .and_then(|class| class.funcall::<_, _, Exception>("reported", (debug, message, to_i)))
         .map_or_else(|error| error, Error::from)
 }
 
@@ -240,6 +250,17 @@ fn syntax_violation_debug(ruby: &Ruby, name: Symbol) -> Result<String, Error> {
     let violation =
         syntax_violation(&name).ok_or_else(|| no_variant(ruby, "SyntaxViolation", &name))?;
     syntax_violation_name(violation).map_err(|panic| panic.into_error(ruby))
+}
+
+/// The integer value of url's `SyntaxViolation` named `name`, Rust's
+/// `violation as u8`: a fieldless enum's discriminant, which Rust code
+/// outside url can take though the enum is `#[non_exhaustive]`
+/// (`src/parser.rs:106-150`).
+fn syntax_violation_to_i(ruby: &Ruby, name: Symbol) -> Result<u8, Error> {
+    let name = name.name()?;
+    let violation =
+        syntax_violation(&name).ok_or_else(|| no_variant(ruby, "SyntaxViolation", &name))?;
+    Ok(violation as u8)
 }
 
 /// `Position`'s derived `Debug` (`src/slicing.rs:104`) for the variant
@@ -375,7 +396,9 @@ pub fn define(native: RModule) -> Result<(), Error> {
         "syntax_violation_debug",
         function!(syntax_violation_debug, 1),
     )?;
+    native.define_singleton_method("syntax_violation_to_i", function!(syntax_violation_to_i, 1))?;
     native.define_singleton_method("parse_error_debug", function!(parse_error_debug, 1))?;
+    native.define_singleton_method("parse_error_to_i", function!(parse_error_to_i, 1))?;
     native.define_singleton_method("position_debug", function!(position_debug, 1))?;
     native.define_singleton_method("position_to_i", function!(position_to_i, 1))?;
     Ok(())

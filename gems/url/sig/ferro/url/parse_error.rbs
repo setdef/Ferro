@@ -42,6 +42,7 @@ module Ferro
     #     stylesheet("http://[:::1]") # raises Ferro::Url::ParseError::InvalidIpv6Address
     class ParseError < StandardError
       @debug: String?
+      @to_i: Integer?
 
       # Creates the error. Without a `message`, or with `nil`, a variant's
       # message is the crate's.
@@ -108,7 +109,7 @@ module Ferro
       def ==: (Object other) -> bool
       # The variant's name, as the crate's `Debug` text has it, for an error
       # of a variant this gem has no subclass for, which a later release of
-      # the crate may add; each subclass answers its own name. `nil` for a
+      # the crate may add; each subclass answers its name. `nil` for a
       # ParseError you make with `new`, which stands for no variant of the
       # crate's. Mirrors the crate's `#[derive(Debug)]` on `ParseError`
       # ([src/parser.rs:55](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55)).
@@ -118,11 +119,21 @@ module Ferro
       #     Ferro::Url::ParseError.new("made by hand").debug # => nil
       #     Ferro::Url::ParseError::EmptyHost.new.debug # => "EmptyHost"
       def debug: () -> String?
+      # The variant's integer value, for an error of a variant this gem has
+      # no subclass for: the number Rust's `as` cast gives it, as for every
+      # variant. `nil` for a ParseError you make with `new`. Mirrors the
+      # crate's `ParseError`
+      # ([src/parser.rs:55-98](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55-98)).
+      #
+      # ### Example
+      #
+      #     Ferro::Url::ParseError.new("made by hand").to_i # => nil
+      def to_i: () -> Integer?
 
       # The error for a variant this gem has no subclass for: a ParseError
-      # whose message is `message` and whose #debug is `debug`, both the
-      # crate's texts, which the native layer read.
-      private def self.reported: (String debug, String message) -> ParseError
+      # whose message is `message`, whose #debug is `debug`, and whose #to_i
+      # is `to_i`, the crate's texts and number, which the native layer read.
+      private def self.reported: (String debug, String message, Integer to_i) -> ParseError
 
       # The scheme needs a host, and the input gives an empty one, as in
       # `http://`. Host.parse of an empty String raises it too.
@@ -145,6 +156,19 @@ module Ferro
         #
         #     Ferro::Url::ParseError::EmptyHost.new.debug # => "EmptyHost"
         def debug: () -> String
+        # The variant's integer value, 0: its place in the order the crate
+        # declares the variants in, from 0 for EmptyHost to 9 for Overflow.
+        # Rust's `as` cast gives the same number, as
+        # `ParseError::EmptyHost as u8` does, and Rust makes the cast for this
+        # method. The crate marks the enum `non_exhaustive`, which keeps Rust
+        # code from listing every variant but not from casting one, since
+        # none holds data. Mirrors the crate's `ParseError`
+        # ([src/parser.rs:55-98](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55-98)).
+        #
+        # ### Example
+        #
+        #     Ferro::Url::ParseError::EmptyHost.new.to_i # => 0
+        def to_i: () -> Integer
       end
 
       # The domain fails IDNA processing (UTS #46), which every domain of a
@@ -174,6 +198,19 @@ module Ferro
         #
         #     Ferro::Url::ParseError::IdnaError.new.debug # => "IdnaError"
         def debug: () -> String
+        # The variant's integer value, 1: its place in the order the crate
+        # declares the variants in, from 0 for EmptyHost to 9 for Overflow.
+        # Rust's `as` cast gives the same number, as
+        # `ParseError::IdnaError as u8` does, and Rust makes the cast for this
+        # method. The crate marks the enum `non_exhaustive`, which keeps Rust
+        # code from listing every variant but not from casting one, since
+        # none holds data. Mirrors the crate's `ParseError`
+        # ([src/parser.rs:55-98](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55-98)).
+        #
+        # ### Example
+        #
+        #     Ferro::Url::ParseError::IdnaError.new.to_i # => 1
+        def to_i: () -> Integer
       end
 
       # The port is not a number from 0 to 65535, or holds anything but
@@ -198,6 +235,19 @@ module Ferro
         #
         #     Ferro::Url::ParseError::InvalidPort.new.debug # => "InvalidPort"
         def debug: () -> String
+        # The variant's integer value, 2: its place in the order the crate
+        # declares the variants in, from 0 for EmptyHost to 9 for Overflow.
+        # Rust's `as` cast gives the same number, as
+        # `ParseError::InvalidPort as u8` does, and Rust makes the cast for this
+        # method. The crate marks the enum `non_exhaustive`, which keeps Rust
+        # code from listing every variant but not from casting one, since
+        # none holds data. Mirrors the crate's `ParseError`
+        # ([src/parser.rs:55-98](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55-98)).
+        #
+        # ### Example
+        #
+        #     Ferro::Url::ParseError::InvalidPort.new.to_i # => 2
+        def to_i: () -> Integer
       end
 
       # A host whose last label is a number is read as an IPv4 address, and
@@ -222,6 +272,19 @@ module Ferro
         #
         #     Ferro::Url::ParseError::InvalidIpv4Address.new.debug # => "InvalidIpv4Address"
         def debug: () -> String
+        # The variant's integer value, 3: its place in the order the crate
+        # declares the variants in, from 0 for EmptyHost to 9 for Overflow.
+        # Rust's `as` cast gives the same number, as
+        # `ParseError::InvalidIpv4Address as u8` does, and Rust makes the cast for this
+        # method. The crate marks the enum `non_exhaustive`, which keeps Rust
+        # code from listing every variant but not from casting one, since
+        # none holds data. Mirrors the crate's `ParseError`
+        # ([src/parser.rs:55-98](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55-98)).
+        #
+        # ### Example
+        #
+        #     Ferro::Url::ParseError::InvalidIpv4Address.new.to_i # => 3
+        def to_i: () -> Integer
       end
 
       # A host in `[]` brackets is not a valid IPv6 address.
@@ -244,6 +307,19 @@ module Ferro
         #
         #     Ferro::Url::ParseError::InvalidIpv6Address.new.debug # => "InvalidIpv6Address"
         def debug: () -> String
+        # The variant's integer value, 4: its place in the order the crate
+        # declares the variants in, from 0 for EmptyHost to 9 for Overflow.
+        # Rust's `as` cast gives the same number, as
+        # `ParseError::InvalidIpv6Address as u8` does, and Rust makes the cast for this
+        # method. The crate marks the enum `non_exhaustive`, which keeps Rust
+        # code from listing every variant but not from casting one, since
+        # none holds data. Mirrors the crate's `ParseError`
+        # ([src/parser.rs:55-98](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55-98)).
+        #
+        # ### Example
+        #
+        #     Ferro::Url::ParseError::InvalidIpv6Address.new.to_i # => 4
+        def to_i: () -> Integer
       end
 
       # The host of a URL whose scheme is not special, or a host given to
@@ -268,6 +344,19 @@ module Ferro
         #
         #     Ferro::Url::ParseError::InvalidDomainCharacter.new.debug # => "InvalidDomainCharacter"
         def debug: () -> String
+        # The variant's integer value, 5: its place in the order the crate
+        # declares the variants in, from 0 for EmptyHost to 9 for Overflow.
+        # Rust's `as` cast gives the same number, as
+        # `ParseError::InvalidDomainCharacter as u8` does, and Rust makes the cast for this
+        # method. The crate marks the enum `non_exhaustive`, which keeps Rust
+        # code from listing every variant but not from casting one, since
+        # none holds data. Mirrors the crate's `ParseError`
+        # ([src/parser.rs:55-98](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55-98)).
+        #
+        # ### Example
+        #
+        #     Ferro::Url::ParseError::InvalidDomainCharacter.new.to_i # => 5
+        def to_i: () -> Integer
       end
 
       # The input has no scheme, so it is a relative reference, and there is
@@ -294,6 +383,19 @@ module Ferro
         #
         #     Ferro::Url::ParseError::RelativeUrlWithoutBase.new.debug # => "RelativeUrlWithoutBase"
         def debug: () -> String
+        # The variant's integer value, 6: its place in the order the crate
+        # declares the variants in, from 0 for EmptyHost to 9 for Overflow.
+        # Rust's `as` cast gives the same number, as
+        # `ParseError::RelativeUrlWithoutBase as u8` does, and Rust makes the cast for this
+        # method. The crate marks the enum `non_exhaustive`, which keeps Rust
+        # code from listing every variant but not from casting one, since
+        # none holds data. Mirrors the crate's `ParseError`
+        # ([src/parser.rs:55-98](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55-98)).
+        #
+        # ### Example
+        #
+        #     Ferro::Url::ParseError::RelativeUrlWithoutBase.new.to_i # => 6
+        def to_i: () -> Integer
       end
 
       # The base URL has no hierarchy to resolve a relative path or query
@@ -320,6 +422,19 @@ module Ferro
         #
         #     Ferro::Url::ParseError::RelativeUrlWithCannotBeABaseBase.new.debug # => "RelativeUrlWithCannotBeABaseBase"
         def debug: () -> String
+        # The variant's integer value, 7: its place in the order the crate
+        # declares the variants in, from 0 for EmptyHost to 9 for Overflow.
+        # Rust's `as` cast gives the same number, as
+        # `ParseError::RelativeUrlWithCannotBeABaseBase as u8` does, and Rust makes the cast for this
+        # method. The crate marks the enum `non_exhaustive`, which keeps Rust
+        # code from listing every variant but not from casting one, since
+        # none holds data. Mirrors the crate's `ParseError`
+        # ([src/parser.rs:55-98](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55-98)).
+        #
+        # ### Example
+        #
+        #     Ferro::Url::ParseError::RelativeUrlWithCannotBeABaseBase.new.to_i # => 7
+        def to_i: () -> Integer
       end
 
       # Url#set_host on a cannot-be-a-base URL, such as a `mailto:`
@@ -343,6 +458,19 @@ module Ferro
         #
         #     Ferro::Url::ParseError::SetHostOnCannotBeABaseUrl.new.debug # => "SetHostOnCannotBeABaseUrl"
         def debug: () -> String
+        # The variant's integer value, 8: its place in the order the crate
+        # declares the variants in, from 0 for EmptyHost to 9 for Overflow.
+        # Rust's `as` cast gives the same number, as
+        # `ParseError::SetHostOnCannotBeABaseUrl as u8` does, and Rust makes the cast for this
+        # method. The crate marks the enum `non_exhaustive`, which keeps Rust
+        # code from listing every variant but not from casting one, since
+        # none holds data. Mirrors the crate's `ParseError`
+        # ([src/parser.rs:55-98](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55-98)).
+        #
+        # ### Example
+        #
+        #     Ferro::Url::ParseError::SetHostOnCannotBeABaseUrl.new.to_i # => 8
+        def to_i: () -> Integer
       end
 
       # The URL would be 4 GiB or longer, which the crate does not support.
@@ -371,6 +499,19 @@ module Ferro
         #
         #     Ferro::Url::ParseError::Overflow.new.debug # => "Overflow"
         def debug: () -> String
+        # The variant's integer value, 9: its place in the order the crate
+        # declares the variants in, from 0 for EmptyHost to 9 for Overflow.
+        # Rust's `as` cast gives the same number, as
+        # `ParseError::Overflow as u8` does, and Rust makes the cast for this
+        # method. The crate marks the enum `non_exhaustive`, which keeps Rust
+        # code from listing every variant but not from casting one, since
+        # none holds data. Mirrors the crate's `ParseError`
+        # ([src/parser.rs:55-98](https://docs.rs/crate/url/2.5.9/source/src/parser.rs#55-98)).
+        #
+        # ### Example
+        #
+        #     Ferro::Url::ParseError::Overflow.new.to_i # => 9
+        def to_i: () -> Integer
       end
     end
 

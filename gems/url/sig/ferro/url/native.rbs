@@ -52,6 +52,8 @@ module Ferro
       def self.syntax_violation_description: (Symbol name) -> String
       def self.syntax_violation_debug: (Symbol name) -> String
       def self.parse_error_debug: (Symbol name) -> String
+      def self.syntax_violation_to_i: (Symbol name) -> Integer
+      def self.parse_error_to_i: (Symbol name) -> Integer
       def self.position_debug: (Symbol name) -> String
       def self.position_to_i: (Symbol name) -> Integer
       def self.form_suffix_start: (String target, Integer start_position) -> Integer

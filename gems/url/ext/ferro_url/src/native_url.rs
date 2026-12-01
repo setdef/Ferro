@@ -214,7 +214,7 @@ fn url_options_parse(
                 return;
             }
             let called = syntax_violation_name(found)
-                .and_then(|name| capture(|| (name, found.description().to_owned())))
+                .and_then(|name| capture(|| (name, found.description().to_owned(), found as u8)))
                 .map_err(|panic| panic.into_error(ruby))
                 .and_then(|text| callable.funcall::<_, _, Value>("call", text));
             if let Err(failure) = called {

@@ -155,7 +155,7 @@ module Ferro
     end
 
     class SyntaxViolation
-      def initialize: (Symbol name, ?String description, ?String debug) -> void
+      def initialize: (Symbol name, ?String description, ?String debug, ?Integer to_i) -> void
     end
 
     module FormUrlencoded

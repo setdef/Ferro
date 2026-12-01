@@ -297,8 +297,15 @@ it with `as`, and `Position#to_i` is that cast, as the translation
 table's row for a fieldless enum's integer value has it, made by Rust
 (`position_to_i`), so the numbers cannot drift from url's; `<=>` compares
 them. `SyntaxViolation` and `ParseError` are `#[non_exhaustive]`
-(`src/parser.rs:55-56`, `:112-113`), which forbids the cast outside url,
-so they have no `to_i`. `Parse` derives `Copy` too
+(`src/parser.rs:55-56`, `:112-113`), which keeps Rust code outside url
+from matching every variant, but not from casting one, since every
+variant is fieldless: a scratch crate that depends on url 2.5.9 compiles
+`url::ParseError::EmptyHost as u8` and `url::SyntaxViolation::Backslash
+as u8` with rustc 1.99.1, with no warning, and the gem's own crate makes
+the same casts. So both have `to_i` too, made by Rust from the variant
+(`parse_error_to_i`, `syntax_violation_to_i`); for a variant the gem has
+no constant or class for, the native layer hands `reported` the number
+with the name and text. `Parse` derives `Copy` too
 but keeps Enumerator's `dup` ("Iterators"), since an iterator that
 advances is not a frozen value.
 

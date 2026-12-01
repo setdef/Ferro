@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `ParseError#to_i` and `SyntaxViolation#to_i`, the integer value Rust's `as` cast gives each variant, from 0 for `EmptyHost` to 9 for `Overflow`, and from 0 for `Backslash` to 10 for `UnencodedAtSign`.
 - `ParseError#debug` on the base class: url's `Debug` text for an error of a variant the gem has no subclass for, which a later url may add, and `nil` for a `ParseError` made with `new`.
 
 ### Changed
