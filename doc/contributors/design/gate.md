@@ -42,13 +42,16 @@ Some checks need a word on why they are built the way they are.
   `CARGO_TERM_COLOR=always`, which starts a warning with a color code
   instead of `warning`, so `CargoOutput` strips terminal styles before it
   matches.
-- **A Steep crash fails the gate.** When Steep's code raises while it
+- **A Steep error line fails the gate.** When Steep's code raises while it
   checks a file, it logs the error at the `FATAL` level, leaves that file
   unchecked, and still prints "No type error detected" and exits 0, so a
   gate that read only the exit status passed with the file unchecked.
+  Steep also logs at the `ERROR` level, with the same exit, a comparison
+  it cannot decide (a class method whose body Steep cannot show to
+  return `instance`), and the lines of a crash's backtrace.
   `SteepOutput` (`tasks/steep_output.rb`) runs each Steep step and fails on
-  any line Steep's logger writes at `FATAL`, as `CargoOutput` does for
-  warnings.
+  any line Steep's logger writes at `FATAL` or `ERROR`, as `CargoOutput`
+  does for warnings.
 - **A block given to `super` is a lambda.** Steep 2.1.0 checks
   `super(...) { ... }` against the method it is in, not the superclass's,
   so a subclass whose `initialize` takes an argument fails on
