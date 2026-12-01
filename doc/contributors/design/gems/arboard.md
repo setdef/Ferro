@@ -280,7 +280,10 @@ constants with no equality of its own.
 
 A class with three frozen instances, `LinuxClipboardKind::Clipboard`,
 `::Primary`, and `::Secondary`, named for the variants, so
-`LinuxClipboardKind::Primary` reads as it does in Rust. `new` is private.
+`LinuxClipboardKind::Primary` reads as it does in Rust. `new` is private,
+and `allocate` undefined, so no fourth can be made; Marshal would make one
+through `allocate`, so private `_dump` and `_load` load a dumped kind as
+the constant it was.
 The builders read the variant's name privately, through
 `LinuxClipboardKind.variant`, because arboard's enum has no method that
 converts it, and a public one would add what the crate lacks. A

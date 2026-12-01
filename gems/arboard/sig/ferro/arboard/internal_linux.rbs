@@ -9,6 +9,17 @@ module Ferro
   module Arboard
     class LinuxClipboardKind
       def initialize: (Symbol name) -> void
+
+      # The variant's name, which Marshal writes for a dumped kind, so it
+      # loads as the same constant (`_load`). It serves Marshal alone, so it
+      # is private.
+      private def _dump: (Integer level) -> String
+
+      # The constant named `name`, which Marshal calls to load a dumped kind,
+      # so the copy is the constant itself, frozen and the only one of its
+      # kind, where Marshal would otherwise allocate a new one. A name that
+      # is none of the three raises `ArgumentError`.
+      private def self._load: (String name) -> LinuxClipboardKind
     end
   end
 end

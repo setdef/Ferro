@@ -28,6 +28,11 @@ module Ferro
     class LinuxClipboardKind
       private_class_method :new
 
+      class << self
+        # The three constants are the only kinds.
+        undef_method :allocate
+      end
+
       def initialize(name) # :nodoc:
         @name = name
         freeze
@@ -50,6 +55,20 @@ module Ferro
       def to_i
         Native.linux_clipboard_kind_to_i(@name)
       end
+
+      private def _dump(_level)
+        @name.to_s
+      end
+
+      def self._load(name)
+        case name
+        when "Clipboard" then Clipboard
+        when "Primary" then Primary
+        when "Secondary" then Secondary
+        else raise ArgumentError, "no LinuxClipboardKind named #{name.inspect}"
+        end
+      end
+      private_class_method :_load
 
       Clipboard = new(:Clipboard)
 

@@ -121,6 +121,17 @@ class TestLinux < Minitest::Test
     assert_equal [0, 1, 2], [kinds::Clipboard, kinds::Primary, kinds::Secondary].map(&:to_i)
   end
 
+  # The three constants are the only kinds: Ruby cannot allocate a fourth,
+  # and Marshal loads a dumped kind as the constant it was.
+  def test_a_kind_loads_from_marshal_as_its_constant
+    [kinds::Clipboard, kinds::Primary, kinds::Secondary].each do |kind|
+      assert_same kind, Marshal.load(Marshal.dump(kind))
+    end
+    assert_raises(NoMethodError) { kinds.allocate }
+    error = assert_raises(ArgumentError) { kinds.__send__(:_load, "Tertiary") }
+    assert_equal 'no LinuxClipboardKind named "Tertiary"', error.message
+  end
+
   # LinuxClipboardKind derives Copy and Clone (src/platform/linux/mod.rs:104),
   # so a Rust copy is the value itself, as the Copy row of
   # doc/contributors/design/translation.md has it.

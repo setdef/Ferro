@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `LinuxClipboardKind#to_i` answers a selection's integer value, 0 for `Clipboard`, 1 for `Primary`, and 2 for `Secondary`, what Rust's `as u8` gives for arboard's enum.
 
+### Fixed
+
+- **Breaking:** `LinuxClipboardKind.allocate` is undefined, and `Marshal.load` gives back the constant a selection was dumped from; each made a selection that was none of the three.
+
 ## [0.3.0] - 2026-11-30
 
 ### Changed
