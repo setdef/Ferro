@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-30
+
 ### Changed
 
 - **Breaking:** `dup` and `clone` of a `Get`, `Set`, or `Clear` raise `TypeError`, as arboard's builders are not `Clone`, and sending one to another Ractor raises `TypeError` on Ruby 4.0 and `Ractor::Error` on Ruby 4.1; they answered a second builder over the same clipboard.
@@ -77,7 +79,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Images arboard would panic on (a zero width or height, or a byte count other than `width * height * 4`) raise `Error::ConversionFailure` instead; any panic inside arboard raises `Error` instead of ending the process.
 - Calls that can block (Linux reads and waiting writes) release Ruby's global VM lock, so other threads run meanwhile; the extension is Ractor-safe, and a frozen `Clipboard` is shareable.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-arboard/v0.2.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-arboard/v0.3.0...HEAD
+[0.3.0]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.3.0
 [0.2.0]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.2.0
 [0.1.1]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.1.1
 [0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.1.0
