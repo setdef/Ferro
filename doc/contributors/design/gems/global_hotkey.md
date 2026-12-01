@@ -177,10 +177,14 @@ wrapper, `Platform` in `manager.rs`, asserts `Send` on Windows with a
 can call `register`, `unregister`, or their `_all` forms, which pass it
 to Win32: Microsoft documents that `RegisterHotKey` cannot associate a
 hot key with a window another thread created, so the call fails and
-global-hotkey returns `Error::OsError`. `UnregisterHotKey` from another
-thread is expected to fail the same way, as `Error::FailedToUnRegister`,
-but nothing documents it and no test shows it. And it can drop the
-handle, which `Owned` defers to the owner. Neither touches the window.
+global-hotkey returns `Error::OsError`, error 1408. `UnregisterHotKey`
+from another thread fails the same way, as `Error::FailedToUnRegister`,
+which Microsoft's documentation does not say. Tests show both, and that
+the hotkey stays registered after either
+(`test/desktop/test_windows_manager.rb`). And it can drop the handle,
+which `Owned` defers to the owner; a test frees a real manager on a
+second thread and shows its hotkey registered until the owner's next
+native call, and released after it. Neither touches the window.
 
 Clippy's `non_send_fields_in_send_ty` flags the same `HWND` field, so the
 impl carries an approved exception in `clippy_exceptions.rb`. The
@@ -410,10 +414,12 @@ global-hotkey's real channel keep one `TryIter`, read `StopIteration`
 from it on the empty channel, have the crate deliver an event, and read
 that event from the same `TryIter` by `next`, by `peek` then `next`, and
 by `next_values` and `peek_values`. On Linux the event is a key press
-that xdotool sends the private X server (`test_linux_events.rb`), and on
+that xdotool sends the private X server (`test_linux_events.rb`), on
 macOS a Carbon hot key event that the child dispatches to the
-application's event target (`test/desktop/test_macos_events.rb`);
-Windows has no such test. Each fails when the overrides are removed. The
+application's event target (`test/desktop/test_macos_events.rb`), and on
+Windows a `WM_HOTKEY` the child posts to the manager's window and
+dispatches from its message loop (`test/desktop/test_windows_events.rb`).
+Each fails when the overrides are removed. The
 receiver does not include `Enumerable`: the Enumerator `each` answers
 already has it, and the receiver is not an iterator.
 
@@ -1026,6 +1032,21 @@ ten seconds, since no event at all says more about the runner's desktop
 than about the binding. A press without its release fails. A skip there
 is not a pass.
 
+On a private desktop, posted messages arrive but `SendInput` fails, so
+the other Windows tests need no key press. They post
+`WM_HOTKEY` to the manager's hidden window, which they find by the class
+name `global_hotkey_app` (`windows/mod.rs:34`), and dispatch it from the
+message loop of the thread that made the manager. The crate's window
+procedure sends the press, and its polling thread sends the release,
+which comes at once because `GetAsyncKeyState` reports F24 up
+(`windows/mod.rs:147-175`). The manager tests
+(`test/desktop/test_windows_manager.rb`) ask Win32 whether a window still
+holds a hotkey by calling `RegisterHotKey` with no window, which Windows
+refuses with error 1409 while another window holds the same key and
+modifiers. A fiber makes the manager the collector frees, since a
+manager made in the main body can stay reachable from a stale stack slot,
+and a `WeakMap` shows the collector freed it.
+
 On macOS the delivery tests start where the event is already Carbon's.
 A key posted with `CGEventPost` did not fire a hotkey on GitHub's macOS
 26 runners, though the process there may post events, and Apple
@@ -1042,8 +1063,7 @@ when a handler took the event, and `eventNotHandledErr` (-9874) in the
 test that makes no manager. `handler_forward` is the other way in, but
 it skips the crate's handler and `send`, which the Carbon event runs.
 
-No test covers what needs a person, a permission, or a second thread on
-Windows:
+No test covers what needs a person or a permission:
 
 - the window server's match of a pressed key against a registered hot
   key on macOS;
@@ -1052,10 +1072,7 @@ Windows:
   test checks `FailedToWatchMediaKeyEvent`, skipping where the process
   may watch input, since the tap would then take the session's media
   keys;
-- a macOS manager made off the main thread;
-- a Windows manager used from another thread, or freed by the collector
-  on another thread and dropped later on its thread (Rust tests cover
-  `Owned` itself).
+- a macOS manager made off the main thread.
 
 To check the first by hand, register Control-Option-Shift-Command-F19 on
 the main thread, run Carbon's `RunCurrentEventLoop` there through Fiddle

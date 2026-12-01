@@ -29,13 +29,17 @@ pub struct Platform(Option<GlobalHotKeyManager>);
 // forms, which pass the handle to Win32: Microsoft's `RegisterHotKey`
 // documentation says it "cannot associate a hot key with a window created
 // by another thread", so the call fails and global-hotkey returns
-// `Error::OsError`; `UnregisterHotKey` from another thread fails too, as
-// `Error::FailedToUnRegister` (UNVERIFIED here: Windows never ran on this
-// machine). Neither touches the window. And it can drop it: `Owned` never
+// `Error::OsError` (error 1408, "Invalid window; it belongs to other
+// thread"); `UnregisterHotKey` from another thread fails too, as
+// `Error::FailedToUnRegister`, and the hotkey stays registered
+// (`test/desktop/test_windows_manager.rb` makes both calls on Windows).
+// Neither touches the window. And it can drop it: `Owned` never
 // runs the destructor, `DestroyWindow`, off the window's thread, since
 // that call cannot destroy another thread's window (Microsoft's
 // `DestroyWindow` documentation) and would leave the window and its
-// hotkeys registered; it defers the drop to the owner. The window
+// hotkeys registered; it defers the drop to the owner, and the same test
+// file shows a manager the collector freed on another thread keeping its
+// hotkey until the owner's next native call. The window
 // procedure runs only on the owner, from its message loop. Removing this
 // impl fails to compile on Windows. Clippy's `non_send_fields_in_send_ty`
 // names the same `HWND` field; the exception is in clippy_exceptions.rb.
