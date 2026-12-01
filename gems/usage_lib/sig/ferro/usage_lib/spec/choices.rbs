@@ -117,7 +117,7 @@ module Ferro
       # usage's default
       # ([src/spec/choices.rs:57](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#57))
       # (Rust's `Default`): an empty value, no help, not hidden, no aliases.
-      def self.default: () -> instance
+      def self.default: () -> SpecChoice
       # The text Rust's `{:?}` formatting prints for this value (usage's
       # `Debug`, which Rust derives from the fields).
       def debug: () -> String
@@ -139,7 +139,7 @@ module Ferro
                   | (value: String, hide: bool) -> instance
       # usage's derived `Default` ([src/spec/choices.rs:68](https://docs.rs/crate/usage-lib/7.4.1/source/src/spec/choices.rs#68)): an
       # empty value, not hidden.
-      def self.default: () -> instance
+      def self.default: () -> SpecChoiceAlias
       # The text Rust's `{:?}` formatting prints for this value (usage's
       # `Debug`, which Rust derives from the fields).
       def debug: () -> String

@@ -36,7 +36,7 @@ module Ferro
       def self.new: () -> instance
       # An empty builder, usage's default (Rust's `Default`); `new` answers
       # the same. Mirrors `SpecFlagBuilder::default`.
-      def self.default: () -> instance
+      def self.default: () -> SpecFlagBuilder
       # The SpecFlag built, not frozen and yours to change, with what usage
       # works out at the end (its usage line, and a name from its first long
       # or short spelling where none was set). Uses the builder up, unless it is
@@ -304,7 +304,7 @@ module Ferro
       def self.new: () -> instance
       # An empty builder, usage's default (Rust's `Default`); `new` answers
       # the same. Mirrors `SpecArgBuilder::default`.
-      def self.default: () -> instance
+      def self.default: () -> SpecArgBuilder
       # The SpecArg built, not frozen and yours to change, with what usage
       # works out at the end (its usage line, and a name from its first long
       # or short spelling where none was set). Uses the builder up, unless it is
@@ -501,7 +501,7 @@ module Ferro
       def self.new: () -> instance
       # An empty builder, usage's default (Rust's `Default`); `new` answers
       # the same. Mirrors `SpecCommandBuilder::default`.
-      def self.default: () -> instance
+      def self.default: () -> SpecCommandBuilder
       # The SpecCommand built, not frozen and yours to change, with what usage
       # works out at the end (its usage line, and a name from its first long
       # or short spelling where none was set). Uses the builder up, unless it is
