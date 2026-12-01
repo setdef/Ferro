@@ -10,7 +10,7 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::path::PathBuf;
 #[cfg(feature = "test-hooks")]
 use std::sync::Condvar;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
 use magnus::{
     function, prelude::*, typed_data::Obj, Error, RArray, RModule, RString, Ruby, Symbol, Value,
@@ -79,15 +79,45 @@ impl NativeUrl {
     }
 }
 
+/// The `Url` that `placeholder` copies, parsed once by `prepare`.
+static PLACEHOLDER: OnceLock<Url> = OnceLock::new();
+
+/// How many times `parse_placeholder` has run, which the test
+/// `an_allocator_makes_no_crate_parse` reads.
+#[cfg(test)]
+static PARSES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// `about:blank`, parsed under `catch_unwind`.
+fn parse_placeholder() -> Result<Url, Panic> {
+    #[cfg(test)]
+    PARSES.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    capture(|| Url::parse("about:blank"))?
+        .map_err(|error| Panic(format!("about:blank is not a URL: {error}")))
+}
+
+/// Parses the `placeholder` once, as the extension is initialized, so that
+/// no allocator calls into url
+/// (`doc/contributors/design/gems/url.md`, "Ractors").
+pub fn prepare() -> Result<(), Panic> {
+    if PLACEHOLDER.get().is_none() {
+        // A second thread that gets here first has set the same value.
+        let _ = PLACEHOLDER.set(parse_placeholder()?);
+    }
+    Ok(())
+}
+
 /// A `Url` Ruby 4.1 allocates before it loads the copy it makes of another
-/// Ractor's `Url` into it (`copy.rs`). Ruby's own code never makes one: the
-/// functions here do.
+/// Ractor's `Url` into it (`copy.rs`): a clone of `about:blank`, which
+/// `prepare` parsed. Ruby's own code never makes one: the functions here do.
 ///
 /// # Panics
 ///
-/// Never: `about:blank` is a URL (test `the_placeholder_is_a_url`).
+/// If `prepare` has not run, which `init` does before it defines a class.
 pub fn placeholder() -> Url {
-    Url::parse("about:blank").expect("about:blank is a URL")
+    PLACEHOLDER
+        .get()
+        .expect("`prepare` ran as the extension was initialized")
+        .clone()
 }
 
 impl Default for NativeUrl {
@@ -999,8 +1029,8 @@ pub fn define(native: RModule) -> Result<(), Error> {
 #[cfg(test)]
 mod tests {
     use super::{
-        backward, change_or_restore, guard_debug_panic, placeholder, slice_panic, NativeUrl,
-        PathOperation,
+        backward, change_or_restore, guard_debug_panic, placeholder, prepare, slice_panic,
+        NativeUrl, PathOperation, PARSES,
     };
     use crate::copy::Copied;
     use crate::Panic;
@@ -1008,11 +1038,22 @@ mod tests {
 
     #[test]
     fn the_placeholder_is_a_url_and_a_copy_replaces_it() {
+        prepare().expect("about:blank is a URL");
         assert_eq!(placeholder().as_str(), "about:blank");
         let native = NativeUrl::default();
         let url = Url::parse("https://example.com/a?b#c").expect("a URL");
         native.load(url.clone());
         assert_eq!(native.dump().expect("a clone"), url);
+    }
+
+    #[test]
+    fn an_allocator_makes_no_crate_parse() {
+        prepare().expect("about:blank is a URL");
+        crate::iter::prepare().expect("an empty query is read");
+        let before = PARSES.load(std::sync::atomic::Ordering::SeqCst);
+        drop(NativeUrl::default());
+        drop(crate::iter::NativeParse::default());
+        assert_eq!(PARSES.load(std::sync::atomic::Ordering::SeqCst), before);
     }
 
     #[test]

@@ -532,9 +532,8 @@ every call into url does ("Inputs url panics on"): the constructors,
 `next`, `size_hint`, `Debug`, and the copy of a `Parse`. A panic raises
 `Error`. None of them can panic, by their source, so the Rust tests
 drive each with an iterator that panics. The placeholder `Parse` that
-Ruby 4.1 allocates is the one call with no way to raise, which an
-allocator cannot do, so it relies on `about:blank`'s query being read
-without a panic, as the placeholder `Url` does.
+Ruby 4.1 allocates is built the way the placeholder `Url` is
+("Ractors"): once, as the extension loads.
 
 Where Rust's `next` answers `None` at the end, `next` and `peek` raise
 `StopIteration`, the Enumerator protocol the row keeps. `Parse` is
@@ -892,7 +891,14 @@ does.
 
 Ruby 4.1 allocates these two classes itself, so each has an allocator
 and a placeholder value that the load replaces: `about:blank`, and a
-`Parse` over its empty query. A class with an allocator and no
+`Parse` over its empty query. An allocator can raise nothing: magnus's
+`define_alloc_func` takes a `Default` and calls it inside an `extern "C"`
+function, which a panic cannot unwind out of. So `init` parses
+`about:blank` and reads its query once, under `catch_unwind`, where a
+failure raises at `require`, and keeps both in `OnceLock`s that the
+allocators clone. A clone calls nothing in url, so every call into url
+stays under `catch_unwind` with no `unsafe` for the allocator; the Rust
+test `an_allocator_makes_no_crate_parse` pins it. A class with an allocator and no
 `initialize_copy` defined on it clones to that placeholder, so each also
 defines `initialize_copy`, privately, which loads a clone of the
 original's value. Ruby 4.0 never calls the hooks for a Ractor, and Ruby

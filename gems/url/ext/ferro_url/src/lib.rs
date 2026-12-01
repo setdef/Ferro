@@ -228,7 +228,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // (`copy.rs`). The
     // crate's own statics, `gvl.rs`'s counter and switch and the tests' hold
     // on lookups in `native_url.rs`, are atomics and a `Mutex` with a
-    // `Condvar` over a `bool`, and hold no Ruby value. `NoClone` holds
+    // `Condvar` over a `bool`, and hold no Ruby value; so do the `OnceLock`s
+    // of the placeholder `Url` and `Parse`, set once as `init` begins. `NoClone` holds
     // nothing. The unblocking
     // function `gvl.rs` gives Ruby may run on another Ractor's thread, and
     // only sends a message on a channel of Rust values; the lookup thread
@@ -241,6 +242,11 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     unsafe {
         rb_sys::rb_ext_ractor_safe(true);
     }
+
+    // Ruby 4.1's allocators clone these, since an allocator has no way to
+    // raise (doc/contributors/design/gems/url.md, "Ractors").
+    native_url::prepare().map_err(|panic| panic.into_error(ruby))?;
+    iter::prepare().map_err(|panic| panic.into_error(ruby))?;
 
     let url = ruby.define_module("Ferro")?.define_module("Url")?;
     let native = url.define_module("Native")?;

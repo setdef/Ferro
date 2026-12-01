@@ -14,7 +14,7 @@
 //! borrowed escapes.
 
 use std::fmt::Debug;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 use form_urlencoded::{ByteSerialize, Parse};
 use magnus::{function, prelude::*, Error, RModule, RString, Ruby};
@@ -122,14 +122,42 @@ impl NativeParse {
     }
 }
 
+/// The `Parse` that `NativeParse::default` copies, made once by `prepare`.
+static EMPTY_QUERY: OnceLock<Owned<Parse<'static>>> = OnceLock::new();
+
+/// Makes the `Parse` over nothing that the allocator copies, once, as the
+/// extension is initialized (after `native_url::prepare`), so that no
+/// allocator calls into url
+/// (`doc/contributors/design/gems/url.md`, "Ractors").
+pub fn prepare() -> Result<(), Panic> {
+    if EMPTY_QUERY.get().is_none() {
+        // A second thread that gets here first has set an equal value.
+        let _ = EMPTY_QUERY.set(
+            query_pairs(placeholder())?
+                .0
+                .into_inner()
+                .unwrap_or_else(PoisonError::into_inner),
+        );
+    }
+    Ok(())
+}
+
 /// A `Parse` over nothing, which Ruby 4.1 allocates before it loads the
-/// copy it makes of another Ractor's `Parse` into it (`copy.rs`). An
-/// allocator has no way to raise, so this one, like `NativeUrl`'s, relies on
-/// url's `query_pairs` of `about:blank` never panicking (test
-/// `the_placeholder_is_read_as_an_empty_query`).
+/// copy it makes of another Ractor's `Parse` into it (`copy.rs`): a copy of
+/// the one `prepare` made, which clones an `Arc` and a slice, with no call
+/// into url.
+///
+/// # Panics
+///
+/// If `prepare` has not run, which `init` does before it defines a class.
 impl Default for NativeParse {
     fn default() -> Self {
-        query_pairs(placeholder()).expect("an empty query is read without a panic")
+        Self(Mutex::new(
+            EMPTY_QUERY
+                .get()
+                .expect("`prepare` ran as the extension was initialized")
+                .clone(),
+        ))
     }
 }
 
@@ -254,7 +282,7 @@ pub fn define(native: RModule) -> Result<(), Error> {
 
 #[cfg(test)]
 mod tests {
-    use super::{NativeParse, Owned};
+    use super::{prepare, NativeParse, Owned};
     use crate::Panic;
     use std::fmt::{self, Debug, Formatter};
     use std::sync::Arc;
@@ -302,6 +330,8 @@ mod tests {
 
     #[test]
     fn the_placeholder_is_read_as_an_empty_query() {
+        crate::native_url::prepare().expect("about:blank is a URL");
+        prepare().expect("an empty query is read");
         assert_eq!(NativeParse::default().lock().next_pair(), None);
     }
 
