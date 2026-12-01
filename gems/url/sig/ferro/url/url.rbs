@@ -148,7 +148,7 @@ module Ferro
       include Comparable
 
       @native: Native::Url
-      @consumed: String?
+      @consumed: bool?
 
       # Parses an absolute URL from a string. It holds Ruby's GVL for a time
       # that grows with the length of `input`
@@ -435,9 +435,8 @@ module Ferro
       #
       #     Ferro::Url::Url.parse("https://example.net/").as_str # => "https://example.net/"
       def as_str: () -> String
-      # Deprecated: use `String.from(url)`, which
-      # StringConversion adds to String. Returns the serialization of this
-      # URL and consumes the Url.
+      # Deprecated: use #to_s. Returns the serialization of this URL and
+      # consumes the Url.
       #
       # After this call, a Url that is not frozen is consumed: any later call
       # on it, or any call that takes it as an argument, raises `IOError`, as
@@ -447,8 +446,8 @@ module Ferro
       # deprecated method.
       #
       # The crate deprecated `Url::into_string` in 2.3.0 for
-      # `Into<String>` (its conversion to a String), which
-      # StringConversion binds as `String.from`, and keeps it
+      # `Into<String>` (its conversion to a String), which #to_s
+      # binds, and keeps it
       # ([src/lib.rs:656-678](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#656-678)).
       # It takes `self` by value: Rust moves the URL into the call, and code
       # after it cannot use the URL again.
@@ -461,10 +460,9 @@ module Ferro
       #     # raises IOError: Ferro::Url::Url consumed by Url#into_string
       def into_string: () -> String
       # Returns the serialization of this URL, as the crate's `Display`
-      # (Rust's `to_s`) does
-      # ([src/lib.rs:2793-2799](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2793-2799)).
-      # It leaves the Url as it was; StringConversion's `String.from` is the
-      # crate's `From<Url> for String`, which consumes it.
+      # (Rust's `to_s`) and `From<Url> for String` (its conversion
+      # to a String) do
+      # ([src/lib.rs:2793-2806](https://docs.rs/crate/url/2.5.9/source/src/lib.rs#2793-2806)).
       #
       # ### Example
       #
@@ -1424,12 +1422,9 @@ module Ferro
       # `clone` freezes the copy's native URL when the copy will be frozen,
       # which Ruby does without calling #freeze.
       private def initialize_clone: (Url source, ?freeze: bool?) -> void
-      # The native URL, for the native layer, or `IOError` once
-      # Url#into_string or `String.from` consumed the Url.
+      # The native URL, for the native layer, once a Url that Url#into_string
+      # consumed refuses every use.
       private def native: () -> Native::Url
-      # The serialization, consuming this Url unless it is frozen, so that
-      # every later use raises `IOError` naming `by`, what consumed it.
-      private def consume: (String by) -> String
       # Refuses to change a frozen Url, as Ruby refuses to change any frozen
       # object.
       private def writable!: () -> void

@@ -15,11 +15,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - The RBS type alias `Ferro::Url::FormUrlencoded::encoding_override`, form_urlencoded's `EncodingOverride`, and `Ferro::Url::encoding_override`, as url re-exports it: `nil`, or an object that answers `call` with a String and returns a String. `ParseOptions#encoding_override` and `FormUrlencoded::Serializer#encoding_override` take one in their signatures.
-- `Ferro::Url::StringConversion`, a refinement that adds `String.from(url)`, url's `From<Url> for String`: under `using Ferro::Url::StringConversion` it answers the URL's serialization and consumes a `Url` that is not frozen, as `Url#into_string` does.
-
-### Changed
-
-- `Url#into_string`'s deprecation warning says to use `String.from` under `Ferro::Url::StringConversion`, url's `Into<String>`, where it said to use `#to_s`.
 
 ### Fixed
 

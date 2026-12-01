@@ -34,7 +34,6 @@ module Ferro
   #
   # *   Url: a parsed URL, which you read, slice, resolve links against, and
   #     change in place.
-  # *   StringConversion: a refinement that adds `String.from(url)`.
   # *   ParseOptions: what Url.options returns, which parses with a base
   #     URL, an encoding for the query, or a callback for each mistake the
   #     parser forgives.
@@ -150,20 +149,19 @@ module Ferro
   #     have no `Clone` in the crate, and raise `TypeError` instead.
   # *   `Debug`, the text Rust's `{:?}` prints: `debug` returns it, and
   #     `inspect` stays Ruby's.
-  # *   `AsRef<str>` and `Display`, a URL as text: Url#as_str and Url#to_s.
-  #     A Url has no `to_str`, so Ruby never takes one for a String unasked.
-  # *   A trait implemented on a type from Rust's standard library, which
-  #     would change a core Ruby class: a refinement, which changes the
-  #     class only where you say `using`. StringConversion adds `String.from(url)`, the
-  #     crate's `From<Url> for String`, which consumes the Url.
+  # *   `AsRef<str>`, `Display`, and `From<Url> for String`, a URL as text:
+  #     Url#as_str and Url#to_s. Ruby has no way for two libraries to share
+  #     a class method such as `String.from`, so a conversion into a type of
+  #     Rust's standard library is the method Ruby's protocols name for it
+  #     on the value converted: `to_s` for a String. It consumes nothing,
+  #     since a Ruby String is a copy. A Url has no `to_str`, so Ruby never
+  #     takes one for a String unasked.
   # *   Methods that return `bool`: they keep the crate's names, with no
   #     `?`, as in `url.is_special`.
   # *   A deprecated function: Url#into_string, which the crate deprecates in
-  #     favor of `String.from(url)`, warns when `Warning[:deprecated]` is on.
-  # *   A method that takes its value by `self`, moving it: it consumes a Url
-  #     that is not frozen, so any later call on the Url raises `IOError`, as
-  #     Rust's moved value cannot be used again. Url#into_string and
-  #     `String.from` consume a Url.
+  #     favor of `to_s`, warns when `Warning[:deprecated]` is on, and a Url
+  #     that is not frozen raises `IOError` on any later call, as Rust's
+  #     moved value cannot be used again.
   # *   A panic, Rust's crash: an input the crate is known to panic on raises
   #     the Ruby class that fits before the crate runs, such as `RangeError`
   #     for a slice that ends before it starts. A change whose result would
@@ -263,10 +261,9 @@ module Ferro
   #     both a callable and a block, or neither.
   #
   # IOError
-  # :   An object that is consumed: a Url after Url#into_string or
-  #     `String.from` (StringConversion), a PathSegmentsMut or
-  #     FormUrlencoded::Serializer after the block it was given to, or a
-  #     Serializer after FormUrlencoded::Serializer#finish.
+  # :   An object that is consumed: a Url after Url#into_string, a
+  #     PathSegmentsMut or FormUrlencoded::Serializer after the block it was
+  #     given to, or a Serializer after FormUrlencoded::Serializer#finish.
   #     Also Url#socket_addrs, when the lookup fails: a URL with no host (`No
   #     host name in the URL`) or no port, or a name the system's resolver
   #     cannot find, with the system's message, such as
