@@ -54,7 +54,12 @@ module Ferro
     # it after, so Clipboards can exist on several threads at once, but
     # calls on several threads at once are likely to raise
     # Error::ClipboardOccupied, or to wait on one another. Use clipboards
-    # from one thread there.
+    # from one thread there. A Get, Set, or Clear opens the clipboard only
+    # when you finish it, and closes it as that call returns. In Rust,
+    # building the crate's `Get`, `Set`, or `Clear` opens it, and it stays
+    # open until the builder is used or dropped; a Ruby builder lives until
+    # the garbage collector frees it, and holding the clipboard open that
+    # long would block every other program's copy and paste.
     #
     # ### Threads, Ractors, and cost
     #

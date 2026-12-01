@@ -257,9 +257,11 @@ module Ferro
       #
       # The wait releases Ruby's global VM lock, so your other threads keep
       # running, but nothing ends it before another program takes the
-      # clipboard: Ctrl-C, `Thread#raise`, and `Thread#kill` take effect only
-      # then. To keep the contents after your program exits, run the write
-      # in a new process, as the crate's daemonize example does
+      # clipboard, since the crate offers no way to cancel it: Ctrl-C,
+      # `Thread#raise`, and `Thread#kill` take effect only then, and your
+      # process cannot exit before. To keep the contents after your program
+      # exits, run the write in a new process, as the crate's daemonize
+      # example does
       # ([examples/daemonize.rs](https://docs.rs/crate/arboard/3.7.0/source/examples/daemonize.rs)).
       # Do not `fork` for it: the crate keeps one X11 connection, and the
       # thread that serves it, for the whole process, and a forked child
@@ -333,7 +335,9 @@ module Ferro
       # FEATURES) the write returns at once, and serves the contents in the
       # background for one read; after it, the clipboard is empty. The wait,
       # as for #wait, releases Ruby's global VM lock, and nothing ends it
-      # early.
+      # before another program reads the contents, since the crate offers no
+      # way to cancel it: Ctrl-C, `Thread#raise`, and `Thread#kill` take
+      # effect only then, and your process cannot exit before.
       #
       # Mirrors the crate's `SetExtLinux::wait_once`
       # ([src/platform/linux/mod.rs:346-351](https://docs.rs/crate/arboard/3.7.0/source/src/platform/linux/mod.rs#346-351)).
