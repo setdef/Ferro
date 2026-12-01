@@ -69,8 +69,8 @@ module Ferro
       # year
       # :   Integer, from -9999 to 9999, or past them with `large-dates`
       #     (FEATURES). An Integer outside that range raises
-      #     Error::ComponentRange, and one past 32 bits `RangeError`
-      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     Error::ComponentRange, one past 32 bits `RangeError`, and a Float
+      #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # month
       # :   Month. The Integer 1 or the Symbol `:January` raises `TypeError`.

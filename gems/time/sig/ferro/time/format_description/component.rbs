@@ -73,9 +73,9 @@ module Ferro
         #     # raises Ferro::Time::Error::DifferentVariant: value was of a different variant than required
         def self.try_from: (BorrowedFormatItem | OwnedFormatItem item) -> Component
 
-        # Whether `other` is the same component, or a format item that holds
-        # it, as time's derived `PartialEq` and its
-        # `PartialEq<BorrowedFormatItem>` and
+        # Whether `other` is the same component, or a format item that holds it,
+        # as the crate's `PartialEq` (Rust's `==`), derived from the variants,
+        # and its `PartialEq<BorrowedFormatItem>` and
         # `PartialEq<OwnedFormatItem>` for `Component` compare
         # ([src/format_description/borrowed_format_item.rs:125-130](https://docs.rs/crate/time/0.3.55/source/src/format_description/borrowed_format_item.rs#125-130),
         # [src/format_description/owned_format_item.rs:171-176](https://docs.rs/crate/time/0.3.55/source/src/format_description/owned_format_item.rs#171-176)).

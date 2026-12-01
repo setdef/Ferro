@@ -47,8 +47,8 @@ module Ferro
     # Hours and minutes must be provided, while seconds defaults to zero.
     # AM/PM is allowed (either uppercase or lowercase). Any number of
     # subsecond digits may be provided, though any past nine are discarded.
-    # What Rust's compiler refuses raises `ArgumentError` with its text, as
-    # for Time.date.
+    # What Rust's compiler refuses (input that stops a Rust program from
+    # compiling) raises `ArgumentError` with its text, as for Time.date.
     #
     # Mirrors time's `time!`
     # ([src/macros.rs:101-135](https://docs.rs/crate/time/0.3.55/source/src/macros.rs#101-135)),
