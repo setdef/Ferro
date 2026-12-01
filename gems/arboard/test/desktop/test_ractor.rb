@@ -111,4 +111,36 @@ class TestRactor < Minitest::Test
     refute_nil refusal, "the clipboard crossed to another Ractor"
     assert_includes refusal.last, "Ferro::Arboard::Clipboard"
   end
+
+  # Get, Set, and Clear derive no Clone (arboard src/lib.rs:183, :222,
+  # :268), so no copy exists to send, even over a frozen clipboard, which
+  # another Ractor may share. Ruby 4.0 copies with clone, which raises the
+  # TypeError of initialize_copy. Ruby 4.1 copies a plain object field by
+  # field, so each builder holds a Native::NoClone, a typed data object with
+  # no Marshal hook, which Ruby 4.1 refuses (doc/contributors/design/gems/
+  # arboard.md, "Builders").
+  def test_a_builder_is_refused_to_another_ractor_even_over_a_shared_clipboard
+    refusals = run_script(<<~RUBY)
+      -> do
+        shared = Ractor.make_shareable(Ferro::Arboard::Clipboard.new)
+        [shared.get, shared.set, shared.clear_with].map do |builder|
+          Ractor.new(builder) { |copy| copy.class.name }.value
+        rescue TypeError, Ractor::Error => e
+          [e.class.name, e.message]
+        end
+      end.call
+    RUBY
+
+    assert_equal 3, refusals.size
+    refusals.each do |refusal|
+      assert_kind_of Array, refusal, "a builder crossed to another Ractor"
+      if RUBY_VERSION >= "4.1"
+        assert_equal "Ractor::Error", refusal.first
+        assert_match(/\Acan not copy (a )?Ferro::Arboard::/, refusal.last)
+      else
+        assert_equal "TypeError", refusal.first
+        assert_match(/\Acan't copy Ferro::Arboard::(Get|Set|Clear): arboard's (Get|Set|Clear) is not Clone\z/, refusal.last)
+      end
+    end
+  end
 end

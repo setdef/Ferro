@@ -166,7 +166,8 @@ module Ferro
   # Ractor::Error
   # :   A Clipboard that is not frozen, sent to another Ractor (on Ruby 4.0
   #     the class is TypeError). Freeze it with `Ractor.make_shareable`
-  #     first.
+  #     first. A Get, Set, or Clear cannot be sent at all, frozen clipboard or
+  #     not, since the crate's builders are not `Clone`.
   #
   # Every class here is a StandardError, so a bare `rescue` catches each of
   # them. Rescue the narrowest class your code can act on.

@@ -24,7 +24,8 @@ module Ferro
     # A Clear clears once. The method that finishes it uses it up, even when
     # the clear raises, and any later call on it raises `IOError`, as a
     # closed IO does. `dup` and `clone` raise `TypeError`, since the crate's
-    # `Clear` is not `Clone`.
+    # `Clear` is not `Clone`, and so does sending one to another Ractor on
+    # Ruby 4.0 (`Ractor::Error` on Ruby 4.1).
     #
     # Mirrors the crate's `Clear`
     # ([src/lib.rs:266-278](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#266-278)),
@@ -54,6 +55,7 @@ module Ferro
       include Builder
 
       @clipboard: Clipboard
+      @no_clone: Native::NoClone
       @consumed_by: String?
 
       # A Clear comes only from Clipboard#clear_with.

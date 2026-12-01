@@ -595,7 +595,7 @@ returns only once another program takes the clipboard.
 
 Any Ractor may open a clipboard. To share one, freeze it with
 <tt>Ractor.make_shareable</tt>; one that is not frozen cannot go to
-another Ractor.
+another Ractor. A Get, Set, or Clear cannot go to another Ractor at all.
 
 === Coming from Rust
 

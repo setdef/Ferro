@@ -56,6 +56,20 @@ use magnus::{
 )]
 struct Clipboard(lock::Lock<arboard::Clipboard>);
 
+/// The Ruby `Ferro::Arboard::Native::NoClone`, which a Ruby `Get`, `Set`,
+/// and `Clear` hold because arboard's builders have no `Clone`. It holds
+/// nothing and has no Marshal hook, so Ruby 4.1, which copies a plain object
+/// for another Ractor field by field, refuses the builder that holds it, as
+/// the translation table's Ractor row has it, and Marshal refuses it too
+/// (`doc/contributors/design/gems/arboard.md`, "Builders").
+#[magnus::wrap(class = "Ferro::Arboard::Native::NoClone", free_immediately, size)]
+struct NoClone;
+
+/// A new `NoClone`.
+const fn no_clone() -> NoClone {
+    NoClone
+}
+
 /// Why a call into arboard failed.
 #[derive(Debug)]
 enum Failure {
@@ -867,7 +881,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // crate reads that rule as a guard against unsynchronized mutation and
     // deliberately mutates a frozen clipboard under its lock, which
     // `Send + Sync` makes sound; that is a reading of the rule, not what it
-    // literally says. The unblocking function `gvl.rs` gives Ruby may run
+    // literally says. `NoClone` holds nothing. The unblocking function `gvl.rs` gives Ruby may run
     // on another Ractor's thread, and touches only that lock. Every other
     // value a method touches is an argument or the receiver, which Ruby
     // guarantees are the calling Ractor's own or shareable
@@ -907,6 +921,11 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     )?;
 
     let native = arboard.define_module("Native")?;
+    // Ruby allocates none of these: `no_clone` makes the one object.
+    native
+        .define_class("NoClone", ruby.class_object())?
+        .undef_default_alloc_func();
+    native.define_singleton_method("no_clone", function!(no_clone, 0))?;
     #[cfg(feature = "test-hooks")]
     define_test_hooks(class, native)?;
     native.define_singleton_method("features", function!(features, 0))?;

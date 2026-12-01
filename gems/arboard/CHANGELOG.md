@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Breaking:** `dup` and `clone` of a `Get`, `Set`, or `Clear` raise `TypeError`, as arboard's builders are not `Clone`; they answered a second builder over the same clipboard.
+- **Breaking:** `dup` and `clone` of a `Get`, `Set`, or `Clear` raise `TypeError`, as arboard's builders are not `Clone`, and sending one to another Ractor raises `TypeError` on Ruby 4.0 and `Ractor::Error` on Ruby 4.1; they answered a second builder over the same clipboard.
 
 ### Fixed
 

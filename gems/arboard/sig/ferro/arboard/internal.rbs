@@ -18,7 +18,10 @@ module Ferro
       # Raises `TypeError`: arboard's `Get`, `Set`, and `Clear` derive no
       # `Clone` (`src/lib.rs:183`, `:222`, `:268`), so a copy would be a
       # builder no Rust caller can make, over the same clipboard, with a copy
-      # of the record of what used the original up.
+      # of the record of what used the original up. This also refuses Ruby
+      # 4.0's copy of a builder for another Ractor, which it makes with
+      # `clone`. Ruby 4.1 copies a plain object field by field instead, so each
+      # builder holds a `Native::NoClone`, which Ruby 4.1 refuses to copy.
       private def initialize_copy: (self source) -> bot
       # Raises `IOError` once a terminal method has used this builder up.
       private def live!: () -> void

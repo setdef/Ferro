@@ -27,6 +27,7 @@ module Ferro
 
       def initialize(clipboard) # :nodoc:
         @clipboard = clipboard
+        @no_clone = Native.no_clone
         @selection = nil
         @consumed_by = nil
       end

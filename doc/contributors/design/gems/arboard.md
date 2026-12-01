@@ -107,6 +107,17 @@ arboard derives no `Clone` for `Get`, `Set`, or `Clear` (`src/lib.rs:183`,
 Ruby's copy would be a second builder over the same clipboard that no Rust
 caller can make, with a copy of the record of what used the original up.
 
+For the same reason another Ractor is refused a builder, as the translation
+table's row for a value without `Clone` has it, even one over a frozen
+clipboard, which another Ractor may share. Ruby 4.0 copies a plain object
+with `clone`, which raises the `TypeError` of `initialize_copy`. Ruby
+4.1 copies a plain object field by field, runs neither `initialize_copy`
+nor a Marshal hook, and refuses only a typed data object with no hook, so
+each builder holds a `Native::NoClone`, a typed data object that holds
+nothing, and Ruby 4.1 refuses the builder with `Ractor::Error`
+(`translation.md`, "Sending to another Ractor"; [ferro-url's
+design](url.md), "Builders that borrow a Url", has the same marker).
+
 There is no block form. A Rust builder ties nothing to a scope that a Ruby
 block would need to end, because the gem opens nothing until the terminal
 call (the next section), and `Clipboard` has no method that consumes it.
@@ -238,7 +249,13 @@ owns a copy, and the image is deeply frozen and shareable. Copying in
 open to change in place, through the String `bytes` answers, where every
 other member of a `Data` value is fixed. Marshal builds a `Data`
 value without `initialize`, so private `marshal_dump` and `marshal_load`
-send its copy through `initialize` too.
+send its copy through `initialize` too. They serve Marshal alone. An image
+with Integer sizes is shareable, so another Ractor gets the object itself.
+Ruby's master copies a `Data` value for another Ractor field by field and
+never asks for the hooks (`ractor.c`, `courier_capture`), and a copy keeps
+a frozen String frozen, so an image with an unshareable size, which only a
+call that raises `TypeError` can use, is copied with its bytes still
+frozen.
 
 Its two methods that make bytes owned, `into_owned_bytes` and
 `to_owned_img` (`src/common.rs:135-139`, `:141-149`), are bound by the

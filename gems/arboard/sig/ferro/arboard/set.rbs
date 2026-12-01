@@ -30,7 +30,8 @@ module Ferro
     # raises, and any later call on it, an option's included, raises
     # `IOError`, as a closed IO does. Take a new one from Clipboard#set for
     # each write. `dup` and `clone` raise `TypeError`, since the crate's `Set`
-    # is not `Clone`.
+    # is not `Clone`, and so does sending one to another Ractor on Ruby 4.0
+    # (`Ractor::Error` on Ruby 4.1).
     #
     # Mirrors the crate's `Set`
     # ([src/lib.rs:215-264](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#215-264)),
@@ -69,6 +70,7 @@ module Ferro
       include Builder
 
       @clipboard: Clipboard
+      @no_clone: Native::NoClone
       @selection: Symbol?
       @wait: (:forever | :once | Float)?
       @exclude_from_history: bool
