@@ -1,26 +1,27 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! Runs an arboard call with Ruby's global VM lock released, for the calls
-//! that can block and for a call that waits its turn at the clipboard
+//! Runs an arboard call with Ruby's global VM lock released
 //! (`doc/contributors/design/gems/arboard.md`, "The GVL and the clipboard's
 //! lock").
 //!
-//! Only some calls block for long: on Linux, a `Set` with `wait`,
+//! Every call into arboard can block. On Linux, a `Set` with `wait`,
 //! `wait_until`, or `wait_once` serves the clipboard until another program
 //! takes it (arboard `src/platform/linux/x11.rs:281-296`; on Wayland,
-//! `wayland.rs:63-68` runs wl-clipboard-rs in the foreground); on Linux,
-//! opening a clipboard waits for the X server (`x11.rs:139-172`); and on
-//! every system a read waits for the program that owns the clipboard: X11
-//! polls it for up to four seconds (`x11.rs:101`, `:371-378`), macOS waits
-//! as long as an owner that promised its data takes to supply it, and
-//! Windows up to 30 seconds for an owner that renders its data only when
-//! asked. Holding the GVL through those would stop every other Ruby
-//! thread. Releasing it has a cost too: getting it back waits for each
-//! thread that wants it to use up its time slice, which Ruby warns about
-//! for short calls (`thread.c:1721-1723` at Ruby v4.0.9). So the callers in
-//! `lib.rs` release it only for the calls above, and for any call that
-//! finds another thread using the clipboard.
+//! `wayland.rs:63-68` runs wl-clipboard-rs in the foreground), and opening a
+//! clipboard waits for the X server (`x11.rs:139-172`). On every system a
+//! read waits for the program that owns the clipboard: X11 polls it for up
+//! to four seconds (`x11.rs:101`, `:371-378`), macOS waits as long as an
+//! owner that promised its data takes to supply it, and Windows up to 30
+//! seconds for an owner that renders its data only when asked. A write or
+//! a clear talks to the X server on X11, retries opening the clipboard with
+//! sleeps between on Windows, and goes through the pasteboard server on
+//! macOS. Holding the GVL through any of those would stop every other Ruby
+//! thread, so the callers in `lib.rs` release it for every call but opening
+//! a clipboard on macOS and Windows, which waits for nothing. Getting the
+//! GVL back costs a thread a wait for each other thread that wants it to use
+//! up its time slice (`thread.c:1721-1723` at Ruby v4.0.9), the price of
+//! never stalling the rest of Ruby.
 //!
 //! The work never runs with the GVL held. It goes through
 //! `rb_thread_call_without_gvl`, which always runs it, and which runs

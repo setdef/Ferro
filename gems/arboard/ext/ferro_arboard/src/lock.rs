@@ -67,7 +67,10 @@ impl<T> Lock<T> {
         }
     }
 
-    /// A turn, if no other caller has one.
+    /// A turn, if no other caller has one. Every call into arboard waits for
+    /// its turn with the GVL released, through a [`Waiter`], so only the
+    /// tests take one this way, to hold the lock or to look at it.
+    #[cfg(test)]
     pub fn try_lock(&self) -> Option<Guard<'_, T>> {
         let mut busy = recover(self.busy.lock());
         if *busy {

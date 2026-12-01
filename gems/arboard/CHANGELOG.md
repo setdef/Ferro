@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Breaking:** `LinuxClipboardKind.allocate` is undefined, and `Marshal.load` gives back the constant a selection was dumped from; each made a selection that was none of the three.
+- Every write and every clear releases Ruby's global VM lock while arboard works, as a read does: on X11 each waits on the X server's connection, on Windows arboard retries opening a clipboard another program holds, and on macOS each goes through the pasteboard server; they held the lock.
 
 ## [0.3.0] - 2026-11-30
 

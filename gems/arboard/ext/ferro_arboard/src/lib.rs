@@ -265,11 +265,6 @@ mod platform {
     /// `src/rust_connection/stream.rs:165`).
     pub const BLOCKS_ON_NEW: bool = true;
 
-    /// Reading asks the owning program for the data and polls for up to four
-    /// seconds (arboard `src/platform/linux/x11.rs:101`, `:371-378`); on
-    /// Wayland, wl-clipboard-rs reads it from a pipe the owner writes.
-    pub const BLOCKS_ON_READS: bool = true;
-
     pub struct GetOptions(Option<LinuxClipboardKind>);
 
     pub struct SetOptions {
@@ -369,13 +364,6 @@ mod platform {
     }
 
     impl SetOptions {
-        /// Whether the write waits for another program: `wait`, `wait_until`,
-        /// and `wait_once` (arboard `src/platform/linux/x11.rs:281-296`;
-        /// `wayland.rs:63-68`).
-        pub const fn waits(&self) -> bool {
-            !matches!(self.wait, Wait::None)
-        }
-
         pub fn set(self, clipboard: &mut arboard::Clipboard) -> arboard::Set<'_> {
             let mut set = clipboard.set();
             if let Some(selection) = self.selection {
@@ -407,14 +395,6 @@ mod platform {
     /// Opening takes the general pasteboard (arboard
     /// `src/platform/osx.rs:111-129`), which waits for no other program.
     pub const BLOCKS_ON_NEW: bool = false;
-
-    /// A program can promise its pasteboard data and supply it only when a
-    /// reader asks, and arboard's read (`src/platform/osx.rs:135-153`,
-    /// `:224-249`) then waits for it, with no timeout: a run measured 70
-    /// seconds against an owner that took that long
-    /// (`doc/contributors/design/gems/arboard.md`, "Which calls release the
-    /// GVL").
-    pub const BLOCKS_ON_READS: bool = true;
 
     pub struct GetOptions;
 
@@ -462,12 +442,6 @@ mod platform {
     }
 
     impl SetOptions {
-        /// Writes here never wait for another program.
-        pub const fn waits(&self) -> bool {
-            let _ = self;
-            false
-        }
-
         pub fn set(self, clipboard: &mut arboard::Clipboard) -> arboard::Set<'_> {
             let set = clipboard.set();
             if self.exclude_from_history {
@@ -491,16 +465,6 @@ mod platform {
     /// Opening does nothing until a builder opens the clipboard (arboard
     /// `src/platform/windows.rs:535-537`).
     pub const BLOCKS_ON_NEW: bool = false;
-
-    /// A program can set a format with delayed rendering and render it only
-    /// when a reader asks (`WM_RENDERFORMAT`), and arboard's read
-    /// (`src/platform/windows.rs:585-608`, through clipboard-win 5.4.3
-    /// `src/raw.rs:523-551`) then waits for it: a run measured up to 30
-    /// seconds, when Windows gives up
-    /// (`doc/contributors/design/gems/arboard.md`, "Which calls release the
-    /// GVL"). Writes wait at most for five tries to open the clipboard, five
-    /// milliseconds apart (`windows.rs:533-560`), and keep the GVL.
-    pub const BLOCKS_ON_READS: bool = true;
 
     pub struct GetOptions;
 
@@ -547,12 +511,6 @@ mod platform {
     }
 
     impl SetOptions {
-        /// Writes here never wait for another program.
-        pub const fn waits(&self) -> bool {
-            let _ = self;
-            false
-        }
-
         pub fn set(self, clipboard: &mut arboard::Clipboard) -> arboard::Set<'_> {
             let mut set = clipboard.set();
             if self.exclude_from_monitoring {
@@ -653,18 +611,22 @@ impl Clipboard {
         settle(ruby, outcome).map(|clipboard| Self(lock::Lock::new(clipboard)))
     }
 
-    /// Runs `operation` on the clipboard, under its lock and `capture`.
+    /// Runs `operation` on the clipboard, under its lock and `capture`,
+    /// with the GVL released (`gvl::without_gvl`).
     ///
-    /// A `blocking` operation (`blocks_on_reads`, `SetOptions::waits`) runs
-    /// with the GVL released (`gvl::without_gvl`), and takes the lock only
-    /// once the GVL is released, so a thread waiting for it never holds up
-    /// the rest of Ruby. Any other operation keeps the GVL, since releasing
-    /// and retaking it costs a time slice per competing thread (gvl.rs), but
-    /// only if the lock is free: when another thread holds it, perhaps
-    /// through a long wait, this one waits for it with the GVL released.
-    /// Either wait ends early for `Thread#raise`, `Thread#kill`, or a
-    /// signal, through the lock's `Waiter`; the operation never runs with
-    /// the GVL held while another thread has the lock.
+    /// Every read, write, and clear can block: a read waits for the program
+    /// that owns the clipboard, and a write that waits serves it until
+    /// another program takes it. On X11 every write and clear sends the X
+    /// server a request and flushes the connection (arboard
+    /// `src/platform/linux/x11.rs:233-241`, `:258-268`), on Windows each
+    /// opens the clipboard, retrying five times five milliseconds apart
+    /// (`src/platform/windows.rs:536-561`), and on macOS each goes through
+    /// the pasteboard server, a process of its own
+    /// (`doc/contributors/design/gems/arboard.md`, "Which calls release the
+    /// GVL"). The call takes the lock only once the GVL is
+    /// released, so a thread waiting for it never holds up the rest of Ruby,
+    /// and the wait ends early for `Thread#raise`, `Thread#kill`, or a
+    /// signal, through the lock's `Waiter`.
     ///
     /// The panic is caught inside the lock, so it never poisons it. A lock
     /// poisoned anyway is still used: arboard's clipboard holds no
@@ -674,18 +636,8 @@ impl Clipboard {
     fn with<T>(
         &self,
         ruby: &Ruby,
-        blocking: bool,
         operation: impl FnOnce(&mut arboard::Clipboard) -> Result<T, arboard::Error>,
     ) -> Result<T, Error> {
-        if !blocking {
-            if let Some(mut clipboard) = self.0.try_lock() {
-                // Settle only once the lock is released: nothing of Ruby's
-                // happens under it.
-                let outcome = capture(|| operation(&mut clipboard));
-                drop(clipboard);
-                return settle(ruby, Ok(outcome));
-            }
-        }
         let waiter = self.0.waiter();
         let outcome = gvl::without_gvl(
             ruby,
@@ -703,9 +655,7 @@ impl Clipboard {
         selection: Option<Symbol>,
     ) -> Result<String, Error> {
         let options = platform::get_options(ruby, selection)?;
-        rb_self.with(ruby, platform::BLOCKS_ON_READS, |clipboard| {
-            options.get(clipboard).text()
-        })
+        rb_self.with(ruby, |clipboard| options.get(clipboard).text())
     }
 
     /// `Get#html`: arboard's `Get::html` (`src/lib.rs:204-207`).
@@ -715,9 +665,7 @@ impl Clipboard {
         selection: Option<Symbol>,
     ) -> Result<String, Error> {
         let options = platform::get_options(ruby, selection)?;
-        rb_self.with(ruby, platform::BLOCKS_ON_READS, |clipboard| {
-            options.get(clipboard).html()
-        })
+        rb_self.with(ruby, |clipboard| options.get(clipboard).html())
     }
 
     /// `Get#image`: arboard's `Get::image` (`src/lib.rs:193-202`), as
@@ -728,9 +676,7 @@ impl Clipboard {
         selection: Option<Symbol>,
     ) -> Result<(usize, usize, RString), Error> {
         let options = platform::get_options(ruby, selection)?;
-        let image = rb_self.with(ruby, platform::BLOCKS_ON_READS, |clipboard| {
-            options.get(clipboard).image()
-        })?;
+        let image = rb_self.with(ruby, |clipboard| options.get(clipboard).image())?;
         Ok((image.width, image.height, ruby.str_from_slice(&image.bytes)))
     }
 
@@ -747,9 +693,7 @@ impl Clipboard {
         selection: Option<Symbol>,
     ) -> Result<Vec<String>, Error> {
         let options = platform::get_options(ruby, selection)?;
-        let paths = rb_self.with(ruby, platform::BLOCKS_ON_READS, |clipboard| {
-            options.get(clipboard).file_list()
-        })?;
+        let paths = rb_self.with(ruby, |clipboard| options.get(clipboard).file_list())?;
         Ok(paths
             .iter()
             .map(|path| path.to_string_lossy().into_owned())
@@ -760,7 +704,7 @@ impl Clipboard {
     /// (`src/lib.rs:272-277`, `src/platform/linux/mod.rs:432-459`).
     fn native_clear(ruby: &Ruby, rb_self: &Self, selection: Option<Symbol>) -> Result<(), Error> {
         let options = platform::get_options(ruby, selection)?;
-        rb_self.with(ruby, false, |clipboard| options.clear(clipboard))
+        rb_self.with(ruby, |clipboard| options.clear(clipboard))
     }
 
     /// `Set#text`: arboard's `Set::text` (`src/lib.rs:227-232`).
@@ -771,9 +715,7 @@ impl Clipboard {
         args: SetArgs,
     ) -> Result<(), Error> {
         let options = platform::set_options(ruby, args)?;
-        rb_self.with(ruby, options.waits(), |clipboard| {
-            options.set(clipboard).text(text)
-        })
+        rb_self.with(ruby, |clipboard| options.set(clipboard).text(text))
     }
 
     /// `Set#html`: arboard's `Set::html` (`src/lib.rs:234-246`).
@@ -785,7 +727,7 @@ impl Clipboard {
         args: SetArgs,
     ) -> Result<(), Error> {
         let options = platform::set_options(ruby, args)?;
-        rb_self.with(ruby, options.waits(), |clipboard| {
+        rb_self.with(ruby, |clipboard| {
             options.set(clipboard).html(html, alt_text)
         })
     }
@@ -809,7 +751,7 @@ impl Clipboard {
                 &Failure::Arboard(arboard::Error::ConversionFailure),
             ));
         }
-        rb_self.with(ruby, options.waits(), |clipboard| {
+        rb_self.with(ruby, |clipboard| {
             options.set(clipboard).image(arboard::ImageData {
                 width,
                 height,
@@ -830,9 +772,7 @@ impl Clipboard {
             .into_iter()
             .map(path_from_ruby)
             .collect::<Result<Vec<_>, _>>()?;
-        rb_self.with(ruby, options.waits(), |clipboard| {
-            options.set(clipboard).file_list(&paths)
-        })
+        rb_self.with(ruby, |clipboard| options.set(clipboard).file_list(&paths))
     }
 }
 

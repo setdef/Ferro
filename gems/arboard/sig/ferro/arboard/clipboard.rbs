@@ -64,16 +64,16 @@ module Ferro
     # that. Calls on separate Clipboards at the same moment can raise
     # Error::ClipboardOccupied, as they are likely to on Windows.
     #
-    # A call that can wait releases Ruby's global VM lock (the GVL, which
-    # lets one Ruby thread run at a time) while the crate works, so other
-    # threads run meanwhile. Those calls are, on every system, every read,
-    # which waits for the program that owns the clipboard (see #get_text
-    # for how long), and a call that waits its turn; and on Linux,
-    # Clipboard.new, which connects to the display server and waits for its
-    # answers, and every write with SetExtLinux#wait,
-    # SetExtLinux#wait_until, or SetExtLinux#wait_once. Every other call keeps the lock, since it
-    # returns sooner than handing the lock over and taking it back would
-    # take. Ctrl-C, `Thread#raise`, and `Thread#kill` end a wait for a turn.
+    # Every read, write, and clear releases Ruby's global VM lock (the GVL,
+    # which lets one Ruby thread run at a time) while the crate works, so
+    # other threads run meanwhile, since each can wait: a read for the
+    # program that owns the clipboard (see #get_text for how long), a write
+    # or a clear for the system's clipboard service, and a call that finds
+    # another thread's call running for its turn. So does Clipboard.new on
+    # Linux, which connects to the display server and waits for its answers.
+    # Only Clipboard.new on macOS and Windows keeps the lock, since it waits
+    # for nothing there. Ctrl-C, `Thread#raise`, and `Thread#kill` end a wait
+    # for a turn.
     # Once the crate is running a call, nothing stops it: an interrupt takes
     # effect when the call returns, and the process does not exit until a
     # thread in such a call finishes.

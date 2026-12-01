@@ -386,14 +386,10 @@ caller can pass.
 
 ### Which calls release the GVL
 
-A call releases Ruby's global VM lock only if it can block:
+Every call into arboard releases Ruby's global VM lock, since each can
+block, and the error rule (`translation.md`) runs no blocking work with
+the GVL held:
 
-- On Linux, `Clipboard.new`, which connects to the X server and waits for
-  its answers (`src/platform/linux/x11.rs:139-172`), over TCP for a remote
-  display, which x11rb connects with no timeout (x11rb 0.13.2
-  `src/rust_connection/stream.rs:165`). arboard's constructor cannot be
-  cut short, so the unblocking function the gem gives Ruby for it does
-  nothing, and an interrupt takes effect once it returns.
 - On every system, every read, since each waits for the program that owns
   the clipboard. X11 asks the owner for the data and polls for up to four
   seconds (`src/platform/linux/x11.rs:101`, `:371-378`), and
@@ -408,17 +404,36 @@ A call releases Ruby's global VM lock only if it can block:
 - On Linux, every write with `wait`, `wait_until`, or `wait_once`, which
   serves the clipboard until another program takes it (`x11.rs:281-296`;
   `src/platform/linux/wayland.rs:63-68`).
+- On every system, every other write and every clear. On X11 each sends
+  the X server a request and flushes the connection (`x11.rs:233-241`,
+  `:258-268`), and a write first takes the lock on the selection's data,
+  which the thread that serves other programs holds while it answers one
+  (`:615`).
+  On Windows each opens the clipboard, which another program may hold, and
+  arboard tries six times, five milliseconds apart (`windows.rs:536-561`).
+  On macOS each goes through the pasteboard server, a separate process
+  (`/usr/libexec/pboard`).
+- On Linux, `Clipboard.new`, which connects to the X server and waits for
+  its answers (`src/platform/linux/x11.rs:139-172`), over TCP for a remote
+  display, which x11rb connects with no timeout (x11rb 0.13.2
+  `src/rust_connection/stream.rs:165`). arboard's constructor cannot be
+  cut short, so the unblocking function the gem gives Ruby for it does
+  nothing, and an interrupt takes effect once it returns.
 - On any platform, a call that finds another thread holding this
   `Clipboard`'s lock, which waits for it with the GVL released.
 
-Every other call keeps the GVL. A thread that retakes it waits out a time
-slice for each other thread that wants it, a cost Ruby's maintainers note
-for short calls (Ruby v4.0.9 `thread.c:1721-1723`), so releasing it around
-every call slows down every program with busy threads. arboard opens the
-Windows clipboard with at most five retries 5 ms apart
-(`src/platform/windows.rs:533-560`), so a write there keeps the GVL.
-`BLOCKS_ON_READS`, in each platform module of `lib.rs`, holds the choice
-for reads, and `BLOCKS_ON_NEW` for opening.
+Only `Clipboard.new` on macOS and Windows keeps the GVL: on Windows it
+opens nothing (`windows.rs:535-537`), and on macOS it takes the general
+pasteboard object (`osx.rs:111-129`). `BLOCKS_ON_NEW`, in each platform
+module of `lib.rs`, holds that choice.
+
+A thread that retakes the GVL waits out a time slice for each other thread
+that wants it, a cost Ruby's maintainers note for short calls (Ruby v4.0.9
+`thread.c:1721-1723`). The gem once kept the GVL for writes and clears to
+spare a busy program that cost, but a write or clear that waits on the X
+server, on another program that holds the Windows clipboard, or on the
+pasteboard server then stalled every Ruby thread for as long, which the
+error rule does not allow.
 
 How long a macOS or Windows read waits was measured, since the choice
 rests on it. A probe owner, in a child process, offered plain text it
@@ -496,9 +511,9 @@ clipboard in `lock::Lock`, which gives one caller at a time a turn. On
 Linux a turn can last long, since a write that waits holds it until
 another program takes the clipboard, so a thread waiting its turn must be
 interruptible. `std::sync::Mutex::lock` cannot be cut short, so the turn
-is a busy flag under a `Mutex` with a `Condvar`. A short call takes a turn
-with `try_lock` while holding the GVL. If another thread has the turn, the
-call waits for it with the GVL released, so it never stalls the VM.
+is a busy flag under a `Mutex` with a `Condvar`. Every call waits for its
+turn with the GVL released, so it never stalls the VM; `try_lock` is only
+the tests' way to hold the lock or look at it.
 
 The lock's `Waiter` is the unblocking function the gem passes to
 `rb_thread_call_without_gvl`: it sets a flag under the lock's mutex and

@@ -9,11 +9,11 @@ require "test_helper"
 require "open3"
 require "rbconfig"
 
-# Calls that can block release Ruby's global VM lock; short calls keep it,
-# since releasing and retaking it costs a time slice per competing thread
+# Every call into arboard can block, so each releases Ruby's global VM lock
 # (doc/contributors/design/gems/arboard.md, "Which calls release the GVL").
 # On every system a read can block on the program that owns the clipboard,
-# and on Linux so can a write that waits.
+# and a write or a clear on the system's clipboard service; on Linux a write
+# that waits serves the clipboard until another program takes it.
 #
 # These tests count the releases (gvl.rs RELEASES) rather than time a
 # spinning thread. A released lock does not promise another thread runs:
@@ -209,8 +209,17 @@ class TestGvl < Minitest::Test
     assert_equal 1, releases { clipboard.set.wait_until(past).text("waited") }
   end
 
-  def test_writes_that_do_not_wait_keep_the_lock
-    assert_equal 0, releases { clipboard.set_text("short") }
+  # A write or a clear waits too: on X11 for the X server's connection, on
+  # Windows while arboard retries opening the clipboard (src/platform/
+  # windows.rs:536-561), on macOS for the pasteboard server. So each
+  # releases the lock, as every call into arboard but opening on macOS and
+  # Windows does (doc/contributors/design/gems/arboard.md, "Which calls
+  # release the GVL").
+  def test_writes_and_clears_release_the_lock
+    assert_equal 1, releases { clipboard.set_text("short") }
+    assert_equal 1, releases { clipboard.set.html("<b>short</b>", nil) }
+    assert_equal 1, releases { clipboard.clear }
+    assert_equal 1, releases { clipboard.clear_with.default }
   end
 
   # The scripts below hold the clipboard in a write that waits for another
