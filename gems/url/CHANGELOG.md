@@ -14,6 +14,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-30
+
 ### Added
 
 - The RBS type alias `Ferro::Url::FormUrlencoded::encoding_override`, form_urlencoded's `EncodingOverride`, and `Ferro::Url::encoding_override`, as url re-exports it: `nil`, or an object that answers `call` with a String and returns a String. `ParseOptions#encoding_override` and `FormUrlencoded::Serializer#encoding_override` take one in their signatures.
@@ -182,7 +184,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 - `ParseError` with a subclass per variant, and `Error` for url's `Err(())` results. A panic inside url raises `Error` instead of ending the process.
 - Built with url's `serde` and `expose_internals` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.7.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.8.0...HEAD
+[0.8.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.8.0
 [0.7.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.7.0
 [0.6.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.6.0
 [0.5.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.5.0

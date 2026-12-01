@@ -177,7 +177,7 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-url", git: "https://github.com/setdef/Ferro", tag: "ferro-url/v0.7.0",
+  gem "ferro-url", git: "https://github.com/setdef/Ferro", tag: "ferro-url/v0.8.0",
     glob: "gems/url/*.gemspec"
 
 --
@@ -194,7 +194,7 @@ points it at this gem's folder.
 === A precompiled gem
 
 Download the file for your system from the
-{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.7.0]
+{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.8.0]
 on GitHub, and check its SHA-256 against the one the release notes list,
 with the command for your system:
 
@@ -204,13 +204,13 @@ SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  sha256sum ferro-url-0.7.0-x86_64-linux-gnu.gem
-  shasum -a 256 ferro-url-0.7.0-arm64-darwin.gem
-  certutil -hashfile ferro-url-0.7.0-x64-mingw-ucrt.gem SHA256
+  sha256sum ferro-url-0.8.0-x86_64-linux-gnu.gem
+  shasum -a 256 ferro-url-0.8.0-arm64-darwin.gem
+  certutil -hashfile ferro-url-0.8.0-x64-mingw-ucrt.gem SHA256
 
 Then install the file:
 
-  gem install ./ferro-url-0.7.0-x86_64-linux-gnu.gem
+  gem install ./ferro-url-0.8.0-x86_64-linux-gnu.gem
 
 In an app that uses Bundler, put the file in the app's
 <tt>vendor/cache</tt> folder instead, add the gem to the Gemfile, and
