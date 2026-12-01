@@ -496,7 +496,13 @@ crates once, before it starts the shards. A run starts one shard for
 every two processors, from one to eight, since the two runs start theirs
 at once.
 Splitting by test rather than by file spreads a slow file's tests, such
-as those of the pre-push hook, over every shard. A shard takes the
+as those of the pre-push hook, over every shard. A class whose tests
+share a setup that costs more than they do runs whole in one shard
+instead (`TestShard.whole`): `TestCompile` and `TestDesktopTasks` each
+read one child process that loads the Rakefile, which takes about five
+seconds on Windows with Ruby 4.0 beside the hook's other checks, and
+spread over the shards each shard that ran one of their tests loaded it
+again. A shard takes the
 variable out of its environment before its tests run, so a suite that a
 test starts in a separate process runs whole. `rake test:tooling` run by
 itself, as the whole gate and CI run it, takes no shard and runs every

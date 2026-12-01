@@ -76,12 +76,28 @@ class TestShard
     @count = count
   end
 
+  # Has every test of +test_class+ run in one shard: for a class whose
+  # tests share a setup that costs more than they do, made once in each
+  # process that runs any of them, such as a child process that loads the
+  # Rakefile, which takes seconds on Windows.
+  def self.whole(test_class)
+    whole_classes << test_class.name
+  end
+
+  # The names of the classes #whole was given.
+  def self.whole_classes
+    @whole_classes ||= []
+  end
+
   # The methods of +methods+, a class's tests, that this shard runs, in
   # their order there: every count-th of them by name, from a place the
   # class's name gives, so that classes with fewer tests than there are
-  # shards do not all run in the first.
+  # shards do not all run in the first; or all of them in the shard at
+  # that place, for a class given to TestShard.whole.
   def select(class_name, methods)
     offset = Zlib.crc32(class_name) % count
+    return ((offset == index) ? methods : []) if TestShard.whole_classes.include?(class_name)
+
     mine = methods.sort.each_with_index.filter_map { |method, place| method if (place + offset) % count == index }
     methods & mine
   end

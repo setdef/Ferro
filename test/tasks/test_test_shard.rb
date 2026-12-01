@@ -44,6 +44,18 @@ class TestTestShard < Minitest::Test
     assert_operator firsts.uniq.size, :>, 1
   end
 
+  # A class whose tests share a costly setup runs whole in one shard, so
+  # only one process makes that setup.
+  def test_a_whole_class_runs_every_test_in_one_shard
+    whole = Class.new { def self.name = "TestWholeSomething" }
+    TestShard.whole(whole)
+    shares = (0...4).map { |index| TestShard.new(index, 4).select("TestWholeSomething", METHODS) }
+
+    assert_equal [[], [], [], METHODS], shares.sort_by(&:size)
+  ensure
+    TestShard.whole_classes.delete("TestWholeSomething")
+  end
+
   # A shard keeps the order Minitest gave, which may be random.
   def test_a_shard_keeps_the_order_it_was_given
     shuffled = METHODS.shuffle(random: Random.new(3))

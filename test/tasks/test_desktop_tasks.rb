@@ -9,83 +9,110 @@ require "test_helper"
 require "json"
 require "open3"
 require "rbconfig"
+require_relative "../../tasks/test_shard"
 
 # The test tasks sort each gem's desktop tests from the rest (doc/contributors/design/gate.md, "The desktop tests"):
 # the core tasks never run a file in a gem's test/desktop/ and take
 # FERRO_DESKTOP from their test processes; the desktop tasks run only those
 # files, and only when FERRO_DESKTOP is 1; and the gate sets it before any
-# test runs. Each test loads the real Rakefile in a child rake, with sh
-# recording its commands in place of running them, and every task's
-# prerequisites taken away, so nothing compiles or runs.
+# test runs. One child rake loads the real Rakefile for every test, since a
+# load takes seconds on Windows, with sh recording its commands in place of
+# running them, and runs each task it asks about without its
+# prerequisites, so nothing compiles or runs.
 class TestDesktopTasks < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
-  CHILD = <<~RUBY
+  # Every test reads one child's answers, so the tests run in one shard.
+  TestShard.whole(self)
+
+  # Answers each question below, given the task names to ask about as
+  # JSON, and prints the answers as JSON. It reads what the tasks are
+  # before it runs any, since running a task alone takes its
+  # prerequisites away.
+  CHILD = <<~'RUBY'
     require "rake"
     require "json"
+    require "stringio"
     $commands = []
     Rake::FileUtilsExt.define_method(:sh) { |*command, **| $commands << command }
     Rake.application.init("rake", [])
     Rake.application.load_rakefile
-    result = eval($stdin.read, TOPLEVEL_BINDING)
-    print "\\n", JSON.generate(result)
+    names = JSON.parse($stdin.read)
+    printing = lambda do |&block|
+      out = StringIO.new
+      $stdout = out
+      block.call
+      out.string
+    ensure
+      $stdout = STDOUT
+    end
+    answers = {}
+
+    seen = {}
+    walk = lambda do |task|
+      next if seen[task.name]
+
+      seen[task.name] = true
+      task.prerequisite_tasks.each(&walk)
+    end
+    walk.call(Rake::Task["test:core"])
+    answers["core_reaches"] = seen.keys
+    answers["arboard"] = Rake::Task["test:arboard"].prerequisites.dup
+    answers["first"] = ["default", *Rake::Task.tasks.map(&:name).grep(/\Agate:/)].to_h do |name|
+      [name, Rake::Task[name].prerequisites.first]
+    end
+    answers["commands"] = names.fetch("minitest").to_h { |name| [name, printing.call { Rake::Task["#{name}:cmd"].invoke }] }
+
+    # Runs the task alone with FERRO_DESKTOP set to +desktop+, and answers
+    # the commands it ran (each the environment, then the command) and
+    # what it printed.
+    alone = lambda do |name, desktop|
+      ENV["FERRO_DESKTOP"] = desktop
+      task = Rake::Task[name]
+      task.clear_prerequisites
+      task.reenable
+      $commands.clear
+      printed = printing.call { task.invoke }
+      [$commands.dup, printed]
+    end
+    answers["without"] = names.fetch("desktop").to_h { |name| [name, alone.call(name, nil)] }
+    answers["with"] = names.fetch("desktop").to_h { |name| [name, alone.call(name, "1")] }
+    answers["core"] = alone.call("test:ruby:core:arboard", "1")
+
+    ENV["FERRO_DESKTOP"] = nil
+    Rake::Task["test:allow_desktop"].invoke
+    answers["allowed"] = ENV["FERRO_DESKTOP"]
+    print "\n", JSON.generate(answers)
   RUBY
 
-  # The value of +script+ in a child rake with the Rakefile loaded, as
-  # JSON, and what the child printed before it, with +env+ added to its
-  # environment.
-  private def in_rake(script, env = {})
-    output, errors, status = Open3.capture3(env, RbConfig.ruby, "-e", CHILD, stdin_data: script, chdir: ROOT)
-    assert status.success?, errors
-    printed, _, json = output.rpartition("\n")
-    [JSON.parse(json), printed]
+  # The tasks of each gem's Ruby tests, by kind, from the files git tracks.
+  def self.minitest_tasks
+    Tracked.gem_dirs(ROOT).flat_map do |dir|
+      gem = File.basename(dir)
+      desktop = Tracked.files(ROOT, "#{dir}/test/desktop/**/test_*.rb")
+      ["test:ruby:core:#{gem}", *("test:ruby:desktop:#{gem}" unless desktop.empty?)]
+    end
   end
 
-  # Runs the task +name+ alone, without its prerequisites, and returns the
-  # commands it ran (each the environment, then the command) and what it
-  # printed.
-  private def invoke_alone(name, env = {})
-    invoke_each_alone([name], env).fetch(name)
+  def self.answers
+    @answers ||= begin
+      names = { "minitest" => minitest_tasks, "desktop" => minitest_tasks.grep(/\Atest:ruby:desktop:/) }
+      output, errors, status = Open3.capture3({ "FERRO_DESKTOP" => nil }, RbConfig.ruby, "-e", CHILD,
+        stdin_data: JSON.generate(names), chdir: ROOT)
+      raise "the child rake failed: #{errors}" unless status.success?
+
+      JSON.parse(output.rpartition("\n").last)
+    end
   end
 
-  # Runs each task in +names+ alone, as #invoke_alone does, and returns
-  # each one's commands and output by name. One child loads the Rakefile
-  # for them all, since a load takes seconds on Windows and the watchdog
-  # gives a test a minute.
-  private def invoke_each_alone(names, env = {})
-    results, = in_rake(<<~RUBY, env)
-      require "stringio"
-      #{names.inspect}.to_h do |name|
-        out = StringIO.new
-        $stdout = out
-        task = Rake::Task[name]
-        task.clear_prerequisites
-        task.invoke
-        [name, [$commands.dup, out.string]]
-      ensure
-        $stdout = STDOUT
-        $commands.clear
-      end
-    RUBY
-    results
+  private def answers
+    self.class.answers
   end
 
   # The files each Minitest task in +names+ runs, from the command its
-  # :cmd task prints, by name. One child loads the Rakefile for them all,
-  # since a load takes seconds on Windows.
+  # :cmd task prints, by name.
   private def files_of(names)
-    printed, = in_rake(<<~RUBY)
-      require "stringio"
-      #{names.inspect}.to_h do |name|
-        out = StringIO.new
-        $stdout = out
-        Rake::Task["\#{name}:cmd"].invoke
-        [name, out.string]
-      ensure
-        $stdout = STDOUT
-      end
-    RUBY
-    printed.transform_values do |command|
+    answers.fetch("commands").slice(*names).transform_values do |command|
       command.scan(/require "([^"]+)"/).flatten - ["tasks/test_watchdog", "tasks/desktop", "minitest/autorun"]
     end
   end
@@ -113,17 +140,7 @@ class TestDesktopTasks < Minitest::Test
   end
 
   def test_no_core_task_reaches_a_desktop_task
-    reached, = in_rake(<<~RUBY)
-      seen = {}
-      walk = lambda do |task|
-        next if seen[task.name]
-
-        seen[task.name] = true
-        task.prerequisite_tasks.each(&walk)
-      end
-      walk.call(Rake::Task["test:core"])
-      seen.keys
-    RUBY
+    reached = answers.fetch("core_reaches")
 
     assert_includes reached, "test:ruby:core:arboard"
     assert_empty reached.grep(/desktop/)
@@ -132,7 +149,8 @@ class TestDesktopTasks < Minitest::Test
   def test_a_desktop_task_runs_nothing_without_the_variable_and_says_why
     names = gems_with_desktop_tests.map { |gem| "test:ruby:desktop:#{gem}" }
 
-    invoke_each_alone(names, "FERRO_DESKTOP" => nil).each do |name, (commands, printed)|
+    assert_equal names.sort, answers.fetch("without").keys.sort
+    answers.fetch("without").each do |name, (commands, printed)|
       gem = name.delete_prefix("test:ruby:desktop:")
       assert_empty commands, gem
       assert_includes printed, "test:desktop:#{gem}: skipped, since its tests would use this session's desktop " \
@@ -143,7 +161,8 @@ class TestDesktopTasks < Minitest::Test
   def test_with_the_variable_a_desktop_task_gives_it_to_its_test_process
     names = gems_with_desktop_tests.map { |gem| "test:ruby:desktop:#{gem}" }
 
-    invoke_each_alone(names, "FERRO_DESKTOP" => "1").each do |name, (commands, _)|
+    assert_equal names.sort, answers.fetch("with").keys.sort
+    answers.fetch("with").each do |name, (commands, _)|
       assert_equal 1, commands.size, name
       env, command = commands.first
       assert_equal({ "FERRO_DESKTOP" => "1" }, env)
@@ -152,7 +171,7 @@ class TestDesktopTasks < Minitest::Test
   end
 
   def test_a_core_task_takes_the_variable_from_its_test_process
-    commands, = invoke_alone("test:ruby:core:arboard", "FERRO_DESKTOP" => "1")
+    commands, = answers.fetch("core")
 
     assert_equal 1, commands.size
     env, command = commands.first
@@ -161,13 +180,8 @@ class TestDesktopTasks < Minitest::Test
   end
 
   def test_the_gate_lets_the_desktop_tests_run_before_anything_else
-    (first, set), = in_rake(<<~RUBY, "FERRO_DESKTOP" => nil)
-      first = ["default", *Rake::Task.tasks.map(&:name).grep(/\\Agate:/)].to_h do |name|
-        [name, Rake::Task[name].prerequisites.first]
-      end
-      Rake::Task["test:allow_desktop"].invoke
-      [first, ENV["FERRO_DESKTOP"]]
-    RUBY
+    first = answers.fetch("first")
+    set = answers.fetch("allowed")
 
     first.each { |name, prerequisite| assert_equal "test:allow_desktop", prerequisite, name }
     assert_operator first.size, :>, 1
@@ -175,7 +189,7 @@ class TestDesktopTasks < Minitest::Test
   end
 
   def test_each_gem_task_runs_its_core_tests_then_its_desktop_tests
-    prerequisites, = in_rake(%(Rake::Task["test:arboard"].prerequisites))
+    prerequisites = answers.fetch("arboard")
 
     assert_equal %w[test:core:arboard test:desktop:arboard], prerequisites
   end

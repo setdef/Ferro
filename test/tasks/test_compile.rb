@@ -9,6 +9,7 @@ require "test_helper"
 require "json"
 require "open3"
 require "rbconfig"
+require_relative "../../tasks/test_shard"
 
 # rb_sys's rb_sys:env:default task, shared by every extension task, set
 # RB_SYS_CARGO_MANIFEST_DIR once per rake run to the first gem's crate, and
@@ -20,34 +21,46 @@ require "rbconfig"
 class TestCompile < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
+  # Every test reads one child's answers, so the tests run in one shard.
+  TestShard.whole(self)
+
+  # Loads the real Rakefile once, with every gem's extension task, runs the
+  # shared env task, and prints what each test below reads, as JSON: a
+  # load takes seconds on Windows.
   CHILD = <<~RUBY
-    require "rake"
-    Rake.application.init("rake", [])
-    Rake.application.load_rakefile
-    Rake::Task["rb_sys:env:default"].invoke
-    print ENV.fetch("RB_SYS_CARGO_MANIFEST_DIR", "unset"), "|", ENV.fetch("RB_SYS_CARGO_PROFILE", "unset")
-  RUBY
-
-  def test_the_shared_env_task_leaves_each_makefile_its_own_crate
-    env = { "RB_SYS_CARGO_MANIFEST_DIR" => nil, "RB_SYS_CARGO_PROFILE" => nil }
-    output, errors, status = Open3.capture3(env, RbConfig.ruby, "-e", CHILD, chdir: ROOT)
-
-    assert status.success?, errors
-    manifest_dir, profile = output.split("|")
-
-    assert_equal "unset", manifest_dir
-    assert_equal "release", profile
-  end
-
-  SOURCES_CHILD = <<~RUBY
     require "rake"
     require "json"
     Rake.application.init("rake", [])
     Rake.application.load_rakefile
-    print JSON.generate(ObjectSpace.each_object(FerroExtensionTask).to_h { |task|
-      [task.instance_variable_get(:@ferro_gem).name, task.source_patterns]
-    })
+    Rake::Task["rb_sys:env:default"].invoke
+    tasks = ObjectSpace.each_object(FerroExtensionTask).to_a
+    print "\n", JSON.generate(
+      "env" => [ENV.fetch("RB_SYS_CARGO_MANIFEST_DIR", "unset"), ENV.fetch("RB_SYS_CARGO_PROFILE", "unset")],
+      "patterns" => tasks.to_h { |task| [task.instance_variable_get(:@ferro_gem).name, task.source_patterns] },
+      "files" => tasks.to_h { |task| [task.instance_variable_get(:@ferro_gem).dir, FileList[*task.source_patterns].to_a] },
+    )
   RUBY
+
+  def self.answers
+    @answers ||= begin
+      env = { "RB_SYS_CARGO_MANIFEST_DIR" => nil, "RB_SYS_CARGO_PROFILE" => nil }
+      output, errors, status = Open3.capture3(env, RbConfig.ruby, "-e", CHILD, chdir: ROOT)
+      raise "the child rake failed: #{errors}" unless status.success?
+
+      JSON.parse(output.rpartition("\n").last)
+    end
+  end
+
+  private def answers
+    self.class.answers
+  end
+
+  def test_the_shared_env_task_leaves_each_makefile_its_own_crate
+    manifest_dir, profile = answers.fetch("env")
+
+    assert_equal "unset", manifest_dir
+    assert_equal "release", profile
+  end
 
   # rb_sys's source_files globs **/Cargo.{toml,lock} and **/.cargo/**/*
   # from the working directory, the repository's root, once per gem as
@@ -56,10 +69,7 @@ class TestCompile < Minitest::Test
   # load took up to a minute, and the test watchdog stopped tests that
   # load it.
   def test_each_extension_task_looks_for_its_sources_in_its_own_gem
-    output, errors, status = Open3.capture3(RbConfig.ruby, "-e", SOURCES_CHILD, chdir: ROOT)
-
-    assert status.success?, errors
-    patterns = JSON.parse(output)
+    patterns = answers.fetch("patterns")
 
     refute_empty patterns
     patterns.each do |name, globs|
@@ -67,23 +77,11 @@ class TestCompile < Minitest::Test
     end
   end
 
-  FILES_CHILD = <<~RUBY
-    require "rake"
-    require "json"
-    Rake.application.init("rake", [])
-    Rake.application.load_rakefile
-    print JSON.generate(ObjectSpace.each_object(FerroExtensionTask).to_h { |task|
-      [task.instance_variable_get(:@ferro_gem).dir, FileList[*task.source_patterns].to_a]
-    })
-  RUBY
-
   # A source file the patterns miss would leave a stale extension: every
   # tracked file that goes into a gem's compiled extension is among the
   # files of its task, and no file of another gem is.
   def test_each_extension_task_depends_on_every_file_that_goes_into_its_extension
-    output, errors, status = Open3.capture3(RbConfig.ruby, "-e", FILES_CHILD, chdir: ROOT)
-    assert status.success?, errors
-    found = JSON.parse(output)
+    found = answers.fetch("files")
     listing, = Open3.capture2("git", "ls-files", "gems", chdir: ROOT)
     tracked = listing.lines.map(&:chomp)
 
