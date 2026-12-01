@@ -21,6 +21,24 @@ class TestBuilders < Minitest::Test
     assert_instance_of Ferro::Arboard::Clear, clipboard.clear_with
   end
 
+  # arboard 3.7.0's Get, Set, and Clear derive nothing (src/lib.rs:183,
+  # :222, :268), so no Rust caller can copy one, and a Ruby copy would be a
+  # second builder over the same clipboard that has not been used up
+  # (doc/contributors/design/translation.md).
+  def test_a_builder_refuses_a_copy
+    {
+      clipboard.get => "arboard's Get is not Clone",
+      clipboard.set => "arboard's Set is not Clone",
+      clipboard.clear_with => "arboard's Clear is not Clone",
+    }.each do |builder, reason|
+      expected = "can't copy #{builder.class}: #{reason}"
+
+      assert_equal expected, assert_raises(TypeError) { builder.dup }.message
+      assert_equal expected, assert_raises(TypeError) { builder.clone }.message
+      assert_equal expected, assert_raises(TypeError) { builder.clone(freeze: false) }.message
+    end
+  end
+
   def test_get_and_set_text
     clipboard.set.text("through the builder")
 

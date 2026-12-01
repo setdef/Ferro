@@ -15,6 +15,11 @@ module Ferro
       # Marks this builder used up by `name`, its terminal method; raises
       # `IOError` if one already did.
       private def consume: (String name) -> String
+      # Raises `TypeError`: arboard's `Get`, `Set`, and `Clear` derive no
+      # `Clone` (`src/lib.rs:183`, `:222`, `:268`), so a copy would be a
+      # builder no Rust caller can make, over the same clipboard, with a copy
+      # of the record of what used the original up.
+      private def initialize_copy: (self source) -> bot
       # Raises `IOError` once a terminal method has used this builder up.
       private def live!: () -> void
     end

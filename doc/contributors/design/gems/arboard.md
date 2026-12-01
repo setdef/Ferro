@@ -101,6 +101,12 @@ whatever the call returns, so the mark is set as the call starts, and a
 terminal method that raises uses its builder up too. The private module
 `Builder` holds the mark, since the platform modules check it as well.
 
+arboard derives no `Clone` for `Get`, `Set`, or `Clear` (`src/lib.rs:183`,
+`:222`, `:268`), so `dup` and `clone` raise `TypeError`, as
+`translation.md`'s row for a type with neither `Copy` nor `Clone` has it.
+Ruby's copy would be a second builder over the same clipboard that no Rust
+caller can make, with a copy of the record of what used the original up.
+
 There is no block form. A Rust builder ties nothing to a scope that a Ruby
 block would need to end, because the gem opens nothing until the terminal
 call (the next section), and `Clipboard` has no method that consumes it.

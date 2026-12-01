@@ -29,7 +29,8 @@ module Ferro
     # A Set writes once. Its format method uses it up, even when the write
     # raises, and any later call on it, an option's included, raises
     # `IOError`, as a closed IO does. Take a new one from Clipboard#set for
-    # each write.
+    # each write. `dup` and `clone` raise `TypeError`, since the crate's `Set`
+    # is not `Clone`.
     #
     # Mirrors the crate's `Set`
     # ([src/lib.rs:215-264](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#215-264)),

@@ -28,7 +28,8 @@ module Ferro
     #
     # A Get reads once. Its format method uses it up, even when the read
     # raises, and any later call on it raises `IOError`, as a closed IO
-    # does. Take a new one from Clipboard#get for each read.
+    # does. Take a new one from Clipboard#get for each read. `dup` and `clone`
+    # raise `TypeError`, since the crate's `Get` is not `Clone`.
     #
     # Mirrors the crate's `Get`
     # ([src/lib.rs:176-213](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#176-213)),

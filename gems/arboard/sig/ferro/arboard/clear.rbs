@@ -23,7 +23,8 @@ module Ferro
     #
     # A Clear clears once. The method that finishes it uses it up, even when
     # the clear raises, and any later call on it raises `IOError`, as a
-    # closed IO does.
+    # closed IO does. `dup` and `clone` raise `TypeError`, since the crate's
+    # `Clear` is not `Clone`.
     #
     # Mirrors the crate's `Clear`
     # ([src/lib.rs:266-278](https://docs.rs/crate/arboard/3.7.0/source/src/lib.rs#266-278)),

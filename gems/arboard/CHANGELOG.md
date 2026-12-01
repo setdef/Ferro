@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `dup` and `clone` of a `Get`, `Set`, or `Clear` raise `TypeError`, as arboard's builders are not `Clone`; they answered a second builder over the same clipboard.
+
 ### Fixed
 
 - **Breaking:** `SetExtLinux#wait_until` with `-Float::INFINITY`, or a deadline further in the past than Rust's `Instant` reaches, raises `RangeError` with Rust's panic text when the write runs, as a NaN or `Float::INFINITY` deadline does; it waited for nothing.
