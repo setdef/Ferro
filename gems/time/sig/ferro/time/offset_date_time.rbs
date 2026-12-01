@@ -120,7 +120,7 @@ module Ferro
       #
       #     Ferro::Time::OffsetDateTime.from_unix_timestamp(0) == Ferro::Time::OffsetDateTime::UNIX_EPOCH # => true
       #     Ferro::Time::OffsetDateTime.from_unix_timestamp(-86_400).to_s # => "1969-12-31 0:00:00.0 +00:00:00"
-      #     Ferro::Time::OffsetDateTime.from_unix_timestamp(400_000_000_000)
+      #     Ferro::Time::OffsetDateTime.from_unix_timestamp(40_000_000_000_000)
       #     # raises Ferro::Time::Error::ComponentRange: timestamp was not in range
       def self.from_unix_timestamp: (Integer timestamp) -> OffsetDateTime
       # Creates an OffsetDateTime in UTC from a Unix timestamp in nanoseconds,
