@@ -13,33 +13,31 @@ module Ferro
     # A date in the proleptic Gregorian calendar: a year, a month, and a day.
     #
     # Ruby's ::Date reckons in the Julian calendar before 1582 by default,
-    # carries a calendar reform setting, and accepts dates far outside the
-    # range a Rust service will read back. A date you hand to a Rust program,
-    # or read from one, follows time's rules instead: years from -9999 to 9999
-    # (or -999,999 to 999,999 when installed with time's
-    # `large-dates`, Ferro::Time::FEATURES), every day in the
-    # proleptic Gregorian calendar, and errors that name the component out of
-    # range.
+    # carries a calendar reform setting, and accepts dates far outside the range
+    # a Rust service will read back. A date you hand to a Rust program, or read
+    # from one, follows the time crate's rules instead: years from -9999 to 9999
+    # (or -999,999 to 999,999 when installed with time's `large-dates`,
+    # Ferro::Time::FEATURES), every day in the proleptic Gregorian calendar, and
+    # errors that name the component out of range.
     #
-    # A Date is time's `Date`, made and checked by time itself. Build one with
-    # Date.from_calendar_date, Date.from_ordinal_date,
+    # A Date is the crate's `Date`, made and checked by the crate. Build one
+    # with Date.from_calendar_date, Date.from_ordinal_date,
     # Date.from_iso_week_date, or Date.from_julian_day, read its parts, step
     # through days and weeks, and add or subtract a SignedDuration. Dates
-    # compare, order, and hash as time's do.
+    # compare, order, and hash as the crate's do.
     #
-    # A Date is frozen and shareable between Ractors. It is not Ruby's ::Date,
-    # and ferro-time converts between the two nowhere, because time has no
-    # such conversion. use Ruby's for Ruby's rules, and this one when the
-    # answer must match time's.
+    # A Date is frozen and shareable between Ractors, and each method answers
+    # in well under a microsecond ([Cost](rdoc-ref:Ferro::Time@Cost)). It is
+    # not Ruby's ::Date, and ferro-time converts between the two nowhere,
+    # because the crate has no such conversion. Use Ruby's for Ruby's rules,
+    # and this one when the answer must match the crate's.
     #
     # Mirrors time's `Date`
     # ([src/date.rs:45-58](https://docs.rs/crate/time/0.3.55/source/src/date.rs#45-58)).
-    # Years run from -9999
-    # to 9999, or from -999,999 to 999,999 with time's
+    # Years run from -9999 to 9999, or from -999,999 to 999,999 with the
     # `large-dates` feature
     # ([src/date.rs:32-43](https://docs.rs/crate/time/0.3.55/source/src/date.rs#32-43)),
-    # which
-    # an installer chooses.
+    # which an installer chooses.
     #
     # ### Examples
     #
@@ -101,7 +99,8 @@ module Ferro
       # ordinal
       # :   Integer, from 1 to 365, or to 366 in a leap year. Day 0, or day 366
       #     of a common year, raises Error::ComponentRange; a negative day, or
-      #     one past 65,535, raises `RangeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     one past 65,535, raises `RangeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       #
       # ### Example
@@ -117,19 +116,23 @@ module Ferro
       # ([src/date.rs:206-274](https://docs.rs/crate/time/0.3.55/source/src/date.rs#206-274)).
       #
       # year
-      # :   Integer, the ISO year.
+      # :   Integer, the ISO year, as Date.from_calendar_date takes a year.
       #
       # week
-      # :   Integer, from 1.
+      # :   Integer, from 1 to the year's last ISO week, 52 or 53. Week 0, or
+      #     week 53 of a year with 52, raises Error::ComponentRange; a negative
+      #     week, or one past 255, raises `RangeError`, and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # weekday
-      # :   Weekday.
-      #
+      # :   Weekday. Another class, such as the Integer 1, raises `TypeError`.
       #
       # ### Example
       #
       #     Ferro::Time::Date.from_iso_week_date(2019, 1, Ferro::Time::Weekday::Monday).to_s # => "2018-12-31"
       #     Ferro::Time::Date.from_iso_week_date(2020, 53, Ferro::Time::Weekday::Friday).to_s # => "2021-01-01"
+      #     Ferro::Time::Date.from_iso_week_date(2019, 53, Ferro::Time::Weekday::Monday)
+      #     # raises Ferro::Time::Error::ComponentRange: week was not in range
       def self.from_iso_week_date: (Integer year, Integer week, Weekday weekday) -> Date
       # Creates a Date from its Julian day number, raising
       # Error::ComponentRange outside `Date::MIN.to_julian_day` to
@@ -138,8 +141,8 @@ module Ferro
       # ([src/date.rs:276-293](https://docs.rs/crate/time/0.3.55/source/src/date.rs#276-293)).
       #
       # julian_day
-      # :   Integer. One past 32 bits raises `RangeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
-      #
+      # :   Integer. One past 32 bits raises `RangeError`, and a Float
+      #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -160,12 +163,17 @@ module Ferro
       #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # description
-      # :   A format description.
-      #
+      # :   A format description, as #format takes one. Another object, such
+      #     as a String like `"[year]"`, raises `TypeError`. With an Array of
+      #     format items, each call hands the whole description to the crate
+      #     again; parse a description you reuse once, as a
+      #     FormatDescription::FormatDescriptionV3
+      #     ([Cost](rdoc-ref:Ferro::Time@Cost)).
       #
       # ### Example
       #
       #     Ferro::Time::Date.parse("2020-01-02", Ferro::Time::FormatDescription::WellKnown::Iso8601::DATE).to_s # => "2020-01-02"
+      #     Ferro::Time::Date.parse("2020-01-02", "[year]-[month]-[day]") # raises TypeError
       def self.parse: (String input, FormatDescription::description description) -> Date
       # Parses a Date from `input` with `description`, as parse does, but
       # starting from `defaults` rather than from nothing: a component the
@@ -176,14 +184,14 @@ module Ferro
       # input
       # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
       #     parse, and other bytes, such as UTF-16's, fail with an Error::Parse,
-      #     not `EncodingError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #     not `EncodingError`; `nil` or a Symbol raises `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # description
-      # :   A format description.
+      # :   A format description, as Date.parse takes one.
       #
       # defaults
-      # :   Parsing::Parsed.
-      #
+      # :   Parsing::Parsed. Another class raises `TypeError`.
       #
       # ### Example
       #
@@ -197,8 +205,7 @@ module Ferro
       # ([src/parsing/parsed.rs:1139-1228](https://docs.rs/crate/time/0.3.55/source/src/parsing/parsed.rs#1139-1228)).
       #
       # parsed
-      # :   Parsing::Parsed.
-      #
+      # :   Parsing::Parsed. Another class, such as a Hash, raises `TypeError`.
       #
       # ### Example
       #
@@ -273,8 +280,9 @@ module Ferro
       #     date = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1)
       #     date.monday_based_week # => 0
       def monday_based_week: () -> Integer
-      # The year, month, and day, as a three-element Array for Rust's tuple.
-      # Mirrors time's `Date::to_calendar_date`
+      # The year, month, and day, as a three-element Array, where Rust answers
+      # a tuple (a fixed group of values). Mirrors time's
+      # `Date::to_calendar_date`
       # ([src/date.rs:491-530](https://docs.rs/crate/time/0.3.55/source/src/date.rs#491-530)).
       #
       # ### Example
@@ -282,8 +290,8 @@ module Ferro
       #     date = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1)
       #     date.to_calendar_date # => [2019, Ferro::Time::Month::January, 1]
       def to_calendar_date: () -> [Integer, Month, Integer]
-      # The year and the day of the year, as a two-element Array for Rust's
-      # tuple. Mirrors time's `Date::to_ordinal_date`
+      # The year and the day of the year, as a two-element Array, where Rust
+      # answers a tuple. Mirrors time's `Date::to_ordinal_date`
       # ([src/date.rs:532-541](https://docs.rs/crate/time/0.3.55/source/src/date.rs#532-541)).
       #
       # ### Example
@@ -291,9 +299,9 @@ module Ferro
       #     date = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1)
       #     date.to_ordinal_date # => [2019, 1]
       def to_ordinal_date: () -> [Integer, Integer]
-      # The ISO year, ISO week number, and weekday, as a three-element Array
-      # for Rust's tuple. The ISO year may differ from #year near the turn of
-      # a year. Mirrors time's `Date::to_iso_week_date`
+      # The ISO year, ISO week number, and weekday, as a three-element Array,
+      # where Rust answers a tuple. The ISO year may differ from #year near the
+      # turn of a year. Mirrors time's `Date::to_iso_week_date`
       # ([src/date.rs:543-564](https://docs.rs/crate/time/0.3.55/source/src/date.rs#543-564)).
       #
       # ### Example
@@ -339,77 +347,86 @@ module Ferro
       #     date.previous_day.to_s # => "2018-12-31"
       #     Ferro::Time::Date::MIN.previous_day # => nil
       def previous_day: () -> Date?
-      # The first date on `weekday` strictly later than this one. Where Rust
-      # panics because that date is past Date::MAX, this raises `RangeError`
-      # with time's message. Mirrors time's `Date::next_occurrence`
+      # The first date on `weekday` strictly later than this one, so a Monday's
+      # next Monday is a week later. Where a Rust program panics (stops with an
+      # error) because that date is past Date::MAX, this raises `RangeError`
+      # with the crate's message. Mirrors time's `Date::next_occurrence`
       # ([src/date.rs:652-675](https://docs.rs/crate/time/0.3.55/source/src/date.rs#652-675)).
       #
       # weekday
-      # :   Weekday.
-      #
+      # :   Weekday. Another class, such as the Symbol `:monday`, raises
+      #     `TypeError`.
       #
       # ### Example
       #
       #     date = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1)
       #     date.next_occurrence(Ferro::Time::Weekday::Monday).to_s # => "2019-01-07"
+      #     Ferro::Time::Date::MAX.next_occurrence(Ferro::Time::Weekday::Monday)
+      #     # raises RangeError: overflow calculating the next occurrence of a weekday
       def next_occurrence: (Weekday weekday) -> Date
       # The last date on `weekday` strictly earlier than this one. Where Rust
       # panics because that date is before Date::MIN, this raises `RangeError`
-      # with time's message. Mirrors time's `Date::prev_occurrence`
+      # with the crate's message. Mirrors time's `Date::prev_occurrence`
       # ([src/date.rs:677-700](https://docs.rs/crate/time/0.3.55/source/src/date.rs#677-700)).
       #
       # weekday
-      # :   Weekday.
-      #
+      # :   Weekday. Another class raises `TypeError`.
       #
       # ### Example
       #
       #     date = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1)
       #     date.prev_occurrence(Ferro::Time::Weekday::Monday).to_s # => "2018-12-31"
       def prev_occurrence: (Weekday weekday) -> Date
-      # The +n+th date on `weekday` strictly later than this one. Where Rust
+      # The `n`th date on `weekday` strictly later than this one. Where Rust
       # panics, because that date is past Date::MAX or because `n` is zero,
-      # this raises `RangeError` with time's message. Mirrors time's
+      # this raises `RangeError` with the crate's message. Mirrors time's
       # `Date::nth_next_occurrence`
       # ([src/date.rs:702-725](https://docs.rs/crate/time/0.3.55/source/src/date.rs#702-725)).
       #
       # weekday
-      # :   Weekday.
+      # :   Weekday. Another class raises `TypeError`.
       #
       # n
-      # :   Integer, from 1.
-      #
+      # :   Integer, from 1 to 255. A negative `n`, or one past 255, raises
+      #     `RangeError` as 0 does, and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
       #     date = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1)
       #     date.nth_next_occurrence(Ferro::Time::Weekday::Monday, 2).to_s # => "2019-01-14"
+      #     date.nth_next_occurrence(Ferro::Time::Weekday::Monday, 0)
+      #     # raises RangeError: overflow calculating the next occurrence of a weekday
       def nth_next_occurrence: (Weekday weekday, Integer n) -> Date
-      # The +n+th date on `weekday` strictly earlier than this one. Where Rust
+      # The `n`th date on `weekday` strictly earlier than this one. Where Rust
       # panics, because that date is before Date::MIN or because `n` is zero,
-      # this raises `RangeError` with time's message. Mirrors time's
+      # this raises `RangeError` with the crate's message. Mirrors time's
       # `Date::nth_prev_occurrence`
       # ([src/date.rs:727-750](https://docs.rs/crate/time/0.3.55/source/src/date.rs#727-750)).
       #
       # weekday
-      # :   Weekday.
+      # :   Weekday. Another class raises `TypeError`.
       #
       # n
-      # :   Integer, from 1.
-      #
+      # :   Integer, from 1 to 255. A negative `n`, or one past 255, raises
+      #     `RangeError` as 0 does, and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
       #     date = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1)
       #     date.nth_prev_occurrence(Ferro::Time::Weekday::Monday, 2).to_s # => "2018-12-24"
       def nth_prev_occurrence: (Weekday weekday, Integer n) -> Date
-      # Create an iterator of dates from this date to `end_date` inclusive, an
-      # Iter::DateIter. Mirrors time's `Date::iter_to`
+      # Creates an iterator of dates from this date to `end_date` inclusive, an
+      # Iter::DateIter. It makes each date as you step it, so a range of
+      # centuries costs no more to create than a range of days. An `end_date`
+      # before this date gives an iterator with no dates. Mirrors time's
+      # `Date::iter_to`
       # ([src/date.rs:752-765](https://docs.rs/crate/time/0.3.55/source/src/date.rs#752-765)).
       #
       # end_date
-      # :   Date, time's `end`, which is a Ruby keyword.
-      #
+      # :   Date, the crate's `end`, which is a Ruby keyword. Another class,
+      #     Ruby's ::Date included, raises `TypeError`.
       #
       # ### Example
       #
@@ -419,14 +436,15 @@ module Ferro
       #     iter.next.to_s # => "2019-01-02"
       #     iter.next.to_s # => "2019-01-03"
       #     iter.next # raises StopIteration
+      #     jan[3].iter_to(jan[1]).to_a # => []
       def iter_to: (Date end_date) -> Iter::DateIter
       # Computes `self + duration`, returning `nil` if an overflow
       # occurred. Mirrors time's `Date::checked_add`
       # ([src/date.rs:802-862](https://docs.rs/crate/time/0.3.55/source/src/date.rs#802-862)).
       #
       # duration
-      # :   SignedDuration.
-      #
+      # :   SignedDuration. A Numeric, or another class, raises `TypeError`;
+      #     #checked_add_std takes seconds.
       #
       # ### Example
       #
@@ -439,22 +457,23 @@ module Ferro
       # ([src/date.rs:924-984](https://docs.rs/crate/time/0.3.55/source/src/date.rs#924-984)).
       #
       # duration
-      # :   SignedDuration.
-      #
+      # :   SignedDuration. A Numeric, or another class, raises `TypeError`.
       #
       # ### Example
       #
       #     Ferro::Time::Date::MIN.checked_sub(Ferro::Time::Duration::DAY) # => nil
       def checked_sub: (SignedDuration duration) -> Date?
-      # Computes `self + duration` for a std `Duration` given as
-      # Numeric seconds, returning `nil` if an overflow occurred. Only its
-      # whole days count: a part day adds nothing. Mirrors time's
-      # `Date::checked_add_std`
+      # Computes `self + duration` for a std `Duration` (the unsigned length
+      # of time of Rust's standard library) given as Numeric seconds,
+      # returning `nil` if an overflow occurred. Only its whole days count: a
+      # part day adds nothing. Mirrors time's `Date::checked_add_std`
       # ([src/date.rs:864-922](https://docs.rs/crate/time/0.3.55/source/src/date.rs#864-922)).
       #
       # duration
-      # :   Numeric seconds, as SignedDuration says a std `Duration` is read.
-      #
+      # :   Numeric seconds, as SignedDuration says a std `Duration` is read. A
+      #     negative number, or an Integer past 64 bits, raises `RangeError`; a
+      #     NaN, or a Float too large for a std `Duration`, `ArgumentError`;
+      #     and `nil`, a String, or a SignedDuration `TypeError`.
       #
       # ### Example
       #
@@ -469,8 +488,7 @@ module Ferro
       # ([src/date.rs:986-1044](https://docs.rs/crate/time/0.3.55/source/src/date.rs#986-1044)).
       #
       # duration
-      # :   Numeric seconds.
-      #
+      # :   Numeric seconds, as #checked_add_std takes them.
       #
       # ### Example
       #
@@ -484,8 +502,7 @@ module Ferro
       # ([src/date.rs:1110-1149](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1110-1149)).
       #
       # duration
-      # :   SignedDuration.
-      #
+      # :   SignedDuration. A Numeric, or another class, raises `TypeError`.
       #
       # ### Example
       #
@@ -497,16 +514,15 @@ module Ferro
       # ([src/date.rs:1151-1190](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1151-1190)).
       #
       # duration
-      # :   SignedDuration.
-      #
+      # :   SignedDuration. A Numeric, or another class, raises `TypeError`.
       #
       # ### Example
       #
       #     Ferro::Time::Date::MIN.saturating_sub(Ferro::Time::Duration::DAY) == Ferro::Time::Date::MIN # => true
       def saturating_sub: (SignedDuration duration) -> Date
-      # Adds `duration`, as time's `Add<SignedDuration>` does.
-      # Where Rust panics because the result leaves the supported range, this
-      # raises `RangeError` with time's message, "overflow adding duration to
+      # Adds `duration`, as Rust's `+` does on the crate's Date. Where Rust
+      # panics because the result leaves the supported range, this raises
+      # `RangeError` with the crate's message, "overflow adding duration to
       # date". Ruby's `+=` works through it. Mirrors time's
       # `Add<SignedDuration> for Date`
       # ([src/date.rs:1661-1672](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1661-1672)).
@@ -515,15 +531,15 @@ module Ferro
       # `Duration` of that many seconds, as time's
       # `Add<std::time::Duration> for Date` does
       # ([src/date.rs:1675-1687](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1675-1687)),
-      # with the same message: so
-      # `date + 86_400` adds a day and `date + 1` adds
-      # none, where Ruby's `::Date + 1` adds a day.
-      # Ferro::Time::SignedDuration says how a number
-      # is read.
+      # with the same message: so `date + 86_400` adds a day and `date + 1` adds
+      # none, where Ruby's `::Date + 1` adds a day. Ferro::Time::SignedDuration
+      # says how a number is read.
       #
       # duration
-      # :   SignedDuration, or Numeric seconds.
-      #
+      # :   SignedDuration, or Numeric seconds. A negative number raises
+      #     `RangeError`, as a std `Duration` cannot be negative, and so does an
+      #     Integer past 64 bits; a NaN `ArgumentError`; and `nil` or a String
+      #     `TypeError`.
       #
       # ### Example
       #
@@ -532,8 +548,8 @@ module Ferro
       #     (date + 172_799).to_s # => "2019-01-02"
       #     Ferro::Time::Date::MAX + Ferro::Time::Duration::DAY # raises RangeError
       def +: (SignedDuration | Numeric duration) -> Date
-      # Subtracts a SignedDuration, as time's `Sub<SignedDuration>`
-      # does, raising `RangeError` with time's message, "overflow subtracting
+      # Subtracts a SignedDuration, as Rust's `-` does on the crate's Date,
+      # raising `RangeError` with the crate's message, "overflow subtracting
       # duration from date", where Rust panics; or, given another Date,
       # returns the whole days between them as a SignedDuration, as `Sub for
       # Date` does. Given Numeric seconds, it subtracts the whole days of a
@@ -542,8 +558,9 @@ module Ferro
       # ([src/date.rs:1711-1768](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1711-1768)).
       #
       # other
-      # :   SignedDuration, Date, or Numeric seconds.
-      #
+      # :   SignedDuration, Date, or Numeric seconds, as #+ takes them: a
+      #     negative number raises `RangeError`, a NaN `ArgumentError`, and
+      #     `nil` or a String `TypeError`.
       #
       # ### Example
       #
@@ -558,8 +575,9 @@ module Ferro
       # ([src/date.rs:1192-1238](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1192-1238)).
       #
       # year
-      # :   Integer.
-      #
+      # :   Integer, from -9999 to 9999, or past them with `large-dates`
+      #     (FEATURES). One past 32 bits raises `RangeError`, and a Float
+      #     `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -573,8 +591,7 @@ module Ferro
       # ([src/date.rs:1240-1291](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1240-1291)).
       #
       # month
-      # :   Month.
-      #
+      # :   Month. Another class, such as the Integer 5, raises `TypeError`.
       #
       # ### Example
       #
@@ -588,8 +605,10 @@ module Ferro
       # ([src/date.rs:1293-1324](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1293-1324)).
       #
       # day
-      # :   Integer.
-      #
+      # :   Integer, from 1 to the month's last day. Day 0 raises
+      #     Error::ComponentRange too; a negative day, or one past 255,
+      #     `RangeError`; and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -603,8 +622,10 @@ module Ferro
       # ([src/date.rs:1326-1349](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1326-1349)).
       #
       # ordinal
-      # :   Integer.
-      #
+      # :   Integer, from 1 to 365, or 366 in a leap year. Day 0 raises
+      #     Error::ComponentRange too; a negative day, or one past 65,535,
+      #     `RangeError`; and a Float `TypeError`
+      #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
       #
       # ### Example
       #
@@ -626,28 +647,31 @@ module Ferro
       # ([src/date.rs:1366-1378](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1366-1378)).
       #
       # time
-      # :   Time.
-      #
+      # :   Ferro::Time::Time. Another class, Ruby's ::Time included, raises
+      #     `TypeError`.
       #
       # ### Example
       #
       #     date = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1)
       #     date.with_time(Ferro::Time::Time.from_hms(12, 30, 0)).to_s # => "2019-01-01 12:30:00.0"
+      #     date.with_time(::Time.now) # raises TypeError
       def with_time: (Time time) -> PlainDateTime
       # This date at the given clock time, raising Error::ComponentRange when
       # a component is out of range. Mirrors time's
       # `Date::with_hms`
       # ([src/date.rs:1380-1398](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1380-1398)).
       #
+      # A negative component, or one past 255, raises `RangeError`, and a
+      # Float `TypeError` ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #
       # hour
-      # :   Integer.
+      # :   Integer, from 0 to 23.
       #
       # minute
-      # :   Integer.
+      # :   Integer, from 0 to 59.
       #
       # second
-      # :   Integer.
-      #
+      # :   Integer, from 0 to 59.
       #
       # ### Example
       #
@@ -660,18 +684,21 @@ module Ferro
       # `Date::with_hms_milli`
       # ([src/date.rs:1400-1419](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1400-1419)).
       #
+      # A negative component, an hour, minute, or second past 255, or a
+      # millisecond past 65,535, raises `RangeError`, and a Float `TypeError`
+      # ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #
       # hour
-      # :   Integer.
+      # :   Integer, from 0 to 23.
       #
       # minute
-      # :   Integer.
+      # :   Integer, from 0 to 59.
       #
       # second
-      # :   Integer.
+      # :   Integer, from 0 to 59.
       #
       # millisecond
-      # :   Integer.
-      #
+      # :   Integer, from 0 to 999.
       #
       # ### Example
       #
@@ -683,18 +710,21 @@ module Ferro
       # `Date::with_hms_micro`
       # ([src/date.rs:1421-1440](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1421-1440)).
       #
+      # A negative component, an hour, minute, or second past 255, or a
+      # microsecond past 32 bits, raises `RangeError`, and a Float `TypeError`
+      # ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #
       # hour
-      # :   Integer.
+      # :   Integer, from 0 to 23.
       #
       # minute
-      # :   Integer.
+      # :   Integer, from 0 to 59.
       #
       # second
-      # :   Integer.
+      # :   Integer, from 0 to 59.
       #
       # microsecond
-      # :   Integer.
-      #
+      # :   Integer, from 0 to 999,999.
       #
       # ### Example
       #
@@ -706,60 +736,73 @@ module Ferro
       # `Date::with_hms_nano`
       # ([src/date.rs:1442-1461](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1442-1461)).
       #
+      # A negative component, an hour, minute, or second past 255, or a
+      # nanosecond past 32 bits, raises `RangeError`, and a Float `TypeError`
+      # ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+      #
       # hour
-      # :   Integer.
+      # :   Integer, from 0 to 23.
       #
       # minute
-      # :   Integer.
+      # :   Integer, from 0 to 59.
       #
       # second
-      # :   Integer.
+      # :   Integer, from 0 to 59.
       #
       # nanosecond
-      # :   Integer.
-      #
+      # :   Integer, from 0 to 999,999,999.
       #
       # ### Example
       #
       #     date = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1)
       #     date.with_hms_nano(12, 30, 45, 123_456_789).to_s # => "2019-01-01 12:30:45.123456789"
+      #     date.with_hms_nano(12, 30, 45, 1_000_000_000)
+      #     # raises Ferro::Time::Error::ComponentRange: nanosecond was not in range
       def with_hms_nano: (Integer hour, Integer minute, Integer second, Integer nanosecond) -> PlainDateTime
       # Formats the value with `description`: a
       # FormatDescription::FormatDescriptionV3,
       # FormatDescription::WellKnown::Rfc2822 or
       # FormatDescription::WellKnown::Rfc3339 (the classes themselves), or a
-      # FormatDescription::WellKnown::Iso8601. Raises an Error::Format variant
-      # when a component cannot be formatted, and `TypeError` when a
-      # well-known format needs a component this type lacks, which Rust's
-      # compiler refuses. Mirrors time's `Date::format`
+      # FormatDescription::WellKnown::Iso8601, or a format item or an Array of
+      # them. Raises an Error::Format variant when a component cannot be
+      # formatted, and `TypeError` when a well-known format needs a component
+      # this type lacks, a call Rust code would fail to compile. Mirrors time's
+      # `Date::format`
       # ([src/date.rs:1476-1488](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1476-1488)).
       #
       # description
-      # :   A format description.
-      #
+      # :   A format description. Another object, such as a String like
+      #     `"[year]"`, raises `TypeError`. With an Array of format items, each
+      #     call hands the whole description to the crate again; parse a
+      #     description you reuse once, as a
+      #     FormatDescription::FormatDescriptionV3
+      #     ([Cost](rdoc-ref:Ferro::Time@Cost)).
       #
       # ### Example
       #
       #     date = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1)
       #     date.format(Ferro::Time::FormatDescription::WellKnown::Iso8601::DATE) # => "2019-01-01"
+      #     date.format(Ferro::Time::FormatDescription::WellKnown::Rfc3339)
+      #     # raises TypeError
       def format: (FormatDescription::description description) -> String
       # Formats the value with `description` onto the end of `output` and
       # returns the count time's `format_into` returns, which is the number of
       # bytes written except where time leaves some out, as it does for the
       # digits of a fraction of a second in RFC 3339 and for an ISO 8601 hour
-      # or minute with a decimal fraction. Rust writes to any
-      # `io::Write`; here `output` is a String, which keeps what
-      # time wrote even when formatting fails partway, as Rust's writer does.
-      # A frozen `output` raises `FrozenError` before anything is formatted.
-      # Mirrors time's `Date::format_into`
+      # or minute with a decimal fraction. Rust writes to any `io::Write` (a
+      # sink of bytes, such as a file); here `output` is a String, which keeps
+      # what the crate wrote even when formatting fails partway, as Rust's
+      # writer does. Mirrors time's `Date::format_into`
       # ([src/date.rs:1466-1474](https://docs.rs/crate/time/0.3.55/source/src/date.rs#1466-1474)).
       #
       # output
-      # :   String, appended to.
+      # :   String, appended to. A frozen String raises `FrozenError` before
+      #     anything is formatted; a String Ruby cannot append UTF-8 to, such
+      #     as one in UTF-16, `Encoding::CompatibilityError`; and another
+      #     class `TypeError`.
       #
       # description
-      # :   A format description.
-      #
+      # :   A format description, as #format takes one.
       #
       # ### Example
       #
@@ -767,9 +810,11 @@ module Ferro
       #     output = +"on "
       #     date.format_into(output, Ferro::Time::FormatDescription::WellKnown::Iso8601::DATE) # => 10
       #     output # => "on 2019-01-01"
+      #     date.format_into("on ".freeze, Ferro::Time::FormatDescription::WellKnown::Iso8601::DATE)
+      #     # raises FrozenError
       def format_into: (String output, FormatDescription::description description) -> Integer
-      # Whether `other` is the same Date, by time's `PartialEq`. `false` for
-      # anything else.
+      # Whether `other` is the same Date, as the crate's `PartialEq` (Rust's
+      # `==`) finds it. `false` for anything else, Ruby's ::Date included.
       #
       # ### Example
       #
@@ -777,46 +822,52 @@ module Ferro
       #     date == Ferro::Time::Date::MAX # => false
       #     date == date # => true
       def ==: (Object other) -> bool
-      # Whether `other` is an equal Date, as time's `Eq` says, so that equal
-      # values are the same Hash key.
+      # Whether `other` is an equal Date, as #== answers, so that equal values
+      # are the same Hash key, as the crate's `Eq` (Rust's promise that `==`
+      # holds for a value and itself) allows.
       #
       # ### Example
       #
       #     date = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1)
       #     date.eql?(date) # => true
       def eql?: (Object other) -> bool
-      # A hash of the value, through time's `Hash`, so equal values hash
-      # alike.
+      # A hash of the value, through the crate's `Hash` (Rust's hashing of a
+      # value), so equal values hash alike.
       #
       # ### Example
       #
       #     date = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1)
       #     date.hash == date.hash # => true
       def hash: () -> Integer
-      # Compares with another Date by time's `Ord`, so the Comparable
-      # operators answer as Rust's do; `nil` for anything else.
+      # Compares with another Date by the crate's `Ord` (Rust's ordering
+      # behind `<`), earlier dates first, so the Comparable operators answer
+      # as Rust's do; `nil` for anything else, and `<` with anything else
+      # raises `ArgumentError`, as Comparable does.
       #
       # ### Example
       #
       #     date = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1)
       #     date <=> Ferro::Time::Date::MAX # => -1
       def <=>: (Date other) -> Integer | (Object other) -> Integer?
-      # The value as time's `Display` writes it.
+      # The date as Rust's `{}` prints it, the crate's `Display`: the year,
+      # month, and day.
       #
       # ### Example
       #
       #     date = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1)
       #     date.to_s # => "2019-01-01"
       def to_s: () -> String
-      # The value as time's `Debug` writes it.
+      # The date as Rust's `{:?}` prints it, the crate's `Debug`, which for a
+      # Date is the same as #to_s.
       #
       # ### Example
       #
       #     date = Ferro::Time::Date.from_calendar_date(2019, Ferro::Time::Month::January, 1)
       #     date.debug # => "2019-01-01"
       def debug: () -> String
-      # The value itself. A Date is `Copy` in Rust and frozen here, so a copy
-      # would be the same value; Ruby answers the same way for an Integer.
+      # The value itself. A Date is `Copy` in Rust (copied by value, as Ruby
+      # copies an Integer) and frozen here, so a copy would be the same value;
+      # Ruby answers the same way for an Integer.
       #
       # ### Example
       #
