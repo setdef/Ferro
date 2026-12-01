@@ -191,6 +191,16 @@ impl carries an approved exception in `clippy_exceptions.rb`. The
 deferred drop does not remove the need: the wrapper still has to be
 `Send` for magnus.
 
+Keeping each Windows manager in a table owned by the thread that made it,
+with the Ruby object holding only a key, would need no `unsafe impl Send`
+and no Clippy exception. It lost for two reasons. A call from another
+thread would find no manager under the key, so the gem would raise an
+error global-hotkey never returns, where today the call reaches Win32 and
+fails with the crate's own `Error::OsError` or `Error::FailedToUnRegister`
+(`test/desktop/test_windows_manager.rb`). And the collector frees the
+Ruby object on any thread, so the table would still have to hand a
+manager it frees to the thread that made it to drop, as `Owned` does.
+
 ## The GVL
 
 ### Waiting for an event
