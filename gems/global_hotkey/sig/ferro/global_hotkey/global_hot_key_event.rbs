@@ -213,8 +213,8 @@ module Ferro
       #
       # ### From Rust
       #
-      # In Rust the handler is a closure, an inline function, and a handler
-      # that panics, Rust's way of failing, ends differently: on Linux the
+      # In Rust the handler is a closure, a function written inline. One that
+      # panics, Rust's way of failing, ends differently: on Linux the
       # panic ends the crate's X11 thread, which drops its connection, so the
       # X server releases every grab and later calls to `register` answer as
       # if they had worked; on macOS it aborts the process; on Windows a

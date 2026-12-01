@@ -16,7 +16,7 @@ module Ferro
     # A hotkey fires only once the system has it registered: a Carbon hot key on
     # macOS, a `RegisterHotKey` on a hidden window on Windows, a key grab on
     # the X server on Linux. Each needs a different setup and cleanup, and
-    # each reports a taken combination in a different way.
+    # each reports a taken hotkey in a different way.
     #
     # A manager does that setup once. Register a Hotkey::HotKey and the
     # system sends a GlobalHotKeyEvent for each press and release until you
@@ -44,7 +44,7 @@ module Ferro
     # work every 50 ms, so a call takes up to about 50 ms, with Ruby's global
     # VM lock (the GVL) released, so other Ruby threads run meanwhile. On
     # Windows each call is one system call that waits for nothing, and holds
-    # the GVL. On macOS see "Carbon's lock" below.
+    # the GVL. On macOS, the section "Carbon's lock" says what a call waits for.
     #
     # The crate's manager cannot be copied, so neither can a
     # GlobalHotKeyManager: `dup` and `clone` raise TypeError, and sending an
@@ -64,8 +64,8 @@ module Ferro
     # that call as not thread safe. Ruby's GVL kept two threads from making it
     # at once, but each Ractor has a separate GVL. So the gem takes one lock
     # in the process, which the crate lacks, around every call that reaches
-    # Carbon: `new`, the four methods below, and the cleanup of a manager the
-    # collector frees. A call that finds the lock held waits with the GVL
+    # Carbon: `new`, #register, #unregister, #register_all, #unregister_all,
+    # and the cleanup of a manager the collector frees. A call that finds the lock held waits with the GVL
     # released, so other Ruby threads run meanwhile, and the wait ends when
     # the call that holds the lock does. As on Linux, an interrupt such as
     # `Thread#raise` takes effect once the call returns, and the hotkey is
@@ -80,7 +80,7 @@ module Ferro
     # ### Examples
     #
     # The examples on this page start from this setup, a screen recorder's
-    # two shortcuts:
+    # two hotkeys:
     #
     #     Hotkey = Ferro::GlobalHotkey::Hotkey
     #     manager = Ferro::GlobalHotkey::GlobalHotKeyManager.new
@@ -103,8 +103,11 @@ module Ferro
       # Raises Error::OsError when the system refuses
       # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)). On macOS
       # that includes a second manager while the first lives: Carbon will not
-      # install the crate's handler twice, and the error's message is
-      # `Undefined error: 0 (os error 0)`, which does not say why. So keep one
+      # install the crate's handler twice. The crate builds the error from
+      # the process's last system error (`errno`), not from Carbon's result
+      # ([src/platform_impl/macos/mod.rs:68-70](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/macos/mod.rs#68-70)),
+      # so its message can be `Undefined error: 0 (os error 0)` or `Operation
+      # timed out (os error 60)`, and says nothing of why. So keep one
       # manager for the process on macOS. On Linux, a manager made with no X
       # server raises nothing, and its calls do nothing ([Platforms and event
       # loops](rdoc-ref:Ferro::GlobalHotkey@Platforms+and+event+loops)).
@@ -117,7 +120,7 @@ module Ferro
       # With the manager of the setup alive, on macOS:
       #
       #     Ferro::GlobalHotkey::GlobalHotKeyManager.new
-      #     # raises Ferro::GlobalHotkey::Error::OsError: Undefined error: 0 (os error 0) on macOS
+      #     # raises Ferro::GlobalHotkey::Error::OsError on macOS, with a message such as: Undefined error: 0 (os error 0)
       def initialize: () -> void
       # Registers `hotkey` with the system, which then sends an event for
       # each press and release of its keys, and answers `nil`.
@@ -155,7 +158,7 @@ module Ferro
       # [src/platform_impl/x11/mod.rs:113-186](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/x11/mod.rs#113-186)).
       #
       # hotkey
-      # :   Hotkey::HotKey, the shortcut to register.
+      # :   Hotkey::HotKey, the hotkey to register.
       #
       #
       # ### Examples
@@ -200,7 +203,7 @@ module Ferro
       # [src/platform_impl/x11/mod.rs:188-219](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/x11/mod.rs#188-219)).
       #
       # hotkey
-      # :   Hotkey::HotKey, the shortcut to unregister.
+      # :   Hotkey::HotKey, the hotkey to unregister.
       #
       #
       # ### Examples
@@ -236,7 +239,7 @@ module Ferro
       # [src/platform_impl/x11/mod.rs:301-308](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/x11/mod.rs#301-308)).
       #
       # hotkeys
-      # :   Array of Hotkey::HotKey, the shortcuts to register.
+      # :   Array of Hotkey::HotKey, the hotkeys to register.
       #
       #
       # ### Examples
@@ -265,7 +268,7 @@ module Ferro
       # [src/platform_impl/x11/mod.rs:312-319](https://docs.rs/crate/global-hotkey/0.10.0/source/src/platform_impl/x11/mod.rs#312-319)).
       #
       # hotkeys
-      # :   Array of Hotkey::HotKey, the shortcuts to unregister.
+      # :   Array of Hotkey::HotKey, the hotkeys to unregister.
       #
       #
       # ### Example

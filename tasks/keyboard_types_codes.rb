@@ -70,11 +70,13 @@ class KeyboardTypesCodes
 
   # A rustdoc line as Markdown, which RDoc reads on a signature: links
   # become the variant's name, +kbd+ a code span, and HTML entities their
-  # characters.
+  # characters, and the curly apostrophe a straight one.
   def self.markdown(line)
     line.gsub(/\[`([A-Za-z0-9]+)`\]\[Code::\1\]/) { Regexp.last_match(1) }
       .gsub(%r{<span class="unicode">(.*?)</span>}) { Regexp.last_match(1) }
+      .gsub(%r{(?<=[.!?])<br/>}, " ")
       .gsub("<br/>", "; ")
+      .gsub("\u2019", "'")
       .gsub(%r{<kbd>(.*?)</kbd>}) { code_span(entities(Regexp.last_match(1))) }
       .then { |text| entities(text) }
   end
@@ -261,9 +263,9 @@ class KeyboardTypesCodes
           # The physical position of a key, such as KeyQ or F19: one constant
           # for each of the @COUNT@ keys keyboard-types defines.
           #
-          # A shortcut has a key, but "the key" means different things: the
+          # A hotkey has a key, but "the key" means different things: the
           # character it types depends on the layout, so `Z` on a US keyboard is
-          # `Y` on a German one. A global shortcut needs the key in the same place
+          # `Y` on a German one. A global hotkey needs the key in the same place
           # on every keyboard.
           #
           # A Code stands for that place. The names are based on the US keyboard. If

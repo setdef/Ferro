@@ -43,6 +43,13 @@ class TestKeyboardTypesCodes < Minitest::Test
     assert_equal "`` `~ `` on a US keyboard.", KeyboardTypesCodes.markdown("<kbd>`~</kbd> on a US keyboard.")
   end
 
+  # A line break after a sentence is a space, not a semicolon, and a curly
+  # apostrophe is a straight one.
+  def test_a_break_after_a_sentence_is_a_space_and_apostrophes_are_straight
+    assert_equal "Ends here. Use another.", KeyboardTypesCodes.markdown("Ends here.<br/>Use another.")
+    assert_equal "Found on Sun's keyboard.", KeyboardTypesCodes.markdown("Found on Sun\u2019s keyboard.")
+  end
+
   def test_a_wrapped_line_never_opens_a_markdown_block
     assert_equal ["a b", "c"], KeyboardTypesCodes.wrap("a b c", 3)
     assert_equal ["a b #c"], KeyboardTypesCodes.wrap("a b #c", 3)

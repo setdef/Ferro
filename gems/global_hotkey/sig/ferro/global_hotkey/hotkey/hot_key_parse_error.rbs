@@ -14,7 +14,7 @@ module Ferro
 
       # A hotkey's text did not parse.
       #
-      # Shortcut text comes from people: a settings file, a preferences
+      # Hotkey text comes from people: a settings file, a preferences
       # field. It can name a key nobody knows, leave a part empty, or put
       # the key before a modifier.
       #
@@ -65,14 +65,14 @@ module Ferro
       #       key, = e.to_a
       #       warn "No such key: #{key}"
       #     rescue Hotkey::HotKeyParseError => e
-      #       warn "Not a shortcut: #{e.message}"
+      #       warn "Not a hotkey: #{e.message}"
       #     end
       #
       #     parse_setting("Ctrl+Alt+R").to_s # => "control+alt+KeyR"
       #     parse_setting("Ctrl+Alt+Nope")
       #     # prints No such key: Nope
       #     parse_setting("Ctrl+Alt+")
-      #     # prints Not a shortcut: Found empty token while parsing hotkey: Ctrl+Alt+
+      #     # prints Not a hotkey: Found empty token while parsing hotkey: Ctrl+Alt+
       #
       #     error = Hotkey::HotKeyParseError::EmptyToken.new("a++b")
       #     error.message # => "Found empty token while parsing hotkey: a++b"

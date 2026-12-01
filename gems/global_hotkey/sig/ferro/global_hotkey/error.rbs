@@ -14,7 +14,7 @@ module Ferro
     # Registering or unregistering a hotkey failed, or making a manager
     # did.
     #
-    # A global hotkey asks the operating system for a key combination every
+    # A global hotkey asks the operating system for keys that every
     # program shares. The system can refuse: another program holds it, the
     # key has no code on this platform, or the system call itself fails. A
     # single "it failed" would leave you guessing which.
@@ -129,8 +129,9 @@ module Ferro
       # `The data is invalid. (os error 13)`.
       #
       # GlobalHotKeyManager.new raises it on macOS for a second manager while
-      # the first lives, with the message `Undefined error: 0 (os error 0)`
-      # and an `Errno::NOERROR`, which do not say why, and on Windows when
+      # the first lives, with the message and `Errno` class of the process's
+      # last system error, such as `Undefined error: 0 (os error 0)` and
+      # `Errno::NOERROR`, which do not say why, and on Windows when
       # the hidden window cannot be made. On Windows,
       # GlobalHotKeyManager#register raises it when the system call fails,
       # such as from a thread other than the one that made the manager:

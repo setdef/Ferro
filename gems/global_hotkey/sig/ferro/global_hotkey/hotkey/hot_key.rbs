@@ -15,16 +15,16 @@ module Ferro
       # A keyboard shortcut that consists of an optional combination of
       # modifier keys (Modifiers) and one key (Code).
       #
-      # A global shortcut has to be the same thing in three places: the call
+      # A global hotkey has to be the same thing in three places: the call
       # that registers it, the event that reports a press, and the settings
       # text that spells it. Matched by hand, that means comparing modifier
-      # bits and key codes, and agreeing on a number for each shortcut.
+      # bits and key codes, and agreeing on a number for each hotkey.
       #
-      # A HotKey is that shortcut as one frozen value with three fields:
+      # A HotKey is that hotkey as one frozen value with three fields:
       # #mods, #key, and #id. HotKey.new and HotKey.from_str compute the id
       # from the modifiers and the key, and every GlobalHotKeyEvent for the
-      # shortcut carries that id, so `event.id == hotkey.id` is true for the
-      # shortcut someone pressed. #to_s writes the shortcut as text that
+      # hotkey carries that id, so `event.id == hotkey.id` is true for the
+      # hotkey someone pressed. #to_s writes the hotkey as text that
       # HotKey.from_str reads back.
       #
       # Two hotkeys are `==` and `eql?` when all three fields are, so a
@@ -52,7 +52,7 @@ module Ferro
       # `HotKey` by naming all three, with any id it likes; Rust calls that
       # a struct literal. HotKey.new with an `id` is that literal, and keeps
       # every field as given. The system grabs the keys that #mods and #key
-      # name, and each event for them carries #id. To unregister, the crate
+      # hold, and each event for them carries #id. To unregister, the crate
       # finds the registration by #id on macOS and Windows, and by #mods and
       # #key on Linux.
       #
@@ -200,7 +200,7 @@ module Ferro
         # ([Exceptions](rdoc-ref:Ferro::GlobalHotkey@Exceptions)).
         #
         # string
-        # :   String, the shortcut's text.
+        # :   String, the hotkey's text.
         #
         #
         # ### Examples
@@ -231,7 +231,7 @@ module Ferro
         # which Ruby, with one kind of String, spells once.
         #
         # value
-        # :   String, the shortcut's text.
+        # :   String, the hotkey's text.
         #
         #
         # ### Example
@@ -346,7 +346,7 @@ module Ferro
         #     Hotkey::HotKey.from_str("cmd+ctrl+shift+alt+KeyA").into_string # => "shift+control+alt+meta+KeyA"
         def into_string: () -> String
         # The same text as #into_string, so string interpolation writes the
-        # shortcut. Mirrors the crate's `Display`, Rust's conversion to text
+        # hotkey. Mirrors the crate's `Display`, Rust's conversion to text
         # for people
         # ([src/hotkey.rs:138-142](https://docs.rs/crate/global-hotkey/0.10.0/source/src/hotkey.rs#138-142)).
         #

@@ -14,7 +14,7 @@ module Ferro
     # Hotkeys describe keyboard global shortcuts: HotKey, the keys it is
     # made of (Modifiers and Code), and the errors of reading one from text.
     #
-    # A shortcut is zero or more modifier keys held down, then one key.
+    # A hotkey is zero or more modifier keys held down, then one key.
     # Written as raw key codes, it works on one platform only. Read from a
     # settings file, it needs a parser that agrees with other programs about
     # text such as `"Shift+Alt+Q"`.
@@ -52,7 +52,7 @@ module Ferro
       #++
 
       # The modifier for "Command on a Mac, Control elsewhere", the key
-      # most programs pair with a letter for their shortcuts:
+      # most programs pair with a letter for their hotkeys:
       # Modifiers::META on macOS, and Modifiers::CONTROL on Windows and
       # Linux. `CmdOrCtrl` and its other spellings in the text HotKey.from_str
       # reads mean the same. Mirrors the crate's `CMD_OR_CTRL`
@@ -61,7 +61,7 @@ module Ferro
       #
       # ### Example
       #
-      # One shortcut text for every platform:
+      # One hotkey text for every platform:
       #
       #     find = Hotkey::HotKey.new(Hotkey::CMD_OR_CTRL | Hotkey::Modifiers::SHIFT, Hotkey::Code::KeyF)
       #     find.to_s # => "shift+control+KeyF" on Windows and Linux, "shift+meta+KeyF" on macOS

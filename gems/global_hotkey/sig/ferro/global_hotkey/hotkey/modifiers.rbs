@@ -162,7 +162,7 @@ module Ferro
         # `eql?`, and `hash` are Ruby's identity: a Flag equals only itself.
         # Compare `to_h` to compare the fields.
         #
-        # Mirrors bitflags' `Flag` ([src/traits.rs:13-62](https://docs.rs/crate/bitflags/2.13.2/source/src/traits.rs#13-62)).
+        # Mirrors bitflags' `Flag` ([src/traits.rs:11-62](https://docs.rs/crate/bitflags/2.13.2/source/src/traits.rs#11-62)).
         #
         # ### Examples
         #
@@ -256,7 +256,7 @@ module Ferro
           # The text Rust prints for the flag with `{:?}`, its debugging
           # format, such as `Flag { name: "ALT", value: Modifiers(ALT) }`.
           # `inspect` stays Ruby's. Mirrors the `Debug` bitflags derives
-          # ([src/traits.rs:13](https://docs.rs/crate/bitflags/2.13.2/source/src/traits.rs#13)).
+          # ([src/traits.rs:14](https://docs.rs/crate/bitflags/2.13.2/source/src/traits.rs#14)).
           #
           # ### Example
           #

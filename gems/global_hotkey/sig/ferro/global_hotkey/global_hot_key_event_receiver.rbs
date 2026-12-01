@@ -434,9 +434,9 @@ module Ferro
       # Enumerator's copy would be a second iterator. Call
       # GlobalHotKeyEventReceiver#try_iter again instead.
       #
-      # Like Rust's `TryIter`, which is not fused, a TryIter reads the
-      # channel again on every `next`, `peek`, `next_values`, and
-      # `peek_values`: after `StopIteration` on an empty channel, the next
+      # Like Rust's `TryIter`, which can answer an event after it answered
+      # none, a TryIter reads the channel again on every `next`, `peek`,
+      # `next_values`, and `peek_values`: after `StopIteration` on an empty channel, the next
       # call answers an event that arrived since. An Enumerator's four would
       # stay ended until `rewind`, so a program that kept one TryIter and
       # polled it between frames, as Rust code can, would see no event after
@@ -470,7 +470,7 @@ module Ferro
         # when none waits. It reads the channel on every call, so a call
         # after a `StopIteration` answers an event that arrived since, as
         # Rust's `TryIter::next` does after a `None`
-        # ([src/channel.rs:1303-1307](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#1303-1307)).
+        # ([src/channel.rs:1300-1302](https://docs.rs/crate/crossbeam-channel/0.5.17/source/src/channel.rs#1300-1302)).
         # An event that #peek took comes first.
         #
         # ### Example
