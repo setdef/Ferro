@@ -13,7 +13,7 @@ PATH
 PATH
   remote: gems/idna
   specs:
-    ferro-idna (0.4.0)
+    ferro-idna (0.4.1)
       rb_sys (~> 0.9.129)
 
 PATH
@@ -196,7 +196,7 @@ CHECKSUMS
   erb (6.0.7) sha256=c5ca6dc25b0ef974a44dc8f59fe847577122483b1968a38dec305c60bf91ee92
   ferro-arboard (0.5.2)
   ferro-global_hotkey (0.9.0)
-  ferro-idna (0.4.0)
+  ferro-idna (0.4.1)
   ferro-notify_rust (0.8.1)
   ferro-rfd (0.7.2)
   ferro-time (0.5.1)
