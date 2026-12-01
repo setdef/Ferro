@@ -49,8 +49,81 @@ class TestMacosDialogs < Minitest::Test
     end
   RUBY
 
+  # Defines AppKit.run_with in the child: makes an app with no Dock icon
+  # or menu bar (and, with +window+, an NSWindow it never orders front),
+  # runs its event loop on the main thread, and calls the block there from
+  # inside the loop, through an Objective-C method whose body is a Fiddle
+  # closure. -[NSApplication run] never returns, so the block's value goes
+  # to standard output as JSON, as in_child reads it, and the child exits.
+  # Fiddle calls -run with the GVL released and takes it back to run the
+  # closure.
+  RUN_LOOP = <<~RUBY
+    require "fiddle"
+    require "fiddle/closure"
+    module AppKit
+      OBJC = Fiddle.dlopen("/usr/lib/libobjc.A.dylib")
+      KIT = Fiddle.dlopen("/System/Library/Frameworks/AppKit.framework/AppKit")
+      SEL = Fiddle::Function.new(OBJC["sel_registerName"], [Fiddle::TYPE_VOIDP], Fiddle::TYPE_VOIDP)
+      CLASS = Fiddle::Function.new(OBJC["objc_getClass"], [Fiddle::TYPE_VOIDP], Fiddle::TYPE_VOIDP)
+      SEND = Fiddle::Function.new(OBJC["objc_msgSend"], [Fiddle::TYPE_VOIDP, Fiddle::TYPE_VOIDP], Fiddle::TYPE_VOIDP)
+      SEND_LONG = Fiddle::Function.new(OBJC["objc_msgSend"],
+        [Fiddle::TYPE_VOIDP, Fiddle::TYPE_VOIDP, Fiddle::TYPE_LONG], Fiddle::TYPE_VOIDP)
+      SEND_ON_MAIN = Fiddle::Function.new(OBJC["objc_msgSend"],
+        [Fiddle::TYPE_VOIDP, Fiddle::TYPE_VOIDP, Fiddle::TYPE_VOIDP, Fiddle::TYPE_VOIDP, Fiddle::TYPE_CHAR],
+        Fiddle::TYPE_VOIDP)
+      NEW_CLASS = Fiddle::Function.new(OBJC["objc_allocateClassPair"],
+        [Fiddle::TYPE_VOIDP, Fiddle::TYPE_VOIDP, Fiddle::TYPE_SIZE_T], Fiddle::TYPE_VOIDP)
+      ADD_METHOD = Fiddle::Function.new(OBJC["class_addMethod"],
+        [Fiddle::TYPE_VOIDP, Fiddle::TYPE_VOIDP, Fiddle::TYPE_VOIDP, Fiddle::TYPE_VOIDP], Fiddle::TYPE_CHAR)
+      REGISTER = Fiddle::Function.new(OBJC["objc_registerClassPair"], [Fiddle::TYPE_VOIDP], Fiddle::TYPE_VOID)
+      PROHIBITED = 2
+
+      def self.run_with(window:, &block)
+        app = SEND.call(CLASS.call("NSApplication"), SEL.call("sharedApplication"))
+        SEND_LONG.call(app, SEL.call("setActivationPolicy:"), PROHIBITED)
+        SEND.call(SEND.call(CLASS.call("NSWindow"), SEL.call("alloc")), SEL.call("init")) if window
+        tick = Fiddle::Closure::BlockCaller.new(Fiddle::TYPE_VOID, [Fiddle::TYPE_VOIDP, Fiddle::TYPE_VOIDP]) do
+          $stdout.binmode.write(JSON.generate(block.call))
+          $stdout.flush
+          Process.exit!(0)
+        end
+        klass = NEW_CLASS.call(CLASS.call("NSObject"), "FerroRfdTick", 0)
+        ADD_METHOD.call(klass, SEL.call("tick"), tick, "v@:")
+        REGISTER.call(klass)
+        target = SEND.call(SEND.call(klass, SEL.call("alloc")), SEL.call("init"))
+        SEND_ON_MAIN.call(target, SEL.call("performSelectorOnMainThread:withObject:waitUntilDone:"),
+          SEL.call("tick"), nil, 0)
+        SEND.call(app, SEL.call("run"))
+      end
+    end
+  RUBY
+
   def setup
     skip_unless_platform(:macos)
+  end
+
+  # With a running app and no window, rfd's AsyncFileDialog started off the
+  # main thread has no sheet to begin and no main thread to fall back to,
+  # and panics (src/backend/macos/modal_future.rs:104-119), which no check
+  # beforehand finds. The gem catches the panic, which it knows by its
+  # whole text, and raises ThreadError with it, as it does for the same
+  # call with no running app.
+  def test_rfds_off_main_panic_with_a_running_app_raises_thread_error
+    (error_class, message), = in_child(<<~RUBY)
+      #{RUN_LOOP}
+      AppKit.run_with(window: false) do
+        Thread.new do
+          Ferro::Rfd::AsyncFileDialog.new.pick_file
+          ["none"]
+        rescue StandardError => e
+          [e.class.name, e.message]
+        end.value
+      end
+    RUBY
+
+    assert_equal "ThreadError", error_class
+    assert_equal "Fallback Sync Dialog Must Be Spawned On Main Thread (Why? If async dialog is unsupported in this " \
+      "env, it also means that spawning dialogs outside of main thread is also inpossible", message
   end
 
   def test_a_sync_dialog_releases_the_gvl_and_returns_nil_when_aborted

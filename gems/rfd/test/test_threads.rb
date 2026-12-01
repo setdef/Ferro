@@ -10,8 +10,8 @@ require "test_helper"
 # On macOS, rfd panics when a dialog starts off the main thread while no
 # application runs its event loop, after creating the NSApplication from
 # that thread (src/backend/macos/utils.rs:20-31, modal_future.rs:104-119).
-# ferro-rfd refuses first, raising what a caught panic of rfd's raises,
-# "rfd panicked: " and rfd's message (doc/contributors/design/gems/rfd.md,
+# ferro-rfd refuses first, with ThreadError, Ruby's class for a call made
+# from the wrong thread, and rfd's message (doc/contributors/design/gems/rfd.md,
 # "Threads and event loops"; the error rule
 # in doc/contributors/design/translation.md). The test process runs no application, so a
 # Ruby thread is such a thread.
@@ -44,20 +44,20 @@ class TestThreads < Minitest::Test
     }
 
     calls.each do |name, call|
-      error = off_the_main_thread { assert_raises(Ferro::Rfd::Error, name.to_s, &call) }
-      assert_equal "rfd panicked: #{NON_WINDOWED}", error.message
+      error = off_the_main_thread { assert_raises(ThreadError, name.to_s, &call) }
+      assert_equal NON_WINDOWED, error.message
     end
   end
 
   def test_async_file_dialogs_off_the_main_thread_raise_rfds_message
     skip_unless_platform(:macos)
 
-    error = off_the_main_thread { assert_raises(Ferro::Rfd::Error) { Ferro::Rfd::AsyncFileDialog.new.pick_file } }
-    assert_equal "rfd panicked: #{FALLBACK}", error.message
+    error = off_the_main_thread { assert_raises(ThreadError) { Ferro::Rfd::AsyncFileDialog.new.pick_file } }
+    assert_equal FALLBACK, error.message
   end
 
-  # The refusal's message is the caught panic's, so what tells them apart
-  # is rfd's side effect: rfd makes the NSApplication from the wrong
+  # The refusal raises what the caught panic would, so what tells them
+  # apart is rfd's side effect: rfd makes the NSApplication from the wrong
   # thread before it panics, and the refusal comes first. A child reads
   # AppKit's NSApp global, null until an application exists.
   def test_the_refusals_leave_no_application_behind
@@ -68,7 +68,7 @@ class TestThreads < Minitest::Test
       Thread.new do
         [-> { Ferro::Rfd::FileDialog.new.pick_file }, -> { Ferro::Rfd::AsyncFileDialog.new.pick_file }].each do |call|
           call.call
-        rescue Ferro::Rfd::Error
+        rescue ThreadError
           nil
         end
       end.join

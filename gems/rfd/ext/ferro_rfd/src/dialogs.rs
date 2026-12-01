@@ -21,7 +21,7 @@ use rfd::{
 
 use crate::future::{Future, Output};
 use crate::handles::{self, Parent, ParentSpec};
-use crate::{gvl, panic_text, path_from_ruby, path_to_ruby, platform, rfd_error, settle, Panic};
+use crate::{gvl, path_from_ruby, path_to_ruby, platform, settle, Panic};
 
 type ParentPair = (Option<RArray>, Option<RArray>);
 
@@ -406,14 +406,15 @@ impl Picked {
     }
 }
 
-/// The `Ferro::Rfd::Error` for a call rfd would panic on here, if any: the
-/// error a caught panic of rfd's raises, `rfd panicked: ...` with rfd's
-/// message, raised before rfd's side effects
-/// (`doc/contributors/design/gems/rfd.md`, "Threads and event loops"; the error
-/// rule in `doc/contributors/design/translation.md`).
+/// The `ThreadError` for a call rfd would panic on from this thread, if
+/// any, with rfd's panic text, raised before rfd's side effects: a call
+/// made from the wrong thread raises Ruby's class for it, as a caught
+/// panic of rfd's for the same call does (`crate::panic_error`;
+/// `doc/contributors/design/gems/rfd.md`, "Threads and event loops"; the
+/// error rule in `doc/contributors/design/translation.md`).
 fn refuse(ruby: &Ruby, refusal: Option<&'static str>) -> Result<(), Error> {
     refusal.map_or(Ok(()), |message| {
-        Err(rfd_error(ruby, panic_text(&Panic(message.to_owned()))))
+        Err(Error::new(ruby.exception_thread_error(), message))
     })
 }
 

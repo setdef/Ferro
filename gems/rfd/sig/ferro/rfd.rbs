@@ -88,7 +88,8 @@ module Ferro
   # :   AppKit's open and save panels, and its alerts. A dialog runs on the
   #     main thread. From another thread, rfd hands it to the main thread,
   #     which works only while an app runs its event loop there, as a
-  #     windowed app does; otherwise the terminal method raises Error.
+  #     windowed app does; otherwise the terminal method raises
+  #     `ThreadError`.
   #
   # Windows
   # :   The Common Item Dialog for files, and `MessageBoxW` for messages, or
@@ -154,13 +155,7 @@ module Ferro
   # :   rfd panicked: Rust's crash, which ferro-rfd catches. The message is
   #     `rfd panicked: ` and rfd's text, and Rust also prints the panic to
   #     standard error. FileHandle#read raises it, from Future#value, for a
-  #     file it cannot read. On macOS, a dialog opened from another thread
-  #     while no app runs its event loop raises it before anything opens:
-  #     `rfd panicked: You are running RFD in NonWindowed environment, ...`.
-  #     So does an AsyncFileDialog terminal method called off the main
-  #     thread of an app that runs its event loop but has no window:
-  #     `rfd panicked: Fallback Sync Dialog Must Be Spawned On Main Thread ...`.
-  #     A GTK4 dialog with no display raises it too, and so does a file
+  #     file it cannot read. A GTK4 dialog with no display raises it too, and so does a file
   #     dialog's terminal method on Windows when the person picks a name
   #     that is not valid UTF-16, such as one with an unpaired surrogate;
   #     an async file dialog's Future#value answers `nil` there instead,
@@ -236,10 +231,18 @@ module Ferro
   # :   A setter of a frozen dialog.
   #
   # ThreadError
-  # :   On macOS, a wait that could never end: Future#value on the main
-  #     thread for a sheet, which finishes on that thread's event loop, and
-  #     looking an AppKitWindowHandle up from another thread while no app
-  #     runs its event loop.
+  # :   On macOS, a dialog started on a thread rfd cannot show it from, with
+  #     rfd's text: a dialog opened off the main thread while no app runs
+  #     its event loop raises it before anything opens
+  #     (`You are running RFD in NonWindowed environment, ...`), and so does
+  #     an AsyncFileDialog terminal method, or an AsyncMessageDialog with a
+  #     parent window, called off the main thread of an app that runs its
+  #     event loop but has no window
+  #     (`Fallback Sync Dialog Must Be Spawned On Main Thread ...`). Also a
+  #     wait that could never end: Future#value on the main thread for a
+  #     sheet, which finishes on that thread's event loop, and looking an
+  #     AppKitWindowHandle up from another thread while no app runs its
+  #     event loop.
   #
   # An exception raised into a thread while its dialog is open, by Ctrl-C,
   # `Thread#raise`, or `Timeout`, reaches you unchanged when the dialog
@@ -349,7 +352,7 @@ module Ferro
   # the dialog wait for the main thread's event loop, and nothing interrupts
   # that wait: if the main thread is blocked in Ruby instead, for example
   # joining this thread, the call never returns. With no app running its
-  # event loop, the dialog raises Error and `debug` raises `ThreadError`.
+  # event loop, the dialog and `debug` raise `ThreadError`.
   #
   #     Parent = Data.define(:window_handle, :display_handle)
   #

@@ -51,11 +51,16 @@ module RfdSuite
   GTK4 = PLATFORM == :linux && FEATURES.include?("gtk4")
 
   # Whether a terminal method that rfd runs without a window, off the
-  # main thread on macOS or without a display under GTK4, ends in rfd's
-  # refusal, Ferro::Rfd::Error. Elsewhere under where_no_dialog_opens the
-  # dialog is never shown: it is nil or Cancel, or not yet begun, as an
-  # async dialog is.
+  # main thread on macOS or without a display under GTK4, ends in a
+  # refusal, REFUSAL. Elsewhere under where_no_dialog_opens the dialog is
+  # never shown: it is nil or Cancel, or not yet begun, as an async dialog
+  # is.
   REFUSES_WITHOUT_A_DESKTOP = PLATFORM == :macos || GTK4
+
+  # What that refusal raises: ThreadError on macOS, for a dialog started
+  # from a thread rfd cannot show it from, and Ferro::Rfd::Error under
+  # GTK4, for rfd's panic without a display.
+  REFUSAL = (PLATFORM == :macos) ? ThreadError : Ferro::Rfd::Error
 
   # Whether a sync terminal method shows a real dialog here whatever the
   # test arranges: Windows' dialogs, and GTK3's, which waits forever
@@ -85,7 +90,7 @@ module RfdSuite
   # Calls a terminal method once where_no_dialog_opens, and returns its
   # answer, or nil where the refusal is the answer.
   private def first_terminal_call(&call)
-    REFUSES_WITHOUT_A_DESKTOP ? assert_raises(Ferro::Rfd::Error, &call) : call.call
+    REFUSES_WITHOUT_A_DESKTOP ? assert_raises(REFUSAL, &call) : call.call
   end
 
   private def without_a_display(&)

@@ -48,7 +48,7 @@ module Ferro
     # :   A dialog without a parent is a system alert; with a parent window,
     #     a sheet on it. #show runs on the main thread. Off the main thread,
     #     it needs an app running its event loop there, and otherwise raises
-    #     Error before anything opens; AsyncMessageDialog shows the alert
+    #     `ThreadError` before anything opens; AsyncMessageDialog shows the alert
     #     from any thread.
     #
     # Windows

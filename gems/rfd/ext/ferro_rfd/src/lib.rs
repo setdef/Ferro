@@ -61,8 +61,7 @@ pub(crate) fn panic_text(panic: &Panic) -> String {
     format!("rfd panicked: {}", panic.0)
 }
 
-/// `Ferro::Rfd::Error`, the class for rfd's panics, caught or, on macOS
-/// off the main thread, refused before rfd's side effects.
+/// `Ferro::Rfd::Error`, the class for rfd's panics.
 pub(crate) fn error_class(ruby: &Ruby) -> Result<ExceptionClass, Error> {
     ruby.class_object()
         .const_get::<_, RModule>("Ferro")?
@@ -79,9 +78,24 @@ pub(crate) fn rfd_error(ruby: &Ruby, message: impl Into<String>) -> Error {
     }
 }
 
-/// The value of `outcome`, or `Ferro::Rfd::Error` for the panic it caught.
+/// The exception for a panic of rfd's: `ThreadError` with rfd's text for
+/// one of rfd's panics for a dialog started on a thread macOS cannot show
+/// it from (`platform::thread_panic`), as the error rule in
+/// `doc/contributors/design/translation.md` has a caught panic known by
+/// its whole message raise what its refusal raises, and
+/// `Ferro::Rfd::Error`, "rfd panicked: ..." for any other.
+pub(crate) fn panic_error(ruby: &Ruby, panic: &Panic) -> Error {
+    if platform::thread_panic(&panic.0) {
+        Error::new(ruby.exception_thread_error(), panic.0.clone())
+    } else {
+        rfd_error(ruby, panic_text(panic))
+    }
+}
+
+/// The value of `outcome`, or the exception for the panic it caught
+/// (`panic_error`).
 pub(crate) fn settle<T>(ruby: &Ruby, outcome: Result<T, Panic>) -> Result<T, Error> {
-    outcome.map_err(|panic| rfd_error(ruby, panic_text(&panic)))
+    outcome.map_err(|panic| panic_error(ruby, &panic))
 }
 
 /// A path from Ruby, byte for byte, as Unix allows. Ruby passes it through

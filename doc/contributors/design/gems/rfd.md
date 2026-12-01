@@ -264,8 +264,11 @@ magnus turns a panic into Ruby's uncatchable `fatal` (magnus 0.9.3
 its futures runs under `catch_unwind`, and a caught panic raises
 `Ferro::Rfd::Error`, a class the gem defines, with the message `rfd
 panicked: ` and the panic's text. Rust's panic hook still prints the
-panic to standard error. `Error` carries nothing but rfd's panics: those
-caught, and the two macOS refusals in "Threads and event loops", which
+panic to standard error. `Error` carries nothing but rfd's panics, and
+not all of them: rfd's two panics for a dialog started on a thread macOS
+cannot show it from raise `ThreadError`, Ruby's class for a call from the
+wrong thread, as the error rule has a caught panic known by its whole
+message raise what its refusal raises ("Threads and event loops"), which
 raise exactly what the caught panic would.
 
 ### Inputs rfd is known to panic on
@@ -377,6 +380,7 @@ error rule says, and a wait that could never finish raises
 | a window number that matches no window, or a window without a content view | `ArgumentError` | a wrong argument; in Rust the parent would be a dangling `NSView` |
 | a Wayland window with a Wayland display, for a file dialog in the default build | `ArgumentError` | rfd's portal would read both addresses as libwayland objects ("Wayland") |
 | `Future#value` on macOS's main thread for a sheet | `ThreadError` | the main thread would wait on itself |
+| a macOS dialog started on a thread rfd cannot show it from, refused or caught | `ThreadError`, with rfd's message | a call from the wrong thread ("Threads and event loops") |
 | `AppKitWindowHandle#debug` from another thread with no running app | `ThreadError` | nothing would drain the main queue |
 | `Future#dup` or `#clone` | `TypeError` | rfd's futures are not `Clone` |
 | `FileHandle#write` failing | the `Errno` class for its OS error on Unix; `IOError` with Rust's message on Windows and for an error with no code | Windows' codes are not errno values |
@@ -395,9 +399,9 @@ would panic or deadlock.
 |---|---|---|
 | macOS, sync, main thread | runs the dialog (`src/backend/macos/utils.rs:20-22`) | runs it, GVL released |
 | macOS, sync, another thread, `NSApp` running | hands it to the main thread and waits (`utils.rs:23-27`) | the same, GVL released; the main thread has to be in its run loop |
-| macOS, sync, another thread, no running `NSApp` | creates the application on that thread, then panics (`utils.rs:24-29`) | refuses first: `Error`, `rfd panicked: ` and rfd's message |
+| macOS, sync, another thread, no running `NSApp` | creates the application on that thread, then panics (`utils.rs:24-29`) | refuses first: `ThreadError`, with rfd's message |
 | macOS, async file dialog, or async message with a parent window, another thread, no running `NSApp` | panics (`src/backend/macos/modal_future.rs:117`) | refuses first, the same way |
-| macOS, async, another thread, running `NSApp` without a window | panics (`modal_future.rs:117`) | the panic is caught: `Error` |
+| macOS, async, another thread, running `NSApp` without a window | panics (`modal_future.rs:117`) | the panic is caught, and known by its text: `ThreadError`, with rfd's message |
 | macOS, async, main thread, no running app or no window | prints a note and runs a modal dialog inside the terminal call (`modal_future.rs:104-115`) | the same, inside the terminal method, before `value` |
 | macOS, async message without a parent window | shows an alert from a thread it starts (`src/backend/macos/utils/user_alert.rs:177-196`) | from any thread |
 | macOS, `Future#value` on the main thread while a sheet is pending | would deadlock | refuses: `ThreadError` |
@@ -1066,7 +1070,12 @@ killed and fails the test.
   or menu bar appears, and only the refusal tests run a terminal call,
   each refusing before rfd opens anything. A test that the lookup's hop
   releases the GVL proves it by order, not by rate, so a loaded machine
-  cannot fail it.
+  cannot fail it. A desktop test that needs a running app runs
+  `-[NSApplication run]` on the main thread through Fiddle, which
+  releases the GVL for the call, and calls Ruby back on the main thread
+  from inside the loop through an Objective-C method whose body is a
+  Fiddle closure. `-run` never returns, so the child writes its answer
+  and exits from that closure.
 - **Windows.** A desktop test shows each custom set and presses a button
   through window messages, and checks the labels and answers of the
   build it runs in, with `common-controls-v6` or without.

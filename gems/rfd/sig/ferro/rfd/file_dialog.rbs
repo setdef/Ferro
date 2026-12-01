@@ -63,8 +63,8 @@ module Ferro
     # a file.
     #
     # On macOS a dialog opens on the main thread. Off the main thread, it
-    # needs an app running its event loop there, and otherwise raises Error
-    # before anything opens. On Linux, without the XDG portal and without
+    # needs an app running its event loop there, and otherwise raises
+    # `ThreadError` before anything opens. On Linux, without the XDG portal and without
     # `zenity`, a terminal method returns `nil` at once; "Which dialog each
     # system shows", on Ferro::Rfd, says what each system needs.
     # [Exceptions](rdoc-ref:Ferro::Rfd@Exceptions) lists every exception.

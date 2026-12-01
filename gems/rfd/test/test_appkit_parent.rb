@@ -244,7 +244,8 @@ class TestAppkitParent < Minitest::Test
 
   # The lookup needs the main thread's run loop, which nothing drains
   # without a running app, so debug's wait could never finish:
-  # ThreadError. The dialog raises what rfd's panic would.
+  # ThreadError. The dialog's terminal method raises ThreadError with rfd's
+  # panic text, for a call made from the wrong thread.
   def test_another_thread_without_a_running_app_is_refused
     (debug_message, pick_message), = in_child(<<~RUBY)
       #{APPKIT}
@@ -258,7 +259,7 @@ class TestAppkitParent < Minitest::Test
 
     assert_equal "ThreadError: an AppKitWindowHandle is looked up on the main thread, " \
       "and no NSApplication runs to reach it from this one", debug_message
-    assert_match(/\AFerro::Rfd::Error: rfd panicked: You are running RFD in NonWindowed environment/, pick_message)
+    assert_match(/\AThreadError: You are running RFD in NonWindowed environment/, pick_message)
   end
 
   # inspect is Ruby's (doc/contributors/design/translation.md), so it

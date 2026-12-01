@@ -98,7 +98,7 @@ class TestAsyncFileDialog < Minitest::Test
 
     messages = where_no_dialog_opens do
       if REFUSES_WITHOUT_A_DESKTOP
-        assert_raises(Ferro::Rfd::Error) { subject.pick_folder }
+        assert_raises(REFUSAL) { subject.pick_folder }
       else
         assert_instance_of Ferro::Rfd::Future, subject.pick_folder
       end
@@ -126,7 +126,7 @@ class TestAsyncFileDialog < Minitest::Test
       where_no_dialog_opens do
         %i[pick_file pick_files pick_folder pick_folders save_file pick_file].each do |call|
           if REFUSES_WITHOUT_A_DESKTOP
-            assert_raises(Ferro::Rfd::Error, call.to_s) { frozen.public_send(call) }
+            assert_raises(REFUSAL, call.to_s) { frozen.public_send(call) }
           else
             assert_instance_of Ferro::Rfd::Future, frozen.public_send(call), call.to_s
           end

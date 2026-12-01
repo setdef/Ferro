@@ -39,10 +39,11 @@ module Ferro
     #     standard error and shows an ordinary dialog inside the terminal
     #     method, which then returns a Future that has its answer. Off the
     #     main thread, rfd has no ordinary dialog to fall back on, so the
-    #     terminal method raises Error in two cases. With no running app, it
-    #     raises before anything opens. With an app that runs its event loop
-    #     but has no window, rfd panics, and the message is
-    #     `rfd panicked: Fallback Sync Dialog Must Be Spawned On Main Thread ...`
+    #     terminal method raises `ThreadError` in two cases. With no running
+    #     app, it raises before anything opens. With an app that runs its
+    #     event loop but has no window, rfd panics, and the gem raises
+    #     `ThreadError` with the panic's text,
+    #     `Fallback Sync Dialog Must Be Spawned On Main Thread ...`
     #     (rfd looks for the window and the running app at
     #     [src/backend/macos/modal_future.rs:71-79](https://docs.rs/crate/rfd/0.18.0/source/src/backend/macos/modal_future.rs#71-79)
     #     and panics at

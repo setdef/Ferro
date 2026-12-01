@@ -211,7 +211,7 @@ class TestMessageDialog < Minitest::Test
 
     messages = where_no_dialog_opens do
       if REFUSES_WITHOUT_A_DESKTOP
-        assert_raises(Ferro::Rfd::Error) { subject.show }
+        assert_raises(REFUSAL) { subject.show }
       else
         assert_instance_of Ferro::Rfd::Future, subject.show
       end
@@ -256,7 +256,7 @@ class TestMessageDialog < Minitest::Test
       dialogs.each do |frozen|
         2.times do
           if REFUSES_WITHOUT_A_DESKTOP
-            assert_raises(Ferro::Rfd::Error, frozen.class.name) { frozen.show }
+            assert_raises(REFUSAL, frozen.class.name) { frozen.show }
           else
             frozen.show
           end

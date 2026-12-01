@@ -80,6 +80,15 @@ pub const FALLBACK_OFF_MAIN: &str = "Fallback Sync Dialog Must Be Spawned On Mai
 
 // SPDX-SnippetEnd
 
+/// Whether `message` is one of rfd's panics for a dialog started on a
+/// thread macOS cannot show it from, `NON_WINDOWED` or
+/// `FALLBACK_OFF_MAIN`: a call made from the wrong thread, for which Ruby
+/// raises `ThreadError`, whether the gem refuses it first or catches
+/// rfd's panic (the error rule in `doc/contributors/design/translation.md`).
+pub fn thread_panic(message: &str) -> bool {
+    message == NON_WINDOWED || message == FALLBACK_OFF_MAIN
+}
+
 /// What `Future#value` raises on the main thread when the dialog it waits
 /// for finishes on the main thread's run loop. rfd has no such message:
 /// it would deadlock. The class is `ThreadError`, Ruby's own for a thread
@@ -379,7 +388,10 @@ pub fn refuse_wait(needs_main_loop: bool) -> Option<&'static str> {
 
 #[cfg(test)]
 mod tests {
-    use super::{needs_main_loop, refuse_async, refuse_sync, refuse_wait, refused_handle, NAME};
+    use super::{
+        needs_main_loop, refuse_async, refuse_sync, refuse_wait, refused_handle, thread_panic,
+        FALLBACK_OFF_MAIN, NAME, NON_WINDOWED,
+    };
     use crate::handles::WindowSpec;
     use std::num::NonZeroIsize;
 
@@ -429,6 +441,15 @@ mod tests {
     }
 
     // SPDX-SnippetEnd
+
+    /// rfd's two panics for a dialog started on the wrong thread, and no
+    /// other text, raise `ThreadError`, caught or refused.
+    #[test]
+    fn only_rfds_thread_panics_are_thread_errors() {
+        assert!(thread_panic(NON_WINDOWED));
+        assert!(thread_panic(FALLBACK_OFF_MAIN));
+        assert!(!thread_panic("NSView to be inside a NSWindow"));
+    }
 
     #[test]
     fn only_macos_dialogs_need_the_main_loop() {
