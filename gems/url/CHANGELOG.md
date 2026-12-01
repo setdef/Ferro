@@ -14,6 +14,10 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Breaking:** `FormUrlencoded::Serializer.for_suffix` on a String that is not UTF-8 text puts its start at the same character in the converted UTF-8 text, where it kept the start's number, so for an ISO-8859-1 `"é=1"` and a start of 3, `append_pair("b", "2")` adds no `&`, where it added one. A start inside a character of the String's encoding, such as an odd start in UTF-16, raises `EncodingError` at the first call that writes.
+
 ## [0.9.1] - 2026-12-01
 
 ## [0.9.0] - 2026-11-30

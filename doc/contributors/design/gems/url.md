@@ -438,7 +438,18 @@ where Rust's `truncate` panics, and Ruby turns that into the panic's
 other String goes once through the native `form_serialize`, which takes
 and answers the whole text, converts it to UTF-8 as magnus does (and
 raises `EncodingError` for bytes that are not text), and so leaves the
-target in UTF-8 for the calls after it. form_urlencoded's `for_suffix`
+target in UTF-8 for the calls after it. The start counts the String's
+bytes, and a character can be wider in UTF-8 (`é` is one byte in
+ISO-8859-1 and two in UTF-8), so the same number would land elsewhere,
+or inside a character, in the converted text. Before the native call,
+the Ruby `Serializer` converts the prefix up to the start the way the
+target is converted and keeps the prefix's length in UTF-8 as the start,
+which is where form_urlencoded sees the same character. It keeps it for
+the calls after, since they work on the UTF-8 text. A start inside a
+character of the String's encoding, such as an odd start in UTF-16,
+names no character of the converted text, and converting the prefix
+raises `EncodingError` from the call, which leaves the String as it was.
+form_urlencoded's `for_suffix`
 clamps a start past the end of the target to the target's length
 (`fu:src/lib.rs:222-224`), and its `Serializer` keeps that start for its
 life. So the Ruby `Serializer` computes the clamped start once, in

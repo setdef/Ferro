@@ -988,6 +988,40 @@ class TestValues < Minitest::Test
     assert_equal Encoding::UTF_8, latin1.encoding
   end
 
+  # for_suffix counts its start in the String's own bytes, and form_urlencoded
+  # works on the text in UTF-8, where the same character may start later.
+  def test_a_start_after_a_wider_character_in_another_encoding_is_at_that_character
+    latin1 = "é=1".encode("ISO-8859-1")
+    serializer = U::FormUrlencoded::Serializer.for_suffix(latin1, 3).append_pair("b", "2")
+
+    assert_equal "é=1b=2", latin1
+    assert_equal Encoding::UTF_8, latin1.encoding
+    assert_same serializer, serializer.append_pair("c", "3")
+    assert_equal "é=1b=2&c=3", latin1
+    utf16 = "é=1".encode("UTF-16LE")
+    U::FormUrlencoded::Serializer.for_suffix(utf16, 6).append_pair("b", "2")
+
+    assert_equal "é=1b=2", utf16
+  end
+
+  def test_clear_cuts_at_the_character_a_start_in_another_encoding_names
+    latin1 = "?é".encode("ISO-8859-1")
+    serializer = U::FormUrlencoded::Serializer.for_suffix(latin1, 2).append_pair("a", "1")
+
+    assert_equal "?éa=1", latin1
+    assert_same serializer, serializer.clear
+    assert_equal "?é", latin1
+  end
+
+  def test_a_start_inside_a_character_of_another_encoding_raises_encoding_error_and_leaves_the_target
+    utf16 = "é=1".encode("UTF-16LE")
+    serializer = U::FormUrlencoded::Serializer.for_suffix(utf16, 1)
+
+    assert_raises(EncodingError) { serializer.append_pair("b", "2") }
+    assert_equal "é=1".encode("UTF-16LE"), utf16
+    assert_equal Encoding::UTF_16LE, utf16.encoding
+  end
+
   def test_a_target_that_is_not_valid_text_raises_encoding_error_and_stays_as_it_was
     broken = +"a=\xFF"
 

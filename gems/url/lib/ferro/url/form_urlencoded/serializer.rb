@@ -126,7 +126,7 @@ module Ferro
 
         private def write(target, operation, encodings)
           start_position = @start_position || 0
-          return target.replace(Native.form_serialize(target, start_position, operation, encodings)) unless target.encoding == Encoding::UTF_8 && target.valid_encoding?
+          return write_converted(target, start_position, operation, encodings) unless target.encoding == Encoding::UTF_8 && target.valid_encoding?
 
           start_position = [start_position, target.bytesize].min
           if operation.first == :clear
@@ -134,6 +134,14 @@ module Ferro
           else
             target << Native.form_serialize_tail(target.bytesize > start_position, operation, encodings)
           end
+        end
+
+        private def write_converted(target, start_position, operation, encodings)
+          # The prefix converts as the target does, so a start inside one of
+          # its characters raises here, with the target unchanged.
+          start_position = Native.text(target.byteslice(0, start_position).to_s).bytesize
+          target.replace(Native.form_serialize(target, start_position, operation, encodings))
+          @start_position = start_position
         end
 
         private def truncate(target, start_position)
