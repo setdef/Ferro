@@ -36,6 +36,13 @@ pub const GTK3: bool = cfg!(all(
     feature = "gtk3"
 ));
 
+/// Whether rfd's GTK4 backend serves this build: Linux and the BSDs, built
+/// with `gtk4` (rfd `src/backend.rs:13-14`).
+pub const GTK4: bool = cfg!(all(
+    not(any(target_os = "macos", windows)),
+    feature = "gtk4"
+));
+
 /// The features of the gem's `[features]` table (`Cargo.toml`), each with
 /// whether this extension was built with it, for `Ferro::Rfd::FEATURES`
 /// (`doc/contributors/design/cargo-features.md`, "The extension says how

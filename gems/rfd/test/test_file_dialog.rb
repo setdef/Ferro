@@ -200,6 +200,31 @@ class TestFileDialog < Minitest::Test
     end
   end
 
+  # rfd's GTK4 backend joins the directory and the file name into a path
+  # for a pick dialog, and glib panics on a path with a NUL byte
+  # (src/backend/gtk4.rs:160-169; glib 0.22.11 src/translate.rs:742), on
+  # GTK's thread. So in the GTK4 build the pick methods refuse it with
+  # glib's text, which a Rust test pins. save_file asks whether the joined
+  # path exists first and passes the name alone (gtk4.rs:171-184), so it
+  # takes the byte, as every other build does.
+  def test_a_nul_byte_in_a_file_name_beside_a_directory_is_refused_only_under_gtk4
+    skip "rfd's GTK4 backend only; this extension was built with #{FEATURES.inspect}" unless GTK4
+    text = "Invalid path with NUL bytes: NulError(11, [47, 104, 111, 109, 101, 47, 97, 110, 97, 47, 97, 0, 98])"
+    [Ferro::Rfd::FileDialog, Ferro::Rfd::AsyncFileDialog].each do |builder|
+      named = -> { builder.new.set_directory("/home/ana").set_file_name("a\0b") }
+      assert_includes named.call.debug, 'file_name: Some("a\\0b")'
+      %i[pick_file pick_files pick_folder pick_folders].each do |call|
+        subject = named.call
+        error = assert_raises(ArgumentError) { where_no_dialog_opens { subject.public_send(call) } }
+        assert_equal text, error.message
+      end
+      subject = named.call
+      first_terminal_call { where_no_dialog_opens { subject.save_file } }
+      subject = builder.new.set_directory("").set_file_name("a\0b")
+      first_terminal_call { where_no_dialog_opens { subject.pick_file } }
+    end
+  end
+
   # Text in another encoding that converts to UTF-8 reaches rfd converted,
   # as magnus converts it.
   def test_text_in_another_encoding_reaches_rfd_as_utf8

@@ -11,7 +11,7 @@
 //! Ruby builder's setter never ran, so rfd's default stays.
 
 use std::ffi::CString;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use magnus::{prelude::*, Error, RArray, RString, Ruby, Symbol, Value};
 use rfd::{
@@ -125,6 +125,44 @@ fn refuse_text(ruby: &Ruby, text: &[u8]) -> Result<(), Error> {
     })
 }
 
+/// The text glib panics with when rfd's GTK4 backend opens a pick dialog
+/// in `directory` with a `file_name` that holds a NUL byte, if it panics:
+/// rfd joins the two and hands the path to `gio::File::for_path` (rfd
+/// `src/backend/gtk4.rs:96-98`, `:160-169`), and glib's conversion of a
+/// path to a C string expects no NUL byte (glib 0.22.11
+/// `src/translate.rs:735-743`), with no debug assertion around it. The
+/// panic happens in a task on GTK's thread, which glib catches; rfd then
+/// panics on the calling thread with "GTK4 dialog task was dropped"
+/// (`gtk4.rs:71`, `:93`).
+fn path_panic(directory: &Path, file_name: &str) -> Option<String> {
+    CString::new(directory.join(file_name).as_os_str().as_encoded_bytes())
+        .err()
+        .map(|error| format!("Invalid path with NUL bytes: {error:?}"))
+}
+
+/// The `ArgumentError` for a directory and file name rfd's GTK4 backend
+/// would panic on in `op`, if any. `save_file` asks `Path::exists` of the
+/// joined path first, which is false for one with a NUL byte, and passes
+/// the name alone (`gtk4.rs:171-184`), so only the pick dialogs panic. An
+/// empty directory is no directory, as rfd's `set_directory` clears it
+/// (`src/file_dialog.rs:64-76`).
+fn refuse_path(ruby: &Ruby, op: FileOp, settings: &FileSettings) -> Result<(), Error> {
+    if !platform::GTK4 || op == FileOp::SaveFile {
+        return Ok(());
+    }
+    let directory = settings
+        .directory
+        .as_deref()
+        .filter(|directory| !directory.as_os_str().is_empty());
+    match (directory, settings.file_name.as_deref()) {
+        (Some(directory), Some(file_name)) => path_panic(directory, file_name)
+            .map_or(Ok(()), |message| {
+                Err(Error::new(ruby.exception_arg_error(), message))
+            }),
+        _ => Ok(()),
+    }
+}
+
 /// `Native.check_string`: refuses text no Rust `String` can hold, as
 /// magnus refuses it when the dialog replays the text into rfd's
 /// `impl Into<String>` arguments, with the same `EncodingError`
@@ -157,19 +195,21 @@ fn file_settings(ruby: &Ruby, args: FileArgs) -> Result<FileSettings, Error> {
     })
 }
 
-/// Refuses settings rfd would panic on in a file dialog's terminal call:
-/// a filter the portal cannot convert, a title GTK3 cannot, and a parent
+/// Refuses settings rfd would panic on in a file dialog's terminal call,
+/// `op`: a filter the portal cannot convert, a title GTK3 cannot, a
+/// directory and file name GTK4 cannot (`refuse_path`), and a parent
 /// (`handles::refuse_parent`). rfd's setters take them, and its `Debug`
 /// shows them, so the refusal waits for the terminal call, as rfd's panic
 /// does (`doc/contributors/design/gems/rfd.md`, "Inputs rfd is known to
 /// panic on").
-fn refuse_file(ruby: &Ruby, settings: &FileSettings) -> Result<(), Error> {
+fn refuse_file(ruby: &Ruby, op: FileOp, settings: &FileSettings) -> Result<(), Error> {
     for filter in &settings.filters {
         refuse_filter(ruby, filter)?;
     }
     if let Some(title) = &settings.title {
         refuse_text(ruby, title.as_bytes())?;
     }
+    refuse_path(ruby, op, settings)?;
     settings
         .parent
         .as_ref()
@@ -397,7 +437,7 @@ fn show<T: Send>(
 pub fn file_dialog(ruby: &Ruby, op: Symbol, args: FileArgs) -> Result<Value, Error> {
     let op = FileOp::parse(ruby, op)?;
     let settings = file_settings(ruby, args)?;
-    refuse_file(ruby, &settings)?;
+    refuse_file(ruby, op, &settings)?;
     let parent = settings.parent;
     let picked = show(ruby, parent, move |parent| {
         Picked::run(op, file_dialog_of(&settings, parent))
@@ -446,7 +486,7 @@ fn make(
 pub fn async_file_dialog(ruby: &Ruby, op: Symbol, args: FileArgs) -> Result<Future, Error> {
     let op = FileOp::parse(ruby, op)?;
     let settings = file_settings(ruby, args)?;
-    refuse_file(ruby, &settings)?;
+    refuse_file(ruby, op, &settings)?;
     refuse(ruby, platform::refuse_async(true))?;
     let parent = settings.parent;
     let pending = make(ruby, parent, move |parent| {
@@ -717,7 +757,7 @@ pub fn async_message_dialog(ruby: &Ruby, args: MessageArgs) -> Result<Future, Er
 
 #[cfg(test)]
 mod tests {
-    use super::{async_message_launch, attaches, filter_panic, labels, text_panic};
+    use super::{async_message_launch, attaches, filter_panic, labels, path_panic, text_panic};
     use crate::handles::{ParentSpec, WindowSpec};
     use std::ffi::CString;
 
@@ -797,6 +837,32 @@ mod tests {
             text_panic(b"a\0"),
             Some("called `Result::unwrap()` on an `Err` value: NulError(1, [97, 0])".to_owned())
         );
+    }
+
+    /// What `path_panic` predicts is what glib's path conversion panics
+    /// with (glib 0.22.11 `src/translate.rs:742`), driven here by the same
+    /// `CString::new(...).expect(...)`: glib's own panic happens on GTK's
+    /// thread under GTK4, inside a task it catches, so no test reaches it
+    /// with its text.
+    #[test]
+    fn a_path_panic_is_glibs_own_text() {
+        let directory = std::path::Path::new("/home/ana");
+        let expected = crate::capture(move || {
+            CString::new(directory.join("a\0b").as_os_str().as_encoded_bytes())
+                .expect("Invalid path with NUL bytes")
+        })
+        .err()
+        .map(|panic| panic.0);
+
+        assert_eq!(path_panic(directory, "a\0b"), expected);
+        assert_eq!(
+            path_panic(directory, "a\0b"),
+            Some(
+                "Invalid path with NUL bytes: NulError(11, [47, 104, 111, 109, 101, 47, 97, 110, 97, 47, 97, 0, 98])"
+                    .to_owned()
+            )
+        );
+        assert_eq!(path_panic(directory, "notes.md"), None);
     }
 
     /// A custom set's labels come in the order GTK3 converts them, and a

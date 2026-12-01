@@ -211,7 +211,12 @@ module Ferro
       #
       # file_name
       # :   String. Anything else raises `TypeError`, and text that does not
-      #     convert to UTF-8 `EncodingError`.
+      #     convert to UTF-8 `EncodingError`. In the GTK4 build, a NUL byte
+      #     in a name given beside a directory (#set_directory) makes
+      #     #pick_file, #pick_files, #pick_folder, and #pick_folders raise
+      #     `ArgumentError` with the text of the panic GTK's library would
+      #     raise on the joined path, `Invalid path with NUL bytes:
+      #     NulError(...)`; #save_file and the other builds take it.
       #
       # Mirrors rfd's `FileDialog::set_file_name`
       # ([src/file_dialog.rs:78-85](https://docs.rs/crate/rfd/0.18.0/source/src/file_dialog.rs#78-85)).

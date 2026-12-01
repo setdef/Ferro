@@ -170,8 +170,9 @@ module Ferro
   # ArgumentError
   # :   An input rfd would panic on, refused by the terminal method
   #     before rfd sees it, with the text of rfd's panic: a parent window of another system on Windows or
-  #     macOS, a NUL byte in a filter in the default Linux build, or in a
-  #     title, description, or label in the GTK3 build. On macOS, an X11
+  #     macOS, a NUL byte in a filter in the default Linux build, in a
+  #     title, description, or label in the GTK3 build, or in a file name
+  #     given beside a directory to a pick dialog in the GTK4 build. On macOS, an X11
   #     window raises
   #     `internal error: entered unreachable code: unsupported window handle, expected: MacOS`,
   #     and on Windows the same text ends in `Windows`. Also inputs

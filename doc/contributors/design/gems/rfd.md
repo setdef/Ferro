@@ -304,6 +304,21 @@ where rfd would panic: refusing what the crate accepts is not fidelity.
   `CString::new(...).unwrap()`. GTK3 passes filters, the file name, and
   the directory through `if let Ok` (`dialog_ffi.rs:43-103`), so those
   take a NUL byte.
+- **A NUL byte in a file name beside a directory, with GTK4.** For a
+  pick dialog, GTK4 joins the directory and the file name and hands the
+  path to `gio::File::for_path` (`src/backend/gtk4.rs:96-98`,
+  `:160-169`), and glib's conversion of a path to a C string expects no
+  NUL byte, in release builds too (glib 0.22.11
+  `src/translate.rs:735-743`). The panic happens in a task on GTK's
+  thread, which glib catches, and rfd then panics on the calling thread
+  with "GTK4 dialog task was dropped" (`gtk4.rs:71`, `:93`), so the
+  process lives, but rfd has panicked. The refusal carries glib's text,
+  the first panic's, `Invalid path with NUL bytes: NulError(...)`, which
+  a run of the GTK4 build under Xvfb printed; a Rust test pins it by
+  driving the same `CString::new(...).expect(...)`. `save_file` asks
+  `Path::exists` of the joined path first, which is false for one with a
+  NUL byte, and passes the name alone (`gtk4.rs:171-184`), so it takes
+  the byte.
 - **A window handle of another platform, on Windows and macOS.** rfd's
   Windows backend reaches `unreachable!` for anything but Win32
   (`src/backend/win_cid/file_dialog/dialog_ffi.rs:171`, `:183`;
@@ -320,10 +335,12 @@ where rfd would panic: refusing what the crate accepts is not fidelity.
 
 Elsewhere rfd takes a NUL byte without panicking, so the gem does too:
 titles and labels under the portal reach zenity as arguments, and GTK4
-builds each string with glib, which checks for a NUL byte only with
-debug assertions on (glib 0.22.11 `src/gstring.rs:1950-1955`); the gem
+builds each title, label, filter name, and pattern with glib, which
+checks a string for a NUL byte only with debug assertions on (glib
+0.22.11 `src/gstring.rs:1950-1955`, `src/translate.rs:554-575`); the gem
 builds in release mode, so GTK cuts the string at the NUL, as it does
-for a Rust program built in release.
+for a Rust program built in release. A run of the GTK4 build under Xvfb
+showed each such dialog open and close with Escape.
 
 A zero where raw-window-handle holds a `NonZero` integer (an `hwnd` or
 `hinstance`, an Xcb `window` or `visual_id`, a display or connection
