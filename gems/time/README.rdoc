@@ -19,9 +19,10 @@ Ruby's parsers read generously. <tt>Time.parse</tt> reads
 <tt>2026-02-30</tt> as March 2, hour 24 as the next day, and a timestamp
 with no offset in whatever zone the machine is in. A Rust program that
 uses the time crate refuses all three. ferro-time gives your
-Ruby the crate's types, parsers, formatters, and error messages, so a
-string your Ruby accepts is one the Rust side accepts, and a timestamp your
-Ruby writes is one the Rust side reads.
+Ruby the crate's types, parsers, formatters, and error messages. Where
+both sides use the same format description, a string your Ruby accepts is
+one the Rust side accepts, and a timestamp your Ruby writes is one the Rust
+side reads.
 
 It is for Ruby code that trades dates with a Rust program: reading the
 timestamps a Rust service or desktop app writes, writing ones it will
@@ -252,10 +253,10 @@ and with RubyGems, on the downloaded file (on Ruby 4.0, with
 
   gem install ferro-time-0.5.0.gem -- --features=large-dates
 
-The <tt>bundle config</tt> line writes +BUNDLE_BUILD__FERRO___TIME+ to
-your app's <tt>.bundle/config</tt>: commit that file, or set the
-variable wherever your app is built. Bundler compiles an installed gem
-once, so after you change the setting, run
+The <tt>bundle config</tt> command stores the setting as
++BUNDLE_BUILD__FERRO___TIME+ in your app's <tt>.bundle/config</tt>:
+commit that file, or set the variable wherever your app is built. Bundler
+compiles an installed gem once, so after you change the setting, run
 <tt>bundle pristine ferro-time</tt>. With Bundler's +global_gem_cache+
 setting on, Bundler shares compiled gems between apps by version, not by
 build flags, so one app can receive another app's build.
@@ -368,7 +369,10 @@ SPDX-License-Identifier: MIT-0
 
   # Wrong: a number is seconds, so 1 adds no whole day.
   (arrival.date + 1).to_s            # => "2026-10-29"
+  # Wrong: 86_400 adds a day only because a number is seconds.
   (arrival.date + 86_400).to_s       # => "2026-10-30"
+  # Right: a Duration names its unit.
+  (arrival.date + Ferro::Time::Duration.days(1)).to_s # => "2026-10-30"
   arrival.date.replace_month(Ferro::Time::Month::November).replace_day(31)
   # raises Ferro::Time::Error::ComponentRange: day was not in range
 
@@ -408,8 +412,10 @@ example uses 123_456_700 nanoseconds, which every system keeps. A Ruby
 +Time+ compares with an OffsetDateTime, a UtcDateTime, or a Timestamp,
 either way round. Arithmetic with Ruby's +Time+ on the left needs the
 refinement Ferro::Time::SystemTimeArithmetic, which adds <tt>+</tt> and
-<tt>-</tt> to +Time+ in the files that ask for it with +using+, as in Rust
-it is an impl you bring in:
+<tt>-</tt> to +Time+ in the files that ask for it with +using+. In Rust
+the crate's impl for +SystemTime+ works wherever the crate is a dependency;
+here it is a refinement, since changing <tt>Time#+</tt> and <tt>Time#-</tt>
+for every program that loads the gem would reach code that never asked:
 
 --
 SPDX-SnippetBegin
@@ -470,9 +476,9 @@ SPDX-SnippetEnd
 ++
 
 Each iterator is an Enumerator, with +peek+ and +rewind+, so its +next+
-raises +StopIteration+ at the end, where the crate's answers +None+. The
-crate's other ways to step, such as +next_back+ and +nth+, answer +nil+
-there. A month or weekday iterator never ends, so take what you need with
+raises +StopIteration+ at the end, where Rust's <tt>Iterator::next</tt>
+answers +None+. The crate's other ways to step, such as +next_back+ and
++nth+, answer +nil+ there. A month or weekday iterator never ends, so take what you need with
 +first+ or +lazy+: its +to_a+ never returns.
 
 === Handle errors
@@ -538,8 +544,8 @@ Reading it in a terminal or as HTML needs {RDoc}[https://ruby.github.io/rdoc/]
 <tt>gem install rdoc</tt> installs the latest); an editor needs no RDoc.
 Ruby 4.0 includes RDoc 7, which fails on the gem's signature files, so
 on Ruby 4.0 the <tt>gem install</tt> and <tt>gem rdoc</tt> forms do not
-work: install RDoc 8.1 with <tt>gem install rdoc</tt> and use the +rdoc+
-commands below.
+work: install RDoc 8.1 with <tt>gem install rdoc</tt> and use the
++rdoc+ commands in the list that follows.
 
 - With {ri}[https://ruby.github.io/rdoc/RI_md.html], Ruby's reader for
   documentation in a terminal:

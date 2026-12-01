@@ -92,7 +92,7 @@ module Ferro
   # module.
   #
   # An entry that mirrors an item of the crate links to that item's file and
-  # lines at the version above, such as
+  # lines at the crate version this page names, such as
   # [src/date.rs:130-174](https://docs.rs/crate/time/0.3.55/source/src/date.rs#130-174)
   # for Date.from_calendar_date, and then says what a Ruby caller sees that
   # a Rust caller would not.
@@ -160,9 +160,9 @@ module Ferro
   # ## Exceptions
   #
   # Every exception a call into this gem raises is a StandardError of one of
-  # the classes below. This list holds what every call shares; an entry lists
-  # the classes particular to it, such as the Error::ComponentRange
-  # Date.from_calendar_date raises for day 32.
+  # the classes this section lists. The list holds what every call shares; an
+  # entry lists the classes particular to it, such as the
+  # Error::ComponentRange Date.from_calendar_date raises for day 32.
   #
   # *   **Error and its subclasses**: The crate returned an error. Each of the
   #     crate's error types is a class under Error, and each variant a class
@@ -359,9 +359,9 @@ module Ferro
     VERSION: String
     # The Cargo features this extension was compiled with, a frozen Array of
     # Strings in the order of the gem's `[features]` table: empty
-    # for `gem install`'s build, which is time's default, or
-    # `["large-dates"]` when installed with
-    # `gem install ferro-time -- --features=large-dates`.
+    # for the default build, which is time's default, or
+    # `["large-dates"]` when installed with that feature. The README's
+    # "Years past 9999" section gives the command for each way to install.
     #
     # With `large-dates`, years run from -999,999 to 999,999
     # instead of -9999 to 9999, so Date::MIN and Date::MAX and every type's

@@ -87,10 +87,9 @@ module Ferro
         #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
         #
         # literal
-        # :   String, read as bytes, whatever its encoding says: UTF-8 and ASCII
-        #     parse, and other bytes, such as UTF-16's, fail with an
-        #     Error::Parse, not `EncodingError`
-        #     ([Arguments](rdoc-ref:Ferro::Time@Arguments)).
+        # :   String, the bytes `input` must start with, read as bytes like
+        #     `input`. `input` not starting with them raises
+        #     Error::ParseFromDescription::InvalidLiteral.
         #
         # ### Example
         #
