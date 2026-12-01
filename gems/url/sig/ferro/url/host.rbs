@@ -297,7 +297,7 @@ module Ferro
         #
         #     Ferro::Url::Host::Domain.new(443)
         #     # raises TypeError: no implicit conversion of Integer into String
-        def initialize: (String domain) -> void
+        def self.new: (String domain) -> Domain
       end
 
       # An IPv4 address. Url#host_str returns the serialization of this
@@ -357,7 +357,7 @@ module Ferro
         #     # Wrong: a String is not an address.
         #     Ferro::Url::Host::Ipv4.new("127.0.0.1")
         #     # raises TypeError: wrong argument type String (expected an IPv4 IPAddr)
-        def initialize: (IPAddr address) -> void
+        def self.new: (IPAddr address) -> Ipv4
       end
 
       # An IPv6 address. Url#host_str returns the serialization of that
@@ -418,7 +418,7 @@ module Ferro
         #     # Wrong: an IPv4 address is the other variant's.
         #     Ferro::Url::Host::Ipv6.new(IPAddr.new("127.0.0.1"))
         #     # raises TypeError: wrong address family (expected an IPv6 IPAddr)
-        def initialize: (IPAddr address) -> void
+        def self.new: (IPAddr address) -> Ipv6
       end
 
       #--

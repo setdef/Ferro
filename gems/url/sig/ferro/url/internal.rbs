@@ -185,3 +185,40 @@ module Ferro
     end
   end
 end
+
+# Each `initialize` in this file runs from a public `new` that its class's
+# signature declares with the class it returns, since RDoc 8.1 would show
+# an `initialize` it reads as a `new` that returns `void`. RDoc reads no
+# `initialize` here (doc/contributors/design/gate.md, "Doc comments in
+# sig/").
+module Ferro
+  module Url
+    class ParseError
+      def initialize: (?String? message) -> void
+    end
+
+    module Host
+      class Domain
+        def initialize: (String domain) -> void
+      end
+
+      class Ipv4
+        def initialize: (IPAddr address) -> void
+      end
+
+      class Ipv6
+        def initialize: (IPAddr address) -> void
+      end
+    end
+
+    module Origin
+      class Opaque
+        def initialize: (OpaqueOrigin opaque) -> void
+      end
+
+      class Tuple
+        def initialize: (String scheme, Host host, Integer port) -> void
+      end
+    end
+  end
+end

@@ -72,8 +72,9 @@ module Ferro
       @debug: String?
       @to_i: Integer?
 
-      # Creates the error. Without a `message`, or with `nil`, a variant's
-      # message is the crate's.
+      # Creates an error of the class it is called on, so
+      # `ParseError::EmptyHost.new` returns an EmptyHost. Without a
+      # `message`, or with `nil`, a variant's message is the crate's.
       #
       # message
       # :   String, the error message.
@@ -82,7 +83,7 @@ module Ferro
       # ### Example
       #
       #     Ferro::Url::ParseError::EmptyHost.new.message # => "empty host"
-      def initialize: (?String? message) -> void
+      def self.new: (?String? message) -> instance
       # Converts an error of the idna crate, which the url crate parses
       # domain names with, into the url crate's error, as the crate does
       # inside its host parser: every idna `Errors` is ParseError::IdnaError,
