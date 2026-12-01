@@ -629,13 +629,13 @@ folder. Start at Ferro::Arboard, the overview, which states the crate
 version the gem binds, describes each system's clipboard, translates the
 crate's Rust under "Coming from Rust", and lists every exception the gem
 raises. Then read Ferro::Arboard::Clipboard.
-Each of the three ways to read it needs {RDoc}[https://ruby.github.io/rdoc/]
+Reading it in a terminal or as HTML needs {RDoc}[https://ruby.github.io/rdoc/]
 8.1 or later (<tt>rdoc --version</tt> prints yours, and
-<tt>gem install rdoc</tt> installs the latest). Ruby 4.0 includes RDoc 7,
-which fails on the gem's signature files, so on Ruby 4.0 the
-<tt>gem install</tt> and <tt>gem rdoc</tt> forms do not work: install
-RDoc 8.1 with <tt>gem install rdoc</tt> and use the +rdoc+ commands
-below.
+<tt>gem install rdoc</tt> installs the latest); an editor needs no RDoc.
+Ruby 4.0 includes RDoc 7, which fails on the gem's signature files, so
+on Ruby 4.0 the <tt>gem install</tt> and <tt>gem rdoc</tt> forms do not
+work: install RDoc 8.1 with <tt>gem install rdoc</tt> and use the +rdoc+
+commands below.
 
 - With {ri}[https://ruby.github.io/rdoc/RI_md.html], Ruby's reader for
   documentation in a terminal:
