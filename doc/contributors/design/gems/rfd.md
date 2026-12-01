@@ -941,6 +941,11 @@ the builders, the enum values, the handle values, and `FileHandle`. A
 frozen one is shareable, and another Ractor gets the object itself; an
 unfrozen builder reaches another Ractor as a copy Ruby makes, which Ruby
 makes without a Marshal hook because the object wraps nothing native.
+`FileHandle`, the `MessageButtons` and `MessageDialogResult` values, and
+their `TupleVariant` answer private `marshal_dump` and `marshal_load` for
+Marshal alone: each is frozen down to its fields and shareable, so another
+Ractor receives the object itself, and Ruby's master, which copies a plain
+object field by field and asks it for no hook, never has one to copy.
 
 The one native class, `Native::Future`, holds rfd's future, which is
 `Send` and not `Clone`. Rust can move one to another thread and cannot

@@ -848,7 +848,10 @@ Ractor's thread, touches only the wait's cancel channel.
 
 `HotKey`, `Modifiers`, `Code`, `HotKeyState`, `GlobalHotKeyEvent`, and
 the receiver are frozen and shareable, so another Ractor receives the
-object itself. A manager stays with the Ractor that made it.
+object itself. `HotKeyState` and `Code` answer `_dump` and `_load` for
+Marshal alone, to load a constant as the same object. Their constants are
+their only instances, and no copy of one could differ from it. A manager
+stays with the Ractor that made it.
 global-hotkey's manager is not `Clone` (`src/lib.rs:135-137`), so no
 Rust caller can copy one, and the gem gives it no Marshal hooks, as the
 translation table's row for a `Send` value without `Clone` has it: Ruby

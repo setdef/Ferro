@@ -415,8 +415,12 @@ copy one. That matters on Ruby 4.1, which copies an unshareable typed
 data object for another Ractor only through `_dump_data` and
 `_load_data` (Ruby v4.1.0-preview1 `ractor.c:2484-2493`), and the gem
 defines neither. A value that a later change leaves unfrozen would need
-them, as the translation table's Ractor rows say. What a call answers
-is the caller's own and not frozen: its Strings, the `Errors` in a
+them, as the translation table's Ractor rows say. The four enums answer
+`_dump` and `_load` for Marshal alone. Their constants are their only
+instances and are shareable, so no copy of one exists for a Ractor to
+receive, and Ruby's master, which copies a plain object field by field
+and asks it for no hook, never has one to copy. What a call answers is
+the caller's own and not frozen: its Strings, the `Errors` in a
 `to_unicode` pair, and the exceptions it raises, which are plain Ruby
 objects that Ruby copies for another Ractor.
 

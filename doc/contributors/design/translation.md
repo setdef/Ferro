@@ -302,10 +302,15 @@ builds for Windows, asks only typed data and other non-plain objects for
 a hook, and copies a plain object field by field (`ractor.c`,
 `courier_capture`). So on that Ruby, whatever hooks a plain object
 defines, Ruby copies it, and a hook can neither shape the copy nor
-make Ruby refuse the send. A plain object that must be refused holds a
-typed data field with no hook, which Ruby 4.1 refuses with
-`Ractor::Error` (url's `Native::NoClone`, [ferro-url's
-design](gems/url.md), "Builders that borrow a Url").
+make Ruby refuse the send. A plain object that is frozen and holds only
+shareable objects is shareable, so another Ractor gets the object itself
+and Ruby asks for no hook. Every value the gems give Marshal hooks is
+such an object (arboard's `ImageData`, idna's enum values, notify-rust's
+and rfd's tuple and unit variants, rfd's `FileHandle`), so its hooks
+serve Marshal alone. A plain object that must be refused holds a typed data field with
+no hook, which Ruby 4.1 refuses with `Ractor::Error` (`Native::NoClone`
+in url, arboard, and usage-lib; [ferro-url's design](gems/url.md),
+"Builders that borrow a Url").
 
 A Rust caller can move a value without `Clone` to another thread but
 cannot copy it, so no copy exists for a hook to give, and a hook that

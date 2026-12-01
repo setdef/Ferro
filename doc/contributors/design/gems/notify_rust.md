@@ -928,7 +928,12 @@ mac-usernotifications, which each sets once.
 
 notify-rust's `Notification` is `Send` and `Sync`, so the native
 `Notification` and `Image` are frozen-shareable, as are the value
-classes. A handle and a `Future` stay with their Ractor.
+classes. The value classes' `marshal_dump` and `marshal_load`
+(`TupleVariant` and `UnitVariant`) serve Marshal alone: every value is
+frozen down to its fields, so another Ractor receives the object itself,
+and Ruby's master, which copies a plain object field by field and asks it
+for no hook, never has one to copy. A handle and a `Future` stay with
+their Ractor.
 
 An unfrozen `Notification` reaches another Ractor as a copy, as a Rust
 caller hands another thread a clone (`src/notification.rs:49`). Ruby 4.0

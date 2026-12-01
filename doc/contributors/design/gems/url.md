@@ -862,6 +862,12 @@ uncopyable, as the translation table's Ractor row has it: their
 `initialize_copy` raises `TypeError` on Ruby 4.0, and they have no hooks,
 so the send raises `Ractor::Error` on 4.1.
 
+The `Host` and `Origin` variants answer `marshal_dump` and `marshal_load`
+for Marshal alone: each is frozen down to its fields and shareable, so
+another Ractor receives the object itself, and Ruby's master, which
+copies a plain object field by field and asks it for no hook, never has
+one to copy.
+
 On Windows the Ractor tests run in a child Ruby, for Ruby 4.0.9's
 scheduler bug that [`arboard.md`](arboard.md), "Ruby 4.0's Ractor
 barrier on Windows", traces.
