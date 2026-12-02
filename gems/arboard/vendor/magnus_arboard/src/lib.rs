@@ -1884,6 +1884,81 @@ pub(crate) type Len = ::rb_sys::rb_len_t;
 #[cfg(ruby_lt_4_1)]
 pub(crate) type Len = std::ffi::c_long;
 
+/// The length of the String `value`, in bytes, as Ruby's `RSTRING_LEN`
+/// reads it.
+///
+/// rb-sys 0.9.130 has no Rust form of `RSTRING_LEN` for Ruby 4.1, so its
+/// `RSTRING_LEN` calls C it compiles, which returns the length as `long`
+/// (`src/stable_api/compiled.c:23-26`, `src/stable_api/compiled.rs:12-13`).
+/// Where `rb_len_t` is wider than `long`, a String of 2 GiB or more would
+/// read as a negative length, and one of 4 GiB and N bytes as N bytes, so
+/// from Ruby 4.1 on this reads the field itself, as Ruby's inline function
+/// does.
+///
+/// # Safety
+///
+/// `value` must be a String.
+#[cfg(ruby_gte_4_1)]
+#[inline]
+#[allow(deprecated)]
+pub(crate) unsafe fn rstring_len(value: VALUE) -> Len {
+    // SAFETY: the caller passes a String, whose object is a `struct RString`
+    // with its length, embedded or not, in its `rb_len_t len` field: Ruby
+    // 4.1's `RSTRING_LEN` returns `RSTRING(str)->len` (Ruby 4.1.0-preview1
+    // `include/ruby/internal/core/rstring.h:196-206`, `:366-370`). rb-sys
+    // binds the struct from the same headers (rb-sys-build 0.9.130
+    // `src/bindings/stable_api.rs:7`, which keeps its fields in the
+    // deprecated `unstable` module that `rb_sys::RString` refers to, and
+    // `src/stable_api/ruby_4_0.rs:25-34`, which reads Ruby 4.0's the same way).
+    unsafe { (*(value as *const ::rb_sys::RString)).len }
+}
+#[cfg(ruby_lt_4_1)]
+#[inline]
+pub(crate) unsafe fn rstring_len(value: VALUE) -> Len {
+    unsafe { ::rb_sys::RSTRING_LEN(value) }
+}
+
+/// The length of the Array `value`, as Ruby's `RARRAY_LEN` reads it.
+///
+/// rb-sys 0.9.130 returns it as `long` from Ruby 4.1 on, as it does a
+/// String's (`src/stable_api/compiled.c:34-37`), so this reads it itself,
+/// as [`rstring_len`] does.
+///
+/// # Safety
+///
+/// `value` must be an Array.
+#[cfg(ruby_gte_4_1)]
+#[inline]
+#[allow(deprecated)]
+pub(crate) unsafe fn rarray_len(value: VALUE) -> Len {
+    use ::rb_sys::{ruby_rarray_consts::RARRAY_EMBED_LEN_SHIFT, ruby_rarray_flags};
+    // SAFETY: the caller passes an Array, whose object is a `struct RArray`.
+    // Ruby 4.1's `rb_array_len`, which `RARRAY_LEN` is defined as, reads
+    // the length from the flags' embedded-length bits when
+    // `RARRAY_EMBED_FLAG` is set, and from the `rb_len_t` field
+    // `as.heap.len` when it is not (Ruby 4.1.0-preview1
+    // `include/ruby/internal/core/rarray.h:101-123`, `:127-142`,
+    // `:233-243`, `:253-264`). rb-sys binds the struct and both enums from
+    // the same headers (rb-sys-build 0.9.130 `src/bindings/stable_api.rs:7`,
+    // and `src/stable_api/ruby_4_0.rs:55-74`, which reads Ruby 4.0's the
+    // same way).
+    unsafe {
+        let array = &*(value as *const ::rb_sys::RArray);
+        let flags = array.basic.flags;
+        if flags & ruby_rarray_flags::RARRAY_EMBED_FLAG as VALUE != 0 {
+            ((flags & ruby_rarray_flags::RARRAY_EMBED_LEN_MASK as VALUE)
+                >> RARRAY_EMBED_LEN_SHIFT as VALUE) as Len
+        } else {
+            array.as_.heap.len
+        }
+    }
+}
+#[cfg(ruby_lt_4_1)]
+#[inline]
+pub(crate) unsafe fn rarray_len(value: VALUE) -> Len {
+    unsafe { ::rb_sys::RARRAY_LEN(value) }
+}
+
 #[cfg(ruby_use_flonum)]
 pub use crate::value::Flonum;
 pub use crate::{

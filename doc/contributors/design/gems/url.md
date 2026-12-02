@@ -866,6 +866,14 @@ build defines `Native::TEST_HOOKS`; `tasks/ferro_gems.rb` gives url
 the package and its smoke script fails on the marker. The release
 counter also compiles under `cfg(test)`, for the Rust tests.
 
+Four more hooks, `string_len`, `string_bytes`, `array_len`, and
+`array_values` (`lengths.rs`), read a String's or an Array's length the
+ways magnus does. They test the copy of magnus that every gem carries,
+which reads those lengths itself on Ruby 4.1
+([`repository.md`](../repository.md), "magnus and rb-sys on Ruby 4.1"),
+and they live here because url's tests already build with hooks and
+open no desktop.
+
 The lookups resolve `localhost`, which the system answers without the
 network. Each test that sets a switch runs in a child Ruby, which a
 deadlock cannot outlive. A thread waiting on a held lookup sleeps, so

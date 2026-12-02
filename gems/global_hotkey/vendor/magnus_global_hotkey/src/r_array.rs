@@ -7,7 +7,7 @@ use rb_sys::rb_ary_hidden_new;
 #[cfg(ruby_lt_3_2)]
 use rb_sys::rb_ary_tmp_new as rb_ary_hidden_new;
 use rb_sys::{
-    self, RARRAY_CONST_PTR, RARRAY_LEN, VALUE, rb_ary_assoc, rb_ary_cat, rb_ary_clear, rb_ary_cmp,
+    self, RARRAY_CONST_PTR, VALUE, rb_ary_assoc, rb_ary_cat, rb_ary_clear, rb_ary_cmp,
     rb_ary_concat, rb_ary_delete, rb_ary_delete_at, rb_ary_entry, rb_ary_includes, rb_ary_join,
     rb_ary_new, rb_ary_new_capa, rb_ary_new_from_values, rb_ary_plus, rb_ary_pop, rb_ary_push,
     rb_ary_rassoc, rb_ary_replace, rb_ary_resize, rb_ary_reverse, rb_ary_rotate,
@@ -503,7 +503,7 @@ impl RArray {
     /// ```
     pub fn len(self) -> usize {
         debug_assert_value!(self);
-        unsafe { RARRAY_LEN(self.as_rb_value()) as _ }
+        unsafe { crate::rarray_len(self.as_rb_value()) as _ }
     }
 
     /// Return whether self contains any entries or not.
@@ -1106,7 +1106,7 @@ impl RArray {
             debug_assert_value!(self);
             slice::from_raw_parts(
                 RARRAY_CONST_PTR(self.as_rb_value()) as *const Value,
-                RARRAY_LEN(self.as_rb_value()) as usize,
+                crate::rarray_len(self.as_rb_value()) as usize,
             )
         }
     }

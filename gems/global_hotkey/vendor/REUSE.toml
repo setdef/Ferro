@@ -3,10 +3,12 @@
 
 version = 1
 
-# magnus 0.9.3 as crates.io serves it, with one change: lengths and
-# indices pass as rb_len_t (doc/contributors/design/repository.md,
-# "Builds"). Its LICENSE is MIT. This file ships in the gem, so the
-# package is REUSE-compliant on its own.
+# magnus 0.9.3 as crates.io serves it, with two changes for Ruby
+# 4.1: lengths and indices pass as rb_len_t, and a String's and an
+# Array's length are read from Ruby's structures
+# (doc/contributors/design/repository.md, "Builds"). Its LICENSE is
+# MIT. This file ships in the gem, so the package is
+# REUSE-compliant on its own.
 [[annotations]]
 path = 'magnus_global_hotkey/**'
 SPDX-FileCopyrightText = "2021-2023 Matthew Sadler"

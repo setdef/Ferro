@@ -12,14 +12,14 @@ use std::{
 };
 
 use rb_sys::{
-    self, RSTRING_LEN, RSTRING_PTR, VALUE, rb_enc_str_coderange, rb_enc_str_new,
-    rb_enc_str_new_static, rb_str_buf_append, rb_str_buf_new, rb_str_capacity, rb_str_cat,
-    rb_str_cmp, rb_str_comparable, rb_str_conv_enc, rb_str_drop_bytes, rb_str_dump,
-    rb_str_ellipsize, rb_str_modify_expand, rb_str_new, rb_str_new_cstr, rb_str_new_frozen,
-    rb_str_new_shared, rb_str_new_static, rb_str_offset, rb_str_plus, rb_str_replace, rb_str_scrub,
-    rb_str_shared_replace, rb_str_split, rb_str_strlen, rb_str_times, rb_str_to_interned_str,
-    rb_str_to_str, rb_str_update, rb_utf8_str_new, rb_utf8_str_new_static, ruby_coderange_type,
-    ruby_rstring_flags, ruby_value_type,
+    self, RSTRING_PTR, VALUE, rb_enc_str_coderange, rb_enc_str_new, rb_enc_str_new_static,
+    rb_str_buf_append, rb_str_buf_new, rb_str_capacity, rb_str_cat, rb_str_cmp, rb_str_comparable,
+    rb_str_conv_enc, rb_str_drop_bytes, rb_str_dump, rb_str_ellipsize, rb_str_modify_expand,
+    rb_str_new, rb_str_new_cstr, rb_str_new_frozen, rb_str_new_shared, rb_str_new_static,
+    rb_str_offset, rb_str_plus, rb_str_replace, rb_str_scrub, rb_str_shared_replace, rb_str_split,
+    rb_str_strlen, rb_str_times, rb_str_to_interned_str, rb_str_to_str, rb_str_update,
+    rb_utf8_str_new, rb_utf8_str_new_static, ruby_coderange_type, ruby_rstring_flags,
+    ruby_value_type,
 };
 
 use crate::{
@@ -746,7 +746,7 @@ impl RString {
             debug_assert_value!(self);
             slice::from_raw_parts(
                 RSTRING_PTR(self.as_rb_value()) as *const u8,
-                RSTRING_LEN(self.as_rb_value()) as _,
+                crate::rstring_len(self.as_rb_value()) as _,
             )
         }
     }
@@ -1705,7 +1705,7 @@ impl RString {
     /// ```
     pub fn len(self) -> usize {
         debug_assert_value!(self);
-        unsafe { RSTRING_LEN(self.as_rb_value()) as usize }
+        unsafe { crate::rstring_len(self.as_rb_value()) as usize }
     }
 
     /// Returns the number of characters in `self`.

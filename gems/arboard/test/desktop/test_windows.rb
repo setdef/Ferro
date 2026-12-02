@@ -123,7 +123,12 @@ class TestWindows < Minitest::Test
   CHILD = <<~RUBY
     require "ferro/arboard"
     width, height, size = ARGV.map { |argument| Integer(argument) }
-    bytes = size > 16 ? "\\xFF".b * size : "abcdefghijklmnop".byteslice(0, size)
+    begin
+      bytes = size > 16 ? "\\xFF".b * size : "abcdefghijklmnop".byteslice(0, size)
+    rescue ArgumentError => error
+      puts "no String of \#{size} bytes: \#{error.message}"
+      exit
+    end
     image = Ferro::Arboard::ImageData.new(width:, height:, bytes:)
     clipboard = Ferro::Arboard::Clipboard.new
     begin
@@ -170,11 +175,10 @@ class TestWindows < Minitest::Test
     end
   end
 
-  # The widest row a Ruby String can carry on Windows, 2 GiB less four bytes,
-  # which arboard writes as it is given. The buffer, its copy, the PNG, flip_v's
-  # row, and the bitmap are each about 2 GiB, so it runs only where the machine
-  # can commit them. (A width of 2**32 - 1 is out of reach: a String of
-  # 2 GiB or more made a run panic in magnus's copy of its bytes.)
+  # The widest row a Ruby String can carry on Windows before Ruby 4.1, 2 GiB
+  # less four bytes, which arboard writes as it is given. The buffer, its copy,
+  # the PNG, flip_v's row, and the bitmap are each about 2 GiB, so it runs only
+  # where the machine can commit them.
   def test_the_widest_row_a_string_can_carry_is_written_as_given
     skip "needs 16 GiB of commit; this machine has #{Win32Clipboard.available_commit / (2 ** 30)} GiB" if
       Win32Clipboard.available_commit < 16 * (2 ** 30)
@@ -184,5 +188,45 @@ class TestWindows < Minitest::Test
 
     assert_predicate status, :success?, "the child ended with #{status.inspect}: #{output}"
     assert_equal "accepted #{width}x1", output
+  end
+
+  # Ruby 4.1's Strings on Windows hold 2 GiB and more, with a 64-bit length
+  # where long is 32 bits. rb-sys's compiled RSTRING_LEN returned that length
+  # as a long, so magnus read 2 GiB as a negative length, and the copy of the
+  # bytes ended the process; and it read 4 GiB and N bytes as N bytes. The
+  # copy of magnus each gem carries now reads the length from the String
+  # itself (doc/contributors/design/repository.md, "magnus and rb-sys on
+  # Ruby 4.1"). A Ruby whose Strings stop short of the size skips.
+  private def run_child_with_a_long_string(*sizes)
+    output, status = run_child(*sizes)
+    skip "this Ruby has #{output}" if output.start_with?("no String of")
+    [output, status]
+  end
+
+  # A row of 2 GiB, which arboard writes as it is given, as the widest row
+  # above. It needs what that test needs.
+  def test_a_string_of_2_gib_is_written_as_given
+    skip "needs 16 GiB of commit; this machine has #{Win32Clipboard.available_commit / (2 ** 30)} GiB" if
+      Win32Clipboard.available_commit < 16 * (2 ** 30)
+
+    width = 2 ** 29
+    output, status = run_child_with_a_long_string(width, 1, width * 4)
+
+    assert_predicate status, :success?, "the child ended with #{status.inspect}: #{output}"
+    assert_equal "accepted #{width}x1", output
+  end
+
+  # A 2 by 1 image with 4 GiB more bytes than its 8, which the gem refuses on
+  # Windows for its byte count, as for "too many bytes" in
+  # test_image_data.rb, rather than drawing it from the first 8 bytes. The
+  # buffer and its copy are each 4 GiB.
+  def test_a_string_past_4_gib_is_read_whole
+    skip "needs 12 GiB of commit; this machine has #{Win32Clipboard.available_commit / (2 ** 30)} GiB" if
+      Win32Clipboard.available_commit < 12 * (2 ** 30)
+
+    output, status = run_child_with_a_long_string(2, 1, (2 ** 32) + 8)
+
+    assert_predicate status, :success?, "the child ended with #{status.inspect}: #{output}"
+    assert_equal "Ferro::Arboard::Error::ConversionFailure", output
   end
 end

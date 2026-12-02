@@ -29,6 +29,8 @@ mod copy;
 mod form;
 mod gvl;
 mod iter;
+#[cfg(feature = "test-hooks")]
+mod lengths;
 mod native_url;
 mod values;
 

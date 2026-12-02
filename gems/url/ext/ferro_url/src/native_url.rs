@@ -1007,6 +1007,10 @@ fn define_test_hooks(native: RModule) -> Result<(), Error> {
     hooks.define_private_method("gvl_fallbacks", function!(gvl_fallbacks, 0))?;
     hooks.define_private_method("gvl_hold_lookups", function!(gvl_hold_lookups, 1))?;
     hooks.define_private_method("gvl_refuse_threads", function!(gvl_refuse_threads, 1))?;
+    hooks.define_private_method("string_len", function!(crate::lengths::string_len, 1))?;
+    hooks.define_private_method("string_bytes", function!(crate::lengths::string_bytes, 1))?;
+    hooks.define_private_method("array_len", function!(crate::lengths::array_len, 1))?;
+    hooks.define_private_method("array_values", function!(crate::lengths::array_values, 1))?;
     Ok(())
 }
 

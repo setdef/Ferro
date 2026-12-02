@@ -260,6 +260,26 @@ Ruby 4.0, so on 4.1 it compiles the C helpers through
 `stable-api-compiled-fallback`, one of its default features, which every
 gem keeps.
 
+Those C helpers return a String's and an Array's length as `long`
+(rb-sys 0.9.130 `src/stable_api/compiled.c:23-26` and `:34-37`), so on
+Windows a String of 2 GiB or more came back as a negative length, and
+one of 4 GiB and N bytes as N bytes. On Ruby 4.1 the copy of magnus
+therefore reads both lengths from Ruby's structures, as Ruby's inline
+`RSTRING_LEN` and `rb_array_len` do, and as rb-sys's Rust helpers for
+Ruby 4.0 do: a String's from the `rb_len_t` field of its `struct
+RString`, an Array's from its flags when Ruby keeps it inside the object
+and from its `rb_len_t` field when it does not (`rstring_len` and
+`rarray_len` in the copy's `src/lib.rs`). No other helper rb-sys
+compiles returns a length as `long`. A patched rb-sys would be a second
+vendored crate, with a build script, for the same two reads, and a check
+in each gem could not reach the Strings magnus converts to a method's
+Rust arguments. The reads go when rb-sys returns these lengths as
+`rb_len_t`. The repository runs no test of the copy alone, so
+ferro-url's test hooks read every layout of String and Array through it
+(`gems/url/test/test_lengths.rb`), and ferro-arboard's Windows tests
+pass it Strings of 2 GiB and of more than 4 GiB
+(`gems/arboard/test/desktop/test_windows.rb`).
+
 ### Precompiled gems
 
 A gem may also be built precompiled, for one platform and one Ruby, so
