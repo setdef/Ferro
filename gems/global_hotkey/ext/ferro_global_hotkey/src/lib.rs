@@ -30,6 +30,8 @@ mod gvl;
 mod hotkey;
 mod manager;
 mod owned;
+#[cfg(not(any(windows, target_os = "macos")))]
+mod wait_thread;
 
 use std::any::Any;
 use std::panic::{self, AssertUnwindSafe};
@@ -118,8 +120,9 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // locks (macOS), a channel (Linux), or Win32 calls that fail off the
     // window's thread (Windows; see `manager.rs`). The unblocking function
     // `gvl.rs` gives Ruby may run on another Ractor's thread, and touches
-    // only the wait's own cancel channel, a crossbeam `Sender`, which is
-    // `Sync`. Every other value a function touches is an argument, which
+    // only the wait's own cancel channel, a crossbeam `Sender`, or on Linux
+    // the wait's flag and the mutex and condition variable that hold its
+    // outcome (`wait_thread.rs`), each `Sync`. Every other value a function touches is an argument, which
     // Ruby guarantees is the calling Ractor's own or shareable
     // (extension.rdoc:2260-2261).
     // `rb_ext_ractor_safe` takes a plain flag, called from `Init_` as

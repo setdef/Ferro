@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On Linux, `GlobalHotKeyManager#register`, `#unregister`, `#register_all`, and `#unregister_all` end on `Timeout`, `Thread#kill`, `Thread#raise`, a signal's handler, Ctrl-C, and the process's exit, where an interrupt took effect only once the call returned, and a call in a forked child, which gets no answer, or with a stopped X server could not be ended short of SIGKILL. The call goes on after an interrupt, so the hotkey can be registered all the same. A forked child must not use a manager it inherited.
+
 ## [0.9.5] - 2026-12-01
 
 ## [0.9.4] - 2026-12-01

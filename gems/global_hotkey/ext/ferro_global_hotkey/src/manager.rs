@@ -5,12 +5,17 @@
 //! wrapped for the Ruby class of the same name
 //! (`doc/contributors/design/gems/global_hotkey.md`, "The manager").
 
+#[cfg(not(any(windows, target_os = "macos")))]
+use std::sync::Arc;
+
 use global_hotkey::GlobalHotKeyManager;
 use magnus::{Error, RArray, Ruby};
 
 use crate::error::{classify, panicked, settle, Failure};
 use crate::hotkey::{hotkey, Parts};
 use crate::owned::{exhume, Binding, Owned};
+#[cfg(not(any(windows, target_os = "macos")))]
+use crate::wait_thread;
 use crate::{capture, carbon, gvl, panic_of};
 
 /// Where this platform's manager drops: at the next native call on any
@@ -27,9 +32,17 @@ const BINDING: Binding = if cfg!(target_os = "macos") {
     Binding::Free
 };
 
+/// What `Platform` holds: global-hotkey's manager, shared on Linux with the
+/// thread of the gem's that makes a call, which can outlive the Ruby call
+/// that started it (`wait_thread.rs`).
+#[cfg(not(any(windows, target_os = "macos")))]
+type Held = Arc<GlobalHotKeyManager>;
+#[cfg(any(windows, target_os = "macos"))]
+type Held = GlobalHotKeyManager;
+
 /// global-hotkey's manager, `Send` for the graveyard of `owned.rs` and a magnus
 /// object, in an `Option` so the `Drop` below can run its drop under a lock.
-pub struct Platform(Option<GlobalHotKeyManager>);
+pub struct Platform(Option<Held>);
 
 // SAFETY: magnus requires every wrapped type to be `Send`, and Windows'
 // manager holds an `HWND` (global-hotkey `windows/mod.rs:22-24`), a raw
@@ -58,12 +71,25 @@ pub struct Platform(Option<GlobalHotKeyManager>);
 unsafe impl Send for Platform {}
 
 impl Platform {
+    #[cfg(not(any(windows, target_os = "macos")))]
+    fn new(manager: GlobalHotKeyManager) -> Self {
+        Self(Some(Arc::new(manager)))
+    }
+
+    #[cfg(any(windows, target_os = "macos"))]
     const fn new(manager: GlobalHotKeyManager) -> Self {
         Self(Some(manager))
     }
 
+    #[cfg(any(windows, target_os = "macos"))]
     const fn get(&self) -> Option<&GlobalHotKeyManager> {
         self.0.as_ref()
+    }
+
+    /// Another handle to the manager, for a thread that outlives the call.
+    #[cfg(not(any(windows, target_os = "macos")))]
+    fn share(&self) -> Option<Held> {
+        self.0.clone()
     }
 }
 
@@ -76,27 +102,17 @@ impl Drop for Platform {
     }
 }
 
-/// Whether a manager's calls run with the GVL released
+/// A manager call on Linux or macOS releases the GVL
 /// (`doc/contributors/design/gems/global_hotkey.md`, "Manager calls on
-/// Linux" and "Carbon's lock"). On Linux `register`, `unregister`, and
-/// their `_all` forms send their work to global-hotkey's X11 thread and
-/// wait for its answer (`x11/mod.rs:42-92`), which comes after the
-/// thread's next look at its queue, every 50 ms (`:296`, `:326`), and the
-/// X server's replies. On macOS each is a call to Carbon on the calling
-/// thread, one at a time in the process under `carbon.rs`'s lock, and a
-/// second Ractor may wait for it. On Windows each is a system call on the
-/// calling thread that waits for nothing, and the GVL keeps two Ruby
-/// threads from making one at once: Windows' manager, which holds an
-/// `HWND`, is not `Sync`.
-const RELEASES_GVL: bool = !cfg!(windows);
-
-/// With the GVL released, a second Ruby thread can call the same manager
-/// while the first waits, and a frozen manager is shared between Ractors
-/// (below), so the manager is shared between threads, which Rust allows
-/// only for a `Sync` type. Linux's is: global-hotkey's holds a crossbeam
-/// `Sender` (`x11/mod.rs:26-28`). macOS's is too, by the crate's own
-/// `unsafe impl Sync` (`macos/mod.rs:42`). Compiling fails if either stops
-/// being so. Windows' holds an `HWND`, a raw pointer, and is not.
+/// Linux" and "Carbon's lock"), so a second Ruby thread can call the same
+/// manager while the first waits, and a frozen manager is shared between
+/// Ractors (below). So the manager is shared between threads, which Rust
+/// allows only for a `Sync` type. Linux's is: global-hotkey's holds a
+/// crossbeam `Sender` (`x11/mod.rs:26-28`), and a thread of the gem's
+/// holds it in an `Arc`, which needs the same. macOS's is `Sync` too, by
+/// the crate's own `unsafe impl Sync` (`macos/mod.rs:42`). Compiling fails
+/// if either stops being so. Windows' holds an `HWND`, a raw pointer, and is
+/// not, and its calls keep the GVL, since each waits for nothing.
 #[cfg(not(windows))]
 const _: () = {
     const fn shared<T: Sync>() {}
@@ -137,9 +153,34 @@ pub struct Manager {
 
 impl Manager {
     /// Runs `operation` on global-hotkey's manager, under `catch_unwind`,
-    /// with the GVL released where the call waits (`RELEASES_GVL`), and on
-    /// macOS under Carbon's lock. Returns the exception an interrupt
-    /// raised around a released call.
+    /// on a thread of the gem's, with the GVL released while the calling
+    /// thread waits for it, a wait Ruby's interrupts end (`wait_thread.rs`).
+    /// The crate's call waits for its X11 thread's answer, which a forked
+    /// child never gets and a stopped X server does not give
+    /// (`x11/mod.rs:42-92`). Returns the exception an interrupt raised, and
+    /// the thread goes on with the call.
+    #[cfg(not(any(windows, target_os = "macos")))]
+    fn with<T: Send + 'static>(
+        &self,
+        ruby: &Ruby,
+        operation: impl FnOnce(&GlobalHotKeyManager) -> Result<T, Failure> + Send + 'static,
+    ) -> Result<Result<T, Failure>, Error> {
+        exhume();
+        let Some(manager) = self.inner.get().and_then(Platform::share) else {
+            return Ok(Err(Failure::new("Error", "the manager was dropped")));
+        };
+        let done = wait_thread::run(ruby, move || {
+            capture(|| operation(&manager)).unwrap_or_else(|panic| Err(panicked(&panic)))
+        })?;
+        Ok(done.unwrap_or_else(|payload| Err(panicked(&panic_of(&payload)))))
+    }
+
+    /// Runs `operation` on global-hotkey's manager, under `catch_unwind`.
+    /// On macOS each call is Carbon's on the calling thread, under Carbon's
+    /// lock, with the GVL released while it waits for the lock; on Windows
+    /// it is a system call that waits for nothing, with the GVL held.
+    /// Returns the exception an interrupt raised around a released call.
+    #[cfg(any(windows, target_os = "macos"))]
     fn with<T>(
         &self,
         ruby: &Ruby,
@@ -157,7 +198,7 @@ impl Manager {
                 capture(|| operation(manager)).unwrap_or_else(|panic| Err(panicked(&panic)))
             })
         };
-        if RELEASES_GVL {
+        if cfg!(target_os = "macos") {
             Ok(gvl::call(ruby, work)?.unwrap_or_else(|payload| Err(panicked(&panic_of(&payload)))))
         } else {
             Ok(work())

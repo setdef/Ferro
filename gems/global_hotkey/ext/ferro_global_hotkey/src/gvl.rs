@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 //! Waits for hotkey events with Ruby's global VM lock released, and runs
-//! the Linux manager's calls the same way
+//! the manager's other waits the same way: the Linux manager's, which wait
+//! on a thread of the gem's (`wait_thread.rs`), and macOS's, which wait for
+//! Carbon's lock
 //! (`doc/contributors/design/gems/global_hotkey.md`, "The GVL").
 //!
 //! An event comes when a person presses a key, so holding the GVL through
@@ -105,7 +107,7 @@ extern "C" fn run<F: FnOnce() -> T, T>(data: *mut c_void) -> *mut c_void {
 
 /// An unblocking function and its argument, for Ruby to call when it
 /// interrupts the thread while the work runs.
-type Unblock = (unsafe extern "C" fn(*mut c_void), *mut c_void);
+type Hook = (unsafe extern "C" fn(*mut c_void), *mut c_void);
 
 /// Asks Ruby to run the work with the GVL released, inside `protect`,
 /// with `unblock` as its unblocking function, or none.
@@ -115,7 +117,7 @@ type Unblock = (unsafe extern "C" fn(*mut c_void), *mut c_void);
 fn release_and_run<F: FnOnce() -> T, T>(
     ruby: &Ruby,
     call: &mut Call<F, T>,
-    unblock: Option<Unblock>,
+    unblock: Option<Hook>,
 ) -> Result<(), Error> {
     let function: unsafe extern "C" fn(*mut c_void) -> *mut c_void = run::<F, T>;
     let (ubf, ubf_data) = unblock.map_or((None, ptr::null_mut()), |(ubf, data)| (Some(ubf), data));
@@ -128,8 +130,8 @@ fn release_and_run<F: FnOnce() -> T, T>(
         // an interrupt raises first (`thread.c:1594-1643`, `:1737-1742`
         // at Ruby v4.0.9). `run` touches no Ruby object, which the NOTE in
         // `thread.c:1709-1716` requires, and never unwinds. The unblocking
-        // function, when there is one, is `interrupt` below, whose argument
-        // outlives this call, and Ruby clears it before returning
+        // function, when there is one, is `interrupt` or `unblock_with`
+        // below, whose argument outlives this call, and Ruby clears it before returning
         // (`blocking_region_end`, `thread.c:1546-1551`, under the lock Ruby
         // holds while calling it, `:346-351`, `:353-383`). Without one, Ruby
         // calls none (`thread.c:367-372`, `:1621`; `:384-389`, `:1812` at
@@ -285,7 +287,7 @@ pub fn recv<T>(
             Ok(channel) => channel,
             Err(payload) => return Ok(Err(payload)),
         };
-        let unblock: Unblock = (
+        let unblock: Hook = (
             interrupt,
             ptr::from_ref(&cancel).cast_mut().cast::<c_void>(),
         );
@@ -300,9 +302,81 @@ pub fn recv<T>(
     })
 }
 
+/// What Ruby calls when it wants the thread back from a wait running
+/// without the GVL: Ruby's unblocking function, for a wait other than the
+/// event wait's, whose cancel channel `interrupt` fills.
+///
+/// Ruby calls it from another thread, possibly another Ractor's, without
+/// the GVL, holding the waiting thread's interrupt lock (`thread.c:353-383`
+/// at Ruby v4.0.9), hence `Sync`. It touches nothing of Ruby's, never
+/// unwinds, and never waits for long.
+#[cfg(not(any(windows, target_os = "macos")))]
+pub trait Unblock: Sync {
+    fn unblock(&self);
+}
+
+/// Ruby's unblocking function: passes Ruby's request on to `U`.
+#[cfg(not(any(windows, target_os = "macos")))]
+extern "C" fn unblock_with<U: Unblock>(data: *mut c_void) {
+    // SAFETY: `data` is the `&U` that `wait_until` passed, which outlives
+    // `rb_thread_call_without_gvl`. Ruby calls this only between
+    // registering it and clearing it, both under the thread's interrupt
+    // lock, which Ruby also holds while calling it (`thread.c:319-351`,
+    // `:353-383` at Ruby v4.0.9), and it clears it before returning
+    // (`blocking_region_end`, `thread.c:1546-1551`). Ruby never calls it
+    // from a signal handler, which only an `RB_NOGVL_UBF_ASYNC_SAFE` call
+    // allows (`thread_pthread.c:2684-2686`, `thread.c:1621-1624`). `U` is
+    // `Sync`, so a shared reference may be used from this thread.
+    #[allow(unsafe_code)]
+    let unblock = unsafe { &*data.cast_const().cast::<U>() };
+    // A panic cannot unwind out of an `extern "C"` function; `unblock`
+    // does not panic, and if it did, the wait would only go on.
+    let _ = panic::catch_unwind(AssertUnwindSafe(|| unblock.unblock()));
+}
+
+/// The loop of `wait_until`, with one released try passed in so tests can
+/// drive it: tries again while a try gives up (`None`), and otherwise
+/// returns what the first try that finishes gives, a value or the payload
+/// of a panic, or the first `Err`.
+#[cfg(not(any(windows, target_os = "macos")))]
+fn until_some<T, E>(
+    mut once: impl FnMut() -> Result<std::thread::Result<Option<T>>, E>,
+) -> Result<std::thread::Result<T>, E> {
+    loop {
+        match once()? {
+            Err(payload) => return Ok(Err(payload)),
+            Ok(Some(value)) => return Ok(Ok(value)),
+            Ok(None) => {}
+        }
+    }
+}
+
+/// Runs `wait` with the GVL released, with `unblock` as Ruby's unblocking
+/// function, and returns the value it gives, or the payload of a panic in
+/// it. Or returns the exception an interrupt raised, before `wait` ran or
+/// after it returned, which discards its value.
+///
+/// `wait` returns `None` to give up after `unblock` ran; Ruby then runs
+/// the interrupt, and unless it raised, `wait` runs again. That is the
+/// case of a trap that returns and of `Thread#wakeup`.
+#[cfg(not(any(windows, target_os = "macos")))]
+pub fn wait_until<T, U: Unblock>(
+    ruby: &Ruby,
+    unblock: &U,
+    mut wait: impl FnMut() -> Option<T>,
+) -> Result<std::thread::Result<T>, Error> {
+    let function: unsafe extern "C" fn(*mut c_void) = unblock_with::<U>;
+    let hook: Hook = (function, ptr::from_ref(unblock).cast_mut().cast::<c_void>());
+    until_some(|| {
+        drive(Call::new(&mut wait), |call| {
+            release_and_run(ruby, call, Some(hook))
+        })
+    })
+}
+
 /// Runs `work` once with the GVL released, and no unblocking function,
 /// for work that nothing outside it can cancel and that ends on its own,
-/// such as global-hotkey's wait for its X11 thread (`manager.rs`).
+/// such as the macOS manager's calls into Carbon (`manager.rs`).
 ///
 /// Returns the work's value, or the payload of its panic, or the
 /// exception an interrupt raised: before the work, which then never runs,
@@ -532,5 +606,58 @@ mod tests {
         drop(events);
         let (_cancel, cancelled) = bounded::<()>(1);
         assert_eq!(wait_unlocked(&receiver, None, &cancelled), Wait::Ready);
+    }
+
+    /// The waits only the Linux manager's thread uses.
+    #[cfg(not(any(windows, target_os = "macos")))]
+    mod unblocking {
+        use super::super::{unblock_with, until_some, Unblock};
+        use std::cell::Cell;
+        use std::ffi::c_void;
+        use std::ptr;
+
+        #[test]
+        fn the_unblocking_function_reaches_its_argument() {
+            struct Flag(std::sync::atomic::AtomicBool);
+            impl Unblock for Flag {
+                fn unblock(&self) {
+                    self.0.store(true, std::sync::atomic::Ordering::Relaxed);
+                }
+            }
+            let flag = Flag(std::sync::atomic::AtomicBool::new(false));
+            unblock_with::<Flag>(ptr::from_ref(&flag).cast_mut().cast::<c_void>());
+            assert!(flag.0.load(std::sync::atomic::Ordering::Relaxed));
+        }
+
+        #[test]
+        fn a_wait_that_gives_up_runs_again_until_it_has_a_value() {
+            let tries = Cell::new(0);
+            let outcome = until_some(|| {
+                tries.set(tries.get() + 1);
+                Ok::<_, ()>(Ok((tries.get() == 3).then_some(tries.get())))
+            });
+            assert_eq!(outcome.expect("no interrupt").expect("no panic"), 3);
+            assert_eq!(tries.get(), 3);
+        }
+
+        #[test]
+        fn a_wait_ends_on_an_interrupt_that_raised_or_a_panic() {
+            let tries = Cell::new(0);
+            let raised = until_some(|| {
+                tries.set(tries.get() + 1);
+                if tries.get() == 2 {
+                    Err("Interrupt")
+                } else {
+                    Ok(Ok(None::<u8>))
+                }
+            });
+            assert!(matches!(raised, Err("Interrupt")));
+            assert_eq!(tries.get(), 2);
+            let panicked =
+                until_some(|| Ok::<_, ()>(Err::<Option<u8>, _>(Box::new("inside") as _)))
+                    .expect("no interrupt")
+                    .expect_err("it panicked");
+            assert_eq!(panicked.downcast_ref::<&str>(), Some(&"inside"));
+        }
     }
 }

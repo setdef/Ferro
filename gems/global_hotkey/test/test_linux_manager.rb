@@ -19,7 +19,7 @@ class TestLinuxManager < Minitest::Test
 
   # A Linux register waits for global-hotkey's X11 thread, which waits for
   # the X server (x11/mod.rs:42-53, :113-186), and runs with the GVL
-  # released (manager.rs, WAITS; doc/contributors/design/gems/global_hotkey.md,
+  # released (manager.rs, Manager#with; doc/contributors/design/gems/global_hotkey.md,
   # "Manager calls on Linux"). The child stops
   # the private server, so its register waits for it, and a second thread
   # wakes the server after 0.3 s. With the GVL released that thread runs

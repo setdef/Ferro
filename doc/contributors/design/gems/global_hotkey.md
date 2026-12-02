@@ -191,7 +191,9 @@ another program's window. The graveyard follows Tokra's `ThreadBound`
 off its thread where `Owned` defers the drop.
 
 Linux's drop only sends a message to the X11 thread, which any thread may
-do, and takes no lock, so Linux's managers drop in the sweep at once.
+do, and takes no lock, so Linux's managers drop in the sweep at once, or, while a call on a thread
+of the gem's still holds the crate's manager, when that call ends
+("Manager calls on Linux").
 
 Ruby never allocates a `Native::Manager`: the class has no allocator,
 and `Native.manager_new` makes one, so a panic in global-hotkey's `new`
@@ -315,29 +317,95 @@ still in the channel
 ### Manager calls on Linux
 
 On Linux `register`, `unregister`, `register_all`, and `unregister_all`
-send their work to global-hotkey's X11 thread and wait for its answer
-(`x11/mod.rs:42-92`). The thread looks at its queue every 50 ms
-(`x11/mod.rs:296`, `:326`) and then waits for the X server's replies, so
-a call takes up to about 50 ms, and has no limit when the X server stops
-answering. Each call therefore runs with the lock released, through the
-same `gvl.rs`, and other Ruby threads run while it waits. The work
-touches no Ruby object: the hotkeys are Rust values before it starts,
-and the result becomes Ruby values after (`manager.rs`, `WAITS`).
+send their work to global-hotkey's X11 thread and wait for its answer on
+a channel that is local to the crate's method (`x11/mod.rs:42-92`). The
+thread looks at its queue every 50 ms (`x11/mod.rs:296`, `:326`) and then
+waits for the X server's replies, so a call takes up to about 50 ms, and
+has no limit when the X server stops answering. A forked child has no
+limit either, as "Forking" says. The work touches no Ruby object: the
+hotkeys are Rust values before it starts, and the result becomes Ruby
+values after (`manager.rs`, `Manager::with`).
 
-The call has no unblocking function, because the reply channel is local
-to global-hotkey's method (`x11/mod.rs:43-50`) and nothing outside can
-cancel the wait. Without one, Ruby calls none (`thread.c:384-389`,
-`:1812` at v4.1.0-preview1), so an interrupt during the call takes
-effect once the call returns. One that raises then replaces the call's
-result: the hotkey is registered, and Ruby raises, as `IO#write` raises
-after a write. Ruby also checks interrupts before it releases the lock,
-and one that raises there leaves the hotkey unregistered.
+Nothing outside the crate's method can end that wait. Run on the calling
+thread with the GVL released, it could not be cut short: `Timeout`,
+`Thread#kill`, `Thread#raise`, and Ctrl-C took effect once it returned,
+and a process could not exit while a thread waited there, since Ruby's
+exit kills every other thread and waits for each to finish
+(`rb_thread_terminate_all`, `thread.c:484-493` at v4.0.9). A Rust program
+whose `main` returns ends its waiting threads with it.
 
-With the lock released, a second Ruby thread can call the same manager
-while the first waits, so the manager must be `Sync`. Linux's is, by its
-types: it holds a crossbeam `Sender` (`x11/mod.rs:26-28`), and the X11
-thread runs the work one call at a time. A compile-time check in
-`manager.rs` fails the build if it stops being `Sync`.
+So the gem makes the crate's call on a thread of the gem's
+(`wait_thread.rs`), the module ferro-notify_rust has for its waits for the
+person and ferro-arboard for its write that waits ([`notify_rust.md`](notify_rust.md),
+"A wait for the person on Linux"; [`arboard.md`](arboard.md), "A write
+that waits"), copied, not shared, as each gem builds from its own source. The
+calling thread starts the thread and waits for its outcome with the GVL
+released, through `gvl.rs`'s `wait_until`. Ruby's unblocking function sets
+a flag and wakes the wait, which reads the flag under the mutex that
+guards the outcome, and takes that mutex before it notifies, so a wait
+that read the flag just before it was set is asleep by then and wakes. An
+interrupt that raises ends the Ruby call; one that raises nothing, such as
+a trap that returns or `Thread#wakeup`, waits again for the same thread.
+When the process exits, Ruby kills the waiting thread through the same
+function, and the gem's thread ends with the process, as a Rust
+program's does.
+
+The thread goes on after the Ruby call ends, until the crate's call gets
+its answer, and drops what it got. Ending it from outside would stop
+native code at an arbitrary point, which is unsound, and global-hotkey
+offers nothing that takes the call back. So an interrupted call is not an
+undone call: once the thread has started, the X11 thread gets the work and
+the hotkey is registered or unregistered all the same, as `IO#write`
+writes though an interrupt raises after it. An interrupt that raises before
+the thread starts leaves the hotkey as it was. The RDoc says that after an
+interrupt the hotkey may be either. Each call an interrupt
+abandons while the X server does not answer leaves one thread of the gem's
+blocked until it does; a caller that retries a hung call piles them up,
+and the gem does not cap them, since the crate would not either.
+
+The thread needs the crate's manager for as long as its call runs, which
+can be longer than the Ruby object lives, so on Linux `Platform` holds it
+in an `Arc` and the thread holds a second handle. The crate's manager
+drops when the last handle does, on whichever thread that is, which it
+allows, since its `Drop` only sends the X11 thread a message
+(`x11/mod.rs:95-99`). The manager is shared between threads and Ractors,
+which Rust allows only for a `Sync` type. Linux's is: global-hotkey's
+holds a crossbeam `Sender` (`x11/mod.rs:26-28`), and the X11 thread runs
+the work one call at a time. A compile-time check in `manager.rs` fails
+the build if it stops being `Sync`.
+
+The thread gets the call over a channel only once it has started, so if
+no thread can start, the call runs on the calling thread, as it did before
+the gem had such a thread, and an interrupt then takes effect when it
+returns. A panic in the call is caught on the thread, as any call's is,
+and raises `Error` in the caller ("Panics"). Rust tests in
+`wait_thread.rs` show each of those cases, and
+`test/test_linux_interrupt.rb` shows `Timeout`, `Thread#kill`,
+`Thread#raise`, a signal's handler, and the exit end a call that waits for
+a stopped X server, in a child Ruby, and that the manager answers again
+once the server does.
+
+### Forking
+
+A child of `fork` that uses a manager it inherited waits forever on
+Linux. `fork` copies only the thread that calls it, so the child has no
+X11 thread, and the crate's channel to it, which the child's copy of the
+manager still holds, never closes and never answers (`x11/mod.rs:42-52`).
+A Rust program that forks and calls `register` in the child deadlocks the
+same way, so this is the crate's behavior, not the gem's. A Rust process
+in that state still ends on SIGINT, and the gem's call, which could not
+be interrupted, did not.
+
+The gem keeps the crate's behavior and invents no error for it. Two
+things hold in the child:
+
+- Its call is the wait that "Manager calls on Linux" describes, which
+  Ruby's interrupts end. `Timeout`, `Thread#kill`, and a signal end it,
+  and Ctrl-C and SIGTERM end the child.
+  `test_a_forked_child_waiting_in_a_call_ends_on_a_signal` runs both
+  signals against a forked child.
+- A child makes a new manager, and does not use one it inherited. The
+  manager's RDoc says so.
 
 ### Carbon's lock
 
@@ -365,12 +433,16 @@ The crate has no such lock, and the gem adds one: in Rust you choose where
 to share the manager, and in Ruby one call to `Ractor.make_shareable` makes
 it reachable from every Ractor.
 
-The call waits with the GVL released, through `gvl.rs` as Linux's calls
-do. A call that holds the lock is inside Carbon, which the gem has no
-reason to think returns at once, and a Ractor that waited holding its GVL
-would stop every other thread in it. The work touches no Ruby object, so
-releasing the GVL is as sound as it is on Linux, and an interrupt takes
-effect once the call returns, as there ("Manager calls on Linux").
+The call waits with the GVL released, through `gvl.rs`'s `call`. A call
+that holds the lock is inside Carbon, which the gem has no reason to think
+returns at once, and a Ractor that waited holding its GVL would stop every
+other thread in it. The work touches no Ruby object, so releasing the GVL
+is as sound as it is on Linux. Nothing cancels a wait for the lock or a
+call in Carbon, so an interrupt takes effect once the call returns, and
+the hotkey is registered all the same. Linux's calls differ because their
+wait is on a channel, which a thread of the gem can leave by itself
+("Manager calls on Linux"); a wait for a `Mutex` cannot be left while the
+thread that holds it runs Carbon.
 `exhume` runs before the lock is taken, since the drop of a manager it
 frees takes the lock too, and the lock is not reentrant. Windows keeps the
 GVL: its manager holds an `HWND`, is not `Sync`, and cannot be shared
@@ -962,7 +1034,8 @@ global-hotkey's and the extension's, and an atomic flag, all `Sync`;
 global-hotkey's manager takes `&self` and uses a `Mutex` (macOS), a
 channel (Linux), or Win32 calls that fail off the window's thread
 (Windows); and the unblocking function, which may run on another
-Ractor's thread, touches only the wait's cancel channel.
+Ractor's thread, touches only the wait's cancel channel, or on Linux the
+wait's flag, mutex, and condition variable.
 
 `HotKey`, `Modifiers`, `Code`, `HotKeyState`, `GlobalHotKeyEvent`, and
 the receiver are frozen and shareable, so another Ractor receives the
@@ -1089,7 +1162,9 @@ xdotool as well (`require_x_server(press: true)`), so without xdotool
 the manager tests still run and only the event tests skip, naming it.
 The GVL test for Linux manager calls stops the private server with
 `SIGSTOP`, so a `register` waits for it, and resumes it from a second
-thread; it resumes the server again in an `ensure`.
+thread; it resumes the server again in an `ensure`. The tests of
+interrupts do the same, and also fork a child, which has no X11 thread to
+answer (`test/test_linux_interrupt.rb`).
 
 On Windows a child registers its hotkey on its main thread, presses it
 with `SendInput`, and pumps its message queue through Fiddle

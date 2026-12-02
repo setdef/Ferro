@@ -47,6 +47,20 @@ module Ferro
     # Windows each call is one system call that waits for nothing, and holds
     # the GVL. On macOS, the section "Carbon's lock" says what a call waits for.
     #
+    # On Linux the call runs on a thread of the gem's, so Ctrl-C, a signal's
+    # handler, `Thread#raise`, `Thread#kill`, and `Timeout` end it, and so
+    # does the process's exit, as they could not end the crate's wait for
+    # the X11 thread. The call itself goes on: once the X11 thread has the
+    # work, the hotkey is registered or unregistered all the same, so after an
+    # interrupt it may be either. The crate's wait has no end when the X
+    # server stops answering.
+    #
+    # A forked child gets no answer at all: `fork` copies only the thread
+    # that calls it, so the child has no X11 thread, and the crate's call
+    # waits for a reply that never comes. So a forked child must not use a
+    # manager it inherited. The gem keeps the crate's behavior and raises no
+    # error for it; make a new manager in the child.
+    #
     # The crate's manager cannot be copied, so neither can a
     # GlobalHotKeyManager: `dup` and `clone` raise TypeError, and sending an
     # unfrozen one to another Ractor raises TypeError on Ruby 4.0 and
@@ -68,9 +82,9 @@ module Ferro
     # Carbon: `new`, #register, #unregister, #register_all, #unregister_all,
     # and the cleanup of a manager the collector frees. A call that finds the lock held waits with the GVL
     # released, so other Ruby threads run meanwhile, and the wait ends when
-    # the call that holds the lock does. As on Linux, an interrupt such as
-    # `Thread#raise` takes effect once the call returns, and the hotkey is
-    # registered all the same.
+    # the call that holds the lock does. An interrupt such as `Thread#raise`
+    # takes effect once the call returns, and the hotkey is registered all
+    # the same.
     #
     # Mirrors the crate's `GlobalHotKeyManager`
     # ([src/lib.rs:135-163](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#135-163)), and on each platform its backend: the
@@ -141,16 +155,19 @@ module Ferro
       # thread, which looks for work every 50 ms and then asks the X server,
       # so a call takes up to about 50 ms, and if the X server stops
       # answering, it waits with no limit, as the crate's does. Other Ruby
-      # threads run meanwhile: the call releases Ruby's global VM lock.
-      # Nothing can cut the wait short, so an interrupt that comes during it,
-      # such as `Thread#raise` or Ctrl-C, takes effect once the call returns,
-      # and the hotkey is registered all the same. On macOS the call waits
+      # threads run meanwhile: the call releases Ruby's global VM lock. An
+      # interrupt such as `Thread#raise`, `Thread#kill`, `Timeout`, a signal's
+      # handler, or Ctrl-C ends the call, and so does the process's exit,
+      # since the call runs on a thread of the gem's. Once that thread has
+      # the work, the call goes on there and the hotkey is registered all the
+      # same, so after an interrupt it may be either. On macOS the call waits
       # for the lock the gem takes around every call that reaches Carbon,
-      # with the GVL released and under the same interrupt rule, so two Ruby
-      # threads or two Ractors never call Carbon at once, since Apple
-      # documents its `RegisterEventHotKey` as not thread safe. On Windows the
-      # call is one system call that waits for nothing else, and it keeps the
-      # GVL.
+      # with the GVL released, and an interrupt takes effect once the call
+      # returns, so two Ruby threads or two Ractors never call Carbon at
+      # once, since Apple documents its `RegisterEventHotKey` as not thread
+      # safe. On Windows the call is one system call that waits for nothing
+      # else, and it keeps the GVL. A forked child must not use a manager it
+      # inherited ("Threads, Ractors, and cost" above says why).
       #
       # Mirrors the crate's `GlobalHotKeyManager::register`
       # ([src/lib.rs:146-148](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#146-148)), and its backends
