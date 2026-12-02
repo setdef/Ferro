@@ -170,9 +170,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 [Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global_hotkey/v0.9.4...HEAD
 [0.9.4]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.9.4
-[0.9.3]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.9.3
-[0.9.2]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.9.2
-[0.9.1]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.9.1
+[0.9.3]: https://github.com/setdef/Ferro/commit/dd383d41d3305d4474c737bc676cc7a1ee277f62
+[0.9.2]: https://github.com/setdef/Ferro/commit/e7a637b77f024c961107e8e78c5c8ba1136ef5bc
+[0.9.1]: https://github.com/setdef/Ferro/commit/71f2530388c32c7b89adfd997efa454e9fe51f9f
 [0.9.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.9.0
 [0.8.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.8.0
 [0.7.0]: https://github.com/setdef/Ferro/commit/9abebb9f76311f318476014332ea4d2b50bfbc09

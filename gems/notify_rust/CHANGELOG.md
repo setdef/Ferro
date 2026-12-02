@@ -189,8 +189,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 [Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.10.1...HEAD
 [0.10.1]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.10.1
-[0.10.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.10.0
-[0.9.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.9.0
+[0.10.0]: https://github.com/setdef/Ferro/commit/56367ca63f02feec53e4648ffa9c1ac9cc56dd02
+[0.9.0]: https://github.com/setdef/Ferro/commit/7ba84d7831e27d2e077847ca5e8b2326d28f0486
 [0.8.1]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.8.1
 [0.8.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.8.0
 [0.7.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.7.0

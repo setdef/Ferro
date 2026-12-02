@@ -150,8 +150,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 [Unreleased]: https://github.com/setdef/Ferro/compare/ferro-arboard/v0.7.2...HEAD
 [0.7.2]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.7.2
-[0.7.1]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.7.1
-[0.7.0]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.7.0
+[0.7.1]: https://github.com/setdef/Ferro/commit/14fb2ed1cde9b537c66d8365eabdf62fa07a1c71
+[0.7.0]: https://github.com/setdef/Ferro/commit/1b7c96f1171ddfe2996266ff2291cdb2ddda8e81
 [0.6.0]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.6.0
 [0.5.2]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.5.2
 [0.5.1]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.5.1
