@@ -400,6 +400,48 @@ change which release the gem binds. Where Tokra ports a Tauri component
 that asks for an older release of a crate, Tokra records the difference
 as a deviation in Tokra, and the Ferro gem stays on the latest.
 
+### Watching the crates
+
+A gem binds its crate's latest release, and nothing in a gem's build
+says when a newer one ships. The crate watch
+(`.github/workflows/crate-watch.yml`, which runs `tasks/crate_watch.rb`)
+asks crates.io once a day for the `max_stable_version` of each gem's
+bound crate, of magnus, and of rb-sys, and compares each with what the
+gems' `Cargo.lock` files pin. It keeps one open issue, found by its
+exact title, that lists each crate behind with the gem, the pinned
+version, and the latest, and closes it when none is. A gem's bound crate
+is the package in its lockfile whose name matches the gem's folder, with
+hyphens as underscores (`global-hotkey` for `global_hotkey`), so a new gem needs no
+entry. For magnus the lockfile's path package is the vendored copy, so
+its version is the copy's.
+
+The watch only reports. Binding a release is a design task with tests of
+its own (`.agents/skills/bind-crate`), not a lockfile bump a schedule could
+open a pull request for. The watch writes to nothing but the issue, with a
+token that holds `issues: write` and nothing else. It is not part of the gate, whose
+tests never reach the internet: `test/tasks/test_crate_watch.rb` runs the
+logic on lockfiles it makes, crates.io's answers held in memory, and a
+server on the loopback interface for the client.
+
+For magnus and rb-sys the body adds what the latest release's source
+says, read from the `.crate` file crates.io serves, since the question
+that a new release answers is whether the patch in "magnus and rb-sys on
+Ruby 4.1" can go. For rb-sys it gives the return type of
+`impl_rstring_len` in `src/stable_api/compiled.c` and whether
+`src/stable_api/ruby_4_1.rs` exists, and for magnus whether
+`src/r_string.rs` and `src/r_array.rs` still call `RSTRING_LEN` and
+`RARRAY_LEN` (comments aside). These are the places the patch works
+around, not a proof that it can go: a reader still compares the release
+with the patch before removing it. The watch reads the source only for a
+crate that is behind, since the issue exists only for one.
+
+A request that fails, or an answer that lacks a stable release, stops
+the run with an error and leaves the issue as it was: reading a crates.io
+outage as "nothing is behind" would close the issue. The requests wait a
+second between one another, as crates.io asks of its clients, and each
+has a time limit and is announced on standard error first
+(CONTRIBUTING.md, "Security").
+
 ### The gem's version
 
 Each gem's version follows [Semantic Versioning](https://semver.org/)

@@ -1,0 +1,62 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Once a day, asks crates.io for the latest release of each crate a gem
+# binds, and of magnus and rb-sys, and keeps one open issue that lists each
+# crate whose latest release is newer than what a gem pins, closing it when
+# none is (tasks/crate_watch.rb;
+# doc/contributors/design/repository.md, "Watching the crates"). It writes
+# nothing else: no commit, no branch, no pull request. It gates nothing, and
+# CI does not run it.
+#
+# GitHub's documentation of the schedule event ("Events that trigger
+# workflows", https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+# says three things this file relies on. A scheduled run can be delayed
+# when many workflows start at once, which happens at the start of every
+# hour, and if the load is high enough, some queued jobs may be dropped; the
+# minute below is not on the hour for that reason, and the watch is a
+# daily look, not a deadline. A scheduled workflow runs only from the
+# default branch, trunk, and only when its file is there. And in a public
+# repository, scheduled workflows are disabled automatically when the
+# repository has had no activity for 60 days; a disabled workflow is
+# enabled again by hand, as GitHub's "Disabling and enabling a workflow"
+# says. To run it now, dispatch it: gh workflow run crate-watch.yml
+#
+# The token holds one permission, issues: write, which is all the issue
+# needs. gh reads it from GH_TOKEN, never from an argument.
+
+name: Crate watch
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+# Two runs at once could each find no issue and each create one.
+concurrency:
+  group: crate-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The script uses Ruby's standard library alone, so there is no bundle
+      # to install.
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        with:
+          ruby-version: "4.0"
+
+      - name: Compare each gem's pins with crates.io
+        run: ruby tasks/crate_watch.rb
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
