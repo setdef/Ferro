@@ -24,6 +24,11 @@
 
 mod error;
 mod gvl;
+#[cfg(all(
+    feature = "test-hooks",
+    not(all(target_os = "macos", feature = "preview-macos-un"))
+))]
+mod held_wait;
 #[cfg(any(test, all(unix, not(target_os = "macos"))))]
 mod lock;
 #[cfg(all(target_os = "macos", not(feature = "preview-macos-un")))]
@@ -142,6 +147,11 @@ fn define_test_hooks(native: magnus::RModule) -> Result<(), Error> {
     native.const_set("TEST_HOOKS", true)?;
     let hooks = native.singleton_class()?;
     hooks.define_private_method("gvl_releases", function!(gvl_releases, 0))?;
+    #[cfg(not(all(target_os = "macos", feature = "preview-macos-un")))]
+    {
+        hooks.define_private_method("hold_wait", function!(held_wait::hold, 0))?;
+        hooks.define_private_method("release_waits", function!(held_wait::release, 0))?;
+    }
     Ok(())
 }
 

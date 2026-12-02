@@ -17,7 +17,12 @@ require "test_helper"
 # in_child kills if it cannot finish, so a wait that cannot end fails the
 # test and does not hang the suite. Nobody acts on the notification, so
 # only the interrupt or the exit can end the wait before macOS gives up on
-# it, about two seconds on, and on Windows nothing else ends it.
+# it, about two seconds on, and on Windows nothing else ends it. Where the
+# machine has no desktop session, as on GitHub's Windows runners, Windows ends
+# the toast at once, the wait returns of its own accord, and a Timeout has
+# nothing to end, so a test that Timeout is to end accepts a wait that
+# returned before it fired. A wait that outlives the Timeout still fails
+# there, and test_held_wait.rb ends one held on every system.
 class TestHandleWaitInterrupt < Minitest::Test
   include NotifySuite
 
@@ -35,6 +40,17 @@ class TestHandleWaitInterrupt < Minitest::Test
     return if PLATFORM == :windows
 
     skip_unless_default_macos
+  end
+
+  # A Timeout of 1 second, which a wait ended by it outlasts, as in the
+  # tests below.
+  TIMEOUT = 1
+
+  # A Timeout ended the wait, or the toast ended it first.
+  private def assert_ended_by_timeout_or_before(answer, seconds)
+    return assert_equal("timed out", answer, "after #{seconds} s") if seconds >= TIMEOUT
+
+    assert_equal "returned", answer, "the wait ended before the Timeout, after #{seconds} s"
   end
 
   # The script's +wait+ runs on a handle of a notification nobody acts on.
@@ -70,14 +86,14 @@ class TestHandleWaitInterrupt < Minitest::Test
       answer, seconds = interrupted(<<~RUBY)
         require "timeout"
         begin
-          Timeout.timeout(1) { #{waiting(wait)} }
+          Timeout.timeout(#{TIMEOUT}) { #{waiting(wait)} }
           "returned"
         rescue Timeout::Error
           "timed out"
         end
       RUBY
 
-      assert_equal "timed out", answer, "after #{seconds} s"
+      assert_ended_by_timeout_or_before answer, seconds
       assert_operator seconds, :<, PROMPTLY, "the wait ended only by itself"
     end
 
@@ -85,7 +101,7 @@ class TestHandleWaitInterrupt < Minitest::Test
       answer, seconds = interrupted(<<~RUBY)
         require "timeout"
         waiting = Thread.new do
-          Timeout.timeout(1) { #{waiting(wait)} }
+          Timeout.timeout(#{TIMEOUT}) { #{waiting(wait)} }
           "returned"
         rescue Timeout::Error
           "timed out"
@@ -93,7 +109,7 @@ class TestHandleWaitInterrupt < Minitest::Test
         waiting.join(8) ? waiting.value : "waiting"
       RUBY
 
-      assert_equal "timed out", answer, "after #{seconds} s"
+      assert_ended_by_timeout_or_before answer, seconds
     end
 
     define_method(:"test_thread_kill_ends_a_thread_waiting_in_#{name}") do

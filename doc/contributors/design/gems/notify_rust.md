@@ -579,6 +579,17 @@ the person acted. So each runs on a thread of the gem's through
 ends the Ruby call. The thread goes on until the person acts or the
 process exits. Windows' channel needs no particular thread.
 
+The tests of the interrupt cannot lean on a toast, since the wait ends
+when the toast does, and Windows ends it at once on a machine with no
+desktop session, as GitHub's runners are: a `Timeout` then finds the wait
+already returned. `Native.hold_wait` is the same call, through the same
+`wait_thread.rs`, around a wait that `Native.release_waits` ends, a hook
+of the `test-hooks` feature (`held_wait.rs`), and `test/test_held_wait.rb`
+interrupts it by `Timeout`, `Thread#kill`, and the exit on every system.
+`test/desktop/test_handle_wait_interrupt.rb` does the same to real
+handles where a session shows the toast, and accepts a wait that returned
+before its `Timeout` fired.
+
 NS needs one more step. mac-notification-sys hears the answer through
 its delegate, which macOS calls on the main thread's run loop, and, off
 the main thread, through a timer it adds to that loop to notice a
