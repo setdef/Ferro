@@ -671,6 +671,22 @@ would log why the thread stopped (`x11/mod.rs:34-37`), and the gem does
 not build it ("What the gem does not bind"), so the manager's RDoc and
 the README describe the failure instead.
 
+A manager holds its X11 connection, and a file descriptor, from `new`
+until Ruby frees the manager, which can be long after its last use. The
+crate's thread opens the connection and keeps it until the manager drops
+(`x11/mod.rs:31-40`, `:227-231`, `:95-99`), and the garbage collector frees
+the manager whenever it next runs. When the connection fails, the thread returns an error that
+nobody reads (global-hotkey logs it only with the `tracing` feature), and
+every later call sends to a thread that has ended and answers `Ok(())`
+(`x11/mod.rs:42-91`). That includes the failure to open a descriptor: on
+Linux under Xvfb with `RLIMIT_NOFILE` at 40, the 34th and later managers
+made after the descriptors ran out each reported a successful `register`
+of a hotkey another manager held, as the crate's does for a Rust caller.
+No such error reaches the gem, so it has none to tell apart and retry on,
+and a check that predicted a shortage of descriptors before `new` would
+guess at a failure the gem cannot see. The gem keeps the crate's behavior,
+and the RDoc of `GlobalHotKeyManager.new` says it.
+
 `register_all` and `unregister_all` go on through the rest of their
 hotkeys after one fails and answer the first error
 (`x11/mod.rs:301-319`), where macOS and Windows stop at the failure. The

@@ -139,6 +139,14 @@ module Ferro
       # server raises nothing, and its calls do nothing ([Platforms and event
       # loops](rdoc-ref:Ferro::GlobalHotkey@Platforms+and+event+loops)).
       #
+      # On Linux a manager holds its X11 connection, and a file descriptor,
+      # until Ruby frees it, which can be long after the last use, so a
+      # process that makes many managers can run out of descriptors. The
+      # crate reports no error for a connection that failed, whether for
+      # that or for a missing X server: the manager's calls answer success
+      # and register nothing, so a `register` that returns `nil` there has
+      # grabbed no key. The gem keeps the crate's behavior.
+      #
       # Mirrors the crate's `GlobalHotKeyManager::new`
       # ([src/lib.rs:140-144](https://docs.rs/crate/global-hotkey/0.10.0/source/src/lib.rs#140-144)).
       #
