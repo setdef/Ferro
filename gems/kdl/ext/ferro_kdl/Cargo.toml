@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "ferro_kdl"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# kdl's default features are span and serde. The gem builds span in and
+# leaves serde, v1, and v1-fallback for the slices that bind what they add
+# (doc/contributors/design/gems/kdl.md, "Cargo features").
+kdl = { version = "=6.7.1", default-features = false, features = ["span"] }
+magnus = { version = "0.9.3", features = ["rb-sys"] }
+rb-sys = "0.9.130"
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (AGENTS.md).
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (AGENTS.md).
+[lints.rust]
+unsafe_code = "deny"

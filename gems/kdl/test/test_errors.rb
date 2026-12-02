@@ -1,0 +1,139 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0
+#++
+
+require "test_helper"
+
+# KdlError, which kdl returns in Err and the gem raises, and KdlDiagnostic,
+# which it holds (doc/contributors/design/gems/kdl.md, "Errors").
+class TestErrors < Minitest::Test
+  include KdlSuite
+
+  INPUT = "node 1asdf 2"
+
+  private def failure(input = INPUT)
+    KdlDocument.parse(input)
+  rescue Kdl::KdlError => error
+    error
+  end
+
+  def test_the_message_is_the_crates_display_text
+    assert_equal "Failed to parse KDL document", failure.message
+    assert_kind_of StandardError, failure
+  end
+
+  def test_the_error_holds_the_input_and_each_diagnostic_frozen
+    error = failure
+
+    assert_equal INPUT, error.input
+    assert_predicate error.input, :frozen?
+    assert_equal Encoding::UTF_8, error.input.encoding
+    assert_predicate error.diagnostics, :frozen?
+    assert_equal 1, error.diagnostics.size
+    assert_instance_of Kdl::KdlDiagnostic, error.diagnostics.first
+  end
+
+  def test_a_diagnostic_is_a_frozen_value_with_the_crates_fields
+    diagnostic = failure.diagnostics.first
+
+    assert_equal %i[input span message label help severity], Kdl::KdlDiagnostic.members
+    assert_predicate diagnostic, :frozen?
+    assert_equal 5...10, diagnostic.span
+    assert_equal "Expected integer", diagnostic.message
+    assert_equal "not integer", diagnostic.label
+    assert_equal :Error, diagnostic.severity
+    assert_equal "Expected integer", diagnostic.to_s
+    [diagnostic.input, diagnostic.message, diagnostic.label, diagnostic.help].each do |text|
+      assert_predicate text, :frozen?
+    end
+  end
+
+  def test_a_diagnostics_input_is_the_errors_input
+    error = failure
+
+    assert_same error.input, error.diagnostics.first.input
+  end
+
+  def test_a_diagnostic_without_help_or_a_message_has_nil_and_displays_unexpected_error
+    assert_nil failure("node 1.asdf 2").diagnostics.first.help
+    bare = Kdl::KdlDiagnostic.new(input: "x", span: 0...0, message: nil, label: nil, help: nil, severity: :Error)
+
+    assert_equal "Unexpected error", bare.to_s
+  end
+
+  def test_a_span_reads_the_text_it_names_by_bytes
+    input = "Best🎊est 1asdf 2"
+    diagnostic = failure(input).diagnostics.first
+
+    assert_equal "1asdf", input.byteslice(diagnostic.span)
+    assert_equal "1asdf", failure(input).input.byteslice(diagnostic.span)
+    refute_equal "1asdf", input[diagnostic.span]
+  end
+
+  def test_errors_compare_by_input_and_diagnostics_as_the_derive_does
+    assert_equal failure, failure
+    refute_equal failure, failure("node 0x1asdf 2")
+    refute_equal failure, failure("node 1asdf 3")
+    refute_equal failure, "Failed to parse KDL document"
+    refute_equal failure, failure.message
+    refute_equal failure, Kdl::KdlError.new(input: INPUT, diagnostics: [])
+    assert_equal Kdl::KdlError.new(input: +"a", diagnostics: []), Kdl::KdlError.new(input: "a", diagnostics: [].freeze)
+  end
+
+  def test_errors_do_not_hash_by_value_since_the_crate_derives_no_hash
+    error = failure
+    other = failure
+
+    assert_equal error, other
+    refute error.eql?(other)
+    refute_equal error.hash, other.hash
+    assert error.eql?(error)
+  end
+
+  def test_diagnostics_compare_by_fields_and_hash_by_identity
+    one = failure.diagnostics.first
+    other = failure.diagnostics.first
+
+    assert_equal one, other
+    refute one.eql?(other)
+    refute_equal one.hash, other.hash
+    assert one.eql?(one)
+    assert_equal one.hash, one.hash
+    refute_equal one, failure("node 0x1asdf 2").diagnostics.first
+  end
+
+  def test_a_diagnostic_is_not_an_exception
+    refute_kind_of Exception, failure.diagnostics.first
+  end
+
+  def test_an_error_made_by_hand_takes_its_input_and_diagnostics_by_name
+    diagnostic = Kdl::KdlDiagnostic.new(input: "a", span: 0...1, message: "m", label: "l", help: "h", severity: :Warning)
+    error = Kdl::KdlError.new(input: "a", diagnostics: [diagnostic])
+
+    assert_equal [diagnostic], error.diagnostics
+    assert_equal :Warning, error.diagnostics.first.severity
+    assert_raises(ArgumentError) { Kdl::KdlError.new("a", []) }
+  end
+
+  def test_an_error_copies_as_a_ruby_exception_does
+    error = failure
+
+    assert_equal error, error.dup
+    assert_equal error, error.clone
+    refute_same error, error.dup
+  end
+
+  def test_a_raised_error_can_be_rescued_as_a_standard_error_and_shows_its_diagnostics_message
+    raised = begin
+      KdlDocument.parse(INPUT)
+    rescue => error
+      error
+    end
+
+    assert_instance_of Kdl::KdlError, raised
+    assert_includes raised.detailed_message, "Failed to parse KDL document"
+  end
+end

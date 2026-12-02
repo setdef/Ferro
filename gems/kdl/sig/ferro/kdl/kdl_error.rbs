@@ -1,0 +1,87 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Kdl
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0
+    # SPDX-SnippetCopyrightText: 2020 Kat Marchán
+    # SPDX-SnippetComment: KdlError, its field docs, and its Display text
+    #   from kdl 6.7.1 src/error.rs:9-50
+    #++
+
+    # The error for text that is not a KDL document: it failed to parse
+    # entirely.
+    #
+    # The crate returns a `KdlError` from every parse, and it holds the text
+    # it read and a KdlDiagnostic for each fault it found. A Ruby caller
+    # rescues it as any exception. Its message is only the crate's, `Failed
+    # to parse KDL document`, as a Rust caller who prints the error sees;
+    # `diagnostics` says what is wrong and where.
+    #
+    # `==` compares `input` and `diagnostics`, as the crate's derived
+    # `PartialEq` does, and not as `Exception#==` does, with the message and
+    # the backtrace. The crate derives no `Hash`, so `eql?` and `hash` are
+    # Ruby's, for the object.
+    #
+    # Mirrors the crate's `KdlError`
+    # ([src/error.rs:36-50](https://docs.rs/crate/kdl/6.7.1/source/src/error.rs#36-50)).
+    # The crate also gives it miette's `Diagnostic` trait, which only Rust
+    # code that depends on miette reaches, and which renders a report the
+    # gem does not render. Everything the trait gives is in `input` and
+    # `diagnostics`, except that a diagnostic with no label shows as `here`
+    # (KdlDiagnostic#label).
+    #
+    # ### Example
+    #
+    #     begin
+    #       Ferro::Kdl::KdlDocument.parse("foo 1.")
+    #     rescue Ferro::Kdl::KdlError => e
+    #       e.message                        # => "Failed to parse KDL document"
+    #       e.diagnostics.first.message      # => "Non-digit character found after the '.' of a float"
+    #       e.input.byteslice(e.diagnostics.first.span) # => "1."
+    #     end
+    class KdlError < StandardError
+      # The text that failed to parse, a frozen String in UTF-8: the one kdl
+      # read, so each diagnostic's span counts its bytes.
+      attr_reader input: String
+
+      # The faults kdl found, in the order it reports them, a frozen Array of
+      # KdlDiagnostic. It can be empty: the crate makes a `KdlError` with no
+      # diagnostics where its parser gives none.
+      attr_reader diagnostics: Array[KdlDiagnostic]
+
+      # Creates the error that the crate's `KdlError { input, diagnostics }`
+      # is, from the text and the faults. The parse methods build one from
+      # what the crate returned, and Rust code builds one from the struct's
+      # public fields, so this does too. The message is the crate's text,
+      # whatever the fields hold.
+      #
+      # input
+      # :   String, the text that failed to parse. The error holds a frozen
+      #     copy.
+      #
+      # diagnostics
+      # :   Array of KdlDiagnostic. The error holds a frozen copy.
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlError.new(input: "node 1.", diagnostics: []).message
+      #     # => "Failed to parse KDL document"
+      def initialize: (input: String, diagnostics: Array[KdlDiagnostic]) -> void
+
+      # Whether `other` is a KdlError with an equal `input` and equal
+      # `diagnostics`, as the crate's derived `PartialEq` compares two
+      # ([src/error.rs:36](https://docs.rs/crate/kdl/6.7.1/source/src/error.rs#36)).
+      #
+      # other
+      # :   Object.
+      def ==: (Object other) -> bool
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

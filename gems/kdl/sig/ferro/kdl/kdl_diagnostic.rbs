@@ -1,0 +1,97 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Kdl
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0
+    # SPDX-SnippetCopyrightText: 2020 Kat Marchán
+    # SPDX-SnippetComment: KdlDiagnostic, its field docs, and its Display
+    #   text from kdl 6.7.1 src/error.rs:64-96
+    #++
+
+    # An individual diagnostic message for a KDL parsing issue: what is wrong,
+    # and where.
+    #
+    # A KdlError holds one for each fault the parser found. While they
+    # generally signify errors, the crate allows them to be treated as
+    # warnings: `severity` says which. The crate returns a `KdlDiagnostic`
+    # only inside a `KdlError`, never as an error by itself, so this is a
+    # value and not an exception: a frozen `Data` class with a reader for
+    # each public field.
+    #
+    # `==` compares the fields, as the crate's derived `PartialEq` does. The
+    # crate derives no `Hash`, so `eql?` and `hash` are Ruby's, for the
+    # object. `to_s` is the crate's `Display`.
+    #
+    # Mirrors the crate's `KdlDiagnostic`
+    # ([src/error.rs:64-96](https://docs.rs/crate/kdl/6.7.1/source/src/error.rs#64-96)).
+    #
+    # ### Example
+    #
+    #     begin
+    #       Ferro::Kdl::KdlDocument.parse("node 1asdf 2")
+    #     rescue Ferro::Kdl::KdlError => e
+    #       diagnostic = e.diagnostics.first
+    #       diagnostic.span                         # => 5...10
+    #       diagnostic.input.byteslice(diagnostic.span) # => "1asdf"
+    #       diagnostic.to_s                         # => "Expected integer"
+    #     end
+    class KdlDiagnostic < Data
+      include HashByIdentity
+
+      # The text the diagnostic is about, a frozen String in UTF-8: the same
+      # String as the error's `input`.
+      attr_reader input: String
+
+      # The position of the fault, a Range of byte offsets into `input`,
+      # `offset...offset + length`, which `String#byteslice` reads.
+      #
+      # The crate holds miette's `SourceSpan`, an offset and a length, and its
+      # field comment says "in chars", but the parser counts bytes, and so
+      # does this Range. A span can be empty.
+      #
+      # ### Example
+      #
+      # The emoji is four bytes, so the span of `1asdf` in `Best🎊est 1asdf 2`
+      # starts at byte 12, and at character 9:
+      #
+      #     "Best🎊est 1asdf 2".byteslice(12...17) # => "1asdf"
+      #     "Best🎊est 1asdf 2"[12...17]           # => "1asdf 2"
+      attr_reader span: Range[Integer]
+
+      # The message for the error itself, or `nil`. A diagnostic with no
+      # message displays as `Unexpected error` (#to_s).
+      attr_reader message: String?
+
+      # The label text for the span, or `nil`. The crate's field comment says
+      # it defaults to `here`, which a report renders where this is `nil`.
+      attr_reader label: String?
+
+      # The suggestion for fixing the fault, or `nil`.
+      attr_reader help: String?
+
+      # How serious the diagnostic is, a Symbol named for miette's `Severity`
+      # variant: `:Advice`, `:Warning`, or `:Error`. The parser gives every
+      # diagnostic `:Error`. Symbols do not order as miette's `Severity` does,
+      # `Advice < Warning < Error`.
+      attr_reader severity: Symbol
+
+      # Returns a new KdlDiagnostic, a frozen value whose members are
+      # `input`, `span`, `message`, `label`, `help`, and `severity`, in that
+      # order.
+      def self.new: (String input, Range[Integer] span, String? message, String? label, String? help, Symbol severity) -> instance
+                  | (input: String, span: Range[Integer], message: String?, label: String?, help: String?, severity: Symbol) -> instance
+
+      # The crate's `Display` text for the diagnostic
+      # ([src/error.rs:88-96](https://docs.rs/crate/kdl/6.7.1/source/src/error.rs#88-96)):
+      # the message, or `Unexpected error` where there is none.
+      def to_s: () -> String
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

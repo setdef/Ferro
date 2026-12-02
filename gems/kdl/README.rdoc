@@ -1,0 +1,435 @@
+--
+SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: CC-BY-SA-4.0
+++
+
+= ferro-kdl
+
+{rdoc-image:https://img.shields.io/github/v/tag/setdef/Ferro?filter=ferro-kdl%2F*&label=ferro-kdl}[https://github.com/setdef/Ferro/releases]
+{rdoc-image:https://github.com/setdef/Ferro/actions/workflows/ci.yml/badge.svg?branch=trunk}[https://github.com/setdef/Ferro/actions/workflows/ci.yml]
+{rdoc-image:https://img.shields.io/badge/license-Apache--2.0-blue}[https://github.com/setdef/Ferro/tree/trunk/gems/kdl/LICENSES]
+{rdoc-image:https://img.shields.io/badge/docs.rs-kdl%206.7.1-blue}[https://docs.rs/kdl/6.7.1/kdl/]
+{rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
+
+KDL documents for Ruby: read a {KDL}[https://kdl.dev] file, keep its
+comments and spacing, and learn where each fault in a bad one is.
+ferro-kdl binds kdl 6.7.1, the {Rust}[https://www.rust-lang.org/] crate
+for KDL version 2.0.0.
+
+KDL is a node-based language for configuration and data, with nodes that
+hold arguments, properties, and children. People keep such files by hand,
+so a program that reads one and writes it back has to keep what they
+wrote: their comments, their blank lines, the way each number is
+spelled. The kdl crate parses a document into a tree that remembers its
+formatting, so printing the tree gives the text back. It is to KDL what
+{toml_edit}[https://crates.io/crates/toml_edit] is to TOML.
+
+This release reads a document, prints it, and raises the crate's
+error, with the position of each fault, for text that is not KDL. It
+does not bind the crate's nodes, entries, and values yet, so it cannot
+read a value out of a document or change one; "What this release binds"
+lists what is there and what is not.
+
+It is for Ruby code that checks or reprints KDL it did not write:
+validating a configuration file and pointing at the line that is wrong,
+or passing a document through unchanged.
+
+Compared with other Ruby choices:
+
+[The kdl gem]
+  {kdl}[https://rubygems.org/gems/kdl], from the {kdl-rb
+  project}[https://github.com/danini-the-panini/kdl-rb], is a Ruby
+  implementation of the KDL specification, and the choice for reading
+  values out of a document today. ferro-kdl binds the Rust crate
+  instead, one to one, so the crate's documentation on docs.rs describes
+  the gem too, and what the crate does with a document's formatting and
+  with its errors is what the gem does.
+[The kdl crate, from Rust]
+  ferro-kdl keeps the crate's type and method names and its behavior.
+  The "Coming from Rust" section of the reference's Ferro::Kdl page lists
+  where Ruby differs
+  ({Coming from Rust}[rdoc-ref:Ferro::Kdl@Coming+from+Rust]).
+
+== Example
+
+This script parses a document, prints it back, and then parses a document
+with a fault in it:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  require "ferro/kdl"
+
+  text = <<~KDL
+    hello 1 2 3
+
+    // Comment
+    world prop=string-value {
+        child 1
+    }
+  KDL
+
+  document = Ferro::Kdl::KdlDocument.parse(text)
+  document.to_s == text # => true
+
+  begin
+    Ferro::Kdl::KdlDocument.parse("foo 1.")
+  rescue Ferro::Kdl::KdlError => error
+    error.message          # => "Failed to parse KDL document"
+    diagnostic = error.diagnostics.first
+    diagnostic.message     # => "Non-digit character found after the '.' of a float"
+    diagnostic.label       # => "not float"
+    diagnostic.span        # => 4...6
+    error.input.byteslice(diagnostic.span) # => "1."
+  end
+
+--
+SPDX-SnippetEnd
+++
+
+The comment and the blank line survive the round trip, since the crate
+keeps them. A KdlError carries the text it read and a
+Ferro::Kdl::KdlDiagnostic for each fault, whose +span+ is a Range of byte
+offsets that +byteslice+ reads.
+
+== Compatibility
+
+  Needed        When         What
+  Ruby          to use       4.0 or newer, on Linux, macOS, or Windows
+  Rust, Cargo   to install   1.88 or newer
+  libclang      to install   a package or tool for each system, below
+
+On Windows, use {RubyInstaller}[https://rubyinstaller.org/]'s Ruby. Get
+Rust and Cargo from {rustup}[https://rustup.rs/]. libclang is
+<tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's command-line tools on
+macOS, and LLVM's libclang on Windows. RubyInstaller's Ruby is a MinGW
+build, so on Windows Rust needs its <tt>x86_64-pc-windows-gnu</tt>
+toolchain, which "Installation" installs. There is no precompiled
+ferro-kdl: every install compiles the extension.
+
+Running ferro-kdl needs no system library.
+
+The crate sets no limit on how deeply a document nests its children, and
+a document nested deeply enough overflows the thread's stack. On Windows
+a document 400 levels deep ends the process, and on Linux and macOS one
+1,500 levels deep raises +SystemStackError+; in a thread other than the
+main one, 200 levels end the process on Windows and hang the thread on
+Linux and macOS. Parse only documents from a source you trust, or whose
+nesting you have limited ("Limits" on the Ferro::Kdl reference page).
+
+Ruby 4.0 on Windows has a bug that can hang a program using Ractors,
+Ruby's way to run code in parallel with objects that are not shared:
+while the main Ractor's main thread waits in <tt>Ractor#value</tt> and
+another of its threads sleeps, a garbage collection started by another
+Ractor never finishes. Plain Ruby hangs the same way, with no gem
+loaded.
+
+== Installation
+
+ferro-kdl is not on RubyGems.org, so <tt>gem install ferro-kdl</tt>
+does not find it. Bundler installs it from its release tag on GitHub. Add
+this to your Gemfile:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  gem "ferro-kdl", git: "https://github.com/setdef/Ferro", tag: "ferro-kdl/v0.1.0",
+    glob: "gems/kdl/*.gemspec"
+
+--
+SPDX-SnippetEnd
+++
+
+On Windows only, once Rust is installed ("Compatibility" lists what
+compiling needs) and before you run <tt>bundle install</tt> or
+<tt>gem install</tt>, install the toolchain that RubyInstaller's Ruby
+needs, in PowerShell:
+
+  rustup toolchain install stable-x86_64-pc-windows-gnu
+  rustup default stable-x86_64-pc-windows-gnu
+
+Then run <tt>bundle install</tt>. Bundler checks out the tag and compiles
+the gem's Rust extension from source with <tt>cargo --locked</tt>, so
+the build uses the exact crate versions in the gem's <tt>Cargo.lock</tt>. The +tag+ is the release to install. The repository holds
+several gems, and Bundler looks for a gemspec no more than one folder
+down, so +glob+ gives the path to this gem's gemspec.
+
+Each release's page on {GitHub}[https://github.com/setdef/Ferro/releases]
+also has the gem file, and the "Gems" table in the release notes gives
+its SHA-256. To install from the file, check that SHA-256 and run
+<tt>gem install</tt> on it, which compiles the extension from source the
+same way. On Linux and macOS, this prints the checksum:
+
+  shasum -a 256 ferro-kdl-0.1.0.gem
+
+and in PowerShell, this does:
+
+  Get-FileHash ferro-kdl-0.1.0.gem
+
+Then install:
+
+  gem install ./ferro-kdl-0.1.0.gem
+
+On Ruby 4.0, add <tt>--no-document</tt>, since the RDoc that Ruby 4.0
+includes cannot build the gem's reference and the install ends with an
+error. The Documentation section says how to build the reference there:
+
+  gem install --no-document ./ferro-kdl-0.1.0.gem
+
+With either, require it:
+
+  require "ferro/kdl"
+
+== Usage
+
+The names follow the crate's. Ferro::Kdl::KdlDocument is the crate's
++KdlDocument+, Ferro::Kdl::KdlError its +KdlError+, and
+Ferro::Kdl::KdlDiagnostic its +KdlDiagnostic+.
+
+=== What this release binds
+
+Bound: Ferro::Kdl::KdlDocument.parse, Ferro::Kdl::KdlDocument.parse_v2,
+and Ferro::Kdl::KdlDocument.from_str, which read a document;
+Ferro::Kdl::KdlDocument#to_s and Ferro::Kdl::KdlDocument#debug, which
+write one; <tt>==</tt>, +eql?+, +hash+, +dup+, and +clone+; and the
+crate's error. Not bound yet: the document's nodes and its other methods,
+the crate's +KdlNode+, +KdlEntry+, +KdlIdentifier+, +KdlValue+, and
+formatting types, its +serde+ feature, and its +v1+ and +v1-fallback+
+features, which read KDL version 1.0.0. Each is on the list for a later
+release, and CHANGELOG.md lists what each adds.
+
+=== Read and print a document
+
+Ferro::Kdl::KdlDocument.parse takes a String and answers a
+Ferro::Kdl::KdlDocument. Printing it with +to_s+ gives the text back,
+comments, blank lines, spacing, and each number's spelling included, with
+a few exceptions the Ferro::Kdl::KdlDocument reference lists
+({Printing}[rdoc-ref:Ferro::Kdl::KdlDocument@Printing]). The crate reads
+KDL version 2.0.0: <tt>#true</tt>, not <tt>true</tt>.
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  text = %(// build settings\nname "shop"  /* the site */ version=2\n)
+  Ferro::Kdl::KdlDocument.parse(text).to_s == text # => true
+
+--
+SPDX-SnippetEnd
+++
+
+A String in another encoding is converted to UTF-8 first, and one that is
+not valid text raises +EncodingError+. Anything but a String raises
++TypeError+. The call runs with Ruby's global VM lock released, so other
+threads run while a long document is read.
+
+=== Find what is wrong in a document
+
+A text that is not KDL raises Ferro::Kdl::KdlError, whose message is
+always <tt>Failed to parse KDL document</tt>. Its +diagnostics+ say what
+is wrong and where: a message, a label for the span, a suggestion where
+the crate has one, a severity, and the +span+. The span counts bytes of
+the +input+ the error holds, so use +byteslice+, not <tt>[]</tt>, to read
+the text it names:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  def problems(text)
+    Ferro::Kdl::KdlDocument.parse(text)
+    []
+  rescue Ferro::Kdl::KdlError => error
+    error.diagnostics.map do |diagnostic|
+      "#{error.input.byteslice(diagnostic.span)}: #{diagnostic}"
+    end
+  end
+
+  problems("Best\u{1F38A}est 1asdf 2") # => ["1asdf: Expected integer"]
+  problems(%(name "shop"))             # => []
+
+--
+SPDX-SnippetEnd
+++
+
+A parse can give several diagnostics, in the order the crate reports
+them. Ferro::Kdl::KdlError is not a subclass of Ferro::Kdl::Error, which
+the gem raises for a crash inside the crate. {Exceptions}[rdoc-ref:Ferro::Kdl@Exceptions],
+on the Ferro::Kdl page, lists every exception the gem raises, when, and
+the +rescue+ clause that covers it.
+
+=== Threads and Ractors
+
+Parsing and printing a document run with Ruby's global VM lock released.
+A parsed document can be sent to another Ractor, which gets a copy, or
+shared when you freeze it with <tt>Ractor.make_shareable</tt>. The
+{Threads and Ractors}[rdoc-ref:Ferro::Kdl@Threads+and+Ractors] section of
+the reference's Ferro::Kdl page says more.
+
+=== Coming from Rust
+
+The gem keeps the crate's names and translates what Ruby lacks the same
+way everywhere: a +Result+ becomes the value or an exception, a span is a
+Range of byte offsets, and a severity is a Symbol. The
+{Coming from Rust}[rdoc-ref:Ferro::Kdl@Coming+from+Rust] section of the
+reference's Ferro::Kdl page lists each translation.
+
+=== Upgrading
+
+Read CHANGELOG.md for what changed, then change the +tag+ in your
+Gemfile and run <tt>bundle install</tt>. The gem's version follows its
+Ruby API, not the crate's version. Before 1.0.0, a minor release can
+break the API; the CHANGELOG marks each such change *Breaking*.
+
+== Documentation
+
+The reference ships with the gem: an entry for each module, class, and
+method, written as doc comments on the RBS signatures in the gem's +sig+
+folder, with this README as its first page.
+
+- Ferro::Kdl, the overview, says which crate version the gem binds and
+  what the release binds, lists every exception the gem raises, and
+  shows, under "Coming from Rust", how the gem translates the crate's
+  Rust.
+- Ferro::Kdl::KdlDocument, Ferro::Kdl::KdlError, and
+  Ferro::Kdl::KdlDiagnostic hold the entries for each method and field.
+- CHANGELOG.md, beside this README, lists each release's changes.
+- The kdl crate's {documentation}[https://docs.rs/kdl/6.7.1/kdl/]
+  describes each item under the name the gem keeps, and its
+  {source}[https://docs.rs/crate/kdl/6.7.1/source/] is what the
+  reference cites.
+
+=== Read the reference
+
+Reading it in a terminal or as HTML needs {RDoc}[https://ruby.github.io/rdoc/]
+8.1 or later (<tt>ruby -S rdoc --version</tt> prints yours, and
+<tt>gem install rdoc</tt> installs the latest); an editor needs no RDoc.
+Ruby 4.0 includes RDoc 7, which cannot read the gem's signature files:
+on Ruby 4.0, <tt>gem install</tt> and <tt>gem rdoc</tt> end with an
+error, and +rdoc+ leaves pages out of the reference. Install RDoc 8.1
+with <tt>gem install rdoc</tt> and use the <tt>ruby -S rdoc</tt>
+commands under "In a terminal with ri" and "As HTML". They print
+warnings that constants are already initialized, which you can ignore,
+and <tt>gem rdoc</tt> still fails.
+
+Each +rdoc+ and +ri+ command below starts with <tt>ruby -S</tt>, which
+runs the RDoc that your +ruby+ has, in the same words in every shell.
+macOS comes with an older +rdoc+ that finds no documentation in
+signature files, and a bare +rdoc+ there can run it. In PowerShell, a
+bare +ri+ is an alias of <tt>Remove-Item</tt>. The commands run as
+written in bash, zsh, and PowerShell.
+
+==== In a terminal with ri
+
+{ri}[https://ruby.github.io/rdoc/RI_md.html] is Ruby's reader for
+documentation in a terminal:
+
+  ruby -S ri Ferro::Kdl::KdlDocument.parse
+
+On Ruby 4.1 or later, <tt>gem install</tt> builds what +ri+ reads as it
+installs the gem. Bundler builds nothing for any gem it installs, and
+neither does <tt>gem install --no-document</tt>, so build it once, from
+the gem's folder. If you installed with <tt>gem install</tt>:
+
+  cd "$(gem contents ferro-kdl --show-install-dir)"
+  ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+If you installed with Bundler:
+
+  cd "$(bundle info ferro-kdl --path)"
+  ruby -S rdoc --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+==== In your editor
+
+Your editor shows the doc comments beside your code through a language
+server that reads RBS signatures, such as
+{Steep}[https://github.com/soutaro/steep]'s.
+
+==== As HTML
+
+The commands below build the reference on your machine, into
+<tt>ferro-kdl-doc</tt> in your home folder; open its +index.html+
+afterward. On Ruby 4.1 or later, <tt>gem rdoc ferro-kdl --rdoc</tt>
+builds it for a gem installed with <tt>gem install</tt>, into the
+<tt>doc/ferro-kdl-VERSION/rdoc</tt> folder of the folder
+<tt>gem env gemdir</tt> prints. On any Ruby, build it into
+<tt>ferro-kdl-doc</tt> with the command for how you installed the gem.
+If you installed with <tt>gem install</tt>:
+
+  cd "$(gem contents ferro-kdl --show-install-dir)"
+  ruby -S rdoc --main README.rdoc --op "$HOME/ferro-kdl-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+If you installed with Bundler:
+
+  cd "$(bundle info ferro-kdl --path)"
+  ruby -S rdoc --main README.rdoc --op "$HOME/ferro-kdl-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+== Reporting problems
+
+Post a bug to {Bug Reports}[https://forum.setdef.com/tags/c/ferro/bug]
+on the setdef forum, and a question to
+{Discussion}[https://forum.setdef.com/tags/c/ferro/discussion]. Name
+ferro-kdl and its version, and include your operating system, the output
+of <tt>ruby -v</tt> and <tt>rustc -V</tt>, the code you ran, what you
+expected, and everything it printed. When ferro-kdl answers differently
+from the kdl crate in Rust, the fault is ferro-kdl's.
+
+Report a security problem privately, by the steps in
+{SECURITY.md}[https://github.com/setdef/Ferro/blob/trunk/SECURITY.md],
+and not on the forum.
+
+== Contributing
+
+ferro-kdl lives in the {Ferro repository}[https://github.com/setdef/Ferro],
+with a gem for each of several Rust crates. Its
+{CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md]
+covers setup, tests, and sending a change.
+
+== License
+
+ferro-kdl's code is under the Apache License 2.0, as the kdl crate is;
+the +LICENSES+ folder holds the text. kdl's +NOTICE+ file, "Copyright
+2020 Kat Marchán", ships in the gem as +NOTICE+. The copy of magnus, a
+Rust library for writing Ruby extensions, in its +vendor+ folder is under
+the MIT license, as magnus is. The code examples in this README are
+MIT-0, so you can paste them with no notice.
+
+When you install the gem, Cargo downloads the crates the extension is
+built from, each under its license.
+
+== How ferro-kdl is made
+
+I use four words for how code and prose comes to exist. Code or prose I
+wrote, I typed by hand, with nothing generated. Code or prose I wrought,
+an AI agent generated while I iterated with it, and I reviewed every
+change before committing it, so I own every diff. Code or prose I
+requested, an agent built with little or no review from me, but I take
+ownership of the outcome or product because I tested and iterated. Code
+or prose I rushed, an agent built with little or no feedback from me,
+and may or may not be useful (or safe).
+
+ferro-kdl is rushed: AI agents built its code, tests, and
+documentation, this README included, with little or no feedback from me,
+under the rules in Ferro's
+{AGENTS.md}[https://github.com/setdef/Ferro/blob/trunk/AGENTS.md] and
+{CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md].
+In place of review, the project's pre-push checks run on each commit
+before its push, and CI checks it again on Linux, macOS, and Windows: the
+kdl crate's tests, ported to Ruby and run against the real crate
+(its compliance suite of 320 documents among them), RuboCop, Steep,
+RBS, RDoc coverage, Clippy, REUSE, and a check that installs the
+packaged gem outside the repository. The Certified Shovelware badge
+links to Justin Searls's definition of the term:
+software that works, that an AI coding agent wrote for the most part,
+and that would not exist without one.
+{declare-ai.org}[https://declare-ai.org/1.0.0/total.html].

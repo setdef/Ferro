@@ -1,0 +1,311 @@
+<!--
+SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+
+SPDX-License-Identifier: CC-BY-SA-4.0
+-->
+
+# ferro-kdl
+
+ferro-kdl binds kdl, the crate that reads and writes KDL documents and
+keeps their formatting. This document explains the gem to the people who
+change it: how its Ruby and Rust halves divide the work, why each
+translation from Rust is the one it is, where the traps are, and what the
+gem does not bind yet. The rules every gem follows are in
+[`translation.md`](../translation.md); this document records how
+ferro-kdl applies them and the cases they leave to the gem.
+
+The gem is built in slices, and this document describes the first: reading
+a document, printing it, and the crate's error. Each item the first slice
+leaves unbound is unfinished work, tracked by setdef/Ferro#273, and
+"What this release does not bind yet" lists them.
+
+## Sources
+
+The gem binds kdl 6.7.1, the latest release. Read the source Cargo
+unpacks: run `cargo metadata --format-version 1` in `gems/kdl` and open
+the directory of kdl's `manifest_path`. `gems/kdl/Cargo.lock` pins the
+package's checksum (`082ddf81b2acd76fe04412655d17befedfff1837db772f8e74c38050d25ed670`),
+and the gem's tests read the same unpacked directory for the test cases
+kdl ships. magnus 0.9.3 and rb-sys 0.9.130 are the versions every Ferro gem
+locks. Citations are `file:line` in kdl 6.7.1 unless they name another
+crate.
+
+kdl is `Apache-2.0` (`Cargo.toml:36`) and its `NOTICE` reads "kdl-rs,
+Copyright 2020 Kat Marchán". So the gem's code is `Apache-2.0`, code and
+prose derived from the crate sit between SPDX snippet markers that carry
+`SPDX-SnippetCopyrightText: 2020 Kat Marchán`, and the gem ships the
+crate's `NOTICE` byte for byte as `NOTICE`, with a `NOTICE.license`
+beside it, since Apache-2.0 section 4(d) asks that a derived work carry
+the notice. `test_gem.rb` compares the gem's copy with the crate's. kdl
+reaches Ruby through miette's `SourceSpan` and `Severity`, which kdl does
+not re-export, so the gem refers to neither.
+
+## What this release does not bind yet
+
+Bound: `KdlDocument.parse`, `parse_v2`, `from_str`, `to_s`, `debug`, `==`,
+`eql?`, `hash`, `dup`, and `clone`; `KdlError`; and `KdlDiagnostic`.
+Everything else in kdl 6.7.1's public API waits for a later slice, as
+unfinished work and not as a deferral, since Ruby can bind each item. The
+list is the crate's whole remaining surface:
+
+- `KdlDocument`'s other methods: `new`, `Default`, the span, the readers
+  and the `&mut` accessors of the nodes and the format, `len`, the
+  autoformat family, `clear_format`, `ensure_v2`, and `IntoIterator`;
+- `KdlDocumentFormat`, `KdlNode`, `KdlEntry`, `KdlIdentifier`,
+  `KdlValue`, `NodeKey`, and the formatting types `FormatConfig` and its
+  builder;
+- `Debug` for `KdlError` and `KdlDiagnostic`, which needs a miette type
+  to rebuild the value from its Ruby fields (see "Errors");
+- the `serde` feature's `de` and `se` modules, and the `v1` and
+  `v1-fallback` features.
+
+`KdlDocument.new` is private for now, since the crate's `new` makes an
+empty document that this slice has no other method to read or fill, and
+Ruby's `Class#new` would otherwise answer an object with no value.
+
+## How the halves divide the work
+
+Ruby owns the public API (`lib/ferro/kdl`, with its RDoc and RBS in
+`sig/`). The native layer (`ext/ferro_kdl/src`) defines `Native::Document`
+and the functions on `Ferro::Kdl::Native`, which Ruby calls and which the
+gem keeps private. `KdlDocument` is a plain Ruby class holding one
+`Native::Document`, so Ruby builds every exception, where its class is
+defined, and the native layer needs no Ruby class beyond `Native::Document`. The
+native functions that can fail answer the document, or `[input,
+diagnostics]` for the crate's `Err`, and `KdlDocument.settle` raises the
+`KdlError`. A function named `to_s`, `hash`, or `debug` on `Native` would
+replace `Module#to_s`, `hash`, or `inspect` for the module, so each is
+named for what it takes: `document_to_s`.
+
+## Errors
+
+kdl returns a `KdlError`, a struct with public fields, in `Err`
+(`src/error.rs:36-43`), so the error rows of the translation table apply
+to it as an exception: `Ferro::Kdl::KdlError < StandardError`, with the
+crate's `Display` text as its message (`:45-49`) and a reader for each
+field. Its `==` compares the fields, as the derive does, and not as
+`Exception#==` does. kdl derives no `Hash`, so `eql?` and `hash` stay
+Ruby's. `KdlError.new(input:, diagnostics:)` builds one from the fields,
+as Rust code builds one with a struct literal.
+
+`KdlDiagnostic` (`:67-86`) has public fields and the crate never returns
+it in `Err`, so it is a `Data` class, not an exception, with the crate's
+`Display` as `to_s` (`:88-96`). It derives `PartialEq` and `Eq` without
+`Hash`, so `==` is `Data`'s, and `eql?` and `hash` are Ruby's identity
+(`HashByIdentity`).
+
+A diagnostic's `input` is the error's `input`, the same frozen String.
+kdl's parser builds every diagnostic from one `Arc<String>`
+(`src/v2_parser.rs:46-58`), so the native layer sends the text once.
+`KdlError.new` takes any input per diagnostic, as the Rust struct does,
+and a diagnostic built by hand can name another text.
+
+The `span` is miette's `SourceSpan`, an offset and a length. The gem
+answers a Range of byte offsets, `offset...offset + length`, which
+`String#byteslice` reads, and gives no class named for a miette type,
+since kdl does not re-export it and a gem binding miette would own the
+name. kdl's field comment says the offset counts characters
+(`src/error.rs:72`), but the parser counts bytes, as the span test kdl ships
+shows (`src/document.rs:953-1079`, which slices the input by bytes around
+a multibyte character), and `test_errors.rb` pins the bytes with an
+emoji before the fault. The `severity` is miette's `Severity`, read by
+its `Debug` text, which for a fieldless enum is the variant's name, so the
+gem answers `:Advice`, `:Warning`, or `:Error` without naming the type
+(miette 7.6.0 `src/protocol.rs:186-198`). Symbols do not order as the
+variants do; the RDoc says so. The parser gives every diagnostic
+`Severity::Error` (`src/v2_parser.rs:58`).
+
+The crate gives both types miette's `Diagnostic` trait, which only Rust
+code that depends on miette reaches, and which renders a report. The gem
+does not render one. Everything the trait gives is in the fields, except
+that `labels()` answers `here` where `label` is `None`
+(`src/error.rs:113`); the RDoc of `KdlDiagnostic#label` says so.
+
+`Debug` for the two error types is not bound yet. It needs the value
+back in Rust, and a `KdlDiagnostic` takes miette's `SourceSpan` and
+`Severity` in its fields. The span builds from a pair of numbers without
+naming the type, but no variant of `Severity` can be built without
+naming it, so binding `Debug` needs either a dependency on miette, which
+this slice does not add, or a native object that holds the crate's error
+beside the Ruby fields. The choice is open; #273 tracks it.
+
+A `KdlError` with no diagnostics can exist: `try_parse` returns one when
+the parser answers no value and no error (`src/v2_parser.rs:34-39`). No
+input is known to do it, and `KdlError.new(input:, diagnostics: [])` makes
+one.
+
+## Strings and encodings
+
+kdl parses a `&str`, so `parse` takes a String the way magnus converts
+one: a String in another encoding is converted to UTF-8, a binary String
+passes when its bytes are ASCII, and one that is not valid UTF-8 raises
+`EncodingError` (`invalid byte sequence in UTF-8`). Anything but a String
+raises `TypeError`. The `input` of a `KdlError` is the converted text, so
+a span counts the bytes of that text and not of the String the caller
+passed. The Strings the gem answers are new and unfrozen, except those a
+`KdlError` and its diagnostics hold, which are frozen.
+
+## Equality and copies
+
+`KdlDocument` derives `Clone`, `Eq`, and `Debug`, and implements
+`PartialEq` and `Hash` by hand, leaving the span out of both
+(`src/document.rs:22-44`). So `==` and `eql?` compare the nodes and the
+format, and `hash` hashes them through std's default hasher, whose keys
+are fixed so equal documents hash alike. The hash keeps 62 bits, which a
+Ruby Integer holds without a Bignum. `debug` is Rust's text for the
+document, formatted by Rust, with the span in it.
+
+`dup` and `clone` give another Ruby object that holds the same native
+value. A document holds nothing that changes in this slice, and the crate's
+`Clone` of an immutable value cannot be told from sharing it, so the gem
+does not call `Clone`. This is the one place the first slice's design
+anticipates a later one: the slice that binds the methods that change a
+document gives each Ruby object a native value that no other object holds, and copies it
+in `initialize_copy`, as ferro-usage_lib and ferro-url do.
+
+## Panics
+
+Every call into kdl runs under `catch_unwind`, and a panic raises the
+gem's base `Ferro::Kdl::Error` as `kdl panicked: <message>`. No input is
+known to make the calls this slice binds panic: the parser's one
+`unwrap` is on a value that the `&str` input cannot make `None`
+(`src/v2_parser.rs:49`, with its comment), and the `\u{...}` escape's
+`expect` cannot fail, since one to six hex digits fit a `u32`. A Rust test
+pins the message, and the native layer's `catch_unwind` is the only guard,
+so no check runs before a call.
+
+## Stack overflow
+
+kdl sets no limit on nesting, and recurses once for each level in the
+parser (`src/v2_parser.rs`, `document`, `nodes`, `node`, and
+`node_children`) and in `Display`, `Clone`, `Drop`, `PartialEq`, `Hash`,
+and `Debug`. A document nested deeply enough overflows the stack, and
+`catch_unwind` cannot catch that. The gem adds no limit, since a limit is
+a rule kdl lacks. The RDoc and the README name the hazard and advise
+parsing only documents from a source the caller trusts or whose nesting
+the caller has limited, as Ruby's JSON parser's `max_nesting` does for it.
+Whether the gem should do more is open (setdef/Ferro#273).
+
+What happens was measured, with the text `a {` repeated n times and `}`
+repeated n times (one node at each level), parsed in a child Ruby from a
+release build, and in a second run parsed and printed. The depths tried
+were 50, 100, 200, 300, 400, 500, 750, 1000, 1250, 1500, 2000, 3000, and
+10000, on one machine of each system (Ruby 4.1.0-preview1 on Linux x86-64
+and on macOS arm64, RubyInstaller's Ruby 4.1 on Windows x64), so each
+threshold below lies between the two depths named:
+
+| System | Main thread | Another Ruby thread |
+|---|---|---|
+| Linux, macOS | 1250 levels parse and print. 1500 raises Ruby's `SystemStackError` | 100 parse. 200 hangs, and the probe killed the child after 6 s |
+| Windows | 300 parse and print. 400 ends the process (Ruby reports signal 11) | 100 parse. 200 ends the process |
+
+On Linux and macOS the overflow surfaces as Ruby's `SystemStackError` in
+the main thread, which suggests Ruby's own handler for a fault at the end of
+the stack caught it; that is inferred, not checked. A thread other than the
+main one hangs. Both calls ran with the GVL released, and whether that bears
+on the hang is unchecked.
+Why the thresholds differ between the systems and the threads is not
+checked. The options for a later decision are to keep the
+hazard documented, to run each parse and print on a Rust thread with a
+stack large enough that no realistic document overflows it, or to refuse
+a depth beyond a limit the gem invents; the last is a rule kdl lacks.
+
+## The GVL
+
+`parse`, `parse_v2`, `from_str`, and `to_s` run with the GVL released
+(`gvl.rs`). Parsing and printing take time in proportion to the document,
+long enough for a large one to stall every other Ruby thread, which the
+GVL test shows with a 1.4 MB document. The input is copied to a Rust String first, and the
+work runs on Rust values alone: a parse builds the Ruby document and the
+diagnostics after it returns. `debug`, `==`, and `hash` keep the GVL,
+since they take about as long as a call into Ruby does to give it back.
+
+The call has no unblocking function, since kdl cannot cancel work, so
+`Thread#kill`, `Thread#raise`, and Ctrl-C take effect when the call
+returns. `gvl.rs` is ferro-usage_lib's, without its `Failure` type. Its
+`unsafe` block, which Ruby's `rb_thread_call_without_gvl` needs, has a
+`SAFETY` comment citing Ruby's source, and `test_gvl.rb` fails if the block
+is removed: the main thread sleeps for a millisecond at a time while a
+worker parses, and wakes only when it can take the lock. A parse that held
+the lock leaves it with the wakes the hand-over at the call's end lets it
+have, and the test asks for more than twenty.
+
+## Ractors
+
+The extension marks itself Ractor-safe with `rb_ext_ractor_safe(true)`,
+and the `SAFETY` comment on that block in `ext/ferro_kdl/src/lib.rs`
+gives the reasons from Ruby's `extension.rdoc`. `Native::Document` holds
+an `Arc<KdlDocument>` that nothing changes after it is made, and kdl's
+document and error are `Send` and `Sync`, which `document.rs` asserts at
+compile time, so a release that took either away fails the build. The
+native object is frozen when `KdlDocument` is made (`initialize`), and its
+class is `frozen_shareable`, so it is shared, never copied, which matters
+on Ruby 4.1: that Ruby copies an unshareable typed data object for another
+Ractor only through `_dump_data` and `_load_data`, which the gem does not
+define. A `KdlDocument` is a plain Ruby object that is not frozen, so
+another Ractor sent one gets a copy of it that holds the same native
+value; `Ractor.make_shareable` shares the document itself. `test_ractor.rb`
+runs a parse in another Ractor, sends an unfrozen document, and shares a
+shareable one. When a later slice gives a document native state that
+changes, it needs the `_dump_data`, `_load_data`, and `initialize_copy`
+hooks as ferro-url's `copy.rs` has them.
+
+On Windows the Ractor tests run in a child Ruby, because of the Ruby 4.0
+bug [`arboard.md`](arboard.md), "Ruby 4.0's Ractor barrier on Windows",
+traces, and the gem's README describes it for users.
+
+## Printing
+
+kdl prints a parsed document as it was read, with exceptions the crate's
+tests do not see, since its compliance test formats each document
+with `autoformat_no_comments` before it compares (`tests/compliance.rs:117-122`). Of the 232 documents with an expected file, 227 print back byte
+for byte through the gem. Five do not, and `test_parse.rb` pins what kdl
+prints for each, so a release that fixes one fails the test and the RDoc's
+list changes with it: a comment or space between a node's type annotation
+and its name is dropped (`(type)/*hey*/node`, `(type/*hey*/)node`,
+`(type) node`, and `( type)node` all print as `(type)node`), and the space
+and the line break between a node's closing brace and the next node are
+dropped (`} \nnode2` prints as `}node2`).
+
+## Conformance data
+
+The crate's tests are the answer key, read from the crate Cargo
+unpacked at the locked version, as ferro-idna reads idna's: its 320
+compliance documents (`tests/test_cases`) and the `failure_tests` module
+(`src/v2_parser.rs:2095-2557`), whose inputs and expected diagnostics
+`test_failures.rb` ports, with each diagnostic's span, message, label,
+help, and severity, through `parse`, `parse_v2`, and `from_str`.
+
+The suite has 88 documents without an expected file, which the suite's
+README says "indicates that parsing for that case should fail", but
+kdl's test does not check it: the check is commented out
+(`tests/compliance.rs:107-108`). Three of the 88 parse under kdl 6.7.1:
+`hex.kdl` (`node 0xabcdef1234567890`),
+`multiline_raw_string_single_line_err_fail.kdl` (a multi-line raw string
+written on one line), and `unicode_delete_fail.kdl` (U+007F in a bare
+identifier argument). `test_parse.rb` pins the three, and the other 85 raise
+`KdlError`.
+
+## Cargo features
+
+kdl's `[features]` are `default = ["span", "serde"]`, `span`, `v1`, and
+`v1-fallback` (`Cargo.toml:46-53`). The gem's dependency line takes
+`default-features = false` and `features = ["span"]`.
+
+- `span` is built in. It adds `span` and `set_span` on four types and the
+  span fields of what the parser makes, which Ruby reaches, and it
+  excludes nothing. It stays on the dependency line, so
+  `--no-default-features` cannot remove it.
+- `serde` gates only `pub mod de` and `pub mod se` (`src/lib.rs:213-215`).
+  The gem leaves it out until the slice that binds those modules.
+- `v1` and `v1-fallback` change behavior, so the translation table offers
+  them at install: `v1` adds `parse_v1`, `v1_to_v2`, `v2_to_v1`, and
+  `ensure_v1`, and changes what `KdlEntry::autoformat` writes for a kept
+  format (`src/entry.rs:184-185`), and `v1-fallback` changes what every
+  `parse` accepts. This slice offers neither, since it binds nothing that
+  either changes: `parse` is `parse_v2` without `v1-fallback`
+  (`src/document.rs:347-369`), and a Rust test pins it. The slice that
+  binds what they add offers them.
+
+With nothing offered, the gem defines no `FEATURES` constant and has no
+`[features]` table.

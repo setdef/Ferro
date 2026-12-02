@@ -758,4 +758,29 @@ FERRO_GEMS = [
       end
       puts "ferro-usage_lib \#{Ferro::UsageLib::VERSION} loads its extension"
     RUBY
+  FerroGem.new(
+    short_name: "kdl",
+    name: "ferro-kdl",
+    crate: "ext/ferro_kdl",
+    extension: "lib/ferro/kdl/ferro_kdl",
+    packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES NOTICE NOTICE.license],
+    native_namespace: "Ferro::Kdl",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/kdl"; print "any"),
+    smoke: <<~RUBY),
+      require "ferro/kdl"
+      # kdl is pure computation, so the smoke test runs it: a parse and its
+      # text back, byte for byte, and kdl's own error with the span of what
+      # it refused.
+      text = %(// a comment\nnode 1 "two" key=#true {\n    child\n}\n)
+      document = Ferro::Kdl::KdlDocument.parse(text)
+      abort "kdl did not print the document back: \#{document}" unless document.to_s == text
+      begin
+        Ferro::Kdl::KdlDocument.parse("node 1.")
+        abort "kdl parsed a number it refuses"
+      rescue Ferro::Kdl::KdlError => error
+        abort "kdl gave no diagnostic" if error.diagnostics.empty?
+      end
+      puts "ferro-kdl \#{Ferro::Kdl::VERSION} loads its extension"
+    RUBY
 ].freeze

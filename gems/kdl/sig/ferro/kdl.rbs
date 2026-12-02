@@ -1,0 +1,202 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0
+
+# The top-level namespace of ferro-kdl.
+#
+# ferro-kdl adds one module to it, Ferro::Kdl, which reads KDL documents and
+# writes them back. Start there. Other gems of the [Ferro
+# project](https://github.com/setdef/Ferro) each add a module beside it,
+# binding another Rust library.
+module Ferro
+  #--
+  # SPDX-SnippetBegin
+  # SPDX-License-Identifier: Apache-2.0
+  # SPDX-SnippetCopyrightText: 2020 Kat Marchán
+  # SPDX-SnippetComment: the crate overview from kdl 6.7.1 src/lib.rs:1-61
+  #++
+
+  # Reads [KDL](https://kdl.dev) documents and writes them back as they were
+  # read.
+  #
+  # KDL is a node-based, human-friendly language for configuration and data.
+  # Its nodes hold arguments and properties, and children. A KDL file is
+  # usually kept by a person, so an editor of it has to keep the comments,
+  # the spacing, and the way each number was written. The kdl crate does
+  # that: it parses a document into a tree that remembers its formatting, so
+  # printing the tree gives the text back byte for byte. This module binds
+  # the crate one to one ([The kdl crate](rdoc-ref:Ferro::Kdl@The+kdl+crate)).
+  #
+  # This release reads and prints a document, and raises KdlError, with
+  # each fault's position, for text that is not one. The crate's other
+  # items, such as a document's nodes and the editing methods, are not
+  # bound yet ([What this release binds](rdoc-ref:Ferro::Kdl@What+this+release+binds)).
+  #
+  # ### Example
+  #
+  #     document = Ferro::Kdl::KdlDocument.parse(<<~KDL)
+  #       hello 1 2 3
+  #
+  #       // Comment
+  #       world prop=string-value {
+  #           child 1
+  #       }
+  #     KDL
+  #
+  #     document.to_s # => the text above, comment and blank line included
+  #
+  # ## The kdl crate
+  #
+  # In this documentation, "the kdl crate", or "the crate" once an entry has
+  # named it, means the Rust library this gem binds: kdl 6.7.1, which reads
+  # KDL version 2.0.0. A Rust crate is a library, as a gem is.
+  #
+  # *   The crate's documentation:
+  #     [docs.rs/kdl/6.7.1/kdl](https://docs.rs/kdl/6.7.1/kdl/)
+  # *   Its source:
+  #     [docs.rs/crate/kdl/6.7.1/source](https://docs.rs/crate/kdl/6.7.1/source/)
+  #
+  # The crate's types keep their names: KdlDocument, KdlError, and
+  # KdlDiagnostic. An entry that mirrors an item of the crate links to that
+  # item's file and lines at kdl 6.7.1, such as
+  # [src/document.rs:347](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#347)
+  # for KdlDocument.parse, and then says what a Ruby caller sees that a Rust
+  # caller would not.
+  #
+  # ## What this release binds
+  #
+  # Bound: parsing a document (KdlDocument.parse, KdlDocument.parse_v2, and
+  # KdlDocument.from_str), printing it (KdlDocument#to_s and
+  # KdlDocument#debug), comparing and copying it, and the crate's error and
+  # its diagnostics, KdlError and KdlDiagnostic.
+  #
+  # Not bound yet: the rest of the crate, which later releases add. That is
+  # the document's nodes and its other methods, `KdlNode`, `KdlEntry`,
+  # `KdlIdentifier`, `KdlValue`, the formatting types, the crate's `serde`
+  # feature (its `de` and `se` modules), and its `v1` and `v1-fallback`
+  # features, which read KDL version 1.0.0. The span of a document, which the
+  # crate's `span` feature gives, is bound where a diagnostic holds one.
+  #
+  # ## Coming from Rust
+  #
+  # Where Rust has something Ruby lacks, the gem translates it, the same way
+  # in every entry:
+  #
+  # *   A `Result`, Rust's return value that holds either a value or an
+  #     error: the method answers the value, or raises. The crate's
+  #     `KdlError` is the exception class KdlError, since the crate returns
+  #     it as an error.
+  # *   `&str` and `String`: a String, read as UTF-8 text
+  #     ([Text arguments](rdoc-ref:Ferro::Kdl@Text+arguments)).
+  # *   `Display`, Rust's trait for a value's text: `to_s`. `Debug`, the text
+  #     Rust's `{:?}` prints: `debug` answers it exactly, formatted by Rust,
+  #     and `inspect` stays Ruby's.
+  # *   `FromStr`, a type's reading from a `&str`: a `from_str` class method.
+  # *   `Clone`: `dup` and `clone`. `PartialEq`, `Eq`, and `Hash`: `==`,
+  #     `eql?`, and `hash`.
+  # *   A miette `SourceSpan`, the position of a diagnostic: a Range of byte
+  #     offsets, which `String#byteslice` reads. A miette `Severity`: a
+  #     Symbol named for the variant, `:Advice`, `:Warning`, or `:Error`. The
+  #     crate does not re-export either type, so the gem gives neither a
+  #     class.
+  # *   A public-field struct, such as the crate's `KdlDiagnostic`: a `Data`
+  #     class, which gives each field a reader.
+  # *   Cargo features, options chosen when the crate compiles: the crate's
+  #     `span` is built in, and this release offers no other
+  #     ([Cargo features](rdoc-ref:Ferro::Kdl@Cargo+features)).
+  # *   A panic, Rust's crash: the gem catches it and raises Error
+  #     (`kdl panicked: ...`), which you can rescue, and the process goes on.
+  # *   `Send` and `Sync`, a type's safety across threads: a KdlDocument can
+  #     be shared with another Ractor ([Threads and
+  #     Ractors](rdoc-ref:Ferro::Kdl@Threads+and+Ractors)).
+  #
+  # ## Text arguments
+  #
+  # The crate parses a `&str`, which is UTF-8 text. KdlDocument.parse and its
+  # siblings take a String. A String in another encoding, such as UTF-16, is
+  # converted to UTF-8 first, and one that is not valid text raises
+  # `EncodingError`. The text kdl read is the converted one, so the `input` of
+  # a KdlError is UTF-8, and a diagnostic's span counts bytes of it. A
+  # `nil`, a Symbol, or another object raises `TypeError`. Every String the
+  # gem answers is a new, unfrozen String in UTF-8, or a frozen one where
+  # this reference says so.
+  #
+  # ## Exceptions
+  #
+  # Every exception a call into this gem raises is a StandardError of one of
+  # the classes this section lists.
+  #
+  # KdlError
+  # :   The text is not a KDL document. It carries the text and a KdlDiagnostic
+  #     for each fault. Raised by KdlDocument.parse, KdlDocument.parse_v2, and
+  #     KdlDocument.from_str. The message is the crate's, `Failed to parse
+  #     KDL document`, and `rescue Ferro::Kdl::KdlError` covers it.
+  #
+  # Error
+  # :   The crate panicked, which would otherwise end the Ruby process. The
+  #     message is `kdl panicked: ` and the crate's text. No input is known
+  #     to make kdl panic in this release, so this is for a panic nobody
+  #     foresaw. KdlError is not an Error, and `rescue Ferro::Kdl::Error`
+  #     covers it alone.
+  #
+  # TypeError
+  # :   An argument that is not a String where text goes.
+  #
+  # EncodingError
+  # :   A String that is not valid UTF-8 text, and cannot be converted to it.
+  #
+  # ## Threads and Ractors
+  #
+  # KdlDocument.parse, KdlDocument.parse_v2, KdlDocument.from_str, and
+  # KdlDocument#to_s run with Ruby's global VM lock released, so other Ruby
+  # threads run while a long document is read or printed. They cannot be
+  # interrupted: `Thread#kill`, `Thread#raise`, and Ctrl-C take effect when
+  # the call returns, since the crate has no way to stop one.
+  #
+  # The extension is marked safe for Ractors. A KdlDocument is plain data
+  # that nothing changes, so another Ractor sent one gets a copy of it, and a
+  # frozen one (`Ractor.make_shareable(document)`) is shared by reference.
+  #
+  # ## Limits
+  #
+  # The crate sets no limit on how deeply a document nests its children. Its
+  # parser, and the printing, copying, comparing, and dropping of a document,
+  # call themselves once for each level, so a document nested deeply enough
+  # overflows the stack of the thread that handles it, and the gem cannot
+  # catch that. Parse only documents from a source you trust, or whose
+  # nesting you have limited.
+  #
+  # What an overflow does depends on the system and the thread. Measured
+  # with `a {` repeated for each level, in the main thread of a Ruby 4.1
+  # build: on Windows a document 300 levels deep parses and one 400 levels
+  # deep ends the process; on Linux and macOS 1,250 levels parse and 1,500
+  # raise `SystemStackError`. In another Ruby thread, which has a smaller
+  # stack, 100 levels parse on every system, and 200 levels end the process
+  # on Windows and hang the thread on Linux and macOS.
+  #
+  # ## Cargo features
+  #
+  # The crate's `span` feature is built in, since Ruby reaches what it adds
+  # and it excludes nothing. This release binds neither `serde`, which
+  # gates the crate's `de` and `se` modules, nor `v1` and `v1-fallback`,
+  # which read KDL version 1.0.0. Each is left for the release that binds
+  # what it adds, and offered at install then where it changes behavior.
+  #
+  # ## Licenses
+  #
+  # kdl is under the Apache License 2.0, and so is this gem. kdl's `NOTICE`
+  # ships in the gem's `NOTICE` file, as the license asks.
+  module Kdl
+    # The version of this gem, a String such as `"0.1.0"`. It follows
+    # [Semantic Versioning](https://semver.org/) by this gem's Ruby API alone,
+    # and says nothing about the version of the kdl crate it binds.
+    #
+    # ### Example
+    #
+    #     Gem::Version.new(Ferro::Kdl::VERSION) >= Gem::Version.new("0.1.0") # => true
+    VERSION: String
+  end
+
+  #--
+  # SPDX-SnippetEnd
+  #++
+end

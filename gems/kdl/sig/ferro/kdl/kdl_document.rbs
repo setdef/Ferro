@@ -1,0 +1,163 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Kdl
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0
+    # SPDX-SnippetCopyrightText: 2020 Kat Marchán
+    # SPDX-SnippetComment: KdlDocument and the docs of its parse and print
+    #   methods from kdl 6.7.1 src/document.rs:8-29, 336-376, 521-532
+    #++
+
+    # Represents a KDL document: the nodes of a file, with its formatting.
+    #
+    # The crate keeps each document's comments, spacing, and the way each
+    # value was written, so a parsed document prints back as it was read,
+    # with the exceptions [Printing](rdoc-ref:Ferro::Kdl::KdlDocument@Printing)
+    # lists. A document is made by parsing, which is how this release makes
+    # one: KdlDocument.parse, KdlDocument.parse_v2, and KdlDocument.from_str.
+    # The crate's `KdlDocument::new`, its `Default`, and its other methods are
+    # not bound yet ([What this release
+    # binds](rdoc-ref:Ferro::Kdl@What+this+release+binds)), so
+    # `KdlDocument.new` is private for now.
+    #
+    # A document is not frozen, since the methods later releases bind will
+    # change it. `Ractor.make_shareable(document)` makes one shareable
+    # ([Threads and Ractors](rdoc-ref:Ferro::Kdl@Threads+and+Ractors)).
+    #
+    # Mirrors the crate's `KdlDocument`
+    # ([src/document.rs:22-29](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#22-29)).
+    #
+    # ### Example
+    #
+    #     document = Ferro::Kdl::KdlDocument.parse("foo 1 2 3\nbar 4 5 6")
+    #     document.to_s # => "foo 1 2 3\nbar 4 5 6"
+    #
+    # ## Printing
+    #
+    # #to_s writes what was read for almost every document: the crate's
+    # compliance suite has 232 documents, and 227 print back byte for byte.
+    # kdl 6.7.1 drops a comment or a space between a node's type annotation
+    # and its name, so `(type)/*hey*/node` and `(type) node` both print as
+    # `(type)node`. It also drops the space and the line break between a
+    # node's closing brace and the next node: `node1 {\n} \nnode2` prints as
+    # `node1 {\n}node2`. The crate's compliance test does not see these,
+    # since it formats each document before it compares.
+    class KdlDocument
+      # Parses a string into a document.
+      #
+      # The crate's `parse` reads KDL version 2.0.0, unless it was built with
+      # its `v1-fallback` feature, which this gem does not build, so this is
+      # the same as KdlDocument.parse_v2.
+      #
+      # Raises KdlError for text that is not a KDL document, with a
+      # KdlDiagnostic for each fault.
+      #
+      # text
+      # :   String, the KDL text, read as UTF-8
+      #     ([Text arguments](rdoc-ref:Ferro::Kdl@Text+arguments)).
+      #
+      # The call runs with Ruby's global VM lock released, so other threads
+      # run while a long document is read.
+      #
+      # Mirrors `KdlDocument::parse`
+      # ([src/document.rs:347](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#347)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlDocument.parse("// a comment\nnode 1\n").to_s
+      #     # => "// a comment\nnode 1\n"
+      def self.parse: (String text) -> KdlDocument
+
+      # Parses a KDL version 2.0.0 string into a document.
+      #
+      # Raises KdlError for text that is not a KDL document, with a
+      # KdlDiagnostic for each fault. The text and the call are
+      # those of KdlDocument.parse.
+      #
+      # Mirrors `KdlDocument::parse_v2`
+      # ([src/document.rs:372](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#372)).
+      #
+      # text
+      # :   String, the KDL text, read as UTF-8.
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlDocument.parse_v2("node #true\n").to_s # => "node #true\n"
+      def self.parse_v2: (String text) -> KdlDocument
+
+      # Parses a string into a document, as Rust's `FromStr` does for a
+      # `KdlDocument`: the same as KdlDocument.parse.
+      #
+      # Raises KdlError for text that is not a KDL document.
+      #
+      # Mirrors the crate's `FromStr` for `KdlDocument`
+      # ([src/document.rs:521-527](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#521-527)).
+      #
+      # text
+      # :   String, the KDL text, read as UTF-8.
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlDocument.from_str("node 1\n").to_s # => "node 1\n"
+      def self.from_str: (String text) -> KdlDocument
+
+      # Writes the document as KDL text, with the formatting it was read with
+      # ([Printing](rdoc-ref:Ferro::Kdl::KdlDocument@Printing)).
+      #
+      # Answers a new, unfrozen String in UTF-8 each time. The call runs with
+      # Ruby's global VM lock released.
+      #
+      # Mirrors the crate's `Display` for `KdlDocument`
+      # ([src/document.rs:529-533](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#529-533)).
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlDocument.parse("a   1 /* two */ 2\n").to_s # => "a   1 /* two */ 2\n"
+      def to_s: () -> String
+
+      # The crate's `Debug` text for the document
+      # ([src/document.rs:22](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#22)),
+      # formatted by Rust so it cannot drift from the crate's. `inspect` stays
+      # Ruby's.
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlDocument.parse("").debug
+      #     # => "KdlDocument { nodes: [], format: Some(KdlDocumentFormat { leading: \"\", trailing: \"\" }), span: SourceSpan { offset: SourceOffset(0), length: 0 } }"
+      def debug: () -> String
+
+      # Whether `other` is a KdlDocument with equal nodes and formatting, as
+      # the crate's `PartialEq` compares two. The crate leaves the document's
+      # span out of the comparison
+      # ([src/document.rs:31-37](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#31-37)),
+      # and so does this.
+      #
+      # other
+      # :   Object.
+      #
+      # ### Example
+      #
+      #     Ferro::Kdl::KdlDocument.parse("a 1") == Ferro::Kdl::KdlDocument.parse("a 1") # => true
+      def ==: (Object other) -> bool
+
+      # Whether `other` is a KdlDocument equal to this one (#==), so documents
+      # work as Hash keys and in a Set. The crate derives `Eq` and `Hash`.
+      #
+      # other
+      # :   Object.
+      def eql?: (Object other) -> bool
+
+      # A hash of the nodes and formatting, by the crate's `Hash`, agreeing
+      # with #eql?
+      # ([src/document.rs:39-44](https://docs.rs/crate/kdl/6.7.1/source/src/document.rs#39-44)).
+      def hash: () -> Integer
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

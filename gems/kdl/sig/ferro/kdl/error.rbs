@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Kdl
+    # A call into the kdl crate panicked.
+    #
+    # A panic is Rust's crash on a broken assumption, and one inside the crate
+    # would otherwise end the Ruby process, so the gem catches it and raises
+    # this class instead, with the message `kdl panicked: ` and the crate's
+    # text. Rust also prints the panic on standard error. KdlError, which the
+    # gem raises for what the crate returns, is not a subclass of this class,
+    # so rescue the two separately
+    # ([Exceptions](rdoc-ref:Ferro::Kdl@Exceptions)).
+    #
+    # No input is known to make kdl panic in the calls this release binds, so
+    # this class is for a panic nobody foresaw.
+    #
+    # ### Example
+    #
+    # The rescue is defensive: no input the gem is known to pass the crate
+    # makes it panic.
+    #
+    #     begin
+    #       Ferro::Kdl::KdlDocument.parse(text)
+    #     rescue Ferro::Kdl::KdlError => e
+    #       e.diagnostics
+    #     rescue Ferro::Kdl::Error => e
+    #       warn "the kdl crate failed: #{e.message}"
+    #     end
+    class Error < StandardError
+    end
+  end
+end

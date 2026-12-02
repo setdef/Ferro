@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Kdl
+    # What kdl's types that derive `PartialEq` but not `Hash` share here:
+    # KdlDiagnostic compares by its fields, as the derive does, and its
+    # `eql?` and `hash` stay Ruby's, for the object. Private to the gem.
+    module HashByIdentity
+      # Whether `other` is this object, as Ruby's `Object#eql?` is.
+      def eql?: (Object other) -> bool
+      # Ruby's hash for the object.
+      def hash: () -> Integer
+    end
+
+    # Converts what the native layer answers to the gem's Ruby values.
+    # Private to the gem.
+    module Arguments
+      # The KdlError for a failed parse: `input` is the text the native layer
+      # read, and `fields` holds, for each diagnostic, its message, label,
+      # help, severity, and the byte offset and length of its span.
+      def self.error: (String input, Array[[String?, String?, String?, Symbol, Integer, Integer]] fields) -> KdlError
+      # A frozen String for `text`, or `nil` for `nil`.
+      def self.frozen: (String? text) -> String?
+    end
+
+    class KdlDocument
+      @native: Native::Document
+
+      # Holds `native`, the crate's value, and freezes it.
+      private def self.new: (Native::Document native) -> instance
+
+      def initialize: (Native::Document native) -> void
+
+      # The native value the document holds.
+      private attr_reader native: Native::Document
+
+      # The document for `result`, which `Native.parse` and its siblings
+      # answer, or raises the KdlError it stands for.
+      private def self.settle: (Native::Document | Native::diagnosed result) -> KdlDocument
+    end
+  end
+end

@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Kdl
+    module Native
+      def self.parse: (String text) -> (Document | diagnosed)
+      def self.parse_v2: (String text) -> (Document | diagnosed)
+      def self.from_str: (String text) -> (Document | diagnosed)
+      def self.document_to_s: (Document document) -> String
+      def self.document_debug: (Document document) -> String
+      def self.document_eq: (Document left, Document right) -> bool
+      def self.document_hash: (Document document) -> Integer
+
+      class Document
+      end
+
+      # What a failed parse answers: the text, and one array of the fields of
+      # each diagnostic, as the native layer reads them.
+      type diagnosed = [String, Array[[String?, String?, String?, Symbol, Integer, Integer]]]
+    end
+  end
+end

@@ -1,0 +1,74 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0
+#++
+
+require "test_helper"
+
+# A parsed document is plain data that nothing changes, and the extension
+# keeps no Ruby value in a static, so the extension is marked Ractor-safe
+# and the native value inside a document is shareable
+# (doc/contributors/design/gems/kdl.md, "Ractors"). Without
+# rb_ext_ractor_safe, every native call from a non-main Ractor raises
+# Ractor::UnsafeError.
+#
+# On Windows the script runs in a child process, because of the Ruby 4.0
+# barrier bug that doc/contributors/design/gems/arboard.md describes ("Ruby
+# 4.0's Ractor barrier on Windows"). Elsewhere it runs in this process.
+class TestRactor < Minitest::Test
+  include KdlSuite
+
+  private def run_script(script)
+    return in_child(script) if Gem.win_platform?
+
+    experimental = Warning[:experimental]
+    Warning[:experimental] = false
+    # A fresh binding each time, so one script's locals are not another's
+    # outer variables, which a Ractor's block may not touch.
+    JSON.parse(JSON.generate(eval(script, Object.new.instance_eval { binding })))
+  ensure
+    Warning[:experimental] = experimental unless Gem.win_platform?
+  end
+
+  def test_another_ractor_parses_and_prints_a_document_and_gets_the_error
+    result = run_script(<<~RUBY)
+      Ractor.new do
+        kdl = Ferro::Kdl
+        document = kdl::KdlDocument.parse("// a\\nnode 1\\n")
+        error = begin
+          kdl::KdlDocument.parse("node 1.")
+        rescue kdl::KdlError => failure
+          failure
+        end
+        [document.to_s, document == kdl::KdlDocument.parse("// a\\nnode 1\\n"), error.message,
+          error.diagnostics.map { |diagnostic| [diagnostic.span.begin, diagnostic.severity.to_s] }]
+      end.value
+    RUBY
+
+    assert_equal ["// a\nnode 1\n", true, "Failed to parse KDL document", [[5, "Error"]]], result
+  end
+
+  # An unfrozen document is the sender's own, so another Ractor gets a copy of
+  # it, whose native value is shared, being frozen and shareable.
+  def test_a_document_sent_to_another_ractor_is_copied_and_reads_alike
+    result = run_script(<<~RUBY)
+      document = Ferro::Kdl::KdlDocument.parse("node 1\\n")
+      copy = Ractor.new(document) { |sent| [sent.object_id, sent.to_s, sent == Ferro::Kdl::KdlDocument.parse("node 1\\n")] }.value
+      [copy[0] == document.object_id, copy[1], copy[2], Ractor.shareable?(document)]
+    RUBY
+
+    assert_equal [false, "node 1\n", true, false], result
+  end
+
+  def test_a_shareable_document_crosses_to_another_ractor_by_reference
+    result = run_script(<<~RUBY)
+      document = Ractor.make_shareable(Ferro::Kdl::KdlDocument.parse("node 1\\n"))
+      same = Ractor.new(document) { |sent| [sent.object_id, sent.to_s] }.value
+      [Ractor.shareable?(document), same[0] == document.object_id, same[1]]
+    RUBY
+
+    assert_equal [true, true, "node 1\n"], result
+  end
+end

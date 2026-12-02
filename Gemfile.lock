@@ -17,6 +17,12 @@ PATH
       rb_sys (~> 0.9.129)
 
 PATH
+  remote: gems/kdl
+  specs:
+    ferro-kdl (0.1.0)
+      rb_sys (~> 0.9.129)
+
+PATH
   remote: gems/notify_rust
   specs:
     ferro-notify_rust (0.10.3)
@@ -173,6 +179,7 @@ DEPENDENCIES
   ferro-arboard!
   ferro-global_hotkey!
   ferro-idna!
+  ferro-kdl!
   ferro-notify_rust!
   ferro-rfd!
   ferro-time!
@@ -197,6 +204,7 @@ CHECKSUMS
   ferro-arboard (0.7.4)
   ferro-global_hotkey (0.9.5)
   ferro-idna (0.4.2)
+  ferro-kdl (0.1.0)
   ferro-notify_rust (0.10.3)
   ferro-rfd (0.7.4)
   ferro-time (0.5.2)

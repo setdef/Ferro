@@ -1,0 +1,72 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0
+#++
+
+require "ferro/kdl"
+require "minitest/autorun"
+require "json"
+require "open3"
+require "rbconfig"
+
+# What the kdl tests share: the kdl source the gem's Cargo.lock pins, whose
+# own test cases are the answer key, and a child Ruby for the Ractor tests
+# on Windows.
+module KdlSuite
+  # The gem's directory.
+  ROOT = File.expand_path("..", __dir__)
+
+  # The gem's lib directory, for child processes.
+  LIB = File.join(ROOT, "lib")
+
+  # A child runs outside Bundler: it needs only the gem's lib directory.
+  UNBUNDLED = %w[BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP BUNDLER_VERSION RUBYOPT RUBYLIB]
+    .to_h { |name| [name, nil] }.freeze
+
+  Kdl = Ferro::Kdl
+  KdlDocument = Ferro::Kdl::KdlDocument
+
+  # The directory of the kdl crate Cargo unpacked to build this gem, at the
+  # version its Cargo.lock pins, so the tests read kdl's own test cases at
+  # the version the gem binds. Cargo unpacks every crate it builds under its
+  # home's <tt>registry/src</tt>; this reads it there, offline, rather than
+  # through cargo metadata, which wants every platform's crates.
+  def self.crate_dir
+    @crate_dir ||= begin
+      version = File.read(File.join(ROOT, "Cargo.lock"))[/^name = "kdl"\nversion = "([^"]+)"$/, 1]
+      home = ENV.fetch("CARGO_HOME", File.join(Dir.home, ".cargo"))
+      # A pattern treats backslashes as escapes, and a Windows CARGO_HOME
+      # has them, so the home is the glob's base rather than its pattern.
+      found = Dir.glob(File.join("registry", "src", "*", "kdl-#{version}"), base: home).first
+      (found && File.join(home, found)) ||
+        raise("kdl #{version} is not unpacked under #{home}; compile the gem first")
+    end
+  end
+
+  # Runs +script+ in a fresh Ruby with the gem loaded, and returns the
+  # value its last expression writes as JSON to standard output.
+  #
+  # The child reads its program from standard input, not from <tt>-e</tt>.
+  # Ruby on Windows expands the wildcards and braces in its command-line
+  # arguments as a shell would, the braces of a double-quoted argument
+  # included (<tt>w32_cmdvector</tt> and <tt>cmdglob</tt>, Ruby v4.0.10
+  # <tt>win32/win32.c:1597-1615</tt> and <tt>1685-1859</tt>, through
+  # <tt>ruby_brace_expand</tt>, <tt>dir.c:3194-3250</tt>), so a script
+  # that holds comma-separated braces would expand into patterns before
+  # it ran a line.
+  private def in_child(script)
+    child = <<~RUBY
+      require "ferro/kdl"
+      require "json"
+      Warning[:experimental] = false
+      value = eval(#{script.dump}, TOPLEVEL_BINDING)
+      $stdout.binmode.write(JSON.generate(value))
+    RUBY
+    output, errors, status = Open3.capture3(UNBUNDLED, RbConfig.ruby, "-I", LIB, "-", stdin_data: child)
+    raise "the child Ruby failed: #{errors}" unless status.success?
+
+    JSON.parse(output)
+  end
+end

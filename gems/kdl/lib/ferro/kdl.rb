@@ -1,0 +1,21 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+# SPDX-License-Identifier: Apache-2.0
+#++
+
+require_relative "kdl/version"
+require "ferro/kdl/ferro_kdl"
+require_relative "kdl/error"
+require_relative "kdl/internal/identity"
+require_relative "kdl/kdl_diagnostic"
+require_relative "kdl/kdl_error"
+require_relative "kdl/internal/arguments"
+require_relative "kdl/kdl_document"
+
+module Ferro
+  module Kdl
+    private_constant :Native, :Arguments
+  end
+end

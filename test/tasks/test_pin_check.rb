@@ -142,7 +142,7 @@ class TestPinCheck < Minitest::Test
       paths.to_h { |path| [path.split("/", 5).last, File.binread(File.join(root, path))] }
     end
 
-    assert_equal 8, vendored.size
+    assert_equal 9, vendored.size
     assert PinCheck.new(lockfiles: {}, requirements: {}, vendored:).check!
   end
 
