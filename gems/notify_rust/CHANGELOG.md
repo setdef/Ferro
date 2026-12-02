@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.4] - 2026-12-02
+
 ### Fixed
 
 - On Linux, `Notification#show`, `#show_async`, `#show_async_at_bus`, `#show_debug`, `Ferro::NotifyRust.get_capabilities`, `.get_server_information`, and `.handle_action` run Ruby's garbage collector once and try again when opening the D-Bus connection fails because the process has no file descriptor left, where a loop that showed notifications and dropped their handles raised `Error::Zbus` ("Too many open files") once its handles held every descriptor.
@@ -195,7 +197,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Showing and waiting release Ruby's global VM lock; on Linux an interrupt ends a wait.
 - Built with notify-rust's `z` (zbus), `images`, and `chrono` features; `d`, `tokio`, `debug_namespace`, and `preview-macos-un` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.10.3...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.10.4...HEAD
+[0.10.4]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.10.4
 [0.10.3]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.10.3
 [0.10.2]: https://github.com/setdef/Ferro/commit/a9df1089d1d3d24faddd1209bffead8a19e49930
 [0.10.1]: https://github.com/setdef/Ferro/commit/f27187c215077b9916e639acce08f3cb499c96c3
