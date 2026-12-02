@@ -104,7 +104,7 @@ dependencies = [
 
 [[package]]
 name = "ferro_global_hotkey"
-version = "0.9.5"
+version = "0.9.6"
 dependencies = [
  "bitflags",
  "crossbeam-channel",

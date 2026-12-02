@@ -7,7 +7,7 @@ PATH
 PATH
   remote: gems/global_hotkey
   specs:
-    ferro-global_hotkey (0.9.5)
+    ferro-global_hotkey (0.9.6)
       rb_sys (~> 0.9.129)
 
 PATH
@@ -202,7 +202,7 @@ CHECKSUMS
   csv (3.3.6) sha256=aba61e7e507a66f03d45cb1f3c4b6359861c3504038b422962875dce099e4456
   erb (6.0.7) sha256=c5ca6dc25b0ef974a44dc8f59fe847577122483b1968a38dec305c60bf91ee92
   ferro-arboard (0.7.4)
-  ferro-global_hotkey (0.9.5)
+  ferro-global_hotkey (0.9.6)
   ferro-idna (0.4.2)
   ferro-kdl (0.1.1)
   ferro-notify_rust (0.10.3)

@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.6] - 2026-12-02
+
 ### Fixed
 
 - On Linux, `GlobalHotKeyManager#register`, `#unregister`, `#register_all`, and `#unregister_all` end on `Timeout`, `Thread#kill`, `Thread#raise`, a signal's handler, Ctrl-C, and the process's exit, where an interrupt took effect only once the call returned, and a call in a forked child, which gets no answer, or with a stopped X server could not be ended short of SIGKILL. The call goes on after an interrupt, so the hotkey can be registered all the same. A forked child must not use a manager it inherited.
@@ -174,7 +176,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Error` with a subclass per global-hotkey error variant, `Hotkey::HotKeyParseError` with its three, `Hotkey::UnrecognizedCodeError`, and crossbeam's receive errors. A panic inside global-hotkey raises `Error` instead of ending the process.
 - Built with global-hotkey's `serde` and `tracing` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global_hotkey/v0.9.5...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global_hotkey/v0.9.6...HEAD
+[0.9.6]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.9.6
 [0.9.5]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.9.5
 [0.9.4]: https://github.com/setdef/Ferro/commit/b5ef315d8ba2243ea404ec92f120bac4f3fa77dc
 [0.9.3]: https://github.com/setdef/Ferro/commit/dd383d41d3305d4474c737bc676cc7a1ee277f62
