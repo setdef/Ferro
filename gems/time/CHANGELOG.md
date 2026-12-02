@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-01
+
 ### Fixed
 
 - On Windows with Ruby 4.1, a String of 2 GiB or more, or an Array of `2**31` or more elements, that reaches the gem is read whole, where a length from `2**31` up to `2**32` ended the process and one of `2**32 + N` read as `N`.
@@ -167,7 +169,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `UtcOffset.current_local_offset`, `.local_offset_at`, `OffsetDateTime.now_local`, and `Util` with `refresh_tz`.
 - `Error` with a class for each of time's error types and variants, and time's messages. Inputs time panics on raise `RangeError` with time's message instead of ending the process.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-time/v0.5.1...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-time/v0.5.2...HEAD
+[0.5.2]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.5.2
 [0.5.1]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.5.1
 [0.5.0]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.5.0
 [0.4.0]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.4.0
