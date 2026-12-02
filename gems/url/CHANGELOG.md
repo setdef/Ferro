@@ -14,6 +14,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-01
+
 ### Fixed
 
 - On Windows with Ruby 4.1, a String of 2 GiB or more, or an Array of `2**31` or more elements, that reaches the gem is read whole, where a length from `2**31` up to `2**32` ended the process and one of `2**32 + N` read as `N`.
@@ -212,7 +214,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 - `ParseError` with a subclass per variant, and `Error` for url's `Err(())` results. A panic inside url raises `Error` instead of ending the process.
 - Built with url's `serde` and `expose_internals` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.11.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.11.1...HEAD
+[0.11.1]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.11.1
 [0.11.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.11.0
 [0.10.2]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.10.2
 [0.10.1]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.10.1
