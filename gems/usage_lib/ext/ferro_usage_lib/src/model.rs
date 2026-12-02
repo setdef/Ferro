@@ -37,7 +37,7 @@ use usage::spec::flagset::{SpecFlagSet, SpecUse};
 use usage::{
     Framing, Selector, SpecAdmonition, SpecAdmonitionKind, SpecArg, SpecChoice, SpecChoiceAlias,
     SpecChoices, SpecClause, SpecCommand, SpecCommandEffect, SpecComplete, SpecDefaultIf,
-    SpecDoubleDashChoices, SpecExitCode, SpecFlag, SpecFlagAction, SpecGroup, SpecMount,
+    SpecDoubleDashChoices, SpecEnv, SpecExitCode, SpecFlag, SpecFlagAction, SpecGroup, SpecMount,
     SpecOutput, SpecRequiredIfEq, SpecRequiresIf, SpecUnknownEnv, SpecView, UnknownFlags,
 };
 
@@ -290,6 +290,7 @@ wrapped! {
     RExample(SpecExample) => "Ferro::UsageLib::Spec::Cmd::SpecExample",
     RHeading(SpecHeading) => "Ferro::UsageLib::Spec::Cmd::SpecHeading",
     RExitCode(SpecExitCode) => "Ferro::UsageLib::SpecExitCode",
+    REnv(SpecEnv) => "Ferro::UsageLib::SpecEnv",
     RGroup(SpecGroup) => "Ferro::UsageLib::SpecGroup",
     RMount(SpecMount) => "Ferro::UsageLib::SpecMount",
     ROutput(SpecOutput) => "Ferro::UsageLib::SpecOutput",
@@ -768,6 +769,14 @@ fn arg_hash(ruby: &Ruby, rb_self: &RArg) -> Result<i64, Error> {
 /// `SpecUnknownEnv`'s derived `PartialEq` (`src/spec/unknown_env.rs:35`).
 fn unknown_env_eq(ruby: &Ruby, rb_self: &RUnknownEnv, other: Value) -> Result<bool, Error> {
     let Ok(other) = <&RUnknownEnv>::try_convert(other) else {
+        return Ok(false);
+    };
+    Ok(*rb_self.0.get(ruby)? == *other.0.get(ruby)?)
+}
+
+/// `SpecEnv`'s derived `PartialEq` (`src/spec/env.rs:27`).
+fn env_eq(ruby: &Ruby, rb_self: &REnv, other: Value) -> Result<bool, Error> {
+    let Ok(other) = <&REnv>::try_convert(other) else {
         return Ok(false);
     };
     Ok(*rb_self.0.get(ruby)? == *other.0.get(ruby)?)
@@ -1311,7 +1320,7 @@ macro_rules! class {
 /// usage's constructors, each answering a value that is the caller's own
 /// (`doc/contributors/design/gems/usage_lib.md`, "Default, new, and
 /// constructors"): `SpecExample::new`, `SpecHeading::new`, `SpecExitCode::new`,
-/// `SpecChoices::new`, `SpecOutput::new`, `SpecUnknownEnv::new`,
+/// `SpecEnv::new`, `SpecChoices::new`, `SpecOutput::new`, `SpecUnknownEnv::new`,
 /// `SpecComplete::new`, `SpecMount::new` and `overriding_default`, and
 /// `SpecGroup::new`.
 fn example_new(ruby: &Ruby, code: Value) -> Result<Value, Error> {
@@ -1333,6 +1342,12 @@ fn exit_code_new(ruby: &Ruby, code: Value, help: Value) -> Result<Value, Error> 
     let (code, help) = (i64::from_ruby(ruby, code)?, String::from_ruby(ruby, help)?);
     let value = on(ruby, move || SpecExitCode::new(code, help))?;
     Ok(owned::<RExitCode>(ruby, value))
+}
+
+fn env_new(ruby: &Ruby, name: Value) -> Result<Value, Error> {
+    let name = String::from_ruby(ruby, name)?;
+    let value = on(ruby, move || SpecEnv::new(name))?;
+    Ok(owned::<REnv>(ruby, value))
 }
 
 fn choices_new(ruby: &Ruby, choices: Value) -> Result<Value, Error> {
@@ -1486,7 +1501,7 @@ fn init_command(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
             subcommand_precedence_over_arg, allow_missing_positional, restart_token, help,
             help_long, help_md, name, aliases, hidden_aliases, before_help, before_help_long,
             before_help_md, after_help, after_help_long, after_help_md, examples, headings,
-            outputs, select, exit_codes
+            outputs, select, exit_codes, envs
         ],
         map[subcommands, complete]
     );
@@ -1549,6 +1564,7 @@ fn init_command(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
             outputs,
             select,
             exit_codes,
+            envs,
             subcommands,
             complete
         ]
@@ -1884,6 +1900,21 @@ fn init_the_rest(ruby: &Ruby, usage: RModule) -> Result<(), Error> {
     exit_code.define_singleton_method("new", function!(exit_code_new, 2))?;
     readers!(exit_code, RExitCode, [code, help]);
     writers!(exit_code, RExitCode, [code, help]);
+
+    let env = class!(ruby, usage, "SpecEnv", REnv, default);
+    env.define_singleton_method("new", function!(env_new, 1))?;
+    readers!(env, REnv, [name]);
+    builder_or_reader!(env, REnv, help: String);
+    builder_or_reader!(env, REnv, help_long: String);
+    builder_or_reader!(env, REnv, default_note: String);
+    builder_or_reader!(env, REnv, deprecated: String);
+    builder_or_reader!(env, REnv, hide: bool);
+    writers!(
+        env,
+        REnv,
+        [name, help, help_long, default_note, deprecated, hide]
+    );
+    env.define_method("==", method!(env_eq, 1))?;
 
     init_the_rest_after_exit_code(ruby, usage)
 }

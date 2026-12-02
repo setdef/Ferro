@@ -264,8 +264,8 @@ and its `Base::Custom`, `SourceOffset`, and `SourceSpan` derive
 `CompleteOptions`, `SdkOptions`, `SdkFile`, and `SdkOutput` derive no
 `PartialEq`, so the `Data` classes include `Model::ByIdentity` and
 `ParseValue` defines nothing. The native classes of `SpecConfig` and the
-other config structs, and `SpecUnknownEnv`, define `==` through the
-derive, and the error classes keep `Exception#==`.
+other config structs, `SpecUnknownEnv`, and `SpecEnv`, define `==` through
+the derive, and the error classes keep `Exception#==`.
 
 ### A field and a method of one name
 
@@ -300,6 +300,7 @@ A builder method and a field of one name: `SpecExample` has fields
 `header`, `help`, and `lang` and builder methods of those names, and
 `SpecComplete` (`run`, `delegate`, `descriptions`), `SpecOutput`
 (`framing`, `media_type`, `help`, `schema`), `SpecUnknownEnv` (`allow`),
+`SpecEnv` (`help`, `help_long`, `default_note`, `deprecated`, `hide`),
 `SpecConfigProp` (`env`, `help`), and `SpecGroup` (`required`,
 `multiple`) do the same. Where the builder takes an argument, one Ruby
 method serves both by arity, as the translation table's row has it: no

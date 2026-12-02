@@ -12,8 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `SpecEnv`, usage's `env` node: an environment variable a command reads that is no flag's or argument's, and `SpecCommand#envs`, which lists them; a spec's root ones are in `spec.cmd.envs`. `Spec::Env` is usage's module `spec::env`.
+
 ### Changed
 
+- **Breaking:** `debug` of a `SpecCommand`, and of a `Spec` or `ParseOutput`, which hold commands, lists the field `envs`, as `envs: []`, after `exit_codes`.
 - Binds usage-lib 7.5.0, where it bound 7.4.1. A spec reads and writes `env` nodes, at the root and in a command; the man page and Markdown renderers show them, hidden ones left out; `Spec::UnknownEnv.declared_env_names` and `SpecUnknownEnv#unknown` count them as declared; an `include` adds its `env` nodes to the host's instead of replacing them.
 
 ## [0.8.1] - 2026-12-01

@@ -314,6 +314,15 @@ module Ferro
       # values. Mirrors the field `SpecCommand::exit_codes`
       # ([src/spec/cmd.rs:238](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#238)).
       attr_accessor exit_codes: Array[SpecExitCode]
+      # The environment variables this command reads directly, apart from any
+      # flag's or argument's `env`: an Array of SpecEnv values. They document
+      # the variables and nothing more, since usage never reads them, and no
+      # subcommand inherits them. The man page and Markdown reference show
+      # each command's, and a SpecUnknownEnv counts them as declared. A spec's
+      # own `env` nodes, at its root, are in `spec.cmd.envs`. Mirrors the field
+      # `SpecCommand::envs`
+      # ([src/spec/cmd.rs:239-242](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#239-242)).
+      attr_accessor envs: Array[SpecEnv]
       # Custom completers for arguments: a Hash of String names to
       # SpecComplete values. Mirrors the field `SpecCommand::complete`
       # ([src/spec/cmd.rs:245](https://docs.rs/crate/usage-lib/7.5.0/source/src/spec/cmd.rs#245)).
