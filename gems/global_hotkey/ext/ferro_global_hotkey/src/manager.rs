@@ -13,13 +13,14 @@ use crate::hotkey::{hotkey, Parts};
 use crate::owned::{exhume, Binding, Owned};
 use crate::{capture, carbon, gvl, panic_of};
 
-/// Where this platform's manager drops: on the thread that made it, or on
-/// any thread once that has ended, for Carbon, whose handler belongs to the
-/// process; on that thread only for Windows, whose window ends with its
-/// thread. Linux's drop only sends its X11 thread a message, which any
-/// thread may (`x11/mod.rs:95-99`).
+/// Where this platform's manager drops: at the next native call on any
+/// thread for Carbon, whose handler belongs to the process and whose drop
+/// waits for Carbon's lock, which a sweep must not; on the thread that made
+/// it for Windows, whose window ends with its thread. Linux's drop only
+/// sends its X11 thread a message, which any thread may, at once
+/// (`x11/mod.rs:95-99`).
 const BINDING: Binding = if cfg!(target_os = "macos") {
-    Binding::ThreadOrEnded
+    Binding::Deferred
 } else if cfg!(windows) {
     Binding::Thread
 } else {
@@ -107,10 +108,10 @@ const _: () = {
 /// Dropping it unregisters every macOS hotkey and removes the Carbon
 /// handler, destroys the Windows window, or ends the Linux thread
 /// (`macos/mod.rs:297-308`, `windows/mod.rs:26-30`, `x11/mod.rs:95-99`).
-/// On macOS and Windows that runs on the thread that made it, deferred
-/// when the garbage collector frees it elsewhere, and on macOS on any
-/// thread once the maker has ended (`owned.rs`), and always under
-/// `catch_unwind`, since a panic in a sweep would abort the process.
+/// On macOS that runs at the next native call on any thread, never in the
+/// garbage collector, and on Windows on the thread that made it, deferred
+/// when the collector frees it elsewhere (`owned.rs`). Every drop runs
+/// under `catch_unwind`, since a panic in a sweep would abort the process.
 ///
 /// Where the crate's manager is `Send` and `Sync` (macOS and Linux), a
 /// frozen one is shareable between Ractors, as the translation table's row

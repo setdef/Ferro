@@ -9,7 +9,7 @@ require "test_helper"
 
 # A Windows manager used from a thread other than the one that made it
 # (doc/contributors/design/gems/global_hotkey.md, "The Windows manager and
-# Send" and "Dropping a manager on the thread that made it"). Each test
+# Send" and "Dropping a manager"). Each test
 # runs in a child whose main thread makes the manager. Win32 fails a
 # hotkey call on a window another thread made, so global-hotkey answers an
 # error and the hotkey stays as it was. A manager the collector frees on

@@ -135,7 +135,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     let native = global_hotkey.define_module("Native")?;
     // Ruby never allocates a manager: `manager_new` makes one, so a panic
     // in global-hotkey's `new` is caught (doc/contributors/design/gems/global_hotkey.md,
-    // "Dropping a manager on the thread that made it").
+    // "Dropping a manager").
     native
         .define_class("Manager", ruby.class_object())?
         .undef_default_alloc_func();

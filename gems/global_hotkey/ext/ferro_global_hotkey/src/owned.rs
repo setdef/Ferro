@@ -1,112 +1,91 @@
 // SPDX-FileCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-//! Values whose destructor must run on the thread that made them
-//! (`doc/contributors/design/gems/global_hotkey.md`, "Dropping a manager on the
-//! thread that made it").
+//! Values whose destructor must not run in the garbage collector, and on
+//! Windows must run on the thread that made them
+//! (`doc/contributors/design/gems/global_hotkey.md`, "Dropping a manager").
 //!
 //! Ruby's garbage collector frees an unreachable object on whichever thread
 //! sweeps it (Ruby v4.0.9 `gc.c`, `gc/default/default.c`), and magnus's
 //! `free_immediately` drops the wrapped value right there. global-hotkey's
-//! macOS and Windows managers clean up through thread-affine system calls:
-//! Carbon's `RemoveEventHandler` and `UnregisterEventHotKey`, which the
-//! crate expects on the main thread (`src/lib.rs:15-18`), and Win32's
-//! `DestroyWindow`, which "cannot ... destroy a window created by a
-//! different thread" (Microsoft's `DestroyWindow` documentation). Dropped
-//! elsewhere, the Windows window and every hotkey on it would stay
-//! registered for as long as its thread lives.
+//! macOS and Windows managers clean up through system calls that a sweep
+//! should not make, and Windows' also needs its own thread.
 //!
-//! [`Owned`] records the thread that made its value. Dropped on that
-//! thread, it drops the value; dropped on any other, it moves the value to
-//! a graveyard instead, and the next native call on the owner thread
-//! ([`exhume`]) drops it there. Until then the value's hotkeys stay
-//! registered, as they would in Rust until the value went out of scope.
+//! On macOS the drop takes Carbon's process-wide lock (`carbon.rs`) and
+//! calls `RemoveEventHandler` and `UnregisterEventHotKey`, which Apple marks
+//! "Not thread safe" and names no thread for (`HIToolbox`'s
+//! `CarbonEventsCore.h`, `CarbonEvents.h`). Another Ractor's call may hold
+//! that lock for as long as Carbon takes, and a sweep that waited for it
+//! would wait with the GVL held and stop every other thread in its Ractor
+//! (`gvl.rs`); the native calls wait for the lock with the GVL released. So
+//! [`Binding::Deferred`] moves the value to a graveyard whenever it is
+//! dropped, and the next [`exhume`] on any thread, which the native calls
+//! make inside that released region, drops it. Carbon's handler and hot keys
+//! belong to the process, not to the thread that made them, so no thread
+//! need be the one, whether it still runs or not. Until then the value's hot
+//! keys stay registered, as they would in Rust until the value went out of
+//! scope.
 //!
-//! What happens once the owner thread has ended depends on the [`Binding`].
-//! A Windows window ends with its thread, so [`Binding::Thread`] leaves the
-//! value in the graveyard for good, and a `ThreadId` is never reused (std
-//! `thread::ThreadId`), so nothing calls into it. Carbon's handler and hot
-//! keys belong to the process, not the thread, so a macOS value outlives its
-//! owner and would keep the handler installed, which refuses every later
-//! manager. [`Binding::ThreadOrEnded`] therefore has the next [`exhume`] on
-//! any thread drop it. Apple marks `RemoveEventHandler` and
-//! `UnregisterEventHotKey` "Not thread safe" and names no thread they must
-//! run on (`HIToolbox`'s `CarbonEventsCore.h`, `CarbonEvents.h`), and the
-//! callers hold one process-wide lock (`carbon.rs`). A thread's end is
-//! known from a thread-local that flags it when the thread's storage is
-//! destroyed. This follows Tokra's `ThreadBound` (Tokra
-//! `ext/tokra/src/thread_bound.rs`), with a deferred drop where that one
-//! forgets.
+//! Win32's `DestroyWindow` "cannot ... destroy a window created by a
+//! different thread" (Microsoft's `DestroyWindow` documentation), and
+//! dropped elsewhere the window and every hotkey on it would stay
+//! registered for as long as its thread lives. [`Binding::Thread`] records
+//! the thread that made the value. Dropped there, it drops the value; dropped
+//! on any other, it moves the value to the graveyard, and the next
+//! [`exhume`] on the owner thread drops it. A Windows window ends with its
+//! thread, so a value whose owner has ended stays in the graveyard for good,
+//! and a `ThreadId` is never reused (std `thread::ThreadId`), so nothing
+//! calls into it.
+//!
+//! This follows Tokra's `ThreadBound` (Tokra `ext/tokra/src/thread_bound.rs`),
+//! with a deferred drop where that one forgets.
 
 use std::panic::{self, AssertUnwindSafe};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Mutex, PoisonError};
 use std::thread::{self, ThreadId};
 
 /// Where a value may drop.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Binding {
-    /// On any thread.
+    /// On any thread, at once.
     Free,
     /// On the thread that made it, and never once that thread has ended.
     Thread,
-    /// On the thread that made it, or on any thread once that has ended.
-    ThreadOrEnded,
+    /// At the next [`exhume`] on any thread, never in the dropper.
+    Deferred,
 }
 
-/// Flags its thread as ended when the thread's storage is destroyed.
-struct Ended(Arc<AtomicBool>);
-
-impl Drop for Ended {
-    fn drop(&mut self) {
-        self.0.store(true, Ordering::SeqCst);
-    }
-}
-
-thread_local! {
-    static ENDED: Ended = Ended(Arc::new(AtomicBool::new(false)));
-}
-
-/// A value dropped off its owner thread.
+/// A value dropped where it may not yet drop.
 struct Buried {
-    owner: ThreadId,
-    owner_ended: Option<Arc<AtomicBool>>,
+    /// The only thread that may drop it, or none in particular.
+    owner: Option<ThreadId>,
     value: Box<dyn Send>,
 }
 
 impl Buried {
-    /// Whether `current` may drop it: the owner, or anyone once the owner
-    /// has ended where the value allows that.
+    /// Whether `current` may drop it.
     fn due(&self, current: ThreadId) -> bool {
-        self.owner == current
-            || self
-                .owner_ended
-                .as_ref()
-                .is_some_and(|ended| ended.load(Ordering::SeqCst))
+        self.owner.is_none_or(|owner| owner == current)
     }
 }
 
-/// Values dropped off their owner thread, waiting.
+/// Values waiting to drop.
 static GRAVEYARD: Mutex<Vec<Buried>> = Mutex::new(Vec::new());
 
-/// A value dropped on its owner thread, or deferred to it.
+/// A value dropped where its [`Binding`] allows, or deferred.
 pub struct Owned<T: Send + 'static> {
     owner: ThreadId,
     binding: Binding,
-    owner_ended: Option<Arc<AtomicBool>>,
     value: Option<T>,
 }
 
 impl<T: Send + 'static> Owned<T> {
-    /// Binds `value` to the calling thread as `binding` says; a free value
-    /// drops wherever it is dropped.
+    /// Binds `value` as `binding` says, to the calling thread where that
+    /// matters.
     pub fn new(value: T, binding: Binding) -> Self {
-        let owner_ended =
-            (binding == Binding::ThreadOrEnded).then(|| ENDED.with(|ended| Arc::clone(&ended.0)));
         Self {
             owner: thread::current().id(),
             binding,
-            owner_ended,
             value: Some(value),
         }
     }
@@ -125,13 +104,17 @@ impl<T: Send + 'static> Drop for Owned<T> {
         let Some(value) = self.value.take() else {
             return;
         };
-        if self.binding != Binding::Free && thread::current().id() != self.owner {
+        let defer = match self.binding {
+            Binding::Free => false,
+            Binding::Thread => thread::current().id() != self.owner,
+            Binding::Deferred => true,
+        };
+        if defer {
             GRAVEYARD
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
                 .push(Buried {
-                    owner: self.owner,
-                    owner_ended: self.owner_ended.take(),
+                    owner: (self.binding == Binding::Thread).then_some(self.owner),
                     value: Box::new(value),
                 });
         } else {
@@ -140,11 +123,10 @@ impl<T: Send + 'static> Drop for Owned<T> {
     }
 }
 
-/// Drops every value that was dropped off its owner thread and is due on the
-/// calling thread: its owner's, or any whose owner has ended where the
-/// [`Binding`] allows that. The graveyard's lock decides which are due, so
-/// no two threads drop one value; each drop runs outside it, under
-/// `catch_unwind`.
+/// Drops every value in the graveyard that is due on the calling thread:
+/// the deferred ones, and those of a thread-bound owner that is the caller.
+/// The graveyard's lock decides which are due, so no two threads drop one
+/// value; each drop runs outside it, under `catch_unwind`.
 pub fn exhume() {
     let current = thread::current().id();
     let mut graveyard = GRAVEYARD.lock().unwrap_or_else(PoisonError::into_inner);
@@ -211,21 +193,50 @@ mod tests {
     }
 
     #[test]
-    fn a_value_whose_owner_ended_drops_at_the_next_exhume_on_any_thread() {
-        let (owned, drops) = made_on_an_ended_thread(Binding::ThreadOrEnded);
+    fn a_deferred_value_waits_for_the_next_exhume_even_on_its_owner_thread() {
+        let (value, drops) = probe();
+        drop(Owned::new(value, Binding::Deferred));
+        assert_eq!(drops.load(Ordering::SeqCst), 0, "dropped in the dropper");
+        exhume();
+        assert_eq!(drops.load(Ordering::SeqCst), 1);
+        exhume();
+        assert_eq!(drops.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn a_deferred_value_is_dropped_by_an_exhume_on_any_thread_while_its_owner_lives() {
+        let (value, drops) = probe();
+        let (made_tx, made_rx) = std::sync::mpsc::channel();
+        let (done_tx, done_rx) = std::sync::mpsc::channel::<()>();
+        let lives = std::thread::spawn(move || {
+            made_tx
+                .send(Owned::new(value, Binding::Deferred))
+                .expect("sent");
+            done_rx.recv().expect("told to end");
+        });
+        drop(made_rx.recv().expect("made"));
+        exhume();
+        assert_eq!(drops.load(Ordering::SeqCst), 1, "dropped by a stranger");
+        done_tx.send(()).expect("sent");
+        lives.join().expect("the owner ran");
+    }
+
+    #[test]
+    fn a_deferred_value_whose_owner_ended_drops_at_the_next_exhume() {
+        let (owned, drops) = made_on_an_ended_thread(Binding::Deferred);
         drop(owned);
         exhume();
         assert_eq!(drops.load(Ordering::SeqCst), 1);
     }
 
     #[test]
-    fn a_value_whose_owner_lives_is_not_dropped_by_another_thread() {
+    fn a_thread_bound_value_whose_owner_lives_is_not_dropped_by_another_thread() {
         let (value, drops) = probe();
         let (made_tx, made_rx) = std::sync::mpsc::channel();
         let (done_tx, done_rx) = std::sync::mpsc::channel::<()>();
         let lives = std::thread::spawn(move || {
             made_tx
-                .send(Owned::new(value, Binding::ThreadOrEnded))
+                .send(Owned::new(value, Binding::Thread))
                 .expect("sent");
             done_rx.recv().expect("told to end");
             exhume();
@@ -248,7 +259,7 @@ mod tests {
     }
 
     #[test]
-    fn an_unbound_value_drops_on_any_thread() {
+    fn a_free_value_drops_on_any_thread() {
         let (value, drops) = probe();
         let owned = Owned::new(value, Binding::Free);
         std::thread::spawn(move || drop(owned))

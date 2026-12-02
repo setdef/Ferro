@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On macOS, `GlobalHotKeyManager.new` works after a manager made on a Ractor, or on a thread under `RUBY_MN_THREADS=1`, has ended and been collected, where it raised `OsError` ("Operation timed out"). A collected manager is cleaned up by the next call of any manager on any thread, not only its maker's.
+
 ## [0.9.2] - 2026-12-01
 
 ### Fixed

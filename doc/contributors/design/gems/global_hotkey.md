@@ -122,7 +122,7 @@ The gem refuses no manager made off the main thread, since global-hotkey
 refuses none. The module's RDoc, the manager's, and the README say what
 happens instead.
 
-### Dropping a manager on the thread that made it
+### Dropping a manager
 
 A Rust manager cleans up when it goes out of scope. On macOS its `Drop`
 unregisters every hot key and removes the Carbon handler
@@ -133,56 +133,54 @@ scope-based drop. The garbage collector frees the manager at some later
 point, so the RDoc and README say to call `unregister_all` when you are
 done.
 
-The collector frees an object on whichever thread sweeps it, and the
-macOS and Windows drops must run on the thread that made the manager.
-global-hotkey expects Carbon's calls on the main thread
-(`src/lib.rs:15-18`), and Win32's `DestroyWindow` cannot destroy a window
-another thread made. Run on another thread, the Windows drop would fail
-without a word and leave the window and its hotkeys registered, still
-delivering events, for as long as the window's thread lives.
-
-So `Native::Manager` holds global-hotkey's manager in an `Owned`
-(`ext/ferro_global_hotkey/src/owned.rs`), which records the thread that
-made it. Dropped on that thread, it drops the manager at once. Dropped on
-another, it moves the manager to a graveyard, and the owner drops it on
-its next native manager call: `GlobalHotKeyManager.new` or any method
-(`exhume`). Until then the hotkeys stay registered, the price of never
-calling Carbon or `DestroyWindow` off their thread. Linux's drop only sends
-a message to its thread, which any thread may do, so Linux's managers are
-not bound to a thread (`manager.rs`, `BINDING`). Every drop runs under
+The collector frees an object on whichever thread sweeps it, and runs the
+drop right there. Neither the macOS drop nor the Windows one belongs in a
+sweep, for different reasons, so `Native::Manager` holds global-hotkey's
+manager in an `Owned` (`ext/ferro_global_hotkey/src/owned.rs`), which
+moves it to a graveyard when it is dropped where it must not run, and
+drops it at the next `exhume` that is due: `GlobalHotKeyManager.new` or any
+manager method. Until then the hotkeys stay registered, the price of
+never running the drop in the sweep. Every drop runs under
 `catch_unwind`, since a panic in a garbage collection sweep would abort
-the process.
+the process. Each platform's manager has a `Binding` (`manager.rs`,
+`BINDING`).
 
-What becomes of a manager whose owner thread has ended differs between
-macOS and Windows, because what each platform's manager holds outlives its
-thread or does not.
-
-On Windows the window ends with its thread, and with it every hotkey
-registered to it, so the manager stays in the graveyard and is never
-dropped. A `ThreadId` is never reused, so nothing calls into a stale
-handle.
-
-On macOS nothing ends with the thread. global-hotkey installs its Carbon
-handler on the application's event target, for the whole process
-(`macos/mod.rs:59-70`), and removes it only in its `Drop`
-(`macos/mod.rs:297-308`). A manager never dropped would keep the handler
-and its hotkeys, and `GlobalHotKeyManager.new` would raise `OsError` for
-the rest of the process ("One copy per process"). So the next `exhume` on
-any thread drops it, once its owner has ended. The crate's `Drop` requires no
-thread, and Apple marks `UnregisterEventHotKey` and `RemoveEventHandler`
-"Not thread safe" (HIToolbox `CarbonEvents.h` and `CarbonEventsCore.h`),
+On macOS a manager is bound to no thread. Its `Drop` takes Carbon's lock
+(`carbon.rs`), which another Ractor's call may hold for as long as Carbon
+takes, and a sweep that waited for it would wait with the GVL held and
+stop every other thread in its Ractor ("Carbon's lock"). The native calls
+wait for that lock with the GVL released, and `exhume` runs inside that
+region, so the drop waits there instead. The `Drop` needs no particular
+thread: Apple marks `UnregisterEventHotKey` and `RemoveEventHandler` "Not
+thread safe" (HIToolbox `CarbonEvents.h` and `CarbonEventsCore.h`),
 meaning not for two threads at once, where a function that may run
-anywhere says "Thread safe": the call needs no particular thread, only
-one caller at a time, which `carbon.rs`'s lock gives. The crate's request
-that the manager be made on the main thread (`src/lib.rs:15-18`) is about
-the event loop that delivers events, which a dropped manager does not
-need. A manager whose owner is still alive waits for it, as above.
+anywhere says "Thread safe", and the lock gives them one caller at a
+time. The crate's request that the manager be made on the main thread
+(`src/lib.rs:15-18`) is about the event loop that delivers events, which a
+dropped manager does not need. So the next `exhume` on any thread drops a
+macOS manager the collector freed, on whichever thread freed it and
+whether its maker still runs or not. That matters because global-hotkey
+installs its Carbon handler on the application's event target, for the
+whole process (`macos/mod.rs:59-70`), and removes it only in its `Drop`
+(`macos/mod.rs:297-308`). A manager never dropped would keep the handler,
+and `GlobalHotKeyManager.new` would raise `OsError` for the rest of the
+process ("One copy per process"). Waiting for the maker to end would not do: under M:N scheduling, which
+every thread of a non-main Ractor runs under, a Ruby thread's end leaves
+its native thread in a pool, so no sign of an end ever comes. Tests of an
+M:N thread and of a Ractor free a manager and make a new one
+(`test/desktop/test_manager_owner_thread_mn.rb`).
 
-`Owned` learns that a thread has ended from a thread-local that every
-thread making a bound manager holds: its destructor, which runs when the
-thread's storage is destroyed, sets a flag the manager's `Owned` and its
-graveyard entry share. A `ThreadId`, which is all `Owned` keeps of the
-owner, cannot say whether its thread is still running.
+On Windows the drop must run on the thread that made the manager: Win32's
+`DestroyWindow` cannot destroy a window another thread made, so run
+elsewhere the drop would fail without a word and leave the window and its
+hotkeys registered, still delivering events, for as long as the window's
+thread lives. `Owned` records the thread that made the manager. Dropped
+on that thread, it drops the manager at once; dropped on another, it
+moves the manager to the graveyard, and the owner drops it on its next
+native manager call. The window ends with its thread, and with it every
+hotkey registered to it, so the manager of a thread that has ended stays
+in the graveyard and is never dropped. A `ThreadId` is never reused, so
+nothing calls into a stale handle.
 
 Posting `WM_CLOSE` to the window from the sweeping thread would close it
 without waiting for the owner, but global-hotkey keeps its `HWND`
@@ -191,6 +189,9 @@ by enumerating the thread's windows, and a reused handle could close
 another program's window. The graveyard follows Tokra's `ThreadBound`
 (Tokra `ext/tokra/src/thread_bound.rs`), which forgets a value dropped
 off its thread where `Owned` defers the drop.
+
+Linux's drop only sends a message to the X11 thread, which any thread may
+do, and takes no lock, so Linux's managers drop in the sweep at once.
 
 Ruby never allocates a `Native::Manager`: the class has no allocator,
 and `Native.manager_new` makes one, so a panic in global-hotkey's `new`
@@ -357,8 +358,7 @@ two Ractors that share one manager can be inside Carbon together.
 `carbon.rs` closes that with one process-wide `Mutex` that every native
 call reaching Carbon takes: the manager's four methods and `new`
 (`manager.rs`, `Manager::with` and `manager_new`), and the `Drop` of
-`Platform`, which the garbage collector or the graveyard runs
-(`owned.rs`). A Ractor that finds it held waits its turn, as Ruby's
+`Platform`, which the graveyard runs (`owned.rs`). A Ractor that finds it held waits its turn, as Ruby's
 `Mutex` makes a second thread wait, and as the error rule of
 [`translation.md`](../translation.md) asks of anything the gem adds.
 The crate has no such lock, and the gem adds one: in Rust you choose where

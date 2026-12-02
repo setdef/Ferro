@@ -32,11 +32,12 @@ module Ferro
     # In Rust a manager unregisters everything when it goes out of scope.
     # Ruby frees it when the garbage collector next runs, which may be much
     # later, so call #unregister or #unregister_all when you are done with
-    # your hotkeys. On macOS and Windows that cleanup runs only on the thread
-    # that made the manager, since Carbon's handler and the hidden window are
-    # tied to it. When the collector frees the manager on another thread, the
-    # cleanup waits, and the hotkeys keep firing, until that thread next
-    # makes or uses a manager.
+    # your hotkeys. The cleanup of a manager the collector frees never runs
+    # inside the collector. On macOS it runs at the next call of any manager on
+    # any thread; on Windows, only on the thread that made the manager, whose
+    # hidden window it destroys. Until it runs, the hotkeys keep firing. A
+    # Windows manager whose thread has ended is never cleaned up, because its
+    # window ended with the thread.
     #
     # ### Threads, Ractors, and cost
     #
