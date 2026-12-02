@@ -60,6 +60,20 @@ module Ferro
     # Rust drops a moved handle when the call returns, once any borrowing call
     # on another thread ends.
     #
+    # A handle you only drop, as in `Notification.new.show`, keeps its
+    # connection, and the file descriptor of that connection, until Ruby's
+    # garbage collector frees the handle, where Rust closes it at the end of
+    # the statement. Showing many notifications and dropping the handles can
+    # so use up the process's descriptors before a collection runs. When
+    # opening the connection fails because the process has none left (`EMFILE`
+    # or `ENFILE`), the gem runs the garbage collector once and tries again,
+    # as Ruby's IO does, and raises Error::Zbus only if that try fails
+    # too. The failure comes before anything reaches the notification server,
+    # so a retry never shows a notification twice. This covers a build with
+    # zbus; a connection dbus-rs fails to open is not retried. To close the
+    # connection sooner, use the handle up (the block form of Builder#show, or
+    # a wait or #close).
+    #
     # ### macOS
     #
     # Without `preview-macos-un`, notify-rust's handle sends the notification

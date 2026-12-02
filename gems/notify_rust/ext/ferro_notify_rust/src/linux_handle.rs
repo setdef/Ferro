@@ -20,7 +20,7 @@ use super::blocking;
 use crate::lock::{Lock, Owner, ReadGuard, Retired};
 use crate::notification::Holds;
 use crate::slot::Slot;
-use crate::{error, gvl, panic_of, values};
+use crate::{descriptors, error, gvl, panic_of, values};
 
 /// The Ruby `Ferro::NotifyRust::NotificationHandle` on Linux
 /// (`src/xdg/mod.rs:67-73`).
@@ -366,17 +366,27 @@ fn action_of(response: &NotificationResponse) -> Option<String> {
 
 // SPDX-SnippetEnd
 
-/// Polls a future that shows a notification and wraps its handle.
-fn shown(
-    ruby: &Ruby,
-    future: impl Future<Output = notify_rust::error::Result<notify_rust::NotificationHandle>> + Send,
-) -> Result<Obj<Handle>, Error> {
-    let mut future = pin!(sendable(future));
-    let outcome = gvl::wait(ruby, |context| future.as_mut().poll(context))?;
-    match outcome {
-        Ok(Ok(handle)) => Ok(ruby.obj_wrap(Handle::new(handle))),
-        Ok(Err(failure)) => Err(error::notify_error(ruby, &failure)),
-        Err(payload) => Err(error::panicked(ruby, &panic_of(&payload))),
+/// Polls the future `make` builds, which shows a notification, and wraps
+/// its handle. A show that failed because the process had no descriptor
+/// left to open its connection builds and polls the future once more after
+/// a garbage collection (`descriptors.rs`): the failure comes before the
+/// notification reaches the server, so the server shows it once.
+fn shown<F>(ruby: &Ruby, mut make: impl FnMut() -> F) -> Result<Obj<Handle>, Error>
+where
+    F: Future<Output = notify_rust::error::Result<notify_rust::NotificationHandle>> + Send,
+{
+    let mut retried = false;
+    loop {
+        let mut future = pin!(sendable(make()));
+        match gvl::wait(ruby, |context| future.as_mut().poll(context))? {
+            Ok(Ok(handle)) => return Ok(ruby.obj_wrap(Handle::new(handle))),
+            Ok(Err(failure)) => {
+                if !descriptors::run_again(ruby, &failure, &mut retried) {
+                    return Err(error::notify_error(ruby, &failure));
+                }
+            }
+            Err(payload) => return Err(error::panicked(ruby, &panic_of(&payload))),
+        }
     }
 }
 
@@ -384,7 +394,7 @@ fn shown(
 /// (`src/notification.rs:547-554`), which `show` blocks on.
 pub fn show<T: Holds + TypedData>(ruby: &Ruby, rb_self: Obj<T>) -> Result<Obj<Handle>, Error> {
     let copy = rb_self.with_ref(ruby, notify_rust::Notification::finalize)?;
-    shown(ruby, copy.show_async())
+    shown(ruby, || copy.show_async())
 }
 
 /// `#native_show_async` (`src/notification.rs:547-554`), the same
@@ -400,15 +410,23 @@ pub fn show_async<T: Holds + TypedData>(
 /// notify-rust prints the notification with `println!` and sends it with
 /// its blocking `show`, which nothing can cancel, so it runs with the GVL
 /// released. It takes `&mut self`, so a frozen holder refuses it as a
-/// setter does.
+/// setter does. A try after a garbage collection (`descriptors.rs`) is
+/// `show` alone, since the print has happened.
 pub fn show_debug<T: Holds + TypedData>(
     ruby: &Ruby,
     rb_self: Obj<T>,
 ) -> Result<Obj<Handle>, Error> {
     rb_self.check_frozen()?;
     let mut copy = rb_self.with_ref(ruby, notify_rust::Notification::finalize)?;
+    let mut printed = false;
     #[allow(deprecated)]
-    let handle = blocking(ruby, move || copy.show_debug())?;
+    let handle = blocking(ruby, || {
+        if std::mem::replace(&mut printed, true) {
+            copy.show()
+        } else {
+            copy.show_debug()
+        }
+    })?;
     Ok(ruby.obj_wrap(Handle::new(handle)))
 }
 
@@ -420,7 +438,7 @@ pub fn show_async_at_bus<T: Holds + TypedData>(
 ) -> Result<Obj<Handle>, Error> {
     let sub_bus = sub_bus.to_string()?;
     let copy = rb_self.with_ref(ruby, notify_rust::Notification::finalize)?;
-    shown(ruby, copy.show_async_at_bus(&sub_bus))
+    shown(ruby, || copy.show_async_at_bus(&sub_bus))
 }
 
 /// Defines the Linux handle.

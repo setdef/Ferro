@@ -412,6 +412,84 @@ notify-rust compiles no async method there (`src/notification.rs:547-565`,
 on Linux; `zbus.rb` returns before it defines them, and the native layer
 gates them, the home thread's futures included, on `z`.
 
+### Descriptors on Linux
+
+Every Linux `show` opens a D-Bus connection that the handle owns, and
+the connection closes when the handle does. Rust drops a handle nobody
+binds at the end of the statement, so a loop of `Notification::show()`
+holds one connection at a time. A Ruby handle nobody refers to closes its
+connection only when the garbage collector frees it, so a loop that shows
+and drops handles runs out of descriptors first, and `show` raises
+`Error::Zbus` ("failed to connect to ... Too many open files") with every
+earlier notification shown.
+
+Ruby's `IO` meets the same shortage by running the collector once and
+trying again (`rb_gc_for_fd`, `TRY_WITH_GC`, Ruby 4.0.9
+`io.c:1137-1160`), and the gem does the same (`descriptors.rs`): the call
+that opens a connection and fails with `EMFILE` or `ENFILE` runs
+`rb_gc` (`rb_gc_start` is the same call, `gc.c:4270-4282`) with the GVL
+held, and runs again. It runs again once, so a process whose descriptors
+something else holds gets the error, as before. Closing a connection
+earlier is not open to the gem: notify-rust closes one only when its
+handle drops, and a handle the program still refers to must keep it. The
+retry changes nothing for a call that succeeded, and turns a call that
+would have raised into one that succeeds.
+
+The retry is safe because the failure comes before anything reaches the
+notification server. zbus opens every descriptor of a connection in
+`Builder::build`: first the reactor, in `default_for_build`
+(`src/connection/builder.rs:774`, `src/runtime/mod.rs:80-88`), which
+opens the channel a wait is broken through, then the socket
+(`src/address/transport/unix.rs:42-67`), and only then the handshake with
+the bus. notify-rust's `Notify` call follows the connection
+(`src/xdg/zbus_rs.rs:61-63`), and a `write` or `read` on an open socket
+does not fail with `EMFILE`; a `recvmsg` would only if the server sent a
+descriptor, which the reply to `Notify` does not carry. The two stages
+fail as two `Debug` shapes, both seen in a run with the limit lowered
+and the table filled: `Zbus(InputOutput(Os { code: 24, ... }))` from the
+reactor, and `Zbus(Connection(Os { code: 24, ... }, address))` from the
+socket (zbus `src/error.rs:23`, `:108-113`). A run with the table full
+left the notification server's count of notifications as it was after
+each failed `show`. The gem reads the `Debug` text, as it does to class an
+error (`error.rs`), because `ErrorKind` is private to notify-rust's
+`Error`.
+
+Where notify-rust opens a connection, and how its failure arrives:
+
+- `show`, `show_async`, `show_async_at_bus`: `connect_and_send_notification`
+  (`src/xdg/zbus_rs.rs:50-71`) opens the connection, then sends. The gem
+  polls the future, and builds and polls a fresh one for the retry.
+- `show_debug`: `println!` and then `show`
+  (`src/notification.rs:588-601`). The retry is `show` alone, as the
+  print has happened.
+- `get_capabilities`, `get_server_information`: a connection and a call
+  (`src/xdg/zbus_rs.rs:73-108`), which read the server and send it
+  nothing. The gem retries the whole call.
+- `handle_action`: `Connection::session().await.unwrap()`
+  (`src/xdg/zbus_rs.rs:118`) panics, and nothing in the call sends
+  anything to the notification server: it only adds a match rule to the
+  bus. The panic's text, `called Result::unwrap() on an Err value:`
+  followed by the same two shapes, is what the gem reads, since the gem
+  catches the panic and has nothing else. The retry runs on the calling
+  thread, after the thread that ran the call has ended.
+- `update`, `close`, the waits, and the readers use the connection the
+  handle holds, and open none.
+
+`Native.spec_version` reads notify-rust's `SPEC_VERSION`, a lazy static
+that calls `get_server_information` once and keeps 1.1 if it fails, with
+no retry: a first read with no descriptor left keeps 1.1 for the
+process, as it does for a Rust caller.
+
+With dbus-rs (`d`, `d_vendored`), libdbus reports `EMFILE` and `ENFILE`
+as `org.freedesktop.DBus.Error.LimitsExceeded`
+(libdbus-sys 0.2.7 `vendor/dbus/dbus/dbus-sysdeps.c:620-626`), the name
+the bus daemon also gives to limits unrelated to descriptors, such as
+its count of active connections (`vendor/dbus/bus/connection.c:1719`).
+Nothing but the message text, which
+`strerror` words, tells the cases apart, so a connection dbus-rs fails to
+open is not retried. A build with both stacks retries the zbus ones, which
+`show` uses unless `DBUSRS` is set.
+
 ### The Windows and UN handles
 
 The Windows handle holds notify-rust's under a `Mutex` around its

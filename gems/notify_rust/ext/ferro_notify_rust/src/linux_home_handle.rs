@@ -45,7 +45,7 @@ use super::home::{Failure, Home, Made};
 use crate::lock::{Lock, Owner, ReadGuard, Retired};
 use crate::notification::Holds;
 use crate::slot::Slot;
-use crate::{error, gvl, panic_of, values, Panic};
+use crate::{descriptors, error, gvl, panic_of, values, Panic};
 
 /// What notify-rust's async methods panic with on a dbus-rs handle
 /// (`src/xdg/mod.rs:190`, `:233`), as Rust's `unimplemented!` words it,
@@ -432,32 +432,76 @@ impl Holds for Handle {
     }
 }
 
-/// How a show call makes the handle, on the handle's thread.
+/// What a show call does on the handle's thread, given a copy of the
+/// notification.
+type Make = Box<
+    dyn FnOnce(
+            notify_rust::Notification,
+        ) -> notify_rust::error::Result<notify_rust::NotificationHandle>
+        + Send,
+>;
+
+/// How a show call makes the handle, on the handle's thread, with the same
+/// `make` for every try.
 fn shown(
     ruby: &Ruby,
     copy: notify_rust::Notification,
-    make: impl FnOnce(
+    make: impl Fn(notify_rust::Notification) -> notify_rust::error::Result<notify_rust::NotificationHandle>
+        + Clone
+        + Send
+        + 'static,
+) -> Result<Obj<Handle>, Error> {
+    shown_then(ruby, copy, make.clone(), make)
+}
+
+/// How a show call makes the handle, on the handle's thread: `first` for
+/// the first try, and `again` for the one a failure to open the connection
+/// with no descriptor left earns, after a garbage collection
+/// (`descriptors.rs`). That failure comes before the notification reaches
+/// the server, so the server shows it once.
+fn shown_then(
+    ruby: &Ruby,
+    mirror: notify_rust::Notification,
+    first: impl FnOnce(
+            notify_rust::Notification,
+        ) -> notify_rust::error::Result<notify_rust::NotificationHandle>
+        + Send
+        + 'static,
+    again: impl FnOnce(
             notify_rust::Notification,
         ) -> notify_rust::error::Result<notify_rust::NotificationHandle>
         + Send
         + 'static,
 ) -> Result<Obj<Handle>, Error> {
-    let mirror = copy.clone();
-    let answer =
-        Home::show(move || make(copy)).map_err(|failure| error::base(ruby, failure.to_string()))?;
-    match answered(ruby, answer)? {
-        Some(Ok(Made { home, dbus })) => Ok(ruby.obj_wrap(Handle {
-            lock: Lock::new(mirror),
-            spent: Mutex::new(Slot::Live(())),
-            home,
-            dbus,
-        })),
-        Some(Err(Failure::Notify(failure))) => Err(error::notify_error(ruby, &failure)),
-        Some(Err(Failure::Panicked(panic))) => Err(error::panicked(ruby, &panic)),
-        None => Err(error::panicked(
-            ruby,
-            &Panic("the handle's thread ended".to_owned()),
-        )),
+    let mut make: Make = Box::new(first);
+    let mut again: Option<Make> = Some(Box::new(again));
+    loop {
+        let attempt = mirror.clone();
+        let answer = Home::show(move || make(attempt))
+            .map_err(|failure| error::base(ruby, failure.to_string()))?;
+        let failure = match answered(ruby, answer)? {
+            Some(Ok(Made { home, dbus })) => {
+                return Ok(ruby.obj_wrap(Handle {
+                    lock: Lock::new(mirror),
+                    spent: Mutex::new(Slot::Live(())),
+                    home,
+                    dbus,
+                }))
+            }
+            Some(Err(Failure::Notify(failure))) => failure,
+            Some(Err(Failure::Panicked(panic))) => return Err(error::panicked(ruby, &panic)),
+            None => {
+                return Err(error::panicked(
+                    ruby,
+                    &Panic("the handle's thread ended".to_owned()),
+                ))
+            }
+        };
+        let mut retried = false;
+        match again.take() {
+            Some(next) if descriptors::run_again(ruby, &failure, &mut retried) => make = next,
+            _ => return Err(error::notify_error(ruby, &failure)),
+        }
     }
 }
 
@@ -507,7 +551,7 @@ pub fn show_debug<T: Holds + TypedData>(
     rb_self.check_frozen()?;
     let copy = rb_self.with_ref(ruby, notify_rust::Notification::finalize)?;
     #[allow(deprecated)]
-    shown(ruby, copy, |mut copy| copy.show_debug())
+    shown_then(ruby, copy, |mut copy| copy.show_debug(), |copy| copy.show())
 }
 
 /// `#native_show_async_at_bus` (`src/notification.rs:556-565`).

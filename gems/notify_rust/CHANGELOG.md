@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On Linux, `Notification#show`, `#show_async`, `#show_async_at_bus`, `#show_debug`, `Ferro::NotifyRust.get_capabilities`, `.get_server_information`, and `.handle_action` run Ruby's garbage collector once and try again when opening the D-Bus connection fails because the process has no file descriptor left, where a loop that showed notifications and dropped their handles raised `Error::Zbus` ("Too many open files") once its handles held every descriptor.
+
 ## [0.10.3] - 2026-12-01
 
 ## [0.10.2] - 2026-12-01

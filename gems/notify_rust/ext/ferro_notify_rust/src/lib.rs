@@ -22,6 +22,8 @@
 //!   runs with the GVL released, and never with it held (`gvl.rs`;
 //!   `doc/contributors/design/gems/notify_rust.md`, "The GVL").
 
+#[cfg(all(unix, not(target_os = "macos")))]
+mod descriptors;
 mod error;
 mod gvl;
 #[cfg(all(

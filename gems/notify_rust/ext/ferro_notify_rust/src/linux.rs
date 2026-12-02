@@ -23,7 +23,9 @@ use magnus::{
 use notify_rust::{CloseReason, ImageError};
 
 use crate::notification::{plain_set, try_set, Holds};
-use crate::{capture, error, gvl, panic_of, path_from_ruby, settle, values, wait_thread};
+use crate::{
+    capture, descriptors, error, gvl, panic_of, path_from_ruby, settle, values, wait_thread,
+};
 
 #[cfg(not(any(feature = "d", feature = "d_vendored")))]
 #[path = "linux_handle.rs"]
@@ -244,14 +246,22 @@ macro_rules! define_builder {
 pub(crate) use define_builder;
 
 /// Runs a call notify-rust cannot cancel with the GVL released. It waits
-/// for the notification server, not for the person.
+/// for the notification server, not for the person. A call that failed
+/// because the process had no descriptor left to open its connection runs
+/// once more after a garbage collection (`descriptors.rs`).
 fn blocking<T>(
     ruby: &Ruby,
-    work: impl FnOnce() -> notify_rust::error::Result<T>,
+    mut work: impl FnMut() -> notify_rust::error::Result<T>,
 ) -> Result<T, Error> {
-    gvl::without_gvl(ruby, work)?
-        .map_err(|payload| error::panicked(ruby, &panic_of(&payload)))?
-        .map_err(|failure| error::notify_error(ruby, &failure))
+    let mut retried = false;
+    loop {
+        let outcome = gvl::without_gvl(ruby, &mut work)?
+            .map_err(|payload| error::panicked(ruby, &panic_of(&payload)))?;
+        match outcome {
+            Err(failure) if descriptors::run_again(ruby, &failure, &mut retried) => {}
+            outcome => return outcome.map_err(|failure| error::notify_error(ruby, &failure)),
+        }
+    }
 }
 
 /// `Native.get_capabilities` (`src/xdg/mod.rs:487-493`).
@@ -298,18 +308,28 @@ enum Seen {
 /// on a thread of the gem's, and this thread waits for its outcome in a wait
 /// that an interrupt ends (`wait_thread.rs`).
 fn handle_action(ruby: &Ruby, id: u32) -> Result<Option<RArray>, Error> {
-    let seen = wait_thread::run(ruby, move || {
-        let mut seen = None;
-        notify_rust::handle_action(id, |response| {
-            seen = Some(match response {
-                notify_rust::ActionResponse::Custom(key) => Seen::Custom((*key).to_owned()),
-                notify_rust::ActionResponse::Closed(reason) => Seen::Closed(*reason),
-            });
+    let mut retried = false;
+    let seen = loop {
+        let outcome = wait_thread::run(ruby, move || {
+            let mut seen = None;
+            notify_rust::handle_action(id, |response| {
+                seen = Some(match response {
+                    notify_rust::ActionResponse::Custom(key) => Seen::Custom((*key).to_owned()),
+                    notify_rust::ActionResponse::Closed(reason) => Seen::Closed(*reason),
+                });
+            })?;
+            Ok(seen)
         })?;
-        Ok(seen)
-    })?
-    .map_err(|payload| error::panicked(ruby, &panic_of(&payload)))?
-    .map_err(|failure| error::notify_error(ruby, &failure))?;
+        match outcome {
+            Ok(seen) => break seen.map_err(|failure| error::notify_error(ruby, &failure))?,
+            Err(payload) => {
+                let panic = panic_of(&payload);
+                if !descriptors::run_again_after_panic(ruby, &panic, &mut retried) {
+                    return Err(error::panicked(ruby, &panic));
+                }
+            }
+        }
+    };
     Ok(seen.map(|seen| {
         let response = match &seen {
             Seen::Custom(key) => notify_rust::ActionResponse::Custom(key),
