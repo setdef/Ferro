@@ -925,6 +925,15 @@ usage-lib's validation of every node into the gem.
 
 ### What still ends the process
 
+- Text that nests unknown KDL nodes about 100,000 levels deep, which is
+  about 700 KB: `Spec.from_str` of `bin "a"` and then `foo {` and `}` that
+  many times ends the process on Linux, and 40,000 levels raise
+  `Error::UsageErr::InvalidInput`, as an unknown node should. usage-lib's
+  trimmed copy of kdl-rs's parser recurses once for each level before the
+  spec reader looks at a node's name, so the text holds no `cmd` level for
+  the gem to count, and the 256 MiB stack ends first on Linux, where a
+  level costs far less memory than a `cmd` level does (setdef/Ferro#283).
+  ferro-kdl has the same hazard ([`kdl.md`](kdl.md), "Stack overflow").
 - A spec that nests more than a read's stack holds, about 21,900 levels on
   macOS (not found on the other systems, which ran out of memory or time
   first), and a spec whose memory exceeds the machine's (about 28 GB at
@@ -946,9 +955,9 @@ usage-lib's validation of every node into the gem.
 - A spec whose `source_code_link_template` or custom template asks for
   more than memory holds (see "What ends the process" under "Panics").
 
-The RDoc and the README give the depth a read reaches and the memory it
-needs, and advise reading a spec from an untrusted source only after
-limiting its size.
+The RDoc and the README give the depth a read reaches, the memory it
+needs, and the depth of unknown nodes that ends a read, and advise
+reading a spec from an untrusted source only after limiting its size.
 
 ### Why a Ruby thread used to hang
 

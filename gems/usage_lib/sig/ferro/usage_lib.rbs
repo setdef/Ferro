@@ -385,7 +385,10 @@ module Ferro
   #     depth (5.6 GB at 10,000 levels), a parse of 600 levels takes about 9
   #     seconds, and rendering Markdown or Go over 5,000 levels ends the
   #     process. The process also ends if a spec nests deeper than the
-  #     stack holds, which the gem cannot catch. A builder that holds a
+  #     stack holds, which the gem cannot catch: text that nests unknown KDL
+  #     nodes, which are no `cmd` blocks to count, ends the process in
+  #     Spec.from_str at about 100,000 levels (about 700 KB) on Linux, where
+  #     40,000 levels raise Error::UsageErr::InvalidInput. A builder that holds a
   #     command more than 200 levels deep still copies it on the calling
   #     thread's stack. Read a spec from a source you do not trust only
   #     after limiting its size.
