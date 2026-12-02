@@ -1195,42 +1195,35 @@ mod tests {
         assert!(!png_encoder_takes(4, usize::MAX, 2));
     }
 
-    /// Each shape's verdict is a run of arboard 3.7.0 alone on Windows
-    /// (release and debug builds): the ones taken wrote an image or ended in
-    /// `ConversionFailure`, the ones refused panicked at `windows.rs:284` or
-    /// in `flip_v`'s slices, or aborted on a row no process can allocate.
+    /// Below 2**32 arboard writes the image it is given, and at or above it
+    /// writes another image, panics, or may abort (runs of arboard 3.7.0
+    /// alone on Windows, release and debug builds).
     #[test]
-    fn dibv5_takes_what_flip_v_does_not_panic_or_abort_on() {
+    fn dibv5_takes_the_exact_byte_count_of_sizes_below_2_pow_32() {
         assert!(dibv5_takes(8, 2, 1));
         assert!(dibv5_takes(16, 2, 2));
         assert!(dibv5_takes(0, 0, 5));
-        // One row slices nothing, so a count that is not four bytes a pixel
-        // is left to the PNG step, which panics on it.
-        assert!(dibv5_takes(4, 2, 1));
-        assert!(!png_encoder_takes(4, 2, 1));
+        assert!(!dibv5_takes(4, 2, 1));
+        assert!(!dibv5_takes(12, 2, 1));
         assert!(!dibv5_takes(8, 2, 2));
         assert!(!dibv5_takes(4, usize::MAX, 2));
         #[cfg(target_pointer_width = "64")]
         {
-            // One row: nothing is sliced, so the 2 by 1 image the PNG step
-            // sees is taken, as a run on Windows took it.
+            let below = (1 << 32) - 1;
+            assert!(dibv5_takes(below * 4, below, 1));
+            assert!(dibv5_takes(below * 4, 1, below));
+            // The PNG step takes each of these, and arboard then writes the
+            // 2 by 1 image, panics, or aborts.
             assert!(png_encoder_takes(8, (1 << 32) + 2, 1));
-            assert!(dibv5_takes(8, (1 << 32) + 2, 1));
-            assert!(dibv5_takes(8, (1 << 33) + 2, 1));
-            // A zero low half is the PNG step's error, whatever the rest.
-            assert!(dibv5_takes(0, 1 << 32, 1));
-            assert!(dibv5_takes(0, (1 << 32) + 2, 1 << 32));
-            // Two rows or more panic when the buffer is short of the full
-            // size, and a run on Windows panicked for each.
+            assert!(!dibv5_takes(8, (1 << 32) + 2, 1));
+            assert!(!dibv5_takes(8, (1 << 33) + 2, 1));
+            assert!(!dibv5_takes(0, 1 << 32, 1));
+            assert!(!dibv5_takes(0, 1, 1 << 32));
+            assert!(!dibv5_takes(0, (1 << 32) + 2, 1 << 32));
             assert!(!dibv5_takes(16, (1 << 32) + 2, 2));
             assert!(!dibv5_takes(8, 2, (1 << 32) + 1));
-            assert!(!dibv5_takes(4, 1, (1 << 32) + 1));
             assert!(!dibv5_takes(4, (1 << 32) + 1, (1 << 32) + 1));
-            // A row past the address space aborted, and one that overflows
-            // usize wraps in a release build and panics in a debug one.
-            assert!(dibv5_takes(8, (1 << 45) - 2, 1));
             assert!(!dibv5_takes(8, (1 << 46) + 2, 1));
-            assert!(!dibv5_takes(8, (1 << 61) + 2, 1));
             assert!(!dibv5_takes(8, (1 << 62) + 2, 1));
         }
     }

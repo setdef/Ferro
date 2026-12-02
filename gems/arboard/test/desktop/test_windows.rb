@@ -109,20 +109,22 @@ class TestWindows < Minitest::Test
     end
   end
 
-  # What the guard lets through is what arboard's Windows code takes without
-  # a panic or an abort, which a Ruby process cannot rescue, so each shape
-  # runs in a child process (doc/contributors/design/gems/arboard.md, "The
-  # image guard"). The PNG step sees each size's low 32 bits, and flip_v
-  # (src/platform/windows.rs:267-289) the full ones: it allocates a row of
-  # width * 4 bytes, and slices height rows of it, so with one row only the
-  # allocation can fail, and a width of 2**32 + 2 is the 2 by 1 image the PNG
-  # step sees. A run of arboard alone panicked at windows.rs:284 for two
-  # rows of that width, and in flip_v's slices for a height past 2**32,
-  # aborted for a row past the address space, and wrote the image for one row.
+  # arboard's Windows code writes an image whose sizes fit 32 bits as it is
+  # given, and for one at or above 2**32 writes a different image, panics, or
+  # may abort the process, which a Ruby process cannot rescue, so the gem
+  # refuses it and each shape runs in a child process
+  # (doc/contributors/design/gems/arboard.md, "The image guard"). The PNG step
+  # sees each size's low 32 bits, and flip_v (src/platform/windows.rs:267-289)
+  # the full ones: it allocates a row of width * 4 bytes, and slices height
+  # rows of it. A run of arboard alone wrote the 2 by 1 image for a width of
+  # 2**32 + 2 and one row, panicked at windows.rs:284 for two rows of it, and
+  # in flip_v's slices for a height past 2**32, and aborted for a row past the
+  # address space.
   CHILD = <<~RUBY
     require "ferro/arboard"
     width, height, size = ARGV.map { |argument| Integer(argument) }
-    image = Ferro::Arboard::ImageData.new(width:, height:, bytes: "abcdefghijklmnop".byteslice(0, size))
+    bytes = size > 16 ? "\\xFF".b * size : "abcdefghijklmnop".byteslice(0, size)
+    image = Ferro::Arboard::ImageData.new(width:, height:, bytes:)
     clipboard = Ferro::Arboard::Clipboard.new
     begin
       clipboard.set_image(image)
@@ -150,14 +152,17 @@ class TestWindows < Minitest::Test
   end
 
   {
+    "one row of a width the PNG step truncates" => [(2 ** 32) + 2, 1, 8],
     "two rows of a width the PNG step truncates" => [(2 ** 32) + 2, 2, 16],
+    "a width of 2**32" => [2 ** 32, 1, 0],
+    "a height of 2**32" => [1, 2 ** 32, 0],
     "a height past 2**32" => [2, (2 ** 32) + 1, 8],
     "a height and a width past 2**32" => [(2 ** 32) + 1, (2 ** 32) + 1, 4],
     "a row past the address space" => [(2 ** 46) + 2, 1, 8],
     "a row longer than a Vec holds" => [(2 ** 61) + 2, 1, 8],
     "a row that overflows" => [(2 ** 62) + 2, 1, 8],
   }.each do |shape, sizes|
-    define_method("test_#{shape.tr(' ', '_')}_is_refused_where_arboard_panics_or_aborts") do
+    define_method("test_#{shape.tr(' ', '_')}_is_refused_because_arboard_writes_another_image_or_stops") do
       output, status = run_child(*sizes)
 
       assert_predicate status, :success?, "the child ended with #{status.inspect}: #{output}"
@@ -165,15 +170,17 @@ class TestWindows < Minitest::Test
     end
   end
 
-  # The 16 GiB row arboard allocates for it is as much memory as the child
-  # may commit, so it runs only where the machine can grant it.
-  def test_one_row_of_a_width_the_png_step_truncates_is_written_as_arboard_writes_it
-    skip "needs 17 GiB of commit; this machine has #{Win32Clipboard.available_commit / (2 ** 30)} GiB" if
-      Win32Clipboard.available_commit < 17 * (2 ** 30)
+  # The largest width below the limit, one row of it, which arboard writes as
+  # it is given. The buffer, the PNG, flip_v's row, and the bitmap are each
+  # 16 GiB, so it runs only where the machine can commit them.
+  def test_one_row_just_below_2_pow_32_wide_is_written_as_given
+    needed = 80 * (2 ** 30)
+    skip "needs 80 GiB of commit; this machine has #{Win32Clipboard.available_commit / (2 ** 30)} GiB" if
+      Win32Clipboard.available_commit < needed
 
-    output, status = run_child((2 ** 32) + 2, 1, 8)
+    output, status = run_child((2 ** 32) - 1, 1, ((2 ** 32) - 1) * 4)
 
     assert_predicate status, :success?, "the child ended with #{status.inspect}: #{output}"
-    assert_equal "accepted 2x1", output
+    assert_equal "accepted #{(2 ** 32) - 1}x1", output
   end
 end
