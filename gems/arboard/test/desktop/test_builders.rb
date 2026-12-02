@@ -91,14 +91,11 @@ class TestBuilders < Minitest::Test
   # builder as it was.
   def test_a_set_whose_terminal_method_refuses_its_argument_is_not_consumed
     set = clipboard.set
-    image = Ferro::Arboard::ImageData.new(width: 1, height: 1, bytes: "\x00" * 4)
 
     assert_raises(TypeError) { set.text(1) }
     assert_raises(TypeError) { set.html(1, nil) }
     assert_raises(TypeError) { set.html("<b>x</b>", 1) }
     assert_raises(TypeError) { set.image(:image) }
-    assert_raises(TypeError) { set.image(Ferro::Arboard::ImageData.new(width: 1.5, height: 1, bytes: image.bytes)) }
-    assert_raises(TypeError) { set.image(Ferro::Arboard::ImageData.new(width: 1, height: 1, bytes: 4)) }
     assert_raises(TypeError) { set.file_list("README.rdoc") }
     assert_raises(TypeError) { set.file_list([1]) }
     set.text("used once")

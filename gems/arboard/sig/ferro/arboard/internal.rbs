@@ -92,15 +92,18 @@ module Ferro
       private def marshal_load: ([Integer, Integer, String] members) -> void
 
       # `bytes` as the image holds them: a frozen binary String, the given
-      # one where it is already that, else a frozen binary copy. Anything but
-      # a String is kept, frozen, for Set#image to refuse.
+      # one where it is already that, else a frozen binary copy.
       private def frozen_binary: (String bytes) -> String
 
-      # The width and height, each an Integer. Rust's type checker would
-      # refuse a Float for arboard's `usize` fields, where the extension's
+      # `value`, which must be an Integer. Rust's type checker would refuse
+      # a Float for arboard's `usize` fields, where the extension's
       # conversion would drop its fraction, so any other class raises
-      # `TypeError`.
-      private def dimensions: () -> [Integer, Integer]
+      # `TypeError`, where the image is made.
+      private def integer: (Object? value) -> Integer
+
+      # `value` as a String, by `to_str`, as Builder's `implicit_string`
+      # does, or `TypeError`.
+      private def implicit_string: (Object? value) -> String
     end
   end
 end

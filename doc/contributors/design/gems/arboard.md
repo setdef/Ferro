@@ -272,6 +272,16 @@ arboard's `ImageData` is a struct with public fields
 :height, :bytes)`, with the bytes as a binary String, as the translation
 table's bytes row has it: `initialize` keeps a frozen binary String and
 holds a frozen binary copy of any other String, whatever its encoding.
+`initialize` also raises `TypeError` for a width or height that is no
+Integer, and for bytes that are neither a String nor an object with `to_str`,
+which it converts, as a Ruby method does for an argument of the wrong class
+where it is given. Rust's compiler refuses the same at the struct's
+construction, and Ruby has no earlier place to do it than `new`. So no image
+holds a member of the wrong class, `with` and Marshal included, since both
+go through `initialize`. A Float is refused as well, since Rust could not
+give a `usize` a fraction, where a Ruby method that takes an Integer
+accepts one with `to_int`: the translation table's public-field row says
+only that the struct is a `Data` class, so this is the gem's decision.
 
 `Data` freezes the image but not its members, so a String it held as
 given would stay open to change, and `dup`, `clone`, `with`, and
@@ -290,9 +300,7 @@ send its copy through `initialize` too. They serve Marshal alone. An image
 with Integer sizes is shareable, so another Ractor gets the object itself.
 Ruby's master copies a `Data` value for another Ractor field by field and
 never asks for the hooks (`ractor.c`, `courier_capture`), and a copy keeps
-a frozen String frozen, so an image with an unshareable size, which only a
-call that raises `TypeError` can use, is copied with its bytes still
-frozen.
+a frozen String frozen.
 
 Its two methods that make bytes owned, `into_owned_bytes` and
 `to_owned_img` (`src/common.rs:135-139`, `:141-149`), are bound by the

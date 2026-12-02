@@ -201,8 +201,8 @@ module Ferro
   #     an Integer where text goes (`no implicit conversion of nil into
   #     String`), something other than an ImageData for Set#image (`wrong
   #     argument type String (expected Ferro::Arboard::ImageData)`), an
-  #     ImageData whose `width` or `height` is no Integer or whose `bytes`
-  #     is no String, a file list that is not an Array, or holds something
+  #     ImageData.new given a `width` or `height` that is no Integer or
+  #     `bytes` that is no String, a file list that is not an Array, or holds something
   #     other than paths, a selection that is not a LinuxClipboardKind, or
   #     a deadline that is not Numeric.
   #

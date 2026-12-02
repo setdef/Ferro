@@ -59,22 +59,6 @@ class TestDebug < Minitest::Test
 
   def test_image_data_debug_takes_what_arboards_fields_hold
     assert_raises(RangeError) { Ferro::Arboard::ImageData.new(width: -1, height: 1, bytes: "").debug }
-    assert_raises(TypeError) { Ferro::Arboard::ImageData.new(width: 1, height: 1, bytes: nil).debug }
-  end
-
-  # A Rust caller cannot give arboard's usize fields a fraction, so a Float,
-  # or anything that only converts to an Integer, raises at the call.
-  def test_image_data_debug_refuses_a_dimension_that_is_not_an_integer
-    convertible = Object.new
-    def convertible.to_int = 1
-
-    [1.0, 1.9, Rational(1), "1", nil, convertible].each do |value|
-      [{ width: value, height: 1 }, { width: 1, height: value }].each do |dimensions|
-        error = assert_raises(TypeError) { Ferro::Arboard::ImageData.new(bytes: "abcd", **dimensions).debug }
-
-        assert_equal "no implicit conversion of #{value.class} into Integer", error.message
-      end
-    end
   end
 
   def test_inspect_stays_rubys

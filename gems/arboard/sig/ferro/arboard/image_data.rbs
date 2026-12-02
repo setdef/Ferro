@@ -31,10 +31,10 @@ module Ferro
     # It is a `Data` class with three members, frozen with its bytes, so no
     # code can change an image, and a Ractor can share one. A `dup`,
     # `clone`, or `with` shares the frozen bytes, which serves as a copy,
-    # since neither side can change them. ImageData.new checks no sizes:
-    # Set#image refuses an image whose `bytes` do not fit its `width` and
-    # `height`, and raises `RangeError` for a negative one
-    # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). An image
+    # since neither side can change them. ImageData.new checks the class of
+    # each member and no size: Set#image refuses an image whose `bytes` do
+    # not fit its `width` and `height`, and raises `RangeError` for a
+    # negative one ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). An image
     # Clipboard#get_image returns has a binary String of exactly
     # `width * height * 4` bytes.
     #
@@ -78,11 +78,9 @@ module Ferro
     class ImageData < Data
       include ByIdentity
 
-      # The image's width in pixels. Anything but an Integer raises
-      # `TypeError` where the image is used.
+      # The image's width in pixels, an Integer.
       attr_reader width: Integer
-      # The image's height in pixels. Anything but an Integer raises
-      # `TypeError` where the image is used.
+      # The image's height in pixels, an Integer.
       attr_reader height: Integer
       # The pixels: four bytes (red, green, blue, alpha) per pixel, row by
       # row from the top-left corner, as a frozen binary String
@@ -102,12 +100,17 @@ module Ferro
       # `bytes.b.freeze` makes one, to keep one copy. `with` builds its image
       # the same way.
       #
-      # It checks nothing beyond Data's rules: leaving a member out raises
-      # `ArgumentError` (`missing keywords: :height, :bytes`). Set#image
-      # checks the rest when it writes the image: `width` and `height` are
-      # Integers, and `bytes` is a String whose size fits them. The table
-      # in Set#image lists the shapes that raise Error::ConversionFailure,
-      # and who raises it.
+      # It checks the class of each member, as a Ruby method does for its
+      # arguments, where Rust's compiler checks the type of each field
+      # where the struct is built: `width` and `height` are Integers, a
+      # Float included, since a Rust caller cannot give arboard's `usize`
+      # fields a fraction, and `bytes` is a String or an object with
+      # `to_str`. Anything else raises `TypeError`
+      # (`no implicit conversion of String into Integer`), and leaving a
+      # member out raises `ArgumentError` (`missing keywords: :height,
+      # :bytes`), as Data's rules have it. It checks no size. Set#image
+      # checks that when it writes the image: the table in Set#image lists
+      # the shapes that raise Error::ConversionFailure, and who raises it.
       #
       # width
       # :   Integer, the width in pixels.
@@ -146,6 +149,11 @@ module Ferro
       #     Ferro::Arboard::Clipboard.new.set_image(tall)
       #     # raises Ferro::Arboard::Error::ConversionFailure: The image or the text that was about the be transferred to/from the clipboard could not be converted to the appropriate format.
       #
+      # A member of the wrong class raises where the image is made:
+      #
+      #     Ferro::Arboard::ImageData.new(width: "1", height: 1, bytes: [255, 0, 0, 255].pack("C*"))
+      #     # raises TypeError: no implicit conversion of String into Integer
+      #
       # A missing member raises:
       #
       #     Ferro::Arboard::ImageData.new(width: 1)
@@ -155,9 +163,8 @@ module Ferro
 
       # The crate's `Debug` text for the image, formatted by Rust: each
       # member, with the bytes as a list of numbers. `inspect` stays Data's.
-      # Raises `RangeError` for a negative `width` or `height`, and
-      # `TypeError` for a member of the wrong class, since the crate's
-      # struct could not hold it
+      # Raises `RangeError` for a negative `width` or `height`, since the
+      # crate's `usize` could not hold it
       # ([Exceptions](rdoc-ref:Ferro::Arboard@Exceptions)). The text grows
       # with the image: about four characters for each byte.
       #

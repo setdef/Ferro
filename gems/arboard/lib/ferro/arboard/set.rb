@@ -55,10 +55,8 @@ module Ferro
         live!
         raise TypeError, "wrong argument type #{image.class} (expected #{ImageData})" unless image.is_a?(ImageData)
 
-        width, height = image.__send__(:dimensions)
-        bytes = implicit_string(image.bytes)
         consume("Set#image")
-        @clipboard.__send__(:native_set_image, width, height, bytes, options)
+        @clipboard.__send__(:native_set_image, image.width, image.height, image.bytes, options)
       end
 
       def file_list(paths)

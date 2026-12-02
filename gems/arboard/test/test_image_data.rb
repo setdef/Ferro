@@ -106,6 +106,55 @@ class TestImageData < Minitest::Test
     assert_equal RED_THEN_GREEN, image.bytes
   end
 
+  # Rust's compiler refuses a width or height that is no usize, and a bytes
+  # that is no byte buffer, where the value is made, so the image raises
+  # TypeError at ImageData.new, as a Ruby method does for an argument of the
+  # wrong class (doc/contributors/design/gems/arboard.md, "ImageData"). A
+  # Float or an object that only converts with to_int is no usize either.
+  def test_new_refuses_a_dimension_that_is_not_an_integer
+    convertible = Object.new
+    def convertible.to_int = 1
+
+    [1.0, 1.9, Rational(1), "1", nil, convertible].each do |value|
+      [{ width: value, height: 1 }, { width: 1, height: value }].each do |dimensions|
+        error = assert_raises(TypeError) { Ferro::Arboard::ImageData.new(bytes: "abcd", **dimensions) }
+
+        assert_equal "no implicit conversion of #{value.class} into Integer", error.message
+      end
+    end
+    assert_raises(TypeError) { Ferro::Arboard::ImageData.new("1", 1, "abcd") }
+  end
+
+  def test_new_refuses_bytes_that_are_no_string
+    { nil => "nil", 5 => "Integer", :abcd => "Symbol", [97] => "Array" }.each do |value, given|
+      error = assert_raises(TypeError, value.inspect) { Ferro::Arboard::ImageData.new(width: 1, height: 1, bytes: value) }
+
+      assert_equal "no implicit conversion of #{given} into String", error.message
+    end
+  end
+
+  # A Ruby method that takes a String takes an object with to_str too, and
+  # the image holds the String it converts to.
+  def test_new_takes_bytes_that_convert_to_a_string
+    convertible = Object.new
+    def convertible.to_str = "abcd"
+
+    image = Ferro::Arboard::ImageData.new(width: 1, height: 1, bytes: convertible)
+
+    assert_equal "abcd".b, image.bytes
+    assert_predicate image.bytes, :frozen?
+  end
+
+  # Data#with and Marshal make an image through initialize, so no image
+  # holds a member of the wrong class.
+  def test_no_copy_holds_a_member_of_the_wrong_class
+    image = Ferro::Arboard::ImageData.new(width: 2, height: 1, bytes: RED_THEN_GREEN)
+
+    assert_raises(TypeError) { image.with(width: "2") }
+    assert_raises(TypeError) { image.with(height: 1.5) }
+    assert_raises(TypeError) { image.with(bytes: 8) }
+  end
+
   # Rust's into_owned_bytes moves the bytes out to the caller, who owns
   # them (src/common.rs:135-139): here a String of the caller's own, not
   # frozen, which the image does not share.

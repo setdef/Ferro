@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** `ImageData.new` raises `TypeError` for a `width` or `height` that is not an Integer, or `bytes` that is not a String or an object with `to_str`, where the error came only when the image was used.
 - **Breaking:** On Linux, `SetExtLinux#wait_until` raises `RangeError` for a deadline an `Instant` cannot hold (NaN, infinite, or out of range) when it is given, where the write that followed raised it, and the `Set` stays as it was.
 
 ## [0.6.0] - 2026-12-01

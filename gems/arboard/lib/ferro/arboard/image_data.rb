@@ -27,11 +27,15 @@ module Ferro
         # checks this method and its super against Object's initialize, as
         # the core signatures give Data none; sig/ declares the shape as
         # self.new, as rbs:parity asks of a Data class.
-        super(width:, height:, bytes: frozen_binary(bytes)) # steep:ignore UnexpectedKeywordArgument
+        #
+        # A Ruby method refuses an argument of the wrong class where it is
+        # given, as Rust's compiler refuses a field of the wrong type where
+        # the struct is built, so the image does too: nothing that holds a
+        # wrong member exists.
+        super(width: integer(width), height: integer(height), bytes: frozen_binary(implicit_string(bytes))) # steep:ignore UnexpectedKeywordArgument
       end
 
       def debug
-        width, height = dimensions
         Native.image_data_debug(width, height, bytes)
       end
 
@@ -55,18 +59,20 @@ module Ferro
       end
 
       private def frozen_binary(bytes)
-        if bytes.is_a?(String)
-          (bytes.frozen? && bytes.encoding == Encoding::BINARY) ? bytes : bytes.b.freeze
-        else
-          bytes.frozen? ? bytes : bytes.dup.freeze
-        end
+        (bytes.frozen? && bytes.encoding == Encoding::BINARY) ? bytes : bytes.b.freeze
       end
 
-      private def dimensions
-        [width, height].each do |value|
-          raise TypeError, "no implicit conversion of #{value.class} into Integer" unless value.is_a?(Integer)
+      private def integer(value)
+        raise TypeError, "no implicit conversion of #{value.class} into Integer" unless value.is_a?(Integer)
+
+        value
+      end
+
+      private def implicit_string(value)
+        String.try_convert(value) or begin
+          given = [nil, true, false].include?(value) ? value.inspect : value.class
+          raise TypeError, "no implicit conversion of #{given} into String"
         end
-        [width, height]
       end
     end
 
