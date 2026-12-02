@@ -8,6 +8,7 @@
 require "fileutils"
 require "open3"
 require "shellwords"
+require "timeout"
 
 # Ferro's development tools, from the pins in mise.toml, and its git hooks
 # (doc/contributors/design/setup.md). It is what bin/setup and bin/setup.cmd run, as
@@ -34,6 +35,10 @@ require "shellwords"
 #
 # A CI runner (CI=true) installs the bundle as ci.yml does, and runs
 # nothing for a person's commits.
+#
+# It fetches the repository's release tags, which the tooling's
+# tests read (test/tasks/test_changelog_links.rb) and a checkout on a
+# build machine lacks (doc/contributors/design/setup.md, "The tags").
 #
 # Adapted from Tokra's tasks/setup.rb (setdef/Tokra, plans 073 and 074).
 #
@@ -77,11 +82,23 @@ class Setup
       Answer.new(output: "", error: "#{argv.first}: #{e.message}\n", status: 127)
     end
 
+    # The status of a command that +timeout+ ended, as timeout(1) gives it.
+    TIMED_OUT = 124
+
     # Runs +argv+ in +chdir+, with +env+ added to the environment and its
-    # output going where ours goes, and returns its exit status.
-    def stream(*argv, chdir:, env: {})
-      system(@env.merge(env), [argv.first, argv.first], *argv.drop(1), chdir:)
-      Process.last_status.exitstatus || 1
+    # output going where ours goes, and returns its exit status. A command
+    # still running after +timeout+ seconds is ended, and the status is
+    # TIMED_OUT.
+    def stream(*argv, chdir:, env: {}, timeout: nil)
+      pid = Process.spawn(@env.merge(env), [argv.first, argv.first], *argv.drop(1), chdir:)
+      _, status = Timeout.timeout(timeout) { Process.wait2(pid) }
+      status.exitstatus || 1
+    rescue Timeout::Error
+      Process.kill("KILL", pid)
+      Process.wait(pid)
+      TIMED_OUT
+    rescue SystemCallError
+      127
     end
   end
 
@@ -122,6 +139,13 @@ class Setup
     exec "$hook" "$@"
   STUB
 
+  # The repository, which the tags come from where the checkout has no
+  # remote of its own, as a build machine's may not.
+  URL = "https://github.com/setdef/Ferro.git"
+
+  # How long, in seconds, the fetch of the tags may take.
+  FETCH_TIMEOUT = 120
+
   USAGE = "usage: bin/setup [--gate]"
 
   # +root+ is the checkout, +env+ the environment to read (OS, CI, HOME,
@@ -148,6 +172,7 @@ class Setup
     end
 
     locked { install_tools }
+    fetch_tags
     install_bundle
     install_hooks unless gate
     0
@@ -295,6 +320,31 @@ class Setup
     return if shown[/^Version: (\S+)/, 1] == version
 
     mise("python", "-m", "pip", "install", "--quiet", requirement)
+  end
+
+  # The remote the push goes to, which the hook names in FERRO_PUSH_REMOTE,
+  # if the checkout has it; else origin; else the repository's URL. A
+  # name the checkout does not have is never fetched from, since it may be
+  # a URL that holds a credential, which would then be printed.
+  private def tags_source
+    remotes = probe("git", "remote").split
+    pushed = @env["FERRO_PUSH_REMOTE"].to_s
+    return pushed if remotes.include?(pushed)
+
+    remotes.include?("origin") ? "origin" : URL
+  end
+
+  # Fetches every tag, so the test of the CHANGELOGs' links has them. It
+  # says what it fetches, never asks for a password, and gives up after
+  # FETCH_TIMEOUT. A fetch that fails does not stop setup: a checkout that
+  # has the tags already goes on, and one that has none fails the test that
+  # needs them, which says so.
+  private def fetch_tags
+    source = tags_source
+    @err.puts "setup: fetching the tags from #{source} (git fetch, at most #{FETCH_TIMEOUT} s), for the tests of the CHANGELOGs' links"
+    status = @runner.stream("git", "fetch", "--quiet", "--force", "--no-write-fetch-head", source, "+refs/tags/*:refs/tags/*",
+      chdir: @root, env: { "GIT_TERMINAL_PROMPT" => "0" }, timeout: FETCH_TIMEOUT)
+    @err.puts "setup: could not fetch the tags from #{source} (status #{status}); the tests of the CHANGELOGs' links skip or fail without them" unless status.zero?
   end
 
   # A CI runner installs the bundle as ci.yml does: frozen to Gemfile.lock,

@@ -48,10 +48,20 @@ class TestChangelogLinks < Minitest::Test
     []
   end
 
+  # Whether a run with no tags is an error, not a skip: the pre-push hook's
+  # (it fetches the tags before the tests, tasks/setup.rb) and CI's (its
+  # checkout fetches them). A skip there would hide the check again.
+  def self.tags_required?(env)
+    env["CI"] == "true" || !env["FERRO_PRE_PUSH"].to_s.empty?
+  end
+
   FERRO_GEMS.each do |ferro_gem|
     define_method("test_#{ferro_gem.short_name.tr('-', '_')}_changelog_links_only_tags_that_exist") do
       tags = self.class.clone_tags
-      skip "this clone has no tags to check the CHANGELOG links against" if tags.empty?
+      if tags.empty?
+        flunk "this run has no tags to check the CHANGELOG links against, and the pre-push hook and CI have them" if self.class.tags_required?(ENV)
+        skip "this clone has no tags to check the CHANGELOG links against"
+      end
 
       changelog = File.read(File.join(ROOT, ferro_gem.dir, ferro_gem.changelog))
 
@@ -104,6 +114,13 @@ class TestChangelogLinks < Minitest::Test
       "[0.2.0]: https://github.com/setdef/Ferro/commit/#{sha}\n#{FIRST}"
 
     assert_equal ["ferro-demo/v0.1.0"], self.class.dead_tags(changelog, [])
+  end
+
+  def test_a_run_under_the_hook_or_ci_needs_tags_and_a_clone_need_not_have_them
+    assert self.class.tags_required?({ "FERRO_PRE_PUSH" => "1" })
+    assert self.class.tags_required?({ "CI" => "true" })
+    refute self.class.tags_required?({})
+    refute self.class.tags_required?({ "CI" => "false", "FERRO_PRE_PUSH" => "" })
   end
 
   def test_a_changelog_with_no_release_has_nothing_to_link

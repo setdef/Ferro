@@ -280,3 +280,31 @@ slower of the two.
   (`Beside.report`; [`gate.md`](gate.md), "Checks that run beside the
   others"), or the last 60 lines when it reported none. It runs setup for 4.0 after the
   gate's setup is done, so the two share nothing still being installed.
+
+## The tags
+
+`test/tasks/test_changelog_links.rb` fails when a CHANGELOG links a
+release tag that does not exist, and it can only look at the tags the
+checkout has. A checkout on a build machine has none, and may have no
+`origin`, so the test skipped there and ran only in CI, which fetches the
+tags (`.github/workflows/ci.yml`); a CHANGELOG with a dead link then
+reached `trunk` and turned it red. So setup fetches them, in a person's
+run, the hook's, and CI's alike: a build machine sets `CI=true` on a
+checkout with no tags, so CI is no sign that they are there, and where
+CI's checkout has them the fetch changes nothing.
+
+- **From where.** From the remote the push goes to, which the hook names
+  in `FERRO_PUSH_REMOTE`, when the checkout has a remote of that name;
+  else from `origin`; else from the repository's URL, which a checkout
+  with no remote falls back to. A name the checkout lacks is never used,
+  since it may be a URL with a credential in it, and setup prints what it
+  fetches.
+- **A request on the network.** Setup says on standard error where it
+  fetches from, never lets git ask for a password
+  (`GIT_TERMINAL_PROMPT=0`), and ends the fetch after
+  `Setup::FETCH_TIMEOUT` seconds (`Setup::Shell#stream`'s `timeout:`).
+- **A failed fetch does not stop setup.** A checkout that has its tags
+  already goes on, and one that has none fails the test, below.
+- **Skip or fail.** The hook sets `FERRO_PRE_PUSH=1` for everything it
+  runs, and the test fails, where it would skip in a clone with no tags,
+  when that or `CI=true` is set. A skip there would hide the check again.

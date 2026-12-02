@@ -336,6 +336,11 @@ gate"). It waits for both, a failed gate too, so that nothing still runs
 in a checkout the next push would move, and exits with the gate's status,
 or else the other run's.
 
+Setup also fetches the repository's release tags, which the tooling's
+tests read, and the hook sets `FERRO_PRE_PUSH=1` so that the test that
+needs them fails where it would skip with none ([`setup.md`](setup.md),
+"The tags").
+
 - **On Linux** the gate runs as CI's first pass runs it, under
   `xvfb-run --auto-servernum`, through `bin/linux-env`, which brings CI's
   packages where the machine lacks them ([`setup.md`](setup.md)). The hook
