@@ -52,6 +52,7 @@ mod read;
 mod sdk;
 mod sh;
 mod spec;
+mod stack;
 
 use std::any::Any;
 use std::panic::{self, AssertUnwindSafe};
@@ -88,6 +89,17 @@ fn panic_message(payload: &(dyn Any + Send)) -> String {
 /// `usage panicked: ...`, for a panic: for a call that usage cannot fail.
 pub(crate) fn on<T>(ruby: &Ruby, work: impl FnOnce() -> T) -> Result<T, Error> {
     capture(work).map_err(|panic| panic_error(ruby, &panic))
+}
+
+/// Runs `work`, which recurses once for each of `levels` levels, as
+/// `stack::over` does, raising the gem's base `Error`, `usage panicked: ...`,
+/// for a panic. The work touches no Ruby API.
+pub(crate) fn over<T: Send>(
+    ruby: &Ruby,
+    levels: usize,
+    work: impl FnOnce() -> T + Send,
+) -> Result<T, Error> {
+    stack::over(levels, work).map_err(|panic| panic_error(ruby, &panic))
 }
 
 /// The gem's base `Error` for a caught panic, `usage panicked: ...`.

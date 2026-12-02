@@ -11,6 +11,7 @@ use usage::complete::{self, CompleteOptions};
 
 use crate::failure::classify;
 use crate::read::spec_of;
+use crate::stack::Nested;
 use crate::{on, settle};
 
 /// `CompleteOptions`' members, in Rust's order, as Ruby's `Data` gives
@@ -30,7 +31,8 @@ type Members = (
 fn complete(ruby: &Ruby, members: Members) -> Result<RArray, Error> {
     let (usage_bin, shell, bin, cache_key, spec, usage_cmd, source_file) = members;
     let spec = spec.map(|spec| spec_of(ruby, spec)).transpose()?;
-    let script = on(ruby, move || {
+    let levels = spec.as_ref().map_or(0, |spec| spec.levels());
+    let script = crate::over(ruby, levels, move || {
         let options = CompleteOptions {
             usage_bin,
             shell,

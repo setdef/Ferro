@@ -14,10 +14,11 @@ use usage::Spec;
 
 use crate::failure::{classify, Failure};
 use crate::from_ruby::FromRuby;
-use crate::held::{Held, Named};
+use crate::held::{unwrap_or_clone, Held, Named};
 use crate::model::{owned, value_of, Wraps};
+use crate::stack::{self, Nested};
 use crate::Panic;
-use crate::{gvl, on, settle};
+use crate::{gvl, settle};
 
 /// `Ferro::UsageLib::Spec`, holding a `usage::Spec`
 /// (`doc/contributors/design/gems/usage_lib.md`, "Owned values"; `held.rs`). A
@@ -56,9 +57,11 @@ pub fn wrap_spec(ruby: &Ruby, spec: Spec) -> Value {
 /// `mount`'s command (`doc/contributors/design/gems/usage_lib.md`, "The GVL").
 fn read(
     ruby: &Ruby,
-    work: impl FnOnce() -> Result<Spec, usage::error::UsageErr>,
+    work: impl FnOnce() -> Result<Spec, usage::error::UsageErr> + Send,
 ) -> Result<RArray, Error> {
-    let outcome = gvl::released(ruby, || work().map_err(|error| classify(&error)))?;
+    let outcome = gvl::released(ruby, stack::UNKNOWN, || {
+        work().map_err(|error| classify(&error))
+    })?;
     settle(ruby, outcome, |ruby, spec| Ok(wrap_spec(ruby, spec)))
 }
 
@@ -102,7 +105,7 @@ fn spec_parse_str_with_path_and_env(
 /// `impl Display for Spec`, the spec as KDL (`src/spec/mod.rs:1283-1648`).
 fn spec_to_s(ruby: &Ruby, spec: &RSpec) -> Result<String, Error> {
     let spec = spec.0.get(ruby)?;
-    on(ruby, move || spec.to_string())
+    crate::over(ruby, spec.levels(), move || spec.to_string())
 }
 
 /// `Spec::parse_spec` (`src/spec/mod.rs:372-375`), deprecated in usage with no
@@ -123,15 +126,17 @@ impl FromRuby for Spec {
 /// Runs `change` on a copy of the spec `rb_self` holds, under
 /// `catch_unwind`, and stores the copy as Rust's `&mut self` leaves it,
 /// unless usage panicked, which leaves the spec as it was. A frozen spec
-/// raises `FrozenError`.
-fn change<R>(
+/// raises `FrozenError`. `argument_levels` is how deeply the values `change`
+/// takes in nest.
+fn change<R: Send>(
     ruby: &Ruby,
     rb_self: Obj<RSpec>,
-    change: impl FnOnce(&mut Spec) -> R,
+    argument_levels: usize,
+    change: impl FnOnce(&mut Spec) -> R + Send,
 ) -> Result<Result<R, Panic>, Error> {
     rb_self.check_frozen()?;
-    let mut spec = Arc::unwrap_or_clone(rb_self.0.get(ruby)?);
-    let outcome = crate::capture(move || {
+    let mut spec = unwrap_or_clone(ruby, rb_self.0.get(ruby)?)?;
+    let outcome = stack::over(spec.levels().max(argument_levels), move || {
         let answer = change(&mut spec);
         (spec, answer)
     });
@@ -143,14 +148,15 @@ fn change<R>(
 
 /// `Spec::restamp` (`src/spec/mod.rs:210-212`).
 fn spec_restamp(ruby: &Ruby, rb_self: Obj<RSpec>) -> Result<(), Error> {
-    change(ruby, rb_self, Spec::restamp)?.map_err(|panic| crate::panic_error(ruby, &panic))
+    change(ruby, rb_self, 0, Spec::restamp)?.map_err(|panic| crate::panic_error(ruby, &panic))
 }
 
 /// `Spec::merge` (`src/spec/mod.rs:1038-1102`), which moves `other` in;
 /// Ruby's `other` keeps its own value.
 fn spec_merge(ruby: &Ruby, rb_self: Obj<RSpec>, other: Value) -> Result<(), Error> {
     let other = Spec::from_ruby(ruby, other)?;
-    change(ruby, rb_self, move |spec| spec.merge(other))?
+    let levels = other.levels();
+    change(ruby, rb_self, levels, move |spec| spec.merge(other))?
         .map_err(|panic| crate::panic_error(ruby, &panic))
 }
 
@@ -162,7 +168,7 @@ fn spec_resolve_mount_outputs(
     rb_self: Obj<RSpec>,
     outputs: HashMap<String, String>,
 ) -> Result<RArray, Error> {
-    let outcome = change(ruby, rb_self, move |spec| {
+    let outcome = change(ruby, rb_self, 0, move |spec| {
         spec.resolve_mount_outputs(&outputs)
             .map_err(|error| classify(&error))
     })?
@@ -173,7 +179,7 @@ fn spec_resolve_mount_outputs(
 /// `From<SpecCommand> for Spec` (`src/spec/mod.rs:1696-1712`).
 fn spec_from_command(ruby: &Ruby, cmd: Value) -> Result<Value, Error> {
     let cmd = usage::SpecCommand::from_ruby(ruby, cmd)?;
-    let spec = crate::on(ruby, move || Spec::from(cmd))?;
+    let spec = crate::over(ruby, cmd.levels(), move || Spec::from(cmd))?;
     Ok(owned::<RSpec>(ruby, spec))
 }
 

@@ -11,6 +11,7 @@ use usage::docs::cli::{self, Style};
 
 use crate::model::RCommand;
 use crate::spec::RSpec;
+use crate::stack::Nested;
 use crate::{gvl, on, settle};
 
 /// The `Style` a Ruby `Style` stands for: coloured or plain.
@@ -33,7 +34,8 @@ fn render_help_styled(
 ) -> Result<String, Error> {
     let spec = <&RSpec>::try_convert(spec)?.0.get(ruby)?;
     let cmd = <&RCommand>::try_convert(cmd)?.0.get(ruby)?;
-    on(ruby, move || {
+    let levels = spec.levels().max(cmd.levels());
+    crate::over(ruby, levels, move || {
         cli::render_help_styled(&spec, &cmd, long, style(coloured))
     })
 }
@@ -41,7 +43,8 @@ fn render_help_styled(
 fn render_help(ruby: &Ruby, spec: Value, cmd: Value, long: bool) -> Result<String, Error> {
     let spec = <&RSpec>::try_convert(spec)?.0.get(ruby)?;
     let cmd = <&RCommand>::try_convert(cmd)?.0.get(ruby)?;
-    on(ruby, move || cli::render_help(&spec, &cmd, long))
+    let levels = spec.levels().max(cmd.levels());
+    crate::over(ruby, levels, move || cli::render_help(&spec, &cmd, long))
 }
 
 /// `render_runtime_help` (`src/docs/cli/mod.rs:22-40`), which runs each
@@ -57,7 +60,8 @@ fn render_runtime_help(
 ) -> Result<RArray, Error> {
     let spec = <&RSpec>::try_convert(spec)?.0.get(ruby)?;
     let cmd = <&RCommand>::try_convert(cmd)?.0.get(ruby)?;
-    let page = gvl::released(ruby, move || {
+    let levels = spec.levels().max(cmd.levels());
+    let page = gvl::released(ruby, levels, move || {
         Ok(cli::render_runtime_help(
             &spec,
             &cmd,

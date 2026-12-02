@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A spec nested about 100 `cmd` blocks deep no longer hangs the process when it is read or parsed on a Ruby thread other than the main one, or ends it on Windows. Reading a spec, parsing, rendering, and every other call that walks a spec run on a thread with a 256 MiB stack when the spec nests more than 8 levels, so a spec 16,000 levels deep reads on Linux, macOS, and Windows from any Ruby thread. A spec is freed without recursion.
+
 ## [0.9.1] - 2026-12-01
 
 ### Fixed

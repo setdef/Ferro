@@ -20,7 +20,7 @@ fn sh_with_env(
     script: String,
     env: Option<HashMap<String, String>>,
 ) -> Result<RArray, Error> {
-    let outcome = gvl::released(ruby, move || {
+    let outcome = gvl::released(ruby, 0, move || {
         env.as_ref()
             .map_or_else(
                 || sh::sh(&script),

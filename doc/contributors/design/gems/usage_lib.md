@@ -738,6 +738,170 @@ random help templates, and fails on the gem's base `Error`, which only a
 caught panic raises. A panic it finds is refused first, as the error
 rule asks, unless it is one of the cases above.
 
+## Stack overflow
+
+usage-lib sets no limit on how deeply `cmd` blocks nest, and its code
+calls itself once for each level when it reads a spec (its trimmed copy
+of kdl-rs's parser), prints one (`Display` and `Debug`), copies one
+(`Clone`), frees one (`Drop`), parses a command line by one, and renders
+one as help, Markdown, a man page, completions, a Go parser, or an SDK.
+A stack overflow ends the process, and `catch_unwind` cannot catch it.
+The gem adds no limit, since a limit is a rule usage-lib lacks. It gives
+that recursion a stack large enough that no spec a Ruby program can hold
+overflows it (`ext/ferro_usage_lib/src/stack.rs`), as ferro-kdl does for
+kdl ([`kdl.md`](kdl.md), "Stack overflow").
+
+### What a level costs
+
+A Ruby thread's machine stack is 1 MiB on every system
+(`RubyVM::DEFAULT_PARAMS[:thread_machine_stack_size]`), and so is a
+Windows process's main thread. Before the gem ran its calls on a stack it chose, each
+call below handled this many levels on a Ruby thread of 1 MiB on Linux
+x86-64 (the spec built on the main thread; the deepest one that worked,
+found by halving the gap between a depth that worked and one that did not,
+to within 2%):
+
+| Call | Levels |
+|---|---|
+| `Spec.from_str` | 81 |
+| `MarkdownRenderer#render_spec` | 97 |
+| `ManpageRenderer#render`, `Docs::Cli.render_help` | 99 |
+| `Complete.complete` | 193 |
+| `Spec#to_s` | 196 |
+| `Spec#cmd`, and a write to a copy of a spec | 243 |
+| `Parser#parse` | 243 |
+| `Go.generate` | 246 |
+| `Spec#debug`, `Sdk::Python.generate` | 671 |
+
+Reading a spec takes about 13 KB of stack for each level, and the renderers
+about 10 KB. The other recursion takes less. In a Rust program on a stack
+of 1 MiB, found the same way, `Clone`, `Display`, `Debug`, and `Drop` of usage-lib's
+types reach:
+
+| System | `Clone` | `Display` | `Debug` | `Drop` |
+|---|---|---|---|---|
+| Linux x86-64 | 246 | 194 | 734 | 12,826 |
+| macOS arm64 | 242 | 196 | 742 | 10,873 |
+| Windows x64 | 236 | 187 | 616 | 8,981 |
+
+A parse also walks every level once for each word, and copies the
+subtree below each command for its output, so its time and memory grow
+faster than the depth: a spec of 600 levels parsed in about 9.5 seconds
+on Linux. `from_str` holds the full command path of every command, so a
+spec's memory grows with the square of its depth: 5.6 GB at 10,000 levels,
+11 GB at 14,000, and 14.3 GB at 16,000, measured as the resident size of
+the Ruby process on Linux. The Markdown renderer and `Go.generate` need
+more: at 700 levels they took 7.2 and 8.0 seconds, and at 5,000 levels
+both ended the process under a cap of 14 GB.
+
+### A thread with a large stack
+
+A call that recurses over a spec or a parse result runs on a separate
+thread with a stack of 256 MiB, and the calling thread waits for it, with
+the GVL released for the calls that released it before ("The GVL") and
+held for the rest. `stack::over` runs a call on the calling thread when the
+spec nests 8 levels or fewer, which `Nested::levels` counts without
+recursion each time. Reading a spec cannot know its depth before it reads
+it, so a read always takes the thread. Starting and joining a thread took
+29 microseconds on Linux, 27 on macOS, and 57 to 61 on Windows, measured
+around an empty call in a Rust program. That is more than a call over a
+spec of a few commands takes (a parse, a `to_s`, and a `debug` took 2.5 to
+25 microseconds on Linux), so the calls skip the thread for a spec of 8 levels
+or fewer, where the worst of them, a render, takes about 80 KB of the
+caller's stack. A read, which pays the thread, took 47 to 136 microseconds
+against 6 before (different machines, so the figures are not paired). The
+other way to give usage-lib a large stack, switching the calling thread to
+a stack the gem allocates, needs a new dependency and runs usage-lib on a
+stack that Ruby's signal handler and garbage collector do not know, as
+`kdl.md` says, so the gem uses a thread.
+
+256 MiB is 32 times what a Rust program's main thread gets on Linux and
+macOS, and costs address space until a call touches it. A read of 16,000
+levels worked on all three systems (11.7 seconds on Windows, 14.3 GB
+resident on Linux), and on macOS one of 21,562 did, where the process
+ended with `SIGILL` at 21,875. The memory of most machines runs out before
+the stack does ("What still ends the process").
+
+When no thread can start, the call runs on the calling thread, as
+usage-lib would, since the gem's machinery is not a source of errors
+(`translation.md`).
+
+### What each call does with the stack
+
+Every call that takes a `Spec`, a `SpecCommand`, or a parse's output
+counts the levels first. The reads, the parses, `render_runtime_help`, and
+the Markdown renders release the GVL and run through `gvl::released`
+with that count; the rest run through `over` with the GVL held.
+`Spec#to_s`, `#debug`, `#restamp`, `#merge`, `#view_for_program`, and
+`#for_view`, `SpecCommand#usage`, `#all_subcommands`, `#find_subcommand`,
+and `#max_effect`, the effective-value functions, the completion, SDK, and
+Go generators, `Docs::Cli`, and the two renderers' constructors, copies,
+`debug`, and `with_` methods use the same count. A copy usage-lib's
+`Clone` makes (a reader that answers a command, a write to a value another
+object shares, and a value read out of a Ruby object) is made on that
+stack too (`held::cloned`). `==` and `hash` of a spec and a command are
+Ruby's, since usage-lib derives neither `PartialEq` nor `Hash` for them.
+
+### Dropping a spec
+
+Ruby frees a spec on whichever thread its garbage collector runs, which
+may be a Ruby thread of 1 MiB, and starting a thread there would make
+every free pay for one. So `Held`, which holds every value of the spec
+model, takes a spec apart without recursion when it drops the last
+reference to it: `Nested::dismantle` moves each command's subcommands into
+a list before the command drops, so no command that drops has any left to
+recurse into. `Held#set` does the same for the value it replaces, and the
+parse output does it for its commands. A call over a deep spec holds its
+copies inside the thread that runs it, so they drop there.
+
+Two types cannot be taken apart: `MarkdownRenderer` and `ManpageRenderer`
+keep their spec in a private field, the man page's as a converted model
+whose `Drop` takes about 13 KB of stack for each level. A renderer over
+more than 8 levels hands the renderer to a detached thread with a stack of
+256 MiB when it is freed, and drops it itself where no thread can start.
+That is the one place the gem starts a thread while Ruby frees an object,
+and only for a renderer over a deep spec.
+
+### What still ends the process
+
+- A spec that nests more than a read's stack holds, about 21,900 levels on
+  macOS (not found on the other systems, which ran out of memory or time
+  first), and a spec whose memory exceeds the machine's (about 28 GB at
+  that depth, from the square of the 14.3 GB measured at 16,000 levels): the process ends with `SIGABRT` (Rust's allocation failure)
+  or the system's out-of-memory kill, and no Ruby exception tells either
+  apart from a crash.
+- `Spec#to_s` and `Complete.complete` over a spec nested more than about 16,000
+  levels, which print text whose size grows with the square of the depth
+  and raise `NoMemoryError` (measured on macOS).
+- A parse, a Markdown render, or `Go.generate` over a spec nested more than
+  some hundreds or thousands of levels, whose time and memory grow faster
+  than the depth, as above.
+- A `SpecCommandBuilder` that holds a deep command copies it on each later
+  call, and drops it, on the calling thread's stack. On a Ruby thread on
+  Linux, `SpecCommandBuilder.new.subcommand(command).name("m")` worked with
+  a command 200 levels deep and raised `SystemStackError` at 300. The
+  builder's state is private, so the gem cannot count its levels or take
+  it apart; a command that deep is not what a builder is for.
+- A spec whose `source_code_link_template` or custom template asks for
+  more than memory holds (see "What ends the process" under "Panics").
+
+The RDoc and the README give the depth a read reaches and the memory it
+needs, and advise reading a spec from an untrusted source only after
+limiting its size.
+
+### Why a Ruby thread used to hang
+
+Before the gem ran its calls on a stack it chose, an overflow on a Ruby thread other than
+the main one hung the process on Linux and macOS (setdef/Ferro#279) where
+the call released the GVL: Ruby's handler for a fault near the stack
+pointer raises `SystemStackError` by jumping to the thread's latest tag,
+and with the GVL released that tag is the `rb_protect` that `gvl.rs` wraps
+around `rb_thread_call_without_gvl`, so the jump skips the end of its
+blocking region, which takes the GVL back (`kdl.md`, "Why a Ruby thread
+used to hang"). A call that held the GVL raised `SystemStackError` in
+Ruby. On Windows the same overflow ended the process, on the main thread
+too.
+
 ## The GVL
 
 Reading a spec reads its file and the files it includes, and runs no
@@ -768,7 +932,9 @@ it. `with_env` keeps a parse off the process environment.
 Every other call keeps the GVL: it is computation over a spec in memory,
 and the other renderers, the generators, and `help_template` run no
 command and no template of the caller's. `HelpTemplate.substitute` runs
-Ruby code inside usage-lib's work, which needs the lock anyway.
+Ruby code inside usage-lib's work, which needs the lock anyway. A call
+over a spec that nests more than 8 levels waits, still holding the GVL,
+for the thread that does its work ("Stack overflow").
 
 ## Renderers and generators
 

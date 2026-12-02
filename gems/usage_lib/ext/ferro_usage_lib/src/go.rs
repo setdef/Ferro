@@ -15,6 +15,7 @@ use usage::go::{self, GoOptions, ValueType};
 
 use crate::on;
 use crate::read::spec_of;
+use crate::stack::Nested;
 
 /// The `ValueType` variant named `name`.
 fn value_type(ruby: &Ruby, name: &str) -> Result<ValueType, Error> {
@@ -42,7 +43,9 @@ const fn options(package: Option<String>) -> GoOptions {
 /// `go::generate` (`src/go/mod.rs:61-69`).
 fn generate(ruby: &Ruby, spec: Value, package: Option<String>) -> Result<String, Error> {
     let spec = spec_of(ruby, spec)?;
-    on(ruby, move || go::generate(&spec, &options(package)))
+    crate::over(ruby, spec.levels(), move || {
+        go::generate(&spec, &options(package))
+    })
 }
 
 /// `go::generate_with_types` (`src/go/mod.rs:75-100`): the source, or the
@@ -60,7 +63,7 @@ fn generate_with_types(
         .into_iter()
         .map(|(key, name)| Ok((key, value_type(ruby, &name)?)))
         .collect::<Result<BTreeMap<_, _>, Error>>()?;
-    on(ruby, move || {
+    crate::over(ruby, spec.levels(), move || {
         match go::generate_with_types(&spec, &options(package), &field_types) {
             Ok(source) => (Some(source), None),
             Err(message) => (None, Some(message)),

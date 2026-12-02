@@ -26,6 +26,7 @@ use crate::failure::{classify, classify_miette, Failure};
 use crate::from_ruby::{field_value, instance, wrong_type, FromRuby};
 use crate::model::{at, list, map, RArg, RCommand, RFlag, ToRuby};
 use crate::spec::RSpec;
+use crate::stack::{dismantle_output, Nested};
 use crate::{gvl, on, settle};
 
 /// `Ferro::UsageLib::ParseOutput`, holding usage's output of a parse: the caller's
@@ -39,6 +40,14 @@ use crate::{gvl, on, settle};
     frozen_shareable
 )]
 pub struct ROutput(Mutex<ParseOutput>);
+
+impl Drop for ROutput {
+    /// Takes the commands apart without recursion, as `Held` does for a
+    /// spec (`stack.rs`).
+    fn drop(&mut self) {
+        dismantle_output(self.0.get_mut().unwrap_or_else(PoisonError::into_inner));
+    }
+}
 
 impl ROutput {
     /// The output. No code panics while holding the lock (a writer
@@ -369,7 +378,8 @@ fn output_as_env(ruby: &Ruby, rb_self: &ROutput) -> Result<Value, Error> {
 
 /// `impl Debug for ParseOutput` (`src/parse.rs:5762-5817`).
 fn output_debug(ruby: &Ruby, rb_self: &ROutput) -> Result<String, Error> {
-    on(ruby, move || format!("{:?}", *rb_self.lock()))
+    let levels = rb_self.lock().levels();
+    crate::over(ruby, levels, move || format!("{:?}", *rb_self.lock()))
 }
 
 /// What a parse does: `Parser::parse`, `explain`, or `explain_refused`
@@ -483,7 +493,8 @@ fn parse(
         mount_outputs,
         run_commands,
     };
-    let outcome = gvl::released(ruby, move || run(&spec, options, &input, mode))?;
+    let levels = spec.levels();
+    let outcome = gvl::released(ruby, levels, move || run(&spec, options, &input, mode))?;
     match outcome {
         Ok(Outcome::Refused(tokens)) => Ok(ruby.ary_new_from_values(&[
             ruby.to_symbol("refused").as_value(),
@@ -839,8 +850,28 @@ mod tests {
 
     use usage::Spec;
 
-    use super::{run, Failure, Mode, Options, MOUNT_PANIC};
+    use std::sync::Mutex;
+
+    use super::{run, Failure, Mode, Options, ROutput, MOUNT_PANIC};
+    use crate::stack::nested_command;
     use crate::{capture, Panic};
+
+    /// usage-lib's `Drop` recurses once per level of the commands a parse
+    /// answers, so a thread with a 64 KiB stack could not drop output that
+    /// holds a command 100,000 levels deep.
+    #[test]
+    fn parse_output_drops_its_commands_without_recursion() {
+        let mut output = usage::parse::parse_partial(&Spec::default(), &[]).unwrap();
+        output.cmds = vec![nested_command(100_000)];
+        output.cmd = nested_command(100_000);
+        let output = ROutput(Mutex::new(output));
+        let dropped = std::thread::Builder::new()
+            .stack_size(64 << 10)
+            .spawn(move || drop(output))
+            .unwrap()
+            .join();
+        assert!(dropped.is_ok());
+    }
 
     /// A spec with a global flag and a mount whose `run` is not valid shell
     /// words, the case of usage's `src/spec/cmd.rs:1184-1185`.

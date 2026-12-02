@@ -41,15 +41,17 @@ use magnus::{Error, Ruby};
 use crate::failure::Failure;
 use crate::Panic;
 
-/// One piece of work and the slot its outcome lands in.
+/// One piece of work, the levels it recurses over, and the slot its outcome
+/// lands in.
 struct Call<F, T> {
+    levels: usize,
     work: Option<F>,
     outcome: Option<Result<T, Panic>>,
 }
 
 /// The function Ruby runs without the GVL. It runs the work once and
 /// touches nothing of Ruby's.
-extern "C" fn run<F: FnOnce() -> T, T>(data: *mut c_void) -> *mut c_void {
+extern "C" fn run<F: FnOnce() -> T + Send, T: Send>(data: *mut c_void) -> *mut c_void {
     // SAFETY: `data` is the `&mut Call` that `released` passed in, and it
     // outlives this call: `rb_nogvl` calls `func` synchronously on the
     // calling thread and returns only after it does (`thread.c:1628-1631`
@@ -57,19 +59,25 @@ extern "C" fn run<F: FnOnce() -> T, T>(data: *mut c_void) -> *mut c_void {
     #[allow(unsafe_code)]
     let call = unsafe { &mut *data.cast::<Call<F, T>>() };
     if let Some(work) = call.work.take() {
-        call.outcome = Some(crate::capture(work));
+        call.outcome = Some(crate::stack::over(call.levels, work));
     }
     ptr::null_mut()
 }
 
-/// Runs `work` with the GVL released, returning its outcome, a caught
-/// panic as the gem's base `Error`, or the Ruby jump of an interrupt that
-/// raised as `Err` for magnus to raise.
-pub fn released<F, T>(ruby: &Ruby, work: F) -> Result<Result<T, Failure>, Error>
+/// Runs `work`, which recurses once for each of `levels` levels, with the
+/// GVL released, returning its outcome, a caught panic as the gem's base
+/// `Error`, or the Ruby jump of an interrupt that raised as `Err` for
+/// magnus to raise. Work over more than `stack::SHALLOW` levels runs on a
+/// thread with a large stack, since the calling thread's stack is small, and
+/// an overflow in a block where the GVL is released hangs the thread
+/// (`doc/contributors/design/gems/usage_lib.md`, "Stack overflow").
+pub fn released<F, T>(ruby: &Ruby, levels: usize, work: F) -> Result<Result<T, Failure>, Error>
 where
-    F: FnOnce() -> Result<T, Failure>,
+    F: FnOnce() -> Result<T, Failure> + Send,
+    T: Send,
 {
     let mut call = Call {
+        levels,
         work: Some(work),
         outcome: None,
     };

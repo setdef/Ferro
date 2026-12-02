@@ -14,6 +14,7 @@ use usage::sdk::{self, SdkFile, SdkLanguage, SdkOptions, SdkOutput};
 
 use crate::on;
 use crate::read::spec_of;
+use crate::stack::Nested;
 
 /// `SdkOptions`' members, in Rust's order: the language's variant name,
 /// the package name, and the source file.
@@ -64,7 +65,7 @@ fn generating(
 ) -> Result<RArray, Error> {
     let spec = spec_of(ruby, spec)?;
     let options = options(ruby, members)?;
-    let output = on(ruby, move || generate(&spec, &options))?;
+    let output = crate::over(ruby, spec.levels(), move || generate(&spec, &options))?;
     Ok(files(ruby, output))
 }
 

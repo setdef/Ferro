@@ -43,8 +43,9 @@ use usage::{
 
 use crate::failure::{classify, enum_parse_error, Failure};
 use crate::from_ruby::{field_value, instance, member, wrong_type, FromRuby};
-use crate::held::{Held, Named};
+use crate::held::{cloned, unwrap_or_clone, Held, Named};
 use crate::spec::RSpec;
+use crate::stack::Nested;
 use crate::{gvl, on, settle};
 
 /// A Rust value as Ruby reads it (`doc/contributors/design/gems/usage_lib.md`,
@@ -235,14 +236,11 @@ pub fn owned<W: Wraps>(ruby: &Ruby, value: W::Value) -> Value {
 
 /// usage's value in a Ruby object of class `W`, copied out.
 pub fn value_of<W: Wraps>(ruby: &Ruby, value: Value) -> Result<W::Value, Error> {
-    <&W>::try_convert(value)?
-        .held()
-        .get(ruby)
-        .map(Arc::unwrap_or_clone)
+    unwrap_or_clone(ruby, <&W>::try_convert(value)?.held().get(ruby)?)
 }
 
 macro_rules! wrapped {
-    ($($wrapper:ident($rust:ty) => $class:literal),+ $(,)?) => {$(
+    ($($wrapper:ident($rust:ident) => $class:literal),+ $(,)?) => {$(
         #[doc = concat!("`", $class, "`, holding usage's value.")]
         #[derive(Default)]
         #[magnus::wrap(class = $class, free_immediately, size, frozen_shareable)]
@@ -251,6 +249,8 @@ macro_rules! wrapped {
         impl Named for $rust {
             const CLASS: &'static str = $class;
         }
+
+        crate::stack::plain_nested!($rust);
 
         impl Wraps for $wrapper {
             type Value = $rust;
@@ -266,11 +266,11 @@ macro_rules! wrapped {
 
         impl ToRuby for $rust {
             fn to_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
-                Ok(frozen(ruby, $wrapper(Held::new(self.clone()))))
+                Ok(frozen(ruby, $wrapper(Held::new(cloned(ruby, self)?))))
             }
 
             fn to_owned_ruby(&self, ruby: &Ruby) -> Result<Value, Error> {
-                Ok(owned::<$wrapper>(ruby, self.clone()))
+                Ok(owned::<$wrapper>(ruby, cloned(ruby, self)?))
             }
         }
 
@@ -328,10 +328,12 @@ pub struct RFlag(pub Held<SpecFlag>);
 pub struct RArg(pub Held<SpecArg>);
 
 macro_rules! counted {
-    ($($wrapper:ident($rust:ty) => $class:literal),+ $(,)?) => {$(
+    ($($wrapper:ident($rust:ident) => $class:literal),+ $(,)?) => {$(
         impl Named for $rust {
             const CLASS: &'static str = $class;
         }
+
+        crate::stack::plain_nested!($rust);
 
         impl Wraps for $wrapper {
             type Value = $rust;
@@ -646,7 +648,7 @@ macro_rules! readers {
         {
             fn debug(ruby: &Ruby, rb_self: &$wrapper) -> Result<String, Error> {
                 let value = rb_self.0.get(ruby)?;
-                on(ruby, move || format!("{value:?}"))
+                crate::over(ruby, value.levels(), move || format!("{value:?}"))
             }
             $class.define_method("debug", method!(debug, 0))?;
         }
@@ -828,7 +830,7 @@ fn mount_usage(ruby: &Ruby, rb_self: &RMount) -> Result<String, Error> {
 /// `SpecFlag::usage(&flag)` spells the call.
 fn command_usage(ruby: &Ruby, command: Value) -> Result<String, Error> {
     let value = held::<RCommand>(command)?.0.get(ruby)?;
-    on(ruby, move || value.usage())
+    crate::over(ruby, value.levels(), move || value.usage())
 }
 
 fn flag_usage(ruby: &Ruby, flag: Value) -> Result<String, Error> {
@@ -891,20 +893,32 @@ fn arg_from(ruby: &Ruby, text: String) -> Result<Value, Error> {
 /// (`src/spec/cmd.rs:1139-1156`).
 fn command_all_subcommands(ruby: &Ruby, rb_self: &RCommand) -> Result<Value, Error> {
     let command = rb_self.0.get(ruby)?;
-    let all = on(ruby, move || {
+    let all = crate::over(ruby, command.levels(), move || {
         command
             .all_subcommands()
             .into_iter()
             .cloned()
             .collect::<Vec<_>>()
     })?;
-    all.to_ruby(ruby)
+    // Each copy moves into its object, so none drops here
+    // (`doc/contributors/design/gems/usage_lib.md`, "Stack overflow").
+    let array = ruby.ary_new();
+    for command in all {
+        array.push(frozen(ruby, RCommand(Held::new(command))))?;
+    }
+    array.freeze();
+    Ok(array.as_value())
 }
 
 fn command_find_subcommand(ruby: &Ruby, command: Value, name: String) -> Result<Value, Error> {
     let command = held::<RCommand>(command)?.0.get(ruby)?;
-    let found = on(ruby, move || command.find_subcommand(&name).cloned())?;
-    found.to_ruby(ruby)
+    let found = crate::over(ruby, command.levels(), move || {
+        command.find_subcommand(&name).cloned()
+    })?;
+    Ok(found.map_or_else(
+        || ruby.qnil().as_value(),
+        |command| frozen(ruby, RCommand(Held::new(command))),
+    ))
 }
 
 /// `SpecCommand::effect_of` and `max_effect` (`src/spec/effect.rs:72-107`).
@@ -934,7 +948,7 @@ fn command_effect_of(
 
 fn command_max_effect(ruby: &Ruby, rb_self: &RCommand) -> Result<Value, Error> {
     let value = rb_self.0.get(ruby)?;
-    on(ruby, move || value.max_effect())?.to_ruby(ruby)
+    crate::over(ruby, value.levels(), move || value.max_effect())?.to_ruby(ruby)
 }
 
 /// `SpecChoices::env`, `run`, `values`, and `matches`
@@ -974,7 +988,7 @@ fn choices_run_values(
     resolved: bool,
 ) -> Result<RArray, Error> {
     let choices = held::<RChoices>(choices)?.0.get(ruby)?;
-    let outcome = gvl::released(ruby, move || {
+    let outcome = gvl::released(ruby, 0, move || {
         let values = if resolved {
             choices.resolved_values(env.as_ref())
         } else {
@@ -989,7 +1003,7 @@ fn choices_run_values(
 fn output_select_argv(ruby: &Ruby, output: Value, command: Value) -> Result<Value, Error> {
     let output = held::<ROutput>(output)?.0.get(ruby)?;
     let command = held::<RCommand>(command)?.0.get(ruby)?;
-    on(ruby, move || output.select_argv(&command))?.to_ruby(ruby)
+    crate::over(ruby, command.levels(), move || output.select_argv(&command))?.to_ruby(ruby)
 }
 
 /// The `Selector` a Ruby `Selector::Value` or `Selector::Present` stands
@@ -1030,7 +1044,7 @@ fn unknown_env_unknown(
 ) -> Result<Value, Error> {
     let unknown_env = held::<RUnknownEnv>(unknown_env)?.0.get(ruby)?;
     let spec = held::<RSpec>(spec)?.0.get(ruby)?;
-    on(ruby, move || {
+    crate::over(ruby, spec.levels(), move || {
         unknown_env.unknown(&spec, names.iter().map(|name| OsStr::new(name.as_str())))
     })?
     .to_ruby(ruby)
@@ -1038,7 +1052,7 @@ fn unknown_env_unknown(
 
 fn declared_env_names(ruby: &Ruby, spec: Value) -> Result<Value, Error> {
     let spec = held::<RSpec>(spec)?.0.get(ruby)?;
-    let names = on(ruby, move || {
+    let names = crate::over(ruby, spec.levels(), move || {
         usage::spec::unknown_env::declared_env_names(&spec)
             .into_iter()
             .map(str::to_owned)
@@ -1056,7 +1070,7 @@ fn path(ruby: &Ruby, commands: RArray) -> Result<Vec<SpecCommand>, Error> {
         .map(|command| {
             held::<RCommand>(command)
                 .and_then(|held| held.0.get(ruby))
-                .map(Arc::unwrap_or_clone)
+                .and_then(|command| unwrap_or_clone(ruby, command))
         })
         .collect()
 }
@@ -1067,13 +1081,24 @@ fn path(ruby: &Ruby, commands: RArray) -> Result<Vec<SpecCommand>, Error> {
 fn effective(ruby: &Ruby, which: Symbol, spec: Value, commands: RArray) -> Result<Value, Error> {
     let spec = held::<RSpec>(spec)?.0.get(ruby)?;
     let commands = path(ruby, commands)?;
+    let levels = commands
+        .iter()
+        .map(Nested::levels)
+        .fold(spec.levels(), usize::max);
     match which.name()?.as_ref() {
-        "exit_codes" => {
-            on(ruby, move || usage::effective_exit_codes(&spec, &commands))?.to_ruby(ruby)
-        }
-        "outputs" => on(ruby, move || usage::effective_outputs(&spec, &commands))?.to_ruby(ruby),
-        "select" => on(ruby, move || usage::effective_select(&spec, &commands))?.to_ruby(ruby),
-        _ => on(ruby, move || {
+        "exit_codes" => crate::over(ruby, levels, move || {
+            usage::effective_exit_codes(&spec, &commands)
+        })?
+        .to_ruby(ruby),
+        "outputs" => crate::over(ruby, levels, move || {
+            usage::effective_outputs(&spec, &commands)
+        })?
+        .to_ruby(ruby),
+        "select" => crate::over(ruby, levels, move || {
+            usage::effective_select(&spec, &commands)
+        })?
+        .to_ruby(ruby),
+        _ => crate::over(ruby, levels, move || {
             usage::spec::output::has_outputs(&spec, &commands)
         })?
         .to_ruby(ruby),
@@ -1084,20 +1109,25 @@ fn effective(ruby: &Ruby, which: Symbol, spec: Value, commands: RArray) -> Resul
 /// `view_for_program` (`src/spec/mod.rs:377-605`).
 fn spec_is_empty(ruby: &Ruby, rb_self: &RSpec) -> Result<bool, Error> {
     let value = rb_self.0.get(ruby)?;
-    on(ruby, move || value.is_empty())
+    crate::over(ruby, value.levels(), move || value.is_empty())
 }
 
 fn spec_completer(ruby: &Ruby, spec: Value, command: Value, arg: Value) -> Result<Value, Error> {
     let spec = held::<RSpec>(spec)?.0.get(ruby)?;
     let command = held::<RCommand>(command)?.0.get(ruby)?;
     let arg = held::<RArg>(arg)?.0.get(ruby)?;
-    on(ruby, move || spec.completer(&command, &arg).cloned())?.to_ruby(ruby)
+    crate::over(ruby, spec.levels().max(command.levels()), move || {
+        spec.completer(&command, &arg).cloned()
+    })?
+    .to_ruby(ruby)
 }
 
 fn spec_for_view(ruby: &Ruby, spec: Value, id: String) -> Result<RArray, Error> {
     let spec = held::<RSpec>(spec)?.0.get(ruby)?;
-    let found = crate::capture(move || spec.for_view(&id).map_err(|error| classify(&error)))
-        .unwrap_or_else(|panic| Err(Failure::panicked(&panic)));
+    let found = crate::stack::over(spec.levels(), move || {
+        spec.for_view(&id).map_err(|error| classify(&error))
+    })
+    .unwrap_or_else(|panic| Err(Failure::panicked(&panic)));
     settle(ruby, found, |ruby, spec| {
         Ok(crate::spec::wrap_spec(ruby, spec))
     })
@@ -1105,7 +1135,7 @@ fn spec_for_view(ruby: &Ruby, spec: Value, id: String) -> Result<RArray, Error> 
 
 fn spec_view_for_program(ruby: &Ruby, spec: Value, program: String) -> Result<Value, Error> {
     let spec = held::<RSpec>(spec)?.0.get(ruby)?;
-    on(ruby, move || {
+    crate::over(ruby, spec.levels(), move || {
         spec.view_for_program(&program).map(str::to_owned)
     })?
     .to_ruby(ruby)
