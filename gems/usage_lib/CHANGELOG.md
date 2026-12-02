@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.5] - 2026-12-02
+
 ### Fixed
 
 - On Windows with Ruby 4.0, a String of `2**31 - 1` bytes, the longest there, no longer ends the process in `Error::FromUtf8Error.new` or raises `ArgumentError` in the constructors that hold a String (`Miette::NamedSource.new`, `Parse::ParseValue::String.new` and `MultiString.new`, `Parse::ValueOrigin::Env.new`, `Spec::Config::SpecConfigValue::String.new`, `Spec::ConfigType::Base::Custom.new`, `Error` variants with text or a path).
@@ -180,7 +182,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Docs::Cli.render_help`, `render_help_styled`, and `render_runtime_help`, and `Docs::Cli::Style` with `PLAIN`, `COLOURED`, and `auto`.
 - `Miette::Error` (also `Miette::Report`) with `downcast_ref`, `Miette::MietteError`, `Miette::SourceSpan`, `Miette::SourceOffset`, and `Miette::NamedSource`.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-usage_lib/v0.9.4...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-usage_lib/v0.9.5...HEAD
+[0.9.5]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.9.5
 [0.9.4]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.9.4
 [0.9.3]: https://github.com/setdef/Ferro/commit/2ae2faadca5b2759f2ac9ae820a0b29dc4aeac1d
 [0.9.2]: https://github.com/setdef/Ferro/commit/a8d0fe0451d4f7f17d52eeb7ae986095f6fb5d35
