@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-01
+
 ### Changed
 
 - **Breaking:** On Linux, `Thread#raise`, `Thread#kill`, `Timeout`, Ctrl-C, and the process's exit end a write that waits (`SetExtLinux#wait`, `#wait_until`, `#wait_once`), where they took effect only once another program took the clipboard, and a process whose thread waited there could not exit; the write goes on serving the contents in the background, holding its `Clipboard`'s turn, until another program takes them or the process exits.
@@ -123,7 +125,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Images arboard would panic on (a zero width or height, or a byte count other than `width * height * 4`) raise `Error::ConversionFailure` instead; any panic inside arboard raises `Error` instead of ending the process.
 - Calls that can block (Linux reads and waiting writes) release Ruby's global VM lock, so other threads run meanwhile; the extension is Ractor-safe, and a frozen `Clipboard` is shareable.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-arboard/v0.5.2...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-arboard/v0.6.0...HEAD
+[0.6.0]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.6.0
 [0.5.2]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.5.2
 [0.5.1]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.5.1
 [0.5.0]: https://github.com/setdef/Ferro/commit/36be672d744be57dc5adbfa00fe3db27240f572f
