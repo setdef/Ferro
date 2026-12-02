@@ -44,7 +44,7 @@ class TestSh < Minitest::Test
   end
 
   def test_sh_exposes_the_usage_version
-    assert_equal "7.4.1", S.sh(ruby(%(print ENV.fetch("__USAGE"))))
+    assert_equal "7.5.0", S.sh(ruby(%(print ENV.fetch("__USAGE"))))
   end
 
   # SPDX-SnippetEnd

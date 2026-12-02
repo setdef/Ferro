@@ -33,7 +33,7 @@ unstable_choices_env = ["usage-lib/unstable_choices_env"]
 # usage-lib's default features come from [features] above, so
 # --no-default-features leaves them out. miette and clap implement or read
 # other crates' Rust types, which only Rust reaches (cargo-features.md).
-usage-lib = { version = "=7.4.1", default-features = false }
+usage-lib = { version = "=7.5.0", default-features = false }
 # usage keys its subcommands, completers, views, and parse values by IndexMap
 # without re-exporting it; the writers build one
 # (doc/contributors/design/gems/usage_lib.md, "Readers and writers"). The same

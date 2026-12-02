@@ -8,14 +8,14 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 {rdoc-image:https://img.shields.io/github/v/tag/setdef/Ferro?filter=ferro-usage_lib%2F*&label=ferro-usage_lib}[https://github.com/setdef/Ferro/releases]
 {rdoc-image:https://github.com/setdef/Ferro/actions/workflows/ci.yml/badge.svg?branch=trunk}[https://github.com/setdef/Ferro/actions/workflows/ci.yml]
 {rdoc-image:https://img.shields.io/badge/license-MIT-blue}[https://github.com/setdef/Ferro/tree/trunk/gems/usage_lib/LICENSES]
-{rdoc-image:https://img.shields.io/badge/docs.rs-usage--lib%207.4.1-blue}[https://docs.rs/usage-lib/7.4.1/usage/]
+{rdoc-image:https://img.shields.io/badge/docs.rs-usage--lib%207.5.0-blue}[https://docs.rs/usage-lib/7.5.0/usage/]
 {rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
 
 Parse a Ruby program's command line by a {usage}[https://usage.jdx.dev]
 spec: one file that declares the program's commands, flags, and
 arguments, and from which the usage CLI also writes the program's help,
 man page, Markdown reference, and shell completions. ferro-usage_lib
-binds usage-lib 7.4.1, the {Rust}[https://www.rust-lang.org/] library
+binds usage-lib 7.5.0, the {Rust}[https://www.rust-lang.org/] library
 behind the usage CLI.
 
 Three things carry the name usage. In this README and in the reference,
@@ -33,8 +33,8 @@ The gem also prints the help page the spec describes, and writes the
 reference, the man page, and the completion scripts from Ruby.
 usage-lib also writes a Go parser and TypeScript and Python clients from
 a spec, and has no generator for Ruby (its
-{go}[https://docs.rs/crate/usage-lib/7.4.1/source/src/go/mod.rs] and
-{sdk}[https://docs.rs/crate/usage-lib/7.4.1/source/src/sdk/mod.rs]
+{go}[https://docs.rs/crate/usage-lib/7.5.0/source/src/go/mod.rs] and
+{sdk}[https://docs.rs/crate/usage-lib/7.5.0/source/src/sdk/mod.rs]
 modules, whose +SdkLanguage+ lists the two clients). The gem offers them
 as Ferro::UsageLib::Go and Ferro::UsageLib::Sdk.
 
@@ -64,7 +64,7 @@ Compared with other Ruby choices:
 [The usage-lib crate, from Rust]
   ferro-usage_lib keeps the crate's module, type, and method names and
   its behavior, so usage-lib's
-  {documentation on docs.rs}[https://docs.rs/usage-lib/7.4.1/usage/]
+  {documentation on docs.rs}[https://docs.rs/usage-lib/7.5.0/usage/]
   describes the gem too. The "Coming from Rust" section of the
   reference's Ferro::UsageLib page lists where Ruby differs
   ({Coming from Rust}[rdoc-ref:Ferro::UsageLib@Coming+from+Rust]).
@@ -625,9 +625,9 @@ folder, with this README as its first page.
   usage-lib's Rust.
 - Each class and module has a page with an entry for each of its methods.
 - CHANGELOG.md, beside this README, lists each release's changes.
-- usage-lib's {documentation}[https://docs.rs/usage-lib/7.4.1/usage/]
+- usage-lib's {documentation}[https://docs.rs/usage-lib/7.5.0/usage/]
   describes each item under the name the gem keeps, its
-  {source}[https://docs.rs/crate/usage-lib/7.4.1/source/] is what the
+  {source}[https://docs.rs/crate/usage-lib/7.5.0/source/] is what the
   reference cites, and {usage.jdx.dev}[https://usage.jdx.dev/spec/]
   describes the spec format.
 

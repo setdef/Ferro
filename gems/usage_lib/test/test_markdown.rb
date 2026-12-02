@@ -293,6 +293,85 @@ class TestMarkdown < Minitest::Test
     refute_includes rendered, "**`-t -f --tail --follow`**"
   end
 
+  def test_render_markdown_cmd_envs
+    spec = spec(<<~KDL)
+      name "ex"
+      bin "ex"
+      cmd "shell" help="Open a shell" {
+          env "SHELL" help="The program to open" default_note="bash"
+          env "EX_OLD_SHELL" help="Old name" deprecated="Use SHELL"
+          env "EX_SECRET" hide=#true
+      }
+      cmd "version" help="Show the version"
+    KDL
+    {
+      D::MarkdownTheme::Compact =>
+        "## Environment\n\n- **`SHELL`** (default: bash) \u2014 The program to open\n" \
+        "- **`EX_OLD_SHELL`** \u2014 **Deprecated:** Use SHELL \u2014 Old name",
+      D::MarkdownTheme::Detailed =>
+        "## Environment\n\n### `SHELL`\n\nThe program to open\n\n**Default:** bash\n\n" \
+        "### `EX_OLD_SHELL`\n\n**Deprecated:** Use SHELL\n\nOld name",
+    }.each do |theme, expected|
+      renderer = R.new(spec).with_multi(true).with_theme(theme)
+      shell = renderer.render_cmd(spec.cmd.subcommands.fetch("shell"))
+
+      assert_includes shell, expected
+      refute_includes shell, "EX_SECRET"
+      refute_includes renderer.render_cmd(spec.cmd.subcommands.fetch("version")), "Environment"
+    end
+  end
+
+  def test_render_markdown_cmd_env_long_help
+    spec = spec(<<~KDL)
+      name "ex"
+      bin "ex"
+      cmd "run" help="Run" {
+          env "TOOL_HOME" long_help="Where sessions are stored"
+          env "EX_BOTH" help="Short" long_help="Longer text"
+      }
+    KDL
+    [D::MarkdownTheme::Compact, D::MarkdownTheme::Detailed].each do |theme|
+      run = R.new(spec).with_multi(true).with_theme(theme).render_cmd(spec.cmd.subcommands.fetch("run"))
+
+      assert_includes run, "Where sessions are stored"
+      assert_includes run, "Longer text"
+      refute_includes run, "Short"
+    end
+  end
+
+  def test_render_markdown_cmd_env_notes_stay_out_of_a_closing_fence
+    spec = spec(<<~'KDL')
+      name "ex"
+      bin "ex"
+      cmd "run" help="Run" {
+          env "TOOL_HOME" default_note="~/.tool" deprecated="Use EX_HOME" long_help="Where sessions live:\n\n```sh\nexport TOOL_HOME=/srv\n```"
+      }
+    KDL
+    run = R.new(spec).with_multi(true).with_theme(D::MarkdownTheme::Compact).render_cmd(spec.cmd.subcommands.fetch("run"))
+    after_fence = run.split("```").last
+
+    refute_includes after_fence, "default"
+    refute_includes after_fence, "Deprecated"
+    assert_includes run, "- **`TOOL_HOME`** (default: ~/.tool) \u2014 **Deprecated:** Use EX_HOME \u2014 "
+  end
+
+  def test_render_markdown_cmd_env_note_on_several_lines_gets_its_own_paragraph
+    spec = spec(<<~'KDL')
+      name "ex"
+      bin "ex"
+      cmd "run" help="Run" {
+          env "TOOL_HOME" help="Sessions" default_note="Computed:\n\n```sh\necho ~/.tool\n```"
+      }
+    KDL
+    run = R.new(spec).with_multi(true).with_theme(D::MarkdownTheme::Compact).render_cmd(spec.cmd.subcommands.fetch("run"))
+
+    assert_includes run, "- **`TOOL_HOME`** \u2014 Sessions\n\n  **Default:** Computed:"
+    refute_includes run, "```)"
+    run.lines.select { |line| line.lstrip.start_with?("```") }.each do |line|
+      assert_includes ["```", "```sh"], line.strip, run
+    end
+  end
+
   def test_render_markdown_cmd_outputs_and_exit_codes
     spec = spec(<<~KDL)
       name "ex"

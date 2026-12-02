@@ -83,6 +83,55 @@ class TestSpec < Minitest::Test
     assert_equal proof.to_s, spec(proof.to_s).to_s
   end
 
+  # SPDX-SnippetBegin
+  # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+  # SPDX-License-Identifier: MIT
+  # SPDX-SnippetComment: the tests of usage-lib 7.5.0 src/spec/env.rs:155-256,
+  #   through what a Spec writes as KDL
+
+  def test_an_env_node_is_written_back_as_kdl
+    spec = spec(<<~KDL)
+      name "ex"
+      env "EX_HOME" help="Where ex keeps its state" hide=#true
+      cmd "run" {
+          env "TOOL_HOME" help="Sessions" long_help="More" default_note="~/.tool" deprecated="Use EX_HOME"
+      }
+    KDL
+    kdl = spec.to_s
+
+    assert_includes kdl, %(env EX_HOME help="Where ex keeps its state" hide=#true)
+    assert_includes kdl, %(env TOOL_HOME help=Sessions long_help=More default_note="~/.tool" deprecated="Use EX_HOME")
+    assert_equal kdl, spec(kdl).to_s
+  end
+
+  def test_an_include_adds_to_the_variables_rather_than_replacing_them
+    Dir.mktmpdir do |dir|
+      File.write(File.join(dir, "common.usage.kdl"), %(env "EX_CACHE" help="Shared"\nenv "EX_HOME" help="From the include"\n))
+      root = File.join(dir, "ex.usage.kdl")
+      File.write(root, %(bin "ex"\nenv "EX_HOME" help="From the host"\nenv "EX_LOG"\ninclude file="./common.usage.kdl"\n))
+
+      declared = U::Spec.parse_file(root).to_s.scan(/^env (\S+)(?: help=(.*))?$/)
+
+      assert_equal [["EX_LOG", nil], ["EX_CACHE", "Shared"], ["EX_HOME", '"From the include"']], declared
+    end
+  end
+
+  def test_an_env_node_is_refused_for_what_it_does_not_understand
+    [
+      [%(cmd "a" {\n    env "X" bogus="y"\n}\n), "unsupported env key bogus"],
+      [%(cmd "a" {\n    env ""\n}\n), "not an environment variable name"],
+      [%(cmd "a" {\n    env "A=B"\n}\n), "not an environment variable name"],
+      [%(cmd "a" {\n    env "X" {\n        help "y"\n    }\n}\n), "not child nodes"],
+      [%(cmd "a" {\n    env\n}\n), ""],
+    ].each do |text, needle|
+      error = assert_raises(U::Error::UsageErr) { spec(%(name "ex"\n#{text})) }
+
+      assert_includes error.debug, needle, text
+    end
+  end
+
+  # SPDX-SnippetEnd
+
   def test_debug_is_rusts
     debug = spec(%(bin "mycli")).debug
 

@@ -25,11 +25,11 @@ the gem has to run.
 
 ## Sources
 
-The gem binds usage-lib 7.4.1, the latest release. To read it, run
+The gem binds usage-lib 7.5.0, the latest release. To read it, run
 `cargo metadata --format-version 1` in `gems/usage_lib` and open the
 directory of usage-lib's `manifest_path`; `Cargo.lock` pins it, with
 tera 2.4.0, which renders the help and Markdown templates, and
-usage-argv 7.4.1. magnus 0.9.3, from the gem's
+usage-argv 7.5.0. magnus 0.9.3, from the gem's
 `vendor/magnus_usage_lib`, and rb-sys 0.9.130 are the versions every
 Ferro gem locks.
 
@@ -936,11 +936,11 @@ it has a signature in both.
 
 ## Builds and dependencies
 
-The native crate depends on `usage-lib = "=7.4.1"`, indexmap 2.14.2
+The native crate depends on `usage-lib = "=7.5.0"`, indexmap 2.14.2
 ("Readers and writers"), magnus 0.9.3, and rb-sys 0.9.130, and on
 nothing else. usage-lib's default features come from the native crate's
 `[features]` table, not the dependency line, so `--no-default-features`
-reaches them ("Cargo features"). usage-validation 7.4.1 and its
+reaches them ("Cargo features"). usage-validation 7.5.0 and its
 dependencies, which `validation` adds, are in `Cargo.lock`, and the
 default build links none of them.
 

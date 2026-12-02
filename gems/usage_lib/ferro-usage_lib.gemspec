@@ -30,7 +30,7 @@ Gem::Specification.new do |spec|
   spec.metadata["source_code_uri"] = "https://github.com/setdef/Ferro/tree/trunk/gems/usage_lib"
   spec.metadata["changelog_uri"] = "https://github.com/setdef/Ferro/blob/trunk/gems/usage_lib/CHANGELOG.md"
   spec.metadata["rubygems_mfa_required"] = "true"
-  spec.metadata["usage_lib_version"] = "7.4.1"
+  spec.metadata["usage_lib_version"] = "7.5.0"
 
   # Ship what an installed app loads, what compiles the native extension
   # against its pinned dependencies (vendor holds the patched magnus that

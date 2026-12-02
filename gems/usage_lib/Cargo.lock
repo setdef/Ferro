@@ -571,15 +571,15 @@ checksum = "ca718471876992059f251e33aafc334346ada08042b7661dd1fe313a9bced557"
 
 [[package]]
 name = "usage-argv"
-version = "7.4.1"
+version = "7.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0680cd07fc24555ee52e775d5f7ca54967920dc13301a7c51d14c1ce588b20c5"
+checksum = "f0f188d44766f653bd4b97770ffa2c74ed6b92ce68f347d1f979384b5fdbe277"
 
 [[package]]
 name = "usage-lib"
-version = "7.4.1"
+version = "7.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5537d6d78239b9a016fc390c6593e65d3777b344005b29c841c45abc83132535"
+checksum = "5747dbe2a06460e289d3e71a6a2f39030a4b020fa27acad4543610a78ba35a3e"
 dependencies = [
  "indexmap",
  "itertools 0.15.0",
@@ -600,9 +600,9 @@ dependencies = [
 
 [[package]]
 name = "usage-validation"
-version = "7.4.1"
+version = "7.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dc0f83036077cd57bb728eb79456af0754bd67fd4cda368dc7e1d6a7c2efa95d"
+checksum = "6f14659fbc5c9024c1b640242fada85ead10f0bea4d65151fafc0048267ae7a8"
 dependencies = [
  "expr-lang",
 ]

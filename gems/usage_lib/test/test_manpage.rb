@@ -145,6 +145,23 @@ class TestManpage < Minitest::Test
     assert_includes page, "ex.toml (and in every parent directory)"
   end
 
+  def test_environment_variables_reach_the_manpage
+    page = page(<<~KDL)
+      name "ex"
+      bin "ex"
+      env "EX_HOME" help="Where ex keeps its state"
+      env "EX_HIDDEN" hide=#true
+      cmd "shell" help="Open a shell" {
+          env "SHELL" help="The program to open" default_note="bash"
+      }
+    KDL
+
+    assert_includes page, ".SH ENVIRONMENT\n.TP\n\\fBEX_HOME\\fR\nWhere ex keeps its state"
+    refute_includes page, "EX_HIDDEN"
+    assert_includes page, '.SH "EX SHELL"'
+    assert_includes page, "\\fBEnvironment:\\fR\n.PP\n.TP\n\\fBSHELL\\fR\nThe program to open [default: bash]"
+  end
+
   def test_basic_manpage
     output = page(<<~KDL)
       name "mycli"

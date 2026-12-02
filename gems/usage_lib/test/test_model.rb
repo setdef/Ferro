@@ -351,6 +351,30 @@ class TestModel < Minitest::Test
     assert_equal ["APP_TOKEN"], U::Spec::UnknownEnv.declared_env_names(spec)
   end
 
+  # SPDX-SnippetBegin
+  # SPDX-SnippetCopyrightText: 2025 Jeff Dickey
+  # SPDX-License-Identifier: MIT
+  # SPDX-SnippetComment: the test of usage-lib 7.5.0
+  #   src/spec/unknown_env.rs:287-322
+
+  def test_a_commands_env_nodes_count_as_declared_names_hidden_ones_too
+    spec = spec(<<~KDL)
+      name "ex"
+      unknown_env prefix="EX_" {
+          allow "EX_LIBRARY"
+      }
+      env "EX_HOME"
+      cmd "serve" {
+          env "EX_CERTS" hide=#true
+      }
+    KDL
+
+    assert_equal %w[EX_CERTS EX_HOME], U::Spec::UnknownEnv.declared_env_names(spec).to_a.sort
+    assert_equal ["EX_TYPO"], spec.unknown_env.unknown(spec, %w[EX_HOME EX_CERTS EX_LIBRARY EX_TYPO HOME])
+  end
+
+  # SPDX-SnippetEnd
+
   def test_data_structs_debug_as_rust
     assert_equal 'SpecRequiredIfEq { selector: "a", value: "b" }', U::SpecRequiredIfEq.new("a", "b").debug
     assert_equal 'SpecChoiceAlias { value: "x", hide: true }', U::SpecChoiceAlias.new("x", true).debug
