@@ -226,24 +226,22 @@ fidelity.
   `width * 4` bytes (`:273-274`), which a width of 2**32 or more makes a
   16 GiB request that aborts the process where it fails, and slices rows by
   `height` (`:276-287`), which panics for a buffer too short. So the guard
-  also requires `dibv5_takes`. The source alone does not settle it
-  (wrapping, allocation), so each verdict is a run of arboard 3.7.0 alone
-  on Windows, in a child process with a time limit, in release and debug
-  builds. Two rows
-  or more panic unless the buffer holds `width * height * 4` bytes
-  (`windows.rs:284`, and `flip_v`'s slices for a height past 2**32), so the
-  guard requires exactly that count. One row slices nothing, so a width of
-  2**32 + 2 with 8 bytes, the 2 by 1 image the PNG step sees, is written, as
-  a run wrote it, and the guard lets it through. Only the row's
-  allocation can fail then, and whether it does depends on the machine's
-  commit: one Windows machine granted 16 and 32 GiB, and aborted at
-  256 GiB. The guard refuses the rows no machine grants, past 128 TiB, the
-  address space of a 64-bit Windows process (Microsoft's "Memory Limits for
-  Windows and Windows Server Releases"), and leaves the rest to the
-  machine, as any Rust program's allocation is. A row that overflows
-  `usize` is refused too: a release build wraps it, and a debug build
-  panics. A size whose low 32 bits are zero reaches arboard, whose PNG
-  step returns `ConversionFailure` for it.
+  also requires `dibv5_takes`: a width and a height below 2**32, and
+  exactly `width * height * 4` bytes. The line is 2**32 because below it
+  arboard writes the image it is given, and at or above it arboard writes a
+  different image, panics, or may abort the process, which a Ruby process
+  cannot rescue. The source alone does not settle it (wrapping,
+  allocation), so each verdict is a run of arboard 3.7.0 alone on Windows,
+  in a child process with a time limit, in release and debug builds. One
+  row of a width of 2**32 + 2 with 8 bytes returns `Ok(())` and writes the
+  2 by 1 image the PNG step sees, so the caller's image is lost without an
+  error. Two rows of that width, and a height past 2**32, panic
+  (`windows.rs:284`, and `flip_v`'s slices). A row of 2**34 + 2 or more
+  makes `flip_v` allocate `width * 4` bytes before it loops, and whether
+  that succeeds or aborts the process depends on the machine's memory. A guard that
+  admitted the one row that is written would let that silent truncation
+  through and leave the abort to the machine, so it refuses the whole
+  range, and a width or height of 2**32 or more raises `ConversionFailure`.
   An image with a zero dimension and no bytes reaches arboard, which
   returns `ConversionFailure` once it has emptied the clipboard
   (`windows.rs:712-721`), when the encoder refuses the dimension.

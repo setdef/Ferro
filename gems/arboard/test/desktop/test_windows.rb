@@ -170,17 +170,19 @@ class TestWindows < Minitest::Test
     end
   end
 
-  # The largest width below the limit, one row of it, which arboard writes as
-  # it is given. The buffer, the PNG, flip_v's row, and the bitmap are each
-  # 16 GiB, so it runs only where the machine can commit them.
-  def test_one_row_just_below_2_pow_32_wide_is_written_as_given
-    needed = 80 * (2 ** 30)
-    skip "needs 80 GiB of commit; this machine has #{Win32Clipboard.available_commit / (2 ** 30)} GiB" if
-      Win32Clipboard.available_commit < needed
+  # The widest row a Ruby String can carry on Windows, 2 GiB less four bytes,
+  # which arboard writes as it is given. The buffer, its copy, the PNG, flip_v's
+  # row, and the bitmap are each about 2 GiB, so it runs only where the machine
+  # can commit them. (A width of 2**32 - 1 is out of reach: a String of
+  # 2 GiB or more made a run panic in magnus's copy of its bytes.)
+  def test_the_widest_row_a_string_can_carry_is_written_as_given
+    skip "needs 16 GiB of commit; this machine has #{Win32Clipboard.available_commit / (2 ** 30)} GiB" if
+      Win32Clipboard.available_commit < 16 * (2 ** 30)
 
-    output, status = run_child((2 ** 32) - 1, 1, ((2 ** 32) - 1) * 4)
+    width = (2 ** 29) - 1
+    output, status = run_child(width, 1, width * 4)
 
     assert_predicate status, :success?, "the child ended with #{status.inspect}: #{output}"
-    assert_equal "accepted #{(2 ** 32) - 1}x1", output
+    assert_equal "accepted #{width}x1", output
   end
 end

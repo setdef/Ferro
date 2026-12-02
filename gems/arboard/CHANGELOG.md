@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** On Windows, `set_image` raises `ConversionFailure` again for a `width` or `height` of 2**32 or more, where 0.7.0 wrote a one-row image of such a width as arboard's PNG step truncates it; arboard writes a different image, panics, or may abort the process at those sizes.
+
 ## [0.7.0] - 2026-12-01
 
 ### Changed

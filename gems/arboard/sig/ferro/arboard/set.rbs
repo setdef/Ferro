@@ -182,17 +182,13 @@ module Ferro
       # | No bytes, with a width and a height above zero | ferro-arboard | ferro-arboard | ferro-arboard |
       # | No bytes, with a width or a height of zero | the crate | the crate | the crate, after it empties the clipboard |
       #
-      # On Windows, the crate's PNG step counts only the low 32 bits of the
-      # `width` and `height`, so an image one row high, with a `width` of
-      # 2**32 or more whose low 32 bits give the byte count, reaches the
-      # crate, which writes the narrower image its PNG step sees, as the
-      # crate does when a Rust program passes it. The crate allocates a row
-      # of `width * 4` bytes for it, so a `width` whose row the machine
-      # cannot allocate would stop the process (aborts, in Rust's word), and
-      # ferro-arboard raises Error::ConversionFailure for a row longer than
-      # 128 TiB, which no 64-bit Windows process can address. Any other
-      # `width` or `height` of 2**32 or more raises it: the crate stops on
-      # an image of two rows or more with such a size.
+      # On Windows, ferro-arboard also raises it for a `width` or `height` of
+      # 2**32 or more. Below that the crate writes the image it is given. At
+      # or above it, the crate's PNG step counts only the low 32 bits of each
+      # size, so for one row it writes a narrower image than the one given and
+      # reports no error, for two rows or more it stops (panics), and a row
+      # of 2**34 + 2 or more makes it allocate a row that may stop the whole
+      # process, which Ruby cannot rescue.
       #
       # Anything but an ImageData raises `TypeError`. A negative `width` or
       # `height` raises `RangeError`, and a used Set raises `IOError`

@@ -202,45 +202,25 @@ const fn png_encoder_takes(len: usize, width: usize, height: usize) -> bool {
     len as u64 == row.saturating_mul(height as u64 & 0xFFFF_FFFF)
 }
 
-/// The most bytes a 64-bit Windows process can address: 128 TiB (Microsoft,
-/// "Memory Limits for Windows and Windows Server Releases", user-mode
-/// virtual address space for each 64-bit process on x64, Windows 8.1 and
-/// later). A request for more fails on every machine.
-#[cfg(any(test, windows))]
-const WINDOWS_ADDRESS_SPACE: u64 = 1 << 47;
-
-/// Whether arboard's Windows clipboard code can take an RGBA buffer of `len`
-/// bytes as a `width` by `height` image after the PNG step, which this
-/// assumes took it (`png_encoder_takes`). A size whose low 32 bits are zero
-/// ends the PNG step with an error before anything else runs
-/// (`src/platform/windows.rs:132-144`), so it reaches arboard. Otherwise
-/// `add_cf_dibv5` counts in `usize`, not the truncated sizes: its `flip_v`
-/// allocates a `width * 4` row (`windows.rs:273-274`) and slices `height`
-/// rows of it from the buffer (`windows.rs:276-287`). With one row it
-/// slices none, so the buffer need not hold the full size, and only the
-/// allocation can fail: a row past the address space makes an allocation
-/// Rust aborts on, where Ruby cannot rescue it, and a row below it one
-/// the machine's memory may or may not grant, as for any Rust program
-/// (a run on one Windows machine granted 16 and 32 GiB, and aborted at 256 GiB). With two rows
-/// or more the buffer must hold the full size, or the slice panics. A
-/// `width * 4` or `width * 4 * height` that overflows `usize` is refused:
-/// the release build wraps where the debug build panics
+/// Whether arboard's Windows clipboard code takes an RGBA buffer of `len`
+/// bytes as a `width` by `height` image as it is given, which holds for
+/// sizes below 2**32 with exactly four bytes per pixel. `add_cf_dibv5`
+/// counts in `usize`, where the PNG step counts the low 32 bits
+/// (`png_encoder_takes`): `flip_v` allocates a `width * 4` row
+/// (`src/platform/windows.rs:273-274`) and slices `height` rows of it from
+/// the buffer (`windows.rs:276-287`). At or above 2**32, a run of arboard
+/// 3.7.0 alone wrote the narrower image its PNG step sees (one row), or
+/// panicked (two rows or more, `windows.rs:284` and the slices), or
+/// allocated a row that may abort the process, where Ruby cannot rescue it,
+/// depending on the machine's memory, so those sizes are refused
 /// (`doc/contributors/design/gems/arboard.md`, "The image guard").
 #[cfg(any(test, windows))]
 const fn dibv5_takes(len: usize, width: usize, height: usize) -> bool {
-    if (width as u64).trailing_zeros() >= 32 || (height as u64).trailing_zeros() >= 32 {
-        return true;
-    }
-    let Some(row) = width.checked_mul(4) else {
+    const LIMIT: usize = 1 << 32;
+    if width as u64 >= LIMIT as u64 || height as u64 >= LIMIT as u64 {
         return false;
-    };
-    if height == 1 && row as u64 <= WINDOWS_ADDRESS_SPACE {
-        return true;
     }
-    match row.checked_mul(height) {
-        Some(full) => len == full,
-        None => false,
-    }
+    len == width.saturating_mul(height).saturating_mul(4)
 }
 
 /// Whether arboard can take an RGBA buffer of `len` bytes as a `width` by
